@@ -128,28 +128,12 @@ unsafe fn compare_script_skip_chars(engine: Handle) -> Result<(), String> {
     Ok(())
 }
 
-fn input_token_byte(byte: u8) -> bool {
-    let c = byte as i8;
-    c >= b'0' as i8 && (c <= b'9' as i8 || c >= b'@' as i8)
-}
-
 unsafe extern "C" fn input_measure_token(text: *const u8, length: *mut u32) -> *const u8 {
-    let mut count = 0usize;
-    while input_token_byte(*text.add(count)) { count += 1; }
-    ptr::write_unaligned(length, count as u32);
-    text
+    shine_launcher::input_tokens::measure(text, length)
 }
 
-unsafe extern "C" fn input_skip_to_token(mut text: *const u8, end: *mut u32, delimiter: i32) -> *const u8 {
-    ptr::write_unaligned(end, 0);
-    while *text == b' ' { text = text.add(1); }
-    if (*text as i8 as i32) == delimiter || *text == 0 {
-        ptr::write_unaligned(end, 1);
-    }
-    if *text != 0 {
-        while !input_token_byte(*text) { text = text.add(1); }
-    }
-    text
+unsafe extern "C" fn input_skip_to_token(text: *const u8, end: *mut u32, delimiter: i32) -> *const u8 {
+    shine_launcher::input_tokens::skip(text, end, delimiter)
 }
 
 unsafe fn compare_input_tokens(engine: Handle) -> Result<(), String> {

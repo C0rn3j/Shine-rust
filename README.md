@@ -20,6 +20,8 @@ tested in an interactive game session.
 Input-binding token helpers are also guarded and enabled at six selected call
 sites by default. Set `SHINE_REPLACE_INPUT_TOKENS=0` to disable them. They
 preserve the original signed-byte rules and malformed-input overrun hazard.
+Their portable behavior lives in `src/input_tokens.rs`; Windows ABI wrappers
+remain in the launcher.
 
 Script whitespace/character skipping is enabled at nine selected call sites;
 set `SHINE_REPLACE_SCRIPT_SKIP=0` to retain the original. The user reported

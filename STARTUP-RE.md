@@ -56,6 +56,13 @@ prefix lengths and four delimiters with a reachable token; it does not test
 invalid pointers, output aliasing, or prove equivalence for all strings.
 Six direct call sites are default-on with hash, entry-byte and call-byte
 guards; use `SHINE_REPLACE_INPUT_TOKENS=0` to retain original calls.
+The behavior lives in portable `src/input_tokens.rs`; Windows ABI wrappers
+remain in `src/main.rs`. Linux host tests supplement the DLL oracle.
+
+`1004eef0` was inspected as another candidate: it clears three dwords and
+returns the receiver, but its two known references are tail jumps from
+apparent initialization stubs, rather than normal calls. Whether they execute
+before hook installation is not established, so no hook is installed.
 
 ### Script character skipping
 
