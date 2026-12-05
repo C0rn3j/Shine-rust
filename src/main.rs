@@ -55,19 +55,25 @@ static INSTANCE_CALLS: AtomicUsize = AtomicUsize::new(0);
 static COMMAND_CALLS: AtomicUsize = AtomicUsize::new(0);
 static SHOW_CALLS: AtomicUsize = AtomicUsize::new(0);
 static ORIGINAL_STARTUP: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static ORIGINAL_APP_INIT: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static ENGINE_BASE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 
-// Patch only this one direct call, not the callee's entry. Other callers are
-// unaffected. Ghidra shows cdecl with two stack arguments and a 32-bit return.
-unsafe extern "C" fn trace_startup(argc: i32, argv: *const *const c_char) -> u32 {
-    log(&format!("startup hook enter argc={} argv={:p}", argc, argv));
+unsafe fn log_arguments(label: &str, argc: i32, argv: *const *const c_char) {
+    log(&format!("{} argc={} argv={:p}", label, argc, argv));
     if !argv.is_null() && (0..=50).contains(&argc) {
         for i in 0..argc as usize {
             let arg = *argv.add(i);
             if !arg.is_null() {
-                log(&format!("startup argv[{}]={:?}", i, CStr::from_ptr(arg).to_string_lossy()));
+                log(&format!("{} argv[{}]={:?}", label, i, CStr::from_ptr(arg).to_string_lossy()));
             }
         }
     }
+}
+
+// Patch only this one direct call, not the callee's entry. Other callers are
+// unaffected. Ghidra shows cdecl with two stack arguments and a 32-bit return.
+unsafe extern "C" fn trace_startup(argc: i32, argv: *const *const c_char) -> u32 {
+    log_arguments("startup hook enter", argc, argv);
     let original = ORIGINAL_STARTUP.load(Ordering::Acquire);
     // Future replacements can be selected here, after their exact ABI and
     // behavior have been verified. This initial hook always forwards.
@@ -77,16 +83,29 @@ unsafe extern "C" fn trace_startup(argc: i32, argv: *const *const c_char) -> u32
     result
 }
 
+// Vtable slot +4 points to 0x1013cc30. It receives this in ECX, two
+// stack arguments and returns with `ret 8` (MSVC x86 thiscall).
+unsafe extern "thiscall" fn trace_app_initialize(
+    this: *mut c_void,
+    argc: i32,
+    argv: *const *const c_char,
+) {
+    let base = ENGINE_BASE.load(Ordering::Acquire) as usize;
+    let dedicated = ptr::read_volatile((base + 0x460ad4) as *const u32);
+    log(&format!("CRealShineApp::mfInitialize enter this={:p} dedicated_flag={:#x}", this, dedicated));
+    log_arguments("CRealShineApp::mfInitialize", argc, argv);
+    let original = ORIGINAL_APP_INIT.load(Ordering::Acquire);
+    let initialize: unsafe extern "thiscall" fn(*mut c_void, i32, *const *const c_char) =
+        std::mem::transmute(original);
+    initialize(this, argc, argv);
+    log(&format!("CRealShineApp::mfInitialize returned this={:p}", this));
+}
+
 unsafe extern "C" fn skip_cd_check() {
     log("CD check replacement called; returning without checking for a disc");
 }
 
-unsafe fn install_call_hook(
-    engine: Handle,
-    site_rva: usize,
-    expected: [u8; 5],
-    replacement: *const (),
-) -> Result<(), String> {
+unsafe fn verify_engine(engine: Handle) -> Result<(), String> {
     const EXPECTED_HASH: &str = "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70";
 
     let mut path = vec![0u16; 32768];
@@ -101,6 +120,16 @@ unsafe fn install_call_hook(
     if hash != EXPECTED_HASH {
         return Err("engine hash does not match the selected 2.20 baseline".into());
     }
+    Ok(())
+}
+
+unsafe fn install_call_hook(
+    engine: Handle,
+    site_rva: usize,
+    expected: [u8; 5],
+    replacement: *const (),
+) -> Result<(), String> {
+    verify_engine(engine)?;
     let site = (engine as usize + site_rva) as *mut u8;
     if std::slice::from_raw_parts(site, 5) != expected {
         return Err("call-site bytes differ from expected baseline".into());
@@ -123,6 +152,30 @@ unsafe fn install_call_hook(
         std::process::exit(1);
     }
     log(&format!("call hook installed: call RVA={:#x} replacement={:p}", site_rva, replacement));
+    Ok(())
+}
+
+unsafe fn install_app_init_hook(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let slot = (base + 0x15c88c) as *mut *mut c_void;
+    let expected = (base + 0x13cc30) as *mut c_void;
+    if ptr::read_volatile(slot) != expected {
+        return Err("application initializer vtable slot does not match baseline".into());
+    }
+    ORIGINAL_APP_INIT.store(expected, Ordering::Release);
+    ENGINE_BASE.store(engine, Ordering::Release);
+    let mut old = 0;
+    if VirtualProtect(slot.cast(), std::mem::size_of::<Handle>(), 0x04, &mut old) == 0 {
+        return Err(format!("VirtualProtect failed: {}", GetLastError()));
+    }
+    ptr::write_volatile(slot, trace_app_initialize as *const () as *mut c_void);
+    let mut ignored = 0;
+    if VirtualProtect(slot.cast(), std::mem::size_of::<Handle>(), old, &mut ignored) == 0 {
+        log(&format!("fatal: could not restore vtable page protection: {}", GetLastError()));
+        std::process::exit(1);
+    }
+    log(&format!("application initializer hook installed: vtable slot RVA=0x15c88c original RVA=0x13cc30 wrapper={:p}", trace_app_initialize as *const ()));
     Ok(())
 }
 
@@ -221,6 +274,9 @@ fn main() {
             ORIGINAL_STARTUP.store((engine as usize + 0x13df70) as *mut c_void, Ordering::Release);
             if let Err(error) = install_call_hook(engine, 0x14996e, [0xe8, 0xfd, 0x45, 0xff, 0xff], trace_startup as *const ()) {
                 log(&format!("startup hook not installed: {}; continuing unmodified", error));
+            }
+            if let Err(error) = install_app_init_hook(engine) {
+                log(&format!("application initializer hook not installed: {}; continuing unmodified", error));
             }
         } else {
             log("startup hook disabled; set SHINE_TRACE_INIT=1 to enable");

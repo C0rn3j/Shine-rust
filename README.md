@@ -74,6 +74,18 @@ The user reported a normal game exit with the startup hook enabled. There is
 no general-purpose hook manager yet; add each replacement only
 after identifying its ABI, shared state and callers. Test in an isolated copy.
 
+The same switch also enables a separate vtable-slot hook for
+`CRealShineApp::mfInitialize`. It verifies slot RVA `0x15c88c` points to
+engine RVA `0x13cc30`, then replaces that pointer in memory. The wrapper logs
+the application `this` pointer, the raw dedicated-mode flag, and the incoming
+`argc`/`argv`; it forwards using the x86 MSVC `thiscall` ABI and logs when
+initialization returns. This does not capture every initialization call or
+observe DLL load-time initialization. It changes a shared vtable slot and
+assumes no other thread uses it while it is being patched. The original slot
+is used for forwarding, but remains redirected until process exit.
+In a user-reported run, this hook entered and returned, and the engine
+subsequently exited. Other launch modes and DLL versions remain untested.
+
 ### Optional CD-check replacement
 
 Set `SHINE_SKIP_CD_CHECK=1` to redirect the engine's startup call at RVA
