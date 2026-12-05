@@ -97,6 +97,23 @@ a single call-site replacement, not proof there are no other disc checks.
 It is independent of `SHINE_TRACE_INIT` and has been exercised in the
 user-reported match test.
 
+### Optional renderer-load tracing
+
+Set `SHINE_TRACE_RENDER=1` to intercept the two known calls to the selected
+engine's renderer loader. The log records the selector (such as
+`RendOGL.auto`), the `this` pointer, six raw arguments including the
+engine-interface pointer, the returned renderer object, and the loaded
+`RendOGL.dll` path and base if present. Most argument meanings are not yet
+established. Each call site is independently checked against the baseline hash
+and expected bytes; a rejected hook leaves that call unchanged.
+
+This traces renderer loading, not individual OpenGL calls or all game functions.
+The loader may modify the selector string; it is logged before forwarding.
+Logging affects timing and may expose paths and other details. The wrapper has
+not yet been tested with the game. It does not force OpenGL: configure the game
+to use its OpenGL renderer. Existing `ShineLog.txt` also contains the engine's
+own subsystem initialization and OpenGL capability messages.
+
 The executable initializes callbacks before dynamically loading the DLL, unlike
 the original's implicit import (which loads it before WinMain). The binary's
 unused `FindWindowA("Shine", NULL)` call is not reproduced. The original icon

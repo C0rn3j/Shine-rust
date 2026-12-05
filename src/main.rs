@@ -43,6 +43,7 @@ extern "system" {
     fn GetModuleFileNameA(module: Handle, path: *mut u8, size: u32) -> u32;
     fn GetModuleFileNameW(module: Handle, path: *mut u16, size: u32) -> u32;
     fn GetLastError() -> u32;
+    fn SetLastError(error: u32);
     fn GetCurrentProcess() -> Handle;
     fn VirtualProtect(address: *mut c_void, size: usize, protection: u32, old: *mut u32) -> i32;
     fn FlushInstructionCache(process: Handle, address: *const c_void, size: usize) -> i32;
@@ -57,6 +58,7 @@ static SHOW_CALLS: AtomicUsize = AtomicUsize::new(0);
 static ORIGINAL_STARTUP: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ORIGINAL_APP_INIT: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ENGINE_BASE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static ORIGINAL_RENDER_LOAD: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 
 unsafe fn log_arguments(label: &str, argc: i32, argv: *const *const c_char) {
     log(&format!("{} argc={} argv={:p}", label, argc, argv));
@@ -103,6 +105,42 @@ unsafe extern "thiscall" fn trace_app_initialize(
 
 unsafe extern "C" fn skip_cd_check() {
     log("CD check replacement called; returning without checking for a disc");
+}
+
+// Two renderer selection paths call the same MSVC thiscall method with six
+// stack arguments. Their meanings beyond selector and interface are unknown.
+unsafe extern "thiscall" fn trace_render_load(
+    this: *mut c_void,
+    arg1: u32,
+    arg2: u32,
+    selector: *mut c_char,
+    interface: *mut c_void,
+    arg5: u32,
+    callback: *mut c_void,
+) -> *mut c_void {
+    let saved_error = GetLastError();
+    let name = if selector.is_null() {
+        "<null>".into()
+    } else {
+        CStr::from_ptr(selector).to_string_lossy().into_owned()
+    };
+    log(&format!("renderer load enter this={:p} arg1={:#x} arg2={:#x} selector={:?} interface={:p} arg5={:#x} callback={:p}",
+        this, arg1, arg2, name, interface, arg5, callback));
+    let original = ORIGINAL_RENDER_LOAD.load(Ordering::Acquire);
+    let load: unsafe extern "thiscall" fn(*mut c_void, u32, u32, *mut c_char, *mut c_void, u32, *mut c_void) -> *mut c_void =
+        std::mem::transmute(original);
+    SetLastError(saved_error);
+    let result = load(this, arg1, arg2, selector, interface, arg5, callback);
+    let result_error = GetLastError();
+    log(&format!("renderer load returned object={:p} last_error={} (not necessarily an error)", result, result_error));
+    let module = GetModuleHandleA(b"RendOGL.dll\0".as_ptr().cast());
+    if !module.is_null() {
+        log(&format!("RendOGL loaded base={:p} path={:?}", module, module_path(module)));
+    } else {
+        log("RendOGL.dll not currently loaded");
+    }
+    SetLastError(result_error);
+    result
 }
 
 unsafe fn verify_engine(engine: Handle) -> Result<(), String> {
@@ -280,6 +318,19 @@ fn main() {
             }
         } else {
             log("startup hook disabled; set SHINE_TRACE_INIT=1 to enable");
+        }
+        if std::env::var_os("SHINE_TRACE_RENDER").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            ORIGINAL_RENDER_LOAD.store((engine as usize + 0x13ba10) as *mut c_void, Ordering::Release);
+            for (site, bytes) in [
+                (0x13be04, [0xe8, 0x07, 0xfc, 0xff, 0xff]),
+                (0x13bec6, [0xe8, 0x45, 0xfb, 0xff, 0xff]),
+            ] {
+                if let Err(error) = install_call_hook(engine, site, bytes, trace_render_load as *const ()) {
+                    log(&format!("renderer hook at RVA={:#x} not installed: {}; that call remains unmodified", site, error));
+                }
+            }
+        } else {
+            log("renderer tracing disabled; set SHINE_TRACE_RENDER=1 to enable");
         }
         if std::env::var_os("SHINE_SKIP_CD_CHECK").as_deref() == Some(std::ffi::OsStr::new("1")) {
             if let Err(error) = install_call_hook(engine, 0x13ce6f, [0xe8, 0xfc, 0x04, 0x00, 0x00], skip_cd_check as *const ()) {
