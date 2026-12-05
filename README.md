@@ -110,7 +110,7 @@ and expected bytes; a rejected hook leaves that call unchanged.
 This traces renderer loading, not individual OpenGL calls or all game functions.
 The loader may modify the selector string; it is logged before forwarding.
 Logging affects timing and may expose paths and other details. The wrapper has
-not yet been tested with the game. It does not force OpenGL: configure the game
+been exercised in one user-reported OpenGL startup. It does not force OpenGL: configure the game
 to use its OpenGL renderer. Existing `ShineLog.txt` also contains the engine's
 own subsystem initialization and OpenGL capability messages.
 
