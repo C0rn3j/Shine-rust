@@ -180,4 +180,5 @@ local block count to the object.
 4. Test audio synchronization, message delivery, skip/escape, no-audio and
    non-PCM files, startup/cleanup failures, and repeat playback. Compare with
    original where it does not crash. A small opt-in Rust clock-invalidation
-   helper is available, but no movie update replacement or crash fix is installed.
+   helpers and a default-on null-frame guard are available. The guard keeps the
+   original player and ends playback on null; it is not a full Rust port.

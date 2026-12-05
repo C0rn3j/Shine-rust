@@ -60,7 +60,8 @@ def main():
                 or "object field comparison passed:" not in log
                 or "AVI clock comparison passed:" not in log
                 or (args.avi and ("AVI start clock comparison passed:" not in log
-                                  or "AVI file comparison passed:" not in log))):
+                                  or "AVI file comparison passed:" not in log
+                                  or "AVI null-frame guard test passed:" not in log))):
             print(f"Oracle failed (Wine exit {result.returncode}).", file=sys.stderr)
             if result.stdout:
                 print(result.stdout, file=sys.stderr)

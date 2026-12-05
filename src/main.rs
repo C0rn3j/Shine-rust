@@ -46,6 +46,7 @@ extern "system" {
     fn SetLastError(error: u32);
     fn GetCurrentProcess() -> Handle;
     fn VirtualProtect(address: *mut c_void, size: usize, protection: u32, old: *mut u32) -> i32;
+    fn VirtualAlloc(address: *mut c_void, size: usize, allocation: u32, protection: u32) -> *mut c_void;
     fn FlushInstructionCache(process: Handle, address: *const c_void, size: usize) -> i32;
     fn DebugBreak();
 }
@@ -71,6 +72,10 @@ extern "system" {
     fn AVIStreamSampleToTime(stream: Handle, sample: i32) -> i32;
     fn AVIStreamLength(stream: Handle) -> i32;
     fn AVIStreamStart(stream: Handle) -> i32;
+    fn AVIStreamGetFrameOpen(stream: Handle, format: *mut c_void) -> Handle;
+    fn AVIStreamGetFrameClose(decoder: Handle) -> i32;
+    fn AVIStreamTimeToSample(stream: Handle, time: i32) -> i32;
+    fn AVIStreamGetFrame(decoder: Handle, sample: i32) -> *mut c_void;
 }
 
 // Candidate replacement, currently used only by the comparison harness.
@@ -595,6 +600,134 @@ unsafe fn install_call_hook(
     Ok(())
 }
 
+// Preserve the original update/draw implementation but intercept the returned
+// frame before either branch uses it. The bridge lives for the process lifetime.
+unsafe fn install_avi_null_frame_guard(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine.cast::<u8>();
+    let site = base.add(0x19274);
+    if std::slice::from_raw_parts(site, 5) != [0x39, 0x5e, 0x4c, 0x74, 0x3a] ||
+        std::slice::from_raw_parts(base.add(0x1923a), 3) != [0x33, 0xc0, 0x8b] ||
+        std::slice::from_raw_parts(base.add(0x1926f), 5) != [0xe8, 0x96, 0x35, 0x13, 0x00] {
+        return Err("AVI update instructions differ from baseline".into());
+    }
+    // test eax,eax; jz return_zero; cmp [esi+4c],ebx;
+    // jz original_direct; jmp original_stretch.
+    let bridge = VirtualAlloc(ptr::null_mut(), 22, 0x3000, 0x40).cast::<u8>();
+    if bridge.is_null() {
+        return Err(format!("AVI guard allocation failed: {}", GetLastError()));
+    }
+    let mut code = [0x85, 0xc0, 0x0f, 0x84, 0, 0, 0, 0,
+                    0x39, 0x5e, 0x4c, 0x0f, 0x84, 0, 0, 0, 0,
+                    0xe9, 0, 0, 0, 0];
+    for (offset, end, target) in [
+        (4usize, 8usize, base.add(0x1923a)),
+        (13, 17, base.add(0x192b3)),
+        (18, 22, base.add(0x19279)),
+    ] {
+        let rel = (target as u32).wrapping_sub((bridge.add(end)) as u32);
+        code[offset..offset + 4].copy_from_slice(&rel.to_le_bytes());
+    }
+    ptr::copy_nonoverlapping(code.as_ptr(), bridge, code.len());
+    let mut old = 0;
+    if VirtualProtect(bridge.cast(), code.len(), 0x20, &mut old) == 0 {
+        return Err(format!("AVI guard bridge protection failed: {}", GetLastError()));
+    }
+    if FlushInstructionCache(GetCurrentProcess(), bridge.cast(), code.len()) == 0 {
+        return Err(format!("AVI guard bridge cache flush failed: {}", GetLastError()));
+    }
+    let rel = (bridge as u32).wrapping_sub((site.add(5)) as u32);
+    let mut jump = [0xe9, 0, 0, 0, 0];
+    jump[1..].copy_from_slice(&rel.to_le_bytes());
+    if VirtualProtect(site.cast(), 5, 0x40, &mut old) == 0 {
+        return Err(format!("AVI guard site protection failed: {}", GetLastError()));
+    }
+    ptr::copy_nonoverlapping(jump.as_ptr(), site, 5);
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), 5, old, &mut ignored) == 0 ||
+        FlushInstructionCache(GetCurrentProcess(), site.cast(), 5) == 0 {
+        log("fatal: AVI guard page protection or instruction cache restoration failed");
+        std::process::exit(1);
+    }
+    log("AVI null-frame guard installed: update RVA=0x19274; null ends playback");
+    Ok(())
+}
+
+static AVI_TEST_UPLOADS: AtomicUsize = AtomicUsize::new(0);
+static AVI_TEST_DRAWS: AtomicUsize = AtomicUsize::new(0);
+
+unsafe extern "thiscall" fn avi_test_upload(_: *mut u32, _: u32, _: u32, _: *const u8) {
+    AVI_TEST_UPLOADS.fetch_add(1, Ordering::Relaxed);
+}
+
+unsafe extern "thiscall" fn avi_test_draw(_: *mut u32, _: u32, _: *const u32,
+                                          _: *const u32, _: *const u32, _: u32) {
+    AVI_TEST_DRAWS.fetch_add(1, Ordering::Relaxed);
+}
+
+unsafe fn test_avi_null_frame_guard(engine: Handle, path: &CStr) -> Result<(), String> {
+    AVIFileInit();
+    let mut file: Handle = ptr::null_mut();
+    let mut stream: Handle = ptr::null_mut();
+    let mut decoder: Handle = ptr::null_mut();
+    let mut result = Err("AVI guard test could not open stream".to_string());
+    if AVIFileOpenA(&mut file, path.as_ptr(), 0x20, ptr::null_mut()) == 0 &&
+        AVIFileGetStream(file, &mut stream, 0x7364_6976, 0) == 0 {
+        decoder = AVIStreamGetFrameOpen(stream, ptr::null_mut());
+        if !decoder.is_null() {
+            let end = AVIStreamSampleToTime(stream, AVIStreamStart(stream).wrapping_add(AVIStreamLength(stream)));
+            if end >= 0 && end < i32::MAX - 1000 &&
+                AVIStreamGetFrame(decoder, AVIStreamTimeToSample(stream, end + 100)).is_null() {
+                let mut player = [0u32; 0x1b8 / 4];
+                player[0] = decoder as u32;
+                player[2] = stream as u32;
+                player[10] = timeGetTime().wrapping_sub((end as u32).wrapping_add(100));
+                player[11] = (end + 1000) as u32;
+                player[0x4c / 4] = 1;
+                result = install_avi_null_frame_guard(engine).and_then(|_| {
+                    let update: unsafe extern "fastcall" fn(*mut u32) -> u32 =
+                        std::mem::transmute((engine as usize + 0x19200) as *const u8);
+                    if update(player.as_mut_ptr()) == 0 && {
+                        player[0x4c / 4] = 0;
+                        update(player.as_mut_ptr()) == 0
+                    } {
+                        // A mock renderer verifies the non-null direct path continues
+                        // through the original upload and fullscreen draw calls.
+                        let mut vtable = [0usize; 0xe8 / 4];
+                        vtable[0xe4 / 4] = avi_test_upload as *const () as usize;
+                        vtable[0x80 / 4] = avi_test_draw as *const () as usize;
+                        let mut renderer = [vtable.as_mut_ptr() as usize, 640, 480];
+                        let renderer_global = (engine as usize + 0x46cbe8) as *mut usize;
+                        let saved_renderer = ptr::read_volatile(renderer_global);
+                        ptr::write_volatile(renderer_global, renderer.as_mut_ptr() as usize);
+                        AVI_TEST_UPLOADS.store(0, Ordering::Relaxed);
+                        AVI_TEST_DRAWS.store(0, Ordering::Relaxed);
+                        player[10] = timeGetTime();
+                        player[11] = (end + 1000) as u32;
+                        player[0x80 / 4] = 1;
+                        let status = update(player.as_mut_ptr());
+                        ptr::write_volatile(renderer_global, saved_renderer);
+                        if status == 1 && AVI_TEST_UPLOADS.load(Ordering::Relaxed) == 1 &&
+                            AVI_TEST_DRAWS.load(Ordering::Relaxed) == 1 {
+                            log("AVI null-frame guard test passed: null in both branches; valid direct frame uploaded and drawn");
+                            Ok(())
+                        } else {
+                            Err("AVI guard did not preserve valid direct upload/draw".into())
+                        }
+                    } else {
+                        Err("AVI guard did not return end-of-movie".into())
+                    }
+                });
+            }
+        }
+    }
+    if !decoder.is_null() { AVIStreamGetFrameClose(decoder); }
+    if !stream.is_null() { AVIStreamRelease(stream); }
+    if !file.is_null() { AVIFileRelease(file); }
+    AVIFileExit();
+    result
+}
+
 unsafe fn install_app_init_hook(engine: Handle) -> Result<(), String> {
     verify_engine(engine)?;
     let base = engine as usize;
@@ -724,6 +857,7 @@ fn main() {
                     let path = std::ffi::CString::new(path).map_err(|_| "AVI oracle path contains NUL".to_string())?;
                     compare_avi_start_clock(engine, &path)
                         .and_then(|_| compare_avi_file_functions(engine, &path))
+                        .and_then(|_| test_avi_null_frame_guard(engine, &path))
                 } else {
                     Ok(())
                 }
@@ -735,6 +869,19 @@ fn main() {
                     std::process::exit(1);
                 }
             }
+        }
+        let avi_guard = match std::env::var_os("SHINE_FIX_AVI_NULL_FRAME") {
+            None => true,
+            Some(value) => value == std::ffi::OsStr::new("1"),
+        };
+        if avi_guard {
+            let saved_error = GetLastError();
+            if let Err(error) = install_avi_null_frame_guard(engine) {
+                log(&format!("AVI null-frame guard not installed: {}; original update remains active", error));
+            }
+            SetLastError(saved_error);
+        } else {
+            log("AVI null-frame guard disabled; original update remains active");
         }
         if std::env::var_os("SHINE_REPLACE_AVI_CLOCK").as_deref() == Some(std::ffi::OsStr::new("1")) {
             let saved_error = GetLastError();

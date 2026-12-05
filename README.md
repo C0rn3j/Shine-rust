@@ -199,6 +199,44 @@ for those functions, after this oracle passes with `SHINE_AVI_ORACLE_PATH`.
 Other call sites remain original; neither hook has an interactive movie test.
 This does not change decoder or frame-update behavior.
 
+### AVI null-frame crash guard
+
+The null-frame guard is **on by default** for the selected `ShineEng.dll`.
+After `AVIStreamGetFrame`, it ends the movie if the result is null; valid
+frames continue in the original engine. This changes failure behavior, not
+the video decoder or renderer. A hash and instruction-byte guard rejects
+unknown binaries, leaving the original code active. The in-memory x86 bridge
+is installed after DLL initialization, without suspending other threads.
+
+On Wine, in a **separate game copy** with the selected baseline DLL and the
+intro file restored to `Data/Video/intronmg.avi`, build as above, back up
+the original `Bin/Shine.exe`, and copy the new executable there. Launch from
+the same working directory normally used for the game:
+
+```sh
+SHINE_FIX_AVI_NULL_FRAME=1 SHINE_SKIP_CD_CHECK=1 wine Bin/Shine.exe
+```
+
+For comparison with the original crash behavior:
+
+```sh
+SHINE_FIX_AVI_NULL_FRAME=0 SHINE_SKIP_CD_CHECK=1 wine Bin/Shine.exe
+```
+
+Use the CD switch only if needed; it bypasses the disc check. On Windows cmd,
+set `SHINE_FIX_AVI_NULL_FRAME` to `1` or `0` with `set`, then launch
+`Bin\Shine.exe` from the normal game working directory. To remove the
+override, run `set SHINE_FIX_AVI_NULL_FRAME=`. Do not rely on a crash in
+the unguarded run: the exact endpoint depends on timing.
+
+Check `shine-rust.log` in the working directory for `AVI null-frame guard
+installed` or `AVI null-frame guard disabled`; a rejected guard logs `not
+installed`. Each launch appends to this log. The automated `--avi` test
+exercises a real VfW decoder returning null through both original update
+branches and checks a valid direct frame reaches a mock renderer. It does not
+establish interactive playback, sound, valid-frame stretching, or full game
+compatibility. A null result for any reason ends playback, possibly early.
+
 #### Run the parser comparison without launching the game
 
 On Linux with Wine, Python 3, and the Windows release build above:
