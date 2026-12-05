@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Verify default and opt-out hook installation in a disposable Wine process."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+exe = root / "target/i686-pc-windows-gnu/release/Shine.exe"
+avi = root.parent / "NMG/HTT/Data/Video/intronmg.avi"
+switches = ["SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
+            "SHINE_REPLACE_AVI_START_CLOCK", "SHINE_REPLACE_AVI_FILE",
+            "SHINE_REPLACE_RENDER_PARSER", "SHINE_REPLACE_CONSOLE_LINK_CHECK",
+            "SHINE_SKIP_CD_CHECK"]
+sites = ["0x191e2", "0x191bb", "0x19cb0", "0x18f7a",
+         "0x263c3", "0x125bf0", "0x13ce6f"]
+
+with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as tmp:
+    game = Path(tmp)
+    bin_dir = game / "Bin"
+    video = game / "Data/Video"
+    bin_dir.mkdir()
+    video.mkdir(parents=True)
+    shutil.copy2(exe, bin_dir / "Shine.exe")
+    shutil.copy2(avi, video / "intronmg.avi")
+    for dll in (root.parent / "Bin").glob("*.dll"):
+        shutil.copy2(dll, bin_dir / dll.name)
+    for disabled in (False, True):
+        logfile = bin_dir / "shine-rust.log"
+        if logfile.exists():
+            logfile.unlink()
+        env = {k: v for k, v in os.environ.items() if not k.startswith("SHINE_")}
+        env.update(WINEPREFIX="/tmp/opencode/shine-oracle-wine", WINEDEBUG="-all",
+                   SHINE_TEST_HOOKS_ONLY="1")
+        if disabled:
+            env.update({switch: "0" for switch in switches})
+        run = subprocess.run(["wine", str(bin_dir / "Shine.exe")], cwd=bin_dir,
+                             env=env, timeout=120, capture_output=True)
+        log = logfile.read_text(errors="replace") if logfile.exists() else ""
+        if run.returncode or "hook installation test complete" not in log:
+            raise SystemExit(f"launch failed: {run.returncode}\n{log}\n{run.stderr!r}")
+        if disabled:
+            if "call hook installed:" in log or "AVI null-frame guard installed:" in log:
+                raise SystemExit(f"opt-out installed a hook:\n{log}")
+        elif ("AVI null-frame guard installed:" not in log or
+              any(f"call RVA={site} " not in log for site in sites)):
+            raise SystemExit(f"default hook missing:\n{log}")
+        print("PASS:", "all opt-outs" if disabled else "default hooks and automatic AVI oracle")

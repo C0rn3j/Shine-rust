@@ -781,6 +781,29 @@ fn log(message: &str) {
     }
 }
 
+// Unrecognized values remain off, matching the existing parser guard.
+fn replacement_enabled(name: &str) -> bool {
+    match std::env::var_os(name) {
+        None => true,
+        Some(value) => value == std::ffi::OsStr::new("1"),
+    }
+}
+
+fn avi_oracle_path() -> Result<std::ffi::CString, String> {
+    if let Some(value) = std::env::var_os("SHINE_AVI_ORACLE_PATH") {
+        let path = value.into_string().map_err(|_| "AVI oracle path is not Unicode".to_string())?;
+        return std::ffi::CString::new(path).map_err(|_| "AVI oracle path contains NUL".to_string());
+    }
+    // Both the game's Bin working directory and game-root launches are used.
+    for path in ["..\\Data\\Video\\intronmg.avi", "Data\\Video\\intronmg.avi",
+                 "..\\Data\\Video\\introhtt.avi", "Data\\Video\\introhtt.avi"] {
+        if std::path::Path::new(path).is_file() {
+            return std::ffi::CString::new(path).map_err(|_| "AVI oracle path contains NUL".to_string());
+        }
+    }
+    Err("no intro AVI found; set SHINE_AVI_ORACLE_PATH to a test video".to_string())
+}
+
 // Reproduce the original MSVC startup's WinMain lpCmdLine calculation.
 // The returned pointer stays in the process-owned GetCommandLineA buffer.
 unsafe fn winmain_command_line(mut p: *mut c_char) -> *mut c_char {
@@ -870,10 +893,7 @@ fn main() {
                 }
             }
         }
-        let avi_guard = match std::env::var_os("SHINE_FIX_AVI_NULL_FRAME") {
-            None => true,
-            Some(value) => value == std::ffi::OsStr::new("1"),
-        };
+        let avi_guard = replacement_enabled("SHINE_FIX_AVI_NULL_FRAME");
         if avi_guard {
             let saved_error = GetLastError();
             if let Err(error) = install_avi_null_frame_guard(engine) {
@@ -883,7 +903,7 @@ fn main() {
         } else {
             log("AVI null-frame guard disabled; original update remains active");
         }
-        if std::env::var_os("SHINE_REPLACE_AVI_CLOCK").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        if replacement_enabled("SHINE_REPLACE_AVI_CLOCK") {
             let saved_error = GetLastError();
             match compare_avi_invalidate_clock(engine) {
                 Ok(()) => {
@@ -894,15 +914,12 @@ fn main() {
                 Err(error) => log(&format!("AVI clock comparison FAILED or skipped: {}; replacement disabled", error)),
             }
             SetLastError(saved_error);
+        } else {
+            log("AVI clock replacement disabled");
         }
-        if std::env::var_os("SHINE_REPLACE_AVI_START_CLOCK").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        if replacement_enabled("SHINE_REPLACE_AVI_START_CLOCK") {
             let saved_error = GetLastError();
-            let comparison = match std::env::var("SHINE_AVI_ORACLE_PATH") {
-                Ok(path) => std::ffi::CString::new(path)
-                    .map_err(|_| "AVI oracle path contains NUL".to_string())
-                    .and_then(|path| compare_avi_start_clock(engine, &path)),
-                Err(_) => Err("set SHINE_AVI_ORACLE_PATH to a test video".to_string()),
-            };
+            let comparison = avi_oracle_path().and_then(|path| compare_avi_start_clock(engine, &path));
             match comparison {
                 Ok(()) => if let Err(error) = install_call_hook(engine, 0x191bb, [0xe8, 0x10, 0x04, 0x00, 0x00], avi_start_video_clock as *const ()) {
                     log(&format!("AVI start clock replacement not installed: {}", error));
@@ -910,15 +927,12 @@ fn main() {
                 Err(error) => log(&format!("AVI start clock comparison FAILED or skipped: {}; replacement disabled", error)),
             }
             SetLastError(saved_error);
+        } else {
+            log("AVI start clock replacement disabled");
         }
-        if std::env::var_os("SHINE_REPLACE_AVI_FILE").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        if replacement_enabled("SHINE_REPLACE_AVI_FILE") {
             let saved_error = GetLastError();
-            let comparison = match std::env::var("SHINE_AVI_ORACLE_PATH") {
-                Ok(path) => std::ffi::CString::new(path)
-                    .map_err(|_| "AVI oracle path contains NUL".to_string())
-                    .and_then(|path| compare_avi_file_functions(engine, &path)),
-                Err(_) => Err("set SHINE_AVI_ORACLE_PATH to a test video".to_string()),
-            };
+            let comparison = avi_oracle_path().and_then(|path| compare_avi_file_functions(engine, &path));
             match comparison {
                 Ok(()) => {
                     if let Err(error) = install_call_hook(engine, 0x19cb0, [0xe8, 0xdb, 0xf2, 0xff, 0xff], avi_open_file as *const ()) {
@@ -931,13 +945,12 @@ fn main() {
                 Err(error) => log(&format!("AVI file comparison FAILED or skipped: {}; replacement disabled", error)),
             }
             SetLastError(saved_error);
+        } else {
+            log("AVI file replacement disabled");
         }
         // The match-tested parser replacement is on by default. Explicit "0"
         // (or any unrecognized value) keeps the original call site.
-        let replace_parser = match std::env::var_os("SHINE_REPLACE_RENDER_PARSER") {
-            None => true,
-            Some(value) => value == std::ffi::OsStr::new("1"),
-        };
+        let replace_parser = replacement_enabled("SHINE_REPLACE_RENDER_PARSER");
         if !replace_parser {
             log("renderer parser replacement disabled; original call remains active");
         }
@@ -955,7 +968,7 @@ fn main() {
             }
             SetLastError(saved_error);
         }
-        if std::env::var_os("SHINE_REPLACE_CONSOLE_LINK_CHECK").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        if replacement_enabled("SHINE_REPLACE_CONSOLE_LINK_CHECK") {
             let saved_error = GetLastError();
             match compare_object_fields(engine) {
                 Ok(()) => {
@@ -966,6 +979,8 @@ fn main() {
                 Err(error) => log(&format!("console variable link comparison FAILED or skipped: {}; replacement disabled", error)),
             }
             SetLastError(saved_error);
+        } else {
+            log("console variable link replacement disabled");
         }
         if std::env::var_os("SHINE_TRACE_INIT").as_deref() == Some(std::ffi::OsStr::new("1")) {
             ORIGINAL_STARTUP.store((engine as usize + 0x13df70) as *mut c_void, Ordering::Release);
@@ -991,12 +1006,16 @@ fn main() {
         } else {
             log("renderer tracing disabled; set SHINE_TRACE_RENDER=1 to enable");
         }
-        if std::env::var_os("SHINE_SKIP_CD_CHECK").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        if replacement_enabled("SHINE_SKIP_CD_CHECK") {
             if let Err(error) = install_call_hook(engine, 0x13ce6f, [0xe8, 0xfc, 0x04, 0x00, 0x00], skip_cd_check as *const ()) {
                 log(&format!("CD check replacement not installed: {}; original check remains active", error));
             }
         } else {
-            log("CD check replacement disabled; set SHINE_SKIP_CD_CHECK=1 to enable");
+            log("CD check replacement disabled; original check remains active");
+        }
+        if std::env::var_os("SHINE_TEST_HOOKS_ONLY").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            log("hook installation test complete; ShineRun not called");
+            std::process::exit(0);
         }
         let address = GetProcAddress(engine, b"ShineRun\0".as_ptr().cast());
         if address.is_null() {

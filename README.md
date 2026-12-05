@@ -86,16 +86,16 @@ is used for forwarding, but remains redirected until process exit.
 In a user-reported run, this hook entered and returned, and the engine
 subsequently exited. Other launch modes and DLL versions remain untested.
 
-### Optional CD-check replacement
+### Default CD-check replacement
 
-Set `SHINE_SKIP_CD_CHECK=1` to redirect the engine's startup call at RVA
+By default the launcher redirects the engine's startup call at RVA
 `0x13ce6f` to a Rust function that logs and returns without checking the disc.
 The original routine at RVA `0x13d370` enumerates CD-ROM drives and looks
 for `htt.exe`; this replacement does not emulate its drive probing. The same
 DLL hash and call-site byte checks apply. No file is patched on disk. This is
 a single call-site replacement, not proof there are no other disc checks.
 It is independent of `SHINE_TRACE_INIT` and has been exercised in the
-user-reported match test.
+user-reported match test. Set `SHINE_SKIP_CD_CHECK=0` to use the original.
 
 ### Optional renderer-load tracing
 
@@ -147,10 +147,10 @@ proof of equivalence for all inputs or states.
 
 The user reported a successful match and exit with the Rust path logged twice.
 
-### Optional console-variable link check replacement
+### Default console-variable link check replacement
 
-Set `SHINE_REPLACE_CONSOLE_LINK_CHECK=1` to compare a Rust implementation
-against the selected engine on 25 test objects, then redirect only the call
+By default the launcher compares a Rust implementation
+against the selected engine on 25 test objects, then redirects only the call
 at RVA `0x125bf0` if the comparison, engine hash, and expected call bytes all
 match. The original helper at RVA `0x125b90` appears to test whether a
 console-variable object has both registry links; this role is inferred. The
@@ -158,33 +158,36 @@ candidate reproduces the complete 32-bit EAX result, not only the boolean
 low byte. A first-call log confirms execution; other calls to the helper are
 not redirected.
 
-The replacement ran during a staged Wine startup, which reached the same
+Set `SHINE_REPLACE_CONSOLE_LINK_CHECK=0` to use the original. The replacement ran during a staged Wine startup, which reached the same
 12 curated initialization entries as a comparison run before failing to create
-a window in the headless environment. It has **not** been validated in an
-interactive match. A sampled comparison does not prove equivalence across all
+a window in the headless environment. The user subsequently reported that
+the enabled replacements worked in an interactive test. A sampled comparison does not prove equivalence across all
 states; use an isolated game copy.
 
 ### Experimental AVI clock helper
 
-`SHINE_REPLACE_AVI_CLOCK=1` compares the Rust clock-invalidation helper
+By default the launcher compares the Rust clock-invalidation helper
 against the selected DLL on three player objects and, if it passes, redirects
 the single call at RVA `0x191e2`, subject to the DLL hash and call-byte guards.
 The helper sets the player clock field to `0xffffffff` and returns zero.
-Without the switch, or if a check fails, the original is used. The hook has
-not been tested in an interactive movie.
+Set `SHINE_REPLACE_AVI_CLOCK=0` to use the original; if a check fails, the
+original is used. The user reported the enabled replacements worked in an
+interactive test.
 
-**This is not an AVI player replacement or crash fix.** Video decoding,
-rendering, audio, and the unchecked end-of-stream frame still use original
-code. See `AVI-RE.md` for the unresolved renderer and audio contracts.
+**The clock helper is not a full AVI player replacement.** Video decoding,
+rendering and audio still use original code; the separate null-frame guard
+below addresses the observed crash mechanism.
 
-`SHINE_REPLACE_AVI_START_CLOCK=1` separately enables a candidate for the video
-clock initializer at RVA `0x195d0`, redirecting only the call at `0x191bb`.
-It requires `SHINE_AVI_ORACLE_PATH` to name an accessible ASCII Windows path
-to a test AVI: the launcher compares both functions against that real VfW
-stream before patching. Hash and byte checks still apply; failure leaves the
-original call. The test opens this video before the game starts. This hook has
-not been tested during interactive playback and preserves the original
-end-of-stream behavior, including the crash hazard.
+The video clock initializer at RVA `0x195d0` is also enabled by default,
+redirecting only the call at `0x191bb`. The launcher finds `Data\Video\intronmg.avi` or
+`introhtt.avi` relative to the game root or `Bin` working directory. Alternatively,
+set `SHINE_AVI_ORACLE_PATH` to an accessible ASCII Windows path to a test AVI.
+The launcher compares both functions against that real VfW stream before
+patching. Set `SHINE_REPLACE_AVI_START_CLOCK=0` to use the original. Hash and byte checks still apply; failure leaves the
+original call. The test opens this video before the game starts. The user
+reported the enabled replacements worked in an interactive test. The clock
+initializer preserves the original end-of-stream timing; the separate guard
+handles a null frame.
 
 To run the extra clock comparison under Wine:
 
@@ -194,9 +197,9 @@ python3 scripts/test-render-parser.py --avi ../NMG/HTT/Data/Video/intronmg.avi
 
 The same real-file oracle checks Rust AVI file open and close against the DLL:
 successful open, reopen, missing file, close, and repeated null close.
-`SHINE_REPLACE_AVI_FILE=1` enables two independently guarded call-site hooks
-for those functions, after this oracle passes with `SHINE_AVI_ORACLE_PATH`.
-Other call sites remain original; neither hook has an interactive movie test.
+Two independently guarded call-site hooks for those functions are on by
+default after the same automatic AVI oracle passes. Set `SHINE_REPLACE_AVI_FILE=0`
+to keep those call sites original. Other call sites remain original.
 This does not change decoder or frame-update behavior.
 
 ### AVI null-frame crash guard
@@ -223,7 +226,8 @@ For comparison with the original crash behavior:
 SHINE_FIX_AVI_NULL_FRAME=0 SHINE_SKIP_CD_CHECK=1 wine Bin/Shine.exe
 ```
 
-Use the CD switch only if needed; it bypasses the disc check. On Windows cmd,
+The CD switch is now on by default and bypasses the disc check; use
+`SHINE_SKIP_CD_CHECK=0` to restore it. On Windows cmd,
 set `SHINE_FIX_AVI_NULL_FRAME` to `1` or `0` with `set`, then launch
 `Bin\Shine.exe` from the normal game working directory. To remove the
 override, run `set SHINE_FIX_AVI_NULL_FRAME=`. Do not rely on a crash in
