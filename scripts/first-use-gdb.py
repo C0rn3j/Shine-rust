@@ -5,12 +5,15 @@ Manifest rows are RVA, expected first bytes in hex, and a label, separated by
 whitespace. The caller is responsible for authenticating the loaded image.
 """
 import gdb
+import os
 import shlex
 
 
 class FirstUse(gdb.Breakpoint):
     def __init__(self, address, rva, label, output):
-        super().__init__(f"*{address:#x}", internal=True)
+        kind = (gdb.BP_HARDWARE_BREAKPOINT if os.environ.get("SHINE_GDB_HARDWARE") == "1"
+                else gdb.BP_BREAKPOINT)
+        super().__init__(f"*{address:#x}", type=kind, internal=True)
         self.silent = True
         self.rva = rva
         self.label = label

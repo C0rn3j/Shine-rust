@@ -167,7 +167,7 @@ It does not exercise the hook or a match. Keep occasional full-game tests.
 
 `scripts/first-use-gdb.py` provides a GDB Python command that installs
 one-shot software breakpoints for entries in a manifest. The initial
-`scripts/first-use-init.txt` lists six selected, unreplaced engine functions
+`scripts/first-use-init.txt` lists 16 selected, unreplaced engine functions
 from the application initialization path, not every function. It records each
 first breakpoint hit to a new log and automatically continues.
 
@@ -190,7 +190,26 @@ called before installation, omitted from the manifest, inlined, or executed in
 other DLLs are not covered. Breakpoints can affect timing and debugger
 interaction, and multiple threads and Wine's debugger integration have not
 been validated. The one-shot mechanism was tested on a local native sample,
-not yet against the game. Use a disposable game copy.
+and on two original engine functions under Wine, not yet in a game session.
+Use a disposable game copy.
+
+To reproduce the automated Wine/GDB test (requires `winedbg`, `gdb`, Python,
+the release build and the selected original DLL):
+
+```sh
+python3 scripts/test-first-use-wine.py
+```
+
+It stages a fresh test directory, verifies the DLL hash, launches the test-only
+oracle under a Wine GDB proxy, stops after the DLL loads, then records first
+hits on the original parser and global-reset function. It asserts both oracle
+comparisons pass and each entry appears exactly once. It uses hardware
+breakpoints because software breakpoints modify the code bytes checked by
+the oracle. Hardware breakpoint slots are limited and cannot support an
+entire-function inventory simultaneously. The test sets
+`SHINE_TEST_DEBUG_READY=1` to trigger an intentional debugger breakpoint;
+do not set that variable outside the test/debugger. The debugger proxy may
+listen on network interfaces: use a trusted isolated environment.
 
 The executable initializes callbacks before dynamically loading the DLL, unlike
 the original's implicit import (which loads it before WinMain). The binary's

@@ -47,6 +47,7 @@ extern "system" {
     fn GetCurrentProcess() -> Handle;
     fn VirtualProtect(address: *mut c_void, size: usize, protection: u32, old: *mut u32) -> i32;
     fn FlushInstructionCache(process: Handle, address: *const c_void, size: usize) -> i32;
+    fn DebugBreak();
 }
 
 #[link(name = "msvcrt")]
@@ -473,6 +474,10 @@ fn main() {
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
         if std::env::var_os("SHINE_TEST_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            if std::env::var_os("SHINE_TEST_DEBUG_READY").as_deref() == Some(std::ffi::OsStr::new("1")) {
+                log("oracle debugger-ready breakpoint");
+                DebugBreak();
+            }
             match compare_renderer_parser(engine).and_then(|_| compare_global_reset(engine)) {
                 Ok(()) => std::process::exit(0),
                 Err(error) => {
