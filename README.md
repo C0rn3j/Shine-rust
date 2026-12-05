@@ -137,9 +137,28 @@ bytes and engine disk hash are checked before patching. This caller supplies
 separate stack input and global output buffers. ASCII inputs with each field
 at most 31 bytes use Rust; other inputs fall back to the original, including
 its unchecked-copy risks. The log reports which path ran. Other callers are
-not redirected. This hook has not yet been runtime-tested; use an isolated
-game copy. A passing sample comparison is not proof of equivalence for all
-inputs or states.
+not redirected. Use an isolated game copy. A passing sample comparison is not
+proof of equivalence for all inputs or states.
+
+The user reported a successful match and exit with the Rust path logged twice.
+
+#### Run the parser comparison without launching the game
+
+On Linux with Wine, Python 3, and the Windows release build above:
+
+```sh
+python3 scripts/test-render-parser.py
+```
+
+The script copies `Shine.exe` and DLLs from `../Bin` to a temporary directory,
+uses the dedicated Wine prefix `/tmp/opencode/shine-oracle-wine`, and sets
+`SHINE_TEST_RENDER_PARSER=1`. The executable loads the original DLL, runs the
+comparison and exits with a success or failure status before `ShineRun`. The
+script requires both exit status zero and the pass log line. Use `--bin-dir`,
+`--prefix`, `--wine`, or `--timeout` to override defaults. The selected engine
+hash and entry bytes must still match. This runs original native DLL
+initialization and parser code under Wine; it is not a security sandbox.
+It does not exercise the hook or a match. Keep occasional full-game tests.
 
 The executable initializes callbacks before dynamically loading the DLL, unlike
 the original's implicit import (which loads it before WinMain). The binary's

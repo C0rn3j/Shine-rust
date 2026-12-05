@@ -423,6 +423,15 @@ fn main() {
             std::process::exit(1);
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
+        if std::env::var_os("SHINE_TEST_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            match compare_renderer_parser(engine) {
+                Ok(()) => std::process::exit(0),
+                Err(error) => {
+                    log(&format!("renderer parser test FAILED: {}", error));
+                    std::process::exit(1);
+                }
+            }
+        }
         let replace_parser = std::env::var_os("SHINE_REPLACE_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1"));
         if replace_parser || std::env::var_os("SHINE_COMPARE_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
             let saved_error = GetLastError();
