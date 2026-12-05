@@ -5,6 +5,36 @@ Target: `Bin/ShineEng.dll`, SHA-256
 Addresses below use image base `0x10000000`. These observations are not
 proof that all startup paths have been traced.
 
+## Observed startup inventory
+
+`progress/startup-first-use.txt` preserves the first-use trace and
+`progress/startup-observed.csv` lists its 170 unique engine RVAs in execution
+order, joined to names from a saved Ghidra project snapshot. Names may change;
+the hash and RVA identify entries. `review_status` is deliberately conservative:
+`unknown` means review has not been reconciled, not that no analysis exists.
+`assembly_reviewed_static` records an assembly review, not runtime verification
+or readiness for replacement. Two entries have been reconciled in this ledger;
+the other 168 require reconciliation, not necessarily fresh analysis.
+
+These are observed candidates, **not** a complete or minimal set required to
+reach the menu: execution stopped at window creation, and the tracer excludes
+DLL-load-time calls, named functions absent from its manifest, inlined code and
+other modules. Menu coverage requires a successful graphical trace and further
+static investigation. The saved-project names may omit unsaved GUI edits.
+
+### Allocator boundaries reviewed
+
+* `10007b10`: cdecl stack size; returns zero in EAX for zero size, otherwise
+  passes size and label `10169f08` to allocator virtual slot 0 and returns
+  its EAX. Assembly confirms the previously uncertain return. The allocator
+  method removes its two stack arguments. Ghidra finds 208 direct call sites;
+  indirect calls and exception/failure behavior are not established.
+* `1000a5a0`: receiver in ECX, no stack arguments. If +4 is nonzero it calls
+  allocator slot +8 with that pointer and clears +4; always clears +0xc and
+  then +8. EAX remains zero on the null branch or the allocator's return on
+  the other branch. Object identity, indirect callers and failure behavior
+  are unknown. Neither routine has a Rust replacement or oracle test here.
+
 ## Console, command and client initialization
 
 The headless first-use trace observed each entry below before failing to

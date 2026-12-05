@@ -1,5 +1,9 @@
 # Ghidra and Rust progress tracking
 
+`startup-first-use.txt` and `startup-observed.csv` preserve the incomplete
+startup trace and its conservative review ledger; see `../STARTUP-RE.md` for
+coverage limitations. This is separate from implementation status below.
+
 Ghidra remains authoritative for analysis, names, function comments and
 structure definitions. `shineeng.json` is the version-controlled authority for
 Rust progress. We do **not** overwrite Ghidra comments with statuses: the
