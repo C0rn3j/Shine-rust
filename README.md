@@ -192,6 +192,13 @@ To run the extra clock comparison under Wine:
 python3 scripts/test-render-parser.py --avi ../NMG/HTT/Data/Video/intronmg.avi
 ```
 
+The same real-file oracle checks Rust AVI file open and close against the DLL:
+successful open, reopen, missing file, close, and repeated null close.
+`SHINE_REPLACE_AVI_FILE=1` enables two independently guarded call-site hooks
+for those functions, after this oracle passes with `SHINE_AVI_ORACLE_PATH`.
+Other call sites remain original; neither hook has an interactive movie test.
+This does not change decoder or frame-update behavior.
+
 #### Run the parser comparison without launching the game
 
 On Linux with Wine, Python 3, and the Windows release build above:

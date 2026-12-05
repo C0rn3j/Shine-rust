@@ -335,6 +335,81 @@ unsafe fn compare_avi_start_clock(engine: Handle, path: &CStr) -> Result<(), Str
     Ok(())
 }
 
+unsafe extern "fastcall" fn avi_close_file(player: *mut u8) -> u32 {
+    let slot = player.add(4).cast::<Handle>();
+    let file = ptr::read_unaligned(slot);
+    if !file.is_null() {
+        AVIFileRelease(file);
+        ptr::write_unaligned(slot, ptr::null_mut());
+    }
+    0
+}
+
+unsafe extern "thiscall" fn avi_open_file(player: *mut u8, path: *const c_char) -> i32 {
+    let slot = player.add(4).cast::<Handle>();
+    if !ptr::read_unaligned(slot).is_null() {
+        avi_close_file(player);
+    }
+    ptr::write_unaligned(player.add(0x0c).cast::<u32>(), 0);
+    ptr::write_unaligned(player.add(0x08).cast::<u32>(), 0);
+    let status = AVIFileOpenA(slot, path, 0x20, ptr::null_mut());
+    if status != 0 {
+        avi_close_file(player);
+    }
+    status
+}
+
+unsafe fn compare_avi_file_functions(engine: Handle, path: &CStr) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine.cast::<u8>();
+    let open = base.add(0x18f90);
+    let close = base.add(0x18fe0);
+    if std::slice::from_raw_parts(open, 12) !=
+        [0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x46, 0x04, 0x8d, 0x7e, 0x04, 0x85, 0xc0] ||
+        std::slice::from_raw_parts(close, 10) !=
+        [0x56, 0x8b, 0xf1, 0x8b, 0x46, 0x04, 0x85, 0xc0, 0x74, 0x0d] {
+        return Err("AVI file helper entry differs".into());
+    }
+    let original_open: unsafe extern "thiscall" fn(*mut u8, *const c_char) -> i32 = std::mem::transmute(open);
+    let original_close: unsafe extern "fastcall" fn(*mut u8) -> u32 = std::mem::transmute(close);
+    let missing = std::ffi::CString::new(format!("{}.shine-oracle-missing", path.to_string_lossy())).unwrap();
+    AVIFileInit();
+    let mut expected = [0xa5u8; 0x1c8];
+    let mut actual = expected;
+    ptr::write_unaligned(expected.as_mut_ptr().add(12).cast::<u32>(), 0);
+    ptr::write_unaligned(actual.as_mut_ptr().add(12).cast::<u32>(), 0);
+    let mut result = Ok(());
+    // Existing handle on second open; final failed open also checks release.
+    for (index, candidate) in [path, path, missing.as_c_str(), path].into_iter().enumerate() {
+        let a = original_open(expected.as_mut_ptr().add(8), candidate.as_ptr());
+        let b = avi_open_file(actual.as_mut_ptr().add(8), candidate.as_ptr());
+        let file_a = ptr::read_unaligned(expected.as_ptr().add(12).cast::<u32>());
+        let file_b = ptr::read_unaligned(actual.as_ptr().add(12).cast::<u32>());
+        let mut normalized_a = expected;
+        let mut normalized_b = actual;
+        normalized_a[12..16].fill(0);
+        normalized_b[12..16].fill(0);
+        if a != b || (index != 2 && a != 0) || (index == 2 && a == 0) ||
+            (file_a == 0) != (file_b == 0) || normalized_a != normalized_b {
+            result = Err(format!("AVI file open differs: original={a:#x} rust={b:#x}"));
+            break;
+        }
+    }
+    let a = original_close(expected.as_mut_ptr().add(8));
+    let b = avi_close_file(actual.as_mut_ptr().add(8));
+    if a != b || expected != actual {
+        result = Err("AVI file close differs".into());
+    }
+    if original_close(expected.as_mut_ptr().add(8)) != avi_close_file(actual.as_mut_ptr().add(8)) ||
+        expected != actual {
+        result = Err("AVI null file close differs".into());
+    }
+    AVIFileExit();
+    result?;
+    log("AVI file comparison passed: open, reopen, missing file and close");
+    Ok(())
+}
+
 // This particular caller supplies a stack string and a separate global record.
 // Unsupported input is passed to the original, including its original risks.
 unsafe extern "C" fn replace_renderer_parser(input: *const u8, output: *mut u8) {
@@ -648,6 +723,7 @@ fn main() {
                 if let Ok(path) = std::env::var("SHINE_AVI_ORACLE_PATH") {
                     let path = std::ffi::CString::new(path).map_err(|_| "AVI oracle path contains NUL".to_string())?;
                     compare_avi_start_clock(engine, &path)
+                        .and_then(|_| compare_avi_file_functions(engine, &path))
                 } else {
                     Ok(())
                 }
@@ -685,6 +761,27 @@ fn main() {
                     log(&format!("AVI start clock replacement not installed: {}", error));
                 },
                 Err(error) => log(&format!("AVI start clock comparison FAILED or skipped: {}; replacement disabled", error)),
+            }
+            SetLastError(saved_error);
+        }
+        if std::env::var_os("SHINE_REPLACE_AVI_FILE").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            let saved_error = GetLastError();
+            let comparison = match std::env::var("SHINE_AVI_ORACLE_PATH") {
+                Ok(path) => std::ffi::CString::new(path)
+                    .map_err(|_| "AVI oracle path contains NUL".to_string())
+                    .and_then(|path| compare_avi_file_functions(engine, &path)),
+                Err(_) => Err("set SHINE_AVI_ORACLE_PATH to a test video".to_string()),
+            };
+            match comparison {
+                Ok(()) => {
+                    if let Err(error) = install_call_hook(engine, 0x19cb0, [0xe8, 0xdb, 0xf2, 0xff, 0xff], avi_open_file as *const ()) {
+                        log(&format!("AVI file open replacement not installed: {}", error));
+                    }
+                    if let Err(error) = install_call_hook(engine, 0x18f7a, [0xe8, 0x61, 0x00, 0x00, 0x00], avi_close_file as *const ()) {
+                        log(&format!("AVI file close replacement not installed: {}", error));
+                    }
+                }
+                Err(error) => log(&format!("AVI file comparison FAILED or skipped: {}; replacement disabled", error)),
             }
             SetLastError(saved_error);
         }
