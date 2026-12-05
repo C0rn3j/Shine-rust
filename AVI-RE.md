@@ -6,6 +6,46 @@ Ghidra is the canonical source for names, inferred types, and comments.
 This investigation covers the AVI player and its direct game/renderer/audio
 boundaries, not every implementation behind the renderer or Windows APIs.
 
+## Ghidra coverage index
+
+The following player routines now have descriptive names and entry comments in
+the selected `ShineEng.dll` Ghidra program. These are behavioral summaries,
+not claims that every error path or indirect dependency has been validated.
+
+| Address | Ghidra function | Role |
+|---|---|---|
+| 10018f30 | AviPlayerConstruct | Initialize selected fields and VfW |
+| 10018f70 | AviPlayerDestruct | Close streams/file and VfW |
+| 10018f90 | AviPlayerOpenFile | Open AVI file |
+| 10018fe0 | AviPlayerCloseFile | Release file |
+| 10019000 | AviPlayerOpenStreams | Acquire video/audio streams |
+| 100190d0 | AviPlayerCloseStreams | Stop and release streams |
+| 10019120 | AviPlayerStart | Start timer/video/audio |
+| 100191d0 | AviPlayerStop | Stop and reset playback |
+| 10019200 | CAviPlay_mfMovieUpdate | Decode, upload, draw |
+| 10019410 | AviPlayerInvalidateVideoClock | Invalidate clock |
+| 10019420 | AviPlayerPrepareVideo | Decoder, texture and DIB setup |
+| 100195d0 | AviPlayerStartVideoClock | Set clock and end time |
+| 10019630 | AviPlayerCloseDecoderAndTexture | Close decoder and texture |
+| 10019670 | AviPlayerPrepareAudio | Configure waveOut and buffers |
+| 10019910 | AviPlayerCloseAudio | Release audio buffers/device |
+| 10019980 | AviPlayerStartAudio | Prime and start audio |
+| 10019a50 | AviPlayerStopAudio | Reset/close audio |
+| 10019ab0 | AviPlayerResumeAudio | Restart waveOut |
+| 10019ad0 | AviPlayerReadAudioBlocks | Read AVI audio into ring |
+| 10019b70 | AviPlayerQueueAudioBlocks | Submit ring to waveOut |
+| 10019be0 | AviPlayerOnAudioComplete | Refill on completion |
+| 10019c20 | AviPlayerDispatchAudioComplete | Global player dispatcher |
+| 10019c30 | CommandPlayAvi | Command, render loop, teardown |
+
+`g_active_avi_player` is typed as `ShineAviPlayer *`; the player type is also
+applied to the constructor, video setup, update and decoder-close receiver.
+Field comments record evidence and uncertainties. The shared sound setup and
+shutdown routines `10047200` and `100475d0` have boundary comments; their
+full implementations, the renderer's indirect virtual targets in
+`RendOGL.dll`, Windows/VfW internals, and compiler exception helpers have not
+been comprehensively reversed. Unknown object gaps remain undefined on purpose.
+
 ## Reproduced end-of-stream hazard
 
 The reported game fault was at `10019286`, `mov ecx,[eax+8]`, inside
