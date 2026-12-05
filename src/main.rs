@@ -538,6 +538,14 @@ fn main() {
             log(&format!("GetProcAddress ShineRun failed: Win32 error {}", error));
             std::process::exit(1);
         }
+        if std::env::var_os("SHINE_DEBUG_GAME_READY").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            if let Err(error) = verify_engine(engine) {
+                log(&format!("game debugger breakpoint refused: {}", error));
+                std::process::exit(1);
+            }
+            log("game debugger-ready breakpoint");
+            DebugBreak();
+        }
         log(&format!("calling ShineRun at {:p}, RVA={:#x}; callbacks since startup: instance={} command={} show={}",
             address, (address as usize).wrapping_sub(engine as usize),
             INSTANCE_CALLS.load(Ordering::Relaxed), COMMAND_CALLS.load(Ordering::Relaxed), SHOW_CALLS.load(Ordering::Relaxed)));

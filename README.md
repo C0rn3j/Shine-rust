@@ -211,6 +211,37 @@ entire-function inventory simultaneously. The test sets
 do not set that variable outside the test/debugger. The debugger proxy may
 listen on network interfaces: use a trusted isolated environment.
 
+#### Trace a staged game session
+
+On Linux with Wine, GDB, Python 3 and a working graphical display:
+
+```sh
+python3 scripts/trace-game-wine.py /path/to/HTT /path/to/new-trace-directory --disable-intros
+```
+
+The source directory must contain `Bin` and `Data`; the output directory must
+not exist or be inside the source. The script copies the installation to a
+temporary directory, replaces its launcher, verifies the selected engine and
+OpenGL DLL hashes, disables the CD check, and runs it under Wine/GDB. The
+optional `--disable-intros` renames only the staged copies of the intro AVIs.
+If the source installation uses different DLLs, `--baseline-dir /path/to/Bin`
+can supply the selected DLLs for the staged copy; mixing files from different
+installations may affect behavior.
+
+The curated manifest, trace, debugger transcript, launcher log and engine log
+are saved in the new output directory. Review logs for private data before
+sharing. Exit code 2 means the engine did not return normally or the session
+timed out; a trace can still contain useful partial data. Exit code 0 only
+means `ShineRun` returned, not that a match was played. Use `--timeout` to
+change the default five-minute limit. The prefix is
+`${XDG_CACHE_HOME:-~/.cache}/shine-game-trace-wine`; the game can change it.
+This runner uses intrusive software breakpoints, misses DLL-load-time calls,
+and observes only the 16 selected entries. It does not force the game to
+choose OpenGL; configure the source game to use it. A headless local test
+observed 12 entries before window creation failed; full interactive gameplay,
+multithread behavior and breakpoint overhead remain unvalidated. The GDB proxy
+may listen on network interfaces; use a trusted isolated environment.
+
 The executable initializes callbacks before dynamically loading the DLL, unlike
 the original's implicit import (which loads it before WinMain). The binary's
 unused `FindWindowA("Shine", NULL)` call is not reproduced. The original icon
