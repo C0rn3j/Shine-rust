@@ -234,8 +234,15 @@ installed` or `AVI null-frame guard disabled`; a rejected guard logs `not
 installed`. Each launch appends to this log. The automated `--avi` test
 exercises a real VfW decoder returning null through both original update
 branches and checks a valid direct frame reaches a mock renderer. It does not
-establish interactive playback, sound, valid-frame stretching, or full game
-compatibility. A null result for any reason ends playback, possibly early.
+establish all interactive playback, sound, valid-frame stretching, or full game
+compatibility. The user reported the guard works during intro playback; exact
+test configuration and broader coverage are not established. A null result for
+any reason ends playback, possibly early.
+
+Wine may log `fixme:avifile:AVIFileExit (): stub!` at movie cleanup. This is
+Wine's own AVIFileExit diagnostic, not a null-frame-guard error. Wine upstream
+currently logs this because the API is stubbed; it does not prove complete
+library cleanup. Do not remove the engine's call just to hide the message.
 
 #### Run the parser comparison without launching the game
 
