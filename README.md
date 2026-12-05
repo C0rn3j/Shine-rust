@@ -22,8 +22,12 @@ sites by default. Set `SHINE_REPLACE_INPUT_TOKENS=0` to disable them. They
 preserve the original signed-byte rules and malformed-input overrun hazard.
 
 Script whitespace/character skipping is enabled at nine selected call sites;
-set `SHINE_REPLACE_SCRIPT_SKIP=0` to retain the original. This new batch has
-not yet been tested in an interactive session.
+set `SHINE_REPLACE_SCRIPT_SKIP=0` to retain the original. The user reported
+that a build with this batch worked in an interactive game session.
+
+Client vector-record initialization is enabled at two guarded call sites;
+`SHINE_REPLACE_VECTOR_RECORD=0` retains the original calls. This latest batch
+has not yet been tested interactively.
 
 ## Build
 

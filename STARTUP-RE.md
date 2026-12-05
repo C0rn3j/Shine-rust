@@ -70,7 +70,17 @@ disables the batch. Indirect call coverage is unknown.
 
 The user reported that the preceding build, including the default input token
 and clear helper hooks, launched and reached gameplay. That report predates
-the script-skip batch and does not verify it.
+the script-skip batch. A subsequent user test reported the script-skip build
+also worked; it predates the vector-record batch below.
+
+### Client vector-record defaults
+
+`1001bd50` writes 25 fixed 32-bit values at +4 through +0x64, leaves +0
+unchanged and returns zero. The record's semantics are still unknown. The
+Rust candidate was compared against the DLL using four initial patterns,
+canaries and an unaligned receiver. Two direct startup sites are guarded and
+default-on; `SHINE_REPLACE_VECTOR_RECORD=0` disables them. Indirect call
+coverage and concurrent observation of intermediate writes remain unknown.
 
 ## Console, command and client initialization
 

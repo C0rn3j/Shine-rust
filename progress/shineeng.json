@@ -2,6 +2,16 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x1bd50": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::initialize_vector_record"],
+      "evidence": ["src/main.rs::compare_vector_record", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x1c063", "0x1c06e"],
+      "switch": "SHINE_REPLACE_VECTOR_RECORD",
+      "notes": "Four patterns, canaries and unaligned object compared. Record meaning and indirect callers unknown."
+    },
     "0x14f430": {
       "implementation": "candidate",
       "verification": "oracle_sampled",

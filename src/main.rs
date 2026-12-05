@@ -11,6 +11,51 @@ use sha2::{Digest, Sha256};
 
 type Handle = *mut c_void;
 
+unsafe extern "fastcall" fn initialize_vector_record(object: *mut u8) -> u32 {
+    for (offset, value) in [
+        (0x24,0x3f800000u32),(0x20,0x3f800000),(0x1c,0x3f800000),
+        (0x0c,0),(0x08,0),(0x04,0),(0x18,0),(0x14,0),(0x10,0),
+        (0x30,0),(0x2c,0),(0x28,0),(0x34,0),
+        (0x40,0x3f000000),(0x3c,0x3f000000),(0x38,0x3f000000),
+        (0x4c,0x3e4ccccd),(0x48,0x3e4ccccd),(0x44,0x3e4ccccd),
+        (0x58,0),(0x54,0),(0x50,0),
+        (0x64,0x3f000000),(0x60,0x3f000000),(0x5c,0x3f000000),
+    ] {
+        ptr::write_unaligned(object.add(offset).cast::<u32>(), value);
+    }
+    0
+}
+
+unsafe fn compare_vector_record(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x1bd50) as *const u8;
+    if std::slice::from_raw_parts(entry, 100) != [
+        0xba,0,0,0x80,0x3f,0x33,0xc0,0x89,0x51,0x24,0x89,0x51,0x20,0x89,0x51,0x1c,
+        0xba,0,0,0,0x3f,0x89,0x41,0x0c,0x89,0x41,0x08,0x89,0x41,0x04,0x89,0x41,
+        0x18,0x89,0x41,0x14,0x89,0x41,0x10,0x89,0x41,0x30,0x89,0x41,0x2c,0x89,0x41,
+        0x28,0x89,0x41,0x34,0x89,0x51,0x40,0x89,0x51,0x3c,0x89,0x51,0x38,0xc7,0x41,
+        0x4c,0xcd,0xcc,0x4c,0x3e,0xc7,0x41,0x48,0xcd,0xcc,0x4c,0x3e,0xc7,0x41,0x44,
+        0xcd,0xcc,0x4c,0x3e,0x89,0x41,0x58,0x89,0x41,0x54,0x89,0x41,0x50,0x89,0x51,
+        0x64,0x89,0x51,0x60,0x89,0x51,0x5c,0xc3,
+    ] { return Err("vector record initializer bytes differ".into()); }
+    let original: unsafe extern "fastcall" fn(*mut u8) -> u32 = std::mem::transmute(entry);
+    for seed in [0u32, 0xa5a5a5a5, 0xffffffff, 0x12345678] {
+        let mut expected = [seed; 30];
+        let mut actual = expected;
+        if original(expected.as_mut_ptr().add(1).cast()) !=
+            initialize_vector_record(actual.as_mut_ptr().add(1).cast()) || expected != actual {
+            return Err(format!("vector record initializer differs for pattern {seed:#x}"));
+        }
+    }
+    let mut expected = [0xa5a5a5a5u32; 30];
+    let mut actual = expected;
+    if original(expected.as_mut_ptr().cast::<u8>().add(1)) != initialize_vector_record(actual.as_mut_ptr().cast::<u8>().add(1)) || expected != actual {
+        return Err("vector record initializer differs on unaligned object".into());
+    }
+    log("vector record initializer comparison passed: four patterns and canaries");
+    Ok(())
+}
+
 // EAX retains the cursor on a NUL exit; the original's AL membership scan
 // clears its low byte on a non-member exit. Some callers may observe it.
 unsafe extern "C" fn script_skip_chars(cursor: *mut *const u8, skip: *const u8) -> usize {
@@ -1027,6 +1072,7 @@ fn main() {
                 .and_then(|_| compare_startup_clear_helpers(engine))
                 .and_then(|_| compare_input_tokens(engine))
                 .and_then(|_| compare_script_skip_chars(engine))
+                .and_then(|_| compare_vector_record(engine))
                 .and_then(|_| compare_avi_invalidate_clock(engine));
             let comparisons = comparisons.and_then(|_| {
                 if let Ok(path) = std::env::var("SHINE_AVI_ORACLE_PATH") {
@@ -1200,6 +1246,23 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("script skip replacement disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_VECTOR_RECORD") {
+            let saved_error = GetLastError();
+            match compare_vector_record(engine) {
+                Ok(()) => for (site, bytes) in [
+                    (0x1c063, [0xe8,0xe8,0xfc,0xff,0xff]),
+                    (0x1c06e, [0xe8,0xdd,0xfc,0xff,0xff]),
+                ] {
+                    if let Err(error) = install_call_hook(engine, site, bytes, initialize_vector_record as *const ()) {
+                        log(&format!("vector record replacement at {site:#x} not installed: {error}"));
+                    }
+                },
+                Err(error) => log(&format!("vector record comparison FAILED or skipped: {}; replacement disabled", error)),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("vector record replacement disabled");
         }
         if std::env::var_os("SHINE_TRACE_INIT").as_deref() == Some(std::ffi::OsStr::new("1")) {
             ORIGINAL_STARTUP.store((engine as usize + 0x13df70) as *mut c_void, Ordering::Release);
