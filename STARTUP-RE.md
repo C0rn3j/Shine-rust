@@ -44,6 +44,19 @@ enabled at the four direct sites recorded in `progress/shineeng.json`.
 Instruction and DLL guards remain in place; indirect coverage is unknown.
 `SHINE_REPLACE_STARTUP_CLEARS=0` disables this batch.
 
+### Input-binding token helpers
+
+`101477f0` measures the leading signed-byte run in `0`–`9` or `@`–`0x7f`,
+writes its length and returns the original pointer. `10147820` skips literal
+spaces, reports whether the first non-space byte is the delimiter or NUL,
+then searches for such a token byte. Its scan does not stop at NUL after an
+initial nonzero byte. The Rust candidates intentionally preserve this unsafe
+original behavior. The oracle compares all 256 initial byte values, two
+prefix lengths and four delimiters with a reachable token; it does not test
+invalid pointers, output aliasing, or prove equivalence for all strings.
+Six direct call sites are default-on with hash, entry-byte and call-byte
+guards; use `SHINE_REPLACE_INPUT_TOKENS=0` to retain original calls.
+
 ## Console, command and client initialization
 
 The headless first-use trace observed each entry below before failing to

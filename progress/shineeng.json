@@ -2,6 +2,26 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x1477f0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::input_measure_token"],
+      "evidence": ["src/main.rs::compare_input_tokens", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x1475ba", "0x14760a", "0x147773"],
+      "switch": "SHINE_REPLACE_INPUT_TOKENS",
+      "notes": "Signed-byte classification; direct caller sites only."
+    },
+    "0x147820": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::input_skip_to_token"],
+      "evidence": ["src/main.rs::compare_input_tokens", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x1475a0", "0x1475f2", "0x14775b"],
+      "switch": "SHINE_REPLACE_INPUT_TOKENS",
+      "notes": "Preserves original unterminated scan hazard; oracle inputs always contain a reachable token."
+    },
     "0x124c90": {
       "implementation": "candidate",
       "verification": "oracle_sampled",

@@ -11,6 +11,67 @@ use sha2::{Digest, Sha256};
 
 type Handle = *mut c_void;
 
+fn input_token_byte(byte: u8) -> bool {
+    let c = byte as i8;
+    c >= b'0' as i8 && (c <= b'9' as i8 || c >= b'@' as i8)
+}
+
+unsafe extern "C" fn input_measure_token(text: *const u8, length: *mut u32) -> *const u8 {
+    let mut count = 0usize;
+    while input_token_byte(*text.add(count)) { count += 1; }
+    ptr::write_unaligned(length, count as u32);
+    text
+}
+
+unsafe extern "C" fn input_skip_to_token(mut text: *const u8, end: *mut u32, delimiter: i32) -> *const u8 {
+    ptr::write_unaligned(end, 0);
+    while *text == b' ' { text = text.add(1); }
+    if (*text as i8 as i32) == delimiter || *text == 0 {
+        ptr::write_unaligned(end, 1);
+    }
+    if *text != 0 {
+        while !input_token_byte(*text) { text = text.add(1); }
+    }
+    text
+}
+
+unsafe fn compare_input_tokens(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let measure = (base + 0x1477f0) as *const u8;
+    let skip = (base + 0x147820) as *const u8;
+    if std::slice::from_raw_parts(measure, 34) !=
+        [0x8b,0x44,0x24,0x04,0x33,0xd2,0x8a,0x0c,0x02,0x80,0xf9,0x30,0x7c,0x0d,0x80,0xf9,0x39,0x7e,0x05,0x80,0xf9,0x40,0x7c,0x03,0x42,0xeb,0xeb,0x8b,0x4c,0x24,0x08,0x89,0x11,0xc3] ||
+       std::slice::from_raw_parts(skip, 81) !=
+        [0x8b,0x4c,0x24,0x08,0x8b,0x44,0x24,0x04,0xc7,0x01,0,0,0,0,0x8a,0x10,0x80,0xfa,0x20,0x75,0x09,0x8a,0x50,0x01,0x40,0x80,0xfa,0x20,0x74,0xf7,0x0f,0xbe,0x10,0x56,0x8b,0x74,0x24,0x10,0x3b,0xd6,0x5e,0x75,0x06,0xc7,0x01,1,0,0,0,0x80,0x38,0,0x75,0x07,0xc7,0x01,1,0,0,0,0xc3,0x8a,0x08,0x80,0xf9,0x30,0x7c,0x0a,0x80,0xf9,0x39,0x7e,0xf3,0x80,0xf9,0x40,0x7d,0xee,0x40,0xeb,0xec] {
+        return Err("input token entry bytes differ".into());
+    }
+    let original_measure: unsafe extern "C" fn(*const u8, *mut u32) -> *const u8 = std::mem::transmute(measure);
+    let original_skip: unsafe extern "C" fn(*const u8, *mut u32, i32) -> *const u8 = std::mem::transmute(skip);
+    for byte in 0..=255u8 {
+        for prefix in [0usize, 2] {
+            let mut input = [b' '; 6];
+            input[prefix] = byte;
+            input[prefix + 1] = b'A';
+            input[prefix + 2] = 0;
+            let text = input.as_ptr();
+            let (mut expected, mut actual) = (0xdeadbeefu32, 0xdeadbeefu32);
+            if original_measure(text, &mut expected) != input_measure_token(text, &mut actual) || expected != actual {
+                return Err(format!("input token measure differs for {byte:#x} prefix {prefix}"));
+            }
+            for delimiter in [0, b':' as i32, byte as i8 as i32, 255] {
+                expected = 0xdeadbeef;
+                actual = expected;
+                if original_skip(text, &mut expected, delimiter) != input_skip_to_token(text, &mut actual, delimiter) || expected != actual {
+                    return Err(format!("input token skip differs for {byte:#x} prefix {prefix} delimiter {delimiter}"));
+                }
+            }
+        }
+    }
+    log("input token comparison passed: all byte values, prefixes, and delimiters");
+    Ok(())
+}
+
 // SizeBufferClear returns its input pointer in EAX, despite being decompiled
 // as void. Only the used count and shared bit offset are changed.
 unsafe extern "C" fn size_buffer_clear(buffer: *mut u8) -> *mut u8 {
@@ -923,6 +984,7 @@ fn main() {
                 .and_then(|_| compare_global_reset(engine))
                 .and_then(|_| compare_object_fields(engine))
                 .and_then(|_| compare_startup_clear_helpers(engine))
+                .and_then(|_| compare_input_tokens(engine))
                 .and_then(|_| compare_avi_invalidate_clock(engine));
             let comparisons = comparisons.and_then(|_| {
                 if let Ok(path) = std::env::var("SHINE_AVI_ORACLE_PATH") {
@@ -1051,6 +1113,27 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("startup clear replacements disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_INPUT_TOKENS") {
+            let saved_error = GetLastError();
+            match compare_input_tokens(engine) {
+                Ok(()) => for (site, bytes, target) in [
+                    (0x1475a0, [0xe8,0x7b,0x02,0x00,0x00], input_skip_to_token as *const ()),
+                    (0x1475f2, [0xe8,0x29,0x02,0x00,0x00], input_skip_to_token as *const ()),
+                    (0x14775b, [0xe8,0xc0,0x00,0x00,0x00], input_skip_to_token as *const ()),
+                    (0x1475ba, [0xe8,0x31,0x02,0x00,0x00], input_measure_token as *const ()),
+                    (0x14760a, [0xe8,0xe1,0x01,0x00,0x00], input_measure_token as *const ()),
+                    (0x147773, [0xe8,0x78,0x00,0x00,0x00], input_measure_token as *const ()),
+                ] {
+                    if let Err(error) = install_call_hook(engine, site, bytes, target) {
+                        log(&format!("input token replacement at {site:#x} not installed: {error}"));
+                    }
+                },
+                Err(error) => log(&format!("input token comparison FAILED or skipped: {}; replacements disabled", error)),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("input token replacements disabled");
         }
         if std::env::var_os("SHINE_TRACE_INIT").as_deref() == Some(std::ffi::OsStr::new("1")) {
             ORIGINAL_STARTUP.store((engine as usize + 0x13df70) as *mut c_void, Ordering::Release);
