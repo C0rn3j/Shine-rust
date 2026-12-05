@@ -41,6 +41,67 @@ Exact object ownership, all flag meanings and teardown remain open.
 `10002e60`, registered as `serlist`, starts discovery and schedules callbacks;
 the complete discovery protocol is not yet mapped.
 
+### Driver and socket lifecycle
+
+Static constructors at `10004432` and `1012d0f0`, currently outside
+Ghidra-defined functions, write vtable pointers `101563a0` and `1015bcc8`
+into objects `101a3320` and `103b1a68` respectively. The former appears in
+the transport driver pointer table at `10193b08`; the latter is reached
+through `10193b2c` for hostname resolution. These are distinct interfaces.
+The following target lists are raw 32-bit pointer slots, not verified method
+signatures. Several targets are not currently defined as Ghidra functions,
+including the first transport slot and Winsock slot `+0x38`.
+
+| Transport vtable offset | Target | Observed call context |
+|---|---|---|
+| `00` | `10004890` | Initialization; `-1` denotes failure (`10003b10`). |
+| `04` | `10004960` | Called with `1` when listening enabled (`10003b10`). |
+| `08` | `10005430` | Called with `1` and `0` in scheduled discovery callbacks (`10002f30`, `10002ff0`). |
+| `0c` | `10005d50` | Not yet analyzed. |
+| `10` | `10005cf0` | Not yet analyzed. |
+| `14` | `10004f20` | Poll for connection candidate (`10003920`). |
+| `18` | `100044c0` | Get-message dispatch (`10003a30`). |
+| `1c` | `10004460` | Not yet analyzed. |
+| `20` | `10004940` | Close/cleanup candidate called with socket (`100039f0`). |
+| `24` | `10004900` | Driver shutdown candidate (`10003db0`). |
+| `28` | `100059d0` | Not yet analyzed. |
+| `2c` | `10005490` | Master-related operation (`10003470`). |
+| `30` | `100054a0` | Master-related operation (`10003500`). |
+| `34` | `100054b0` | Not yet analyzed. |
+| `38` | `10005670` | Called by `100036d0`; purpose unresolved. |
+
+Winsock LAN vtable `1015bcc8` slots `00..48` point respectively to
+`1012d500`, `1012d760`, `1012d940`, `1012d990`, `1012da50`, `10003b00`,
+`1012da80`, `1012dad0`, `1012dc00`, `1012db80`, `1012dc40`,
+`1012dc80`, `1012dd00`, `1012dd70`, `1012ddf0`, `1012df30`,
+`1012df70`, `1012df90`, `1012da20`. Slot `+0x38` is the address
+resolution call used by the master-host code. Further pointers follow; the
+table extent and the precise contracts of every slot remain unresolved.
+Static pointer values and call sites do not prove which drivers execute.
+
+`10002890` takes a socket from the network object's free list `+0x30`, links
+it to the active list `+0x34`, clears socket `+0x20`, stores the current
+driver index at `+0x2c`, and initializes several embedded buffers.
+`10002a20` moves a socket back to the free list and sets `+0x20` to one;
+the error callback for a missing socket has not been tested for return.
+`10003a30` rejects a null or inactive socket, resets the embedded
+`ShineSizeBuffer` at `+0x8154`, and calls that driver's slot `+0x18`.
+`100039f0` calls slot `+0x20` and recycles an active socket;
+`10003db0` iterates active sockets and calls slot `+0x24` for initialized
+drivers. Lifetime and mutation of the active list during shutdown require
+assembly-level review.
+
+### Local handshake candidate
+
+When `DAT_103b1a60 == 0`, `10003920` calls `100037c0`, which reads a
+local staging buffer: it accepts a 32-bit `-1`, byte `1`, NUL-terminated
+`SHINE`, byte `3`, then a signed 16-bit value. On successful allocation it
+sets socket fields `+0x2a198` to `0x302` and `+0x2a19a` to that value,
+and stages a response consisting of `-1`, byte `0x81`, and 16-bit `0x302`
+through `10003730`. This is a local-buffer branch; it is **not** by itself
+proof that the same bytes occur on the wire. The serializer's bit alignment
+and byte order, malformed inputs and other handshake paths remain open.
+
 | Address | Ghidra function | Evidence / qualification |
 |---|---|---|
 | `10001070` | `NetworkMessageWriteBits` | Writes low bits LSB-first. Checks at least four bytes of remaining capacity before writing regardless of width; signed-width/error quirks need an oracle. |
@@ -52,13 +113,29 @@ the complete discovery protocol is not yet mapped.
 | `10001410`, `10001440`, `10001470` | `NetworkMessageReadSignedByte`, `ReadUnsignedByte`, `ReadSigned16` | Wrappers; byte reader has a bounds check, but do not assume all wrappers do. |
 | `100014a0`, `100014d0` | `NetworkMessageRead32`, `ReadFloat32` | Named wrappers; floating-point representation and failure paths need review. |
 | `10001510` | `NetworkMessageReadString` | Returns a shared static buffer, overwritten by subsequent calls; alignment adjustment and direct unchecked bit reads are important. |
-| `10001570` | `NetworkMessageReadFixed24` | Named fixed-point reader; scaling and signedness need review. |
+| `10001570` | `NetworkMessageReadFixed24` | Existing Ghidra analysis: signed 16-bit component plus unsigned byte / 256, returned via x87; component failure paths are independent. |
 | `10001600` | `NetworkMessageParseDeltaObject` | Delta-object parser; schema, bounds, and ownership unreviewed. |
+| `10001990` | `FUN_10001990` | Table-driven delta writer; see below. |
 | `10002840` | `NetworkStoreCurrentTimestamp` | Startup timestamp helper; clock semantics require review. |
 
 These are known candidates, not a complete list. In particular client and
 server message parsing, delta writing, scheduling, driver calls and game
 protocol functions remain to be inventoried.
+
+### Delta-object encoding (static evidence)
+
+Writer `10001990` and parser `10001600` iterate 54 descriptors at
+`10168838..10168b97`, 16 bytes each. The writer emits a 10-bit object number,
+then removal/change control bits; when fields change, a five-bit selector
+chooses a mask-table entry or selector `31` signals an explicit 54-bit mask
+(six eight-bit chunks and six final bits). Each descriptor supplies an object
+offset, width and flags used for comparison and encoding. A zero width takes
+a float-like path with a one-bit selector and either a biased 13-bit integer
+or raw 32 bits. The parser copies 44 dwords for unchanged objects and clears
+44 dwords for removals. The writer's object-number validation differs in its
+upper-bound expression from the parser's; don't normalize that difference
+without assembly/oracle verification. Descriptor field names, lookup tables,
+writer/parser edge cases, and the full object schema remain open.
 
 ## Data structures
 
@@ -82,6 +159,10 @@ in master resolution at `+0x92c` and `+0x930..0x93f`. These are partial
 observations, not a validated complete CNet or socket layout. Record fields,
 ownership, virtual tables, packing, and protocol wire structures remain
 unresolved; don't manufacture complete structs from sparse offsets.
+The Ghidra type `ShineSocketPartial` records only the observed socket
+allocation size `0x2a1a0`, list pointer, inactive flag, driver index, and
+embedded buffers `+0x4114` and `+0x8154`, with explicit unknown padding.
+`10003ac0` appends to the former; labeling it outgoing is tentative.
 
 ## Transport discovery and remaining work
 
