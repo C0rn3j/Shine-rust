@@ -123,6 +123,46 @@ unsafe fn compare_renderer_parser(engine: Handle) -> Result<(), String> {
     Ok(())
 }
 
+// This particular caller supplies a stack string and a separate global record.
+// Unsupported input is passed to the original, including its original risks.
+unsafe extern "C" fn replace_renderer_parser(input: *const u8, output: *mut u8) {
+    let saved_error = GetLastError();
+    let mut name_len = 0usize;
+    let mut suffix_len = 0usize;
+    let mut suffix = false;
+    let mut supported = !input.is_null() && !output.is_null();
+    if supported {
+        for i in 0..=63 {
+            let byte = *input.add(i);
+            if byte == 0 { break; }
+            if !byte.is_ascii() { supported = false; break; }
+            if byte == b'.' && !suffix {
+                suffix = true;
+            } else if suffix {
+                suffix_len += 1;
+            } else {
+                name_len += 1;
+            }
+            if name_len > 31 || suffix_len > 31 { supported = false; break; }
+        }
+    }
+    SetLastError(saved_error);
+    if supported {
+        parse_renderer_selection(input, output);
+    } else {
+        let original: unsafe extern "C" fn(*const u8, *mut u8) =
+            std::mem::transmute(ORIGINAL_RENDER_PARSER.load(Ordering::Acquire));
+        original(input, output);
+    }
+    let result_error = GetLastError();
+    log(if supported {
+        "renderer parser call: Rust replacement used"
+    } else {
+        "renderer parser call: original fallback used"
+    });
+    SetLastError(result_error);
+}
+
 static INSTANCE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static COMMAND_LINE: AtomicPtr<c_char> = AtomicPtr::new(ptr::null_mut());
 static SHOW: AtomicI32 = AtomicI32::new(10); // SW_SHOWDEFAULT
@@ -133,6 +173,7 @@ static ORIGINAL_STARTUP: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ORIGINAL_APP_INIT: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ENGINE_BASE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ORIGINAL_RENDER_LOAD: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static ORIGINAL_RENDER_PARSER: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 
 unsafe fn log_arguments(label: &str, argc: i32, argv: *const *const c_char) {
     log(&format!("{} argc={} argv={:p}", label, argc, argv));
@@ -382,10 +423,18 @@ fn main() {
             std::process::exit(1);
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
-        if std::env::var_os("SHINE_COMPARE_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        let replace_parser = std::env::var_os("SHINE_REPLACE_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1"));
+        if replace_parser || std::env::var_os("SHINE_COMPARE_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
             let saved_error = GetLastError();
-            if let Err(error) = compare_renderer_parser(engine) {
-                log(&format!("renderer parser comparison FAILED or skipped: {}", error));
+            match compare_renderer_parser(engine) {
+                Ok(()) if replace_parser => {
+                    ORIGINAL_RENDER_PARSER.store((engine as usize + 0x263f0) as *mut c_void, Ordering::Release);
+                    if let Err(error) = install_call_hook(engine, 0x263c3, [0xe8, 0x28, 0x00, 0x00, 0x00], replace_renderer_parser as *const ()) {
+                        log(&format!("renderer parser replacement not installed: {}", error));
+                    }
+                }
+                Err(error) => log(&format!("renderer parser comparison FAILED or skipped: {}; replacement disabled", error)),
+                _ => {}
             }
             SetLastError(saved_error);
         }
