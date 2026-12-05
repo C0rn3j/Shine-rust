@@ -151,7 +151,7 @@ python3 scripts/test-render-parser.py
 ```
 
 The script copies `Shine.exe` and DLLs from `../Bin` to a temporary directory,
-uses the dedicated Wine prefix `/tmp/opencode/shine-oracle-wine`, and sets
+uses the dedicated Wine prefix `${XDG_CACHE_HOME:-~/.cache}/shine-oracle-wine`, and sets
 `SHINE_TEST_RENDER_PARSER=1`. The executable loads the original DLL, runs the
 parser comparison and a test-only comparison of the three-global reset at
 RVA `0x260f0`, and exits with a success or failure status before `ShineRun`.

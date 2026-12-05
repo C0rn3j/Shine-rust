@@ -24,10 +24,12 @@ def main():
     if hashlib.sha256((dlls / "ShineEng.dll").read_bytes()).hexdigest() != EXPECTED:
         raise RuntimeError("engine DLL hash mismatch")
     env = {k: v for k, v in os.environ.items() if not k.startswith("SHINE_")}
-    env.update(WINEPREFIX="/tmp/opencode/shine-trace-wine", WINEDEBUG="-all",
+    prefix_root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+    prefix_root.mkdir(parents=True, exist_ok=True)
+    env.update(WINEPREFIX=str((prefix_root / "shine-trace-wine").resolve()), WINEDEBUG="-all",
                SHINE_TEST_RENDER_PARSER="1", SHINE_TEST_DEBUG_READY="1",
                SHINE_GDB_HARDWARE="1", DEBUGINFOD_URLS="")
-    with tempfile.TemporaryDirectory(prefix="shine-debug-", dir="/tmp/opencode") as tmp:
+    with tempfile.TemporaryDirectory(prefix="shine-debug-") as tmp:
         work = Path(tmp)
         shutil.copy2(exe, work / "Shine.exe")
         for dll in dlls.glob("*.dll"):

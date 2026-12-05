@@ -18,7 +18,7 @@ def main():
                         help="directory containing the selected original DLLs")
     parser.add_argument("--wine", default="wine")
     parser.add_argument("--prefix", type=Path,
-                        default=Path("/tmp/opencode/shine-oracle-wine"),
+                        default=Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "shine-oracle-wine",
                         help="dedicated Wine prefix (created if missing)")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
@@ -29,6 +29,7 @@ def main():
         parser.error(f"ShineEng.dll missing from {args.bin_dir}")
 
     env = {k: v for k, v in os.environ.items() if not k.startswith("SHINE_")}
+    args.prefix.resolve().parent.mkdir(parents=True, exist_ok=True)
     env.update(WINEPREFIX=str(args.prefix.resolve()), WINEDEBUG="-all",
                SHINE_TEST_RENDER_PARSER="1")
     parent = "/tmp/opencode" if Path("/tmp/opencode").is_dir() else None
