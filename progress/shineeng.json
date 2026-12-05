@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+  "functions": {
+    "0x260f0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "test_only",
+      "rust": ["src/main.rs::reset_three_globals"],
+      "evidence": ["src/main.rs::compare_global_reset"],
+      "notes": "Two initial states; not hooked."
+    },
+    "0x263f0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::replace_renderer_parser", "src/main.rs::parse_renderer_selection"],
+      "evidence": ["src/main.rs::compare_renderer_parser", "scripts/test-render-parser.py"],
+      "call_sites": ["0x263c3"],
+      "switch": "SHINE_REPLACE_RENDER_PARSER",
+      "notes": "Unsupported inputs fall back to original."
+    },
+    "0x125b90": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::object_fields_nonzero", "src/main.rs::replace_object_fields_nonzero"],
+      "evidence": ["src/main.rs::compare_object_fields"],
+      "call_sites": ["0x125bf0"],
+      "switch": "SHINE_REPLACE_CONSOLE_LINK_CHECK"
+    },
+    "0x19410": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::avi_invalidate_clock"],
+      "evidence": ["src/main.rs::compare_avi_invalidate_clock"],
+      "call_sites": ["0x191e2"],
+      "switch": "SHINE_REPLACE_AVI_CLOCK"
+    },
+    "0x195d0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::avi_start_video_clock"],
+      "evidence": ["src/main.rs::compare_avi_start_clock"],
+      "call_sites": ["0x191bb"],
+      "switch": "SHINE_REPLACE_AVI_START_CLOCK"
+    },
+    "0x18f90": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::avi_open_file"],
+      "evidence": ["src/main.rs::compare_avi_file_functions"],
+      "call_sites": ["0x19cb0"],
+      "switch": "SHINE_REPLACE_AVI_FILE"
+    },
+    "0x18fe0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::avi_close_file"],
+      "evidence": ["src/main.rs::compare_avi_file_functions"],
+      "call_sites": ["0x18f7a"],
+      "switch": "SHINE_REPLACE_AVI_FILE"
+    },
+    "0x19200": {
+      "implementation": "guard_only",
+      "verification": "guard_tested",
+      "deployment": "in_function_guard",
+      "rust": ["src/main.rs::install_avi_null_frame_guard"],
+      "evidence": ["src/main.rs::test_avi_null_frame_guard", "AVI-RE.md"],
+      "switch": "SHINE_FIX_AVI_NULL_FRAME",
+      "notes": "Null frame guard; original update remains in use."
+    },
+    "0x13d370": {
+      "implementation": "intentional_bypass",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::skip_cd_check"],
+      "evidence": ["scripts/test-default-hooks.py"],
+      "call_sites": ["0x13ce6f"],
+      "switch": "SHINE_SKIP_CD_CHECK",
+      "notes": "Intentional behavior change, not equivalent implementation."
+    }
+  },
+  "structs": {}
+}

@@ -1,0 +1,88 @@
+# Ghidra and Rust progress tracking
+
+Ghidra remains authoritative for analysis, names, function comments and
+structure definitions. `shineeng.json` is the version-controlled authority for
+Rust progress. We do **not** overwrite Ghidra comments with statuses: the
+separate manifest avoids stale duplicate state and preserves analysis comments.
+Entries are keyed by executable SHA-256 and function RVA, not the current name.
+
+## Export the open program
+
+In Ghidra CodeBrowser, open the annotated `ShineEng.dll`. In **Window → Script
+Manager**, add the `shine-rust/scripts` directory to the script directories,
+refresh the list, and run `ExportProgressInventory.java`. Select a **new**
+output file, e.g. `/tmp/opencode/shine-inventory.json`. The script reads the
+currently open program, including unsaved edits; it does not change it. It
+refuses to overwrite a file. The export includes all functions returned by
+Ghidra's program function iterator (not the separate external-functions
+inventory), plus all structure types, defined fields and bit-field metadata.
+Function-level comments are included; instruction/decompiler comments,
+other data types, and decompiled bodies are not included.
+
+Alternatively, after saving and closing the Ghidra project, run a read-only
+headless export of the **existing** project (do not import a new DLL, which
+would lose the existing annotations):
+
+```sh
+/opt/ghidra/support/analyzeHeadless '/home/c0rn3j/_MOUNT_AI/HTT' \
+  'Hired team trial gold' -process ShineEng.dll -noanalysis -readOnly \
+  -scriptPath "$PWD/scripts" \
+  -postScript ExportProgressInventory.java /tmp/opencode/shine-inventory.json
+```
+
+Run this from `shine-rust`. A project open in the GUI may be locked; use the
+GUI method instead. Do not rely on a filesystem copy of an open project to
+contain unsaved edits or to be a consistent snapshot.
+
+## Generate a report
+
+From `shine-rust`:
+
+```sh
+python3 scripts/progress-report.py /tmp/opencode/shine-inventory.json \
+  --dll ../Bin/ShineEng.dll \
+  --json /tmp/opencode/shine-progress.json \
+  --csv /tmp/opencode/shine-progress.csv
+```
+
+The summary is printed to the terminal. JSON includes the exported structs and
+fields as well as per-function details; CSV is a compact function table.
+Outputs use exclusive creation: choose new paths or explicitly remove old
+generated files yourself. The DLL argument verifies its actual SHA-256; the
+inventory hash must always match the manifest even without that argument.
+
+## Maintaining the manifest
+
+When adding or changing a replacement, update `shineeng.json` in the same
+commit. Use a lowercase hexadecimal RVA relative to the selected image base.
+Each mapped function records independent axes:
+
+* `implementation`: `candidate`, `fully_implemented`, `guard_only`, or
+  `intentional_bypass`. A candidate has Rust code but equivalence is not proven.
+* `verification`: `unverified`, `oracle_sampled`, `guard_tested`, or
+  `installation_tested`. These are descriptions of evidence, not guarantees.
+* `deployment`: `test_only`, `partial_call_sites`, `in_function_guard`, or
+  `fully_replaced`. Include every redirected `call_sites` RVA for a partial
+  call-site deployment and the default-on environment `switch` if applicable.
+
+Every function entry requires `rust` and `evidence` references. References use
+project-relative paths, optionally `path::function_name`. The report checks
+that paths and named Rust/Python function definitions exist, but **does not**
+prove that a hook, test, or behavior still works. Record limitations in `notes`.
+Do not label a candidate fully replaced merely because one call site is hooked:
+original calls and runtime guard/fallbacks can still exist.
+
+Structs are keyed by Ghidra type path in the `structs` manifest object; each
+can include a `status`, `rust`, `evidence`, and notes. There are no seeded
+Rust struct mappings yet. All unrecorded function and struct entries are
+`unknown`, not proof of missing implementations. The initial function mappings
+are a conservative seed, not a completed audit of all Rust code.
+
+The summary includes library code and thunks, so its function counts are not
+a percentage of game features, behavior coverage, or the engine port. Changing
+Ghidra analysis can also change the inventory and denominator. Mapped entries
+missing from the inventory, duplicate RVAs, missing source references and
+hash mismatches fail the report rather than silently dropping data. The report
+does not check whether every possible hook or struct mapping has been recorded.
+
+Run tracker tests with `python3 scripts/test-progress-report.py`.

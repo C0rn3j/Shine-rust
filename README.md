@@ -8,6 +8,9 @@ reached a match and exited using the CD-check replacement and with the
 crashing intro video disabled; other configurations remain unverified. Keep
 original files and test only on a separate copy of the installation.
 
+For Ghidra inventory exports and Rust replacement tracking, see
+[`progress/README.md`](progress/README.md).
+
 ## Build
 
 Install Rust's `i686-pc-windows-gnu` target and a matching i686 MinGW GCC
