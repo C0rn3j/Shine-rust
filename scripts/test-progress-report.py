@@ -24,7 +24,7 @@ class ProgressTests(unittest.TestCase):
 
     def test_seed_and_unknown(self):
         output = report.generate(self.inventory, self.manifest, root.parent / "Bin/ShineEng.dll")
-        self.assertEqual(len(output["functions"]), 10)
+        self.assertEqual(len(output["functions"]), len(self.manifest["functions"]) + 1)
         self.assertEqual(output["functions"][-1]["progress"]["implementation"], "unknown")
         self.assertEqual(output["structs"][0]["progress"]["status"], "unknown")
 

@@ -11,6 +11,12 @@ original files and test only on a separate copy of the installation.
 For Ghidra inventory exports and Rust replacement tracking, see
 [`progress/README.md`](progress/README.md).
 
+The startup buffer-clear and object-clear helpers are enabled at four selected
+call sites by default after DLL identity, instruction-byte and sampled oracle
+checks. Set `SHINE_REPLACE_STARTUP_CLEARS=0` to keep those original calls.
+Other or indirect call sites continue to use the DLL. This has not yet been
+tested in an interactive game session.
+
 ## Build
 
 Install Rust's `i686-pc-windows-gnu` target and a matching i686 MinGW GCC

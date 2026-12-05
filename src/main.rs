@@ -11,6 +11,54 @@ use sha2::{Digest, Sha256};
 
 type Handle = *mut c_void;
 
+// SizeBufferClear returns its input pointer in EAX, despite being decompiled
+// as void. Only the used count and shared bit offset are changed.
+unsafe extern "C" fn size_buffer_clear(buffer: *mut u8) -> *mut u8 {
+    ptr::write_unaligned(buffer.add(0x10).cast::<u32>(), 0);
+    ptr::write_unaligned(buffer.add(0x18).cast::<u32>(), 0);
+    buffer
+}
+
+// Original receives this in ECX and explicitly returns zero in EAX.
+unsafe extern "fastcall" fn clear_object_fields_4_and_8(object: *mut u8) -> u32 {
+    ptr::write_unaligned(object.add(8).cast::<u32>(), 0);
+    ptr::write_unaligned(object.add(4).cast::<u32>(), 0);
+    0
+}
+
+unsafe fn compare_startup_clear_helpers(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let buffer_entry = (base + 0x124c90) as *const u8;
+    let object_entry = (base + 0x5ccb0) as *const u8;
+    if std::slice::from_raw_parts(buffer_entry, 13) !=
+        [0x8b, 0x44, 0x24, 0x04, 0x33, 0xc9, 0x89, 0x48, 0x10, 0x89, 0x48, 0x18, 0xc3] ||
+       std::slice::from_raw_parts(object_entry, 9) !=
+        [0x33, 0xc0, 0x89, 0x41, 0x08, 0x89, 0x41, 0x04, 0xc3] {
+        return Err("startup clear helper entry bytes differ".into());
+    }
+    let original_buffer: unsafe extern "C" fn(*mut u8) -> *mut u8 = std::mem::transmute(buffer_entry);
+    let original_object: unsafe extern "fastcall" fn(*mut u8) -> u32 = std::mem::transmute(object_entry);
+    for seed in [0u32, 0xa5a5a5a5, 0xffffffff, 0x12345678] {
+        let mut expected = [seed; 12];
+        let mut actual = expected;
+        let expected_ptr = expected.as_mut_ptr().add(1).cast::<u8>();
+        let actual_ptr = actual.as_mut_ptr().add(1).cast::<u8>();
+        if original_buffer(expected_ptr) != expected_ptr ||
+            size_buffer_clear(actual_ptr) != actual_ptr || expected != actual {
+            return Err("size buffer clear comparison differs".into());
+        }
+        expected = [seed; 12];
+        actual = expected;
+        if original_object(expected.as_mut_ptr().add(1).cast()) !=
+            clear_object_fields_4_and_8(actual.as_mut_ptr().add(1).cast()) || expected != actual {
+            return Err("object clear comparison differs".into());
+        }
+    }
+    log("startup clear helper comparison passed: 4 patterns and canaries");
+    Ok(())
+}
+
 #[repr(C)]
 struct StartupInfoA {
     cb: u32,
@@ -874,6 +922,7 @@ fn main() {
             let comparisons = compare_renderer_parser(engine)
                 .and_then(|_| compare_global_reset(engine))
                 .and_then(|_| compare_object_fields(engine))
+                .and_then(|_| compare_startup_clear_helpers(engine))
                 .and_then(|_| compare_avi_invalidate_clock(engine));
             let comparisons = comparisons.and_then(|_| {
                 if let Ok(path) = std::env::var("SHINE_AVI_ORACLE_PATH") {
@@ -981,6 +1030,27 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("console variable link replacement disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_STARTUP_CLEARS") {
+            let saved_error = GetLastError();
+            match compare_startup_clear_helpers(engine) {
+                Ok(()) => {
+                    for (site, bytes, target) in [
+                        (0x4a10e, [0xe8, 0x7d, 0xab, 0x0d, 0x00], size_buffer_clear as *const ()),
+                        (0x4a161, [0xe8, 0x2a, 0xab, 0x0d, 0x00], size_buffer_clear as *const ()),
+                        (0x13c416, [0xe8, 0x95, 0x08, 0xf2, 0xff], clear_object_fields_4_and_8 as *const ()),
+                        (0x13f165, [0xe8, 0x46, 0xdb, 0xf1, 0xff], clear_object_fields_4_and_8 as *const ()),
+                    ] {
+                        if let Err(error) = install_call_hook(engine, site, bytes, target) {
+                            log(&format!("startup clear replacement at {site:#x} not installed: {error}"));
+                        }
+                    }
+                }
+                Err(error) => log(&format!("startup clear comparison FAILED or skipped: {}; replacements disabled", error)),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("startup clear replacements disabled");
         }
         if std::env::var_os("SHINE_TRACE_INIT").as_deref() == Some(std::ffi::OsStr::new("1")) {
             ORIGINAL_STARTUP.store((engine as usize + 0x13df70) as *mut c_void, Ordering::Release);

@@ -35,6 +35,15 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   the other branch. Object identity, indirect callers and failure behavior
   are unknown. Neither routine has a Rust replacement or oracle test here.
 
+### Clear helpers
+
+`10124c90` clears buffer +0x10 and +0x18 and returns the input pointer in EAX.
+`1005ccb0` clears object +8 and +4 and returns zero. Rust candidates are
+compared against the DLL on four patterns with surrounding canaries, then
+enabled at the four direct sites recorded in `progress/shineeng.json`.
+Instruction and DLL guards remain in place; indirect coverage is unknown.
+`SHINE_REPLACE_STARTUP_CLEARS=0` disables this batch.
+
 ## Console, command and client initialization
 
 The headless first-use trace observed each entry below before failing to

@@ -2,6 +2,26 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x124c90": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::size_buffer_clear"],
+      "evidence": ["src/main.rs::compare_startup_clear_helpers", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x4a10e", "0x4a161"],
+      "switch": "SHINE_REPLACE_STARTUP_CLEARS",
+      "notes": "Two known direct calls hooked after four-pattern oracle; indirect coverage unknown."
+    },
+    "0x5ccb0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::clear_object_fields_4_and_8"],
+      "evidence": ["src/main.rs::compare_startup_clear_helpers", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x13c416", "0x13f165"],
+      "switch": "SHINE_REPLACE_STARTUP_CLEARS",
+      "notes": "Two known direct calls hooked after four-pattern oracle; indirect coverage unknown."
+    },
     "0x260f0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
