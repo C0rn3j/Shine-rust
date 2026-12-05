@@ -125,14 +125,19 @@ through 31 bytes. It compares all 68 record bytes and surrounding canaries.
 Results or a failure are written to the launcher log; a failure does not stop
 startup. The test invokes original DLL code and is not a sandbox.
 
-No game call is redirected by this switch. The comparison covers only
+This comparison switch does not itself redirect a game call. The parser
+replacement below is separately enabled by default; set
+`SHINE_REPLACE_RENDER_PARSER=0` to compare while keeping the original call.
+The comparison covers only
 disjoint valid buffers and fitting fields; the original has unchecked copies.
 It does not establish behavior for overlapping buffers, non-ASCII strings,
 overlong input, or all possible game states. One user-reported run passed the
 73-case comparison.
 
-Set `SHINE_REPLACE_RENDER_PARSER=1` to run the comparison and, only if it
-passes, redirect the direct call at engine RVA `0x263c3` to Rust. The call
+The parser replacement is **enabled by default**. The launcher runs the
+comparison and, only if it passes, redirects the direct call at engine RVA
+`0x263c3` to Rust. Set `SHINE_REPLACE_RENDER_PARSER=0` to force the original;
+`1` explicitly enables the default. Other values also disable it. The call
 bytes and engine disk hash are checked before patching. This caller supplies
 separate stack input and global output buffers. ASCII inputs with each field
 at most 31 bytes use Rust; other inputs fall back to the original, including
@@ -247,7 +252,8 @@ If the source installation uses different DLLs, `--baseline-dir /path/to/Bin`
 can supply the selected DLLs for the staged copy; mixing files from different
 installations may affect behavior.
 Add `--replace-console-link-check` to test that optional replacement in the
-staged session.
+staged session, or `--original-render-parser` to disable the default parser
+replacement for that trace.
 
 The curated manifest, trace, debugger transcript, launcher log and engine log
 are saved in the new output directory. Review logs for private data before

@@ -120,7 +120,7 @@ unsafe fn compare_renderer_parser(engine: Handle) -> Result<(), String> {
                 index, input, expected, actual));
         }
     }
-    log(&format!("renderer parser comparison passed: {} ASCII, non-overlapping in-bounds cases; no hook installed", count));
+    log(&format!("renderer parser comparison passed: {} ASCII, non-overlapping in-bounds cases; comparison alone installs no hook", count));
     Ok(())
 }
 
@@ -534,7 +534,15 @@ fn main() {
                 }
             }
         }
-        let replace_parser = std::env::var_os("SHINE_REPLACE_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1"));
+        // The match-tested parser replacement is on by default. Explicit "0"
+        // (or any unrecognized value) keeps the original call site.
+        let replace_parser = match std::env::var_os("SHINE_REPLACE_RENDER_PARSER") {
+            None => true,
+            Some(value) => value == std::ffi::OsStr::new("1"),
+        };
+        if !replace_parser {
+            log("renderer parser replacement disabled; original call remains active");
+        }
         if replace_parser || std::env::var_os("SHINE_COMPARE_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
             let saved_error = GetLastError();
             match compare_renderer_parser(engine) {
