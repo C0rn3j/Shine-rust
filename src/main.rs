@@ -49,6 +49,80 @@ extern "system" {
     fn FlushInstructionCache(process: Handle, address: *const c_void, size: usize) -> i32;
 }
 
+#[link(name = "msvcrt")]
+extern "C" {
+    fn _stricmp(a: *const c_char, b: *const c_char) -> i32;
+}
+
+// Candidate replacement, currently used only by the comparison harness.
+// The original expects disjoint, NUL-terminated input and writable output;
+// callers must ensure both 32-byte string fields fit.
+unsafe extern "C" fn parse_renderer_selection(input: *const u8, output: *mut u8) {
+    let mut n = 0;
+    while *input.add(n) != 0 && *input.add(n) != b'.' {
+        *output.add(4 + n) = *input.add(n);
+        n += 1;
+    }
+    *output.add(4 + n) = 0;
+    let mut suffix = if *input.add(n) == 0 {
+        b"Auto\0".as_ptr()
+    } else {
+        input.add(n + 1)
+    };
+    let mut dst = output.add(36);
+    loop {
+        let byte = *suffix;
+        *dst = byte;
+        if byte == 0 { break; }
+        suffix = suffix.add(1);
+        dst = dst.add(1);
+    }
+    let name = output.add(4).cast();
+    let kind = if _stricmp(name, b"RendOGL\0".as_ptr().cast()) == 0 {
+        0u32
+    } else if _stricmp(name, b"RendD3D8\0".as_ptr().cast()) == 0 {
+        1u32
+    } else {
+        ptr::copy_nonoverlapping(b"RendOGL\0".as_ptr(), output.add(4), 8);
+        0u32
+    };
+    ptr::write_unaligned(output.cast::<u32>(), kind);
+}
+
+unsafe fn compare_renderer_parser(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x263f0) as *const u8;
+    if std::slice::from_raw_parts(entry, 8) != [0x53, 0x55, 0x8b, 0x5c, 0x24, 0x10, 0x56, 0x8b] {
+        return Err("parser entry bytes differ from expected baseline".into());
+    }
+    let original: unsafe extern "C" fn(*const u8, *mut u8) = std::mem::transmute(entry);
+    let mut cases: Vec<Vec<u8>> = [
+        "", "RendOGL", "rendogl.Default", "RendD3D8", "rEnDd3D8.foo",
+        "unknown.bar", ".Default", "RendOGL.", "RendOGL.a.b",
+    ].iter().map(|s| s.as_bytes().to_vec()).collect();
+    for len in 0..=31 {
+        cases.push(vec![b'X'; len]);
+        let mut input = b"RendOGL.".to_vec();
+        input.extend(vec![b'Y'; len]);
+        cases.push(input);
+    }
+    let count = cases.len();
+    for (index, mut input) in cases.into_iter().enumerate() {
+        input.push(0);
+        // Include untouched bytes and canaries on both sides of the record.
+        let mut expected = [0xa5u8; 84];
+        let mut actual = expected;
+        original(input.as_ptr(), expected.as_mut_ptr().add(8));
+        parse_renderer_selection(input.as_ptr(), actual.as_mut_ptr().add(8));
+        if expected != actual {
+            return Err(format!("parser case {} input {:?} differs: original={:02x?} rust={:02x?}",
+                index, input, expected, actual));
+        }
+    }
+    log(&format!("renderer parser comparison passed: {} ASCII, non-overlapping in-bounds cases; no hook installed", count));
+    Ok(())
+}
+
 static INSTANCE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static COMMAND_LINE: AtomicPtr<c_char> = AtomicPtr::new(ptr::null_mut());
 static SHOW: AtomicI32 = AtomicI32::new(10); // SW_SHOWDEFAULT
@@ -308,6 +382,13 @@ fn main() {
             std::process::exit(1);
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
+        if std::env::var_os("SHINE_COMPARE_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            let saved_error = GetLastError();
+            if let Err(error) = compare_renderer_parser(engine) {
+                log(&format!("renderer parser comparison FAILED or skipped: {}", error));
+            }
+            SetLastError(saved_error);
+        }
         if std::env::var_os("SHINE_TRACE_INIT").as_deref() == Some(std::ffi::OsStr::new("1")) {
             ORIGINAL_STARTUP.store((engine as usize + 0x13df70) as *mut c_void, Ordering::Release);
             if let Err(error) = install_call_hook(engine, 0x14996e, [0xe8, 0xfd, 0x45, 0xff, 0xff], trace_startup as *const ()) {

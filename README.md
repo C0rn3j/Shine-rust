@@ -114,6 +114,23 @@ been exercised in one user-reported OpenGL startup. It does not force OpenGL: co
 to use its OpenGL renderer. Existing `ShineLog.txt` also contains the engine's
 own subsystem initialization and OpenGL capability messages.
 
+### Experimental parser comparison
+
+Set `SHINE_COMPARE_RENDER_PARSER=1` to compare a Rust implementation of the
+engine's renderer-selection parser with the original after loading the DLL,
+before starting the game. It checks the baseline DLL's disk hash and parser
+entry bytes, then calls both implementations on 73 ASCII inputs, including
+empty fields, case variations, unknown names, multiple dots, and field lengths
+through 31 bytes. It compares all 68 record bytes and surrounding canaries.
+Results or a failure are written to the launcher log; a failure does not stop
+startup. The test invokes original DLL code and is not a sandbox.
+
+No game call is redirected by this switch. The comparison covers only
+disjoint valid buffers and fitting fields; the original has unchecked copies.
+It does not establish behavior for overlapping buffers, non-ASCII strings,
+overlong input, or all possible game states. The check is not yet runtime
+validated; keep the original engine and test in an isolated game copy.
+
 The executable initializes callbacks before dynamically loading the DLL, unlike
 the original's implicit import (which loads it before WinMain). The binary's
 unused `FindWindowA("Shine", NULL)` call is not reproduced. The original icon
