@@ -38,6 +38,8 @@ def main():
                         help="first-use manifest (default: curated startup entries)")
     parser.add_argument("--skip-mismatches", action="store_true",
                         help="skip and record entries with mismatched or unreadable bytes")
+    parser.add_argument("--replace-console-link-check", action="store_true",
+                        help="enable experimental Rust replacement for one call site")
     args = parser.parse_args()
     game = args.game.resolve()
     output = args.output.resolve()
@@ -62,6 +64,8 @@ def main():
                DEBUGINFOD_URLS="")
     if args.skip_mismatches:
         env["SHINE_GDB_SKIP_MISMATCH"] = "1"
+    if args.replace_console_link_check:
+        env["SHINE_REPLACE_CONSOLE_LINK_CHECK"] = "1"
     trace = output / "first-use.txt"
     manifest = output / "manifest.txt"
     shutil.copy2(args.manifest, manifest)

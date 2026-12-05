@@ -142,6 +142,23 @@ proof of equivalence for all inputs or states.
 
 The user reported a successful match and exit with the Rust path logged twice.
 
+### Optional console-variable link check replacement
+
+Set `SHINE_REPLACE_CONSOLE_LINK_CHECK=1` to compare a Rust implementation
+against the selected engine on 25 test objects, then redirect only the call
+at RVA `0x125bf0` if the comparison, engine hash, and expected call bytes all
+match. The original helper at RVA `0x125b90` appears to test whether a
+console-variable object has both registry links; this role is inferred. The
+candidate reproduces the complete 32-bit EAX result, not only the boolean
+low byte. A first-call log confirms execution; other calls to the helper are
+not redirected.
+
+The replacement ran during a staged Wine startup, which reached the same
+12 curated initialization entries as a comparison run before failing to create
+a window in the headless environment. It has **not** been validated in an
+interactive match. A sampled comparison does not prove equivalence across all
+states; use an isolated game copy.
+
 #### Run the parser comparison without launching the game
 
 On Linux with Wine, Python 3, and the Windows release build above:
@@ -158,6 +175,7 @@ RVA `0x260f0` and object-field check at RVA `0x125b90`, then exits before
 `ShineRun`.
 The reset test temporarily changes those globals and restores them; it must
 only run in this isolated test process. Its Rust candidate is not hooked.
+The object-field candidate is also used by the optional hook described above.
 The script requires exit status zero and all three pass log lines. Use `--bin-dir`,
 `--prefix`, `--wine`, or `--timeout` to override defaults. The selected engine
 hash and entry bytes must still match. This runs original native DLL
@@ -228,6 +246,8 @@ optional `--disable-intros` renames only the staged copies of the intro AVIs.
 If the source installation uses different DLLs, `--baseline-dir /path/to/Bin`
 can supply the selected DLLs for the staged copy; mixing files from different
 installations may affect behavior.
+Add `--replace-console-link-check` to test that optional replacement in the
+staged session.
 
 The curated manifest, trace, debugger transcript, launcher log and engine log
 are saved in the new output directory. Review logs for private data before

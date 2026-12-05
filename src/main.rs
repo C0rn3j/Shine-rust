@@ -182,6 +182,18 @@ unsafe extern "fastcall" fn object_fields_nonzero(object: *const u8) -> u32 {
     if second == 0 { 0 } else { (second & 0xffff_ff00) | 1 }
 }
 
+static OBJECT_CHECK_CALLS: AtomicUsize = AtomicUsize::new(0);
+
+unsafe extern "fastcall" fn replace_object_fields_nonzero(object: *const u8) -> u32 {
+    let result = object_fields_nonzero(object);
+    if OBJECT_CHECK_CALLS.fetch_add(1, Ordering::Relaxed) == 0 {
+        let error = GetLastError();
+        log("console variable link check: Rust replacement first call");
+        SetLastError(error);
+    }
+    result
+}
+
 unsafe fn compare_object_fields(engine: Handle) -> Result<(), String> {
     verify_engine(engine)?;
     let entry = (engine as usize + 0x125b90) as *const u8;
@@ -203,7 +215,7 @@ unsafe fn compare_object_fields(engine: Handle) -> Result<(), String> {
             }
         }
     }
-    log("object field comparison passed: 25 cases including full EAX; test-only, no hook installed");
+    log("object field comparison passed: 25 cases including full EAX; comparison alone installs no hook");
     Ok(())
 }
 
@@ -534,6 +546,18 @@ fn main() {
                 }
                 Err(error) => log(&format!("renderer parser comparison FAILED or skipped: {}; replacement disabled", error)),
                 _ => {}
+            }
+            SetLastError(saved_error);
+        }
+        if std::env::var_os("SHINE_REPLACE_CONSOLE_LINK_CHECK").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            let saved_error = GetLastError();
+            match compare_object_fields(engine) {
+                Ok(()) => {
+                    if let Err(error) = install_call_hook(engine, 0x125bf0, [0xe8, 0x9b, 0xff, 0xff, 0xff], replace_object_fields_nonzero as *const ()) {
+                        log(&format!("console variable link replacement not installed: {}", error));
+                    }
+                }
+                Err(error) => log(&format!("console variable link comparison FAILED or skipped: {}; replacement disabled", error)),
             }
             SetLastError(saved_error);
         }
