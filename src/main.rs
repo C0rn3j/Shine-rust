@@ -123,6 +123,55 @@ unsafe fn compare_renderer_parser(engine: Handle) -> Result<(), String> {
     Ok(())
 }
 
+// Candidate for FUN_100260f0. Not hooked: caller timing and purpose are not
+// established, and the known direct call is outside a recognized function.
+unsafe fn reset_three_globals(base: *mut u8) -> u32 {
+    ptr::write_volatile(base.add(0x29cd58).cast::<u32>(), 0);
+    ptr::write_volatile(base.add(0x29cd60).cast::<u32>(), 0);
+    ptr::write_volatile(base.add(0x29cd5c).cast::<u32>(), 0);
+    0
+}
+
+// Only run in the test-only process: it temporarily mutates engine globals.
+unsafe fn compare_global_reset(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine.cast::<u8>();
+    let entry = base.add(0x260f0);
+    // Validate relocated absolute operands as well as opcodes and return.
+    let mut expected = vec![0x33, 0xc0];
+    for rva in [0x29cd58usize, 0x29cd60, 0x29cd5c] {
+        expected.push(0xa3);
+        expected.extend_from_slice(&((base as usize + rva) as u32).to_le_bytes());
+    }
+    expected.push(0xc3);
+    if std::slice::from_raw_parts(entry, expected.len()) != expected {
+        return Err("global reset instructions differ from expected baseline".into());
+    }
+    let original: unsafe extern "C" fn() -> u32 = std::mem::transmute(entry);
+    let offsets = [0x29cd58usize, 0x29cd5c, 0x29cd60];
+    let saved = offsets.map(|offset| ptr::read_volatile(base.add(offset).cast::<u32>()));
+    let mut matches = true;
+    for values in [[1, 2, 3], [u32::MAX, 0, 0x12345678]] {
+        for (offset, value) in offsets.iter().zip(values) {
+            ptr::write_volatile(base.add(*offset).cast::<u32>(), value);
+        }
+        let original_result = original();
+        let original_values = offsets.map(|offset| ptr::read_volatile(base.add(offset).cast::<u32>()));
+        for (offset, value) in offsets.iter().zip(values) {
+            ptr::write_volatile(base.add(*offset).cast::<u32>(), value);
+        }
+        let rust_result = reset_three_globals(base);
+        let rust_values = offsets.map(|offset| ptr::read_volatile(base.add(offset).cast::<u32>()));
+        matches &= original_result == rust_result && original_values == rust_values;
+    }
+    for (offset, value) in offsets.iter().zip(saved) {
+        ptr::write_volatile(base.add(*offset).cast::<u32>(), value);
+    }
+    if !matches { return Err("global reset results differ".into()); }
+    log("global reset comparison passed: 2 initial states; test-only, no hook installed");
+    Ok(())
+}
+
 // This particular caller supplies a stack string and a separate global record.
 // Unsupported input is passed to the original, including its original risks.
 unsafe extern "C" fn replace_renderer_parser(input: *const u8, output: *mut u8) {
@@ -424,10 +473,10 @@ fn main() {
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
         if std::env::var_os("SHINE_TEST_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
-            match compare_renderer_parser(engine) {
+            match compare_renderer_parser(engine).and_then(|_| compare_global_reset(engine)) {
                 Ok(()) => std::process::exit(0),
                 Err(error) => {
-                    log(&format!("renderer parser test FAILED: {}", error));
+                    log(&format!("oracle test FAILED: {}", error));
                     std::process::exit(1);
                 }
             }

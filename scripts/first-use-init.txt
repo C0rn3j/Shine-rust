@@ -1,0 +1,8 @@
+# Selected startup functions in ShineEng.dll SHA-256 0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70.
+# RVA expected-entry-bytes label; not a complete function inventory.
+0x14d1b0 81ec8000000083c9 FUN_1014d1b0
+0x147950 53558bd956 FUN_10147950
+0x14c9f0 83ec445355568b74 FUN_1014c9f0
+0x003b10 5356578bf1 FUN_10003b10
+0x04a0f0 68a0860100 FUN_1004a0f0
+0x124b80 51b80100000033c9 FUN_10124b80

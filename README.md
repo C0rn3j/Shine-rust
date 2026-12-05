@@ -153,12 +153,44 @@ python3 scripts/test-render-parser.py
 The script copies `Shine.exe` and DLLs from `../Bin` to a temporary directory,
 uses the dedicated Wine prefix `/tmp/opencode/shine-oracle-wine`, and sets
 `SHINE_TEST_RENDER_PARSER=1`. The executable loads the original DLL, runs the
-comparison and exits with a success or failure status before `ShineRun`. The
-script requires both exit status zero and the pass log line. Use `--bin-dir`,
+parser comparison and a test-only comparison of the three-global reset at
+RVA `0x260f0`, and exits with a success or failure status before `ShineRun`.
+The reset test temporarily changes those globals and restores them; it must
+only run in this isolated test process. Its Rust candidate is not hooked.
+The script requires exit status zero and both pass log lines. Use `--bin-dir`,
 `--prefix`, `--wine`, or `--timeout` to override defaults. The selected engine
 hash and entry bytes must still match. This runs original native DLL
 initialization and parser code under Wine; it is not a security sandbox.
 It does not exercise the hook or a match. Keep occasional full-game tests.
+
+### Experimental first-use debugger trace
+
+`scripts/first-use-gdb.py` provides a GDB Python command that installs
+one-shot software breakpoints for entries in a manifest. The initial
+`scripts/first-use-init.txt` lists six selected, unreplaced engine functions
+from the application initialization path, not every function. It records each
+first breakpoint hit to a new log and automatically continues.
+
+Connect GDB to a stopped game process **after** `ShineEng.dll` is loaded and
+before the code of interest runs. Confirm the selected DLL's hash separately
+and determine its actual loaded base (for example from the launcher log);
+then in GDB, using absolute paths:
+
+```text
+source /path/to/shine-rust/scripts/first-use-gdb.py
+shine-first-use 0x10000000 /path/to/shine-rust/scripts/first-use-init.txt /path/to/new-trace.txt
+continue
+```
+
+Replace the example base with the actual base. The command checks each listed
+entry's first bytes but does **not** verify the DLL hash or entire image; it
+refuses an existing output file or a mismatched entry. The manifest can be
+extended with `RVA HEX_BYTES LABEL` rows after verifying each entry. Functions
+called before installation, omitted from the manifest, inlined, or executed in
+other DLLs are not covered. Breakpoints can affect timing and debugger
+interaction, and multiple threads and Wine's debugger integration have not
+been validated. The one-shot mechanism was tested on a local native sample,
+not yet against the game. Use a disposable game copy.
 
 The executable initializes callbacks before dynamically loading the DLL, unlike
 the original's implicit import (which loads it before WinMain). The binary's
