@@ -26,8 +26,8 @@ would lose the existing annotations):
 ```sh
 /opt/ghidra/support/analyzeHeadless '/home/c0rn3j/_MOUNT_AI/HTT' \
   'Hired team trial gold' -process ShineEng.dll -noanalysis -readOnly \
-  -scriptPath "$PWD/scripts" \
-  -postScript ExportProgressInventory.java /tmp/opencode/shine-inventory.json
+  -scriptPath "/home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts" \
+  -postScript ExportProgressInventory.java /tmp/shine-inventory.json
 ```
 
 Run this from `shine-rust`. A project open in the GUI may be locked; use the
@@ -39,10 +39,10 @@ contain unsaved edits or to be a consistent snapshot.
 From `shine-rust`:
 
 ```sh
-python3 scripts/progress-report.py /tmp/opencode/shine-inventory.json \
-  --dll ../Bin/ShineEng.dll \
-  --json /tmp/opencode/shine-progress.json \
-  --csv /tmp/opencode/shine-progress.csv
+python /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts/progress-report.py /tmp/shine-inventory.json \
+  --dll /home/c0rn3j/_MOUNT_AI/HTT/Bin/ShineEng.dll \
+  --json /tmp/shine-progress.json \
+  --csv /tmp/shine-progress.csv
 ```
 
 The summary is printed to the terminal. JSON includes the exported structs and
