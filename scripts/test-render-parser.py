@@ -51,14 +51,15 @@ def main():
         print(log or "(launcher log missing)", end="\n")
         if (result.returncode != 0
                 or "renderer parser comparison passed:" not in log
-                or "global reset comparison passed:" not in log):
+                or "global reset comparison passed:" not in log
+                or "object field comparison passed:" not in log):
             print(f"Oracle failed (Wine exit {result.returncode}).", file=sys.stderr)
             if result.stdout:
                 print(result.stdout, file=sys.stderr)
             if result.stderr:
                 print(result.stderr, file=sys.stderr)
             return 1
-        print("PASS: parser and global-reset comparisons passed.")
+        print("PASS: parser, global-reset and object-field comparisons passed.")
         return 0
 
 

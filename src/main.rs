@@ -173,6 +173,40 @@ unsafe fn compare_global_reset(engine: Handle) -> Result<(), String> {
     Ok(())
 }
 
+// FUN_10125b90: ECX points to an object, no stack arguments. The original
+// writes only AL on the true path, preserving bits 8..31 of the second field.
+unsafe extern "fastcall" fn object_fields_nonzero(object: *const u8) -> u32 {
+    let first = ptr::read_unaligned(object.add(0x1c).cast::<u32>());
+    if first == 0 { return 0; }
+    let second = ptr::read_unaligned(object.add(0x18).cast::<u32>());
+    if second == 0 { 0 } else { (second & 0xffff_ff00) | 1 }
+}
+
+unsafe fn compare_object_fields(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x125b90) as *const u8;
+    if std::slice::from_raw_parts(entry, 8) != [0x8b, 0x41, 0x1c, 0x85, 0xc0, 0x74, 0x0a, 0x8b] {
+        return Err("object field test entry bytes differ".into());
+    }
+    let original: unsafe extern "fastcall" fn(*const u8) -> u32 = std::mem::transmute(entry);
+    let values = [0u32, 1, 0x100, 0x1234_5678, u32::MAX];
+    for first in values {
+        for second in values {
+            let mut object = [0xa5u8; 40];
+            ptr::write_unaligned(object.as_mut_ptr().add(0x1c).cast::<u32>(), first);
+            ptr::write_unaligned(object.as_mut_ptr().add(0x18).cast::<u32>(), second);
+            let before = object;
+            let expected = original(object.as_ptr());
+            let actual = object_fields_nonzero(object.as_ptr());
+            if expected != actual || object != before {
+                return Err(format!("object field test differs for first={first:#x} second={second:#x}: original={expected:#x} rust={actual:#x}"));
+            }
+        }
+    }
+    log("object field comparison passed: 25 cases including full EAX; test-only, no hook installed");
+    Ok(())
+}
+
 // This particular caller supplies a stack string and a separate global record.
 // Unsupported input is passed to the original, including its original risks.
 unsafe extern "C" fn replace_renderer_parser(input: *const u8, output: *mut u8) {
@@ -478,7 +512,9 @@ fn main() {
                 log("oracle debugger-ready breakpoint");
                 DebugBreak();
             }
-            match compare_renderer_parser(engine).and_then(|_| compare_global_reset(engine)) {
+            match compare_renderer_parser(engine)
+                .and_then(|_| compare_global_reset(engine))
+                .and_then(|_| compare_object_fields(engine)) {
                 Ok(()) => std::process::exit(0),
                 Err(error) => {
                     log(&format!("oracle test FAILED: {}", error));

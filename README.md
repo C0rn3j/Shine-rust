@@ -153,11 +153,12 @@ python3 scripts/test-render-parser.py
 The script copies `Shine.exe` and DLLs from `../Bin` to a temporary directory,
 uses the dedicated Wine prefix `${XDG_CACHE_HOME:-~/.cache}/shine-oracle-wine`, and sets
 `SHINE_TEST_RENDER_PARSER=1`. The executable loads the original DLL, runs the
-parser comparison and a test-only comparison of the three-global reset at
-RVA `0x260f0`, and exits with a success or failure status before `ShineRun`.
+parser comparison and test-only comparisons of the three-global reset at
+RVA `0x260f0` and object-field check at RVA `0x125b90`, then exits before
+`ShineRun`.
 The reset test temporarily changes those globals and restores them; it must
 only run in this isolated test process. Its Rust candidate is not hooked.
-The script requires exit status zero and both pass log lines. Use `--bin-dir`,
+The script requires exit status zero and all three pass log lines. Use `--bin-dir`,
 `--prefix`, `--wine`, or `--timeout` to override defaults. The selected engine
 hash and entry bytes must still match. This runs original native DLL
 initialization and parser code under Wine; it is not a security sandbox.
@@ -202,7 +203,7 @@ python3 scripts/test-first-use-wine.py
 
 It stages a fresh test directory, verifies the DLL hash, launches the test-only
 oracle under a Wine GDB proxy, stops after the DLL loads, then records first
-hits on the original parser and global-reset function. It asserts both oracle
+hits on the original parser and global-reset function. It asserts all oracle
 comparisons pass and each entry appears exactly once. It uses hardware
 breakpoints because software breakpoints modify the code bytes checked by
 the oracle. Hardware breakpoint slots are limited and cannot support an
@@ -241,6 +242,27 @@ choose OpenGL; configure the source game to use it. A headless local test
 observed 12 entries before window creation failed; full interactive gameplay,
 multithread behavior and breakpoint overhead remain unvalidated. The GDB proxy
 may listen on network interfaces; use a trusted isolated environment.
+
+An experimental broader manifest is available:
+
+```sh
+python3 scripts/trace-game-wine.py /path/to/HTT /path/to/new-trace-directory \
+  --disable-intros --manifest scripts/first-use-ghidra-fun.txt --skip-mismatches
+```
+
+It contains 3,662 Ghidra `FUN_` candidates from an inventory of 4,852 entries
+for the selected DLL. The generator excluded 1,190 named, imported, exception,
+or otherwise non-`FUN_` entries; some `FUN_` entries may still be library or
+compiler code. The function boundaries are automated inferences. Entry bytes
+come from the original PE; relocation or other differences can cause a
+mismatch. With `--skip-mismatches`, mismatches and unreadable entries are
+recorded in the trace rather than stopping installation; the default is strict.
+`scripts/build-function-manifest.py` can rebuild it from complete paginated
+Ghidra JSON function-list exports and the matching DLL. A headless test
+installed 3,662 breakpoints with none skipped and observed 170 entries before
+window creation failed. This is not a complete game trace, and thousands of
+software breakpoints can affect timing or correctness, especially with
+multiple threads; interactive gameplay remains unvalidated.
 
 The executable initializes callbacks before dynamically loading the DLL, unlike
 the original's implicit import (which loads it before WinMain). The binary's

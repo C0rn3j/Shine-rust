@@ -34,6 +34,10 @@ def main():
                         help="rename intro AVI files only in the staged copy")
     parser.add_argument("--timeout", type=int, default=300,
                         help="maximum debugger session seconds (default: 300)")
+    parser.add_argument("--manifest", type=Path, default=ROOT / "scripts/first-use-init.txt",
+                        help="first-use manifest (default: curated startup entries)")
+    parser.add_argument("--skip-mismatches", action="store_true",
+                        help="skip and record entries with mismatched or unreadable bytes")
     args = parser.parse_args()
     game = args.game.resolve()
     output = args.output.resolve()
@@ -56,9 +60,11 @@ def main():
     env.update(WINEPREFIX=str((prefix_root / "shine-game-trace-wine").resolve()),
                WINEDEBUG="-all", SHINE_DEBUG_GAME_READY="1", SHINE_SKIP_CD_CHECK="1",
                DEBUGINFOD_URLS="")
+    if args.skip_mismatches:
+        env["SHINE_GDB_SKIP_MISMATCH"] = "1"
     trace = output / "first-use.txt"
     manifest = output / "manifest.txt"
-    shutil.copy2(ROOT / "scripts/first-use-init.txt", manifest)
+    shutil.copy2(args.manifest, manifest)
     with tempfile.TemporaryDirectory(prefix="shine-game-trace-") as tmp:
         staged = Path(tmp) / "game"
         shutil.copytree(game, staged)

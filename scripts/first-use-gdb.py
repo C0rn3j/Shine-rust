@@ -55,15 +55,30 @@ class InstallFirstUse(gdb.Command):
         if len({rva for rva, _, _ in rows}) != len(rows):
             raise gdb.GdbError("duplicate RVA in manifest")
         inferior = gdb.selected_inferior()
+        skipped = []
+        valid = []
+        skip_mismatch = os.environ.get("SHINE_GDB_SKIP_MISMATCH") == "1"
         # Validate all bytes before planting any breakpoint.
         for rva, expected, label in rows:
-            actual = bytes(inferior.read_memory(base + rva, len(expected)))
+            try:
+                actual = bytes(inferior.read_memory(base + rva, len(expected)))
+            except gdb.MemoryError:
+                actual = None
             if actual != expected:
-                raise gdb.GdbError(f"entry bytes differ at {rva:#x} ({label})")
+                if not skip_mismatch:
+                    raise gdb.GdbError(f"entry bytes differ or unreadable at {rva:#x} ({label})")
+                skipped.append((rva, label, actual))
+            else:
+                valid.append((rva, expected, label))
+        if not valid:
+            raise gdb.GdbError("no valid entries remain")
         self.output = open(args[2], "x", encoding="utf-8", buffering=1)
         try:
-            self.output.write(f"first-use begin base={base:#x} entries={len(rows)}\n")
-            for rva, _, label in rows:
+            self.output.write(f"first-use begin base={base:#x} entries={len(valid)} skipped={len(skipped)}\n")
+            for rva, label, actual in skipped:
+                detail = actual.hex() if actual is not None else "unreadable"
+                self.output.write(f"skipped rva=0x{rva:x} name={label} actual={detail}\n")
+            for rva, _, label in valid:
                 self.breakpoints.append(FirstUse(base + rva, rva, label, self.output))
         except Exception:
             for breakpoint in self.breakpoints:
@@ -71,7 +86,7 @@ class InstallFirstUse(gdb.Command):
             self.output.close()
             self.output = None
             raise
-        gdb.write(f"Installed {len(rows)} first-use breakpoints; continue the target.\n")
+        gdb.write(f"Installed {len(valid)} first-use breakpoints, skipped {len(skipped)}; continue the target.\n")
 
 
 InstallFirstUse()

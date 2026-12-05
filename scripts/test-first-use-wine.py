@@ -88,6 +88,7 @@ def main():
             if (result.returncode != 0
                     or "renderer parser comparison passed:" not in log
                     or "global reset comparison passed:" not in log
+                    or "object field comparison passed:" not in log
                     or hits.count("name=ParseRendererSelection") != 1
                     or hits.count("name=FUN_100260f0") != 1):
                 raise RuntimeError("debugger/oracle results incomplete")
