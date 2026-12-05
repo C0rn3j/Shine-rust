@@ -1,0 +1,3 @@
+//! Portable engine behavior. Windows DLL hooks and ABI shims stay in the launcher.
+
+pub mod record;

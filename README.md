@@ -29,6 +29,12 @@ Client vector-record initialization is enabled at two guarded call sites;
 `SHINE_REPLACE_VECTOR_RECORD=0` retains the original calls. This latest batch
 has not yet been tested interactively.
 
+The 0x5c-byte record initializer is enabled at four guarded sites; set
+`SHINE_REPLACE_RECORD_5C=0` to disable it. Its implementation is in the
+portable library `src/record.rs`; run its Linux host tests with
+`cargo test --lib`. The launcher itself remains Windows-only. This newest
+batch has not yet been tested interactively.
+
 ## Build
 
 Install Rust's `i686-pc-windows-gnu` target and a matching i686 MinGW GCC

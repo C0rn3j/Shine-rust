@@ -2,6 +2,16 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0xf82f0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/record.rs::initialize_record_5c", "src/main.rs::initialize_record_5c_hook"],
+      "evidence": ["src/main.rs::compare_record_5c", "src/record.rs::initializes_only_documented_bytes", "scripts/test-default-hooks.py"],
+      "call_sites": ["0xfadab", "0xfad49", "0xfb3fd", "0xfae62"],
+      "switch": "SHINE_REPLACE_RECORD_5C",
+      "notes": "Four patterns, canaries and aligned/unaligned receivers. Record semantics and indirect callers unknown."
+    },
     "0x1bd50": {
       "implementation": "candidate",
       "verification": "oracle_sampled",

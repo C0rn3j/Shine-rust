@@ -82,6 +82,16 @@ canaries and an unaligned receiver. Two direct startup sites are guarded and
 default-on; `SHINE_REPLACE_VECTOR_RECORD=0` disables them. Indirect call
 coverage and concurrent observation of intermediate writes remain unknown.
 
+### 0x5c-byte pool record
+
+`100f82f0` initializes selected fields of an inferred 0x5c-byte record,
+leaving other fields untouched and returning zero. The record's purpose is
+unknown. Its portable Rust implementation has a host test and a DLL oracle
+checking four patterns and aligned/unaligned receivers. Four direct calls are
+default-on with binary and call-site guards; `SHINE_REPLACE_RECORD_5C=0`
+retains the original. Aliasing, concurrent observation and indirect coverage
+are not established.
+
 ## Console, command and client initialization
 
 The headless first-use trace observed each entry below before failing to

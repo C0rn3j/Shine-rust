@@ -6,7 +6,9 @@ fn main() {
     println!("cargo:rerun-if-changed=shine.ico");
     let target = env::var("TARGET").unwrap();
     if target != "i686-pc-windows-gnu" {
-        panic!("this launcher requires the i686-pc-windows-gnu target");
+        // The portable library can be built and tested on the host. The
+        // launcher itself remains Windows-only.
+        return;
     }
     let exports = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("exports.def");
     let resource = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("icon.o");

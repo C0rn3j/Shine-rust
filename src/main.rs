@@ -11,6 +11,37 @@ use sha2::{Digest, Sha256};
 
 type Handle = *mut c_void;
 
+unsafe extern "fastcall" fn initialize_record_5c_hook(object: *mut u8) -> u32 {
+    shine_launcher::record::initialize_record_5c(object);
+    0
+}
+
+unsafe fn compare_record_5c(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0xf82f0) as *const u8;
+    if std::slice::from_raw_parts(entry, 73) != [
+        0xb0,0xff,0xc6,0x41,0x12,1,0x88,0x41,0x1c,0x88,0x41,0x1d,0x33,0xc0,0x89,0x41,
+        0x20,0x89,0x41,0x24,0x89,0x41,0x28,0x88,0x41,0x13,0x89,0x41,0x34,0x89,0x41,
+        0x30,0x89,0x41,0x2c,0x89,0x41,0x3c,0x66,0x89,0x41,0x40,0x66,0x89,0x41,0x42,
+        0x89,0x41,0x44,0x66,0x89,0x41,0x48,0x66,0x89,0x41,0x4a,0x88,0x41,0x1f,0x89,
+        0x41,0x4c,0x89,0x41,0x50,0x89,0x41,0x54,0x89,0x41,0x58,0xc3,
+    ] { return Err("record 5c initializer bytes differ".into()); }
+    let original: unsafe extern "fastcall" fn(*mut u8) -> u32 = std::mem::transmute(entry);
+    for seed in [0u32, 0xa5a5a5a5, 0xffffffff, 0x12345678] {
+        for offset in [4usize, 5] {
+            let mut expected = [seed; 28];
+            let mut actual = expected;
+            let ep = expected.as_mut_ptr().cast::<u8>().add(offset);
+            let ap = actual.as_mut_ptr().cast::<u8>().add(offset);
+            if original(ep) != initialize_record_5c_hook(ap) || expected != actual {
+                return Err(format!("record 5c initializer differs: {seed:#x} offset {offset}"));
+            }
+        }
+    }
+    log("record 5c comparison passed: four patterns, aligned and unaligned, canaries");
+    Ok(())
+}
+
 unsafe extern "fastcall" fn initialize_vector_record(object: *mut u8) -> u32 {
     for (offset, value) in [
         (0x24,0x3f800000u32),(0x20,0x3f800000),(0x1c,0x3f800000),
@@ -1073,6 +1104,7 @@ fn main() {
                 .and_then(|_| compare_input_tokens(engine))
                 .and_then(|_| compare_script_skip_chars(engine))
                 .and_then(|_| compare_vector_record(engine))
+                .and_then(|_| compare_record_5c(engine))
                 .and_then(|_| compare_avi_invalidate_clock(engine));
             let comparisons = comparisons.and_then(|_| {
                 if let Ok(path) = std::env::var("SHINE_AVI_ORACLE_PATH") {
@@ -1263,6 +1295,25 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("vector record replacement disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_RECORD_5C") {
+            let saved_error = GetLastError();
+            match compare_record_5c(engine) {
+                Ok(()) => for (site, bytes) in [
+                    (0xfadab, [0xe8,0x40,0xd5,0xff,0xff]),
+                    (0xfad49, [0xe8,0xa2,0xd5,0xff,0xff]),
+                    (0xfb3fd, [0xe8,0xee,0xce,0xff,0xff]),
+                    (0xfae62, [0xe8,0x89,0xd4,0xff,0xff]),
+                ] {
+                    if let Err(error) = install_call_hook(engine, site, bytes, initialize_record_5c_hook as *const ()) {
+                        log(&format!("record 5c replacement at {site:#x} not installed: {error}"));
+                    }
+                },
+                Err(error) => log(&format!("record 5c comparison FAILED or skipped: {}; replacement disabled", error)),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("record 5c replacement disabled");
         }
         if std::env::var_os("SHINE_TRACE_INIT").as_deref() == Some(std::ffi::OsStr::new("1")) {
             ORIGINAL_STARTUP.store((engine as usize + 0x13df70) as *mut c_void, Ordering::Release);
