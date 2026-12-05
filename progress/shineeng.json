@@ -2,6 +2,16 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x14f430": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::script_skip_chars"],
+      "evidence": ["src/main.rs::compare_script_skip_chars", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x14f2a2", "0x14f3b6", "0x14f3d3", "0x14f23b", "0x14f256", "0x14f272", "0x14f4f2", "0x4e7ed", "0x4e881"],
+      "switch": "SHINE_REPLACE_SCRIPT_SKIP",
+      "notes": "Nine direct calls, sampled all initial byte values and three skip sets. Aliasing and indirect coverage remain unknown."
+    },
     "0x1477f0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",

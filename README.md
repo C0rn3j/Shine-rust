@@ -21,6 +21,10 @@ Input-binding token helpers are also guarded and enabled at six selected call
 sites by default. Set `SHINE_REPLACE_INPUT_TOKENS=0` to disable them. They
 preserve the original signed-byte rules and malformed-input overrun hazard.
 
+Script whitespace/character skipping is enabled at nine selected call sites;
+set `SHINE_REPLACE_SCRIPT_SKIP=0` to retain the original. This new batch has
+not yet been tested in an interactive session.
+
 ## Build
 
 Install Rust's `i686-pc-windows-gnu` target and a matching i686 MinGW GCC

@@ -11,6 +11,47 @@ use sha2::{Digest, Sha256};
 
 type Handle = *mut c_void;
 
+// EAX retains the cursor on a NUL exit; the original's AL membership scan
+// clears its low byte on a non-member exit. Some callers may observe it.
+unsafe extern "C" fn script_skip_chars(cursor: *mut *const u8, skip: *const u8) -> usize {
+    loop {
+        let current = ptr::read_unaligned(cursor);
+        let byte = *current;
+        if byte == 0 { return current as usize; }
+        if (byte as i8) >= 0x20 {
+            let mut item = skip;
+            while *item != 0 && *item != byte { item = item.add(1); }
+            if *item == 0 { return (current as usize) & !0xff; }
+        }
+        ptr::write_unaligned(cursor, current.add(1));
+    }
+}
+
+unsafe fn compare_script_skip_chars(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x14f430) as *const u8;
+    if std::slice::from_raw_parts(entry, 64) != [
+        0x56,0x8b,0x74,0x24,0x08,0x57,0x8b,0x06,0x8a,0x10,0x84,0xd2,0x74,0x2f,0x8b,0x7c,
+        0x24,0x10,0x80,0xfa,0x20,0x7c,0x19,0x8a,0x07,0x8b,0xcf,0x84,0xc0,0x74,0x0c,0x3a,
+        0xd0,0x74,0x08,0x8a,0x41,0x01,0x41,0x84,0xc0,0x75,0xf4,0x80,0x39,0x00,0x74,0x0d,
+        0x8b,0x0e,0x41,0x8b,0xc1,0x89,0x0e,0x8a,0x10,0x84,0xd2,0x75,0xd5,0x5f,0x5e,0xc3,
+    ] { return Err("script skip entry bytes differ".into()); }
+    let original: unsafe extern "C" fn(*mut *const u8, *const u8) -> usize = std::mem::transmute(entry);
+    for byte in 0..=255u8 {
+        for set in [&b"\0"[..], &b" ,;=\0"[..], &b"A\xff\0"[..]] {
+            let text = [byte, b' ', b'A', 0];
+            let (mut expected, mut actual) = (text.as_ptr(), text.as_ptr());
+            let expected_result = original(&mut expected, set.as_ptr());
+            let actual_result = script_skip_chars(&mut actual, set.as_ptr());
+            if expected != actual || expected_result != actual_result {
+                return Err(format!("script skip differs for byte {byte:#x} and set {set:?}"));
+            }
+        }
+    }
+    log("script skip comparison passed: all byte values and three skip sets");
+    Ok(())
+}
+
 fn input_token_byte(byte: u8) -> bool {
     let c = byte as i8;
     c >= b'0' as i8 && (c <= b'9' as i8 || c >= b'@' as i8)
@@ -985,6 +1026,7 @@ fn main() {
                 .and_then(|_| compare_object_fields(engine))
                 .and_then(|_| compare_startup_clear_helpers(engine))
                 .and_then(|_| compare_input_tokens(engine))
+                .and_then(|_| compare_script_skip_chars(engine))
                 .and_then(|_| compare_avi_invalidate_clock(engine));
             let comparisons = comparisons.and_then(|_| {
                 if let Ok(path) = std::env::var("SHINE_AVI_ORACLE_PATH") {
@@ -1134,6 +1176,30 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("input token replacements disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_SCRIPT_SKIP") {
+            let saved_error = GetLastError();
+            match compare_script_skip_chars(engine) {
+                Ok(()) => for (site, bytes) in [
+                    (0x14f2a2, [0xe8,0x89,0x01,0x00,0x00]),
+                    (0x14f3b6, [0xe8,0x75,0x00,0x00,0x00]),
+                    (0x14f3d3, [0xe8,0x58,0x00,0x00,0x00]),
+                    (0x14f23b, [0xe8,0xf0,0x01,0x00,0x00]),
+                    (0x14f256, [0xe8,0xd5,0x01,0x00,0x00]),
+                    (0x14f272, [0xe8,0xb9,0x01,0x00,0x00]),
+                    (0x14f4f2, [0xe8,0x39,0xff,0xff,0xff]),
+                    (0x4e7ed, [0xe8,0x3e,0x0c,0x10,0x00]),
+                    (0x4e881, [0xe8,0xaa,0x0b,0x10,0x00]),
+                ] {
+                    if let Err(error) = install_call_hook(engine, site, bytes, script_skip_chars as *const ()) {
+                        log(&format!("script skip replacement at {site:#x} not installed: {error}"));
+                    }
+                },
+                Err(error) => log(&format!("script skip comparison FAILED or skipped: {}; replacement disabled", error)),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("script skip replacement disabled");
         }
         if std::env::var_os("SHINE_TRACE_INIT").as_deref() == Some(std::ffi::OsStr::new("1")) {
             ORIGINAL_STARTUP.store((engine as usize + 0x13df70) as *mut c_void, Ordering::Release);

@@ -57,6 +57,21 @@ invalid pointers, output aliasing, or prove equivalence for all strings.
 Six direct call sites are default-on with hash, entry-byte and call-byte
 guards; use `SHINE_REPLACE_INPUT_TOKENS=0` to retain original calls.
 
+### Script character skipping
+
+`1014f430` advances a cursor past nonzero signed bytes below 0x20 and bytes in
+a caller-supplied skip set. On an ordinary non-member exit the original leaves
+EAX with the cursor's low byte cleared; on a NUL exit it returns the cursor.
+The Rust candidate preserves this incidental register behavior. The DLL
+oracle compares cursor and EAX across all initial byte values and three skip
+sets; invalid pointers and aliased cursor/set storage remain untested. Nine
+direct calls are guarded and default-on; `SHINE_REPLACE_SCRIPT_SKIP=0`
+disables the batch. Indirect call coverage is unknown.
+
+The user reported that the preceding build, including the default input token
+and clear helper hooks, launched and reached gameplay. That report predates
+the script-skip batch and does not verify it.
+
 ## Console, command and client initialization
 
 The headless first-use trace observed each entry below before failing to

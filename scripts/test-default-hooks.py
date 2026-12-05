@@ -12,11 +12,14 @@ avi = root.parent / "NMG/HTT/Data/Video/intronmg.avi"
 switches = ["SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
             "SHINE_REPLACE_AVI_START_CLOCK", "SHINE_REPLACE_AVI_FILE",
             "SHINE_REPLACE_RENDER_PARSER", "SHINE_REPLACE_CONSOLE_LINK_CHECK",
-            "SHINE_SKIP_CD_CHECK", "SHINE_REPLACE_STARTUP_CLEARS", "SHINE_REPLACE_INPUT_TOKENS"]
+            "SHINE_SKIP_CD_CHECK", "SHINE_REPLACE_STARTUP_CLEARS", "SHINE_REPLACE_INPUT_TOKENS",
+            "SHINE_REPLACE_SCRIPT_SKIP"]
 sites = ["0x191e2", "0x191bb", "0x19cb0", "0x18f7a",
          "0x263c3", "0x125bf0", "0x13ce6f",
          "0x4a10e", "0x4a161", "0x13c416", "0x13f165",
-         "0x1475a0", "0x1475f2", "0x14775b", "0x1475ba", "0x14760a", "0x147773"]
+         "0x1475a0", "0x1475f2", "0x14775b", "0x1475ba", "0x14760a", "0x147773",
+         "0x14f2a2", "0x14f3b6", "0x14f3d3", "0x14f23b", "0x14f256",
+         "0x14f272", "0x14f4f2", "0x4e7ed", "0x4e881"]
 
 with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as tmp:
     game = Path(tmp)
