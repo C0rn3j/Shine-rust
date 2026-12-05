@@ -21,6 +21,7 @@ def main():
                         default=Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "shine-oracle-wine",
                         help="dedicated Wine prefix (created if missing)")
     parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument("--avi", type=Path, help="AVI for the optional real-stream clock comparison")
     args = parser.parse_args()
     exe = ROOT / "target/i686-pc-windows-gnu/release/Shine.exe"
     if not exe.is_file():
@@ -32,6 +33,10 @@ def main():
     args.prefix.resolve().parent.mkdir(parents=True, exist_ok=True)
     env.update(WINEPREFIX=str(args.prefix.resolve()), WINEDEBUG="-all",
                SHINE_TEST_RENDER_PARSER="1")
+    if args.avi:
+        if not args.avi.is_file():
+            parser.error(f"AVI not found: {args.avi}")
+        env["SHINE_AVI_ORACLE_PATH"] = "Z:" + str(args.avi.resolve()).replace("/", "\\")
     parent = "/tmp/opencode" if Path("/tmp/opencode").is_dir() else None
     with tempfile.TemporaryDirectory(prefix="shine-parser-", dir=parent) as tmp:
         work = Path(tmp)
@@ -53,7 +58,8 @@ def main():
                 or "renderer parser comparison passed:" not in log
                 or "global reset comparison passed:" not in log
                 or "object field comparison passed:" not in log
-                or "AVI clock comparison passed:" not in log):
+                or "AVI clock comparison passed:" not in log
+                or (args.avi and "AVI start clock comparison passed:" not in log)):
             print(f"Oracle failed (Wine exit {result.returncode}).", file=sys.stderr)
             if result.stdout:
                 print(result.stdout, file=sys.stderr)

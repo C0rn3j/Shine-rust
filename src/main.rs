@@ -55,6 +55,24 @@ extern "C" {
     fn _stricmp(a: *const c_char, b: *const c_char) -> i32;
 }
 
+#[link(name = "winmm")]
+extern "system" {
+    fn timeGetTime() -> u32;
+}
+
+#[link(name = "avifil32")]
+extern "system" {
+    fn AVIFileInit();
+    fn AVIFileExit();
+    fn AVIFileOpenA(file: *mut Handle, name: *const c_char, mode: u32, handler: Handle) -> i32;
+    fn AVIFileRelease(file: Handle) -> u32;
+    fn AVIFileGetStream(file: Handle, stream: *mut Handle, kind: u32, index: i32) -> i32;
+    fn AVIStreamRelease(stream: Handle) -> u32;
+    fn AVIStreamSampleToTime(stream: Handle, sample: i32) -> i32;
+    fn AVIStreamLength(stream: Handle) -> i32;
+    fn AVIStreamStart(stream: Handle) -> i32;
+}
+
 // Candidate replacement, currently used only by the comparison harness.
 // The original expects disjoint, NUL-terminated input and writable output;
 // callers must ensure both 32-byte string fields fit.
@@ -243,6 +261,77 @@ unsafe fn compare_avi_invalidate_clock(engine: Handle) -> Result<(), String> {
         }
     }
     log("AVI clock comparison passed: 3 complete objects and canaries");
+    Ok(())
+}
+
+// AviPlayerStartVideoClock, thiscall with one callee-cleaned argument.
+unsafe extern "thiscall" fn avi_start_video_clock(player: *mut u8, sample: i32) -> u32 {
+    let field = |offset: usize| player.add(offset).cast::<u32>();
+    if sample >= 0 {
+        ptr::write_unaligned(field(0x64), sample as u32);
+    }
+    let ticks = timeGetTime();
+    let stream = ptr::read_unaligned(field(8)) as usize as Handle;
+    ptr::write_unaligned(field(0x28), ticks);
+    let selected = ptr::read_unaligned(field(0x64)) as i32;
+    let start_ms = AVIStreamSampleToTime(stream, selected);
+    ptr::write_unaligned(field(0x30), start_ms as u32);
+    let length = AVIStreamLength(ptr::read_unaligned(field(8)) as usize as Handle);
+    let start = AVIStreamStart(ptr::read_unaligned(field(8)) as usize as Handle);
+    let end_ms = AVIStreamSampleToTime(
+        ptr::read_unaligned(field(8)) as usize as Handle,
+        length.wrapping_add(start),
+    );
+    let selected = ptr::read_unaligned(field(0x64));
+    ptr::write_unaligned(field(0x2c), end_ms as u32);
+    ptr::write_unaligned(field(0x34), selected);
+    0
+}
+
+// Test-only: run against an actual VfW video stream, not a fabricated COM object.
+unsafe fn compare_avi_start_clock(engine: Handle, path: &CStr) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x195d0) as *const u8;
+    if std::slice::from_raw_parts(entry, 12) !=
+        [0x8b, 0x44, 0x24, 0x04, 0x56, 0x85, 0xc0, 0x57, 0x8b, 0xf1, 0x7c, 0x03] {
+        return Err("AVI start clock entry differs".into());
+    }
+    let original: unsafe extern "thiscall" fn(*mut u8, i32) -> u32 = std::mem::transmute(entry);
+    AVIFileInit();
+    let mut file: Handle = ptr::null_mut();
+    let mut stream: Handle = ptr::null_mut();
+    let mut result = Err("AVI test open or video stream acquisition failed".to_string());
+    if AVIFileOpenA(&mut file, path.as_ptr(), 0x20, ptr::null_mut()) == 0 &&
+        AVIFileGetStream(file, &mut stream, 0x7364_6976, 0) == 0 {
+        result = Ok(());
+        for sample in [-1, 0, 1, 625, i32::MAX] {
+            let mut expected = [0xa5u8; 0x1c8];
+            let mut actual = expected;
+            ptr::write_unaligned(expected.as_mut_ptr().add(8 + 8).cast::<u32>(), stream as usize as u32);
+            ptr::write_unaligned(expected.as_mut_ptr().add(8 + 0x64).cast::<u32>(), 7);
+            actual.copy_from_slice(&expected);
+            let before = timeGetTime();
+            let a = original(expected.as_mut_ptr().add(8), sample);
+            let b = avi_start_video_clock(actual.as_mut_ptr().add(8), sample);
+            let after = timeGetTime();
+            let ticks_a = ptr::read_unaligned(expected.as_ptr().add(8 + 0x28).cast::<u32>());
+            let ticks_b = ptr::read_unaligned(actual.as_ptr().add(8 + 0x28).cast::<u32>());
+            // Timing is intentionally compared as an interval rather than exact equality.
+            expected[8 + 0x28..8 + 0x2c].fill(0);
+            actual[8 + 0x28..8 + 0x2c].fill(0);
+            if a != b || expected != actual ||
+                ticks_a.wrapping_sub(before) > after.wrapping_sub(before) ||
+                ticks_b.wrapping_sub(before) > after.wrapping_sub(before) {
+                result = Err(format!("AVI start clock differs for sample {sample}"));
+                break;
+            }
+        }
+    }
+    if !stream.is_null() { AVIStreamRelease(stream); }
+    if !file.is_null() { AVIFileRelease(file); }
+    AVIFileExit();
+    result?;
+    log("AVI start clock comparison passed: 5 samples and real VfW stream");
     Ok(())
 }
 
@@ -551,10 +640,19 @@ fn main() {
                 log("oracle debugger-ready breakpoint");
                 DebugBreak();
             }
-            match compare_renderer_parser(engine)
+            let comparisons = compare_renderer_parser(engine)
                 .and_then(|_| compare_global_reset(engine))
                 .and_then(|_| compare_object_fields(engine))
-                .and_then(|_| compare_avi_invalidate_clock(engine)) {
+                .and_then(|_| compare_avi_invalidate_clock(engine));
+            let comparisons = comparisons.and_then(|_| {
+                if let Ok(path) = std::env::var("SHINE_AVI_ORACLE_PATH") {
+                    let path = std::ffi::CString::new(path).map_err(|_| "AVI oracle path contains NUL".to_string())?;
+                    compare_avi_start_clock(engine, &path)
+                } else {
+                    Ok(())
+                }
+            });
+            match comparisons {
                 Ok(()) => std::process::exit(0),
                 Err(error) => {
                     log(&format!("oracle test FAILED: {}", error));
@@ -571,6 +669,22 @@ fn main() {
                     }
                 }
                 Err(error) => log(&format!("AVI clock comparison FAILED or skipped: {}; replacement disabled", error)),
+            }
+            SetLastError(saved_error);
+        }
+        if std::env::var_os("SHINE_REPLACE_AVI_START_CLOCK").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            let saved_error = GetLastError();
+            let comparison = match std::env::var("SHINE_AVI_ORACLE_PATH") {
+                Ok(path) => std::ffi::CString::new(path)
+                    .map_err(|_| "AVI oracle path contains NUL".to_string())
+                    .and_then(|path| compare_avi_start_clock(engine, &path)),
+                Err(_) => Err("set SHINE_AVI_ORACLE_PATH to a test video".to_string()),
+            };
+            match comparison {
+                Ok(()) => if let Err(error) = install_call_hook(engine, 0x191bb, [0xe8, 0x10, 0x04, 0x00, 0x00], avi_start_video_clock as *const ()) {
+                    log(&format!("AVI start clock replacement not installed: {}", error));
+                },
+                Err(error) => log(&format!("AVI start clock comparison FAILED or skipped: {}; replacement disabled", error)),
             }
             SetLastError(saved_error);
         }

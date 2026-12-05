@@ -177,6 +177,21 @@ not been tested in an interactive movie.
 rendering, audio, and the unchecked end-of-stream frame still use original
 code. See `AVI-RE.md` for the unresolved renderer and audio contracts.
 
+`SHINE_REPLACE_AVI_START_CLOCK=1` separately enables a candidate for the video
+clock initializer at RVA `0x195d0`, redirecting only the call at `0x191bb`.
+It requires `SHINE_AVI_ORACLE_PATH` to name an accessible ASCII Windows path
+to a test AVI: the launcher compares both functions against that real VfW
+stream before patching. Hash and byte checks still apply; failure leaves the
+original call. The test opens this video before the game starts. This hook has
+not been tested during interactive playback and preserves the original
+end-of-stream behavior, including the crash hazard.
+
+To run the extra clock comparison under Wine:
+
+```sh
+python3 scripts/test-render-parser.py --avi ../NMG/HTT/Data/Video/intronmg.avi
+```
+
 #### Run the parser comparison without launching the game
 
 On Linux with Wine, Python 3, and the Windows release build above:
