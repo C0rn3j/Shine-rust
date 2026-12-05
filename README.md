@@ -164,6 +164,19 @@ a window in the headless environment. It has **not** been validated in an
 interactive match. A sampled comparison does not prove equivalence across all
 states; use an isolated game copy.
 
+### Experimental AVI clock helper
+
+`SHINE_REPLACE_AVI_CLOCK=1` compares the Rust clock-invalidation helper
+against the selected DLL on three player objects and, if it passes, redirects
+the single call at RVA `0x191e2`, subject to the DLL hash and call-byte guards.
+The helper sets the player clock field to `0xffffffff` and returns zero.
+Without the switch, or if a check fails, the original is used. The hook has
+not been tested in an interactive movie.
+
+**This is not an AVI player replacement or crash fix.** Video decoding,
+rendering, audio, and the unchecked end-of-stream frame still use original
+code. See `AVI-RE.md` for the unresolved renderer and audio contracts.
+
 #### Run the parser comparison without launching the game
 
 On Linux with Wine, Python 3, and the Windows release build above:
@@ -175,7 +188,7 @@ python3 scripts/test-render-parser.py
 The script copies `Shine.exe` and DLLs from `../Bin` to a temporary directory,
 uses the dedicated Wine prefix `${XDG_CACHE_HOME:-~/.cache}/shine-oracle-wine`, and sets
 `SHINE_TEST_RENDER_PARSER=1`. The executable loads the original DLL, runs the
-parser comparison and test-only comparisons of the three-global reset at
+parser comparison and test-only comparisons of the AVI clock helper, the three-global reset at
 RVA `0x260f0` and object-field check at RVA `0x125b90`, then exits before
 `ShineRun`.
 The reset test temporarily changes those globals and restores them; it must

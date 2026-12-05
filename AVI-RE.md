@@ -179,5 +179,5 @@ local block count to the object.
    ratio, DIB/GDI lifetime, and renderer behavior before replacing this path.
 4. Test audio synchronization, message delivery, skip/escape, no-audio and
    non-PCM files, startup/cleanup failures, and repeat playback. Compare with
-   original where it does not crash. No Rust movie replacement or game fix has
-   been installed by this investigation.
+   original where it does not crash. A small opt-in Rust clock-invalidation
+   helper is available, but no movie update replacement or crash fix is installed.

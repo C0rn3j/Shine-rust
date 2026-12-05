@@ -219,6 +219,33 @@ unsafe fn compare_object_fields(engine: Handle) -> Result<(), String> {
     Ok(())
 }
 
+// AviPlayerInvalidateVideoClock: ECX is the player and EAX is zero on return.
+unsafe extern "fastcall" fn avi_invalidate_clock(player: *mut u8) -> u32 {
+    ptr::write_unaligned(player.add(0x28).cast::<u32>(), u32::MAX);
+    0
+}
+
+unsafe fn compare_avi_invalidate_clock(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x19410) as *const u8;
+    let bytes = [0xc7, 0x41, 0x28, 0xff, 0xff, 0xff, 0xff, 0x33, 0xc0, 0xc3];
+    if std::slice::from_raw_parts(entry, bytes.len()) != bytes {
+        return Err("AVI clock helper instructions differ".into());
+    }
+    let original: unsafe extern "fastcall" fn(*mut u8) -> u32 = std::mem::transmute(entry);
+    for fill in [0u8, 0xa5, 0xff] {
+        let mut expected = [fill; 0x1c8];
+        let mut actual = expected;
+        let a = original(expected.as_mut_ptr().add(8));
+        let b = avi_invalidate_clock(actual.as_mut_ptr().add(8));
+        if a != b || expected != actual {
+            return Err(format!("AVI clock helper differs for fill {fill:#x}"));
+        }
+    }
+    log("AVI clock comparison passed: 3 complete objects and canaries");
+    Ok(())
+}
+
 // This particular caller supplies a stack string and a separate global record.
 // Unsupported input is passed to the original, including its original risks.
 unsafe extern "C" fn replace_renderer_parser(input: *const u8, output: *mut u8) {
@@ -526,13 +553,26 @@ fn main() {
             }
             match compare_renderer_parser(engine)
                 .and_then(|_| compare_global_reset(engine))
-                .and_then(|_| compare_object_fields(engine)) {
+                .and_then(|_| compare_object_fields(engine))
+                .and_then(|_| compare_avi_invalidate_clock(engine)) {
                 Ok(()) => std::process::exit(0),
                 Err(error) => {
                     log(&format!("oracle test FAILED: {}", error));
                     std::process::exit(1);
                 }
             }
+        }
+        if std::env::var_os("SHINE_REPLACE_AVI_CLOCK").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            let saved_error = GetLastError();
+            match compare_avi_invalidate_clock(engine) {
+                Ok(()) => {
+                    if let Err(error) = install_call_hook(engine, 0x191e2, [0xe8, 0x29, 0x02, 0x00, 0x00], avi_invalidate_clock as *const ()) {
+                        log(&format!("AVI clock replacement not installed: {}", error));
+                    }
+                }
+                Err(error) => log(&format!("AVI clock comparison FAILED or skipped: {}; replacement disabled", error)),
+            }
+            SetLastError(saved_error);
         }
         // The match-tested parser replacement is on by default. Explicit "0"
         // (or any unrecognized value) keeps the original call site.
