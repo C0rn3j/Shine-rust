@@ -1,0 +1,253 @@
+#![windows_subsystem = "windows"]
+
+use std::ffi::{c_char, c_void, CStr};
+use std::fs::OpenOptions;
+use std::io::Write;
+use std::os::windows::ffi::OsStringExt;
+use std::ptr;
+use std::sync::atomic::{AtomicI32, AtomicPtr, AtomicUsize, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+use sha2::{Digest, Sha256};
+
+type Handle = *mut c_void;
+
+#[repr(C)]
+struct StartupInfoA {
+    cb: u32,
+    reserved: *mut c_char,
+    desktop: *mut c_char,
+    title: *mut c_char,
+    x: u32,
+    y: u32,
+    x_size: u32,
+    y_size: u32,
+    x_count_chars: u32,
+    y_count_chars: u32,
+    fill_attribute: u32,
+    flags: u32,
+    show_window: u16,
+    reserved2_size: u16,
+    reserved2: *mut u8,
+    std_input: Handle,
+    std_output: Handle,
+    std_error: Handle,
+}
+
+#[link(name = "kernel32")]
+extern "system" {
+    fn GetCommandLineA() -> *mut c_char;
+    fn GetModuleHandleA(name: *const c_char) -> Handle;
+    fn GetStartupInfoA(info: *mut StartupInfoA);
+    fn LoadLibraryA(name: *const c_char) -> Handle;
+    fn GetProcAddress(module: Handle, name: *const c_char) -> *mut c_void;
+    fn GetModuleFileNameA(module: Handle, path: *mut u8, size: u32) -> u32;
+    fn GetModuleFileNameW(module: Handle, path: *mut u16, size: u32) -> u32;
+    fn GetLastError() -> u32;
+    fn GetCurrentProcess() -> Handle;
+    fn VirtualProtect(address: *mut c_void, size: usize, protection: u32, old: *mut u32) -> i32;
+    fn FlushInstructionCache(process: Handle, address: *const c_void, size: usize) -> i32;
+}
+
+static INSTANCE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static COMMAND_LINE: AtomicPtr<c_char> = AtomicPtr::new(ptr::null_mut());
+static SHOW: AtomicI32 = AtomicI32::new(10); // SW_SHOWDEFAULT
+static INSTANCE_CALLS: AtomicUsize = AtomicUsize::new(0);
+static COMMAND_CALLS: AtomicUsize = AtomicUsize::new(0);
+static SHOW_CALLS: AtomicUsize = AtomicUsize::new(0);
+static ORIGINAL_STARTUP: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+// Patch only this one direct call, not the callee's entry. Other callers are
+// unaffected. Ghidra shows cdecl with two stack arguments and a 32-bit return.
+unsafe extern "C" fn trace_startup(argc: i32, argv: *const *const c_char) -> u32 {
+    log(&format!("startup hook enter argc={} argv={:p}", argc, argv));
+    if !argv.is_null() && (0..=50).contains(&argc) {
+        for i in 0..argc as usize {
+            let arg = *argv.add(i);
+            if !arg.is_null() {
+                log(&format!("startup argv[{}]={:?}", i, CStr::from_ptr(arg).to_string_lossy()));
+            }
+        }
+    }
+    let original = ORIGINAL_STARTUP.load(Ordering::Acquire);
+    // Future replacements can be selected here, after their exact ABI and
+    // behavior have been verified. This initial hook always forwards.
+    let run: unsafe extern "C" fn(i32, *const *const c_char) -> u32 = std::mem::transmute(original);
+    let result = run(argc, argv);
+    log(&format!("startup hook returned {:#x}", result));
+    result
+}
+
+unsafe extern "C" fn skip_cd_check() {
+    log("CD check replacement called; returning without checking for a disc");
+}
+
+unsafe fn install_call_hook(
+    engine: Handle,
+    site_rva: usize,
+    expected: [u8; 5],
+    replacement: *const (),
+) -> Result<(), String> {
+    const EXPECTED_HASH: &str = "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70";
+
+    let mut path = vec![0u16; 32768];
+    let len = GetModuleFileNameW(engine, path.as_mut_ptr(), path.len() as u32) as usize;
+    if len == 0 || len >= path.len() {
+        return Err(format!("cannot resolve loaded DLL path, Win32 error {}", GetLastError()));
+    }
+    let filename = std::path::PathBuf::from(std::ffi::OsString::from_wide(&path[..len]));
+    let bytes = std::fs::read(&filename).map_err(|e| format!("cannot read {:?}: {}", filename, e))?;
+    let hash = format!("{:x}", Sha256::digest(&bytes));
+    log(&format!("engine disk SHA-256={} path={:?}", hash, filename));
+    if hash != EXPECTED_HASH {
+        return Err("engine hash does not match the selected 2.20 baseline".into());
+    }
+    let site = (engine as usize + site_rva) as *mut u8;
+    if std::slice::from_raw_parts(site, 5) != expected {
+        return Err("call-site bytes differ from expected baseline".into());
+    }
+    let displacement = (replacement as usize as u32).wrapping_sub((site as usize as u32).wrapping_add(5));
+    let mut patch = [0xe8, 0, 0, 0, 0];
+    patch[1..].copy_from_slice(&displacement.to_le_bytes());
+    let mut old = 0;
+    if VirtualProtect(site.cast(), 5, 0x40, &mut old) == 0 {
+        return Err(format!("VirtualProtect failed: {}", GetLastError()));
+    }
+    ptr::copy_nonoverlapping(patch.as_ptr(), site, patch.len());
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), 5, old, &mut ignored) == 0 {
+        log(&format!("fatal: could not restore code page protection: {}", GetLastError()));
+        std::process::exit(1);
+    }
+    if FlushInstructionCache(GetCurrentProcess(), site.cast(), 5) == 0 {
+        log(&format!("fatal: FlushInstructionCache failed: {}", GetLastError()));
+        std::process::exit(1);
+    }
+    log(&format!("call hook installed: call RVA={:#x} replacement={:p}", site_rva, replacement));
+    Ok(())
+}
+
+// These callbacks are cdecl, as shown by their plain `ret` instructions.
+// Avoid I/O here: the engine may call them while the Windows loader lock is held.
+#[no_mangle]
+pub extern "C" fn EXEget_hInstance() -> Handle {
+    INSTANCE_CALLS.fetch_add(1, Ordering::Relaxed);
+    INSTANCE.load(Ordering::Acquire)
+}
+
+#[no_mangle]
+pub extern "C" fn EXEget_lpCmdLine() -> *mut c_char {
+    COMMAND_CALLS.fetch_add(1, Ordering::Relaxed);
+    COMMAND_LINE.load(Ordering::Acquire)
+}
+
+#[no_mangle]
+pub extern "C" fn EXEget_nCmdShow() -> i32 {
+    SHOW_CALLS.fetch_add(1, Ordering::Relaxed);
+    SHOW.load(Ordering::Acquire)
+}
+
+fn log(message: &str) {
+    let elapsed = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    let line = format!("[{}.{:03} pid={}] {}\r\n", elapsed.as_secs(), elapsed.subsec_millis(), std::process::id(), message);
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open("shine-rust.log") {
+        let _ = file.write_all(line.as_bytes());
+        let _ = file.flush();
+    }
+}
+
+// Reproduce the original MSVC startup's WinMain lpCmdLine calculation.
+// The returned pointer stays in the process-owned GetCommandLineA buffer.
+unsafe fn winmain_command_line(mut p: *mut c_char) -> *mut c_char {
+    if p.is_null() {
+        return p;
+    }
+    if *p as u8 == b'"' {
+        p = p.add(1);
+        while *p != 0 && *p as u8 != b'"' {
+            p = p.add(1);
+        }
+        if *p as u8 == b'"' {
+            p = p.add(1);
+        }
+    } else {
+        while (*p as u8) > b' ' {
+            p = p.add(1);
+        }
+    }
+    while *p != 0 && (*p as u8) <= b' ' {
+        p = p.add(1);
+    }
+    p
+}
+
+unsafe fn module_path(module: Handle) -> String {
+    let mut buffer = vec![0u8; 32768];
+    let n = GetModuleFileNameA(module, buffer.as_mut_ptr(), buffer.len() as u32) as usize;
+    if n == 0 || n >= buffer.len() {
+        return format!("<unavailable, win32={}>", GetLastError());
+    }
+    String::from_utf8_lossy(&buffer[..n]).into_owned()
+}
+
+fn main() {
+    unsafe {
+        let instance = GetModuleHandleA(ptr::null());
+        let command = winmain_command_line(GetCommandLineA());
+        let mut startup: StartupInfoA = std::mem::zeroed();
+        startup.cb = std::mem::size_of::<StartupInfoA>() as u32;
+        GetStartupInfoA(&mut startup);
+        let show = if startup.flags & 1 != 0 { startup.show_window as i32 } else { 10 };
+        INSTANCE.store(instance, Ordering::Release);
+        COMMAND_LINE.store(command, Ordering::Release);
+        SHOW.store(show, Ordering::Release);
+
+        log("=== launcher start; timestamps are Unix UTC ===");
+        log(&format!("exe={:?} instance={:p} cwd={:?} show={} startup_flags={:#x}",
+            module_path(instance), instance, std::env::current_dir(), show, startup.flags));
+        if !command.is_null() {
+            // Windows ANSI command-line bytes need not be UTF-8.
+            log(&format!("WinMain lpCmdLine bytes={:02x?} (lossy={:?})",
+                CStr::from_ptr(command).to_bytes(), CStr::from_ptr(command).to_string_lossy()));
+        }
+        log("loading ShineEng.dll using normal Windows DLL search order");
+        let engine = LoadLibraryA(b"ShineEng.dll\0".as_ptr().cast());
+        if engine.is_null() {
+            let error = GetLastError();
+            log(&format!("LoadLibraryA failed: Win32 error {}", error));
+            std::process::exit(1);
+        }
+        log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
+        if std::env::var_os("SHINE_TRACE_INIT").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            ORIGINAL_STARTUP.store((engine as usize + 0x13df70) as *mut c_void, Ordering::Release);
+            if let Err(error) = install_call_hook(engine, 0x14996e, [0xe8, 0xfd, 0x45, 0xff, 0xff], trace_startup as *const ()) {
+                log(&format!("startup hook not installed: {}; continuing unmodified", error));
+            }
+        } else {
+            log("startup hook disabled; set SHINE_TRACE_INIT=1 to enable");
+        }
+        if std::env::var_os("SHINE_SKIP_CD_CHECK").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            if let Err(error) = install_call_hook(engine, 0x13ce6f, [0xe8, 0xfc, 0x04, 0x00, 0x00], skip_cd_check as *const ()) {
+                log(&format!("CD check replacement not installed: {}; original check remains active", error));
+            }
+        } else {
+            log("CD check replacement disabled; set SHINE_SKIP_CD_CHECK=1 to enable");
+        }
+        let address = GetProcAddress(engine, b"ShineRun\0".as_ptr().cast());
+        if address.is_null() {
+            let error = GetLastError();
+            log(&format!("GetProcAddress ShineRun failed: Win32 error {}", error));
+            std::process::exit(1);
+        }
+        log(&format!("calling ShineRun at {:p}, RVA={:#x}; callbacks since startup: instance={} command={} show={}",
+            address, (address as usize).wrapping_sub(engine as usize),
+            INSTANCE_CALLS.load(Ordering::Relaxed), COMMAND_CALLS.load(Ordering::Relaxed), SHOW_CALLS.load(Ordering::Relaxed)));
+        // The original calls ShineRun with no arguments, ignores its result,
+        // then returns 1 from WinMain. The function uses the cdecl ABI.
+        let run: unsafe extern "C" fn() = std::mem::transmute(address);
+        run();
+        log(&format!("ShineRun returned; callbacks: instance={} command={} show={}",
+            INSTANCE_CALLS.load(Ordering::Relaxed), COMMAND_CALLS.load(Ordering::Relaxed), SHOW_CALLS.load(Ordering::Relaxed)));
+        // Do not unload the engine; the original leaves it loaded until process exit.
+        std::process::exit(1);
+    }
+}

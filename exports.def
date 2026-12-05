@@ -1,0 +1,5 @@
+NAME Shine.exe
+EXPORTS
+    EXEget_hInstance @1
+    EXEget_lpCmdLine @2
+    EXEget_nCmdShow @3

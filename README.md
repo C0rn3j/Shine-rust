@@ -1,0 +1,97 @@
+# Experimental Rust Shine.exe
+
+This is a **32-bit Windows launcher**, not a rewrite of the engine or game.
+It is based on static inspection of `../Bin/Shine.exe`, SHA-256
+`4b458184aadb529685f045264488f1f29af9c64719362ec6f36ee8eb277e37d7`.
+It has been cross-compiled and its exports checked. One user-reported test
+reached a match and exited using the CD-check replacement and with the
+crashing intro video disabled; other configurations remain unverified. Keep
+original files and test only on a separate copy of the installation.
+
+## Build
+
+Install Rust's `i686-pc-windows-gnu` target and a matching i686 MinGW GCC
+toolchain, then:
+
+```text
+cargo build --release --target i686-pc-windows-gnu
+```
+
+On Arch, `mingw-w64-gcc` provides the linker; the `extra/rust` package
+alone does not provide the Windows standard library. One way to obtain that
+target is a separate rustup-managed toolchain with
+`rustup target add i686-pc-windows-gnu`.
+
+Inspect the resulting `target/i686-pc-windows-gnu/release/Shine.exe` with
+`objdump -p` or `dumpbin /exports`: it must export `EXEget_hInstance` @1,
+`EXEget_lpCmdLine` @2 and `EXEget_nCmdShow` @3 with those exact names. The
+engine imports the executable by **Shine.exe**, so do not rename the binary.
+The `.def` file and build script target the GNU toolchain, not MSVC.
+
+Copy it into the `Bin` directory of a **separate game copy** after preserving
+the original. Run it from the same working directory as the original: the
+launcher deliberately does not change it. Like the original, this loads native
+game DLLs and runs their code; use a trusted installation and an isolated
+environment. Normal Windows DLL search rules apply.
+
+## Logging and limitations
+
+`shine-rust.log` is appended in the current working directory. It records
+process ID, timestamps, executable and engine paths, module addresses, WinMain
+command-line bytes, startup show value, DLL loading errors and callback counts
+before and after the engine call. Command lines can contain sensitive data;
+review the log before sharing. If the working directory is not writable,
+logging silently fails. A crash or process termination inside the DLL can
+prevent the final message; the last flushed line still shows progress.
+
+### Optional startup interception
+
+Set `SHINE_TRACE_INIT=1` in the environment before launching to install an
+experimental in-memory hook. For example, from Windows `cmd.exe`:
+
+```bat
+set SHINE_TRACE_INIT=1
+Shine.exe
+```
+
+In a Wine shell use `SHINE_TRACE_INIT=1 wine Shine.exe`. Unset it or use `0`
+for the normal unmodified path. No game files are patched on disk. The hook
+only installs when the loaded DLL's on-disk SHA-256 matches
+`0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`
+and the five in-memory call-site bytes match the expected instructions.
+Failure is logged and execution continues without the hook. This disk hash
+is not a full verification of all loaded memory and assumes the DLL is not
+replaced between load and hashing.
+
+The hook replaces one direct call at RVA `0x14996e`, from `ShineRun` to the
+internal routine at RVA `0x13df70`. It logs the parsed startup arguments then
+calls the original routine and logs its return if it returns. The arguments
+may contain private data. This does not trace the entire initialization
+sequence or intercept other callers of that routine. The five-byte code patch
+is installed after DLL initialization, before `ShineRun`; it does not suspend
+threads and assumes no other thread is executing this call site at that time.
+The user reported a normal game exit with the startup hook enabled. There is
+no general-purpose hook manager yet; add each replacement only
+after identifying its ABI, shared state and callers. Test in an isolated copy.
+
+### Optional CD-check replacement
+
+Set `SHINE_SKIP_CD_CHECK=1` to redirect the engine's startup call at RVA
+`0x13ce6f` to a Rust function that logs and returns without checking the disc.
+The original routine at RVA `0x13d370` enumerates CD-ROM drives and looks
+for `htt.exe`; this replacement does not emulate its drive probing. The same
+DLL hash and call-site byte checks apply. No file is patched on disk. This is
+a single call-site replacement, not proof there are no other disc checks.
+It is independent of `SHINE_TRACE_INIT` and has been exercised in the
+user-reported match test.
+
+The executable initializes callbacks before dynamically loading the DLL, unlike
+the original's implicit import (which loads it before WinMain). The binary's
+unused `FindWindowA("Shine", NULL)` call is not reproduced. The original icon
+is included as `shine.ico` and compiled with MinGW `windres`.
+DLL initialization effects, rendering, networking, crash details, callback
+counts during a non-returning engine call, and behavior on old Windows versions
+have not been verified. This logger does not trace internal DLL calls or catch
+native exceptions. Both DLL variants need separate tests.
+The current Rust standard library introduces modern Windows runtime imports;
+compatibility with the original game's Windows 9x/NT-era systems is not expected.
