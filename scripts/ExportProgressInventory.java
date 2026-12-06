@@ -17,7 +17,7 @@ public class ExportProgressInventory extends GhidraScript {
     @Override public void run() throws Exception {
         String[] args = getScriptArgs();
         File out = args.length > 0 ? new File(args[0]) :
-            askFile("Save Shine progress inventory (JSON)", "Save");
+            askFile("Save current program progress inventory (JSON)", "Save");
         if (out.exists()) throw new IOException("Refusing to overwrite: " + out);
         JsonObject root = new JsonObject();
         root.addProperty("schema", 1);

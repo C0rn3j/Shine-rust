@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 IMPLEMENTATION = {"candidate", "guard_only", "intentional_bypass", "fully_implemented"}
 VERIFICATION = {"unverified", "oracle_sampled", "guard_tested", "installation_tested"}
 DEPLOYMENT = {"test_only", "partial_call_sites", "in_function_guard", "fully_replaced"}
+MANIFESTS = (ROOT / "progress/shineeng.json", ROOT / "progress/opengl.json")
 
 
 def fail(message):
@@ -22,6 +23,15 @@ def fail(message):
 def load(path):
     with path.open(encoding="utf-8") as file:
         return json.load(file)
+
+
+def select_manifest(inventory, paths=MANIFESTS):
+    """Select by binary identity, never by a potentially ambiguous filename."""
+    digest = inventory["program"]["sha256"].lower()
+    matches = [path for path in paths if load(path)["sha256"].lower() == digest]
+    if len(matches) != 1:
+        fail(f"expected exactly one manifest for inventory SHA-256 {digest}, found {len(matches)}")
+    return matches[0]
 
 
 def check_ref(ref):
@@ -100,13 +110,15 @@ def generate(inventory, manifest, dll):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inventory", type=Path, help="JSON exported from Ghidra")
-    parser.add_argument("--manifest", type=Path, default=ROOT / "progress/shineeng.json")
+    parser.add_argument("--manifest", type=Path, help="override hash-based manifest selection")
     parser.add_argument("--dll", type=Path, help="also verify actual DLL SHA-256")
     parser.add_argument("--json", type=Path, help="write joined full inventory as JSON")
     parser.add_argument("--csv", type=Path, help="write function summary as CSV")
     args = parser.parse_args()
     try:
-        result = generate(load(args.inventory), load(args.manifest), args.dll)
+        inventory = load(args.inventory)
+        manifest_path = args.manifest or select_manifest(inventory)
+        result = generate(inventory, load(manifest_path), args.dll)
         if args.json:
             with args.json.open("x", encoding="utf-8") as file:
                 json.dump(result, file, indent=2, ensure_ascii=False)

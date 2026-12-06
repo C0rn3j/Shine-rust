@@ -34,8 +34,8 @@ Git commit your work in between milestones. If commit fails due to signing, set 
 - Separate static findings, inferred behavior, runtime observations, and
   untested cases. Check calling conventions, register effects, relocations,
   original instructions, and error paths before adding a hook.
-- For ShineEng implementation changes, maintain
-  `shine-rust/progress/shineeng.json` as described in
+- For implementation changes, maintain the matching
+  `shine-rust/progress/shineeng.json` or `shine-rust/progress/opengl.json` as described in
   `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;
   the versioned manifest tracks implementation and verification, not
   completeness of the game.

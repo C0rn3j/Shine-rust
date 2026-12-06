@@ -5,14 +5,16 @@ startup trace and its conservative review ledger; see `../STARTUP-RE.md` for
 coverage limitations. This is separate from implementation status below.
 
 Ghidra remains authoritative for analysis, names, function comments and
-structure definitions. `shineeng.json` is the version-controlled authority for
-Rust progress. We do **not** overwrite Ghidra comments with statuses: the
+structure definitions. `shineeng.json` and `opengl.json` are the separate
+version-controlled manifests for Rust progress on the selected engine and
+OpenGL renderer, respectively. We do **not** overwrite Ghidra comments with statuses: the
 separate manifest avoids stale duplicate state and preserves analysis comments.
 Entries are keyed by executable SHA-256 and function RVA, not the current name.
 
 ## Export the open program
 
-In Ghidra CodeBrowser, open the annotated `ShineEng.dll`. In **Window → Script
+In Ghidra CodeBrowser, open the annotated `ShineEng.dll` or `RendOGL.dll`.
+In **Window → Script
 Manager**, add the `shine-rust/scripts` directory to the script directories,
 refresh the list, and run `ExportProgressInventory.java`. Select a **new**
 output file, e.g. `/tmp/opencode/shine-inventory.json`. The script reads the
@@ -57,8 +59,24 @@ inventory hash must always match the manifest even without that argument.
 
 ## Maintaining the manifest
 
-When adding or changing a replacement, update `shineeng.json` in the same
-commit. Use a lowercase hexadecimal RVA relative to the selected image base.
+When adding or changing a replacement, update the matching manifest in the
+same commit: `shineeng.json` for `ShineEng.dll`, `opengl.json` for
+`RendOGL.dll`. The report selects the manifest automatically by inventory
+SHA-256, or accepts an explicit `--manifest`. Unknown or ambiguous hashes
+fail rather than selecting by name. Export and report each DLL separately;
+the manifest is maintained manually and is not the generated inventory.
+For example:
+
+```sh
+python3 scripts/progress-report.py /tmp/opengl-inventory.json \
+  --dll ../Bin/RendOGL.dll --json /tmp/opengl-progress.json
+```
+
+In the GUI export the renderer to a new `/tmp/opengl-inventory.json`, or use
+the headless example above with `-process RendOGL.dll` and a new output path
+after saving and closing the project.
+
+Use a lowercase hexadecimal RVA relative to the selected image base.
 Each mapped function records independent axes:
 
 * `implementation`: `candidate`, `fully_implemented`, `guard_only`, or
@@ -78,7 +96,9 @@ original calls and runtime guard/fallbacks can still exist.
 
 Structs are keyed by Ghidra type path in the `structs` manifest object; each
 can include a `status`, `rust`, `evidence`, and notes. There are no seeded
-Rust struct mappings yet. All unrecorded function and struct entries are
+Rust struct mappings yet. The OpenGL manifest records the extension logging
+guard, not a GLSL replacement: portable tokenizer tests do not establish that
+the bridge or in-game renderer works. All unrecorded function and struct entries are
 `unknown`, not proof of missing implementations. The initial function mappings
 are a conservative seed, not a completed audit of all Rust code.
 

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
+  "functions": {
+    "0x7b610": {
+      "implementation": "guard_only",
+      "verification": "unverified",
+      "deployment": "in_function_guard",
+      "rust": ["src/main.rs::install_gl_extensions_fix", "src/main.rs::log_gl_extensions", "src/gl_extensions.rs::tokens"],
+      "evidence": ["src/gl_extensions.rs::handles_empty_and_repeated_spaces", "src/gl_extensions.rs::preserves_extensions_beyond_the_old_stack_buffer", "README.md"],
+      "switch": "SHINE_FIX_GL_EXTENSIONS",
+      "notes": "Replaces the extension-list logging loop at RVA 0x7b942 in memory and resumes at RVA 0x7b9bb; it does not replace renderer initialization or extension detection. Portable token tests do not verify the Windows bridge, installation, or in-game behavior. This is unrelated to replacing legacy NVIDIA bump-mapping combiners."
+    }
+  },
+  "structs": {}
+}
