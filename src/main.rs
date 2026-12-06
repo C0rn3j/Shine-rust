@@ -778,6 +778,29 @@ unsafe fn verify_engine(engine: Handle) -> Result<(), String> {
     Ok(())
 }
 
+unsafe fn install_master_host_patch(engine: Handle) -> Result<(), String> {
+    use shine_launcher::network::{master_host_patch, DEFAULT_MASTER_HOST, LEGACY_MASTER_HOST};
+    verify_engine(engine)?;
+    let patch = master_host_patch(DEFAULT_MASTER_HOST)
+        .ok_or_else(|| "replacement master hostname does not fit".to_string())?;
+    let site = (engine as usize + 0x169968) as *mut u8;
+    if std::slice::from_raw_parts(site, LEGACY_MASTER_HOST.len()) != LEGACY_MASTER_HOST {
+        return Err("master hostname bytes do not match baseline".into());
+    }
+    let mut old = 0;
+    if VirtualProtect(site.cast(), patch.len(), 0x04, &mut old) == 0 {
+        return Err(format!("VirtualProtect failed: {}", GetLastError()));
+    }
+    ptr::copy_nonoverlapping(patch.as_ptr(), site, patch.len());
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), patch.len(), old, &mut ignored) == 0 {
+        log(&format!("fatal: could not restore master hostname page protection: {}", GetLastError()));
+        std::process::exit(1);
+    }
+    log(&format!("master hostname redirected in memory to {}", DEFAULT_MASTER_HOST));
+    Ok(())
+}
+
 unsafe fn install_call_hook(
     engine: Handle,
     site_rva: usize,
@@ -1107,6 +1130,15 @@ fn main() {
                     std::process::exit(1);
                 }
             }
+        }
+        if replacement_enabled("SHINE_REPLACE_MASTER_HOST") {
+            let saved_error = GetLastError();
+            if let Err(error) = install_master_host_patch(engine) {
+                log(&format!("master hostname replacement not installed: {}; original hostname remains active", error));
+            }
+            SetLastError(saved_error);
+        } else {
+            log("master hostname replacement disabled; original hostname remains active");
         }
         let avi_guard = replacement_enabled("SHINE_FIX_AVI_NULL_FRAME");
         if avi_guard {

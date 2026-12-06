@@ -413,3 +413,10 @@ have not been verified. This logger does not trace internal DLL calls or catch
 native exceptions. Both DLL variants need separate tests.
 The current Rust standard library introduces modern Windows runtime imports;
 compatibility with the original game's Windows 9x/NT-era systems is not expected.
+# Master server hostname
+
+The launcher redirects the loaded baseline DLL's master hostname to
+`htt.rys.rs` in memory. It does not modify the DLL on disk. Set
+`SHINE_REPLACE_MASTER_HOST=0` to use the original `hiredteam.cm.ru`; if the
+baseline hash or expected bytes do not match, the launcher retains the original.
+This does not implement a master server or establish service compatibility.

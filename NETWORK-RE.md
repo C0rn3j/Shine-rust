@@ -5,8 +5,11 @@ networking functions or structures. Addresses are virtual addresses in the
 32-bit `ShineEng.dll` with SHA-256
 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`;
 subtract `0x10000000` for RVA. Names below are Ghidra names or descriptive
-labels, not necessarily original symbols. No networking behavior here has been
-confirmed by packet capture or a live server.
+labels, not necessarily original symbols. User-supplied packet observations
+are distinguished below; they have not been independently reproduced.
+
+For the future Python master-server effort, see `MASTER-PROTOCOL.md` for a
+message-oriented evidence ledger and the user's supplied traffic examples.
 
 ## Master hostname
 
@@ -23,12 +26,104 @@ address contract and transport are not yet established.
 | `10003500` | Similar, but calls driver vtable `+0x30`. |
 | `10003590` | Resolve when needed; clear address on failure. Initializes state including a `0x3c000`-byte region as 1024 records of 240 bytes and schedules `10002db0`. Exact purpose and allocation-failure behavior require further analysis. |
 
-The rewrite's intended default is `htt.rys.rs`, in
-`src/network.rs::DEFAULT_MASTER_HOST`. **It is not wired into the launcher or
-original DLL:** current fallback still uses the original hostname. Implement
-these operations with a configurable hostname and appropriate lifetime when
-the networking subsystem is rewritten. Do not patch the preserved DLL.
-DNS reachability and compatibility of the replacement service are unverified.
+The launcher replaces this string in the loaded baseline DLL with `htt.rys.rs`
+by default, after hash and original-byte checks; the DLL on disk is unchanged.
+Set `SHINE_REPLACE_MASTER_HOST=0` to retain the original hostname. If checks or
+page protection changes fail, the original hostname remains active. A future
+network rewrite should make the hostname configurable. DNS reachability and
+compatibility of the replacement service are unverified.
+
+### Master publication call chain
+
+Transport entries `10005490` and `100054a0` are tail-jump forwarding stubs:
+they load the LAN driver from `10193b2c` and dispatch its vtable slots
+`+0x4c` and `+0x50`. The selected Winsock table points those slots at
+`1012d780` and `1012d8b0`. Both pass master address `1019d008` (network
+object `1019c6d8 + 0x930`) and socket `Winsock this+0x1c0` to LAN vtable
+`+0x20`, returning whether that call returned something other than `-1`.
+
+The status writer at `1012d780` resets the shared size buffer then calls the
+message writers, in order, with:
+
+1. 32-bit `-1`, byte `0x5c`;
+2. 32-bit value at `Winsock this+0x1a4` (populated from local hostname
+   resolution), 16-bit value at `this+0x1a0` (configured port);
+3. strings at `101687ac` (hostname) and `10337a30` (map/source candidate);
+4. bytes from `1019c6d8` (client-count candidate), `102a7b90` (maximum
+   client-count candidate), literal `3`, return from `1004f030`, and the
+   value at offset `0x50` of the pointer at offset `0x48` of
+   `DAT_102a83e4`.
+
+The shorter writer `1012d8b0` writes only `-1`, `0x5d`, the same local
+address dword and port word. `10003500` is called during
+`ShutdownServerClients`, supporting—but not proving—the interpretation of
+`0x5d` as removal. `10003470` occurs on client acceptance, removal and
+periodically in a server frame; this supports status publication for `0x5c`.
+The code uses shared global buffers, and names, exact payload bytes and
+behavior on overflow require further verification. No server traffic was
+captured.
+
+### User-supplied traffic observations
+
+The user supplied these RE notes; capture environment and full packet metadata
+were not provided, and we have not independently reproduced them:
+
+* LAN discovery: UDP destination `255.255.255.255:29199`, payload
+  `ff ff ff ff 02 53 48 49 4e 45 00 03`.
+* Internet server-list request: UDP source port `29200` to destination
+  `29660`, payload `ff ff ff ff 5e 00 00`.
+* Server registration/status candidate, hostname `Luxuria`:
+  `ff ff ff ff 5c c0 a8 01 0a 0f 72 4c 75 78 75 72 69 61 00 62 6c 61 64 65 00 00 10 03 02 00`.
+
+The last capture is consistent with the static `1012d780` writer: after
+`0x5c`, `c0 a8 01 0a` corresponds to `192.168.1.10`, `0f 72` to 29199
+in the observed byte order, then `Luxuria\0`, `blade\0`, and five bytes
+`00 10 03 02 00`. Exact meanings of the last two bytes are still unknown.
+This correspondence is limited to this supplied sample; no implementation or
+generalized byte-order claim follows without further tests.
+
+### Internet listing and UDP sockets
+
+The vtable-only code beginning `100054b0` supplies the observed `0x5e`
+request. Its function was recovered in the annotated project. Assembly shows it opens a
+LAN socket through slot `+0x48` if no list socket exists, allocates a socket
+record with `10002890`, writes `-1`, byte `0x5e`, then the low 16 bits of
+`DAT_1019cff8`, and sends to master address `1019d008` through LAN slot
+`+0x20`. `10003590` initializes that global to zero, consistent with the
+captured final `00 00`. The variable is subsequently updated by response
+parsing; its exact protocol meaning remains unknown.
+
+Winsock slot `+0x48` targets `1012da20`: it obtains `0x7210` (29200) from
+`100041e0` and tries the LAN open/bind slot `+0x0c` at base plus `0..255`,
+stopping at the first return other than `-1`. Slot `+0x0c` (`1012d990`)
+creates an IPv4 UDP socket, sets nonblocking mode and binds to `INADDR_ANY`
+with `htons(port)`. This explains the user's observed source port 29200 when
+that first attempt succeeds; a different available port may be chosen. Both
+socket-opening functions now have definitions in the annotated project.
+
+Slot `+0x20` (`1012dc00`) calls dynamically resolved `sendto` with a 16-byte
+destination. It maps Winsock error 10035 (`WSAEWOULDBLOCK`) to zero, leaving
+other errors at `-1`. The `return != -1` checks in the master routines
+therefore also treat would-block as success; they do not prove delivery.
+
+The vtable-only receive path at `10005670` first calls `10005580`, then
+receives on the list socket through slot `+0x1c`. With sentinel `-1`, it
+branches on `0x5f` and `0x61`. The `0x5f` branch reads a signed byte count,
+compares a read 16-bit value with `DAT_1019cff8`, and for each positive count
+reads two strings, several bytes, an address dword and a port, and fills
+`0xf0`-byte list entries. It reads a final 16-bit value into
+`DAT_1019cff8`. `0x61` compares the source against list-entry addresses and
+updates an entry timing field from a read float. The `0x5f` branch shown
+does not visibly compare source address with the master address; check the
+entire receive path and runtime before drawing security conclusions. String
+length, per-entry capacity checks, signedness and truncation behavior also
+need closer review.
+
+`10005580` sends `-1`, `0x60`, and a 32-bit value from `1034d830` to each
+list entry after at least 2000 ms according to unsigned `GetTickCount`
+subtraction; it stores a new tick after attempting the send. The `0x60` /
+`0x61` timing interpretation is an inference from this and the receive
+branch, not a validated packet exchange.
 
 ## Entry points and wire-message helpers
 
@@ -41,6 +136,14 @@ Exact object ownership, all flag meanings and teardown remain open.
 `10002e60`, registered as `serlist`, starts discovery and schedules callbacks;
 the complete discovery protocol is not yet mapped.
 
+`10004f70` implements part of LAN discovery: its disassembly shows message
+writer calls with 32-bit `-1`, byte `2`, string `SHINE`, byte `3`, followed
+by LAN vtable slot `+0x24`. Its receive loop uses slot `+0x1c`, accepts
+32-bit `-1` and byte `0x83`, and reads strings and bytes into a table of
+`0xf0`-byte entries. `10005430` stops iterating when the count reaches 8.
+The branch controlling request transmission and exact packet layout need
+verification; Ghidra's decompiled stack arguments are unreliable here.
+
 ### Driver and socket lifecycle
 
 Static constructors at `10004432` and `1012d0f0`, currently outside
@@ -49,8 +152,8 @@ into objects `101a3320` and `103b1a68` respectively. The former appears in
 the transport driver pointer table at `10193b08`; the latter is reached
 through `10193b2c` for hostname resolution. These are distinct interfaces.
 The following target lists are raw 32-bit pointer slots, not verified method
-signatures. Several targets are not currently defined as Ghidra functions,
-including the first transport slot and Winsock slot `+0x38`.
+signatures. The known target entries now have Ghidra function definitions;
+their inferred bodies and calling conventions still need individual review.
 
 | Transport vtable offset | Target | Observed call context |
 |---|---|---|
@@ -81,8 +184,8 @@ Static pointer values and call sites do not prove which drivers execute.
 
 #### Recovering missing Ghidra functions
 
-The vtable targets `10004890` and `1012d500` are already disassembled in the
-annotated project, but Ghidra has not defined them as functions. Their only
+The vtable targets `10004890` and `1012d500` were disassembled in the
+annotated project, but Ghidra had not defined them as functions. Their only
 recorded incoming references are vtable data entries; indirect references can
 be missed by automatic function discovery. This is a plausible explanation,
 not proof of the particular analyzer failure. Both start with actual code.
@@ -100,17 +203,40 @@ zero, and `1012d500` initializes Winsock, parses `-udpport`, and uses
 database, including control-flow targets and all failure paths, before relying
 on them; port 29199 is distinct from master port 29660.
 
-The connected MCP interface has no function-creation operation and the live
-project is held by its analysis server. Do not open it concurrently in a
-second writer or replace it with a fresh import: that risks losing prior
-annotations. After safely saving and closing the live server/project, back
-up the existing project and run the recovery script on that existing project,
-or run it in the already-open GUI via Script Manager. Inspect the inferred
-bodies for overlap/conflicts before saving. The script checks the baseline
-SHA-256, image base, entry bytes, and existing containing functions; it does
-not check every instruction or guarantee correct boundaries. Reopen/reconnect
-the analysis server afterward. Continue with other vtable entries only after
-reviewing their boundaries individually; no automatic bulk recovery is implied.
+After the analysis server was disconnected, the script was tested on a copy
+of the annotated project and then run on the original project. Both candidate
+functions were created with the same boundaries and successfully decompiled
+after a read-only reopen. The inferred signatures and full control flow still
+need review. A pre-change backup is at
+`/tmp/opencode/htt-ghidra-backup-5lrKoK92/` (temporary storage).
+The script checks the baseline SHA-256, image base, entry bytes, and existing
+containing functions; it does not check every instruction or guarantee
+correct boundaries. Continue with other vtable entries only after reviewing
+their boundaries individually; no automatic bulk recovery is implied. Never
+open the project concurrently in a second writer or replace it with a fresh
+import: that risks losing annotations.
+
+`scripts/RecoverNetworkVtableFunctions.java` is the next recovery batch.
+It covers 27 entries in the known transport and LAN vtables, including one
+already defined in the tested copy; this is not a complete network inventory.
+On the copied annotated project, preview found 26 candidates, apply created
+those 26, and a read-only reopen found all 27 entries already defined.
+It checks the DLL hash, image base, individual table slots, entry prefixes
+and inferred body start/end; existing containing functions are skipped.
+Each candidate uses a separate transaction: if a later candidate fails,
+earlier successful changes may remain, so review output and the project.
+Candidate bodies, tail calls and signatures still require manual review.
+After the MCP was disconnected, the live project's preview matched the
+copy: 26 candidate functions created, one existing target skipped. A
+read-only reopen verified all 27 entry points and expected start/end bounds.
+Pre-change project backup: `/tmp/opencode/htt-vtable-backup-eMxfFYHe/`
+(temporary storage).
+
+After the MCP/project is closed, back up the existing project and run a
+headless preview with no script argument; use `apply` only after reviewing
+the results. Reconnect afterward. Do not rely on headless process exit status
+alone: check for Ghidra script errors, `PREVIEW` / `CREATED` / `SKIP` lines,
+and successful project save.
 
 `10002890` takes a socket from the network object's free list `+0x30`, links
 it to the active list `+0x34`, clears socket `+0x20`, stores the current
