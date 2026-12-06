@@ -2,7 +2,9 @@
 
 This is a repo with fixes for a game from my childhood - Hired Team Trial: Gold (2001).
 
-I have managed to track down the latest(?) 2.20 patch and am working against that.
+This repo is for the latest 2.20 patch.
+
+To get the game files, grab them off [myabandonware.com](https://www.myabandonware.com/game/hired-team-trial-gold-rdw#downloads).
 
 The `Shine.exe`, which is a thin wrapper around the `ShineEng.dll`, was completely reimplemented in Rust.
 
@@ -10,68 +12,17 @@ The executable now overrides some functions of the engine, and fixes a couple th
 
 Namely it:
 * Removes the check which requires an optical drive with an inserted disc that contains a HTT.EXE file
+* Plays CD music from Data/Music/track02.ogg - track08.ogg; get the files from [here](https://www.myabandonware.com/download/o9rp-hired-team-trial-gold)
+* Plays videos from Data/Video, copy them there off the ISO
 * Fixes a crash when finishing playing the intronmg AVI video
-* Fixes the RendOGL extension-list stack overflow while retaining extension logging
-* Guards identified console and server chat format-string vulnerabilities
+* Fixes another init crask related to spark something
+* Fixes a crash on launch with OpenGL backend due to extension-list stack overflow
+* Fix security vulnerabilities related to chat formatting
 * Fixes the `status` command's active-player count and player-row output
 * Replaces the hardcoded `hiredteam.cm.ru` game server with a hardcoded `htt.rys.rs`
+* TODO fix missing [Input] crash DMP is there
 
-The idea is to also reimplement `RendOGL.dll` and port the game to run anywhere.
-
-The launcher has an experimental folder-music backend. Place Ogg Vorbis files
-at `Data/Music/track02.ogg` through `track08.ogg` in the game directory
-(alongside `Bin`); track 1 is not used. Missing tracks are skipped when
-requested, although random gameplay selection can still choose a missing track.
-The backend uses `s_CDVolume` and the existing `cd` controls. Set
-`SHINE_FOLDER_MUSIC=0` to use the original CD implementation. It modifies the
-verified engine in memory, not on disk. Hook installation has been tested in
-Wine; actual audio output and interactive gameplay have not yet been verified.
-Tracks are decoded fully into memory.
-
-The renderer fix is enabled by default for the original `RendOGL.dll` with
-SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`.
-The launcher loads the renderer early and patches its extension logging loop in
-memory; no DLL is modified on disk. Set `SHINE_FIX_GL_EXTENSIONS=0` to disable
-it. Other renderer versions are left unchanged and a failure is logged.
-The supplied `RendOGL_bugfix.dll` instead jumps over the logging loop entirely;
-the launcher replacement logs each space-separated extension without a fixed
-stack buffer. This addresses that particular overflow, not other renderer bugs.
-
-The default-on `SHINE_FIX_STATUS` patch corrects the `status` player count
-and output arguments and avoids reinterpreting local status text as a format.
-It uses the engine's active-connection counter, which may have different
-semantics from a count of fully joined players. Set `SHINE_FIX_STATUS=0` to
-retain the original behavior. The launcher checks the engine hash and expected
-instructions, and exits if the enabled fix cannot be installed. No DLL is
-modified on disk. `python3 scripts/test-status-fix.py` exercises the real DLL
-handler in Wine with mocked local output and synthetic remote message buffers;
-interactive multiplayer remains untested.
-
-The default-on `SHINE_FIX_DATAGRAM_SOURCE` guard makes a per-client datagram
-from a different IP address an ignored message instead of a socket failure that
-drops that client. Set it to `0` to restore the original behavior. It patches
-the verified engine in memory only. `python3 scripts/test-datagram-source.py`
-tests the actual DLL with a synthetic receive driver; this does not exercise a
-live match or address same-IP port changes and malformed message payloads.
-
-The default-on `SHINE_FIX_FORMAT_STRINGS` protection applies only to the
-selected `ShineEng.dll` hash. It redirects identified player and bot chat send
-calls and already-formatted console, notification, auxiliary-output and log
-forwarding calls through bounded literal formats. A bridge also fixes the
-logger's formatted-text forwarding and the client parser's type-4 received
-message output. Text longer than the destination buffer is
-truncated on these paths. Set `SHINE_FIX_FORMAT_STRINGS=0` only for diagnosis:
-this restores vulnerable behavior. If enabled and the engine hash or expected
-instructions do not match, the launcher exits rather than running without the
-protection. The DLL is not modified on disk.
-
-`python3 scripts/test-format-fix.py` checks installation and exercises the
-compiled wrappers and logger bridge under Wine with percent sequences and long
-input. It also executes the actual patched client parser on synthetic received
-messages with mocked drivers. This is not a multiplayer test or a complete audit
-of every engine formatting call. The parser's earlier fixed-size text expansion
-and unchecked message reading, other unbounded format operations, and unknown
-paths remain; do not assume an untrusted public server is safe.
+The idea is to also reimplement `ShineEng.dll`, `RendOGL.dll`, and port the game to run anywhere.
 
 The official server has also been reimplemented in Python.
 
@@ -121,6 +72,72 @@ The 0x5c-byte record initializer is enabled at four guarded sites; set
 portable library `src/record.rs`; run its Linux host tests with
 `cargo test --lib`. The launcher itself remains Windows-only. This newest
 batch has not yet been tested interactively.
+
+`python3 scripts/test-format-fix.py` checks installation and exercises the
+compiled wrappers and logger bridge under Wine with percent sequences and long
+input. It also executes the actual patched client parser on synthetic received
+messages with mocked drivers. This is not a multiplayer test or a complete audit
+of every engine formatting call. The parser's earlier fixed-size text expansion
+and unchecked message reading, other unbounded format operations, and unknown
+paths remain; do not assume an untrusted public server is safe.
+
+The launcher has an experimental folder-music backend. Place Ogg Vorbis files
+at `Data/Music/track02.ogg` through `track08.ogg` in the game directory
+(alongside `Bin`); track 1 is not used. Missing tracks are skipped when
+requested, although random gameplay selection can still choose a missing track.
+The backend uses `s_CDVolume` and the existing `cd` controls. Set
+`SHINE_FOLDER_MUSIC=0` to use the original CD implementation. It modifies the
+verified engine in memory, not on disk. Hook installation has been tested in
+Wine; actual audio output and interactive gameplay have not yet been verified.
+Tracks are decoded fully into memory.
+
+The renderer fix is enabled by default for the original `RendOGL.dll` with
+SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`.
+The launcher loads the renderer early and patches its extension logging loop in
+memory; no DLL is modified on disk. Set `SHINE_FIX_GL_EXTENSIONS=0` to disable
+it. Other renderer versions are left unchanged and a failure is logged.
+The supplied `RendOGL_bugfix.dll` instead jumps over the logging loop entirely;
+the launcher replacement logs each space-separated extension without a fixed
+stack buffer. This addresses that particular overflow, not other renderer bugs.
+
+The default-on `SHINE_FIX_SPARKS_DEP` compatibility patch marks one 4 KiB
+page of the selected renderer executable and writable in memory. The original
+DLL stores two self-modifying sparks filter loops on that data page. A Windows
+dump showed the page non-executable and the reported crash at one loop's entry,
+consistent with DEP; the original exception access type was not captured.
+The launcher verifies the DLL hash and relocation-independent entry bytes first.
+The page remains writable and executable for the process lifetime, weakening
+DEP for that page. Set `SHINE_FIX_SPARKS_DEP=0` to disable the patch. Failure
+is logged and the game continues without it; no DLL file is changed. Native
+Windows gameplay verification is still required.
+
+The default-on `SHINE_FIX_STATUS` patch corrects the `status` player count
+and output arguments and avoids reinterpreting local status text as a format.
+It uses the engine's active-connection counter, which may have different
+semantics from a count of fully joined players. Set `SHINE_FIX_STATUS=0` to
+retain the original behavior. The launcher checks the engine hash and expected
+instructions, and exits if the enabled fix cannot be installed. No DLL is
+modified on disk. `python3 scripts/test-status-fix.py` exercises the real DLL
+handler in Wine with mocked local output and synthetic remote message buffers;
+interactive multiplayer remains untested.
+
+The default-on `SHINE_FIX_DATAGRAM_SOURCE` guard makes a per-client datagram
+from a different IP address an ignored message instead of a socket failure that
+drops that client. Set it to `0` to restore the original behavior. It patches
+the verified engine in memory only. `python3 scripts/test-datagram-source.py`
+tests the actual DLL with a synthetic receive driver; this does not exercise a
+live match or address same-IP port changes and malformed message payloads.
+
+The default-on `SHINE_FIX_FORMAT_STRINGS` protection applies only to the
+selected `ShineEng.dll` hash. It redirects identified player and bot chat send
+calls and already-formatted console, notification, auxiliary-output and log
+forwarding calls through bounded literal formats. A bridge also fixes the
+logger's formatted-text forwarding and the client parser's type-4 received
+message output. Text longer than the destination buffer is
+truncated on these paths. Set `SHINE_FIX_FORMAT_STRINGS=0` only for diagnosis:
+this restores vulnerable behavior. If enabled and the engine hash or expected
+instructions do not match, the launcher exits rather than running without the
+protection. The DLL is not modified on disk.
 
 ## Build
 
