@@ -9,7 +9,7 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 exe = root / "target/i686-pc-windows-gnu/release/Shine.exe"
 avi = root.parent / "NMG/HTT/Data/Video/intronmg.avi"
-switches = ["SHINE_FIX_DATAGRAM_SOURCE", "SHINE_FIX_STATUS", "SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
+switches = ["SHINE_FOLDER_MUSIC", "SHINE_FIX_DATAGRAM_SOURCE", "SHINE_FIX_STATUS", "SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_SPARKS_DEP", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
             "SHINE_REPLACE_AVI_START_CLOCK", "SHINE_REPLACE_AVI_FILE",
             "SHINE_REPLACE_RENDER_PARSER", "SHINE_REPLACE_CONSOLE_LINK_CHECK",
             "SHINE_SKIP_CD_CHECK", "SHINE_REPLACE_STARTUP_CLEARS", "SHINE_REPLACE_INPUT_TOKENS",
@@ -36,6 +36,12 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
     shutil.copy2(avi, video / "intronmg.avi")
     for dll in (root.parent / "Bin").glob("*.dll"):
         shutil.copy2(dll, bin_dir / dll.name)
+    # The selected baseline directory may omit renderer dependencies supplied
+    # by the game installation. Never replace a baseline DLL with these.
+    present = {p.name.lower() for p in bin_dir.glob("*.dll")}
+    for dll in (root.parent / "NMG/HTT/Bin").glob("*.dll"):
+        if dll.name.lower() not in present:
+            shutil.copy2(dll, bin_dir / dll.name)
     for disabled in (False, True):
         logfile = bin_dir / "shine-rust.log"
         if logfile.exists():
@@ -52,15 +58,19 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
             raise SystemExit(f"launch failed: {run.returncode}\n{log}\n{run.stderr!r}")
         if disabled:
             if ("call hook installed:" in log or "AVI null-frame guard installed:" in log or
+                    "folder music hooks installed" in log or
                     "RendOGL extension buffer fix installed" in log or
+                    "RendOGL sparks executable-page fix installed" in log or
                     "status command fix installed" in log or
                     "datagram source mismatch guard installed" in log or
                     "client server-message literal format guard installed" in log):
                 raise SystemExit(f"opt-out installed a hook:\n{log}")
-        elif ("datagram source mismatch guard installed" not in log or
+        elif ("folder music hooks installed" not in log or
+              "datagram source mismatch guard installed" not in log or
               "status command fix installed" not in log or
               "client server-message literal format guard installed" not in log or
               "RendOGL extension buffer fix installed" not in log or
+              "RendOGL sparks executable-page fix installed" not in log or
               "AVI null-frame guard installed:" not in log or
               any(f"call RVA={site} " not in log for site in sites)):
             raise SystemExit(f"default hook missing:\n{log}")

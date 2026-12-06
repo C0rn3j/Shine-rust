@@ -11,6 +11,208 @@ are distinguished below; they have not been independently reproduced.
 For the future Python master-server effort, see `MASTER-PROTOCOL.md` for a
 message-oriented evidence ledger and the user's supplied traffic examples.
 
+## Further Ghidra analysis
+
+### Additional 50-function batch: server objects and resource files
+
+These are static, descriptive names rather than recovered source symbols.
+The resource, hierarchy, and UI functions are shared-engine dependencies,
+not identified network protocol handlers.
+
+| Address | Name | Address | Name |
+|---|---|---|---|
+| 1004a190 | ServerCallActiveObjectVirtual74 | 10040140 | UIWrappedTextListScrollbarConstruct |
+| 10042fc0 | UIObjectSetThreeFourWordValues2b4 | 100438c0 | UIObjectSetThreeFourWordValues2c0 |
+| 100446e0 | OwnedListResetVtable | 1014b030 | LightStyleToggleAndBroadcast |
+| 1014b090 | LightStyleResolveStyleFromNamedObject | 1014b310 | SoundEmitterObjectConstruct |
+| 1014b390 | SoundEmitterParseVolumeAndRadiusFields | 1014b430 | SoundEmitterScalarDeletingDestructor |
+| 1014b450 | SoundEmitterDestruct | 1014b460 | SoundEmitterPlayOrToggle |
+| 1014b720 | SoundEmitterSelectWeightedSound | 1014b910 | GravityTriggerReadFields |
+| 1014b950 | GravityTriggerResolveSavedReferences | 1014b9d0 | GravityTriggerConstruct |
+| 1014ba30 | GravityTriggerParseFields | 1014bae0 | GravityTriggerScalarDeletingDestructor |
+| 1014bb00 | GravityTriggerDestruct | 1014bb10 | GravityTriggerInitializeModelAndDefault |
+| 1014bd30 | VoiceObjectReadFields | 1014bd70 | VoiceObjectResolveSavedReferences |
+| 1014bdf0 | VoiceObjectConstruct | 1014be70 | VoiceObjectParseFields |
+| 1014bee0 | VoiceObjectScalarDeletingDestructor | 1014bf00 | VoiceObjectDestruct |
+| 1014ae40 | LightStyleReadFields | 1014aef0 | LightStyleParseFields |
+| 1014aea0 | LightStyleConstruct | 1014af60 | LightStyleScalarDeletingDestructor |
+| 1014af80 | LightStyleDestruct | 1014af90 | LightStyleInitializeAndBroadcast |
+| 1014c170 | VoiceObjectPrecacheSoundAndInitialize | 1014c1c0 | HierarchyNodeConstructAndLink |
+| 1014c2a0 | HierarchyNodeScalarDeletingDestructor | 1014c330 | HierarchyNodePrintTree |
+| 1014c9d0 | NameEntryFreeIfNonNull | 1014ce80 | NameSubsystemShutdown |
+| 1014cf90 | ResourceFileAcquireNamedCacheSlot | 1014d0d0 | ResourceFileReleaseCacheSlot |
+| 1014d120 | ResourceFileClearAllCacheSlots | 1014d230 | ResourceFileOpenAndReadDirectory |
+| 1014d590 | ResourceFileClearCacheSlot | 1014d630 | ResourceFileFindEntryByName |
+| 1014d6b0 | ResourceFileReadEntryToCache | 1014d920 | ResourceFileReadNamedEntryToCache |
+| 1014d940 | ResourceFileReadEntryIntoBuffer | 1014db60 | ResourceFileReadNamedEntryIntoBuffer |
+| 1014db80 | ResourceFileGetCachedEntryBuffer | 1014dbd0 | ResourceFileGetNamedCachedEntryBuffer |
+
+`ShineResourceHeaderPartial` describes the observed 0x14-byte SPCK header:
+magic, version, an unknown word, directory count, and first directory
+offset. `ShineResourceDirectoryEntryPartial` describes a **runtime** 0x60-byte
+entry: 64-byte name, stored and loaded sizes, file offset, unidentified words,
+compression selector, and cached-data pointer. The on-disk records read by
+`ResourceFileOpenAndReadDirectory` are 0x58 bytes and are not this runtime
+structure.
+
+The directory-loading loop follows record offsets and only compares the number
+of records with the header count after populating entries; no local pre-write
+count bound is visible in the decompilation. The sound selector similarly
+iterates an object count while writing an eight-float local array. Upstream
+constraints, malformed-input reachability, and runtime impact remain
+unverified. Compressed resource-read return values have unreliable decompiler
+reconstruction and were not given a definitive signature.
+
+The following 56 descriptive names were added in subsequent static-analysis
+passes. They include shared engine helpers, not solely networking code.
+
+| Address | Name | Address | Name |
+|---|---|---|---|
+| 10003af0 | NetworkSocketHasNoPendingReliableBytesWrapper | 100078a0 | ClientAppendRecord38 |
+| 1012d110 | WinsockPrintLastError | 101242f0 | CommandArgumentsGetCount |
+| 10124300 | CommandArgumentsGetByIndex | 10124320 | CommandArgumentsGetRawTail |
+| 10124330 | CommandArgumentsTokenize | 10124530 | CommandFindNextPrefixMatch |
+| 101245a0 | CommandExecuteText | 101247b0 | CommandForwardToServer |
+| 10124920 | ParseNextTextToken | 10124a70 | PathCopyWithForwardSlashes |
+| 10124aa0 | PathCopyWithBackslashes | 10124d70 | SizeBufferAppendCString |
+| 10124e30 | SizeBufferFindCString | 10124f60 | FileReadExactOrLog |
+| 10124fe0 | FileLoadAllocatedNullTerminated | 10125060 | FormatSharedBuffer |
+| 10125080 | FileOpenReadIntoOutput | 101250b0 | FileOpenReadIntoOutputWrapper |
+| 10125210 | ConsoleVariableGetNumericValueByName | 10125350 | ConsoleVariableFindNextPrefixMatch |
+| 10125880 | ConsoleVariableSetFloatByName | 101258b0 | ConsoleVariableSetStringValue |
+| 10125ad0 | ConsoleVariableSetFloatValue | 10125b10 | ConsoleVariableMarkModified |
+| 10125b50 | ConsoleVariableUnlinkFromLists | 101262c0 | ConsoleVariableHandleCommand |
+| 10126790 | DataTypeCodeToString | 10126a00 | WriteNonDefaultTypedFieldText |
+| 10127180 | ParseTextIntoTypedField | 101277c0 | PrintTypedFieldDescriptors |
+| 10127c00 | RegisterMapNoAreasVariable | 10127c10 | WorldBspSubtreeIntersectsLeafMask |
+| 10127cb0 | WorldBspSubtreeIntersectsLeafMaskDuplicate | 10127d50 | WorldInitializeInlineModels |
+| 10127f20 | WorldBuildAreaConnectivityMask | 10127fe0 | WorldFloodConnectedArea |
+| 10128080 | WorldChangeAreaConnectionState | 10128200 | WorldResetAreaConnections |
+| 101282d0 | WorldAreAreasConnected | 10128360 | WorldGetLeafCluster |
+| 101283b0 | WorldGetLeafArea | 10128400 | WorldInitializeBoxHull |
+| 101285c0 | WorldSetBoxHullBounds | 10128660 | WorldFindPointLeafFromNode |
+| 101286e0 | WorldFindPointLeaf | 10128710 | WorldCollectBoxLeavesRecursive |
+| 101287e0 | WorldCollectBoxLeavesFromNode | 10128830 | WorldCollectBoxLeaves |
+| 1001ebe0 | ClientParseSoundControlMessage | 100483b0 | SoundDispatchControlEvent |
+| 10054720 | ServerCollectVisibleSnapshotObjects | 1012c3a0 | MciPausePlayback |
+| 1012c400 | MciResumePlayback | 10038e20 | UiShowMissionResult |
+
+New partial structures: `ShineCommandArgumentsPartial` (0x150 bytes, including
+80 argument pointers), `ShineTypedFieldDescriptorPartial` (0x14-byte stride,
+including an unknown word), and `ShineScoreboardEntryPartial` (0x11c bytes).
+The scoreboard lookup return type uses the latter; opcode 8 writes its name,
+while opcodes 9, 10 and 15 populate numeric fields of unresolved semantics.
+These are in-memory layouts, not wire formats.
+
+Server opcode 0x0c reads flags and optional signed16/byte values before a
+sound-backend dispatch. The dispatch receiver is the same sound object used
+by the opcode 0x0d named-sound playback path; the control action is unknown.
+The snapshot collector checks area connectivity
+and BSP visibility and caps its observed candidate list at 1024; its stack and
+parameter reconstruction remain unreliable. The qsort comparator at `10055190`
+is not defined as a Ghidra function and needs boundary review before recovery.
+
+Static observations requiring reachability and runtime validation:
+`ParseNextTextToken` has no visible token-length check;
+`SizeBufferAppendCString` reads `data[used-1]` without a visible empty check;
+some `ParseTextIntoTypedField` list cases lack a visible descriptor-count
+check; `WorldAreAreasConnected` checks `count < index` rather than
+`count <= index`. `FileOpenReadIntoOutput` returns 1 for a non-null output
+pointer even when `fopen` fails. These observations do not establish exploits.
+
+### Fragment staging and receive validation
+
+`ServerSendClientMessages` (`100554e0`) emits staged data for an active
+non-spawned client in 224-byte chunks using server opcode `0x18`, followed by
+opcode `0x19` for the final fragment. Each chunk has a 16-bit length. The
+client appends both kinds to the socket's buffer at `+0x1a178`; on `0x19`,
+it appends the assembled data to the incoming message and resets staging.
+That buffer and its backing storage at `+0x1a198` are now named
+`fragment_staging_buffer` and `fragment_staging_storage` in
+`ShineNetworkSocket`. The buffer's role depends on which side owns the socket.
+
+Assembly at `1001f5cb..1001f5ef` and `1001f617..1001f63b` confirms that the
+client reads the chunk length through `NetworkMessageReadSigned16`, then
+passes the result directly to `SizeBufferWrite`, without a visible local
+nonnegative-length or remaining-source check. The latter reserves using
+signed size arithmetic and copies using an unsigned count. This is a
+potential malformed-message memory-safety issue, not a demonstrated exploit:
+upstream packet acceptance, runtime reachability, and consequences need
+controlled verification.
+
+#### Client receive path and obfuscation fields
+
+The static network path to that parser is `ClientRunFrameAndPollServer`
+(`1001a8a0`) → `ClientPollAndParseServerMessages` (`1001adf0`) →
+`ClientReceiveNetworkOrDemoMessage` (`1001b090`) →
+`NetworkReceiveSocketMessage` (`10003a30`) → transport vtable slot `+0x18`,
+whose datagram implementation is `DatagramReceiveGameMessage` (`100044c0`).
+That implementation receives a datagram, compares the source IP/family, then
+validates its decoded sequence and 16-bit connection value with
+`NetworkValidateGameMessageHeader` (`100040f0`). A successfully returned
+message reaches `CClientParse_mfParseServerMessage` (`1001edd0`). This
+establishes a static path, not that any particular malformed packet can pass
+all checks in a live session. Demo playback reaches the parser via a separate
+local-file branch.
+
+The header sequence and 16-bit connection value are not cryptographic
+authentication. Same-IP source-port changes are accepted by the datagram path
+before header validation. The receiver checks the fragment read-overflow flag
+at the top of its next opcode loop, but the fragment copy occurs first.
+
+The server's `ServerApplyClientUserInfo` (`1004df80`) sets socket `+0x40e8`
+when a nonempty `net_crypt` value is present and stores its parsed integer at
+`+0x40ec`. `NetworkBuildAndSendGameMessage` (`10003ef0`) consults these fields,
+along with another mode-dependent setting, before applying outgoing packet
+obfuscation. They are named `obfuscation_configured` and
+`obfuscation_peer_setting` in `ShineNetworkSocket`; negotiation semantics
+and all possible writers remain unresolved.
+
+Additional Ghidra names: `1001a4c0` → `ClientShouldSendMoveCommands` (demo,
+socket-mode and rate gating) and `1012c150` → `MciPlayAudioTrack` (MCI track
+validation and playback). The former's socket mode 1 meaning is not proven.
+
+### Additional 50-function batch
+
+These are descriptive names based on static behavior; the batch includes
+shared command, sound, registry, collision and server-object helpers.
+
+| Address | Name | Address | Name |
+|---|---|---|---|
+| 10052c90 | DynamicArrayFreeAndClear | 10123c80 | CommandBufferExecutePending |
+| 1005c750 | ServerPrintObjectFieldDescriptors | 1012c010 | MciCloseDiscTray |
+| 1012c050 | MciQueryDiscAndTrackCount | 1012c490 | MciCdConsoleCommand |
+| 1012c880 | MciHandlePlaybackNotification | 1012c940 | MciUpdateVolumeAndPlayback |
+| 1012ca00 | MixerSetCdVolume | 1012ca90 | MciInitializeCdAudio |
+| 1012cc60 | MixerOpenDeviceReplacingHandle | 1012ccc0 | MixerFindCdAudioSourceLine |
+| 1012cdc0 | MixerFindCdVolumeControl | 1012d000 | MixerGetCdVolume |
+| 1012d080 | MciShutdownCdAudio | 1012dfb0 | WindowSetPositionWithHorizontalOffset |
+| 1013f0a0 | ClientReconnectCommand | 1013f3d0 | ServerHandleChatCommand |
+| 101409f0 | InputIsBoundCommand | 10140af0 | InputUnbindCommand |
+| 10140d30 | ListMapsCommand | 10149470 | InterpolateWrappedAngle |
+| 10149540 | NormalizeThreeAngles | 10149570 | ClassifyBoxAgainstPlane |
+| 101497b0 | PlaneComputeNormalSignBits | 10149a20 | RegistryFindNameAndShortTag |
+| 10149ab0 | RegistryInsertNameAndShortTag | 10149b80 | RegistryInitializeNameBuckets |
+| 10149ba0 | RegistryConstructNamedTaggedEntry | 10149c30 | RegistryInitializeDualBuckets |
+| 10149c60 | RegistryConstructDualIndex | 10149d10 | RegistryCreateByName |
+| 10149db0 | RegistryCreateByNumericPair | 10149e10 | RegistryInsertDualIndexedFactory |
+| 10149f30 | RegistryCreateByNameAndNumericPair | 10149fc0 | RegistryFindNameString |
+| 1005cc00 | InputClearKeyBindingChain | 10149030 | VectorToPitchYawAngles |
+| 10149220 | VectorSubtractScaledProjection | 101492b0 | VectorConstructPerpendicular |
+| 10149380 | MatrixMultiply3x3 | 100569d0 | ServerCreateAndLinkObjectByClassName |
+| 10056b50 | ServerCreateAndLinkObjectByType | 10056c90 | ServerCreateAndLinkObjectByNameAndType |
+| 1014a030 | RegistryConstructDualIndexedFactory | 1004d4f0 | EntityRunRotatingMovement |
+| 1004d5e0 | ServerProcessRecentPlayerEvents | 1005a6e0 | ServerTraceShapeStartSolidWorldObject |
+| 1005a740 | ServerTracePointObjectsReturnHit | 1014ae80 | LightStyleResolveSavedReferences |
+
+Created `ShineCollisionPlanePartial` (0x14 bytes): normal, distance, axis
+type and normal-sign bits are observed; the last two bytes are unidentified.
+The `CommandBufferExecutePending` line copy has no visible local bound for
+its 1024-byte stack destination; upstream limits and runtime impact remain
+unverified. `VectorSubtractScaledProjection` applies its reciprocal squared
+length twice in the current decompilation; do not assume conventional
+projection behavior for non-unit normals without further validation.
+
 ## Master hostname
 
 The string at `10169968` is `hiredteam.cm.ru`. Ghidra finds three direct

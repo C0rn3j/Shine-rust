@@ -2,3 +2,4 @@
 *.log
 /ShineLog.txt
 *.dmp
+*.pyc

@@ -813,7 +813,7 @@ unsafe extern "C" fn log_gl_extensions(extensions: *const c_char, logger_slot: *
     write(logger, 4, b"\n\0".as_ptr().cast());
 }
 
-unsafe fn install_gl_extensions_fix(renderer: Handle) -> Result<(), String> {
+unsafe fn verify_renderer(renderer: Handle) -> Result<(), String> {
     const HASH: &str = "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493";
     let mut path = vec![0u16; 32768];
     let len = GetModuleFileNameW(renderer, path.as_mut_ptr(), path.len() as u32) as usize;
@@ -825,6 +825,37 @@ unsafe fn install_gl_extensions_fix(renderer: Handle) -> Result<(), String> {
     if format!("{:x}", Sha256::digest(&bytes)) != HASH {
         return Err("renderer SHA-256 does not match the selected baseline".into());
     }
+    Ok(())
+}
+
+unsafe fn install_sparks_page_fix(renderer: Handle) -> Result<(), String> {
+    verify_renderer(renderer)?;
+    let base = renderer.cast::<u8>();
+    // Both loops and their runtime-patched operands reside in this one page.
+    // Absolute operands can be relocated, so check only relocation-free bytes.
+    for (rva, prefix, offset, suffix) in [
+        (0x5909e0usize, &[0x3e, 0x8b, 0x0d][..], 7usize, &[0x31, 0xdb, 0x01, 0xe9, 0x31, 0xc0][..]),
+        (0x590ac3usize, &[0x8b, 0x0d][..], 6usize, &[0x31, 0xdb, 0x01, 0xe9, 0x31, 0xc0][..]),
+    ] {
+        let site = base.add(rva);
+        if std::slice::from_raw_parts(site, prefix.len()) != prefix ||
+            std::slice::from_raw_parts(site.add(offset), suffix.len()) != suffix {
+            return Err(format!("sparks filter instructions differ at RVA {rva:#x}"));
+        }
+    }
+    let page = base.add(0x590000);
+    let mut old = 0;
+    if VirtualProtect(page.cast(), 0x1000, 0x40, &mut old) == 0 {
+        return Err(format!("sparks page protection change failed: {}", GetLastError()));
+    }
+    // The DLL modifies its own instruction operands while rendering, so this
+    // page must remain writable as well as executable for the process lifetime.
+    log(&format!("RendOGL sparks executable-page fix installed: RVA=0x590000 size=0x1000 old={old:#x} new=0x40"));
+    Ok(())
+}
+
+unsafe fn install_gl_extensions_fix(renderer: Handle) -> Result<(), String> {
+    verify_renderer(renderer)?;
     let base = renderer.cast::<u8>();
     let site = base.add(0x7b942);
     if std::slice::from_raw_parts(site, 6) != [0x8b, 0xbb, 0x1c, 0x44, 0, 0] {
@@ -1713,6 +1744,11 @@ fn main() {
             std::process::exit(1);
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
+        if replacement_enabled("SHINE_FOLDER_MUSIC") {
+            if let Err(error) = music_windows::install(engine) {
+                log(&format!("folder music unavailable: {error}"));
+            }
+        }
         if replacement_enabled("SHINE_FIX_FORMAT_STRINGS") {
             if let Err(error) = install_format_string_fix(engine) {
                 log(&format!("fatal: format-string fixes not installed: {error}"));
@@ -1744,11 +1780,6 @@ fn main() {
             if let Err(error) = test_datagram_source_guard(engine, 0) {
                 log(&format!("patched datagram test FAILED: {error}"));
                 std::process::exit(1);
-        if replacement_enabled("SHINE_FOLDER_MUSIC") {
-            if let Err(error) = music_windows::install(engine) {
-                log(&format!("folder music unavailable: {error}"));
-            }
-        }
             }
             log("datagram DLL source guard test passed: original -1, patched 0, empty 0");
             std::process::exit(0);
@@ -1779,17 +1810,32 @@ fn main() {
             }
             std::process::exit(0);
         }
-        if replacement_enabled("SHINE_FIX_GL_EXTENSIONS") {
+        let fix_gl_extensions = replacement_enabled("SHINE_FIX_GL_EXTENSIONS");
+        let fix_sparks_page = replacement_enabled("SHINE_FIX_SPARKS_DEP");
+        if fix_gl_extensions || fix_sparks_page {
             let saved_error = GetLastError();
             let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
             if renderer.is_null() {
-                log(&format!("RendOGL extension fix unavailable: LoadLibraryA error {}", GetLastError()));
-            } else if let Err(error) = install_gl_extensions_fix(renderer) {
-                log(&format!("RendOGL extension fix not installed: {}; original renderer remains active", error));
+                log(&format!("RendOGL fixes unavailable: LoadLibraryA error {}", GetLastError()));
+            } else {
+                if fix_gl_extensions {
+                    if let Err(error) = install_gl_extensions_fix(renderer) {
+                        log(&format!("RendOGL extension fix not installed: {}; original renderer remains active", error));
+                    }
+                }
+                if fix_sparks_page {
+                    if let Err(error) = install_sparks_page_fix(renderer) {
+                        log(&format!("RendOGL sparks executable-page fix not installed: {}; original protection remains active", error));
+                    }
+                }
             }
             SetLastError(saved_error);
-        } else {
+        }
+        if !fix_gl_extensions {
             log("RendOGL extension fix disabled");
+        }
+        if !fix_sparks_page {
+            log("RendOGL sparks executable-page fix disabled");
         }
         if std::env::var_os("SHINE_TEST_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
             if std::env::var_os("SHINE_TEST_DEBUG_READY").as_deref() == Some(std::ffi::OsStr::new("1")) {
