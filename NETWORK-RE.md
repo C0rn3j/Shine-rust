@@ -79,6 +79,39 @@ resolution call used by the master-host code. Further pointers follow; the
 table extent and the precise contracts of every slot remain unresolved.
 Static pointer values and call sites do not prove which drivers execute.
 
+#### Recovering missing Ghidra functions
+
+The vtable targets `10004890` and `1012d500` are already disassembled in the
+annotated project, but Ghidra has not defined them as functions. Their only
+recorded incoming references are vtable data entries; indirect references can
+be missed by automatic function discovery. This is a plausible explanation,
+not proof of the particular analyzer failure. Both start with actual code.
+
+On a **separate, newly imported, `-noanalysis` disposable project**, the
+guarded `scripts/RecoverNetworkFunctions.java` successfully created
+`10004890..100048fd` and `1012d500..1012d756`; a second run skipped both.
+`scripts/InspectRecoveredNetwork.java` successfully decompiled both in that
+project. These are candidate boundaries, not fully validated signatures or
+proof that they are safe to apply to the existing annotated database. The
+disposable decompiler output is especially limited by absent analysis/types.
+Static output suggests `10004890` initializes LAN drivers via their slot
+zero, and `1012d500` initializes Winsock, parses `-udpport`, and uses
+`0x720f` (29199) if absent. Verify these against assembly and the annotated
+database, including control-flow targets and all failure paths, before relying
+on them; port 29199 is distinct from master port 29660.
+
+The connected MCP interface has no function-creation operation and the live
+project is held by its analysis server. Do not open it concurrently in a
+second writer or replace it with a fresh import: that risks losing prior
+annotations. After safely saving and closing the live server/project, back
+up the existing project and run the recovery script on that existing project,
+or run it in the already-open GUI via Script Manager. Inspect the inferred
+bodies for overlap/conflicts before saving. The script checks the baseline
+SHA-256, image base, entry bytes, and existing containing functions; it does
+not check every instruction or guarantee correct boundaries. Reopen/reconnect
+the analysis server afterward. Continue with other vtable entries only after
+reviewing their boundaries individually; no automatic bulk recovery is implied.
+
 `10002890` takes a socket from the network object's free list `+0x30`, links
 it to the active list `+0x34`, clears socket `+0x20`, stores the current
 driver index at `+0x2c`, and initializes several embedded buffers.
