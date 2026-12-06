@@ -989,6 +989,71 @@ unsafe extern "C" fn mock_logger(_object: *mut c_void, level: u32, format: *cons
     }
 }
 
+static PARSER_TEST_EXPECTED: AtomicPtr<c_char> = AtomicPtr::new(ptr::null_mut());
+static PARSER_TEST_COUNT: AtomicUsize = AtomicUsize::new(0);
+
+unsafe extern "thiscall" fn mock_client_message_kind(_object: *mut c_void, _kind: u32) {}
+
+unsafe extern "C" fn mock_client_message_logger(
+    _object: *mut c_void, level: u32, format: *const c_char, limit: i32, text: *const c_char,
+) {
+    let expected = PARSER_TEST_EXPECTED.load(Ordering::Relaxed);
+    if level == 5 && limit == 1023 && !expected.is_null() && !text.is_null() &&
+        !format.is_null() && CStr::from_ptr(format).to_bytes() == b"%.*s" &&
+        CStr::from_ptr(text).to_bytes() == CStr::from_ptr(expected).to_bytes() {
+        PARSER_TEST_COUNT.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+// Invoke the actual patched DLL parser against an isolated type-4 incoming
+// message buffer and mocked driver objects; no game or network is started.
+unsafe fn test_client_message_parser(engine: Handle) -> Result<(), String> {
+    let base = engine.cast::<u8>();
+    let connection_slot = base.add(0x1ec5e8).cast::<usize>();
+    let logger_slot = base.add(0x46cbe0).cast::<usize>();
+    let message_driver_slot = base.add(0x46cbe8).cast::<usize>();
+    let debug_float = base.add(0x16e7f4).cast::<u32>();
+    let debug_messages = base.add(0x16e7f8).cast::<u32>();
+    let saved = (*connection_slot, *logger_slot, *message_driver_slot, *debug_float, *debug_messages);
+    let mut connection = vec![0u32; 0x8174 / 4];
+    let mut logger_vtable = [0usize; 16];
+    logger_vtable[15] = mock_client_message_logger as *const () as usize;
+    let mut logger = logger_vtable.as_mut_ptr();
+    let mut driver_vtable = [0usize; 5];
+    driver_vtable[4] = mock_client_message_kind as *const () as usize;
+    let mut driver = driver_vtable.as_mut_ptr();
+    *connection_slot = connection.as_mut_ptr() as usize;
+    *logger_slot = (&mut logger as *mut *mut usize) as usize;
+    *message_driver_slot = (&mut driver as *mut *mut usize) as usize;
+    *debug_float = f32::NAN.to_bits();
+    *debug_messages = 0;
+    PARSER_TEST_COUNT.store(0, Ordering::Relaxed);
+    let parse: unsafe extern "thiscall" fn(*mut u32) = std::mem::transmute(base.add(0x1edd0));
+    let mut parser_state = 0u32;
+    for text in [b"%n%n%n\0".as_slice(), b"%x %% %s\0", b"normal message\0", b"\0"] {
+        let mut message = vec![4u8, 0, 5];
+        message.extend_from_slice(text);
+        let buffer = &mut connection[0x8154 / 4..0x8174 / 4];
+        buffer.fill(0);
+        buffer[2] = message.as_mut_ptr() as u32;
+        buffer[3] = message.len() as u32;
+        buffer[4] = message.len() as u32;
+        PARSER_TEST_EXPECTED.store(text.as_ptr() as *mut c_char, Ordering::Relaxed);
+        parse(&mut parser_state);
+    }
+    PARSER_TEST_EXPECTED.store(ptr::null_mut(), Ordering::Relaxed);
+    *connection_slot = saved.0;
+    *logger_slot = saved.1;
+    *message_driver_slot = saved.2;
+    *debug_float = saved.3;
+    *debug_messages = saved.4;
+    if PARSER_TEST_COUNT.load(Ordering::Relaxed) != 4 {
+        return Err(format!("client parser literal output mismatch: {}", PARSER_TEST_COUNT.load(Ordering::Relaxed)));
+    }
+    log("client parser literal message test passed: 4 cases");
+    Ok(())
+}
+
 // Exercise the real compiled wrappers and Windows C varargs ABI with mock
 // targets at the same RVAs. No engine state or network is needed.
 unsafe fn test_format_wrappers() -> Result<(), String> {
@@ -1087,6 +1152,10 @@ unsafe fn install_format_string_fix(engine: Handle) -> Result<(), String> {
     if std::slice::from_raw_parts(forward, 7) != [0x52, 0x6a, 0x02, 0x50, 0xff, 0x51, 0x3c] {
         return Err("format fix logger forwarding bytes differ".into());
     }
+    let client_site = (engine as usize + 0x1f153) as *mut u8;
+    if std::slice::from_raw_parts(client_site, 7) != [0x8b, 0x08, 0x52, 0x50, 0xff, 0x51, 0x3c] {
+        return Err("format fix client message instructions differ".into());
+    }
     // At the original site EDX is the formatted text, EAX the logger and
     // ECX its vtable. Leave three arguments for the original stack cleanup.
     let bridge = VirtualAlloc(ptr::null_mut(), 64, 0x3000, 0x40).cast::<u8>();
@@ -1121,6 +1190,33 @@ unsafe fn install_format_string_fix(engine: Handle) -> Result<(), String> {
         FlushInstructionCache(GetCurrentProcess(), forward.cast(), 7) == 0 {
         return Err("format fix forwarding finalization failed".into());
     }
+    // Text is already on the stack; EAX is the logger, EDX the message level.
+    // The original continuation removes three arguments, so remove only the
+    // two extra arguments introduced by this bridge.
+    let client_bridge = VirtualAlloc(ptr::null_mut(), 64, 0x3000, 0x40).cast::<u8>();
+    if client_bridge.is_null() {
+        return Err("client format bridge allocation failed".into());
+    }
+    let mut code = vec![0x8b, 0x08, 0x68];
+    code.extend_from_slice(&1023u32.to_le_bytes());
+    code.push(0x68);
+    code.extend_from_slice(&(b"%.*s\0".as_ptr() as u32).to_le_bytes());
+    code.extend_from_slice(&[0x52, 0x50, 0xff, 0x51, 0x3c, 0x83, 0xc4, 0x08, 0xe9]);
+    let end = code.len() + 4;
+    code.extend_from_slice(&(client_site.add(7) as u32).wrapping_sub(client_bridge.add(end) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(code.as_ptr(), client_bridge, code.len());
+    if VirtualProtect(client_bridge.cast(), code.len(), 0x20, &mut old) == 0 ||
+        FlushInstructionCache(GetCurrentProcess(), client_bridge.cast(), code.len()) == 0 ||
+        VirtualProtect(client_site.cast(), 7, 0x40, &mut old) == 0 {
+        return Err("client format bridge setup failed".into());
+    }
+    jump[1..5].copy_from_slice(&(client_bridge as u32).wrapping_sub(client_site.add(5) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(jump.as_ptr(), client_site, jump.len());
+    if VirtualProtect(client_site.cast(), 7, old, &mut ignored) == 0 ||
+        FlushInstructionCache(GetCurrentProcess(), client_site.cast(), 7) == 0 {
+        return Err("client format bridge finalization failed".into());
+    }
+    log("client server-message literal format guard installed: RVA=0x1f153");
     log("console and chat format-string call-site fixes installed");
     Ok(())
 }
@@ -1405,7 +1501,7 @@ fn main() {
             log("WARNING: format-string fixes disabled; console and server chat are unsafe");
         }
         if std::env::var_os("SHINE_TEST_FORMAT_FIX").as_deref() == Some(std::ffi::OsStr::new("1")) {
-            if let Err(error) = test_format_wrappers() {
+            if let Err(error) = test_format_wrappers().and_then(|_| test_client_message_parser(engine)) {
                 log(&format!("format wrapper test FAILED: {error}"));
                 std::process::exit(1);
             }

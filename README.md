@@ -30,7 +30,8 @@ The default-on `SHINE_FIX_FORMAT_STRINGS` protection applies only to the
 selected `ShineEng.dll` hash. It redirects identified player and bot chat send
 calls and already-formatted console, notification, auxiliary-output and log
 forwarding calls through bounded literal formats. A bridge also fixes the
-logger's formatted-text forwarding. Text longer than the destination buffer is
+logger's formatted-text forwarding and the client parser's type-4 received
+message output. Text longer than the destination buffer is
 truncated on these paths. Set `SHINE_FIX_FORMAT_STRINGS=0` only for diagnosis:
 this restores vulnerable behavior. If enabled and the engine hash or expected
 instructions do not match, the launcher exits rather than running without the
@@ -38,9 +39,11 @@ protection. The DLL is not modified on disk.
 
 `python3 scripts/test-format-fix.py` checks installation and exercises the
 compiled wrappers and logger bridge under Wine with percent sequences and long
-input. This is not a multiplayer test or a complete audit of every engine
-formatting call. Other original unbounded format operations and unknown paths
-remain; do not assume an untrusted public server is safe.
+input. It also executes the actual patched client parser on synthetic received
+messages with mocked drivers. This is not a multiplayer test or a complete audit
+of every engine formatting call. The parser's earlier fixed-size text expansion
+and unchecked message reading, other unbounded format operations, and unknown
+paths remain; do not assume an untrusted public server is safe.
 
 The official server has also been reimplemented in Python.
 

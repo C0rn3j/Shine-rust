@@ -20,6 +20,7 @@ with tempfile.TemporaryDirectory(prefix="shine-format-", dir="/tmp/opencode") as
                          env=env, timeout=120, capture_output=True)
     log_path = stage / "shine-rust.log"
     log = log_path.read_text(errors="replace") if log_path.exists() else ""
-    if run.returncode or "format wrapper ABI/output test passed: 31 cases" not in log:
+    if (run.returncode or "format wrapper ABI/output test passed: 31 cases" not in log or
+            "client parser literal message test passed: 4 cases" not in log):
         raise SystemExit(f"format fix test failed: {run.returncode}\n{log}\n{run.stderr!r}")
-    print("PASS: checked hook installation and 31 format wrapper ABI/output cases")
+    print("PASS: checked hook installation, wrapper ABI, and real client parser message cases")

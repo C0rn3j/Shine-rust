@@ -51,9 +51,12 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
         if run.returncode or "hook installation test complete" not in log:
             raise SystemExit(f"launch failed: {run.returncode}\n{log}\n{run.stderr!r}")
         if disabled:
-            if "call hook installed:" in log or "AVI null-frame guard installed:" in log or "RendOGL extension buffer fix installed" in log:
+            if ("call hook installed:" in log or "AVI null-frame guard installed:" in log or
+                    "RendOGL extension buffer fix installed" in log or
+                    "client server-message literal format guard installed" in log):
                 raise SystemExit(f"opt-out installed a hook:\n{log}")
-        elif ("RendOGL extension buffer fix installed" not in log or
+        elif ("client server-message literal format guard installed" not in log or
+              "RendOGL extension buffer fix installed" not in log or
               "AVI null-frame guard installed:" not in log or
               any(f"call RVA={site} " not in log for site in sites)):
             raise SystemExit(f"default hook missing:\n{log}")

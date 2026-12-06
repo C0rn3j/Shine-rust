@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x1edd0": {
+      "implementation": "guard_only",
+      "verification": "guard_tested",
+      "deployment": "in_function_guard",
+      "rust": ["src/main.rs::install_format_string_fix", "src/main.rs::test_client_message_parser"],
+      "evidence": ["scripts/test-format-fix.py"],
+      "switch": "SHINE_FIX_FORMAT_STRINGS",
+      "notes": "At RVA 0x1f153, type-4 server-message output uses a literal format. Real DLL parser tested with a synthetic message buffer and mocked driver; unbounded $name$ expansion and unchecked message reading are separate, unaddressed issues."
+    },
     "0x536d0": {
       "implementation": "guard_only",
       "verification": "installation_tested",
