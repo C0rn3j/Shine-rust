@@ -141,6 +141,10 @@ protection. The DLL is not modified on disk.
 
 ## Build
 
+GitHub Actions builds the 32-bit Windows launcher on every push and pull
+request. Download `Shine.exe` from the `Shine-windows-i686` artifact on the
+corresponding workflow run. The artifact does not include game files.
+
 Install Rust's `i686-pc-windows-gnu` target and a matching i686 MinGW GCC
 toolchain, then:
 
