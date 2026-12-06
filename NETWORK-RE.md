@@ -543,3 +543,11 @@ cleanup paths; recover record layouts, message formats, byte order, limits,
 and lifecycle; enumerate client/server protocol handlers; then validate with
 isolated controlled DLL-oracle and packet tests. Document each result with
 its evidence and unknowns, rather than treating name/string matches as proof.
+# Client snapshot follow-up
+
+Static client-side snapshot review is indexed in `CLIENT-OBJECT-RE.md`.
+`ClientAdvanceSnapshotsForTime` (`0x1000e5c0`) reads available snapshots,
+stages the next, and transitions until client time falls between their times.
+`ClientInterpolateSnapshotObjectTransform` (`0x1000e9e0`) blends positions
+and wrapped angles from the current and next snapshot trajectories. This
+describes local snapshot processing, not evidence of live packet delivery.
