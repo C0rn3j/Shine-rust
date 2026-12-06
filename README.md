@@ -11,10 +11,36 @@ The executable now overrides some functions of the engine, and fixes a couple th
 Namely it:
 * Removes the check which requires an optical drive with an inserted disc that contains a HTT.EXE file
 * Fixes a crash when finishing playing the intronmg AVI video
-* It does NOT yet fix a crash originating in RendOGL.dll, which crashes on a GPU having more extensions than the buffer can fit
+* Fixes the RendOGL extension-list stack overflow while retaining extension logging
+* Guards identified console and server chat format-string vulnerabilities
 * Replaces the hardcoded `hiredteam.cm.ru` game server with a hardcoded `htt.rys.rs`
 
 The idea is to also reimplement `RendOGL.dll` and port the game to run anywhere.
+
+The renderer fix is enabled by default for the original `RendOGL.dll` with
+SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`.
+The launcher loads the renderer early and patches its extension logging loop in
+memory; no DLL is modified on disk. Set `SHINE_FIX_GL_EXTENSIONS=0` to disable
+it. Other renderer versions are left unchanged and a failure is logged.
+The supplied `RendOGL_bugfix.dll` instead jumps over the logging loop entirely;
+the launcher replacement logs each space-separated extension without a fixed
+stack buffer. This addresses that particular overflow, not other renderer bugs.
+
+The default-on `SHINE_FIX_FORMAT_STRINGS` protection applies only to the
+selected `ShineEng.dll` hash. It redirects identified player and bot chat send
+calls and already-formatted console, notification, auxiliary-output and log
+forwarding calls through bounded literal formats. A bridge also fixes the
+logger's formatted-text forwarding. Text longer than the destination buffer is
+truncated on these paths. Set `SHINE_FIX_FORMAT_STRINGS=0` only for diagnosis:
+this restores vulnerable behavior. If enabled and the engine hash or expected
+instructions do not match, the launcher exits rather than running without the
+protection. The DLL is not modified on disk.
+
+`python3 scripts/test-format-fix.py` checks installation and exercises the
+compiled wrappers and logger bridge under Wine with percent sequences and long
+input. This is not a multiplayer test or a complete audit of every engine
+formatting call. Other original unbounded format operations and unknown paths
+remain; do not assume an untrusted public server is safe.
 
 The official server has also been reimplemented in Python.
 
@@ -94,7 +120,7 @@ environment. Normal Windows DLL search rules apply.
 ## Logging and limitations
 
 `shine-rust.log` is appended in the current working directory. It records
-process ID, timestamps, executable and engine paths, module addresses, WinMain
+process ID, local date and time with milliseconds, executable and engine paths, module addresses, WinMain
 command-line bytes, startup show value, DLL loading errors and callback counts
 before and after the engine call. Command lines can contain sensitive data;
 review the log before sharing. If the working directory is not writable,

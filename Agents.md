@@ -1,0 +1,86 @@
+# Agent guide: Hired Team: Trial Gold
+
+## Instructions
+
+Git commit your work in between milestones. If commit fails due to signing, set `gpgsign = false` in `~/.gitconfig`.
+
+## Project and scope
+
+- `shine-rust/` is the Git repository. It contains a 32-bit Windows Rust
+  replacement for `Shine.exe`, incremental engine and renderer hooks, tests,
+  and Python master-server tools. It is not yet a full engine or renderer port.
+- `Bin/` holds the selected game binaries; `NMG/HTT/` is an extracted game
+  installation. Their DLLs differ: do not assume the extract is pristine or
+  that any particular file has a verified provenance or patch level.
+- Preserve the game, original binaries, tools, Ghidra project, and other user
+  files. Test native execution in a separate staged copy, not the original
+  installation. Avoid executing unknown binaries casually.
+- The previous chronological handoff is in `RESEARCH-HISTORY.md`. It records
+  historical observations and hypotheses, not current status; prefer the code,
+  current documentation, and verified evidence when they disagree.
+
+## Reverse engineering
+
+- The Ghidra project is the canonical source for analysis, names, comments,
+  prototypes, and structures. Use its available annotation tools to record
+  supported findings, marking inferred names and unresolved behavior.
+- Before analysis or modification, call the Ghidra server's program-info tool
+  and verify the loaded path and SHA-256. Different servers may have different
+  programs open; never assume which one is active.
+- Selected baselines (SHA-256):
+  - `Bin/ShineEng.dll`: `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`
+  - `Bin/RendOGL.dll`: `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`
+  - `Bin/RendOGL_bugfix.dll`: `8f084e99578092f82acc54ee91e9b4e41d1135f7a39cb7988fa7bb623abe4eab`
+- Separate static findings, inferred behavior, runtime observations, and
+  untested cases. Check calling conventions, register effects, relocations,
+  original instructions, and error paths before adding a hook.
+- For ShineEng implementation changes, maintain
+  `shine-rust/progress/shineeng.json` as described in
+  `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;
+  the versioned manifest tracks implementation and verification, not
+  completeness of the game.
+
+## Implementation and tests
+
+Run commands from `shine-rust/`:
+
+```sh
+cargo test --lib
+cargo build --release --target i686-pc-windows-gnu
+python3 scripts/test-progress-report.py
+```
+
+The Windows build needs the matching Rust target and i686 MinGW GCC. If the
+active toolchain lacks the target, check whether an existing isolated toolchain
+is available; do not claim a cross-build or runtime test passed if it was not
+run. See `shine-rust/README.md` for exports, environment switches, staged Wine
+tests, and the full build procedure. `scripts/test-default-hooks.py` checks
+default hook installation and opt-outs in a disposable Wine process; it needs
+the release executable, Wine, and the game test assets.
+
+Prefer portable Rust logic in `src/lib.rs` modules, with Windows ABI and hook
+bridges in `src/main.rs`. For binary-specific hooks, check the exact DLL hash
+and expected in-memory bytes, preserve the original ABI and state, provide a
+safe failure path, and test the behavior and installation separately. A hook at
+selected sites is not a full replacement. Do not silently overwrite binaries
+on disk. Document switches, prerequisites, coverage, and limitations.
+
+The default-on OpenGL extension fix loads and patches the selected renderer in
+memory; `SHINE_FIX_GL_EXTENSIONS=0` disables it. It replaces the fixed-buffer
+logging loop rather than dropping the extension list as the supplied bugfix
+DLL does. Its Windows build and in-game behavior require verification for the
+current changes; portable long-list tests alone do not validate the bridge.
+
+## Further references
+
+- `shine-rust/README.md`: launcher behavior, current switches and testing.
+- `shine-rust/STARTUP-RE.md`, `AVI-RE.md`, `NETWORK-RE.md`: subsystem findings
+  and limitations; paths are relative to `shine-rust/`.
+- `shine-rust/MASTER-PROTOCOL.md` and `MASTER-SERVER.md`: network protocol and
+  server implementation.
+- `RESEARCH-HISTORY.md`: original research and chronological handoff, including
+  older source-search leads. Do not treat old build status as current.
+
+The user requested commits between work runs. Preserve unrelated changes, and
+do not alter global Git signing configuration; if signing prevents an
+authorized commit, use a per-command configuration override instead.

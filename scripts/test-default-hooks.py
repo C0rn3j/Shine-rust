@@ -9,12 +9,16 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 exe = root / "target/i686-pc-windows-gnu/release/Shine.exe"
 avi = root.parent / "NMG/HTT/Data/Video/intronmg.avi"
-switches = ["SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
+switches = ["SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
             "SHINE_REPLACE_AVI_START_CLOCK", "SHINE_REPLACE_AVI_FILE",
             "SHINE_REPLACE_RENDER_PARSER", "SHINE_REPLACE_CONSOLE_LINK_CHECK",
             "SHINE_SKIP_CD_CHECK", "SHINE_REPLACE_STARTUP_CLEARS", "SHINE_REPLACE_INPUT_TOKENS",
             "SHINE_REPLACE_SCRIPT_SKIP", "SHINE_REPLACE_VECTOR_RECORD", "SHINE_REPLACE_RECORD_5C"]
 sites = ["0x191e2", "0x191bb", "0x19cb0", "0x18f7a",
+         "0x13f57b", "0xf816e", "0x145671", "0x145564", "0x148876",
+         "0x1488ed", "0x148960", "0x14808b", "0x1480c7", "0x148776",
+         "0x1486ae", "0x14872b", "0x1487a6", "0x1488b4", "0x1489a4",
+         "0x1489cb", "0x1489ee", "0x148a08", "0x148a2b", "0x148a4e",
          "0x263c3", "0x125bf0", "0x13ce6f",
          "0x4a10e", "0x4a161", "0x13c416", "0x13f165",
          "0x1475a0", "0x1475f2", "0x14775b", "0x1475ba", "0x14760a", "0x147773",
@@ -47,9 +51,10 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
         if run.returncode or "hook installation test complete" not in log:
             raise SystemExit(f"launch failed: {run.returncode}\n{log}\n{run.stderr!r}")
         if disabled:
-            if "call hook installed:" in log or "AVI null-frame guard installed:" in log:
+            if "call hook installed:" in log or "AVI null-frame guard installed:" in log or "RendOGL extension buffer fix installed" in log:
                 raise SystemExit(f"opt-out installed a hook:\n{log}")
-        elif ("AVI null-frame guard installed:" not in log or
+        elif ("RendOGL extension buffer fix installed" not in log or
+              "AVI null-frame guard installed:" not in log or
               any(f"call RVA={site} " not in log for site in sites)):
             raise SystemExit(f"default hook missing:\n{log}")
         print("PASS:", "all opt-outs" if disabled else "default hooks and automatic AVI oracle")

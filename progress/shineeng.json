@@ -2,6 +2,66 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x536d0": {
+      "implementation": "guard_only",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::literal_chat"],
+      "evidence": ["scripts/test-format-fix.py"],
+      "call_sites": ["0x13f57b", "0xf816e"],
+      "switch": "SHINE_FIX_FORMAT_STRINGS",
+      "notes": "Player and bot chat send sites use literal bounded formatting; other callers and end-to-end multiplayer behavior are not fully audited."
+    },
+    "0x145530": {
+      "implementation": "guard_only",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::literal_console"],
+      "evidence": ["scripts/test-format-fix.py"],
+      "call_sites": ["0x148876", "0x1488ed", "0x148960"],
+      "switch": "SHINE_FIX_FORMAT_STRINGS",
+      "notes": "Protects selected already-formatted log-to-console calls; indirect callers and game UI not tested."
+    },
+    "0x145420": {
+      "implementation": "guard_only",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::literal_notification"],
+      "evidence": ["scripts/test-format-fix.py"],
+      "call_sites": ["0x145671"],
+      "switch": "SHINE_FIX_FORMAT_STRINGS",
+      "notes": "Treats completed console lines as literal notification text."
+    },
+    "0x27590": {
+      "implementation": "guard_only",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::literal_aux_output"],
+      "evidence": ["scripts/test-format-fix.py"],
+      "call_sites": ["0x145564"],
+      "switch": "SHINE_FIX_FORMAT_STRINGS",
+      "notes": "Protects optional console output sink; other calls retain original behavior."
+    },
+    "0x148ab0": {
+      "implementation": "guard_only",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::literal_log"],
+      "evidence": ["scripts/test-format-fix.py"],
+      "call_sites": ["0x14808b", "0x1480c7", "0x1486ae", "0x14872b", "0x1487a6", "0x1488b4", "0x1489a4", "0x1489cb", "0x1489ee", "0x148a08", "0x148a2b", "0x148a4e"],
+      "switch": "SHINE_FIX_FORMAT_STRINGS",
+      "notes": "Known preformatted text forwarded to log as bounded literal; no full audit of all output paths."
+    },
+    "0x148050": {
+      "implementation": "guard_only",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::literal_fatal"],
+      "evidence": ["scripts/test-format-fix.py"],
+      "call_sites": ["0x148776"],
+      "switch": "SHINE_FIX_FORMAT_STRINGS",
+      "notes": "Protects selected already-formatted fatal-message forwarding call."
+    },
     "0xf82f0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",

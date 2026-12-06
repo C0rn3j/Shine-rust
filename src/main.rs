@@ -6,7 +6,6 @@ use std::io::Write;
 use std::os::windows::ffi::OsStringExt;
 use std::ptr;
 use std::sync::atomic::{AtomicI32, AtomicPtr, AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
 use sha2::{Digest, Sha256};
 
 type Handle = *mut c_void;
@@ -222,6 +221,19 @@ unsafe fn compare_startup_clear_helpers(engine: Handle) -> Result<(), String> {
 }
 
 #[repr(C)]
+#[derive(Default)]
+struct SystemTime {
+    year: u16,
+    month: u16,
+    day_of_week: u16,
+    day: u16,
+    hour: u16,
+    minute: u16,
+    second: u16,
+    milliseconds: u16,
+}
+
+#[repr(C)]
 struct StartupInfoA {
     cb: u32,
     reserved: *mut c_char,
@@ -248,6 +260,7 @@ extern "system" {
     fn GetCommandLineA() -> *mut c_char;
     fn GetModuleHandleA(name: *const c_char) -> Handle;
     fn GetStartupInfoA(info: *mut StartupInfoA);
+    fn GetLocalTime(time: *mut SystemTime);
     fn LoadLibraryA(name: *const c_char) -> Handle;
     fn GetProcAddress(module: Handle, name: *const c_char) -> *mut c_void;
     fn GetModuleFileNameA(module: Handle, path: *mut u8, size: u32) -> u32;
@@ -257,6 +270,7 @@ extern "system" {
     fn GetCurrentProcess() -> Handle;
     fn VirtualProtect(address: *mut c_void, size: usize, protection: u32, old: *mut u32) -> i32;
     fn VirtualAlloc(address: *mut c_void, size: usize, allocation: u32, protection: u32) -> *mut c_void;
+    fn VirtualFree(address: *mut c_void, size: usize, free_type: u32) -> i32;
     fn FlushInstructionCache(process: Handle, address: *const c_void, size: usize) -> i32;
     fn DebugBreak();
 }
@@ -264,6 +278,7 @@ extern "system" {
 #[link(name = "msvcrt")]
 extern "C" {
     fn _stricmp(a: *const c_char, b: *const c_char) -> i32;
+    fn _snprintf(dest: *mut c_char, size: usize, format: *const c_char, ...) -> i32;
 }
 
 #[link(name = "winmm")]
@@ -778,6 +793,77 @@ unsafe fn verify_engine(engine: Handle) -> Result<(), String> {
     Ok(())
 }
 
+// Replaces only the unsafe logging loop, not the driver's extension string or
+// the renderer's pointer to it. The original loop splits on ASCII spaces.
+unsafe extern "C" fn log_gl_extensions(extensions: *const c_char, logger_slot: *const Handle) {
+    if extensions.is_null() || logger_slot.is_null() || (*logger_slot).is_null() {
+        return;
+    }
+    let logger = *logger_slot;
+    let vtable = *(logger as *const *const usize);
+    let write: unsafe extern "C" fn(Handle, u32, *const c_char, ...) =
+        std::mem::transmute(*vtable.add(0x3c / 4));
+    for token in shine_launcher::gl_extensions::tokens(CStr::from_ptr(extensions).to_bytes()) {
+        if let Ok(token) = std::ffi::CString::new(token) {
+            write(logger, 4, b"  %s\n\0".as_ptr().cast(), token.as_ptr());
+        }
+    }
+    write(logger, 4, b"\n\0".as_ptr().cast());
+}
+
+unsafe fn install_gl_extensions_fix(renderer: Handle) -> Result<(), String> {
+    const HASH: &str = "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493";
+    let mut path = vec![0u16; 32768];
+    let len = GetModuleFileNameW(renderer, path.as_mut_ptr(), path.len() as u32) as usize;
+    if len == 0 || len >= path.len() {
+        return Err("cannot resolve renderer path".into());
+    }
+    let filename = std::path::PathBuf::from(std::ffi::OsString::from_wide(&path[..len]));
+    let bytes = std::fs::read(&filename).map_err(|e| format!("cannot read renderer: {e}"))?;
+    if format!("{:x}", Sha256::digest(&bytes)) != HASH {
+        return Err("renderer SHA-256 does not match the selected baseline".into());
+    }
+    let base = renderer.cast::<u8>();
+    let site = base.add(0x7b942);
+    if std::slice::from_raw_parts(site, 6) != [0x8b, 0xbb, 0x1c, 0x44, 0, 0] {
+        return Err("renderer extension instructions differ from baseline".into());
+    }
+    // At this point the logger's three arguments are still on the stack.
+    // Preserve all registers and flags, then resume at its original cleanup.
+    let bridge = VirtualAlloc(ptr::null_mut(), 64, 0x3000, 0x40).cast::<u8>();
+    if bridge.is_null() {
+        return Err(format!("renderer bridge allocation failed: {}", GetLastError()));
+    }
+    let mut code = vec![0x9c, 0x60, 0x68]; // pushfd; pushad; push logger_slot
+    code.extend_from_slice(&(base.add(0x552a50) as u32).to_le_bytes());
+    code.extend_from_slice(&[0xff, 0xb3, 0x1c, 0x44, 0, 0, 0xe8]); // push [ebx+441c]; call
+    let call_end = code.len() + 4;
+    code.extend_from_slice(&(log_gl_extensions as usize as u32).wrapping_sub(bridge.add(call_end) as u32).to_le_bytes());
+    code.extend_from_slice(&[0x83, 0xc4, 8, 0x61, 0x9d, 0xe9]); // cleanup; popad; popfd; jmp
+    let jump_end = code.len() + 4;
+    code.extend_from_slice(&(base.add(0x7b9bb) as u32).wrapping_sub(bridge.add(jump_end) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(code.as_ptr(), bridge, code.len());
+    let mut old = 0;
+    if VirtualProtect(bridge.cast(), code.len(), 0x20, &mut old) == 0 ||
+        FlushInstructionCache(GetCurrentProcess(), bridge.cast(), code.len()) == 0 {
+        return Err(format!("renderer bridge setup failed: {}", GetLastError()));
+    }
+    if VirtualProtect(site.cast(), 6, 0x40, &mut old) == 0 {
+        return Err(format!("renderer code protection failed: {}", GetLastError()));
+    }
+    let mut patch = [0xe9, 0, 0, 0, 0, 0x90];
+    patch[1..5].copy_from_slice(&(bridge as u32).wrapping_sub(site.add(5) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(patch.as_ptr(), site, patch.len());
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), 6, old, &mut ignored) == 0 ||
+        FlushInstructionCache(GetCurrentProcess(), site.cast(), 6) == 0 {
+        log("fatal: could not finalize renderer extension fix");
+        std::process::exit(1);
+    }
+    log("RendOGL extension buffer fix installed");
+    Ok(())
+}
+
 unsafe fn install_master_host_patch(engine: Handle) -> Result<(), String> {
     use shine_launcher::network::{master_host_patch, DEFAULT_MASTER_HOST, LEGACY_MASTER_HOST};
     verify_engine(engine)?;
@@ -830,6 +916,212 @@ unsafe fn install_call_hook(
         std::process::exit(1);
     }
     log(&format!("call hook installed: call RVA={:#x} replacement={:p}", site_rva, replacement));
+    Ok(())
+}
+
+static FORMAT_FIX_ENGINE: AtomicUsize = AtomicUsize::new(0);
+
+// These call sites pass already formatted text, not a printf format. Retain the
+// engine's output paths but prevent a second interpretation of that text.
+unsafe extern "C" fn literal_console(object: *mut c_void, text: *const c_char) {
+    let target: unsafe extern "C" fn(*mut c_void, *const c_char, ...) =
+        std::mem::transmute(FORMAT_FIX_ENGINE.load(Ordering::Acquire) + 0x145530);
+    target(object, b"%.*s\0".as_ptr().cast(), 1023i32, text);
+}
+
+unsafe extern "C" fn literal_notification(object: *mut c_void, text: *const c_char) {
+    let target: unsafe extern "C" fn(*mut c_void, *const c_char, ...) =
+        std::mem::transmute(FORMAT_FIX_ENGINE.load(Ordering::Acquire) + 0x145420);
+    target(object, b"%.*s\0".as_ptr().cast(), 511i32, text);
+}
+
+unsafe extern "C" fn literal_aux_output(object: *mut c_void, text: *const c_char) {
+    let target: unsafe extern "C" fn(*mut c_void, *const c_char, ...) =
+        std::mem::transmute(FORMAT_FIX_ENGINE.load(Ordering::Acquire) + 0x27590);
+    target(object, b"%.*s\0".as_ptr().cast(), 1023i32, text);
+}
+
+unsafe extern "C" fn literal_log(flush: u32, text: *const c_char) {
+    let target: unsafe extern "C" fn(u32, *const c_char, ...) =
+        std::mem::transmute(FORMAT_FIX_ENGINE.load(Ordering::Acquire) + 0x148ab0);
+    target(flush, b"%.*s\0".as_ptr().cast(), 1023i32, text);
+}
+
+unsafe extern "C" fn literal_chat(kind: u32, level: u32, text: *const c_char) {
+    let target: unsafe extern "C" fn(u32, u32, *const c_char, ...) =
+        std::mem::transmute(FORMAT_FIX_ENGINE.load(Ordering::Acquire) + 0x536d0);
+    target(kind, level, b"%.*s\0".as_ptr().cast(), 1023i32, text);
+}
+
+unsafe extern "C" fn literal_fatal(text: *const c_char) {
+    let target: unsafe extern "C" fn(*const c_char, ...) =
+        std::mem::transmute(FORMAT_FIX_ENGINE.load(Ordering::Acquire) + 0x148050);
+    target(b"%.*s\0".as_ptr().cast(), 1023i32, text);
+}
+
+static FORMAT_TEST_OK: AtomicUsize = AtomicUsize::new(0);
+
+unsafe fn check_literal_format(format: *const c_char, limit: i32, text: *const c_char) {
+    if format.is_null() || text.is_null() || CStr::from_ptr(format).to_bytes() != b"%.*s" {
+        return;
+    }
+    let mut output = [0u8; 1024];
+    let count = _snprintf(output.as_mut_ptr().cast(), output.len(), format, limit, text);
+    let input = CStr::from_ptr(text).to_bytes();
+    let expected = input.len().min(limit as usize);
+    if count == expected as i32 && output[..expected] == input[..expected] && output[expected] == 0 {
+        FORMAT_TEST_OK.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+unsafe extern "C" fn mock_literal_two(_first: usize, format: *const c_char, limit: i32, text: *const c_char) {
+    check_literal_format(format, limit, text);
+}
+unsafe extern "C" fn mock_literal_chat(_kind: u32, _level: u32, format: *const c_char, limit: i32, text: *const c_char) {
+    check_literal_format(format, limit, text);
+}
+unsafe extern "C" fn mock_literal_fatal(format: *const c_char, limit: i32, text: *const c_char) {
+    check_literal_format(format, limit, text);
+}
+unsafe extern "C" fn mock_logger(_object: *mut c_void, level: u32, format: *const c_char, limit: i32, text: *const c_char) {
+    if level == 2 {
+        check_literal_format(format, limit, text);
+    }
+}
+
+// Exercise the real compiled wrappers and Windows C varargs ABI with mock
+// targets at the same RVAs. No engine state or network is needed.
+unsafe fn test_format_wrappers() -> Result<(), String> {
+    if FORMAT_FIX_ENGINE.load(Ordering::Acquire) == 0 {
+        return Err("format fix is not installed".into());
+    }
+    let fake = VirtualAlloc(ptr::null_mut(), 0x149000, 0x3000, 0x40).cast::<u8>();
+    if fake.is_null() {
+        return Err("format test allocation failed".into());
+    }
+    for (rva, callback) in [
+        (0x145530usize, mock_literal_two as *const ()),
+        (0x145420, mock_literal_two as *const ()),
+        (0x27590, mock_literal_two as *const ()),
+        (0x148ab0, mock_literal_two as *const ()),
+        (0x536d0, mock_literal_chat as *const ()),
+        (0x148050, mock_literal_fatal as *const ()),
+    ] {
+        let at = fake.add(rva);
+        *at = 0xe9;
+        ptr::copy_nonoverlapping(&(callback as u32).wrapping_sub(at.add(5) as u32).to_le_bytes()[0], at.add(1), 4);
+    }
+    if FlushInstructionCache(GetCurrentProcess(), fake.cast(), 0x149000) == 0 {
+        VirtualFree(fake.cast(), 0, 0x8000);
+        return Err("format test cache flush failed".into());
+    }
+    let saved = FORMAT_FIX_ENGINE.swap(fake as usize, Ordering::AcqRel);
+    FORMAT_TEST_OK.store(0, Ordering::Relaxed);
+    for input in [b"%n%n%n\0".as_slice(), b"%x %% %s\0", b"normal text\0", b"\0"] {
+        let text = input.as_ptr().cast();
+        literal_console(ptr::null_mut(), text);
+        literal_notification(ptr::null_mut(), text);
+        literal_aux_output(ptr::null_mut(), text);
+        literal_log(1, text);
+        literal_chat(0, 5, text);
+        literal_fatal(text);
+    }
+    let long = std::ffi::CString::new(vec![b'x'; 1500]).unwrap();
+    literal_console(ptr::null_mut(), long.as_ptr());
+    literal_notification(ptr::null_mut(), long.as_ptr());
+    literal_aux_output(ptr::null_mut(), long.as_ptr());
+    literal_log(1, long.as_ptr());
+    literal_chat(0, 5, long.as_ptr());
+    literal_fatal(long.as_ptr());
+    FORMAT_FIX_ENGINE.store(saved, Ordering::Release);
+    VirtualFree(fake.cast(), 0, 0x8000);
+    let mut vtable = [0usize; 16];
+    vtable[0x3c / 4] = mock_logger as *const () as usize;
+    let mut object = vtable.as_mut_ptr();
+    let forward: unsafe extern "C" fn(*mut c_void, *const c_char, ...) =
+        std::mem::transmute(saved + 0x148600);
+    forward((&mut object as *mut *mut usize).cast(), b"%s\0".as_ptr().cast(), b"%n%n%n\0".as_ptr());
+    if FORMAT_TEST_OK.load(Ordering::Relaxed) != 31 {
+        return Err("format wrapper ABI/output test failed".into());
+    }
+    log("format wrapper ABI/output test passed: 31 cases");
+    Ok(())
+}
+
+unsafe fn install_format_string_fix(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let sites: &[(usize, usize, *const ())] = &[
+        (0x13f57b, 0x536d0, literal_chat as *const ()),
+        (0xf816e, 0x536d0, literal_chat as *const ()),
+        (0x145671, 0x145420, literal_notification as *const ()),
+        (0x145564, 0x27590, literal_aux_output as *const ()),
+        (0x148876, 0x145530, literal_console as *const ()),
+        (0x1488ed, 0x145530, literal_console as *const ()),
+        (0x148960, 0x145530, literal_console as *const ()),
+        (0x14808b, 0x148ab0, literal_log as *const ()),
+        (0x1480c7, 0x148ab0, literal_log as *const ()),
+        (0x148776, 0x148050, literal_fatal as *const ()),
+        (0x1486ae, 0x148ab0, literal_log as *const ()),
+        (0x14872b, 0x148ab0, literal_log as *const ()),
+        (0x1487a6, 0x148ab0, literal_log as *const ()),
+        (0x1488b4, 0x148ab0, literal_log as *const ()),
+        (0x1489a4, 0x148ab0, literal_log as *const ()),
+        (0x1489cb, 0x148ab0, literal_log as *const ()),
+        (0x1489ee, 0x148ab0, literal_log as *const ()),
+        (0x148a08, 0x148ab0, literal_log as *const ()),
+        (0x148a2b, 0x148ab0, literal_log as *const ()),
+        (0x148a4e, 0x148ab0, literal_log as *const ()),
+    ];
+    let expected_call = |site: usize, target: usize| {
+        let mut bytes = [0xe8, 0, 0, 0, 0];
+        bytes[1..].copy_from_slice(&(target as u32).wrapping_sub(site as u32 + 5).to_le_bytes());
+        bytes
+    };
+    // Validate all sites before changing any; fail closed if installation fails.
+    for &(site, target, _) in sites {
+        if std::slice::from_raw_parts((engine as usize + site) as *const u8, 5) != expected_call(site, target) {
+            return Err(format!("format fix call bytes differ at RVA {site:#x}"));
+        }
+    }
+    let forward = (engine as usize + 0x14862e) as *mut u8;
+    if std::slice::from_raw_parts(forward, 7) != [0x52, 0x6a, 0x02, 0x50, 0xff, 0x51, 0x3c] {
+        return Err("format fix logger forwarding bytes differ".into());
+    }
+    // At the original site EDX is the formatted text, EAX the logger and
+    // ECX its vtable. Leave three arguments for the original stack cleanup.
+    let bridge = VirtualAlloc(ptr::null_mut(), 64, 0x3000, 0x40).cast::<u8>();
+    if bridge.is_null() {
+        return Err("format fix bridge allocation failed".into());
+    }
+    let mut code = vec![0x52, 0x68]; // text; precision
+    code.extend_from_slice(&1023u32.to_le_bytes());
+    code.push(0x68);
+    code.extend_from_slice(&(b"%.*s\0".as_ptr() as u32).to_le_bytes());
+    code.extend_from_slice(&[0x6a, 0x02, 0x50, 0xff, 0x51, 0x3c, 0x83, 0xc4, 0x08, 0xe9]);
+    let end = code.len() + 4;
+    code.extend_from_slice(&(forward.add(7) as u32).wrapping_sub(bridge.add(end) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(code.as_ptr(), bridge, code.len());
+    let mut old = 0;
+    if VirtualProtect(bridge.cast(), code.len(), 0x20, &mut old) == 0 ||
+        FlushInstructionCache(GetCurrentProcess(), bridge.cast(), code.len()) == 0 {
+        return Err("format fix bridge setup failed".into());
+    }
+    FORMAT_FIX_ENGINE.store(engine as usize, Ordering::Release);
+    for &(site, target, replacement) in sites {
+        install_call_hook(engine, site, expected_call(site, target), replacement)?;
+    }
+    if VirtualProtect(forward.cast(), 7, 0x40, &mut old) == 0 {
+        return Err("format fix forwarding page protection failed".into());
+    }
+    let mut jump = [0xe9, 0, 0, 0, 0, 0x90, 0x90];
+    jump[1..5].copy_from_slice(&(bridge as u32).wrapping_sub(forward.add(5) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(jump.as_ptr(), forward, jump.len());
+    let mut ignored = 0;
+    if VirtualProtect(forward.cast(), 7, old, &mut ignored) == 0 ||
+        FlushInstructionCache(GetCurrentProcess(), forward.cast(), 7) == 0 {
+        return Err("format fix forwarding finalization failed".into());
+    }
+    log("console and chat format-string call-site fixes installed");
     Ok(())
 }
 
@@ -1006,8 +1298,13 @@ pub extern "C" fn EXEget_nCmdShow() -> i32 {
 }
 
 fn log(message: &str) {
-    let elapsed = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-    let line = format!("[{}.{:03} pid={}] {}\r\n", elapsed.as_secs(), elapsed.subsec_millis(), std::process::id(), message);
+    let mut time = SystemTime::default();
+    unsafe { GetLocalTime(&mut time) };
+    let line = format!(
+        "[{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03} local pid={}] {}\r\n",
+        time.year, time.month, time.day, time.hour, time.minute, time.second,
+        time.milliseconds, std::process::id(), message
+    );
     if let Ok(mut file) = OpenOptions::new().create(true).append(true).open("shine-rust.log") {
         let _ = file.write_all(line.as_bytes());
         let _ = file.flush();
@@ -1083,7 +1380,7 @@ fn main() {
         COMMAND_LINE.store(command, Ordering::Release);
         SHOW.store(show, Ordering::Release);
 
-        log("=== launcher start; timestamps are Unix UTC ===");
+        log("=== launcher start; timestamps are local time ===");
         log(&format!("exe={:?} instance={:p} cwd={:?} show={} startup_flags={:#x}",
             module_path(instance), instance, std::env::current_dir(), show, startup.flags));
         if !command.is_null() {
@@ -1099,6 +1396,33 @@ fn main() {
             std::process::exit(1);
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
+        if replacement_enabled("SHINE_FIX_FORMAT_STRINGS") {
+            if let Err(error) = install_format_string_fix(engine) {
+                log(&format!("fatal: format-string fixes not installed: {error}"));
+                std::process::exit(1);
+            }
+        } else {
+            log("WARNING: format-string fixes disabled; console and server chat are unsafe");
+        }
+        if std::env::var_os("SHINE_TEST_FORMAT_FIX").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            if let Err(error) = test_format_wrappers() {
+                log(&format!("format wrapper test FAILED: {error}"));
+                std::process::exit(1);
+            }
+            std::process::exit(0);
+        }
+        if replacement_enabled("SHINE_FIX_GL_EXTENSIONS") {
+            let saved_error = GetLastError();
+            let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
+            if renderer.is_null() {
+                log(&format!("RendOGL extension fix unavailable: LoadLibraryA error {}", GetLastError()));
+            } else if let Err(error) = install_gl_extensions_fix(renderer) {
+                log(&format!("RendOGL extension fix not installed: {}; original renderer remains active", error));
+            }
+            SetLastError(saved_error);
+        } else {
+            log("RendOGL extension fix disabled");
+        }
         if std::env::var_os("SHINE_TEST_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
             if std::env::var_os("SHINE_TEST_DEBUG_READY").as_deref() == Some(std::ffi::OsStr::new("1")) {
                 log("oracle debugger-ready breakpoint");
