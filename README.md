@@ -18,6 +18,16 @@ Namely it:
 
 The idea is to also reimplement `RendOGL.dll` and port the game to run anywhere.
 
+The launcher has an experimental folder-music backend. Place Ogg Vorbis files
+at `Data/Music/track02.ogg` through `track08.ogg` in the game directory
+(alongside `Bin`); track 1 is not used. Missing tracks are skipped when
+requested, although random gameplay selection can still choose a missing track.
+The backend uses `s_CDVolume` and the existing `cd` controls. Set
+`SHINE_FOLDER_MUSIC=0` to use the original CD implementation. It modifies the
+verified engine in memory, not on disk. Hook installation has been tested in
+Wine; actual audio output and interactive gameplay have not yet been verified.
+Tracks are decoded fully into memory.
+
 The renderer fix is enabled by default for the original `RendOGL.dll` with
 SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`.
 The launcher loads the renderer early and patches its extension logging loop in

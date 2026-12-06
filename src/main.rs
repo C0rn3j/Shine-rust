@@ -1,5 +1,7 @@
 #![windows_subsystem = "windows"]
 
+mod music_windows;
+
 use std::ffi::{c_char, c_void, CStr};
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -1742,6 +1744,11 @@ fn main() {
             if let Err(error) = test_datagram_source_guard(engine, 0) {
                 log(&format!("patched datagram test FAILED: {error}"));
                 std::process::exit(1);
+        if replacement_enabled("SHINE_FOLDER_MUSIC") {
+            if let Err(error) = music_windows::install(engine) {
+                log(&format!("folder music unavailable: {error}"));
+            }
+        }
             }
             log("datagram DLL source guard test passed: original -1, patched 0, empty 0");
             std::process::exit(0);

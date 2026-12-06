@@ -122,10 +122,8 @@ The checked extracted installation contained no `.ogg`, `.mp3`, `.flac`,
 `.cue`, or `.iso` files; this is not proof that the original CD had no audio.
 
 The user selected `Data/Music/track02.ogg` through `track08.ogg`; track 1
-has no file. `src/music.rs` now provides the numbered paths and a pure-Rust
-Vorbis-to-PCM decoder. **This is only a foundation**: it is not connected to
-the engine or an audio device and does not play music. Playback state, sparse
-catalog behavior, streaming, gain, Windows output, validated hooks and
-end-to-end testing remain to be implemented. The decoder currently buffers
-the complete decoded track, which may be unsuitable for long files.
-
+has no file. `src/music.rs` decodes Vorbis and `src/music_windows.rs` connects
+the selected engine's CD-audio entry points to Windows output. Hook
+installation has been tested in Wine; audible output and interactive game
+behavior remain unverified. Sparse catalog selection can choose a missing
+track; failure is logged. The decoder buffers the complete track in memory.

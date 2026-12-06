@@ -2,6 +2,24 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x12ca90": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "in_function_guard",
+      "rust": ["src/music_windows.rs::install", "src/music_windows.rs::init"],
+      "evidence": ["CD-AUDIO-RE.md", "scripts/test-default-hooks.py"],
+      "switch": "SHINE_FOLDER_MUSIC",
+      "notes": "Entry detour redirects CD initialization to the folder backend. Hook installation tested in Wine; playback and interactive game behavior remain unverified."
+    },
+    "0x12c150": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "in_function_guard",
+      "rust": ["src/music_windows.rs::install", "src/music_windows.rs::play"],
+      "evidence": ["CD-AUDIO-RE.md", "scripts/test-default-hooks.py"],
+      "switch": "SHINE_FOLDER_MUSIC",
+      "notes": "Entry detour redirects CD track requests to the Ogg backend. Audio output and full gameplay are not yet verified."
+    },
     "0x13e2c0": {
       "implementation": "guard_only",
       "verification": "guard_tested",
