@@ -6,6 +6,7 @@ build = "build.rs"
 
 [dependencies]
 sha2 = "0.10"
+lewton = "0.10"
 
 [[bin]]
 name = "Shine"
