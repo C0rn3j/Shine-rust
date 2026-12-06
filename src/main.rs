@@ -1266,6 +1266,72 @@ unsafe fn test_format_wrappers() -> Result<(), String> {
     Ok(())
 }
 
+// A foreign source address is an ignored datagram, not a socket failure.
+unsafe fn install_datagram_source_guard(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let site = engine.cast::<u8>().add(0x454b);
+    if std::slice::from_raw_parts(site, 5) != [0x0b, 0xc0, 0x5e, 0x83, 0xc4] {
+        return Err("datagram source mismatch instructions differ".into());
+    }
+    let mut old = 0;
+    if VirtualProtect(site.cast(), 2, 0x40, &mut old) == 0 {
+        return Err("datagram guard page protection failed".into());
+    }
+    ptr::copy_nonoverlapping([0x33u8, 0xc0].as_ptr(), site, 2);
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), 2, old, &mut ignored) == 0 ||
+        FlushInstructionCache(GetCurrentProcess(), site.cast(), 2) == 0 {
+        return Err("datagram guard finalization failed".into());
+    }
+    log("datagram source mismatch guard installed");
+    Ok(())
+}
+
+static DATAGRAM_TEST_SIZE: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
+
+unsafe extern "stdcall" fn datagram_test_receive(
+    _socket: u32, data: *mut u8, _capacity: u32, address: *mut u8,
+) -> i32 {
+    let size = DATAGRAM_TEST_SIZE.load(Ordering::Relaxed);
+    if size > 0 {
+        *data = 0;
+        ptr::write_bytes(address, 0, 16);
+        *address = 2;
+        *address.add(4) = 127;
+        *address.add(7) = 2;
+    }
+    size
+}
+
+unsafe fn test_datagram_source_guard(engine: Handle, expected: i32) -> Result<(), String> {
+    let base = engine.cast::<u8>();
+    let driver_slot = base.add(0x193b2c).cast::<u32>();
+    let network_enabled = base.add(0x3b1a60).cast::<u32>();
+    let saved = (*driver_slot, *network_enabled);
+    let mut vtable = [0usize; 16];
+    vtable[7] = datagram_test_receive as *const () as usize;
+    vtable[15] = base.add(0x12df30) as usize;
+    let mut driver = vtable.as_mut_ptr();
+    let mut socket = vec![0u32; 0x2a1a0 / 4];
+    let addr = socket.as_mut_ptr().cast::<u8>().add(0x4054);
+    *addr = 2;
+    *addr.add(4) = 127;
+    *addr.add(7) = 1;
+    *driver_slot = (&mut driver as *mut *mut usize) as u32;
+    *network_enabled = 1;
+    DATAGRAM_TEST_SIZE.store(1, Ordering::Relaxed);
+    let receive: unsafe extern "stdcall" fn(*mut u32) -> i32 = std::mem::transmute(base.add(0x44c0));
+    let result = receive(socket.as_mut_ptr());
+    DATAGRAM_TEST_SIZE.store(0, Ordering::Relaxed);
+    let empty = receive(socket.as_mut_ptr());
+    *driver_slot = saved.0;
+    *network_enabled = saved.1;
+    if result != expected || empty != 0 {
+        return Err(format!("datagram receive returned {result} (expected {expected}), empty={empty}"));
+    }
+    Ok(())
+}
+
 unsafe fn install_format_string_fix(engine: Handle) -> Result<(), String> {
     verify_engine(engine)?;
     let sites: &[(usize, usize, *const ())] = &[
@@ -1652,6 +1718,33 @@ fn main() {
             }
         } else {
             log("WARNING: format-string fixes disabled; console and server chat are unsafe");
+        }
+        let test_datagram = std::env::var_os("SHINE_TEST_DATAGRAM_GUARD").as_deref() == Some(std::ffi::OsStr::new("1"));
+        if test_datagram {
+            if let Err(error) = test_datagram_source_guard(engine, -1) {
+                log(&format!("original datagram test FAILED: {error}"));
+                std::process::exit(1);
+            }
+        }
+        if replacement_enabled("SHINE_FIX_DATAGRAM_SOURCE") {
+            if let Err(error) = install_datagram_source_guard(engine) {
+                log(&format!("fatal: datagram source guard not installed: {error}"));
+                std::process::exit(1);
+            }
+        } else {
+            log("datagram source guard disabled");
+        }
+        if test_datagram {
+            if !replacement_enabled("SHINE_FIX_DATAGRAM_SOURCE") {
+                log("datagram test requires the guard");
+                std::process::exit(1);
+            }
+            if let Err(error) = test_datagram_source_guard(engine, 0) {
+                log(&format!("patched datagram test FAILED: {error}"));
+                std::process::exit(1);
+            }
+            log("datagram DLL source guard test passed: original -1, patched 0, empty 0");
+            std::process::exit(0);
         }
         if replacement_enabled("SHINE_FIX_STATUS") {
             if let Err(error) = install_status_fix(engine) {

@@ -37,6 +37,13 @@ modified on disk. `python3 scripts/test-status-fix.py` exercises the real DLL
 handler in Wine with mocked local output and synthetic remote message buffers;
 interactive multiplayer remains untested.
 
+The default-on `SHINE_FIX_DATAGRAM_SOURCE` guard makes a per-client datagram
+from a different IP address an ignored message instead of a socket failure that
+drops that client. Set it to `0` to restore the original behavior. It patches
+the verified engine in memory only. `python3 scripts/test-datagram-source.py`
+tests the actual DLL with a synthetic receive driver; this does not exercise a
+live match or address same-IP port changes and malformed message payloads.
+
 The default-on `SHINE_FIX_FORMAT_STRINGS` protection applies only to the
 selected `ShineEng.dll` hash. It redirects identified player and bot chat send
 calls and already-formatted console, notification, auxiliary-output and log

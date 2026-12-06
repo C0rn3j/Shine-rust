@@ -58,6 +58,31 @@ setup, recording source and destination addresses, received bytes, connection
 state before and after each packet, and whether legitimate traffic continues.
 Avoid drawing conclusions from packet rejection alone.
 
+### Follow-up: foreign-source disconnect
+
+The address mismatch path at `1000454a` returns -1, the same result as a
+socket error. `NetworkReceiveSocketMessage` propagates it to
+`ServerReadClientMessages` (`1004e230`), which returns failure; its caller
+`ServerPollClientMessages` (`1004e5d0`) then removes the affected player for
+read failure. This is a static call-path conclusion, not an observed server
+crash or proof the entire match ends. It does not depend on payload contents.
+
+The launcher now changes only this mismatch result to 0 (no message), leaving
+the actual socket error path unchanged. `SHINE_FIX_DATAGRAM_SOURCE=0` disables
+the default-on guard. The selected DLL is not changed on disk.
+`scripts/test-datagram-source.py` invokes the real DLL receive handler with a
+synthetic driver and actual DLL address comparator: the different-IP packet
+returns -1 before the patch and 0 after it, while no-data returns 0. This test
+does not simulate a joined player or a live socket, check other receive errors,
+or exercise valid traffic.
+
+The same-IP port update still precedes header validation. The decoder reads
+the first dword before checking the buffer's used length, and header validation
+does not explicitly reject its read-overflow flag. Their practical impact and
+safe compatibility-preserving fixes remain unverified. In particular, this
+guard does not fix those issues or authenticate peers; legitimate port
+migration and continued traffic must be tested before changing that logic.
+
 ## Next steps
 
 The launcher now guards the identified status defects. `scripts/test-status-fix.py`
@@ -66,4 +91,5 @@ both local output and the real remote message writer. It is not an interactive
 multiplayer test; the connection counter's full lifecycle remains unverified.
 Separately test kick authorization with two controlled clients and inspect the
 gate's initialization. Validate datagram rejection and legitimate port
-migration before changing transport behavior. Those reports remain unaddressed.
+migration before changing transport behavior. The kick report and the
+remaining datagram behaviors are unaddressed.
