@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x13e2c0": {
+      "implementation": "guard_only",
+      "verification": "guard_tested",
+      "deployment": "in_function_guard",
+      "rust": ["src/main.rs::install_status_fix", "src/main.rs::test_status_fix"],
+      "evidence": ["scripts/test-status-fix.py"],
+      "switch": "SHINE_FIX_STATUS",
+      "notes": "Local status output's second formatting pass is literal and bounded. Actual handler tested with local and remote output and zero or one synthetic player. Initial vsprintf remains unbounded."
+    },
     "0x1edd0": {
       "implementation": "guard_only",
       "verification": "guard_tested",

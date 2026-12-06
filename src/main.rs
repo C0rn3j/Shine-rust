@@ -919,6 +919,159 @@ unsafe fn install_call_hook(
     Ok(())
 }
 
+// Correct three independent calling mistakes in the original status command.
+// The DLL remains unchanged on disk; all sites are checked before patching.
+unsafe fn install_status_fix(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine.cast::<u8>();
+    let active_push = base.add(0x13e390);
+    let row1 = base.add(0x13e42e);
+    let row2 = base.add(0x13e443);
+    let cleanup = base.add(0x13e449);
+    let local_forward = base.add(0x13e2ec);
+    let mut expected = vec![0x68];
+    expected.extend_from_slice(&(base.add(0x140cb0) as u32).to_le_bytes());
+    for (site, bytes) in [
+        (active_push, expected.as_slice()),
+        (row1, &[0x6a, 0x05, 0x6a, 0x00][..]),
+        (row2, &[0x6a, 0x05, 0x6a, 0x00][..]),
+        (cleanup, &[0x83, 0xc4, 0x30][..]),
+        (local_forward, &[0x52, 0x6a, 0x05, 0x50, 0xff, 0x51, 0x3c][..]),
+    ] {
+        if std::slice::from_raw_parts(site, bytes.len()) != bytes {
+            return Err(format!("status instructions differ at RVA {:#x}", site as usize - base as usize));
+        }
+    }
+
+    // CALL here pushes its return address. Exchange it with the active
+    // connection count and jump back, leaving the count as the original arg.
+    let count_bridge = VirtualAlloc(ptr::null_mut(), 64, 0x3000, 0x40).cast::<u8>();
+    let print_bridge = VirtualAlloc(ptr::null_mut(), 64, 0x3000, 0x40).cast::<u8>();
+    if count_bridge.is_null() || print_bridge.is_null() {
+        return Err("status bridge allocation failed".into());
+    }
+    let mut count_code = vec![0xa1];
+    count_code.extend_from_slice(&(base.add(0x19c6d8) as u32).to_le_bytes());
+    count_code.extend_from_slice(&[0x87, 0x04, 0x24, 0xff, 0xe0]);
+    ptr::copy_nonoverlapping(count_code.as_ptr(), count_bridge, count_code.len());
+
+    // EDX points to the previously formatted status line, EAX to the system,
+    // ECX to its vtable. Leave three args for the original cleanup.
+    let mut print_code = vec![0x52, 0x68];
+    print_code.extend_from_slice(&1023u32.to_le_bytes());
+    print_code.push(0x68);
+    print_code.extend_from_slice(&(b"%.*s\0".as_ptr() as u32).to_le_bytes());
+    print_code.extend_from_slice(&[0x6a, 0x05, 0x50, 0xff, 0x51, 0x3c, 0x83, 0xc4, 0x08, 0xe9]);
+    let end = print_code.len() + 4;
+    print_code.extend_from_slice(&(local_forward.add(7) as u32).wrapping_sub(print_bridge.add(end) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(print_code.as_ptr(), print_bridge, print_code.len());
+    let mut old = 0;
+    for (bridge, size) in [(count_bridge, count_code.len()), (print_bridge, print_code.len())] {
+        if VirtualProtect(bridge.cast(), size, 0x20, &mut old) == 0 ||
+            FlushInstructionCache(GetCurrentProcess(), bridge.cast(), size) == 0 {
+            return Err("status bridge setup failed".into());
+        }
+    }
+    let mut call = [0xe8, 0, 0, 0, 0];
+    call[1..].copy_from_slice(&(count_bridge as u32).wrapping_sub(active_push.add(5) as u32).to_le_bytes());
+    let mut jump = [0xe9, 0, 0, 0, 0, 0x90, 0x90];
+    jump[1..5].copy_from_slice(&(print_bridge as u32).wrapping_sub(local_forward.add(5) as u32).to_le_bytes());
+    for (site, bytes) in [
+        (active_push, call.as_slice()),
+        (row1, &[0x90; 4][..]),
+        (row2, &[0x90; 4][..]),
+        (cleanup, &[0x83, 0xc4, 0x20][..]),
+        (local_forward, jump.as_slice()),
+    ] {
+        if VirtualProtect(site.cast(), bytes.len(), 0x40, &mut old) == 0 {
+            return Err("status code page protection failed".into());
+        }
+        ptr::copy_nonoverlapping(bytes.as_ptr(), site, bytes.len());
+        let mut ignored = 0;
+        if VirtualProtect(site.cast(), bytes.len(), old, &mut ignored) == 0 ||
+            FlushInstructionCache(GetCurrentProcess(), site.cast(), bytes.len()) == 0 {
+            return Err("status code finalization failed".into());
+        }
+    }
+    log("status command fix installed");
+    Ok(())
+}
+
+static STATUS_TEST_LINES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+unsafe extern "C" fn mock_status_logger(
+    _object: *mut c_void, level: u32, format: *const c_char, limit: i32, text: *const c_char,
+) {
+    if level == 5 && limit == 1023 && !format.is_null() && !text.is_null() &&
+        CStr::from_ptr(format).to_bytes() == b"%.*s" {
+        STATUS_TEST_LINES.lock().unwrap().push(CStr::from_ptr(text).to_string_lossy().into_owned());
+    }
+}
+
+// Runs the actual status handler with real DLL formatters and message writers,
+// substituting only engine globals, one player, and the local output driver.
+unsafe fn test_status_fix(engine: Handle) -> Result<(), String> {
+    let base = engine.cast::<u8>();
+    let slots = [0x348d98usize, 0x3379f8, 0x2a7b90, 0x2a7b98, 0x19c6d8,
+                 0x460ad8, 0x46cbe0, 0x19c5cc, 0x19c5d0, 0x3a98d4];
+    let saved: Vec<u32> = slots.iter().map(|&rva| *base.add(rva).cast::<u32>()).collect();
+    let mut player_slot = vec![0u32; 0xf6f8 / 4];
+    let mut player_info = vec![0u32; 0x200 / 4];
+    let mut socket = vec![0u32; 0x6200 / 4];
+    let mut packet = vec![0u8; 8192];
+    let mut logger_vtable = [0usize; 16];
+    logger_vtable[15] = mock_status_logger as *const () as usize;
+    let mut logger = logger_vtable.as_mut_ptr();
+    player_info[0] = 7;
+    ptr::copy_nonoverlapping(b"Player%n\0".as_ptr(), player_info.as_mut_ptr().cast::<u8>().add(0x24), 9);
+    ptr::copy_nonoverlapping(b"127.0.0.1:1234\0".as_ptr(), socket.as_mut_ptr().cast::<u8>().add(0x4064), 15);
+    player_slot[0x20 / 4] = socket.as_mut_ptr() as u32;
+    player_slot[0x2048 / 4] = player_info.as_mut_ptr() as u32;
+    let message = &mut socket[0x4114 / 4..0x4134 / 4];
+    message[2] = packet.as_mut_ptr() as u32;
+    message[3] = packet.len() as u32;
+    *base.add(0x3379f8).cast::<u32>() = 1;
+    *base.add(0x2a7b90).cast::<u32>() = 1;
+    *base.add(0x2a7b98).cast::<u32>() = player_slot.as_mut_ptr() as u32;
+    *base.add(0x460ad8).cast::<u32>() = player_slot.as_mut_ptr() as u32;
+    *base.add(0x46cbe0).cast::<u32>() = (&mut logger as *mut *mut usize) as u32;
+    *base.add(0x19c5cc).cast::<u32>() = 0;
+    *base.add(0x19c5d0).cast::<u32>() = 0;
+    *base.add(0x3a98d4).cast::<u32>() = base.add(0x3a98d0) as u32;
+    let status: unsafe extern "C" fn() = std::mem::transmute(base.add(0x13e300));
+    let mut failures = Vec::new();
+    for local in [true, false] {
+        for active in [0u32, 1] {
+            STATUS_TEST_LINES.lock().unwrap().clear();
+            *base.add(0x348d98).cast::<u32>() = if local { 1 } else { 0 };
+            *base.add(0x19c6d8).cast::<u32>() = active;
+            player_slot[0] = active;
+            socket[0x4114 / 4 + 4] = 0; // used
+            socket[0x4114 / 4 + 6] = 0; // bit offset
+            status();
+            let output = if local {
+                STATUS_TEST_LINES.lock().unwrap().join("")
+            } else {
+                let used = socket[0x4114 / 4 + 4] as usize;
+                String::from_utf8_lossy(&packet[..used.min(packet.len())]).into_owned()
+            };
+            if !output.contains(&format!("players: {active} active (1 max)")) ||
+                (active == 1 && (!output.contains("Player%n") || !output.contains("127.0.0.1:1234"))) ||
+                (active == 0 && output.contains("Player%n")) {
+                failures.push(format!("local={local} active={active} output={output:?}"));
+            }
+        }
+    }
+    for (&rva, value) in slots.iter().zip(saved) {
+        *base.add(rva).cast::<u32>() = value;
+    }
+    if !failures.is_empty() {
+        return Err(failures.join("; "));
+    }
+    log("status DLL integration test passed: local and remote, zero and one player");
+    Ok(())
+}
+
 static FORMAT_FIX_ENGINE: AtomicUsize = AtomicUsize::new(0);
 
 // These call sites pass already formatted text, not a printf format. Retain the
@@ -1499,6 +1652,25 @@ fn main() {
             }
         } else {
             log("WARNING: format-string fixes disabled; console and server chat are unsafe");
+        }
+        if replacement_enabled("SHINE_FIX_STATUS") {
+            if let Err(error) = install_status_fix(engine) {
+                log(&format!("fatal: status command fix not installed: {error}"));
+                std::process::exit(1);
+            }
+        } else {
+            log("status command fix disabled");
+        }
+        if std::env::var_os("SHINE_TEST_STATUS_FIX").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            if !replacement_enabled("SHINE_FIX_STATUS") {
+                log("status test requires the status fix");
+                std::process::exit(1);
+            }
+            if let Err(error) = test_status_fix(engine) {
+                log(&format!("status test FAILED: {error}"));
+                std::process::exit(1);
+            }
+            std::process::exit(0);
         }
         if std::env::var_os("SHINE_TEST_FORMAT_FIX").as_deref() == Some(std::ffi::OsStr::new("1")) {
             if let Err(error) = test_format_wrappers().and_then(|_| test_client_message_parser(engine)) {

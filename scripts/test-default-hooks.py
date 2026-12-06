@@ -9,7 +9,7 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 exe = root / "target/i686-pc-windows-gnu/release/Shine.exe"
 avi = root.parent / "NMG/HTT/Data/Video/intronmg.avi"
-switches = ["SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
+switches = ["SHINE_FIX_STATUS", "SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
             "SHINE_REPLACE_AVI_START_CLOCK", "SHINE_REPLACE_AVI_FILE",
             "SHINE_REPLACE_RENDER_PARSER", "SHINE_REPLACE_CONSOLE_LINK_CHECK",
             "SHINE_SKIP_CD_CHECK", "SHINE_REPLACE_STARTUP_CLEARS", "SHINE_REPLACE_INPUT_TOKENS",
@@ -53,9 +53,11 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
         if disabled:
             if ("call hook installed:" in log or "AVI null-frame guard installed:" in log or
                     "RendOGL extension buffer fix installed" in log or
+                    "status command fix installed" in log or
                     "client server-message literal format guard installed" in log):
                 raise SystemExit(f"opt-out installed a hook:\n{log}")
-        elif ("client server-message literal format guard installed" not in log or
+        elif ("status command fix installed" not in log or
+              "client server-message literal format guard installed" not in log or
               "RendOGL extension buffer fix installed" not in log or
               "AVI null-frame guard installed:" not in log or
               any(f"call RVA={site} " not in log for site in sites)):

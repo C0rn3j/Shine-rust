@@ -13,6 +13,7 @@ Namely it:
 * Fixes a crash when finishing playing the intronmg AVI video
 * Fixes the RendOGL extension-list stack overflow while retaining extension logging
 * Guards identified console and server chat format-string vulnerabilities
+* Fixes the `status` command's active-player count and player-row output
 * Replaces the hardcoded `hiredteam.cm.ru` game server with a hardcoded `htt.rys.rs`
 
 The idea is to also reimplement `RendOGL.dll` and port the game to run anywhere.
@@ -25,6 +26,16 @@ it. Other renderer versions are left unchanged and a failure is logged.
 The supplied `RendOGL_bugfix.dll` instead jumps over the logging loop entirely;
 the launcher replacement logs each space-separated extension without a fixed
 stack buffer. This addresses that particular overflow, not other renderer bugs.
+
+The default-on `SHINE_FIX_STATUS` patch corrects the `status` player count
+and output arguments and avoids reinterpreting local status text as a format.
+It uses the engine's active-connection counter, which may have different
+semantics from a count of fully joined players. Set `SHINE_FIX_STATUS=0` to
+retain the original behavior. The launcher checks the engine hash and expected
+instructions, and exits if the enabled fix cannot be installed. No DLL is
+modified on disk. `python3 scripts/test-status-fix.py` exercises the real DLL
+handler in Wine with mocked local output and synthetic remote message buffers;
+interactive multiplayer remains untested.
 
 The default-on `SHINE_FIX_FORMAT_STRINGS` protection applies only to the
 selected `ShineEng.dll` hash. It redirects identified player and bot chat send

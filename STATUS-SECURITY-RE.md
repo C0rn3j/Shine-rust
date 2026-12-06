@@ -60,10 +60,10 @@ Avoid drawing conclusions from packet rejection alone.
 
 ## Next steps
 
-Exercise status in a staged game with zero and one active player on both
-local and remote paths. For a status fix, preserve both helper ABIs and stack
-cleanup, establish the count's lifecycle, and test actual output and player
-rows. Separately test kick authorization with two controlled clients and
-inspect the gate's initialization. Validate datagram rejection and legitimate
-port migration before changing transport behavior. No launcher fix is
-implemented for these findings yet.
+The launcher now guards the identified status defects. `scripts/test-status-fix.py`
+exercises the original DLL handler with synthetic zero/one-player state through
+both local output and the real remote message writer. It is not an interactive
+multiplayer test; the connection counter's full lifecycle remains unverified.
+Separately test kick authorization with two controlled clients and inspect the
+gate's initialization. Validate datagram rejection and legitimate port
+migration before changing transport behavior. Those reports remain unaddressed.
