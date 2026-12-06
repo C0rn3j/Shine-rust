@@ -1,3 +1,31 @@
+# About
+
+This is a repo with fixes for a game from my childhood - Hired Team Trial: Gold (2001).
+
+I have managed to track down the latest(?) 2.20 patch and am working against that.
+
+The `Shine.exe`, which is a thin wrapper around the `ShineEng.dll`, was completely reimplemented in Rust.
+
+The executable now overrides some functions of the engine, and fixes a couple things.
+
+Namely it:
+* Removes the check which requires an optical drive with an inserted disc that contains a HTT.EXE file
+* Fixes a crash when finishing playing the intronmg AVI video
+* It does NOT yet fix a crash originating in RendOGL.dll, which crashes on a GPU having more extensions than the buffer can fit
+* Replaces the hardcoded `hiredteam.cm.ru` game server with a hardcoded `htt.rys.rs`
+
+The idea is to also reimplement `RendOGL.dll` and port the game to run anywhere.
+
+The official server has also been reimplemented in Python.
+
+An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.
+
+This entire pet project is vibe coded.
+
+Everything below this text is AI-generated information.
+
+---
+
 # Experimental Rust Shine.exe
 
 This is a **32-bit Windows launcher**, not a rewrite of the engine or game.
