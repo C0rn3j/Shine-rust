@@ -3,7 +3,7 @@
 Target: `Bin/RendOGL.dll`, PE32 x86, SHA-256
 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`.
 Offsets and pointer sizes below describe this binary, not a 64-bit native ABI.
-These are static-analysis findings; no runtime behavior was verified in this pass.
+Most findings are static; the separate captured run below is explicitly identified.
 
 ## Status and approach
 
@@ -29,6 +29,49 @@ explicit; do not infer ABI compatibility from a plausible name. Prioritize:
 5. Confirm ownership and function interfaces, then test against the DLL.
 
 ## Findings in this pass
+
+### Captured loader boundary
+
+The user-supplied `captures/opengl.txt` records one forwarding trace, not a
+complete startup or draw-call trace. The selector was `RendOGL.Default`, and
+the reported module base was `0x20000000`. The returned object's first word
+was `0x200950d0` and its following two words were 2560 and 1600, consistent
+with the statically identified vtable and video dimensions. The post-loader
+interface snapshot contains `0x2000f0b0`, `0x2017e900`, `0x2017e904`,
+`0x204b95c8`, `0x2049ec08`, and `0x2049ec0c` at +0xac, +0xb0, +0xb4,
++0xb8, +0xc0, and +0xc4 respectively, matching the factory's published
+addresses at its preferred base.
+
+The early snapshot includes uninitialized or stale stack values (for example
++0x2c changes from 1 to a pointer and the future output slots contain unrelated
+values); it is taken before the loader prepares the factory interface. The
+post-loader read is a boundary snapshot and does not establish how long that
+stack storage remains valid. The log does not include a DLL hash, a vtable
+call sequence, a successful draw, or shutdown behavior; matching addresses
+alone do not independently establish binary identity.
+
+### Lifecycle and effector indexing follow-up
+
+The renderer vtable at `0x200950d0` has `HandleFullscreenActivationChange`
+(`0x2007b050`) at +0x30, `ShutdownWindowsOpenGLRenderer` (`0x2007bf50`) at
++0x34, and `ClearRendererResources` (`0x2007c460`) at +0x114. These are
+static observations, not a complete vtable or runtime call sequence. On
+fullscreen reactivation after a display restore, the activation handler calls
+shutdown with 1 and initialization with `"Hired Team"` without checking the
+results. Shutdown with zero calls resource clearing with 1; nonzero calls it
+with 0 and visits configuration. The initialized path clears resources before
+destroying the window/context and unloading GL. Resource-clear bit 0 selects
+the fuller registry teardown and subsequent font reload; bit 1 calls virtual
++0x110. Shutdown ownership and failure behavior remain incomplete.
+
+`EffectorAllocate` (`0x20039030`) uses `0x2049ec28` as a normal-entry scan
+high-water: a negative requested index appends and increments it, whereas a
+specified slot is used without increment. Type 7 instead scans from the
+separate value at `0x2049ec30` (initialized to 0x600) to index 0x7ff.
+Consequently the published candidate count at `0x2049ec0c` is **not** this
+high-water; its precise behavior and external consumers remain unknown.
+`OGLEffectorPartial` +0x68 is a selector used in lightmap-related lookup,
+including negative sentinel values, whose complete meanings remain open.
 
 ### Texture preparation helpers
 

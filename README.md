@@ -386,6 +386,15 @@ been exercised in one user-reported OpenGL startup. It does not force OpenGL: co
 to use its OpenGL renderer. Existing `ShineLog.txt` also contains the engine's
 own subsystem initialization and OpenGL capability messages.
 
+For an additional raw snapshot, set `SHINE_TRACE_RENDER_DETAIL=1` alongside
+`SHINE_TRACE_RENDER=1`. The hook attempts to read 0xc8 bytes at the supplied
+interface before and after the original loader and 16 bytes at its returned
+address. Reads use `ReadProcessMemory` and failures are logged. These are
+snapshots at the loader boundary, not a trace of virtual calls or proof that
+every returned object has the same layout. Pointer values and other process
+details appear in the log; share it only if appropriate. This option has not
+yet been validated in an interactive game run.
+
 ### Experimental parser comparison
 
 Set `SHINE_COMPARE_RENDER_PARSER=1` to compare a Rust implementation of the

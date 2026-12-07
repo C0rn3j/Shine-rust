@@ -1478,6 +1478,7 @@ extern "system" {
     fn GetLastError() -> u32;
     fn SetLastError(error: u32);
     fn GetCurrentProcess() -> Handle;
+    fn ReadProcessMemory(process: Handle, address: *const c_void, buffer: *mut c_void, size: usize, read: *mut usize) -> i32;
     fn VirtualProtect(address: *mut c_void, size: usize, protection: u32, old: *mut u32) -> i32;
     fn VirtualAlloc(address: *mut c_void, size: usize, allocation: u32, protection: u32) -> *mut c_void;
     fn VirtualFree(address: *mut c_void, size: usize, free_type: u32) -> i32;
@@ -2023,6 +2024,24 @@ unsafe extern "thiscall" fn rust_render_load(
     ptr::null_mut()
 }
 
+// Snapshot only: do not call unknown callbacks or keep pointers past this hook.
+unsafe fn trace_renderer_words(label: &str, address: *const c_void, words: usize) {
+    let mut values = vec![0u32; words];
+    let mut read = 0usize;
+    if address.is_null() || ReadProcessMemory(
+        GetCurrentProcess(), address, values.as_mut_ptr().cast(), words * 4, &mut read,
+    ) == 0 || read != words * 4 {
+        log(&format!("renderer snapshot {label} address={address:p} unavailable bytes_read={read}"));
+        return;
+    }
+    for (row, chunk) in values.chunks(4).enumerate() {
+        let fields = chunk.iter().enumerate()
+            .map(|(i, value)| format!("+{:#05x}={:#010x}", (row * 4 + i) * 4, value))
+            .collect::<Vec<_>>().join(" ");
+        log(&format!("renderer snapshot {label} {fields}"));
+    }
+}
+
 unsafe extern "thiscall" fn trace_render_load(
     this: *mut c_void,
     arg1: u32,
@@ -2040,6 +2059,11 @@ unsafe extern "thiscall" fn trace_render_load(
     };
     log(&format!("renderer load enter this={:p} arg1={:#x} arg2={:#x} selector={:?} interface={:p} arg5={:#x} callback={:p}",
         this, arg1, arg2, name, interface, arg5, callback));
+    let detail = std::env::var_os("SHINE_TRACE_RENDER_DETAIL").as_deref()
+        == Some(std::ffi::OsStr::new("1"));
+    if detail {
+        trace_renderer_words("interface-before", interface, 0xc8 / 4);
+    }
     let original = ORIGINAL_RENDER_LOAD.load(Ordering::Acquire);
     let load: unsafe extern "thiscall" fn(*mut c_void, u32, u32, *mut c_char, *mut c_void, u32, *mut c_void) -> *mut c_void =
         std::mem::transmute(original);
@@ -2047,6 +2071,10 @@ unsafe extern "thiscall" fn trace_render_load(
     let result = load(this, arg1, arg2, selector, interface, arg5, callback);
     let result_error = GetLastError();
     log(&format!("renderer load returned object={:p} last_error={} (not necessarily an error)", result, result_error));
+    if detail {
+        trace_renderer_words("interface-after", interface, 0xc8 / 4);
+        trace_renderer_words("returned-object", result, 4);
+    }
     let module = GetModuleHandleA(b"RendOGL.dll\0".as_ptr().cast());
     if !module.is_null() {
         log(&format!("RendOGL loaded base={:p} path={:?}", module, module_path(module)));
