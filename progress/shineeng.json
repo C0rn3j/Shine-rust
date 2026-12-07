@@ -4,19 +4,51 @@
   "functions": {
     "0x41e0": {
       "implementation": "candidate",
-      "verification": "unverified",
+      "verification": "oracle_sampled",
       "deployment": "test_only",
-      "rust": ["src/network.rs::client_port_base"],
-      "evidence": ["NETWORK-RE.md"],
-      "notes": "Portable constant only; not ABI bridged or compared with the DLL at runtime."
+      "rust": ["src/network.rs::client_port_base", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "notes": "Portable constant checked against DLL in Wine; no deployment ABI bridge."
     },
     "0x12df30": {
       "implementation": "candidate",
-      "verification": "unverified",
+      "verification": "oracle_sampled",
       "deployment": "test_only",
-      "rust": ["src/network.rs::compare_ipv4_addresses"],
-      "evidence": ["NETWORK-RE.md"],
-      "notes": "Portable field comparison only; no sockaddr pointer ABI bridge or runtime DLL oracle."
+      "rust": ["src/network.rs::compare_ipv4_addresses", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "notes": "Portable comparison checked against synthetic sockaddr inputs and differing padding in Wine; no deployment ABI bridge."
+    },
+    "0x12da20": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "test_only",
+      "rust": ["src/network.rs::open_client_port_range", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "notes": "Scanner checked against the DLL with a synthetic vtable, including success at first, middle and last port, zero handle, and exhaustion; no actual bind or ABI bridge."
+    },
+    "0x3e50": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "test_only",
+      "rust": ["src/network.rs::socket_has_no_pending_reliable_bytes", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "notes": "Compared against DLL on synthetic socket state; no deployed ABI bridge."
+    },
+    "0x3e70": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "test_only",
+      "rust": ["src/network.rs::has_pending_reliable_data", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "notes": "Signed sequence comparison and unnormalized flags compared against DLL on synthetic socket state; no deployed ABI bridge."
+    },
+    "0x3ec0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "test_only",
+      "rust": ["src/network.rs::socket_has_queued_or_pending_data", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "notes": "Compared against DLL on synthetic socket state; no deployed ABI bridge."
     },
     "0x1251c0": {
       "implementation": "candidate",

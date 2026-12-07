@@ -35,6 +35,52 @@ pub fn client_port_candidates() -> impl Iterator<Item = u16> {
     client_port_base()..=client_port_base() + 255
 }
 
+/// Original port scanner, parameterized over the driver's bind callback.
+/// A socket handle of zero is valid; only -1 causes the next attempt.
+pub fn open_client_port_range(mut open: impl FnMut(u16) -> i32) -> i32 {
+    for port in client_port_candidates() {
+        let socket = open(port);
+        if socket != -1 {
+            return socket;
+        }
+    }
+    -1
+}
+
+/// Relevant fields of the legacy channel, separated from its 32-bit DLL ABI.
+/// All comparisons and nonzero tests intentionally preserve the DLL's integer
+/// behavior even for unusual values rather than normalizing to booleans.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReliableChannelState {
+    pub incoming_acknowledged_sequence: u32,
+    pub incoming_reliable_ack_bit: u32,
+    pub outgoing_reliable_sequence_bit: u32,
+    pub last_reliable_send_sequence: u32,
+    pub queued_reliable_used: i32,
+    pub outgoing_used: i32,
+    pub unacknowledged_reliable_size: u32,
+}
+
+/// `NetworkSocketHasNoPendingReliableBytes` (RVA 0x3e50).
+pub fn socket_has_no_pending_reliable_bytes(state: &ReliableChannelState) -> bool {
+    state.unacknowledged_reliable_size == 0
+}
+
+/// `NetworkHasPendingReliableData` (RVA 0x3e70). Sequence comparison is signed,
+/// as in the original x86 `jle`; it is not a wraparound-aware comparison.
+pub fn has_pending_reliable_data(state: &ReliableChannelState) -> bool {
+    ((state.last_reliable_send_sequence as i32) < (state.incoming_acknowledged_sequence as i32)
+        && state.incoming_reliable_ack_bit != state.outgoing_reliable_sequence_bit)
+        || (state.unacknowledged_reliable_size == 0 && state.queued_reliable_used != 0)
+}
+
+/// `NetworkSocketHasQueuedOrPendingData` (RVA 0x3ec0).
+pub fn socket_has_queued_or_pending_data(state: &ReliableChannelState) -> bool {
+    state.queued_reliable_used != 0
+        || state.outgoing_used != 0
+        || state.unacknowledged_reliable_size != 0
+}
+
 /// Address fields compared by the legacy IPv4 transport. `family` is the
 /// native address-family value; the port here is represented in host order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -144,5 +190,42 @@ mod tests {
             assert_eq!(decode_connect_request(&encode_connect_request(port)), Some(port));
             assert_eq!(decode_connect_accept(&encode_connect_accept(port)), Some(port));
         }
+    }
+
+    #[test]
+    fn port_scan_stops_at_first_success_including_zero() {
+        let mut visited = Vec::new();
+        assert_eq!(open_client_port_range(|port| {
+            visited.push(port);
+            if port == 29202 { 0 } else { -1 }
+        }), 0);
+        assert_eq!(visited, [29200, 29201, 29202]);
+        let mut count = 0;
+        assert_eq!(open_client_port_range(|_| { count += 1; -1 }), -1);
+        assert_eq!(count, 256);
+        assert_eq!(open_client_port_range(|port| if port == 29455 { 42 } else { -1 }), 42);
+    }
+
+    #[test]
+    fn reliable_channel_original_conditions() {
+        let mut state = ReliableChannelState::default();
+        assert!(socket_has_no_pending_reliable_bytes(&state));
+        assert!(!has_pending_reliable_data(&state));
+        assert!(!socket_has_queued_or_pending_data(&state));
+        state.queued_reliable_used = -1;
+        assert!(has_pending_reliable_data(&state));
+        assert!(socket_has_queued_or_pending_data(&state));
+        state.unacknowledged_reliable_size = 1;
+        assert!(!has_pending_reliable_data(&state));
+        assert!(!socket_has_no_pending_reliable_bytes(&state));
+        state.incoming_acknowledged_sequence = 1;
+        state.incoming_reliable_ack_bit = 1;
+        assert!(has_pending_reliable_data(&state));
+        state.last_reliable_send_sequence = 0x7fff_ffff;
+        state.incoming_acknowledged_sequence = 0x8000_0000;
+        assert!(!has_pending_reliable_data(&state));
+        state.last_reliable_send_sequence = 0x8000_0000;
+        state.incoming_acknowledged_sequence = 0x7fff_ffff;
+        assert!(has_pending_reliable_data(&state));
     }
 }

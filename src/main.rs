@@ -12,6 +12,134 @@ use sha2::{Digest, Sha256};
 
 type Handle = *mut c_void;
 
+#[repr(C)]
+struct NetworkOracleDriver {
+    vtable: *const usize,
+    success_port: i32,
+    result: i32,
+    count: usize,
+    ports: [u16; 256],
+}
+
+unsafe extern "thiscall" fn network_oracle_open(driver: *mut NetworkOracleDriver, port: i32) -> i32 {
+    let driver = &mut *driver;
+    if driver.count < driver.ports.len() {
+        driver.ports[driver.count] = port as u16;
+    }
+    driver.count += 1;
+    if port == driver.success_port { driver.result } else { -1 }
+}
+
+/// Synthetic in-memory oracle; executes only the selected, hash-checked DLL
+/// functions and never installs a hook or opens a network socket.
+unsafe fn compare_network_channel_helpers(engine: Handle) -> Result<(), String> {
+    use shine_launcher::network::{
+        client_port_base, compare_ipv4_addresses, open_client_port_range, Ipv4Endpoint,
+        has_pending_reliable_data, socket_has_no_pending_reliable_bytes,
+        socket_has_queued_or_pending_data, ReliableChannelState,
+    };
+    verify_engine(engine)?;
+    let base = engine as usize;
+    for (rva, prefix) in [
+        (0x3e50, &[0x8b, 0x4c, 0x24, 0x04, 0x33, 0xc0][..]),
+        (0x3e70, &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x88][..]),
+        (0x3ec0, &[0x8b, 0x44, 0x24, 0x04][..]),
+        (0x41e0, &[0xb8, 0x10, 0x72, 0, 0, 0xc3][..]),
+        (0x12da20, &[0x56, 0x57, 0x8b, 0xf1, 0x33, 0xff][..]),
+        (0x12df30, &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x4c][..]),
+    ] {
+        if std::slice::from_raw_parts((base + rva) as *const u8, prefix.len()) != prefix {
+            return Err(format!("network helper RVA {rva:#x} entry differs"));
+        }
+    }
+    type Original = unsafe extern "thiscall" fn(*mut u8, *mut u8) -> u32;
+    let empty: Original = std::mem::transmute(base + 0x3e50);
+    let pending: Original = std::mem::transmute(base + 0x3e70);
+    let queued: Original = std::mem::transmute(base + 0x3ec0);
+    let mut socket = vec![0u32; (0x18178 + 3) / 4];
+    let mut seed = 0x6a09e667u32;
+    let values = [0, 1, 2, 0x7fff_ffff, 0x8000_0000, 0xffff_ffff];
+    for case in 0..12000 {
+        let mut next = || {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            values[(seed >> 16) as usize % values.len()]
+        };
+        let state = ReliableChannelState {
+            incoming_acknowledged_sequence: next(),
+            incoming_reliable_ack_bit: next(),
+            outgoing_reliable_sequence_bit: next(),
+            last_reliable_send_sequence: next(),
+            queued_reliable_used: next() as i32,
+            outgoing_used: next() as i32,
+            unacknowledged_reliable_size: next(),
+        };
+        for (offset, value) in [
+            (0x40fc, state.incoming_acknowledged_sequence),
+            (0x4100, state.incoming_reliable_ack_bit),
+            (0x410c, state.outgoing_reliable_sequence_bit),
+            (0x4110, state.last_reliable_send_sequence),
+            (0x6144, state.queued_reliable_used as u32),
+            (0x4124, state.outgoing_used as u32),
+            (0x18174, state.unacknowledged_reliable_size),
+        ] { socket[offset / 4] = value; }
+        let p = socket.as_mut_ptr().cast::<u8>();
+        let original = [empty(ptr::null_mut(), p), pending(ptr::null_mut(), p), queued(ptr::null_mut(), p)];
+        let rust = [
+            socket_has_no_pending_reliable_bytes(&state) as u32,
+            has_pending_reliable_data(&state) as u32,
+            socket_has_queued_or_pending_data(&state) as u32,
+        ];
+        if original != rust {
+            return Err(format!("network helpers case {case}: {state:?}, DLL {original:?}, Rust {rust:?}"));
+        }
+    }
+    let base_original: unsafe extern "thiscall" fn(*mut u8) -> u32 = std::mem::transmute(base + 0x41e0);
+    if base_original(ptr::null_mut()) != u32::from(client_port_base()) {
+        return Err("network port base differs".into());
+    }
+    let scan: unsafe extern "thiscall" fn(*mut NetworkOracleDriver) -> i32 =
+        std::mem::transmute(base + 0x12da20);
+    let vtable = [0usize, 0, 0, network_oracle_open as *const () as usize];
+    for (success_port, result) in [(29200, 0), (29202, 17), (29455, 42), (-1, 55)] {
+        let mut driver = NetworkOracleDriver {
+            vtable: vtable.as_ptr(), success_port, result, count: 0, ports: [0; 256],
+        };
+        let original = scan(&mut driver);
+        let mut visited = Vec::new();
+        let rust = open_client_port_range(|port| {
+            visited.push(port);
+            if i32::from(port) == success_port { result } else { -1 }
+        });
+        if original != rust || driver.count != visited.len() || driver.ports[..driver.count] != visited {
+            return Err(format!("network port scanner differs for {success_port}"));
+        }
+    }
+    let compare: unsafe extern "thiscall" fn(*mut u8, *const u8, *const u8) -> i32 =
+        std::mem::transmute(base + 0x12df30);
+    for family in [2u16, 10] {
+        for port in [0u16, 29199, 29202, u16::MAX] {
+            for address in [[192, 0, 2, 1], [1, 2, 3, 4]] {
+                let left = Ipv4Endpoint { family: 2, port: 29199, address: [192, 0, 2, 1] };
+                let right = Ipv4Endpoint { family, port, address };
+                let encode = |endpoint: Ipv4Endpoint, padding: u8| {
+                    let mut raw = [padding; 16];
+                    raw[..2].copy_from_slice(&endpoint.family.to_le_bytes());
+                    raw[2..4].copy_from_slice(&endpoint.port.to_be_bytes());
+                    raw[4..8].copy_from_slice(&endpoint.address);
+                    raw
+                };
+                let a = encode(left, 0);
+                let b = encode(right, 0xff);
+                if compare(ptr::null_mut(), a.as_ptr(), b.as_ptr()) != compare_ipv4_addresses(left, right) {
+                    return Err(format!("network address comparison differs: {left:?} {right:?}"));
+                }
+            }
+        }
+    }
+    log("network channel DLL comparison passed: 12000 synthetic states; no hook installed");
+    Ok(())
+}
+
 static SIZE_BUFFER_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static SIZE_BUFFER_TEST_SIZE: AtomicI32 = AtomicI32::new(0);
 static SIZE_BUFFER_TEST_LABEL: AtomicI32 = AtomicI32::new(0);
@@ -2558,6 +2686,15 @@ fn main() {
             std::process::exit(1);
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
+        if std::env::var_os("SHINE_TEST_NETWORK_CHANNEL").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            match compare_network_channel_helpers(engine) {
+                Ok(()) => std::process::exit(0),
+                Err(error) => {
+                    log(&format!("network channel DLL comparison FAILED: {error}"));
+                    std::process::exit(1);
+                }
+            }
+        }
         if replacement_enabled("SHINE_FOLDER_MUSIC") {
             if let Err(error) = music_windows::install(engine) {
                 log(&format!("folder music unavailable: {error}"));

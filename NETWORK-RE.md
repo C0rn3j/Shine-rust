@@ -25,8 +25,22 @@ tests against the captured bytes. The packet decoders deliberately reject
 malformed packets and do not claim equivalence to DLL malformed-input paths.
 These helpers are **not hooks** or reimplementations of the stateful handshake
 dispatcher, client send/poll functions, socket allocation, retries, or message
-transport. They do not change gameplay or fix NAT. No DLL oracle or live
-multiplayer test has been performed for them.
+transport. They do not change gameplay or fix NAT. The packet helpers have
+not been compared with a DLL oracle or tested in live multiplayer.
+
+Follow-up: `scripts/test-network-channel.py` stages the selected DLL and
+launcher under Wine, verifies the DLL hash and function entry bytes, and
+compares three portable reliable-channel decisions against the original on
+12,000 synthetic socket states. It also checks the port-base getter, compares
+the IPv4 comparator on synthetic sockaddr values with different padding, and
+exercises the original port scanner through a synthetic vtable at first,
+middle and last success, zero-valued socket, and exhaustion. These are sampled
+DLL oracle comparisons, not live socket or interactive game tests. The
+scanner's open operation is supplied by a callback; the actual bind function,
+DLL ABI adapters and hooks are not reimplemented. The reliable-send decision
+uses a signed comparison and compares raw reliable flag values, not normalized
+booleans. Relevant Ghidra functions now have pre-comments documenting these
+observations.
 
 A possible later protocol extension is a listener-port reply announcing a
 per-peer port, followed by a client datagram to that port and a confirmed
