@@ -21,13 +21,22 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
     env.update(WINEPREFIX="/tmp/opencode/shine-oracle-wine", WINEDEBUG="-all",
                SHINE_RUST_RENDERER="1", SHINE_RUST_RENDERER_TRAP="1",
                SHINE_TEST_RUST_RENDERER_TRAP="1")
-    run = subprocess.run(["wine", str(bin_dir / "Shine.exe")], cwd=bin_dir,
-                         env=env, timeout=120, capture_output=True)
-    logfile = bin_dir / "shine-rust.log"
-    log = logfile.read_text(errors="replace") if logfile.exists() else ""
-    expected = ["renderer trap synthetic test: invoking loader",
-                "experimental factory published placeholder registries",
-                "UNIMPLEMENTED vtable +0x2c initialize_driver"]
-    if run.returncode != 1 or any(item not in log for item in expected):
-        raise SystemExit(f"renderer trap test failed: {run.returncode}\n{log}\n{run.stderr!r}")
-    print("PASS: synthetic factory reached the intentional initialization stop without RendOGL.dll")
+    for missing in (False, True):
+        logfile = bin_dir / "shine-rust.log"
+        if logfile.exists():
+            logfile.unlink()
+        if missing:
+            env["SHINE_TEST_RUST_RENDERER_MISSING_EXPORT"] = "1"
+        run = subprocess.run(["wine", str(bin_dir / "Shine.exe")], cwd=bin_dir,
+                             env=env, timeout=120, capture_output=True)
+        log = logfile.read_text(errors="replace") if logfile.exists() else ""
+        expected = ["renderer trap synthetic test: invoking loader",
+                    "experimental factory published placeholder registries"]
+        if missing:
+            expected.append("driver probe failed: missing driver export shine_test_missing_gl_export; libraries released")
+        else:
+            expected += ["context-creation exports resolved and libraries released",
+                         "UNIMPLEMENTED video configuration and window/context creation"]
+        if run.returncode != 1 or any(item not in log for item in expected):
+            raise SystemExit(f"renderer trap test failed (missing={missing}): {run.returncode}\n{log}\n{run.stderr!r}")
+    print("PASS: default driver probe and missing-export failure stop without RendOGL.dll")

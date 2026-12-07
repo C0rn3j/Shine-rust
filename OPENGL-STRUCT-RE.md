@@ -743,3 +743,19 @@ were performed.
   in a Ghidra comment; do not translate the decompiler output as written.
 * Existing type names and earlier comments are hypotheses to cross-check, not
   proof that the corresponding ABI or ownership model is fully understood.
+# Experimental Rust driver probe milestone
+
+The opt-in Rust initializer loads `opengl32.dll` and `gdi32.dll`, checks a
+small set of exports needed for future context creation, releases both library
+references, and intentionally terminates before video configuration. A Wine
+synthetic test covers the normal probe and a missing-export failure; it does not
+create a window or establish that a graphics context works. This is not the
+original complete entry-point resolver, driver-selection/fallback logic, or a
+working renderer. The original loader at `ShineEng.dll:0x1013bbbb` passes its
+fifth stack argument to renderer vtable +0x2c as the title; the Rust probe does
+not yet dereference it.
+
+Static inspection of `RendOGL.dll:0x2005ac90` shows the original loads the
+selected driver and GDI32, while `0x2007b6a4` calls that routine before
+resolving GL functions and selecting a video mode. The Rust probe deliberately
+uses the default system driver until selection and cvar handling are recovered.

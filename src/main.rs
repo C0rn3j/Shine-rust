@@ -1473,6 +1473,7 @@ extern "system" {
     fn GetLocalTime(time: *mut SystemTime);
     fn LoadLibraryA(name: *const c_char) -> Handle;
     fn GetProcAddress(module: Handle, name: *const c_char) -> *mut c_void;
+    fn FreeLibrary(module: Handle) -> i32;
     fn GetModuleFileNameA(module: Handle, path: *mut u8, size: u32) -> u32;
     fn GetModuleFileNameW(module: Handle, path: *mut u16, size: u32) -> u32;
     fn GetLastError() -> u32;
@@ -2027,8 +2028,62 @@ unsafe extern "C" fn rust_renderer_unimplemented() -> ! {
     ExitProcess(1)
 }
 
+// An owned reference, not a borrowed module handle. Both partial failures and
+// the intentional stop release it before the process terminates.
+struct RendererLibrary(Handle);
+
+impl Drop for RendererLibrary {
+    fn drop(&mut self) {
+        unsafe { FreeLibrary(self.0); }
+    }
+}
+
+unsafe fn probe_default_gl_driver() -> Result<(), String> {
+    let gl = LoadLibraryA(b"opengl32.dll\0".as_ptr().cast());
+    if gl.is_null() {
+        return Err("LoadLibraryA(opengl32.dll) failed".into());
+    }
+    let gl = RendererLibrary(gl);
+    let gdi = LoadLibraryA(b"gdi32.dll\0".as_ptr().cast());
+    if gdi.is_null() {
+        return Err("LoadLibraryA(gdi32.dll) failed".into());
+    }
+    let gdi = RendererLibrary(gdi);
+    // Only the functions required by the next context-creation milestone are
+    // checked here; this is not the original complete GL function resolver.
+    for (library, symbol) in [
+        (gl.0, &b"wglCreateContext\0"[..]),
+        (gl.0, &b"wglMakeCurrent\0"[..]),
+        (gl.0, &b"wglDeleteContext\0"[..]),
+        (gl.0, &b"glGetString\0"[..]),
+        (gdi.0, &b"ChoosePixelFormat\0"[..]),
+        (gdi.0, &b"SetPixelFormat\0"[..]),
+        (gdi.0, &b"DescribePixelFormat\0"[..]),
+    ] {
+        if GetProcAddress(library, symbol.as_ptr().cast()).is_null() {
+            return Err(format!("missing driver export {}", String::from_utf8_lossy(&symbol[..symbol.len() - 1])));
+        }
+    }
+    if std::env::var_os("SHINE_TEST_RUST_RENDERER_MISSING_EXPORT").as_deref()
+        == Some(std::ffi::OsStr::new("1")) {
+        let missing = b"shine_test_missing_gl_export\0";
+        if GetProcAddress(gl.0, missing.as_ptr().cast()).is_null() {
+            return Err("missing driver export shine_test_missing_gl_export".into());
+        }
+        return Err("synthetic missing export unexpectedly exists".into());
+    }
+    Ok(())
+}
+
 unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, _title: *const c_char) -> u32 {
-    log("Rust renderer: UNIMPLEMENTED vtable +0x2c initialize_driver; terminating (no window or GL context created)");
+    match probe_default_gl_driver() {
+        Ok(()) => log("Rust renderer: default OpenGL and GDI libraries loaded; context-creation exports resolved and libraries released"),
+        Err(error) => {
+            log(&format!("Rust renderer: driver probe failed: {error}; libraries released; terminating"));
+            ExitProcess(1);
+        }
+    }
+    log("Rust renderer: UNIMPLEMENTED video configuration and window/context creation; terminating (no window or GL context created)");
     ExitProcess(1)
 }
 
