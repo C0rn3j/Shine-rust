@@ -2009,6 +2009,20 @@ unsafe extern "C" fn skip_cd_check() {
 
 // Two renderer selection paths call the same MSVC thiscall method with six
 // stack arguments. Their meanings beyond selector and interface are unknown.
+unsafe extern "thiscall" fn rust_render_load(
+    _this: *mut c_void,
+    _arg1: u32,
+    _arg2: u32,
+    _selector: *mut c_char,
+    _interface: *mut c_void,
+    _arg5: u32,
+    _callback: *mut c_void,
+) -> *mut c_void {
+    debug_assert!(!shine_launcher::rendogl::renderer_available());
+    log("Rust renderer scaffold cannot initialize a renderer yet");
+    ptr::null_mut()
+}
+
 unsafe extern "thiscall" fn trace_render_load(
     this: *mut c_void,
     arg1: u32,
@@ -3087,8 +3101,13 @@ pub fn main() {
             }
             std::process::exit(0);
         }
-        let fix_gl_extensions = replacement_enabled("SHINE_FIX_GL_EXTENSIONS");
-        let fix_sparks_page = replacement_enabled("SHINE_FIX_SPARKS_DEP");
+        let rust_renderer = std::env::var_os("SHINE_RUST_RENDERER").as_deref()
+            == Some(std::ffi::OsStr::new("1"));
+        let fix_gl_extensions = !rust_renderer && replacement_enabled("SHINE_FIX_GL_EXTENSIONS");
+        let fix_sparks_page = !rust_renderer && replacement_enabled("SHINE_FIX_SPARKS_DEP");
+        if rust_renderer {
+            log("experimental Rust renderer selected; original renderer fixes skipped");
+        }
         if fix_gl_extensions || fix_sparks_page {
             let saved_error = GetLastError();
             let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
@@ -3667,7 +3686,22 @@ pub fn main() {
         } else {
             log("startup hook disabled; set SHINE_TRACE_INIT=1 to enable");
         }
-        if std::env::var_os("SHINE_TRACE_RENDER").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        if rust_renderer {
+            if let Err(error) = verify_engine(engine) {
+                log(&format!("fatal: Rust renderer requires the selected engine: {error}"));
+                std::process::exit(1);
+            }
+            for (site, bytes) in [
+                (0x13be04, [0xe8, 0x07, 0xfc, 0xff, 0xff]),
+                (0x13bec6, [0xe8, 0x45, 0xfb, 0xff, 0xff]),
+            ] {
+                if let Err(error) = install_call_hook(engine, site, bytes, rust_render_load as *const ()) {
+                    log(&format!("fatal: Rust renderer hook at RVA={site:#x} not installed: {error}"));
+                    std::process::exit(1);
+                }
+            }
+            log("Rust renderer scaffold installed at both known loader call sites; rendering is not implemented");
+        } else if std::env::var_os("SHINE_TRACE_RENDER").as_deref() == Some(std::ffi::OsStr::new("1")) {
             ORIGINAL_RENDER_LOAD.store((engine as usize + 0x13ba10) as *mut c_void, Ordering::Release);
             for (site, bytes) in [
                 (0x13be04, [0xe8, 0x07, 0xfc, 0xff, 0xff]),

@@ -72,6 +72,25 @@ selected calls; it is not a standalone engine. The Windows native scaffold
 does not require game DLLs, but does import Windows system/runtime DLLs. It is
 a console executable; run it from a terminal to see its diagnostic.
 
+### Experimental Rust renderer
+
+Set `SHINE_RUST_RENDERER=1` on the Windows DLL-backed launcher to select the
+initial renderer scaffold in `src/rendogl/`. It intercepts the two known
+engine renderer-loader call sites and skips the launcher's original renderer
+patches, so those paths do not load or require `RendOGL.dll`. Hook installation
+fails closed if the expected engine instructions are not present. This also
+supersedes `SHINE_TRACE_RENDER` and blocks other renderer selections at those
+sites. The rest of the original engine DLLs are still required.
+
+**This is not playable:** the scaffold deliberately returns no renderer.
+The engine's response to that failure, other potential loader paths, and an
+actual startup without the DLL have not yet been verified. No rendering,
+factory object, or vtable is implemented. Unset the switch for the existing
+default behavior.
+
+`python3 scripts/test-rust-renderer.py` checks hook installation in a
+disposable Wine directory without `RendOGL.dll`; it does not start the engine.
+
 ## Experimental native startup
 
 The native Linux and Windows scaffolds use the same Rust startup path. The

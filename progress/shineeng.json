@@ -2,6 +2,16 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x13ba10": {
+      "implementation": "intentional_bypass",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "call_sites": ["0x13be04", "0x13bec6"],
+      "switch": "SHINE_RUST_RENDERER",
+      "rust": ["src/main.rs::rust_render_load", "src/rendogl/mod.rs::renderer_available"],
+      "evidence": ["README.md", "OPENGL-STRUCT-RE.md", "scripts/test-rust-renderer.py"],
+      "notes": "Opt-in scaffold intercepts two known calls and returns null without loading any renderer; Wine hook installation passed without RendOGL.dll, but the test does not call ShineRun. It does not implement the engine loader, renderer factory or vtable. Other calls and engine failure handling are unverified."
+    },
     "0x7b10": {
       "implementation": "candidate",
       "verification": "unverified",

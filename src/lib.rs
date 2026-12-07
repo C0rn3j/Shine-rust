@@ -7,3 +7,4 @@ pub mod gl_extensions;
 pub mod music;
 pub mod startup;
 pub mod native_startup;
+pub mod rendogl;
