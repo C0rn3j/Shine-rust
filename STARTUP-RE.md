@@ -71,6 +71,15 @@ SEH frame; the Rust bridge does not reproduce allocator-exception unwinding.
 The oracle temporarily substitutes the global allocator and is not tested
 against concurrent readers. No interactive test of this batch is claimed.
 
+The default-on startup config-string bridge replaces four calls to
+`1014f0b0`: profile selection, render-device selection, localization language
+and input-device selection. It calls the original `1014ec90` section/key
+search and returns its non-null value or the supplied default. A synthetic
+config-object oracle checks case-insensitive matches, missing sections/keys,
+empty strings, null values and null/non-null defaults against the DLL. Disable
+with `SHINE_REPLACE_STARTUP_CONFIG_STRING=0`. Other call sites continue to
+use the original; no interactive verification of this batch is claimed.
+
 ## Startup to menu: static reconstruction
 
 This section traces the ordinary non-dedicated route, not a successful runtime

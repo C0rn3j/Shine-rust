@@ -19,6 +19,67 @@ static SIZE_BUFFER_TEST_FAIL: AtomicI32 = AtomicI32::new(0);
 static POINTER_ARRAY_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static POINTER_ARRAY_TEST_SIZE: AtomicI32 = AtomicI32::new(0);
 static POINTER_ARRAY_TEST_LABEL: AtomicI32 = AtomicI32::new(0);
+static CONFIG_LOOKUP_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+unsafe extern "thiscall" fn config_get_string(
+    config: *mut c_void, section: *const c_char, key: *const c_char, default: *const c_char,
+) -> *const c_char {
+    let base = CONFIG_LOOKUP_ENGINE.load(Ordering::Acquire) as usize;
+    let find: unsafe extern "thiscall" fn(
+        *mut c_void, *const c_char, *const c_char, *mut *const c_char, *mut u32,
+    ) -> u32 = std::mem::transmute(base + 0x14ec90);
+    let mut value = ptr::null();
+    let mut length = 0;
+    find(config, section, key, &mut value, &mut length);
+    if value.is_null() { default } else { value }
+}
+
+unsafe fn compare_config_get_string(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let entry = (base + 0x14f0b0) as *const u8;
+    if std::slice::from_raw_parts(entry, 20) !=
+        [0x8d,0x44,0x24,0x04,0x8d,0x54,0x24,0x08,0x50,0x8b,0x44,0x24,0x0c,0x52,0x8b,0x54,0x24,0x0c,0x50,0x52] {
+        return Err("config string getter bytes differ".into());
+    }
+    let original: unsafe extern "thiscall" fn(
+        *mut c_void, *const c_char, *const c_char, *const c_char,
+    ) -> *const c_char = std::mem::transmute(entry);
+    let old_base = CONFIG_LOOKUP_ENGINE.swap(engine, Ordering::AcqRel);
+    let key = b"Name\0".as_ptr() as usize;
+    let value = b"Value\0".as_ptr() as usize;
+    let empty = b"\0".as_ptr() as usize;
+    let mut record = [2usize, 0, key, 5, value];
+    let entries = [record.as_mut_ptr() as usize];
+    let mut list = [0usize, 1, 1, 0, entries.as_ptr() as usize];
+    let section_record = [1usize, 0, b"Section\0".as_ptr() as usize, list.as_mut_ptr() as usize, 0];
+    let sections = [section_record.as_ptr() as usize];
+    let mut config = [0usize, 0, 1, 1, 0, sections.as_ptr() as usize];
+    let config_ptr = config.as_mut_ptr().cast();
+    let mut matches = true;
+    for data in [value, empty, 0] {
+        record[4] = data;
+        std::hint::black_box(&record);
+        for (section, query) in [
+            (&b"section\0"[..], &b"name\0"[..]),
+            (&b"missing\0"[..], &b"name\0"[..]),
+            (&b"section\0"[..], &b"missing\0"[..]),
+        ] {
+            for fallback in [ptr::null(), b"fallback\0".as_ptr().cast()] {
+                let section = section.as_ptr().cast();
+                let query = query.as_ptr().cast();
+                if original(config_ptr, section, query, fallback)
+                    != config_get_string(config_ptr, section, query, fallback) {
+                    matches = false;
+                }
+            }
+        }
+    }
+    CONFIG_LOOKUP_ENGINE.store(old_base, Ordering::Release);
+    if !matches { return Err("config string getter DLL comparison differs".into()); }
+    log("config string getter comparison passed: case, missing, empty and null values");
+    Ok(())
+}
 
 unsafe extern "thiscall" fn pointer_array_test_allocate(
     _allocator: *mut c_void, size: i32, label: *const c_char,
@@ -2207,6 +2268,28 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("startup option replacements disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_STARTUP_CONFIG_STRING") {
+            let saved_error = GetLastError();
+            match compare_config_get_string(engine) {
+                Ok(()) => {
+                    CONFIG_LOOKUP_ENGINE.store(engine, Ordering::Release);
+                    for (site, bytes) in [
+                        (0x13dfd8, [0xe8,0xd3,0x10,0x01,0x00]),
+                        (0x14798d, [0xe8,0x1e,0x77,0x00,0x00]),
+                        (0x127a55, [0xe8,0x56,0x76,0x02,0x00]),
+                        (0x147a67, [0xe8,0x44,0x76,0x00,0x00]),
+                    ] {
+                        if let Err(error) = install_call_hook(engine, site, bytes, config_get_string as *const ()) {
+                            log(&format!("config string getter replacement at {site:#x} not installed: {error}"));
+                        }
+                    }
+                }
+                Err(error) => log(&format!("config string getter comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("startup config string replacements disabled");
         }
         if replacement_enabled("SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT") {
             let saved_error = GetLastError();

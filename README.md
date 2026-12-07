@@ -63,6 +63,11 @@ five guarded call sites; set `SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT=0` to
 disable it. Wine tests cover normal and mock allocator-failure paths, not
 allocator exceptions or interactive game behavior.
 
+Four startup configuration string lookups use a default-on Rust bridge; set
+`SHINE_REPLACE_STARTUP_CONFIG_STRING=0` to disable it. The bridge still calls
+the DLL's section/key search. Synthetic DLL comparisons and Wine hook
+installation passed; interactive testing is pending.
+
 The startup buffer-clear and object-clear helpers are enabled at four selected
 call sites by default after DLL identity, instruction-byte and sampled oracle
 checks. Set `SHINE_REPLACE_STARTUP_CLEARS=0` to keep those original calls.

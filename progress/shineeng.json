@@ -2,6 +2,16 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x14f0b0": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::config_get_string", "src/main.rs::compare_config_get_string"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x13dfd8", "0x14798d", "0x127a55", "0x147a67"],
+      "switch": "SHINE_REPLACE_STARTUP_CONFIG_STRING",
+      "notes": "Default-on at four startup call sites; delegates section/key search to engine. Synthetic DLL comparison and Wine installation tested; other calls and interactive behavior remain unverified."
+    },
     "0x1507a0": {
       "implementation": "candidate",
       "verification": "installation_tested",
