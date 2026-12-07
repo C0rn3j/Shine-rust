@@ -1,30 +1,36 @@
 # About
 
-This is a repo with fixes for a game from my childhood - Hired Team Trial: Gold (2001).
+This is a repo that generates a modified `Shine.exe` for the latest 2.20 patched game from my childhood - Hired Team: Trial Gold (2001).
 
-This repo is for the latest 2.20 patch.
+To get the full game files, grab them off [myabandonware.com](https://www.myabandonware.com/game/hired-team-trial-gold-rdw#downloads).
 
-To get the game files, grab them off [myabandonware.com](https://www.myabandonware.com/game/hired-team-trial-gold-rdw#downloads).
-
-The `Shine.exe`, which is a thin wrapper around the `ShineEng.dll`, was completely reimplemented in Rust.
-
-The executable now overrides some functions of the engine, and fixes a couple things.
+The `Shine.exe`, which is originally a thin wrapper around the `ShineEng.dll`, was completely reimplemented in Rust and everything this repo does is packed within it.
 
 Namely it:
 * Removes the check which requires an optical drive with an inserted disc that contains a HTT.EXE file
+* Replaces the hardcoded `hiredteam.cm.ru` game server with a hardcoded `htt.rys.rs`
 * Plays CD music from Data/Music/track02.ogg - track08.ogg; get the files from [here](https://www.myabandonware.com/download/o9rp-hired-team-trial-gold)
+  * Track 1 is the disc's actual game data, so any track 1 audio does not exist - the engine defines track 2 as the start too
 * Plays videos from Data/Video, copy them there off the ISO
 * Fixes a crash when finishing playing the intronmg AVI video
 * Fixes another init crask related to spark something
 * Fixes a crash on launch with OpenGL backend due to extension-list stack overflow
 * Fix security vulnerabilities related to chat formatting
-* Fixes the `status` command's active-player count and player-row output
-* Replaces the hardcoded `hiredteam.cm.ru` game server with a hardcoded `htt.rys.rs`
-* TODO fix missing [Input] crash DMP is there
+* Fixes the `status` command - correctly shows active-player count and player-row output
+* Overrides a bunch of functions to use our reimplemented Rust ones
 
-The idea is to also reimplement `ShineEng.dll`, `RendOGL.dll`, and port the game to run anywhere.
+The official game registration server has also been reimplemented in Python.
 
-The official server has also been reimplemented in Python.
+TODO:
+* Fix missing [Input] crash - DMP is there
+* Implement standalone server
+* Implement language selection
+* Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
+* Fully reimplement ShineEng.dll in Rust
+* Fully reimplement RendOGL.dll in Rust
+* Port the game to run on Linux & macOS
+* Port the game to run in a browser
+* Figure out how to fuzz things to reveal any serious issues
 
 An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.
 
