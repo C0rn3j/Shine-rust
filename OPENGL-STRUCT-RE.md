@@ -97,6 +97,28 @@ after factory success. The interface itself is a caller stack object, while
 the renderer stores individual supplied pointers globally. Cross-DLL ownership
 and shutdown ordering still require verification.
 
+Additional renderer-side interface evidence:
+
+| Offset | Static observation |
+|---|---|
+| +0x0c, +0x18 | Filesystem-like object and system-resource selector. Font loading calls object vtable +0x18 with a filename, selector and output buffer; exact API remains unknown. |
+| +0x50 | Pointer to a word cleared by `ClearRendererResources`; its full meaning is unknown. |
+| +0x70 | Callback used by `EffectorCompileLightStyle` with a lightstyle identifier and string. |
+| +0x7c | Cdecl callback invoked with renderer cvar descriptors during registration. |
+| +0x84, +0x88 | Cvar lookup by name and string-setting callbacks, respectively. Return and failure semantics are not fully established. |
+| +0x9c, +0xa0, +0xa4 | Addresses of engine-provided HWND, HINSTANCE and WNDPROC storage. Renderer writes the created window handle and reads the latter two values. |
+
+`OGLTextureRegistryPartial` describes the count/high-water word at
+`0x204b95c4` and the fixed 4096-pointer table starting at `0x204b95c8`.
+Resource cleanup frees associated buffers and resets the count but keeps
+texture records available for reuse. The precise count invariant is still
+unclear. `OGLEffectorRegistryArrayPartial` describes the three-word array
+header at `0x2049ec08`: initialization allocates and clears 2048 entries and
+sets capacity to 2048. The middle word is a **candidate** array count; its
+updates and relationship to the separate active-effector count at `0x2049ec28`
+remain unproven. These structures are Ghidra analysis views, not yet tested
+Rust ABI declarations.
+
 `OGLRendererVtableStartupPartial` describes the two startup entries of the
 longer vtable at `0x200950d0`. Slot +0x28 (`0x20055590`) is a thiscall
 scalar-deleting destructor, cleaning one stack word, destructing the object and
