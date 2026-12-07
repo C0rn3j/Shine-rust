@@ -5,6 +5,42 @@ Target: `Bin/ShineEng.dll`, SHA-256
 Addresses below use image base `0x10000000`. These observations are not
 proof that all startup paths have been traced.
 
+## Current scope: stop at the renderer boundary
+
+The immediate target is everything up to, but not including, renderer
+initialization. On the non-dedicated path, `CRealShineApp_mfInitialize`
+calls virtual +0x1c at `1013ce9d`; the concrete `1013c280` opens the
+keyboard first and calls `InitializeSelectedRenderer` at `1013c2d0`.
+Stopping immediately before that call avoids loading either graphics driver.
+This boundary is independent of whether the chosen renderer is OpenGL or
+Direct3D. A Win32 **log window** is created earlier by
+`CreateShineLogWindow` (`1012e120`), so “before OpenGL” does not mean
+“before any window creation.”
+
+### Pre-render implementation ledger
+
+| Component | Evidence and observed behavior | Replacement status |
+| --- | --- | --- |
+| Configuration | `1014df10` opens a file, returns 0 if open fails, otherwise parses and closes it. `1014dfe0` reads through a 0x400-byte line buffer, recognizes sections, `;` comments, and `key=value`; trims spaces and tabs around section names, keys and values. It retains ordered records including duplicate keys and also has an encoded-data mode. | Partial: complete malformed-input, line truncation, encoded-data and persistence behavior need tests. |
+| Config lookup | `1014ec20` scans sections in order using `_stricmp`; `1014ec90` scans keys in order the same way, returning the first matching record. `1014f0b0` returns the supplied default if its value pointer is null. An ordinary nonempty value returns its pointer. | First-match semantics matter for duplicates; empty-value records enter encoded mode, so do not equate every syntactically empty value with an allocated empty string. |
+| CLI | `ShineRun` splits the raw mutable command line as described below; `10124ad0` copies at most 50 argument pointers. An exact case-sensitive `-safe` match causes six extra entries to be appended, in order: `-stdvid`, `-nolan`, `-nosound`, `-nocdaudio`, `-nojoy`, `-nomouse`. Later `10124a20` option lookup is case-insensitive and skips argv[0]. | Bounds and edge cases need verification before claiming a complete equivalent parser. |
+| System/log | `101478f0` installs the system interface, creates `ShineWinLog`, initializes fields and clears the renderer pointer; `10130a40` saves the current directory. The log creates Win32 window and edit controls and a dedicated-server input control when applicable. | Standalone Rust can use another logger deliberately; a drop-in replacement must preserve the interface and failure paths. |
+| Timing | `1013b230` identifies CPU features and estimates a TSC scale using performance counter calls and `Sleep(100)`. | Modern monotonic timing is a possible standalone choice, not binary-compatible calibration. |
+| Directory defaults | Virtual +0x2c jumps via `10130b00` to currently undefined code at `10147b70`: raw assembly registers ten cvars and reads `[Directories]` strings into globals. Defaults include `../Data/Cache`, `System`, `Maps`, `Models`, `Textures`, `Sounds`, `Music`, `Scripts`, `BotMaps`, `Demos`, `Effectors`, `HWEffectors`, `Terrains`, `Video`, and `Save` (each with the `../Data/` prefix), plus `CDPath=D:`. | Buffer bounds, all cvar names, config failure paths and consumers require analysis; code has not been recovered as a Ghidra function. |
+| Input setup | `101478a0` constructs an 8-byte input object, clears binding state, invokes `SPI_jnmInit` (a no-op in this build), and enumerates `[Input]`. Virtual +0x10 loads `[Engine] InputDevice`; +0x14 returns 1. The actual keyboard-opening call occurs at `1013c29d`, before the boundary. | Binding callback and concrete keyboard implementation/failure behavior still need tracing. Mouse opening in `1013c030` occurs **after** the renderer call and is outside this cutoff. |
+| Localization/profiles | `101279f0` loads `Strings.ini`, selects `[Engine] Language` default `English`, enumerates that section, and destroys the temporary config. `10126570` loads `Profiles.ini`, enumerates `[Users]`, and destroys it. This profile enumeration is separate from the earlier profile selection. | Callbacks, duplicate behavior and missing-file side effects remain to be characterized. |
+| Console and commands | `10124b80` installs callback pointers and registers a variable/command. `10144fc0` reads console config and allocates 0x200-byte strings for message, scrollback and history arrays. Defaults include `LineMessageMax=32`, `MaxLines=128`, `LinesHistory=64`. `10124270` initializes an 0x2000 size buffer and registers six commands. | Registration and parsing semantics need oracle tests; these are not mere logging no-ops when retaining the engine. |
+| Cvars | `10125bb0` lazily initializes lists, refuses an already-linked object or duplicate names, copies a default string and caches numeric forms, then may override from config and normalizes several boolean spellings. `10124430` prepends command entries and rejects duplicate command names. | Cvar and command lookups have different case behavior; numeric conversion, override mapping and collisions are not yet fully verified. |
+| Network and server | `10003b10` handles `-record`/`-listen`, allocates connection records and an 0x2000 buffer, registers variables, and either sets up local buffers or initializes configured transports. `100530f0` registers server variables, initializes list sentinels, allocates tables and rule state. | Executed before renderer in the original; defer only in a standalone design. See `NETWORK-RE.md` for deeper analysis. |
+| Client/screen | When the client gate is nonzero, `10045b40` registers screen cvars and two commands, and `1001a080` initializes an 0x400 buffer, client state, cvars and demo commands. | Further receiver-state and transitive side effects remain open. |
+| Disc and startup commands | `1013d370` conditionally checks the disc; `1013cc10` enumerates `[StartUp]`, appending matching command values. | The original's check and queued commands are observable; omitting either in a standalone prototype is an intentional change. |
+
+These are subsystem boundaries and partial contracts, not a fully reversed
+implementation. The pre-existing first-use trace stops at log-window creation
+in its headless environment, well before the renderer boundary. Reaching the
+cutoff with equivalent state requires a working graphical Windows/Wine run,
+further static analysis of the outstanding callbacks, and differential tests.
+
 ## Startup to menu: static reconstruction
 
 This section traces the ordinary non-dedicated route, not a successful runtime
