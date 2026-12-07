@@ -153,9 +153,15 @@ and limitations: `10037060`, `10037080`, `10038260`, `10038d40`, `10039280`,
 
 The credits window loads three allocated string pointers per entry from
 `credits.ini`, then cycles three centered labels through a timed fade.
-`UICreditEntryPartial` in Ghidra records the observed 12-byte triple; the
+`UICreditEntry` in Ghidra records the observed 12-byte triple; the
 individual lines' meanings are not established. Zero-entry handling and
 cleanup need independent review.
+
+The logical credits entry is fully covered by three pointers: construction at
+`10037390` allocates `count * 0xc` bytes and populates the pointers at offsets
+0, 4 and 8; the update at `100370c0` indexes entries with the same stride and
+displays all three strings. This establishes the grouped view, not whether the
+original source declared a struct rather than a flat pointer array.
 
 The two formatted text renderers parse backslash color and tab directives and
 use `vsprintf`; the clipped version also tests the drawing rectangle. Their
