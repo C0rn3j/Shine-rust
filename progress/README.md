@@ -33,22 +33,34 @@ would lose the existing annotations):
 /opt/ghidra/support/analyzeHeadless '/home/c0rn3j/_MOUNT_AI/HTT' \
   'Hired team trial gold' -process ShineEng.dll -noanalysis -readOnly \
   -scriptPath "/home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts" \
-  -postScript ExportProgressInventory.java /tmp/shine-inventory.json
+  -postScript ExportProgressInventory.java /tmp/ShineEng-inventory.json
 ```
 
-Run this from `shine-rust`. A project open in the GUI may be locked; use the
-GUI method instead. Do not rely on a filesystem copy of an open project to
+```sh
+/opt/ghidra/support/analyzeHeadless '/home/c0rn3j/_MOUNT_AI/HTT' \
+  'Hired team trial gold' -process RendOGL.dll -noanalysis -readOnly \
+  -scriptPath "/home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts" \
+  -postScript ExportProgressInventory.java /tmp/RendOGL-inventory.json
+```
+
+A project open in the GUI may be locked; use the GUI method instead.
+Do not rely on a filesystem copy of an open project to
 contain unsaved edits or to be a consistent snapshot.
 
 ## Generate a report
 
-From `shine-rust`:
+```sh
+python /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts/progress-report.py /tmp/ShineEng-inventory.json \
+  --dll /home/c0rn3j/_MOUNT_AI/HTT/Bin/ShineEng.dll \
+  --json /tmp/ShineEng-progress.json \
+  --csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/ShineEng.csv
+```
 
 ```sh
-python /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts/progress-report.py /tmp/shine-inventory.json \
-  --dll /home/c0rn3j/_MOUNT_AI/HTT/Bin/ShineEng.dll \
-  --json /tmp/shine-progress.json \
-  --csv /tmp/shine-progress.csv
+python /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts/progress-report.py /tmp/RendOGL-inventory.json \
+  --dll /home/c0rn3j/_MOUNT_AI/HTT/Bin/RendOGL.dll \
+  --json /tmp/RendOGL-progress.json \
+  --csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/RendOGL.csv
 ```
 
 The summary is printed to the terminal. JSON includes the exported structs and
