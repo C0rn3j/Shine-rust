@@ -568,3 +568,26 @@ stages the next, and transitions until client time falls between their times.
 `ClientInterpolateSnapshotObjectTransform` (`0x1000e9e0`) blends positions
 and wrapped angles from the current and next snapshot trajectories. This
 describes local snapshot processing, not evidence of live packet delivery.
+# IPv4 address layout follow-up
+
+The Ghidra `ShineIpv4Address` type (previously `ShineIpv4AddressPartial`)
+describes the complete 16-byte Winsock-compatible IPv4 address: family at
++0, network-order port at +2, address bytes at +4, and eight bytes of
+`sockaddr_in` trailing storage at +8. `WinsockGetLocalSocketAddress`
+(`1012dd00`) zeroes 16 bytes and passes that size to `getsockname`;
+`WinsockParseNumericIpv4Address` (`1012dc80`) writes family, port, and IPv4
+address, and `WinsockCompareIpv4Address` (`1012df30`) compares those fields.
+The trailing bytes are not guaranteed initialized by every constructor.
+# Move-command layout follow-up
+
+`ServerMoveCommandPartial` retains its 16-byte size, but bytes +4 through +9
+are now three separately modeled 16-bit values. `NetworkWriteCompactRecordDelta`
+(`10002510`) and `NetworkReadCompactRecordDelta` (`100026d0`) independently
+encode/decode each word; their meaning has not been established. The same
+functions encode bytes +0x0a through +0x0c and the 16-bit value at +0x0e,
+but do not access +0x0d. `ServerReadDeltaMoveCommands` (`1004de00`) zeroes
+the baseline and decodes subsequent 16-byte records in stack storage before
+copying four words to client state. The skipped byte in those destinations is
+not initialized by the decoder itself; whether this matters is unverified.
+The type remains partial because field semantics and the skipped byte's role
+are unresolved.
