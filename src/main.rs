@@ -20,6 +20,60 @@ static POINTER_ARRAY_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut())
 static POINTER_ARRAY_TEST_SIZE: AtomicI32 = AtomicI32::new(0);
 static POINTER_ARRAY_TEST_LABEL: AtomicI32 = AtomicI32::new(0);
 static CONFIG_LOOKUP_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static CONFIG_SECTION_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+unsafe extern "thiscall" fn config_find_section(
+    config: *mut u8, name: *const c_char,
+) -> *mut u8 {
+    let array = config.add(4);
+    if name.is_null() { return array; }
+    let initial_count = ptr::read_volatile(config.add(8).cast::<i32>());
+    for i in 0..initial_count {
+        if ptr::read_volatile(config.add(8).cast::<i32>()) <= i {
+            let base = CONFIG_SECTION_ENGINE.load(Ordering::Acquire) as usize;
+            let resize: unsafe extern "thiscall" fn(*mut u8, i32) =
+                std::mem::transmute(base + 0x1508c0);
+            resize(array, i + 1);
+        }
+        let entries = ptr::read_volatile(config.add(0x14).cast::<*mut *mut u8>());
+        let item = *entries.add(i as usize);
+        if *item == 1 && _stricmp(name, *item.add(8).cast::<*const c_char>()) == 0 {
+            return *item.add(0x0c).cast::<*mut u8>();
+        }
+    }
+    ptr::null_mut()
+}
+
+unsafe fn compare_config_find_section(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x14ec20) as *const u8;
+    if std::slice::from_raw_parts(entry, 12) !=
+        [0x8b,0x44,0x24,0x04,0x53,0x55,0x56,0x85,0xc0,0x57,0x75,0x0a] {
+        return Err("config section lookup entry differs".into());
+    }
+    let original: unsafe extern "thiscall" fn(*mut u8, *const c_char) -> *mut u8 =
+        std::mem::transmute(entry);
+    let old_base = CONFIG_SECTION_ENGINE.swap(engine, Ordering::AcqRel);
+    let first = [1usize, 0, b"Section\0".as_ptr() as usize, 0x12345678, 0];
+    let comment = [3usize, 0, 0, 0, 0];
+    let second = [1usize, 0, b"SECTION\0".as_ptr() as usize, 0x23456789, 0];
+    let records = [comment.as_ptr() as usize, first.as_ptr() as usize, second.as_ptr() as usize];
+    let mut config = [0usize, 0, 3, 3, 0, records.as_ptr() as usize];
+    let mut matches = true;
+    for count in [-1, 0, 1, 2, 3] {
+        config[2] = count as usize;
+        for name in [ptr::null(), b"section\0".as_ptr().cast(), b"missing\0".as_ptr().cast()] {
+            let receiver = config.as_mut_ptr().cast();
+            if original(receiver, name) != config_find_section(receiver, name) {
+                matches = false;
+            }
+        }
+    }
+    CONFIG_SECTION_ENGINE.store(old_base, Ordering::Release);
+    if !matches { return Err("config section lookup DLL comparison differs".into()); }
+    log("config section lookup comparison passed: null, counts, case, duplicates and record types");
+    Ok(())
+}
 
 unsafe extern "thiscall" fn config_get_string(
     config: *mut c_void, section: *const c_char, key: *const c_char, default: *const c_char,
@@ -2268,6 +2322,30 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("startup option replacements disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_CONFIG_SECTION") {
+            let saved_error = GetLastError();
+            match compare_config_find_section(engine) {
+                Ok(()) => {
+                    CONFIG_SECTION_ENGINE.store(engine, Ordering::Release);
+                    for (site, bytes) in [
+                        (0x14ec99, [0xe8,0x82,0xff,0xff,0xff]),
+                        (0x14ea26, [0xe8,0xf5,0x01,0x00,0x00]),
+                        (0x14ed41, [0xe8,0xda,0xfe,0xff,0xff]),
+                        (0x14ef36, [0xe8,0xe5,0xfc,0xff,0xff]),
+                        (0x14ea96, [0xe8,0x85,0x01,0x00,0x00]),
+                        (0x14eb11, [0xe8,0x0a,0x01,0x00,0x00]),
+                    ] {
+                        if let Err(error) = install_call_hook(engine, site, bytes, config_find_section as *const ()) {
+                            log(&format!("config section lookup replacement at {site:#x} not installed: {error}"));
+                        }
+                    }
+                }
+                Err(error) => log(&format!("config section lookup comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("config section lookup replacements disabled");
         }
         if replacement_enabled("SHINE_REPLACE_STARTUP_CONFIG_STRING") {
             let saved_error = GetLastError();

@@ -2,6 +2,16 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x14ec20": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::config_find_section", "src/main.rs::compare_config_find_section"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x14ec99", "0x14ea26", "0x14ed41", "0x14ef36", "0x14ea96", "0x14eb11"],
+      "switch": "SHINE_REPLACE_CONFIG_SECTION",
+      "notes": "Default-on at six known direct sites. Synthetic DLL comparison and downstream config-string oracle passed in Wine. Concurrent shrink/resize branch and indirect calls are untested."
+    },
     "0x14f0b0": {
       "implementation": "candidate",
       "verification": "installation_tested",

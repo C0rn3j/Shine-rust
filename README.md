@@ -68,6 +68,11 @@ Four startup configuration string lookups use a default-on Rust bridge; set
 the DLL's section/key search. Synthetic DLL comparisons and Wine hook
 installation passed; interactive testing is pending.
 
+Configuration section lookup is default-on at six guarded direct call sites;
+set `SHINE_REPLACE_CONFIG_SECTION=0` to disable it. Synthetic DLL comparisons
+and downstream key-lookup tests passed in Wine. Concurrent mutations,
+indirect calls, and interactive behavior remain unverified.
+
 The startup buffer-clear and object-clear helpers are enabled at four selected
 call sites by default after DLL identity, instruction-byte and sampled oracle
 checks. Set `SHINE_REPLACE_STARTUP_CLEARS=0` to keep those original calls.

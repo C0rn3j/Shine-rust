@@ -80,6 +80,15 @@ empty strings, null values and null/non-null defaults against the DLL. Disable
 with `SHINE_REPLACE_STARTUP_CONFIG_STRING=0`. Other call sites continue to
 use the original; no interactive verification of this batch is claimed.
 
+The configuration section lookup (`1014ec20`) is also replaced by default at
+its six known direct callers, including key lookup and section enumeration.
+`SHINE_REPLACE_CONFIG_SECTION=0` opts out. A DLL oracle tests null section,
+missing and case-insensitive matches, duplicate sections, ignored record
+types and nonpositive counts. The downstream config-string oracle executes
+after installation, exercising the patched lookup via the real key-search
+function. The unusual concurrent-shrink branch delegates resizing to the
+engine, but concurrency and indirect callers are not tested.
+
 ## Startup to menu: static reconstruction
 
 This section traces the ordinary non-dedicated route, not a successful runtime
