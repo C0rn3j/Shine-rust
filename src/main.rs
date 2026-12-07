@@ -689,10 +689,68 @@ static INSTANCE_CALLS: AtomicUsize = AtomicUsize::new(0);
 static COMMAND_CALLS: AtomicUsize = AtomicUsize::new(0);
 static SHOW_CALLS: AtomicUsize = AtomicUsize::new(0);
 static ORIGINAL_STARTUP: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static OPTION_ENGINE_BASE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ORIGINAL_APP_INIT: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ENGINE_BASE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ORIGINAL_RENDER_LOAD: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ORIGINAL_RENDER_PARSER: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+// Mirrors 10124a20 and uses the same CRT case comparison as the engine.
+unsafe extern "C" fn startup_find_option(name: *const c_char) -> i32 {
+    let base = OPTION_ENGINE_BASE.load(Ordering::Acquire) as usize;
+    let argc = (base + 0x34d420) as *const i32;
+    let argv = (base + 0x34d41c) as *const *const *const c_char;
+    let mut i = 1i32;
+    while i < ptr::read_volatile(argc) {
+        let current = *ptr::read_volatile(argv).add(i as usize);
+        if !current.is_null() && _stricmp(name, current) == 0 {
+            return i;
+        }
+        i += 1;
+    }
+    0
+}
+
+unsafe fn compare_startup_option_lookup(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let entry = (base + 0x124a20) as *const u8;
+    // The absolute operand is relocated, so check the opcode and stable suffix.
+    if *entry != 0xa1 || std::slice::from_raw_parts(entry.add(5), 7) !=
+        [0x53, 0x56, 0xbe, 0x01, 0x00, 0x00, 0x00] {
+        return Err("option lookup entry differs".into());
+    }
+    let argc = (base + 0x34d420) as *mut i32;
+    let argv = (base + 0x34d41c) as *mut *const *const c_char;
+    let old_count = ptr::read_volatile(argc);
+    let old_args = ptr::read_volatile(argv);
+    let old_base = OPTION_ENGINE_BASE.swap(engine, Ordering::AcqRel);
+    let args = [
+        b"-listen\0".as_ptr().cast(), ptr::null(), b"-LISTEN\0".as_ptr().cast(),
+        b"-record\0".as_ptr().cast(), b"-listen\0".as_ptr().cast(),
+        b"\x80x\0".as_ptr().cast(),
+    ];
+    let original: unsafe extern "C" fn(*const c_char) -> i32 = std::mem::transmute(entry);
+    ptr::write_volatile(argv, args.as_ptr());
+    let mut matched = true;
+    for count in [0, 1, 2, 3, 5, 6] {
+        ptr::write_volatile(argc, count);
+        for name in [&b"-listen\0"[..], &b"-record\0"[..], &b"-missing\0"[..], &b"\x80x\0"[..]] {
+            let name = name.as_ptr().cast();
+            if original(name) != startup_find_option(name) {
+                matched = false;
+            }
+        }
+    }
+    ptr::write_volatile(argc, old_count);
+    ptr::write_volatile(argv, old_args);
+    OPTION_ENGINE_BASE.store(old_base, Ordering::Release);
+    if !matched {
+        return Err("option lookup DLL comparison differs".into());
+    }
+    log("startup option lookup comparison passed: counts, null entry, case and duplicates");
+    Ok(())
+}
 
 unsafe fn log_arguments(label: &str, argc: i32, argv: *const *const c_char) {
     log(&format!("{} argc={} argv={:p}", label, argc, argv));
@@ -1966,6 +2024,25 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("console variable link replacement disabled");
+        }
+        if std::env::var_os("SHINE_REPLACE_STARTUP_OPTIONS").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            let saved_error = GetLastError();
+            match compare_startup_option_lookup(engine) {
+                Ok(()) => {
+                    OPTION_ENGINE_BASE.store(engine, Ordering::Release);
+                    for (site, bytes) in [
+                        (0x13e096, [0xe8, 0x85, 0x69, 0xfe, 0xff]),
+                        (0x3b1a, [0xe8, 0x01, 0x0f, 0x12, 0x00]),
+                        (0x3b36, [0xe8, 0xe5, 0x0e, 0x12, 0x00]),
+                    ] {
+                        if let Err(error) = install_call_hook(engine, site, bytes, startup_find_option as *const ()) {
+                            log(&format!("startup option replacement at {site:#x} not installed: {error}"));
+                        }
+                    }
+                }
+                Err(error) => log(&format!("startup option comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
         }
         if replacement_enabled("SHINE_REPLACE_STARTUP_CLEARS") {
             let saved_error = GetLastError();

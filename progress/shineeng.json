@@ -12,11 +12,12 @@
     },
     "0x124a20": {
       "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "test_only",
-      "rust": ["src/startup.rs::find_option"],
-      "evidence": ["STARTUP-RE.md"],
-      "notes": "Portable ASCII option matching candidate; CRT locale, null arguments and ABI not tested against DLL."
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/startup.rs::find_option", "src/main.rs::startup_find_option", "src/main.rs::compare_startup_option_lookup"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x13e096", "0x3b1a", "0x3b36"],
+      "notes": "Opt-in SHINE_REPLACE_STARTUP_OPTIONS=1 installed at three guarded sites after sampled DLL comparison in staged Wine. Other callers are untouched; patched sites and interactive startup have not been exercised."
     },
     "0x14dfe0": {
       "implementation": "candidate",

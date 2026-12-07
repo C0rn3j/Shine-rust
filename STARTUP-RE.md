@@ -44,8 +44,18 @@ further static analysis of the outstanding callbacks, and differential tests.
 `src/startup.rs` now contains portable, test-only candidates for command-line
 splitting, safe-option expansion and lookup, plus an ordered byte-oriented
 subset of configuration parsing. Unsupported empty/encoded values are rejected
-rather than silently misparsed. These are not hooked into the launcher and
-have not been compared against the DLL; the DLL still performs startup.
+rather than silently misparsed. These candidates have not been compared
+against the DLL; the DLL still performs the rest of startup.
+
+An opt-in Windows bridge, `SHINE_REPLACE_STARTUP_OPTIONS=1`, separately
+replaces three direct calls to `10124a20` (the dedicated, record, and listen
+option checks). It checks the engine identity, compares sample cases with the
+original DLL before installation, and guards the call bytes. It uses the CRT
+case comparison, not the portable ASCII-only helper. Other calls remain in the
+DLL. The oracle temporarily substitutes the DLL's argument globals before
+startup; concurrent readers are not tested. No interactive validation yet.
+`scripts/test-default-hooks.py` verifies the oracle and installation under
+Wine; its hooks-only run does not execute the patched call sites.
 
 ## Startup to menu: static reconstruction
 

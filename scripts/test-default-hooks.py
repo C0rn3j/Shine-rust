@@ -42,21 +42,24 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
     for dll in (root.parent / "NMG/HTT/Bin").glob("*.dll"):
         if dll.name.lower() not in present:
             shutil.copy2(dll, bin_dir / dll.name)
-    for disabled in (False, True):
+    for mode in ("default", "disabled", "startup-options"):
         logfile = bin_dir / "shine-rust.log"
         if logfile.exists():
             logfile.unlink()
         env = {k: v for k, v in os.environ.items() if not k.startswith("SHINE_")}
         env.update(WINEPREFIX="/tmp/opencode/shine-oracle-wine", WINEDEBUG="-all",
                    SHINE_TEST_HOOKS_ONLY="1")
-        if disabled:
+        if mode == "disabled":
             env.update({switch: "0" for switch in switches})
+        elif mode == "startup-options":
+            env.update({switch: "0" for switch in switches})
+            env["SHINE_REPLACE_STARTUP_OPTIONS"] = "1"
         run = subprocess.run(["wine", str(bin_dir / "Shine.exe")], cwd=bin_dir,
                              env=env, timeout=120, capture_output=True)
         log = logfile.read_text(errors="replace") if logfile.exists() else ""
         if run.returncode or "hook installation test complete" not in log:
             raise SystemExit(f"launch failed: {run.returncode}\n{log}\n{run.stderr!r}")
-        if disabled:
+        if mode == "disabled":
             if ("call hook installed:" in log or "AVI null-frame guard installed:" in log or
                     "folder music hooks installed" in log or
                     "RendOGL extension buffer fix installed" in log or
@@ -65,6 +68,11 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
                     "datagram source mismatch guard installed" in log or
                     "client server-message literal format guard installed" in log):
                 raise SystemExit(f"opt-out installed a hook:\n{log}")
+        elif mode == "startup-options":
+            if ("startup option lookup comparison passed" not in log or
+                    any(f"call RVA={site} " not in log for site in
+                        ["0x13e096", "0x3b1a", "0x3b36"])):
+                raise SystemExit(f"startup option replacement missing:\n{log}")
         elif ("folder music hooks installed" not in log or
               "datagram source mismatch guard installed" not in log or
               "status command fix installed" not in log or
@@ -74,4 +82,4 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
               "AVI null-frame guard installed:" not in log or
               any(f"call RVA={site} " not in log for site in sites)):
             raise SystemExit(f"default hook missing:\n{log}")
-        print("PASS:", "all opt-outs" if disabled else "default hooks and automatic AVI oracle")
+        print("PASS:", mode)
