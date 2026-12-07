@@ -12,8 +12,8 @@ That is a worklist, not a count of complete or incomplete layouts: a type may
 have all bytes assigned while field semantics, ownership, or calling conventions
 remain unknown. Some structures also have overlapping partial views.
 
-Current inventory: 119 structures whose names contain `OGL`, all in
-`/ghidra-mcp`; 103 of these contain `Partial` in their names. Counted using
+Current inventory: 130 structures whose names contain `OGL`, all in
+`/ghidra-mcp`; 114 of these contain `Partial` in their names. Counted using
 Ghidra's structure-kind and case-insensitive name filters. These include helper
 structures and overlapping views, not necessarily distinct original classes;
 the other 16 names are not evidence of full semantic or ABI verification.
@@ -29,6 +29,246 @@ explicit; do not infer ABI compatibility from a plausible name. Prioritize:
 5. Confirm ownership and function interfaces, then test against the DLL.
 
 ## Findings in this pass
+
+### Startup renderer allocation and initialization
+
+The new `OGLRendererStartupPartial` is a startup-oriented overlapping view of
+the renderer, not a second original object. `PackageRenderConstructor`
+(`0x2007c570`) requests **0x4cc4 bytes** and clears 0x1331 dwords. The older
+`OGLRendererBumpPartial` ends at +0x4304 and is only a smaller view, not the
+allocation size. These offsets are PE32-specific.
+
+| Offset | Static observation |
+|---|---|
+| 0x0000 | Vtable, set to `0x200950d0` during construction; destructor switches to the base vtable. |
+| 0x0020 | Empty three-word byte-array header; base destruction removes its contents and frees its storage. |
+| 0x4300 | Feature flags; cleared in Windows GL initialization. |
+| 0x430c, 0x4314 | Constructor writes -1; purpose unknown. |
+| 0x4398 | Windows GL initialized flag: constructor writes zero, successful initialization sets one, and shutdown tests and clears it. Constructor also clears 0x439c through 0x4cb3. |
+| 0x4410, 0x4414, 0x4418, 0x441c | Borrowed pointers returned by `glGetString` for renderer, vendor, version and extensions, respectively. Their context/driver lifetime must be respected. |
+| 0x4ca0 | `glGetIntegerv(GL_MAX_TEXTURE_SIZE)` output; a configured limit may reduce the separate effective global limit. |
+
+Assembly at `0x2007c7da`–`0x2007c7de` passes the allocated object in ECX
+and pushes two arguments to `InitializeRendererCore` (`0x200555b0`); the
+callee ends with `ret 8`. Its current Ghidra prototype omits those arguments,
+and the factory's `unaff_ESI` and `unaff_retaddr` decompiler expressions are
+not reliable argument descriptions. The arguments' meaning remains unknown.
+
+The factory clears the allocation *before* testing it for null. A null return
+would therefore be written through before that test unless allocator behavior
+precludes it; failure behavior has not been runtime-tested. Construction also
+registers renderer configuration variables and sets `FX_GLIDE_NO_SPLASH=0`.
+The separate driver-fallback initialization has a special non-GL branch that
+sets an effective texture limit of 256 and initializes effectors; the meaning
+of its controlling engine input remains unverified. On the normal path,
+Windows initialization resolves GL functions, selects a mode, detects
+capabilities, initializes GL state, reloads textures, initializes effectors
+and loads fonts. This is static ordering, not a demonstrated native startup.
+
+#### Startup fonts and default textures
+
+The renderer contains font slots beginning at +0x38 with a 0x858-byte
+stride. The bounded name-table traversal permits eight entries, while the
+shipped table contains `Font_medium`, `Font_large`, `Font_Menu` and
+`Font_BoldMenu`, then a null pointer. Eight physical slots are inferred from
+the bound and stride, not proven by a declaration in original source.
+`OGLStartupFontPartial` records the slot index at +0, name region +4..+0x43,
+effector pointer +0x44, inverse texture dimensions +0x48/+0x4c, a widened
+signed word from the first glyph at +0x50, constants 2 and 4 at +0x54/+0x5c,
+count at +0x58, and up to 255 eight-byte metrics starting at +0x60. The name
+extent follows the next observed field, not a checked copy bound; effector
+ownership and metric interpretation remain unverified.
+
+`LoadRendererFontsAndGlyphMetrics` (`0x20044f90`) resolves the effector through
+vtable +0xf4, skips a rejected effector with flag 0x10000, then loads a
+same-name `.ofs` file. It accepts a signed count below 256 and reads one
+8-byte record per positive count, without checking read results. A negative
+count passes the upper-bound check but causes no metric reads; behavior after
+that is not runtime verified. If no suitable texture dimensions are found it
+uses 256×256. At least one accepted metric file makes the loader return true;
+normal Windows initialization fails if it returns false.
+
+Read-only inspection of the four supplied files in `NMG/HTT/Data/System/`
+found each is 1788 bytes: a little-endian count of 223 followed by exactly
+223 eight-byte records. This validates framing for these assets only; it does
+not establish glyph field semantics or exercise the DLL.
+
+`InitializeDefaultAndFogTextures` (`0x20080ad0`) loads `T00_notex`,
+`T00_white` and `Lens_dot_r` into renderer +0x4378, +0x437c and +0x4380.
+It generates `T00_fog` at +0x4388 as 256×32 four-byte pixels: RGB bytes are
+255 and alpha comes from `LookupFogFactor`, multiplied by 255 and converted
+via x87/`ftol`. Its exact rounding and exceptional behavior remain untested.
+Texture-registry ownership of the stored pointers is inferred, not fully
+verified; +0x4384 remains unknown. `ClearRendererResources` reloads the
+fonts after its full-resource-clear branch, so startup and reload must not be
+treated as independent ownership lifetimes.
+
+#### Configuration, texture filters and effector manager
+
+The new `OGLConsoleVariablePartial` is a 0x28-byte view matching the earlier
+engine-side `ShineConsoleVariable` reconstruction. In this DLL, static
+descriptors such as `gl_MaxTextureSize` at `0x200a6018` have name/default
+pointers at +0/+4 and flags at +8; their 0x28-byte spacing and reads at +0x10
+support this cross-DLL view. The numeric/string caches and four list links are
+carried over from the earlier engine analysis, not independently established by
+this pass. `OpenGLRegisterConfigurationVariables` passes descriptors to the
+engine-supplied callback; `0x20055da0` is a tiny local callback that ORs bit 2
+into the descriptor's flags. Video-mode setup clears that bit on selected
+variables. Exact flag and registration ownership semantics remain open.
+
+The 0x0c-byte `OGLTextureFilterOptionPartial` represents the six entries at
+`0x200ac868`: a name pointer and GL minification/magnification enums.
+`SetTextureFilterByName` (`0x200805e0`) compares names case-insensitively,
+stores the pair at renderer +0x4c8c/+0x4c90, and updates eligible registered
+textures. The six min/mag pairs are `NEAREST`/`NEAREST`, `LINEAR`/`LINEAR`,
+`NEAREST_MIPMAP_NEAREST`/`NEAREST`,
+`LINEAR_MIPMAP_NEAREST`/`LINEAR`,
+`NEAREST_MIPMAP_LINEAR`/`NEAREST`, and
+`LINEAR_MIPMAP_LINEAR`/`LINEAR`. Existing Ghidra data at the descriptor and
+table addresses was preserved; these new types were not overlaid on it.
+
+Both driver-fallback and normal GL startup pass the separate global object at
+`0x2049cbf8` to `EffectorsInitialize` (`0x200367a0`); it is **not** the
+renderer. The new `OGLEffectorManagerHeaderPartial` only describes its first
+12 bytes: +8 is tested and set as an initialization guard, and
+`ClearEffectorRegistry` (`0x20036640`) resets it. The complete object's size
+and first two words remain unknown. Initialization reserves 0x800 effector
+pointer slots, loads script directories, constructs defaults, and calls the
+client-effect virtual method at +0x38 on applicable existing entries. The
+default effector uses the renderer's white texture. An optional large-array
+allocation is followed by a clear without a visible null guard; allocator
+failure behavior and reachability have not been tested.
+
+#### Windows window, display and gamma state
+
+The startup view now embeds three partial layouts; these offsets describe the
+original 32-bit Windows object and are not portable Rust handle layouts:
+
+| Renderer offset | Observation |
+|---|---|
+| 0x439c | Display-mode-changed flag; set after successful fullscreen display change and cleared when desktop mode is restored. |
+| 0x43a0 | Driver classification: 0 for a name containing `opengl32`, 2 for `3dfxogl`/`3dfxvgl`, otherwise 1, on the inspected context path. |
+| 0x43a4 | Governs acceptance of a `gdi generic` renderer; on the standard driver path it is derived from the chosen pixel-format flags or `gl_AllowSoftware`. Other paths need checking. |
+| 0x43a8–0x43b3 | Desktop color bits, width and height from `GetDeviceCaps`. |
+| 0x4470, 0x4474 | Engine-provided instance handle and window procedure. |
+| 0x4478, 0x447c | A fullscreen-related word of unresolved meaning and a legacy Windows-version flag, respectively. |
+| 0x4480, 0x4484, 0x4488 | Renderer device context, GL rendering context and window handles. |
+| 0x448c–0x468b | Two 256-byte tables: generated gamma values and an identity table. |
+| 0x468c–0x4c8b | Saved device gamma ramp: three consecutive arrays of 256 16-bit channel values. |
+
+`CreateWindowsRendererWindowAndContext` (`0x2007a4c0`) registers a class using
+the supplied instance/procedure, creates and publishes the window handle,
+then initializes the pixel format and GL context. Its failure path calls the
+window/context teardown. `DestroyWindowsRendererWindowAndContext`
+(`0x20079f90`) makes no context current, deletes the GL context, releases the
+window DC, destroys the window, unregisters the class, and restores the
+display mode if the flag is set. It clears its own handles even when deletion
+or release fails; clearing the separately published window handle is not
+observed in that function. Error callbacks and failure recovery have not been
+runtime-verified.
+
+`CaptureAndValidateDeviceGammaRamp` (`0x20079b50`) fills the saved ramp and
+sets feature bit 0x10 on success; one standard API path performs additional
+endpoint checks. `UpdateRendererGammaTables` (`0x20079da0`) generates the byte
+tables. `SetDeviceGammaRampFromByteTables` (`0x20079cd0`) duplicates each
+8-bit channel value into both bytes of a 16-bit ramp entry; normal shutdown
+conditionally restores the original saved ramp. Exact x87 gamma calculation,
+driver-specific behavior and failed capture/restore paths need runtime tests.
+
+Assembly at `SetWindowsDisplayModeAndCreateWindow` (`0x2007a720`) saves the
+renderer from ECX. The current Ghidra prototype omits this implicit object,
+so `local_18` in its decompilation is not a trustworthy local variable.
+The three stack arguments describe fullscreen, width and height.
+
+#### Optional Windows pbuffer and lightmap updates
+
+`OGLWindowsPbuffer` is a 0x18-byte auxiliary object, allocated separately
+from the renderer. `ConstructWindowsPbuffer` (`0x2006de00`) zeroes the
+DC/context/pbuffer handles, stores flags and requested width/height, and
+**returns the object in EAX**, despite its current void Ghidra prototype.
+`InitializePbufferAndSecondTextureUnit` (`0x2005fab0`) is referenced from
+vtable slot `0x20095654`; it requests a 128×128 pbuffer with flags 1 when
+both relevant extension indicators are present. Missing extensions or a
+failed initial creation still lead to second-texture-unit setup.
+
+The format-selection code uses flag 0x02 to request color-index rather than
+RGBA, 0x04 for double buffering, and 0x08/0x10/0x20 for at least one depth,
+stencil and alpha bit, respectively. Flag 0x01, set by the inspected
+initializer, is not used in that selection code. Requested dimensions are
+replaced by the results of WGL width/height queries. Pixel-format result count
+and the first dimension-query result are not visibly checked locally.
+
+`CreateWindowsPbufferResources` (`0x2006dec0`) receives the object in ECX
+**and a stack argument** controlling list sharing, then ends with `ret 4`;
+its existing prototype omits that argument. It captures the current DC and
+rendering context, chooses a format, creates the pbuffer, gets its DC, creates
+a GL context and optionally shares lists with the captured context. The
+inspected initializer and lost-buffer recreation both pass zero for list
+sharing. It returns the second, height-query result. Its partial failure
+paths leave cleanup to the caller.
+
+`DestroyWindowsPbufferResources` (`0x2006de30`) uses a non-null pbuffer
+handle to gate deletion of the GL context, release of the pbuffer DC and
+destruction of the pbuffer. It neither checks each individual handle/return
+value nor clears its fields. `RecreateLostWindowsPbuffer` (`0x2006de60`)
+tests the *output* of the `WGL_PBUFFER_LOST_ARB` query, not the misleading
+decompiler temporary; if lost, it destroys and recreates without inspecting
+the creation result. Stale handles after a failed recreation and consequences
+of a repeated cleanup are static possibilities, not runtime-confirmed defects.
+The initializer also calls creation with ECX zero if its 0x18-byte allocation
+returns null; allocator behavior and reachability are unverified.
+
+`UpdateLightmapTextureStyles` (`0x2005fbe0`) uses the pbuffer when present
+and successfully made current, then restores the main renderer context; its
+other branch performs a CPU update. This is a useful separation for an early
+portable renderer, but pixel-equivalence and context-failure handling require
+DLL-backed tests. The initializer's own omitted stack argument and the
+lightmap function's decompiler stack/register artifacts remain unresolved.
+
+#### BSP light-style disk records, runtime records and queues
+
+`LoadBspLightStyles` (`0x20010890`) reads `SLStyles` in 0x18-byte
+records, calls an engine conversion callback on each word, and creates
+0x34-byte runtime style records. The new `OGLBspDiskLightStylePartial` keeps
+the disk representation separate from the existing `OGLLightmapStylePartial`:
+
+| Disk offset | Runtime offset | Observed use |
+|---|---|---|
+| 0x00 | 0x00 | Style-table index. |
+| 0x04, 0x08 | 0x10, 0x14 | Destination lightmap rectangle x/y. |
+| 0x0c, 0x10 | 0x18, 0x1c | Rectangle width/height. |
+| 0x14 | 0x20 | Offset into copied `SLStyleData`, converted to a borrowed pointer to three-byte pixels. |
+| — | 0x04–0x0f | Cached style RGB, initially zero. |
+| — | 0x24 | Unknown word, zeroed with the allocation on this path. |
+| — | 0x28, 0x2c, 0x30 | Generated atlas texture pointer and atlas x/y placement. |
+
+`OGLLightmapStyleGeometryPartial` represents the runtime tail and is embedded
+in the existing partial style type. The loader allocates the style array at
+model +0x1e8 and copies the data lump into an allocation at +0x1f4; the model
+destructor frees both. Each style's +0x20 points *inside* the data allocation,
+so it must not be freed separately. On a global channel-order branch the
+loader swaps the first and third bytes of each three-byte pixel. The precise
+engine conversion callback and atlas texture ownership are not independently
+verified here.
+
+The new `OGLBspSurfaceLightmapPartial` captures the 0x34-byte runtime surface
+view relevant to lightmaps. `LoadBspSurfaces` sets +0x1c to a lightmap index,
++0x20 to the style count and +0x24 to a borrowed slice of the model style
+array. `QueueLightmapIfStylesChanged` (`0x200460b0`) compares three cached
+floats against a 16-byte-stride global style table and, when changed, prepends
+the surface to a lightmap-indexed list using surface +0x30. The pbuffer and
+CPU update branches consume those queued records. Existing decompiler
+recovery problems and x87 unordered comparisons mean the exact behavior for
+NaNs must not be inferred from C pseudocode.
+
+`AllocateLightmapAtlasRectangle` (`0x20010c90`) uses 128 skyline columns;
+the loader packs RGB rectangles into 128×128 RGBA atlas images with alpha
+255 and uploads when an atlas fills. There is no visible local validation
+that a disk RGB offset plus its rectangle data fits the copied lump, nor that
+the surface's style range or queue's style-table index is in bounds. These
+are inspection limits for malformed input, not proven reachable defects.
+The loader's stack/register artifacts, atlas failure path, and CPU/GPU pixel
+equivalence remain untested.
 
 ### Effector: `OGLEffectorPartial` (0x130 bytes)
 
