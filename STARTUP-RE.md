@@ -106,8 +106,8 @@ Three additional default-on replacements cover startup:
   inputs. The two UI callers remain in the DLL; x87 exception state and
   unusual NaN patterns are not established.
 * Console-variable string getter `10125330` at command registration call
-  `10124438`. `SHINE_REPLACE_CVAR_STRING=0` opts out. The DLL still performs
-  variable search. DLL comparison uses a temporary synthetic registry, restored
+  `10124438`. `SHINE_REPLACE_CVAR_STRING=0` opts out. Variable search uses
+  its Rust replacement when enabled and otherwise the DLL. DLL comparison uses a temporary synthetic registry, restored
   immediately afterwards, to cover case, missing variables and null strings.
   Other callers remain in the DLL.
 * Case-sensitive command-name search `101244e0` at console-variable
@@ -117,6 +117,23 @@ Three additional default-on replacements cover startup:
 
 These batches have not been tested interactively. Wine tests check each new
 opt-out individually as well as default installation.
+
+The case-insensitive console-variable list search (`101251c0`) is now
+default-on at registration (`10125c00`) and the DLL string getter
+(`10125335`); the Rust string getter uses it too when enabled.
+`SHINE_REPLACE_CVAR_FIND=0` independently falls back to the original search.
+The DLL oracle checks a temporarily substituted, restored synthetic list,
+including empty, first and later nodes, case and missing names. Other direct
+callers and the renderer's function pointer remain in the DLL. Concurrent
+mutation and interactive testing remain unverified.
+
+Section-name enumeration (`1014ea20`) is default-on at `1014e9cc` in the
+configuration-saving path, which is not established as part of the observed
+pre-render trace. `SHINE_REPLACE_CONFIG_SECTION_ENUM=0` opts out. Its DLL
+oracle covers root enumeration, duplicate names, ignored records, nonpositive
+counts, absent section and callback early-stop. The section lookup can fall
+back independently. Mutation during callbacks, indirect callers and actual
+configuration saves remain unverified.
 
 The config key lookup (`1014ec90`) is replaced at its one known DLL direct
 call and used by the Rust config-string bridge. Disable it with

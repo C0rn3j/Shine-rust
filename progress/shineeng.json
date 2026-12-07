@@ -2,6 +2,26 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x1251c0": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::cvar_find", "src/main.rs::compare_cvar_find"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x125c00", "0x125335"],
+      "switch": "SHINE_REPLACE_CVAR_FIND",
+      "notes": "Default-on at variable registration and DLL string getter; Rust string getter also uses it when enabled. Other direct and indirect callers remain DLL; concurrent changes untested."
+    },
+    "0x14ea20": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::config_enumerate_sections", "src/main.rs::compare_config_enumerate_sections"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x14e9cc"],
+      "switch": "SHINE_REPLACE_CONFIG_SECTION_ENUM",
+      "notes": "Default-on at the known config-saving caller, a later application path. Tested against DLL with synthetic entries and early-stop callbacks; mutation, indirect callers and gameplay unverified."
+    },
     "0x14f0e0": {
       "implementation": "candidate",
       "verification": "installation_tested",
@@ -20,7 +40,7 @@
       "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
       "call_sites": ["0x124438"],
       "switch": "SHINE_REPLACE_CVAR_STRING",
-      "notes": "Command registration caller only; delegates variable lookup to the DLL. Other callers and interactive behavior remain unverified."
+      "notes": "Command registration caller only; uses the Rust variable lookup when enabled, otherwise the DLL. Other callers and interactive behavior remain unverified."
     },
     "0x1244e0": {
       "implementation": "candidate",

@@ -101,6 +101,13 @@ lookup (`SHINE_REPLACE_CONFIG_FLOAT=0`), console-variable string lookup
 (`SHINE_REPLACE_COMMAND_LOOKUP=0`). DLL comparisons and Wine installation
 checks passed; other callers and interactive behavior remain unverified.
 
+Console-variable list search is default-on at registration and string-lookup
+call sites (`SHINE_REPLACE_CVAR_FIND=0` opts out). Configuration-saving section
+enumeration is also default-on at its known caller
+(`SHINE_REPLACE_CONFIG_SECTION_ENUM=0`). Synthetic DLL comparisons and Wine
+installation/individual opt-out checks passed; gameplay and actual saves
+with these replacements remain unverified.
+
 The startup buffer-clear and object-clear helpers are enabled at four selected
 call sites by default after DLL identity, instruction-byte and sampled oracle
 checks. Set `SHINE_REPLACE_STARTUP_CLEARS=0` to keep those original calls.

@@ -23,6 +23,74 @@ static CONFIG_LOOKUP_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut())
 static CONFIG_SECTION_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static CONFIG_KEY_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static CONFIG_ENUM_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static CONFIG_SECTION_ENUM_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+type ConfigSectionCallback = unsafe extern "C" fn(*mut c_void, *const c_char) -> i32;
+
+unsafe extern "thiscall" fn config_enumerate_sections(
+    config: *mut u8, section: *const c_char, callback: ConfigSectionCallback, context: *mut c_void,
+) -> u32 {
+    let base = CONFIG_SECTION_ENUM_ENGINE.load(Ordering::Acquire) as usize;
+    let find: unsafe extern "thiscall" fn(*mut u8, *const c_char) -> *mut u8 =
+        if CONFIG_SECTION_ENGINE.load(Ordering::Acquire).is_null() {
+            std::mem::transmute(base + 0x14ec20)
+        } else { config_find_section };
+    let array = find(config, section);
+    if array.is_null() { return 0; }
+    let count = ptr::read_volatile(array.add(4).cast::<i32>());
+    for i in 0..count {
+        if ptr::read_volatile(array.add(4).cast::<i32>()) <= i {
+            let resize: unsafe extern "thiscall" fn(*mut u8, i32) =
+                std::mem::transmute(base + 0x1508c0);
+            resize(array, i + 1);
+        }
+        let entries = ptr::read_volatile(array.add(0x10).cast::<*mut *mut u8>());
+        let item = *entries.add(i as usize);
+        if *item == 1 && callback(context, *item.add(8).cast()) != 0 { break; }
+    }
+    1
+}
+
+unsafe extern "C" fn config_section_test_callback(context: *mut c_void, name: *const c_char) -> i32 {
+    let state = &mut *context.cast::<ConfigEnumTest>();
+    state.records[state.count] = (name as usize, 0, 0);
+    state.count += 1;
+    (state.count == state.stop) as i32
+}
+
+unsafe fn compare_config_enumerate_sections(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x14ea20) as *const u8;
+    if std::slice::from_raw_parts(entry, 6) != [0x8b,0x44,0x24,0x04,0x57,0x50] {
+        return Err("config section enumeration entry differs".into());
+    }
+    let original: unsafe extern "thiscall" fn(*mut u8, *const c_char, ConfigSectionCallback, *mut c_void) -> u32 =
+        std::mem::transmute(entry);
+    let old = CONFIG_SECTION_ENUM_ENGINE.swap(engine, Ordering::AcqRel);
+    let a = [1usize, 0, b"one\0".as_ptr() as usize, 0, 0];
+    let b = [1usize, 0, b"one\0".as_ptr() as usize, 0, 0];
+    let other = [2usize, 0, 0, 0, 0];
+    let records = [a.as_ptr() as usize, other.as_ptr() as usize, b.as_ptr() as usize];
+    let mut config = [0usize, 0, 3, 3, 0, records.as_ptr() as usize];
+    let mut matches = true;
+    for count in [-1, 0, 1, 2, 3] {
+        config[2] = count as usize;
+        for section in [ptr::null(), b"missing\0".as_ptr().cast()] {
+            for stop in [0, 1, 2] {
+                let mut expected = ConfigEnumTest { count: 0, stop, records: [(0, 0, 0); 4] };
+                let mut actual = ConfigEnumTest { count: 0, stop, records: [(0, 0, 0); 4] };
+                let receiver = config.as_mut_ptr().cast();
+                let er = original(receiver, section, config_section_test_callback, (&mut expected as *mut ConfigEnumTest).cast());
+                let ar = config_enumerate_sections(receiver, section, config_section_test_callback, (&mut actual as *mut ConfigEnumTest).cast());
+                if er != ar || expected.count != actual.count || expected.records != actual.records { matches = false; }
+            }
+        }
+    }
+    CONFIG_SECTION_ENUM_ENGINE.store(old, Ordering::Release);
+    if !matches { return Err("config section enumeration DLL comparison differs".into()); }
+    log("config section enumeration comparison passed: ordered duplicates, count and early stop");
+    Ok(())
+}
 
 type ConfigEnumCallback = unsafe extern "C" fn(*mut c_void, *const c_char, u32, *const c_char) -> i32;
 
@@ -262,6 +330,54 @@ static CONFIG_INTEGER_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut()
 static CONFIG_FLOAT_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static CVAR_STRING_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static COMMAND_LOOKUP_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static CVAR_FIND_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+unsafe extern "C" fn cvar_find(name: *const c_char) -> *const u8 {
+    let base = CVAR_FIND_ENGINE.load(Ordering::Acquire) as usize;
+    let sentinel = (base + 0x3a98d0) as *const u8;
+    let mut link = *((base + 0x3a98d4) as *const *const u8);
+    while link != sentinel {
+        let variable = link.sub(0x18);
+        let next = *link.add(4).cast::<*const u8>();
+        let stored_name = *variable.cast::<*const c_char>();
+        if _stricmp(name, stored_name) == 0 { return variable; }
+        link = next;
+    }
+    ptr::null()
+}
+
+unsafe fn compare_cvar_find(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let entry = (base + 0x1251c0) as *const u8;
+    if std::slice::from_raw_parts(entry, 4) != [0x53,0x55,0x56,0x8b] {
+        return Err("cvar find entry differs".into());
+    }
+    let original: unsafe extern "C" fn(*const c_char) -> *const u8 = std::mem::transmute(entry);
+    let old_base = CVAR_FIND_ENGINE.swap(engine, Ordering::AcqRel);
+    let head = (base + 0x3a98d4) as *mut usize;
+    let sentinel = base + 0x3a98d0;
+    let old_head = *head;
+    let mut second = [0usize; 8];
+    second[0] = b"Second\0".as_ptr() as usize;
+    second[7] = sentinel;
+    let mut first = [0usize; 8];
+    first[0] = b"First\0".as_ptr() as usize;
+    first[7] = second.as_ptr().add(6) as usize;
+    let mut matches = true;
+    for head_value in [sentinel, first.as_ptr().add(6) as usize] {
+        *head = head_value;
+        for name in [&b"first\0"[..], &b"SECOND\0"[..], &b"missing\0"[..], &b"\0"[..]] {
+            let name = name.as_ptr().cast();
+            if original(name) != cvar_find(name) { matches = false; }
+        }
+    }
+    *head = old_head;
+    CVAR_FIND_ENGINE.store(old_base, Ordering::Release);
+    if !matches { return Err("cvar find DLL comparison differs".into()); }
+    log("cvar find comparison passed: empty list, order, case and missing");
+    Ok(())
+}
 
 unsafe extern "thiscall" fn command_name_exists(_receiver: *mut c_void, name: *const c_char) -> u32 {
     let base = COMMAND_LOOKUP_ENGINE.load(Ordering::Acquire) as usize;
@@ -308,7 +424,9 @@ unsafe fn compare_command_name_exists(engine: Handle) -> Result<(), String> {
 unsafe extern "C" fn cvar_get_string(name: *const c_char) -> *const c_char {
     let base = CVAR_STRING_ENGINE.load(Ordering::Acquire) as usize;
     let find: unsafe extern "C" fn(*const c_char) -> *const u8 =
-        std::mem::transmute(base + 0x1251c0);
+        if CVAR_FIND_ENGINE.load(Ordering::Acquire).is_null() {
+            std::mem::transmute(base + 0x1251c0)
+        } else { cvar_find };
     let variable = find(name);
     if variable.is_null() {
         *((base + 0x191d28) as *const *const c_char)
@@ -2753,6 +2871,42 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("config key lookup replacement disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_CONFIG_SECTION_ENUM") {
+            let saved_error = GetLastError();
+            match compare_config_enumerate_sections(engine) {
+                Ok(()) => {
+                    CONFIG_SECTION_ENUM_ENGINE.store(engine, Ordering::Release);
+                    if let Err(error) = install_call_hook(engine, 0x14e9cc,
+                        [0xe8,0x4f,0x00,0x00,0x00], config_enumerate_sections as *const ()) {
+                        log(&format!("config section enumeration replacement not installed: {error}"));
+                    }
+                }
+                Err(error) => log(&format!("config section enumeration comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("config section enumeration replacement disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_CVAR_FIND") {
+            let saved_error = GetLastError();
+            match compare_cvar_find(engine) {
+                Ok(()) => {
+                    CVAR_FIND_ENGINE.store(engine, Ordering::Release);
+                    for (site, bytes) in [
+                        (0x125c00, [0xe8,0xbb,0xf5,0xff,0xff]),
+                        (0x125335, [0xe8,0x86,0xfe,0xff,0xff]),
+                    ] {
+                        if let Err(error) = install_call_hook(engine, site, bytes, cvar_find as *const ()) {
+                            log(&format!("cvar find replacement at {site:#x} not installed: {error}"));
+                        }
+                    }
+                }
+                Err(error) => log(&format!("cvar find comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("cvar find replacements disabled");
         }
         if replacement_enabled("SHINE_REPLACE_COMMAND_LOOKUP") {
             let saved_error = GetLastError();

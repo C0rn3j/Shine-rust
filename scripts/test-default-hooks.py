@@ -12,7 +12,7 @@ avi = root.parent / "NMG/HTT/Data/Video/intronmg.avi"
 switches = ["SHINE_FOLDER_MUSIC", "SHINE_FIX_DATAGRAM_SOURCE", "SHINE_FIX_STATUS", "SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_SPARKS_DEP", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
             "SHINE_REPLACE_AVI_START_CLOCK", "SHINE_REPLACE_AVI_FILE",
             "SHINE_REPLACE_RENDER_PARSER", "SHINE_REPLACE_CONSOLE_LINK_CHECK",
-            "SHINE_SKIP_CD_CHECK", "SHINE_REPLACE_STARTUP_OPTIONS", "SHINE_REPLACE_SIZE_BUFFER_INIT", "SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT", "SHINE_REPLACE_STARTUP_CONFIG_STRING", "SHINE_REPLACE_CONFIG_SECTION", "SHINE_REPLACE_CONFIG_KEY", "SHINE_REPLACE_CONFIG_ENUM", "SHINE_REPLACE_CONFIG_INTEGER", "SHINE_REPLACE_CONFIG_FLOAT", "SHINE_REPLACE_CVAR_STRING", "SHINE_REPLACE_COMMAND_LOOKUP", "SHINE_REPLACE_STARTUP_CLEARS", "SHINE_REPLACE_INPUT_TOKENS",
+            "SHINE_SKIP_CD_CHECK", "SHINE_REPLACE_STARTUP_OPTIONS", "SHINE_REPLACE_SIZE_BUFFER_INIT", "SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT", "SHINE_REPLACE_STARTUP_CONFIG_STRING", "SHINE_REPLACE_CONFIG_SECTION", "SHINE_REPLACE_CONFIG_KEY", "SHINE_REPLACE_CONFIG_ENUM", "SHINE_REPLACE_CONFIG_INTEGER", "SHINE_REPLACE_CONFIG_FLOAT", "SHINE_REPLACE_CVAR_STRING", "SHINE_REPLACE_COMMAND_LOOKUP", "SHINE_REPLACE_CVAR_FIND", "SHINE_REPLACE_CONFIG_SECTION_ENUM", "SHINE_REPLACE_STARTUP_CLEARS", "SHINE_REPLACE_INPUT_TOKENS",
             "SHINE_REPLACE_SCRIPT_SKIP", "SHINE_REPLACE_VECTOR_RECORD", "SHINE_REPLACE_RECORD_5C"]
 sites = ["0x191e2", "0x191bb", "0x19cb0", "0x18f7a",
          "0x13e096", "0x3b1a", "0x3b36", "0x13c8e0", "0x13c93a", "0x48b1", "0x12d554",
@@ -24,7 +24,7 @@ sites = ["0x191e2", "0x191bb", "0x19cb0", "0x18f7a",
          "0x14f0c4",
          "0x1265ce", "0x127a64", "0x13cc22", "0x147892",
          "0x144fde", "0x144ff8", "0x145019", "0x1450d7", "0x145122",
-         "0x1450ba", "0x124438", "0x125c34",
+         "0x1450ba", "0x124438", "0x125c34", "0x125c00", "0x125335", "0x14e9cc",
          "0x13f57b", "0xf816e", "0x145671", "0x145564", "0x148876",
          "0x1488ed", "0x148960", "0x14808b", "0x1480c7", "0x148776",
          "0x1486ae", "0x14872b", "0x1487a6", "0x1488b4", "0x1489a4",
@@ -36,9 +36,11 @@ sites = ["0x191e2", "0x191bb", "0x19cb0", "0x18f7a",
          "0x14f272", "0x14f4f2", "0x4e7ed", "0x4e881", "0x1c063", "0x1c06e",
          "0xfadab", "0xfad49", "0xfb3fd", "0xfae62"]
 individual_optouts = {
-    "SHINE_REPLACE_CONFIG_FLOAT": "0x1450ba",
-    "SHINE_REPLACE_CVAR_STRING": "0x124438",
-    "SHINE_REPLACE_COMMAND_LOOKUP": "0x125c34",
+    "SHINE_REPLACE_CONFIG_FLOAT": {"0x1450ba"},
+    "SHINE_REPLACE_CVAR_STRING": {"0x124438"},
+    "SHINE_REPLACE_COMMAND_LOOKUP": {"0x125c34"},
+    "SHINE_REPLACE_CVAR_FIND": {"0x125c00", "0x125335"},
+    "SHINE_REPLACE_CONFIG_SECTION_ENUM": {"0x14e9cc"},
 }
 
 with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as tmp:
@@ -99,8 +101,8 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
               "RendOGL sparks executable-page fix installed" not in log or
               "AVI null-frame guard installed:" not in log or
               any(f"call RVA={site} " not in log for site in sites
-                  if site != individual_optouts.get(mode)) or
+                  if site not in individual_optouts.get(mode, set())) or
               (mode in individual_optouts and
-               f"call RVA={individual_optouts[mode]} " in log)):
+               any(f"call RVA={site} " in log for site in individual_optouts[mode]))):
             raise SystemExit(f"default hook missing:\n{log}")
         print("PASS:", mode)
