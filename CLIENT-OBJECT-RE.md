@@ -159,3 +159,23 @@ strides and reads signed 16-bit handles. The prior partial structure has been
 updated to `short[16]` at `+0x1c`, resolving the handle-width uncertainty.
 The curved effect samples a cubic curve and submits view-facing quads;
 specific gameplay uses and runtime behavior are not established.
+# Trajectory layout follow-up
+
+The Ghidra type formerly named `ClientTrajectoryPartial` is now
+`ClientTrajectory`, a complete 0x28-byte observed layout:
+
+| Offset | Field | Evidence |
+|---|---|---|
+| 0x00 | `int kind` | Selects trajectory calculation in `ClientEvaluateTrajectory` (`1000d8b0`). |
+| 0x04 | `float start_time` | Subtracted from evaluation time. |
+| 0x08 | `float duration` | Used for clamping and sinusoidal phase. |
+| 0x0c | `float base[3]` | Base position or angles. |
+| 0x18 | `float delta[3]` | Motion vector; collision reflection writes these words at `1000dad0`. |
+| 0x24 | `float gravity` | Applied to Z for kind 6. |
+
+`ClientEvaluateObjectRenderTransform` (`1000eb10`) evaluates trajectories at
+object offsets +0x3c and +0x64, exactly 0x28 bytes apart, corroborating the
+boundary. The original source type and enum names are not established; the
+complete layout describes the observed representation, not every possible
+semantic interpretation. Sinusoidal evaluation has no local duration-zero
+check; runtime consequences are unverified.
