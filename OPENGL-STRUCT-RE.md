@@ -796,4 +796,14 @@ after. It does not initialize texture filters, renderer-side caches,
 multitexture/cubemap features, or the real default and fog textures. The
 default images are archive-loaded; the fog image depends on an initialized
 lookup table and has not been replaced by an invented placeholder. Tests verify
-the state call sequence using a mock; real GL state execution remains unverified.
+the state call sequence using a mock.
+
+The next graphical user run reached the success return after the GL state
+operation; this confirms its error checks passed in that context. A subsequent
+milestone generates candidate 256x32 fog pixels from the x87 assembly at
+`0x20044900` and uploads them to a temporary GL texture, checks its dimensions,
+then deletes it. The table builder at `0x2006f917` fills 256 floats using
+`pow(i/255, 0.5)`. The Ghidra decompilation of the lookup omits intermediate
+arithmetic; see the assembly and Ghidra annotation. Exact x87 rounding and
+byte-for-byte DLL output have not been compared. This probe does not create an
+engine texture-registry entry or implement the archive-backed default images.

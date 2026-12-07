@@ -265,5 +265,35 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     shine_launcher::rendogl::gl_state::initialize_core_state(&mut gl)
         .map_err(|error| format!("core GL state failed: GL error {error:#x}"))?;
     super::log("Rust renderer: core fixed-function GL state initialized (texture filters, caches and extensions pending)");
+    let gen: unsafe extern "system" fn(i32, *mut u32) = std::mem::transmute(symbol(b"glGenTextures\0")?);
+    let bind: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBindTexture\0")?);
+    let parameter: unsafe extern "system" fn(u32, u32, i32) = std::mem::transmute(symbol(b"glTexParameteri\0")?);
+    let image: unsafe extern "system" fn(u32, i32, i32, i32, i32, i32, u32, u32, *const c_void) =
+        std::mem::transmute(symbol(b"glTexImage2D\0")?);
+    let get_level: unsafe extern "system" fn(u32, i32, u32, *mut i32) =
+        std::mem::transmute(symbol(b"glGetTexLevelParameteriv\0")?);
+    let delete: unsafe extern "system" fn(i32, *const u32) = std::mem::transmute(symbol(b"glDeleteTextures\0")?);
+    let pixels = shine_launcher::rendogl::fog::generate_fog_rgba();
+    let mut texture = 0u32;
+    gen(1, &mut texture);
+    if texture == 0 { return Err("glGenTextures returned zero for fog image".into()); }
+    bind(0x0de1, texture);
+    // Linear filtering makes this standalone, level-zero probe complete. The
+    // original texture-registry flags/filter selection are not implemented.
+    parameter(0x0de1, 0x2801, 0x2601);
+    parameter(0x0de1, 0x2800, 0x2601);
+    image(0x0de1, 0, 0x1908, 256, 32, 0, 0x1908, 0x1401, pixels.as_ptr().cast());
+    let mut uploaded_width = 0;
+    let mut uploaded_height = 0;
+    get_level(0x0de1, 0, 0x1000, &mut uploaded_width);
+    get_level(0x0de1, 0, 0x1001, &mut uploaded_height);
+    let error = (gl.get_error)();
+    bind(0x0de1, 0);
+    delete(1, &texture);
+    let cleanup_error = (gl.get_error)();
+    if error != 0 || uploaded_width != 256 || uploaded_height != 32 || cleanup_error != 0 {
+        return Err(format!("fog texture upload failed: GL error {error:#x}, size {uploaded_width}x{uploaded_height}, cleanup error {cleanup_error:#x}"));
+    }
+    super::log("Rust renderer: candidate 256x32 fog pixels uploaded and temporary texture deleted (DLL pixel equivalence unverified)");
     Ok(renderer)
 }
