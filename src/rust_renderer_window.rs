@@ -182,7 +182,7 @@ pub unsafe fn synthetic_engine_window(output: *mut Handle) -> EngineWindow {
 }
 
 /// All resources are temporary. Engine HWND publication is restored on teardown.
-pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>) -> Result<String, String> {
+pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str) -> Result<String, String> {
     debug_assert_eq!(std::mem::size_of::<PixelFormat>(), 40);
     let mut state = Bootstrap {
         instance: GetModuleHandleA(ptr::null()), registered: false, window: ptr::null_mut(),
@@ -278,12 +278,13 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
         parameter: std::mem::transmute(symbol(b"glTexParameterf\0")?),
         get_error: gl.get_error,
     };
-    // Probe a table entry, not the as-yet-unwired engine configuration.
-    shine_launcher::rendogl::gl_state::initialize_texture_parameters(&mut params, "GL_LINEAR_MIPMAP_NEAREST")
+    let (min, mag) = shine_launcher::rendogl::gl_state::texture_filter(filter)
+        .ok_or("unsupported texture filter")?;
+    shine_launcher::rendogl::gl_state::initialize_texture_parameters(&mut params, filter)
         .map_err(|error| format!("texture parameter probe failed: {error}"))?;
     let get_parameter: unsafe extern "system" fn(u32, u32, *mut i32) =
         std::mem::transmute(symbol(b"glGetTexParameteriv\0")?);
-    for (name, expected) in [(0x2801, 0x2701), (0x2800, 0x2601), (0x2802, 0x2901), (0x2803, 0x2901)] {
+    for (name, expected) in [(0x2801, min as i32), (0x2800, mag as i32), (0x2802, 0x2901), (0x2803, 0x2901)] {
         let mut actual = 0;
         get_parameter(0x0de1, name, &mut actual);
         let error = (gl.get_error)();
@@ -291,7 +292,7 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
             return Err(format!("texture parameter {name:#x}: expected {expected:#x}, got {actual:#x}, GL error {error:#x}"));
         }
     }
-    super::log("Rust renderer: core GL state and candidate texture parameters verified (configured filter, caches and extensions pending)");
+    super::log("Rust renderer: core GL state and configured texture parameters verified (registry, caches and extensions pending)");
     let gen: unsafe extern "system" fn(i32, *mut u32) = std::mem::transmute(symbol(b"glGenTextures\0")?);
     let bind: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBindTexture\0")?);
     let parameter: unsafe extern "system" fn(u32, u32, i32) = std::mem::transmute(symbol(b"glTexParameteri\0")?);

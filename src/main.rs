@@ -2024,7 +2024,55 @@ static mut RUST_TEXTURE_REGISTRY: shine_launcher::rendogl::registry::TextureRegi
 static mut RUST_EFFECTOR_ITEMS: u32 = 0;
 static mut RUST_EFFECTOR_COUNT: u32 = 0;
 static mut RUST_FIND_CVAR: u32 = 0;
+static mut RUST_REGISTER_CVAR: u32 = 0;
 static mut RUST_WINDOW_INPUTS: [u32; 3] = [0; 3];
+static mut RUST_FILTER_CVAR: shine_launcher::rendogl::factory::CvarDescriptor32 =
+    shine_launcher::rendogl::factory::CvarDescriptor32 {
+        name: 0, default_string: 0, flags: 0, float_value: 0.0, integer_value: 0,
+        current_string: 0, engine_storage: [0; 4],
+    };
+static mut SYNTHETIC_FILTER_REGISTERED: bool = false;
+
+unsafe fn register_renderer_filter(register_address: u32, find_address: u32) -> Result<String, String> {
+    if register_address == 0 || find_address == 0 {
+        return Err("missing cvar registration or lookup callback".into());
+    }
+    let register: unsafe extern "C" fn(*mut shine_launcher::rendogl::factory::CvarDescriptor32) =
+        std::mem::transmute(register_address as usize);
+    let find: unsafe extern "C" fn(*const c_char) -> *const u8 =
+        std::mem::transmute(find_address as usize);
+    let descriptor = ptr::addr_of_mut!(RUST_FILTER_CVAR);
+    let name = b"gl_TextureFilter\0";
+    if !find(name.as_ptr().cast()).is_null() {
+        return Err("gl_TextureFilter already registered; ownership unresolved".into());
+    }
+    (*descriptor).name = name.as_ptr() as u32;
+    (*descriptor).default_string = b"GL_LINEAR_MIPMAP_NEAREST\0".as_ptr() as u32;
+    register(descriptor);
+    if find(name.as_ptr().cast()) != descriptor.cast::<u8>() {
+        return Err("gl_TextureFilter registration did not publish our descriptor".into());
+    }
+    let address = renderer_read_word(descriptor.cast::<u8>().add(0x14).cast())? as *const u8;
+    if address.is_null() { return Err("gl_TextureFilter has null string".into()); }
+    let mut bytes = Vec::new();
+    for offset in 0..128 {
+        let mut byte = 0u8;
+        let mut count = 0;
+        if ReadProcessMemory(GetCurrentProcess(), address.wrapping_add(offset).cast(),
+            (&mut byte as *mut u8).cast(), 1, &mut count) == 0 || count != 1 {
+            return Err("unreadable gl_TextureFilter string".into());
+        }
+        if byte == 0 {
+            let value = String::from_utf8(bytes).map_err(|_| "non-UTF8 gl_TextureFilter")?;
+            if shine_launcher::rendogl::gl_state::texture_filter(&value).is_none() {
+                return Err(format!("unsupported gl_TextureFilter {value}"));
+            }
+            return Ok(value);
+        }
+        bytes.push(byte);
+    }
+    Err("gl_TextureFilter exceeds 127 bytes".into())
+}
 
 unsafe fn renderer_read_word(address: *const c_void) -> Result<u32, String> {
     let mut value = 0u32;
@@ -2123,11 +2171,26 @@ unsafe extern "C" fn synthetic_find_video_cvar(name: *const c_char) -> *const u8
     let names: [&[u8]; 9] = [b"vid_fullscreen", b"vid_width", b"vid_height", b"vid_xpos",
         b"vid_ypos", b"vid_colordepth", b"vid_zdepth", b"vid_alphadepth", b"vid_stencildepth"];
     let name = CStr::from_ptr(name).to_bytes();
+    if name == b"gl_TextureFilter" {
+        if std::env::var_os("SHINE_TEST_RUST_RENDERER_DUPLICATE_FILTER").is_some() {
+            return SYNTHETIC_VIDEO_CVARS[0].as_ptr().cast();
+        }
+        if SYNTHETIC_FILTER_REGISTERED {
+            return ptr::addr_of!(RUST_FILTER_CVAR).cast();
+        }
+    }
     if std::env::var_os("SHINE_TEST_RUST_RENDERER_MISSING_CVAR").is_some() && name == b"vid_height" {
         return ptr::null();
     }
     names.iter().position(|candidate| *candidate == name)
         .map_or(ptr::null(), |i| SYNTHETIC_VIDEO_CVARS[i].as_ptr().cast())
+}
+
+unsafe extern "C" fn synthetic_register_cvar(cvar: *mut shine_launcher::rendogl::factory::CvarDescriptor32) {
+    (*cvar).current_string = if std::env::var_os("SHINE_TEST_RUST_RENDERER_BAD_FILTER").is_some() {
+        b"invalid\0".as_ptr() as u32
+    } else { (*cvar).default_string };
+    SYNTHETIC_FILTER_REGISTERED = true;
 }
 
 unsafe extern "C" fn rust_renderer_unimplemented() -> ! {
@@ -2202,6 +2265,16 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
             ExitProcess(1);
         }
     };
+    let filter = match register_renderer_filter(RUST_REGISTER_CVAR, RUST_FIND_CVAR) {
+        Ok(filter) => {
+            log(&format!("Rust renderer: registered gl_TextureFilter={filter}"));
+            filter
+        }
+        Err(error) => {
+            log(&format!("Rust renderer: texture filter registration failed: {error}; terminating"));
+            ExitProcess(1);
+        }
+    };
     if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() != Some(std::ffi::OsStr::new("1"))
         || std::env::var_os("SHINE_TEST_RUST_RENDERER_WINDOW").is_some() {
         let synthetic = std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1"));
@@ -2220,7 +2293,7 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
             }
         };
         let result = rust_renderer_window::probe(settings.width, settings.height, settings.color as u8,
-            settings.depth as u8, settings.alpha as u8, settings.stencil as u8, engine_window);
+            settings.depth as u8, settings.alpha as u8, settings.stencil as u8, engine_window, &filter);
         if synthetic && !synthetic_output.is_null() {
             log("Rust renderer: synthetic HWND output was not restored; terminating");
             ExitProcess(1);
@@ -2285,6 +2358,7 @@ unsafe extern "thiscall" fn rust_render_load(
         // only the six factory outputs, never copy or read the rest.
         let bytes = interface.cast::<u8>();
         RUST_FIND_CVAR = ptr::read_unaligned(bytes.add(0x84).cast::<u32>());
+        RUST_REGISTER_CVAR = ptr::read_unaligned(bytes.add(0x7c).cast::<u32>());
         RUST_WINDOW_INPUTS = [
             ptr::read_unaligned(bytes.add(0x9c).cast::<u32>()),
             ptr::read_unaligned(bytes.add(0xa0).cast::<u32>()),
@@ -4163,6 +4237,7 @@ pub fn main() {
             && rust_renderer && std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1")) {
             let mut interface = shine_launcher::rendogl::factory::FactoryInterface32::default();
             interface.find_cvar = synthetic_find_video_cvar as *const () as u32;
+            interface.register_cvar = synthetic_register_cvar as *const () as u32;
             log("renderer trap synthetic test: invoking loader with isolated interface");
             rust_render_load(ptr::null_mut(), 0, 0, ptr::null_mut(), (&mut interface as *mut shine_launcher::rendogl::factory::FactoryInterface32).cast(), 0, ptr::null_mut());
             log("renderer trap synthetic test unexpectedly returned");

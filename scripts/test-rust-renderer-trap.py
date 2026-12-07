@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
     env.update(WINEPREFIX="/tmp/opencode/shine-oracle-wine", WINEDEBUG="-all",
                SHINE_RUST_RENDERER="1", SHINE_RUST_RENDERER_TRAP="1",
                SHINE_TEST_RUST_RENDERER_TRAP="1")
-    for case in ("success", "missing_export", "missing_cvar", "window", "engine_window"):
+    for case in ("success", "missing_export", "missing_cvar", "duplicate_filter", "bad_filter", "window", "engine_window"):
         logfile = bin_dir / "shine-rust.log"
         if logfile.exists():
             logfile.unlink()
@@ -29,10 +29,16 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         env.pop("SHINE_TEST_RUST_RENDERER_MISSING_CVAR", None)
         env.pop("SHINE_TEST_RUST_RENDERER_WINDOW", None)
         env.pop("SHINE_TEST_RUST_RENDERER_ENGINE_WINDOW", None)
+        env.pop("SHINE_TEST_RUST_RENDERER_DUPLICATE_FILTER", None)
+        env.pop("SHINE_TEST_RUST_RENDERER_BAD_FILTER", None)
         if case == "missing_export":
             env["SHINE_TEST_RUST_RENDERER_MISSING_EXPORT"] = "1"
         if case == "missing_cvar":
             env["SHINE_TEST_RUST_RENDERER_MISSING_CVAR"] = "1"
+        if case == "duplicate_filter":
+            env["SHINE_TEST_RUST_RENDERER_DUPLICATE_FILTER"] = "1"
+        if case == "bad_filter":
+            env["SHINE_TEST_RUST_RENDERER_BAD_FILTER"] = "1"
         if case in ("window", "engine_window"):
             env["SHINE_TEST_RUST_RENDERER_WINDOW"] = "1"
         if case == "engine_window":
@@ -46,15 +52,19 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             expected.append("driver probe failed: missing driver export shine_test_missing_gl_export; libraries released")
         elif case == "missing_cvar":
             expected.append("video settings failed: missing cvar vid_height")
+        elif case == "duplicate_filter":
+            expected.append("texture filter registration failed: gl_TextureFilter already registered")
+        elif case == "bad_filter":
+            expected.append("texture filter registration failed: unsupported gl_TextureFilter invalid")
         elif case in ("window", "engine_window"):
-            expected.append("video settings 800x600")
+            expected += ["video settings 800x600", "registered gl_TextureFilter=GL_LINEAR_MIPMAP_NEAREST"]
             if not any(item in log for item in (
                 "temporary WGL context created; GL_RENDERER=",
                 "temporary WGL context failed:",
             )):
                 raise SystemExit(f"graphical probe produced no result:\n{log}\n{run.stderr!r}")
             print("Graphical probe:", next(line for line in log.splitlines() if "temporary WGL context " in line))
-            if "temporary WGL context created; GL_RENDERER=" in log and "core fixed-function GL state initialized" not in log:
+            if "temporary WGL context created; GL_RENDERER=" in log and "core GL state and configured texture parameters verified" not in log:
                 raise SystemExit(f"graphics succeeded without initial state:\n{log}")
             if "temporary WGL context created; GL_RENDERER=" in log and "256x32 fog pixels uploaded" not in log:
                 raise SystemExit(f"graphics succeeded without fog upload:\n{log}")
@@ -63,6 +73,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         else:
             expected += ["context-creation exports resolved and libraries released",
                          "video settings 800x600 fullscreen=0 position=20,30 color=32 depth=24 alpha=8 stencil=8",
+                         "registered gl_TextureFilter=GL_LINEAR_MIPMAP_NEAREST",
                          "UNIMPLEMENTED window/context creation"]
         if run.returncode != 1 or any(item not in log for item in expected):
             raise SystemExit(f"renderer trap test failed ({case}): {run.returncode}\n{log}\n{run.stderr!r}")

@@ -37,6 +37,21 @@ pub struct FactoryInterface32 {
     pub effector_registry_count_address: u32,
 }
 
+/// Static descriptor passed to the engine's cdecl cvar registration callback.
+/// The final four words include linked-list storage; their complete meaning
+/// and unregister semantics are not yet established.
+#[repr(C)]
+#[derive(Default)]
+pub struct CvarDescriptor32 {
+    pub name: u32,
+    pub default_string: u32,
+    pub flags: u32,
+    pub float_value: f32,
+    pub integer_value: i32,
+    pub current_string: u32,
+    pub engine_storage: [u32; 4],
+}
+
 /// Values must point to live storage and code for the entire engine use period.
 /// The caller remains responsible for ensuring the callback ABI and ownership.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,6 +102,9 @@ mod tests {
         assert_eq!(offset_of!(FactoryInterface32, unknown_bc), 0xbc);
         assert_eq!(offset_of!(FactoryInterface32, effector_items_address), 0xc0);
         assert_eq!(offset_of!(FactoryInterface32, effector_registry_count_address), 0xc4);
+        assert_eq!(size_of::<CvarDescriptor32>(), 0x28);
+        assert_eq!(offset_of!(CvarDescriptor32, current_string), 0x14);
+        assert_eq!(offset_of!(CvarDescriptor32, engine_storage), 0x18);
     }
 
     #[test]
