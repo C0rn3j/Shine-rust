@@ -110,7 +110,7 @@ address,rva,name,implementation,verification,deployment,rust,call_sites,switch
 10007820,7820,CtfSpawnDroppedFlag,unknown,unknown,unknown,,,
 100078a0,78a0,ClientAppendRecord38,unknown,unknown,unknown,,,
 10007ad0,7ad0,FUN_10007ad0,unknown,unknown,unknown,,,
-10007b10,7b10,EngineAllocateWrapper_10007b10,unknown,unknown,unknown,,,
+10007b10,7b10,EngineAllocateWrapper_10007b10,candidate,unverified,native_scaffold,src/native_startup.rs::allocate_wrapper; src/native_startup.rs::attempt,,
 10007b71,7b71,Catch@10007b71,unknown,unknown,unknown,,,
 10007b85,7b85,Catch@10007b85,unknown,unknown,unknown,,,
 10007bb0,7bb0,ClientCreateTimedMediaEffect,unknown,unknown,unknown,,,
@@ -3621,7 +3621,7 @@ address,rva,name,implementation,verification,deployment,rust,call_sites,switch
 1012d8b0,12d8b0,WinsockSendMasterShutdownCandidate,unknown,unknown,unknown,,,
 1012d940,12d940,WinsockSetListen,unknown,unknown,unknown,,,
 1012d990,12d990,WinsockOpenBoundUdpSocket,candidate,oracle_sampled,test_only,src/network.rs::open_bound_udp_socket; src/main.rs::compare_network_socket_open,,
-1012da20,12da20,WinsockOpenClientPortRange,candidate,oracle_sampled,test_only,src/network.rs::open_client_port_range; src/main.rs::compare_network_channel_helpers,,
+1012da20,12da20,WinsockOpenClientPortRange,candidate,installation_tested,vtable_slots,src/network.rs::open_client_port_range; src/main.rs::network_port_scan_bridge; src/main.rs::compare_network_channel_helpers,,SHINE_REPLACE_NETWORK_PORT_SCAN
 1012da50,12da50,WinsockCloseSocket,unknown,unknown,unknown,,,
 1012da80,12da80,WinsockPollListenSocket,unknown,unknown,unknown,,,
 1012dad0,12dad0,WinsockReceiveDatagram,candidate,oracle_sampled,test_only,src/network.rs::receive_datagram; src/main.rs::compare_network_datagram_wrappers,,

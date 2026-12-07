@@ -127,11 +127,11 @@ def main():
         manifest_path = args.manifest or select_manifest(inventory)
         result = generate(inventory, load(manifest_path), args.dll)
         if args.json:
-            with args.json.open("x", encoding="utf-8") as file:
+            with args.json.open("w", encoding="utf-8") as file:
                 json.dump(result, file, indent=2, ensure_ascii=False)
                 file.write("\n")
         if args.csv:
-            with args.csv.open("x", encoding="utf-8", newline="") as file:
+            with args.csv.open("w", encoding="utf-8", newline="") as file:
                 writer = csv.DictWriter(file, fieldnames=["address", "rva", "name", "implementation",
                     "verification", "deployment", "rust", "call_sites", "switch"])
                 writer.writeheader()
