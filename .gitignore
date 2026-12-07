@@ -3,3 +3,4 @@
 /ShineLog.txt
 *.dmp
 *.pyc
+PII_*.pcapng
