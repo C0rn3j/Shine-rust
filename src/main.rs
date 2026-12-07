@@ -12,6 +12,83 @@ use sha2::{Digest, Sha256};
 
 type Handle = *mut c_void;
 
+static SIZE_BUFFER_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static SIZE_BUFFER_TEST_SIZE: AtomicI32 = AtomicI32::new(0);
+static SIZE_BUFFER_TEST_LABEL: AtomicI32 = AtomicI32::new(0);
+static SIZE_BUFFER_TEST_FAIL: AtomicI32 = AtomicI32::new(0);
+
+unsafe extern "thiscall" fn size_buffer_test_allocate(
+    _allocator: *mut c_void, size: i32, label: *const c_char,
+) -> *mut u8 {
+    SIZE_BUFFER_TEST_SIZE.store(size, Ordering::Relaxed);
+    SIZE_BUFFER_TEST_LABEL.store((CStr::from_ptr(label).to_bytes() == b"sizebuf") as i32, Ordering::Relaxed);
+    if SIZE_BUFFER_TEST_FAIL.load(Ordering::Relaxed) != 0 {
+        ptr::null_mut()
+    } else {
+        0x12345678usize as *mut u8
+    }
+}
+
+// Original returns the allocator's result in EAX, despite its void prototype.
+unsafe extern "C" fn size_buffer_initialize(buffer: *mut u8, size: i32) -> *mut u8 {
+    let base = SIZE_BUFFER_ENGINE.load(Ordering::Acquire) as usize;
+    let allocator = ptr::read_volatile((base + 0x34d84c) as *const *mut c_void);
+    let vtable = *(allocator as *const *const *const c_void);
+    let allocate: unsafe extern "thiscall" fn(*mut c_void, i32, *const c_char) -> *mut u8 =
+        std::mem::transmute(*vtable);
+    let capacity = size.max(0x100);
+    let data = allocate(allocator, capacity, (base + 0x191c70) as *const c_char);
+    ptr::write_unaligned(buffer.add(0x0c).cast::<i32>(), capacity);
+    ptr::write_unaligned(buffer.add(0x08).cast::<*mut u8>(), data);
+    ptr::write_unaligned(buffer.add(0x10).cast::<u32>(), 0);
+    ptr::write_unaligned(buffer.add(0x18).cast::<u32>(), 0);
+    data
+}
+
+unsafe fn compare_size_buffer_initialize(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let entry = (base + 0x124c40) as *const u8;
+    if std::slice::from_raw_parts(entry, 18) !=
+        [0x56,0x8b,0x74,0x24,0x0c,0x81,0xfe,0,1,0,0,0x7d,0x2f,0xbe,0,1,0,0] {
+        return Err("size buffer initializer bytes differ".into());
+    }
+    let original: unsafe extern "C" fn(*mut u8, i32) -> *mut u8 = std::mem::transmute(entry);
+    let allocator_global = (base + 0x34d84c) as *mut *mut c_void;
+    let old_allocator = ptr::read_volatile(allocator_global);
+    let old_base = SIZE_BUFFER_ENGINE.swap(engine, Ordering::AcqRel);
+    let table = [size_buffer_test_allocate as *const ()];
+    let mut fake = table.as_ptr();
+    ptr::write_volatile(allocator_global, (&mut fake as *mut *const *const ()).cast());
+    let mut matches = true;
+    for size in [i32::MIN, -1, 0, 255, 256, 257, 8192, 100000, i32::MAX] {
+        for (offset, fail) in [(4usize, 0), (5, 0), (4, 1)] {
+            SIZE_BUFFER_TEST_FAIL.store(fail, Ordering::Relaxed);
+            let mut expected = [0xa5u8; 40];
+            let mut actual = expected;
+            SIZE_BUFFER_TEST_SIZE.store(-1, Ordering::Relaxed);
+            SIZE_BUFFER_TEST_LABEL.store(0, Ordering::Relaxed);
+            let result = original(expected.as_mut_ptr().add(offset), size);
+            let original_size = SIZE_BUFFER_TEST_SIZE.load(Ordering::Relaxed);
+            let original_label = SIZE_BUFFER_TEST_LABEL.load(Ordering::Relaxed);
+            SIZE_BUFFER_TEST_SIZE.store(-1, Ordering::Relaxed);
+            SIZE_BUFFER_TEST_LABEL.store(0, Ordering::Relaxed);
+            let rust_result = size_buffer_initialize(actual.as_mut_ptr().add(offset), size);
+            if result != rust_result || expected != actual || original_size != size.max(256)
+                || SIZE_BUFFER_TEST_SIZE.load(Ordering::Relaxed) != original_size
+                || original_label != 1 || SIZE_BUFFER_TEST_LABEL.load(Ordering::Relaxed) != 1 {
+                matches = false;
+            }
+        }
+    }
+    ptr::write_volatile(allocator_global, old_allocator);
+    SIZE_BUFFER_TEST_FAIL.store(0, Ordering::Relaxed);
+    SIZE_BUFFER_ENGINE.store(old_base, Ordering::Release);
+    if !matches { return Err("size buffer initializer DLL comparison differs".into()); }
+    log("size buffer initializer comparison passed: sizes, allocator, canaries and alignment");
+    Ok(())
+}
+
 unsafe extern "fastcall" fn initialize_record_5c_hook(object: *mut u8) -> u32 {
     shine_launcher::record::initialize_record_5c(object);
     0
@@ -2053,6 +2130,28 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("startup option replacements disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_SIZE_BUFFER_INIT") {
+            let saved_error = GetLastError();
+            match compare_size_buffer_initialize(engine) {
+                Ok(()) => {
+                    SIZE_BUFFER_ENGINE.store(engine, Ordering::Release);
+                    for (site, bytes) in [
+                        (0x3bb8, [0xe8,0x83,0x10,0x12,0x00]),
+                        (0x1a08f, [0xe8,0xac,0xab,0x10,0x00]),
+                        (0x12427f, [0xe8,0xbc,0x09,0x00,0x00]),
+                        (0x4a0fa, [0xe8,0x41,0xab,0x0d,0x00]),
+                    ] {
+                        if let Err(error) = install_call_hook(engine, site, bytes, size_buffer_initialize as *const ()) {
+                            log(&format!("size buffer initializer replacement at {site:#x} not installed: {error}"));
+                        }
+                    }
+                }
+                Err(error) => log(&format!("size buffer initializer comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("size buffer initializer replacements disabled");
         }
         if replacement_enabled("SHINE_REPLACE_STARTUP_CLEARS") {
             let saved_error = GetLastError();

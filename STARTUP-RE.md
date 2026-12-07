@@ -56,6 +56,9 @@ DLL. The oracle temporarily substitutes the DLL's argument globals before
 startup; concurrent readers are not tested. No interactive validation yet.
 `scripts/test-default-hooks.py` verifies the oracle and installation under
 Wine; its hooks-only run does not execute the patched call sites.
+The user subsequently reported that the default-on option replacement build
+launched and worked in the game; this does not establish coverage of every
+option, locale or failure path.
 
 ## Startup to menu: static reconstruction
 
@@ -331,9 +334,12 @@ zeroes +`0x10` and +`0x18`. It does not initialize the other fields shown.
 The apparent zero-size bypass in the decompilation is unreachable because
 the signed clamp executes first.
 
-This is a promising shared replacement boundary, **not yet implemented**.
-First establish the allocator method's calling convention, lifecycle and
-failure behavior. An isolated original-versus-Rust test needs equivalent
-allocator behavior, comparison of all object bytes and allocation requests,
-and sizes including negative, zero, 255, 256 and larger values. Redirect
-verified call sites only after those checks; guard the selected DLL and bytes.
+The default-on Rust bridge now redirects all four known direct calls; set
+`SHINE_REPLACE_SIZE_BUFFER_INIT=0` to disable it. An in-process oracle swaps
+in a controlled allocator and compares DLL and Rust object bytes, return
+value, requested size and label for negative, boundary and large sizes,
+aligned/unaligned objects, and a null allocation result. The allocator global
+is restored afterward; concurrent readers during this startup-only check
+have not been tested. The bridge calls the actual engine allocator during
+gameplay. Indirect call coverage, real allocator failures and interactive
+behavior of this new batch are not established.

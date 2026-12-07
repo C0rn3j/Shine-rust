@@ -2,6 +2,16 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x124c40": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::size_buffer_initialize", "src/main.rs::compare_size_buffer_initialize"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x3bb8", "0x1a08f", "0x12427f", "0x4a0fa"],
+      "switch": "SHINE_REPLACE_SIZE_BUFFER_INIT",
+      "notes": "Default-on after a controlled mock-allocator oracle; indirect calls, concurrency and interactive game behavior remain unverified."
+    },
     "0x1498b0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -18,7 +28,7 @@
       "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
       "call_sites": ["0x13e096", "0x3b1a", "0x3b36", "0x13c8e0", "0x13c93a", "0x48b1", "0x12d554", "0x12ca9c", "0x132194", "0x13469e", "0x13470d"],
       "switch": "SHINE_REPLACE_STARTUP_OPTIONS",
-      "notes": "Default-on, with opt-out. Eleven known direct sites are guarded after sampled DLL comparison; indirect callers remain untouched. Patched sites and interactive startup have not been exercised."
+      "notes": "Default-on, with opt-out. Eleven known direct sites are guarded after sampled DLL comparison; indirect callers remain untouched. User reports the build launched and worked in-game; individual option paths remain unverified."
     },
     "0x14dfe0": {
       "implementation": "candidate",

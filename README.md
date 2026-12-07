@@ -50,7 +50,13 @@ For Ghidra inventory exports and Rust replacement tracking, see
 `SHINE_REPLACE_STARTUP_OPTIONS=0` opts out of a sampled-DLL-checked Rust
 replacement for eleven known direct option lookup call sites. It does not replace
 engine startup or indirect option lookup calls. The comparison and installation
-were tested under Wine; the patched calls and interactive startup remain untested.
+were tested under Wine, and the user reported that the build launched and
+worked in-game. Individual option paths remain unverified.
+
+The shared size-buffer initializer is default-on at four guarded direct call
+sites; set `SHINE_REPLACE_SIZE_BUFFER_INIT=0` to keep the DLL implementation.
+Its mock-allocator oracle and installation are tested under Wine; this new
+batch has not yet been tested interactively.
 
 The startup buffer-clear and object-clear helpers are enabled at four selected
 call sites by default after DLL identity, instruction-byte and sampled oracle
