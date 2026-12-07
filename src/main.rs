@@ -1,5 +1,6 @@
 #[path = "music_windows.rs"]
 mod music_windows;
+mod rust_renderer_window;
 
 use std::ffi::{c_char, c_void, CStr};
 use std::fs::OpenOptions;
@@ -2152,16 +2153,32 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, _title:
             ExitProcess(1);
         }
     }
-    match read_renderer_video_settings(RUST_FIND_CVAR) {
-        Ok(settings) => log(&format!("Rust renderer: video settings {}x{} fullscreen={} position={},{} color={} depth={} alpha={} stencil={}",
+    let settings = match read_renderer_video_settings(RUST_FIND_CVAR) {
+        Ok(settings) => {
+            log(&format!("Rust renderer: video settings {}x{} fullscreen={} position={},{} color={} depth={} alpha={} stencil={}",
             settings.width, settings.height, settings.fullscreen, settings.x, settings.y,
-            settings.color, settings.depth, settings.alpha, settings.stencil)),
+            settings.color, settings.depth, settings.alpha, settings.stencil));
+            settings
+        },
         Err(error) => {
             log(&format!("Rust renderer: video settings failed: {error}; terminating"));
             ExitProcess(1);
         }
+    };
+    if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() != Some(std::ffi::OsStr::new("1"))
+        || std::env::var_os("SHINE_TEST_RUST_RENDERER_WINDOW").is_some() {
+        match rust_renderer_window::probe(settings.width, settings.height, settings.color as u8,
+            settings.depth as u8, settings.alpha as u8, settings.stencil as u8) {
+            Ok(renderer) => log(&format!("Rust renderer: temporary WGL context created; GL_RENDERER={renderer}; temporary resource cleanup attempted")),
+            Err(error) => {
+                log(&format!("Rust renderer: temporary WGL context failed: {error}; temporary resource cleanup attempted; terminating"));
+                ExitProcess(1);
+            }
+        }
+        log("Rust renderer: UNIMPLEMENTED engine-owned window, fullscreen mode and renderer resources; terminating");
+    } else {
+        log("Rust renderer: UNIMPLEMENTED window/context creation; terminating (synthetic test skips graphical probe)");
     }
-    log("Rust renderer: UNIMPLEMENTED window/context creation; terminating (no window or GL context created)");
     ExitProcess(1)
 }
 

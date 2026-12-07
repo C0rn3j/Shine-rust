@@ -747,10 +747,12 @@ were performed.
 
 The opt-in Rust initializer loads `opengl32.dll` and `gdi32.dll`, checks a
 small set of exports needed for future context creation, releases both library
-references, reads existing engine video cvars, and intentionally terminates
-before window creation. A Wine synthetic test covers the normal probe, cvar
-lookup, and missing-export and missing-cvar failures; it does not create a
-window or establish that a graphics context works. This is not the
+references, reads existing engine video cvars, and attempts a temporary hidden
+window and WGL context. It queries GL_RENDERER, tears down the temporary
+resources, and intentionally terminates. A Wine synthetic test covers the
+normal probe, cvar lookup, missing-export and missing-cvar failures, and the
+window-creation failure path on headless Wine. Successful graphics setup still
+requires a graphical runtime test. This is not the
 original complete entry-point resolver, driver-selection/fallback logic, or a
 working renderer. The original loader at `ShineEng.dll:0x1013bbbb` passes its
 fifth stack argument to renderer vtable +0x2c as the title; the Rust probe does
@@ -766,5 +768,13 @@ The renderer factory copies interface +0x84 to the lookup callback used by
 value is at returned cvar +0x10. The Rust path reads width, height, fullscreen,
 position and pixel depths, rejecting missing or unreadable values and unreasonable
 dimensions/depths. It does not register cvars, mutate flags, or implement the
-original video-mode fallback. Actual availability through the engine callback
-has not yet been verified in a real run.
+original video-mode fallback. The callback was subsequently verified in one
+real engine run.
+
+A subsequent real run confirmed the settings callback returned 2560x1600,
+fullscreen 1, 32/16/8/8-bit color/depth/alpha/stencil. The temporary WGL
+bootstrap uses the requested pixel depths but deliberately ignores fullscreen
+and position: it uses a private hidden window and does not change display mode,
+publish an engine HWND, use the engine window procedure, or retain the context.
+The original fullscreen path uses ChangeDisplaySettingsA before window
+creation. The probe does not replace engine window ownership or shutdown.
