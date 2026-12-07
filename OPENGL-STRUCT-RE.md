@@ -67,9 +67,43 @@ allocation size. These offsets are PE32-specific.
 
 Assembly at `0x2007c7da`–`0x2007c7de` passes the allocated object in ECX
 and pushes two arguments to `InitializeRendererCore` (`0x200555b0`); the
-callee ends with `ret 8`. Its current Ghidra prototype omits those arguments,
-and the factory's `unaff_ESI` and `unaff_retaddr` decompiler expressions are
-not reliable argument descriptions. The arguments' meaning remains unknown.
+callee ends with `ret 8`. The constructor's normal body does not read those
+two stack arguments. Their original meanings and exceptional paths remain
+unknown; the prior decompiler's `unaff_ESI` and `unaff_retaddr` expressions
+were not reliable argument descriptions.
+
+#### Factory interface and startup vtable
+
+The x86 cdecl factory takes two words and an interface pointer. Ghidra's
+`OGLFactoryInterfacePartial` records the verified offsets, with unknown regions
+left uninterpreted. The interface supplies the allocator object (+0), system
+driver (+8), mutable full renderer selection (+0x2c), and a special non-GL
+mode value (+0x60). The flag's original semantics and all supplied pointers'
+lifetimes remain unresolved. The allocator object's vtable has allocation,
+reallocation and free slots at +0, +4 and +8; their complete contracts and
+error behavior need more work.
+
+The factory writes pointers to live renderer state into the interface:
+
+| Offset | Static observation |
+|---|---|
+| +0xac | Code address `0x2000f0b0`, a renderer model-related wrapper; its full signature is not yet established. |
+| +0xb0, +0xb4 | Addresses of the model registry's items pointer and count at `0x2017e900` and `0x2017e904`. |
+| +0xb8 | Address `0x204b95c8`, texture registry storage. |
+| +0xc0, +0xc4 | Addresses `0x2049ec08` and `0x2049ec0c`, associated with the effector registry; the second field's exact meaning is not verified. |
+
+These are addresses of mutable storage, not snapshots; the engine copies them
+after factory success. The interface itself is a caller stack object, while
+the renderer stores individual supplied pointers globally. Cross-DLL ownership
+and shutdown ordering still require verification.
+
+`OGLRendererVtableStartupPartial` describes the two startup entries of the
+longer vtable at `0x200950d0`. Slot +0x28 (`0x20055590`) is a thiscall
+scalar-deleting destructor, cleaning one stack word, destructing the object and
+freeing it through the supplied allocator if bit 0 is set. Slot +0x2c
+(`0x2007b0d0`) is the thiscall driver initializer, taking one string pointer
+and reporting success as nonzero. Its special non-GL branch still initializes
+effectors; it is not an implemented Rust rendering mode.
 
 The factory clears the allocation *before* testing it for null. A null return
 would therefore be written through before that test unless allocator behavior
