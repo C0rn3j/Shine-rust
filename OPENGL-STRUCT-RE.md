@@ -30,6 +30,21 @@ explicit; do not infer ABI compatibility from a plausible name. Prioritize:
 
 ## Findings in this pass
 
+### Texture preparation helpers
+
+Static inspection of `RoundTextureDimensionToPowerOfTwo` (`0x2007d1d0`)
+shows signed nonpositive inputs return zero. Default mode rounds positive
+inputs up, returning the bit pattern `0x80000000` above `0x40000000`.
+In alternative mode, the accumulator uses a signed comparison and wraps;
+inputs above `0x40000000` therefore do not terminate. The Rust model reports
+that case as `None`, rather than hanging. This has not been DLL-oracle tested.
+
+`ExtractTextureChannelOrRgbAverage` (`0x2007d0c0`) selects green, red, blue,
+or alpha, in that flag priority order, otherwise truncating the RGB mean.
+The portable Rust helper models only pixel transformation, not the DLL's
+allocation, unchecked dimensions or failure behavior. Neither helper is yet
+connected to the incomplete renderer.
+
 ### Startup renderer allocation and initialization
 
 The new `OGLRendererStartupPartial` is a startup-oriented overlapping view of

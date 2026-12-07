@@ -2,6 +2,22 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x7d1d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/rendogl/texture.rs::round_dimension"],
+      "evidence": ["src/rendogl/texture.rs::dimensions_and_overflow_boundaries"],
+      "notes": "Portable model of signed x86 dimension rounding; returns None rather than reproducing the alternative mode's infinite loop above 0x40000000. No DLL oracle or deployed renderer integration."
+    },
+    "0x7d0c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/rendogl/texture.rs::extract_channel"],
+      "evidence": ["src/rendogl/texture.rs::channel_priority_and_average"],
+      "notes": "Models channel selection and RGB average only. Does not reproduce allocation, dimensions, failure behavior, or invalid input. No DLL oracle or deployed renderer integration."
+    },
     "0x7b610": {
       "implementation": "guard_only",
       "verification": "unverified",

@@ -4,6 +4,8 @@
 //! Keep the failure explicit until the factory, initialization and ownership
 //! contracts are understood well enough to return a usable object.
 
+pub mod texture;
+
 /// Indicates that the renderer scaffold cannot yet construct a renderer.
 pub fn renderer_available() -> bool {
     false
