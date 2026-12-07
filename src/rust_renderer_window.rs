@@ -106,6 +106,20 @@ impl shine_launcher::rendogl::gl_state::GlTextureParameters for GlParameters {
     fn get_error(&mut self) -> u32 { unsafe { (self.get_error)() } }
 }
 
+struct GlQuad {
+    begin: unsafe extern "system" fn(u32),
+    tex_coord: unsafe extern "system" fn(i32, i32),
+    vertex: unsafe extern "system" fn(i32, i32),
+    end: unsafe extern "system" fn(),
+}
+
+impl shine_launcher::rendogl::quad::QuadGl for GlQuad {
+    fn begin(&mut self, mode: u32) { unsafe { (self.begin)(mode) } }
+    fn tex_coord(&mut self, s: i32, t: i32) { unsafe { (self.tex_coord)(s, t) } }
+    fn vertex(&mut self, x: i32, y: i32) { unsafe { (self.vertex)(x, y) } }
+    fn end(&mut self) { unsafe { (self.end)() } }
+}
+
 struct Bootstrap {
     instance: Handle,
     registered: bool,
@@ -301,6 +315,20 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     let get_level: unsafe extern "system" fn(u32, i32, u32, *mut i32) =
         std::mem::transmute(symbol(b"glGetTexLevelParameteriv\0")?);
     let delete: unsafe extern "system" fn(i32, *const u32) = std::mem::transmute(symbol(b"glDeleteTextures\0")?);
+    let viewport: unsafe extern "system" fn(i32, i32, i32, i32) = std::mem::transmute(symbol(b"glViewport\0")?);
+    let scissor: unsafe extern "system" fn(i32, i32, i32, i32) = std::mem::transmute(symbol(b"glScissor\0")?);
+    let matrix_mode: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glMatrixMode\0")?);
+    let load_identity: unsafe extern "system" fn() = std::mem::transmute(symbol(b"glLoadIdentity\0")?);
+    let ortho: unsafe extern "system" fn(f64, f64, f64, f64, f64, f64) = std::mem::transmute(symbol(b"glOrtho\0")?);
+    let clear: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glClear\0")?);
+    let read_pixels: unsafe extern "system" fn(i32, i32, i32, i32, u32, u32, *mut c_void) =
+        std::mem::transmute(symbol(b"glReadPixels\0")?);
+    let mut quad = GlQuad {
+        begin: std::mem::transmute(symbol(b"glBegin\0")?),
+        tex_coord: std::mem::transmute(symbol(b"glTexCoord2i\0")?),
+        vertex: std::mem::transmute(symbol(b"glVertex2i\0")?),
+        end: std::mem::transmute(symbol(b"glEnd\0")?),
+    };
     let pixels = shine_launcher::rendogl::fog::generate_fog_rgba();
     let mut texture = 0u32;
     gen(1, &mut texture);
@@ -316,12 +344,47 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     get_level(0x0de1, 0, 0x1000, &mut uploaded_width);
     get_level(0x0de1, 0, 0x1001, &mut uploaded_height);
     let error = (gl.get_error)();
+    let draw_result = if error == 0 && uploaded_width == 256 && uploaded_height == 32 {
+        if width < 8 || height < 8 {
+            Err("drawable too small for quad probe".to_string())
+        } else {
+            // Diagnostic state deliberately disables blending; this tests geometry
+            // and texture sampling, not the DLL's packed-state implementation.
+            viewport(0, 0, width, height);
+            scissor(0, 0, width, height);
+            matrix_mode(0x1701); // GL_PROJECTION
+            load_identity();
+            ortho(0.0, width as f64, height as f64, 0.0, -100000.0, 100000.0);
+            matrix_mode(0x1700); // GL_MODELVIEW
+            load_identity();
+            (gl.disable)(0x0be2); // GL_BLEND
+            (gl.disable)(0x0b71); // GL_DEPTH_TEST
+            (gl.disable)(0x0b44); // GL_CULL_FACE
+            (gl.disable)(0x0b60); // GL_FOG
+            (gl.enable)(0x0de1);
+            (gl.color)(1.0, 1.0, 1.0, 1.0);
+            (gl.clear_color)(0.0, 0.0, 0.0, 0.0);
+            clear(0x4000); // GL_COLOR_BUFFER_BIT
+            shine_launcher::rendogl::quad::draw_bound_quad_geometry(
+                &mut quad, width / 4, height / 4, width / 2, height / 2);
+            let mut center = [0u8; 4];
+            let mut corner = [0u8; 4];
+            read_pixels(width / 2, height / 2, 1, 1, 0x1908, 0x1401, center.as_mut_ptr().cast());
+            read_pixels(0, 0, 1, 1, 0x1908, 0x1401, corner.as_mut_ptr().cast());
+            let draw_error = (gl.get_error)();
+            if draw_error != 0 || center[..3].iter().any(|&v| v < 240) || corner[..3].iter().any(|&v| v > 15) {
+                Err(format!("quad readback failed: center {center:?}, corner {corner:?}, GL error {draw_error:#x}"))
+            } else { Ok(()) }
+        }
+    } else { Err("fog upload failed before draw".into()) };
     bind(0x0de1, 0);
     delete(1, &texture);
     let cleanup_error = (gl.get_error)();
     if error != 0 || uploaded_width != 256 || uploaded_height != 32 || cleanup_error != 0 {
         return Err(format!("fog texture upload failed: GL error {error:#x}, size {uploaded_width}x{uploaded_height}, cleanup error {cleanup_error:#x}"));
     }
+    draw_result?;
+    super::log("Rust renderer: hidden diagnostic fog-textured quad drawn; center/corner pixels verified");
     super::log("Rust renderer: 256x32 fog pixels uploaded and temporary texture deleted (DLL lookup matched Wine oracle; registry pending)");
     Ok(renderer)
 }
