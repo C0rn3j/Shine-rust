@@ -20,6 +20,7 @@ with tempfile.TemporaryDirectory(prefix="shine-network-channel-", dir="/tmp/open
                          env=env, timeout=120, capture_output=True)
     logfile = stage / "shine-rust.log"
     log = logfile.read_text(errors="replace") if logfile.exists() else ""
-    if run.returncode or "network channel DLL comparison passed" not in log:
+    if (run.returncode or "network channel DLL comparison passed" not in log
+            or "network datagram DLL comparison passed" not in log):
         raise SystemExit(f"network channel comparison failed: {run.returncode}\n{log}\n{run.stderr!r}")
-    print("PASS: channel helpers, port scanner/base and IPv4 comparison match DLL samples")
+    print("PASS: channel helpers, port scanner/base, IPv4 and datagram wrappers match DLL samples")

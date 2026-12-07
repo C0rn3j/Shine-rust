@@ -12,6 +12,134 @@ use sha2::{Digest, Sha256};
 
 type Handle = *mut c_void;
 
+static NETWORK_ORACLE_RESULT: AtomicI32 = AtomicI32::new(0);
+static NETWORK_ORACLE_ERROR: AtomicI32 = AtomicI32::new(0);
+static NETWORK_ORACLE_ERRORS_CALLED: AtomicI32 = AtomicI32::new(0);
+static NETWORK_ORACLE_CALLS: AtomicI32 = AtomicI32::new(0);
+static NETWORK_ORACLE_BAD_ARGS: AtomicI32 = AtomicI32::new(0);
+static NETWORK_ORACLE_BUFFER: AtomicUsize = AtomicUsize::new(0);
+static NETWORK_ORACLE_ADDRESS: AtomicUsize = AtomicUsize::new(0);
+
+unsafe extern "system" fn network_oracle_recvfrom(
+    socket: usize, buffer: *mut u8, len: i32, flags: i32, address: *mut u8, address_len: *mut i32,
+) -> i32 {
+    NETWORK_ORACLE_CALLS.fetch_add(1, Ordering::SeqCst);
+    if socket != 42 || buffer as usize != NETWORK_ORACLE_BUFFER.load(Ordering::SeqCst)
+        || len != 64 || flags != 0 || address as usize != NETWORK_ORACLE_ADDRESS.load(Ordering::SeqCst)
+        || address_len.is_null() || *address_len != 16
+    {
+        NETWORK_ORACLE_BAD_ARGS.fetch_add(1, Ordering::SeqCst);
+    }
+    if !address_len.is_null() { *address_len = 4; }
+    NETWORK_ORACLE_RESULT.load(Ordering::SeqCst)
+}
+
+unsafe extern "system" fn network_oracle_sendto(
+    socket: usize, buffer: *const u8, len: i32, flags: i32, address: *const u8, address_len: i32,
+) -> i32 {
+    NETWORK_ORACLE_CALLS.fetch_add(1, Ordering::SeqCst);
+    if socket != 42 || buffer as usize != NETWORK_ORACLE_BUFFER.load(Ordering::SeqCst)
+        || len != 64 || flags != 0 || address as usize != NETWORK_ORACLE_ADDRESS.load(Ordering::SeqCst)
+        || address_len != 16
+    {
+        NETWORK_ORACLE_BAD_ARGS.fetch_add(1, Ordering::SeqCst);
+    }
+    NETWORK_ORACLE_RESULT.load(Ordering::SeqCst)
+}
+
+unsafe extern "system" fn network_oracle_last_error() -> i32 {
+    NETWORK_ORACLE_ERRORS_CALLED.fetch_add(1, Ordering::SeqCst);
+    NETWORK_ORACLE_ERROR.load(Ordering::SeqCst)
+}
+
+/// Temporarily replaces DLL callback pointers only in the isolated oracle
+/// process; restores them even if a comparison returns early.
+struct NetworkOracleCallbacks {
+    slots: [*mut usize; 3],
+    original: [usize; 3],
+}
+
+impl Drop for NetworkOracleCallbacks {
+    fn drop(&mut self) {
+        unsafe {
+            for i in 0..self.slots.len() {
+                ptr::write_volatile(self.slots[i], self.original[i]);
+            }
+        }
+    }
+}
+
+unsafe fn compare_network_datagram_wrappers(engine: Handle) -> Result<(), String> {
+    use shine_launcher::network::{receive_datagram, send_datagram};
+    use std::cell::Cell;
+    verify_engine(engine)?;
+    let base = engine as usize;
+    for (rva, prefix) in [
+        (0x12dad0, &[0x51, 0x8b, 0x4c, 0x24, 0x14][..]),
+        (0x12dc00, &[0x8b, 0x44, 0x24, 0x10, 0x8b, 0x4c][..]),
+    ] {
+        if std::slice::from_raw_parts((base + rva) as *const u8, prefix.len()) != prefix {
+            return Err(format!("datagram wrapper RVA {rva:#x} entry differs"));
+        }
+    }
+    let slots = [
+        (base + 0x19d044) as *mut usize,
+        (base + 0x19d04c) as *mut usize,
+        (base + 0x19d01c) as *mut usize,
+    ];
+    let saved = NetworkOracleCallbacks {
+        slots,
+        original: slots.map(|slot| ptr::read_volatile(slot)),
+    };
+    for (slot, replacement) in slots.into_iter().zip([
+        network_oracle_recvfrom as *const () as usize,
+        network_oracle_sendto as *const () as usize,
+        network_oracle_last_error as *const () as usize,
+    ]) { ptr::write_volatile(slot, replacement); }
+    type Wrapper = unsafe extern "thiscall" fn(*mut u8, usize, *mut u8, i32, *mut u8) -> i32;
+    let recv: Wrapper = std::mem::transmute(base + 0x12dad0);
+    let send: Wrapper = std::mem::transmute(base + 0x12dc00);
+    let mut buffer = [0u8; 64];
+    let mut address = [0u8; 16];
+    NETWORK_ORACLE_BUFFER.store(buffer.as_mut_ptr() as usize, Ordering::SeqCst);
+    NETWORK_ORACLE_ADDRESS.store(address.as_mut_ptr() as usize, Ordering::SeqCst);
+    for result in [-2, -1, 0, 1, 64] {
+        for error in [0, 10035, 10061, 10054] {
+            for is_receive in [true, false] {
+                NETWORK_ORACLE_RESULT.store(result, Ordering::SeqCst);
+                NETWORK_ORACLE_ERROR.store(error, Ordering::SeqCst);
+                NETWORK_ORACLE_ERRORS_CALLED.store(0, Ordering::SeqCst);
+                NETWORK_ORACLE_CALLS.store(0, Ordering::SeqCst);
+                NETWORK_ORACLE_BAD_ARGS.store(0, Ordering::SeqCst);
+                let original = (if is_receive { recv } else { send })(
+                    ptr::null_mut(), 42, buffer.as_mut_ptr(), 64, address.as_mut_ptr(),
+                );
+                let rust_errors = Cell::new(0);
+                let rust = if is_receive {
+                    receive_datagram(|flags, len| {
+                        assert_eq!((flags, *len), (0, 16));
+                        *len = 4;
+                        result
+                    }, || { rust_errors.set(rust_errors.get() + 1); error })
+                } else {
+                    send_datagram(|flags, len| { assert_eq!((flags, len), (0, 16)); result },
+                        || { rust_errors.set(rust_errors.get() + 1); error })
+                };
+                if original != rust
+                    || NETWORK_ORACLE_CALLS.load(Ordering::SeqCst) != 1
+                    || NETWORK_ORACLE_BAD_ARGS.load(Ordering::SeqCst) != 0
+                    || NETWORK_ORACLE_ERRORS_CALLED.load(Ordering::SeqCst) != rust_errors.get()
+                {
+                    return Err(format!("datagram wrapper differs: recv={is_receive}, result={result}, error={error}, DLL={original}, Rust={rust}"));
+                }
+            }
+        }
+    }
+    drop(saved);
+    log("network datagram DLL comparison passed: mock sendto/recvfrom/error; no sockets opened");
+    Ok(())
+}
+
 #[repr(C)]
 struct NetworkOracleDriver {
     vtable: *const usize,
@@ -2687,7 +2815,7 @@ fn main() {
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
         if std::env::var_os("SHINE_TEST_NETWORK_CHANNEL").as_deref() == Some(std::ffi::OsStr::new("1")) {
-            match compare_network_channel_helpers(engine) {
+            match compare_network_channel_helpers(engine).and_then(|_| compare_network_datagram_wrappers(engine)) {
                 Ok(()) => std::process::exit(0),
                 Err(error) => {
                     log(&format!("network channel DLL comparison FAILED: {error}"));

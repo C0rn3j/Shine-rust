@@ -2,6 +2,22 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x12dad0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "test_only",
+      "rust": ["src/network.rs::receive_datagram", "src/main.rs::compare_network_datagram_wrappers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "notes": "Synthetic recvfrom and error callbacks compare results, argument forwarding, local address length and error-call counts; no deployed ABI adapter or live Winsock test."
+    },
+    "0x12dc00": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "test_only",
+      "rust": ["src/network.rs::send_datagram", "src/main.rs::compare_network_datagram_wrappers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "notes": "Synthetic sendto and error callbacks compare results, argument forwarding and error-call counts; no deployed ABI adapter or live Winsock test."
+    },
     "0x41e0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",

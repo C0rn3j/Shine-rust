@@ -42,6 +42,18 @@ uses a signed comparison and compares raw reliable flag values, not normalized
 booleans. Relevant Ghidra functions now have pre-comments documenting these
 observations.
 
+The Wine oracle also exercises the original `WinsockReceiveDatagram`
+(`1012dad0`) and `WinsockSendDatagram` (`1012dc00`) using temporary,
+restored synthetic Winsock callback pointers in the isolated process. It
+checks socket/buffer/address forwarding, flags zero, address length 16,
+error-callback invocation, and results for -2/-1/0/1/64 combined with error
+codes 0, 10035, 10061, and 10054. Receive maps `WSAEWOULDBLOCK` and
+`WSAECONNREFUSED` to zero, while send maps only `WSAEWOULDBLOCK`; other
+results are preserved. The portable Rust wrappers in `src/network.rs`
+parameterize the underlying OS calls. They are not ABI adapters or hooks,
+and no real socket or live game is involved in this comparison. Comments on
+the corresponding Ghidra functions document the asymmetric error behavior.
+
 A possible later protocol extension is a listener-port reply announcing a
 per-peer port, followed by a client datagram to that port and a confirmed
 acceptance. This needs explicit negotiation and retry/fallback behavior for

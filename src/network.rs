@@ -47,6 +47,39 @@ pub fn open_client_port_range(mut open: impl FnMut(u16) -> i32) -> i32 {
     -1
 }
 
+/// Original receive wrapper (RVA 0x12dad0). The callback represents
+/// `recvfrom` with flags 0 and a caller-provided 16-byte address buffer. Its
+/// address-length argument starts at 16; changes remain local to the wrapper.
+/// The error callback is invoked only when recvfrom returns -1.
+pub fn receive_datagram(
+    recvfrom: impl FnOnce(i32, &mut i32) -> i32,
+    last_error: impl FnOnce() -> i32,
+) -> i32 {
+    let mut address_len = 16;
+    let result = recvfrom(0, &mut address_len);
+    if result == -1 {
+        let error = last_error();
+        if error == 10035 || error == 10061 {
+            return 0;
+        }
+    }
+    result
+}
+
+/// Original send wrapper (RVA 0x12dc00). The callback represents `sendto`
+/// with flags 0 and a 16-byte destination. Unlike receive, connection
+/// refused is not mapped to zero.
+pub fn send_datagram(
+    sendto: impl FnOnce(i32, i32) -> i32,
+    last_error: impl FnOnce() -> i32,
+) -> i32 {
+    let result = sendto(0, 16);
+    if result == -1 && last_error() == 10035 {
+        return 0;
+    }
+    result
+}
+
 /// Relevant fields of the legacy channel, separated from its 32-bit DLL ABI.
 /// All comparisons and nonzero tests intentionally preserve the DLL's integer
 /// behavior even for unusual values rather than normalizing to booleans.
@@ -227,5 +260,29 @@ mod tests {
         state.last_reliable_send_sequence = 0x8000_0000;
         state.incoming_acknowledged_sequence = 0x7fff_ffff;
         assert!(has_pending_reliable_data(&state));
+    }
+
+    #[test]
+    fn winsock_datagram_error_and_callback_semantics() {
+        use std::cell::Cell;
+        for result in [-2, -1, 0, 1, 123] {
+            for error in [0, 10035, 10061, 10054] {
+                let errors = Cell::new(0);
+                let receive = receive_datagram(|flags, length| {
+                    assert_eq!((flags, *length), (0, 16));
+                    *length = 4;
+                    result
+                }, || { errors.set(errors.get() + 1); error });
+                assert_eq!(errors.get(), (result == -1) as i32);
+                assert_eq!(receive, if result == -1 && (error == 10035 || error == 10061) { 0 } else { result });
+                errors.set(0);
+                let send = send_datagram(|flags, length| {
+                    assert_eq!((flags, length), (0, 16));
+                    result
+                }, || { errors.set(errors.get() + 1); error });
+                assert_eq!(errors.get(), (result == -1) as i32);
+                assert_eq!(send, if result == -1 && error == 10035 { 0 } else { result });
+            }
+        }
     }
 }
