@@ -70,6 +70,52 @@ pub fn resample_nearest_rgba(
     Ok(output)
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct RgbaMipLevel {
+    pub width: usize,
+    pub height: usize,
+    pub pixels: Vec<[u8; 4]>,
+}
+
+/// Box-filter branch of UploadRgbaTextureWithMipmaps. The original stops as
+/// soon as either axis reaches one, even for rectangular images. Restrict
+/// input to positive powers of two so its 2x2 reads are within each row.
+pub fn box_mip_chain(source: &[[u8; 4]], mut width: usize, mut height: usize)
+    -> Result<Vec<RgbaMipLevel>, &'static str>
+{
+    if !width.is_power_of_two() || !height.is_power_of_two() {
+        return Err("mipmap dimensions must be positive powers of two");
+    }
+    if width.checked_mul(height) != Some(source.len()) {
+        return Err("source pixel count mismatch");
+    }
+    let mut levels = vec![RgbaMipLevel { width, height, pixels: source.to_vec() }];
+    while width > 1 && height > 1 {
+        let next_width = width / 2;
+        let next_height = height / 2;
+        let previous = &levels.last().unwrap().pixels;
+        let mut pixels = Vec::new();
+        pixels.try_reserve_exact(next_width * next_height).map_err(|_| "mipmap allocation failed")?;
+        for y in 0..next_height {
+            for x in 0..next_width {
+                let i = y * 2 * width + x * 2;
+                let mut pixel = [0; 4];
+                for channel in 0..4 {
+                    pixel[channel] = ((u32::from(previous[i][channel])
+                        + u32::from(previous[i + 1][channel])
+                        + u32::from(previous[i + width][channel])
+                        + u32::from(previous[i + width + 1][channel])) / 4) as u8;
+                }
+                pixels.push(pixel);
+            }
+        }
+        width = next_width;
+        height = next_height;
+        levels.push(RgbaMipLevel { width, height, pixels });
+    }
+    Ok(levels)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,5 +157,17 @@ mod tests {
         assert!(resample_nearest_rgba(&source, 4, 3, 0, 2).is_err());
         assert!(resample_nearest_rgba(&source, 3, 3, 4, 4).is_err());
         assert!(resample_nearest_rgba(&source, 0x8000, 1, 4, 4).is_err());
+    }
+
+    #[test]
+    fn box_mips_stop_at_first_unit_axis() {
+        let source: Vec<[u8; 4]> = (0..32).map(|n| [n, 255 - n, n * 2, 255]).collect();
+        let levels = box_mip_chain(&source, 8, 4).unwrap();
+        assert_eq!(levels.iter().map(|l| (l.width, l.height)).collect::<Vec<_>>(),
+            [(8, 4), (4, 2), (2, 1)]);
+        assert_eq!(levels[1].pixels[0], [4, 250, 9, 255]);
+        assert_eq!(levels[2].pixels[0], [13, 241, 27, 255]);
+        assert!(box_mip_chain(&source, 3, 4).is_err());
+        assert!(box_mip_chain(&source, 8, 8).is_err());
     }
 }

@@ -85,6 +85,8 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                 raise SystemExit(f"graphics succeeded without initial state:\n{log}")
             if "temporary WGL context created; GL_RENDERER=" in log and "256x32 fog pixels uploaded" not in log:
                 raise SystemExit(f"graphics succeeded without fog upload:\n{log}")
+            if "temporary WGL context created; GL_RENDERER=" in log and "diagnostic texture uploaded 6 verified box mip levels" not in log:
+                raise SystemExit(f"graphics succeeded without verified box mip levels:\n{log}")
             if "temporary WGL context created; GL_RENDERER=" in log and "diagnostic texture deleted before context teardown" not in log:
                 raise SystemExit(f"graphics succeeded without texture cleanup:\n{log}")
             if "temporary WGL context created; GL_RENDERER=" in log and "diagnostic fog-textured quad drawn; center/corner pixels verified" not in log:

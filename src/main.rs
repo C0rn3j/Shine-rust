@@ -2588,6 +2588,69 @@ unsafe fn compare_renderer_nearest_resample(renderer: Handle) -> Result<(), Stri
     result
 }
 
+// Only used in the isolated, single-threaded DLL oracle process.
+static mut MIP_ORACLE_CAPTURE: *mut Vec<(i32, i32, i32, Vec<[u8; 4]>)> = ptr::null_mut();
+
+unsafe extern "system" fn mip_oracle_tex_image(
+    _target: u32, level: i32, _internal: i32, width: i32, height: i32,
+    _border: i32, _format: u32, _kind: u32, pixels: *const [u8; 4],
+) {
+    let capture = MIP_ORACLE_CAPTURE;
+    if !capture.is_null() && width > 0 && height > 0 && !pixels.is_null() {
+        let pixels = std::slice::from_raw_parts(pixels, width as usize * height as usize);
+        (*capture).push((level, width, height, pixels.to_vec()));
+    }
+}
+
+unsafe fn compare_renderer_box_mipmaps(renderer: Handle) -> Result<(), String> {
+    verify_renderer(renderer)?;
+    let base = renderer.cast::<u8>();
+    let mode = base.add(0xa4570).cast::<u32>();
+    let gl_image = base.add(0x4be6f8).cast::<usize>();
+    let saved_mode = ptr::read_volatile(mode);
+    let saved_image = ptr::read_volatile(gl_image);
+    ptr::write_volatile(mode, 1); // Select the box-filter branch.
+    ptr::write_volatile(gl_image, mip_oracle_tex_image as *const () as usize);
+    let original: unsafe extern "C" fn(u32, *mut [u8; 4], i32, i32, i32, *const u8) =
+        std::mem::transmute(base.add(0x7c9b0));
+    let result = (|| {
+        let mut cases = 0;
+        for width in [1usize, 2, 4, 8, 16, 32, 64] {
+            for height in [1usize, 2, 4, 8, 16, 32, 64] {
+                for seed in [0usize, 17, 103] {
+                    let mut pixels: Vec<[u8; 4]> = (0..width * height).map(|i|
+                        [(i * 13 + seed) as u8, (i * 47 + seed) as u8,
+                         (i * 89 + seed) as u8, (i * 7 + seed) as u8]).collect();
+                    let expected = shine_launcher::rendogl::texture::box_mip_chain(&pixels, width, height)?;
+                    let mut captured = Vec::new();
+                    MIP_ORACLE_CAPTURE = &mut captured;
+                    let info = [0u8; 0xe4];
+                    original(0x0de1, pixels.as_mut_ptr(), width as i32, height as i32,
+                        0x1908, info.as_ptr());
+                    MIP_ORACLE_CAPTURE = ptr::null_mut();
+                    if captured.len() != expected.len() {
+                        return Err(format!("mipmap level count differs for {width}x{height}"));
+                    }
+                    for (level, ((actual_level, w, h, actual), expected)) in
+                        captured.iter().zip(&expected).enumerate() {
+                        if *actual_level != level as i32 || *w != expected.width as i32
+                            || *h != expected.height as i32 || *actual != expected.pixels {
+                            return Err(format!("box mipmap differs for {width}x{height} level {level}"));
+                        }
+                    }
+                    cases += 1;
+                }
+            }
+        }
+        log(&format!("renderer box mipmap DLL comparison passed: {cases} cases"));
+        Ok(())
+    })();
+    MIP_ORACLE_CAPTURE = ptr::null_mut();
+    ptr::write_volatile(gl_image, saved_image);
+    ptr::write_volatile(mode, saved_mode);
+    result
+}
+
 // Isolated oracle reproducing the table builder's x87 instructions, including
 // the DLL's imported _CIpow. The original constructor around that loop has
 // unrelated side effects, so call its exact arithmetic in a small cdecl bridge.
@@ -3575,6 +3638,7 @@ pub fn main() {
             }
             match compare_renderer_texture_rounding(renderer)
                 .and_then(|_| compare_renderer_nearest_resample(renderer))
+                .and_then(|_| compare_renderer_box_mipmaps(renderer))
                 .and_then(|_| compare_renderer_fog(renderer)) {
                 Ok(()) => std::process::exit(0),
                 Err(error) => {

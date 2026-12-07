@@ -512,7 +512,25 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     // original texture-registry flags/filter selection are not implemented.
     parameter(0x0de1, 0x2801, 0x2601);
     parameter(0x0de1, 0x2800, 0x2601);
-    image(0x0de1, 0, 0x1908, 256, 32, 0, 0x1908, 0x1401, pixels.as_ptr().cast());
+    let rgba: Vec<[u8; 4]> = pixels.chunks_exact(4)
+        .map(|p| [p[0], p[1], p[2], p[3]]).collect();
+    let levels = shine_launcher::rendogl::texture::box_mip_chain(&rgba, 256, 32)
+        .map_err(|error| format!("diagnostic mipmap preparation failed: {error}"))?;
+    for (level, mip) in levels.iter().enumerate() {
+        image(0x0de1, level as i32, 0x1908, mip.width as i32, mip.height as i32,
+            0, 0x1908, 0x1401, mip.pixels.as_ptr().cast());
+        let mut actual_width = 0;
+        let mut actual_height = 0;
+        get_level(0x0de1, level as i32, 0x1000, &mut actual_width);
+        get_level(0x0de1, level as i32, 0x1001, &mut actual_height);
+        let error = (gl.get_error)();
+        if error != 0 || actual_width != mip.width as i32 || actual_height != mip.height as i32 {
+            return Err(format!("diagnostic mipmap level {level} upload failed: GL error {error:#x}, size {actual_width}x{actual_height}"));
+        }
+    }
+    // The DLL's rectangular chain stops at 8x1, so a mipmap minification
+    // filter would make this texture incomplete. Keep GL_LINEAR for the probe.
+    super::log(&format!("Rust renderer: diagnostic texture uploaded {} verified box mip levels", levels.len()));
     let mut uploaded_width = 0;
     let mut uploaded_height = 0;
     get_level(0x0de1, 0, 0x1000, &mut uploaded_width);

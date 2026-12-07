@@ -25,6 +25,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-oracle-", dir="/tmp/open
     log = logfile.read_text(errors="replace") if logfile.exists() else ""
     if run.returncode or "renderer texture rounding DLL comparison passed" not in log or \
        "renderer nearest resample DLL comparison passed: 7680 aligned cases" not in log or \
+       "renderer box mipmap DLL comparison passed: 147 cases" not in log or \
        "renderer fog lookup DLL comparison passed: 8192 alpha values" not in log:
         raise SystemExit(f"renderer texture comparison failed: {run.returncode}\n{log}\n{run.stderr!r}")
-    print("PASS: renderer texture rounding, nearest resampling, and fog lookup match DLL samples")
+    print("PASS: renderer texture rounding, nearest resampling, box mipmaps, and fog lookup match DLL samples")
