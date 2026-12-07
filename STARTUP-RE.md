@@ -97,6 +97,17 @@ key matching, first duplicate, record types, count boundaries and output
 values. Concurrent resizing, aliasing of output pointers and interactive
 behavior remain unverified.
 
+The user reported that the game loaded and worked with the key-lookup build;
+that confirms the tested game configuration, not all input or mutation paths.
+
+Configuration key enumeration (`1014ea90`) now has a default-on Rust bridge
+at the four startup callers (profiles, localization, startup commands and
+input bindings). `SHINE_REPLACE_CONFIG_ENUM=0` opts out. Its DLL comparison
+checks ordered duplicates, ignored record types, null values, absent sections,
+count boundaries, and callback early termination. Two other known direct
+callers remain original. Concurrent mutation and interactive startup with this
+new batch have not been verified.
+
 ## Startup to menu: static reconstruction
 
 This section traces the ordinary non-dedicated route, not a successful runtime

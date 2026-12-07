@@ -2,6 +2,16 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x14ea90": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::config_enumerate_keys", "src/main.rs::compare_config_enumerate_keys"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x1265ce", "0x127a64", "0x13cc22", "0x147892"],
+      "switch": "SHINE_REPLACE_CONFIG_ENUM",
+      "notes": "Default-on at four startup callers after synthetic DLL comparison. Two other known direct callers remain original; callback mutations and interactive startup with this batch are unverified."
+    },
     "0x14ec90": {
       "implementation": "candidate",
       "verification": "installation_tested",
@@ -10,7 +20,7 @@
       "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
       "call_sites": ["0x14f0c4"],
       "switch": "SHINE_REPLACE_CONFIG_KEY",
-      "notes": "Default-on at the known DLL direct caller and used by the Rust string bridge. Synthetic DLL comparison includes duplicates, missing keys and outputs; concurrent resizing and interactive behavior remain unverified."
+      "notes": "Default-on at the known DLL direct caller and used by the Rust string bridge. Synthetic DLL comparison covers duplicates, missing keys and outputs; user reported the game loaded and worked with this build. Concurrent resizing and other paths remain unverified."
     },
     "0x14ec20": {
       "implementation": "candidate",

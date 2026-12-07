@@ -22,6 +22,92 @@ static POINTER_ARRAY_TEST_LABEL: AtomicI32 = AtomicI32::new(0);
 static CONFIG_LOOKUP_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static CONFIG_SECTION_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static CONFIG_KEY_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static CONFIG_ENUM_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+type ConfigEnumCallback = unsafe extern "C" fn(*mut c_void, *const c_char, u32, *const c_char) -> i32;
+
+unsafe extern "thiscall" fn config_enumerate_keys(
+    config: *mut u8, section: *const c_char, callback: ConfigEnumCallback, context: *mut c_void,
+) -> u32 {
+    let base = CONFIG_ENUM_ENGINE.load(Ordering::Acquire) as usize;
+    let find: unsafe extern "thiscall" fn(*mut u8, *const c_char) -> *mut u8 =
+        if CONFIG_SECTION_ENGINE.load(Ordering::Acquire).is_null() {
+            std::mem::transmute(base + 0x14ec20)
+        } else { config_find_section };
+    let array = find(config, section);
+    if array.is_null() { return 0; }
+    let count = ptr::read_volatile(array.add(4).cast::<i32>());
+    for i in 0..count {
+        if ptr::read_volatile(array.add(4).cast::<i32>()) <= i {
+            let resize: unsafe extern "thiscall" fn(*mut u8, i32) =
+                std::mem::transmute(base + 0x1508c0);
+            resize(array, i + 1);
+        }
+        let entries = ptr::read_volatile(array.add(0x10).cast::<*mut *mut u8>());
+        let item = *entries.add(i as usize);
+        if *item == 2 && callback(context, *item.add(8).cast(), *item.add(12).cast(),
+                                  *item.add(16).cast()) != 0 { break; }
+    }
+    1
+}
+
+#[repr(C)]
+struct ConfigEnumTest {
+    count: usize,
+    stop: usize,
+    records: [(usize, u32, usize); 4],
+}
+
+unsafe extern "C" fn config_enum_test_callback(
+    context: *mut c_void, key: *const c_char, length: u32, value: *const c_char,
+) -> i32 {
+    let state = &mut *context.cast::<ConfigEnumTest>();
+    state.records[state.count] = (key as usize, length, value as usize);
+    state.count += 1;
+    (state.count == state.stop) as i32
+}
+
+unsafe fn compare_config_enumerate_keys(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x14ea90) as *const u8;
+    if std::slice::from_raw_parts(entry, 6) != [0x8b,0x44,0x24,0x04,0x57,0x50] {
+        return Err("config enumeration entry differs".into());
+    }
+    let original: unsafe extern "thiscall" fn(
+        *mut u8, *const c_char, ConfigEnumCallback, *mut c_void,
+    ) -> u32 = std::mem::transmute(entry);
+    let old_base = CONFIG_ENUM_ENGINE.swap(engine, Ordering::AcqRel);
+    let a = [2usize, 0, b"one\0".as_ptr() as usize, 2, b"aa\0".as_ptr() as usize];
+    let b = [2usize, 0, b"one\0".as_ptr() as usize, 0, 0];
+    let comment = [3usize, 0, 0, 0, 0];
+    let records = [a.as_ptr() as usize, comment.as_ptr() as usize, b.as_ptr() as usize];
+    let mut list = [0usize, 3, 3, 0, records.as_ptr() as usize];
+    let section = [1usize, 0, b"Section\0".as_ptr() as usize, list.as_mut_ptr() as usize, 0];
+    let sections = [section.as_ptr() as usize];
+    let mut config = [0usize, 0, 1, 1, 0, sections.as_ptr() as usize];
+    let mut matches = true;
+    for count in [-1, 0, 1, 2, 3] {
+        list[1] = count as usize;
+        std::hint::black_box(&list);
+        for section_name in [&b"section\0"[..], &b"missing\0"[..]] {
+            for stop in [0, 1, 2] {
+                let mut expected = ConfigEnumTest { count: 0, stop, records: [(0, 0, 0); 4] };
+                let mut actual = ConfigEnumTest { count: 0, stop, records: [(0, 0, 0); 4] };
+                let section_name = section_name.as_ptr().cast();
+                let receiver = config.as_mut_ptr().cast();
+                let er = original(receiver, section_name, config_enum_test_callback, (&mut expected as *mut ConfigEnumTest).cast());
+                let ar = config_enumerate_keys(receiver, section_name, config_enum_test_callback, (&mut actual as *mut ConfigEnumTest).cast());
+                if er != ar || expected.count != actual.count || expected.records != actual.records {
+                    matches = false;
+                }
+            }
+        }
+    }
+    CONFIG_ENUM_ENGINE.store(old_base, Ordering::Release);
+    if !matches { return Err("config enumeration DLL comparison differs".into()); }
+    log("config enumeration comparison passed: ordered duplicates, early stop and missing section");
+    Ok(())
+}
 
 unsafe extern "thiscall" fn config_find_key(
     config: *mut u8, section: *const c_char, key: *const c_char,
@@ -2430,6 +2516,28 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("config section lookup replacements disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_CONFIG_ENUM") {
+            let saved_error = GetLastError();
+            match compare_config_enumerate_keys(engine) {
+                Ok(()) => {
+                    CONFIG_ENUM_ENGINE.store(engine, Ordering::Release);
+                    for (site, bytes) in [
+                        (0x1265ce, [0xe8,0xbd,0x84,0x02,0x00]),
+                        (0x127a64, [0xe8,0x27,0x70,0x02,0x00]),
+                        (0x13cc22, [0xe8,0x69,0x1e,0x01,0x00]),
+                        (0x147892, [0xe8,0xf9,0x71,0x00,0x00]),
+                    ] {
+                        if let Err(error) = install_call_hook(engine, site, bytes, config_enumerate_keys as *const ()) {
+                            log(&format!("config enumeration replacement at {site:#x} not installed: {error}"));
+                        }
+                    }
+                }
+                Err(error) => log(&format!("config enumeration comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("config enumeration replacements disabled");
         }
         if replacement_enabled("SHINE_REPLACE_CONFIG_KEY") {
             let saved_error = GetLastError();

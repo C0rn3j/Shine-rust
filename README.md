@@ -76,7 +76,13 @@ indirect calls, and interactive behavior remain unverified.
 Configuration key lookup is also default-on, with
 `SHINE_REPLACE_CONFIG_KEY=0` as its opt-out. It uses the Rust section lookup
 when enabled and otherwise falls back to the DLL. Synthetic DLL comparison
-and installation checks passed; interactive behavior remains unverified.
+and installation checks passed, and the user reported the game loaded and
+worked with that build. Untested paths remain.
+
+Configuration enumeration is default-on at four startup call sites; use
+`SHINE_REPLACE_CONFIG_ENUM=0` to disable it. DLL comparisons and Wine
+installation checks passed; callback mutations and interactive startup with
+this new batch have not yet been verified.
 
 The startup buffer-clear and object-clear helpers are enabled at four selected
 call sites by default after DLL identity, instruction-byte and sampled oracle
