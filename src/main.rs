@@ -2009,6 +2009,29 @@ unsafe extern "C" fn skip_cd_check() {
     log("CD check replacement called; returning without checking for a disc");
 }
 
+// Experimental process-lifetime storage. Nothing is handed back to the engine
+// until initialization succeeds; shutdown and multi-instance support are absent.
+static mut RUST_RENDERER_VTABLE: [usize; 0x118 / 4] = [0; 0x118 / 4];
+static mut RUST_RENDERER_OBJECT: [u32; 0x4cc4 / 4] = [0; 0x4cc4 / 4];
+static mut RUST_MODEL_ITEMS: u32 = 0;
+static mut RUST_MODEL_COUNT: u32 = 0;
+static mut RUST_TEXTURE_REGISTRY: shine_launcher::rendogl::registry::TextureRegistry32 =
+    shine_launcher::rendogl::registry::TextureRegistry32 {
+        high_water: 0, items: [0; shine_launcher::rendogl::registry::TEXTURE_SLOTS],
+    };
+static mut RUST_EFFECTOR_ITEMS: u32 = 0;
+static mut RUST_EFFECTOR_COUNT: u32 = 0;
+
+unsafe extern "C" fn rust_renderer_unimplemented() -> ! {
+    log("Rust renderer: called unimplemented virtual method or model callback; terminating");
+    ExitProcess(1)
+}
+
+unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, _title: *const c_char) -> u32 {
+    log("Rust renderer: UNIMPLEMENTED vtable +0x2c initialize_driver; terminating (no window or GL context created)");
+    ExitProcess(1)
+}
+
 // Two renderer selection paths call the same MSVC thiscall method with six
 // stack arguments. Their meanings beyond selector and interface are unknown.
 unsafe extern "thiscall" fn rust_render_load(
@@ -2016,14 +2039,56 @@ unsafe extern "thiscall" fn rust_render_load(
     _arg1: u32,
     _arg2: u32,
     _selector: *mut c_char,
-    _interface: *mut c_void,
+    interface: *mut c_void,
     _arg5: u32,
     _callback: *mut c_void,
 ) -> *mut c_void {
     debug_assert!(!shine_launcher::rendogl::renderer_available());
     if std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref()
         == Some(std::ffi::OsStr::new("1")) {
-        log("Rust renderer stopped: loader replacement has not implemented factory publication or driver initialization (vtable +0x2c)");
+        if interface.is_null() {
+            log("Rust renderer: null factory interface; terminating");
+            ExitProcess(1);
+        }
+        let table = ptr::addr_of_mut!(RUST_RENDERER_VTABLE).cast::<usize>();
+        for i in 0..(0x118 / 4) {
+            table.add(i).write(rust_renderer_unimplemented as *const () as usize);
+        }
+        table.add(0x2c / 4).write(rust_renderer_initialize as *const () as usize);
+        let object = ptr::addr_of_mut!(RUST_RENDERER_OBJECT).cast::<u32>();
+        ptr::write_bytes(object, 0, 0x4cc4 / 4);
+        object.write(table as u32);
+        let outputs = shine_launcher::rendogl::factory::PublishedRegistryAddresses32 {
+            model_load_callback: rust_renderer_unimplemented as *const () as u32,
+            model_items_address: ptr::addr_of_mut!(RUST_MODEL_ITEMS) as u32,
+            model_count_address: ptr::addr_of_mut!(RUST_MODEL_COUNT) as u32,
+            texture_registry_address: ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY.items) as u32,
+            effector_items_address: ptr::addr_of_mut!(RUST_EFFECTOR_ITEMS) as u32,
+            effector_registry_count_address: ptr::addr_of_mut!(RUST_EFFECTOR_COUNT) as u32,
+        };
+        let mut exchange = shine_launcher::rendogl::factory::FactoryInterface32::default();
+        if exchange.publish(outputs).is_err() {
+            log("Rust renderer: invalid registry publication; terminating");
+            ExitProcess(1);
+        }
+        // The real engine loader creates the object, publishes registry
+        // addresses, then invokes +0x2c. Invoke it here because our hook
+        // replaces that loader, not merely its factory.
+        // The incoming stack structure can contain uninitialized words; write
+        // only the six factory outputs, never copy or read the rest.
+        let bytes = interface.cast::<u8>();
+        for (offset, value) in [
+            (0xac, exchange.model_load_callback), (0xb0, exchange.model_items_address),
+            (0xb4, exchange.model_count_address), (0xb8, exchange.texture_registry_address),
+            (0xc0, exchange.effector_items_address), (0xc4, exchange.effector_registry_count_address),
+        ] {
+            ptr::write_unaligned(bytes.add(offset).cast::<u32>(), value);
+        }
+        log("Rust renderer: experimental factory published placeholder registries; invoking vtable +0x2c");
+        let initialize: unsafe extern "thiscall" fn(*mut c_void, *const c_char) -> u32 =
+            std::mem::transmute(table.add(0x2c / 4).read());
+        initialize(object.cast(), _arg5 as *const c_char);
+        log("Rust renderer: initializer unexpectedly returned; terminating");
         ExitProcess(1);
     }
     log("Rust renderer scaffold cannot initialize a renderer yet");
@@ -3809,6 +3874,14 @@ pub fn main() {
             }
         } else {
             log("CD check replacement disabled; original check remains active");
+        }
+        if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1"))
+            && rust_renderer && std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            let mut interface = shine_launcher::rendogl::factory::FactoryInterface32::default();
+            log("renderer trap synthetic test: invoking loader with isolated interface");
+            rust_render_load(ptr::null_mut(), 0, 0, ptr::null_mut(), (&mut interface as *mut shine_launcher::rendogl::factory::FactoryInterface32).cast(), 0, ptr::null_mut());
+            log("renderer trap synthetic test unexpectedly returned");
+            std::process::exit(2);
         }
         if std::env::var_os("SHINE_TEST_HOOKS_ONLY").as_deref() == Some(std::ffi::OsStr::new("1")) {
             log("hook installation test complete; ShineRun not called");

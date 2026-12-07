@@ -89,11 +89,12 @@ factory object, or vtable is implemented. Unset the switch for the existing
 default behavior.
 
 For incremental development, `SHINE_RUST_RENDERER_TRAP=1` together with
-`SHINE_RUST_RENDERER=1` terminates the process at the first unimplemented
-loader boundary and logs it rather than returning failure to the engine.
-This intentionally stops the game; it is not yet a per-vtable-method trap.
-The portable `RendererPrefix32` models only the observed first three PE32
-words and is not passed to the engine.
+`SHINE_RUST_RENDERER=1` builds an experimental renderer object, publishes
+placeholder registry addresses, and invokes the unimplemented initialization
+slot +0x2c, which logs and terminates the process. This deliberately does not
+return an incomplete renderer to the engine. Registry contents and other
+vtable entries are not implemented; no window or GL context is created.
+Test only with a disposable copy of the game.
 
 `python3 scripts/test-rust-renderer.py` checks hook installation in a
 disposable Wine directory without `RendOGL.dll`; it does not start the engine.
