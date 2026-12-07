@@ -21,22 +21,29 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
     env.update(WINEPREFIX="/tmp/opencode/shine-oracle-wine", WINEDEBUG="-all",
                SHINE_RUST_RENDERER="1", SHINE_RUST_RENDERER_TRAP="1",
                SHINE_TEST_RUST_RENDERER_TRAP="1")
-    for missing in (False, True):
+    for case in ("success", "missing_export", "missing_cvar"):
         logfile = bin_dir / "shine-rust.log"
         if logfile.exists():
             logfile.unlink()
-        if missing:
+        env.pop("SHINE_TEST_RUST_RENDERER_MISSING_EXPORT", None)
+        env.pop("SHINE_TEST_RUST_RENDERER_MISSING_CVAR", None)
+        if case == "missing_export":
             env["SHINE_TEST_RUST_RENDERER_MISSING_EXPORT"] = "1"
+        if case == "missing_cvar":
+            env["SHINE_TEST_RUST_RENDERER_MISSING_CVAR"] = "1"
         run = subprocess.run(["wine", str(bin_dir / "Shine.exe")], cwd=bin_dir,
                              env=env, timeout=120, capture_output=True)
         log = logfile.read_text(errors="replace") if logfile.exists() else ""
         expected = ["renderer trap synthetic test: invoking loader",
                     "experimental factory published placeholder registries"]
-        if missing:
+        if case == "missing_export":
             expected.append("driver probe failed: missing driver export shine_test_missing_gl_export; libraries released")
+        elif case == "missing_cvar":
+            expected.append("video settings failed: missing cvar vid_height")
         else:
             expected += ["context-creation exports resolved and libraries released",
-                         "UNIMPLEMENTED video configuration and window/context creation"]
+                         "video settings 800x600 fullscreen=0 position=20,30 color=32 depth=24 alpha=8 stencil=8",
+                         "UNIMPLEMENTED window/context creation"]
         if run.returncode != 1 or any(item not in log for item in expected):
-            raise SystemExit(f"renderer trap test failed (missing={missing}): {run.returncode}\n{log}\n{run.stderr!r}")
-    print("PASS: default driver probe and missing-export failure stop without RendOGL.dll")
+            raise SystemExit(f"renderer trap test failed ({case}): {run.returncode}\n{log}\n{run.stderr!r}")
+    print("PASS: driver probe, synthetic video settings, and failure stops without RendOGL.dll")

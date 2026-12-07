@@ -747,9 +747,10 @@ were performed.
 
 The opt-in Rust initializer loads `opengl32.dll` and `gdi32.dll`, checks a
 small set of exports needed for future context creation, releases both library
-references, and intentionally terminates before video configuration. A Wine
-synthetic test covers the normal probe and a missing-export failure; it does not
-create a window or establish that a graphics context works. This is not the
+references, reads existing engine video cvars, and intentionally terminates
+before window creation. A Wine synthetic test covers the normal probe, cvar
+lookup, and missing-export and missing-cvar failures; it does not create a
+window or establish that a graphics context works. This is not the
 original complete entry-point resolver, driver-selection/fallback logic, or a
 working renderer. The original loader at `ShineEng.dll:0x1013bbbb` passes its
 fifth stack argument to renderer vtable +0x2c as the title; the Rust probe does
@@ -759,3 +760,11 @@ Static inspection of `RendOGL.dll:0x2005ac90` shows the original loads the
 selected driver and GDI32, while `0x2007b6a4` calls that routine before
 resolving GL functions and selecting a video mode. The Rust probe deliberately
 uses the default system driver until selection and cvar handling are recovered.
+
+The renderer factory copies interface +0x84 to the lookup callback used by
+`0x2007ae10`; assembly confirms cdecl with one name argument and the integer
+value is at returned cvar +0x10. The Rust path reads width, height, fullscreen,
+position and pixel depths, rejecting missing or unreadable values and unreasonable
+dimensions/depths. It does not register cvars, mutate flags, or implement the
+original video-mode fallback. Actual availability through the engine callback
+has not yet been verified in a real run.

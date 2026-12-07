@@ -2022,6 +2022,75 @@ static mut RUST_TEXTURE_REGISTRY: shine_launcher::rendogl::registry::TextureRegi
     };
 static mut RUST_EFFECTOR_ITEMS: u32 = 0;
 static mut RUST_EFFECTOR_COUNT: u32 = 0;
+static mut RUST_FIND_CVAR: u32 = 0;
+
+#[derive(Debug)]
+struct RendererVideoSettings {
+    width: i32,
+    height: i32,
+    fullscreen: i32,
+    x: i32,
+    y: i32,
+    color: i32,
+    depth: i32,
+    alpha: i32,
+    stencil: i32,
+}
+
+unsafe fn read_renderer_video_settings(find_address: u32) -> Result<RendererVideoSettings, String> {
+    if find_address == 0 {
+        return Err("null find_cvar callback".into());
+    }
+    let find: unsafe extern "C" fn(*const c_char) -> *const u8 =
+        std::mem::transmute(find_address as usize);
+    unsafe fn value(find: unsafe extern "C" fn(*const c_char) -> *const u8, name: &'static [u8]) -> Result<i32, String> {
+        let cvar = find(name.as_ptr().cast());
+        if cvar.is_null() {
+            return Err(format!("missing cvar {}", String::from_utf8_lossy(&name[..name.len() - 1])));
+        }
+        let mut result = 0i32;
+        let mut read = 0usize;
+        if ReadProcessMemory(GetCurrentProcess(), cvar.wrapping_add(0x10).cast(),
+            (&mut result as *mut i32).cast(), 4, &mut read) == 0 || read != 4 {
+            return Err(format!("unreadable cvar {}", String::from_utf8_lossy(&name[..name.len() - 1])));
+        }
+        Ok(result)
+    }
+    let settings = RendererVideoSettings {
+        fullscreen: value(find, b"vid_fullscreen\0")?,
+        width: value(find, b"vid_width\0")?,
+        height: value(find, b"vid_height\0")?,
+        x: value(find, b"vid_xpos\0")?,
+        y: value(find, b"vid_ypos\0")?,
+        color: value(find, b"vid_colordepth\0")?,
+        depth: value(find, b"vid_zdepth\0")?,
+        alpha: value(find, b"vid_alphadepth\0")?,
+        stencil: value(find, b"vid_stencildepth\0")?,
+    };
+    if !(1..=16384).contains(&settings.width) || !(1..=16384).contains(&settings.height)
+        || [settings.color, settings.depth, settings.alpha, settings.stencil].iter().any(|v| !(0..=255).contains(v)) {
+        return Err("invalid video dimensions or pixel depths".into());
+    }
+    Ok(settings)
+}
+
+// Isolated Wine test data has the same +0x10 integer field as engine cvars.
+static SYNTHETIC_VIDEO_CVARS: [[i32; 5]; 9] = [
+    [0, 0, 0, 0, 0], [0, 0, 0, 0, 800], [0, 0, 0, 0, 600],
+    [0, 0, 0, 0, 20], [0, 0, 0, 0, 30], [0, 0, 0, 0, 32],
+    [0, 0, 0, 0, 24], [0, 0, 0, 0, 8], [0, 0, 0, 0, 8],
+];
+
+unsafe extern "C" fn synthetic_find_video_cvar(name: *const c_char) -> *const u8 {
+    let names: [&[u8]; 9] = [b"vid_fullscreen", b"vid_width", b"vid_height", b"vid_xpos",
+        b"vid_ypos", b"vid_colordepth", b"vid_zdepth", b"vid_alphadepth", b"vid_stencildepth"];
+    let name = CStr::from_ptr(name).to_bytes();
+    if std::env::var_os("SHINE_TEST_RUST_RENDERER_MISSING_CVAR").is_some() && name == b"vid_height" {
+        return ptr::null();
+    }
+    names.iter().position(|candidate| *candidate == name)
+        .map_or(ptr::null(), |i| SYNTHETIC_VIDEO_CVARS[i].as_ptr().cast())
+}
 
 unsafe extern "C" fn rust_renderer_unimplemented() -> ! {
     log("Rust renderer: called unimplemented virtual method or model callback; terminating");
@@ -2083,7 +2152,16 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, _title:
             ExitProcess(1);
         }
     }
-    log("Rust renderer: UNIMPLEMENTED video configuration and window/context creation; terminating (no window or GL context created)");
+    match read_renderer_video_settings(RUST_FIND_CVAR) {
+        Ok(settings) => log(&format!("Rust renderer: video settings {}x{} fullscreen={} position={},{} color={} depth={} alpha={} stencil={}",
+            settings.width, settings.height, settings.fullscreen, settings.x, settings.y,
+            settings.color, settings.depth, settings.alpha, settings.stencil)),
+        Err(error) => {
+            log(&format!("Rust renderer: video settings failed: {error}; terminating"));
+            ExitProcess(1);
+        }
+    }
+    log("Rust renderer: UNIMPLEMENTED window/context creation; terminating (no window or GL context created)");
     ExitProcess(1)
 }
 
@@ -2132,6 +2210,7 @@ unsafe extern "thiscall" fn rust_render_load(
         // The incoming stack structure can contain uninitialized words; write
         // only the six factory outputs, never copy or read the rest.
         let bytes = interface.cast::<u8>();
+        RUST_FIND_CVAR = ptr::read_unaligned(bytes.add(0x84).cast::<u32>());
         for (offset, value) in [
             (0xac, exchange.model_load_callback), (0xb0, exchange.model_items_address),
             (0xb4, exchange.model_count_address), (0xb8, exchange.texture_registry_address),
@@ -3933,6 +4012,7 @@ pub fn main() {
         if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1"))
             && rust_renderer && std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1")) {
             let mut interface = shine_launcher::rendogl::factory::FactoryInterface32::default();
+            interface.find_cvar = synthetic_find_video_cvar as *const () as u32;
             log("renderer trap synthetic test: invoking loader with isolated interface");
             rust_render_load(ptr::null_mut(), 0, 0, ptr::null_mut(), (&mut interface as *mut shine_launcher::rendogl::factory::FactoryInterface32).cast(), 0, ptr::null_mut());
             log("renderer trap synthetic test unexpectedly returned");
