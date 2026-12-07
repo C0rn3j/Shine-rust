@@ -41,6 +41,12 @@ in its headless environment, well before the renderer boundary. Reaching the
 cutoff with equivalent state requires a working graphical Windows/Wine run,
 further static analysis of the outstanding callbacks, and differential tests.
 
+`src/startup.rs` now contains portable, test-only candidates for command-line
+splitting, safe-option expansion and lookup, plus an ordered byte-oriented
+subset of configuration parsing. Unsupported empty/encoded values are rejected
+rather than silently misparsed. These are not hooked into the launcher and
+have not been compared against the DLL; the DLL still performs startup.
+
 ## Startup to menu: static reconstruction
 
 This section traces the ordinary non-dedicated route, not a successful runtime

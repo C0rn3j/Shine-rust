@@ -2,6 +2,30 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x1498b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/startup.rs::split_command_line"],
+      "evidence": ["STARTUP-RE.md"],
+      "notes": "Portable command-line tokenization only; does not implement ShineRun globals, exception handling or engine invocation and is not installed."
+    },
+    "0x124a20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/startup.rs::find_option"],
+      "evidence": ["STARTUP-RE.md"],
+      "notes": "Portable ASCII option matching candidate; CRT locale, null arguments and ABI not tested against DLL."
+    },
+    "0x14dfe0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/startup.rs::parse_text"],
+      "evidence": ["STARTUP-RE.md"],
+      "notes": "Ordinary text subset only, explicitly rejecting encoded or empty values and malformed lines; not a replacement for full parser."
+    },
     "0x12ca90": {
       "implementation": "candidate",
       "verification": "installation_tested",
