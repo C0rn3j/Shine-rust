@@ -96,6 +96,16 @@ impl shine_launcher::rendogl::gl_state::GlState for GlFns {
     fn get_error(&mut self) -> u32 { unsafe { (self.get_error)() } }
 }
 
+struct GlParameters {
+    parameter: unsafe extern "system" fn(u32, u32, f32),
+    get_error: unsafe extern "system" fn() -> u32,
+}
+
+impl shine_launcher::rendogl::gl_state::GlTextureParameters for GlParameters {
+    fn parameter(&mut self, name: u32, value: f32) { unsafe { (self.parameter)(0x0de1, name, value) } }
+    fn get_error(&mut self) -> u32 { unsafe { (self.get_error)() } }
+}
+
 struct Bootstrap {
     instance: Handle,
     registered: bool,
@@ -264,7 +274,24 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     };
     shine_launcher::rendogl::gl_state::initialize_core_state(&mut gl)
         .map_err(|error| format!("core GL state failed: GL error {error:#x}"))?;
-    super::log("Rust renderer: core fixed-function GL state initialized (texture filters, caches and extensions pending)");
+    let mut params = GlParameters {
+        parameter: std::mem::transmute(symbol(b"glTexParameterf\0")?),
+        get_error: gl.get_error,
+    };
+    // Probe a table entry, not the as-yet-unwired engine configuration.
+    shine_launcher::rendogl::gl_state::initialize_texture_parameters(&mut params, "GL_LINEAR_MIPMAP_NEAREST")
+        .map_err(|error| format!("texture parameter probe failed: {error}"))?;
+    let get_parameter: unsafe extern "system" fn(u32, u32, *mut i32) =
+        std::mem::transmute(symbol(b"glGetTexParameteriv\0")?);
+    for (name, expected) in [(0x2801, 0x2701), (0x2800, 0x2601), (0x2802, 0x2901), (0x2803, 0x2901)] {
+        let mut actual = 0;
+        get_parameter(0x0de1, name, &mut actual);
+        let error = (gl.get_error)();
+        if error != 0 || actual != expected {
+            return Err(format!("texture parameter {name:#x}: expected {expected:#x}, got {actual:#x}, GL error {error:#x}"));
+        }
+    }
+    super::log("Rust renderer: core GL state and candidate texture parameters verified (configured filter, caches and extensions pending)");
     let gen: unsafe extern "system" fn(i32, *mut u32) = std::mem::transmute(symbol(b"glGenTextures\0")?);
     let bind: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBindTexture\0")?);
     let parameter: unsafe extern "system" fn(u32, u32, i32) = std::mem::transmute(symbol(b"glTexParameteri\0")?);

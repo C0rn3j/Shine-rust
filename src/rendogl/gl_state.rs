@@ -18,6 +18,39 @@ pub trait GlState {
     fn get_error(&mut self) -> u32;
 }
 
+/// Filter names and GL enum pairs from the DLL's table at 0x200ac868.
+/// Unknown names leave the caller's current selection unchanged in the DLL.
+pub fn texture_filter(name: &str) -> Option<(u32, u32)> {
+    const FILTERS: [(&str, u32, u32); 6] = [
+        ("GL_NEAREST", 0x2600, 0x2600),
+        ("GL_LINEAR", 0x2601, 0x2601),
+        ("GL_NEAREST_MIPMAP_NEAREST", 0x2700, 0x2600),
+        ("GL_LINEAR_MIPMAP_NEAREST", 0x2701, 0x2601),
+        ("GL_NEAREST_MIPMAP_LINEAR", 0x2702, 0x2600),
+        ("GL_LINEAR_MIPMAP_LINEAR", 0x2703, 0x2601),
+    ];
+    FILTERS.iter().find(|(candidate, _, _)| candidate.eq_ignore_ascii_case(name))
+        .map(|&(_, min, mag)| (min, mag))
+}
+
+pub trait GlTextureParameters {
+    fn parameter(&mut self, name: u32, value: f32);
+    fn get_error(&mut self) -> u32;
+}
+
+/// Initialize parameters of the currently bound 2D texture as in the
+/// unconditional unit-zero path. Selection and registry updates are separate.
+pub fn initialize_texture_parameters(gl: &mut impl GlTextureParameters, name: &str) -> Result<(), &'static str> {
+    let (min, mag) = texture_filter(name).ok_or("unknown texture filter")?;
+    if gl.get_error() != 0 { return Err("preexisting GL error"); }
+    gl.parameter(0x2801, min as f32);
+    gl.parameter(0x2800, mag as f32);
+    gl.parameter(0x2802, 0x2901 as f32); // GL_REPEAT
+    gl.parameter(0x2803, 0x2901 as f32);
+    if gl.get_error() != 0 { return Err("texture parameter GL error"); }
+    Ok(())
+}
+
 /// Requires a current compatibility context. These calls match the corresponding
 /// unconditional instructions at 0x20055a80, but are not the complete routine.
 pub fn initialize_core_state(gl: &mut impl GlState) -> Result<(), u32> {
@@ -80,5 +113,35 @@ mod tests {
         let mut gl = Mock { error: 0x500, ..Default::default() };
         assert_eq!(initialize_core_state(&mut gl), Err(0x500));
         assert!(gl.calls.is_empty());
+    }
+
+    #[test]
+    fn filter_table_matches_dll_and_rejects_unknown() {
+        assert_eq!(texture_filter("gl_nearest"), Some((0x2600, 0x2600)));
+        assert_eq!(texture_filter("GL_LINEAR"), Some((0x2601, 0x2601)));
+        assert_eq!(texture_filter("GL_NEAREST_MIPMAP_NEAREST"), Some((0x2700, 0x2600)));
+        assert_eq!(texture_filter("GL_LINEAR_MIPMAP_NEAREST"), Some((0x2701, 0x2601)));
+        assert_eq!(texture_filter("GL_NEAREST_MIPMAP_LINEAR"), Some((0x2702, 0x2600)));
+        assert_eq!(texture_filter("GL_LINEAR_MIPMAP_LINEAR"), Some((0x2703, 0x2601)));
+        assert_eq!(texture_filter("linear"), None);
+    }
+
+    #[test]
+    fn texture_parameters_follow_dll_order_and_fail_closed() {
+        #[derive(Default)]
+        struct Parameters(Vec<(u32, f32)>, u32);
+        impl GlTextureParameters for Parameters {
+            fn parameter(&mut self, n: u32, v: f32) { self.0.push((n, v)); }
+            fn get_error(&mut self) -> u32 { self.1 }
+        }
+        let mut gl = Parameters::default();
+        assert!(initialize_texture_parameters(&mut gl, "invalid").is_err());
+        assert!(gl.0.is_empty());
+        assert_eq!(initialize_texture_parameters(&mut gl, "gl_linear_mipmap_nearest"), Ok(()));
+        assert_eq!(gl.0, [(0x2801, 0x2701 as f32), (0x2800, 0x2601 as f32),
+            (0x2802, 0x2901 as f32), (0x2803, 0x2901 as f32)]);
+        let mut errored = Parameters(Vec::new(), 0x500);
+        assert!(initialize_texture_parameters(&mut errored, "GL_LINEAR").is_err());
+        assert!(errored.0.is_empty());
     }
 }
