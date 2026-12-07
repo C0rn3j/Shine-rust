@@ -2,6 +2,22 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x41e0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/network.rs::client_port_base"],
+      "evidence": ["NETWORK-RE.md"],
+      "notes": "Portable constant only; not ABI bridged or compared with the DLL at runtime."
+    },
+    "0x12df30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/network.rs::compare_ipv4_addresses"],
+      "evidence": ["NETWORK-RE.md"],
+      "notes": "Portable field comparison only; no sockaddr pointer ABI bridge or runtime DLL oracle."
+    },
     "0x1251c0": {
       "implementation": "candidate",
       "verification": "installation_tested",

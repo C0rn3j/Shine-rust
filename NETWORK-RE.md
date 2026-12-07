@@ -8,6 +8,35 @@ subtract `0x10000000` for RVA. Names below are Ghidra names or descriptive
 labels, not necessarily original symbols. User-supplied packet observations
 are distinguished below; they have not been independently reproduced.
 
+## NAT handshake investigation and implementation boundary
+
+The supplied paired captures `captures/connect_to_peter_attempt1_my_side.pcapng`
+and `captures/connect_to_peter_attempt1_his_side.pcapng` show a request from
+client local UDP 29201 arriving at the host from public UDP 7025. The host
+responds from its local UDP 29202 with `ff ff ff ff 81 12 72`; no acceptance
+appears in the client capture. Browser probes and replies use listener port
+29199. The user reports that ZeroTier works. Packet capture filtering and
+intermediate NAT/firewall behavior cannot be established from these captures
+alone.
+
+`src/network.rs` provides portable candidates for the port-base getter and
+IPv4 comparator, plus well-formed legacy request/accept packet helpers and
+tests against the captured bytes. The packet decoders deliberately reject
+malformed packets and do not claim equivalence to DLL malformed-input paths.
+These helpers are **not hooks** or reimplementations of the stateful handshake
+dispatcher, client send/poll functions, socket allocation, retries, or message
+transport. They do not change gameplay or fix NAT. No DLL oracle or live
+multiplayer test has been performed for them.
+
+A possible later protocol extension is a listener-port reply announcing a
+per-peer port, followed by a client datagram to that port and a confirmed
+acceptance. This needs explicit negotiation and retry/fallback behavior for
+old clients and servers; the legacy client does not implement it. A private
+port advertised by the host is not necessarily the external NAT-mapped port.
+Host-side firewall and NAT mapping, port rewriting, endpoint-dependent NAT,
+duplicate requests, resource exhaustion, and source validation must be
+addressed and tested rather than assuming this approach always traverses NAT.
+
 For the future Python master-server effort, see `MASTER-PROTOCOL.md` for a
 message-oriented evidence ledger and the user's supplied traffic examples.
 
