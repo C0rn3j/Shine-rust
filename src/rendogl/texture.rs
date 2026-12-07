@@ -34,6 +34,42 @@ pub fn extract_channel(pixels: &[[u8; 4]], flags: u32) -> Vec<u8> {
     }).collect()
 }
 
+/// Nearest-neighbor branch of ResampleTextureRgba (0x20059300). Horizontal
+/// coordinates use its 16.16 half-step; vertical coordinates use row starts.
+/// The DLL writes in groups of four even for narrower rows. This version
+/// deliberately writes only the requested pixels and rejects dimensions that
+/// would overflow the original signed fixed-point or row arithmetic.
+pub fn resample_nearest_rgba(
+    source: &[[u8; 4]], source_width: usize, source_height: usize,
+    width: usize, height: usize,
+) -> Result<Vec<[u8; 4]>, &'static str> {
+    if source_width == 0 || source_height == 0 || width == 0 || height == 0 {
+        return Err("zero texture dimension");
+    }
+    if source_width > 0x7fff || width > i32::MAX as usize || height > i32::MAX as usize
+        || source_height > i32::MAX as usize
+        || (height - 1).checked_mul(source_height).filter(|&n| n <= i32::MAX as usize).is_none()
+    {
+        return Err("texture dimensions exceed DLL arithmetic range");
+    }
+    let source_len = source_width.checked_mul(source_height).ok_or("source size overflow")?;
+    if source.len() != source_len { return Err("source pixel count mismatch"); }
+    let output_len = width.checked_mul(height).ok_or("destination size overflow")?;
+    let step = (source_width << 16) / width;
+    let mut output = Vec::new();
+    output.try_reserve_exact(output_len).map_err(|_| "destination allocation failed")?;
+    for y in 0..height {
+        let row = y * source_height / height * source_width;
+        let mut x_fixed = step / 2;
+        for _ in 0..width {
+            let x = x_fixed >> 16;
+            output.push(*source.get(row + x).ok_or("source coordinate out of range")?);
+            x_fixed = x_fixed.checked_add(step).ok_or("horizontal coordinate overflow")?;
+        }
+    }
+    Ok(output)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,5 +101,15 @@ mod tests {
             assert_eq!(extract_channel(&pixels, flags), expected);
         }
         assert!(extract_channel(&[], 0).is_empty());
+    }
+
+    #[test]
+    fn nearest_resampling_is_bounded_and_uses_dll_coordinates() {
+        let source: Vec<[u8; 4]> = (0..12).map(|n| [n, 0, 0, 255]).collect();
+        let output = resample_nearest_rgba(&source, 4, 3, 3, 2).unwrap();
+        assert_eq!(output.iter().map(|p| p[0]).collect::<Vec<_>>(), [0, 1, 3, 4, 5, 7]);
+        assert!(resample_nearest_rgba(&source, 4, 3, 0, 2).is_err());
+        assert!(resample_nearest_rgba(&source, 3, 3, 4, 4).is_err());
+        assert!(resample_nearest_rgba(&source, 0x8000, 1, 4, 4).is_err());
     }
 }

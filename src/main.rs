@@ -2545,6 +2545,49 @@ unsafe fn compare_renderer_texture_rounding(renderer: Handle) -> Result<(), Stri
     result
 }
 
+// Exercise only the DLL's nearest-neighbor branch and four-pixel-aligned
+// destination rows; unaligned DLL rows write beyond their logical allocation.
+unsafe fn compare_renderer_nearest_resample(renderer: Handle) -> Result<(), String> {
+    verify_renderer(renderer)?;
+    let base = renderer.cast::<u8>();
+    let mode = base.add(0xa49f8).cast::<u32>();
+    let ipl_pointer = base.add(0x542800).cast::<*mut u32>();
+    let saved_mode = ptr::read_volatile(mode);
+    let saved_pointer = ptr::read_volatile(ipl_pointer);
+    let mut no_ipl = 0u32;
+    ptr::write_volatile(mode, 0);
+    ptr::write_volatile(ipl_pointer, &mut no_ipl);
+    let original: unsafe extern "C" fn(*mut [u8; 4], i32, i32, *const [u8; 4], i32, i32) =
+        std::mem::transmute(base.add(0x59300));
+    let result = (|| {
+        let mut cases = 0;
+        for sw in 1..=16usize {
+            for sh in 1..=12usize {
+                let source: Vec<[u8; 4]> = (0..sw * sh).map(|i|
+                    [(i * 13) as u8, (i * 47) as u8, (i * 89) as u8, (i * 7) as u8]).collect();
+                for width in [4usize, 8, 12, 16, 20] {
+                    for height in 1..=8usize {
+                        let expected = shine_launcher::rendogl::texture::resample_nearest_rgba(
+                            &source, sw, sh, width, height)?;
+                        let mut actual = vec![[0u8; 4]; width * height];
+                        original(actual.as_mut_ptr(), width as i32, height as i32,
+                            source.as_ptr(), sw as i32, sh as i32);
+                        if actual != expected {
+                            return Err(format!("nearest resample differs for {sw}x{sh} -> {width}x{height}"));
+                        }
+                        cases += 1;
+                    }
+                }
+            }
+        }
+        log(&format!("renderer nearest resample DLL comparison passed: {cases} aligned cases"));
+        Ok(())
+    })();
+    ptr::write_volatile(ipl_pointer, saved_pointer);
+    ptr::write_volatile(mode, saved_mode);
+    result
+}
+
 // Isolated oracle reproducing the table builder's x87 instructions, including
 // the DLL's imported _CIpow. The original constructor around that loop has
 // unrelated side effects, so call its exact arithmetic in a small cdecl bridge.
@@ -3530,7 +3573,9 @@ pub fn main() {
                 log(&format!("renderer texture oracle LoadLibraryA failed: {}", GetLastError()));
                 std::process::exit(1);
             }
-            match compare_renderer_texture_rounding(renderer).and_then(|_| compare_renderer_fog(renderer)) {
+            match compare_renderer_texture_rounding(renderer)
+                .and_then(|_| compare_renderer_nearest_resample(renderer))
+                .and_then(|_| compare_renderer_fog(renderer)) {
                 Ok(()) => std::process::exit(0),
                 Err(error) => {
                     log(&format!("renderer texture DLL comparison FAILED: {error}"));
