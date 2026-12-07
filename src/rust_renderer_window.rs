@@ -120,6 +120,25 @@ impl shine_launcher::rendogl::quad::QuadGl for GlQuad {
     fn end(&mut self) { unsafe { (self.end)() } }
 }
 
+struct GlPackedState<'a> {
+    gl: &'a mut GlFns,
+    parameter: unsafe extern "system" fn(u32, u32, f32),
+    blend: unsafe extern "system" fn(u32, u32),
+    alpha: unsafe extern "system" fn(u32, f32),
+}
+
+impl shine_launcher::rendogl::packed_state::PackedStateGl for GlPackedState<'_> {
+    fn texture_parameter(&mut self, n:u32, v:f32) { unsafe { (self.parameter)(0x0de1,n,v) } }
+    fn depth_func(&mut self, n:u32) { unsafe { (self.gl.depth_func)(n) } }
+    fn enable(&mut self, n:u32) { unsafe { (self.gl.enable)(n) } }
+    fn disable(&mut self, n:u32) { unsafe { (self.gl.disable)(n) } }
+    fn blend_func(&mut self, s:u32, d:u32) { unsafe { (self.blend)(s,d) } }
+    fn depth_mask(&mut self, b:bool) { unsafe { (self.gl.depth_mask)(b as u8) } }
+    fn polygon_mode(&mut self, f:u32, m:u32) { unsafe { (self.gl.polygon_mode)(f,m) } }
+    fn alpha_func(&mut self, f:u32, r:f32) { unsafe { (self.alpha)(f,r) } }
+    fn get_error(&mut self) -> u32 { unsafe { (self.gl.get_error)() } }
+}
+
 struct Bootstrap {
     instance: Handle,
     registered: bool,
@@ -321,6 +340,8 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     let load_identity: unsafe extern "system" fn() = std::mem::transmute(symbol(b"glLoadIdentity\0")?);
     let ortho: unsafe extern "system" fn(f64, f64, f64, f64, f64, f64) = std::mem::transmute(symbol(b"glOrtho\0")?);
     let clear: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glClear\0")?);
+    let blend: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBlendFunc\0")?);
+    let alpha_func: unsafe extern "system" fn(u32, f32) = std::mem::transmute(symbol(b"glAlphaFunc\0")?);
     let read_pixels: unsafe extern "system" fn(i32, i32, i32, i32, u32, u32, *mut c_void) =
         std::mem::transmute(symbol(b"glReadPixels\0")?);
     let mut quad = GlQuad {
@@ -348,8 +369,8 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
         if width < 8 || height < 8 {
             Err("drawable too small for quad probe".to_string())
         } else {
-            // Diagnostic state deliberately disables blending; this tests geometry
-            // and texture sampling, not the DLL's packed-state implementation.
+            // Exercise the DLL's 2D state, then disable blending for a simple
+            // RGB readback independent of the fog texture's variable alpha.
             viewport(0, 0, width, height);
             scissor(0, 0, width, height);
             matrix_mode(0x1701); // GL_PROJECTION
@@ -357,8 +378,10 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
             ortho(0.0, width as f64, height as f64, 0.0, -100000.0, 100000.0);
             matrix_mode(0x1700); // GL_MODELVIEW
             load_identity();
-            (gl.disable)(0x0be2); // GL_BLEND
-            (gl.disable)(0x0b71); // GL_DEPTH_TEST
+            let mut packed = shine_launcher::rendogl::packed_state::PackedState::from_known_state(0x10100);
+            let mut state_gl = GlPackedState { gl: &mut gl, parameter: params.parameter, blend, alpha: alpha_func };
+            let state_result = packed.apply(&mut state_gl, 0x10065)
+                .and_then(|_| packed.apply(&mut state_gl, 0x10000));
             (gl.disable)(0x0b44); // GL_CULL_FACE
             (gl.disable)(0x0b60); // GL_FOG
             (gl.enable)(0x0de1);
@@ -372,7 +395,9 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
             read_pixels(width / 2, height / 2, 1, 1, 0x1908, 0x1401, center.as_mut_ptr().cast());
             read_pixels(0, 0, 1, 1, 0x1908, 0x1401, corner.as_mut_ptr().cast());
             let draw_error = (gl.get_error)();
-            if draw_error != 0 || center[..3].iter().any(|&v| v < 240) || corner[..3].iter().any(|&v| v > 15) {
+            if let Err(error) = state_result {
+                Err(format!("packed state probe failed: {error}"))
+            } else if draw_error != 0 || center[..3].iter().any(|&v| v < 240) || corner[..3].iter().any(|&v| v > 15) {
                 Err(format!("quad readback failed: center {center:?}, corner {corner:?}, GL error {draw_error:#x}"))
             } else { Ok(()) }
         }
