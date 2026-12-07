@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
+set -euo pipefail
+
+rm -f /tmp/ShineEng-inventory.json
 /opt/ghidra/support/analyzeHeadless '/home/c0rn3j/_MOUNT_AI/HTT' \
   'Hired team trial gold' -process ShineEng.dll -noanalysis -readOnly \
   -scriptPath "/home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts" \
   -postScript ExportProgressInventory.java /tmp/ShineEng-inventory.json
 
+rm -f /tmp/RendOGL-inventory.json
 /opt/ghidra/support/analyzeHeadless '/home/c0rn3j/_MOUNT_AI/HTT' \
   'Hired team trial gold' -process RendOGL.dll -noanalysis -readOnly \
   -scriptPath "/home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts" \
