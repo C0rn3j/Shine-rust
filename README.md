@@ -84,6 +84,11 @@ Configuration enumeration is default-on at four startup call sites; use
 installation checks passed; callback mutations and interactive startup with
 this new batch have not yet been verified.
 
+The integer configuration getter is default-on at five console initialization
+call sites; `SHINE_REPLACE_CONFIG_INTEGER=0` opts out. String lookup and numeric
+conversion still use engine functions. DLL comparison and Wine installation
+checks passed; other callers and interactive testing remain outstanding.
+
 The startup buffer-clear and object-clear helpers are enabled at four selected
 call sites by default after DLL identity, instruction-byte and sampled oracle
 checks. Set `SHINE_REPLACE_STARTUP_CLEARS=0` to keep those original calls.

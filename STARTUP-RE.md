@@ -89,6 +89,14 @@ after installation, exercising the patched lookup via the real key-search
 function. The unusual concurrent-shrink branch delegates resizing to the
 engine, but concurrency and indirect callers are not tested.
 
+The integer configuration getter (`1014f120`) is replaced at the five
+`ConsoleInitialize` calls by default, with `SHINE_REPLACE_CONFIG_INTEGER=0`
+as opt-out. It retains the DLL string getter and the DLL's imported `sscanf`,
+including returning key-pointer bits when conversion fails. A Wine DLL oracle
+compares missing keys, signed values, malformed input and a large overflow
+input. Other direct callers, including the later application initialization
+call at `1013d2c6`, remain in the DLL. Interactive testing is pending.
+
 The config key lookup (`1014ec90`) is replaced at its one known DLL direct
 call and used by the Rust config-string bridge. Disable it with
 `SHINE_REPLACE_CONFIG_KEY=0`. When section replacement is enabled it calls

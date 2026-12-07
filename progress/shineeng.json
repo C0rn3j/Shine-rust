@@ -2,6 +2,16 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x14f120": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::config_get_integer", "src/main.rs::compare_config_get_integer"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x144fde", "0x144ff8", "0x145019", "0x1450d7", "0x145122"],
+      "switch": "SHINE_REPLACE_CONFIG_INTEGER",
+      "notes": "Default-on at five console initialization calls. Uses DLL string lookup and its imported sscanf; malformed input returns key pointer bits. Other callers and interactive testing remain outstanding."
+    },
     "0x14ea90": {
       "implementation": "candidate",
       "verification": "installation_tested",

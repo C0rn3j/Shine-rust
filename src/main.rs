@@ -258,6 +258,61 @@ unsafe extern "thiscall" fn config_get_string(
     if value.is_null() { default } else { value }
 }
 
+static CONFIG_INTEGER_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+unsafe extern "thiscall" fn config_get_integer(
+    config: *mut c_void, section: *const c_char, key: *const c_char, default: i32,
+) -> i32 {
+    let base = CONFIG_INTEGER_ENGINE.load(Ordering::Acquire) as usize;
+    let get_string: unsafe extern "thiscall" fn(
+        *mut c_void, *const c_char, *const c_char, *const c_char,
+    ) -> *const c_char = std::mem::transmute(base + 0x14f0b0);
+    let value = get_string(config, section, key, ptr::null());
+    if value.is_null() { return default; }
+    let sscanf: unsafe extern "C" fn(*const c_char, *const c_char, ...) -> i32 =
+        std::mem::transmute(*(base.wrapping_add(0x1561f0) as *const usize));
+    let mut result = key as usize as i32;
+    sscanf(value, (base + 0x177884) as *const c_char, &mut result as *mut i32);
+    result
+}
+
+unsafe fn compare_config_get_integer(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x14f120) as *const u8;
+    if std::slice::from_raw_parts(entry, 12) !=
+        [0x8b,0x44,0x24,0x08,0x8b,0x54,0x24,0x04,0x6a,0x00,0x50,0x52] {
+        return Err("config integer getter bytes differ".into());
+    }
+    let original: unsafe extern "thiscall" fn(
+        *mut c_void, *const c_char, *const c_char, i32,
+    ) -> i32 = std::mem::transmute(entry);
+    let old = CONFIG_INTEGER_ENGINE.swap(engine, Ordering::AcqRel);
+    let mut record = [2usize, 0, b"number\0".as_ptr() as usize, 0, 0];
+    let records = [record.as_mut_ptr() as usize];
+    let mut list = [0usize, 1, 1, 0, records.as_ptr() as usize];
+    let section_record = [1usize, 0, b"section\0".as_ptr() as usize, list.as_mut_ptr() as usize, 0];
+    let sections = [section_record.as_ptr() as usize];
+    let mut config = [0usize, 0, 1, 1, 0, sections.as_ptr() as usize];
+    let mut matches = true;
+    for data in [&b"42\0"[..], &b" -17 trailing\0"[..], &b"\0"[..],
+                 &b"bad\0"[..], &b"9999999999999999999999\0"[..]] {
+        record[4] = data.as_ptr() as usize;
+        std::hint::black_box(&record);
+        for key in [&b"number\0"[..], &b"missing\0"[..]] {
+            let receiver = config.as_mut_ptr().cast();
+            let section = b"section\0".as_ptr().cast();
+            let key = key.as_ptr().cast();
+            if original(receiver, section, key, -123) != config_get_integer(receiver, section, key, -123) {
+                matches = false;
+            }
+        }
+    }
+    CONFIG_INTEGER_ENGINE.store(old, Ordering::Release);
+    if !matches { return Err("config integer getter DLL comparison differs".into()); }
+    log("config integer getter comparison passed: missing, signed, malformed and overflow values");
+    Ok(())
+}
+
 unsafe fn compare_config_get_string(engine: Handle) -> Result<(), String> {
     verify_engine(engine)?;
     let base = engine as usize;
@@ -2554,6 +2609,29 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("config key lookup replacement disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_CONFIG_INTEGER") {
+            let saved_error = GetLastError();
+            match compare_config_get_integer(engine) {
+                Ok(()) => {
+                    CONFIG_INTEGER_ENGINE.store(engine, Ordering::Release);
+                    for (site, bytes) in [
+                        (0x144fde, [0xe8,0x3d,0xa1,0x00,0x00]),
+                        (0x144ff8, [0xe8,0x23,0xa1,0x00,0x00]),
+                        (0x145019, [0xe8,0x02,0xa1,0x00,0x00]),
+                        (0x1450d7, [0xe8,0x44,0xa0,0x00,0x00]),
+                        (0x145122, [0xe8,0xf9,0x9f,0x00,0x00]),
+                    ] {
+                        if let Err(error) = install_call_hook(engine, site, bytes, config_get_integer as *const ()) {
+                            log(&format!("config integer replacement at {site:#x} not installed: {error}"));
+                        }
+                    }
+                }
+                Err(error) => log(&format!("config integer comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("config integer replacements disabled");
         }
         if replacement_enabled("SHINE_REPLACE_STARTUP_CONFIG_STRING") {
             let saved_error = GetLastError();
