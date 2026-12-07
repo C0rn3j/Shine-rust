@@ -37,7 +37,9 @@ shows signed nonpositive inputs return zero. Default mode rounds positive
 inputs up, returning the bit pattern `0x80000000` above `0x40000000`.
 In alternative mode, the accumulator uses a signed comparison and wraps;
 inputs above `0x40000000` therefore do not terminate. The Rust model reports
-that case as `None`, rather than hanging. This has not been DLL-oracle tested.
+that case as `None`, rather than hanging. Wine DLL-oracle comparisons pass for
+terminating values -16..4096 and selected extremes, using four global mode
+values. The nonterminating case is a static conclusion and is not executed.
 
 `ExtractTextureChannelOrRgbAverage` (`0x2007d0c0`) selects green, red, blue,
 or alpha, in that flag priority order, otherwise truncating the RGB mean.

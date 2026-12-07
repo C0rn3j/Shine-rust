@@ -4,11 +4,11 @@
   "functions": {
     "0x7d1d0": {
       "implementation": "candidate",
-      "verification": "unverified",
+      "verification": "oracle_sampled",
       "deployment": "test_only",
-      "rust": ["src/rendogl/texture.rs::round_dimension"],
-      "evidence": ["src/rendogl/texture.rs::dimensions_and_overflow_boundaries"],
-      "notes": "Portable model of signed x86 dimension rounding; returns None rather than reproducing the alternative mode's infinite loop above 0x40000000. No DLL oracle or deployed renderer integration."
+      "rust": ["src/rendogl/texture.rs::round_dimension", "src/main.rs::compare_renderer_texture_rounding"],
+      "evidence": ["src/rendogl/texture.rs::dimensions_and_overflow_boundaries", "scripts/test-renderer-textures.py"],
+      "notes": "Wine DLL oracle compares terminating inputs -16..4096 and selected extremes in four mode values; returns None rather than invoking the alternative mode's infinite loop above 0x40000000. Not integrated into the renderer."
     },
     "0x7d0c0": {
       "implementation": "candidate",

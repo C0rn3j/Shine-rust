@@ -90,6 +90,9 @@ default behavior.
 
 `python3 scripts/test-rust-renderer.py` checks hook installation in a
 disposable Wine directory without `RendOGL.dll`; it does not start the engine.
+`python3 scripts/test-renderer-textures.py` separately compares sampled texture
+dimension rounding against the selected original DLL under Wine; it does not
+test rendering or run when the scaffold is selected normally.
 
 ## Experimental native startup
 

@@ -2108,6 +2108,47 @@ unsafe fn verify_renderer(renderer: Handle) -> Result<(), String> {
     Ok(())
 }
 
+// Explicit test mode only: compare the pure texture helper against the DLL.
+// The mode global is restored even if a comparison fails.
+unsafe fn compare_renderer_texture_rounding(renderer: Handle) -> Result<(), String> {
+    verify_renderer(renderer)?;
+    let base = renderer.cast::<u8>();
+    let code = std::slice::from_raw_parts(base.add(0x7d1d0), 9);
+    if code[0] != 0xa1 || code[5..] != [0x85, 0xc0, 0x74, 0x2b]
+        || u32::from_le_bytes(code[1..5].try_into().unwrap()) != base.add(0xa5f88) as u32 {
+        return Err("texture rounding entry differs from selected baseline".into());
+    }
+    let mode = base.add(0xa5f88).cast::<u32>();
+    let saved = ptr::read_volatile(mode);
+    let original: unsafe extern "C" fn(i32) -> u32 =
+        std::mem::transmute(base.add(0x7d1d0));
+    let result = (|| {
+        let boundaries = [
+            i32::MIN, -1, 0, 1, 2, 3, 0x3fff_ffff, 0x4000_0000,
+            0x4000_0001, i32::MAX,
+        ];
+        let mut count = 0;
+        for flag in [0u32, 1, 2, u32::MAX] {
+            ptr::write_volatile(mode, flag);
+            for value in (-16..=4096).chain(boundaries) {
+                let expected = shine_launcher::rendogl::texture::round_dimension(value, flag != 0);
+                // The original loops forever here; do not invoke it.
+                if let Some(expected) = expected {
+                    let actual = original(value);
+                    if actual != expected {
+                        return Err(format!("rounding differs mode={flag:#x} input={value}: DLL={actual:#x} Rust={expected:#x}"));
+                    }
+                    count += 1;
+                }
+            }
+        }
+        log(&format!("renderer texture rounding DLL comparison passed: {count} terminating cases"));
+        Ok(())
+    })();
+    ptr::write_volatile(mode, saved);
+    result
+}
+
 unsafe fn install_sparks_page_fix(renderer: Handle) -> Result<(), String> {
     verify_renderer(renderer)?;
     let base = renderer.cast::<u8>();
@@ -3015,6 +3056,20 @@ pub fn main() {
             // Windows ANSI command-line bytes need not be UTF-8.
             log(&format!("WinMain lpCmdLine bytes={:02x?} (lossy={:?})",
                 CStr::from_ptr(command).to_bytes(), CStr::from_ptr(command).to_string_lossy()));
+        }
+        if std::env::var_os("SHINE_TEST_RENDERER_TEXTURES").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
+            if renderer.is_null() {
+                log(&format!("renderer texture oracle LoadLibraryA failed: {}", GetLastError()));
+                std::process::exit(1);
+            }
+            match compare_renderer_texture_rounding(renderer) {
+                Ok(()) => std::process::exit(0),
+                Err(error) => {
+                    log(&format!("renderer texture DLL comparison FAILED: {error}"));
+                    std::process::exit(1);
+                }
+            }
         }
         log("loading ShineEng.dll using normal Windows DLL search order");
         let engine = LoadLibraryA(b"ShineEng.dll\0".as_ptr().cast());
