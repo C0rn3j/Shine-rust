@@ -109,6 +109,7 @@ class ProgressTests(unittest.TestCase):
         fields = [{"offset": 0, "name": "a,b", "type": "/int", "bit_size": 3}]
         self.inventory["structs"][0].update(size=4, alignment=4, packed=False,
                                             description="example", fields=fields)
+        self.inventory["structs"].append({"path": "/alpha", "fields": []})
         self.manifest["structs"]["/test/example"] = {
             "status": "mapped", "rust": [], "evidence": [], "notes": "reviewed"}
         with tempfile.TemporaryDirectory() as directory:
@@ -127,11 +128,11 @@ class ProgressTests(unittest.TestCase):
             self.assertEqual(json.loads(output.read_text())["structs"][0]["fields"], fields)
             with structs.open(newline="", encoding="utf-8") as file:
                 rows = list(csv.DictReader(file))
-            self.assertEqual(len(rows), 1)
-            self.assertEqual(rows[0]["path"], "/test/example")
-            self.assertEqual(rows[0]["status"], "mapped")
-            self.assertEqual(rows[0]["notes"], "reviewed")
-            self.assertEqual(json.loads(rows[0]["fields"]), fields)
+            self.assertEqual([row["path"] for row in rows], ["/alpha", "/test/example"])
+            self.assertEqual(rows[0]["status"], "unknown")
+            self.assertEqual(rows[1]["status"], "mapped")
+            self.assertEqual(rows[1]["notes"], "reviewed")
+            self.assertEqual(json.loads(rows[1]["fields"]), fields)
 
 
 if __name__ == "__main__":

@@ -146,7 +146,7 @@ def main():
                 writer = csv.DictWriter(file, fieldnames=["path", "size", "alignment", "packed",
                     "description", "fields", "status", "rust", "evidence", "notes"])
                 writer.writeheader()
-                for row in result["structs"]:
+                for row in sorted(result["structs"], key=lambda item: item["path"]):
                     p = row["progress"]
                     writer.writerow({**{k: row.get(k, "") for k in
                                         ("path", "size", "alignment", "packed", "description")},
