@@ -12,6 +12,41 @@ use sha2::{Digest, Sha256};
 
 type Handle = *mut c_void;
 
+/// x86 thiscall bridges for selected original network-helper call sites.
+/// Socket storage belongs to the engine; only the documented fields are read.
+unsafe extern "thiscall" fn network_no_pending_bridge(_network: *mut u8, socket: *const u8) -> u32 {
+    let mut state = shine_launcher::network::ReliableChannelState::default();
+    state.unacknowledged_reliable_size = ptr::read_unaligned(socket.add(0x18174).cast::<u32>());
+    shine_launcher::network::socket_has_no_pending_reliable_bytes(&state) as u32
+}
+
+unsafe extern "thiscall" fn network_pending_bridge(_network: *mut u8, socket: *const u8) -> u32 {
+    let state = shine_launcher::network::ReliableChannelState {
+        incoming_acknowledged_sequence: ptr::read_unaligned(socket.add(0x40fc).cast::<u32>()),
+        incoming_reliable_ack_bit: ptr::read_unaligned(socket.add(0x4100).cast::<u32>()),
+        outgoing_reliable_sequence_bit: ptr::read_unaligned(socket.add(0x410c).cast::<u32>()),
+        last_reliable_send_sequence: ptr::read_unaligned(socket.add(0x4110).cast::<u32>()),
+        queued_reliable_used: ptr::read_unaligned(socket.add(0x6144).cast::<i32>()),
+        unacknowledged_reliable_size: ptr::read_unaligned(socket.add(0x18174).cast::<u32>()),
+        ..Default::default()
+    };
+    shine_launcher::network::has_pending_reliable_data(&state) as u32
+}
+
+unsafe extern "thiscall" fn network_queued_bridge(_network: *mut u8, socket: *const u8) -> u32 {
+    let state = shine_launcher::network::ReliableChannelState {
+        queued_reliable_used: ptr::read_unaligned(socket.add(0x6144).cast::<i32>()),
+        outgoing_used: ptr::read_unaligned(socket.add(0x4124).cast::<i32>()),
+        unacknowledged_reliable_size: ptr::read_unaligned(socket.add(0x18174).cast::<u32>()),
+        ..Default::default()
+    };
+    shine_launcher::network::socket_has_queued_or_pending_data(&state) as u32
+}
+
+unsafe extern "thiscall" fn network_client_port_base_bridge(_network: *mut u8) -> u32 {
+    u32::from(shine_launcher::network::client_port_base())
+}
+
 static NETWORK_ORACLE_RESULT: AtomicI32 = AtomicI32::new(0);
 static NETWORK_ORACLE_ERROR: AtomicI32 = AtomicI32::new(0);
 static NETWORK_ORACLE_ERRORS_CALLED: AtomicI32 = AtomicI32::new(0);
@@ -246,9 +281,7 @@ unsafe extern "thiscall" fn network_oracle_open(driver: *mut NetworkOracleDriver
 /// functions and never installs a hook or opens a network socket.
 unsafe fn compare_network_channel_helpers(engine: Handle) -> Result<(), String> {
     use shine_launcher::network::{
-        client_port_base, compare_ipv4_addresses, open_client_port_range, Ipv4Endpoint,
-        has_pending_reliable_data, socket_has_no_pending_reliable_bytes,
-        socket_has_queued_or_pending_data, ReliableChannelState,
+        compare_ipv4_addresses, open_client_port_range, Ipv4Endpoint, ReliableChannelState,
     };
     verify_engine(engine)?;
     let base = engine as usize;
@@ -297,16 +330,16 @@ unsafe fn compare_network_channel_helpers(engine: Handle) -> Result<(), String> 
         let p = socket.as_mut_ptr().cast::<u8>();
         let original = [empty(ptr::null_mut(), p), pending(ptr::null_mut(), p), queued(ptr::null_mut(), p)];
         let rust = [
-            socket_has_no_pending_reliable_bytes(&state) as u32,
-            has_pending_reliable_data(&state) as u32,
-            socket_has_queued_or_pending_data(&state) as u32,
+            network_no_pending_bridge(ptr::null_mut(), p),
+            network_pending_bridge(ptr::null_mut(), p),
+            network_queued_bridge(ptr::null_mut(), p),
         ];
         if original != rust {
             return Err(format!("network helpers case {case}: {state:?}, DLL {original:?}, Rust {rust:?}"));
         }
     }
     let base_original: unsafe extern "thiscall" fn(*mut u8) -> u32 = std::mem::transmute(base + 0x41e0);
-    if base_original(ptr::null_mut()) != u32::from(client_port_base()) {
+    if base_original(ptr::null_mut()) != network_client_port_base_bridge(ptr::null_mut()) {
         return Err("network port base differs".into());
     }
     let scan: unsafe extern "thiscall" fn(*mut NetworkOracleDriver) -> i32 =
@@ -349,6 +382,48 @@ unsafe fn compare_network_channel_helpers(engine: Handle) -> Result<(), String> 
         }
     }
     log("network channel DLL comparison passed: 12000 synthetic states; no hook installed");
+    Ok(())
+}
+
+unsafe fn test_network_helper_installation(engine: Handle, enabled: bool) -> Result<(), String> {
+    let base = engine as usize;
+    for (site, original, replacement) in [
+        (0x3af5, 0x3e50, network_no_pending_bridge as *const ()),
+        (0x3f08, 0x3e70, network_pending_bridge as *const ()),
+        (0x1a83e, 0x3e70, network_pending_bridge as *const ()),
+        (0x556b6, 0x3ec0, network_queued_bridge as *const ()),
+        (0x12da2b, 0x41e0, network_client_port_base_bridge as *const ()),
+    ] {
+        let p = (base + site) as *const u8;
+        if *p != 0xe8 { return Err(format!("network call {site:#x} is not CALL")); }
+        let displacement = ptr::read_unaligned(p.add(1).cast::<u32>());
+        let actual = ((p as u32).wrapping_add(5)).wrapping_add(displacement);
+        let expected = if enabled { replacement as u32 } else { (base + original) as u32 };
+        if actual != expected {
+            return Err(format!("network call {site:#x} target {actual:#x}, expected {expected:#x}"));
+        }
+    }
+    // Execute the DLL wrapper containing the patched call in both modes.
+    let wrapper: unsafe extern "thiscall" fn(*mut u8, *mut u8) -> u32 =
+        std::mem::transmute(base + 0x3af0);
+    let mut socket = vec![0u32; (0x18178 + 3) / 4];
+    for (size, expected) in [(0, 1), (1, 0), (u32::MAX, 0)] {
+        socket[0x18174 / 4] = size;
+        if wrapper(ptr::null_mut(), socket.as_mut_ptr().cast()) != expected {
+            return Err(format!("network wrapper returned wrong result for size {size}"));
+        }
+    }
+    // Exercise the port-base call through the real scanner and mock vtable.
+    let scan: unsafe extern "thiscall" fn(*mut NetworkOracleDriver) -> i32 =
+        std::mem::transmute(base + 0x12da20);
+    let vtable = [0usize, 0, 0, network_oracle_open as *const () as usize];
+    let mut driver = NetworkOracleDriver {
+        vtable: vtable.as_ptr(), success_port: 29202, result: 42, count: 0, ports: [0; 256],
+    };
+    if scan(&mut driver) != 42 || driver.count != 3 || driver.ports[..3] != [29200, 29201, 29202] {
+        return Err("installed network port-base call failed".into());
+    }
+    log("network helper installed-call test passed");
     Ok(())
 }
 
@@ -3042,6 +3117,39 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("master hostname replacement disabled; original hostname remains active");
+        }
+        if replacement_enabled("SHINE_REPLACE_NETWORK_HELPERS") {
+            let saved_error = GetLastError();
+            match compare_network_channel_helpers(engine) {
+                Ok(()) => {
+                    for (site, target, replacement) in [
+                        (0x3af5, 0x3e50, network_no_pending_bridge as *const ()),
+                        (0x3f08, 0x3e70, network_pending_bridge as *const ()),
+                        (0x1a83e, 0x3e70, network_pending_bridge as *const ()),
+                        (0x556b6, 0x3ec0, network_queued_bridge as *const ()),
+                        (0x12da2b, 0x41e0, network_client_port_base_bridge as *const ()),
+                    ] {
+                        let mut expected = [0xe8, 0, 0, 0, 0];
+                        expected[1..].copy_from_slice(&(target as u32).wrapping_sub(site as u32 + 5).to_le_bytes());
+                        if let Err(error) = install_call_hook(engine, site, expected, replacement) {
+                            log(&format!("network helper call RVA={site:#x} not replaced: {error}"));
+                        }
+                    }
+                }
+                Err(error) => log(&format!("network helper comparison FAILED or skipped: {error}; replacements disabled")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("network helper replacements disabled");
+        }
+        if std::env::var_os("SHINE_TEST_NETWORK_HOOKS").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            match test_network_helper_installation(engine, replacement_enabled("SHINE_REPLACE_NETWORK_HELPERS")) {
+                Ok(()) => std::process::exit(0),
+                Err(error) => {
+                    log(&format!("network helper installed-call test FAILED: {error}"));
+                    std::process::exit(1);
+                }
+            }
         }
         let avi_guard = replacement_enabled("SHINE_FIX_AVI_NULL_FRAME");
         if avi_guard {

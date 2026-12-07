@@ -28,11 +28,13 @@
     },
     "0x41e0": {
       "implementation": "candidate",
-      "verification": "oracle_sampled",
-      "deployment": "test_only",
-      "rust": ["src/network.rs::client_port_base", "src/main.rs::compare_network_channel_helpers"],
-      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
-      "notes": "Portable constant checked against DLL in Wine; no deployment ABI bridge."
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/network.rs::client_port_base", "src/main.rs::network_client_port_base_bridge", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py", "scripts/test-network-hooks.py"],
+      "call_sites": ["0x12da2b"],
+      "switch": "SHINE_REPLACE_NETWORK_HELPERS",
+      "notes": "Default-on at the scanned port range call site, sampled against DLL and exercised through scanner under Wine. Other callers remain DLL; interactive multiplayer untested."
     },
     "0x12df30": {
       "implementation": "candidate",
@@ -52,27 +54,33 @@
     },
     "0x3e50": {
       "implementation": "candidate",
-      "verification": "oracle_sampled",
-      "deployment": "test_only",
-      "rust": ["src/network.rs::socket_has_no_pending_reliable_bytes", "src/main.rs::compare_network_channel_helpers"],
-      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
-      "notes": "Compared against DLL on synthetic socket state; no deployed ABI bridge."
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/network.rs::socket_has_no_pending_reliable_bytes", "src/main.rs::network_no_pending_bridge", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py", "scripts/test-network-hooks.py"],
+      "call_sites": ["0x3af5"],
+      "switch": "SHINE_REPLACE_NETWORK_HELPERS",
+      "notes": "Default-on at wrapper call site; sampled against DLL and executed through patched DLL wrapper. Other callers remain DLL; interactive multiplayer untested."
     },
     "0x3e70": {
       "implementation": "candidate",
-      "verification": "oracle_sampled",
-      "deployment": "test_only",
-      "rust": ["src/network.rs::has_pending_reliable_data", "src/main.rs::compare_network_channel_helpers"],
-      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
-      "notes": "Signed sequence comparison and unnormalized flags compared against DLL on synthetic socket state; no deployed ABI bridge."
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/network.rs::has_pending_reliable_data", "src/main.rs::network_pending_bridge", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py", "scripts/test-network-hooks.py"],
+      "call_sites": ["0x3f08", "0x1a83e"],
+      "switch": "SHINE_REPLACE_NETWORK_HELPERS",
+      "notes": "Default-on at two direct call sites, ABI bridge sampled against DLL; patched targets checked but enclosing gameplay callers not executed by synthetic test. Other callers remain DLL; interactive multiplayer untested."
     },
     "0x3ec0": {
       "implementation": "candidate",
-      "verification": "oracle_sampled",
-      "deployment": "test_only",
-      "rust": ["src/network.rs::socket_has_queued_or_pending_data", "src/main.rs::compare_network_channel_helpers"],
-      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
-      "notes": "Compared against DLL on synthetic socket state; no deployed ABI bridge."
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/network.rs::socket_has_queued_or_pending_data", "src/main.rs::network_queued_bridge", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py", "scripts/test-network-hooks.py"],
+      "call_sites": ["0x556b6"],
+      "switch": "SHINE_REPLACE_NETWORK_HELPERS",
+      "notes": "Default-on at selected server send call; ABI bridge sampled against DLL; patched target checked but enclosing gameplay caller not executed by synthetic test. Other callers remain DLL; interactive multiplayer untested."
     },
     "0x1251c0": {
       "implementation": "candidate",

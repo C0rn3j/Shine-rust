@@ -56,6 +56,13 @@ original files and test only on a separate copy of the installation.
 For Ghidra inventory exports and Rust replacement tracking, see
 [`progress/README.md`](progress/README.md).
 
+Five selected networking helper call sites use default-on Rust replacements;
+set `SHINE_REPLACE_NETWORK_HELPERS=0` to retain the original calls. They
+cover reliable-channel decisions and the client-port base, not the handshake
+or NAT traversal. DLL comparisons and Wine installation/opt-out tests passed;
+interactive multiplayer has not yet been tested with these replacements.
+See `NETWORK-RE.md` for exact sites and limitations.
+
 `SHINE_REPLACE_STARTUP_OPTIONS=0` opts out of a sampled-DLL-checked Rust
 replacement for eleven known direct option lookup call sites. It does not replace
 engine startup or indirect option lookup calls. The comparison and installation

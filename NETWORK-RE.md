@@ -23,9 +23,9 @@ alone.
 IPv4 comparator, plus well-formed legacy request/accept packet helpers and
 tests against the captured bytes. The packet decoders deliberately reject
 malformed packets and do not claim equivalence to DLL malformed-input paths.
-These helpers are **not hooks** or reimplementations of the stateful handshake
+These packet helpers are not reimplementations of the stateful handshake
 dispatcher, client send/poll functions, socket allocation, retries, or message
-transport. They do not change gameplay or fix NAT. The packet helpers have
+transport. They do not fix NAT. The packet helpers have
 not been compared with a DLL oracle or tested in live multiplayer.
 
 Follow-up: `scripts/test-network-channel.py` stages the selected DLL and
@@ -36,11 +36,24 @@ the IPv4 comparator on synthetic sockaddr values with different padding, and
 exercises the original port scanner through a synthetic vtable at first,
 middle and last success, zero-valued socket, and exhaustion. These are sampled
 DLL oracle comparisons, not live socket or interactive game tests. The
-scanner's open operation is supplied by a callback; the actual bind function,
-DLL ABI adapters and hooks are not reimplemented. The reliable-send decision
+scanner's open operation is supplied by a callback; the scanner and binder
+are not hooked. The reliable-send decision
 uses a signed comparison and compares raw reliable flag values, not normalized
 booleans. Relevant Ghidra functions now have pre-comments documenting these
 observations.
+
+The launcher now installs default-on Rust ABI bridges at five independently
+guarded direct calls: `3af5` (no pending reliable bytes), `3f08` and `1a83e`
+(reliable send decision), `556b6` (queued/pending), and `12da2b` (port base).
+Set `SHINE_REPLACE_NETWORK_HELPERS=0` to disable these call-site replacements.
+The original function entries and other/indirect calls remain unchanged. The
+launcher checks the baseline DLL hash, compares the bridges against DLL samples,
+and verifies each site's original CALL bytes before patching it. Each call
+is installed independently: a failure can leave other sites replaced and is
+logged; there is no batch-atomic installation. Wine tests verify targets in
+default and opt-out modes and execute the patched no-pending wrapper and
+port scanner. They do not execute the enclosing gameplay callers for the
+other three sites. Interactive multiplayer remains untested.
 
 The Wine oracle also exercises the original `WinsockReceiveDatagram`
 (`1012dad0`) and `WinsockSendDatagram` (`1012dc00`) using temporary,
