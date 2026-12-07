@@ -3863,7 +3863,7 @@ address,rva,name,implementation,verification,deployment,rust,call_sites,switch
 1013b9ac,13b9ac,Catch@1013b9ac,unknown,unknown,unknown,,,
 1013b9d0,13b9d0,FUN_1013b9d0,unknown,unknown,unknown,,,
 1013b9f0,13b9f0,FUN_1013b9f0,unknown,unknown,unknown,,,
-1013ba10,13ba10,LoadAndInitializeRenderDriver,unknown,unknown,unknown,,,
+1013ba10,13ba10,LoadAndInitializeRenderDriver,intentional_bypass,installation_tested,partial_call_sites,src/main.rs::rust_render_load; src/rendogl/mod.rs::renderer_available,0x13be04; 0x13bec6,SHINE_RUST_RENDERER
 1013bbf0,13bbf0,InitializeSelectedRenderer,unknown,unknown,unknown,,,
 1013c030,13c030,FUN_1013c030,unknown,unknown,unknown,,,
 1013c310,13c310,FUN_1013c310,unknown,unknown,unknown,,,
