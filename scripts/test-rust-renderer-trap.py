@@ -5,7 +5,11 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import argparse
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--visible", action="store_true", help="show and present the isolated windowed diagnostic")
+args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 exe = root / "target/i686-pc-windows-gnu/release/Shine.exe"
 with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/opencode") as tmp:
@@ -31,6 +35,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         env.pop("SHINE_TEST_RUST_RENDERER_ENGINE_WINDOW", None)
         env.pop("SHINE_TEST_RUST_RENDERER_DUPLICATE_FILTER", None)
         env.pop("SHINE_TEST_RUST_RENDERER_BAD_FILTER", None)
+        env.pop("SHINE_TEST_RUST_RENDERER_VISIBLE", None)
         if case == "missing_export":
             env["SHINE_TEST_RUST_RENDERER_MISSING_EXPORT"] = "1"
         if case == "missing_cvar":
@@ -41,6 +46,8 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             env["SHINE_TEST_RUST_RENDERER_BAD_FILTER"] = "1"
         if case in ("window", "engine_window"):
             env["SHINE_TEST_RUST_RENDERER_WINDOW"] = "1"
+        if case == "window" and args.visible:
+            env["SHINE_TEST_RUST_RENDERER_VISIBLE"] = "1"
         if case == "engine_window":
             env["SHINE_TEST_RUST_RENDERER_ENGINE_WINDOW"] = "1"
         run = subprocess.run(["wine", str(bin_dir / "Shine.exe")], cwd=bin_dir,
@@ -58,6 +65,10 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             expected.append("texture filter registration failed: unsupported gl_TextureFilter invalid")
         elif case in ("window", "engine_window"):
             expected += ["video settings 800x600", "registered gl_TextureFilter=GL_LINEAR_MIPMAP_NEAREST"]
+            if case == "window" and args.visible:
+                expected += ["diagnostic fog-textured quad drawn; center/corner pixels verified",
+                             "diagnostic frame presented with SwapBuffers",
+                             "temporary WGL context created; GL_RENDERER="]
             if not any(item in log for item in (
                 "temporary WGL context created; GL_RENDERER=",
                 "temporary WGL context failed:",
@@ -68,7 +79,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                 raise SystemExit(f"graphics succeeded without initial state:\n{log}")
             if "temporary WGL context created; GL_RENDERER=" in log and "256x32 fog pixels uploaded" not in log:
                 raise SystemExit(f"graphics succeeded without fog upload:\n{log}")
-            if "temporary WGL context created; GL_RENDERER=" in log and "hidden diagnostic fog-textured quad drawn; center/corner pixels verified" not in log:
+            if "temporary WGL context created; GL_RENDERER=" in log and "diagnostic fog-textured quad drawn; center/corner pixels verified" not in log:
                 raise SystemExit(f"graphics succeeded without quad readback:\n{log}")
             if "temporary HWND published to engine output" in log and "previous engine HWND restored" not in log:
                 raise SystemExit(f"published HWND not restored:\n{log}")

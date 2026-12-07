@@ -84,23 +84,29 @@ sites. The rest of the original engine DLLs are still required.
 
 **This is not playable:** the scaffold deliberately returns no renderer.
 The engine's response to that failure, other potential loader paths, and an
-actual startup without the DLL have not yet been verified. No rendering,
-factory object, or vtable is implemented. Unset the switch for the existing
-default behavior.
+actual startup without the DLL have not yet been verified. An experimental
+object and vtable exist only for the terminating probe; they are not usable by
+the game. Unset the switch for the existing default behavior.
 
 For incremental development, `SHINE_RUST_RENDERER_TRAP=1` together with
 `SHINE_RUST_RENDERER=1` builds an experimental renderer object, publishes
-placeholder registry addresses, and invokes the unimplemented initialization
-slot +0x2c, which logs and terminates the process. This deliberately does not
-return an incomplete renderer to the engine. Registry contents and other
-vtable entries are not implemented; no window or GL context is created.
-Test only with a disposable copy of the game.
+placeholder registry addresses, and invokes initialization slot +0x2c. It
+probes a hidden temporary GL window and deliberately terminates rather than
+returning the incomplete renderer to the engine. Registry contents and most
+vtable entries are not implemented. Test only with a disposable copy of the game.
 
 `python3 scripts/test-rust-renderer.py` checks hook installation in a
 disposable Wine directory without `RendOGL.dll`; it does not start the engine.
 `python3 scripts/test-renderer-textures.py` separately compares sampled texture
 dimension rounding against the selected original DLL under Wine; it does not
 test rendering or run when the scaffold is selected normally.
+
+On a graphical Wine desktop, `python3 scripts/test-rust-renderer-trap.py --visible`
+also shows an isolated 800x600 window for up to three seconds, draws a diagnostic
+quad, verifies its pixels, and presents the frame with `SwapBuffers`. This
+uses a disposable directory and synthetic engine callbacks; it does not render
+the game or change the display mode. Without `--visible`, the script remains
+headless-safe and accepts window creation failure.
 
 ## Experimental native startup
 

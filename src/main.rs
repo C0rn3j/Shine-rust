@@ -2278,6 +2278,8 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
     if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() != Some(std::ffi::OsStr::new("1"))
         || std::env::var_os("SHINE_TEST_RUST_RENDERER_WINDOW").is_some() {
         let synthetic = std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1"));
+        let visible = synthetic
+            && std::env::var_os("SHINE_TEST_RUST_RENDERER_VISIBLE").as_deref() == Some(std::ffi::OsStr::new("1"));
         let mut synthetic_output = ptr::null_mut();
         let engine_window = if synthetic {
             if std::env::var_os("SHINE_TEST_RUST_RENDERER_ENGINE_WINDOW").is_some() {
@@ -2293,7 +2295,12 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
             }
         };
         let result = rust_renderer_window::probe(settings.width, settings.height, settings.color as u8,
-            settings.depth as u8, settings.alpha as u8, settings.stencil as u8, engine_window, &filter);
+            settings.depth as u8, settings.alpha as u8, settings.stencil as u8, engine_window, &filter, visible);
+        let result = result.and_then(|(context, renderer)| {
+            let presented = if visible { context.present_diagnostic(3000) } else { Ok(()) };
+            drop(context);
+            presented.map(|()| renderer)
+        });
         if synthetic && !synthetic_output.is_null() {
             log("Rust renderer: synthetic HWND output was not restored; terminating");
             ExitProcess(1);

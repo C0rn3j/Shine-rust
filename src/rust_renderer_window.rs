@@ -1,4 +1,4 @@
-//! Temporary WGL bootstrap, with optional engine window procedure and HWND output.
+//! Owned WGL bootstrap, with optional engine window procedure and HWND output.
 use std::ffi::{c_char, c_void, CStr};
 use std::ptr;
 
@@ -29,6 +29,15 @@ struct PixelFormat {
     damage_mask: u32,
 }
 
+#[repr(C)]
+struct Rect { left: i32, top: i32, right: i32, bottom: i32 }
+
+#[repr(C)]
+struct Message {
+    window: Handle, message: u32, wparam: usize, lparam: isize,
+    time: u32, x: i32, y: i32,
+}
+
 #[link(name = "user32")]
 extern "system" {
     fn RegisterClassA(class: *const WndClass) -> u16;
@@ -40,12 +49,19 @@ extern "system" {
     fn DefWindowProcA(window: Handle, msg: u32, wparam: usize, lparam: isize) -> isize;
     fn GetDC(window: Handle) -> Handle;
     fn ReleaseDC(window: Handle, dc: Handle) -> i32;
+    fn AdjustWindowRect(rect: *mut Rect, style: u32, menu: i32) -> i32;
+    fn ShowWindow(window: Handle, command: i32) -> i32;
+    fn UpdateWindow(window: Handle) -> i32;
+    fn PeekMessageA(message: *mut Message, window: Handle, min: u32, max: u32, remove: u32) -> i32;
+    fn TranslateMessage(message: *const Message) -> i32;
+    fn DispatchMessageA(message: *const Message) -> isize;
 }
 
 #[link(name = "gdi32")]
 extern "system" {
     fn ChoosePixelFormat(dc: Handle, format: *const PixelFormat) -> i32;
     fn SetPixelFormat(dc: Handle, index: i32, format: *const PixelFormat) -> i32;
+    fn SwapBuffers(dc: Handle) -> i32;
 }
 
 #[link(name = "kernel32")]
@@ -55,6 +71,8 @@ extern "system" {
     fn FreeLibrary(module: Handle) -> i32;
     fn GetProcAddress(module: Handle, name: *const c_char) -> *mut c_void;
     fn GetLastError() -> u32;
+    fn GetTickCount() -> u32;
+    fn Sleep(milliseconds: u32);
 }
 
 unsafe extern "system" fn window_proc(window: Handle, msg: u32, wparam: usize, lparam: isize) -> isize {
@@ -139,7 +157,10 @@ impl shine_launcher::rendogl::packed_state::PackedStateGl for GlPackedState<'_> 
     fn get_error(&mut self) -> u32 { unsafe { (self.gl.get_error)() } }
 }
 
-struct Bootstrap {
+/// Owns the current context and its window; never move it to another thread.
+/// The engine-facing renderer lifecycle and fullscreen handling are not yet
+/// implemented. Dropping this value tears down every acquired resource.
+pub struct WindowContext {
     instance: Handle,
     registered: bool,
     window: Handle,
@@ -152,11 +173,12 @@ struct Bootstrap {
     output: *mut Handle,
     previous_output: Handle,
     published: bool,
+    _thread_bound: std::marker::PhantomData<std::rc::Rc<()>>,
 }
 
 const CLASS: &[u8] = b"ShineRustWglBootstrap\0";
 
-impl Drop for Bootstrap {
+impl Drop for WindowContext {
     fn drop(&mut self) {
         unsafe {
             if self.current {
@@ -191,6 +213,28 @@ impl Drop for Bootstrap {
     }
 }
 
+impl WindowContext {
+    /// Present the already drawn diagnostic frame, pumping messages for a
+    /// bounded interval. Only used with the isolated diagnostic window.
+    pub unsafe fn present_diagnostic(&self, milliseconds: u32) -> Result<(), String> {
+        if SwapBuffers(self.dc) == 0 { return Err(format!("SwapBuffers failed: {}", GetLastError())); }
+        super::log("Rust renderer: diagnostic frame presented with SwapBuffers");
+        let start = GetTickCount();
+        while GetTickCount().wrapping_sub(start) < milliseconds {
+            let mut message: Message = std::mem::zeroed();
+            while PeekMessageA(&mut message, ptr::null_mut(), 0, 0, 1) != 0 {
+                if message.message == 0x0012 || (message.window == self.window && message.message == 0x0010) {
+                    return Ok(()); // WM_QUIT / WM_CLOSE; owner destroys window.
+                }
+                TranslateMessage(&message);
+                DispatchMessageA(&message);
+            }
+            Sleep(10);
+        }
+        Ok(())
+    }
+}
+
 #[link(name = "kernel32")]
 extern "system" {
     fn GetCurrentProcess() -> Handle;
@@ -214,14 +258,17 @@ pub unsafe fn synthetic_engine_window(output: *mut Handle) -> EngineWindow {
     }
 }
 
-/// All resources are temporary. Engine HWND publication is restored on teardown.
-pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str) -> Result<String, String> {
+/// Returns the live resource owner. Engine HWND publication is restored when
+/// the owner is dropped. Visible mode is restricted to the isolated window.
+pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool) -> Result<(WindowContext, String), String> {
     debug_assert_eq!(std::mem::size_of::<PixelFormat>(), 40);
-    let mut state = Bootstrap {
+    if visible && engine.is_some() { return Err("visible diagnostic requires isolated window".into()); }
+    let mut state = WindowContext {
         instance: GetModuleHandleA(ptr::null()), registered: false, window: ptr::null_mut(),
         dc: ptr::null_mut(), module: ptr::null_mut(), context: ptr::null_mut(), current: false,
         make_current: None, delete_context: None,
         output: ptr::null_mut(), previous_output: ptr::null_mut(), published: false,
+        _thread_bound: std::marker::PhantomData,
     };
     if let Some(ref engine) = engine {
         if engine.instance.is_null() || engine.procedure == 0 || engine.output.is_null() {
@@ -246,9 +293,19 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     let title = engine.as_ref().map_or(&b"Shine Rust WGL bootstrap\0"[..], |e| e.title.as_slice());
     let x = engine.as_ref().map_or(0, |e| e.x);
     let y = engine.as_ref().map_or(0, |e| e.y);
+    let style = if visible { 0x00cf0000 } else { 0x80000000 }; // WS_OVERLAPPEDWINDOW / WS_POPUP
+    let mut rect = Rect { left: 0, top: 0, right: width, bottom: height };
+    if visible && AdjustWindowRect(&mut rect, style, 0) == 0 {
+        return Err(format!("AdjustWindowRect failed: {}", GetLastError()));
+    }
     state.window = CreateWindowExA(0, CLASS.as_ptr().cast(), title.as_ptr().cast(),
-        0x80000000, x, y, width, height, ptr::null_mut(), ptr::null_mut(), state.instance, ptr::null_mut());
+        style, x, y, rect.right - rect.left, rect.bottom - rect.top,
+        ptr::null_mut(), ptr::null_mut(), state.instance, ptr::null_mut());
     if state.window.is_null() { return Err(format!("CreateWindowExA failed: {}", GetLastError())); }
+    if visible {
+        ShowWindow(state.window, 4); // SW_SHOWNOACTIVATE; no display-mode change.
+        UpdateWindow(state.window);
+    }
     if !state.output.is_null() {
         let mut written = 0;
         if WriteProcessMemory(GetCurrentProcess(), state.output.cast(), (&state.window as *const Handle).cast(), 4, &mut written) == 0 || written != 4 {
@@ -409,7 +466,7 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
         return Err(format!("fog texture upload failed: GL error {error:#x}, size {uploaded_width}x{uploaded_height}, cleanup error {cleanup_error:#x}"));
     }
     draw_result?;
-    super::log("Rust renderer: hidden diagnostic fog-textured quad drawn; center/corner pixels verified");
+    super::log("Rust renderer: diagnostic fog-textured quad drawn; center/corner pixels verified");
     super::log("Rust renderer: 256x32 fog pixels uploaded and temporary texture deleted (DLL lookup matched Wine oracle; registry pending)");
-    Ok(renderer)
+    Ok((state, renderer))
 }
