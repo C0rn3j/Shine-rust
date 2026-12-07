@@ -2232,7 +2232,7 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
                 ExitProcess(1);
             }
         }
-        log("Rust renderer: UNIMPLEMENTED persistent engine window, fullscreen mode and renderer resources; terminating");
+        log("Rust renderer: UNIMPLEMENTED default/fog textures, fonts and persistent engine window; terminating");
     } else {
         log("Rust renderer: UNIMPLEMENTED window/context creation; terminating (synthetic test skips graphical probe)");
     }

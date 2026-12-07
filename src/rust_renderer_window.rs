@@ -64,6 +64,38 @@ unsafe extern "system" fn window_proc(window: Handle, msg: u32, wparam: usize, l
 type MakeCurrent = unsafe extern "system" fn(Handle, Handle) -> i32;
 type DeleteContext = unsafe extern "system" fn(Handle) -> i32;
 
+struct GlFns {
+    clear_color: unsafe extern "system" fn(f32, f32, f32, f32),
+    clear_depth: unsafe extern "system" fn(f64),
+    cull_face: unsafe extern "system" fn(u32),
+    color: unsafe extern "system" fn(f32, f32, f32, f32),
+    enable: unsafe extern "system" fn(u32),
+    disable: unsafe extern "system" fn(u32),
+    shade_model: unsafe extern "system" fn(u32),
+    depth_func: unsafe extern "system" fn(u32),
+    fog: unsafe extern "system" fn(u32, f32),
+    enable_client_state: unsafe extern "system" fn(u32),
+    polygon_mode: unsafe extern "system" fn(u32, u32),
+    depth_mask: unsafe extern "system" fn(u8),
+    get_error: unsafe extern "system" fn() -> u32,
+}
+
+impl shine_launcher::rendogl::gl_state::GlState for GlFns {
+    fn clear_color(&mut self, r:f32,g:f32,b:f32,a:f32) { unsafe { (self.clear_color)(r,g,b,a) } }
+    fn clear_depth(&mut self, n:f64) { unsafe { (self.clear_depth)(n) } }
+    fn cull_face(&mut self, n:u32) { unsafe { (self.cull_face)(n) } }
+    fn color(&mut self,r:f32,g:f32,b:f32,a:f32) { unsafe { (self.color)(r,g,b,a) } }
+    fn enable(&mut self,n:u32) { unsafe { (self.enable)(n) } }
+    fn disable(&mut self,n:u32) { unsafe { (self.disable)(n) } }
+    fn shade_model(&mut self,n:u32) { unsafe { (self.shade_model)(n) } }
+    fn depth_func(&mut self,n:u32) { unsafe { (self.depth_func)(n) } }
+    fn fog(&mut self,n:u32,v:f32) { unsafe { (self.fog)(n,v) } }
+    fn enable_client_state(&mut self,n:u32) { unsafe { (self.enable_client_state)(n) } }
+    fn polygon_mode(&mut self,f:u32,m:u32) { unsafe { (self.polygon_mode)(f,m) } }
+    fn depth_mask(&mut self,b:bool) { unsafe { (self.depth_mask)(b as u8) } }
+    fn get_error(&mut self) -> u32 { unsafe { (self.get_error)() } }
+}
+
 struct Bootstrap {
     instance: Handle,
     registered: bool,
@@ -214,5 +246,24 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     state.current = true;
     let renderer = get_string(0x1f01);
     if renderer.is_null() { return Err("glGetString(GL_RENDERER) returned null".into()); }
-    Ok(CStr::from_ptr(renderer).to_string_lossy().into_owned())
+    let renderer = CStr::from_ptr(renderer).to_string_lossy().into_owned();
+    let mut gl = GlFns {
+        clear_color: std::mem::transmute(symbol(b"glClearColor\0")?),
+        clear_depth: std::mem::transmute(symbol(b"glClearDepth\0")?),
+        cull_face: std::mem::transmute(symbol(b"glCullFace\0")?),
+        color: std::mem::transmute(symbol(b"glColor4f\0")?),
+        enable: std::mem::transmute(symbol(b"glEnable\0")?),
+        disable: std::mem::transmute(symbol(b"glDisable\0")?),
+        shade_model: std::mem::transmute(symbol(b"glShadeModel\0")?),
+        depth_func: std::mem::transmute(symbol(b"glDepthFunc\0")?),
+        fog: std::mem::transmute(symbol(b"glFogf\0")?),
+        enable_client_state: std::mem::transmute(symbol(b"glEnableClientState\0")?),
+        polygon_mode: std::mem::transmute(symbol(b"glPolygonMode\0")?),
+        depth_mask: std::mem::transmute(symbol(b"glDepthMask\0")?),
+        get_error: std::mem::transmute(symbol(b"glGetError\0")?),
+    };
+    shine_launcher::rendogl::gl_state::initialize_core_state(&mut gl)
+        .map_err(|error| format!("core GL state failed: GL error {error:#x}"))?;
+    super::log("Rust renderer: core fixed-function GL state initialized (texture filters, caches and extensions pending)");
+    Ok(renderer)
 }

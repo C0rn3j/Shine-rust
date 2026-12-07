@@ -787,3 +787,13 @@ are pointers to HINSTANCE and WNDPROC storage, confirmed by instructions at
 fullscreen mode is not set, and no context or renderer object survives the
 intentional stop. Headless Wine tests cannot exercise successful publication;
 engine-procedure interactions and restoration need a graphical real run.
+
+A graphical run subsequently confirmed temporary engine HWND publication,
+WGL context creation, and restoration of the prior HWND. The next milestone
+applies the unconditional fixed-function subset of `InitializeOpenGLRenderState`
+(`0x20055a80`) while that context is current, checking GL errors before and
+after. It does not initialize texture filters, renderer-side caches,
+multitexture/cubemap features, or the real default and fog textures. The
+default images are archive-loaded; the fog image depends on an initialized
+lookup table and has not been replaced by an invented placeholder. Tests verify
+the state call sequence using a mock; real GL state execution remains unverified.
