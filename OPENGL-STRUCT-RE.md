@@ -773,8 +773,17 @@ real engine run.
 
 A subsequent real run confirmed the settings callback returned 2560x1600,
 fullscreen 1, 32/16/8/8-bit color/depth/alpha/stencil. The temporary WGL
-bootstrap uses the requested pixel depths but deliberately ignores fullscreen
-and position: it uses a private hidden window and does not change display mode,
-publish an engine HWND, use the engine window procedure, or retain the context.
+bootstrap uses the requested pixel depths but deliberately ignores fullscreen:
+it uses a hidden window and does not change display mode or retain the context.
 The original fullscreen path uses ChangeDisplaySettingsA before window
 creation. The probe does not replace engine window ownership or shutdown.
+
+The private WGL bootstrap was verified in a graphical user run on Mesa Radeon.
+The next version uses the engine-provided title, window procedure and instance
+for a hidden temporary window, publishes HWND to the engine output while it is
+alive, then restores the prior output during cleanup. Interface +0xa0 and +0xa4
+are pointers to HINSTANCE and WNDPROC storage, confirmed by instructions at
+0x2007b72a; +0x9c is the HWND output pointer. The window is not shown or focused,
+fullscreen mode is not set, and no context or renderer object survives the
+intentional stop. Headless Wine tests cannot exercise successful publication;
+engine-procedure interactions and restoration need a graphical real run.

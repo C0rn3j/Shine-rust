@@ -21,19 +21,22 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
     env.update(WINEPREFIX="/tmp/opencode/shine-oracle-wine", WINEDEBUG="-all",
                SHINE_RUST_RENDERER="1", SHINE_RUST_RENDERER_TRAP="1",
                SHINE_TEST_RUST_RENDERER_TRAP="1")
-    for case in ("success", "missing_export", "missing_cvar", "window"):
+    for case in ("success", "missing_export", "missing_cvar", "window", "engine_window"):
         logfile = bin_dir / "shine-rust.log"
         if logfile.exists():
             logfile.unlink()
         env.pop("SHINE_TEST_RUST_RENDERER_MISSING_EXPORT", None)
         env.pop("SHINE_TEST_RUST_RENDERER_MISSING_CVAR", None)
         env.pop("SHINE_TEST_RUST_RENDERER_WINDOW", None)
+        env.pop("SHINE_TEST_RUST_RENDERER_ENGINE_WINDOW", None)
         if case == "missing_export":
             env["SHINE_TEST_RUST_RENDERER_MISSING_EXPORT"] = "1"
         if case == "missing_cvar":
             env["SHINE_TEST_RUST_RENDERER_MISSING_CVAR"] = "1"
-        if case == "window":
+        if case in ("window", "engine_window"):
             env["SHINE_TEST_RUST_RENDERER_WINDOW"] = "1"
+        if case == "engine_window":
+            env["SHINE_TEST_RUST_RENDERER_ENGINE_WINDOW"] = "1"
         run = subprocess.run(["wine", str(bin_dir / "Shine.exe")], cwd=bin_dir,
                              env=env, timeout=120, capture_output=True)
         log = logfile.read_text(errors="replace") if logfile.exists() else ""
@@ -43,7 +46,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             expected.append("driver probe failed: missing driver export shine_test_missing_gl_export; libraries released")
         elif case == "missing_cvar":
             expected.append("video settings failed: missing cvar vid_height")
-        elif case == "window":
+        elif case in ("window", "engine_window"):
             expected.append("video settings 800x600")
             if not any(item in log for item in (
                 "temporary WGL context created; GL_RENDERER=",
@@ -51,6 +54,8 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             )):
                 raise SystemExit(f"graphical probe produced no result:\n{log}\n{run.stderr!r}")
             print("Graphical probe:", next(line for line in log.splitlines() if "temporary WGL context " in line))
+            if "temporary HWND published to engine output" in log and "previous engine HWND restored" not in log:
+                raise SystemExit(f"published HWND not restored:\n{log}")
         else:
             expected += ["context-creation exports resolved and libraries released",
                          "video settings 800x600 fullscreen=0 position=20,30 color=32 depth=24 alpha=8 stencil=8",

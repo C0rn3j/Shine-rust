@@ -2024,6 +2024,43 @@ static mut RUST_TEXTURE_REGISTRY: shine_launcher::rendogl::registry::TextureRegi
 static mut RUST_EFFECTOR_ITEMS: u32 = 0;
 static mut RUST_EFFECTOR_COUNT: u32 = 0;
 static mut RUST_FIND_CVAR: u32 = 0;
+static mut RUST_WINDOW_INPUTS: [u32; 3] = [0; 3];
+
+unsafe fn renderer_read_word(address: *const c_void) -> Result<u32, String> {
+    let mut value = 0u32;
+    let mut count = 0;
+    if address.is_null() || ReadProcessMemory(GetCurrentProcess(), address,
+        (&mut value as *mut u32).cast(), 4, &mut count) == 0 || count != 4 {
+        return Err(format!("unreadable window input at {address:p}"));
+    }
+    Ok(value)
+}
+
+unsafe fn renderer_engine_window(title: *const c_char, x: i32, y: i32) -> Result<rust_renderer_window::EngineWindow, String> {
+    let [output, instance_ptr, proc_ptr] = RUST_WINDOW_INPUTS;
+    let instance = renderer_read_word(instance_ptr as *const c_void)?;
+    let procedure = renderer_read_word(proc_ptr as *const c_void)?;
+    if output == 0 || instance == 0 || procedure == 0 || title.is_null() {
+        return Err("null engine window input or title".into());
+    }
+    let mut bytes = Vec::new();
+    for offset in 0..256 {
+        let mut byte = 0u8;
+        let mut count = 0;
+        if ReadProcessMemory(GetCurrentProcess(), title.wrapping_add(offset).cast(),
+            (&mut byte as *mut u8).cast(), 1, &mut count) == 0 || count != 1 {
+            return Err("unreadable engine window title".into());
+        }
+        bytes.push(byte);
+        if byte == 0 {
+            return Ok(rust_renderer_window::EngineWindow {
+                instance: instance as Handle, procedure: procedure as usize,
+                output: output as *mut Handle, title: bytes, x, y,
+            });
+        }
+    }
+    Err("engine window title exceeds 255 bytes".into())
+}
 
 #[derive(Debug)]
 struct RendererVideoSettings {
@@ -2145,7 +2182,7 @@ unsafe fn probe_default_gl_driver() -> Result<(), String> {
     Ok(())
 }
 
-unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, _title: *const c_char) -> u32 {
+unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: *const c_char) -> u32 {
     match probe_default_gl_driver() {
         Ok(()) => log("Rust renderer: default OpenGL and GDI libraries loaded; context-creation exports resolved and libraries released"),
         Err(error) => {
@@ -2167,15 +2204,35 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, _title:
     };
     if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() != Some(std::ffi::OsStr::new("1"))
         || std::env::var_os("SHINE_TEST_RUST_RENDERER_WINDOW").is_some() {
-        match rust_renderer_window::probe(settings.width, settings.height, settings.color as u8,
-            settings.depth as u8, settings.alpha as u8, settings.stencil as u8) {
+        let synthetic = std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1"));
+        let mut synthetic_output = ptr::null_mut();
+        let engine_window = if synthetic {
+            if std::env::var_os("SHINE_TEST_RUST_RENDERER_ENGINE_WINDOW").is_some() {
+                Some(rust_renderer_window::synthetic_engine_window(&mut synthetic_output))
+            } else { None }
+        } else {
+            match renderer_engine_window(title, settings.x, settings.y) {
+                Ok(window) => Some(window),
+                Err(error) => {
+                    log(&format!("Rust renderer: engine window inputs failed: {error}; terminating"));
+                    ExitProcess(1);
+                }
+            }
+        };
+        let result = rust_renderer_window::probe(settings.width, settings.height, settings.color as u8,
+            settings.depth as u8, settings.alpha as u8, settings.stencil as u8, engine_window);
+        if synthetic && !synthetic_output.is_null() {
+            log("Rust renderer: synthetic HWND output was not restored; terminating");
+            ExitProcess(1);
+        }
+        match result {
             Ok(renderer) => log(&format!("Rust renderer: temporary WGL context created; GL_RENDERER={renderer}; temporary resource cleanup attempted")),
             Err(error) => {
                 log(&format!("Rust renderer: temporary WGL context failed: {error}; temporary resource cleanup attempted; terminating"));
                 ExitProcess(1);
             }
         }
-        log("Rust renderer: UNIMPLEMENTED engine-owned window, fullscreen mode and renderer resources; terminating");
+        log("Rust renderer: UNIMPLEMENTED persistent engine window, fullscreen mode and renderer resources; terminating");
     } else {
         log("Rust renderer: UNIMPLEMENTED window/context creation; terminating (synthetic test skips graphical probe)");
     }
@@ -2228,6 +2285,11 @@ unsafe extern "thiscall" fn rust_render_load(
         // only the six factory outputs, never copy or read the rest.
         let bytes = interface.cast::<u8>();
         RUST_FIND_CVAR = ptr::read_unaligned(bytes.add(0x84).cast::<u32>());
+        RUST_WINDOW_INPUTS = [
+            ptr::read_unaligned(bytes.add(0x9c).cast::<u32>()),
+            ptr::read_unaligned(bytes.add(0xa0).cast::<u32>()),
+            ptr::read_unaligned(bytes.add(0xa4).cast::<u32>()),
+        ];
         for (offset, value) in [
             (0xac, exchange.model_load_callback), (0xb0, exchange.model_items_address),
             (0xb4, exchange.model_count_address), (0xb8, exchange.texture_registry_address),

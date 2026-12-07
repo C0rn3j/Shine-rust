@@ -1,4 +1,4 @@
-//! Temporary, private WGL bootstrap. This is not yet the engine-owned window.
+//! Temporary WGL bootstrap, with optional engine window procedure and HWND output.
 use std::ffi::{c_char, c_void, CStr};
 use std::ptr;
 
@@ -74,6 +74,9 @@ struct Bootstrap {
     current: bool,
     make_current: Option<MakeCurrent>,
     delete_context: Option<DeleteContext>,
+    output: *mut Handle,
+    previous_output: Handle,
+    published: bool,
 }
 
 const CLASS: &[u8] = b"ShineRustWglBootstrap\0";
@@ -93,32 +96,92 @@ impl Drop for Bootstrap {
             }
             if !self.dc.is_null() && ReleaseDC(self.window, self.dc) == 0 { super::log("Rust renderer: cleanup ReleaseDC failed"); }
             if !self.window.is_null() && DestroyWindow(self.window) == 0 { super::log("Rust renderer: cleanup DestroyWindow failed"); }
+            if self.published {
+                let mut current: Handle = ptr::null_mut();
+                let mut count = 0usize;
+                if ReadProcessMemory(GetCurrentProcess(), self.output.cast(), (&mut current as *mut Handle).cast(), 4, &mut count) != 0
+                    && count == 4 && current == self.window {
+                    if WriteProcessMemory(GetCurrentProcess(), self.output.cast(), (&self.previous_output as *const Handle).cast(), 4, &mut count) == 0 || count != 4 {
+                        super::log("Rust renderer: cleanup restoring engine HWND failed");
+                    } else {
+                        super::log("Rust renderer: previous engine HWND restored");
+                    }
+                } else {
+                    super::log("Rust renderer: cleanup did not restore changed or unreadable engine HWND");
+                }
+            }
             if self.registered && UnregisterClassA(CLASS.as_ptr().cast(), self.instance) == 0 { super::log("Rust renderer: cleanup UnregisterClassA failed"); }
             if !self.module.is_null() && FreeLibrary(self.module) == 0 { super::log("Rust renderer: cleanup FreeLibrary failed"); }
         }
     }
 }
 
-/// Returns only after the temporary context, DC, window, class and DLL reference
-/// have been released. No display mode or engine HWND storage is changed.
-pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8) -> Result<String, String> {
+#[link(name = "kernel32")]
+extern "system" {
+    fn GetCurrentProcess() -> Handle;
+    fn ReadProcessMemory(process: Handle, address: *const c_void, buffer: *mut c_void, size: usize, read: *mut usize) -> i32;
+    fn WriteProcessMemory(process: Handle, address: *mut c_void, buffer: *const c_void, size: usize, written: *mut usize) -> i32;
+}
+
+pub struct EngineWindow {
+    pub instance: Handle,
+    pub procedure: usize,
+    pub output: *mut Handle,
+    pub title: Vec<u8>,
+    pub x: i32,
+    pub y: i32,
+}
+
+pub unsafe fn synthetic_engine_window(output: *mut Handle) -> EngineWindow {
+    EngineWindow {
+        instance: GetModuleHandleA(ptr::null()), procedure: window_proc as *const () as usize,
+        output, title: b"Synthetic engine window\0".to_vec(), x: 20, y: 30,
+    }
+}
+
+/// All resources are temporary. Engine HWND publication is restored on teardown.
+pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>) -> Result<String, String> {
     debug_assert_eq!(std::mem::size_of::<PixelFormat>(), 40);
     let mut state = Bootstrap {
         instance: GetModuleHandleA(ptr::null()), registered: false, window: ptr::null_mut(),
         dc: ptr::null_mut(), module: ptr::null_mut(), context: ptr::null_mut(), current: false,
         make_current: None, delete_context: None,
+        output: ptr::null_mut(), previous_output: ptr::null_mut(), published: false,
     };
+    if let Some(ref engine) = engine {
+        if engine.instance.is_null() || engine.procedure == 0 || engine.output.is_null() {
+            return Err("null engine window input".into());
+        }
+        state.instance = engine.instance;
+        state.output = engine.output;
+        let mut read = 0;
+        if ReadProcessMemory(GetCurrentProcess(), state.output.cast(), (&mut state.previous_output as *mut Handle).cast(), 4, &mut read) == 0 || read != 4 {
+            return Err("unreadable engine HWND output".into());
+        }
+    }
     if state.instance.is_null() { return Err(format!("GetModuleHandleA failed: {}", GetLastError())); }
     let class = WndClass {
-        style: 0x20, proc: window_proc, class_extra: 0, window_extra: 0, instance: state.instance,
+        style: 0x20, proc: engine.as_ref().map_or(window_proc as WndProc, |e| std::mem::transmute(e.procedure)),
+        class_extra: 0, window_extra: 0, instance: state.instance,
         icon: ptr::null_mut(), cursor: ptr::null_mut(), background: ptr::null_mut(),
         menu: ptr::null(), name: CLASS.as_ptr().cast(),
     };
     if RegisterClassA(&class) == 0 { return Err(format!("RegisterClassA failed: {}", GetLastError())); }
     state.registered = true;
-    state.window = CreateWindowExA(0, CLASS.as_ptr().cast(), b"Shine Rust WGL bootstrap\0".as_ptr().cast(),
-        0x80000000, 0, 0, width, height, ptr::null_mut(), ptr::null_mut(), state.instance, ptr::null_mut());
+    let title = engine.as_ref().map_or(&b"Shine Rust WGL bootstrap\0"[..], |e| e.title.as_slice());
+    let x = engine.as_ref().map_or(0, |e| e.x);
+    let y = engine.as_ref().map_or(0, |e| e.y);
+    state.window = CreateWindowExA(0, CLASS.as_ptr().cast(), title.as_ptr().cast(),
+        0x80000000, x, y, width, height, ptr::null_mut(), ptr::null_mut(), state.instance, ptr::null_mut());
     if state.window.is_null() { return Err(format!("CreateWindowExA failed: {}", GetLastError())); }
+    if !state.output.is_null() {
+        let mut written = 0;
+        if WriteProcessMemory(GetCurrentProcess(), state.output.cast(), (&state.window as *const Handle).cast(), 4, &mut written) == 0 || written != 4 {
+            return Err("cannot publish engine HWND".into());
+        }
+        state.published = true;
+        super::log("Rust renderer: temporary HWND published to engine output");
+    }
     state.dc = GetDC(state.window);
     if state.dc.is_null() { return Err(format!("GetDC failed: {}", GetLastError())); }
     let mut format: PixelFormat = std::mem::zeroed();
