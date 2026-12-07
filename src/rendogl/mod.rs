@@ -5,6 +5,7 @@
 //! contracts are understood well enough to return a usable object.
 
 pub mod texture;
+pub mod font;
 
 /// Indicates that the renderer scaffold cannot yet construct a renderer.
 pub fn renderer_available() -> bool {

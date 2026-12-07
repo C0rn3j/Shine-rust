@@ -82,6 +82,7 @@ class ProgressTests(unittest.TestCase):
             "program": {"name": "RendOGL.dll", "sha256": renderer["sha256"]},
             "functions": [{"rva": "7b610", "address": "2007b610", "name": "renderer_init"},
                           {"rva": "1000", "address": "20001000", "name": "unknown"},
+                          {"rva": "44f90", "address": "20044f90", "name": "load_fonts"},
                           {"rva": "7d0c0", "address": "2007d0c0", "name": "extract_channel"},
                           {"rva": "7d1d0", "address": "2007d1d0", "name": "round_dimension"}],
             "structs": [],

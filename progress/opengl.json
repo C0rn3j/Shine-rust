@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x44f90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/rendogl/font.rs::parse"],
+      "evidence": ["src/rendogl/font.rs::reads_records_and_signed_first_word", "src/rendogl/font.rs::validates_count_and_length", "OPENGL-STRUCT-RE.md"],
+      "notes": "Models .ofs metric framing only, safely rejecting negative counts and short reads instead of duplicating DLL behavior. Does not implement renderer font lookup, effector resolution, scaling, file IO, or glyph rendering."
+    },
     "0x7d1d0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",

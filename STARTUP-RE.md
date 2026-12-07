@@ -226,8 +226,14 @@ value semantics and relationship to `-dedicated` are not yet established.
    it uses the configured value. `LoadAndInitializeRenderDriver` (`1013ba10`)
    requires a dot in the selection, derives a DLL name, loads it, resolves
    `PackageRenderConstructor`, constructs the driver and calls its virtual
-   initializer +0x2c. Construction or initialization failure returns null.
-   The local example specifies `RendOGL.Default`.
+    initializer +0x2c. Construction or initialization failure returns null.
+    The local example specifies `RendOGL.Default`.
+    The loader calls the factory with three cdecl arguments and, on success,
+    invokes the optional callback before copying six words from the interface
+    at +0xac through +0xc4 (excluding +0xbc) to engine globals. It then
+    invokes vtable +0x2c via thiscall; on failure it invokes vtable +0x28 with
+    argument 1. `ShineRendererInterfaceStartupPartial` in Ghidra records the
+    observed offsets, not a complete interface or proven ownership contract.
 8. Draw localized loading progress. For client-enabled mode initialize sound
    backend and MCI CD audio. Register the world `map_noareas` variable. Then
    initialize HUD (`Interface.iface`, crosshair textures and weapon resources)
