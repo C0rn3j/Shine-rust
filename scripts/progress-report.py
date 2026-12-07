@@ -121,6 +121,7 @@ def main():
     parser.add_argument("--dll", type=Path, help="also verify actual DLL SHA-256")
     parser.add_argument("--json", type=Path, help="write joined full inventory as JSON")
     parser.add_argument("--csv", type=Path, help="write function summary as CSV")
+    parser.add_argument("--structs-csv", type=Path, help="write struct inventory as CSV")
     args = parser.parse_args()
     try:
         inventory = load(args.inventory)
@@ -140,6 +141,18 @@ def main():
                     writer.writerow({"address": row["address"], "rva": row["rva"], "name": row["name"],
                         **{k: p.get(k, "") for k in ("implementation", "verification", "deployment", "switch")},
                         "rust": "; ".join(p.get("rust", [])), "call_sites": "; ".join(p.get("call_sites", []))})
+        if args.structs_csv:
+            with args.structs_csv.open("w", encoding="utf-8", newline="") as file:
+                writer = csv.DictWriter(file, fieldnames=["path", "size", "alignment", "packed",
+                    "description", "fields", "status", "rust", "evidence", "notes"])
+                writer.writeheader()
+                for row in result["structs"]:
+                    p = row["progress"]
+                    writer.writerow({**{k: row.get(k, "") for k in
+                                        ("path", "size", "alignment", "packed", "description")},
+                        "fields": json.dumps(row.get("fields", []), ensure_ascii=False),
+                        "status": p.get("status", "unknown"), "rust": "; ".join(p.get("rust", [])),
+                        "evidence": "; ".join(p.get("evidence", [])), "notes": p.get("notes", "")})
         print(f"Program: {result['program']['name']} SHA-256 {result['program']['sha256']}")
         print(f"Functions: {len(result['functions'])}; structs: {len(result['structs'])}")
         for axis in ("implementation", "verification", "deployment"):

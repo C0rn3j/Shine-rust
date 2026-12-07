@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import copy
+import csv
 import importlib.util
 import json
 from pathlib import Path
@@ -103,6 +104,34 @@ class ProgressTests(unittest.TestCase):
             duplicate.write_text(json.dumps(self.manifest), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "found 2"):
                 report.select_manifest(self.inventory, [root / "progress/shineeng.json", duplicate])
+
+    def test_structs_csv_and_json(self):
+        fields = [{"offset": 0, "name": "a,b", "type": "/int", "bit_size": 3}]
+        self.inventory["structs"][0].update(size=4, alignment=4, packed=False,
+                                            description="example", fields=fields)
+        self.manifest["structs"]["/test/example"] = {
+            "status": "mapped", "rust": [], "evidence": [], "notes": "reviewed"}
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            inventory = directory / "inventory.json"
+            manifest = directory / "manifest.json"
+            output = directory / "report.json"
+            structs = directory / "structs.csv"
+            inventory.write_text(json.dumps(self.inventory), encoding="utf-8")
+            manifest.write_text(json.dumps(self.manifest), encoding="utf-8")
+            run = subprocess.run([sys.executable, str(root / "scripts/progress-report.py"),
+                                  str(inventory), "--manifest", str(manifest),
+                                  "--json", str(output), "--structs-csv", str(structs)],
+                                 capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(json.loads(output.read_text())["structs"][0]["fields"], fields)
+            with structs.open(newline="", encoding="utf-8") as file:
+                rows = list(csv.DictReader(file))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["path"], "/test/example")
+            self.assertEqual(rows[0]["status"], "mapped")
+            self.assertEqual(rows[0]["notes"], "reviewed")
+            self.assertEqual(json.loads(rows[0]["fields"]), fields)
 
 
 if __name__ == "__main__":

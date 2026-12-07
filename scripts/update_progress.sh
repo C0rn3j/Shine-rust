@@ -17,9 +17,11 @@ rm -f /tmp/RendOGL-inventory.json
 python /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts/progress-report.py /tmp/ShineEng-inventory.json \
   --dll /home/c0rn3j/_MOUNT_AI/HTT/Bin/ShineEng.dll \
   --json /tmp/ShineEng-progress.json \
-  --csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/ShineEng.csv
+  --csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/ShineEng.csv \
+  --structs-csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/ShineEng-structs.csv
 
 python /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts/progress-report.py /tmp/RendOGL-inventory.json \
   --dll /home/c0rn3j/_MOUNT_AI/HTT/Bin/RendOGL.dll \
   --json /tmp/RendOGL-progress.json \
-  --csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/RendOGL.csv
+  --csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/RendOGL.csv \
+  --structs-csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/RendOGL-structs.csv
