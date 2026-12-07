@@ -81,6 +81,7 @@ unsafe extern "system" fn window_proc(window: Handle, msg: u32, wparam: usize, l
 
 type MakeCurrent = unsafe extern "system" fn(Handle, Handle) -> i32;
 type DeleteContext = unsafe extern "system" fn(Handle) -> i32;
+type GetCurrent = unsafe extern "system" fn() -> Handle;
 
 struct GlFns {
     clear_color: unsafe extern "system" fn(f32, f32, f32, f32),
@@ -179,6 +180,10 @@ pub struct WindowContext {
     current: bool,
     make_current: Option<MakeCurrent>,
     delete_context: Option<DeleteContext>,
+    get_current_context: Option<GetCurrent>,
+    get_current_dc: Option<GetCurrent>,
+    previous_context: Handle,
+    previous_dc: Handle,
     output: *mut Handle,
     previous_output: Handle,
     published: bool,
@@ -194,7 +199,9 @@ const CLASS: &[u8] = b"ShineRustWglBootstrap\0";
 impl Drop for WindowContext {
     fn drop(&mut self) {
         unsafe {
-            if self.current && self.diagnostic_texture != 0 {
+            let owns_current = self.current && self.get_current_context
+                .map_or(false, |get_current| get_current() == self.context);
+            if owns_current && self.diagnostic_texture != 0 {
                 if let Some(delete) = self.delete_texture {
                     delete(1, &self.diagnostic_texture);
                     if self.texture_error.map_or(false, |get_error| get_error() != 0) {
@@ -203,10 +210,17 @@ impl Drop for WindowContext {
                         super::log("Rust renderer: diagnostic texture deleted before context teardown");
                     }
                 }
+            } else if self.current && self.diagnostic_texture != 0 {
+                super::log("Rust renderer: diagnostic context is no longer current; texture left to context destruction");
             }
-            if self.current {
+            if owns_current {
                 if let Some(make_current) = self.make_current {
-                    if make_current(ptr::null_mut(), ptr::null_mut()) == 0 { super::log("Rust renderer: cleanup wglMakeCurrent failed"); }
+                    if make_current(self.previous_dc, self.previous_context) == 0 {
+                        super::log("Rust renderer: cleanup restoring previous WGL context failed");
+                        if make_current(ptr::null_mut(), ptr::null_mut()) == 0 {
+                            super::log("Rust renderer: cleanup clearing WGL context failed");
+                        }
+                    }
                 }
             }
             if !self.context.is_null() {
@@ -251,6 +265,9 @@ impl WindowContext {
                 }
                 TranslateMessage(&message);
                 DispatchMessageA(&message);
+            }
+            if self.get_current_context.map_or(true, |get_current| get_current() != self.context) {
+                return Err("diagnostic WGL context is no longer current".into());
             }
             let draw = self.diagnostic_draw.as_mut().ok_or("missing diagnostic draw state")?;
             (draw.bind)(0x0de1, self.diagnostic_texture);
@@ -303,6 +320,8 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
         instance: GetModuleHandleA(ptr::null()), registered: false, window: ptr::null_mut(),
         dc: ptr::null_mut(), module: ptr::null_mut(), context: ptr::null_mut(), current: false,
         make_current: None, delete_context: None,
+        get_current_context: None, get_current_dc: None,
+        previous_context: ptr::null_mut(), previous_dc: ptr::null_mut(),
         output: ptr::null_mut(), previous_output: ptr::null_mut(), published: false,
         diagnostic_texture: 0, delete_texture: None, texture_error: None, diagnostic_draw: None,
         _thread_bound: std::marker::PhantomData,
@@ -374,11 +393,22 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     let create: unsafe extern "system" fn(Handle) -> Handle = std::mem::transmute(symbol(b"wglCreateContext\0")?);
     state.make_current = Some(std::mem::transmute(symbol(b"wglMakeCurrent\0")?));
     state.delete_context = Some(std::mem::transmute(symbol(b"wglDeleteContext\0")?));
+    state.get_current_context = Some(std::mem::transmute(symbol(b"wglGetCurrentContext\0")?));
+    state.get_current_dc = Some(std::mem::transmute(symbol(b"wglGetCurrentDC\0")?));
     let get_string: unsafe extern "system" fn(u32) -> *const c_char = std::mem::transmute(symbol(b"glGetString\0")?);
     state.context = create(state.dc);
     if state.context.is_null() { return Err(format!("wglCreateContext failed: {}", GetLastError())); }
+    state.previous_context = state.get_current_context.unwrap()();
+    state.previous_dc = state.get_current_dc.unwrap()();
     if state.make_current.unwrap()(state.dc, state.context) == 0 {
-        return Err(format!("wglMakeCurrent failed: {}", GetLastError()));
+        let error = GetLastError();
+        // A failed wglMakeCurrent can leave the calling thread without its
+        // former context. Restore it even though this owner never became current.
+        if !state.previous_context.is_null()
+            && state.make_current.unwrap()(state.previous_dc, state.previous_context) == 0 {
+            super::log("Rust renderer: restoring previous WGL context after failed bind failed");
+        }
+        return Err(format!("wglMakeCurrent failed: {error}"));
     }
     state.current = true;
     let renderer = get_string(0x1f01);
