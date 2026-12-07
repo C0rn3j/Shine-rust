@@ -545,6 +545,11 @@ isolated controlled DLL-oracle and packet tests. Document each result with
 its evidence and unknowns, rather than treating name/string matches as proof.
 # Client snapshot follow-up
 
+The HUD routine `ServerDrawClientMessageGraphs` (`0x100219d0`) samples
+per-client diagnostic series labeled reliable/unreliable messages or object
+messages when its display is enabled. This observation concerns graph display,
+not packet format or network behavior; see `HUD-RE.md`.
+
 The subsequent review found `ClientPredictPlayerStateFromCommands`
 (`0x10012ef0`), which initializes from snapshot state, replays eligible queued
 input commands, and accumulates prediction correction. It falls back to
