@@ -53,11 +53,30 @@ reached a match and exited using the CD-check replacement and with the
 crashing intro video disabled; other configurations remain unverified. Keep
 original files and test only on a separate copy of the installation.
 
-## Experimental native Linux executable
+## Build variants
 
-Run `cargo build --release` on Linux, then `target/release/Shine`. This builds
-a native executable without Wine or game DLLs; it still depends on normal Linux
-system libraries. It attempts the beginning of `RunShineEngine`, makes a native
+The project builds three variants (paths relative to this directory):
+
+| Variant | Build command | Output |
+| --- | --- | --- |
+| Windows DLL-backed launcher | `cargo build --release --target i686-pc-windows-gnu --bin Shine` | `target/i686-pc-windows-gnu/release/Shine.exe` |
+| Windows native scaffold | `cargo build --release --target i686-pc-windows-gnu --bin ShineNative` | `target/i686-pc-windows-gnu/release/ShineNative.exe` |
+| Linux native scaffold | `cargo build --release --bin ShineNative` | `target/release/ShineNative` |
+
+The Windows builds above require the i686 Rust target and MinGW toolchain.
+Building without `--bin` builds both binaries for the selected target. On
+Linux, `Shine` is also an alias for the same native scaffold.
+
+The DLL-backed launcher still loads the original game DLLs and patches
+selected calls; it is not a standalone engine. The Windows native scaffold
+does not require game DLLs, but does import Windows system/runtime DLLs. It is
+a console executable; run it from a terminal to see its diagnostic.
+
+## Experimental native startup
+
+The native Linux and Windows scaffolds use the same Rust startup path. The
+Linux executable needs neither Wine nor game DLLs, but still depends on normal
+Linux system libraries. Each attempts the beginning of `RunShineEngine`, makes a native
 allocation for the first 0x9c-byte profile object, and exits with an error at
 the unimplemented `ConfigFileConstructAndLoad` constructor. It does not load
 game assets, create a window, or run the game. It is a startup scaffold, not
@@ -67,7 +86,11 @@ The allocation wrapper is only modeled: zero size skips the callback, while
 nonzero size delegates to it. Native storage uses a Rust allocation rather than
 the original engine allocator, and is not verified against its heap, failure,
 or lifetime semantics. More startup, platform, rendering, and game code must be
-ported before the Linux executable can proceed.
+ported before either native executable can proceed.
+
+`cargo test` tests both Linux entry points. After cross-building, run
+`python3 scripts/test-native-windows.py` to exercise the Windows scaffold
+under Wine in a temporary directory without game DLLs.
 
 For Ghidra inventory exports and Rust replacement tracking, see
 [`progress/README.md`](progress/README.md).

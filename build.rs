@@ -17,7 +17,7 @@ fn main() {
         .status()
         .expect("failed to run i686-w64-mingw32-windres");
     assert!(status.success(), "windres failed to compile icon.rc");
-    println!("cargo:rustc-link-arg={}", exports.display());
-    println!("cargo:rustc-link-arg={}", resource.display());
-    println!("cargo:rustc-link-arg=-mwindows");
+    println!("cargo:rustc-link-arg-bin=Shine={}", exports.display());
+    println!("cargo:rustc-link-arg-bin=Shine={}", resource.display());
+    println!("cargo:rustc-link-arg-bin=Shine=-mwindows");
 }

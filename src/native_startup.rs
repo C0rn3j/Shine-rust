@@ -2,6 +2,15 @@
 
 use std::fmt;
 
+/// Run the native startup path with a console diagnostic on failure.
+pub fn run() {
+    eprintln!("Shine: experimental native {} startup (no game DLLs)", std::env::consts::OS);
+    if let Err(error) = attempt() {
+        eprintln!("Shine: {error}");
+        std::process::exit(1);
+    }
+}
+
 /// Portable model of the wrapper's zero-size check and allocator dispatch.
 /// The real DLL passes a fixed label as well; allocator internals and failure
 /// behavior are not established. This does not implement its Windows ABI.

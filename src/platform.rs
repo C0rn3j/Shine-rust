@@ -11,14 +11,7 @@ fn main() {
 
 #[cfg(target_os = "linux")]
 fn main() {
-    eprintln!("Shine: experimental native Linux startup (no game DLLs)");
-    match shine_launcher::native_startup::attempt() {
-        Err(error) => {
-            eprintln!("Shine: {error}");
-            std::process::exit(1);
-        }
-        Ok(()) => {}
-    }
+    shine_launcher::native_startup::run();
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
