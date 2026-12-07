@@ -95,8 +95,10 @@ Each mapped function records independent axes:
   `intentional_bypass`. A candidate has Rust code but equivalence is not proven.
 * `verification`: `unverified`, `oracle_sampled`, `guard_tested`, or
   `installation_tested`. These are descriptions of evidence, not guarantees.
-* `deployment`: `test_only`, `partial_call_sites`, `in_function_guard`, or
-  `fully_replaced`. Include every redirected `call_sites` RVA for a partial
+* `deployment`: `test_only`, `partial_call_sites`, `vtable_slots`,
+  `in_function_guard`, or `fully_replaced`. Include each replaced vtable entry
+  RVA in `vtable_slots`; this does not imply direct calls were replaced.
+  Include every redirected `call_sites` RVA for a partial
   call-site deployment and the default-on environment `switch` if applicable.
 
 Every function entry requires `rust` and `evidence` references. References use

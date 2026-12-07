@@ -47,6 +47,14 @@ unsafe extern "thiscall" fn network_client_port_base_bridge(_network: *mut u8) -
     u32::from(shine_launcher::network::client_port_base())
 }
 
+/// Winsock LAN driver slot +0x48: scan using the driver's own open callback.
+unsafe extern "thiscall" fn network_port_scan_bridge(driver: *mut u8) -> i32 {
+    let vtable = ptr::read(driver.cast::<*const usize>());
+    let open: unsafe extern "thiscall" fn(*mut u8, i32) -> i32 =
+        std::mem::transmute(ptr::read(vtable.add(3)));
+    shine_launcher::network::open_client_port_range(|port| open(driver, i32::from(port)))
+}
+
 static NETWORK_ORACLE_RESULT: AtomicI32 = AtomicI32::new(0);
 static NETWORK_ORACLE_ERROR: AtomicI32 = AtomicI32::new(0);
 static NETWORK_ORACLE_ERRORS_CALLED: AtomicI32 = AtomicI32::new(0);
@@ -281,7 +289,7 @@ unsafe extern "thiscall" fn network_oracle_open(driver: *mut NetworkOracleDriver
 /// functions and never installs a hook or opens a network socket.
 unsafe fn compare_network_channel_helpers(engine: Handle) -> Result<(), String> {
     use shine_launcher::network::{
-        compare_ipv4_addresses, open_client_port_range, Ipv4Endpoint, ReliableChannelState,
+        compare_ipv4_addresses, Ipv4Endpoint, ReliableChannelState,
     };
     verify_engine(engine)?;
     let base = engine as usize;
@@ -350,12 +358,12 @@ unsafe fn compare_network_channel_helpers(engine: Handle) -> Result<(), String> 
             vtable: vtable.as_ptr(), success_port, result, count: 0, ports: [0; 256],
         };
         let original = scan(&mut driver);
-        let mut visited = Vec::new();
-        let rust = open_client_port_range(|port| {
-            visited.push(port);
-            if i32::from(port) == success_port { result } else { -1 }
-        });
-        if original != rust || driver.count != visited.len() || driver.ports[..driver.count] != visited {
+        let mut replacement_driver = NetworkOracleDriver {
+            vtable: vtable.as_ptr(), success_port, result, count: 0, ports: [0; 256],
+        };
+        let rust = network_port_scan_bridge((&mut replacement_driver as *mut NetworkOracleDriver).cast());
+        if original != rust || driver.count != replacement_driver.count
+            || driver.ports[..driver.count] != replacement_driver.ports[..replacement_driver.count] {
             return Err(format!("network port scanner differs for {success_port}"));
         }
     }
@@ -382,6 +390,27 @@ unsafe fn compare_network_channel_helpers(engine: Handle) -> Result<(), String> 
         }
     }
     log("network channel DLL comparison passed: 12000 synthetic states; no hook installed");
+    Ok(())
+}
+
+unsafe fn install_network_port_scan(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let slot = (base + 0x15bd10) as *mut usize;
+    if ptr::read_volatile(slot) != base + 0x12da20 {
+        return Err("Winsock port scanner vtable slot does not match baseline".into());
+    }
+    let mut old = 0;
+    if VirtualProtect(slot.cast(), std::mem::size_of::<usize>(), 0x04, &mut old) == 0 {
+        return Err(format!("VirtualProtect failed: {}", GetLastError()));
+    }
+    ptr::write_volatile(slot, network_port_scan_bridge as *const () as usize);
+    let mut ignored = 0;
+    if VirtualProtect(slot.cast(), std::mem::size_of::<usize>(), old, &mut ignored) == 0 {
+        log(&format!("fatal: could not restore network vtable page protection: {}", GetLastError()));
+        std::process::exit(1);
+    }
+    log("network port scanner vtable replacement installed: slot RVA=0x15bd10");
     Ok(())
 }
 
@@ -422,6 +451,15 @@ unsafe fn test_network_helper_installation(engine: Handle, enabled: bool) -> Res
     };
     if scan(&mut driver) != 42 || driver.count != 3 || driver.ports[..3] != [29200, 29201, 29202] {
         return Err("installed network port-base call failed".into());
+    }
+    let scan_enabled = replacement_enabled("SHINE_REPLACE_NETWORK_PORT_SCAN");
+    let slot = ptr::read_volatile((base + 0x15bd10) as *const usize);
+    let expected = if scan_enabled { network_port_scan_bridge as *const () as usize } else { base + 0x12da20 };
+    if slot != expected { return Err(format!("network scanner vtable target {slot:#x}, expected {expected:#x}")); }
+    let installed: unsafe extern "thiscall" fn(*mut NetworkOracleDriver) -> i32 = std::mem::transmute(slot);
+    driver.count = 0;
+    if installed(&mut driver) != 42 || driver.count != 3 || driver.ports[..3] != [29200, 29201, 29202] {
+        return Err("installed network scanner vtable call failed".into());
     }
     log("network helper installed-call test passed");
     Ok(())
@@ -3141,6 +3179,18 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("network helper replacements disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_NETWORK_PORT_SCAN") {
+            let saved_error = GetLastError();
+            match compare_network_channel_helpers(engine) {
+                Ok(()) => if let Err(error) = install_network_port_scan(engine) {
+                    log(&format!("network port scanner not replaced: {error}"));
+                },
+                Err(error) => log(&format!("network port scanner comparison FAILED or skipped: {error}; replacement disabled")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("network port scanner replacement disabled");
         }
         if std::env::var_os("SHINE_TEST_NETWORK_HOOKS").as_deref() == Some(std::ffi::OsStr::new("1")) {
             match test_network_helper_installation(engine, replacement_enabled("SHINE_REPLACE_NETWORK_HELPERS")) {

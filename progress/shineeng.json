@@ -46,11 +46,13 @@
     },
     "0x12da20": {
       "implementation": "candidate",
-      "verification": "oracle_sampled",
-      "deployment": "test_only",
-      "rust": ["src/network.rs::open_client_port_range", "src/main.rs::compare_network_channel_helpers"],
-      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
-      "notes": "Scanner checked against the DLL with a synthetic vtable, including success at first, middle and last port, zero handle, and exhaustion; no actual bind or ABI bridge."
+      "verification": "installation_tested",
+      "deployment": "vtable_slots",
+      "rust": ["src/network.rs::open_client_port_range", "src/main.rs::network_port_scan_bridge", "src/main.rs::compare_network_channel_helpers"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py", "scripts/test-network-hooks.py"],
+      "vtable_slots": ["0x15bd10"],
+      "switch": "SHINE_REPLACE_NETWORK_PORT_SCAN",
+      "notes": "Default-on Winsock LAN driver slot; bridge compared against DLL with a synthetic vtable and installed entry exercised. Direct calls and other drivers remain original; no live bind or interactive multiplayer test."
     },
     "0x3e50": {
       "implementation": "candidate",

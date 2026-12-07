@@ -63,6 +63,11 @@ or NAT traversal. DLL comparisons and Wine installation/opt-out tests passed;
 interactive multiplayer has not yet been tested with these replacements.
 See `NETWORK-RE.md` for exact sites and limitations.
 
+The Winsock per-peer port scanner is also replaced by default at its driver
+vtable slot. Use `SHINE_REPLACE_NETWORK_PORT_SCAN=0` to keep that slot original.
+Its DLL oracle and installed-slot tests use mock bind callbacks; real network
+and interactive multiplayer behavior remain unverified.
+
 `SHINE_REPLACE_STARTUP_OPTIONS=0` opts out of a sampled-DLL-checked Rust
 replacement for eleven known direct option lookup call sites. It does not replace
 engine startup or indirect option lookup calls. The comparison and installation

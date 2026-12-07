@@ -58,6 +58,13 @@ class ProgressTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "requires fully implemented"):
             report.generate(self.inventory, self.manifest, None)
 
+    def test_vtable_slots_require_rvas(self):
+        entry = self.manifest["functions"]["0x12da20"]
+        for slots in ([], ["-1"], ["not-a-slot"], ["0xABCD"]):
+            entry["vtable_slots"] = slots
+            with self.assertRaisesRegex(ValueError, "vtable"):
+                report.generate(self.inventory, self.manifest, None)
+
     def test_selects_both_manifests_by_hash(self):
         self.assertEqual(report.select_manifest(self.inventory).name, "shineeng.json")
         renderer = report.load(root / "progress/opengl.json")

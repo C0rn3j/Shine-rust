@@ -36,8 +36,8 @@ the IPv4 comparator on synthetic sockaddr values with different padding, and
 exercises the original port scanner through a synthetic vtable at first,
 middle and last success, zero-valued socket, and exhaustion. These are sampled
 DLL oracle comparisons, not live socket or interactive game tests. The
-scanner's open operation is supplied by a callback; the scanner and binder
-are not hooked. The reliable-send decision
+scanner's open operation is supplied by a callback; the binder is not
+hooked. The reliable-send decision
 uses a signed comparison and compares raw reliable flag values, not normalized
 booleans. Relevant Ghidra functions now have pre-comments documenting these
 observations.
@@ -54,6 +54,18 @@ logged; there is no batch-atomic installation. Wine tests verify targets in
 default and opt-out modes and execute the patched no-pending wrapper and
 port scanner. They do not execute the enclosing gameplay callers for the
 other three sites. Interactive multiplayer remains untested.
+
+The Winsock LAN driver's port-scan vtable slot at RVA `15bd10` is also
+default-on through a Rust thiscall bridge; `SHINE_REPLACE_NETWORK_PORT_SCAN=0`
+opts out independently. The bridge calls the actual driver's virtual bind
+callback for each candidate and stops on the first result other than -1.
+The DLL hash, original vtable pointer, and sampled DLL comparison are checked
+before installation. The slot is replaced, not the original function entry:
+direct calls and other drivers remain unchanged. Consequently the separate
+port-base call-site replacement at `12da2b` is used when the original
+scanner runs, not by the replacement scanner. Wine tests execute the
+installed vtable slot against a mock driver with all combinations of scanner
+and helper opt-outs; no real bind or interactive multiplayer has been tested.
 
 The Wine oracle also exercises the original `WinsockReceiveDatagram`
 (`1012dad0`) and `WinsockSendDatagram` (`1012dc00`) using temporary,

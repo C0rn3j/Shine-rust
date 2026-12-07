@@ -9,7 +9,7 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 exe = root / "target/i686-pc-windows-gnu/release/Shine.exe"
 avi = root.parent / "NMG/HTT/Data/Video/intronmg.avi"
-switches = ["SHINE_FOLDER_MUSIC", "SHINE_FIX_DATAGRAM_SOURCE", "SHINE_FIX_STATUS", "SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_SPARKS_DEP", "SHINE_REPLACE_NETWORK_HELPERS", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
+switches = ["SHINE_FOLDER_MUSIC", "SHINE_FIX_DATAGRAM_SOURCE", "SHINE_FIX_STATUS", "SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_SPARKS_DEP", "SHINE_REPLACE_NETWORK_HELPERS", "SHINE_REPLACE_NETWORK_PORT_SCAN", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
             "SHINE_REPLACE_AVI_START_CLOCK", "SHINE_REPLACE_AVI_FILE",
             "SHINE_REPLACE_RENDER_PARSER", "SHINE_REPLACE_CONSOLE_LINK_CHECK",
             "SHINE_SKIP_CD_CHECK", "SHINE_REPLACE_STARTUP_OPTIONS", "SHINE_REPLACE_SIZE_BUFFER_INIT", "SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT", "SHINE_REPLACE_STARTUP_CONFIG_STRING", "SHINE_REPLACE_CONFIG_SECTION", "SHINE_REPLACE_CONFIG_KEY", "SHINE_REPLACE_CONFIG_ENUM", "SHINE_REPLACE_CONFIG_INTEGER", "SHINE_REPLACE_CONFIG_FLOAT", "SHINE_REPLACE_CVAR_STRING", "SHINE_REPLACE_COMMAND_LOOKUP", "SHINE_REPLACE_CVAR_FIND", "SHINE_REPLACE_CONFIG_SECTION_ENUM", "SHINE_REPLACE_STARTUP_CLEARS", "SHINE_REPLACE_INPUT_TOKENS",
@@ -85,6 +85,7 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
                     "RendOGL extension buffer fix installed" in log or
                     "RendOGL sparks executable-page fix installed" in log or
                     "status command fix installed" in log or
+                    "network port scanner vtable replacement installed" in log or
                     "datagram source mismatch guard installed" in log or
                     "client server-message literal format guard installed" in log):
                 raise SystemExit(f"opt-out installed a hook:\n{log}")
@@ -96,6 +97,7 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
                 raise SystemExit(f"startup option replacement missing:\n{log}")
         elif ("folder music hooks installed" not in log or
               "datagram source mismatch guard installed" not in log or
+              "network port scanner vtable replacement installed" not in log or
               "status command fix installed" not in log or
               "client server-message literal format guard installed" not in log or
               "RendOGL extension buffer fix installed" not in log or

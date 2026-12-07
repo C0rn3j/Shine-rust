@@ -12,7 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 IMPLEMENTATION = {"candidate", "guard_only", "intentional_bypass", "fully_implemented"}
 VERIFICATION = {"unverified", "oracle_sampled", "guard_tested", "installation_tested"}
-DEPLOYMENT = {"test_only", "partial_call_sites", "in_function_guard", "fully_replaced"}
+DEPLOYMENT = {"test_only", "partial_call_sites", "vtable_slots", "in_function_guard", "fully_replaced"}
 MANIFESTS = (ROOT / "progress/shineeng.json", ROOT / "progress/opengl.json")
 
 
@@ -76,6 +76,13 @@ def generate(inventory, manifest, dll):
                 fail(f"{rva}: invalid call site")
         if entry["deployment"] == "partial_call_sites" and not entry.get("call_sites"):
             fail(f"{rva}: partial call-site deployment requires call_sites")
+        if entry["deployment"] == "vtable_slots":
+            slots = entry.get("vtable_slots")
+            if not isinstance(slots, list) or not slots:
+                fail(f"{rva}: vtable deployment requires vtable_slots")
+            for slot in slots:
+                if not isinstance(slot, str) or not re.fullmatch(r"0x[0-9a-f]+", slot):
+                    fail(f"{rva}: invalid vtable slot RVA")
         if entry["deployment"] == "fully_replaced" and entry["implementation"] != "fully_implemented":
             fail(f"{rva}: fully replaced requires fully implemented")
 
