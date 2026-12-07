@@ -583,7 +583,7 @@ The trailing bytes are not guaranteed initialized by every constructor.
 `ServerMoveCommandPartial` retains its 16-byte size, but bytes +4 through +9
 are now three separately modeled 16-bit values. `NetworkWriteCompactRecordDelta`
 (`10002510`) and `NetworkReadCompactRecordDelta` (`100026d0`) independently
-encode/decode each word; their meaning has not been established. The same
+encode/decode each word. The same
 functions encode bytes +0x0a through +0x0c and the 16-bit value at +0x0e,
 but do not access +0x0d. `ServerReadDeltaMoveCommands` (`1004de00`) zeroes
 the baseline and decodes subsequent 16-byte records in stack storage before
@@ -591,3 +591,14 @@ copying four words to client state. The skipped byte in those destinations is
 not initialized by the decoder itself; whether this matters is unverified.
 The type remains partial because field semantics and the skipped byte's role
 are unresolved.
+
+Further tracing identifies +4/+6/+8 as encoded view-angle components:
+`ClientInputBuildUserCommand` (`1001c340`) converts three client view angles
+into 16-bit values, and `FUN_10122530` adds per-axis offsets and converts them
+back for movement. +0x0a, +0x0b and +0x0c are signed forward, lateral and
+vertical movement inputs respectively, based on their vector arithmetic in
+`FUN_10120cc0` (`10120cc0`). The client builder zeroes all 16 bytes first.
+The byte at +0x0d remains unclassified: the codec skips it, and zeroing the
+client's copy does not prove that it is padding or that the received copy is
+initialized. The original component names and button-bit meanings also need
+verification, so the Ghidra type remains partial.

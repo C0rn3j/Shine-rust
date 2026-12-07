@@ -1,10 +1,18 @@
 # Server trace result follow-up
 
-`ServerTraceResultPartial` is still incomplete, but its +0x18 field is now
-modeled as a three-float collision-plane normal. In
+`ServerTraceResultPartial` is still incomplete. In
 `ServerTraceBoxAgainstTransformedObject` (`10059530`), the three words are
 rotated when a transformed trace hits; `ClientReflectObjectTrajectoryOnCollision`
 (`1000dad0`) uses the corresponding trace words in a reflection dot product.
 `ServerTraceBoxWorldAndObjects` (`10059a80`) copies 15 words, supporting the
-0x3c-byte extent of this trace result. The flags and remaining bytes at
-+0x24 through +0x37 still need investigation.
+0x3c-byte extent of this trace result.
+
+`FUN_10129c00` copies five words from a collision plane to +0x18, writes
+the selected brush-side surface pointer at +0x2c and brush contents at +0x30.
+The first two words behave as all-solid and start-solid flags: the routine
+sets start-solid when the start is inside a brush, and additionally sets
+all-solid if the end is inside. `ServerClipBoxTraceToAreaObjects`
+(`10059840`) sets +0x34 to -1 or -2 on respective object paths and writes the
+hit object at +0x38. The exact +0x34 meaning, surface type, and two trailing
+bytes inside the embedded collision plane remain unresolved. The Ghidra type
+retains `Partial` rather than claiming those details are known.
