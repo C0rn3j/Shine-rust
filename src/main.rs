@@ -1,5 +1,4 @@
-#![windows_subsystem = "windows"]
-
+#[path = "music_windows.rs"]
 mod music_windows;
 
 use std::ffi::{c_char, c_void, CStr};
@@ -2983,7 +2982,7 @@ unsafe fn module_path(module: Handle) -> String {
     String::from_utf8_lossy(&buffer[..n]).into_owned()
 }
 
-fn main() {
+pub fn main() {
     unsafe {
         let instance = GetModuleHandleA(ptr::null());
         let command = winmain_command_line(GetCommandLineA());

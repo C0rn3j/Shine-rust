@@ -45,13 +45,29 @@ Everything below this text is AI-generated information.
 
 # Experimental Rust Shine.exe
 
-This is a **32-bit Windows launcher**, not a rewrite of the engine or game.
+The Windows build is a **32-bit launcher**, not a rewrite of the engine or game.
 It is based on static inspection of `../Bin/Shine.exe`, SHA-256
 `4b458184aadb529685f045264488f1f29af9c64719362ec6f36ee8eb277e37d7`.
 It has been cross-compiled and its exports checked. One user-reported test
 reached a match and exited using the CD-check replacement and with the
 crashing intro video disabled; other configurations remain unverified. Keep
 original files and test only on a separate copy of the installation.
+
+## Experimental native Linux executable
+
+Run `cargo build --release` on Linux, then `target/release/Shine`. This builds
+a native executable without Wine or game DLLs; it still depends on normal Linux
+system libraries. It attempts the beginning of `RunShineEngine`, makes a native
+allocation for the first 0x9c-byte profile object, and exits with an error at
+the unimplemented `ConfigFileConstructAndLoad` constructor. It does not load
+game assets, create a window, or run the game. It is a startup scaffold, not
+a playable port. Arguments and working directory are not yet used.
+
+The allocation wrapper is only modeled: zero size skips the callback, while
+nonzero size delegates to it. Native storage uses a Rust allocation rather than
+the original engine allocator, and is not verified against its heap, failure,
+or lifetime semantics. More startup, platform, rendering, and game code must be
+ported before the Linux executable can proceed.
 
 For Ghidra inventory exports and Rust replacement tracking, see
 [`progress/README.md`](progress/README.md).

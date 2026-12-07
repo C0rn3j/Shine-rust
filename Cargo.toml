@@ -3,14 +3,15 @@ name = "shine-launcher"
 version = "0.1.0"
 edition = "2021"
 build = "build.rs"
+autobins = false
 
 [dependencies]
-sha2 = "0.10"
 lewton = "0.10"
 
 [target.'cfg(windows)'.dependencies]
+sha2 = "0.10"
 rodio = { version = "0.17", default-features = false }
 
 [[bin]]
 name = "Shine"
-path = "src/main.rs"
+path = "src/platform.rs"

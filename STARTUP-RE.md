@@ -337,7 +337,12 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   allocator slot +8 with that pointer and clears +4; always clears +0xc and
   then +8. EAX remains zero on the null branch or the allocator's return on
   the other branch. Object identity, indirect callers and failure behavior
-  are unknown. Neither routine has a Rust replacement or oracle test here.
+  are unknown. Neither routine has a verified Rust replacement or oracle test.
+  `src/native_startup.rs` models the zero-size/dispatch boundary of `10007b10`
+  with a Rust-owned allocation adapter for the experimental Linux startup only.
+  It does not reproduce the engine allocator, its label, ABI, or lifetime.
+  That startup allocates 0x9c bytes as `RunShineEngine` does, then stops at the
+  unported `ConfigFileConstructAndLoad` (`1014de40`); no DLL is loaded.
 
 ### Clear helpers
 

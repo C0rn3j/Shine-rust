@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x7b10": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::allocate_wrapper", "src/native_startup.rs::attempt"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
+      "notes": "Native startup models zero-size and callback dispatch only; Rust-owned zero-filled storage is not the engine allocator. No DLL oracle, label, ABI, failure or lifetime equivalence. Not installed in Windows."
+    },
     "0x12d990": {
       "implementation": "candidate",
       "verification": "oracle_sampled",

@@ -12,7 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 IMPLEMENTATION = {"candidate", "guard_only", "intentional_bypass", "fully_implemented"}
 VERIFICATION = {"unverified", "oracle_sampled", "guard_tested", "installation_tested"}
-DEPLOYMENT = {"test_only", "partial_call_sites", "vtable_slots", "in_function_guard", "fully_replaced"}
+DEPLOYMENT = {"test_only", "native_scaffold", "partial_call_sites", "vtable_slots", "in_function_guard", "fully_replaced"}
 MANIFESTS = (ROOT / "progress/shineeng.json", ROOT / "progress/opengl.json")
 
 
