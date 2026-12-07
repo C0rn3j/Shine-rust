@@ -580,7 +580,7 @@ address, and `WinsockCompareIpv4Address` (`1012df30`) compares those fields.
 The trailing bytes are not guaranteed initialized by every constructor.
 # Move-command layout follow-up
 
-`ServerMoveCommandPartial` retains its 16-byte size, but bytes +4 through +9
+`ShineMoveCommand` (previously `ServerMoveCommandPartial`) is 16 bytes; +4 through +9
 are now three separately modeled 16-bit values. `NetworkWriteCompactRecordDelta`
 (`10002510`) and `NetworkReadCompactRecordDelta` (`100026d0`) independently
 encode/decode each word. The same
@@ -589,8 +589,6 @@ but do not access +0x0d. `ServerReadDeltaMoveCommands` (`1004de00`) zeroes
 the baseline and decodes subsequent 16-byte records in stack storage before
 copying four words to client state. The skipped byte in those destinations is
 not initialized by the decoder itself; whether this matters is unverified.
-The type remains partial because field semantics and the skipped byte's role
-are unresolved.
 
 Further tracing identifies +4/+6/+8 as encoded view-angle components:
 `ClientInputBuildUserCommand` (`1001c340`) converts three client view angles
@@ -598,13 +596,20 @@ into 16-bit values, and `FUN_10122530` adds per-axis offsets and converts them
 back for movement. +0x0a, +0x0b and +0x0c are signed forward, lateral and
 vertical movement inputs respectively, based on their vector arithmetic in
 `FUN_10120cc0` (`10120cc0`). The client builder zeroes all 16 bytes first.
-The byte at +0x0d remains unclassified: the codec skips it, and zeroing the
-client's copy does not prove that it is padding or that the received copy is
-initialized. The original component names and button-bit meanings also need
-verification, so the Ghidra type remains partial.
+The codec skips +0x0d, and zeroing the client's copy does not prove the
+received copy is initialized. The original component names and button-bit
+meanings also need verification.
 
-Follow-up boundary: `ClientInputGenerateAndSendCommands` (`1001c630`) passes
-the freshly built 16-byte command to an indirect callback before copying it
-into the command ring. The target and its effects on +0x0d were not resolved,
-so the builder's zero initialization alone cannot establish that the byte is
-always padding.
+Follow-up: `RunShineEngine` (`1013df70`) constructs the global application;
+`FUN_1013c030` constructs its +0x0c joystick object with `FUN_10131f20`.
+That constructor installs vtable `1015bf04`, whose +0x0c slot points to
+`10132640`. This is the indirect callback invoked by
+`ClientInputGenerateAndSendCommands` (`1001c630`). Raw disassembly from
+`10132640` through its returns at `10132a73` shows accesses to command angles
+and forward/side bytes but none to +0x0d. This callback is not currently a
+Ghidra function; no function was created. Together with the 16-bit buttons'
+alignment, builder zeroing, and codec omission, this supports treating +0x0d
+as an alignment byte in the complete observed 16-byte layout. Its original
+declaration and any unexamined external uses are not proven. The server
+decoder does not initialize this byte, so whole-record copies must not be
+assumed to contain a deterministic value there.
