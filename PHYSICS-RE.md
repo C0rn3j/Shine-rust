@@ -16,3 +16,12 @@ all-solid if the end is inside. `ServerClipBoxTraceToAreaObjects`
 hit object at +0x38. The exact +0x34 meaning, surface type, and two trailing
 bytes inside the embedded collision plane remain unresolved. The Ghidra type
 retains `Partial` rather than claiming those details are known.
+
+Further checks: `EntityDispatchCollisionTouchCallbacks` (`1004ac00`) forwards
+the plane at +0x18 and the pointer at +0x2c to both objects' touch callbacks,
+supporting the surface-pointer interpretation, but does not establish its
+concrete type. `WorldInitializeBoxHull` (`10128400`) initializes plane axis
+and sign fields at +0x10 and +0x11 but does not independently classify the
+two trailing bytes. The special +0x34 path invokes an indirect virtual method
+in `ServerClipBoxTraceToAreaObjects`; its target and resulting classification
+semantics have not been identified.

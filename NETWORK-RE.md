@@ -602,3 +602,9 @@ The byte at +0x0d remains unclassified: the codec skips it, and zeroing the
 client's copy does not prove that it is padding or that the received copy is
 initialized. The original component names and button-bit meanings also need
 verification, so the Ghidra type remains partial.
+
+Follow-up boundary: `ClientInputGenerateAndSendCommands` (`1001c630`) passes
+the freshly built 16-byte command to an indirect callback before copying it
+into the command ring. The target and its effects on +0x0d were not resolved,
+so the builder's zero initialization alone cannot establish that the byte is
+always padding.
