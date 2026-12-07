@@ -60,6 +60,17 @@ The user subsequently reported that the default-on option replacement build
 launched and worked in the game; this does not establish coverage of every
 option, locale or failure path.
 
+The default-on pointer-array constructor replacement `101507a0` covers five
+known direct configuration call sites; `SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT=0`
+retains the original. It writes the engine vtable, capacity, count and
+allocation quantum, requests wrapped `capacity * 4` bytes with the engine
+allocator when nonzero, and returns the receiver. A controlled-allocator
+DLL oracle checks object bytes, return, requested size/label, allocation
+failure, overflow and unaligned objects. The original constructor installs an
+SEH frame; the Rust bridge does not reproduce allocator-exception unwinding.
+The oracle temporarily substitutes the global allocator and is not tested
+against concurrent readers. No interactive test of this batch is claimed.
+
 ## Startup to menu: static reconstruction
 
 This section traces the ordinary non-dedicated route, not a successful runtime

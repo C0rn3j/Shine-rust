@@ -2,6 +2,16 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x1507a0": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::pointer_array_construct", "src/main.rs::compare_pointer_array_construct"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x14de75", "0x14e30a", "0x14e602", "0x14ed8b", "0x14f00f"],
+      "switch": "SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT",
+      "notes": "Default-on with guarded sites and sampled controlled-allocator oracle. Original SEH cleanup on allocator exceptions is not reproduced; indirect calls and interactive behavior remain unverified."
+    },
     "0x124c40": {
       "implementation": "candidate",
       "verification": "installation_tested",

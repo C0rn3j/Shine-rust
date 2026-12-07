@@ -58,6 +58,11 @@ sites; set `SHINE_REPLACE_SIZE_BUFFER_INIT=0` to keep the DLL implementation.
 Its mock-allocator oracle and installation are tested under Wine; this new
 batch has not yet been tested interactively.
 
+The configuration pointer-array constructor has a default-on replacement at
+five guarded call sites; set `SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT=0` to
+disable it. Wine tests cover normal and mock allocator-failure paths, not
+allocator exceptions or interactive game behavior.
+
 The startup buffer-clear and object-clear helpers are enabled at four selected
 call sites by default after DLL identity, instruction-byte and sampled oracle
 checks. Set `SHINE_REPLACE_STARTUP_CLEARS=0` to keep those original calls.

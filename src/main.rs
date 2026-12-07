@@ -16,6 +16,83 @@ static SIZE_BUFFER_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static SIZE_BUFFER_TEST_SIZE: AtomicI32 = AtomicI32::new(0);
 static SIZE_BUFFER_TEST_LABEL: AtomicI32 = AtomicI32::new(0);
 static SIZE_BUFFER_TEST_FAIL: AtomicI32 = AtomicI32::new(0);
+static POINTER_ARRAY_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static POINTER_ARRAY_TEST_SIZE: AtomicI32 = AtomicI32::new(0);
+static POINTER_ARRAY_TEST_LABEL: AtomicI32 = AtomicI32::new(0);
+
+unsafe extern "thiscall" fn pointer_array_test_allocate(
+    _allocator: *mut c_void, size: i32, label: *const c_char,
+) -> *mut u8 {
+    POINTER_ARRAY_TEST_SIZE.store(size, Ordering::Relaxed);
+    POINTER_ARRAY_TEST_LABEL.store((CStr::from_ptr(label).to_bytes() == b"malloc") as i32, Ordering::Relaxed);
+    if SIZE_BUFFER_TEST_FAIL.load(Ordering::Relaxed) != 0 { ptr::null_mut() }
+    else { 0x12345678usize as *mut u8 }
+}
+
+unsafe extern "thiscall" fn pointer_array_construct(
+    object: *mut u8, capacity: i32, quantum: i32,
+) -> *mut u8 {
+    let base = POINTER_ARRAY_ENGINE.load(Ordering::Acquire) as usize;
+    ptr::write_unaligned(object.add(8).cast::<i32>(), capacity);
+    ptr::write_unaligned(object.cast::<usize>(), base + 0x15cd44);
+    let bytes = capacity.wrapping_mul(4);
+    let data = if bytes == 0 { ptr::null_mut() } else {
+        let allocator = ptr::read_volatile((base + 0x34d84c) as *const *mut c_void);
+        let vtable = *(allocator as *const *const *const c_void);
+        let allocate: unsafe extern "thiscall" fn(*mut c_void, i32, *const c_char) -> *mut u8 =
+            std::mem::transmute(*vtable);
+        allocate(allocator, bytes, (base + 0x1699ec) as *const c_char)
+    };
+    ptr::write_unaligned(object.add(0x10).cast::<*mut u8>(), data);
+    ptr::write_unaligned(object.add(4).cast::<i32>(), 0);
+    ptr::write_unaligned(object.add(0x0c).cast::<i32>(), quantum);
+    object
+}
+
+unsafe fn compare_pointer_array_construct(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let entry = (base + 0x1507a0) as *const u8;
+    if std::slice::from_raw_parts(entry.add(0x32), 7) != [0xc1,0xe0,0x02,0x85,0xc0,0x74,0x10] {
+        return Err("pointer array constructor entry differs".into());
+    }
+    let original: unsafe extern "thiscall" fn(*mut u8, i32, i32) -> *mut u8 = std::mem::transmute(entry);
+    let global = (base + 0x34d84c) as *mut *mut c_void;
+    let old_allocator = ptr::read_volatile(global);
+    let old_base = POINTER_ARRAY_ENGINE.swap(engine, Ordering::AcqRel);
+    let table = [pointer_array_test_allocate as *const ()];
+    let mut fake = table.as_ptr();
+    ptr::write_volatile(global, (&mut fake as *mut *const *const ()).cast());
+    let mut matches = true;
+    for capacity in [0, 1, 64, -1, i32::MIN, 0x40000000, i32::MAX] {
+        for (offset, fail) in [(4usize, 0), (5, 0), (4, 1)] {
+            SIZE_BUFFER_TEST_FAIL.store(fail, Ordering::Relaxed);
+            let mut expected = [0xa5u8; 32];
+            let mut actual = expected;
+            POINTER_ARRAY_TEST_SIZE.store(0x123, Ordering::Relaxed);
+            POINTER_ARRAY_TEST_LABEL.store(0, Ordering::Relaxed);
+            let ep = expected.as_mut_ptr().add(offset);
+            let ap = actual.as_mut_ptr().add(offset);
+            let er = original(ep, capacity, -7);
+            let size = POINTER_ARRAY_TEST_SIZE.load(Ordering::Relaxed);
+            let label = POINTER_ARRAY_TEST_LABEL.load(Ordering::Relaxed);
+            POINTER_ARRAY_TEST_SIZE.store(0x123, Ordering::Relaxed);
+            POINTER_ARRAY_TEST_LABEL.store(0, Ordering::Relaxed);
+            let ar = pointer_array_construct(ap, capacity, -7);
+            if er != ep || ar != ap || expected != actual
+                || size != POINTER_ARRAY_TEST_SIZE.load(Ordering::Relaxed)
+                || label != POINTER_ARRAY_TEST_LABEL.load(Ordering::Relaxed) {
+                matches = false;
+            }
+        }
+    }
+    ptr::write_volatile(global, old_allocator);
+    POINTER_ARRAY_ENGINE.store(old_base, Ordering::Release);
+    SIZE_BUFFER_TEST_FAIL.store(0, Ordering::Relaxed);
+    if !matches { return Err("pointer array constructor DLL comparison differs".into()); }
+    log("pointer array constructor comparison passed: wraparound, alignment and allocation failure");
+    Ok(())
+}
 
 unsafe extern "thiscall" fn size_buffer_test_allocate(
     _allocator: *mut c_void, size: i32, label: *const c_char,
@@ -2130,6 +2207,29 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("startup option replacements disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT") {
+            let saved_error = GetLastError();
+            match compare_pointer_array_construct(engine) {
+                Ok(()) => {
+                    POINTER_ARRAY_ENGINE.store(engine, Ordering::Release);
+                    for (site, bytes) in [
+                        (0x14de75, [0xe8,0x26,0x29,0x00,0x00]),
+                        (0x14e30a, [0xe8,0x91,0x24,0x00,0x00]),
+                        (0x14e602, [0xe8,0x99,0x21,0x00,0x00]),
+                        (0x14ed8b, [0xe8,0x10,0x1a,0x00,0x00]),
+                        (0x14f00f, [0xe8,0x8c,0x17,0x00,0x00]),
+                    ] {
+                        if let Err(error) = install_call_hook(engine, site, bytes, pointer_array_construct as *const ()) {
+                            log(&format!("pointer array constructor replacement at {site:#x} not installed: {error}"));
+                        }
+                    }
+                }
+                Err(error) => log(&format!("pointer array constructor comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("pointer array constructor replacements disabled");
         }
         if replacement_enabled("SHINE_REPLACE_SIZE_BUFFER_INIT") {
             let saved_error = GetLastError();
