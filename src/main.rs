@@ -54,12 +54,12 @@ unsafe extern "system" fn network_oracle_last_error() -> i32 {
 
 /// Temporarily replaces DLL callback pointers only in the isolated oracle
 /// process; restores them even if a comparison returns early.
-struct NetworkOracleCallbacks {
-    slots: [*mut usize; 3],
-    original: [usize; 3],
+struct NetworkOracleCallbacks<const N: usize> {
+    slots: [*mut usize; N],
+    original: [usize; N],
 }
 
-impl Drop for NetworkOracleCallbacks {
+impl<const N: usize> Drop for NetworkOracleCallbacks<N> {
     fn drop(&mut self) {
         unsafe {
             for i in 0..self.slots.len() {
@@ -67,6 +67,90 @@ impl Drop for NetworkOracleCallbacks {
             }
         }
     }
+}
+
+static SOCKET_ORACLE_RETURNS: [AtomicI32; 3] = [AtomicI32::new(0), AtomicI32::new(0), AtomicI32::new(0)];
+static SOCKET_ORACLE_TRACE: std::sync::Mutex<Vec<[i64; 6]>> = std::sync::Mutex::new(Vec::new());
+
+unsafe extern "system" fn socket_oracle_create(family: i32, kind: i32, protocol: i32) -> i32 {
+    SOCKET_ORACLE_TRACE.lock().unwrap().push([1, family.into(), kind.into(), protocol.into(), 0, 0]);
+    SOCKET_ORACLE_RETURNS[0].load(Ordering::SeqCst)
+}
+
+unsafe extern "system" fn socket_oracle_ioctl(socket: i32, command: u32, enabled: *mut u32) -> i32 {
+    SOCKET_ORACLE_TRACE.lock().unwrap().push([2, socket.into(), command.into(), (*enabled).into(), 0, 0]);
+    *enabled = 7; // verify mutations do not alter the subsequent bind arguments
+    SOCKET_ORACLE_RETURNS[1].load(Ordering::SeqCst)
+}
+
+unsafe extern "system" fn socket_oracle_htons(port: u16) -> u16 {
+    SOCKET_ORACLE_TRACE.lock().unwrap().push([3, port.into(), 0, 0, 0, 0]);
+    port.swap_bytes()
+}
+
+unsafe extern "system" fn socket_oracle_bind(socket: i32, address: *const u8, len: i32) -> i32 {
+    let family = ptr::read_unaligned(address.cast::<u16>());
+    let port = ptr::read_unaligned(address.add(2).cast::<u16>());
+    let ip = ptr::read_unaligned(address.add(4).cast::<u32>());
+    SOCKET_ORACLE_TRACE.lock().unwrap().push([4, socket.into(), family.into(), port.into(), ip.into(), len.into()]);
+    SOCKET_ORACLE_RETURNS[2].load(Ordering::SeqCst)
+}
+
+unsafe extern "system" fn socket_oracle_close(socket: i32) -> i32 {
+    SOCKET_ORACLE_TRACE.lock().unwrap().push([5, socket.into(), 0, 0, 0, 0]);
+    -1 // ignored by the DLL
+}
+
+struct SocketOracleOps;
+impl shine_launcher::network::UdpSocketOpenOps for SocketOracleOps {
+    fn socket(&mut self, family: i32, kind: i32, protocol: i32) -> i32 {
+        unsafe { socket_oracle_create(family, kind, protocol) }
+    }
+    fn ioctl_nonblocking(&mut self, socket: i32, command: u32, enabled: &mut u32) -> i32 {
+        unsafe { socket_oracle_ioctl(socket, command, enabled) }
+    }
+    fn htons(&mut self, port: u16) -> u16 { unsafe { socket_oracle_htons(port) } }
+    fn bind(&mut self, socket: i32, family: u16, port: u16, ip: u32, len: i32) -> i32 {
+        let mut addr = [0u8; 16];
+        addr[..2].copy_from_slice(&family.to_le_bytes());
+        addr[2..4].copy_from_slice(&port.to_le_bytes());
+        addr[4..8].copy_from_slice(&ip.to_le_bytes());
+        unsafe { socket_oracle_bind(socket, addr.as_ptr(), len) }
+    }
+    fn close(&mut self, socket: i32) { unsafe { socket_oracle_close(socket); } }
+}
+
+unsafe fn compare_network_socket_open(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    if std::slice::from_raw_parts((base + 0x12d990) as *const u8, 6) != [0x83, 0xec, 0x14, 0x56, 0x6a, 0x11] {
+        return Err("UDP socket opener entry differs".into());
+    }
+    let slots = [0x19d03c, 0x19d038, 0x19d018, 0x19d034, 0x19d030].map(|rva| (base + rva) as *mut usize);
+    let _saved = NetworkOracleCallbacks { slots, original: slots.map(|slot| ptr::read_volatile(slot)) };
+    for (slot, replacement) in slots.into_iter().zip([
+        socket_oracle_create as *const () as usize, socket_oracle_ioctl as *const () as usize,
+        socket_oracle_htons as *const () as usize, socket_oracle_bind as *const () as usize,
+        socket_oracle_close as *const () as usize,
+    ]) { ptr::write_volatile(slot, replacement); }
+    let original: unsafe extern "thiscall" fn(*mut u8, i32) -> i32 = std::mem::transmute(base + 0x12d990);
+    for (socket, ioctl, bind) in [(-1, 0, 0), (0, -1, 0), (42, -2, 1), (42, 0, -1), (0, 0, 0), (42, 0, 0)] {
+        for port in [-1, 0, 29202, 0x12345] {
+            for (i, value) in [socket, ioctl, bind].into_iter().enumerate() {
+                SOCKET_ORACLE_RETURNS[i].store(value, Ordering::SeqCst);
+            }
+            SOCKET_ORACLE_TRACE.lock().unwrap().clear();
+            let dll = original(ptr::null_mut(), port);
+            let dll_trace = std::mem::take(&mut *SOCKET_ORACLE_TRACE.lock().unwrap());
+            let rust = shine_launcher::network::open_bound_udp_socket(&mut SocketOracleOps, port);
+            let rust_trace = std::mem::take(&mut *SOCKET_ORACLE_TRACE.lock().unwrap());
+            if dll != rust || dll_trace != rust_trace {
+                return Err(format!("UDP socket opener differs socket={socket} ioctl={ioctl} bind={bind} port={port}: DLL={dll} {dll_trace:?}, Rust={rust} {rust_trace:?}"));
+            }
+        }
+    }
+    log("network socket-open DLL comparison passed: mock Winsock callbacks; no sockets opened");
+    Ok(())
 }
 
 unsafe fn compare_network_datagram_wrappers(engine: Handle) -> Result<(), String> {
@@ -2815,7 +2899,9 @@ fn main() {
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
         if std::env::var_os("SHINE_TEST_NETWORK_CHANNEL").as_deref() == Some(std::ffi::OsStr::new("1")) {
-            match compare_network_channel_helpers(engine).and_then(|_| compare_network_datagram_wrappers(engine)) {
+            match compare_network_channel_helpers(engine)
+                .and_then(|_| compare_network_datagram_wrappers(engine))
+                .and_then(|_| compare_network_socket_open(engine)) {
                 Ok(()) => std::process::exit(0),
                 Err(error) => {
                     log(&format!("network channel DLL comparison FAILED: {error}"));

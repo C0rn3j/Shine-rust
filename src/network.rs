@@ -47,6 +47,39 @@ pub fn open_client_port_range(mut open: impl FnMut(u16) -> i32) -> i32 {
     -1
 }
 
+/// Operations performed by the original Winsock UDP bind routine. The raw
+/// `network_port` is the u16 returned by Winsock htons, not host-order port.
+/// The legacy routine leaves sockaddr padding uninitialized; it is deliberately
+/// not represented here and callers must not depend on its contents.
+pub trait UdpSocketOpenOps {
+    fn socket(&mut self, family: i32, kind: i32, protocol: i32) -> i32;
+    fn ioctl_nonblocking(&mut self, socket: i32, command: u32, enabled: &mut u32) -> i32;
+    fn htons(&mut self, port: u16) -> u16;
+    fn bind(&mut self, socket: i32, family: u16, network_port: u16, address: u32, length: i32) -> i32;
+    fn close(&mut self, socket: i32);
+}
+
+/// `WinsockOpenBoundUdpSocket` (RVA 0x12d990), with OS calls supplied by the
+/// caller. Only -1 indicates an ioctl failure; any nonzero bind result fails.
+/// Both post-allocation failures close the socket exactly once.
+pub fn open_bound_udp_socket(ops: &mut impl UdpSocketOpenOps, port: i32) -> i32 {
+    let socket = ops.socket(2, 2, 17);
+    if socket == -1 {
+        return -1;
+    }
+    let mut enabled = 1u32;
+    if ops.ioctl_nonblocking(socket, 0x8004_667e, &mut enabled) == -1 {
+        ops.close(socket);
+        return -1;
+    }
+    let network_port = ops.htons(port as u16);
+    if ops.bind(socket, 2, network_port, 0, 16) != 0 {
+        ops.close(socket);
+        return -1;
+    }
+    socket
+}
+
 /// Original receive wrapper (RVA 0x12dad0). The callback represents
 /// `recvfrom` with flags 0 and a caller-provided 16-byte address buffer. Its
 /// address-length argument starts at 16; changes remain local to the wrapper.
@@ -283,6 +316,48 @@ mod tests {
                 assert_eq!(errors.get(), (result == -1) as i32);
                 assert_eq!(send, if result == -1 && error == 10035 { 0 } else { result });
             }
+        }
+    }
+
+    #[test]
+    fn socket_open_handles_each_failure_and_cleanup() {
+        struct Mock { socket: i32, ioctl: i32, bind: i32, calls: Vec<&'static str> }
+        impl UdpSocketOpenOps for Mock {
+            fn socket(&mut self, family: i32, kind: i32, protocol: i32) -> i32 {
+                self.calls.push("socket");
+                assert_eq!((family, kind, protocol), (2, 2, 17));
+                self.socket
+            }
+            fn ioctl_nonblocking(&mut self, socket: i32, command: u32, enabled: &mut u32) -> i32 {
+                self.calls.push("ioctl");
+                assert_eq!((socket, command, *enabled), (self.socket, 0x8004_667e, 1));
+                self.ioctl
+            }
+            fn htons(&mut self, port: u16) -> u16 {
+                self.calls.push("htons");
+                assert_eq!(port, 29202);
+                port.swap_bytes()
+            }
+            fn bind(&mut self, socket: i32, family: u16, port: u16, address: u32, length: i32) -> i32 {
+                self.calls.push("bind");
+                assert_eq!((socket, family, port, address, length), (self.socket, 2, 29202u16.swap_bytes(), 0, 16));
+                self.bind
+            }
+            fn close(&mut self, socket: i32) {
+                self.calls.push("close");
+                assert_eq!(socket, self.socket);
+            }
+        }
+        for (socket, ioctl, bind, expected, calls) in [
+            (-1, 0, 0, -1, &["socket"][..]),
+            (0, -1, 0, -1, &["socket", "ioctl", "close"][..]),
+            (42, -2, 1, -1, &["socket", "ioctl", "htons", "bind", "close"][..]),
+            (42, 0, -1, -1, &["socket", "ioctl", "htons", "bind", "close"][..]),
+            (0, 0, 0, 0, &["socket", "ioctl", "htons", "bind"][..]),
+        ] {
+            let mut mock = Mock { socket, ioctl, bind, calls: Vec::new() };
+            assert_eq!(open_bound_udp_socket(&mut mock, 29202), expected);
+            assert_eq!(mock.calls, calls);
         }
     }
 }

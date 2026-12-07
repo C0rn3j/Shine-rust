@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x12d990": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "test_only",
+      "rust": ["src/network.rs::open_bound_udp_socket", "src/main.rs::compare_network_socket_open"],
+      "evidence": ["NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "notes": "Synthetic Winsock callback traces match success, creation/ioctl/bind failures, zero handle, nonstandard returns and port truncation; uninitialized sockaddr padding intentionally not modeled. No deployed ABI bridge or live bind."
+    },
     "0x12dad0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",

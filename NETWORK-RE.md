@@ -54,6 +54,37 @@ parameterize the underlying OS calls. They are not ABI adapters or hooks,
 and no real socket or live game is involved in this comparison. Comments on
 the corresponding Ghidra functions document the asymmetric error behavior.
 
+`open_bound_udp_socket` is a test-only Rust candidate for `1012d990`; the
+DLL oracle now also checks callback order, arguments and cleanup on creation,
+ioctl and bind failures, as well as successful binding and port truncation.
+It models only the meaningful sockaddr fields: the DLL's stack-allocated
+sockaddr padding is not explicitly initialized. The oracle uses mock callbacks
+and compares those fields rather than asserting padding equality. It does not
+perform a real Winsock bind or install a bridge.
+
+### Remaining work before a protocol change
+
+It is not necessary to rewrite the whole network stack to experiment, but a
+safe implementation needs these specific pieces:
+
+1. Recover and test the original client connect-send and connect-poll paths
+   (`10005b50`, `100059d0`) and the server listener dispatcher (`100049a0`),
+   including discovery/ping branches, duplicate requests, timing, shared
+   buffers, error paths and the 32-bit thiscall/vtable contracts.
+2. Model socket allocation/close ownership and server-player references so
+   retries cannot leave an active player pointing at a freed record. The
+   existing per-client open/send helpers are portable candidates only, not a
+   complete state machine or an ABI-compatible replacement.
+3. Add guarded, opt-in ABI bridges with hash and instruction verification,
+   atomic installation/fallback, and comparisons against the DLL for normal,
+   retry and failure paths before enabling any changed behavior.
+4. Specify and test extension negotiation, loss/retry, timeouts, old-peer
+   compatibility and abuse/resource limits. A listener reply advertising a
+   port plus a client probe is a candidate, not a proven universal NAT fix:
+   private/public port rewriting and endpoint-dependent filtering remain.
+5. Test in staged local/overlay setups and with paired external packet captures,
+   including unmodified peers and real routers, before claiming traversal works.
+
 A possible later protocol extension is a listener-port reply announcing a
 per-peer port, followed by a client datagram to that port and a confirmed
 acceptance. This needs explicit negotiation and retry/fallback behavior for
