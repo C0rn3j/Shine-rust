@@ -73,8 +73,8 @@ against concurrent readers. No interactive test of this batch is claimed.
 
 The default-on startup config-string bridge replaces four calls to
 `1014f0b0`: profile selection, render-device selection, localization language
-and input-device selection. It calls the original `1014ec90` section/key
-search and returns its non-null value or the supplied default. A synthetic
+and input-device selection. It calls the Rust `1014ec90` replacement when
+enabled, otherwise the original, and returns its non-null value or the supplied default. A synthetic
 config-object oracle checks case-insensitive matches, missing sections/keys,
 empty strings, null values and null/non-null defaults against the DLL. Disable
 with `SHINE_REPLACE_STARTUP_CONFIG_STRING=0`. Other call sites continue to
@@ -88,6 +88,14 @@ types and nonpositive counts. The downstream config-string oracle executes
 after installation, exercising the patched lookup via the real key-search
 function. The unusual concurrent-shrink branch delegates resizing to the
 engine, but concurrency and indirect callers are not tested.
+
+The config key lookup (`1014ec90`) is replaced at its one known DLL direct
+call and used by the Rust config-string bridge. Disable it with
+`SHINE_REPLACE_CONFIG_KEY=0`. When section replacement is enabled it calls
+the Rust section lookup; otherwise it calls the DLL. The Wine oracle compares
+key matching, first duplicate, record types, count boundaries and output
+values. Concurrent resizing, aliasing of output pointers and interactive
+behavior remain unverified.
 
 ## Startup to menu: static reconstruction
 

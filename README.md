@@ -64,14 +64,19 @@ disable it. Wine tests cover normal and mock allocator-failure paths, not
 allocator exceptions or interactive game behavior.
 
 Four startup configuration string lookups use a default-on Rust bridge; set
-`SHINE_REPLACE_STARTUP_CONFIG_STRING=0` to disable it. The bridge still calls
-the DLL's section/key search. Synthetic DLL comparisons and Wine hook
+`SHINE_REPLACE_STARTUP_CONFIG_STRING=0` to disable it. The bridge uses the Rust
+key lookup when enabled, or the DLL otherwise. Synthetic DLL comparisons and Wine hook
 installation passed; interactive testing is pending.
 
 Configuration section lookup is default-on at six guarded direct call sites;
 set `SHINE_REPLACE_CONFIG_SECTION=0` to disable it. Synthetic DLL comparisons
 and downstream key-lookup tests passed in Wine. Concurrent mutations,
 indirect calls, and interactive behavior remain unverified.
+
+Configuration key lookup is also default-on, with
+`SHINE_REPLACE_CONFIG_KEY=0` as its opt-out. It uses the Rust section lookup
+when enabled and otherwise falls back to the DLL. Synthetic DLL comparison
+and installation checks passed; interactive behavior remains unverified.
 
 The startup buffer-clear and object-clear helpers are enabled at four selected
 call sites by default after DLL identity, instruction-byte and sampled oracle
