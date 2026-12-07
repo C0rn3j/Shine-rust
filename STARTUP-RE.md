@@ -5,6 +5,161 @@ Target: `Bin/ShineEng.dll`, SHA-256
 Addresses below use image base `0x10000000`. These observations are not
 proof that all startup paths have been traced.
 
+## Startup to menu: static reconstruction
+
+This section traces the ordinary non-dedicated route, not a successful runtime
+recording. `Bin/Shine.exe` SHA-256
+`4b458184aadb529685f045264488f1f29af9c64719362ec6f36ee8eb277e37d7`
+has preferred base `00400000`; the engine hash and base are above. Addresses
+are virtual addresses at those bases. The local `NMG/HTT/Bin/*.ini` files
+are examples from this installation, not immutable defaults.
+
+### Executable and profile
+
+* The PE entry `00401076` is CRT startup. Its WinMain at `00401000` calls
+  `FindWindowA` but ignores the return, stores the instance, show command and
+  command-line pointer, calls the imported `ShineRun`, and returns 1.
+  The executable exports getters for those three stored values; the imported
+  engine calls the getters. This is not evidence of single-instance enforcement.
+* `ShineRun` (`101498b0`) takes the executable's mutable command line and
+  splits it in place, beginning `argc` at 1 with a fixed argv[0]. It skips
+  signed bytes outside `!` through `~`, then consumes bytes greater than
+  space except DEL, overwriting delimiters with NUL. It caps argc at 50;
+  it does not implement Windows quote parsing. It passes argc/argv to
+  `RunShineEngine` (`1013df70`).
+* `RunShineEngine` loads `Profiles.ini`, reads `[CurProfile] Profile` with
+  default `Shine`, appends `.ini`, loads that profile, and releases the first
+  config object. It initializes command-line state, recognizes `-dedicated`,
+  constructs a 0x48-byte `CRealShineApp`, seeds `rand` from `timeGetTime`,
+  invokes its virtual initializer at +4, prints system information, invokes
+  virtual +0x24 (message loop), then calls `1013b9d0`. The app constructor
+  saves the working directory via `_getcwd` and reports failure.
+  Note that the profile filename is dynamic: `Shine.ini` is the default,
+  not necessarily the actual file.
+
+### Engine initialization sequence
+
+`CRealShineApp_mfInitialize` (`1013cc30`) executes the following order.
+The branch on `DAT_101ebcd0` is the observed client-enabled gate; its full
+value semantics and relationship to `-dedicated` are not yet established.
+
+1. Log startup; attempt `../Data/Shine.spk` registration via `1014d1b0`.
+   Its downstream `10118bd0` is a return-zero stub in this binary: do not
+   infer that this call loads an archive.
+2. `InitializeSystemAndDevices` (`10147950`): CPU/timer setup, receiver
+   virtual +0x2c, argument dispatch via +0x50, read `[Engine] RenderDevice`
+   (empty default), then receiver virtual slots +8, +0xc, +0x10, +0x14.
+   The observed +0xc input initializer constructs an input object, calls
+   `SPI_jnmInit`, and loads configured bindings.
+3. Seed `rand` again, add the `Shine` name, validate the name table; load
+   `Strings.ini` and `Profiles.ini` through their respective subsystems.
+4. Initialize command callbacks, console, command scripts, game commands and
+   server slots, external-language buffer, networking, and game protocol/rules.
+   If client-enabled, initialize screen commands/variables and client state.
+5. Run disc check `1013d370`: when `DAT_10197338 < 2`, probe drive letters
+   c through y for CD-ROM drives and a marker executable; failure logs and
+   calls an error handler. Do not assume the handler returns normally.
+6. Enumerate `[StartUp]`: `1013cc10` calls `1014ea90`, which visits the
+   section's initial snapshot of key/value records in order. Raw disassembly
+   of callback `1013cb10` lowercases local copies, compares the **key** to
+   `command`, and appends the value plus a newline to the command buffer.
+   The callback is not currently a defined Ghidra function. Duplicate keys
+   therefore matter: the local example queues `ParseCommandLine` and
+   `maxplayers 16` in that order. The exact case normalization and buffer
+   execution side effects warrant further verification before a byte-exact
+   parser replacement.
+7. Virtual +0x1c opens system-dependent devices, fatal-erroring on failure.
+   The concrete vtable entry `1013c280`, currently not a defined function,
+   calls the keyboard object's +4, `InitializeSelectedRenderer` (`1013bbf0`),
+   then `1013c030` (mouse/input device setup); each step gates success.
+   `InitializeSelectedRenderer` assembles an engine callback/context table.
+   With auto selection it tries `RendD3D8.auto` then `RendOGL.auto`; otherwise
+   it uses the configured value. `LoadAndInitializeRenderDriver` (`1013ba10`)
+   requires a dot in the selection, derives a DLL name, loads it, resolves
+   `PackageRenderConstructor`, constructs the driver and calls its virtual
+   initializer +0x2c. Construction or initialization failure returns null.
+   The local example specifies `RendOGL.Default`.
+8. Draw localized loading progress. For client-enabled mode initialize sound
+   backend and MCI CD audio. Register the world `map_noareas` variable. Then
+   initialize HUD (`Interface.iface`, crosshair textures and weapon resources)
+   and `UIInitializeMenuSystem` (`10038a80`).
+9. Clear a rendering guard and call `UpdateUiStateAfterMovie` (`10046040`).
+   In the normal client branch, if `DAT_101ec5e4 != 4` and either
+   `DAT_10198dd0 == 0` or UI state is already 3, it calls `UiSetMenuState(1)`.
+   Other branches explicitly choose states 0 or 1 instead, so startup alone
+   does not establish that the main menu is always active.
+10. Build two 32768-entry square-root lookup tables once, mark app +0x18
+    initialized, clear flag bit 1 in three globals. If client-enabled and
+    `[Player] Intro_played` defaults to 0, execute
+    `aviplay intronmg.avi full` and `aviplay introhtt.avi full`, set the
+    config value and save `Shine.ini`. These are synchronous command paths
+    in the observed implementation, not merely filenames to enqueue; see
+    `AVI-RE.md`. Movies update UI state again when they finish.
+
+### Constructing, selecting and drawing the menu
+
+`UIInitializeMenuSystem` marks its receiver +0x45c initialized, clears two
+state fields, sets a first-menu flag, loads `Interface.ini`, reads six integer
+settings under `[Standart]`, resets cursor-related managers, and constructs
+the console, bot data, in-game and main menus, settings, renderer/video,
+single-player, multiplayer, sound, player, calibration, credits, welcome and
+other windows. This is eager construction; it does not prove every window is
+necessary to draw the first screen. It also creates a message receiver and
+releases the temporary interface configuration object.
+
+`UIBuildMainMenu` (`100378f0`) creates a desktop/container and constructs
+`MainWnd` from config, adds two status labels, then buttons identified by
+`MBSingle`, `MBMulti`, `MBSET`, `MBUsers`, `MBDemos`, `MBIntro` and `MBQuit`.
+Demos and intro are conditionally omitted when their configured text compares
+equal to the binary's empty-string constant. The local `Interface.ini` gives
+`MainWnd` geometry `(22,22,167,181)` and button positions, sizes and
+Czech-language text; this file is byte-oriented and contains non-UTF-8 text,
+so replacing it with UTF-8-only parsing without a conversion policy is unsafe.
+The local file does not establish defaults for other installations.
+
+`UiSetMenuState` (`10039870`) stores the requested state and, if initialized,
+sets global UI state `DAT_10176be4` to 3. On its first normal-menu entry it
+reads `[Player] WelcomeWin` default 1, may show the welcome window, and
+appends `cd play 2` to the command buffer. State 2 has additional client
+gating; state 3 selects another window. `UIMenuDrawIfActive` (`10039600`)
+draws windows and cursor only when global UI state is 3 and its reentrancy
+guard is clear. `RenderGameFrame` (`100460a0`) invokes it when flags include
+0x8, after renderer/frame checks; it also draws console when bit 0x2 is set.
+These conditions must be satisfied to obtain a visible menu, not just to
+allocate the widgets.
+
+The app's virtual +0x24 (`10130fc0`) creates an event, pumps Win32 messages
+with `PeekMessageA`/`TranslateMessage`/`DispatchMessageA`, marks shutdown on
+`WM_QUIT`, handles inactive/minimized conditions and calls virtual +0x28 with
+elapsed time. The concrete frame method `1013d710` dispatches input, executes
+pending commands, updates display mode and network callbacks, runs a server
+frame if active, a client frame unless dedicated, and CD-audio update. The
+exact route and flags from the client frame to the first menu draw still need
+verification; do not treat the presence of `UIMenuDrawIfActive` as runtime
+proof that a frame reaches it.
+
+### Rust implementation boundary and open work
+
+For a *standalone* first-menu prototype, a plausible design is: load the
+selected profile and byte-oriented interface/localization data, create a
+window/render surface and input event loop, instantiate the initial menu and
+welcome widgets, enter the equivalent menu state, then draw/present frames.
+Sound, intro movies, networking, CD checks and construction of other windows
+may be deferred **as a design choice**, not as proven equivalent behavior.
+For incremental replacement while retaining the original engine, preserve
+the original initialization ordering, ABI, globals, callbacks and failure
+semantics until individually tested; a minimal standalone design is not a
+drop-in replacement for `CRealShineApp_mfInitialize`.
+
+Still required for a faithful straightforward implementation: map all
+initialization virtual targets and concrete device/config defaults; recover
+the complete interface/config parser and encoding; trace assets, font,
+texture and widget draw formats and coordinates; establish client frame
+render flags and first visible transition; map input dispatch and all initial
+button callbacks; document error/cleanup paths and pre-entry DLL initializers;
+and obtain a successful graphical trace through first menu. No graphical
+runtime behavior or full startup equivalence is claimed by this section.
+
 ## Observed startup inventory
 
 `progress/startup-first-use.txt` preserves the first-use trace and
