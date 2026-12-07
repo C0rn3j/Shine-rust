@@ -26,8 +26,11 @@ TODO:
 * Implement standalone server
 * Implement language selection
 * Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
+* Log everything to Shine.log currently networking logs are only in GUI console but not the actual log file... and some things possibly only in the ingame console???
+* Eliminate shine.log and just log all to the rust logger
 * Fully reimplement ShineEng.dll in Rust
 * Fully reimplement RendOGL.dll in Rust
+* Looks like 3dfxogl.dll might be needed too and comes wrongly capitalized in the source files, should be 3dfxOGL.dll?
 * Port the game to run on Linux & macOS
 * Port the game to run in a browser
 * Figure out how to fuzz things to reveal any serious issues
