@@ -545,6 +545,12 @@ isolated controlled DLL-oracle and packet tests. Document each result with
 its evidence and unknowns, rather than treating name/string matches as proof.
 # Client snapshot follow-up
 
+The server-browser UI selects between local discovery and master-list views.
+`UIServerBrowserRefreshLocalList` (`0x1002d350`) starts discovery, runs
+scheduled callbacks while the discovery flag remains set, and rebuilds rows;
+`UIServerBrowserUpdateMasterRows` (`0x1002ff70`) incrementally displays master
+entries. These are UI observations, not additional protocol or NAT evidence.
+
 The HUD routine `ServerDrawClientMessageGraphs` (`0x100219d0`) samples
 per-client diagnostic series labeled reliable/unreliable messages or object
 messages when its display is enabled. This observation concerns graph display,
