@@ -47,11 +47,11 @@ subset of configuration parsing. Unsupported empty/encoded values are rejected
 rather than silently misparsed. These candidates have not been compared
 against the DLL; the DLL still performs the rest of startup.
 
-An opt-in Windows bridge, `SHINE_REPLACE_STARTUP_OPTIONS=1`, separately
-replaces three direct calls to `10124a20` (the dedicated, record, and listen
-option checks). It checks the engine identity, compares sample cases with the
+The default-on Windows bridge, disabled with `SHINE_REPLACE_STARTUP_OPTIONS=0`,
+replaces eleven known direct calls to `10124a20`, including dedicated, record,
+listen, server-slot and transport option checks. It checks the engine identity, compares sample cases with the
 original DLL before installation, and guards the call bytes. It uses the CRT
-case comparison, not the portable ASCII-only helper. Other calls remain in the
+case comparison, not the portable ASCII-only helper. Indirect calls remain in the
 DLL. The oracle temporarily substitutes the DLL's argument globals before
 startup; concurrent readers are not tested. No interactive validation yet.
 `scripts/test-default-hooks.py` verifies the oracle and installation under

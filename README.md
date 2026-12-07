@@ -47,9 +47,9 @@ original files and test only on a separate copy of the installation.
 For Ghidra inventory exports and Rust replacement tracking, see
 [`progress/README.md`](progress/README.md).
 
-`SHINE_REPLACE_STARTUP_OPTIONS=1` opts into a sampled-DLL-checked Rust
-replacement for three startup option lookup call sites. It does not replace
-engine startup or other option lookup calls. The comparison and installation
+`SHINE_REPLACE_STARTUP_OPTIONS=0` opts out of a sampled-DLL-checked Rust
+replacement for eleven known direct option lookup call sites. It does not replace
+engine startup or indirect option lookup calls. The comparison and installation
 were tested under Wine; the patched calls and interactive startup remain untested.
 
 The startup buffer-clear and object-clear helpers are enabled at four selected

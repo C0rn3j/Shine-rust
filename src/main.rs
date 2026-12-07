@@ -2025,7 +2025,7 @@ fn main() {
         } else {
             log("console variable link replacement disabled");
         }
-        if std::env::var_os("SHINE_REPLACE_STARTUP_OPTIONS").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        if replacement_enabled("SHINE_REPLACE_STARTUP_OPTIONS") {
             let saved_error = GetLastError();
             match compare_startup_option_lookup(engine) {
                 Ok(()) => {
@@ -2034,6 +2034,14 @@ fn main() {
                         (0x13e096, [0xe8, 0x85, 0x69, 0xfe, 0xff]),
                         (0x3b1a, [0xe8, 0x01, 0x0f, 0x12, 0x00]),
                         (0x3b36, [0xe8, 0xe5, 0x0e, 0x12, 0x00]),
+                        (0x13c8e0, [0xe8, 0x3b, 0x81, 0xfe, 0xff]),
+                        (0x13c93a, [0xe8, 0xe1, 0x80, 0xfe, 0xff]),
+                        (0x48b1, [0xe8, 0x6a, 0x01, 0x12, 0x00]),
+                        (0x12d554, [0xe8, 0xc7, 0x74, 0xff, 0xff]),
+                        (0x12ca9c, [0xe8, 0x7f, 0x7f, 0xff, 0xff]),
+                        (0x132194, [0xe8, 0x87, 0x28, 0xff, 0xff]),
+                        (0x13469e, [0xe8, 0x7d, 0x03, 0xff, 0xff]),
+                        (0x13470d, [0xe8, 0x0e, 0x03, 0xff, 0xff]),
                     ] {
                         if let Err(error) = install_call_hook(engine, site, bytes, startup_find_option as *const ()) {
                             log(&format!("startup option replacement at {site:#x} not installed: {error}"));
@@ -2043,6 +2051,8 @@ fn main() {
                 Err(error) => log(&format!("startup option comparison FAILED or skipped: {error}")),
             }
             SetLastError(saved_error);
+        } else {
+            log("startup option replacements disabled");
         }
         if replacement_enabled("SHINE_REPLACE_STARTUP_CLEARS") {
             let saved_error = GetLastError();

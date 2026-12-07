@@ -16,8 +16,9 @@
       "deployment": "partial_call_sites",
       "rust": ["src/startup.rs::find_option", "src/main.rs::startup_find_option", "src/main.rs::compare_startup_option_lookup"],
       "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x13e096", "0x3b1a", "0x3b36"],
-      "notes": "Opt-in SHINE_REPLACE_STARTUP_OPTIONS=1 installed at three guarded sites after sampled DLL comparison in staged Wine. Other callers are untouched; patched sites and interactive startup have not been exercised."
+      "call_sites": ["0x13e096", "0x3b1a", "0x3b36", "0x13c8e0", "0x13c93a", "0x48b1", "0x12d554", "0x12ca9c", "0x132194", "0x13469e", "0x13470d"],
+      "switch": "SHINE_REPLACE_STARTUP_OPTIONS",
+      "notes": "Default-on, with opt-out. Eleven known direct sites are guarded after sampled DLL comparison; indirect callers remain untouched. Patched sites and interactive startup have not been exercised."
     },
     "0x14dfe0": {
       "implementation": "candidate",
