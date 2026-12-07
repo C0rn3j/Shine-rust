@@ -545,6 +545,12 @@ isolated controlled DLL-oracle and packet tests. Document each result with
 its evidence and unknowns, rather than treating name/string matches as proof.
 # Client snapshot follow-up
 
+The subsequent review found `ClientPredictPlayerStateFromCommands`
+(`0x10012ef0`), which initializes from snapshot state, replays eligible queued
+input commands, and accumulates prediction correction. It falls back to
+interpolating snapshot state under other conditions. These are static findings;
+prediction behavior has not been verified at runtime. See `CLIENT-OBJECT-RE.md`.
+
 Static client-side snapshot review is indexed in `CLIENT-OBJECT-RE.md`.
 `ClientAdvanceSnapshotsForTime` (`0x1000e5c0`) reads available snapshots,
 stages the next, and transitions until client time falls between their times.

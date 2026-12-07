@@ -51,3 +51,63 @@ Ghidra type `ClientObjectObservedPartial` records observed fields in the
 0x400-byte allocation: object number, kind, current trajectories, render
 transform, and snapshot state bytes. Most bytes remain undefined. The object
 lookup's decompiled return type is unreliable; its ABI was not overridden.
+
+## Second fifty-function review
+
+The following 40 functions were renamed based on static behavior; names are
+inferred, not original symbols:
+
+| Address | Name |
+|---|---|
+| 1000fdd0 | ClientObjectGetSignedField3B6 |
+| 1000fde0 | ClientUpdateWeaponAttachmentState |
+| 1000fee0 | ClientStartWeaponSwitchAnimation |
+| 10010270 | ClientUpdateWaistAndTorsoAim |
+| 10010420 | ClientStartStepAroundRightAnimation |
+| 10010470 | ClientStartStepAroundLeftAnimation |
+| 100104f0 | ClientStartStandingLegAnimation |
+| 10010540 | ClientStartStandingLegAnimationIfAllowed |
+| 100105a0 | ClientStartRunningLegAnimation |
+| 10010770 | ClientStartWalkBackwardLegAnimation |
+| 10010800 | ClientResetWaistBoneOverride |
+| 10010870 | ClientResetHipBoneOverrides |
+| 10010920 | ClientStartJumpingLegAnimation |
+| 100109f0 | ClientStartSwimmingAnimation |
+| 10010a20 | ClientStartStandingWeaponAnimation |
+| 10010b60 | ClientStartRunningWeaponAnimation |
+| 10010cb0 | ClientStartRunningWeaponAnimationReset |
+| 10010dc0 | ClientStartWeaponFireAnimation |
+| 10010fd0 | ClientStartWeaponFireAnimationReset |
+| 100110f0 | ClientSelectWeaponAnimationForMovement |
+| 100111f0 | ClientStartRunningWithNegativeHipOffset |
+| 100112b0 | ClientStartRunningWithPositiveHipOffset |
+| 10011370 | ClientSelectLocomotionAnimation |
+| 10011540 | ClientStartPlayerDeathAnimation |
+| 10011600 | ClientStartObjectDeathAnimation |
+| 10011650 | ClientUpdatePlayerModelAnimation |
+| 10011ff0 | ClientBuildSnapshotCollisionObjectLists |
+| 100120a0 | ClientTraceSnapshotCollisionObjects |
+| 100122d0 | ClientTraceWorldAndSnapshotObjects |
+| 10012420 | ClientPointContents |
+| 10012430 | ClientPointContentsWithLeaf |
+| 10012640 | ClientAdjustPositionForObjectMotion |
+| 10012730 | ClientPredictItemPickup |
+| 10012b70 | ClientDispatchPlayerStateSnapshotEvents |
+| 10012c30 | ClientHandlePlayerStateTransition |
+| 10012da0 | ClientInterpolatePlayerSnapshotState |
+| 10012ef0 | ClientPredictPlayerStateFromCommands |
+| 100132f0 | ClientInitializeSpriteObjectPool |
+| 10013340 | ClientFreeSpriteObject |
+| 10013390 | ClientAllocateSpriteObject |
+
+Ten further functions were commented but left unnamed: `100101d0`,
+`100117c0`, `10011860`, `100118f0`, `10011b50`, `10011cf0`, `10011ec0`,
+`10012540`, `10012910`, `10012b30`. Some have unreliable x87 or return-type
+reconstruction; effect and sound identities also remain uncertain.
+
+The Ghidra `ClientSpriteObjectPartial` structure records the observed 0x134-byte
+sprite-pool record. The pool holds 0x180 records; exhaustion recycles an active
+tail object. Linkage, timing, media storage and color/position fields are
+partially inferred; variant handle width is unconfirmed. Switching animation
+uses case 8 for sonic while several other selectors use case 7; this static
+discrepancy needs investigation rather than assuming it is a bug.
