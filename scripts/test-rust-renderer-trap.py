@@ -68,6 +68,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             expected += ["video settings 800x600", "registered gl_TextureFilter=GL_LINEAR_MIPMAP_NEAREST"]
             if case == "window" and args.visible:
                 expected += ["diagnostic fog-textured quad drawn; center/corner pixels verified",
+                             "nested WGL context restored previous context and DC",
                              "Rust renderer: diagnostic presented ",
                              "temporary WGL context created; GL_RENDERER="]
                 frames = re.search(r"diagnostic presented (\d+) frames", log)

@@ -2297,7 +2297,10 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
         let result = rust_renderer_window::probe(settings.width, settings.height, settings.color as u8,
             settings.depth as u8, settings.alpha as u8, settings.stencil as u8, engine_window, &filter, visible);
         let result = result.and_then(|(mut context, renderer)| {
-            let presented = if visible { context.present_diagnostic(3000) } else { Ok(()) };
+            let presented = if visible {
+                context.test_nested_context_restore(&filter)
+                    .and_then(|()| context.present_diagnostic(3000))
+            } else { Ok(()) };
             drop(context);
             presented.map(|()| renderer)
         });

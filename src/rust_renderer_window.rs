@@ -172,6 +172,7 @@ impl shine_launcher::rendogl::packed_state::PackedStateGl for GlPackedState<'_> 
 /// implemented. Dropping this value tears down every acquired resource.
 pub struct WindowContext {
     instance: Handle,
+    class_name: &'static [u8],
     registered: bool,
     window: Handle,
     dc: Handle,
@@ -244,13 +245,34 @@ impl Drop for WindowContext {
                     super::log("Rust renderer: cleanup did not restore changed or unreadable engine HWND");
                 }
             }
-            if self.registered && UnregisterClassA(CLASS.as_ptr().cast(), self.instance) == 0 { super::log("Rust renderer: cleanup UnregisterClassA failed"); }
+            if self.registered && UnregisterClassA(self.class_name.as_ptr().cast(), self.instance) == 0 { super::log("Rust renderer: cleanup UnregisterClassA failed"); }
             if !self.module.is_null() && FreeLibrary(self.module) == 0 { super::log("Rust renderer: cleanup FreeLibrary failed"); }
         }
     }
 }
 
 impl WindowContext {
+    /// Isolated diagnostic: create a second context while this one is current,
+    /// destroy it, and verify both the original context and DC were restored.
+    pub unsafe fn test_nested_context_restore(&mut self, filter: &str) -> Result<(), String> {
+        let current = self.get_current_context.ok_or("missing wglGetCurrentContext")?;
+        let current_dc = self.get_current_dc.ok_or("missing wglGetCurrentDC")?;
+        if current() != self.context || current_dc() != self.dc {
+            return Err("outer diagnostic context is not current".into());
+        }
+        let (nested, _) = probe_with_class(64, 64, 32, 24, 8, 8, None, filter, false,
+            b"ShineRustWglNestedDiagnostic\0")?;
+        if current() != nested.context || current_dc() != nested.dc {
+            return Err("nested diagnostic context is not current".into());
+        }
+        drop(nested);
+        if current() != self.context || current_dc() != self.dc {
+            return Err("nested diagnostic failed to restore outer context and DC".into());
+        }
+        super::log("Rust renderer: nested WGL context restored previous context and DC");
+        Ok(())
+    }
+
     /// Render and present repeated diagnostic frames while the same GL
     /// context and texture stay alive. Not an engine BeginFrame/EndFrame.
     pub unsafe fn present_diagnostic(&mut self, milliseconds: u32) -> Result<(), String> {
@@ -314,10 +336,14 @@ pub unsafe fn synthetic_engine_window(output: *mut Handle) -> EngineWindow {
 /// Returns the live resource owner. Engine HWND publication is restored when
 /// the owner is dropped. Visible mode is restricted to the isolated window.
 pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool) -> Result<(WindowContext, String), String> {
+    probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, CLASS)
+}
+
+unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, class_name: &'static [u8]) -> Result<(WindowContext, String), String> {
     debug_assert_eq!(std::mem::size_of::<PixelFormat>(), 40);
     if visible && engine.is_some() { return Err("visible diagnostic requires isolated window".into()); }
     let mut state = WindowContext {
-        instance: GetModuleHandleA(ptr::null()), registered: false, window: ptr::null_mut(),
+        instance: GetModuleHandleA(ptr::null()), class_name, registered: false, window: ptr::null_mut(),
         dc: ptr::null_mut(), module: ptr::null_mut(), context: ptr::null_mut(), current: false,
         make_current: None, delete_context: None,
         get_current_context: None, get_current_dc: None,
@@ -342,7 +368,7 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
         style: 0x20, proc: engine.as_ref().map_or(window_proc as WndProc, |e| std::mem::transmute(e.procedure)),
         class_extra: 0, window_extra: 0, instance: state.instance,
         icon: ptr::null_mut(), cursor: ptr::null_mut(), background: ptr::null_mut(),
-        menu: ptr::null(), name: CLASS.as_ptr().cast(),
+        menu: ptr::null(), name: class_name.as_ptr().cast(),
     };
     if RegisterClassA(&class) == 0 { return Err(format!("RegisterClassA failed: {}", GetLastError())); }
     state.registered = true;
@@ -354,7 +380,7 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     if visible && AdjustWindowRect(&mut rect, style, 0) == 0 {
         return Err(format!("AdjustWindowRect failed: {}", GetLastError()));
     }
-    state.window = CreateWindowExA(0, CLASS.as_ptr().cast(), title.as_ptr().cast(),
+    state.window = CreateWindowExA(0, class_name.as_ptr().cast(), title.as_ptr().cast(),
         style, x, y, rect.right - rect.left, rect.bottom - rect.top,
         ptr::null_mut(), ptr::null_mut(), state.instance, ptr::null_mut());
     if state.window.is_null() { return Err(format!("CreateWindowExA failed: {}", GetLastError())); }
