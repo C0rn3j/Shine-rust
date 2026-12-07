@@ -108,6 +108,54 @@ reconstruction; effect and sound identities also remain uncertain.
 The Ghidra `ClientSpriteObjectPartial` structure records the observed 0x134-byte
 sprite-pool record. The pool holds 0x180 records; exhaustion recycles an active
 tail object. Linkage, timing, media storage and color/position fields are
-partially inferred; variant handle width is unconfirmed. Switching animation
+partially inferred; at that point variant handle width was unconfirmed. Switching animation
 uses case 8 for sonic while several other selectors use case 7; this static
 discrepancy needs investigation rather than assuming it is a bug.
+
+## Third fifty-function review
+
+The following 29 previously unnamed functions were named in Ghidra:
+
+| Address | Inferred name |
+|---|---|
+| 100133e0 | ClientCreateCurvedSpriteEffect |
+| 10013670 | ClientUpdateCurvedSpriteEffect |
+| 100139b0 | ClientCurvedSpriteHasPointInFrontOfView |
+| 10013ad0 | ClientDrawCurvedSpriteSegments |
+| 10013c40 | ClientDrawViewFacingSpriteSegment |
+| 10013ef0 | ClientCreateSpriteEffect |
+| 10014010 | ClientUpdateAndQueueSpriteEffects |
+| 10014650 | ClientCalculateViewWeaponTransform |
+| 10014c30 | ClientCalculateCenteredViewport |
+| 10014cf0 | ClientCalculateThirdPersonCamera |
+| 10015030 | ClientApplyFirstPersonViewOffsets |
+| 10015940 | ClientCalculateViewFieldOfView |
+| 10015ae0 | ClientBuildCameraView |
+| 10015f80 | ServerObjectStaticConstruct |
+| 10015fb0 | ClientPlayWeaponFireEffects |
+| 100163b0 | ClientLoadSoundIfNamed |
+| 10016c80 | ClientInitializeWeaponMediaEntry |
+| 10017030 | ClientClearWeaponMediaInitializedFlags |
+| 10017050 | ClientPrecacheWeaponMedia |
+| 10017130 | ClientUpdateWeaponProjectileObject |
+| 100172b0 | ClientProjectObjectCollisionMark |
+| 100173d0 | ClientPlayObjectCollisionSound |
+| 10017480 | ClientUpdateBouncingModelObject |
+| 100178f0 | ClientSpawnRandomizedModelFragments |
+| 10017a00 | ClientSpawnSpriteTrailAlongSegment |
+| 100184e0 | ClientDrawObjectRadialEffect |
+| 10018790 | ClientUpdateBouncingRadialEffectObject |
+| 10018940 | ClientDrawProjectileRadialEffect |
+| 10018bd0 | ClientUpdateMovingRadialEffectObject |
+
+The other 21 received comments but remain unnamed: `100149b0`, `10014a80`,
+`10015f10`, `10015f90`, `10016190`, `10016270`, `10016340`, `10016370`,
+`100176b0`, `10017ca0`, `10017e20`, `10017ef0`, `100182d0`, `10019ec0`,
+`10019ed0`, `10019f80`, `1001a010`, `1001a1f0`, `1001bbb0`, `1001bc20`,
+and `1001bc50`. Their effect identities, class roles or ABI need more evidence.
+
+The sprite update at `10014010` indexes its first media array using two-byte
+strides and reads signed 16-bit handles. The prior partial structure has been
+updated to `short[16]` at `+0x1c`, resolving the handle-width uncertainty.
+The curved effect samples a cubic curve and submits view-facing quads;
+specific gameplay uses and runtime behavior are not established.
