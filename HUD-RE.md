@@ -161,3 +161,37 @@ The two formatted text renderers parse backslash color and tab directives and
 use `vsprintf`; the clipped version also tests the drawing rectangle. Their
 formatting and directive copies show no visible local bounds checks. ABI
 reconstruction, caller-controlled input, and practical impact remain unverified.
+
+## UI controls and lifecycle review: 50 functions
+
+Seven functions were renamed based on their observed operations:
+
+| Address | Inferred name |
+|---|---|
+| 1003d810 | UIControlDeletingDestructor |
+| 1003d830 | UIScrollbarDeletingDestructor |
+| 1003d8f0 | UIScrollbarSetRangeAndResetValue |
+| 1003dad0 | UIScrollbarHandlePointerMove |
+| 1003ee60 | UIImageControlResolveBothDescriptors |
+| 1003ee90 | UIImageControlSetFirstDescriptor |
+| 1003f710 | UITextImageControlSetTintAndRefresh |
+
+The other 43 were commented and left unnamed: `1003c190`, `1003c210`,
+`1003c230`, `1003c530`, `1003d0d0`, `1003d130`, `1003d550`, `1003d870`,
+`1003daa0`, `1003de40`, `1003de60`, `1003de80`, `1003e1f0`, `1003e310`,
+`1003e3e0`, `1003e430`, `1003e480`, `1003e8e0`, `1003ee40`, `1003ee80`,
+`1003f5a0`, `1003f5e0`, `1003f610`, `10041f90`, `10044f30`, `10045e50`,
+`10047040`, `10047060`, `10047680`, `10047710`, `100485d0`, `100486d0`,
+`100487d0`, `100488d0`, `100489d0`, `10048ad0`, `10048bd0`, `10048cd0`,
+`10048dd0`, `10048ed0`, `10048fd0`, `100490d0`, `100491d0`. The last
+13 are simple exit-callback registration wrappers with unidentified owners.
+
+`UIScrollbarSetRangeAndResetValue` orders the supplied endpoints, refreshes
+geometry, and sets the value to the lower endpoint. Pointer movement while
+dragging uses a track-geometry division; degenerate cases have not been tested.
+`UIImageControlSetFirstDescriptor` copies an unbounded resource-name string;
+input bounds and impact are unverified.
+
+Ghidra type `UIDualImageControlPartial` captures two existing
+`UIImageDescriptorPartial` fields at +0x45c and +0x4b4. Its 0x50c size is a
+minimum observed extent, not a claim about the full object or inheritance.
