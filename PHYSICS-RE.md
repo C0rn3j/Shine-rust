@@ -25,3 +25,18 @@ and sign fields at +0x10 and +0x11 but does not independently classify the
 two trailing bytes. The special +0x34 path invokes an indirect virtual method
 in `ServerClipBoxTraceToAreaObjects`; its target and resulting classification
 semantics have not been identified.
+
+## Surface and contents follow-up
+
+The trace's +0x2c pointer now uses `ShineCollisionSurfacePartial` in Ghidra.
+`FUN_10129c00` (`10129c00`) tests surface flags at +0x24, and when bit
+`0x00800000` is set follows a pointer at +0x2c through further resource data
+while evaluating a possible hit. `EntityMoveTrajectoryWithCollision`
+(`1004bb30`) tests surface flag `0x4` and marks its moving object for removal.
+The names and overall surface size are not established; the type's 0x30 bytes
+represent only the minimum extent seen here. The trace's +0x30 value is copied
+from the hit brush's contents mask, which is tested against the trace mask
+before the clipping routine is called.
+
+The classification at trace +0x34 and the plane's last two bytes remain
+unresolved; these observations do not establish a complete trace layout.
