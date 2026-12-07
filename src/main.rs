@@ -2461,6 +2461,77 @@ unsafe fn compare_renderer_texture_rounding(renderer: Handle) -> Result<(), Stri
     result
 }
 
+// Isolated oracle reproducing the table builder's x87 instructions, including
+// the DLL's imported _CIpow. The original constructor around that loop has
+// unrelated side effects, so call its exact arithmetic in a small cdecl bridge.
+unsafe fn original_fog_table(base: *mut u8) -> Result<[f32; 256], String> {
+    let mut code = vec![0x55, 0x89, 0xe5, 0xdb, 0x45, 0x08, 0xdc, 0x0d];
+    code.extend_from_slice(&(base.add(0x95478) as u32).to_le_bytes()); // fmul qword [1/255]
+    code.extend_from_slice(&[0xdd, 0x05]);
+    code.extend_from_slice(&(base.add(0x8f228) as u32).to_le_bytes()); // fld qword [0.5]
+    code.push(0xb8);
+    code.extend_from_slice(&(base.add(0x8b826) as u32).to_le_bytes()); // _CIpow
+    code.extend_from_slice(&[0xff, 0xd0, 0x8b, 0x45, 0x0c, 0xd9, 0x18, 0x5d, 0xc3]);
+    let executable = VirtualAlloc(ptr::null_mut(), code.len(), 0x3000, 0x40);
+    if executable.is_null() { return Err(format!("fog oracle allocation failed: {}", GetLastError())); }
+    ptr::copy_nonoverlapping(code.as_ptr(), executable.cast::<u8>(), code.len());
+    if FlushInstructionCache(GetCurrentProcess(), executable, code.len()) == 0 {
+        VirtualFree(executable, 0, 0x8000);
+        return Err("fog oracle instruction cache flush failed".into());
+    }
+    let calculate: unsafe extern "C" fn(i32, *mut f32) = std::mem::transmute(executable);
+    let mut table = [0f32; 256];
+    for (i, value) in table.iter_mut().enumerate() { calculate(i as i32, value); }
+    VirtualFree(executable, 0, 0x8000);
+    Ok(table)
+}
+
+// Compare all texture coordinates with the original DLL's x87 lookup, using
+// its own pow-based table arithmetic. The full texture upload path is separate.
+unsafe fn compare_renderer_fog(renderer: Handle) -> Result<(), String> {
+    verify_renderer(renderer)?;
+    let base = renderer.cast::<u8>();
+    let entry = base.add(0x44900);
+    if std::slice::from_raw_parts(entry, 4) != [0xd9, 0x44, 0x24, 0x04] {
+        return Err("fog lookup entry differs from selected baseline".into());
+    }
+    let table = base.add(0x4af044).cast::<f32>();
+    let original_table: Vec<f32> = (0..256).map(|i| ptr::read_volatile(table.add(i))).collect();
+    let dll_table = original_fog_table(base)?;
+    for (i, &value) in dll_table.iter().enumerate() {
+        let candidate = ((i as f64 / 255.0).sqrt()) as f32;
+        if candidate.to_bits() != value.to_bits() {
+            return Err(format!("fog lookup table differs at {i}: DLL={value:?}, Rust={candidate:?}"));
+        }
+    }
+    for (i, &value) in dll_table.iter().enumerate() { ptr::write_volatile(table.add(i), value); }
+    let result = (|| {
+        let lookup: unsafe extern "C" fn(f32, f32) -> f64 = std::mem::transmute(entry);
+        let pixels = shine_launcher::rendogl::fog::generate_fog_rgba();
+        let mut differences = 0;
+        let mut first = String::new();
+        for y in 0..32 {
+            for x in 0..256 {
+                let s = ((x as f64 + 0.5) / 256.0) as f32;
+                let t = ((y as f64 + 0.5) / 32.0) as f32;
+                let expected = (lookup(s, t) * 255.0) as u8;
+                let actual = pixels[(y * 256 + x) * 4 + 3];
+                if expected != actual {
+                    if differences == 0 { first = format!("x={x} y={y} DLL={expected} Rust={actual}"); }
+                    differences += 1;
+                }
+            }
+        }
+        if differences != 0 { return Err(format!("{differences} fog alpha mismatches; first {first}")); }
+        log("renderer fog lookup DLL comparison passed: 8192 alpha values and 256 original x87 table values");
+        Ok(())
+    })();
+    for (i, value) in original_table.into_iter().enumerate() {
+        ptr::write_volatile(table.add(i), value);
+    }
+    result
+}
+
 unsafe fn install_sparks_page_fix(renderer: Handle) -> Result<(), String> {
     verify_renderer(renderer)?;
     let base = renderer.cast::<u8>();
@@ -3375,7 +3446,7 @@ pub fn main() {
                 log(&format!("renderer texture oracle LoadLibraryA failed: {}", GetLastError()));
                 std::process::exit(1);
             }
-            match compare_renderer_texture_rounding(renderer) {
+            match compare_renderer_texture_rounding(renderer).and_then(|_| compare_renderer_fog(renderer)) {
                 Ok(()) => std::process::exit(0),
                 Err(error) => {
                     log(&format!("renderer texture DLL comparison FAILED: {error}"));

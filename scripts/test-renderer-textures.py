@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-oracle-", dir="/tmp/open
                          env=env, timeout=120, capture_output=True)
     logfile = stage / "shine-rust.log"
     log = logfile.read_text(errors="replace") if logfile.exists() else ""
-    if run.returncode or "renderer texture rounding DLL comparison passed" not in log:
+    if run.returncode or "renderer texture rounding DLL comparison passed" not in log or \
+       "renderer fog lookup DLL comparison passed: 8192 alpha values" not in log:
         raise SystemExit(f"renderer texture comparison failed: {run.returncode}\n{log}\n{run.stderr!r}")
-    print("PASS: renderer texture rounding matches DLL samples")
+    print("PASS: renderer texture rounding and fog lookup match DLL samples")

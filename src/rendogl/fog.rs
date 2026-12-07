@@ -1,5 +1,6 @@
-//! Candidate T00_fog generation from the DLL's x87 assembly.
-//! Pixel values have not yet been compared byte-for-byte with the DLL.
+//! T00_fog pixel generation from the DLL's x87 assembly. The selected DLL's
+//! table arithmetic and all startup alpha samples matched in an isolated Wine
+//! oracle; the DLL's texture registry/upload behavior is not implemented.
 pub const WIDTH: usize = 256;
 pub const HEIGHT: usize = 32;
 

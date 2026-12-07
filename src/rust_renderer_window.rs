@@ -294,6 +294,6 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     if error != 0 || uploaded_width != 256 || uploaded_height != 32 || cleanup_error != 0 {
         return Err(format!("fog texture upload failed: GL error {error:#x}, size {uploaded_width}x{uploaded_height}, cleanup error {cleanup_error:#x}"));
     }
-    super::log("Rust renderer: candidate 256x32 fog pixels uploaded and temporary texture deleted (DLL pixel equivalence unverified)");
+    super::log("Rust renderer: 256x32 fog pixels uploaded and temporary texture deleted (DLL lookup matched Wine oracle; registry pending)");
     Ok(renderer)
 }

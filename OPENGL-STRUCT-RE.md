@@ -807,3 +807,11 @@ then deletes it. The table builder at `0x2006f917` fills 256 floats using
 arithmetic; see the assembly and Ghidra annotation. Exact x87 rounding and
 byte-for-byte DLL output have not been compared. This probe does not create an
 engine texture-registry entry or implement the archive-backed default images.
+
+The selected DLL was subsequently checked in isolated 32-bit Wine: an x86
+bridge reproducing the table builder's x87 instructions and calling its
+`_CIpow` import matched all 256 candidate float entries bit-for-bit. With
+that table installed temporarily, the DLL lookup matched all 8192 generated
+alpha values. The previous uncertainty about rounding is therefore resolved
+for this DLL and oracle environment, not universally for every CRT/CPU or the
+texture registry/upload path. The table is restored after comparison.

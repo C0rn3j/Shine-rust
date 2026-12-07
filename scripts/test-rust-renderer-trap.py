@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             print("Graphical probe:", next(line for line in log.splitlines() if "temporary WGL context " in line))
             if "temporary WGL context created; GL_RENDERER=" in log and "core fixed-function GL state initialized" not in log:
                 raise SystemExit(f"graphics succeeded without initial state:\n{log}")
-            if "temporary WGL context created; GL_RENDERER=" in log and "candidate 256x32 fog pixels uploaded" not in log:
+            if "temporary WGL context created; GL_RENDERER=" in log and "256x32 fog pixels uploaded" not in log:
                 raise SystemExit(f"graphics succeeded without fog upload:\n{log}")
             if "temporary HWND published to engine output" in log and "previous engine HWND restored" not in log:
                 raise SystemExit(f"published HWND not restored:\n{log}")
