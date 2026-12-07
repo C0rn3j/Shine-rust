@@ -115,3 +115,49 @@ copy config strings without visible local length checks. The skin preview
 passes the effector string as an `sprintf` format. Array capacities, input
 trust, reachability, and consequences need independent verification; none of
 these observations establishes exploitability.
+
+## Menu initialization and UI dispatch: 50 functions
+
+Static analysis, same target. The following 21 functions were renamed:
+
+| Address | Inferred name |
+|---|---|
+| 10036a10 | UIBuildPlayerSetupWindow |
+| 10036dd0 | UIBuildSettingsMenu |
+| 100370c0 | UIUpdateCreditsFadeAndEntry |
+| 10037390 | UIBuildCreditsWindow |
+| 100378f0 | UIBuildMainMenu |
+| 10037d40 | UIRefreshPlayerSetupPreviews |
+| 10037d60 | UIBuildSoundOptionsWindow |
+| 100383b0 | UIWriteWelcomeWindowPreference |
+| 100383f0 | UIBuildWelcomeWindow |
+| 10038a80 | UIInitializeMenuSystem |
+| 10038da0 | UiCompositeDeletingDestructor |
+| 10039180 | UIMenuDispatchPointerMove |
+| 100393e0 | UIMenuDispatchPointerPress |
+| 10039570 | UIMenuDispatchPointerRelease |
+| 10039600 | UIMenuDrawIfActive |
+| 10039650 | UIMenuDispatchCharacter |
+| 100397e0 | UIMenuDispatchKey |
+| 1003ab40 | UIInputToggleCharacterTranslation |
+| 1003ba80 | UIDrawFormattedTextClipped |
+| 1003bdc0 | UIDrawFormattedTextUnclipped |
+| 1003c140 | UIComponentInvokeUpdateCallback |
+
+The other 29 remain unnamed, with Ghidra comments describing observed behavior
+and limitations: `10037060`, `10037080`, `10038260`, `10038d40`, `10039280`,
+`10039ac0`, `10039ad0`, `10039b30`, `10039b50`, `1003a000`, `1003a020`,
+`1003a040`, `1003a500`, `1003a5b0`, `1003a5d0`, `1003a740`, `1003a7b0`,
+`1003a860`, `1003a9e0`, `1003ab00`, `1003ab20`, `1003abd0`, `1003ac90`,
+`1003ada0`, `1003ade0`, `1003b220`, `1003b960`, `1003ba00`, `1003c130`.
+
+The credits window loads three allocated string pointers per entry from
+`credits.ini`, then cycles three centered labels through a timed fade.
+`UICreditEntryPartial` in Ghidra records the observed 12-byte triple; the
+individual lines' meanings are not established. Zero-entry handling and
+cleanup need independent review.
+
+The two formatted text renderers parse backslash color and tab directives and
+use `vsprintf`; the clipped version also tests the drawing rectangle. Their
+formatting and directive copies show no visible local bounds checks. ABI
+reconstruction, caller-controlled input, and practical impact remain unverified.
