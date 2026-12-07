@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import argparse
+import re
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--visible", action="store_true", help="show and present the isolated windowed diagnostic")
@@ -67,8 +68,12 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             expected += ["video settings 800x600", "registered gl_TextureFilter=GL_LINEAR_MIPMAP_NEAREST"]
             if case == "window" and args.visible:
                 expected += ["diagnostic fog-textured quad drawn; center/corner pixels verified",
-                             "diagnostic frame presented with SwapBuffers",
+                             "Rust renderer: diagnostic presented ",
                              "temporary WGL context created; GL_RENDERER="]
+                frames = re.search(r"diagnostic presented (\d+) frames", log)
+                if frames is None or int(frames.group(1)) < 2:
+                    raise SystemExit(f"fewer than two frames presented:\n{log}\n{run.stderr!r}")
+                print("Presented diagnostic frames:", frames.group(1))
             if not any(item in log for item in (
                 "temporary WGL context created; GL_RENDERER=",
                 "temporary WGL context failed:",
@@ -79,6 +84,8 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                 raise SystemExit(f"graphics succeeded without initial state:\n{log}")
             if "temporary WGL context created; GL_RENDERER=" in log and "256x32 fog pixels uploaded" not in log:
                 raise SystemExit(f"graphics succeeded without fog upload:\n{log}")
+            if "temporary WGL context created; GL_RENDERER=" in log and "diagnostic texture deleted before context teardown" not in log:
+                raise SystemExit(f"graphics succeeded without texture cleanup:\n{log}")
             if "temporary WGL context created; GL_RENDERER=" in log and "diagnostic fog-textured quad drawn; center/corner pixels verified" not in log:
                 raise SystemExit(f"graphics succeeded without quad readback:\n{log}")
             if "temporary HWND published to engine output" in log and "previous engine HWND restored" not in log:

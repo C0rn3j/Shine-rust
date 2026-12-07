@@ -102,8 +102,8 @@ dimension rounding against the selected original DLL under Wine; it does not
 test rendering or run when the scaffold is selected normally.
 
 On a graphical Wine desktop, `python3 scripts/test-rust-renderer-trap.py --visible`
-also shows an isolated 800x600 window for up to three seconds, draws a diagnostic
-quad, verifies its pixels, and presents the frame with `SwapBuffers`. This
+also shows an isolated 800x600 window for up to three seconds, verifies a diagnostic
+quad's pixels, and presents an animated quad using repeated `SwapBuffers`. This
 uses a disposable directory and synthetic engine callbacks; it does not render
 the game or change the display mode. Without `--visible`, the script remains
 headless-safe and accepts window creation failure.

@@ -131,6 +131,15 @@ struct GlQuad {
     end: unsafe extern "system" fn(),
 }
 
+struct DiagnosticDraw {
+    quad: GlQuad,
+    bind: unsafe extern "system" fn(u32, u32),
+    clear: unsafe extern "system" fn(u32),
+    get_error: unsafe extern "system" fn() -> u32,
+    width: i32,
+    height: i32,
+}
+
 impl shine_launcher::rendogl::quad::QuadGl for GlQuad {
     fn begin(&mut self, mode: u32) { unsafe { (self.begin)(mode) } }
     fn tex_coord(&mut self, s: i32, t: i32) { unsafe { (self.tex_coord)(s, t) } }
@@ -173,6 +182,10 @@ pub struct WindowContext {
     output: *mut Handle,
     previous_output: Handle,
     published: bool,
+    diagnostic_texture: u32,
+    delete_texture: Option<unsafe extern "system" fn(i32, *const u32)>,
+    texture_error: Option<unsafe extern "system" fn() -> u32>,
+    diagnostic_draw: Option<DiagnosticDraw>,
     _thread_bound: std::marker::PhantomData<std::rc::Rc<()>>,
 }
 
@@ -181,6 +194,16 @@ const CLASS: &[u8] = b"ShineRustWglBootstrap\0";
 impl Drop for WindowContext {
     fn drop(&mut self) {
         unsafe {
+            if self.current && self.diagnostic_texture != 0 {
+                if let Some(delete) = self.delete_texture {
+                    delete(1, &self.diagnostic_texture);
+                    if self.texture_error.map_or(false, |get_error| get_error() != 0) {
+                        super::log("Rust renderer: cleanup deleting diagnostic texture reported GL error");
+                    } else {
+                        super::log("Rust renderer: diagnostic texture deleted before context teardown");
+                    }
+                }
+            }
             if self.current {
                 if let Some(make_current) = self.make_current {
                     if make_current(ptr::null_mut(), ptr::null_mut()) == 0 { super::log("Rust renderer: cleanup wglMakeCurrent failed"); }
@@ -214,23 +237,36 @@ impl Drop for WindowContext {
 }
 
 impl WindowContext {
-    /// Present the already drawn diagnostic frame, pumping messages for a
-    /// bounded interval. Only used with the isolated diagnostic window.
-    pub unsafe fn present_diagnostic(&self, milliseconds: u32) -> Result<(), String> {
-        if SwapBuffers(self.dc) == 0 { return Err(format!("SwapBuffers failed: {}", GetLastError())); }
-        super::log("Rust renderer: diagnostic frame presented with SwapBuffers");
+    /// Render and present repeated diagnostic frames while the same GL
+    /// context and texture stay alive. Not an engine BeginFrame/EndFrame.
+    pub unsafe fn present_diagnostic(&mut self, milliseconds: u32) -> Result<(), String> {
         let start = GetTickCount();
+        let mut frames = 0u32;
         while GetTickCount().wrapping_sub(start) < milliseconds {
             let mut message: Message = std::mem::zeroed();
             while PeekMessageA(&mut message, ptr::null_mut(), 0, 0, 1) != 0 {
                 if message.message == 0x0012 || (message.window == self.window && message.message == 0x0010) {
+                    super::log(&format!("Rust renderer: diagnostic presented {frames} frames"));
                     return Ok(()); // WM_QUIT / WM_CLOSE; owner destroys window.
                 }
                 TranslateMessage(&message);
                 DispatchMessageA(&message);
             }
-            Sleep(10);
+            let draw = self.diagnostic_draw.as_mut().ok_or("missing diagnostic draw state")?;
+            (draw.bind)(0x0de1, self.diagnostic_texture);
+            (draw.clear)(0x4000);
+            // A moving quad demonstrates multiple distinct frames rather than
+            // repeatedly swapping an unchanged back buffer.
+            let offset = ((GetTickCount().wrapping_sub(start) % 2000) as i32 * (draw.width / 2)) / 2000;
+            shine_launcher::rendogl::quad::draw_bound_quad_geometry(
+                &mut draw.quad, offset, draw.height / 4, draw.width / 4, draw.height / 2);
+            let error = (draw.get_error)();
+            if error != 0 { return Err(format!("diagnostic frame GL error {error:#x}")); }
+            if SwapBuffers(self.dc) == 0 { return Err(format!("SwapBuffers failed: {}", GetLastError())); }
+            frames += 1;
+            Sleep(33);
         }
+        super::log(&format!("Rust renderer: diagnostic presented {frames} frames"));
         Ok(())
     }
 }
@@ -268,6 +304,7 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
         dc: ptr::null_mut(), module: ptr::null_mut(), context: ptr::null_mut(), current: false,
         make_current: None, delete_context: None,
         output: ptr::null_mut(), previous_output: ptr::null_mut(), published: false,
+        diagnostic_texture: 0, delete_texture: None, texture_error: None, diagnostic_draw: None,
         _thread_bound: std::marker::PhantomData,
     };
     if let Some(ref engine) = engine {
@@ -411,6 +448,9 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
     let mut texture = 0u32;
     gen(1, &mut texture);
     if texture == 0 { return Err("glGenTextures returned zero for fog image".into()); }
+    state.diagnostic_texture = texture;
+    state.delete_texture = Some(delete);
+    state.texture_error = Some(gl.get_error);
     bind(0x0de1, texture);
     // Linear filtering makes this standalone, level-zero probe complete. The
     // original texture-registry flags/filter selection are not implemented.
@@ -459,14 +499,12 @@ pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, st
             } else { Ok(()) }
         }
     } else { Err("fog upload failed before draw".into()) };
-    bind(0x0de1, 0);
-    delete(1, &texture);
-    let cleanup_error = (gl.get_error)();
-    if error != 0 || uploaded_width != 256 || uploaded_height != 32 || cleanup_error != 0 {
-        return Err(format!("fog texture upload failed: GL error {error:#x}, size {uploaded_width}x{uploaded_height}, cleanup error {cleanup_error:#x}"));
+    if error != 0 || uploaded_width != 256 || uploaded_height != 32 {
+        return Err(format!("fog texture upload failed: GL error {error:#x}, size {uploaded_width}x{uploaded_height}"));
     }
     draw_result?;
+    state.diagnostic_draw = Some(DiagnosticDraw { quad, bind, clear, get_error: gl.get_error, width, height });
     super::log("Rust renderer: diagnostic fog-textured quad drawn; center/corner pixels verified");
-    super::log("Rust renderer: 256x32 fog pixels uploaded and temporary texture deleted (DLL lookup matched Wine oracle; registry pending)");
+    super::log("Rust renderer: 256x32 fog pixels uploaded to owned diagnostic texture (DLL lookup matched Wine oracle; registry pending)");
     Ok((state, renderer))
 }
