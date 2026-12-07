@@ -88,6 +88,13 @@ actual startup without the DLL have not yet been verified. No rendering,
 factory object, or vtable is implemented. Unset the switch for the existing
 default behavior.
 
+For incremental development, `SHINE_RUST_RENDERER_TRAP=1` together with
+`SHINE_RUST_RENDERER=1` terminates the process at the first unimplemented
+loader boundary and logs it rather than returning failure to the engine.
+This intentionally stops the game; it is not yet a per-vtable-method trap.
+The portable `RendererPrefix32` models only the observed first three PE32
+words and is not passed to the engine.
+
 `python3 scripts/test-rust-renderer.py` checks hook installation in a
 disposable Wine directory without `RendOGL.dll`; it does not start the engine.
 `python3 scripts/test-renderer-textures.py` separately compares sampled texture

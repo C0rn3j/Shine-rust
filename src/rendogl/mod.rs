@@ -7,6 +7,16 @@
 pub mod texture;
 pub mod font;
 
+/// PE32 renderer object prefix, based on the original factory and a captured
+/// loader result. This is not a complete engine-compatible renderer.
+#[repr(C)]
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct RendererPrefix32 {
+    pub vtable_address: u32,
+    pub video_width: i32,
+    pub video_height: i32,
+}
+
 /// Indicates that the renderer scaffold cannot yet construct a renderer.
 pub fn renderer_available() -> bool {
     false
@@ -17,5 +27,13 @@ mod tests {
     #[test]
     fn scaffold_does_not_claim_to_render() {
         assert!(!super::renderer_available());
+    }
+
+    #[test]
+    fn renderer_prefix_matches_pe32_offsets() {
+        assert_eq!(std::mem::size_of::<super::RendererPrefix32>(), 12);
+        assert_eq!(std::mem::offset_of!(super::RendererPrefix32, vtable_address), 0);
+        assert_eq!(std::mem::offset_of!(super::RendererPrefix32, video_width), 4);
+        assert_eq!(std::mem::offset_of!(super::RendererPrefix32, video_height), 8);
     }
 }

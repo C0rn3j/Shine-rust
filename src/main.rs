@@ -1478,6 +1478,7 @@ extern "system" {
     fn GetLastError() -> u32;
     fn SetLastError(error: u32);
     fn GetCurrentProcess() -> Handle;
+    fn ExitProcess(code: u32) -> !;
     fn ReadProcessMemory(process: Handle, address: *const c_void, buffer: *mut c_void, size: usize, read: *mut usize) -> i32;
     fn VirtualProtect(address: *mut c_void, size: usize, protection: u32, old: *mut u32) -> i32;
     fn VirtualAlloc(address: *mut c_void, size: usize, allocation: u32, protection: u32) -> *mut c_void;
@@ -2020,6 +2021,11 @@ unsafe extern "thiscall" fn rust_render_load(
     _callback: *mut c_void,
 ) -> *mut c_void {
     debug_assert!(!shine_launcher::rendogl::renderer_available());
+    if std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref()
+        == Some(std::ffi::OsStr::new("1")) {
+        log("Rust renderer stopped: loader replacement has not implemented factory publication or driver initialization (vtable +0x2c)");
+        ExitProcess(1);
+    }
     log("Rust renderer scaffold cannot initialize a renderer yet");
     ptr::null_mut()
 }
