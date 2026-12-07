@@ -97,6 +97,27 @@ compares missing keys, signed values, malformed input and a large overflow
 input. Other direct callers, including the later application initialization
 call at `1013d2c6`, remain in the DLL. Interactive testing is pending.
 
+Three additional default-on replacements cover startup:
+
+* Float config getter `1014f0e0` at `ConsoleInitialize` call `101450ba`.
+  `SHINE_REPLACE_CONFIG_FLOAT=0` opts out. The original string lookup and
+  imported `sscanf` remain; malformed conversion retains key-pointer bits.
+  DLL comparison covers normal, missing, malformed, overflow and signed-zero
+  inputs. The two UI callers remain in the DLL; x87 exception state and
+  unusual NaN patterns are not established.
+* Console-variable string getter `10125330` at command registration call
+  `10124438`. `SHINE_REPLACE_CVAR_STRING=0` opts out. The DLL still performs
+  variable search. DLL comparison uses a temporary synthetic registry, restored
+  immediately afterwards, to cover case, missing variables and null strings.
+  Other callers remain in the DLL.
+* Case-sensitive command-name search `101244e0` at console-variable
+  registration call `10125c34`. `SHINE_REPLACE_COMMAND_LOOKUP=0` opts out.
+  A temporary, restored synthetic list checks empty, first, later, missing and
+  case-different entries. Concurrent mutation and indirect calls are untested.
+
+These batches have not been tested interactively. Wine tests check each new
+opt-out individually as well as default installation.
+
 The config key lookup (`1014ec90`) is replaced at its one known DLL direct
 call and used by the Rust config-string bridge. Disable it with
 `SHINE_REPLACE_CONFIG_KEY=0`. When section replacement is enabled it calls

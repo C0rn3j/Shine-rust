@@ -2,6 +2,36 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x14f0e0": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::config_get_float", "src/main.rs::compare_config_get_float"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x1450ba"],
+      "switch": "SHINE_REPLACE_CONFIG_FLOAT",
+      "notes": "Console initialization call only; DLL string lookup and sscanf remain. Float exception state, unusual NaNs and interactive behavior are unverified."
+    },
+    "0x125330": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::cvar_get_string", "src/main.rs::compare_cvar_get_string"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x124438"],
+      "switch": "SHINE_REPLACE_CVAR_STRING",
+      "notes": "Command registration caller only; delegates variable lookup to the DLL. Other callers and interactive behavior remain unverified."
+    },
+    "0x1244e0": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "rust": ["src/main.rs::command_name_exists", "src/main.rs::compare_command_name_exists"],
+      "evidence": ["STARTUP-RE.md", "scripts/test-default-hooks.py"],
+      "call_sites": ["0x125c34"],
+      "switch": "SHINE_REPLACE_COMMAND_LOOKUP",
+      "notes": "Known direct call in console-variable registration; case-sensitive linked-list search. Concurrent mutation, indirect callers and interactive behavior remain unverified."
+    },
     "0x14f120": {
       "implementation": "candidate",
       "verification": "installation_tested",

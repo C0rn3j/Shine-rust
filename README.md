@@ -89,6 +89,12 @@ call sites; `SHINE_REPLACE_CONFIG_INTEGER=0` opts out. String lookup and numeric
 conversion still use engine functions. DLL comparison and Wine installation
 checks passed; other callers and interactive testing remain outstanding.
 
+Three more startup call sites use default-on Rust replacements: float config
+lookup (`SHINE_REPLACE_CONFIG_FLOAT=0`), console-variable string lookup
+(`SHINE_REPLACE_CVAR_STRING=0`), and command-name search
+(`SHINE_REPLACE_COMMAND_LOOKUP=0`). DLL comparisons and Wine installation
+checks passed; other callers and interactive behavior remain unverified.
+
 The startup buffer-clear and object-clear helpers are enabled at four selected
 call sites by default after DLL identity, instruction-byte and sampled oracle
 checks. Set `SHINE_REPLACE_STARTUP_CLEARS=0` to keep those original calls.

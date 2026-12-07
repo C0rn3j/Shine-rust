@@ -259,6 +259,150 @@ unsafe extern "thiscall" fn config_get_string(
 }
 
 static CONFIG_INTEGER_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static CONFIG_FLOAT_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static CVAR_STRING_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static COMMAND_LOOKUP_ENGINE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+unsafe extern "thiscall" fn command_name_exists(_receiver: *mut c_void, name: *const c_char) -> u32 {
+    let base = COMMAND_LOOKUP_ENGINE.load(Ordering::Acquire) as usize;
+    let mut node = *((base + 0x348f08) as *const *const usize);
+    while !node.is_null() {
+        let candidate = *node.add(1) as *const c_char;
+        if CStr::from_ptr(name).to_bytes() == CStr::from_ptr(candidate).to_bytes() { return 1; }
+        node = *node as *const usize;
+    }
+    0
+}
+
+unsafe fn compare_command_name_exists(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let entry = (base + 0x1244e0) as *const u8;
+    if std::slice::from_raw_parts(entry, 3) != [0x53,0x56,0x8b] {
+        return Err("command lookup bytes differ".into());
+    }
+    let original: unsafe extern "thiscall" fn(*mut c_void, *const c_char) -> u32 =
+        std::mem::transmute(entry);
+    let old_base = COMMAND_LOOKUP_ENGINE.swap(engine, Ordering::AcqRel);
+    let head = (base + 0x348f08) as *mut usize;
+    let old_head = *head;
+    let second = [0usize, b"second\0".as_ptr() as usize, 0];
+    let first = [second.as_ptr() as usize, b"First\0".as_ptr() as usize, 0];
+    let mut matches = true;
+    for head_value in [0, first.as_ptr() as usize] {
+        *head = head_value;
+        for name in [&b"First\0"[..], &b"first\0"[..], &b"second\0"[..], &b"\0"[..]] {
+            let name = name.as_ptr().cast();
+            if original(ptr::null_mut(), name) != command_name_exists(ptr::null_mut(), name) {
+                matches = false;
+            }
+        }
+    }
+    *head = old_head;
+    COMMAND_LOOKUP_ENGINE.store(old_base, Ordering::Release);
+    if !matches { return Err("command lookup DLL comparison differs".into()); }
+    log("command lookup comparison passed: empty list, order and case sensitivity");
+    Ok(())
+}
+
+unsafe extern "C" fn cvar_get_string(name: *const c_char) -> *const c_char {
+    let base = CVAR_STRING_ENGINE.load(Ordering::Acquire) as usize;
+    let find: unsafe extern "C" fn(*const c_char) -> *const u8 =
+        std::mem::transmute(base + 0x1251c0);
+    let variable = find(name);
+    if variable.is_null() {
+        *((base + 0x191d28) as *const *const c_char)
+    } else {
+        *variable.add(0x14).cast::<*const c_char>()
+    }
+}
+
+unsafe fn compare_cvar_get_string(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine as usize;
+    let entry = (base + 0x125330) as *const u8;
+    if std::slice::from_raw_parts(entry, 5) != [0x8b,0x44,0x24,0x04,0x50] {
+        return Err("cvar string getter bytes differ".into());
+    }
+    let original: unsafe extern "C" fn(*const c_char) -> *const c_char = std::mem::transmute(entry);
+    let old_base = CVAR_STRING_ENGINE.swap(engine, Ordering::AcqRel);
+    let head = (base + 0x3a98d4) as *mut usize;
+    let sentinel = base + 0x3a98d0;
+    let old_head = *head;
+    let mut variable = [0usize; 8];
+    variable[0] = b"Example\0".as_ptr() as usize;
+    variable[5] = b"value\0".as_ptr() as usize;
+    variable[7] = sentinel;
+    *head = variable.as_mut_ptr().add(6) as usize;
+    let mut matches = true;
+    for value in [b"value\0".as_ptr() as usize, 0] {
+        variable[5] = value;
+        std::hint::black_box(&variable);
+        for name in [&b"example\0"[..], &b"missing\0"[..]] {
+            if original(name.as_ptr().cast()) != cvar_get_string(name.as_ptr().cast()) {
+                matches = false;
+            }
+        }
+    }
+    *head = old_head;
+    CVAR_STRING_ENGINE.store(old_base, Ordering::Release);
+    if !matches { return Err("cvar string getter DLL comparison differs".into()); }
+    log("cvar string getter comparison passed: case, missing and null string");
+    Ok(())
+}
+
+unsafe extern "thiscall" fn config_get_float(
+    config: *mut c_void, section: *const c_char, key: *const c_char, default: f32,
+) -> f32 {
+    let base = CONFIG_FLOAT_ENGINE.load(Ordering::Acquire) as usize;
+    let get_string: unsafe extern "thiscall" fn(
+        *mut c_void, *const c_char, *const c_char, *const c_char,
+    ) -> *const c_char = std::mem::transmute(base + 0x14f0b0);
+    let value = get_string(config, section, key, ptr::null());
+    if value.is_null() { return default; }
+    let sscanf: unsafe extern "C" fn(*const c_char, *const c_char, ...) -> i32 =
+        std::mem::transmute(*((base + 0x1561f0) as *const usize));
+    let mut bits = key as usize as u32;
+    sscanf(value, (base + 0x1707a8) as *const c_char, &mut bits as *mut u32);
+    f32::from_bits(bits)
+}
+
+unsafe fn compare_config_get_float(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let entry = (engine as usize + 0x14f0e0) as *const u8;
+    if std::slice::from_raw_parts(entry, 12) !=
+        [0x8b,0x44,0x24,0x08,0x8b,0x54,0x24,0x04,0x6a,0x00,0x50,0x52] {
+        return Err("config float getter bytes differ".into());
+    }
+    let original: unsafe extern "thiscall" fn(*mut c_void, *const c_char, *const c_char, f32) -> f32 =
+        std::mem::transmute(entry);
+    let old = CONFIG_FLOAT_ENGINE.swap(engine, Ordering::AcqRel);
+    let mut record = [2usize, 0, b"number\0".as_ptr() as usize, 0, 0];
+    let records = [record.as_mut_ptr() as usize];
+    let mut list = [0usize, 1, 1, 0, records.as_ptr() as usize];
+    let section_record = [1usize, 0, b"section\0".as_ptr() as usize, list.as_mut_ptr() as usize, 0];
+    let sections = [section_record.as_ptr() as usize];
+    let mut config = [0usize, 0, 1, 1, 0, sections.as_ptr() as usize];
+    let mut matches = true;
+    for data in [&b"1.25\0"[..], &b" -17.5 trailing\0"[..], &b"\0"[..],
+                 &b"bad\0"[..], &b"1e9999\0"[..], &b"-0\0"[..]] {
+        record[4] = data.as_ptr() as usize;
+        std::hint::black_box(&record);
+        for key in [&b"number\0"[..], &b"missing\0"[..]] {
+            let receiver = config.as_mut_ptr().cast();
+            let section = b"section\0".as_ptr().cast();
+            let key = key.as_ptr().cast();
+            if original(receiver, section, key, -123.5).to_bits()
+                != config_get_float(receiver, section, key, -123.5).to_bits() {
+                matches = false;
+            }
+        }
+    }
+    CONFIG_FLOAT_ENGINE.store(old, Ordering::Release);
+    if !matches { return Err("config float getter DLL comparison differs".into()); }
+    log("config float getter comparison passed: missing, signed, malformed and overflow values");
+    Ok(())
+}
 
 unsafe extern "thiscall" fn config_get_integer(
     config: *mut c_void, section: *const c_char, key: *const c_char, default: i32,
@@ -2609,6 +2753,54 @@ fn main() {
             SetLastError(saved_error);
         } else {
             log("config key lookup replacement disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_COMMAND_LOOKUP") {
+            let saved_error = GetLastError();
+            match compare_command_name_exists(engine) {
+                Ok(()) => {
+                    COMMAND_LOOKUP_ENGINE.store(engine, Ordering::Release);
+                    if let Err(error) = install_call_hook(engine, 0x125c34,
+                        [0xe8,0xa7,0xe8,0xff,0xff], command_name_exists as *const ()) {
+                        log(&format!("command lookup replacement not installed: {error}"));
+                    }
+                }
+                Err(error) => log(&format!("command lookup comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("command lookup replacement disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_CVAR_STRING") {
+            let saved_error = GetLastError();
+            match compare_cvar_get_string(engine) {
+                Ok(()) => {
+                    CVAR_STRING_ENGINE.store(engine, Ordering::Release);
+                    if let Err(error) = install_call_hook(engine, 0x124438,
+                        [0xe8,0xf3,0x0e,0x00,0x00], cvar_get_string as *const ()) {
+                        log(&format!("cvar string replacement not installed: {error}"));
+                    }
+                }
+                Err(error) => log(&format!("cvar string comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("cvar string replacement disabled");
+        }
+        if replacement_enabled("SHINE_REPLACE_CONFIG_FLOAT") {
+            let saved_error = GetLastError();
+            match compare_config_get_float(engine) {
+                Ok(()) => {
+                    CONFIG_FLOAT_ENGINE.store(engine, Ordering::Release);
+                    if let Err(error) = install_call_hook(engine, 0x1450ba,
+                        [0xe8,0x21,0xa0,0x00,0x00], config_get_float as *const ()) {
+                        log(&format!("config float replacement not installed: {error}"));
+                    }
+                }
+                Err(error) => log(&format!("config float comparison FAILED or skipped: {error}")),
+            }
+            SetLastError(saved_error);
+        } else {
+            log("config float replacement disabled");
         }
         if replacement_enabled("SHINE_REPLACE_CONFIG_INTEGER") {
             let saved_error = GetLastError();
