@@ -119,50 +119,86 @@ pub fn load_cursor_source(
     Ok((material, source))
 }
 
-/// Tokenize an effector `.ses` script: strips `//` line comments, preserves
-/// `'...'` quoted strings as single tokens (lowercased, without quotes), and
-/// splits `(`, `)`, `=` as standalone tokens.
+/// Tokenize an effector `.ses` script: strips `//` and `;` line comments,
+/// preserves `'...'` quoted strings (including multi-line) as single tokens
+/// (lowercased, without quotes), and splits `(`, `)`, `=` as standalone tokens.
 pub fn tokenize_effector_script(input: &[u8]) -> Result<Vec<String>, &'static str> {
-    if input.len() > 2 * 1024 * 1024 || !input.is_ascii() {
+    if input.len() > 2 * 1024 * 1024 {
         return Err("unsupported script");
     }
-    let text = std::str::from_utf8(input).map_err(|_| "invalid script")?;
     let mut tokens = Vec::new();
-    for line in text.lines() {
-        let line = line.split_once("//").map_or(line, |(before, _)| before);
-        let mut chars = line.chars().peekable();
-        while let Some(ch) = chars.next() {
-            if ch.is_ascii_whitespace() {
-                continue;
-            }
-            if matches!(ch, '(' | ')' | '=') {
-                tokens.push(ch.to_string());
-            } else if ch == '\'' {
-                let mut quoted = String::new();
-                let mut closed = false;
-                for qch in chars.by_ref() {
-                    if qch == '\'' {
-                        closed = true;
-                        break;
-                    }
-                    quoted.push(qch.to_ascii_lowercase());
-                }
-                if !closed {
-                    return Err("unterminated quoted token");
-                }
-                tokens.push(quoted);
-            } else {
-                let mut word = String::new();
-                word.push(ch.to_ascii_lowercase());
-                while let Some(&next) = chars.peek() {
-                    if next.is_ascii_whitespace() || matches!(next, '(' | ')' | '=' | '\'') {
-                        break;
-                    }
-                    word.push(chars.next().unwrap().to_ascii_lowercase());
-                }
-                tokens.push(word);
-            }
+    let mut i = 0;
+    while i < input.len() {
+        let b = input[i];
+        if b.is_ascii_whitespace() {
+            i += 1;
+            continue;
         }
+        if b == b';' || (b == b'/' && input.get(i + 1) == Some(&b'/')) {
+            while i < input.len() && input[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if b == b'/' && input.get(i + 1) == Some(&b'*') {
+            i += 2;
+            while i + 1 < input.len() && !(input[i] == b'*' && input[i + 1] == b'/') {
+                i += 1;
+            }
+            i = (i + 2).min(input.len());
+            continue;
+        }
+        if matches!(b, b'(' | b')' | b'=' | b'{' | b'}') {
+            let ch = match b {
+                b'{' => '(',
+                b'}' => ')',
+                _ => b as char,
+            };
+            tokens.push(ch.to_string());
+            i += 1;
+            continue;
+        }
+        if b == b'\'' {
+            i += 1;
+            let mut quoted = String::new();
+            let mut closed = false;
+            while i < input.len() {
+                let qb = input[i];
+                i += 1;
+                if qb == b'\'' {
+                    closed = true;
+                    break;
+                }
+                if !qb.is_ascii() {
+                    return Err("unsupported non-ascii quoted token");
+                }
+                quoted.push((qb as char).to_ascii_lowercase());
+            }
+            if !closed {
+                return Err("unterminated quoted token");
+            }
+            tokens.push(quoted);
+            continue;
+        }
+        if !b.is_ascii() {
+            return Err("unsupported non-ascii script");
+        }
+        let mut word = String::new();
+        while i < input.len() {
+            let wb = input[i];
+            if wb.is_ascii_whitespace()
+                || matches!(wb, b'(' | b')' | b'=' | b'{' | b'}' | b'\'' | b';')
+                || (wb == b'/' && matches!(input.get(i + 1), Some(&b'/') | Some(&b'*')))
+            {
+                break;
+            }
+            if !wb.is_ascii() {
+                return Err("unsupported non-ascii script");
+            }
+            word.push((wb as char).to_ascii_lowercase());
+            i += 1;
+        }
+        tokens.push(word);
     }
     Ok(tokens)
 }
@@ -723,5 +759,15 @@ mod tests {
         let sorted = queue.drain(1);
         assert_eq!(sorted[0].effector_index, 2);
         assert_eq!(sorted[1].effector_index, 1);
+    }
+
+    #[test]
+    fn shipped_effectors_directory_when_supplied() {
+        let Ok(path) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let index = EffectorScriptIndex::scan_directory(std::path::Path::new(&path)).unwrap();
+        let cursor = parse_ui_effector_body(index.get("Cursor").unwrap()).unwrap();
+        assert_eq!(cursor.texture_name.as_deref(), Some(&b"interface/stiface"[..]));
+        let white = parse_ui_effector_body(index.get("White").unwrap()).unwrap();
+        assert_eq!(white.texture_name, None);
     }
 }
