@@ -2067,6 +2067,9 @@ struct OwnedRendererModel {
     smd_fire: Option<shine_launcher::rendogl::fire::DeskFire>,
     slv: Option<shine_launcher::rendogl::slv_runtime::OwnedLevel32>,
     slv_preview: Vec<shine_launcher::rendogl::slv_geometry::SurfaceMesh>,
+    slv_lightmaps: Vec<Vec<u8>>,
+    slv_lightmap_handles: Vec<u32>,
+    slv_lightmap_upload_attempted: bool,
     published_address: u32,
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
 }
@@ -3547,7 +3550,7 @@ unsafe extern "C" fn rust_model_load_callback(name: *const u8) -> u32 {
 }
 
 /// Validate actual SLV input without publishing an incomplete engine model.
-unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<shine_launcher::rendogl::slv_runtime::OwnedLevel32, String> {
+unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<(shine_launcher::rendogl::slv_runtime::OwnedLevel32, Vec<Vec<u8>>), String> {
     use std::io::Read;
     if name.len() < 5 || !name.iter().all(|b| b.is_ascii_alphanumeric() || matches!(*b, b'_' | b'-' | b'.'))
         || !name[name.len()-4..].eq_ignore_ascii_case(b".slv") {
@@ -3562,10 +3565,21 @@ unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<shine_launcher::rendog
     const LIMIT: u64 = 128 * 1024 * 1024;
     file.take(LIMIT + 1).read_to_end(&mut bytes).map_err(|e| format!("map read: {e}"))?;
     if bytes.len() as u64 > LIMIT { return Err("map exceeds size limit".into()); }
+    let lightmaps = if std::env::var_os("SHINE_SLV_LIGHTMAP_PREVIEW").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        let archive = shine_launcher::rendogl::resource::ResourceArchive::parse(&bytes)
+            .map_err(|e| format!("lightmap archive: {e:?}"))?;
+        match shine_launcher::rendogl::lightmap::load_static_lightmaps(&archive, 0, false, 32 * 1024 * 1024) {
+            Ok(maps) => maps.unwrap_or_default(),
+            Err(error) => {
+                log(&format!("Rust renderer: lightmap preparation failed: {error:?}; using untextured preview"));
+                Vec::new()
+            }
+        }
+    } else { Vec::new() };
     let prepared = shine_launcher::rendogl::slv_runtime::PreparedLevel::parse(&bytes)?;
     let owned = shine_launcher::rendogl::slv_runtime::OwnedLevel32::new(prepared)
         .map_err(|e| format!("engine collision allocation: {e:?}"))?;
-    Ok(owned)
+    Ok((owned, lightmaps))
 }
 
 unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
@@ -3612,6 +3626,9 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 smd_fire: None,
                 slv: None,
                 slv_preview: Vec::new(),
+                slv_lightmaps: Vec::new(),
+                slv_lightmap_handles: Vec::new(),
+                slv_lightmap_upload_attempted: false,
                 published_address: null_addr,
                 _inline_storage: None,
             });
@@ -3635,9 +3652,11 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         let mut smd = None;
         let mut slv = None;
         let mut slv_preview = Vec::new();
+        let mut slv_lightmaps = Vec::new();
         if bytes.len() >= 4 && bytes[bytes.len() - 4..].eq_ignore_ascii_case(b".slv") {
             match inspect_slv_for_renderer(&bytes) {
-                Ok(level) => {
+                Ok((level, lightmaps)) => {
+                    slv_lightmaps = lightmaps;
                     {
                         let geometry = &level.prepared().geometry;
                         let mut vertices = 0usize;
@@ -3723,7 +3742,8 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_fire: None, slv, slv_preview,
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_fire: None, slv, slv_preview, slv_lightmaps,
+            slv_lightmap_handles: Vec::new(), slv_lightmap_upload_attempted: false,
             published_address: addr, _inline_storage: inline_storage });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
@@ -4224,13 +4244,35 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
         let mut has_slv = false;
         if vp_w > 0 && vp_h > 0 && cam_origin.iter().chain(cam_angles.iter()).all(|v| v.is_finite()) {
             RUST_OWNED_MODELS.with(|models_slot| {
-                let models = models_slot.borrow();
-                if let Some(model) = models.iter().rev().find(|m| m.slv.is_some() && !m.slv_preview.is_empty()) {
+                let mut models = models_slot.borrow_mut();
+                if let Some(model) = models.iter_mut().rev().find(|m| m.slv.is_some() && !m.slv_preview.is_empty()) {
                     has_slv = true;
                     RUST_ENGINE_CONTEXT.with(|slot| {
                         if let Some(context) = slot.borrow_mut().as_mut() {
+                            if !model.slv_lightmap_upload_attempted {
+                                model.slv_lightmap_upload_attempted = true;
+                                for map in &model.slv_lightmaps {
+                                    let source = shine_launcher::rendogl::resource::ArchivedTexture {
+                                        width: 128, height: 128, payload_format: 0,
+                                        pixels: map.chunks_exact(4).map(|p| [p[0], p[1], p[2], p[3]]).collect(),
+                                        indexed: None,
+                                    };
+                                    match context.upload_registry_texture(&source) {
+                                        Ok(handle) => model.slv_lightmap_handles.push(handle),
+                                        Err(error) => {
+                                            log(&format!("Rust renderer: lightmap upload failed: {error}"));
+                                            if let Err(cleanup) = context.delete_registry_textures(&model.slv_lightmap_handles) {
+                                                log(&format!("Rust renderer: lightmap cleanup failed: {cleanup}"));
+                                            }
+                                            model.slv_lightmap_handles.clear();
+                                            break;
+                                        }
+                                    }
+                                }
+                                model.slv_lightmaps.clear();
+                            }
                             if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
-                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview) {
+                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_lightmap_handles) {
                                 log(&format!("Rust renderer: SLV preview failed: {error}"));
                             } else {
                                 cleared_depth = true;

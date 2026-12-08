@@ -5,10 +5,10 @@
     "0x10490": {
       "implementation": "candidate",
       "verification": "unverified",
-      "deployment": "test_only",
-      "rust": ["src/rendogl/lightmap.rs::convert_static_lightmaps", "src/rendogl/lightmap.rs::load_static_lightmaps"],
+      "deployment": "native_scaffold",
+      "rust": ["src/rendogl/lightmap.rs::convert_static_lightmaps", "src/rendogl/lightmap.rs::load_static_lightmaps", "src/main.rs::inspect_slv_for_renderer", "src/rust_renderer_window.rs::draw_slv_preview"],
       "evidence": ["src/rendogl/lightmap.rs::static_lightmaps_scale_and_swap", "src/rendogl/lightmap.rs::shipped_map_lighting_when_available", "OPENGL-STRUCT-RE.md"],
-      "notes": "Portable normal-color SLighting archive conversion; bounded shift, rejects partial maps. No debug mode, GL upload or runtime oracle."
+      "notes": "Opt-in experimental SLV preview uploads normal-color SLighting with assumed shift 0 and RGB order. No base wall materials, dynamic styles, debug mode or runtime oracle."
     },
     "0x10c90": {
       "implementation": "candidate",

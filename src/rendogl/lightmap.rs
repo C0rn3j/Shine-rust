@@ -6,6 +6,11 @@ pub const SIDE: usize = 128;
 pub const RGB_BYTES: usize = SIDE * SIDE * 3;
 pub const RGBA_BYTES: usize = SIDE * SIDE * 4;
 
+/// A negative or out-of-range surface index has no static lightmap.
+pub fn surface_lightmap(index: i32, count: usize) -> Option<usize> {
+    usize::try_from(index).ok().filter(|&value| value < count)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum LightmapError {
     Resource(ResourceError),
@@ -189,6 +194,14 @@ pub fn copy_style_rectangle(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn surface_indices_are_checked() {
+        assert_eq!(surface_lightmap(-1, 2), None);
+        assert_eq!(surface_lightmap(0, 2), Some(0));
+        assert_eq!(surface_lightmap(1, 2), Some(1));
+        assert_eq!(surface_lightmap(2, 2), None);
+    }
 
     fn record(style: i32, width: i32, height: i32, offset: i32) -> Vec<u8> {
         [style, 7, 9, width, height, offset].iter().flat_map(|x| x.to_le_bytes()).collect()

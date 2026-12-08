@@ -530,13 +530,16 @@ impl WindowContext {
     /// are not implemented; caller chooses the map explicitly.
     pub unsafe fn draw_slv_preview(&mut self, screen_h: i32, vp: [i32; 4],
         fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3],
-        meshes: &[shine_launcher::rendogl::slv_geometry::SurfaceMesh]) -> Result<(), String>
+        meshes: &[shine_launcher::rendogl::slv_geometry::SurfaceMesh], lightmaps: &[u32]) -> Result<(), String>
     {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
             return Err("SLV preview requires the owning WGL context and DC".into());
         }
         if vp[2] <= 0 || vp[3] <= 0 { return Err("invalid SLV viewport".into()); }
+        if lightmaps.iter().any(|id| !self.registry_textures.contains(id)) {
+            return Err("SLV lightmap is not owned by this context".into());
+        }
         let gl = self.ensure_2d_gl()?;
         let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
             let p = GetProcAddress(self.module, name.as_ptr().cast());
@@ -546,6 +549,7 @@ impl WindowContext {
         let rotate: unsafe extern "system" fn(f32, f32, f32, f32) = std::mem::transmute(symbol(b"glRotatef\0")?);
         let translate: unsafe extern "system" fn(f32, f32, f32) = std::mem::transmute(symbol(b"glTranslatef\0")?);
         let vertex: unsafe extern "system" fn(f32, f32, f32) = std::mem::transmute(symbol(b"glVertex3f\0")?);
+        let texcoord: unsafe extern "system" fn(f32, f32) = std::mem::transmute(symbol(b"glTexCoord2f\0")?);
         let depth_func: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glDepthFunc\0")?);
         let clear: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glClear\0")?);
         let gen_lists: unsafe extern "system" fn(i32) -> u32 = std::mem::transmute(symbol(b"glGenLists\0")?);
@@ -593,21 +597,29 @@ impl WindowContext {
                     return Err("glGenLists returned 0".into());
                 }
                 new_list(id, 0x1300); // GL_COMPILE
-                (gl.ui.begin)(4);
                 for mesh in meshes {
+                    if let Some(index) = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len()) {
+                        (gl.ui.enable)(0x0de1);
+                        (gl.ui.bind)(0x0de1, lightmaps[index]);
+                    } else {
+                        (gl.ui.disable)(0x0de1);
+                    }
+                    (gl.ui.begin)(4);
                     for &i in &mesh.indices {
                         let v = &mesh.vertices[i as usize];
                         (gl.ui.color)(v.color[0], v.color[1], v.color[2], v.color[3]);
+                        texcoord(v.lightmap_uv[0], v.lightmap_uv[1]);
                         vertex(v.position[0], v.position[1], v.position[2]);
                     }
+                    (gl.ui.end)();
                 }
-                (gl.ui.end)();
                 end_list();
                 self.slv_preview_list = Some((key.0, key.1, id));
                 id
             }
         };
         call_list(list_id);
+        (gl.ui.disable)(0x0de1);
         (gl.ui.disable)(0x0b71);
         (gl.depth_mask)(0);
         let error = get_error();

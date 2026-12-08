@@ -438,8 +438,12 @@ retain their earlier contents between uploads; the original first image's
 unwritten bytes are not established. `LitGeometry::parse` reads these resources
 alongside geometry with explicitly supplied shift and channel order. The
 offline model was exercised on extracted map files, not compared against the
-DLL. GL uploads, dynamic styles, overbright setting discovery, and in-game
-rendering are not wired to it.
+DLL. The opt-in `SHINE_SLV_LIGHTMAP_PREVIEW=1` experimental renderer path
+uploads static lightmaps with assumed shift zero and RGB order, then draws
+preview surfaces using lightmap UVs modulated by vertex color. It does not
+render base wall materials, dynamic styles or original effectors, and does not
+discover the renderer's real overbright settings. It is not a DLL-equivalent
+rendering path and has not been runtime-verified.
 
 ### Effector: `OGLEffectorPartial` (0x130 bytes)
 
