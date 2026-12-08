@@ -3354,6 +3354,31 @@ unsafe extern "thiscall" fn rust_renderer_draw_texture_quad_by_registry_index(
     rust_renderer_draw_texture_quad_2d(this, texture, x, y, width, height, flags);
 }
 
+unsafe extern "thiscall" fn rust_renderer_render_world_frame(
+    this: *mut c_void,
+    frame_input: *mut u32,
+) {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log("Rust renderer: entered +0x04c render_world_frame");
+    }
+    if !this.is_null() {
+        let width = ptr::read_unaligned(this.cast::<u8>().add(4).cast::<i32>());
+        let height = ptr::read_unaligned(this.cast::<u8>().add(8).cast::<i32>());
+        let _ = RUST_ENGINE_CONTEXT.with(|slot| {
+            let mut slot = slot.borrow_mut();
+            slot.as_mut()
+                .ok_or_else(|| "no context on world frame".to_string())
+                .and_then(|context| context.set_orthographic_2d_viewport(width, height))
+        });
+        rust_renderer_reset_render_queue(this);
+    }
+    if !frame_input.is_null() {
+        ptr::write_unaligned(frame_input.add(0x1f), 0);
+        ptr::write_unaligned(frame_input.add(0x2f), 0);
+    }
+}
+
 unsafe extern "thiscall" fn rust_renderer_begin_frame(
     _this: *mut c_void, _arg1: u32, separation: f32, _arg3: u32, _arg4: u32,
 ) -> u32 {
@@ -3603,6 +3628,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x34 / 4).write(rust_renderer_shutdown as *const () as usize);
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
+            table.add(0x4c / 4).write(rust_renderer_render_world_frame as *const () as usize);
             table.add(0x50 / 4).write(rust_renderer_load_model_by_name as *const () as usize);
             table.add(0x58 / 4).write(rust_renderer_clear_buffers as *const () as usize);
             table.add(0x70 / 4).write(rust_renderer_draw_texture_quad_by_registry_index as *const () as usize);
