@@ -132,6 +132,7 @@ pub struct PartialCollision32 {
 /// attached, and the owner must outlive every engine reference.
 pub struct OwnedCollision32 {
     records: PartialCollision32,
+    leaf_faces: Option<Box<[u32]>>,
 }
 
 impl OwnedCollision32 {
@@ -146,6 +147,19 @@ impl OwnedCollision32 {
         let planes = u32::try_from(self.records.planes.as_ptr() as usize)
             .map_err(|_| RuntimeError::InvalidAddress)?;
         self.records.attach_brush_sides(source, geometry, planes, texture_base, fallback_texture)
+    }
+
+    /// Keep the leaf-to-surface pointer array in the same owner as the leaves.
+    /// `surfaces_base` must refer to stable 52-byte engine surface records.
+    pub fn attach_leaf_faces(&mut self, source: &CollisionData, geometry: &Geometry,
+        surfaces_base: u32) -> Result<(), RuntimeError>
+    {
+        let mut faces = vec![0u32; geometry.leaf_faces.len()].into_boxed_slice();
+        let base = u32::try_from(faces.as_mut_ptr() as usize).map_err(|_| RuntimeError::InvalidAddress)?;
+        let linked = self.records.attach_leaf_faces(source, geometry, base, surfaces_base)?;
+        faces.copy_from_slice(&linked);
+        self.leaf_faces = Some(faces);
+        Ok(())
     }
 
     /// Allocates the final buffers before constructing any internal pointers.
@@ -170,7 +184,7 @@ impl OwnedCollision32 {
         Ok(Self { records: PartialCollision32 {
             planes, nodes, leaves, brushes: converted.brushes,
             leaf_brushes: converted.leaf_brushes, brush_sides: converted.brush_sides,
-        } })
+        }, leaf_faces: None })
     }
 }
 
@@ -440,7 +454,15 @@ mod tests {
             nodes: vec![Node { plane: 0, children: [-1, -2], bounds_min: [0; 3], bounds_max: [0; 3] }],
             leaves: vec![leaf(), leaf()], brushes: vec![], brush_sides: vec![], leaf_brushes: vec![],
         };
-        let owner = OwnedCollision32::new(&source).unwrap();
+        let mut owner = OwnedCollision32::new(&source).unwrap();
+        let geometry = Geometry { texture_info: vec![], vertices: vec![], indices: vec![],
+            surfaces: vec![super::super::slv_geometry::Surface { texture_info: 0, fog: 0, kind: 0,
+                vertex_range: 0..0, index_range: 0..0, lightmap: 0, disk_record: [0; 136] }],
+            leaf_faces: vec![0] };
+        owner.attach_leaf_faces(&source, &geometry, 0x10000).unwrap();
+        assert_eq!(owner.leaf_faces.as_ref().unwrap()[0], 0x10000);
+        assert_eq!(owner.records().leaves[0].leaf_faces,
+            owner.leaf_faces.as_ref().unwrap().as_ptr() as u32);
         let records = owner.records();
         let plane_base = records.planes.as_ptr() as u32;
         let node_base = records.nodes.as_ptr() as u32;
