@@ -2111,6 +2111,9 @@ unsafe extern "thiscall" fn rust_model_ret1_4(
 ) -> u32 {
     1
 }
+unsafe extern "thiscall" fn rust_model_ret1_f32_1(_this: *mut c_void, _a: i32) -> f32 {
+    1.0
+}
 unsafe extern "thiscall" fn rust_model_find_neg1(_this: *mut c_void, _a1: u32) -> i32 { -1 }
 unsafe extern "thiscall" fn rust_model_start_action(
     _this: *mut c_void,
@@ -2198,6 +2201,7 @@ unsafe fn model_vtable_ptr() -> u32 {
         table.add(0x30 / 4).write(rust_model_noop_2 as *const () as usize);
         table.add(0x34 / 4).write(rust_model_ret1_4 as *const () as usize);
         table.add(0x38 / 4).write(rust_model_ret1_4 as *const () as usize);
+        table.add(0x3c / 4).write(rust_model_ret1_f32_1 as *const () as usize);
         table.add(0x48 / 4).write(rust_model_find_neg1 as *const () as usize);
         table.add(0x5c / 4).write(rust_model_find_neg1 as *const () as usize);
         table.add(0x64 / 4).write(rust_model_noop_1 as *const () as usize);
@@ -4102,9 +4106,18 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
             });
         }
         if entity_count > 1 && !entities_ptr.is_null() && vp_w > 0 && vp_h > 0 {
+            let draw_self = if !this.is_null() {
+                ptr::read_unaligned(this.cast::<u8>().add(0x4348).cast::<i32>()) != 0
+            } else {
+                false
+            };
             for i in 1..entity_count {
                 let entity = *entities_ptr.add(i) as *const u8;
                 if entity.is_null() {
+                    continue;
+                }
+                let ent_flags = ptr::read_unaligned(entity.add(0x20).cast::<u32>());
+                if (ent_flags & 0x8002000) != 0 && !draw_self {
                     continue;
                 }
                 let model_index = *entity.add(0x94) as usize;
@@ -4210,6 +4223,10 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                     for i in 1..entity_count {
                         let entity = *entities_ptr.add(i) as *const u8;
                         if entity.is_null() {
+                            continue;
+                        }
+                        let ent_flags = ptr::read_unaligned(entity.add(0x20).cast::<u32>());
+                        if (ent_flags & 0x8002000) != 0 && !draw_self {
                             continue;
                         }
                         let model_index = *entity.add(0x94) as usize;
