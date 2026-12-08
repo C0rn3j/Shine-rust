@@ -2481,10 +2481,12 @@ unsafe fn resolve_and_register_ui_effector(
     let (tex_handle, extra_handles, tex_w, tex_h) = RUST_ENGINE_CONTEXT.with(|slot| {
         let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
         let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
-        let (h, w, hh) = resolve_named_texture_for_context(context, ui_state.texture_name.as_ref(), flags)?;
+        let (h, mut w, mut hh) = resolve_named_texture_for_context(context, ui_state.texture_name.as_ref(), flags)?;
         let mut extras = Vec::with_capacity(ui_state.extra_layers.len());
         for layer in &ui_state.extra_layers {
-            let (eh, _, _) = resolve_named_texture_for_context(context, layer.texture_name.as_ref(), flags)?;
+            let (eh, ew, ehh) = resolve_named_texture_for_context(context, layer.texture_name.as_ref(), flags)?;
+            w = w.max(ew);
+            hh = hh.max(ehh);
             extras.push(eh);
         }
         Ok::<_, String>((h, extras, w, hh))
@@ -2692,18 +2694,20 @@ unsafe extern "thiscall" fn rust_renderer_sort_and_render_queued_effectors(
             for quad in &items {
                 if let Some(Some(eff)) = effectors.get_mut(quad.effector_index) {
                     if eff.texture_gl_handle == 0 {
-                        let (handle, w, h) = resolve_named_texture_for_context(
+                        let (handle, mut w, mut h) = resolve_named_texture_for_context(
                             context,
                             eff.ui_state.texture_name.as_ref(),
                             eff.record.flags,
                         )?;
                         let mut extras = Vec::with_capacity(eff.ui_state.extra_layers.len());
                         for layer in &eff.ui_state.extra_layers {
-                            let (eh, _, _) = resolve_named_texture_for_context(
+                            let (eh, ew, eh_h) = resolve_named_texture_for_context(
                                 context,
                                 layer.texture_name.as_ref(),
                                 eff.record.flags,
                             )?;
+                            w = w.max(ew);
+                            h = h.max(eh_h);
                             extras.push(eh);
                         }
                         eff.texture_gl_handle = handle;
@@ -3563,21 +3567,18 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
         let vp_w = ptr::read_unaligned(frame_input.add(2)) as i32;
         let vp_h = ptr::read_unaligned(frame_input.add(3)) as i32;
         static LOGGED_SUBVIEW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-        if !this.is_null() && vp_w > 0 && vp_h > 0 {
-            let screen_w = ptr::read_unaligned(this.cast::<u8>().add(4).cast::<i32>());
-            if vp_w < screen_w && !LOGGED_SUBVIEW.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                let cam_x = f32::from_bits(ptr::read_unaligned(frame_input.add(7)));
-                let cam_y = f32::from_bits(ptr::read_unaligned(frame_input.add(8)));
-                let cam_z = f32::from_bits(ptr::read_unaligned(frame_input.add(9)));
-                let ang_p = f32::from_bits(ptr::read_unaligned(frame_input.add(10)));
-                let ang_y = f32::from_bits(ptr::read_unaligned(frame_input.add(11)));
-                let ang_r = f32::from_bits(ptr::read_unaligned(frame_input.add(12)));
-                let w24 = ptr::read_unaligned(frame_input.add(0x24));
-                let w25 = ptr::read_unaligned(frame_input.add(0x25));
-                log(&format!(
-                    "Rust renderer: +0x04c subview vp=({vp_x},{vp_y},{vp_w},{vp_h}) cam=({cam_x},{cam_y},{cam_z}) ang=({ang_p},{ang_y},{ang_r}) w24={w24:#x} w25={w25:#x}"
-                ));
-            }
+        let w23 = ptr::read_unaligned(frame_input.add(0x23));
+        if w23 > 0 && !LOGGED_SUBVIEW.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            let cam_x = f32::from_bits(ptr::read_unaligned(frame_input.add(7)));
+            let cam_y = f32::from_bits(ptr::read_unaligned(frame_input.add(8)));
+            let cam_z = f32::from_bits(ptr::read_unaligned(frame_input.add(9)));
+            let ang_p = f32::from_bits(ptr::read_unaligned(frame_input.add(10)));
+            let ang_y = f32::from_bits(ptr::read_unaligned(frame_input.add(11)));
+            let ang_r = f32::from_bits(ptr::read_unaligned(frame_input.add(12)));
+            let w24 = ptr::read_unaligned(frame_input.add(0x24));
+            log(&format!(
+                "Rust renderer: +0x04c subview vp=({vp_x},{vp_y},{vp_w},{vp_h}) cam=({cam_x},{cam_y},{cam_z}) ang=({ang_p},{ang_y},{ang_r}) count={w23} ptr={w24:#x}"
+            ));
         }
         ptr::write_unaligned(frame_input.add(0x1f), 0);
         ptr::write_unaligned(frame_input.add(0x2f), 0);
