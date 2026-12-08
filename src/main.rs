@@ -2645,7 +2645,7 @@ unsafe fn resolve_named_texture_for_context(
         Some(tex_name) => {
             if let Some(normalized) = shine_launcher::rendogl::resource::normalize_archive_texture_name(tex_name) {
                 match shine_launcher::rendogl::resource::load_named_texture_source(
-                    &tex_dir, &normalized, 32 * 1024 * 1024, 4 * 1024 * 1024,
+                    &tex_dir, &normalized, 32 * 1024 * 1024, 32 * 1024 * 1024,
                 ) {
                     Ok(source) => {
                         let idx = register_renderer_texture(context, &normalized, &source)?;
@@ -3354,7 +3354,7 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
     };
     let result = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
         .and_then(|directory| shine_launcher::rendogl::resource::load_named_texture_source(
-            &directory, &normalized, 32 * 1024 * 1024, 4 * 1024 * 1024))
+            &directory, &normalized, 32 * 1024 * 1024, 32 * 1024 * 1024))
         .and_then(|source| RUST_ENGINE_CONTEXT.with(|slot| {
             let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
             let context = slot.as_mut().ok_or("no renderer context on texture thread")?;
