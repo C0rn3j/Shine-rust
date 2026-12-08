@@ -555,9 +555,11 @@ static hierarchy directly from source matrices, not the DLL's complete
 decomposition and Euler rebuild; animation, overrides, and exact
 coordinate conventions remain unverified. It rejects invalid, cyclic,
 multiply-parented, disconnected, or over-64-bone hierarchies. Enable with
-`SHINE_SMD_SKELETON=1`; only already-submitted SMD entities are drawn and
-an unsupported hierarchy falls back to the existing mesh. No runtime visual
-comparison has been performed.
+`SHINE_SMD_SKELETON=1`; only already-submitted SMD entities in the shipped
+`players/` model directory are drawn as skeletons, and an unsupported hierarchy
+falls back to the existing mesh. The skeleton omits the mesh preview's extra
+-90-degree X rotation in response to a sideways-player runtime observation;
+this adjustment still needs visual verification.
 
 ### Terrain and flare
 

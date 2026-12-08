@@ -130,8 +130,9 @@ shipped `TransHole` alpha-tested diffuse/lightmap pattern.
 For a limited fixed-flare script, the wall layers render without the flare;
 the omitted effect is logged.
 
-Set `SHINE_SMD_SKELETON=1` to replace supported SMD entity meshes with a
-debug bone-and-joint visualization. It is an approximate static hierarchy,
+Set `SHINE_SMD_SKELETON=1` to replace supported SMD player entity meshes with a
+debug bone-and-joint visualization. The filter uses the shipped `players/`
+model directory; pickups and menu models remain meshes. It is an approximate static hierarchy,
 not the animated pose; unsupported hierarchies fall back to the mesh and are
 logged. It only applies to entities already submitted to the Rust renderer.
 The overlay is approximate and has not been runtime-verified.

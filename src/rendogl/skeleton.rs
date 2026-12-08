@@ -8,6 +8,14 @@ pub struct Skeleton {
     pub edges: Vec<(usize, usize)>,
 }
 
+/// Restrict this debug view to the shipped player-model directory.
+pub fn is_player_model(name: &[u8]) -> bool {
+    let normalized: Vec<u8> = name.iter().map(|b| if *b == b'\\' { b'/' } else { b.to_ascii_lowercase() }).collect();
+    let name = normalized.strip_prefix(b"models/").unwrap_or(&normalized);
+    name.starts_with(b"players/") && name.ends_with(b".smd")
+        && !name[b"players/".len()..].is_empty()
+}
+
 fn i16_at(b: &[u8], p: usize) -> i16 {
     i16::from_le_bytes([b[p], b[p + 1]])
 }
@@ -173,7 +181,29 @@ mod tests {
     }
 
     #[test]
+    fn shipped_player_skeleton_has_vertical_extent() {
+        let path = std::path::Path::new("../NMG/HTT/Data/models/players/ron.smd");
+        if !path.exists() { return; }
+        let skeleton = Skeleton::parse(&std::fs::read(path).unwrap()).unwrap();
+        let extent = |axis: usize| {
+            let min = skeleton.positions.iter().map(|p| p[axis]).fold(f32::INFINITY, f32::min);
+            let max = skeleton.positions.iter().map(|p| p[axis]).fold(f32::NEG_INFINITY, f32::max);
+            max - min
+        };
+        assert!(extent(2) > extent(1), "expected Z-up player skeleton: {:?}", [extent(0), extent(1), extent(2)]);
+    }
+
+    #[test]
     fn invalid_archive_is_rejected() {
         assert!(Skeleton::parse(b"not an SMD").is_err());
+    }
+
+    #[test]
+    fn limits_debug_view_to_player_paths() {
+        assert!(is_player_model(b"Players\\Ron.smd"));
+        assert!(is_player_model(b"models/players/fatman.smd"));
+        assert!(!is_player_model(b"DeskLogo.smd"));
+        assert!(!is_player_model(b"level/health25.smd"));
+        assert!(!is_player_model(b"hands/rifle.smd"));
     }
 }

@@ -723,6 +723,7 @@ impl WindowContext {
         gl_layer1: u32,
         fire: Option<&mut shine_launcher::rendogl::fire::DeskFire>,
         clear_depth: bool,
+        player_skeleton: bool,
     ) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -776,9 +777,13 @@ impl WindowContext {
         rotatef(ent_angles[1], 0.0, 0.0, 1.0);
         rotatef(ent_angles[0], 0.0, 1.0, 0.0);
         rotatef(ent_angles[2], 1.0, 0.0, 0.0);
-        // Convert SMD model space before applying the entity orientation.
-        // Keep this consistent with SmdModelData::render_bounds.
-        rotatef(-90.0, 1.0, 0.0, 0.0);
+        let show_skeleton = player_skeleton && smd.skeleton.is_some()
+            && std::env::var_os("SHINE_SMD_SKELETON").is_some_and(|v| v == "1");
+        // Skeleton positions have already been converted to the renderer's
+        // model coordinates. The mesh's additional rotation lies them on their side.
+        if !show_skeleton {
+            rotatef(-90.0, 1.0, 0.0, 0.0);
+        }
         let desk_logo = smd.default_effector.eq_ignore_ascii_case(b"desk_modef");
 
         (gl.depth_range)(0.0, 1.0);
@@ -818,7 +823,6 @@ impl WindowContext {
             }
             (gl.ui.end)();
         };
-        let show_skeleton = std::env::var_os("SHINE_SMD_SKELETON").is_some_and(|v| v == "1");
         if show_skeleton {
             if let Some(skeleton) = &smd.skeleton {
                 let point_size: unsafe extern "system" fn(f32) = std::mem::transmute(symbol(b"glPointSize\0")?);

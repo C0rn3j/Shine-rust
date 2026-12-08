@@ -3710,7 +3710,8 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                                 record.model_type = 3;
                                 (record.bounds_min, record.bounds_max) = parsed.render_bounds();
                                 record.radius = parsed.radius;
-                                if std::env::var_os("SHINE_SMD_SKELETON").is_some_and(|v| v == "1") {
+                                if shine_launcher::rendogl::skeleton::is_player_model(&bytes)
+                                    && std::env::var_os("SHINE_SMD_SKELETON").is_some_and(|v| v == "1") {
                                     match &parsed.skeleton {
                                         Some(skeleton) => log(&format!("Rust renderer: SMD {rel} static skeleton: {} bones, {} links (approximate, not animated)",
                                             skeleton.positions.len(), skeleton.edges.len())),
@@ -4528,6 +4529,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     model.smd_layer1_gl,
                                     model.smd_fire.as_mut(),
                                     clear_depth,
+                                    shine_launcher::rendogl::skeleton::is_player_model(&model.name),
                                 );
                                 static FRAME_CTR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                                 let fnum = FRAME_CTR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
