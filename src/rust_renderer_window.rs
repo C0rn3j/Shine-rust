@@ -765,6 +765,9 @@ impl WindowContext {
         let gl = self.ensure_2d_gl()?;
         (gl.ui.disable)(0x0b44); // GL_CULL_FACE
         (gl.ui.disable)(0x0b71); // GL_DEPTH_TEST
+        (gl.ui.disable)(0x0bc0); // GL_ALPHA_TEST
+        (gl.ui.disable)(0x0b50); // GL_LIGHTING
+        (gl.ui.disable)(0x0b60); // GL_FOG
         (gl.ui.enable)(0x0de1); // GL_TEXTURE_2D
         if (flags & 1) != 0 {
             (gl.ui.enable)(0x0be2); // GL_BLEND
@@ -809,6 +812,9 @@ impl WindowContext {
         let gl = self.ensure_2d_gl()?;
         (gl.ui.disable)(0x0b44); // GL_CULL_FACE
         (gl.ui.disable)(0x0b71); // GL_DEPTH_TEST
+        (gl.ui.disable)(0x0bc0); // GL_ALPHA_TEST
+        (gl.ui.disable)(0x0b50); // GL_LIGHTING
+        (gl.ui.disable)(0x0b60); // GL_FOG
         (gl.ui.enable)(0x0de1); // GL_TEXTURE_2D
         if blend {
             (gl.ui.enable)(0x0be2); // GL_BLEND
@@ -860,6 +866,25 @@ impl WindowContext {
         }
         let error = get_error();
         if error != 0 { return Err(format!("clear_buffers GL error {error:#x}")); }
+        Ok(())
+    }
+
+    pub unsafe fn delete_registry_textures(&mut self, textures: &[u32]) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("texture deletion requires the owning WGL context and DC".into());
+        }
+        if textures.iter().any(|texture| !self.registry_textures.contains(texture)) {
+            return Err("texture deletion requested an unowned texture".into());
+        }
+        let delete = self.delete_texture.ok_or("missing texture deletion function")?;
+        let get_error = self.texture_error.ok_or("missing texture error function")?;
+        let prior = get_error();
+        if prior != 0 { return Err(format!("preexisting GL error {prior:#x}")); }
+        delete(textures.len() as i32, textures.as_ptr());
+        let error = get_error();
+        if error != 0 { return Err(format!("texture deletion GL error {error:#x}")); }
+        self.registry_textures.retain(|texture| !textures.contains(texture));
         Ok(())
     }
 

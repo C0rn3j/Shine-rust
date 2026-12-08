@@ -2044,7 +2044,7 @@ thread_local! {
     // Experimental engine-return mode only; destroyed on this thread's exit.
     static RUST_ENGINE_CONTEXT: std::cell::RefCell<Option<rust_renderer_window::WindowContext>> =
         const { std::cell::RefCell::new(None) };
-    static RUST_OWNED_TEXTURES: std::cell::RefCell<Vec<OwnedRendererTexture>> =
+    static RUST_OWNED_TEXTURES: std::cell::RefCell<Vec<Option<OwnedRendererTexture>>> =
         const { std::cell::RefCell::new(Vec::new()) };
     static RUST_OWNED_EFFECTORS: std::cell::RefCell<Vec<Option<OwnedRendererEffector>>> =
         const { std::cell::RefCell::new(Vec::new()) };
@@ -2232,18 +2232,31 @@ struct OwnedRendererTexture {
     record: Box<shine_launcher::rendogl::registry::TextureRecord32>,
     _alpha: Option<Box<[u8]>>,
     rgba: Box<[u8]>,
+    persistent: bool,
 }
 
 unsafe fn register_renderer_texture(
     context: &mut rust_renderer_window::WindowContext, name: &[u8],
     source: &shine_launcher::rendogl::resource::ArchivedTexture,
 ) -> Result<u32, String> {
+    register_renderer_texture_with_persistence(context, name, source, false)
+}
+
+unsafe fn register_renderer_texture_with_persistence(
+    context: &mut rust_renderer_window::WindowContext, name: &[u8],
+    source: &shine_launcher::rendogl::resource::ArchivedTexture,
+    persistent: bool,
+) -> Result<u32, String> {
     RUST_OWNED_TEXTURES.with(|storage| {
         let mut storage = storage.try_borrow_mut().map_err(|_| "reentrant texture loading")?;
-        if let Some(texture) = storage.iter().find(|texture| texture.name.eq_ignore_ascii_case(name)) {
+        if let Some(texture) = storage.iter_mut().flatten().find(|texture| texture.name.eq_ignore_ascii_case(name)) {
+            if persistent {
+                texture.persistent = true;
+                texture.record.flags |= 0x4000;
+            }
             return Ok(texture.record.index);
         }
-        let index = storage.len();
+        let index = storage.iter().position(Option::is_none).unwrap_or(storage.len());
         if index >= shine_launcher::rendogl::registry::TEXTURE_SLOTS {
             return Err("texture registry full".into());
         }
@@ -2255,7 +2268,7 @@ unsafe fn register_renderer_texture(
         let alpha = if alpha_needed {
             Some(source.pixels.iter().map(|pixel| pixel[3]).collect::<Vec<_>>().into_boxed_slice())
         } else { None };
-        let flags = 0x4003 | if alpha_needed { 4 } else { 0 };
+        let flags = (if persistent { 0x4003 } else { 0x0003 }) | if alpha_needed { 4 } else { 0 };
         // Validate record fields before creating a GL object.
         let alpha_address = alpha.as_ref().map_or(0, |data| data.as_ptr() as u32);
         shine_launcher::rendogl::registry::TextureRecord32::from_source(
@@ -2272,25 +2285,17 @@ unsafe fn register_renderer_texture(
             .flat_map(|p| *p)
             .collect::<Vec<u8>>()
             .into_boxed_slice();
-        storage.push(OwnedRendererTexture { name: name.to_vec(), record, _alpha: alpha, rgba });
+        let entry = Some(OwnedRendererTexture { name: name.to_vec(), record, _alpha: alpha, rgba, persistent });
+        if index < storage.len() {
+            storage[index] = entry;
+        } else {
+            storage.push(entry);
+        }
         let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
         (*registry).items[index] = record_address;
-        (*registry).high_water = (index + 1) as i32;
+        (*registry).high_water = storage.len() as i32;
         log(&format!("Rust renderer: experimental texture {} index={} GL={} size={}x{}",
             String::from_utf8_lossy(name), index, handle, source.width, source.height));
-        if name.eq_ignore_ascii_case(b"interface/font_menu") {
-            let opaque_count = source.pixels.iter().filter(|p| p[3] > 0).count();
-            let transparent_count = source.pixels.iter().filter(|p| p[3] == 0).count();
-            let sample = source.pixels.get(23 * source.width as usize + 91).copied().unwrap_or([0; 4]);
-            log(&format!(
-                "Rust renderer: diag font_menu fmt={} indexed={} opaque={} transp={} sample91_23={:?}",
-                source.payload_format,
-                source.indexed.is_some(),
-                opaque_count,
-                transparent_count,
-                sample
-            ));
-        }
         Ok(index as u32)
     })
 }
@@ -2711,7 +2716,7 @@ unsafe fn resolve_and_register_ui_effector(
 unsafe fn lookup_registered_texture_info(name: &[u8]) -> Result<(u32, i32, i32), String> {
     RUST_OWNED_TEXTURES.with(|slot| {
         let storage = slot.borrow();
-        let tex = storage.iter().find(|t| t.name.eq_ignore_ascii_case(name))
+        let tex = storage.iter().flatten().find(|t| t.name.eq_ignore_ascii_case(name))
             .ok_or_else(|| format!("missing registered texture {}", String::from_utf8_lossy(name)))?;
         Ok((tex.record.gl_handle, tex.record.width as i32, tex.record.height as i32))
     })
@@ -2720,7 +2725,7 @@ unsafe fn lookup_registered_texture_info(name: &[u8]) -> Result<(u32, i32, i32),
 unsafe fn lookup_registered_texture_by_index(index: usize) -> Result<(u32, i32, i32), String> {
     RUST_OWNED_TEXTURES.with(|slot| {
         let storage = slot.borrow();
-        let tex = storage.get(index).ok_or("texture index out of bounds")?;
+        let tex = storage.get(index).and_then(|t| t.as_ref()).ok_or("texture index out of bounds")?;
         Ok((tex.record.gl_handle, tex.record.width as i32, tex.record.height as i32))
     })
 }
@@ -3783,7 +3788,7 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
             RUST_ENGINE_CONTEXT.with(|slot| {
                 let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
                 let context = slot.as_mut().ok_or("no renderer context on texture thread")?;
-                register_renderer_texture(context, &normalized, &source)
+                register_renderer_texture_with_persistence(context, &normalized, &source, true)
             })
         });
     match result {
@@ -3809,7 +3814,7 @@ unsafe extern "thiscall" fn rust_renderer_get_texture_info(
         let Ok(storage) = storage.try_borrow() else {
             return 0;
         };
-        let Some(texture) = storage.get(index as usize) else {
+        let Some(Some(texture)) = storage.get(index as usize) else {
             return 0;
         };
         if !out_pixels.is_null() {
@@ -3877,14 +3882,37 @@ unsafe extern "thiscall" fn rust_renderer_clear_resources(this: *mut c_void, fla
     });
     RUST_EFFECTOR_TABLE.fill(0);
     RUST_EFFECTOR_HEADER.count_candidate = 0;
-    RUST_OWNED_TEXTURES.with(|storage| {
-        if let Ok(mut guard) = storage.try_borrow_mut() {
-            guard.clear();
-        }
-    });
     let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
-    (*registry).items.fill(0);
-    (*registry).high_water = 0;
+    let clear_textures = RUST_OWNED_TEXTURES.with(|storage| -> Result<(), String> {
+        let mut guard = storage.try_borrow_mut().map_err(|_| "reentrant texture cleanup")?;
+        let preserve_persistent = flags & 2 != 0;
+        let handles: Vec<u32> = guard.iter().flatten()
+            .filter(|texture| !preserve_persistent || !texture.persistent)
+            .map(|texture| texture.record.gl_handle)
+            .collect();
+        if !handles.is_empty() {
+            RUST_ENGINE_CONTEXT.with(|context| -> Result<(), String> {
+                let mut context = context.try_borrow_mut().map_err(|_| "reentrant renderer context")?;
+                context.as_mut().ok_or("no renderer context on texture thread")?
+                    .delete_registry_textures(&handles)
+            })?;
+        }
+        for (i, slot) in guard.iter_mut().enumerate() {
+            if slot.as_ref().is_some_and(|texture| !preserve_persistent || !texture.persistent) {
+                *slot = None;
+                (*registry).items[i] = 0;
+            }
+        }
+        while guard.last().is_some_and(Option::is_none) {
+            guard.pop();
+        }
+        (*registry).high_water = guard.len() as i32;
+        Ok(())
+    });
+    if let Err(error) = clear_textures {
+        log(&format!("Rust renderer: texture cleanup failed: {error}; aborting"));
+        std::process::abort();
+    }
     if this.is_null() {
         return;
     }
@@ -3899,7 +3927,7 @@ unsafe extern "thiscall" fn rust_renderer_clear_resources(this: *mut c_void, fla
                     (0x437cusize, &b"T00/white"[..], &sources.white),
                     (0x4380usize, &b"Lens/dot_r"[..], &sources.dot_r),
                 ] {
-                    let index = register_renderer_texture(context, name, source)?;
+                    let index = register_renderer_texture_with_persistence(context, name, source, true)?;
                     let address = (*ptr::addr_of!(RUST_TEXTURE_REGISTRY)).items[index as usize];
                     ptr::write_unaligned(this.cast::<u8>().add(offset).cast::<u32>(), address);
                 }
@@ -4350,21 +4378,6 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         smd.scale
                                     ));
                                 }
-                                if has_slv {
-                                    thread_local! {
-                                        static SEEN_INGAME_SMDS: std::cell::RefCell<Vec<(usize, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
-                                    }
-                                    SEEN_INGAME_SMDS.with(|seen| {
-                                        let mut seen = seen.borrow_mut();
-                                        if seen.len() < 40 && !seen.contains(&(model_index, ent_flags)) {
-                                            seen.push((model_index, ent_flags));
-                                            log(&format!(
-                                                "Rust renderer: ingame SMD idx={model_index} name={:?} flags={ent_flags:#x} draw_self={draw_self} ent_origin={ent_origin:?} cam_origin={cam_origin:?}",
-                                                String::from_utf8_lossy(&model.name),
-                                            ));
-                                        }
-                                    });
-                                }
                             }
                         }
                     }
@@ -4566,7 +4579,7 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
                     (0x437cusize, &b"T00/white"[..], &sources.white),
                     (0x4380usize, &b"Lens/dot_r"[..], &sources.dot_r),
                 ] {
-                    let index = register_renderer_texture(&mut context, name, source)?;
+                    let index = register_renderer_texture_with_persistence(&mut context, name, source, true)?;
                     let address = (*ptr::addr_of!(RUST_TEXTURE_REGISTRY)).items[index as usize];
                     ptr::write_unaligned(_this.cast::<u8>().add(offset).cast::<u32>(), address);
                 }
