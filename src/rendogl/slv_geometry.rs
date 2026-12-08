@@ -29,6 +29,25 @@ pub struct Vertex {
     pub color: [u8; 4],
 }
 
+/// Environment coordinate candidate from the scalar dispatch at 0x20043bc0.
+/// Uses exact normalization instead of the DLL's approximate inverse square
+/// root. Caller must supply the camera and normal in the same coordinate
+/// space; transform and batch-input provenance are not yet runtime verified.
+pub fn environment_texture_uv(position: [f32; 3], normal: [f32; 3],
+    eye: [f32; 3], scale: [f32; 2]) -> Option<[f32; 2]>
+{
+    if position.iter().chain(normal.iter()).chain(eye.iter()).chain(scale.iter())
+        .any(|v| !v.is_finite()) { return None; }
+    let view = [eye[0] - position[0], eye[1] - position[1], eye[2] - position[2]];
+    let length = (view[0] * view[0] + view[1] * view[1] + view[2] * view[2]).sqrt();
+    if !length.is_finite() || length == 0.0 { return None; }
+    let view = [view[0] / length, view[1] / length, view[2] / length];
+    let dot = view[0] * normal[0] + view[1] * normal[1] + view[2] * normal[2];
+    let uv = [(2.0 * dot * normal[1] - view[1] + 1.0) * 0.5 * scale[0],
+        (1.0 - (2.0 * dot * normal[2] - view[2])) * 0.5 * scale[1]];
+    if uv.iter().all(|v| v.is_finite()) { Some(uv) } else { None }
+}
+
 #[derive(Debug)]
 pub struct Surface {
     pub texture_info: i32,
@@ -300,6 +319,16 @@ impl Geometry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn environment_uv_reflects_view_and_applies_scale() {
+        assert_eq!(environment_texture_uv([0.; 3], [0., 1., 0.], [0., 1., 0.], [0.5, 0.7]),
+            Some([0.5, 0.35]));
+        assert_eq!(environment_texture_uv([0.; 3], [0., 0., 1.], [0., 0., 1.], [1., 1.]),
+            Some([0.5, 0.0]));
+        assert_eq!(environment_texture_uv([0.; 3], [0., 1., 0.], [0.; 3], [1., 1.]), None);
+        assert_eq!(environment_texture_uv([0.; 3], [f32::NAN, 1., 0.], [0., 1., 0.], [1., 1.]), None);
+    }
 
     #[test]
     fn base_uvs_scale_only_faces_and_patches() {

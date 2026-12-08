@@ -465,6 +465,20 @@ rendering path and has not been runtime-verified.
 
 ### Effector: `OGLEffectorPartial` (0x130 bytes)
 
+Environment UV investigation: `EffectorCompileLayer` assigns texgen 3 for
+Environment, and `GenerateAndModifyLayerTexcoords` (`0x2004a040`) dispatches
+through `0x204ff3f8`, initialized from `0x200ab368` to code at `0x20043bc0`.
+The scalar code computes a normalized difference from a global view vector to
+vertex position, reflects it using the batch normal, and maps its Y and Z
+components to UV. The normalization uses an approximate inverse square root.
+Scale modifier tag 5 dispatches to `0x20043f90`, multiplying U and V by the
+two floats compiled at `0x2003be00`. Ghidra now records the tag mapping and
+the 12-byte `OGLTexCoordScaleModifier` layout. The Rust
+`environment_texture_uv` models this calculation with exact normalization and
+rejects invalid or coincident inputs; coordinate-space provenance and runtime
+equivalence remain unverified. It is not yet connected to the preview, whose
+display list must not cache camera-dependent UVs.
+
 `EffectorCompileParams` (`0x2003ab10`) writes culling at +0x10:
 Front=0, Back=1, and None/TwoSided/Disable=2. At +0x18 it maps
 Opaque=3, Decal=4, SeeThrough=5, Banner=6, UnderWater=7, Water=8,
