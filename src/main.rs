@@ -3256,6 +3256,13 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
     }
 }
 
+unsafe extern "thiscall" fn rust_renderer_clear_queued_polygon_counts(_this: *mut c_void) {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log("Rust renderer: entered +0x104 clear_queued_polygon_counts");
+    }
+}
+
 unsafe extern "thiscall" fn rust_renderer_get_selection(_this: *mut c_void) -> *const c_char {
     ptr::addr_of!(RUST_RENDERER_SELECTION).cast::<c_char>()
 }
@@ -3605,6 +3612,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0xa0 / 4).write(rust_renderer_reset_render_queue as *const () as usize);
             table.add(0xa4 / 4).write(rust_renderer_sort_and_render_queued_effectors as *const () as usize);
             table.add(0xfc / 4).write(rust_renderer_effector_delete as *const () as usize);
+            table.add(0x104 / 4).write(rust_renderer_clear_queued_polygon_counts as *const () as usize);
             table.add(0x118 / 4).write(rust_renderer_get_selection as *const () as usize);
             table.add(0x11c / 4).write(rust_renderer_set_selection as *const () as usize);
         }
