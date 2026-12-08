@@ -378,6 +378,9 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                             parsed.no_mipmaps = true;
                             j += 1;
                         }
+                        "nospots" | "nodetail" | "fogonly" | "polygonoffset" | "nodeformedges" => {
+                            j += 1;
+                        }
                         "normal" => {
                             let mode = block.get(j + 1).map(String::as_str).ok_or("missing Normal mode")?;
                             if mode == "custom" {
@@ -413,11 +416,11 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                 }
                 i = next;
             }
+            "shinemap" => {
+                let (_, next) = parse_paren_block(tokens, i + 1)?;
+                i = next;
+            }
             "layer" => {
-                if saw_layer {
-                    return Err("multiple layers unsupported in UI effector");
-                }
-                saw_layer = true;
                 // Optional layer name token before '('
                 let block_start = if tokens.get(i + 1).map(String::as_str) == Some("(") {
                     i + 1
@@ -425,51 +428,77 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                     i + 2
                 };
                 let (block, next) = parse_paren_block(tokens, block_start)?;
-                let mut j = 0;
-                while j < block.len() {
-                    match block[j].as_str() {
-                        "map" => {
-                            if block.get(j + 1).map(String::as_str) != Some("=") {
-                                return Err("expected '=' after Map");
+                if !saw_layer {
+                    saw_layer = true;
+                    let mut j = 0;
+                    while j < block.len() {
+                        match block[j].as_str() {
+                            "map" => {
+                                if block.get(j + 1).map(String::as_str) != Some("=") {
+                                    return Err("expected '=' after Map");
+                                }
+                                let val = block.get(j + 2).ok_or("missing Map value")?;
+                                if val == "$whiteimage" {
+                                    parsed.texture_name = None;
+                                } else {
+                                    parsed.texture_name = Some(val.as_bytes().to_vec());
+                                }
+                                j += 3;
                             }
-                            let val = block.get(j + 2).ok_or("missing Map value")?;
-                            if val == "$whiteimage" {
-                                parsed.texture_name = None;
-                            } else {
-                                parsed.texture_name = Some(val.as_bytes().to_vec());
+                            "blend" => {
+                                let val = block.get(j + 1).ok_or("missing Blend value")?;
+                                let mut parts = val.split_whitespace();
+                                let src = parts.next().and_then(parse_gl_blend_factor)
+                                    .ok_or("unsupported Blend src factor")?;
+                                let dst = parts.next().and_then(parse_gl_blend_factor)
+                                    .ok_or("unsupported Blend dst factor")?;
+                                if parts.next().is_some() {
+                                    return Err("unexpected extra Blend token");
+                                }
+                                parsed.blend_enabled = true;
+                                parsed.blend_src = src;
+                                parsed.blend_dst = dst;
+                                j += 2;
                             }
-                            j += 3;
+                            "alphagen" | "rgbgen" => {
+                                if block.get(j + 1).map(String::as_str) == Some("=") {
+                                    let val = block.get(j + 2).map(String::as_str).ok_or("missing gen value")?;
+                                    if val == "fixed" || val == "wave" {
+                                        let (_, next_j) = parse_paren_block(block, j + 3)?;
+                                        j = next_j;
+                                    } else {
+                                        j += 3;
+                                    }
+                                } else {
+                                    let val = block.get(j + 1).map(String::as_str).ok_or("missing gen value")?;
+                                    if val == "fixed" || val == "wave" {
+                                        let (_, next_j) = parse_paren_block(block, j + 2)?;
+                                        j = next_j;
+                                    } else {
+                                        j += 2;
+                                    }
+                                }
+                            }
+                            "nodepthtest" => {
+                                parsed.no_depth_test = true;
+                                j += 1;
+                            }
+                            "depthwrite" | "nodepthwrite" | "clamp" | "noclamp" => {
+                                j += 1;
+                            }
+                            "tcmod" | "texcoordmod" => {
+                                let (_, next_j) = parse_paren_block(block, j + 1)?;
+                                j = next_j;
+                            }
+                            "procedure" | "depthfunc" | "alphafunc" | "tcgen" | "texcoordgen" => {
+                                if block.get(j + 1).map(String::as_str) == Some("=") {
+                                    j += 3;
+                                } else {
+                                    j += 2;
+                                }
+                            }
+                            _ => return Err("unsupported Layer directive"),
                         }
-                        "blend" => {
-                            let val = block.get(j + 1).ok_or("missing Blend value")?;
-                            let mut parts = val.split_whitespace();
-                            let src = parts.next().and_then(parse_gl_blend_factor)
-                                .ok_or("unsupported Blend src factor")?;
-                            let dst = parts.next().and_then(parse_gl_blend_factor)
-                                .ok_or("unsupported Blend dst factor")?;
-                            if parts.next().is_some() {
-                                return Err("unexpected extra Blend token");
-                            }
-                            parsed.blend_enabled = true;
-                            parsed.blend_src = src;
-                            parsed.blend_dst = dst;
-                            j += 2;
-                        }
-                        "alphagen" | "rgbgen" => {
-                            if block.get(j + 1).map(String::as_str) != Some("=") {
-                                return Err("expected '=' after AlphaGen/RGBGen");
-                            }
-                            let val = block.get(j + 2).map(String::as_str).ok_or("missing gen value")?;
-                            if !matches!(val, "fromclient" | "identity") {
-                                return Err("unsupported AlphaGen/RGBGen mode");
-                            }
-                            j += 3;
-                        }
-                        "nodepthtest" => {
-                            parsed.no_depth_test = true;
-                            j += 1;
-                        }
-                        _ => return Err("unsupported Layer directive"),
                     }
                 }
                 i = next;
@@ -780,5 +809,7 @@ mod tests {
         assert_eq!(white.texture_name, None);
         let font = parse_ui_effector_body(index.get("Font_medium").unwrap()).unwrap();
         assert_eq!(font.texture_name.as_deref(), Some(&b"interface/font_menu"[..]));
+        let console_bg = parse_ui_effector_body(index.get("ConsoleBackground").unwrap()).unwrap();
+        assert_eq!(console_bg.texture_name.as_deref(), Some(&b"t99/sky50_dn"[..]));
     }
 }
