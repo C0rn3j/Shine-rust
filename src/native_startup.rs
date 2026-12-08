@@ -49,9 +49,40 @@ impl fmt::Display for StartupError {
             Self::WorkingDirectoryFailed(kind) => write!(f, "cannot capture startup working directory: {kind:?}; no game was launched"),
             Self::CpuProbeUnavailable => write!(f, "CPUID leaf 1 unavailable; no game was launched"),
             Self::TimerCalibrationUnavailable => write!(f, "timestamp-counter calibration unavailable or invalid; no game was launched"),
-            Self::MissingSystemCallback { profile, dedicated } => write!(f, "startup stopped at system initialization vtable slot +0x2c (ShineEng RVA 0x147950), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingSystemCallback { profile, dedicated } => write!(f, "startup stopped at ConsoleVariableRegister for vid_FullScreen (ShineEng RVA 0x125bb0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
+}
+
+const VIDEO_VARIABLES: [&[u8]; 10] = [
+    b"vid_FullScreen", b"vid_ColorDepth", b"vid_AlphaDepth", b"vid_ZDepth",
+    b"vid_StencilDepth", b"vid_Gamma", b"vid_XPos", b"vid_YPos",
+    b"vid_Width", b"vid_Height",
+];
+const DIRECTORY_DEFAULTS: [(&[u8], &[u8]); 16] = [
+    (b"SavePath", b"../Data/Save"), (b"CachePath", b"../Data/Cache"),
+    (b"SystemPath", b"../Data/System"), (b"MapsPath", b"../Data/Maps"),
+    (b"ModelsPath", b"../Data/Models"), (b"TexturesPath", b"../Data/Textures"),
+    (b"SoundsPath", b"../Data/Sounds"), (b"MusicPath", b"../Data/Music"),
+    (b"ScriptsPath", b"../Data/Scripts"), (b"BotMapsPath", b"../Data/BotMaps"),
+    (b"DemosPath", b"../Data/Demos"), (b"EffectorsPath", b"../Data/Effectors"),
+    (b"HWEffectorsPath", b"../Data/HWEffectors"), (b"TerrainsPath", b"../Data/Terrains"),
+    (b"VideoPath", b"../Data/Video"), (b"CDPath", b"D:"),
+];
+
+/// Callback sequencing model. The injected registry must actually implement
+/// registration; a failure stops before any directory values are collected.
+/// Owned values deliberately avoid the DLL's unchecked fixed-buffer copies.
+pub fn system_startup_config<E>(
+    profile: &Config,
+    mut register: impl FnMut(&[u8]) -> Result<(), E>,
+) -> Result<Vec<(Vec<u8>, Vec<u8>)>, E> {
+    for variable in VIDEO_VARIABLES {
+        register(variable)?;
+    }
+    Ok(DIRECTORY_DEFAULTS.iter().map(|(key, default)| {
+        (key.to_vec(), profile.get(b"Directories", key).unwrap_or(default).to_vec())
+    }).collect())
 }
 
 /// Compute seconds per timestamp-counter tick using the original low-word
@@ -232,7 +263,7 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let profiles = std::fs::read("Profiles.ini");
     let name = select_profile(profiles.as_deref().map_err(|error| error.kind()))?;
     let _selected_storage = allocate()?;
-    let _selected_profile = load_selected_profile(&name)?;
+    let selected_profile = load_selected_profile(&name)?;
     drop(profile_storage);
     let expanded_args = initialize_arguments(args);
     let refs = expanded_args.iter().map(Vec::as_slice).collect::<Vec<_>>();
@@ -247,7 +278,10 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _initializer = begin_app_initialization(args, startup_clock());
     let _cpu = probe_cpu_features()?;
     let _seconds_per_tick = calibrate_timer()?;
-    Err(StartupError::MissingSystemCallback { profile: name, dedicated })
+    system_startup_config(&selected_profile, |_| {
+        Err(StartupError::MissingSystemCallback { profile: name.clone(), dedicated })
+    })?;
+    unreachable!("native console registry is not implemented")
 }
 
 #[cfg(test)]
@@ -320,5 +354,24 @@ mod tests {
         assert_eq!(seconds_per_tick(0, 1, 0.0), None);
         assert_eq!(seconds_per_tick(0, 1, f64::NAN), None);
         assert_eq!(seconds_per_tick(0, 1, f64::INFINITY), None);
+    }
+
+    #[test]
+    fn startup_config_registers_before_directory_lookup() {
+        let config = Config::parse_text(b"[Directories]\nmapspath=Custom\nCDPath=E:\n").unwrap();
+        let mut names = Vec::new();
+        let directories = system_startup_config(&config, |name| {
+            names.push(name.to_vec());
+            Ok::<_, ()>(())
+        }).unwrap();
+        assert_eq!(names, VIDEO_VARIABLES.map(|name| name.to_vec()));
+        assert_eq!(directories.len(), 16);
+        assert_eq!(directories[3], (b"MapsPath".to_vec(), b"Custom".to_vec()));
+        assert_eq!(directories[15], (b"CDPath".to_vec(), b"E:".to_vec()));
+        assert_eq!(directories[0].1, b"../Data/Save");
+        let mut calls = 0;
+        let result = system_startup_config(&config, |_| { calls += 1; Err::<(), _>("unavailable") });
+        assert_eq!(result, Err("unavailable"));
+        assert_eq!(calls, 1);
     }
 }

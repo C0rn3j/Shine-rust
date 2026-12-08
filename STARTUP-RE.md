@@ -204,8 +204,13 @@ clock and retains seconds per tick; it rejects unavailable TSC, zero ticks and
 invalid elapsed time. The DLL uses Windows performance counters and does not
 visibly guard a zero tick delta. The approximation has not been compared against
 the DLL. Legacy classification, CPU logging and the engine timing global remain
-unimplemented; startup stops before system vtable slot +`0x2c` and later device
-callbacks. The Windows DLL-backed launcher supplies
+unimplemented; later device callbacks have not been implemented. The recovered
+system vtable slot +`0x2c` callback registers ten `vid_*` variables,
+then copies 16 `[Directories]` settings (including `CDPath` default `D:`).
+The Rust sequencing model accepts an injected registration callback and retains
+owned directory bytes, but the native registry is unimplemented; actual startup
+stops on the first `vid_FullScreen` registration, before directory lookup.
+The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
 arguments instead. The model does not publish engine globals or a pointer
 sentinel. Only simple ASCII profile basenames are
@@ -376,7 +381,8 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then stops at the
-  system initialization vtable slot +`0x2c` (`10147950`); no DLL is loaded.
+  the first `ConsoleVariableRegister` (`10125bb0`) within system slot +`0x2c`;
+  no DLL is loaded.
 
 ### Clear helpers
 

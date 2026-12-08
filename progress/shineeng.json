@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x147b70": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::system_startup_config"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
+      "notes": "Models registration order through an injected callback and 16 profile directory defaults using owned values. Real native registry is not implemented; startup stops at the first registration. DLL fixed buffers and ABI are not emulated."
+    },
     "0x13b230": {
       "implementation": "candidate",
       "verification": "unverified",
