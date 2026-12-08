@@ -2080,6 +2080,60 @@ static RUST_EFFECTOR_VTABLE: [unsafe extern "thiscall" fn(*mut c_void, u32, u32)
     rust_effector_first_virtual_method,
 ];
 
+macro_rules! model_missing_slots {
+    ($($slot:expr),* $(,)?) => {
+        [
+            $({
+                unsafe extern "C" fn trap() -> ! {
+                    log(&format!("Rust renderer: unimplemented model virtual method slot +{:#05x}; aborting", $slot * 4));
+                    std::process::abort()
+                }
+                trap as unsafe extern "C" fn() -> !
+            }),*
+        ]
+    };
+}
+
+unsafe extern "thiscall" fn rust_model_delete(this: *mut c_void, _flags: u32) -> *mut c_void {
+    this
+}
+unsafe extern "thiscall" fn rust_model_noop_0(_this: *mut c_void) -> u32 { 0 }
+unsafe extern "thiscall" fn rust_model_noop_1(_this: *mut c_void, _a1: u32) -> u32 { 0 }
+unsafe extern "thiscall" fn rust_model_start_action(
+    _this: *mut c_void,
+    _a1: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32, _a6: u32,
+    _a7: u32, _a8: u32, _a9: u32, _a10: u32, _a11: u32,
+) -> u32 {
+    0
+}
+unsafe extern "thiscall" fn rust_model_update_actions(
+    _this: *mut c_void, _a1: u32, _a2: u32, _a3: u32,
+) -> u32 {
+    0
+}
+
+static mut RUST_MODEL_VTABLE: [usize; 25] = [0; 25];
+const MODEL_MISSING_SLOTS: [unsafe extern "C" fn() -> !; 25] = model_missing_slots![
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+];
+
+unsafe fn model_vtable_ptr() -> u32 {
+    let table = ptr::addr_of_mut!(RUST_MODEL_VTABLE).cast::<usize>();
+    if *table == 0 {
+        for (i, trap) in MODEL_MISSING_SLOTS.iter().enumerate() {
+            table.add(i).write(*trap as usize);
+        }
+        table.add(0x00 / 4).write(rust_model_delete as *const () as usize);
+        table.add(0x04 / 4).write(rust_model_noop_0 as *const () as usize);
+        table.add(0x08 / 4).write(rust_model_noop_0 as *const () as usize);
+        table.add(0x0c / 4).write(rust_model_noop_1 as *const () as usize);
+        table.add(0x10 / 4).write(rust_model_start_action as *const () as usize);
+        table.add(0x14 / 4).write(rust_model_update_actions as *const () as usize);
+        table.add(0x18 / 4).write(rust_model_update_actions as *const () as usize);
+    }
+    table as u32
+}
+
 struct OwnedRendererEffector {
     name: Vec<u8>,
     media_type: i32,
@@ -3294,7 +3348,8 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
             log("Rust renderer: model table full; aborting");
             std::process::abort();
         }
-        let mut record = match shine_launcher::rendogl::registry::ModelRecord32::new(0, index as i32, &bytes) {
+        let model_vtable = model_vtable_ptr();
+        let mut record = match shine_launcher::rendogl::registry::ModelRecord32::new(model_vtable, index as i32, &bytes) {
             Ok(rec) => Box::new(rec),
             Err(error) => {
                 log(&format!("Rust renderer: model record failed: {error}; aborting"));
