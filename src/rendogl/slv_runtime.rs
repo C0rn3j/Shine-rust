@@ -227,6 +227,27 @@ pub struct PreparedLevel {
     pub area_connections: Vec<i32>,
 }
 
+/// Owns the data needed by the engine's BSP collision and map setup paths.
+/// This remains incomplete until renderer surfaces and the model ABI are wired.
+pub struct OwnedLevel32 {
+    prepared: PreparedLevel,
+    collision: OwnedCollision32,
+    submodels: Box<[Submodel32]>,
+}
+
+impl OwnedLevel32 {
+    pub fn new(prepared: PreparedLevel) -> Result<Self, RuntimeError> {
+        let submodels = submodel_records(&prepared.metadata,
+            prepared.collision.nodes.len(), prepared.collision.leaves.len())?.into_boxed_slice();
+        let collision = OwnedCollision32::new(&prepared.collision)?;
+        Ok(Self { prepared, collision, submodels })
+    }
+
+    pub fn prepared(&self) -> &PreparedLevel { &self.prepared }
+    pub fn collision(&self) -> &OwnedCollision32 { &self.collision }
+    pub fn submodels(&self) -> &[Submodel32] { &self.submodels }
+}
+
 impl PreparedLevel {
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
         let metadata = SlvMetadata::parse(bytes).map_err(|e| format!("metadata: {e:?}"))?;
@@ -524,5 +545,26 @@ mod tests {
         assert_eq!(moved.records().nodes.as_ptr() as u32, node_base);
         assert_eq!(moved.records().planes.as_ptr() as u32, plane_base);
         assert_eq!(moved.records().leaves.as_ptr() as u32, leaf_base);
+    }
+
+    #[test]
+    #[cfg(target_pointer_width = "32")]
+    fn owned_level_keeps_shipped_map_buffers_stable() {
+        let Some(path) = std::env::var_os("SHINE_SLV_TEST_MAP") else { return };
+        let prepared = PreparedLevel::parse(&std::fs::read(path).unwrap()).unwrap();
+        let level = OwnedLevel32::new(prepared).unwrap();
+        let submodels = level.submodels().as_ptr();
+        let entities = level.prepared().metadata.objects.as_ptr();
+        let areas = level.prepared().areas.as_ptr();
+        let matrix = level.prepared().area_connections.as_ptr();
+        let nodes = level.collision().records().nodes.as_ptr();
+        assert_eq!(level.submodels().len(), level.prepared().metadata.submodels.len());
+        assert_eq!(level.prepared().metadata.objects.last(), Some(&0));
+        let moved = Box::new(level);
+        assert_eq!(moved.submodels().as_ptr(), submodels);
+        assert_eq!(moved.prepared().metadata.objects.as_ptr(), entities);
+        assert_eq!(moved.prepared().areas.as_ptr(), areas);
+        assert_eq!(moved.prepared().area_connections.as_ptr(), matrix);
+        assert_eq!(moved.collision().records().nodes.as_ptr(), nodes);
     }
 }
