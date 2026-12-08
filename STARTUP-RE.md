@@ -315,8 +315,15 @@ prepending each to a list and writing `1` at offset `0x20`; remaining bytes
 are allocator-defined. The Rust model represents only these list links and
 markers, without allocating or claiming initialized record payloads. It also
 models the subsequent `0x2000`-byte size buffer with a zeroed owned payload,
-unlike the original's allocator-defined bytes. The next boundary is `hostname`
-registration; no transport is initialized.
+unlike the original's allocator-defined bytes. It next registers `hostname`
+(default `UNNAMED`, `[Host]` key `hostname`, initial flags zero) and
+`net_publishmystatus` (default `1`, `[Network]` key `publishmystatus`, initial
+flags `0x888`). If the earlier dedicated flag is set, the DLL sets the latter
+to float 1 using `%f` formatting, producing `1.000000`; the setter links it
+into the modified list only when the string changes. The model accepts a
+bounded ASCII hostname subset and bounded status values. It stops before the
+network-mode branch at `10003bec`: the relevant global is not assumed to be
+zero merely because its static image starts at zero. No transport is initialized.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -489,7 +496,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at network hostname registration, or earlier at help, input-binding or unsupported configuration data;
+  stops at network mode selection, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers

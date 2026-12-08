@@ -51,7 +51,7 @@ pub enum StartupError {
     UnsupportedNetworkVariable(Vec<u8>),
     UnsupportedNetworkTimer,
     UnsupportedNetworkCapacity(usize),
-    MissingNetworkHostname { profile: Vec<u8>, dedicated: bool },
+    MissingNetworkMode { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -83,7 +83,7 @@ impl fmt::Display for StartupError {
             Self::UnsupportedNetworkVariable(name) => write!(f, "unsupported network console variable value for {name:02x?}; no game was launched"),
             Self::UnsupportedNetworkTimer => write!(f, "unsupported network timestamp conversion; no game was launched"),
             Self::UnsupportedNetworkCapacity(count) => write!(f, "unsupported network connection capacity {count}; no game was launched"),
-            Self::MissingNetworkHostname { profile, dedicated } => write!(f, "startup stopped at network hostname registration (ShineEng RVA 0x3b10), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingNetworkMode { profile, dedicated } => write!(f, "startup stopped at network mode selection (ShineEng RVA 0x3bec), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -808,6 +808,43 @@ pub fn register_network_variables(profile: &Config) -> Result<Vec<VideoVariable>
     ], true)
 }
 
+#[derive(Debug, PartialEq)]
+pub struct NetworkIdentityVariables {
+    pub hostname: VideoVariable,
+    pub publish_status: VideoVariable,
+    /// The setter links the status variable into the modified list only on change.
+    pub status_modified: bool,
+}
+
+/// Bounded hostname strings and numeric status registration for a fresh registry.
+pub fn register_network_identity(profile: &Config, dedicated: bool) -> Result<NetworkIdentityVariables, StartupError> {
+    let configured = profile.get(b"Host", b"hostname");
+    let input = configured.unwrap_or(b"UNNAMED");
+    let normalized: &[u8] = if configured.is_some() && [b"yes".as_slice(), b"true", b"on"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
+        b"1"
+    } else if configured.is_some() && [b"no".as_slice(), b"false", b"off"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
+        b"0"
+    } else {
+        if input.is_empty() || input.len() > 63 || !input[0].is_ascii_alphabetic()
+            || !input.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, b' ' | b'_' | b'-')) {
+            return Err(StartupError::UnsupportedNetworkVariable(b"hostname".to_vec()));
+        }
+        input
+    };
+    let hostname_number = if normalized == b"1" { 1.0 } else { 0.0 };
+    let hostname = VideoVariable { name: b"hostname".to_vec(), value: normalized.to_vec(),
+        numeric: hostname_number, integer: hostname_number as i32, flags: 2 | u32::from(configured.is_some()) };
+    let mut publish_status = register_numeric_variables(profile, b"Network",
+        &[(b"net_publishmystatus", b"1", 0x888)], true)?.remove(0);
+    let status_modified = dedicated && publish_status.value != b"1.000000";
+    if dedicated {
+        publish_status.value = b"1.000000".to_vec();
+        publish_status.numeric = 1.0;
+        publish_status.integer = 1;
+    }
+    Ok(NetworkIdentityVariables { hostname, publish_status, status_modified })
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct NetworkConnectionRecord {
     /// Index of the previous allocation, corresponding to the DLL's link at +0.
@@ -996,12 +1033,31 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let network = network_startup_prefix(&initializer.arguments, &slots);
     let _network_variables = register_network_variables(&selected_profile)?;
     let _network_connections = initialize_network_connections(console_counter(), seconds_per_tick, network.connection_capacity)?;
-    Err(StartupError::MissingNetworkHostname { profile: name, dedicated })
+    let _network_identity = register_network_identity(&selected_profile, dedicated)?;
+    Err(StartupError::MissingNetworkMode { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_identity_defaults_overrides_and_dedicated_setter() {
+        let empty = Config::parse_text(b"").unwrap();
+        let defaults = register_network_identity(&empty, false).unwrap();
+        assert_eq!((defaults.hostname.value.as_slice(), defaults.hostname.numeric), (b"UNNAMED".as_slice(), 0.0));
+        assert_eq!((defaults.publish_status.value.as_slice(), defaults.publish_status.flags), (b"1".as_slice(), 0x88a));
+        assert!(!defaults.status_modified);
+        let config = Config::parse_text(b"[Host]\nhostname=My Server\n[Network]\npublishmystatus=off\n").unwrap();
+        let identity = register_network_identity(&config, true).unwrap();
+        assert_eq!(identity.hostname.value, b"My Server");
+        assert_eq!((identity.publish_status.value.as_slice(), identity.publish_status.flags), (b"1.000000".as_slice(), 0x88b));
+        assert!(identity.status_modified);
+        let same = Config::parse_text(b"[Network]\npublishmystatus=1.000000\n").unwrap();
+        assert!(!register_network_identity(&same, true).unwrap().status_modified);
+        let bad = Config::parse_text(b"[Host]\nhostname=12abc\n").unwrap();
+        assert!(matches!(register_network_identity(&bad, false), Err(StartupError::UnsupportedNetworkVariable(_))));
+    }
 
     #[test]
     fn network_timestamp_records_and_buffer_are_bounded() {
