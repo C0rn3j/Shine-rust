@@ -11,6 +11,63 @@ pub enum ResourceError {
     InvalidName,
     InvalidPayload,
     UnsupportedCompression(u32),
+    UnsupportedTextureFormat(u32),
+    MissingPalette,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct ArchivedTexture {
+    pub width: u32,
+    pub height: u32,
+    /// Source expansion only: format 2 is later quantized by the DLL, so
+    /// these bytes are not asserted to equal its final uploaded pixels.
+    pub pixels: Vec<[u8; 4]>,
+}
+
+/// Decode the known uncompressed indexed (0) and RGB (2) archive payloads.
+/// For indexed data, the optional shared palette is the archive's 1024-byte
+/// `Palette` entry; flag bit 0 instead selects a palette embedded at the
+/// payload offset. Other payload formats and renderer-side quantization,
+/// color transforms, and upload are intentionally not implemented.
+pub fn decode_archived_texture(bytes: &[u8], shared_palette: Option<&[u8]>)
+    -> Result<ArchivedTexture, ResourceError>
+{
+    if bytes.len() < 108 { return Err(ResourceError::InvalidPayload); }
+    let width = word(bytes, 0x20);
+    let height = word(bytes, 0x24);
+    if width == 0 || height == 0 { return Err(ResourceError::InvalidPayload); }
+    let count = (width as usize).checked_mul(height as usize).ok_or(ResourceError::InvalidPayload)?;
+    let start = word(bytes, 0x28) as usize;
+    if start < 108 { return Err(ResourceError::InvalidPayload); }
+    let format = word(bytes, 0x4c);
+    let flags = word(bytes, 0x54);
+    let mut pixels = Vec::new();
+    match format {
+        0 => {
+            let (palette, pixel_start) = if flags & 1 != 0 {
+                let end = start.checked_add(1024).ok_or(ResourceError::InvalidPayload)?;
+                (bytes.get(start..end).ok_or(ResourceError::InvalidPayload)?, end)
+            } else {
+                (shared_palette.filter(|p| p.len() >= 1024).ok_or(ResourceError::MissingPalette)?, start)
+            };
+            let end = pixel_start.checked_add(count).ok_or(ResourceError::InvalidPayload)?;
+            let indices = bytes.get(pixel_start..end).ok_or(ResourceError::InvalidPayload)?;
+            pixels.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
+            for &index in indices {
+                let offset = index as usize * 4;
+                pixels.push(palette[offset..offset + 4].try_into().unwrap());
+            }
+        }
+        2 => {
+            let len = count.checked_mul(3).ok_or(ResourceError::InvalidPayload)?;
+            let end = start.checked_add(len).ok_or(ResourceError::InvalidPayload)?;
+            let rgb = bytes.get(start..end).ok_or(ResourceError::InvalidPayload)?;
+            pixels.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
+            for pixel in rgb.chunks_exact(3) { pixels.push([pixel[0], pixel[1], pixel[2], 255]); }
+        }
+        _ => return Err(ResourceError::UnsupportedTextureFormat(format)),
+    }
+    Ok(ArchivedTexture { width, height, pixels })
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -154,5 +211,33 @@ mod tests {
         assert_eq!(archive.read_uncompressed(b"palette").unwrap().unwrap().len(), 1024);
         assert_eq!(archive.read_uncompressed(b"white").unwrap().unwrap().len(), 4204);
         assert_eq!(archive.read_uncompressed(b"notext").unwrap().unwrap().len(), 12396);
+        let palette = archive.read_uncompressed(b"Palette").unwrap().unwrap();
+        let white = decode_archived_texture(archive.read_uncompressed(b"WHITE").unwrap().unwrap(), Some(palette)).unwrap();
+        assert_eq!((white.width, white.height), (64, 64));
+        assert!(white.pixels.iter().all(|pixel| *pixel == [255, 255, 255, 255]));
+        let notext = decode_archived_texture(archive.read_uncompressed(b"NOTEXT").unwrap().unwrap(), None).unwrap();
+        assert_eq!((notext.width, notext.height), (64, 64));
+        assert_eq!(notext.pixels[0], [255, 0, 0, 255]);
+    }
+
+    #[test]
+    fn decodes_indexed_and_rgb_payloads_with_checked_bounds() {
+        let mut data = vec![0u8; 108 + 1024 + 2];
+        data[0x20..0x24].copy_from_slice(&2u32.to_le_bytes());
+        data[0x24..0x28].copy_from_slice(&1u32.to_le_bytes());
+        data[0x28..0x2c].copy_from_slice(&108u32.to_le_bytes());
+        data[0x54..0x58].copy_from_slice(&1u32.to_le_bytes());
+        data[108 + 4..108 + 8].copy_from_slice(&[1, 2, 3, 4]);
+        data[108 + 1024..].copy_from_slice(&[1, 0]);
+        assert_eq!(decode_archived_texture(&data, None).unwrap().pixels,
+            [[1, 2, 3, 4], [0, 0, 0, 0]]);
+        assert_eq!(decode_archived_texture(&data[..data.len() - 1], None), Err(ResourceError::InvalidPayload));
+        data[0x54..0x58].copy_from_slice(&0u32.to_le_bytes());
+        assert_eq!(decode_archived_texture(&data, None), Err(ResourceError::MissingPalette));
+        data[0x4c..0x50].copy_from_slice(&2u32.to_le_bytes());
+        assert_eq!(decode_archived_texture(&data, None).unwrap().pixels,
+            [[0, 0, 0, 255], [0, 1, 2, 255]]);
+        data[0x4c..0x50].copy_from_slice(&3u32.to_le_bytes());
+        assert_eq!(decode_archived_texture(&data, None), Err(ResourceError::UnsupportedTextureFormat(3)));
     }
 }
