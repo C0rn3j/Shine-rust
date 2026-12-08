@@ -329,8 +329,13 @@ command line for `-notcp` or `-NOTCP`, dynamically loads `wsock32.dll`, and
 resolves its required functions. That process-level initialization is not
 implemented in the scaffold.
 
-An explicit-input branch model describes both paths but is not wired into
-startup until the mode is known. A zero value clears four inline headers and
+The Windows scaffold reads `GetCommandLineA` and can establish zero mode when
+that raw string contains either exact disable substring; it does not reconstruct
+the raw line from parsed arguments. In that case startup follows the zero-mode
+model and stops at `InitializeGameProtocolAndRuleState` (`100530f0`). Other
+cases still stop at mode selection because library loading and symbol resolution
+are not modeled. Non-Windows startup has no equivalent raw Windows line.
+A zero value clears four inline headers and
 their payloads (two `0x100`, two `0x2000` bytes) and calls the return-only
 `SPI_jnmInit` stub. A nonzero value attempts registration of `serlist`,
 `listen`, and `maxplayers` in that order, then initializes transport vtables.
@@ -510,7 +515,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at network mode selection, or earlier at help, input-binding or unsupported configuration data;
+  stops at network mode selection, or at game protocol initialization when raw Windows `-notcp` disables Winsock, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers

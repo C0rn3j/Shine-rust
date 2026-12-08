@@ -31,4 +31,13 @@ with tempfile.TemporaryDirectory(prefix="shine-rust-engine-", dir="/tmp/opencode
                 raise SystemExit(f"{value}: unexpected log\n{log}")
         elif "loading ShineEng.dll" not in log or "LoadLibraryA failed" not in log:
             raise SystemExit(f"{value}: expected original DLL path\n{log}")
+    logfile = directory / "shine-rust.log"
+    if logfile.exists():
+        logfile.unlink()
+    env["SHINE_RUST_ENGINE"] = "1"
+    run = subprocess.run(["wine", str(directory / "Shine.exe"), "-DEDICATED", "-notcp"],
+                         cwd=directory, env=env, timeout=120, capture_output=True)
+    log = logfile.read_text(errors="replace") if logfile.exists() else ""
+    if run.returncode == 0 or "game protocol and rule initialization" not in log or "loading ShineEng.dll" in log:
+        raise SystemExit(f"-notcp: unexpected result\n{log}")
 print("Rust engine toggle: DLL-free abort and opt-outs passed")

@@ -52,6 +52,7 @@ pub enum StartupError {
     UnsupportedNetworkTimer,
     UnsupportedNetworkCapacity(usize),
     MissingNetworkMode { profile: Vec<u8>, dedicated: bool },
+    MissingGameProtocol { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -84,6 +85,7 @@ impl fmt::Display for StartupError {
             Self::UnsupportedNetworkTimer => write!(f, "unsupported network timestamp conversion; no game was launched"),
             Self::UnsupportedNetworkCapacity(count) => write!(f, "unsupported network connection capacity {count}; no game was launched"),
             Self::MissingNetworkMode { profile, dedicated } => write!(f, "startup stopped at network mode selection (ShineEng RVA 0x3bec), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingGameProtocol { profile, dedicated } => write!(f, "startup stopped at game protocol and rule initialization (ShineEng RVA 0x530f0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -881,6 +883,26 @@ pub fn prepare_network_mode(winsock_available: bool) -> NetworkModePreparation {
     }
 }
 
+/// `strstr` against the full raw ANSI command line, including the executable.
+/// The DLL recognizes only these two exact spellings, not mixed case.
+pub fn raw_command_line_disables_tcp(raw: &[u8]) -> bool {
+    let raw = raw.split(|&byte| byte == 0).next().unwrap_or_default();
+    raw.windows(6).any(|part| part == b"-notcp" || part == b"-NOTCP")
+}
+
+#[cfg(windows)]
+fn raw_process_command_line() -> Option<Vec<u8>> {
+    #[link(name = "kernel32")]
+    extern "system" { fn GetCommandLineA() -> *const std::ffi::c_char; }
+    let ptr = unsafe { GetCommandLineA() };
+    if ptr.is_null() { None } else {
+        Some(unsafe { std::ffi::CStr::from_ptr(ptr) }.to_bytes().to_vec())
+    }
+}
+
+#[cfg(not(windows))]
+fn raw_process_command_line() -> Option<Vec<u8>> { None }
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct NetworkConnectionRecord {
     /// Index of the previous allocation, corresponding to the DLL's link at +0.
@@ -1012,6 +1034,12 @@ pub fn network_startup_prefix(arguments: &[Vec<u8>], slots: &ServerSlots) -> Net
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
 pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
+    attempt_with_raw_command_line(args, raw_process_command_line().as_deref())
+}
+
+/// Caller-supplied raw command line represents the process-level loader input;
+/// it must not be reconstructed from the parsed engine arguments.
+pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<&[u8]>) -> Result<(), StartupError> {
     let allocate = || allocate_wrapper(0x9c, |size| {
         let mut bytes = Vec::<u8>::new();
         bytes.try_reserve_exact(size as usize).ok()?;
@@ -1070,12 +1098,26 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _network_variables = register_network_variables(&selected_profile)?;
     let _network_connections = initialize_network_connections(console_counter(), seconds_per_tick, network.connection_capacity)?;
     let _network_identity = register_network_identity(&selected_profile, dedicated)?;
+    if raw_command_line.is_some_and(raw_command_line_disables_tcp) {
+        let _offline = prepare_network_mode(false);
+        // SPI_jnmInit (0x100041f0) is a return-only stub.
+        return Err(StartupError::MissingGameProtocol { profile: name, dedicated });
+    }
     Err(StartupError::MissingNetworkMode { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn winsock_disable_matches_raw_command_line_substrings() {
+        assert!(raw_command_line_disables_tcp(b"\"C:\\games\\-notcp.exe\""));
+        assert!(raw_command_line_disables_tcp(b"shine.exe -NOTCPmore"));
+        assert!(!raw_command_line_disables_tcp(b"shine.exe -NoTcp"));
+        assert!(!raw_command_line_disables_tcp(b"shine.exe\0-notcp"));
+        assert!(!raw_command_line_disables_tcp(b"shine.exe"));
+    }
 
     #[test]
     fn network_mode_preparations_preserve_branch_order_and_layout() {

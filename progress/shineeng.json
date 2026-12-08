@@ -16,7 +16,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::network_startup_prefix", "src/native_startup.rs::register_network_variables", "src/native_startup.rs::initialize_network_connections", "src/native_startup.rs::register_network_identity", "src/native_startup.rs::prepare_network_mode"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
-      "notes": "Fresh-state network flags, cvars and bounded hostname, approximate timestamp, record-list metadata and owned buffer; dedicated status setter modeled. Explicit-input branch preparation is not wired into startup because Winsock availability remains unknown. No transport setup or DLL runtime verification."
+      "notes": "Fresh-state network prefix, cvars, approximate timestamp, record-list metadata, buffers and dedicated status. Windows raw -notcp/-NOTCP reaches offline path; other cases stop at Winsock mode decision. No transport setup or DLL runtime verification."
     },
     "0x13c8d0": {
       "implementation": "candidate",
