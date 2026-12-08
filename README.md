@@ -123,9 +123,10 @@ not an implementation of the missing method.
 The experimental SLV geometry preview displays static lightmaps by default;
 set `SHINE_SLV_LIGHTMAP_PREVIEW=0` to disable them. It uses fixed shift zero
 and RGB order, not the original runtime settings. The preview also attempts
-direct archive-image wall materials and scripts containing only a single
-static map; other scripted effectors, special surfaces and dynamic lighting
-remain unsupported. The user reported the earlier preview worked; these
+direct archive-image wall materials and a limited class of opaque single-map
+scripts; other scripted effectors, special surfaces and dynamic lighting
+remain unsupported. Some accepted material settings are approximated because
+the preview does not implement culling, mipmaps, or dynamic effects. The user reported the earlier preview worked; these
 subsequent changes have not been independently runtime-verified.
 When `vid_fullscreen` is enabled, the Rust renderer requests a fullscreen
 display-mode switch by default and restores the previous mode on shutdown.

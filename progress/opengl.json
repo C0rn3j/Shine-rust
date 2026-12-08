@@ -7,8 +7,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/rendogl/resource.rs::direct_wall_texture_name", "src/rendogl/resource.rs::simple_wall_script_texture", "src/rendogl/slv_geometry.rs::base_texture_uv", "src/main.rs::rust_renderer_render_world_frame", "src/rust_renderer_window.rs::draw_slv_preview"],
-      "evidence": ["src/rendogl/resource.rs::direct_wall_material_rejects_scripts_and_special_flags", "src/rendogl/resource.rs::simple_script_accepts_only_one_static_map", "src/rendogl/slv_geometry.rs::base_uvs_scale_only_faces_and_patches", "OPENGL-STRUCT-RE.md"],
-      "notes": "Experimental preview supports direct archive textures and one-map scripts; special flags, animated/multilayer materials and original material sorting remain unsupported. UV scaling inferred; latest GL changes unverified."
+      "evidence": ["src/rendogl/resource.rs::direct_wall_material_rejects_scripts_and_special_flags", "src/rendogl/resource.rs::simple_script_accepts_only_one_static_map", "src/rendogl/resource.rs::wall_script_lookup_parses_case_and_quoted_names", "src/rendogl/slv_geometry.rs::base_uvs_scale_only_faces_and_patches", "OPENGL-STRUCT-RE.md"],
+      "notes": "Experimental preview supports direct textures and opaque one-map scripts with limited Params; culling/mipmap/dynamic settings approximated. Special flags, animated/multilayer materials and sorting unsupported. Latest GL changes unverified."
     },
     "0x10490": {
       "implementation": "candidate",

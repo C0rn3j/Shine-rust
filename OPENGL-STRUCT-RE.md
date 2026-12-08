@@ -445,8 +445,12 @@ preview surfaces using lightmap UVs. Direct archive-image wall materials are
 also attempted in the experimental preview. `ResolveBspSurfaceMaterials`
 (`0x20012600`) resolves material effectors and divides base UVs by the chosen
 image dimensions for element types 1 and 2; type 3 is not scaled in that
-block. The preview supports scripts whose entire body is one static map layer,
-but skips other script-defined and flag-4 materials, substitutes
+block. `EffectorCompileLayer` (`0x2003ced0`) distinguishes ordinary texture,
+environment and lightmap coordinate generation. The preview supports one
+static-map layer with ordinary UVs, optional identity color/alpha, and a
+limited opaque Params subset. Cull, mipmap and dynamic-lighting directives
+in that subset are accepted as approximations, not fully implemented. It skips
+other script-defined and flag-4 materials, substitutes
 vertex-color/lightmap-only geometry for missing sources, and approximates
 lightmap composition with a second multiplicative pass. It does not implement
 dynamic styles or original effectors, and does not

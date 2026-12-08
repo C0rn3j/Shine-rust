@@ -4274,11 +4274,13 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             handles.push(None);
                                             continue;
                                         };
-                                        let handle = shine_launcher::rendogl::resource::load_named_texture_source(
-                                            &directory, &name, 32 * 1024 * 1024, 32 * 1024 * 1024,
-                                        ).and_then(|source| {
-                                            let index = register_renderer_texture(context, &name, &source)?;
-                                            lookup_registered_texture_by_index(index as usize)
+                                        let handle = lookup_registered_texture_info(&name).or_else(|_| {
+                                            shine_launcher::rendogl::resource::load_named_texture_source(
+                                                &directory, &name, 32 * 1024 * 1024, 32 * 1024 * 1024,
+                                            ).and_then(|source| {
+                                                let index = register_renderer_texture(context, &name, &source)?;
+                                                lookup_registered_texture_by_index(index as usize)
+                                            })
                                         });
                                         handles.push(handle.ok());
                                     }

@@ -53,16 +53,58 @@ pub fn direct_wall_texture_name(name: &[u8], flags: u32, has_script: bool) -> Op
     normalize_archive_texture_name(name)
 }
 
-/// Conservative preview of a scripted material with exactly one static map.
-/// Any other directives must be implemented rather than silently discarded.
+/// Conservative preview of one opaque static map. A small subset of Params
+/// affects unsupported rendering features, so accepting it is an approximation.
 pub fn simple_wall_script_texture(tokens: &[String]) -> Option<Vec<u8>> {
-    let tokens: Vec<&str> = tokens.iter().map(String::as_str).collect();
-    let name = match tokens.as_slice() {
-        ["layer", "(", "map", "=", name, ")"] => *name,
-        ["layer", _, "(", "map", "=", name, ")"] => *name,
-        _ => return None,
-    };
-    normalize_archive_texture_name(name.as_bytes())
+    let mut i = 0;
+    let mut layer = None;
+    let mut saw_params = false;
+    while i < tokens.len() {
+        match tokens[i].as_str() {
+            "params" if !saw_params => {
+                saw_params = true;
+                i += 1;
+                if tokens.get(i)?.as_str() != "(" { return None; }
+                i += 1;
+                while tokens.get(i)?.as_str() != ")" {
+                    match tokens[i].as_str() {
+                        "nospots" | "nodetail" | "nomipmaps" => i += 1,
+                        "sort" if tokens.get(i + 1)?.as_str() == "="
+                            && tokens.get(i + 2)?.as_str() == "opaque" => i += 3,
+                        "cull" if tokens.get(i + 1)?.as_str() == "="
+                            && matches!(tokens.get(i + 2)?.as_str(), "front" | "back" | "twosided" | "disable" | "none") => i += 3,
+                        _ => return None,
+                    }
+                }
+                i += 1;
+            }
+            "layer" if layer.is_none() => {
+                i += 1;
+                if tokens.get(i)?.as_str() != "(" { i += 1; }
+                if tokens.get(i)?.as_str() != "(" { return None; }
+                i += 1;
+                let mut map = None;
+                while tokens.get(i)?.as_str() != ")" {
+                    match tokens[i].as_str() {
+                        "map" if map.is_none() && tokens.get(i + 1)?.as_str() == "=" => {
+                            map = normalize_archive_texture_name(tokens.get(i + 2)?.as_bytes());
+                            if map.is_none() { return None; }
+                            i += 3;
+                        }
+                        "rgbgen" | "alphagen" if tokens.get(i + 1)?.as_str() == "="
+                            && tokens.get(i + 2)?.as_str() == "identity" => i += 3,
+                        "texgen" if tokens.get(i + 1)?.as_str() == "="
+                            && tokens.get(i + 2)?.as_str() == "texture" => i += 3,
+                        _ => return None,
+                    }
+                }
+                layer = Some(map?);
+                i += 1;
+            }
+            _ => return None,
+        }
+    }
+    layer
 }
 
 /// Default on; only the explicit value "0" disables static lightmaps.
@@ -429,6 +471,20 @@ mod tests {
         assert_eq!(simple_wall_script_texture(&tokens("layer ( map = T00/wall blend add )")), None);
         assert_eq!(simple_wall_script_texture(&tokens("layer ( map = T00/wall ) layer ( map = T00/x )")), None);
         assert_eq!(simple_wall_script_texture(&tokens("layer ( map = $whiteimage )")), None);
+        assert_eq!(simple_wall_script_texture(&tokens("params ( cull = back sort = opaque nospots ) layer 0 ( map = T00/wall texgen = texture rgbgen = identity )")), Some(b"T00/wall".to_vec()));
+        assert_eq!(simple_wall_script_texture(&tokens("params ( sort = water ) layer ( map = T00/wall )")), None);
+        assert_eq!(simple_wall_script_texture(&tokens("params ( polygonoffset ) layer ( map = T00/wall )")), None);
+        assert_eq!(simple_wall_script_texture(&tokens("layer ( map = T00/wall map = T00/x )")), None);
+        assert_eq!(simple_wall_script_texture(&tokens("layer ( map = T00/wall texgen = environment )")), None);
+    }
+
+    #[test]
+    fn wall_script_lookup_parses_case_and_quoted_names() {
+        let mut scripts = crate::rendogl::effector::EffectorScriptIndex::default();
+        scripts.add_script_bytes(b".Effector 'WallName' ( Params ( Cull = Back Sort = Opaque ) Layer '0' ( Map = T00/Wall.TGA TexGen = Texture ) )").unwrap();
+        let body = scripts.get("WALLNAME").unwrap();
+        assert_eq!(simple_wall_script_texture(body), Some(b"t00/wall".to_vec()));
+        assert!(scripts.get("missing").is_none());
     }
 
     #[test]
