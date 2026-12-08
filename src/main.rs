@@ -3583,13 +3583,31 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
         }
     };
     let result = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
-        .and_then(|directory| shine_launcher::rendogl::resource::load_named_texture_source(
-            &directory, &normalized, 32 * 1024 * 1024, 32 * 1024 * 1024))
-        .and_then(|source| RUST_ENGINE_CONTEXT.with(|slot| {
-            let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
-            let context = slot.as_mut().ok_or("no renderer context on texture thread")?;
-            register_renderer_texture(context, &normalized, &source)
-        }));
+        .and_then(|directory| {
+            let source = match shine_launcher::rendogl::resource::load_named_texture_source(
+                &directory, &normalized, 32 * 1024 * 1024, 32 * 1024 * 1024,
+            ) {
+                Ok(source) => source,
+                Err(error) => {
+                    log(&format!(
+                        "Rust renderer: texture load +0x0ac name=\"{}\" missing ({error}); using 2x2 transparent fallback",
+                        String::from_utf8_lossy(&bytes)
+                    ));
+                    shine_launcher::rendogl::resource::ArchivedTexture {
+                        width: 2,
+                        height: 2,
+                        payload_format: 3,
+                        pixels: vec![[0, 0, 0, 0]; 4],
+                        indexed: None,
+                    }
+                }
+            };
+            RUST_ENGINE_CONTEXT.with(|slot| {
+                let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
+                let context = slot.as_mut().ok_or("no renderer context on texture thread")?;
+                register_renderer_texture(context, &normalized, &source)
+            })
+        });
     match result {
         Ok(index) => index,
         Err(error) => {
