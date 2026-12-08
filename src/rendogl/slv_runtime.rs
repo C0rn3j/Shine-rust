@@ -227,12 +227,20 @@ pub struct PreparedLevel {
     pub area_connections: Vec<i32>,
 }
 
+#[repr(C)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct TextureInfo32 {
+    pub words: [u32; 12],
+}
+
 /// Owns the data needed by the engine's BSP collision and map setup paths.
 /// This remains incomplete until renderer surfaces and the model ABI are wired.
 pub struct OwnedLevel32 {
     prepared: PreparedLevel,
     collision: OwnedCollision32,
     submodels: Box<[Submodel32]>,
+    _texture_infos: Box<[TextureInfo32]>,
+    _fallback_texture: Box<TextureInfo32>,
     model_words: Box<[u32; 0x234 / 4]>,
 }
 
@@ -240,9 +248,28 @@ impl OwnedLevel32 {
     pub fn new(prepared: PreparedLevel) -> Result<Self, RuntimeError> {
         let submodels = submodel_records(&prepared.metadata,
             prepared.collision.nodes.len(), prepared.collision.leaves.len())?.into_boxed_slice();
-        let collision = OwnedCollision32::new(&prepared.collision)?;
-        let mut model_words = Box::new([0u32; 0x234 / 4]);
+        let mut collision = OwnedCollision32::new(&prepared.collision)?;
+        let texture_infos: Box<[TextureInfo32]> = prepared.geometry.texture_info.iter().map(|ti| {
+            let mut words = [0u32; 12];
+            for r in 0..2 {
+                for c in 0..4 {
+                    words[r * 4 + c] = ti.vectors[r][c].to_bits();
+                }
+            }
+            words[8] = ti.flags;
+            words[9] = ti.source_word_24;
+            TextureInfo32 { words }
+        }).collect::<Vec<_>>().into_boxed_slice();
+        let fallback_texture = Box::new(TextureInfo32::default());
         let ptr = |p: usize| u32::try_from(p).map_err(|_| RuntimeError::InvalidAddress);
+        let fallback_ptr = ptr(&*fallback_texture as *const TextureInfo32 as usize)?;
+        let texture_base = if texture_infos.is_empty() {
+            fallback_ptr
+        } else {
+            ptr(texture_infos.as_ptr() as usize)?
+        };
+        collision.attach_brush_sides(&prepared.collision, &prepared.geometry, texture_base, fallback_ptr)?;
+        let mut model_words = Box::new([0u32; 0x234 / 4]);
         let count = |n: usize| i32::try_from(n).map(|v| v as u32).map_err(|_| RuntimeError::InvalidAddress);
         let r = collision.records();
         // The known engine-facing fields only. Loaded, vtable, rendering
@@ -267,7 +294,14 @@ impl OwnedLevel32 {
             (0x214, count(prepared.area_connections.len())?),
             (0x230, ptr(prepared.metadata.objects.as_ptr() as usize)?),
         ] { model_words[offset / 4] = value; }
-        Ok(Self { prepared, collision, submodels, model_words })
+        Ok(Self {
+            prepared,
+            collision,
+            submodels,
+            _texture_infos: texture_infos,
+            _fallback_texture: fallback_texture,
+            model_words,
+        })
     }
 
     pub fn prepared(&self) -> &PreparedLevel { &self.prepared }
