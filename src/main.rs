@@ -2732,6 +2732,18 @@ unsafe extern "thiscall" fn rust_renderer_prebind_registry_textures(_this: *mut 
     }
 }
 
+unsafe extern "C" fn rust_renderer_noop_draw_routine() {}
+
+unsafe extern "thiscall" fn rust_renderer_get_effector_draw_routine_by_mode(
+    _this: *mut c_void, mode: u32,
+) -> *const c_void {
+    if mode <= 6 {
+        rust_renderer_noop_draw_routine as *const () as *const c_void
+    } else {
+        ptr::null()
+    }
+}
+
 unsafe extern "thiscall" fn rust_renderer_get_global_pointer(_this: *mut c_void, id: i32) -> *mut c_void {
     static mut RUST_GLOBAL_7_STATE: [u32; 0x90 / 4] = [0; 0x90 / 4];
     match id {
@@ -4598,6 +4610,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0xf8 / 4).write(rust_renderer_effector_clone as *const () as usize);
             table.add(0xfc / 4).write(rust_renderer_effector_delete as *const () as usize);
             table.add(0x104 / 4).write(rust_renderer_clear_queued_polygon_counts as *const () as usize);
+            table.add(0x10c / 4).write(rust_renderer_get_effector_draw_routine_by_mode as *const () as usize);
             table.add(0x114 / 4).write(rust_renderer_clear_resources as *const () as usize);
             table.add(0x118 / 4).write(rust_renderer_get_selection as *const () as usize);
             table.add(0x11c / 4).write(rust_renderer_set_selection as *const () as usize);
