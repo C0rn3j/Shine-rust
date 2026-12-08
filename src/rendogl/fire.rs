@@ -86,8 +86,8 @@ impl DeskFire {
                         phase: self.random(), lifetime: e.lifetime, direction: self.random() };
                     self.particles.push(particle);
                 }
-                let dx = (self.random() & 7) as i16 - (self.random() & 7) as i16;
-                let dy = (self.random() & 7) as i16 - (self.random() & 7) as i16;
+                let dx = if self.random() & 1 != 0 { (self.random() & 15) as i16 - 7 } else { 0 };
+                let dy = if self.random() & 1 != 0 { (self.random() & 15) as i16 - 7 } else { 0 };
                 e.x = ((e.x as i16 + dx) & 127) as u8;
                 e.y = ((e.y as i16 + dy) & 127) as u8;
                 self.emitters[i] = e;
