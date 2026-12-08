@@ -2923,6 +2923,26 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
     }
 }
 
+unsafe extern "thiscall" fn rust_renderer_get_selection(_this: *mut c_void) -> *const c_char {
+    ptr::addr_of!(RUST_RENDERER_SELECTION).cast::<c_char>()
+}
+
+unsafe extern "thiscall" fn rust_renderer_set_selection(_this: *mut c_void, value: *const c_char) {
+    if value.is_null() {
+        return;
+    }
+    let dst = ptr::addr_of_mut!(RUST_RENDERER_SELECTION).cast::<u8>();
+    let src = value.cast::<u8>();
+    for i in 0..255 {
+        let byte = src.add(i).read();
+        dst.add(i).write(byte);
+        if byte == 0 {
+            return;
+        }
+    }
+    dst.add(255).write(0);
+}
+
 unsafe extern "thiscall" fn rust_renderer_begin_frame(
     _this: *mut c_void, _arg1: u32, separation: f32, _arg3: u32, _arg4: u32,
 ) -> u32 {
@@ -3174,6 +3194,8 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0xa0 / 4).write(rust_renderer_reset_render_queue as *const () as usize);
             table.add(0xa4 / 4).write(rust_renderer_sort_and_render_queued_effectors as *const () as usize);
             table.add(0xfc / 4).write(rust_renderer_effector_delete as *const () as usize);
+            table.add(0x118 / 4).write(rust_renderer_get_selection as *const () as usize);
+            table.add(0x11c / 4).write(rust_renderer_set_selection as *const () as usize);
         }
         let object = ptr::addr_of_mut!(RUST_RENDERER_OBJECT).cast::<u32>();
         ptr::write_bytes(object, 0, 0x4cc4 / 4);
