@@ -148,6 +148,7 @@ impl EffectorSlots {
 /// Partial engine-visible SEffector record (0x130 bytes, matching
 /// OGLEffectorPartial). Unrecovered fields remain zero.
 #[repr(C)]
+#[derive(Clone, Copy)]
 pub struct EffectorRecord32 {
     pub vtable: u32,
     pub render_sort_key: u32,

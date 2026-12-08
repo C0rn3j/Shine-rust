@@ -2208,6 +2208,7 @@ unsafe fn model_vtable_ptr() -> u32 {
     table as u32
 }
 
+#[derive(Clone)]
 struct OwnedRendererEffector {
     name: Vec<u8>,
     media_type: i32,
@@ -2704,6 +2705,35 @@ unsafe fn lookup_registered_texture_by_index(index: usize) -> Result<(u32, i32, 
         let storage = slot.borrow();
         let tex = storage.get(index).ok_or("texture index out of bounds")?;
         Ok((tex.record.gl_handle, tex.record.width as i32, tex.record.height as i32))
+    })
+}
+
+unsafe extern "thiscall" fn rust_renderer_effector_clone(_this: *mut c_void, effector: *mut c_void) -> *mut c_void {
+    if effector.is_null() {
+        return ptr::null_mut();
+    }
+    let src_index = (*(effector as *const shine_launcher::rendogl::registry::EffectorRecord32)).index;
+    RUST_OWNED_EFFECTORS.with(|slot| {
+        let mut storage = slot.borrow_mut();
+        let Some(src) = storage.get(src_index as usize).and_then(|e| e.as_ref()).cloned() else {
+            return ptr::null_mut();
+        };
+        let index = storage.iter().position(|e| e.is_none()).unwrap_or_else(|| {
+            storage.push(None);
+            storage.len() - 1
+        });
+        if index >= shine_launcher::rendogl::registry::EFFECTOR_SLOTS {
+            return ptr::null_mut();
+        }
+        let mut cloned = src;
+        cloned.record.index = index as i32;
+        let record_addr = (&*cloned.record as *const shine_launcher::rendogl::registry::EffectorRecord32) as u32;
+        RUST_EFFECTOR_TABLE[index] = record_addr;
+        if RUST_EFFECTOR_HEADER.count_candidate <= index as i32 {
+            RUST_EFFECTOR_HEADER.count_candidate = (index + 1) as i32;
+        }
+        storage[index] = Some(cloned);
+        record_addr as *mut c_void
     })
 }
 
@@ -4372,6 +4402,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x98 / 4).write(rust_renderer_queue_partial_effector_quad as *const () as usize);
             table.add(0xa0 / 4).write(rust_renderer_reset_render_queue as *const () as usize);
             table.add(0xa4 / 4).write(rust_renderer_sort_and_render_queued_effectors as *const () as usize);
+            table.add(0xf8 / 4).write(rust_renderer_effector_clone as *const () as usize);
             table.add(0xfc / 4).write(rust_renderer_effector_delete as *const () as usize);
             table.add(0x104 / 4).write(rust_renderer_clear_queued_polygon_counts as *const () as usize);
             table.add(0x114 / 4).write(rust_renderer_clear_resources as *const () as usize);
