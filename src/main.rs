@@ -2459,26 +2459,31 @@ unsafe fn resolve_and_register_ui_effector(
     let (tex_handle, tex_w, tex_h) = match &ui_state.texture_name {
         None => lookup_registered_texture_info(b"T00/white")?,
         Some(tex_name) => {
-            let normalized = shine_launcher::rendogl::resource::normalize_archive_texture_name(tex_name)
-                .ok_or_else(|| format!("unsupported effector texture name {}", String::from_utf8_lossy(tex_name)))?;
-            match shine_launcher::rendogl::resource::load_named_texture_source(
-                &tex_dir, &normalized, 32 * 1024 * 1024, 4 * 1024 * 1024,
-            ) {
-                Ok(source) => {
-                    let idx = RUST_ENGINE_CONTEXT.with(|slot| {
-                        let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
-                        let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
-                        register_renderer_texture(context, &normalized, &source)
-                    })?;
-                    lookup_registered_texture_by_index(idx as usize)?
+            if let Some(normalized) = shine_launcher::rendogl::resource::normalize_archive_texture_name(tex_name) {
+                match shine_launcher::rendogl::resource::load_named_texture_source(
+                    &tex_dir, &normalized, 32 * 1024 * 1024, 4 * 1024 * 1024,
+                ) {
+                    Ok(source) => {
+                        let idx = RUST_ENGINE_CONTEXT.with(|slot| {
+                            let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
+                            let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
+                            register_renderer_texture(context, &normalized, &source)
+                        })?;
+                        lookup_registered_texture_by_index(idx as usize)?
+                    }
+                    Err(_) if flags & 0x10000 != 0 => {
+                        let (handle, _, _) = lookup_registered_texture_info(b"T00/white")?;
+                        (handle, 64, 64)
+                    }
+                    Err(error) => return Err(error),
                 }
-                Err(_) if flags & 0x10000 != 0 => {
-                    // Fallback missing texture (e.g., optional CursorShadow): use white texture handle,
-                    // but report 64x64 dimensions matching QueuePartialEffectQuad fallback.
-                    let (handle, _, _) = lookup_registered_texture_info(b"T00/white")?;
-                    (handle, 64, 64)
-                }
-                Err(error) => return Err(error),
+            } else if flags & 0x10000 != 0 {
+                // Fallback missing texture (e.g., CursorShadow): use white texture handle,
+                // but report 64x64 dimensions matching QueuePartialEffectQuad fallback.
+                let (handle, _, _) = lookup_registered_texture_info(b"T00/white")?;
+                (handle, 64, 64)
+            } else {
+                return Err(format!("unsupported effector texture name {}", String::from_utf8_lossy(tex_name)));
             }
         }
     };
