@@ -136,9 +136,11 @@ model directory; pickups and menu models remain meshes. It is an approximate sta
 not the animated pose; unsupported hierarchies fall back to the mesh and are
 logged. It only applies to entities already submitted to the Rust renderer.
 With that switch unset, supported player meshes use an approximate rigid
-static pose and, when all populated bones agree, their first listed effector.
-Joint blending, animation, skin selection and dynamic lighting are not yet
-implemented; the resulting model may have seams and has not been visually verified.
+static pose. When all populated bones agree on a material for the entity's
+global selection, the preview uses that material; otherwise it falls back to
+the first common material. Per-bone overrides, joint blending, animation and
+dynamic lighting are not implemented. Models may have seams and this path
+has not been visually verified.
 The overlay is approximate and has not been runtime-verified.
 `NoLightmap` scripts skip the preview lightmap pass. Other scripted effectors, special surfaces and dynamic lighting
 remain unsupported. Some accepted material settings are approximated because

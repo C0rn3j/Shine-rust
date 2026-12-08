@@ -10,6 +10,8 @@ pub struct Skeleton {
     pub matrices: Vec<[f32; 16]>,
     pub vertex_ranges: Vec<(usize, usize)>,
     pub first_material: Option<Vec<u8>>,
+    /// Common material at each low-five-bit selection, if all populated bones agree.
+    pub common_materials: Vec<Option<Vec<u8>>>,
     pub scale: f32,
 }
 
@@ -127,26 +129,36 @@ impl Skeleton {
             for &child in &links[index] { stack.push((child, world, Some(index))); }
         }
         if visited.iter().any(|v| !v) { return Err("unreachable bones".into()); }
-        let first_material = if stride != 0x11c {
+        let common_materials = if stride != 0x11c {
             let selections = archive.read(b"MBoneEffectors", 1024 * 1024).ok().flatten();
             let names = archive.read(b"MNameEffectors", 1024 * 1024).ok().flatten();
             selections.zip(names).and_then(|(selections, names)| {
-                let mut selected: Option<Vec<u8>> = None;
-                for (record, &(_, vertex_count)) in records.chunks_exact(stride).zip(&vertex_ranges) {
-                    if vertex_count == 0 { continue; }
-                    let n = u32_at(record, stride - 8) as usize;
-                    let first = u32_at(record, stride - 4) as usize;
-                    if n == 0 || first.checked_add(n)? > selections.len() { return None; }
-                    let name = names.get(selections[first] as usize * 64..selections[first] as usize * 64 + 64)?;
-                    let end = name.iter().position(|&b| b == 0)?;
-                    if end == 0 { return None; }
-                    if selected.as_ref().is_some_and(|s| !s.eq_ignore_ascii_case(&name[..end])) { return None; }
-                    selected = Some(name[..end].to_vec());
+                let mut common = Vec::with_capacity(32);
+                for selection in 0..32usize {
+                    let mut selected: Option<Vec<u8>> = None;
+                    let mut valid = true;
+                    for (record, &(_, vertex_count)) in records.chunks_exact(stride).zip(&vertex_ranges) {
+                        if vertex_count == 0 { continue; }
+                        let n = u32_at(record, stride - 8) as usize;
+                        let first = u32_at(record, stride - 4) as usize;
+                        if n <= selection || first.checked_add(n).is_none_or(|end| end > selections.len()) {
+                            valid = false; break;
+                        }
+                        let offset = selections[first + selection] as usize * 64;
+                        let Some(name) = names.get(offset..offset + 64) else { valid = false; break; };
+                        let Some(end) = name.iter().position(|&b| b == 0) else { valid = false; break; };
+                        if end == 0 || selected.as_ref().is_some_and(|s| !s.eq_ignore_ascii_case(&name[..end])) {
+                            valid = false; break;
+                        }
+                        selected = Some(name[..end].to_vec());
+                    }
+                    common.push(if valid { selected } else { None });
                 }
-                selected
-            })
-        } else { None };
-        Ok(Self { positions, edges, matrices, vertex_ranges, first_material, scale })
+                Some(common)
+            }).unwrap_or_default()
+        } else { Vec::new() };
+        let first_material = common_materials.first().cloned().flatten();
+        Ok(Self { positions, edges, matrices, vertex_ranges, first_material, common_materials, scale })
     }
 
     /// Apply each bone's approximate static transform to its local vertices.

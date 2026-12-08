@@ -568,11 +568,14 @@ from +0x13c/+0x140. Ghidra records these in `SmdDiskBone144Partial`.
 its hierarchy matrix; the Rust preview applies the approximate static matrices
 and renders the resulting mesh. It does **not** implement
 `BuildSmdSkinnedBoneVertices` (`0x200194f0`), including joint-weight and
-dependent-vertex adjustments, or animation. When all populated bones share
-their first effector, it uses that effector as a static texture fallback.
-`ApplySmdMaterialSelections` (`0x20014150`) also uses entity +0x97 and
-per-group bytes at +0x8c to select materials and visibility; this selection is
-not yet reproduced. Rigid transforms, lighting and texture selection are
+dependent-vertex adjustments, or animation. `ApplySmdMaterialSelections`
+(`0x20014150`) uses the low five bits of entity +0x97 as a material index;
+per-group bytes at +0x8c modify selections, and bits 0x40/0x80 modify visibility.
+The preview applies the global selection only when all populated bones agree;
+otherwise it uses the first common material, unlike the DLL's model-default
+fallback. Per-group selection and visibility are not reproduced. Separate
+per-material texture handles allow different instances of the same model to
+use different common selections. Rigid transforms, lighting and texture selection are
 approximations and the player mesh has not been runtime-verified.
 
 ### Terrain and flare

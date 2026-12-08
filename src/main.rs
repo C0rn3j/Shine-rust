@@ -2064,6 +2064,7 @@ struct OwnedRendererModel {
     smd: Option<shine_launcher::rendogl::smd::SmdModelData>,
     smd_texture_gl: u32,
     smd_layer1_gl: u32,
+    smd_player_materials: std::collections::HashMap<Vec<u8>, (u32, u32)>,
     smd_fire: Option<shine_launcher::rendogl::fire::DeskFire>,
     slv: Option<shine_launcher::rendogl::slv_runtime::OwnedLevel32>,
     slv_preview: Vec<shine_launcher::rendogl::slv_geometry::SurfaceMesh>,
@@ -3626,6 +3627,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 smd: None,
                 smd_texture_gl: 0,
                 smd_layer1_gl: 0,
+                smd_player_materials: std::collections::HashMap::new(),
                 smd_fire: None,
                 slv: None,
                 slv_preview: Vec::new(),
@@ -3762,7 +3764,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_fire: None, slv, slv_preview, slv_lightmaps,
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
             slv_lightmap_handles: Vec::new(), slv_lightmap_upload_attempted: false,
             slv_material_handles: Vec::new(), slv_material_upload_attempted: false,
             published_address: addr, _inline_storage: inline_storage });
@@ -4054,6 +4056,7 @@ unsafe extern "thiscall" fn rust_renderer_shutdown(this: *mut c_void, arg: i32) 
             for model in guard.iter_mut() {
                 model.smd_texture_gl = 0;
                 model.smd_layer1_gl = 0;
+                model.smd_player_materials.clear();
             }
         }
     });
@@ -4389,21 +4392,38 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                 if model_index == 0 {
                     continue;
                 }
-                let pending_eff: Option<Vec<u8>> = RUST_OWNED_MODELS.with(|models_slot| {
+                let selection = *entity.add(0x97);
+                let pending_eff: Option<(Vec<u8>, bool)> = RUST_OWNED_MODELS.with(|models_slot| {
                     let models = models_slot.borrow();
                     models.get(model_index).and_then(|m| {
-                        if m.smd_texture_gl == 0 {
-                            m.smd.as_ref().and_then(|s| {
-                                if s.default_effector.is_empty() { None } else { Some(s.default_effector.clone()) }
-                            })
-                        } else {
-                            None
-                        }
+                        let s = m.smd.as_ref()?;
+                        let player = s.rigid_player_preview;
+                        let name = if player { s.preview_effector(selection) } else { &s.default_effector };
+                        let pending = if player { !m.smd_player_materials.contains_key(name) }
+                            else { m.smd_texture_gl == 0 };
+                        if pending && !name.is_empty() { Some((name.to_vec(), player)) } else { None }
                     })
                 });
-                if let Some(mut c_name) = pending_eff {
-                    c_name.push(0);
-                    let eff_ptr = rust_renderer_effector_pending(this, c_name.as_ptr(), -1, 5, 0);
+                if let Some((mut c_name, player)) = pending_eff {
+                    let cache_name = c_name.clone();
+                    let eff_ptr = if player {
+                        let existing = RUST_OWNED_EFFECTORS.with(|slot| {
+                            slot.borrow().iter().flatten().find(|e|
+                                e.name.eq_ignore_ascii_case(&c_name) && e.selector == -1 && e.media_type == 5)
+                                .map(|e| (&*e.record as *const shine_launcher::rendogl::registry::EffectorRecord32) as *mut c_void)
+                        });
+                        match existing.map(Ok).unwrap_or_else(|| resolve_and_register_ui_effector(&c_name, -1, 5)) {
+                            Ok(ptr) => ptr,
+                            Err(error) => {
+                                log(&format!("Rust renderer: player effector {:?} unavailable: {error}",
+                                    String::from_utf8_lossy(&c_name)));
+                                continue;
+                            }
+                        }
+                    } else {
+                        c_name.push(0);
+                        rust_renderer_effector_pending(this, c_name.as_ptr(), -1, 5, 0)
+                    };
                     if !eff_ptr.is_null() {
                         let eff_idx = (*(eff_ptr as *const shine_launcher::rendogl::registry::EffectorRecord32)).index as usize;
                         let handles = RUST_ENGINE_CONTEXT.with(|ctx_slot| {
@@ -4472,9 +4492,13 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                         };
                         RUST_OWNED_MODELS.with(|models_slot| {
                             if let Some(m) = models_slot.borrow_mut().get_mut(model_index) {
-                                m.smd_texture_gl = gl_h;
-                                m.smd_layer1_gl = gl_h1;
-                                m.smd_fire = fire;
+                                if player {
+                                    m.smd_player_materials.insert(cache_name, (gl_h, gl_h1));
+                                } else {
+                                    m.smd_texture_gl = gl_h;
+                                    m.smd_layer1_gl = gl_h1;
+                                    m.smd_fire = fire;
+                                }
                             }
                         });
                     }
@@ -4522,6 +4546,10 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 });
                                 let clear_depth = !cleared_depth;
                                 cleared_depth = true;
+                                let (texture, layer1) = if smd.rigid_player_preview {
+                                    model.smd_player_materials.get(smd.preview_effector(*entity.add(0x97)))
+                                        .copied().unwrap_or((0, 0))
+                                } else { (model.smd_texture_gl, model.smd_layer1_gl) };
                                 let draw_res = context.draw_smd_3d(
                                     height,
                                     [vp_x, vp_y, vp_w, vp_h],
@@ -4532,8 +4560,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     ent_origin,
                                     [ent_pitch, ent_yaw, ent_roll],
                                     smd,
-                                    model.smd_texture_gl,
-                                    model.smd_layer1_gl,
+                                    texture,
+                                    layer1,
                                     model.smd_fire.as_mut(),
                                     clear_depth,
                                     shine_launcher::rendogl::skeleton::is_player_model(&model.name),

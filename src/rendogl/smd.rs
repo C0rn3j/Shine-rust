@@ -32,6 +32,16 @@ fn read_f32(bytes: &[u8], offset: usize) -> f32 {
 }
 
 impl SmdModelData {
+    /// Whole-mesh approximation: per-group overrides and per-bone divergence
+    /// are not applied. Unsupported selections retain the preview fallback.
+    pub fn preview_effector(&self, selection: u8) -> &[u8] {
+        self.skeleton.as_ref()
+            .filter(|_| self.rigid_player_preview)
+            .and_then(|s| s.common_materials.get((selection & 0x1f) as usize))
+            .and_then(Option::as_deref)
+            .unwrap_or(&self.default_effector)
+    }
+
     /// Approximate player bind pose. Returns false without modifying the mesh
     /// when hierarchy or vertex ownership is unsupported.
     pub fn prepare_rigid_player_preview(&mut self) -> bool {
@@ -218,6 +228,9 @@ mod tests {
         assert!(model.prepare_rigid_player_preview());
         assert_ne!(before, model.vertices);
         assert_eq!(model.default_effector, b"ron_green0");
+        assert_eq!(model.preview_effector(3), b"ron_blue0");
+        assert_eq!(model.preview_effector(0x83), b"ron_blue0");
+        assert_eq!(model.preview_effector(31), b"ron_green0");
         let script = std::path::Path::new("../NMG/HTT/Data/Effectors/RudyBear/Player.ses");
         if script.exists() {
             let mut index = crate::rendogl::effector::EffectorScriptIndex::default();
