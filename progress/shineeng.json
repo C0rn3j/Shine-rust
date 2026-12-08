@@ -14,9 +14,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/native_startup.rs::network_startup_prefix"],
+      "rust": ["src/native_startup.rs::network_startup_prefix", "src/native_startup.rs::register_network_variables"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
-      "notes": "Fresh-state record/listen flags and connection capacity only; stops before network cvars, record allocation and transport setup."
+      "notes": "Fresh-state record/listen flags, connection capacity and first two network cvars with bounded overrides; stops before timestamp, record allocation and transport setup."
     },
     "0x13c8d0": {
       "implementation": "candidate",

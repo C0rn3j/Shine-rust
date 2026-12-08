@@ -48,7 +48,8 @@ pub enum StartupError {
     UnsupportedGameVariable(Vec<u8>),
     ConflictingServerOptions,
     UnsupportedServerCount(Vec<u8>),
-    MissingNetworkVariables { profile: Vec<u8>, dedicated: bool },
+    UnsupportedNetworkVariable(Vec<u8>),
+    MissingNetworkTimestamp { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -77,7 +78,8 @@ impl fmt::Display for StartupError {
             Self::UnsupportedGameVariable(name) => write!(f, "unsupported game console variable value for {name:02x?}; no game was launched"),
             Self::ConflictingServerOptions => write!(f, "startup stopped at conflicting -dedicated and -listen error handler; no game was launched"),
             Self::UnsupportedServerCount(value) => write!(f, "unsupported server client count {value:02x?}; no game was launched"),
-            Self::MissingNetworkVariables { profile, dedicated } => write!(f, "startup stopped at network console variable registration (ShineEng RVA 0x3b10), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::UnsupportedNetworkVariable(name) => write!(f, "unsupported network console variable value for {name:02x?}; no game was launched"),
+            Self::MissingNetworkTimestamp { profile, dedicated } => write!(f, "startup stopped at network timestamp initialization (ShineEng RVA 0x2840), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -764,9 +766,15 @@ const GAME_VARIABLES: &[(&[u8], &[u8], u32)] = &[
 
 /// Fresh-state registry subset; only simple decimal or boolean overrides.
 pub fn register_game_variables(profile: &Config) -> Result<Vec<VideoVariable>, StartupError> {
+    register_numeric_variables(profile, b"Host", GAME_VARIABLES, false)
+}
+
+fn register_numeric_variables(profile: &Config, section: &[u8], definitions: &[(&[u8], &[u8], u32)], network: bool) -> Result<Vec<VideoVariable>, StartupError> {
     let mut variables = Vec::new();
-    for &(name, default, flags) in GAME_VARIABLES {
-        let configured = profile.get(b"Host", name);
+    for &(name, default, flags) in definitions {
+        let key = if network { &name[4..] } else { name };
+        let configured = profile.get(section, key);
+        let unsupported = || if network { StartupError::UnsupportedNetworkVariable(name.to_vec()) } else { StartupError::UnsupportedGameVariable(name.to_vec()) };
         let input = configured.unwrap_or(default);
         let value: &[u8] = if configured.is_some() && [b"yes".as_slice(), b"true", b"on"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
             b"1"
@@ -777,15 +785,23 @@ pub fn register_game_variables(profile: &Config) -> Result<Vec<VideoVariable>, S
         if digits.is_empty() || digits.len() > 8 || !digits.iter().any(u8::is_ascii_digit)
             || digits.iter().filter(|&&b| b == b'.').count() > 1
             || !digits.iter().all(|b| b.is_ascii_digit() || *b == b'.') {
-            return Err(StartupError::UnsupportedGameVariable(name.to_vec()));
+            return Err(unsupported());
         }
         let numeric = std::str::from_utf8(value).ok().and_then(|v| v.parse::<f32>().ok())
             .filter(|v| v.is_finite() && *v >= -2_147_483_648.0 && *v < 2_147_483_648.0)
-            .ok_or_else(|| StartupError::UnsupportedGameVariable(name.to_vec()))?;
+            .ok_or_else(unsupported)?;
         variables.push(VideoVariable { name: name.to_vec(), value: value.to_vec(), numeric,
             integer: numeric as i32, flags: flags | 2 | u32::from(configured.is_some()) });
     }
     Ok(variables)
+}
+
+/// First two network registrations, before timestamp and connection allocation.
+pub fn register_network_variables(profile: &Config) -> Result<Vec<VideoVariable>, StartupError> {
+    register_numeric_variables(profile, b"Network", &[
+        (b"net_showObjsEfficiency", b"0", 0),
+        (b"net_crypt", b"1", 0),
+    ], true)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -926,12 +942,26 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     // The app then stores zero and the high word of 1.0 at fields +0x28/+0x2c.
     let _global_buffer = initialize_global_startup_buffer()?;
     let _network = network_startup_prefix(&initializer.arguments, &slots);
-    Err(StartupError::MissingNetworkVariables { profile: name, dedicated })
+    let _network_variables = register_network_variables(&selected_profile)?;
+    Err(StartupError::MissingNetworkTimestamp { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_variables_use_network_section_and_bounded_values() {
+        let defaults = register_network_variables(&Config::parse_text(b"").unwrap()).unwrap();
+        assert_eq!((defaults[0].value.as_slice(), defaults[0].flags), (b"0".as_slice(), 2));
+        assert_eq!((defaults[1].value.as_slice(), defaults[1].flags), (b"1".as_slice(), 2));
+        let profile = Config::parse_text(b"[Network]\nshowObjsEfficiency=yes\ncrypt=off\n[Host]\nnet_crypt=1\n").unwrap();
+        let vars = register_network_variables(&profile).unwrap();
+        assert_eq!((vars[0].value.as_slice(), vars[0].flags), (b"1".as_slice(), 3));
+        assert_eq!((vars[1].value.as_slice(), vars[1].flags), (b"0".as_slice(), 3));
+        let bad = Config::parse_text(b"[Network]\ncrypt=0x1\n").unwrap();
+        assert!(matches!(register_network_variables(&bad), Err(StartupError::UnsupportedNetworkVariable(_))));
+    }
 
     #[test]
     fn global_buffer_and_network_prefix_follow_slot_mode() {

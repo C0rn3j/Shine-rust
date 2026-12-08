@@ -303,8 +303,13 @@ fields. The Rust adapter zeroes the entire payload, unlike the original's
 uninitialized allocator payload, and does not reproduce its ABI. The following
 `NetworkSubsystemInitialize` (`10003b10`) first derives `-record`, listen
 mode and connection capacity (allocated server slots plus one for a
-non-dedicated client). The fresh-state model records these values and stops
-at the subsequent network-variable registrations; no transport is initialized.
+non-dedicated client). It registers `net_showObjsEfficiency` (default `0`)
+and `net_crypt` (default `1`), both with initial flags zero. The `net` prefix
+maps configuration to `[Network]` keys `showObjsEfficiency` and `crypt`.
+The fresh-state model accepts bounded numeric and boolean overrides, then stops
+at `NetworkStoreCurrentTimestamp` (`10002840`), which converts `rdtsc` using
+the calibrated factor and stores a double at receiver offset `+8`. Subsequent
+connection allocation and transport initialization are not implemented.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
