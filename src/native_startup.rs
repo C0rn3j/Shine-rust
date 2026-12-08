@@ -46,7 +46,9 @@ pub enum StartupError {
     UnsupportedConsoleValue(Vec<u8>),
     UnsupportedConsoleTimer,
     UnsupportedGameVariable(Vec<u8>),
-    MissingServerSlots { profile: Vec<u8>, dedicated: bool },
+    ConflictingServerOptions,
+    UnsupportedServerCount(Vec<u8>),
+    MissingGlobalBuffer { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -73,7 +75,9 @@ impl fmt::Display for StartupError {
             Self::UnsupportedConsoleValue(key) => write!(f, "unsupported console configuration value for {key:02x?}; no game was launched"),
             Self::UnsupportedConsoleTimer => write!(f, "unsupported console timestamp conversion; no game was launched"),
             Self::UnsupportedGameVariable(name) => write!(f, "unsupported game console variable value for {name:02x?}; no game was launched"),
-            Self::MissingServerSlots { profile, dedicated } => write!(f, "startup stopped at InitializeServerClientSlots (ShineEng RVA 0x13c8d0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::ConflictingServerOptions => write!(f, "startup stopped at conflicting -dedicated and -listen error handler; no game was launched"),
+            Self::UnsupportedServerCount(value) => write!(f, "unsupported server client count {value:02x?}; no game was launched"),
+            Self::MissingGlobalBuffer { profile, dedicated } => write!(f, "startup stopped at InitializeGlobalBuffer100000 (ShineEng RVA 0x4a0f0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -784,6 +788,52 @@ pub fn register_game_variables(profile: &Config) -> Result<Vec<VideoVariable>, S
     Ok(variables)
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct ServerSlots {
+    pub client_enabled: bool,
+    pub max_clients: usize,
+    pub allocated_slots: usize,
+    pub storage: Vec<u8>,
+}
+
+/// Fresh-state slot setup. Argument zero is the executable placeholder.
+pub fn initialize_server_slots(arguments: &[Vec<u8>]) -> Result<ServerSlots, StartupError> {
+    fn find(arguments: &[Vec<u8>], option: &[u8]) -> Option<usize> {
+        arguments.iter().enumerate().skip(1)
+            .find_map(|(i, arg)| arg.eq_ignore_ascii_case(option).then_some(i))
+    }
+    fn count(value: &[u8]) -> Result<i32, StartupError> {
+        let trimmed = value.iter().position(|byte| !byte.is_ascii_whitespace())
+            .map(|index| &value[index..]).unwrap_or(&[]);
+        let (negative, digits) = match trimmed.first() {
+            Some(b'-') => (true, &trimmed[1..]),
+            Some(b'+') => (false, &trimmed[1..]),
+            _ => (false, trimmed),
+        };
+        let digits = digits.iter().take_while(|byte| byte.is_ascii_digit()).copied().collect::<Vec<_>>();
+        if digits.is_empty() { return Ok(0); }
+        let number = std::str::from_utf8(&digits).ok().and_then(|v| v.parse::<i64>().ok())
+            .and_then(|v| if negative { v.checked_neg() } else { Some(v) })
+            .and_then(|v| i32::try_from(v).ok())
+            .ok_or_else(|| StartupError::UnsupportedServerCount(value.to_vec()))?;
+        Ok(number)
+    }
+    let dedicated = find(arguments, b"-dedicated");
+    let listen = find(arguments, b"-listen");
+    if dedicated.is_some() && listen.is_some() { return Err(StartupError::ConflictingServerOptions); }
+    let option = dedicated.or(listen);
+    let requested = match option.and_then(|index| arguments.get(index + 1)) {
+        Some(value) => count(value)?, None => 16,
+    };
+    let max_clients = if requested <= 0 { 16 } else { requested.min(32) as usize };
+    let allocated_slots = max_clients.max(4);
+    let length = allocated_slots * 0xf6f8;
+    let mut storage = Vec::new();
+    storage.try_reserve_exact(length).map_err(|_| StartupError::AllocationFailed(length as u32))?;
+    storage.resize(length, 0);
+    Ok(ServerSlots { client_enabled: dedicated.is_none(), max_clients, allocated_slots, storage })
+}
+
 /// Execute a bounded portion of RunShineEngine with native storage.
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
@@ -839,12 +889,32 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let mut command_system = initialize_command_system(&command_callbacks);
     register_game_commands(&mut command_system);
     let _game_variables = register_game_variables(&selected_profile)?;
-    Err(StartupError::MissingServerSlots { profile: name, dedicated })
+    let _slots = initialize_server_slots(&initializer.arguments)?;
+    // The app then stores zero and the high word of 1.0 at fields +0x28/+0x2c.
+    Err(StartupError::MissingGlobalBuffer { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn server_slots_select_counts_and_zero_storage() {
+        fn args(values: &[&[u8]]) -> Vec<Vec<u8>> {
+            std::iter::once(Vec::new()).chain(values.iter().map(|value| value.to_vec())).collect()
+        }
+        let default = initialize_server_slots(&args(&[])).unwrap();
+        assert_eq!((default.client_enabled, default.max_clients, default.allocated_slots), (true, 16, 16));
+        let dedicated = initialize_server_slots(&args(&[b"-DEDICATED", b"2"])).unwrap();
+        assert_eq!((dedicated.client_enabled, dedicated.max_clients, dedicated.allocated_slots), (false, 2, 4));
+        assert_eq!(dedicated.storage.len(), 4 * 0xf6f8);
+        assert!(dedicated.storage.iter().all(|byte| *byte == 0));
+        assert_eq!(initialize_server_slots(&args(&[b"-listen", b"99"])).unwrap().max_clients, 32);
+        assert_eq!(initialize_server_slots(&args(&[b"-listen", b"bad"])).unwrap().max_clients, 16);
+        assert_eq!(initialize_server_slots(&args(&[b"-listen"])).unwrap().max_clients, 16);
+        assert_eq!(initialize_server_slots(&args(&[b"-dedicated", b"4", b"-listen"])), Err(StartupError::ConflictingServerOptions));
+        assert!(matches!(initialize_server_slots(&args(&[b"-listen", b"999999999999999999999"])), Err(StartupError::UnsupportedServerCount(_))));
+    }
 
     #[test]
     fn game_variables_defaults_flags_overrides_and_boundaries() {

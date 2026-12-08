@@ -289,8 +289,15 @@ so `10125bb0` looks up the full name in `[Host]`. The owned model registers
 them in order with bounded decimal/boolean overrides, retaining original flags
 and the registration/override bits; numeric conversion, pre-existing registry
 state and DLL ABI remain unverified. The next boundary is
-`InitializeServerClientSlots` (`1013c8d0`), which processes `-dedicated` and
-`-listen`, clamps client counts, allocates and clears client slots.
+`InitializeServerClientSlots` (`1013c8d0`) processes original initializer
+arguments, chooses dedicated or listen mode, defaults nonpositive counts to
+16, caps counts at 32, allocates at least four 0xf6f8-byte slots, and clears
+them. The Rust model owns a zeroed byte buffer and models these branches; it
+stops on the conflicting-option fatal handler or numeric overflow rather than
+assuming CRT/error-handler behavior. It does not model slot structure ABI or
+allocation failure equivalence. After the slot call the DLL writes app fields
+`+0x28=0`, `+0x2c=0x3ff00000`; the next boundary is
+`InitializeGlobalBuffer100000` (`1004a0f0`).
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -463,7 +470,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at server-slot initialization, or earlier at help, input-binding or unsupported configuration data;
+  stops at global-buffer initialization, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers
