@@ -2,6 +2,22 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x4a0f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_global_startup_buffer"],
+      "evidence": ["STARTUP-RE.md"],
+      "notes": "Owned 100000-byte buffer with cleared logical fields; payload is zeroed rather than allocator-defined. DLL allocator, ABI and runtime behavior unverified."
+    },
+    "0x3b10": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::network_startup_prefix"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
+      "notes": "Fresh-state record/listen flags and connection capacity only; stops before network cvars, record allocation and transport setup."
+    },
     "0x13c8d0": {
       "implementation": "candidate",
       "verification": "unverified",

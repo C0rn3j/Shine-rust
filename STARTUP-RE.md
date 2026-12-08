@@ -297,7 +297,14 @@ stops on the conflicting-option fatal handler or numeric overflow rather than
 assuming CRT/error-handler behavior. It does not model slot structure ABI or
 allocation failure equivalence. After the slot call the DLL writes app fields
 `+0x28=0`, `+0x2c=0x3ff00000`; the next boundary is
-`InitializeGlobalBuffer100000` (`1004a0f0`).
+`InitializeGlobalBuffer100000` (`1004a0f0`) initializes a 100000-byte
+size buffer, sets its overflow flag to zero and clears its used and bit-offset
+fields. The Rust adapter zeroes the entire payload, unlike the original's
+uninitialized allocator payload, and does not reproduce its ABI. The following
+`NetworkSubsystemInitialize` (`10003b10`) first derives `-record`, listen
+mode and connection capacity (allocated server slots plus one for a
+non-dedicated client). The fresh-state model records these values and stops
+at the subsequent network-variable registrations; no transport is initialized.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -470,7 +477,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at global-buffer initialization, or earlier at help, input-binding or unsupported configuration data;
+  stops at network-variable registration, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers

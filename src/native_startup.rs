@@ -48,7 +48,7 @@ pub enum StartupError {
     UnsupportedGameVariable(Vec<u8>),
     ConflictingServerOptions,
     UnsupportedServerCount(Vec<u8>),
-    MissingGlobalBuffer { profile: Vec<u8>, dedicated: bool },
+    MissingNetworkVariables { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -77,7 +77,7 @@ impl fmt::Display for StartupError {
             Self::UnsupportedGameVariable(name) => write!(f, "unsupported game console variable value for {name:02x?}; no game was launched"),
             Self::ConflictingServerOptions => write!(f, "startup stopped at conflicting -dedicated and -listen error handler; no game was launched"),
             Self::UnsupportedServerCount(value) => write!(f, "unsupported server client count {value:02x?}; no game was launched"),
-            Self::MissingGlobalBuffer { profile, dedicated } => write!(f, "startup stopped at InitializeGlobalBuffer100000 (ShineEng RVA 0x4a0f0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingNetworkVariables { profile, dedicated } => write!(f, "startup stopped at network console variable registration (ShineEng RVA 0x3b10), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -834,6 +834,39 @@ pub fn initialize_server_slots(arguments: &[Vec<u8>]) -> Result<ServerSlots, Sta
     Ok(ServerSlots { client_enabled: dedicated.is_none(), max_clients, allocated_slots, storage })
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct GlobalStartupBuffer {
+    pub data: Vec<u8>,
+    pub allow_overflow: bool,
+    pub used: usize,
+    pub bit_offset: u32,
+}
+
+/// Owned adapter: the DLL initializes offsets, not the allocator's payload.
+pub fn initialize_global_startup_buffer() -> Result<GlobalStartupBuffer, StartupError> {
+    let mut data = Vec::new();
+    data.try_reserve_exact(100_000).map_err(|_| StartupError::AllocationFailed(100_000))?;
+    data.resize(100_000, 0);
+    Ok(GlobalStartupBuffer { data, allow_overflow: false, used: 0, bit_offset: 0 })
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct NetworkStartupPrefix {
+    pub record: bool,
+    pub listening: bool,
+    pub connection_capacity: usize,
+}
+
+/// Fresh-state setup before the first network console variable registration.
+pub fn network_startup_prefix(arguments: &[Vec<u8>], slots: &ServerSlots) -> NetworkStartupPrefix {
+    let has_option = |option: &[u8]| arguments.iter().skip(1).any(|arg| arg.eq_ignore_ascii_case(option));
+    NetworkStartupPrefix {
+        record: has_option(b"-record"),
+        listening: has_option(b"-listen") || !slots.client_enabled,
+        connection_capacity: slots.allocated_slots + usize::from(slots.client_enabled),
+    }
+}
+
 /// Execute a bounded portion of RunShineEngine with native storage.
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
@@ -889,14 +922,33 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let mut command_system = initialize_command_system(&command_callbacks);
     register_game_commands(&mut command_system);
     let _game_variables = register_game_variables(&selected_profile)?;
-    let _slots = initialize_server_slots(&initializer.arguments)?;
+    let slots = initialize_server_slots(&initializer.arguments)?;
     // The app then stores zero and the high word of 1.0 at fields +0x28/+0x2c.
-    Err(StartupError::MissingGlobalBuffer { profile: name, dedicated })
+    let _global_buffer = initialize_global_startup_buffer()?;
+    let _network = network_startup_prefix(&initializer.arguments, &slots);
+    Err(StartupError::MissingNetworkVariables { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn global_buffer_and_network_prefix_follow_slot_mode() {
+        let buffer = initialize_global_startup_buffer().unwrap();
+        assert_eq!(buffer.data.len(), 100_000);
+        assert!(!buffer.allow_overflow);
+        assert_eq!((buffer.used, buffer.bit_offset), (0, 0));
+        let args = begin_app_initialization(&[b"-record".to_vec(), b"-listen".to_vec(), b"2".to_vec()]).arguments;
+        let slots = initialize_server_slots(&args).unwrap();
+        assert_eq!(network_startup_prefix(&args, &slots), NetworkStartupPrefix { record: true, listening: true, connection_capacity: 5 });
+        let args = begin_app_initialization(&[b"-dedicated".to_vec(), b"2".to_vec()]).arguments;
+        let slots = initialize_server_slots(&args).unwrap();
+        assert_eq!(network_startup_prefix(&args, &slots), NetworkStartupPrefix { record: false, listening: true, connection_capacity: 4 });
+        let args = begin_app_initialization(&[]).arguments;
+        let slots = initialize_server_slots(&args).unwrap();
+        assert_eq!(network_startup_prefix(&args, &slots), NetworkStartupPrefix { record: false, listening: false, connection_capacity: 17 });
+    }
 
     #[test]
     fn server_slots_select_counts_and_zero_storage() {
