@@ -209,6 +209,43 @@ impl EffectorRecord32 {
     }
 }
 
+/// Partial engine-visible model record (0x134 bytes, matching OGLModelBasePartial).
+#[repr(C)]
+pub struct ModelRecord32 {
+    pub vtable: u32,
+    pub name: [u8; 256],
+    pub registry_index: i32,
+    pub needs_load: i32,
+    pub loaded: i32,
+    pub model_type: i32,
+    pub unknown_114: u32,
+    pub bounds_min: [f32; 3],
+    pub bounds_max: [f32; 3],
+    pub radius: f32,
+}
+
+impl ModelRecord32 {
+    pub fn new(vtable: u32, index: i32, model_name: &[u8]) -> Result<Self, &'static str> {
+        if model_name.len() >= 256 || index < 0 {
+            return Err("invalid model record parameters");
+        }
+        let mut name = [0u8; 256];
+        name[..model_name.len()].copy_from_slice(model_name);
+        Ok(Self {
+            vtable,
+            name,
+            registry_index: index,
+            needs_load: 0,
+            loaded: 0,
+            model_type: 0,
+            unknown_114: 0,
+            bounds_min: [0.0; 3],
+            bounds_max: [0.0; 3],
+            radius: 0.0,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,6 +269,8 @@ mod tests {
         assert_eq!(offset_of!(EffectorRecord32, media_type), 0x20);
         assert_eq!(offset_of!(EffectorRecord32, name), 0x24);
         assert_eq!(offset_of!(EffectorRecord32, lightmap_selector), 0x68);
+        assert_eq!(size_of::<ModelRecord32>(), 0x134);
+        assert_eq!(offset_of!(ModelRecord32, registry_index), 0x104);
     }
 
     #[test]

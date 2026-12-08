@@ -2048,6 +2048,15 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
     static RUST_UI_QUAD_QUEUE: std::cell::RefCell<shine_launcher::rendogl::effector::UiQuadQueue> =
         std::cell::RefCell::new(shine_launcher::rendogl::effector::UiQuadQueue::default());
+    static RUST_OWNED_MODELS: std::cell::RefCell<Vec<OwnedRendererModel>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+static mut RUST_MODEL_TABLE: [u32; 1024] = [0; 1024];
+
+struct OwnedRendererModel {
+    name: Vec<u8>,
+    record: Box<shine_launcher::rendogl::registry::ModelRecord32>,
 }
 
 unsafe extern "thiscall" fn rust_effector_first_virtual_method(
@@ -2794,7 +2803,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
 ) -> *mut c_void {
     let mut bytes = Vec::new();
     if !name.is_null() {
-        for i in 0..128usize {
+        for i in 0..255usize {
             let mut value = 0u8;
             let mut read = 0usize;
             if ReadProcessMemory(GetCurrentProcess(), name.wrapping_add(i).cast(),
@@ -2804,9 +2813,32 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
             bytes.push(if value.is_ascii_graphic() || value == b' ' { value } else { b'?' });
         }
     }
-    log(&format!("Rust renderer: unimplemented model load +0x050 name=\"{}\" flag={}; returning null",
-        String::from_utf8_lossy(&bytes), flag));
-    ptr::null_mut()
+    RUST_OWNED_MODELS.with(|slot| {
+        let mut storage = slot.borrow_mut();
+        if let Some(existing) = storage.iter().find(|m| m.name.eq_ignore_ascii_case(&bytes)) {
+            return (&*existing.record as *const shine_launcher::rendogl::registry::ModelRecord32) as *mut c_void;
+        }
+        let index = storage.len();
+        if index >= 1024 {
+            log("Rust renderer: model table full; aborting");
+            std::process::abort();
+        }
+        let record = match shine_launcher::rendogl::registry::ModelRecord32::new(0, index as i32, &bytes) {
+            Ok(rec) => Box::new(rec),
+            Err(error) => {
+                log(&format!("Rust renderer: model record failed: {error}; aborting"));
+                std::process::abort();
+            }
+        };
+        let addr = (&*record as *const shine_launcher::rendogl::registry::ModelRecord32) as u32;
+        RUST_MODEL_TABLE[index] = addr;
+        RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
+        RUST_MODEL_COUNT = (index + 1) as u32;
+        storage.push(OwnedRendererModel { name: bytes.clone(), record });
+        log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
+            String::from_utf8_lossy(&bytes), flag, index));
+        addr as *mut c_void
+    })
 }
 
 unsafe extern "thiscall" fn rust_renderer_clear_buffers(
