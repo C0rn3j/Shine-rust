@@ -2409,7 +2409,7 @@ unsafe extern "thiscall" fn rust_renderer_effector_pending(
             String::from_utf8_lossy(&bytes), status, selector, media_type, flags));
         std::process::abort()
     }
-    if status != "terminated" || bytes.is_empty() {
+    if status != "terminated" {
         log(&format!("Rust renderer: effector +0x0f4 invalid name status={status}; aborting"));
         std::process::abort();
     }
