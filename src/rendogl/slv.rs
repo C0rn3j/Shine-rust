@@ -158,6 +158,33 @@ fn index(value: i32, count: usize, name: &'static str) -> Result<usize, SlvError
 }
 
 impl CollisionData {
+    /// Model of ShineEng's leaf point-contents path at 0x101298c0.
+    /// This does not include moving entities or curve-patch collision.
+    pub fn point_contents_in_leaf(&self, leaf_index: usize, point: [f32; 3]) -> Result<u32, SlvError> {
+        let leaf = self.leaves.get(leaf_index).ok_or(SlvError::InvalidReference("leaf"))?;
+        if leaf.cluster == -1 { return Ok(leaf.source_2c as u32); }
+        let count = usize::try_from(leaf.source_2a).map_err(|_| SlvError::InvalidReference("leaf brush count"))?;
+        if count == 0 { return Ok(0); }
+        let first = usize::try_from(leaf.source_28).map_err(|_| SlvError::InvalidReference("leaf brush start"))?;
+        let end = first.checked_add(count).filter(|&v| v <= self.leaf_brushes.len())
+            .ok_or(SlvError::InvalidReference("leaf brush range"))?;
+        let mut contents = 0u32;
+        for &idx in &self.leaf_brushes[first..end] {
+            let brush = self.brushes.get(index(idx, self.brushes.len(), "leaf brush")?)
+                .ok_or(SlvError::InvalidReference("leaf brush"))?;
+            let side_count = brush[1] as u8 as usize;
+            let first_side = usize::try_from(brush[0]).map_err(|_| SlvError::InvalidReference("brush side start"))?;
+            let end_side = first_side.checked_add(side_count).filter(|&n| n <= self.brush_sides.len())
+                .ok_or(SlvError::InvalidReference("brush sides"))?;
+            let inside = self.brush_sides[first_side..end_side].iter().all(|side| {
+                let plane = &self.planes[side.plane];
+                point[0] * plane.normal[0] + point[1] * plane.normal[1] + point[2] * plane.normal[2] <= plane.distance
+            });
+            if inside { contents |= brush[2] as u32; }
+        }
+        Ok(contents)
+    }
+
     pub fn parse(bytes: &[u8]) -> Result<Self, SlvError> {
         let archive = ResourceArchive::parse(bytes)?;
         let read = |name: &'static str| -> Result<Vec<u8>, SlvError> {
@@ -291,7 +318,10 @@ mod tests {
             if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("slv")) { continue; }
             count += 1;
             match std::fs::read(&path).map_err(|e| format!("{e}"))
-                .and_then(|bytes| CollisionData::parse(&bytes).map(|_| ()).map_err(|e| format!("{e:?}"))) {
+                .and_then(|bytes| CollisionData::parse(&bytes).and_then(|data| {
+                    for i in 0..data.leaves.len() { data.point_contents_in_leaf(i, [0.; 3])?; }
+                    Ok(())
+                }).map_err(|e| format!("{e:?}"))) {
                 Ok(()) => (),
                 Err(error) => errors.push(format!("{}: {error}", path.display())),
             }
@@ -305,5 +335,21 @@ mod tests {
         assert_eq!(index(-1, 3, "plane"), Err(SlvError::InvalidReference("plane")));
         assert_eq!(index(3, 3, "plane"), Err(SlvError::InvalidReference("plane")));
         assert!(matches!(records(&[0; 9], 8, "sides"), Err(SlvError::InvalidLump("sides"))));
+    }
+
+    #[test]
+    fn point_contents_uses_brush_planes_and_solid_leaf() {
+        let mut data = CollisionData {
+            planes: vec![Plane { normal: [1., 0., 0.], distance: 1., source_type: 0, sign_bits: 0 }],
+            brush_sides: vec![BrushSide { plane: 0, texture_info: -1 }],
+            brushes: vec![[0, 1, 0x20]], leaf_brushes: vec![0],
+            leaves: vec![Leaf { cluster: 0, area: 0, bounds_min: [0;3], bounds_max: [0;3],
+                first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 1, source_2c: 7 }],
+            nodes: vec![],
+        };
+        assert_eq!(data.point_contents_in_leaf(0, [1., 0., 0.]).unwrap(), 0x20);
+        assert_eq!(data.point_contents_in_leaf(0, [2., 0., 0.]).unwrap(), 0);
+        data.leaves[0].cluster = -1;
+        assert_eq!(data.point_contents_in_leaf(0, [2., 0., 0.]).unwrap(), 7);
     }
 }
