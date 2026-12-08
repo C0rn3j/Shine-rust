@@ -18,7 +18,15 @@
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::allocate_wrapper", "src/native_startup.rs::attempt"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
-      "notes": "Native startup models zero-size and callback dispatch only; Rust-owned zero-filled storage is not the engine allocator. No DLL oracle, label, ABI, failure or lifetime equivalence. SHINE_RUST_ENGINE=1 selects this scaffold before DLL loading and aborts at the unimplemented profile constructor; it is not an engine hook or a playable engine."
+      "notes": "Native startup models zero-size and callback dispatch only; Rust-owned zero-filled storage is not the engine allocator. No DLL oracle, label, ABI, failure or lifetime equivalence. SHINE_RUST_ENGINE=1 selects this scaffold before DLL loading; it is not an engine hook or a playable engine."
+    },
+    "0x14de40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::select_profile", "src/native_startup.rs::attempt", "src/startup.rs::parse_text"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
+      "notes": "Only first config load is modeled using a bounded ordinary-text parser; object layout, allocator, complete parsing and error behavior are not equivalent. Missing Profiles.ini selects the default; other read errors and unsupported records stop. Selected profile is not loaded."
     },
     "0x12d990": {
       "implementation": "candidate",

@@ -17,5 +17,12 @@ fn starts_without_game_files_and_reports_first_missing_operation() {
         assert!(stderr.contains("ConfigFileConstructAndLoad"), "{stderr}");
         assert!(stderr.contains("no game was launched"), "{stderr}");
     }
+    std::fs::write(dir.join("Profiles.ini"), b"[CurProfile]\nProfile=Alice\n").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
+        .current_dir(&dir).output().unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success());
+    assert!(stderr.contains("41, 6c, 69, 63, 65, 2e, 69, 6e, 69"), "{stderr}");
+    std::fs::remove_file(dir.join("Profiles.ini")).unwrap();
     std::fs::remove_dir(&dir).expect("launcher left files in test directory");
 }
