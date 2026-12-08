@@ -2013,7 +2013,8 @@ unsafe extern "C" fn skip_cd_check() {
 
 // Experimental process-lifetime storage. Nothing is handed back to the engine
 // until initialization succeeds; shutdown and multi-instance support are absent.
-static mut RUST_RENDERER_VTABLE: [usize; 0x118 / 4] = [0; 0x118 / 4];
+// Same size as RendOGL's primary vtable (0x200950d0..0x2009522c = 0x15c bytes = 87 slots).
+static mut RUST_RENDERER_VTABLE: [usize; 0x15c / 4] = [0; 0x15c / 4];
 static mut RUST_RENDERER_OBJECT: [u32; 0x4cc4 / 4] = [0; 0x4cc4 / 4];
 static mut RUST_MODEL_ITEMS: u32 = 0;
 static mut RUST_MODEL_COUNT: u32 = 0;
