@@ -2779,6 +2779,40 @@ unsafe extern "thiscall" fn rust_renderer_draw_scaled_font_glyph(
     w
 }
 
+unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
+    _this: *mut c_void, name: *const u8, flag: u8,
+) -> *mut c_void {
+    let mut bytes = Vec::new();
+    if !name.is_null() {
+        for i in 0..128usize {
+            let mut value = 0u8;
+            let mut read = 0usize;
+            if ReadProcessMemory(GetCurrentProcess(), name.wrapping_add(i).cast(),
+                (&mut value as *mut u8).cast(), 1, &mut read) == 0 || read != 1 || value == 0 {
+                break;
+            }
+            bytes.push(if value.is_ascii_graphic() || value == b' ' { value } else { b'?' });
+        }
+    }
+    log(&format!("Rust renderer: unimplemented model load +0x050 name=\"{}\" flag={}; returning null",
+        String::from_utf8_lossy(&bytes), flag));
+    ptr::null_mut()
+}
+
+unsafe extern "thiscall" fn rust_renderer_clear_buffers(
+    _this: *mut c_void, r: f32, g: f32, b: f32, a: f32, mask: u32,
+) {
+    let result = RUST_ENGINE_CONTEXT.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        slot.as_mut().ok_or_else(|| "no context on clear_buffers thread".to_string())
+            .and_then(|context| context.clear_buffers(r, g, b, a, mask))
+    });
+    if let Err(error) = result {
+        log(&format!("Rust renderer: clear_buffers failed: {error}; aborting"));
+        std::process::abort();
+    }
+}
+
 // Slot +0xac is thiscall(name, unused), RET 8 in the original.
 unsafe extern "thiscall" fn rust_renderer_texture_load(
     _this: *mut c_void, name: *const u8, unused: u32,
@@ -3072,6 +3106,8 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x24 / 4).write(rust_renderer_get_font_glyph_height as *const () as usize);
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
+            table.add(0x50 / 4).write(rust_renderer_load_model_by_name as *const () as usize);
+            table.add(0x58 / 4).write(rust_renderer_clear_buffers as *const () as usize);
             table.add(0x94 / 4).write(rust_renderer_queue_partial_effector_quad_by_index as *const () as usize);
             table.add(0x98 / 4).write(rust_renderer_queue_partial_effector_quad as *const () as usize);
             table.add(0xa0 / 4).write(rust_renderer_reset_render_queue as *const () as usize);

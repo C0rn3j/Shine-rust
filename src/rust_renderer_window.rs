@@ -427,6 +427,32 @@ impl WindowContext {
         Ok(())
     }
 
+    pub unsafe fn clear_buffers(&mut self, r: f32, g: f32, b: f32, a: f32, mask: u32) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("clear_buffers requires the owning WGL context and DC".into());
+        }
+        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
+            let address = GetProcAddress(self.module, name.as_ptr().cast());
+            if address.is_null() { Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) } else { Ok(address) }
+        };
+        let clear_color: unsafe extern "system" fn(f32, f32, f32, f32) = std::mem::transmute(symbol(b"glClearColor\0")?);
+        let clear: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glClear\0")?);
+        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
+        let prior = get_error();
+        if prior != 0 { return Err(format!("preexisting GL error {prior:#x}")); }
+        clear_color(r, g, b, a);
+        let mut gl_mask = 0u32;
+        if mask & 1 != 0 { gl_mask |= 0x4000; }
+        if mask & 2 != 0 { gl_mask |= 0x0100; }
+        if gl_mask != 0 {
+            clear(gl_mask);
+        }
+        let error = get_error();
+        if error != 0 { return Err(format!("clear_buffers GL error {error:#x}")); }
+        Ok(())
+    }
+
     /// Upload a standalone RGBA level on the owning context. This deliberately
     /// uses linear non-mipmapped filtering; it is not the full DLL upload path.
     pub unsafe fn upload_registry_texture(&mut self, source: &shine_launcher::rendogl::resource::ArchivedTexture) -> Result<u32, String> {
