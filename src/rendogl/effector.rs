@@ -378,6 +378,15 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                             parsed.no_mipmaps = true;
                             j += 1;
                         }
+                        "normal" => {
+                            let mode = block.get(j + 1).map(String::as_str).ok_or("missing Normal mode")?;
+                            if mode == "custom" {
+                                let (_, next_j) = parse_paren_block(block, j + 2)?;
+                                j = next_j;
+                            } else {
+                                j += 2;
+                            }
+                        }
                         "sort" => {
                             if block.get(j + 1).map(String::as_str) != Some("=") {
                                 return Err("expected '=' after Sort");
@@ -769,5 +778,7 @@ mod tests {
         assert_eq!(cursor.texture_name.as_deref(), Some(&b"interface/stiface"[..]));
         let white = parse_ui_effector_body(index.get("White").unwrap()).unwrap();
         assert_eq!(white.texture_name, None);
+        let font = parse_ui_effector_body(index.get("Font_medium").unwrap()).unwrap();
+        assert_eq!(font.texture_name.as_deref(), Some(&b"interface/font_menu"[..]));
     }
 }
