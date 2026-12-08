@@ -737,8 +737,10 @@ fn parse_ui_layer_block(block: &[String]) -> Result<ParsedUiLayer, &'static str>
 
 pub fn draw_ui_quad(
     gl: &mut impl UiQuadGl,
-    texture: u32,
-    extra_textures: &[u32],
+    texture: (u32, i32, i32),
+    extra_textures: &[(u32, i32, i32)],
+    eff_size: (i32, i32),
+    exact_layer_uv: bool,
     state: &ParsedUiEffector,
     quad: &QueuedUiQuad,
     time_secs: f32,
@@ -755,10 +757,10 @@ pub fn draw_ui_quad(
         fixed_alpha: state.fixed_alpha,
         scroll_uv: state.scroll_uv,
     };
-    draw_ui_layer(gl, texture, state.cull_mode, &base_layer, quad, time_secs)?;
+    draw_ui_layer(gl, texture, eff_size, exact_layer_uv, state.cull_mode, &base_layer, quad, time_secs)?;
     for (layer, &layer_tex) in state.extra_layers.iter().zip(extra_textures.iter()) {
-        if layer_tex != 0 {
-            draw_ui_layer(gl, layer_tex, state.cull_mode, layer, quad, time_secs)?;
+        if layer_tex.0 != 0 {
+            draw_ui_layer(gl, layer_tex, eff_size, exact_layer_uv, state.cull_mode, layer, quad, time_secs)?;
         }
     }
     Ok(())
@@ -766,13 +768,16 @@ pub fn draw_ui_quad(
 
 fn draw_ui_layer(
     gl: &mut impl UiQuadGl,
-    texture: u32,
+    texture: (u32, i32, i32),
+    eff_size: (i32, i32),
+    exact_layer_uv: bool,
     cull_mode: i32,
     layer: &ParsedUiLayer,
     quad: &QueuedUiQuad,
     time_secs: f32,
 ) -> Result<(), &'static str> {
-    if texture == 0 {
+    let (tex_id, lw, lh) = texture;
+    if tex_id == 0 {
         return Err("null UI effector texture");
     }
     gl.blend(layer.blend_enabled);
@@ -782,7 +787,7 @@ fn draw_ui_layer(
     gl.depth_test(!layer.no_depth_test);
     gl.cull_face(cull_mode != 2);
     gl.texture_2d(true);
-    gl.bind_texture_2d(texture);
+    gl.bind_texture_2d(tex_id);
     let rgb = if layer.rgb_from_client {
         [quad.rgba[0], quad.rgba[1], quad.rgba[2]]
     } else {
@@ -797,11 +802,16 @@ fn draw_ui_layer(
     let [x, y, w, h] = quad.dst_rect;
     let du = layer.scroll_uv[0] * time_secs;
     let dv = layer.scroll_uv[1] * time_secs;
+    let (su, sv) = if !exact_layer_uv && lw > 0 && lh > 0 && eff_size.0 > 0 && eff_size.1 > 0 {
+        (eff_size.0 as f32 / lw as f32, eff_size.1 as f32 / lh as f32)
+    } else {
+        (1.0, 1.0)
+    };
     let [u0, v0, u1, v1] = [
-        quad.uv_rect[0] + du,
-        quad.uv_rect[1] + dv,
-        quad.uv_rect[2] + du,
-        quad.uv_rect[3] + dv,
+        quad.uv_rect[0] * su + du,
+        quad.uv_rect[1] * sv + dv,
+        quad.uv_rect[2] * su + du,
+        quad.uv_rect[3] * sv + dv,
     ];
     let right = x.wrapping_add(w);
     let bottom = y.wrapping_add(h);

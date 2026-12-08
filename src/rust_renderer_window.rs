@@ -431,8 +431,10 @@ impl WindowContext {
 
     pub unsafe fn draw_ui_quad(
         &mut self,
-        texture: u32,
-        extra_textures: &[u32],
+        texture: (u32, i32, i32),
+        extra_textures: &[(u32, i32, i32)],
+        eff_size: (i32, i32),
+        exact_layer_uv: bool,
         state: &shine_launcher::rendogl::effector::ParsedUiEffector,
         quad: &shine_launcher::rendogl::effector::QueuedUiQuad,
         time_secs: f32,
@@ -441,10 +443,10 @@ impl WindowContext {
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
             return Err("UI quad drawing requires the owning WGL context and DC".into());
         }
-        if !self.registry_textures.contains(&texture) {
+        if !self.registry_textures.contains(&texture.0) {
             return Err("UI quad texture is not owned by this context".into());
         }
-        for &extra in extra_textures {
+        for &(extra, _, _) in extra_textures {
             if extra != 0 && !self.registry_textures.contains(&extra) {
                 return Err("UI quad extra layer texture is not owned by this context".into());
             }
@@ -454,10 +456,108 @@ impl WindowContext {
             &mut gl,
             texture,
             extra_textures,
+            eff_size,
+            exact_layer_uv,
             state,
             quad,
             time_secs,
         ).map_err(str::to_string)?;
+        Ok(())
+    }
+
+    pub unsafe fn draw_smd_3d(
+        &mut self,
+        screen_h: i32,
+        vp: [i32; 4],
+        fov_x: f32,
+        fov_y: f32,
+        cam_origin: [f32; 3],
+        cam_angles: [f32; 3],
+        ent_origin: [f32; 3],
+        ent_angles: [f32; 3],
+        smd: &shine_launcher::rendogl::smd::SmdModelData,
+        gl_texture: u32,
+    ) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("3D SMD drawing requires the owning WGL context and DC".into());
+        }
+        if gl_texture != 0 && !self.registry_textures.contains(&gl_texture) {
+            return Err("3D SMD texture is not owned by this context".into());
+        }
+        let gl = self.ensure_2d_gl()?;
+        let module = self.module;
+        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
+            let address = GetProcAddress(module, name.as_ptr().cast());
+            if address.is_null() {
+                Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len() - 1])))
+            } else {
+                Ok(address)
+            }
+        };
+        let frustum: unsafe extern "system" fn(f64, f64, f64, f64, f64, f64) = std::mem::transmute(symbol(b"glFrustum\0")?);
+        let translatef: unsafe extern "system" fn(f32, f32, f32) = std::mem::transmute(symbol(b"glTranslatef\0")?);
+        let rotatef: unsafe extern "system" fn(f32, f32, f32, f32) = std::mem::transmute(symbol(b"glRotatef\0")?);
+        let vertex3f: unsafe extern "system" fn(f32, f32, f32) = std::mem::transmute(symbol(b"glVertex3f\0")?);
+        let depth_func: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glDepthFunc\0")?);
+        let clear: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glClear\0")?);
+
+        let vp_y = (screen_h - vp[1] - vp[3]).max(0);
+        (gl.viewport)(vp[0], vp_y, vp[2], vp[3]);
+        (gl.scissor)(vp[0], vp_y, vp[2], vp[3]);
+        (gl.matrix_mode)(0x1701); // GL_PROJECTION
+        (gl.load_identity)();
+        let z_near = 1.0f64;
+        let z_far = 4096.0f64;
+        let fx = if fov_x > 1.0 && fov_x < 179.0 { fov_x as f64 } else { 60.0 };
+        let fy = if fov_y > 1.0 && fov_y < 179.0 { fov_y as f64 } else { fx * (vp[3] as f64 / vp[2].max(1) as f64) };
+        let half_w = z_near * (fx.to_radians() * 0.5).tan();
+        let half_h = z_near * (fy.to_radians() * 0.5).tan();
+        frustum(-half_w, half_w, -half_h, half_h, z_near, z_far);
+
+        (gl.matrix_mode)(0x1700); // GL_MODELVIEW
+        (gl.load_identity)();
+        // Shine world coords: +X forward, +Y left, +Z up -> OpenGL: -Z forward, -X left, +Y up
+        rotatef(-90.0, 1.0, 0.0, 0.0);
+        rotatef(90.0, 0.0, 0.0, 1.0);
+        rotatef(-cam_angles[2], 1.0, 0.0, 0.0);
+        rotatef(-cam_angles[0], 0.0, 1.0, 0.0);
+        rotatef(-cam_angles[1], 0.0, 0.0, 1.0);
+        translatef(-cam_origin[0], -cam_origin[1], -cam_origin[2]);
+
+        translatef(ent_origin[0], ent_origin[1], ent_origin[2]);
+        rotatef(ent_angles[1], 0.0, 0.0, 1.0);
+        rotatef(ent_angles[0], 0.0, 1.0, 0.0);
+        rotatef(ent_angles[2], 1.0, 0.0, 0.0);
+
+        (gl.depth_range)(0.0, 1.0);
+        (gl.depth_mask)(1);
+        depth_func(0x0203); // GL_LEQUAL
+        clear(0x0100); // GL_DEPTH_BUFFER_BIT
+        (gl.ui.enable)(0x0b71); // GL_DEPTH_TEST
+        (gl.ui.disable)(0x0b44); // GL_CULL_FACE
+        (gl.ui.disable)(0x0be2); // GL_BLEND
+        (gl.ui.color)(255, 255, 255, 255);
+        if gl_texture != 0 {
+            (gl.ui.enable)(0x0de1);
+            (gl.ui.bind)(0x0de1, gl_texture);
+        } else {
+            (gl.ui.disable)(0x0de1);
+        }
+
+        (gl.ui.begin)(4); // GL_TRIANGLES
+        for (vi, ti) in &smd.faces {
+            for corner in 0..3 {
+                let tc = smd.texcoords.get(ti[corner] as usize).copied().unwrap_or([0.0, 0.0]);
+                let v = smd.vertices.get(vi[corner] as usize).copied().unwrap_or([0.0, 0.0, 0.0]);
+                (gl.ui.tex_coord_f32)(tc[0], tc[1]);
+                vertex3f(v[0], v[1], v[2]);
+            }
+        }
+        (gl.ui.end)();
+        (gl.ui.bind)(0x0de1, 0);
+        (gl.ui.disable)(0x0b71);
+        (gl.depth_mask)(0);
         Ok(())
     }
 

@@ -2061,6 +2061,7 @@ struct OwnedRendererModel {
     name: Vec<u8>,
     record: Box<shine_launcher::rendogl::registry::ModelRecord32>,
     smd: Option<shine_launcher::rendogl::smd::SmdModelData>,
+    smd_texture_gl: u32,
 }
 
 unsafe extern "thiscall" fn rust_effector_first_virtual_method(
@@ -2080,7 +2081,9 @@ struct OwnedRendererEffector {
     record: Box<shine_launcher::rendogl::registry::EffectorRecord32>,
     ui_state: shine_launcher::rendogl::effector::ParsedUiEffector,
     texture_gl_handle: u32,
-    extra_layer_handles: Vec<u32>,
+    base_tex_width: i32,
+    base_tex_height: i32,
+    extra_layer_handles: Vec<(u32, i32, i32)>,
     texture_width: i32,
     texture_height: i32,
 }
@@ -2478,18 +2481,19 @@ unsafe fn resolve_and_register_ui_effector(
         };
         (fallback, 0x10000u32)
     };
-    let (tex_handle, extra_handles, tex_w, tex_h) = RUST_ENGINE_CONTEXT.with(|slot| {
+    let (tex_handle, base_w, base_h, extra_handles, tex_w, tex_h) = RUST_ENGINE_CONTEXT.with(|slot| {
         let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
         let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
-        let (h, mut w, mut hh) = resolve_named_texture_for_context(context, ui_state.texture_name.as_ref(), flags)?;
+        let (h, bw, bh) = resolve_named_texture_for_context(context, ui_state.texture_name.as_ref(), flags)?;
+        let (mut w, mut hh) = (bw, bh);
         let mut extras = Vec::with_capacity(ui_state.extra_layers.len());
         for layer in &ui_state.extra_layers {
             let (eh, ew, ehh) = resolve_named_texture_for_context(context, layer.texture_name.as_ref(), flags)?;
             w = w.max(ew);
             hh = hh.max(ehh);
-            extras.push(eh);
+            extras.push((eh, ew, ehh));
         }
-        Ok::<_, String>((h, extras, w, hh))
+        Ok::<_, String>((h, bw, bh, extras, w, hh))
     })?;
     RUST_OWNED_EFFECTORS.with(|slot| {
         let mut storage = slot.borrow_mut();
@@ -2531,6 +2535,8 @@ unsafe fn resolve_and_register_ui_effector(
             record,
             ui_state,
             texture_gl_handle: tex_handle,
+            base_tex_width: base_w,
+            base_tex_height: base_h,
             extra_layer_handles: extra_handles,
             texture_width: tex_w,
             texture_height: tex_h,
@@ -2686,6 +2692,8 @@ unsafe extern "thiscall" fn rust_renderer_sort_and_render_queued_effectors(
         let mut ctx_slot = ctx_slot.borrow_mut();
         let context = ctx_slot.as_mut().ok_or_else(|| "no context on UI flush thread".to_string())?;
         context.set_orthographic_2d_viewport(width, height)?;
+        let exact_layer_uv = std::env::var_os("SHINE_RUST_RENDERER_EXACT_LAYER_UV").as_deref()
+            == Some(std::ffi::OsStr::new("1"));
         RUST_OWNED_EFFECTORS.with(|eff_slot| {
             let mut effectors = eff_slot.borrow_mut();
             static START_TIME: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
@@ -2694,11 +2702,12 @@ unsafe extern "thiscall" fn rust_renderer_sort_and_render_queued_effectors(
             for quad in &items {
                 if let Some(Some(eff)) = effectors.get_mut(quad.effector_index) {
                     if eff.texture_gl_handle == 0 {
-                        let (handle, mut w, mut h) = resolve_named_texture_for_context(
+                        let (handle, bw, bh) = resolve_named_texture_for_context(
                             context,
                             eff.ui_state.texture_name.as_ref(),
                             eff.record.flags,
                         )?;
+                        let (mut w, mut h) = (bw, bh);
                         let mut extras = Vec::with_capacity(eff.ui_state.extra_layers.len());
                         for layer in &eff.ui_state.extra_layers {
                             let (eh, ew, eh_h) = resolve_named_texture_for_context(
@@ -2708,16 +2717,20 @@ unsafe extern "thiscall" fn rust_renderer_sort_and_render_queued_effectors(
                             )?;
                             w = w.max(ew);
                             h = h.max(eh_h);
-                            extras.push(eh);
+                            extras.push((eh, ew, eh_h));
                         }
                         eff.texture_gl_handle = handle;
+                        eff.base_tex_width = bw;
+                        eff.base_tex_height = bh;
                         eff.extra_layer_handles = extras;
                         eff.texture_width = w;
                         eff.texture_height = h;
                     }
                     context.draw_ui_quad(
-                        eff.texture_gl_handle,
+                        (eff.texture_gl_handle, eff.base_tex_width, eff.base_tex_height),
                         &eff.extra_layer_handles,
+                        (eff.texture_width, eff.texture_height),
+                        exact_layer_uv,
                         &eff.ui_state,
                         quad,
                         time_secs,
@@ -3295,7 +3308,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd });
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0 });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
         addr as *mut c_void
@@ -3561,24 +3574,98 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
         });
         rust_renderer_reset_render_queue(this);
     }
-    if !frame_input.is_null() {
+    if !frame_input.is_null() && !this.is_null() {
+        let width = ptr::read_unaligned(this.cast::<u8>().add(4).cast::<i32>());
+        let height = ptr::read_unaligned(this.cast::<u8>().add(8).cast::<i32>());
         let vp_x = ptr::read_unaligned(frame_input.add(0)) as i32;
         let vp_y = ptr::read_unaligned(frame_input.add(1)) as i32;
         let vp_w = ptr::read_unaligned(frame_input.add(2)) as i32;
         let vp_h = ptr::read_unaligned(frame_input.add(3)) as i32;
-        static LOGGED_SUBVIEW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-        let w23 = ptr::read_unaligned(frame_input.add(0x23));
-        if w23 > 0 && !LOGGED_SUBVIEW.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            let cam_x = f32::from_bits(ptr::read_unaligned(frame_input.add(7)));
-            let cam_y = f32::from_bits(ptr::read_unaligned(frame_input.add(8)));
-            let cam_z = f32::from_bits(ptr::read_unaligned(frame_input.add(9)));
-            let ang_p = f32::from_bits(ptr::read_unaligned(frame_input.add(10)));
-            let ang_y = f32::from_bits(ptr::read_unaligned(frame_input.add(11)));
-            let ang_r = f32::from_bits(ptr::read_unaligned(frame_input.add(12)));
-            let w24 = ptr::read_unaligned(frame_input.add(0x24));
-            log(&format!(
-                "Rust renderer: +0x04c subview vp=({vp_x},{vp_y},{vp_w},{vp_h}) cam=({cam_x},{cam_y},{cam_z}) ang=({ang_p},{ang_y},{ang_r}) count={w23} ptr={w24:#x}"
-            ));
+        let fov_x = f32::from_bits(ptr::read_unaligned(frame_input.add(4)));
+        let fov_y = f32::from_bits(ptr::read_unaligned(frame_input.add(5)));
+        let cam_origin = [
+            f32::from_bits(ptr::read_unaligned(frame_input.add(7))),
+            f32::from_bits(ptr::read_unaligned(frame_input.add(8))),
+            f32::from_bits(ptr::read_unaligned(frame_input.add(9))),
+        ];
+        let cam_angles = [
+            f32::from_bits(ptr::read_unaligned(frame_input.add(10))),
+            f32::from_bits(ptr::read_unaligned(frame_input.add(11))),
+            f32::from_bits(ptr::read_unaligned(frame_input.add(12))),
+        ];
+        let entity_count = ptr::read_unaligned(frame_input.add(0x23)) as usize;
+        let entities_ptr = ptr::read_unaligned(frame_input.add(0x24)) as *const u32;
+        if entity_count > 1 && !entities_ptr.is_null() && vp_w > 0 && vp_h > 0 {
+            for i in 1..entity_count {
+                let entity = *entities_ptr.add(i) as *const u8;
+                if entity.is_null() {
+                    continue;
+                }
+                let model_index = *entity.add(0x94) as usize;
+                let pending_eff: Option<Vec<u8>> = RUST_OWNED_MODELS.with(|models_slot| {
+                    let models = models_slot.borrow();
+                    models.get(model_index).and_then(|m| {
+                        if m.smd_texture_gl == 0 {
+                            m.smd.as_ref().and_then(|s| {
+                                if s.default_effector.is_empty() { None } else { Some(s.default_effector.clone()) }
+                            })
+                        } else {
+                            None
+                        }
+                    })
+                });
+                if let Some(mut c_name) = pending_eff {
+                    c_name.push(0);
+                    let eff_ptr = rust_renderer_effector_pending(this, c_name.as_ptr(), -1, 5, 0);
+                    if !eff_ptr.is_null() {
+                        let eff_idx = (*(eff_ptr as *const shine_launcher::rendogl::registry::EffectorRecord32)).index as usize;
+                        let gl_h = RUST_OWNED_EFFECTORS.with(|es| {
+                            es.borrow().get(eff_idx).and_then(|o| o.as_ref()).map_or(0, |e| e.texture_gl_handle)
+                        });
+                        RUST_OWNED_MODELS.with(|models_slot| {
+                            if let Some(m) = models_slot.borrow_mut().get_mut(model_index) {
+                                m.smd_texture_gl = gl_h;
+                            }
+                        });
+                    }
+                }
+            }
+            let _ = RUST_ENGINE_CONTEXT.with(|slot| {
+                let mut slot = slot.borrow_mut();
+                let context = slot.as_mut().ok_or_else(|| "no context on 3D frame".to_string())?;
+                RUST_OWNED_MODELS.with(|models_slot| {
+                    let models = models_slot.borrow();
+                    for i in 1..entity_count {
+                        let entity = *entities_ptr.add(i) as *const u8;
+                        if entity.is_null() {
+                            continue;
+                        }
+                        let model_index = *entity.add(0x94) as usize;
+                        if let Some(model) = models.get(model_index) {
+                            if let Some(smd) = model.smd.as_ref() {
+                                let ent_origin = ptr::read_unaligned(entity.add(0x160).cast::<[f32; 3]>());
+                                let ent_pitch = ptr::read_unaligned(entity.add(0x190).cast::<f32>());
+                                let ent_yaw = ptr::read_unaligned(entity.add(0x194).cast::<f32>());
+                                let ent_roll = ptr::read_unaligned(entity.add(0x198).cast::<f32>());
+                                let _ = context.draw_smd_3d(
+                                    height,
+                                    [vp_x, vp_y, vp_w, vp_h],
+                                    fov_x,
+                                    fov_y,
+                                    cam_origin,
+                                    cam_angles,
+                                    ent_origin,
+                                    [ent_pitch, ent_yaw, ent_roll],
+                                    smd,
+                                    model.smd_texture_gl,
+                                );
+                            }
+                        }
+                    }
+                    Ok::<(), String>(())
+                })?;
+                context.set_orthographic_2d_viewport(width, height)
+            });
         }
         ptr::write_unaligned(frame_input.add(0x1f), 0);
         ptr::write_unaligned(frame_input.add(0x2f), 0);
