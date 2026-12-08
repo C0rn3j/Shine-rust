@@ -3338,6 +3338,12 @@ unsafe extern "thiscall" fn rust_renderer_measure_and_wrap_font_text(
     )
 }
 
+fn trace_loading_render() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("SHINE_TRACE_LOADING_RENDER").as_deref()
+        == Some(std::ffi::OsStr::new("1")))
+}
+
 unsafe extern "thiscall" fn rust_renderer_draw_formatted_font_text(
     this: *mut c_void,
     text: *const c_char,
@@ -3373,6 +3379,10 @@ unsafe extern "thiscall" fn rust_renderer_draw_formatted_font_text(
     let screen_h = ptr::read_unaligned(this.cast::<u8>().add(8).cast::<i32>());
     let cur_x = if RUST_CURSOR_X_PTR.is_null() { 0 } else { ptr::read_unaligned(RUST_CURSOR_X_PTR) };
     let cur_y = if RUST_CURSOR_Y_PTR.is_null() { 0 } else { ptr::read_unaligned(RUST_CURSOR_Y_PTR) };
+    if trace_loading_render() {
+        log(&format!("Rust renderer: loading trace text={:?} cursor=({cur_x},{cur_y}) flags={flags:#x} max_x={max_x} flush={flush} font={font_idx}",
+            std::ffi::CStr::from_ptr(text).to_string_lossy()));
+    }
 
     let mut y = if (flags & 2) != 0 {
         let next_y = cur_y - font.line_height * line_count as i32;
@@ -3728,6 +3738,9 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
 unsafe extern "thiscall" fn rust_renderer_clear_buffers(
     _this: *mut c_void, r: f32, g: f32, b: f32, a: f32, mask: u32,
 ) {
+    if trace_loading_render() {
+        log(&format!("Rust renderer: loading trace clear mask={mask:#x} rgba={:?}", [r, g, b, a]));
+    }
     let result = RUST_ENGINE_CONTEXT.with(|slot| {
         let mut slot = slot.borrow_mut();
         slot.as_mut().ok_or_else(|| "no context on clear_buffers thread".to_string())
@@ -4429,6 +4442,9 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
 unsafe extern "thiscall" fn rust_renderer_begin_frame(
     _this: *mut c_void, _arg1: u32, separation: f32, _arg3: u32, _arg4: u32,
 ) -> u32 {
+    if trace_loading_render() {
+        log(&format!("Rust renderer: loading trace begin_frame separation={separation}"));
+    }
     static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
         log("Rust renderer: entered +0x03c begin_frame");
@@ -4443,6 +4459,9 @@ unsafe extern "thiscall" fn rust_renderer_begin_frame(
 }
 
 unsafe extern "thiscall" fn rust_renderer_end_frame(_this: *mut c_void) {
+    if trace_loading_render() {
+        log("Rust renderer: loading trace end_frame");
+    }
     static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
         log("Rust renderer: entered +0x040 end_frame");
