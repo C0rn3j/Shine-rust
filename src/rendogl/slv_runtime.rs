@@ -233,6 +233,7 @@ pub struct OwnedLevel32 {
     prepared: PreparedLevel,
     collision: OwnedCollision32,
     submodels: Box<[Submodel32]>,
+    model_words: Box<[u32; 0x234 / 4]>,
 }
 
 impl OwnedLevel32 {
@@ -240,12 +241,40 @@ impl OwnedLevel32 {
         let submodels = submodel_records(&prepared.metadata,
             prepared.collision.nodes.len(), prepared.collision.leaves.len())?.into_boxed_slice();
         let collision = OwnedCollision32::new(&prepared.collision)?;
-        Ok(Self { prepared, collision, submodels })
+        let mut model_words = Box::new([0u32; 0x234 / 4]);
+        let ptr = |p: usize| u32::try_from(p).map_err(|_| RuntimeError::InvalidAddress);
+        let count = |n: usize| i32::try_from(n).map(|v| v as u32).map_err(|_| RuntimeError::InvalidAddress);
+        let r = collision.records();
+        // The known engine-facing fields only. Loaded, vtable, rendering
+        // records, visibility and registry integration deliberately remain unset.
+        for (offset, value) in [
+            (0x134, count(submodels.len())?), (0x138, ptr(submodels.as_ptr() as usize)?),
+            (0x13c, count(submodels.len())?),
+            (0x144, count(prepared.collision.planes.len())?), (0x148, ptr(r.planes.as_ptr() as usize)?),
+            (0x14c, count(r.planes.len())?),
+            (0x158, count(prepared.collision.leaves.len())?), (0x15c, ptr(r.leaves.as_ptr() as usize)?),
+            (0x160, count(r.leaves.len())?),
+            (0x168, count(prepared.collision.nodes.len())?), (0x16c, ptr(r.nodes.as_ptr() as usize)?),
+            (0x170, count(r.nodes.len())?),
+            (0x1a8, count(prepared.collision.leaf_brushes.len())?), (0x1ac, ptr(r.leaf_brushes.as_ptr() as usize)?),
+            (0x1b0, count(r.leaf_brushes.len())?),
+            (0x1b8, count(prepared.collision.brushes.len())?), (0x1bc, ptr(r.brushes.as_ptr() as usize)?),
+            (0x1c0, count(r.brushes.len())?),
+            (0x1c8, count(prepared.collision.brush_sides.len())?), (0x1cc, ptr(r.brush_sides.as_ptr() as usize)?),
+            (0x1d0, count(r.brush_sides.len())?),
+            (0x200, count(prepared.areas.len())?), (0x204, ptr(prepared.areas.as_ptr() as usize)?),
+            (0x210, ptr(prepared.area_connections.as_ptr() as usize)?),
+            (0x214, count(prepared.area_connections.len())?),
+            (0x230, ptr(prepared.metadata.objects.as_ptr() as usize)?),
+        ] { model_words[offset / 4] = value; }
+        Ok(Self { prepared, collision, submodels, model_words })
     }
 
     pub fn prepared(&self) -> &PreparedLevel { &self.prepared }
     pub fn collision(&self) -> &OwnedCollision32 { &self.collision }
     pub fn submodels(&self) -> &[Submodel32] { &self.submodels }
+    /// Partial, unloaded record for validation only. It must not be published.
+    pub fn partial_model_words(&self) -> &[u32; 0x234 / 4] { &self.model_words }
 }
 
 impl PreparedLevel {
@@ -566,5 +595,13 @@ mod tests {
         assert_eq!(moved.prepared().areas.as_ptr(), areas);
         assert_eq!(moved.prepared().area_connections.as_ptr(), matrix);
         assert_eq!(moved.collision().records().nodes.as_ptr(), nodes);
+        let model = moved.partial_model_words();
+        assert_eq!(model[0x10c / 4], 0); // Never advertise this incomplete model as loaded.
+        assert_eq!(model[0x138 / 4], submodels as u32);
+        assert_eq!(model[0x16c / 4], nodes as u32);
+        assert_eq!(model[0x230 / 4], entities as u32);
+        assert_eq!(model[0x204 / 4], areas as u32);
+        assert_eq!(model[0x210 / 4], matrix as u32);
+        assert_eq!(model[0x170 / 4] as usize, moved.prepared().collision.nodes.len() + 6);
     }
 }
