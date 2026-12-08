@@ -1,0 +1,212 @@
+//! Partial PE32 BSP record conversion, not an engine-publishable model.
+//!
+//! The caller supplies virtual addresses solely for testing the fixups.
+//! Leaves do not yet have surface pointers; plane normal-table indices and
+//! texture-info pointers are not recovered here. Do not pass these to Shine.
+
+use super::slv::CollisionData;
+
+#[repr(C)]
+#[derive(Clone, Debug, Default)]
+pub struct Plane32 {
+    pub normal: [f32; 3],
+    pub distance: f32,
+    pub axial_type: u8,
+    pub sign_bits: u8,
+    pub normal_table_index: u8,
+    pub padding: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Debug, Default)]
+pub struct Node32 {
+    pub kind: i32,
+    pub visibility_stamp: i32,
+    pub alternate_visibility_stamp: i32,
+    pub bounds_min: [f32; 3],
+    pub bounds_max: [f32; 3],
+    pub parent: u32,
+    pub plane: u32,
+    pub children: [u32; 2],
+    pub source_child_indices: [i32; 2],
+}
+
+#[repr(C)]
+#[derive(Clone, Debug, Default)]
+pub struct Leaf32 {
+    pub kind_or_contents: i32,
+    pub visibility_stamp: i32,
+    pub alternate_visibility_stamp: i32,
+    pub bounds_min: [f32; 3],
+    pub bounds_max: [f32; 3],
+    pub parent: u32,
+    pub cluster: i32,
+    pub area: i32,
+    pub leaf_faces: u32,
+    pub leaf_face_count: i32,
+    pub source_28: i16,
+    pub source_2a: i16,
+    pub auxiliary_count: i32,
+    pub auxiliary_elements: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Brush32 {
+    pub source_word_8: i32,
+    pub first_side_index: i32,
+    pub source_word_4_low: u8,
+    pub padding: [u8; 7],
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct AddressBases { pub planes: u32, pub nodes: u32, pub leaves: u32 }
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum RuntimeError {
+    InvalidAddress,
+    InvalidReference,
+    InvalidTree,
+}
+
+/// This is deliberately incomplete and only suitable for offline inspection.
+pub struct PartialCollision32 {
+    pub planes: Vec<Plane32>,
+    pub nodes: Vec<Node32>,
+    pub leaves: Vec<Leaf32>,
+    pub brushes: Vec<Brush32>,
+}
+
+fn address(base: u32, index: usize, stride: usize) -> Result<u32, RuntimeError> {
+    if base == 0 { return Err(RuntimeError::InvalidAddress); }
+    let offset = index.checked_mul(stride).and_then(|v| u32::try_from(v).ok())
+        .ok_or(RuntimeError::InvalidAddress)?;
+    base.checked_add(offset).ok_or(RuntimeError::InvalidAddress)
+}
+
+impl PartialCollision32 {
+    pub fn from_collision(source: &CollisionData, bases: AddressBases) -> Result<Self, RuntimeError> {
+        if source.nodes.is_empty() || source.leaves.is_empty() || source.planes.is_empty() {
+            return Err(RuntimeError::InvalidReference);
+        }
+        // Check the full arrays, not just pointers to the first byte.
+        for (base, count, size) in [
+            (bases.planes, source.planes.len(), 20usize),
+            (bases.nodes, source.nodes.len(), 60),
+            (bases.leaves, source.leaves.len(), 68),
+        ] {
+            address(base, count, size)?;
+        }
+        let planes = source.planes.iter().map(|p| Plane32 {
+            normal: p.normal, distance: p.distance, axial_type: p.source_type as u8,
+            sign_bits: p.sign_bits, normal_table_index: 0, padding: 0,
+        }).collect();
+        let brushes = source.brushes.iter().map(|b| Brush32 {
+            source_word_8: b[2], first_side_index: b[0],
+            source_word_4_low: b[1] as u8, padding: [0; 7],
+        }).collect();
+        let mut leaves: Vec<Leaf32> = source.leaves.iter().map(|l| Leaf32 {
+            kind_or_contents: l.source_2c,
+            bounds_min: l.bounds_min.map(|x| x as f32),
+            bounds_max: l.bounds_max.map(|x| x as f32),
+            cluster: l.cluster, area: l.area, leaf_face_count: l.leaf_face_count,
+            source_28: l.source_28, source_2a: l.source_2a,
+            ..Default::default()
+        }).collect();
+        let mut nodes = Vec::with_capacity(source.nodes.len());
+        for n in &source.nodes {
+            if n.plane >= source.planes.len() { return Err(RuntimeError::InvalidReference); }
+            let mut children = [0; 2];
+            for (slot, &child) in n.children.iter().enumerate() {
+                let (base, idx, count, stride) = if child >= 0 {
+                    (bases.nodes, child as usize, source.nodes.len(), 60)
+                } else {
+                    (bases.leaves, (!child) as usize, source.leaves.len(), 68)
+                };
+                if idx >= count { return Err(RuntimeError::InvalidReference); }
+                children[slot] = address(base, idx, stride)?;
+            }
+            nodes.push(Node32 {
+                kind: -1, bounds_min: n.bounds_min.map(|x| x as f32),
+                bounds_max: n.bounds_max.map(|x| x as f32),
+                plane: address(bases.planes, n.plane, 20)?,
+                children, source_child_indices: n.children,
+                ..Default::default()
+            });
+        }
+        // SetBspNodeParents walks from node zero. Reject cycles and repeated
+        // internal nodes instead of allowing an unbounded walk.
+        let mut seen = vec![false; nodes.len()];
+        let mut stack = vec![(0usize, 0u32)];
+        while let Some((idx, parent)) = stack.pop() {
+            if seen[idx] { return Err(RuntimeError::InvalidTree); }
+            seen[idx] = true;
+            nodes[idx].parent = parent;
+            let own = address(bases.nodes, idx, 60)?;
+            for &child in source.nodes[idx].children.iter().rev() {
+                if child >= 0 { stack.push((child as usize, own)); }
+                else { leaves[(!child) as usize].parent = own; }
+            }
+        }
+        Ok(Self { planes, nodes, leaves, brushes })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::mem::{offset_of, size_of};
+
+    #[test]
+    fn runtime_layouts_match_recovered_offsets() {
+        assert_eq!(size_of::<Plane32>(), 20);
+        assert_eq!(size_of::<Node32>(), 60);
+        assert_eq!(size_of::<Leaf32>(), 68);
+        assert_eq!(size_of::<Brush32>(), 16);
+        assert_eq!(offset_of!(Node32, plane), 40);
+        assert_eq!(offset_of!(Node32, children), 44);
+        assert_eq!(offset_of!(Leaf32, leaf_faces), 48);
+        assert_eq!(offset_of!(Leaf32, source_28), 56);
+    }
+
+    #[test]
+    fn fixups_and_parents_for_shipped_enter() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../NMG/HTT/Data/Maps/enter.SLV");
+        if !path.is_file() { return; }
+        let source = CollisionData::parse(&std::fs::read(path).unwrap()).unwrap();
+        let bases = AddressBases { planes: 0x100000, nodes: 0x1000000, leaves: 0x2000000 };
+        let output = PartialCollision32::from_collision(&source, bases).unwrap();
+        assert_eq!(output.nodes[0].parent, 0);
+        assert_eq!(output.nodes[0].plane, bases.planes + source.nodes[0].plane as u32 * 20);
+        assert!(output.leaves.iter().any(|leaf| leaf.parent != 0));
+        assert_eq!(output.nodes[0].kind, -1);
+        assert_eq!(output.brushes[0].first_side_index, source.brushes[0][0]);
+    }
+
+    #[test]
+    fn shipped_maps_and_malformed_cycle() {
+        let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../NMG/HTT/Data/Maps");
+        if !directory.is_dir() { return; }
+        let bases = AddressBases { planes: 0x100000, nodes: 0x1000000, leaves: 0x2000000 };
+        let mut count = 0;
+        for entry in std::fs::read_dir(directory).unwrap() {
+            let path = entry.unwrap().path();
+            if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("slv")) { continue; }
+            let mut source = CollisionData::parse(&std::fs::read(&path).unwrap()).unwrap();
+            PartialCollision32::from_collision(&source, bases)
+                .unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
+            source.nodes[0].children[0] = 0;
+            assert!(matches!(PartialCollision32::from_collision(&source, bases), Err(RuntimeError::InvalidTree)));
+            count += 1;
+        }
+        assert!(count > 0);
+    }
+
+    #[test]
+    fn address_checks_overflow_and_null() {
+        assert_eq!(address(0, 0, 20), Err(RuntimeError::InvalidAddress));
+        assert_eq!(address(u32::MAX - 2, 1, 20), Err(RuntimeError::InvalidAddress));
+    }
+}

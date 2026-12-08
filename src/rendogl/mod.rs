@@ -19,6 +19,7 @@ pub mod effector;
 pub mod smd;
 pub mod fire;
 pub mod slv;
+pub mod slv_runtime;
 
 /// PE32 renderer object prefix, based on the original factory and a captured
 /// loader result. This is not a complete engine-compatible renderer.
