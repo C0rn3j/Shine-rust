@@ -2852,11 +2852,16 @@ unsafe fn resolve_named_texture_for_context(
                         let idx = register_renderer_texture(context, &normalized, &source)?;
                         lookup_registered_texture_by_index(idx as usize)
                     }
-                    Err(_) if flags & 0x10000 != 0 => {
+                    Err(error) => {
+                        if flags & 0x10000 == 0 {
+                            log(&format!(
+                                "Rust renderer: effector texture \"{}\" missing ({error}); falling back to T00/white",
+                                String::from_utf8_lossy(tex_name)
+                            ));
+                        }
                         let (handle, _, _) = lookup_registered_texture_info(b"T00/white")?;
                         Ok((handle, 64, 64))
                     }
-                    Err(error) => Err(error),
                 }
             } else if flags & 0x10000 != 0 {
                 let (handle, _, _) = lookup_registered_texture_info(b"T00/white")?;
