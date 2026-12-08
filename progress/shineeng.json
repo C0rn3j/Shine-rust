@@ -6,9 +6,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/native_startup.rs::decode_cpu_features", "src/native_startup.rs::probe_cpu_features"],
+      "rust": ["src/native_startup.rs::decode_cpu_features", "src/native_startup.rs::probe_cpu_features", "src/native_startup.rs::seconds_per_tick", "src/native_startup.rs::calibrate_timer"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
-      "notes": "Models signature and MMX/SSE bits only; legacy CPU classification, logging, receiver state, calibration and error paths remain unimplemented. Host CPUID is not a DLL oracle."
+      "notes": "Models signature, MMX/SSE bits and 100 ms low-word RDTSC calibration with Rust monotonic time and additional guards. Legacy CPU classification, logging, receiver state and exact Windows counter/error behavior remain unimplemented. Host measurements are not a DLL oracle."
     },
     "0x13cc30": {
       "implementation": "candidate",
@@ -16,7 +16,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::begin_app_initialization", "src/native_startup.rs::attempt"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
-      "notes": "Models initial argument reassignment and package stub only; no ABI globals, MSVCRT srand, original log header, or complete system initialization. CPU probe begins, but timer calibration and device callbacks remain unimplemented."
+      "notes": "Models initial argument reassignment and package stub only; no ABI globals, MSVCRT srand, original log header, or complete system initialization. CPU probe and approximate timer calibration begin; device callbacks remain unimplemented."
     },
     "0x14d1b0": {
       "implementation": "candidate",

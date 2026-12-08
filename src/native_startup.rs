@@ -33,7 +33,8 @@ pub enum StartupError {
     UnsupportedProfileLine(usize),
     WorkingDirectoryFailed(io::ErrorKind),
     CpuProbeUnavailable,
-    MissingTimerCalibration { profile: Vec<u8>, dedicated: bool },
+    TimerCalibrationUnavailable,
+    MissingSystemCallback { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -47,9 +48,46 @@ impl fmt::Display for StartupError {
             Self::UnsupportedProfileLine(line) => write!(f, "unsupported selected profile record at line {line}; no game was launched"),
             Self::WorkingDirectoryFailed(kind) => write!(f, "cannot capture startup working directory: {kind:?}; no game was launched"),
             Self::CpuProbeUnavailable => write!(f, "CPUID leaf 1 unavailable; no game was launched"),
-            Self::MissingTimerCalibration { profile, dedicated } => write!(f, "startup stopped at DetectCpuAndCalibrateTimer calibration (ShineEng RVA 0x13b230), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::TimerCalibrationUnavailable => write!(f, "timestamp-counter calibration unavailable or invalid; no game was launched"),
+            Self::MissingSystemCallback { profile, dedicated } => write!(f, "startup stopped at system initialization vtable slot +0x2c (ShineEng RVA 0x147950), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
+}
+
+/// Compute seconds per timestamp-counter tick using the original low-word
+/// wrapping subtraction. Invalid measurements fail instead of dividing by zero.
+pub fn seconds_per_tick(start: u32, end: u32, elapsed_seconds: f64) -> Option<f64> {
+    let ticks = end.wrapping_sub(start);
+    if ticks == 0 || !elapsed_seconds.is_finite() || elapsed_seconds <= 0.0 {
+        return None;
+    }
+    let result = elapsed_seconds / f64::from(ticks);
+    (result.is_finite() && result > 0.0).then_some(result)
+}
+
+/// Approximate the original 100 ms calibration with Rust's monotonic clock.
+/// This retains a value in the native scaffold, not the DLL's global.
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+pub fn calibrate_timer() -> Result<f64, StartupError> {
+    #[cfg(target_arch = "x86")]
+    use std::arch::x86::{__cpuid, _rdtsc};
+    #[cfg(target_arch = "x86_64")]
+    use std::arch::x86_64::{__cpuid, _rdtsc};
+    if __cpuid(0).eax < 1 || __cpuid(1).edx & (1 << 4) == 0 {
+        return Err(StartupError::TimerCalibrationUnavailable);
+    }
+    let clock = std::time::Instant::now();
+    // RDTSC availability was checked above; the native scaffold runs on x86.
+    let start = unsafe { _rdtsc() } as u32;
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    let end = unsafe { _rdtsc() } as u32;
+    seconds_per_tick(start, end, clock.elapsed().as_secs_f64())
+        .ok_or(StartupError::TimerCalibrationUnavailable)
+}
+
+#[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
+pub fn calibrate_timer() -> Result<f64, StartupError> {
+    Err(StartupError::TimerCalibrationUnavailable)
 }
 
 /// CPU signature and feature bits used by the original legacy detector.
@@ -208,7 +246,8 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _app = construct_app(std::env::current_dir())?;
     let _initializer = begin_app_initialization(args, startup_clock());
     let _cpu = probe_cpu_features()?;
-    Err(StartupError::MissingTimerCalibration { profile: name, dedicated })
+    let _seconds_per_tick = calibrate_timer()?;
+    Err(StartupError::MissingSystemCallback { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -272,5 +311,14 @@ mod tests {
         assert_eq!(decode_cpu_features(0, 1 << 23), CpuFeatures { signature: 0, flags: 2 });
         assert_eq!(decode_cpu_features(0, 1 << 25), CpuFeatures { signature: 0, flags: 8 });
         assert_eq!(decode_cpu_features(0, (1 << 23) | (1 << 25)), CpuFeatures { signature: 0, flags: 10 });
+    }
+
+    #[test]
+    fn calibration_uses_low_word_wrapping_and_rejects_invalid_inputs() {
+        assert_eq!(seconds_per_tick(u32::MAX - 4, 5, 1.0), Some(0.1));
+        assert_eq!(seconds_per_tick(1, 1, 1.0), None);
+        assert_eq!(seconds_per_tick(0, 1, 0.0), None);
+        assert_eq!(seconds_per_tick(0, 1, f64::NAN), None);
+        assert_eq!(seconds_per_tick(0, 1, f64::INFINITY), None);
     }
 }
