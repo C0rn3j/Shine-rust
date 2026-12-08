@@ -43,7 +43,8 @@ pub enum StartupError {
     UnsupportedLocalizationComparison(Vec<u8>),
     UnsupportedProfileListComparison(Vec<u8>),
     UnsupportedRegisteredValue(Vec<u8>),
-    MissingConsoleInitialize { profile: Vec<u8>, dedicated: bool },
+    UnsupportedConsoleValue(Vec<u8>),
+    MissingConsoleInterface { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -67,7 +68,8 @@ impl fmt::Display for StartupError {
             Self::UnsupportedLocalizationComparison(key) => write!(f, "unsupported non-ASCII localization replacement comparison for key {key:02x?}; no game was launched"),
             Self::UnsupportedProfileListComparison(key) => write!(f, "unsupported non-ASCII profile-list replacement comparison for key {key:02x?}; no game was launched"),
             Self::UnsupportedRegisteredValue(value) => write!(f, "unsupported registered console value {value:02x?}; no game was launched"),
-            Self::MissingConsoleInitialize { profile, dedicated } => write!(f, "startup stopped at ConsoleInitialize (ShineEng RVA 0x144fc0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::UnsupportedConsoleValue(key) => write!(f, "unsupported console configuration value for {key:02x?}; no game was launched"),
+            Self::MissingConsoleInterface { profile, dedicated } => write!(f, "startup stopped at ConsoleInitialize interface call (ShineEng RVA 0x144fc0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -543,6 +545,74 @@ pub fn initialize_command_callbacks(profile: &Config) -> Result<CommandCallbacks
     })
 }
 
+/// Owned buffers and settings initialized before the console's first interface call.
+#[derive(Debug, PartialEq)]
+pub struct ConsoleState {
+    pub message_lines: Vec<[u8; 512]>,
+    pub lines: Vec<[u8; 512]>,
+    pub history: Vec<[u8; 512]>,
+    pub input: [u8; 512],
+    pub history_input: [u8; 512],
+    pub type_bg: i32,
+    pub foreground: [f32; 3],
+    pub background: [f32; 3],
+    pub game_string_delay: f32,
+    pub game_strings: i32,
+    pub font: i32,
+    pub selection: i32,
+    pub input_limit: usize,
+}
+
+pub fn initialize_console_prefix(profile: &Config) -> Result<ConsoleState, StartupError> {
+    fn text<'a>(profile: &'a Config, key: &[u8], default: &'a [u8]) -> &'a [u8] {
+        profile.get(b"Console", key).unwrap_or(default)
+    }
+    fn integer(profile: &Config, key: &[u8], default: i32) -> Result<i32, StartupError> {
+        match profile.get(b"Console", key) {
+            None => Ok(default),
+            Some(value) => std::str::from_utf8(value).ok()
+                .and_then(|v| v.parse::<i32>().ok())
+                .ok_or_else(|| StartupError::UnsupportedConsoleValue(key.to_vec())),
+        }
+    }
+    fn number(value: &[u8], key: &[u8]) -> Result<f32, StartupError> {
+        std::str::from_utf8(value).ok().and_then(|v| v.parse::<f32>().ok())
+            .filter(|v| v.is_finite())
+            .ok_or_else(|| StartupError::UnsupportedConsoleValue(key.to_vec()))
+    }
+    fn color(profile: &Config, key: &[u8], default: &[u8]) -> Result<[f32; 3], StartupError> {
+        let parts = text(profile, key, default).split(|b| b.is_ascii_whitespace())
+            .filter(|part| !part.is_empty()).collect::<Vec<_>>();
+        if parts.len() != 3 { return Err(StartupError::UnsupportedConsoleValue(key.to_vec())); }
+        Ok([number(parts[0], key)?, number(parts[1], key)?, number(parts[2], key)?])
+    }
+    let message_max = integer(profile, b"LineMessageMax", 32)?;
+    let history = integer(profile, b"LinesHistory", 64)?;
+    let type_bg = integer(profile, b"TypeBG", 1)?;
+    let foreground = color(profile, b"ForeColor", b"1 1 1")?;
+    let background = color(profile, b"BackColor", b"0.1 0.1 0.1")?;
+    let font = text(profile, b"Font", b"auto");
+    let delay = number(text(profile, b"GameStringDelay", b"5"), b"GameStringDelay")?;
+    let game_strings = integer(profile, b"GameStrings", 5)?;
+    if !font.eq_ignore_ascii_case(b"auto") {
+        return Err(StartupError::UnsupportedConsoleValue(b"Font".to_vec()));
+    }
+    let max_lines = integer(profile, b"MaxLines", 128)?;
+    let message_lines = if message_max < 1 { 1 } else if max_lines <= message_max { max_lines.wrapping_sub(1) } else { message_max };
+    // Avoid the DLL's negative/overflowing allocation sizes and cap owned memory.
+    if !(1..=4096).contains(&max_lines) || !(0..=4096).contains(&history)
+        || !(0..=4096).contains(&message_lines) {
+        return Err(StartupError::UnsupportedConsoleValue(b"buffer counts".to_vec()));
+    }
+    Ok(ConsoleState {
+        message_lines: vec![[0; 512]; message_lines as usize],
+        lines: vec![[0; 512]; max_lines as usize],
+        history: vec![[0; 512]; history as usize],
+        input: [0; 512], history_input: [0; 512], type_bg, foreground, background,
+        game_string_delay: delay, game_strings, font: -1, selection: -1, input_limit: 511,
+    })
+}
+
 /// Execute a bounded portion of RunShineEngine with native storage.
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
@@ -591,12 +661,33 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let profiles = std::fs::read("Profiles.ini");
     let _profile_list = load_profile_list(profiles.as_deref().map_err(|error| error.kind()), &mut names)?;
     let _command_callbacks = initialize_command_callbacks(&selected_profile)?;
-    Err(StartupError::MissingConsoleInitialize { profile: name, dedicated })
+    let _console = initialize_console_prefix(&selected_profile)?;
+    Err(StartupError::MissingConsoleInterface { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn console_prefix_defaults_overrides_and_bounds() {
+        let default = initialize_console_prefix(&Config::parse_text(b"").unwrap()).unwrap();
+        assert_eq!((default.message_lines.len(), default.lines.len(), default.history.len()), (32, 128, 64));
+        assert_eq!(default.foreground, [1.0; 3]);
+        assert_eq!(default.background, [0.1; 3]);
+        assert_eq!((default.font, default.selection, default.input_limit), (-1, -1, 511));
+        assert!(default.lines.iter().all(|line| line[0] == 0));
+        let cfg = Config::parse_text(b"[Console]\nMaxLines=4\nLineMessageMax=9\nLinesHistory=2\nFont=AUTO\nForeColor=0.2 0.3 0.4\n").unwrap();
+        let state = initialize_console_prefix(&cfg).unwrap();
+        assert_eq!((state.message_lines.len(), state.lines.len(), state.history.len()), (3, 4, 2));
+        assert_eq!(state.foreground, [0.2, 0.3, 0.4]);
+        let bad = Config::parse_text(b"[Console]\nMaxLines=999999\n").unwrap();
+        assert!(matches!(initialize_console_prefix(&bad), Err(StartupError::UnsupportedConsoleValue(_))));
+        let bad = Config::parse_text(b"[Console]\nFont=custom\n").unwrap();
+        assert!(matches!(initialize_console_prefix(&bad), Err(StartupError::UnsupportedConsoleValue(_))));
+        let bad = Config::parse_text(b"[Console]\nForeColor=1 2\n").unwrap();
+        assert!(matches!(initialize_console_prefix(&bad), Err(StartupError::UnsupportedConsoleValue(_))));
+    }
 
     #[test]
     fn command_callbacks_register_default_and_host_override() {

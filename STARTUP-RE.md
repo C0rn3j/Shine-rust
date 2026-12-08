@@ -257,8 +257,15 @@ registers command `path` with handler `100041f0`. The scaffold records the
 callback RVAs and owned registration metadata, not callable pointers or DLL
 registry nodes; it accepts only a restricted numeric/boolean override subset.
 This assumes fresh registry state and does not execute the command. The next
-boundary is `ConsoleInitialize` (`10144fc0`), which reads console settings,
-allocates buffers, queries an interface and registers further variables.
+boundary is inside `ConsoleInitialize` (`10144fc0`). Its supported prefix reads
+console colors, counts, font and game-string settings, clamps the message count,
+and allocates 512-byte line, history and input buffers. The owned model bounds
+counts to 4096, requires complete simple numeric values and accepts only the
+`auto` font; these restrictions do not reproduce the DLL's unchecked `sscanf`,
+allocation failures or fatal error handler. It zeroes whole owned buffers,
+while the DLL only initializes their first byte. It stops before the first
+unresolved interface call (vtable slot `+0x34`); later registrations of
+`con_predict`, `con_ScreenStatFont`, and `con_Enable` are not yet modeled.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -431,7 +438,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at console initialization, or earlier at help, input-binding or unsupported configuration data;
+  stops at the console interface call, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers

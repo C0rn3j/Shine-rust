@@ -26,6 +26,14 @@ fn starts_without_game_files_and_reports_first_missing_operation() {
     assert!(stderr.contains("41, 6c, 69, 63, 65, 2e, 69, 6e, 69"), "{stderr}");
     assert!(stderr.contains("ConsoleInitialize"), "{stderr}");
     assert!(stderr.contains("dedicated=true"), "{stderr}");
+    std::fs::write(dir.join("Alice.ini"), b"[Console]\nMaxLines=4\nLineMessageMax=9\n").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
+        .current_dir(&dir).output().unwrap();
+    assert!(String::from_utf8_lossy(&output.stderr).contains("ConsoleInitialize interface call"));
+    std::fs::write(dir.join("Alice.ini"), b"[Console]\nFont=custom\n").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
+        .current_dir(&dir).output().unwrap();
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unsupported console configuration value"));
     std::fs::write(dir.join("Alice.ini"), b"[Host]\nregistered=0x10\n").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
         .current_dir(&dir).output().unwrap();
