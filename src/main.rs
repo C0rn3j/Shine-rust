@@ -3300,6 +3300,12 @@ unsafe extern "thiscall" fn rust_renderer_set_selection(_this: *mut c_void, valu
     dst.add(255).write(0);
 }
 
+unsafe extern "thiscall" fn rust_renderer_delete(this: *mut c_void, _flags: u32) -> *mut c_void {
+    log("Rust renderer: delete +0x028");
+    rust_renderer_shutdown(this, 0);
+    this
+}
+
 unsafe extern "thiscall" fn rust_renderer_shutdown(this: *mut c_void, arg: i32) {
     log(&format!("Rust renderer: shutdown +0x034 arg={arg}"));
     if !this.is_null() {
@@ -3648,6 +3654,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x1c / 4).write(rust_renderer_get_font_glyph_size as *const () as usize);
             table.add(0x20 / 4).write(rust_renderer_get_font_glyph_width as *const () as usize);
             table.add(0x24 / 4).write(rust_renderer_get_font_glyph_height as *const () as usize);
+            table.add(0x28 / 4).write(rust_renderer_delete as *const () as usize);
             table.add(0x30 / 4).write(rust_renderer_handle_activation_change as *const () as usize);
             table.add(0x34 / 4).write(rust_renderer_shutdown as *const () as usize);
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);

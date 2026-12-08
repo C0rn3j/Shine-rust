@@ -565,14 +565,13 @@ impl WindowContext {
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
             return Err("engine frame entered on a different WGL context or DC".into());
         }
-        let draw = self.diagnostic_draw.as_mut().ok_or("missing diagnostic draw state")?;
-        (draw.draw_buffer)(shine_launcher::rendogl::frame::draw_buffer(separation, b"GL_BACK"));
-        (draw.bind)(0x0de1, self.diagnostic_texture);
-        (draw.clear)(0x4000);
-        shine_launcher::rendogl::quad::draw_bound_quad_geometry(
-            &mut draw.quad, draw.width / 4, draw.height / 4, draw.width / 2, draw.height / 2);
-        let error = (draw.get_error)();
-        if error != 0 { return Err(format!("experimental begin frame GL error {error:#x}")); }
+        let (draw_buffer_fn, clear_fn, width, height) = {
+            let draw = self.diagnostic_draw.as_mut().ok_or("missing diagnostic draw state")?;
+            (draw.draw_buffer, draw.clear, draw.width, draw.height)
+        };
+        (draw_buffer_fn)(shine_launcher::rendogl::frame::draw_buffer(separation, b"GL_BACK"));
+        self.set_orthographic_2d_viewport(width, height)?;
+        (clear_fn)(0x4000);
         Ok(())
     }
 
