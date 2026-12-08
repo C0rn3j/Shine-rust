@@ -586,6 +586,7 @@ impl WindowContext {
         gl_texture: u32,
         gl_layer1: u32,
         fire: Option<&mut shine_launcher::rendogl::fire::DeskFire>,
+        clear_depth: bool,
     ) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -648,7 +649,9 @@ impl WindowContext {
         (gl.depth_range)(0.0, 1.0);
         (gl.depth_mask)(1);
         depth_func(0x0203); // GL_LEQUAL
-        clear(0x0100); // GL_DEPTH_BUFFER_BIT
+        if clear_depth {
+            clear(0x0100); // GL_DEPTH_BUFFER_BIT
+        }
         (gl.ui.enable)(0x0b71); // GL_DEPTH_TEST
         (gl.ui.disable)(0x0b44); // GL_CULL_FACE
         (gl.ui.disable)(0x0be2); // GL_BLEND

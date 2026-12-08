@@ -3474,6 +3474,37 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
     }
     RUST_OWNED_MODELS.with(|slot| {
         let mut storage = slot.borrow_mut();
+        if storage.is_empty() {
+            let model_vtable = model_vtable_ptr();
+            let mut null_record = match shine_launcher::rendogl::registry::ModelRecord32::new(
+                model_vtable, 0, b"NULL model",
+            ) {
+                Ok(rec) => Box::new(rec),
+                Err(error) => {
+                    log(&format!("Rust renderer: NULL model record failed: {error}; aborting"));
+                    std::process::abort();
+                }
+            };
+            null_record.needs_load = 0;
+            null_record.loaded = 0;
+            null_record.model_type = 0;
+            let null_addr = (&*null_record as *const shine_launcher::rendogl::registry::ModelRecord32) as u32;
+            RUST_MODEL_TABLE[0] = null_addr;
+            RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
+            RUST_MODEL_COUNT = 1;
+            storage.push(OwnedRendererModel {
+                name: b"NULL model".to_vec(),
+                record: null_record,
+                smd: None,
+                smd_texture_gl: 0,
+                smd_layer1_gl: 0,
+                smd_fire: None,
+                slv: None,
+                slv_preview: Vec::new(),
+                published_address: null_addr,
+                _inline_storage: None,
+            });
+        }
         if let Some(existing) = storage.iter().find(|m| m.name.eq_ignore_ascii_case(&bytes)) {
             return existing.published_address as *mut c_void;
         }
@@ -4052,6 +4083,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                 "Rust renderer: +0x04c vp=[{vp_x},{vp_y},{vp_w},{vp_h}] fov=({fov_x},{fov_y}) cam_origin={cam_origin:?} cam_angles={cam_angles:?} entity_count={entity_count}"
             ));
         }
+        let mut cleared_depth = false;
         if vp_w > 0 && vp_h > 0 && cam_origin.iter().chain(cam_angles.iter()).all(|v| v.is_finite()) {
             RUST_OWNED_MODELS.with(|models_slot| {
                 let models = models_slot.borrow();
@@ -4061,6 +4093,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                             if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
                                 fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview) {
                                 log(&format!("Rust renderer: SLV preview failed: {error}"));
+                            } else {
+                                cleared_depth = true;
                             }
                         }
                     });
@@ -4074,6 +4108,9 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                     continue;
                 }
                 let model_index = *entity.add(0x94) as usize;
+                if model_index == 0 {
+                    continue;
+                }
                 let pending_eff: Option<Vec<u8>> = RUST_OWNED_MODELS.with(|models_slot| {
                     let models = models_slot.borrow();
                     models.get(model_index).and_then(|m| {
@@ -4176,12 +4213,17 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                             continue;
                         }
                         let model_index = *entity.add(0x94) as usize;
+                        if model_index == 0 {
+                            continue;
+                        }
                         if let Some(model) = models.get_mut(model_index) {
                             if let Some(smd) = model.smd.as_ref() {
                                 let ent_origin = ptr::read_unaligned(entity.add(0x160).cast::<[f32; 3]>());
                                 let ent_pitch = ptr::read_unaligned(entity.add(0x190).cast::<f32>());
                                 let ent_yaw = ptr::read_unaligned(entity.add(0x194).cast::<f32>());
                                 let ent_roll = ptr::read_unaligned(entity.add(0x198).cast::<f32>());
+                                let clear_depth = !cleared_depth;
+                                cleared_depth = true;
                                 let draw_res = context.draw_smd_3d(
                                     height,
                                     [vp_x, vp_y, vp_w, vp_h],
@@ -4195,6 +4237,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     model.smd_texture_gl,
                                     model.smd_layer1_gl,
                                     model.smd_fire.as_mut(),
+                                    clear_depth,
                                 );
                                 static FRAME_CTR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                                 let fnum = FRAME_CTR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
