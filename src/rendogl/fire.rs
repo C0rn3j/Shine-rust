@@ -119,7 +119,9 @@ impl DeskFire {
                         + old[y * 128 + ((x + 1) & 127)] as u16
                         + old[((y + 127) & 127) * 128 + x] as u16
                         + old[((y + 1) & 127) * 128 + x] as u16;
-                    self.pixels[y * 128 + x] = (sum / 4) as u8;
+                    // RendOGL 0x20007d30: sum / 4 + 1 - (255 - Heat) / 16.
+                    // Fire3 specifies Heat=140. Conversion is truncated to a byte.
+                    self.pixels[y * 128 + x] = ((sum as u32 * 4).saturating_sub(99) / 16).min(255) as u8;
                 }
             }
         }
