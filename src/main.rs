@@ -3209,6 +3209,16 @@ unsafe extern "thiscall" fn rust_renderer_handle_activation_change(
     u32::from(initialized != 0)
 }
 
+unsafe extern "C" fn rust_model_load_callback(name: *const u8) -> u32 {
+    let renderer = ptr::addr_of_mut!(RUST_RENDERER_OBJECT).cast::<c_void>();
+    let model = rust_renderer_load_model_by_name(renderer, name, 1);
+    if model.is_null() {
+        0
+    } else {
+        (*(model as *const shine_launcher::rendogl::registry::ModelRecord32)).registry_index as u32
+    }
+}
+
 unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
     _this: *mut c_void, name: *const u8, flag: u8,
 ) -> *mut c_void {
@@ -3790,7 +3800,7 @@ unsafe extern "thiscall" fn rust_render_load(
             (*effector_header).capacity = shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32;
         }
         let outputs = shine_launcher::rendogl::factory::PublishedRegistryAddresses32 {
-            model_load_callback: rust_renderer_unimplemented as *const () as u32,
+            model_load_callback: rust_model_load_callback as *const () as u32,
             model_items_address: ptr::addr_of_mut!(RUST_MODEL_ITEMS) as u32,
             model_count_address: ptr::addr_of_mut!(RUST_MODEL_COUNT) as u32,
             texture_registry_address: ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY.items) as u32,
