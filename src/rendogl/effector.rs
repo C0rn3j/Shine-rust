@@ -722,7 +722,7 @@ fn parse_ui_layer_block(block: &[String]) -> Result<ParsedUiLayer, &'static str>
                 }
                 j = next_j;
             }
-            "procedure" | "depthfunc" | "alphafunc" | "tcgen" | "texcoordgen" => {
+            "procedure" | "depthfunc" | "alphafunc" | "tcgen" | "texcoordgen" | "texgen" => {
                 if block.get(j + 1).map(String::as_str) == Some("=") {
                     j += 3;
                 } else {
