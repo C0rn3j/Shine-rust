@@ -3392,6 +3392,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                     }
                     log(&format!("Rust renderer: SLV {:?} validated, {} preview surfaces; engine integration incomplete",
                         String::from_utf8_lossy(&bytes), slv_preview.len()));
+                    record.model_type = 5;
                     slv = Some(level);
                 }
                 Err(error) => log(&format!("Rust renderer: SLV {:?} validation failed: {error}",
@@ -3432,6 +3433,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
             }
         }
         let mut inline_storage = if bytes.first() == Some(&b'*') {
+            record.model_type = 5;
             let mut words = Box::new([0u32; 0x13c / 4]);
             ptr::copy_nonoverlapping((&*record as *const shine_launcher::rendogl::registry::ModelRecord32).cast::<u8>(),
                 words.as_mut_ptr().cast::<u8>(), std::mem::size_of::<shine_launcher::rendogl::registry::ModelRecord32>());
