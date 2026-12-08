@@ -192,8 +192,12 @@ ordinary-text subset parser. Missing files yield empty configurations. It models
 command-line copying, `-safe` expansion and `-dedicated` detection, then models
 the app constructor with an owned working directory and five zero fields. It
 uses console diagnostics in place of the original Win32 log window; it does not
-construct an ABI-compatible system interface or vtable. Startup stops before
-`timeGetTime`/`srand` and the app initializer. The Windows DLL-backed launcher supplies
+construct an ABI-compatible system interface or vtable. It captures a seed
+(Windows `timeGetTime`, Linux wall-clock fallback) without implementing MSVCRT
+`srand`. The partial app initializer restores the original argument list and
+models the fixed `../Data/Shine.spk` call to the return-zero stub; it does not
+open a package or reproduce the original log header. It stops before system and
+device initialization. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
 arguments instead. The model does not publish engine globals or a pointer
 sentinel. Only simple ASCII profile basenames are
@@ -364,7 +368,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then stops at the
-  clock seeding and `CRealShineApp_mfInitialize` (`1013cc30`); no DLL is loaded.
+  `InitializeSystemAndDevices` (`10147950`); no DLL is loaded.
 
 ### Clear helpers
 

@@ -32,7 +32,7 @@ pub enum StartupError {
     ProfileReadFailed(io::ErrorKind),
     UnsupportedProfileLine(usize),
     WorkingDirectoryFailed(io::ErrorKind),
-    MissingAppInitialization { profile: Vec<u8>, dedicated: bool },
+    MissingSystemInitialization { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -45,7 +45,7 @@ impl fmt::Display for StartupError {
             Self::ProfileReadFailed(kind) => write!(f, "cannot read selected profile: {kind:?}; no game was launched"),
             Self::UnsupportedProfileLine(line) => write!(f, "unsupported selected profile record at line {line}; no game was launched"),
             Self::WorkingDirectoryFailed(kind) => write!(f, "cannot capture startup working directory: {kind:?}; no game was launched"),
-            Self::MissingAppInitialization { profile, dedicated } => write!(f, "startup stopped before timeGetTime/srand and CRealShineApp_mfInitialize (ShineEng RVA 0x13cc30), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingSystemInitialization { profile, dedicated } => write!(f, "startup stopped at InitializeSystemAndDevices (ShineEng RVA 0x147950), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -61,6 +61,38 @@ pub struct NativeApp {
 pub fn construct_app(working_directory: io::Result<PathBuf>) -> Result<NativeApp, StartupError> {
     let working_directory = working_directory.map_err(|error| StartupError::WorkingDirectoryFailed(error.kind()))?;
     Ok(NativeApp { working_directory, cleared_app_fields: [0; 5] })
+}
+
+/// Owned state for the first, deliberately partial app-initializer operations.
+/// The clock seed is retained but no MSVCRT random generator is emulated.
+#[derive(Debug, PartialEq, Eq)]
+pub struct AppInitialization {
+    pub seed: u32,
+    pub arguments: Vec<Vec<u8>>,
+    pub package_path: Vec<u8>,
+}
+
+/// Models the original initializer's argument-global reassignment and the
+/// package-registration call, whose target is a return-zero stub in this DLL.
+/// No archive is opened and the original logging window is not implemented.
+pub fn begin_app_initialization(original_args: &[Vec<u8>], seed: u32) -> AppInitialization {
+    let mut arguments = vec![Vec::new()];
+    arguments.extend(original_args.iter().take(49).cloned());
+    AppInitialization { seed, arguments, package_path: b"../Data/Shine.spk".to_vec() }
+}
+
+#[cfg(windows)]
+fn startup_clock() -> u32 {
+    #[link(name = "winmm")]
+    extern "system" { fn timeGetTime() -> u32; }
+    unsafe { timeGetTime() }
+}
+
+#[cfg(not(windows))]
+fn startup_clock() -> u32 {
+    // Portable fallback, not an emulation of Windows' uptime-based clock.
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default().as_millis() as u32
 }
 
 /// Model ShineRun's byte-oriented splitting of WinMain's command line.
@@ -129,8 +161,8 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _selected_storage = allocate()?;
     let _selected_profile = load_selected_profile(&name)?;
     drop(profile_storage);
-    let args = initialize_arguments(args);
-    let refs = args.iter().map(Vec::as_slice).collect::<Vec<_>>();
+    let expanded_args = initialize_arguments(args);
+    let refs = expanded_args.iter().map(Vec::as_slice).collect::<Vec<_>>();
     let dedicated = startup::find_option(&refs, b"-dedicated").is_some();
     let _app_storage = allocate_wrapper(0x48, |size| {
         let mut bytes = Vec::<u8>::new();
@@ -139,7 +171,8 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
         Some(bytes)
     }).ok_or(StartupError::AllocationFailed(0x48))?;
     let _app = construct_app(std::env::current_dir())?;
-    Err(StartupError::MissingAppInitialization { profile: name, dedicated })
+    let _initializer = begin_app_initialization(args, startup_clock());
+    Err(StartupError::MissingSystemInitialization { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -185,5 +218,15 @@ mod tests {
         assert_eq!(app.working_directory, PathBuf::from("sample"));
         assert_eq!(app.cleared_app_fields, [0; 5]);
         assert_eq!(construct_app(Err(io::ErrorKind::NotFound.into())), Err(StartupError::WorkingDirectoryFailed(io::ErrorKind::NotFound)));
+    }
+
+    #[test]
+    fn app_initializer_restores_original_arguments_and_models_stub() {
+        let args = vec![b"-safe".to_vec()];
+        assert_eq!(initialize_arguments(&args).len(), 8);
+        let init = begin_app_initialization(&args, 123);
+        assert_eq!(init.seed, 123);
+        assert_eq!(init.arguments, [b"".to_vec(), b"-safe".to_vec()]);
+        assert_eq!(init.package_path, b"../Data/Shine.spk");
     }
 }

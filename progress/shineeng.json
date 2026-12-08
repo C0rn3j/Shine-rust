@@ -2,6 +2,22 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x13cc30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::begin_app_initialization", "src/native_startup.rs::attempt"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
+      "notes": "Models initial argument reassignment and package stub only; no ABI globals, MSVCRT srand, original log header, or system initialization. Stops before InitializeSystemAndDevices."
+    },
+    "0x14d1b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::begin_app_initialization"],
+      "evidence": ["STARTUP-RE.md"],
+      "notes": "Models only fixed startup path and return-zero stub behavior; does not open or register a package and does not implement arbitrary path handling or ABI."
+    },
     "0x13b780": {
       "implementation": "candidate",
       "verification": "unverified",
