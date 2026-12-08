@@ -2063,6 +2063,7 @@ struct OwnedRendererModel {
     smd: Option<shine_launcher::rendogl::smd::SmdModelData>,
     smd_texture_gl: u32,
     smd_layer1_gl: u32,
+    smd_fire_palette: Option<[[u8; 4]; 256]>,
 }
 
 unsafe extern "thiscall" fn rust_effector_first_virtual_method(
@@ -3309,7 +3310,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0 });
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_fire_palette: None });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
         addr as *mut c_void
@@ -3662,23 +3663,31 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     e.texture_width = w;
                                     e.texture_height = h;
                                 }
+                                let mut palette = None;
                                 let base = if e.name.eq_ignore_ascii_case(b"desk_modef") {
                                     // Fire3 is procedural; do not overwrite the shared archive texture.
+                                    let directory = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)?;
+                                    let name = e.ui_state.texture_name.as_ref().ok_or("Fire3 missing texture")?;
+                                    let original = shine_launcher::rendogl::resource::load_named_texture_source(
+                                        &directory, name, 32 * 1024 * 1024, 32 * 1024 * 1024,
+                                    )?;
+                                    let colors = original.indexed.ok_or("Fire3 requires an indexed palette")?.palette;
                                     let source = shine_launcher::rendogl::resource::ArchivedTexture {
                                         width: 128,
                                         height: 128,
                                         payload_format: 0,
-                                        pixels: shine_launcher::rendogl::smd::desk_fire_frame(0),
+                                        pixels: shine_launcher::rendogl::smd::desk_fire_frame(0, &colors),
                                         indexed: None,
                                     };
+                                    palette = Some(colors);
                                     context.upload_registry_texture(&source)?
                                 } else {
                                     e.texture_gl_handle
                                 };
-                                Ok::<_, String>((base, e.extra_layer_handles.first().map_or(0, |l| l.0)))
+                                Ok::<_, String>((base, e.extra_layer_handles.first().map_or(0, |l| l.0), palette))
                             })
                         });
-                        let (gl_h, gl_h1) = match handles {
+                        let (gl_h, gl_h1, palette) = match handles {
                             Ok(handles) => handles,
                             Err(error) => {
                                 log(&format!("Rust renderer: SMD effector texture reload failed: {error}"));
@@ -3689,6 +3698,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                             if let Some(m) = models_slot.borrow_mut().get_mut(model_index) {
                                 m.smd_texture_gl = gl_h;
                                 m.smd_layer1_gl = gl_h1;
+                                m.smd_fire_palette = palette;
                             }
                         });
                     }
@@ -3723,6 +3733,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     smd,
                                     model.smd_texture_gl,
                                     model.smd_layer1_gl,
+                                    model.smd_fire_palette.as_ref(),
                                 );
                                 static FRAME_CTR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                                 let fnum = FRAME_CTR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

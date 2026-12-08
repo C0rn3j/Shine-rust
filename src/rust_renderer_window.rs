@@ -478,6 +478,7 @@ impl WindowContext {
         smd: &shine_launcher::rendogl::smd::SmdModelData,
         gl_texture: u32,
         gl_layer1: u32,
+        fire_palette: Option<&[[u8; 4]; 256]>,
     ) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -548,10 +549,10 @@ impl WindowContext {
         if gl_texture != 0 {
             (gl.ui.enable)(0x0de1);
             (gl.ui.bind)(0x0de1, gl_texture);
-            if desk_logo {
+            if let Some(palette) = fire_palette {
                 static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
                 let frame = (START.get_or_init(std::time::Instant::now).elapsed().as_secs_f32() * 25.0) as u32;
-                let pixels = shine_launcher::rendogl::smd::desk_fire_frame(frame);
+                let pixels = shine_launcher::rendogl::smd::desk_fire_frame(frame, palette);
                 let sub_image: unsafe extern "system" fn(u32, i32, i32, i32, i32, i32, u32, u32, *const c_void) =
                     std::mem::transmute(symbol(b"glTexSubImage2D\0")?);
                 sub_image(0x0de1, 0, 0, 0, 128, 128, 0x1908, 0x1401, pixels.as_ptr().cast());
