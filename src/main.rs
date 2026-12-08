@@ -2113,9 +2113,56 @@ unsafe extern "thiscall" fn rust_model_update_actions(
     0
 }
 
-static mut RUST_MODEL_VTABLE: [usize; 25] = [0; 25];
-const MODEL_MISSING_SLOTS: [unsafe extern "C" fn() -> !; 25] = model_missing_slots![
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+/// Walks the BSP node tree at `this + 0x16c` to locate the leaf containing `point`.
+unsafe extern "thiscall" fn rust_model_point_in_leaf(
+    this: *mut c_void,
+    point: *const [f32; 3],
+) -> *mut c_void {
+    if this.is_null() || point.is_null() {
+        return ptr::null_mut();
+    }
+    let mut node = ptr::read_unaligned(this.cast::<u8>().add(0x16c).cast::<*mut u8>());
+    let pt = ptr::read_unaligned(point);
+    while !node.is_null() && ptr::read_unaligned(node.cast::<i32>()) == -1 {
+        let plane = ptr::read_unaligned(node.add(0x28).cast::<*const [f32; 4]>());
+        if plane.is_null() {
+            break;
+        }
+        let p = ptr::read_unaligned(plane);
+        let dist = p[0] * pt[0] + p[1] * pt[1] + p[2] * pt[2] - p[3];
+        let child_offset = if dist > 0.0 { 0x2c } else { 0x30 };
+        node = ptr::read_unaligned(node.add(child_offset).cast::<*mut u8>());
+    }
+    node.cast::<c_void>()
+}
+
+unsafe fn fill_all_visible_bitset(this: *mut c_void, buf: &mut [u8; 32000]) -> *const u8 {
+    let count = if this.is_null() {
+        0
+    } else {
+        ptr::read_unaligned(this.cast::<u8>().add(0x154).cast::<i32>()).max(0) as usize
+    };
+    let bytes = ((count + 7) >> 3).min(buf.len());
+    buf[..bytes].fill(0xff);
+    buf.as_ptr()
+}
+
+/// Returns an all-visible PVS bitset for `cluster` until BSP visibility data is wired.
+unsafe extern "thiscall" fn rust_model_cluster_pvs(this: *mut c_void, _cluster: i32) -> *const u8 {
+    static mut PVS_BUF: [u8; 32000] = [0xff; 32000];
+    fill_all_visible_bitset(this, &mut *ptr::addr_of_mut!(PVS_BUF))
+}
+
+/// Returns an all-hearable PHS bitset for `cluster` until BSP visibility data is wired.
+unsafe extern "thiscall" fn rust_model_cluster_phs(this: *mut c_void, _cluster: i32) -> *const u8 {
+    static mut PHS_BUF: [u8; 32000] = [0xff; 32000];
+    fill_all_visible_bitset(this, &mut *ptr::addr_of_mut!(PHS_BUF))
+}
+
+static mut RUST_MODEL_VTABLE: [usize; 30] = [0; 30];
+const MODEL_MISSING_SLOTS: [unsafe extern "C" fn() -> !; 30] = model_missing_slots![
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    25, 26, 27, 28, 29,
 ];
 
 unsafe fn model_vtable_ptr() -> u32 {
@@ -2133,6 +2180,10 @@ unsafe fn model_vtable_ptr() -> u32 {
         table.add(0x18 / 4).write(rust_model_update_actions as *const () as usize);
         table.add(0x48 / 4).write(rust_model_find_neg1 as *const () as usize);
         table.add(0x5c / 4).write(rust_model_find_neg1 as *const () as usize);
+        table.add(0x64 / 4).write(rust_model_noop_1 as *const () as usize);
+        table.add(0x6c / 4).write(rust_model_point_in_leaf as *const () as usize);
+        table.add(0x70 / 4).write(rust_model_cluster_pvs as *const () as usize);
+        table.add(0x74 / 4).write(rust_model_cluster_phs as *const () as usize);
     }
     table as u32
 }

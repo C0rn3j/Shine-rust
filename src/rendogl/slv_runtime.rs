@@ -279,6 +279,7 @@ impl OwnedLevel32 {
             (0x13c, count(submodels.len())?),
             (0x144, count(prepared.collision.planes.len())?), (0x148, ptr(r.planes.as_ptr() as usize)?),
             (0x14c, count(r.planes.len())?),
+            (0x154, count(r.leaves.len())?),
             (0x158, count(prepared.collision.leaves.len())?), (0x15c, ptr(r.leaves.as_ptr() as usize)?),
             (0x160, count(r.leaves.len())?),
             (0x168, count(prepared.collision.nodes.len())?), (0x16c, ptr(r.nodes.as_ptr() as usize)?),
