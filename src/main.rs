@@ -2155,14 +2155,18 @@ unsafe fn register_renderer_filter(register_address: u32, find_address: u32) -> 
         std::mem::transmute(find_address as usize);
     let descriptor = ptr::addr_of_mut!(RUST_FILTER_CVAR);
     let name = b"gl_TextureFilter\0";
-    if !find(name.as_ptr().cast()).is_null() {
-        return Err("gl_TextureFilter already registered; ownership unresolved".into());
-    }
-    (*descriptor).name = name.as_ptr() as u32;
-    (*descriptor).default_string = b"GL_LINEAR_MIPMAP_NEAREST\0".as_ptr() as u32;
-    register(descriptor);
-    if find(name.as_ptr().cast()) != descriptor.cast::<u8>() {
-        return Err("gl_TextureFilter registration did not publish our descriptor".into());
+    let existing = find(name.as_ptr().cast());
+    if !existing.is_null() {
+        if existing != descriptor.cast::<u8>() {
+            return Err("gl_TextureFilter already registered; ownership unresolved".into());
+        }
+    } else {
+        (*descriptor).name = name.as_ptr() as u32;
+        (*descriptor).default_string = b"GL_LINEAR_MIPMAP_NEAREST\0".as_ptr() as u32;
+        register(descriptor);
+        if find(name.as_ptr().cast()) != descriptor.cast::<u8>() {
+            return Err("gl_TextureFilter registration did not publish our descriptor".into());
+        }
     }
     let address = renderer_read_word(descriptor.cast::<u8>().add(0x14).cast())? as *const u8;
     if address.is_null() { return Err("gl_TextureFilter has null string".into()); }
@@ -2945,6 +2949,14 @@ unsafe extern "thiscall" fn rust_renderer_set_selection(_this: *mut c_void, valu
 
 unsafe extern "thiscall" fn rust_renderer_shutdown(_this: *mut c_void, arg: i32) {
     log(&format!("Rust renderer: shutdown +0x034 arg={arg}"));
+    RUST_OWNED_TEXTURES.with(|storage| {
+        if let Ok(mut guard) = storage.try_borrow_mut() {
+            guard.clear();
+        }
+    });
+    let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
+    (*registry).items.fill(0);
+    (*registry).high_water = 0;
     RUST_ENGINE_CONTEXT.with(|slot| {
         if let Ok(mut guard) = slot.try_borrow_mut() {
             *guard = None;
