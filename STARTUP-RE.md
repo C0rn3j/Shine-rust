@@ -263,9 +263,15 @@ and allocates 512-byte line, history and input buffers. The owned model bounds
 counts to 4096, requires complete simple numeric values and accepts only the
 `auto` font; these restrictions do not reproduce the DLL's unchecked `sscanf`,
 allocation failures or fatal error handler. It zeroes whole owned buffers,
-while the DLL only initializes their first byte. It stops before the first
-unresolved interface call (vtable slot `+0x34`); later registrations of
-`con_predict`, `con_ScreenStatFont`, and `con_Enable` are not yet modeled.
+while the DLL only initializes their first byte. The interface at `10460ae0`
+is the constructed app; vtable slot `+0x34` resolves to `101309f0`, which reads
+RDTSC, scales by the calibrated seconds per tick and 1000, and calls `ftol`.
+The scaffold approximates this twice with f64 and truncation, rejecting values
+outside positive i32 range; x87 rounding and runtime equivalence are unverified.
+It models fresh-state registrations of `con_predict` (default 2),
+`con_ScreenStatFont` and `con_Enable` (both default 0), including supported
+`[Console]` overrides. The next boundary is `CommandSystemInitialize`
+(`10124270`).
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -438,7 +444,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at the console interface call, or earlier at help, input-binding or unsupported configuration data;
+  stops at command-system initialization, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers

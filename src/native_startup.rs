@@ -44,7 +44,8 @@ pub enum StartupError {
     UnsupportedProfileListComparison(Vec<u8>),
     UnsupportedRegisteredValue(Vec<u8>),
     UnsupportedConsoleValue(Vec<u8>),
-    MissingConsoleInterface { profile: Vec<u8>, dedicated: bool },
+    UnsupportedConsoleTimer,
+    MissingCommandSystem { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -69,7 +70,8 @@ impl fmt::Display for StartupError {
             Self::UnsupportedProfileListComparison(key) => write!(f, "unsupported non-ASCII profile-list replacement comparison for key {key:02x?}; no game was launched"),
             Self::UnsupportedRegisteredValue(value) => write!(f, "unsupported registered console value {value:02x?}; no game was launched"),
             Self::UnsupportedConsoleValue(key) => write!(f, "unsupported console configuration value for {key:02x?}; no game was launched"),
-            Self::MissingConsoleInterface { profile, dedicated } => write!(f, "startup stopped at ConsoleInitialize interface call (ShineEng RVA 0x144fc0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::UnsupportedConsoleTimer => write!(f, "unsupported console timestamp conversion; no game was launched"),
+            Self::MissingCommandSystem { profile, dedicated } => write!(f, "startup stopped at CommandSystemInitialize (ShineEng RVA 0x124270), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -613,6 +615,66 @@ pub fn initialize_console_prefix(profile: &Config) -> Result<ConsoleState, Start
     })
 }
 
+#[derive(Debug, PartialEq)]
+pub struct ConsoleFinish {
+    pub timestamps_ms: [i32; 2],
+    pub variables: Vec<VideoVariable>,
+    pub predict_mode_two: bool,
+}
+
+/// Approximation of the app vtable's RDTSC-to-milliseconds conversion.
+/// Restrict the result to positive i32 range; x87 rounding is not emulated.
+pub fn console_timestamp(counter: u64, seconds_per_tick: f64) -> Result<i32, StartupError> {
+    let ms = counter as f64 * seconds_per_tick * 1000.0;
+    if !seconds_per_tick.is_finite() || seconds_per_tick <= 0.0 || !ms.is_finite()
+        || !(0.0..2_147_483_648.0).contains(&ms) {
+        return Err(StartupError::UnsupportedConsoleTimer);
+    }
+    Ok(ms.trunc() as i32)
+}
+
+pub fn finish_console(profile: &Config, timestamps_ms: [i32; 2]) -> Result<ConsoleFinish, StartupError> {
+    let mut variables = Vec::new();
+    for (name, key, default) in [
+        (b"con_predict".as_slice(), b"predict".as_slice(), b"2".as_slice()),
+        (b"con_ScreenStatFont", b"ScreenStatFont", b"0"),
+        (b"con_Enable", b"Enable", b"0"),
+    ] {
+        let configured = profile.get(b"Console", key);
+        let input = configured.unwrap_or(default);
+        let value: &[u8] = if configured.is_some() && [b"yes".as_slice(), b"true", b"on"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
+            b"1"
+        } else if configured.is_some() && [b"no".as_slice(), b"false", b"off"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
+            b"0"
+        } else { input };
+        let digits = value.strip_prefix(b"-").unwrap_or(value);
+        if digits.is_empty() || digits.len() > 8 || !digits.iter().any(u8::is_ascii_digit)
+            || digits.iter().filter(|&&b| b == b'.').count() > 1
+            || !digits.iter().all(|b| b.is_ascii_digit() || *b == b'.') {
+            return Err(StartupError::UnsupportedConsoleValue(name.to_vec()));
+        }
+        let numeric = std::str::from_utf8(value).ok().and_then(|v| v.parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v >= -2_147_483_648.0 && *v < 2_147_483_648.0)
+            .ok_or_else(|| StartupError::UnsupportedConsoleValue(name.to_vec()))?;
+        variables.push(VideoVariable { name: name.to_vec(), value: value.to_vec(), numeric,
+            integer: numeric as i32, flags: 2 | u32::from(configured.is_some()) });
+    }
+    let predict_mode_two = variables[0].numeric == 2.0;
+    Ok(ConsoleFinish { timestamps_ms, variables, predict_mode_two })
+}
+
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+fn console_counter() -> u64 {
+    #[cfg(target_arch = "x86")]
+    use std::arch::x86::_rdtsc;
+    #[cfg(target_arch = "x86_64")]
+    use std::arch::x86_64::_rdtsc;
+    unsafe { _rdtsc() }
+}
+
+#[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
+fn console_counter() -> u64 { 0 }
+
 /// Execute a bounded portion of RunShineEngine with native storage.
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
@@ -641,7 +703,7 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _app = construct_app(std::env::current_dir())?;
     let initializer = begin_app_initialization(args);
     let _cpu = probe_cpu_features()?;
-    let _seconds_per_tick = calibrate_timer()?;
+    let seconds_per_tick = calibrate_timer()?;
     let mut registry = VideoRegistry::default();
     let _directories = system_startup_config(&selected_profile, |variable| registry.register(&selected_profile, variable))?;
     dispatch_startup_arguments(&initializer.arguments)?;
@@ -662,12 +724,30 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _profile_list = load_profile_list(profiles.as_deref().map_err(|error| error.kind()), &mut names)?;
     let _command_callbacks = initialize_command_callbacks(&selected_profile)?;
     let _console = initialize_console_prefix(&selected_profile)?;
-    Err(StartupError::MissingConsoleInterface { profile: name, dedicated })
+    let first = console_timestamp(console_counter(), seconds_per_tick)?;
+    let second = console_timestamp(console_counter(), seconds_per_tick)?;
+    let _console_finish = finish_console(&selected_profile, [first, second])?;
+    Err(StartupError::MissingCommandSystem { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn console_finish_registers_variables_and_checks_timer() {
+        let cfg = Config::parse_text(b"[Console]\npredict=2\nEnable=yes\n").unwrap();
+        let state = finish_console(&cfg, [10, 11]).unwrap();
+        assert_eq!(state.timestamps_ms, [10, 11]);
+        assert!(state.predict_mode_two);
+        assert_eq!(state.variables[1].value, b"0");
+        assert_eq!(state.variables[2].value, b"1");
+        assert_eq!(state.variables[2].flags, 3);
+        assert_eq!(console_timestamp(1234, 0.001), Ok(1234));
+        assert_eq!(console_timestamp(u64::MAX, 1.0), Err(StartupError::UnsupportedConsoleTimer));
+        let cfg = Config::parse_text(b"[Console]\npredict=0x2\n").unwrap();
+        assert!(matches!(finish_console(&cfg, [0, 0]), Err(StartupError::UnsupportedConsoleValue(_))));
+    }
 
     #[test]
     fn console_prefix_defaults_overrides_and_bounds() {

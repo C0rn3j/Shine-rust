@@ -6,9 +6,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/native_startup.rs::initialize_console_prefix"],
+      "rust": ["src/native_startup.rs::initialize_console_prefix", "src/native_startup.rs::finish_console", "src/native_startup.rs::console_timestamp"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
-      "notes": "Partial console settings and bounded owned buffers, stopping before first interface call; strict parsing and memory limits differ from DLL. Later variable registrations are not implemented."
+      "notes": "Owned settings, bounded buffers, approximate RDTSC timestamps and three fresh-state cvars. Strict parsing and limits differ from DLL; x87 conversion, allocator, ABI and runtime behavior are unverified."
     },
     "0x124b80": {
       "implementation": "candidate",
