@@ -704,7 +704,7 @@ address,rva,name,return,params,implementation,verification,deployment,rust,call_
 20045250,45250,WrapFontTextFromCurrentCursor,/undefined,,unknown,unknown,unknown,,,
 20045550,45550,MeasureAndWrapFontText,/undefined,,unknown,unknown,unknown,,,
 20045880,45880,DrawScaledFontGlyph,/undefined,,unknown,unknown,unknown,,,
-20045990,45990,DrawFormattedFontText,/undefined,,unknown,unknown,unknown,,,
+20045990,45990,DrawFormattedFontText,/undefined,,candidate,unverified,vtable_slots,src/main.rs::rust_renderer_draw_formatted_font_text; src/rendogl/font.rs::parse_color_escape,,
 20045ed0,45ed0,FindOrCreateLightTextureImage,/undefined,"/undefined4 name, /undefined4 width, /undefined4 height, /undefined4 param_4",unknown,unknown,unknown,,,
 200460b0,460b0,QueueLightmapIfStylesChanged,/undefined,,unknown,unknown,unknown,,,
 200461b0,461b0,ResetLightmapStylesAndRefresh,/undefined,/undefined4 flags,unknown,unknown,unknown,,,
