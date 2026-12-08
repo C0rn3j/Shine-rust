@@ -4627,6 +4627,31 @@ unsafe fn install_call_hook(
     Ok(())
 }
 
+/// Skip the engine's fixed fullscreen resolution table during video restarts.
+/// The original clamp otherwise changes 2560x1600 to 1600x1200.
+unsafe fn install_rust_renderer_fullscreen_size_fix(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let site = (engine as usize + 0x13dd86) as *mut u8;
+    let expected = [0x0f, 0x84, 0x8b, 0x00, 0x00, 0x00]; // JZ 0x1013de17
+    let patch = [0xe9, 0x8c, 0x00, 0x00, 0x00, 0x90]; // JMP same target; NOP
+    if std::slice::from_raw_parts(site, expected.len()) != expected {
+        return Err("fullscreen resolution clamp bytes differ from expected baseline".into());
+    }
+    let mut old = 0;
+    if VirtualProtect(site.cast(), patch.len(), 0x40, &mut old) == 0 {
+        return Err(format!("VirtualProtect failed: {}", GetLastError()));
+    }
+    ptr::copy_nonoverlapping(patch.as_ptr(), site, patch.len());
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), patch.len(), old, &mut ignored) == 0
+        || FlushInstructionCache(GetCurrentProcess(), site.cast(), patch.len()) == 0 {
+        log("fatal: fullscreen resolution patch protection/cache restoration failed");
+        std::process::exit(1);
+    }
+    log("Rust renderer: legacy fullscreen resolution clamp bypassed");
+    Ok(())
+}
+
 // Correct three independent calling mistakes in the original status command.
 // The DLL remains unchanged on disk; all sites are checked before patching.
 unsafe fn install_status_fix(engine: Handle) -> Result<(), String> {
@@ -6110,6 +6135,10 @@ pub fn main() {
         if rust_renderer {
             if let Err(error) = verify_engine(engine) {
                 log(&format!("fatal: Rust renderer requires the selected engine: {error}"));
+                std::process::exit(1);
+            }
+            if let Err(error) = install_rust_renderer_fullscreen_size_fix(engine) {
+                log(&format!("fatal: Rust renderer fullscreen size fix not installed: {error}"));
                 std::process::exit(1);
             }
             ENGINE_BASE.store(engine, Ordering::Release);

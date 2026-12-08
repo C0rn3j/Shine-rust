@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory(prefix="shine-rust-renderer-", dir="/tmp/openco
                          env=env, timeout=120, capture_output=True)
     logfile = bin_dir / "shine-rust.log"
     log = logfile.read_text(errors="replace") if logfile.exists() else ""
-    expected = ["call RVA=0x13be04 ", "call RVA=0x13bec6 ",
+    expected = ["legacy fullscreen resolution clamp bypassed", "call RVA=0x13be04 ", "call RVA=0x13bec6 ",
                 "Rust renderer scaffold installed", "hook installation test complete"]
     if run.returncode or any(item not in log for item in expected) or "RendOGL fixes unavailable" in log:
         raise SystemExit(f"renderer hook test failed: {run.returncode}\n{log}\n{run.stderr!r}")
