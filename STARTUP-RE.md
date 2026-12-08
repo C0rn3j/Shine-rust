@@ -323,7 +323,21 @@ to float 1 using `%f` formatting, producing `1.000000`; the setter links it
 into the modified list only when the string changes. The model accepts a
 bounded ASCII hostname subset and bounded status values. It stops before the
 network-mode branch at `10003bec`: the relevant global is not assumed to be
-zero merely because its static image starts at zero. No transport is initialized.
+zero merely because its static image starts at zero. Its writer at `1012d4f0`
+calls `WinsockLoadFunctions` (`1012d2f0`), which searches the raw Windows
+command line for `-notcp` or `-NOTCP`, dynamically loads `wsock32.dll`, and
+resolves its required functions. That process-level initialization is not
+implemented in the scaffold.
+
+An explicit-input branch model describes both paths but is not wired into
+startup until the mode is known. A zero value clears four inline headers and
+their payloads (two `0x100`, two `0x2000` bytes) and calls the return-only
+`SPI_jnmInit` stub. A nonzero value attempts registration of `serlist`,
+`listen`, and `maxplayers` in that order, then initializes transport vtables.
+The branch model retains the registration attempts as metadata, not successful
+registry insertions: duplicate-name and cvar conflicts can reject a command.
+It neither calls handlers nor initializes transports. No DLL runtime
+equivalence is established.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted

@@ -14,9 +14,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/native_startup.rs::network_startup_prefix", "src/native_startup.rs::register_network_variables", "src/native_startup.rs::initialize_network_connections", "src/native_startup.rs::register_network_identity"],
+      "rust": ["src/native_startup.rs::network_startup_prefix", "src/native_startup.rs::register_network_variables", "src/native_startup.rs::initialize_network_connections", "src/native_startup.rs::register_network_identity", "src/native_startup.rs::prepare_network_mode"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
-      "notes": "Fresh-state network flags, cvars and bounded hostname, approximate timestamp, record-list metadata and owned buffer; dedicated status setter modeled. Record payload and allocator are not emulated. Stops before mode branch and transport setup."
+      "notes": "Fresh-state network flags, cvars and bounded hostname, approximate timestamp, record-list metadata and owned buffer; dedicated status setter modeled. Explicit-input branch preparation is not wired into startup because Winsock availability remains unknown. No transport setup or DLL runtime verification."
     },
     "0x13c8d0": {
       "implementation": "candidate",

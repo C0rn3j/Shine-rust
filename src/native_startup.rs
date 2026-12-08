@@ -846,6 +846,42 @@ pub fn register_network_identity(profile: &Config, dedicated: bool) -> Result<Ne
 }
 
 #[derive(Debug, PartialEq, Eq)]
+pub struct NetworkInlineBuffer {
+    pub header_offset: u32,
+    pub data_offset: u32,
+    pub data: Vec<u8>,
+    /// Header is cleared apart from the data pointer and capacity.
+    pub capacity: u32,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum NetworkModePreparation {
+    /// The zero-mode path clears four inline buffers, then calls a return stub.
+    Offline { buffers: Vec<NetworkInlineBuffer> },
+    /// Registration attempts precede the unrecovered transport initialization.
+    Transport { registration_attempts: Vec<CommandEntry> },
+}
+
+/// Models both statically recovered branches given the DLL's already-resolved
+/// mode value. Handler RVAs are metadata, not callable function pointers.
+pub fn prepare_network_mode(winsock_available: bool) -> NetworkModePreparation {
+    if winsock_available {
+        NetworkModePreparation::Transport { registration_attempts: vec![
+            CommandEntry { name: b"serlist", handler_rva: 0x2e60 },
+            CommandEntry { name: b"listen", handler_rva: 0x2a90 },
+            CommandEntry { name: b"maxplayers", handler_rva: 0x2b20 },
+        ] }
+    } else {
+        let buffers = [(0x990, 0x9b0, 0x100), (0xab0, 0xad0, 0x100),
+            (0xbd0, 0xbf0, 0x2000), (0x2bf0, 0x2c10, 0x2000)]
+            .into_iter().map(|(header_offset, data_offset, capacity)| NetworkInlineBuffer {
+                header_offset, data_offset, data: vec![0; capacity as usize], capacity,
+            }).collect();
+        NetworkModePreparation::Offline { buffers }
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
 pub struct NetworkConnectionRecord {
     /// Index of the previous allocation, corresponding to the DLL's link at +0.
     pub next: Option<usize>,
@@ -1040,6 +1076,21 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_mode_preparations_preserve_branch_order_and_layout() {
+        let NetworkModePreparation::Offline { buffers } = prepare_network_mode(false) else { panic!("wrong mode") };
+        assert_eq!(buffers.iter().map(|b| (b.header_offset, b.data_offset, b.capacity))
+            .collect::<Vec<_>>(), vec![(0x990, 0x9b0, 0x100), (0xab0, 0xad0, 0x100),
+                (0xbd0, 0xbf0, 0x2000), (0x2bf0, 0x2c10, 0x2000)]);
+        assert!(buffers.iter().all(|b| b.data.len() == b.capacity as usize && b.data.iter().all(|v| *v == 0)));
+        let NetworkModePreparation::Transport { registration_attempts } = prepare_network_mode(true) else { panic!("wrong mode") };
+        assert_eq!(registration_attempts, vec![
+            CommandEntry { name: b"serlist", handler_rva: 0x2e60 },
+            CommandEntry { name: b"listen", handler_rva: 0x2a90 },
+            CommandEntry { name: b"maxplayers", handler_rva: 0x2b20 },
+        ]);
+    }
 
     #[test]
     fn network_identity_defaults_overrides_and_dedicated_setter() {
