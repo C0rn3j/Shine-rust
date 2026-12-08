@@ -2131,6 +2131,7 @@ unsafe fn model_vtable_ptr() -> u32 {
         table.add(0x10 / 4).write(rust_model_start_action as *const () as usize);
         table.add(0x14 / 4).write(rust_model_update_actions as *const () as usize);
         table.add(0x18 / 4).write(rust_model_update_actions as *const () as usize);
+        table.add(0x48 / 4).write(rust_model_find_neg1 as *const () as usize);
         table.add(0x5c / 4).write(rust_model_find_neg1 as *const () as usize);
     }
     table as u32
