@@ -422,6 +422,20 @@ are inspection limits for malformed input, not proven reachable defects.
 The loader's stack/register artifacts, atlas failure path, and CPU/GPU pixel
 equivalence remain untested.
 
+The separate `SLighting` static-lightmap lump is read by
+`LoadAndConvertBspStaticLightmaps` (`0x20010490`): each complete 0xc000-byte
+RGB image becomes a 128×128 RGBA image. In its normal color mode, x86
+instructions at `0x20010721` shift the three channels by the difference
+between renderer and map overbright settings; if their bitwise OR exceeds
+255, they are all scaled by 255 divided by the largest channel using integer
+division. Alpha is 255, and a global format flag swaps red and blue. The
+separate debug color mode and unusual shift/overflow cases remain unresolved.
+`src/rendogl/lightmap.rs` models the normal conversion for shifts 0–15,
+the atlas skyline, and bounded rectangle copies. It rejects malformed lengths
+and dimensions instead of reproducing unchecked DLL behavior. These are
+test-only components: SLV loading, GL uploads, dynamic styles, and in-game
+rendering are not wired to them, and no DLL runtime comparison was performed.
+
 ### Effector: `OGLEffectorPartial` (0x130 bytes)
 
 `EffectorAllocate` at `0x20039030` allocates and clears 0x130 bytes;

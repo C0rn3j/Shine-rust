@@ -96,7 +96,10 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "4bb30", "address": "2004bb30", "name": "sort_and_render_queued_effectors"},
                           {"rva": "4bce0", "address": "2004bce0", "name": "queue_partial_effector_quad_by_index"},
                           {"rva": "7d0c0", "address": "2007d0c0", "name": "extract_channel"},
-                          {"rva": "7d1d0", "address": "2007d1d0", "name": "round_dimension"}],
+                          {"rva": "7d1d0", "address": "2007d1d0", "name": "round_dimension"},
+                          {"rva": "10490", "address": "20010490", "name": "convert_lightmaps"},
+                          {"rva": "10890", "address": "20010890", "name": "load_light_styles"},
+                          {"rva": "10c90", "address": "20010c90", "name": "allocate_lightmap_atlas"}],
             "structs": [],
         }
         result = report.generate(inventory, renderer, root.parent / "Bin/RendOGL.dll")
