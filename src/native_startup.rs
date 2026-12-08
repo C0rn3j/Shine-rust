@@ -37,7 +37,8 @@ pub enum StartupError {
     UnsupportedVideoValue(Vec<u8>),
     MissingHelpHandler,
     MissingInputBinding(Vec<u8>),
-    MissingNameTable { profile: Vec<u8>, dedicated: bool },
+    UnsupportedName(Vec<u8>),
+    MissingLocalization { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -55,7 +56,8 @@ impl fmt::Display for StartupError {
             Self::UnsupportedVideoValue(value) => write!(f, "unsupported video console value {value:02x?}; no game was launched"),
             Self::MissingHelpHandler => write!(f, "startup stopped at -help logging and cleanup (ShineEng RVA 0x147fe0): not implemented; no game was launched"),
             Self::MissingInputBinding(key) => write!(f, "startup stopped at input binding callback (ShineEng RVA 0x147310), key bytes {key:02x?}: not implemented; no game was launched"),
-            Self::MissingNameTable { profile, dedicated } => write!(f, "startup stopped at NameTableFindOrAdd for Shine (ShineEng RVA 0x14c9f0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::UnsupportedName(name) => write!(f, "unsupported name-table entry {name:02x?}; no game was launched"),
+            Self::MissingLocalization { profile, dedicated } => write!(f, "startup stopped at LocalizationLoadDefaultFile (ShineEng RVA 0x127bd0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -310,6 +312,47 @@ impl MsvcrtRandom {
     }
 }
 
+/// Owned subset of the name table. The on-disk static array begins with
+/// ID 0 "None" (flags 1) and the next entry's name is empty.
+#[derive(Debug, PartialEq, Eq)]
+pub struct NameEntry {
+    pub name: Vec<u8>,
+    pub flags: u32,
+}
+
+#[derive(Debug)]
+pub struct NameTable {
+    pub entries: Vec<NameEntry>,
+}
+
+impl Default for NameTable {
+    fn default() -> Self {
+        Self { entries: vec![NameEntry { name: b"None".to_vec(), flags: 1 }] }
+    }
+}
+
+impl NameTable {
+    /// Modes: 0 lookup only, 1 insert, 2 insert with flag 1. IDs are stable
+    /// until removal; removal and the DLL's free-ID reuse are not modeled.
+    pub fn find_or_add(&mut self, name: &[u8], mode: u8) -> Result<u32, StartupError> {
+        if name.is_empty() || name.len() >= 64 || !name.is_ascii() || name.contains(&0) || mode > 2 {
+            return Err(StartupError::UnsupportedName(name.to_vec()));
+        }
+        if let Some(index) = self.entries.iter().position(|entry| entry.name.eq_ignore_ascii_case(name)) {
+            return Ok(index as u32);
+        }
+        if mode == 0 {
+            return Ok(0);
+        }
+        if self.entries.len() >= 65536 {
+            return Err(StartupError::UnsupportedName(name.to_vec()));
+        }
+        let id = self.entries.len() as u32;
+        self.entries.push(NameEntry { name: name.to_vec(), flags: u32::from(mode == 2) });
+        Ok(id)
+    }
+}
+
 #[cfg(windows)]
 fn startup_clock() -> u32 {
     #[link(name = "winmm")]
@@ -413,7 +456,11 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _input_device = startup_input_device(&selected_profile);
     // Slot +0x14 is a return-one stub. The caller then samples the clock.
     let _random = MsvcrtRandom::seeded(startup_clock());
-    Err(StartupError::MissingNameTable { profile: name, dedicated })
+    let mut names = NameTable::default();
+    let _shine = names.find_or_add(b"Shine", 1)?;
+    // This bounded table starts from a single static ID and only inserts
+    // unique names, satisfying the modeled validation invariants.
+    Err(StartupError::MissingLocalization { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -566,5 +613,21 @@ mod tests {
         assert_eq!([random.next_value(), random.next_value(), random.next_value()], [41, 18467, 6334]);
         assert_eq!(MsvcrtRandom::seeded(1).next_value(), 41);
         assert_eq!(MsvcrtRandom::seeded(u32::MAX).next_value(), 35);
+    }
+
+    #[test]
+    fn name_table_static_entry_lookup_modes_and_bounds() {
+        let mut names = NameTable::default();
+        assert_eq!(names.find_or_add(b"none", 0), Ok(0));
+        assert_eq!(names.find_or_add(b"Shine", 1), Ok(1));
+        assert_eq!(names.find_or_add(b"SHINE", 2), Ok(1));
+        assert_eq!(names.entries[1].flags, 0);
+        assert_eq!(names.find_or_add(b"missing", 0), Ok(0));
+        assert_eq!(names.find_or_add(b"flagged", 2), Ok(2));
+        assert_eq!(names.entries[2].flags, 1);
+        assert!(names.find_or_add(&[b'x'; 64], 1).is_err());
+        assert!(names.find_or_add(b"\xff", 1).is_err());
+        assert!(names.find_or_add(b"bad\0name", 1).is_err());
+        assert_eq!(names.entries.len(), 3);
     }
 }

@@ -225,9 +225,15 @@ If `[Input]` has records, startup stops before the unrecovered callback
 models the return-one +`0x14` stub. It then samples `timeGetTime` on Windows
 (wall-clock fallback on Linux) and seeds an owned MSVCRT-style PRNG candidate.
 This does not seed the host CRT or model CRT thread-local state and has not
-been compared against the DLL's runtime. The next boundary is
-`NameTableFindOrAdd("Shine", 1)` (`1014c9f0`), which initializes a global
-name table and handles case-insensitive lookup and insertion.
+been compared against the DLL's runtime. The DLL calls
+`NameTableFindOrAdd("Shine", 1)` (`1014c9f0`), lazily initializing its table
+from the static `None` entry (ID 0, flag 1), then validates it. The owned
+model starts with that entry, inserts `Shine`, and supports bounded ASCII
+case-insensitive lookup and insertion modes; its unique-entry invariant covers
+the initial validation path. It does not emulate hash buckets, ID reuse,
+locale, allocator, pre-existing DLL state, or original ABI. Empty, long and
+non-ASCII names are rejected rather than approximated. The next boundary is
+`LocalizationLoadDefaultFile` (`10127bd0`), which requests `Strings.ini`.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -400,7 +406,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at name-table initialization, or earlier at the `-help` or input-binding handler;
+  stops at localization loading, or earlier at the `-help` or input-binding handler;
   no DLL is loaded.
 
 ### Clear helpers
