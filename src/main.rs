@@ -2381,7 +2381,7 @@ unsafe extern "thiscall" fn rust_renderer_effector_pending(
     }
     let synthetic_trap = std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref()
         == Some(std::ffi::OsStr::new("1"));
-    if synthetic_trap || !unsafe_renderer_return_enabled() {
+    if !unsafe_renderer_return_enabled() || (synthetic_trap && RUST_TEXTURE_DIRECTORY == 0) {
         if status == "terminated" && bytes.eq_ignore_ascii_case(b"Cursor")
             && selector == -1 && media_type == 6 && flags == 0 {
             let prepared = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
