@@ -3255,7 +3255,10 @@ unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<String, String> {
     const LIMIT: u64 = 128 * 1024 * 1024;
     file.take(LIMIT + 1).read_to_end(&mut bytes).map_err(|e| format!("map read: {e}"))?;
     if bytes.len() as u64 > LIMIT { return Err("map exceeds size limit".into()); }
-    let level = shine_launcher::rendogl::slv_runtime::PreparedLevel::parse(&bytes)?;
+    let prepared = shine_launcher::rendogl::slv_runtime::PreparedLevel::parse(&bytes)?;
+    let owned = shine_launcher::rendogl::slv_runtime::OwnedLevel32::new(prepared)
+        .map_err(|e| format!("engine collision allocation: {e:?}"))?;
+    let level = owned.prepared();
     Ok(format!("version={} models={} nodes={} leaves={} brushes={} surfaces={} areas={}",
         level.metadata.version, level.metadata.submodels.len(), level.collision.nodes.len(),
         level.collision.leaves.len(), level.collision.brushes.len(), level.geometry.surfaces.len(),
