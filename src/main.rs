@@ -2947,8 +2947,11 @@ unsafe extern "thiscall" fn rust_renderer_set_selection(_this: *mut c_void, valu
     dst.add(255).write(0);
 }
 
-unsafe extern "thiscall" fn rust_renderer_shutdown(_this: *mut c_void, arg: i32) {
+unsafe extern "thiscall" fn rust_renderer_shutdown(this: *mut c_void, arg: i32) {
     log(&format!("Rust renderer: shutdown +0x034 arg={arg}"));
+    if !this.is_null() {
+        ptr::write_unaligned(this.cast::<u8>().add(0x4398).cast::<u32>(), 0);
+    }
     RUST_OWNED_TEXTURES.with(|storage| {
         if let Ok(mut guard) = storage.try_borrow_mut() {
             guard.clear();
@@ -3136,6 +3139,7 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
                 }
                 RUST_ENGINE_CONTEXT.with(|slot| *slot.borrow_mut() = Some(context));
                 load_renderer_fonts(_this)?;
+                ptr::write_unaligned(_this.cast::<u8>().add(0x4398).cast::<u32>(), 1);
                 log("Rust renderer: UNSAFE engine-return mode retains window/context on initializer thread");
                 return Ok(renderer);
             }
