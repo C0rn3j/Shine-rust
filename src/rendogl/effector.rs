@@ -755,7 +755,7 @@ fn parse_ui_layer_block(block: &[String]) -> Result<ParsedUiLayer, &'static str>
                 layer.no_depth_test = true;
                 j += 1;
             }
-            "depthwrite" | "nodepthwrite" | "clamp" | "noclamp" | "forceopaque" => {
+            "depthwrite" | "nodepthwrite" | "clamp" | "noclamp" | "clamptexcoords" | "forceopaque" => {
                 j += 1;
             }
             "tcmod" | "texcoordmod" => {
