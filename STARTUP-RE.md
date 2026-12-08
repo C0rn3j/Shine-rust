@@ -192,9 +192,8 @@ ordinary-text subset parser. Missing files yield empty configurations. It models
 command-line copying, `-safe` expansion and `-dedicated` detection, then models
 the app constructor with an owned working directory and five zero fields. It
 uses console diagnostics in place of the original Win32 log window; it does not
-construct an ABI-compatible system interface or vtable. It captures a seed
-(Windows `timeGetTime`, Linux wall-clock fallback) without implementing MSVCRT
-`srand`. The partial app initializer restores the original argument list and
+construct an ABI-compatible system interface or vtable. The partial app
+initializer restores the original argument list and
 models the fixed `../Data/Shine.spk` call to the return-zero stub; it does not
 open a package or reproduce the original log header. The system initializer's
 CPU probe reads CPUID leaf 1 on x86, masking EAX to `0x3fff` and mapping EDX
@@ -223,9 +222,12 @@ states as in `1005db90`; it starts with an empty table and does not model the
 DLL's vtable or heap. `SPI_jnmInit` (`100041f0`) is a no-op in this build.
 If `[Input]` has records, startup stops before the unrecovered callback
 `10147310`; otherwise it reads `[Engine] InputDevice` (default `auto`) and
-models the return-one +`0x14` stub. The next boundary is MSVCRT `srand` in
-`1013cc30`. The earlier retained seed is sampled before system initialization
-in the scaffold, unlike the DLL, and is not yet used to seed MSVCRT.
+models the return-one +`0x14` stub. It then samples `timeGetTime` on Windows
+(wall-clock fallback on Linux) and seeds an owned MSVCRT-style PRNG candidate.
+This does not seed the host CRT or model CRT thread-local state and has not
+been compared against the DLL's runtime. The next boundary is
+`NameTableFindOrAdd("Shine", 1)` (`1014c9f0`), which initializes a global
+name table and handles case-insensitive lookup and insertion.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -398,7 +400,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at `srand`, or earlier at the `-help` or input-binding handler;
+  stops at name-table initialization, or earlier at the `-help` or input-binding handler;
   no DLL is loaded.
 
 ### Clear helpers

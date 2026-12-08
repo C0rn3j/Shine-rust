@@ -37,7 +37,7 @@ pub enum StartupError {
     UnsupportedVideoValue(Vec<u8>),
     MissingHelpHandler,
     MissingInputBinding(Vec<u8>),
-    MissingRandomInitialization { profile: Vec<u8>, dedicated: bool },
+    MissingNameTable { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -55,7 +55,7 @@ impl fmt::Display for StartupError {
             Self::UnsupportedVideoValue(value) => write!(f, "unsupported video console value {value:02x?}; no game was launched"),
             Self::MissingHelpHandler => write!(f, "startup stopped at -help logging and cleanup (ShineEng RVA 0x147fe0): not implemented; no game was launched"),
             Self::MissingInputBinding(key) => write!(f, "startup stopped at input binding callback (ShineEng RVA 0x147310), key bytes {key:02x?}: not implemented; no game was launched"),
-            Self::MissingRandomInitialization { profile, dedicated } => write!(f, "startup stopped at MSVCRT srand after system initialization, profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingNameTable { profile, dedicated } => write!(f, "startup stopped at NameTableFindOrAdd for Shine (ShineEng RVA 0x14c9f0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -277,10 +277,8 @@ pub fn construct_app(working_directory: io::Result<PathBuf>) -> Result<NativeApp
 }
 
 /// Owned state for the first, deliberately partial app-initializer operations.
-/// The clock seed is retained but no MSVCRT random generator is emulated.
 #[derive(Debug, PartialEq, Eq)]
 pub struct AppInitialization {
-    pub seed: u32,
     pub arguments: Vec<Vec<u8>>,
     pub package_path: Vec<u8>,
 }
@@ -288,10 +286,28 @@ pub struct AppInitialization {
 /// Models the original initializer's argument-global reassignment and the
 /// package-registration call, whose target is a return-zero stub in this DLL.
 /// No archive is opened and the original logging window is not implemented.
-pub fn begin_app_initialization(original_args: &[Vec<u8>], seed: u32) -> AppInitialization {
+pub fn begin_app_initialization(original_args: &[Vec<u8>]) -> AppInitialization {
     let mut arguments = vec![Vec::new()];
     arguments.extend(original_args.iter().take(49).cloned());
-    AppInitialization { seed, arguments, package_path: b"../Data/Shine.spk".to_vec() }
+    AppInitialization { arguments, package_path: b"../Data/Shine.spk".to_vec() }
+}
+
+/// Owned candidate for the conventional MSVCRT 32-bit rand sequence.
+/// It does not seed the host CRT or model per-thread CRT state.
+#[derive(Debug, PartialEq, Eq)]
+pub struct MsvcrtRandom {
+    state: u32,
+}
+
+impl MsvcrtRandom {
+    pub fn seeded(seed: u32) -> Self {
+        Self { state: seed }
+    }
+
+    pub fn next_value(&mut self) -> u32 {
+        self.state = self.state.wrapping_mul(214013).wrapping_add(2531011);
+        (self.state >> 16) & 0x7fff
+    }
 }
 
 #[cfg(windows)]
@@ -384,7 +400,7 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
         Some(bytes)
     }).ok_or(StartupError::AllocationFailed(0x48))?;
     let _app = construct_app(std::env::current_dir())?;
-    let initializer = begin_app_initialization(args, startup_clock());
+    let initializer = begin_app_initialization(args);
     let _cpu = probe_cpu_features()?;
     let _seconds_per_tick = calibrate_timer()?;
     let mut registry = VideoRegistry::default();
@@ -395,8 +411,9 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let mut input = InputState::default();
     initialize_input(&selected_profile, &mut input)?;
     let _input_device = startup_input_device(&selected_profile);
-    // Slot +0x14 is a return-one stub. The caller next seeds MSVCRT.
-    Err(StartupError::MissingRandomInitialization { profile: name, dedicated })
+    // Slot +0x14 is a return-one stub. The caller then samples the clock.
+    let _random = MsvcrtRandom::seeded(startup_clock());
+    Err(StartupError::MissingNameTable { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -448,8 +465,7 @@ mod tests {
     fn app_initializer_restores_original_arguments_and_models_stub() {
         let args = vec![b"-safe".to_vec()];
         assert_eq!(initialize_arguments(&args).len(), 8);
-        let init = begin_app_initialization(&args, 123);
-        assert_eq!(init.seed, 123);
+        let init = begin_app_initialization(&args);
         assert_eq!(init.arguments, [b"".to_vec(), b"-safe".to_vec()]);
         assert_eq!(init.package_path, b"../Data/Shine.spk");
     }
@@ -517,9 +533,9 @@ mod tests {
     fn argument_dispatch_uses_original_arguments_and_stops_for_help() {
         assert_eq!(dispatch_startup_arguments(&[]), Ok(()));
         assert_eq!(dispatch_startup_arguments(&[b"-help".to_vec()]), Ok(()));
-        let init = begin_app_initialization(&[b"-safe".to_vec(), b"-HELP".to_vec()], 0);
+        let init = begin_app_initialization(&[b"-safe".to_vec(), b"-HELP".to_vec()]);
         assert_eq!(dispatch_startup_arguments(&init.arguments), Err(StartupError::MissingHelpHandler));
-        let init = begin_app_initialization(&[b"-dedicated".to_vec(), b"help".to_vec()], 0);
+        let init = begin_app_initialization(&[b"-dedicated".to_vec(), b"help".to_vec()]);
         assert_eq!(dispatch_startup_arguments(&init.arguments), Ok(()));
     }
 
@@ -542,5 +558,13 @@ mod tests {
         assert_eq!(initialize_input(&empty, &mut state), Ok(()));
         assert_eq!(startup_input_device(&empty), b"DirectInput");
         assert_eq!(startup_input_device(&Config::parse_text(b"").unwrap()), b"auto");
+    }
+
+    #[test]
+    fn msvcrt_random_candidate_has_wrapping_state_and_reseeds() {
+        let mut random = MsvcrtRandom::seeded(1);
+        assert_eq!([random.next_value(), random.next_value(), random.next_value()], [41, 18467, 6334]);
+        assert_eq!(MsvcrtRandom::seeded(1).next_value(), 41);
+        assert_eq!(MsvcrtRandom::seeded(u32::MAX).next_value(), 35);
     }
 }

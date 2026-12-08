@@ -78,11 +78,11 @@ a console executable; run it from a terminal to see its diagnostic.
 The experimental engine reads `Profiles.ini` using a limited ordinary-text
 parser, selects the profile filename (default `Shine.ini`), reads that profile
 using the same limited parser, initializes command-line state, and constructs
-an owned application model. It captures a clock seed and models the start of
+an owned application model. It models the start of
 application initialization, then probes CPU signature and feature bits and
 calibrates a native timer, then models video variable registration and directory
 configuration, dispatches ordinary arguments and reads the render-device
-setting. It models input-state clearing and stops at random initialization,
+setting. It models input-state clearing and random seeding, and stops at name-table initialization,
 or earlier for `-help` or an input-binding entry.
 Only simple ASCII profile filenames are supported. Unsupported records and read errors stop early; the
 configuration parser and engine startup are not complete or DLL-equivalent.
@@ -175,8 +175,8 @@ captures the working directory in an owned application model. The model uses
 console diagnostics rather than the original Win32 log window and is not an
 ABI-compatible engine object. The initial app-initializer model restores the
 original argument list and models a package-registration call that reaches a
-return-zero stub; it does not open an archive. It retains a seed but does not
-seed or emulate MSVCRT's random generator. The CPU probe models only the
+return-zero stub; it does not open an archive or reproduce the original log
+header. The CPU probe models only the
 legacy signature mask and MMX/SSE flags. The timer calibration uses a 100 ms
 RDTSC sample and Rust's monotonic clock, with extra failure guards; it is not
 verified against the DLL's Windows performance counter. A startup-only owned
@@ -184,8 +184,10 @@ registry handles the ten video variables and simple `[Screen]` overrides;
 unsupported numeric formats fail explicitly. It is not the DLL registry ABI
 and its floating-point conversion has not been verified against the DLL.
 Startup then models directory defaults, dispatches ordinary arguments, reads
-device settings (default `auto`), and clears native-owned input state. It stops
-at MSVCRT random initialization. A configured input binding or `-help` stops
+device settings (default `auto`), and clears native-owned input state. After
+system setup it seeds an owned MSVCRT-style random generator; this does not seed
+the host CRT and has not been compared against the DLL's runtime. It stops
+at name-table initialization. A configured input binding or `-help` stops
 earlier because their stateful handlers are not implemented. It does not load
 game assets, create a window, or run the game. It is a startup scaffold, not
 a playable port. The Windows DLL-backed launcher uses the raw ANSI WinMain

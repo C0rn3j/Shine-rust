@@ -48,7 +48,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::begin_app_initialization", "src/native_startup.rs::attempt"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
-      "notes": "Models initial argument reassignment and package stub only; no ABI globals, MSVCRT srand, original log header, or complete system initialization. CPU probe and approximate timer calibration begin; device callbacks remain unimplemented."
+      "notes": "Models argument reassignment, package stub, partial system initialization and an owned MSVCRT-style random state. No ABI globals, host CRT seeding, original log header, or complete initialization."
     },
     "0x14d1b0": {
       "implementation": "candidate",
