@@ -453,7 +453,7 @@ scripts' `$lightmap` then diffuse `DST_COLOR ZERO` pattern, and a static map
 with `ShineMap ( NoLightmap )`; material-name metadata is not executed. The
 preview renders the multiply in reverse order and uses its existing vertex
 color behavior, so equivalence is not established. The extracted map test
-classifies 21 direct, 2164 supported scripted, and 3390 unsupported scripted
+classifies 21 direct, 2538 supported scripted, and 3016 unsupported scripted
 texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives
 in that subset are accepted as approximations, not fully implemented. It skips
 other script-defined and flag-4 materials, substitutes
@@ -464,6 +464,14 @@ discover the renderer's real overbright settings. It is not a DLL-equivalent
 rendering path and has not been runtime-verified.
 
 ### Effector: `OGLEffectorPartial` (0x130 bytes)
+
+`EffectorCompileParams` (`0x2003ab10`) writes culling at +0x10:
+Front=0, Back=1, and None/TwoSided/Disable=2. At +0x18 it maps
+Opaque=3, Decal=4, SeeThrough=5, Banner=6, UnderWater=7, Water=8,
+Additive=9, FogOnly=12 and Nearest=15; Portal selects 1. Numeric sort
+values are adjusted by 6 and checked against 1..15. These observations are
+also recorded in Ghidra field comments; the preview does not implement these
+sorting and culling semantics.
 
 `EffectorAllocate` at `0x20039030` allocates and clears 0x130 bytes;
 `DestructEffector` at `0x20036090` is the primary cleanup evidence.

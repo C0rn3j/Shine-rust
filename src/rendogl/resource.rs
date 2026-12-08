@@ -147,6 +147,14 @@ pub fn wall_script_texture(tokens: &[String]) -> Option<WallScriptTexture> {
                     if block[j] == "material" && block.get(j + 1)?.as_str() == "="
                         && !matches!(block.get(j + 2)?.as_str(), "(" | ")" | "=") {
                         j += 3;
+                    } else if matches!(block[j].as_str(), "nospots" | "nodetail" | "nomipmaps") {
+                        j += 1;
+                    } else if block[j] == "sort" && block.get(j + 1)?.as_str() == "="
+                        && block.get(j + 2)?.as_str() == "opaque" {
+                        j += 3;
+                    } else if block[j] == "cull" && block.get(j + 1)?.as_str() == "="
+                        && matches!(block.get(j + 2)?.as_str(), "front" | "back" | "twosided" | "disable" | "none") {
+                        j += 3;
                     } else { return None; }
                 }
             }
@@ -566,6 +574,12 @@ mod tests {
         assert_eq!(wall_script_texture(&wrong_blend), None);
         let conflict = tokens("Layer ( Map = $lightmap ) ShineMap ( NoLightmap ) Layer ( Map = t00/x Blend 'DST_COLOR ZERO' )");
         assert_eq!(wall_script_texture(&conflict), None);
+        let combined = tokens("Params ( Material = metal NoSpots NoDetail Cull = Back Sort = Opaque ) Layer ( Map = $lightmap ) Layer ( Map = t09/lite09v3 Blend 'DST_COLOR ZERO' )");
+        assert_eq!(wall_script_texture(&combined), Some(WallScriptTexture { name: b"t09/lite09v3".to_vec(), use_lightmap: true }));
+        let unsupported = tokens("Params ( Material = metal Sort = water ) Layer ( Map = $lightmap ) Layer ( Map = t00/x Blend 'DST_COLOR ZERO' )");
+        assert_eq!(wall_script_texture(&unsupported), None);
+        let extra_layer = tokens("Params ( Material = metal NoDetail ) Layer ( Map = $lightmap ) Layer ( Map = t00/x Blend 'DST_COLOR ZERO' ) Layer ( Map = env/chrome TexGen = Environment )");
+        assert_eq!(wall_script_texture(&extra_layer), None);
     }
 
     #[test]
