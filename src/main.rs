@@ -2772,6 +2772,139 @@ unsafe extern "thiscall" fn rust_renderer_get_font_glyph_height(this: *mut c_voi
     slot.glyphs.get(glyph_idx).map_or(0, |g| g.height as i32)
 }
 
+static mut RUST_FONT_LINE_PTRS: [usize; 64] = [0; 64];
+static mut RUST_FONT_LINE_BUF: [u8; 4096] = [0; 4096];
+
+unsafe extern "thiscall" fn rust_renderer_measure_and_wrap_font_text(
+    this: *mut c_void,
+    text: *const c_char,
+    font_index: i32,
+    out_width: *mut i32,
+    out_height: *mut i32,
+) -> *const *const c_char {
+    let ptrs = ptr::addr_of_mut!(RUST_FONT_LINE_PTRS);
+    (*ptrs).fill(0);
+    if this.is_null() || text.is_null() {
+        if !out_width.is_null() { ptr::write_unaligned(out_width, 0); }
+        if !out_height.is_null() { ptr::write_unaligned(out_height, 0); }
+        return (*ptrs).as_ptr().cast();
+    }
+    let font_idx = if (0..4).contains(&font_index) { font_index as usize } else { 0 };
+    let font = &*this.cast::<u8>().add(0x10 + font_idx * 0x858)
+        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+    let max_width = ptr::read_unaligned(this.cast::<u8>().add(4).cast::<i32>());
+    let buf = ptr::addr_of_mut!(RUST_FONT_LINE_BUF);
+    let src = std::ffi::CStr::from_ptr(text).to_bytes();
+
+    let mut line_count = 0usize;
+    let mut buf_pos = 0usize;
+    let mut line_start = 0usize;
+    let mut i = 0usize;
+    let mut x = 0i32;
+    let mut max_x = 0i32;
+    let mut last_space_x = -1i32;
+    let mut last_space_idx = 0usize;
+
+    let emit_line = |start: usize, end: usize, line_count: &mut usize, buf_pos: &mut usize| {
+        if *line_count + 1 >= (*ptrs).len() {
+            return;
+        }
+        let len = end.saturating_sub(start);
+        if *buf_pos + len + 1 > (*buf).len() {
+            return;
+        }
+        let dst = (*buf).as_mut_ptr().add(*buf_pos);
+        ptr::copy_nonoverlapping(src.as_ptr().add(start), dst, len);
+        *dst.add(len) = 0;
+        (*ptrs)[*line_count] = dst as usize;
+        *line_count += 1;
+        *buf_pos += len + 1;
+    };
+
+    while i < src.len() {
+        let ch = src[i];
+        if ch == b'\n' {
+            emit_line(line_start, i, &mut line_count, &mut buf_pos);
+            last_space_x = -1;
+            line_start = i + 1;
+            x = 0;
+            i += 1;
+            continue;
+        }
+        if ch != b'\r' {
+            if ch == b'\\' && i + 1 < src.len() {
+                let esc = src[i + 1];
+                if esc == b't' {
+                    let mut end = i + 2;
+                    let mut val = 0i32;
+                    while end < src.len() && src[end].is_ascii_digit() {
+                        val = val.saturating_mul(10).saturating_add((src[end] - b'0') as i32);
+                        end += 1;
+                    }
+                    if val > 0 {
+                        x = val;
+                    }
+                    if max_x <= x {
+                        max_x = x;
+                    }
+                    i = end;
+                    continue;
+                } else if esc == b'b' || esc == b'c' {
+                    i += 2;
+                    while i < src.len() && src[i] != b'|' {
+                        if src[i] < 0x0b {
+                            i -= 1;
+                            break;
+                        }
+                        i += 1;
+                    }
+                    i += 1;
+                    continue;
+                }
+            }
+            if ch == b' ' {
+                last_space_x = x;
+                last_space_idx = i;
+                x += font.space_advance;
+            } else {
+                let mut glyph_idx = ch.wrapping_sub(0x21) as usize;
+                if font.glyph_count <= glyph_idx as i32 {
+                    glyph_idx = 0;
+                }
+                let advance = font.glyphs.get(glyph_idx).map_or(0, |g| g.width as i32);
+                x += advance + font.glyph_spacing;
+                if max_x <= x {
+                    max_x = x;
+                }
+                if max_width > 0 && x > max_width {
+                    if last_space_x < 0 {
+                        emit_line(line_start, i, &mut line_count, &mut buf_pos);
+                    } else {
+                        emit_line(line_start, last_space_idx, &mut line_count, &mut buf_pos);
+                        i = last_space_idx;
+                    }
+                    line_start = i + 1;
+                    x = 0;
+                    last_space_x = -1;
+                }
+            }
+        }
+        i += 1;
+    }
+    if i > line_start {
+        emit_line(line_start, i, &mut line_count, &mut buf_pos);
+    }
+    (*ptrs)[line_count] = 0;
+    if !out_width.is_null() {
+        ptr::write_unaligned(out_width, max_x);
+    }
+    if !out_height.is_null() {
+        let height = if line_count == 0 { 0 } else { font.line_height * line_count as i32 };
+        ptr::write_unaligned(out_height, height);
+    }
+    (*ptrs).as_ptr().cast()
+}
+
 unsafe extern "thiscall" fn rust_renderer_draw_scaled_font_glyph(
     this: *mut c_void, ch: i32, x: i32, y: i32, rgba: *const f32, scale_x: f32, scale_y: f32,
 ) -> i32 {
@@ -3253,6 +3386,7 @@ unsafe extern "thiscall" fn rust_render_load(
         table.add(0xac / 4).write(rust_renderer_texture_load as *const () as usize);
         table.add(0xf4 / 4).write(rust_renderer_effector_pending as *const () as usize);
         if unsafe_renderer_return_enabled() {
+            table.add(0x08 / 4).write(rust_renderer_measure_and_wrap_font_text as *const () as usize);
             table.add(0x0c / 4).write(rust_renderer_draw_scaled_font_glyph as *const () as usize);
             table.add(0x10 / 4).write(rust_renderer_select_font_index as *const () as usize);
             table.add(0x14 / 4).write(rust_renderer_get_font_index as *const () as usize);
