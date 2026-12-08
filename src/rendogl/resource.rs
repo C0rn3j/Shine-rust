@@ -156,6 +156,35 @@ pub fn load_startup_texture_sources(directory: &std::path::Path)
     Ok(StartupTextureSources { notex, white, dot_r })
 }
 
+/// Load a simple `archive/entry` texture source from a supplied directory.
+/// This implements neither the engine filesystem callback nor image-file
+/// fallback. In particular it must not be used as evidence that a GL texture
+/// or renderer registry record exists. Paths are deliberately restricted to
+/// portable ASCII filename components to prevent directory traversal.
+pub fn load_named_texture_source(
+    directory: &std::path::Path, name: &[u8], archive_limit: u64, texture_limit: usize,
+) -> Result<ArchivedTexture, String> {
+    use std::io::Read;
+    let (archive_name, entry) = split_startup_texture_name(name)
+        .ok_or("unsupported texture name")?;
+    if !name.iter().all(|b| b.is_ascii_alphanumeric() || matches!(*b, b'_' | b'-' | b'/' | b'\\')) {
+        return Err("unsupported texture name characters".into());
+    }
+    let archive_name = std::str::from_utf8(&archive_name).map_err(|_| "invalid archive name")?;
+    let file = std::fs::File::open(directory.join(archive_name))
+        .map_err(|error| format!("{archive_name}: open failed: {error}"))?;
+    let mut bytes = Vec::new();
+    file.take(archive_limit.checked_add(1).ok_or("invalid archive limit")?)
+        .read_to_end(&mut bytes).map_err(|error| format!("{archive_name}: read failed: {error}"))?;
+    if bytes.len() as u64 > archive_limit {
+        return Err(format!("{archive_name}: archive exceeds size limit"));
+    }
+    let archive = ResourceArchive::parse(&bytes).map_err(|error| format!("{archive_name}: {error:?}"))?;
+    archive.load_texture_source(entry, texture_limit)
+        .map_err(|error| format!("texture source: {error:?}"))?
+        .ok_or_else(|| format!("texture entry missing: {}", String::from_utf8_lossy(entry)))
+}
+
 /// Decode known indexed (0), RGB (2), and RGBA (3) archive payloads.
 /// For indexed data, the optional shared palette is the archive's 1024-byte
 /// `Palette` entry; flag bit 0 instead selects a palette embedded at the
@@ -337,6 +366,31 @@ impl<'a> ResourceArchive<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn named_texture_loader_rejects_bad_names_and_missing_files() {
+        let directory = std::env::temp_dir();
+        for name in [&b"../iface"[..], b"Interface/iface.png", b"Interface/other/path",
+            b"Interface/:bad", b"Interface/\xff"] {
+            assert!(load_named_texture_source(&directory, name, 1024, 1024).is_err());
+        }
+        assert!(load_named_texture_source(&directory, b"unlikely_shine_archive/iface", 1024, 1024).is_err());
+        assert!(load_named_texture_source(&directory, b"Interface/iface", u64::MAX, 1024).is_err());
+    }
+
+    #[test]
+    fn interface_texture_when_supplied() {
+        let Some(directory) = std::env::var_os("SHINE_TEST_TEXTURE_DIRECTORY") else { return; };
+        // Use the on-disk spelling so this optional test also runs on Unix,
+        // whose filesystem is case-sensitive unlike the game's Windows path.
+        let texture = load_named_texture_source(std::path::Path::new(&directory),
+            b"interface/iface", 32 * 1024 * 1024, 4 * 1024 * 1024).unwrap();
+        assert_eq!((texture.width, texture.height), (256, 256));
+        assert_eq!(texture.pixels.len(), 256 * 256);
+        assert!(texture.indexed.is_none());
+        assert!(load_named_texture_source(std::path::Path::new(&directory),
+            b"interface/iface", 32 * 1024 * 1024, 100).is_err());
+    }
 
     #[test]
     fn startup_names_split_without_guessing_complex_paths() {

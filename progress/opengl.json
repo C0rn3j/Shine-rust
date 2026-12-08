@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x7e450": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/rendogl/resource.rs::load_named_texture_source"],
+      "evidence": ["src/rendogl/resource.rs::interface_texture_when_supplied", "src/rendogl/resource.rs::named_texture_loader_rejects_bad_names_and_missing_files"],
+      "notes": "Bounded simple archive texture source decoding only; tested against interface/iface from supplied installation. No engine path callback, external-image fallback, flag-dependent conversion, GL upload, registry, or lifecycle integration."
+    },
     "0x580b0": {
       "implementation": "guard_only",
       "verification": "unverified",
