@@ -33,6 +33,38 @@ struct PixelFormat {
 struct Rect { left: i32, top: i32, right: i32, bottom: i32 }
 
 #[repr(C)]
+#[derive(Clone, Copy)]
+struct DeviceMode {
+    device_name: [u8; 32],
+    spec_version: u16,
+    driver_version: u16,
+    size: u16,
+    driver_extra: u16,
+    fields: u32,
+    display_position_and_orientation: [u8; 16],
+    color: i16,
+    duplex: i16,
+    y_resolution: i16,
+    tt_option: i16,
+    collate: i16,
+    form_name: [u8; 32],
+    log_pixels: u16,
+    bits_per_pixel: u32,
+    width: u32,
+    height: u32,
+    display_flags: u32,
+    display_frequency: u32,
+    icm_method: u32,
+    icm_intent: u32,
+    media_type: u32,
+    dither_type: u32,
+    reserved1: u32,
+    reserved2: u32,
+    panning_width: u32,
+    panning_height: u32,
+}
+
+#[repr(C)]
 struct Message {
     window: Handle, message: u32, wparam: usize, lparam: isize,
     time: u32, x: i32, y: i32,
@@ -55,6 +87,8 @@ extern "system" {
     fn PeekMessageA(message: *mut Message, window: Handle, min: u32, max: u32, remove: u32) -> i32;
     fn TranslateMessage(message: *const Message) -> i32;
     fn DispatchMessageA(message: *const Message) -> isize;
+    fn ChangeDisplaySettingsA(mode: *const DeviceMode, flags: u32) -> i32;
+    fn EnumDisplaySettingsA(device: *const c_char, mode_number: u32, mode: *mut DeviceMode) -> i32;
 }
 
 #[link(name = "gdi32")]
@@ -239,8 +273,8 @@ impl shine_launcher::rendogl::packed_state::PackedStateGl for GlPackedState<'_> 
 }
 
 /// Owns the current context and its window; never move it to another thread.
-/// The engine-facing renderer lifecycle and fullscreen handling are not yet
-/// implemented. Dropping this value tears down every acquired resource.
+/// Dropping this value tears down every acquired resource and restores any
+/// display mode changed by this context.
 pub struct WindowContext {
     instance: Handle,
     class_name: &'static [u8],
@@ -265,6 +299,7 @@ pub struct WindowContext {
     texture_error: Option<unsafe extern "system" fn() -> u32>,
     diagnostic_draw: Option<DiagnosticDraw>,
     cached_2d_gl: Option<Cached2dGl>,
+    previous_display_mode: Option<DeviceMode>,
     _thread_bound: std::marker::PhantomData<std::rc::Rc<()>>,
 }
 
@@ -309,6 +344,14 @@ impl Drop for WindowContext {
             }
             if !self.dc.is_null() && ReleaseDC(self.window, self.dc) == 0 { super::log("Rust renderer: cleanup ReleaseDC failed"); }
             if !self.window.is_null() && DestroyWindow(self.window) == 0 { super::log("Rust renderer: cleanup DestroyWindow failed"); }
+            if let Some(ref previous) = self.previous_display_mode {
+                let result = ChangeDisplaySettingsA(previous, 0);
+                if result != 0 {
+                    super::log(&format!("Rust renderer: failed to restore display mode: {result}"));
+                } else {
+                    super::log("Rust renderer: restored desktop display mode");
+                }
+            }
             if self.published {
                 let mut current: Handle = ptr::null_mut();
                 let mut count = 0usize;
@@ -744,7 +787,7 @@ impl WindowContext {
         if current() != self.context || current_dc() != self.dc {
             return Err("outer diagnostic context is not current".into());
         }
-        let (nested, _) = probe_with_class(64, 64, 32, 24, 8, 8, None, filter, false,
+        let (nested, _) = probe_with_class(64, 64, 32, 24, 8, 8, None, filter, false, false,
             b"ShineRustWglNestedDiagnostic\0", None)?;
         if current() != nested.context || current_dc() != nested.dc {
             return Err("nested diagnostic context is not current".into());
@@ -827,12 +870,13 @@ pub unsafe fn synthetic_engine_window(output: *mut Handle) -> EngineWindow {
 
 /// Returns the live resource owner. Engine HWND publication is restored when
 /// the owner is dropped. Visible engine windows are experimental.
-pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
-    probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, CLASS, startup_sources)
+pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, fullscreen: bool, startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
+    probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, fullscreen, CLASS, startup_sources)
 }
 
-unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, class_name: &'static [u8], startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
+unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, fullscreen: bool, class_name: &'static [u8], startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
     debug_assert_eq!(std::mem::size_of::<PixelFormat>(), 40);
+    debug_assert_eq!(std::mem::size_of::<DeviceMode>(), 156);
     let mut state = WindowContext {
         instance: GetModuleHandleA(ptr::null()), class_name, registered: false, window: ptr::null_mut(),
         dc: ptr::null_mut(), module: ptr::null_mut(), context: ptr::null_mut(), current: false,
@@ -840,7 +884,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         get_current_context: None, get_current_dc: None,
         previous_context: ptr::null_mut(), previous_dc: ptr::null_mut(),
         output: ptr::null_mut(), previous_output: ptr::null_mut(), published: false,
-        diagnostic_texture: 0, registry_textures: Vec::new(), delete_texture: None, texture_error: None, diagnostic_draw: None, cached_2d_gl: None,
+        diagnostic_texture: 0, registry_textures: Vec::new(), delete_texture: None, texture_error: None, diagnostic_draw: None, cached_2d_gl: None, previous_display_mode: None,
         _thread_bound: std::marker::PhantomData,
     };
     if let Some(ref engine) = engine {
@@ -864,11 +908,32 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     if RegisterClassA(&class) == 0 { return Err(format!("RegisterClassA failed: {}", GetLastError())); }
     state.registered = true;
     let title = engine.as_ref().map_or(&b"Shine Rust WGL bootstrap\0"[..], |e| e.title.as_slice());
-    let x = engine.as_ref().map_or(0, |e| e.x);
-    let y = engine.as_ref().map_or(0, |e| e.y);
-    let style = if visible { 0x00cf0000 } else { 0x80000000 }; // WS_OVERLAPPEDWINDOW / WS_POPUP
+    let fullscreen = visible && fullscreen;
+    let x = if fullscreen { 0 } else { engine.as_ref().map_or(0, |e| e.x) };
+    let y = if fullscreen { 0 } else { engine.as_ref().map_or(0, |e| e.y) };
+    if fullscreen {
+        if width <= 0 || height <= 0 { return Err("invalid fullscreen dimensions".into()); }
+        let mut mode: DeviceMode = std::mem::zeroed();
+        mode.size = std::mem::size_of::<DeviceMode>() as u16;
+        let mut previous: DeviceMode = std::mem::zeroed();
+        previous.size = std::mem::size_of::<DeviceMode>() as u16;
+        if EnumDisplaySettingsA(ptr::null(), u32::MAX, &mut previous) == 0 { // ENUM_CURRENT_SETTINGS
+            return Err(format!("cannot query current display mode: {}", GetLastError()));
+        }
+        mode.fields = 0x00080000 | 0x00100000 | 0x00040000; // width, height, bits per pixel
+        mode.width = width as u32;
+        mode.height = height as u32;
+        mode.bits_per_pixel = color as u32;
+        let result = ChangeDisplaySettingsA(&mode, 0x00000004); // CDS_FULLSCREEN
+        if result != 0 {
+            return Err(format!("fullscreen display mode {width}x{height}x{color} failed: {result}"));
+        }
+        state.previous_display_mode = Some(previous);
+        super::log(&format!("Rust renderer: fullscreen display mode {width}x{height}x{color} activated"));
+    }
+    let style = if visible && !fullscreen { 0x00cf0000 } else { 0x80000000 }; // WS_OVERLAPPEDWINDOW / WS_POPUP
     let mut rect = Rect { left: 0, top: 0, right: width, bottom: height };
-    if visible && AdjustWindowRect(&mut rect, style, 0) == 0 {
+    if visible && !fullscreen && AdjustWindowRect(&mut rect, style, 0) == 0 {
         return Err(format!("AdjustWindowRect failed: {}", GetLastError()));
     }
     state.window = CreateWindowExA(0, class_name.as_ptr().cast(), title.as_ptr().cast(),
@@ -876,7 +941,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         ptr::null_mut(), ptr::null_mut(), state.instance, ptr::null_mut());
     if state.window.is_null() { return Err(format!("CreateWindowExA failed: {}", GetLastError())); }
     if visible {
-        ShowWindow(state.window, 4); // SW_SHOWNOACTIVATE; no display-mode change.
+        ShowWindow(state.window, if fullscreen { 5 } else { 4 }); // SW_SHOW / SW_SHOWNOACTIVATE
         UpdateWindow(state.window);
     }
     if !state.output.is_null() {
