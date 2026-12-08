@@ -162,7 +162,7 @@ impl shine_launcher::rendogl::effector::CursorGl for GlCursor {
     fn blend(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0be2) } }
     fn blend_func(&mut self, s: u32, d: u32) { unsafe { (self.blend_func)(s, d) } }
     fn depth_test(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0b71) } }
-    fn cull_face(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0b44) } }
+    fn cull_face(&mut self, _enabled: bool) { unsafe { (self.disable)(0x0b44) } }
 }
 
 impl shine_launcher::rendogl::quad::QuadGl for GlCursor {
@@ -194,7 +194,7 @@ impl shine_launcher::rendogl::effector::UiQuadGl for GlUiQuad {
     fn blend(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0be2) } }
     fn blend_func(&mut self, s: u32, d: u32) { unsafe { (self.blend_func)(s, d) } }
     fn depth_test(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0b71) } }
-    fn cull_face(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0b44) } }
+    fn cull_face(&mut self, _enabled: bool) { unsafe { (self.disable)(0x0b44) } }
     fn texture_2d(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0de1) } }
     fn bind_texture_2d(&mut self, texture: u32) { unsafe { (self.bind)(0x0de1, texture) } }
     fn color_rgba(&mut self, rgba: [u8; 4]) { unsafe { (self.color)(rgba[0], rgba[1], rgba[2], rgba[3]) } }
@@ -460,6 +460,8 @@ impl WindowContext {
         let end: unsafe extern "system" fn() = std::mem::transmute(symbol(b"glEnd\0")?);
         let error = get_error();
         if error != 0 { return Err(format!("preexisting GL error {error:#x}")); }
+        disable(0x0b44); // GL_CULL_FACE
+        disable(0x0b71); // GL_DEPTH_TEST
         enable(0x0de1); // GL_TEXTURE_2D
         if (flags & 1) != 0 {
             enable(0x0be2); // GL_BLEND
@@ -571,7 +573,7 @@ impl WindowContext {
         };
         (draw_buffer_fn)(shine_launcher::rendogl::frame::draw_buffer(separation, b"GL_BACK"));
         self.set_orthographic_2d_viewport(width, height)?;
-        (clear_fn)(0x4000);
+        (clear_fn)(0x4100);
         Ok(())
     }
 
