@@ -127,6 +127,8 @@ direct archive-image wall materials, limited opaque single-map scripts, and
 the common `$lightmap` followed by `DST_COLOR ZERO` diffuse-layer pattern,
 limited static, alpha-blended environment overlays drawn per frame, and the
 shipped `TransHole` alpha-tested diffuse/lightmap pattern.
+For a limited fixed-flare script, the wall layers render without the flare;
+the omitted effect is logged.
 The overlay is approximate and has not been runtime-verified.
 `NoLightmap` scripts skip the preview lightmap pass. Other scripted effectors, special surfaces and dynamic lighting
 remain unsupported. Some accepted material settings are approximated because

@@ -453,7 +453,8 @@ scripts' `$lightmap` then diffuse `DST_COLOR ZERO` pattern, and a static map
 with `ShineMap ( NoLightmap )`; material-name metadata is not executed. The
 preview renders the multiply in reverse order and uses its existing vertex
 color behavior, so equivalence is not established. The extracted map test
-classifies 21 direct, 4782 supported scripted, and 772 unsupported scripted
+classifies 21 direct, 4782 supported scripted, 112 flare-omitted fallbacks,
+and 660 unsupported scripted
 texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives
 in that subset are accepted as approximations, not fully implemented. It skips
 other script-defined and flag-4 materials, substitutes
@@ -535,6 +536,15 @@ there, while `0x20047be0` transforms it to object space. Color scaling and
 potentially inconsistent distance comparisons still require verification.
 
 ### Terrain and flare
+
+`EffectorCompileScript` (`0x2003f230`) separately allocates a 0x40-byte
+light-flare render element at effector +0x110; `ParseLightFlareParameters`
+(`0x2002c180`) resolves its flare effector at +0x18 and writes style, scale,
+fixed color and other fields. Ghidra records `OGLLightFlareElementPartial`
+and the polymorphic effector field. The preview recognizes a limited
+fixed-color flare block and optional `SurfLight` metadata, but draws only its
+otherwise-supported wall layers; it logs the omitted flare and does not
+reproduce the effect or surface-light generation.
 
 `OGLTerrainSectorPartial` has display-list names at +0x68 and +0x6c, not
 pointers: `DeleteTerrainSectorDisplayLists` at `0x20078280` deletes and clears

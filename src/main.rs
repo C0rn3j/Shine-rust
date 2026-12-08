@@ -4263,6 +4263,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let scripts = shine_launcher::rendogl::effector::EffectorScriptIndex::scan_directory(data)?;
                                     let mut handles = Vec::with_capacity(geometry.texture_info.len());
                                     let mut resolved = std::collections::HashMap::<Vec<u8>, Option<(u32, i32, i32)>>::new();
+                                    let mut omitted_flares = 0usize;
                                     for info in &geometry.texture_info {
                                         let script = std::str::from_utf8(&info.name).ok().and_then(|name| scripts.get(name));
                                         let material = if info.flags & 4 != 0 { None }
@@ -4273,6 +4274,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                         .map(|(base, overlay)| (base, Some(overlay), false)))
                                                     .or_else(|| shine_launcher::rendogl::resource::cutout_wall_script(script)
                                                         .map(|base| (base, None, true)))
+                                                    .or_else(|| shine_launcher::rendogl::resource::flare_wall_script_base(script)
+                                                        .map(|base| { omitted_flares += 1; (base, None, false) }))
                                             } else {
                                                 shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, false)
                                                     .map(|name| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true }, None, false))
@@ -4304,12 +4307,15 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         };
                                         handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout)));
                                     }
-                                    Ok::<_, String>(handles)
+                                    Ok::<_, String>((handles, omitted_flares))
                                 });
                                 match result {
-                                    Ok(handles) => {
+                                    Ok((handles, omitted_flares)) => {
                                         log(&format!("Rust renderer: SLV wall textures {}/{} resolved; complex materials skipped",
                                             handles.iter().flatten().count(), handles.len()));
+                                        if omitted_flares != 0 {
+                                            log(&format!("Rust renderer: {omitted_flares} wall material records omit unsupported flare effects"));
+                                        }
                                         model.slv_material_handles = handles;
                                     }
                                     Err(error) => log(&format!("Rust renderer: wall material preparation failed: {error}")),

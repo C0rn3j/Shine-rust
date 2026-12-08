@@ -166,6 +166,60 @@ pub fn cutout_wall_script(tokens: &[String]) -> Option<WallScriptTexture> {
     Some(WallScriptTexture { name: normalize_archive_texture_name(name.as_bytes())?, use_lightmap: true })
 }
 
+/// Render the wall layers of the common fixed-color light-flare script.
+/// The flare itself and map-compiler surface lighting are not rendered.
+pub fn flare_wall_script_base(tokens: &[String]) -> Option<WallScriptTexture> {
+    let mut plain = Vec::new();
+    let mut i = 0;
+    let mut saw_flare = false;
+    let mut saw_surface = false;
+    while i < tokens.len() {
+        match tokens[i].as_str() {
+            "shinemap" if !saw_surface => {
+                let part = tokens.get(i..i + 6)?;
+                if part[1] != "(" || part[2] != "surflight" || part[3] != "=" || part[5] != ")"
+                    || !part[4].parse::<f32>().ok()?.is_finite() { return None; }
+                saw_surface = true;
+                i += 6;
+            }
+            "flare" if !saw_flare => {
+                let part = tokens.get(i..i + 16)?;
+                let p: Vec<&str> = part.iter().map(String::as_str).collect();
+                let ["flare", "(", "flare", "=", name, "rgbstyle", "fixed", "(",
+                    r, g, b, a, ")", "colorscale", "=", scale] = p.as_slice() else { return None; };
+                if name.is_empty() || name.chars().any(|c| !c.is_ascii_alphanumeric() && c != '_' && c != '-') {
+                    return None;
+                }
+                if [r, g, b, a, scale].iter().any(|s| s.parse::<f32>().ok().filter(|v| v.is_finite()).is_none())
+                    || tokens.get(i + 16)?.as_str() != ")" { return None; }
+                saw_flare = true;
+                i += 17;
+            }
+            _ => {
+                // Copy a complete top-level block; never strip directives
+                // inside a layer or other unsupported nested block.
+                let start = i;
+                i += 1;
+                if tokens.get(i)?.as_str() != "(" { i += 1; }
+                if tokens.get(i)?.as_str() != "(" { return None; }
+                let mut depth = 1usize;
+                i += 1;
+                while depth != 0 {
+                    match tokens.get(i)?.as_str() {
+                        "(" => depth = depth.checked_add(1)?,
+                        ")" => depth -= 1,
+                        _ => {}
+                    }
+                    i += 1;
+                }
+                plain.extend_from_slice(&tokens[start..i]);
+            }
+        }
+    }
+    if !saw_flare { return None; }
+    wall_script_texture(&plain)
+}
+
 /// Two-layer lightmap * diffuse and one-layer NoLightmap forms found in the
 /// extracted enter map. Material names affect physics, which this preview does
 /// not implement. All other unrecognized blocks remain unsupported.
@@ -655,6 +709,19 @@ mod tests {
         assert!(cutout_wall_script(&tokens(&script.replace("GE128", "LT128"))).is_none());
         assert!(cutout_wall_script(&tokens(&script.replace("DepthFunc = Equal", "DepthFunc = LEqual"))).is_none());
         assert!(cutout_wall_script(&tokens(&script.replace("NoSpots", "Sort = Water"))).is_none());
+    }
+
+    #[test]
+    fn flare_wall_fallback_keeps_only_supported_wall_layers() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let script = "ShineMap ( SurfLight = 100 ) Params ( ) Flare ( Flare = lensflaren06 RgbStyle 'Fixed' ( .2 .2 1 1 ) ColorScale = 1 ) Layer '0' ( Map = $lightmap ) Layer '1' ( Map = probe/light_001 Blend 'DST_COLOR ZERO' )";
+        assert_eq!(flare_wall_script_base(&tokens(script)), Some(WallScriptTexture {
+            name: b"probe/light_001".to_vec(), use_lightmap: true,
+        }));
+        assert!(flare_wall_script_base(&tokens(&script.replace("ColorScale = 1", "ColorScale = 1 Offset = 4"))).is_none());
+        assert!(flare_wall_script_base(&tokens(&script.replace("SurfLight = 100", "TransHole"))).is_none());
+        assert!(flare_wall_script_base(&tokens(&script.replace("DST_COLOR ZERO", "ONE ONE"))).is_none());
+        assert!(flare_wall_script_base(&tokens(&script.replace(".2 .2 1 1", "nan .2 1 1"))).is_none());
     }
 
     #[test]
