@@ -14,9 +14,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/native_startup.rs::network_startup_prefix", "src/native_startup.rs::register_network_variables"],
+      "rust": ["src/native_startup.rs::network_startup_prefix", "src/native_startup.rs::register_network_variables", "src/native_startup.rs::initialize_network_connections"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
-      "notes": "Fresh-state record/listen flags, connection capacity and first two network cvars with bounded overrides; stops before timestamp, record allocation and transport setup."
+      "notes": "Fresh-state record/listen flags, first network cvars, approximate timestamp, record-list metadata and owned buffer; record payload and allocator are not emulated. Stops before hostname and transport setup."
     },
     "0x13c8d0": {
       "implementation": "candidate",

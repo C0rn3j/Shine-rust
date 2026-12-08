@@ -49,7 +49,9 @@ pub enum StartupError {
     ConflictingServerOptions,
     UnsupportedServerCount(Vec<u8>),
     UnsupportedNetworkVariable(Vec<u8>),
-    MissingNetworkTimestamp { profile: Vec<u8>, dedicated: bool },
+    UnsupportedNetworkTimer,
+    UnsupportedNetworkCapacity(usize),
+    MissingNetworkHostname { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -79,7 +81,9 @@ impl fmt::Display for StartupError {
             Self::ConflictingServerOptions => write!(f, "startup stopped at conflicting -dedicated and -listen error handler; no game was launched"),
             Self::UnsupportedServerCount(value) => write!(f, "unsupported server client count {value:02x?}; no game was launched"),
             Self::UnsupportedNetworkVariable(name) => write!(f, "unsupported network console variable value for {name:02x?}; no game was launched"),
-            Self::MissingNetworkTimestamp { profile, dedicated } => write!(f, "startup stopped at network timestamp initialization (ShineEng RVA 0x2840), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::UnsupportedNetworkTimer => write!(f, "unsupported network timestamp conversion; no game was launched"),
+            Self::UnsupportedNetworkCapacity(count) => write!(f, "unsupported network connection capacity {count}; no game was launched"),
+            Self::MissingNetworkHostname { profile, dedicated } => write!(f, "startup stopped at network hostname registration (ShineEng RVA 0x3b10), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -805,6 +809,54 @@ pub fn register_network_variables(profile: &Config) -> Result<Vec<VideoVariable>
 }
 
 #[derive(Debug, PartialEq, Eq)]
+pub struct NetworkConnectionRecord {
+    /// Index of the previous allocation, corresponding to the DLL's link at +0.
+    pub next: Option<usize>,
+    /// The DLL writes one at +0x20; other payload bytes are unknown.
+    pub initial_marker: u32,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct NetworkConnectionSetup {
+    pub timestamp_seconds: f64,
+    pub records: Vec<NetworkConnectionRecord>,
+    pub head: Option<usize>,
+    /// Owned zeroed adapter; the original allocator's payload is unspecified.
+    pub buffer: Vec<u8>,
+    pub buffer_used: usize,
+    pub buffer_bit_offset: u32,
+}
+
+/// Fresh-state network setup after the first two cvars. Record payloads and
+/// allocator behavior are deliberately not emulated.
+pub fn initialize_network_connections(counter: u64, seconds_per_tick: f64, capacity: usize)
+    -> Result<NetworkConnectionSetup, StartupError>
+{
+    if !seconds_per_tick.is_finite() || seconds_per_tick <= 0.0 {
+        return Err(StartupError::UnsupportedNetworkTimer);
+    }
+    let timestamp_seconds = ((counter as u32 as f64)
+        + ((counter >> 32) as f64) * 4_294_967_296.0) * seconds_per_tick;
+    if !timestamp_seconds.is_finite() {
+        return Err(StartupError::UnsupportedNetworkTimer);
+    }
+    if capacity > 33 {
+        return Err(StartupError::UnsupportedNetworkCapacity(capacity));
+    }
+    let mut records = Vec::new();
+    records.try_reserve_exact(capacity).map_err(|_| StartupError::AllocationFailed((capacity * 0x2a1a0) as u32))?;
+    let mut head = None;
+    for index in 0..capacity {
+        records.push(NetworkConnectionRecord { next: head, initial_marker: 1 });
+        head = Some(index);
+    }
+    let mut buffer = Vec::new();
+    buffer.try_reserve_exact(0x2000).map_err(|_| StartupError::AllocationFailed(0x2000))?;
+    buffer.resize(0x2000, 0);
+    Ok(NetworkConnectionSetup { timestamp_seconds, records, head, buffer, buffer_used: 0, buffer_bit_offset: 0 })
+}
+
+#[derive(Debug, PartialEq, Eq)]
 pub struct ServerSlots {
     pub client_enabled: bool,
     pub max_clients: usize,
@@ -941,14 +993,29 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let slots = initialize_server_slots(&initializer.arguments)?;
     // The app then stores zero and the high word of 1.0 at fields +0x28/+0x2c.
     let _global_buffer = initialize_global_startup_buffer()?;
-    let _network = network_startup_prefix(&initializer.arguments, &slots);
+    let network = network_startup_prefix(&initializer.arguments, &slots);
     let _network_variables = register_network_variables(&selected_profile)?;
-    Err(StartupError::MissingNetworkTimestamp { profile: name, dedicated })
+    let _network_connections = initialize_network_connections(console_counter(), seconds_per_tick, network.connection_capacity)?;
+    Err(StartupError::MissingNetworkHostname { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_timestamp_records_and_buffer_are_bounded() {
+        let state = initialize_network_connections(0x1_0000_0002, 0.5, 3).unwrap();
+        assert_eq!(state.timestamp_seconds, 2_147_483_649.0);
+        assert_eq!(state.head, Some(2));
+        assert_eq!(state.records.iter().map(|r| (r.next, r.initial_marker)).collect::<Vec<_>>(),
+            vec![(None, 1), (Some(0), 1), (Some(1), 1)]);
+        assert_eq!((state.buffer.len(), state.buffer_used, state.buffer_bit_offset), (0x2000, 0, 0));
+        assert!(state.buffer.iter().all(|b| *b == 0));
+        assert_eq!(initialize_network_connections(0, 1.0, 0).unwrap().head, None);
+        assert!(matches!(initialize_network_connections(0, 1.0, 34), Err(StartupError::UnsupportedNetworkCapacity(34))));
+        assert!(matches!(initialize_network_connections(0, f64::NAN, 1), Err(StartupError::UnsupportedNetworkTimer)));
+    }
 
     #[test]
     fn network_variables_use_network_section_and_bounded_values() {

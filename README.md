@@ -83,7 +83,7 @@ application initialization, then probes CPU signature and feature bits and
 calibrates a native timer, then models video variable registration and directory
 configuration, dispatches ordinary arguments and reads the render-device
 setting. It models input-state clearing, random seeding and initial name-table
-setup and loads supported localization and profile-list entries. It stops at network timestamp initialization,
+setup and loads supported localization and profile-list entries. It stops at network hostname registration,
 or earlier for `-help`, an input binding, or unsupported localization data.
 Only simple ASCII profile filenames are supported. Unsupported records and read errors stop early; the
 configuration parser and engine startup are not complete or DLL-equivalent.

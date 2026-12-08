@@ -306,10 +306,17 @@ mode and connection capacity (allocated server slots plus one for a
 non-dedicated client). It registers `net_showObjsEfficiency` (default `0`)
 and `net_crypt` (default `1`), both with initial flags zero. The `net` prefix
 maps configuration to `[Network]` keys `showObjsEfficiency` and `crypt`.
-The fresh-state model accepts bounded numeric and boolean overrides, then stops
-at `NetworkStoreCurrentTimestamp` (`10002840`), which converts `rdtsc` using
-the calibrated factor and stores a double at receiver offset `+8`. Subsequent
-connection allocation and transport initialization are not implemented.
+The fresh-state model accepts bounded numeric and boolean overrides.
+`NetworkStoreCurrentTimestamp` (`10002840`) converts `rdtsc` using the
+calibrated factor and stores a double at receiver offset `+8`. The model uses
+the existing approximate calibration and double arithmetic, not x87-exact
+arithmetic. The DLL then allocates `capacity` blocks of `0x2a1a0` bytes,
+prepending each to a list and writing `1` at offset `0x20`; remaining bytes
+are allocator-defined. The Rust model represents only these list links and
+markers, without allocating or claiming initialized record payloads. It also
+models the subsequent `0x2000`-byte size buffer with a zeroed owned payload,
+unlike the original's allocator-defined bytes. The next boundary is `hostname`
+registration; no transport is initialized.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -482,7 +489,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at network-variable registration, or earlier at help, input-binding or unsupported configuration data;
+  stops at network hostname registration, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers
