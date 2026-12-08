@@ -8,6 +8,66 @@ pub struct Vertex {
     pub rgba: [u8; 4],
 }
 
+/// One original 0x18c-byte queued 2D fan. The trailing 24 bytes are not
+/// interpreted here. Addresses are PE32 values, never host references.
+#[repr(C)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct QueuedFan2D32 {
+    pub effector_address: u32,
+    pub vertex_count: u16,
+    pub index_count: u16,
+    pub vertices: [[u8; 20]; 16],
+    pub indices: [u8; 44],
+    pub unknown_tail: [u8; 24],
+}
+
+impl QueuedFan2D32 {
+    /// Builds the layout at 0x20049360 while enforcing the fixed record bounds
+    /// that the original does not check. No address is dereferenced.
+    pub fn from_vertices(effector_address: u32, vertices: &[Vertex]) -> Result<Self, &'static str> {
+        if effector_address == 0 || !(3..=16).contains(&vertices.len()) {
+            return Err("invalid queued 2D fan");
+        }
+        let mut result = Self {
+            effector_address, vertex_count: vertices.len() as u16,
+            index_count: ((vertices.len() - 2) * 3) as u16,
+            vertices: [[0; 20]; 16], indices: [0; 44], unknown_tail: [0; 24],
+        };
+        for (out, vertex) in result.vertices.iter_mut().zip(vertices) {
+            for (offset, value) in [(0, vertex.position[0]), (4, vertex.position[1]),
+                (8, vertex.uv[0]), (12, vertex.uv[1])] {
+                out[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+            }
+            out[16..20].copy_from_slice(&vertex.rgba);
+        }
+        for triangle in 0..vertices.len() - 2 {
+            result.indices[triangle * 3..triangle * 3 + 3]
+                .copy_from_slice(&[0, (triangle + 1) as u8, (triangle + 2) as u8]);
+        }
+        Ok(result)
+    }
+}
+
+/// Bounded FIFO, separate from sorting and GL submission. The original drops
+/// new fans when full; this model reports that condition to its caller.
+#[derive(Default)]
+pub struct FanQueue2D {
+    records: Vec<QueuedFan2D32>,
+}
+
+impl FanQueue2D {
+    pub fn push(&mut self, effector_address: u32, vertices: &[Vertex]) -> Result<(), &'static str> {
+        if self.records.len() >= 0x800 {
+            return Err("2D fan queue full");
+        }
+        self.records.push(QueuedFan2D32::from_vertices(effector_address, vertices)?);
+        Ok(())
+    }
+
+    pub fn records(&self) -> &[QueuedFan2D32] { &self.records }
+    pub fn clear(&mut self) { self.records.clear(); }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BatchError {
     UnsupportedFormat,
@@ -93,6 +153,34 @@ mod tests {
     use super::*;
     fn vertex() -> Vertex {
         Vertex { position: [2.0, 3.0, 9.0, 9.0], uv: [0.25, 0.75], rgba: [1, 2, 3, 4] }
+    }
+
+    #[test]
+    fn queued_record_layout_and_fan_indices() {
+        use std::mem::{offset_of, size_of};
+        assert_eq!(size_of::<QueuedFan2D32>(), 0x18c);
+        assert_eq!(offset_of!(QueuedFan2D32, vertices), 8);
+        assert_eq!(offset_of!(QueuedFan2D32, indices), 0x148);
+        let record = QueuedFan2D32::from_vertices(0x1234, &[vertex(); 4]).unwrap();
+        assert_eq!(record.effector_address, 0x1234);
+        assert_eq!((record.vertex_count, record.index_count), (4, 6));
+        assert_eq!(&record.indices[..6], &[0, 1, 2, 0, 2, 3]);
+        assert_eq!(&record.vertices[0][8..12], &0.25f32.to_le_bytes());
+        assert_eq!(&record.vertices[0][16..20], &[1, 2, 3, 4]);
+        assert!(QueuedFan2D32::from_vertices(0, &[vertex(); 4]).is_err());
+        assert!(QueuedFan2D32::from_vertices(1, &[vertex(); 17]).is_err());
+    }
+
+    #[test]
+    fn bounded_queue_rejection_does_not_mutate() {
+        let mut queue = FanQueue2D::default();
+        for _ in 0..0x800 { queue.push(1, &[vertex(); 3]).unwrap(); }
+        assert!(queue.push(1, &[vertex(); 3]).is_err());
+        assert_eq!(queue.records().len(), 0x800);
+        queue.clear();
+        assert!(queue.records().is_empty());
+        assert!(queue.push(0, &[vertex(); 3]).is_err());
+        assert!(queue.records().is_empty());
     }
     #[test]
     fn formats_and_relative_indices() {

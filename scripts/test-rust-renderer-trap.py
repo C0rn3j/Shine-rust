@@ -103,7 +103,8 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         if case in ("unsafe_return", "initialized_getter", "texture_trap", "effector_trap") or case.startswith("slot_"):
             expected += ["synthetic-only initializer return without a window",
                          "UNSAFE returning incomplete renderer object to engine",
-                         "synthetic test: unsafe object and registry output returned"]
+                         "synthetic test: unsafe object and registry output returned",
+                         "empty effector registry header and table verified"]
             if case.startswith("slot_"):
                 expected.append(f"unimplemented virtual method slot +0x{int(case[5:]) * 4:03x}; aborting before returning to engine")
             if case == "initialized_getter":
@@ -134,6 +135,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             expected += ["video settings 800x600", "registered gl_TextureFilter=GL_LINEAR_MIPMAP_NEAREST"]
             if case == "window" and args.visible:
                 expected += ["diagnostic fog-textured quad drawn; center/corner pixels verified",
+                             "synthetic Cursor GL blend and quad readback verified",
                              "nested WGL context restored previous context and DC",
                              "Rust renderer: diagnostic presented ",
                              "temporary WGL context created; GL_RENDERER="]

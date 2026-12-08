@@ -149,6 +149,35 @@ impl shine_launcher::rendogl::quad::QuadGl for GlQuad {
     fn end(&mut self) { unsafe { (self.end)() } }
 }
 
+struct GlCursor {
+    quad: GlQuad,
+    enable: unsafe extern "system" fn(u32),
+    disable: unsafe extern "system" fn(u32),
+    blend_func: unsafe extern "system" fn(u32, u32),
+    bind: unsafe extern "system" fn(u32, u32),
+    color: unsafe extern "system" fn(u8, u8, u8, u8),
+}
+
+impl shine_launcher::rendogl::effector::CursorGl for GlCursor {
+    fn blend(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0be2) } }
+    fn blend_func(&mut self, s: u32, d: u32) { unsafe { (self.blend_func)(s, d) } }
+    fn depth_test(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0b71) } }
+    fn cull_face(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0b44) } }
+}
+
+impl shine_launcher::rendogl::quad::QuadGl for GlCursor {
+    fn begin(&mut self, mode: u32) { shine_launcher::rendogl::quad::QuadGl::begin(&mut self.quad, mode) }
+    fn tex_coord(&mut self, s: i32, t: i32) { shine_launcher::rendogl::quad::QuadGl::tex_coord(&mut self.quad, s, t) }
+    fn vertex(&mut self, x: i32, y: i32) { shine_launcher::rendogl::quad::QuadGl::vertex(&mut self.quad, x, y) }
+    fn end(&mut self) { shine_launcher::rendogl::quad::QuadGl::end(&mut self.quad) }
+}
+
+impl shine_launcher::rendogl::effector::CursorDrawGl for GlCursor {
+    fn texture_2d(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0de1) } }
+    fn bind_texture_2d(&mut self, texture: u32) { unsafe { (self.bind)(0x0de1, texture) } }
+    fn color_rgba(&mut self, rgba: [u8; 4]) { unsafe { (self.color)(rgba[0], rgba[1], rgba[2], rgba[3]) } }
+}
+
 struct GlPackedState<'a> {
     gl: &'a mut GlFns,
     parameter: unsafe extern "system" fn(u32, u32, f32),
@@ -259,6 +288,43 @@ impl Drop for WindowContext {
 }
 
 impl WindowContext {
+    /// Experimental Cursor submission; caller must configure projection and
+    /// viewport and account for changed GL state. Not wired to engine slots.
+    #[allow(dead_code)]
+    pub unsafe fn draw_cursor(&mut self, texture: u32, rect: [i32; 4], color: [f32; 4]) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("Cursor drawing requires the owning WGL context and DC".into());
+        }
+        if !self.registry_textures.contains(&texture) {
+            return Err("Cursor texture is not owned by this context".into());
+        }
+        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
+            let address = GetProcAddress(self.module, name.as_ptr().cast());
+            if address.is_null() { Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) } else { Ok(address) }
+        };
+        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
+        let mut gl = GlCursor {
+            quad: GlQuad {
+                begin: std::mem::transmute(symbol(b"glBegin\0")?),
+                tex_coord: std::mem::transmute(symbol(b"glTexCoord2i\0")?),
+                vertex: std::mem::transmute(symbol(b"glVertex2i\0")?),
+                end: std::mem::transmute(symbol(b"glEnd\0")?),
+            },
+            enable: std::mem::transmute(symbol(b"glEnable\0")?),
+            disable: std::mem::transmute(symbol(b"glDisable\0")?),
+            blend_func: std::mem::transmute(symbol(b"glBlendFunc\0")?),
+            bind: std::mem::transmute(symbol(b"glBindTexture\0")?),
+            color: std::mem::transmute(symbol(b"glColor4ub\0")?),
+        };
+        let error = get_error();
+        if error != 0 { return Err(format!("preexisting GL error {error:#x}")); }
+        shine_launcher::rendogl::effector::draw_cursor(&mut gl, texture, rect, color).map_err(str::to_string)?;
+        let error = get_error();
+        if error != 0 { return Err(format!("Cursor draw GL error {error:#x}")); }
+        Ok(())
+    }
+
     /// Upload a standalone RGBA level on the owning context. This deliberately
     /// uses linear non-mipmapped filtering; it is not the full DLL upload path.
     pub unsafe fn upload_registry_texture(&mut self, source: &shine_launcher::rendogl::resource::ArchivedTexture) -> Result<u32, String> {
@@ -682,6 +748,32 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     }
     draw_result?;
     super::log("Rust renderer: diagnostic fog-textured quad drawn; center/corner pixels verified");
+    if std::env::var_os("SHINE_TEST_RUST_RENDERER_VISIBLE").is_some() {
+        let source = shine_launcher::rendogl::resource::ArchivedTexture {
+            width: 1, height: 1, payload_format: 3,
+            pixels: vec![[255, 0, 0, 255]], indexed: None,
+        };
+        let cursor_texture = state.upload_registry_texture(&source)?;
+        (gl.disable)(0x0b60); // fog
+        (gl.disable)(0x0bc0); // alpha test
+        (gl.clear_color)(0.0, 0.0, 0.0, 0.0);
+        clear(0x4000);
+        state.draw_cursor(cursor_texture, [width / 4, height / 4, width / 2, height / 2],
+            [1.0, 1.0, 1.0, 0.5])?;
+        let mut center = [0u8; 4];
+        let mut corner = [0u8; 4];
+        read_pixels(width / 2, height / 2, 1, 1, 0x1908, 0x1401, center.as_mut_ptr().cast());
+        read_pixels(0, 0, 1, 1, 0x1908, 0x1401, corner.as_mut_ptr().cast());
+        let error = (gl.get_error)();
+        if error != 0 || !(115..=140).contains(&center[0])
+            || center[1] > 10 || center[2] > 10 || corner[..3].iter().any(|&v| v > 10) {
+            return Err(format!("Cursor draw readback failed: center {center:?}, corner {corner:?}, GL error {error:#x}"));
+        }
+        super::log("Rust renderer: synthetic Cursor GL blend and quad readback verified");
+        bind(0x0de1, texture);
+        (gl.disable)(0x0be2); // restore diagnostic's unblended path
+        (gl.color)(1.0, 1.0, 1.0, 1.0);
+    }
     super::log("Rust renderer: 256x32 fog pixels uploaded to owned diagnostic texture (DLL lookup matched Wine oracle; registry pending)");
     // Either an engine-directory startup source or an explicit diagnostic
     // archive. WHITE is checked before drawing, so readback does not depend on

@@ -2021,8 +2021,16 @@ static mut RUST_TEXTURE_REGISTRY: shine_launcher::rendogl::registry::TextureRegi
     shine_launcher::rendogl::registry::TextureRegistry32 {
         high_water: 0, items: [0; shine_launcher::rendogl::registry::TEXTURE_SLOTS],
     };
-static mut RUST_EFFECTOR_ITEMS: u32 = 0;
-static mut RUST_EFFECTOR_COUNT: u32 = 0;
+// The original factory publishes addresses of the first two words of a
+// three-word dynamic-array header, not the array itself. Keep the header and
+// pointer table at stable process-lifetime addresses; no effectors are
+// published until a complete supported record exists.
+static mut RUST_EFFECTOR_HEADER: shine_launcher::rendogl::registry::EffectorArrayHeader32 =
+    shine_launcher::rendogl::registry::EffectorArrayHeader32 {
+        items_address: 0, count_candidate: 0, capacity: 0,
+    };
+static mut RUST_EFFECTOR_TABLE: [u32; shine_launcher::rendogl::registry::EFFECTOR_SLOTS] =
+    [0; shine_launcher::rendogl::registry::EFFECTOR_SLOTS];
 static mut RUST_FIND_CVAR: u32 = 0;
 static mut RUST_REGISTER_CVAR: u32 = 0;
 static mut RUST_WINDOW_INPUTS: [u32; 3] = [0; 3];
@@ -2639,13 +2647,18 @@ unsafe extern "thiscall" fn rust_render_load(
         let object = ptr::addr_of_mut!(RUST_RENDERER_OBJECT).cast::<u32>();
         ptr::write_bytes(object, 0, 0x4cc4 / 4);
         object.write(table as u32);
+        let effector_header = ptr::addr_of_mut!(RUST_EFFECTOR_HEADER);
+        if (*effector_header).items_address == 0 {
+            (*effector_header).items_address = ptr::addr_of_mut!(RUST_EFFECTOR_TABLE).cast::<u32>() as u32;
+            (*effector_header).capacity = shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32;
+        }
         let outputs = shine_launcher::rendogl::factory::PublishedRegistryAddresses32 {
             model_load_callback: rust_renderer_unimplemented as *const () as u32,
             model_items_address: ptr::addr_of_mut!(RUST_MODEL_ITEMS) as u32,
             model_count_address: ptr::addr_of_mut!(RUST_MODEL_COUNT) as u32,
             texture_registry_address: ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY.items) as u32,
-            effector_items_address: ptr::addr_of_mut!(RUST_EFFECTOR_ITEMS) as u32,
-            effector_registry_count_address: ptr::addr_of_mut!(RUST_EFFECTOR_COUNT) as u32,
+            effector_items_address: ptr::addr_of_mut!((*effector_header).items_address) as u32,
+            effector_registry_count_address: ptr::addr_of_mut!((*effector_header).count_candidate) as u32,
         };
         let mut exchange = shine_launcher::rendogl::factory::FactoryInterface32::default();
         if exchange.publish(outputs).is_err() {
@@ -4751,6 +4764,17 @@ pub fn main() {
                     std::process::exit(2);
                 }
                 log("renderer trap synthetic test: unsafe object and registry output returned");
+                let header = interface.effector_items_address as *const shine_launcher::rendogl::registry::EffectorArrayHeader32;
+                if header.is_null()
+                    || interface.effector_registry_count_address != interface.effector_items_address + 4
+                    || (*header).items_address != ptr::addr_of_mut!(RUST_EFFECTOR_TABLE).cast::<u32>() as u32
+                    || (*header).count_candidate != 0
+                    || (*header).capacity != shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32
+                    || (*(ptr::addr_of!(RUST_EFFECTOR_TABLE))).iter().any(|&entry| entry != 0) {
+                    log("renderer trap synthetic test: effector registry header mismatch");
+                    std::process::exit(2);
+                }
+                log("renderer trap synthetic test: empty effector registry header and table verified");
                 if std::env::var_os("SHINE_TEST_RUST_RENDERER_INITIALIZED_GETTER").is_some() {
                     let table = ptr::read(result.cast::<*const usize>());
                     let get: unsafe extern "thiscall" fn(*mut c_void) -> u32 =
