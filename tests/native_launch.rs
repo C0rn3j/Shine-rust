@@ -40,7 +40,12 @@ fn starts_without_game_files_and_reports_first_missing_operation() {
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
         .current_dir(&dir).output().unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("localization entry callback"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("ProfilesLoadDefaultFile"));
+    std::fs::write(dir.join("Strings.ini"), b"[French]\nTitle=\xe9\nTITLE=\xea\n").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
+        .current_dir(&dir).output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unsupported non-ASCII localization replacement comparison"));
     std::fs::remove_file(dir.join("Strings.ini")).unwrap();
     std::fs::write(dir.join("Alice.ini"), b"[Settings]\nvalue=\n").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))

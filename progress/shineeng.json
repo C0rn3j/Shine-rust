@@ -8,7 +8,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::initialize_localization"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
-      "notes": "Models restricted text-file parsing and language section selection, failing before the first stateful localization callback. Missing file is treated as empty; DLL error behavior is unverified."
+      "notes": "Models restricted text parsing, language selection, and owned strings by name ID using callback assembly. Differing non-ASCII duplicate values fail; allocator, locale, ABI and missing-file behavior are not DLL-verified."
     },
     "0x14c9f0": {
       "implementation": "candidate",

@@ -235,11 +235,15 @@ locale, allocator, pre-existing DLL state, or original ABI. Empty, long and
 non-ASCII names are rejected rather than approximated.
 `LocalizationLoadDefaultFile` (`10127bd0`) requests `Strings.ini`; the
 loader selects `[Engine] Language` from the active profile (default `English`)
-and enumerates that section from the strings file. The native scaffold reads
-the supported ordinary-text subset and stops at the first entry before its
-unrecovered, stateful callback `10127a90`. A missing file is treated as empty
-by the scaffold, not established as DLL-equivalent. If no selected entries
-exist, the next boundary is `ProfilesLoadDefaultFile` (`10126710`).
+and enumerates that section from the strings file. Static assembly at the
+undefined callback `10127a90` interns each key and stores the string by ID;
+if a record exists it compares the values with `_stricmp` and replaces only
+when they differ. The native scaffold models this for the supported text
+subset, preserving byte values and insertion order. It rejects differing
+non-ASCII duplicate values because locale-dependent comparison is unresolved.
+It does not reproduce allocation, logging, ABI, or pre-existing DLL state.
+A missing file is treated as empty by the scaffold, not established as
+DLL-equivalent. The next boundary is `ProfilesLoadDefaultFile` (`10126710`).
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -412,7 +416,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at profile-list loading, or earlier at help, input-binding or localization-entry handlers;
+  stops at profile-list loading, or earlier at help, input-binding or unsupported localization data;
   no DLL is loaded.
 
 ### Clear helpers

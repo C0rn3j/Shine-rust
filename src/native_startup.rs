@@ -40,7 +40,7 @@ pub enum StartupError {
     UnsupportedName(Vec<u8>),
     LocalizationReadFailed(io::ErrorKind),
     UnsupportedLocalizationLine(usize),
-    MissingLocalizationEntry(Vec<u8>),
+    UnsupportedLocalizationComparison(Vec<u8>),
     MissingProfilesLoad { profile: Vec<u8>, dedicated: bool },
 }
 
@@ -62,7 +62,7 @@ impl fmt::Display for StartupError {
             Self::UnsupportedName(name) => write!(f, "unsupported name-table entry {name:02x?}; no game was launched"),
             Self::LocalizationReadFailed(kind) => write!(f, "cannot read Strings.ini: {kind:?}; no game was launched"),
             Self::UnsupportedLocalizationLine(line) => write!(f, "unsupported Strings.ini record at line {line}; no game was launched"),
-            Self::MissingLocalizationEntry(key) => write!(f, "startup stopped at localization entry callback (ShineEng RVA 0x127a90), key bytes {key:02x?}: not implemented; no game was launched"),
+            Self::UnsupportedLocalizationComparison(key) => write!(f, "unsupported non-ASCII localization replacement comparison for key {key:02x?}; no game was launched"),
             Self::MissingProfilesLoad { profile, dedicated } => write!(f, "startup stopped at ProfilesLoadDefaultFile (ShineEng RVA 0x126710), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
@@ -359,14 +359,20 @@ impl NameTable {
     }
 }
 
-/// Load the supported ordinary-text subset and select the language section.
-/// A missing Strings.ini follows the scaffold's existing empty-config policy;
-/// other errors and unsupported records are explicit. The first entry stops
-/// before its stateful, not-yet-recovered DLL callback.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Localization {
+    pub language: Vec<u8>,
+    pub values: Vec<Option<Vec<u8>>>,
+}
+
+/// Load the supported text subset and store selected strings by interned ID.
+/// Missing files use the scaffold's empty-config policy. MSVCRT's locale-
+/// dependent comparison of differing non-ASCII duplicates is not modeled.
 pub fn initialize_localization(
     profile: &Config,
     input: Result<&[u8], io::ErrorKind>,
-) -> Result<Vec<u8>, StartupError> {
+    names: &mut NameTable,
+) -> Result<Localization, StartupError> {
     let bytes = match input {
         Ok(bytes) => bytes,
         Err(io::ErrorKind::NotFound) => &[],
@@ -374,10 +380,27 @@ pub fn initialize_localization(
     };
     let strings = Config::parse_text(bytes).map_err(StartupError::UnsupportedLocalizationLine)?;
     let language = profile.get(b"Engine", b"Language").unwrap_or(b"English");
-    if let Some((key, _)) = strings.entries(language).next() {
-        return Err(StartupError::MissingLocalizationEntry(key.to_vec()));
+    let mut result = Localization { language: language.to_vec(), values: Vec::new() };
+    for (key, value) in strings.entries(language) {
+        let id = names.find_or_add(key, 1)? as usize;
+        if result.values.len() <= id {
+            result.values.resize_with(id + 1, || None);
+        }
+        let slot = &mut result.values[id];
+        if let Some(previous) = slot {
+            if previous.as_slice() == value {
+                continue;
+            }
+            if !previous.is_ascii() || !value.is_ascii() {
+                return Err(StartupError::UnsupportedLocalizationComparison(key.to_vec()));
+            }
+            if previous.eq_ignore_ascii_case(value) {
+                continue;
+            }
+        }
+        *slot = Some(value.to_vec());
     }
-    Ok(language.to_vec())
+    Ok(result)
 }
 
 #[cfg(windows)]
@@ -488,7 +511,7 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     // This bounded table starts from a single static ID and only inserts
     // unique names, satisfying the modeled validation invariants.
     let strings = std::fs::read("Strings.ini");
-    let _language = initialize_localization(&selected_profile, strings.as_deref().map_err(|error| error.kind()))?;
+    let _localization = initialize_localization(&selected_profile, strings.as_deref().map_err(|error| error.kind()), &mut names)?;
     Err(StartupError::MissingProfilesLoad { profile: name, dedicated })
 }
 
@@ -661,14 +684,30 @@ mod tests {
     }
 
     #[test]
-    fn localization_selects_language_and_fails_before_first_entry() {
+    fn localization_selects_language_and_stores_entries_by_name() {
         let default = Config::parse_text(b"").unwrap();
-        assert_eq!(initialize_localization(&default, Err(io::ErrorKind::NotFound)), Ok(b"English".to_vec()));
-        assert_eq!(initialize_localization(&default, Ok(b"[English]\nTitle=Hello\n")), Err(StartupError::MissingLocalizationEntry(b"Title".to_vec())));
+        let mut names = NameTable::default();
+        assert_eq!(initialize_localization(&default, Err(io::ErrorKind::NotFound), &mut names).unwrap().language, b"English");
+        let result = initialize_localization(&default, Ok(b"[English]\nTitle=Hello\ntitle=HELLO\nTITLE=Bonjour\n"), &mut names).unwrap();
+        assert_eq!(result.values[1], Some(b"Bonjour".to_vec()));
+        assert_eq!(names.entries.len(), 2);
         let profile = Config::parse_text(b"[Engine]\nLanguage=French\n").unwrap();
-        assert_eq!(initialize_localization(&profile, Ok(b"[English]\nTitle=Hello\n")), Ok(b"French".to_vec()));
-        assert_eq!(initialize_localization(&profile, Ok(b"[FRENCH]\nTitre=Salut\n")), Err(StartupError::MissingLocalizationEntry(b"Titre".to_vec())));
-        assert_eq!(initialize_localization(&default, Ok(b"[English]\nbad=\n")), Err(StartupError::UnsupportedLocalizationLine(2)));
-        assert_eq!(initialize_localization(&default, Err(io::ErrorKind::PermissionDenied)), Err(StartupError::LocalizationReadFailed(io::ErrorKind::PermissionDenied)));
+        assert_eq!(initialize_localization(&profile, Ok(b"[English]\nTitle=Hello\n"), &mut names).unwrap().language, b"French");
+        let result = initialize_localization(&profile, Ok(b"[FRENCH]\nTitre=Salut\n"), &mut names).unwrap();
+        assert_eq!(result.values[2], Some(b"Salut".to_vec()));
+        assert_eq!(initialize_localization(&default, Ok(b"[English]\nbad=\n"), &mut names), Err(StartupError::UnsupportedLocalizationLine(2)));
+        assert_eq!(initialize_localization(&default, Err(io::ErrorKind::PermissionDenied), &mut names), Err(StartupError::LocalizationReadFailed(io::ErrorKind::PermissionDenied)));
+        assert_eq!(initialize_localization(&default, Ok(b"[English]\nx=\xe9\nX=\xea\n"), &mut names), Err(StartupError::UnsupportedLocalizationComparison(b"X".to_vec())));
+    }
+
+    #[test]
+    fn shipped_localization_when_available() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../NMG/HTT/Bin/Strings.ini");
+        let Ok(bytes) = std::fs::read(path) else { return };
+        let profile = Config::parse_text(b"").unwrap();
+        let mut names = NameTable::default();
+        let strings = initialize_localization(&profile, Ok(&bytes), &mut names).unwrap();
+        let id = names.find_or_add(b"Desktop", 0).unwrap() as usize;
+        assert_eq!(strings.values[id].as_deref(), Some(&b"Hired Team: Trial 1.0g"[..]));
     }
 }
