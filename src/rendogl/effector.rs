@@ -555,10 +555,10 @@ impl UiQuadQueue {
         if self.items.len() >= 0x800 {
             return Err("2D quad queue full");
         }
-        if rgba.iter().any(|v| !v.is_finite() || !(0.0..=1.0).contains(v)) {
+        if rgba.iter().any(|v| !v.is_finite()) {
             return Err("unsupported effect quad color");
         }
-        let color = rgba.map(|v| (v * 255.0).trunc() as u8);
+        let color = rgba.map(|v| (v.clamp(0.0, 1.0) * 255.0).trunc() as u8);
         let (w, h) = if tex_width > 0 && tex_height > 0 {
             (tex_width, tex_height)
         } else {
