@@ -2278,6 +2278,19 @@ unsafe fn register_renderer_texture(
         (*registry).high_water = (index + 1) as i32;
         log(&format!("Rust renderer: experimental texture {} index={} GL={} size={}x{}",
             String::from_utf8_lossy(name), index, handle, source.width, source.height));
+        if name.eq_ignore_ascii_case(b"interface/font_menu") {
+            let opaque_count = source.pixels.iter().filter(|p| p[3] > 0).count();
+            let transparent_count = source.pixels.iter().filter(|p| p[3] == 0).count();
+            let sample = source.pixels.get(23 * source.width as usize + 91).copied().unwrap_or([0; 4]);
+            log(&format!(
+                "Rust renderer: diag font_menu fmt={} indexed={} opaque={} transp={} sample91_23={:?}",
+                source.payload_format,
+                source.indexed.is_some(),
+                opaque_count,
+                transparent_count,
+                sample
+            ));
+        }
         Ok(index as u32)
     })
 }
@@ -4088,10 +4101,12 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
             ));
         }
         let mut cleared_depth = false;
+        let mut has_slv = false;
         if vp_w > 0 && vp_h > 0 && cam_origin.iter().chain(cam_angles.iter()).all(|v| v.is_finite()) {
             RUST_OWNED_MODELS.with(|models_slot| {
                 let models = models_slot.borrow();
                 if let Some(model) = models.iter().rev().find(|m| m.slv.is_some() && !m.slv_preview.is_empty()) {
+                    has_slv = true;
                     RUST_ENGINE_CONTEXT.with(|slot| {
                         if let Some(context) = slot.borrow_mut().as_mut() {
                             if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
@@ -4117,7 +4132,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                     continue;
                 }
                 let ent_flags = ptr::read_unaligned(entity.add(0x20).cast::<u32>());
-                if (ent_flags & 0x8002000) != 0 && !draw_self {
+                if (ent_flags & 0x800) != 0 || ((ent_flags & 0x8002000) != 0 && !draw_self) {
                     continue;
                 }
                 let model_index = *entity.add(0x94) as usize;
@@ -4226,7 +4241,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                             continue;
                         }
                         let ent_flags = ptr::read_unaligned(entity.add(0x20).cast::<u32>());
-                        if (ent_flags & 0x8002000) != 0 && !draw_self {
+                        if (ent_flags & 0x800) != 0 || ((ent_flags & 0x8002000) != 0 && !draw_self) {
                             continue;
                         }
                         let model_index = *entity.add(0x94) as usize;
@@ -4265,6 +4280,21 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         model.smd_layer1_gl,
                                         smd.scale
                                     ));
+                                }
+                                if has_slv {
+                                    thread_local! {
+                                        static SEEN_INGAME_SMDS: std::cell::RefCell<Vec<(usize, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+                                    }
+                                    SEEN_INGAME_SMDS.with(|seen| {
+                                        let mut seen = seen.borrow_mut();
+                                        if seen.len() < 40 && !seen.contains(&(model_index, ent_flags)) {
+                                            seen.push((model_index, ent_flags));
+                                            log(&format!(
+                                                "Rust renderer: ingame SMD idx={model_index} name={:?} flags={ent_flags:#x} draw_self={draw_self} ent_origin={ent_origin:?} cam_origin={cam_origin:?}",
+                                                String::from_utf8_lossy(&model.name),
+                                            ));
+                                        }
+                                    });
                                 }
                             }
                         }
