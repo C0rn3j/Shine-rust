@@ -216,6 +216,25 @@ impl<'a> ResourceArchive<'a> {
             other => Err(ResourceError::UnsupportedCompression(other)),
         }
     }
+
+    /// Decode one named texture source from this archive. This only handles
+    /// payload formats supported by `decode_archived_texture`: it does not
+    /// perform the original renderer's quantization, filtering or GL upload.
+    /// The caller resolves the archive path; engine filesystem semantics are
+    /// not modeled. `limit` bounds entry bytes and expanded RGBA bytes.
+    pub fn load_texture_source(&self, name: &[u8], limit: usize)
+        -> Result<Option<ArchivedTexture>, ResourceError>
+    {
+        let Some(payload) = self.read(name, limit)? else { return Ok(None); };
+        if payload.len() < 108 { return Err(ResourceError::InvalidPayload); }
+        let rgba_size = (word(&payload, 0x20) as usize)
+            .checked_mul(word(&payload, 0x24) as usize)
+            .and_then(|n| n.checked_mul(4)).ok_or(ResourceError::OutputLimit)?;
+        if rgba_size > limit { return Err(ResourceError::OutputLimit); }
+        let needs_shared_palette = word(&payload, 0x4c) == 0 && word(&payload, 0x54) & 1 == 0;
+        let palette = if needs_shared_palette { self.read(b"Palette", limit)? } else { None };
+        decode_archived_texture(&payload, palette.as_deref()).map(Some)
+    }
 }
 
 #[cfg(test)]
@@ -340,5 +359,28 @@ mod tests {
         assert_eq!(archive.read(b"white", 4), Ok(Some(b"AAAA".to_vec())));
         assert_eq!(archive.read(b"white", 3), Err(ResourceError::OutputLimit));
         assert_eq!(archive.read(b"missing", 4), Ok(None));
+    }
+
+    #[test]
+    fn shipped_default_texture_sources_when_supplied() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_TEXTURE_DIRECTORY") else { return; };
+        let dir = std::path::Path::new(&dir);
+        let t00_bytes = std::fs::read(dir.join("T00.stx")).unwrap();
+        let t00 = ResourceArchive::parse(&t00_bytes).unwrap();
+        let white = t00.load_texture_source(b"white", 1024 * 1024).unwrap().unwrap();
+        assert_eq!((white.width, white.height), (64, 64));
+        assert!(white.pixels.iter().all(|pixel| *pixel == [255, 255, 255, 255]));
+        // A later duplicate WHITE exists in this archive; engine lookup and
+        // this reader both select the first matching entry.
+        assert_eq!(t00.entries().iter().filter(|e| e.name.eq_ignore_ascii_case(b"WHITE")).count(), 2);
+        let notex = t00.load_texture_source(b"notex", 1024 * 1024).unwrap().unwrap();
+        assert_eq!((notex.width, notex.height, notex.pixels[0]), (64, 64, [255, 0, 0, 255]));
+        let lens_bytes = std::fs::read(dir.join("Lens.stx")).unwrap();
+        let lens = ResourceArchive::parse(&lens_bytes).unwrap();
+        let dot = lens.load_texture_source(b"dot_r", 1024 * 1024).unwrap().unwrap();
+        assert_eq!((dot.width, dot.height), (64, 64));
+        assert_eq!(dot.pixels.len(), 4096);
+        assert_eq!(lens.load_texture_source(b"dot_r", 4096), Err(ResourceError::OutputLimit));
+        assert_eq!(lens.load_texture_source(b"missing", 1024 * 1024), Ok(None));
     }
 }
