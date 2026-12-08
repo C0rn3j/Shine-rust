@@ -2353,6 +2353,20 @@ unsafe extern "thiscall" fn rust_renderer_effector_pending(
             bytes.push(if value.is_ascii_graphic() || value == b' ' { value } else { b'?' });
         }
     }
+    if status == "terminated" && bytes.eq_ignore_ascii_case(b"Cursor")
+        && selector == -1 && media_type == 6 && flags == 0 {
+        let prepared = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
+            .and_then(|directory| shine_launcher::rendogl::effector::load_cursor_source(&directory))
+            .and_then(|(material, source)| RUST_ENGINE_CONTEXT.with(|slot| {
+                let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
+                let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
+                register_renderer_texture(context, material.texture, &source)
+            }));
+        match prepared {
+            Ok(index) => log(&format!("Rust renderer: Cursor script validated and texture registered at index {index}; effector object still unavailable")),
+            Err(error) => log(&format!("Rust renderer: Cursor preparation failed: {error}")),
+        }
+    }
     log(&format!("Rust renderer: unimplemented effector slot +0x0f4 name=\"{}\" name_status={} selector={} media_type={} flags={:#x}; aborting before returning an invalid effector",
         String::from_utf8_lossy(&bytes), status, selector, media_type, flags));
     std::process::abort()
@@ -4811,6 +4825,10 @@ pub fn main() {
                     let table = ptr::read(result.cast::<*const usize>());
                     let find: unsafe extern "thiscall" fn(*mut c_void, *const u8, i32, i32, u32) -> ! =
                         std::mem::transmute(ptr::read(table.add(0xf4 / 4)));
+                    if std::env::var_os("SHINE_TEST_RUST_RENDERER_EFFECTOR_TRAP").as_deref()
+                        == Some(std::ffi::OsStr::new("cursor")) {
+                        find(result, b"Cursor\0".as_ptr(), -1, 6, 0);
+                    }
                     find(result, b"Interface\0".as_ptr(), -1, 6, 0x1234);
                 }
                 if let Ok(value) = std::env::var("SHINE_TEST_RUST_RENDERER_MISSING_SLOT") {

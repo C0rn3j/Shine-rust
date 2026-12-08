@@ -117,8 +117,10 @@ The implementation uses linear non-mipmapped uploads and does not
 reproduce all original conversion, fallback, resource reset or shutdown behavior;
 unsupported names, formats, failures or wrong-thread calls abort instead of
 returning a fabricated registry index.
-Slot `+0xf4` logs the bounded effector request and aborts: effector script
-compilation and engine-visible material records are not yet implemented.
+Slot `+0xf4` logs the bounded effector request and aborts. For the observed
+`Cursor` request it first validates the supported shipped script and attempts
+to decode and register its texture; engine-visible material records and the
+full effector compiler are not yet implemented.
 It may crash, corrupt rendering, or damage game data; use a disposable game
 copy and Wine prefix, not valuable saves or settings. Fullscreen, reset,
 resource ownership, and orderly shutdown are not implemented. A visible

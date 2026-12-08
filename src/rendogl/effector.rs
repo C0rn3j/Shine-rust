@@ -98,6 +98,27 @@ pub fn parse_cursor_script(input: &[u8]) -> Result<CursorMaterial, &'static str>
     Ok(CursorMaterial { texture: b"Interface/STiface" })
 }
 
+/// Read only the supported shipped script from the sibling Effectors tree.
+/// The returned source is decoded but not uploaded or published.
+pub fn load_cursor_source(
+    texture_directory: &std::path::Path,
+) -> Result<(CursorMaterial, super::resource::ArchivedTexture), String> {
+    use std::io::Read;
+    const SCRIPT_LIMIT: u64 = 1024 * 1024;
+    let data_directory = texture_directory.parent().ok_or("texture directory has no parent")?;
+    let script_path = data_directory.join("Effectors").join("RudyBear").join("Menus.ses");
+    let file = std::fs::File::open(&script_path)
+        .map_err(|error| format!("Cursor script {}: {error}", script_path.display()))?;
+    let mut bytes = Vec::new();
+    file.take(SCRIPT_LIMIT + 1).read_to_end(&mut bytes)
+        .map_err(|error| format!("Cursor script read: {error}"))?;
+    let material = parse_cursor_script(&bytes).map_err(str::to_string)?;
+    let source = super::resource::load_named_texture_source(
+        texture_directory, material.texture, 32 * 1024 * 1024, 4 * 1024 * 1024,
+    )?;
+    Ok((material, source))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,6 +133,12 @@ mod tests {
         assert!(parse_cursor_script(CURSOR.replace("NoDepthTest", "DepthTest").as_bytes()).is_err());
         assert!(parse_cursor_script(format!("{CURSOR}\n{CURSOR}").as_bytes()).is_err());
         assert!(parse_cursor_script(CURSOR.replace("NoMipmaps", "NoMipmaps Unknown").as_bytes()).is_err());
+    }
+
+    #[test]
+    fn missing_cursor_script_is_rejected() {
+        let absent = std::path::Path::new("/nonexistent-shine-cursor-test/Textures");
+        assert!(load_cursor_source(absent).is_err());
     }
 
     #[test]
