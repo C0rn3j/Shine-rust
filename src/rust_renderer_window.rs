@@ -534,7 +534,7 @@ impl WindowContext {
         let desk_logo = smd.default_effector.eq_ignore_ascii_case(b"desk_modef");
         if desk_logo {
             // Correct the logo in model space, before the entity's yaw is applied.
-            rotatef(90.0, 1.0, 0.0, 0.0);
+            rotatef(-90.0, 1.0, 0.0, 0.0);
         }
 
         (gl.depth_range)(0.0, 1.0);
