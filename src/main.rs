@@ -3331,6 +3331,61 @@ unsafe extern "thiscall" fn rust_renderer_clear_queued_polygon_counts(_this: *mu
     }
 }
 
+unsafe extern "thiscall" fn rust_renderer_clear_resources(this: *mut c_void, flags: u32) {
+    log(&format!("Rust renderer: clear_resources +0x114 flags={flags:#x}"));
+    if (flags & 1) == 0 {
+        return;
+    }
+    RUST_UI_QUAD_QUEUE.with(|slot| slot.borrow_mut().clear());
+    RUST_OWNED_MODELS.with(|slot| {
+        if let Ok(mut guard) = slot.try_borrow_mut() {
+            guard.clear();
+        }
+    });
+    RUST_MODEL_COUNT = 0;
+    RUST_OWNED_EFFECTORS.with(|slot| {
+        if let Ok(mut guard) = slot.try_borrow_mut() {
+            guard.clear();
+        }
+    });
+    RUST_EFFECTOR_TABLE.fill(0);
+    RUST_EFFECTOR_HEADER.count_candidate = 0;
+    RUST_OWNED_TEXTURES.with(|storage| {
+        if let Ok(mut guard) = storage.try_borrow_mut() {
+            guard.clear();
+        }
+    });
+    let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
+    (*registry).items.fill(0);
+    (*registry).high_water = 0;
+    if this.is_null() {
+        return;
+    }
+    let reload = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
+        .and_then(|dir| shine_launcher::rendogl::resource::load_startup_texture_sources(&dir))
+        .and_then(|sources| {
+            RUST_ENGINE_CONTEXT.with(|slot| {
+                let mut guard = slot.try_borrow_mut().map_err(|_| "reentrant context".to_string())?;
+                let context = guard.as_mut().ok_or_else(|| "no context on clear_resources".to_string())?;
+                for (offset, name, source) in [
+                    (0x4378usize, &b"T00/notex"[..], &sources.notex),
+                    (0x437cusize, &b"T00/white"[..], &sources.white),
+                    (0x4380usize, &b"Lens/dot_r"[..], &sources.dot_r),
+                ] {
+                    let index = register_renderer_texture(context, name, source)?;
+                    let address = (*ptr::addr_of!(RUST_TEXTURE_REGISTRY)).items[index as usize];
+                    ptr::write_unaligned(this.cast::<u8>().add(offset).cast::<u32>(), address);
+                }
+                Ok::<(), String>(())
+            })
+        })
+        .and_then(|()| load_renderer_fonts(this));
+    if let Err(error) = reload {
+        log(&format!("Rust renderer: +0x114 clear_resources reload failed: {error}; aborting"));
+        std::process::abort();
+    }
+}
+
 unsafe extern "thiscall" fn rust_renderer_get_selection(_this: *mut c_void) -> *const c_char {
     ptr::addr_of!(RUST_RENDERER_SELECTION).cast::<c_char>()
 }
@@ -3722,6 +3777,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0xa4 / 4).write(rust_renderer_sort_and_render_queued_effectors as *const () as usize);
             table.add(0xfc / 4).write(rust_renderer_effector_delete as *const () as usize);
             table.add(0x104 / 4).write(rust_renderer_clear_queued_polygon_counts as *const () as usize);
+            table.add(0x114 / 4).write(rust_renderer_clear_resources as *const () as usize);
             table.add(0x118 / 4).write(rust_renderer_get_selection as *const () as usize);
             table.add(0x11c / 4).write(rust_renderer_set_selection as *const () as usize);
         }

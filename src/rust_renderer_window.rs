@@ -178,6 +178,7 @@ impl shine_launcher::rendogl::effector::CursorDrawGl for GlCursor {
     fn color_rgba(&mut self, rgba: [u8; 4]) { unsafe { (self.color)(rgba[0], rgba[1], rgba[2], rgba[3]) } }
 }
 
+#[derive(Clone, Copy)]
 struct GlUiQuad {
     enable: unsafe extern "system" fn(u32),
     disable: unsafe extern "system" fn(u32),
@@ -188,6 +189,20 @@ struct GlUiQuad {
     tex_coord_f32: unsafe extern "system" fn(f32, f32),
     vertex_i32: unsafe extern "system" fn(i32, i32),
     end: unsafe extern "system" fn(),
+}
+
+#[derive(Clone, Copy)]
+struct Cached2dGl {
+    ui: GlUiQuad,
+    viewport: unsafe extern "system" fn(i32, i32, i32, i32),
+    scissor: unsafe extern "system" fn(i32, i32, i32, i32),
+    matrix_mode: unsafe extern "system" fn(u32),
+    load_identity: unsafe extern "system" fn(),
+    ortho: unsafe extern "system" fn(f64, f64, f64, f64, f64, f64),
+    depth_range: unsafe extern "system" fn(f64, f64),
+    depth_mask: unsafe extern "system" fn(u8),
+    color4f: unsafe extern "system" fn(f32, f32, f32, f32),
+    get_error: unsafe extern "system" fn() -> u32,
 }
 
 impl shine_launcher::rendogl::effector::UiQuadGl for GlUiQuad {
@@ -249,6 +264,7 @@ pub struct WindowContext {
     delete_texture: Option<unsafe extern "system" fn(i32, *const u32)>,
     texture_error: Option<unsafe extern "system" fn() -> u32>,
     diagnostic_draw: Option<DiagnosticDraw>,
+    cached_2d_gl: Option<Cached2dGl>,
     _thread_bound: std::marker::PhantomData<std::rc::Rc<()>>,
 }
 
@@ -351,6 +367,45 @@ impl WindowContext {
         Ok(())
     }
 
+    unsafe fn ensure_2d_gl(&mut self) -> Result<Cached2dGl, String> {
+        if let Some(cached) = self.cached_2d_gl {
+            return Ok(cached);
+        }
+        let module = self.module;
+        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
+            let address = GetProcAddress(module, name.as_ptr().cast());
+            if address.is_null() {
+                Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len() - 1])))
+            } else {
+                Ok(address)
+            }
+        };
+        let cached = Cached2dGl {
+            ui: GlUiQuad {
+                enable: std::mem::transmute(symbol(b"glEnable\0")?),
+                disable: std::mem::transmute(symbol(b"glDisable\0")?),
+                blend_func: std::mem::transmute(symbol(b"glBlendFunc\0")?),
+                bind: std::mem::transmute(symbol(b"glBindTexture\0")?),
+                color: std::mem::transmute(symbol(b"glColor4ub\0")?),
+                begin: std::mem::transmute(symbol(b"glBegin\0")?),
+                tex_coord_f32: std::mem::transmute(symbol(b"glTexCoord2f\0")?),
+                vertex_i32: std::mem::transmute(symbol(b"glVertex2i\0")?),
+                end: std::mem::transmute(symbol(b"glEnd\0")?),
+            },
+            viewport: std::mem::transmute(symbol(b"glViewport\0")?),
+            scissor: std::mem::transmute(symbol(b"glScissor\0")?),
+            matrix_mode: std::mem::transmute(symbol(b"glMatrixMode\0")?),
+            load_identity: std::mem::transmute(symbol(b"glLoadIdentity\0")?),
+            ortho: std::mem::transmute(symbol(b"glOrtho\0")?),
+            depth_range: std::mem::transmute(symbol(b"glDepthRange\0")?),
+            depth_mask: std::mem::transmute(symbol(b"glDepthMask\0")?),
+            color4f: std::mem::transmute(symbol(b"glColor4f\0")?),
+            get_error: std::mem::transmute(symbol(b"glGetError\0")?),
+        };
+        self.cached_2d_gl = Some(cached);
+        Ok(cached)
+    }
+
     pub unsafe fn set_orthographic_2d_viewport(&mut self, width: i32, height: i32) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -359,34 +414,18 @@ impl WindowContext {
         if width < 1 || height < 1 {
             return Err("invalid 2D viewport dimensions".into());
         }
-        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
-            let address = GetProcAddress(self.module, name.as_ptr().cast());
-            if address.is_null() { Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) } else { Ok(address) }
-        };
-        let viewport: unsafe extern "system" fn(i32, i32, i32, i32) = std::mem::transmute(symbol(b"glViewport\0")?);
-        let scissor: unsafe extern "system" fn(i32, i32, i32, i32) = std::mem::transmute(symbol(b"glScissor\0")?);
-        let matrix_mode: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glMatrixMode\0")?);
-        let load_identity: unsafe extern "system" fn() = std::mem::transmute(symbol(b"glLoadIdentity\0")?);
-        let ortho: unsafe extern "system" fn(f64, f64, f64, f64, f64, f64) = std::mem::transmute(symbol(b"glOrtho\0")?);
-        let disable: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glDisable\0")?);
-        let depth_range: unsafe extern "system" fn(f64, f64) = std::mem::transmute(symbol(b"glDepthRange\0")?);
-        let color4f: unsafe extern "system" fn(f32, f32, f32, f32) = std::mem::transmute(symbol(b"glColor4f\0")?);
-        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
-        let prior = get_error();
-        if prior != 0 { return Err(format!("preexisting GL error {prior:#x}")); }
-        viewport(0, 0, width, height);
-        scissor(0, 0, width, height);
-        matrix_mode(0x1701); // GL_PROJECTION
-        load_identity();
-        ortho(0.0, width as f64, height as f64, 0.0, -100000.0, 100000.0);
-        matrix_mode(0x1700); // GL_MODELVIEW
-        load_identity();
-        disable(0x0b44); // GL_CULL_FACE
-        disable(0x3000); // GL_CLIP_PLANE0
-        depth_range(0.0, 0.0);
-        color4f(1.0, 1.0, 1.0, 1.0);
-        let error = get_error();
-        if error != 0 { return Err(format!("2D viewport GL error {error:#x}")); }
+        let gl = self.ensure_2d_gl()?;
+        (gl.viewport)(0, 0, width, height);
+        (gl.scissor)(0, 0, width, height);
+        (gl.matrix_mode)(0x1701); // GL_PROJECTION
+        (gl.load_identity)();
+        (gl.ortho)(0.0, width as f64, height as f64, 0.0, -100000.0, 100000.0);
+        (gl.matrix_mode)(0x1700); // GL_MODELVIEW
+        (gl.load_identity)();
+        (gl.ui.disable)(0x0b44); // GL_CULL_FACE
+        (gl.ui.disable)(0x3000); // GL_CLIP_PLANE0
+        (gl.depth_range)(0.0, 0.0);
+        (gl.color4f)(1.0, 1.0, 1.0, 1.0);
         Ok(())
     }
 
@@ -410,24 +449,7 @@ impl WindowContext {
                 return Err("UI quad extra layer texture is not owned by this context".into());
             }
         }
-        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
-            let address = GetProcAddress(self.module, name.as_ptr().cast());
-            if address.is_null() { Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) } else { Ok(address) }
-        };
-        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
-        let mut gl = GlUiQuad {
-            enable: std::mem::transmute(symbol(b"glEnable\0")?),
-            disable: std::mem::transmute(symbol(b"glDisable\0")?),
-            blend_func: std::mem::transmute(symbol(b"glBlendFunc\0")?),
-            bind: std::mem::transmute(symbol(b"glBindTexture\0")?),
-            color: std::mem::transmute(symbol(b"glColor4ub\0")?),
-            begin: std::mem::transmute(symbol(b"glBegin\0")?),
-            tex_coord_f32: std::mem::transmute(symbol(b"glTexCoord2f\0")?),
-            vertex_i32: std::mem::transmute(symbol(b"glVertex2i\0")?),
-            end: std::mem::transmute(symbol(b"glEnd\0")?),
-        };
-        let error = get_error();
-        if error != 0 { return Err(format!("preexisting GL error {error:#x}")); }
+        let mut gl = self.ensure_2d_gl()?.ui;
         shine_launcher::rendogl::effector::draw_ui_quad(
             &mut gl,
             texture,
@@ -436,8 +458,6 @@ impl WindowContext {
             quad,
             time_secs,
         ).map_err(str::to_string)?;
-        let error = get_error();
-        if error != 0 { return Err(format!("UI quad draw GL error {error:#x}")); }
         Ok(())
     }
 
@@ -457,47 +477,31 @@ impl WindowContext {
         if !self.registry_textures.contains(&gl_texture) {
             return Err("2D texture quad texture is not owned by this context".into());
         }
-        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
-            let address = GetProcAddress(self.module, name.as_ptr().cast());
-            if address.is_null() { Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) } else { Ok(address) }
-        };
-        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
-        let enable: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glEnable\0")?);
-        let disable: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glDisable\0")?);
-        let blend_func: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBlendFunc\0")?);
-        let depth_mask: unsafe extern "system" fn(u8) = std::mem::transmute(symbol(b"glDepthMask\0")?);
-        let bind: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBindTexture\0")?);
-        let color4ub: unsafe extern "system" fn(u8, u8, u8, u8) = std::mem::transmute(symbol(b"glColor4ub\0")?);
-        let begin: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glBegin\0")?);
-        let tex_coord_2f: unsafe extern "system" fn(f32, f32) = std::mem::transmute(symbol(b"glTexCoord2f\0")?);
-        let vertex_2i: unsafe extern "system" fn(i32, i32) = std::mem::transmute(symbol(b"glVertex2i\0")?);
-        let end: unsafe extern "system" fn() = std::mem::transmute(symbol(b"glEnd\0")?);
-        let error = get_error();
-        if error != 0 { return Err(format!("preexisting GL error {error:#x}")); }
-        disable(0x0b44); // GL_CULL_FACE
-        disable(0x0b71); // GL_DEPTH_TEST
-        enable(0x0de1); // GL_TEXTURE_2D
+        let gl = self.ensure_2d_gl()?;
+        (gl.ui.disable)(0x0b44); // GL_CULL_FACE
+        (gl.ui.disable)(0x0b71); // GL_DEPTH_TEST
+        (gl.ui.enable)(0x0de1); // GL_TEXTURE_2D
         if (flags & 1) != 0 {
-            enable(0x0be2); // GL_BLEND
-            blend_func(0x0302, 0x0303);
+            (gl.ui.enable)(0x0be2); // GL_BLEND
+            (gl.ui.blend_func)(0x0302, 0x0303);
         } else {
-            disable(0x0be2);
+            (gl.ui.disable)(0x0be2);
         }
-        depth_mask(0);
-        color4ub(255, 255, 255, 255);
-        bind(0x0de1, gl_texture);
-        begin(7); // GL_QUADS
-        tex_coord_2f(0.0, 0.0);
-        vertex_2i(x, y);
-        tex_coord_2f(1.0, 0.0);
-        vertex_2i(x + width, y);
-        tex_coord_2f(1.0, 1.0);
-        vertex_2i(x + width, y + height);
-        tex_coord_2f(0.0, 1.0);
-        vertex_2i(x, y + height);
-        end();
-        bind(0x0de1, 0);
-        let error = get_error();
+        (gl.depth_mask)(0);
+        (gl.ui.color)(255, 255, 255, 255);
+        (gl.ui.bind)(0x0de1, gl_texture);
+        (gl.ui.begin)(7); // GL_QUADS
+        (gl.ui.tex_coord_f32)(0.0, 0.0);
+        (gl.ui.vertex_i32)(x, y);
+        (gl.ui.tex_coord_f32)(1.0, 0.0);
+        (gl.ui.vertex_i32)(x + width, y);
+        (gl.ui.tex_coord_f32)(1.0, 1.0);
+        (gl.ui.vertex_i32)(x + width, y + height);
+        (gl.ui.tex_coord_f32)(0.0, 1.0);
+        (gl.ui.vertex_i32)(x, y + height);
+        (gl.ui.end)();
+        (gl.ui.bind)(0x0de1, 0);
+        let error = (gl.get_error)();
         if error != 0 { return Err(format!("2D texture quad GL error {error:#x}")); }
         Ok(())
     }
@@ -704,7 +708,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         get_current_context: None, get_current_dc: None,
         previous_context: ptr::null_mut(), previous_dc: ptr::null_mut(),
         output: ptr::null_mut(), previous_output: ptr::null_mut(), published: false,
-        diagnostic_texture: 0, registry_textures: Vec::new(), delete_texture: None, texture_error: None, diagnostic_draw: None,
+        diagnostic_texture: 0, registry_textures: Vec::new(), delete_texture: None, texture_error: None, diagnostic_draw: None, cached_2d_gl: None,
         _thread_bound: std::marker::PhantomData,
     };
     if let Some(ref engine) = engine {
