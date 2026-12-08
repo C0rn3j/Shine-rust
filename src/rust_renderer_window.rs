@@ -477,12 +477,14 @@ impl WindowContext {
         ent_angles: [f32; 3],
         smd: &shine_launcher::rendogl::smd::SmdModelData,
         gl_texture: u32,
+        gl_layer1: u32,
     ) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
             return Err("3D SMD drawing requires the owning WGL context and DC".into());
         }
-        if gl_texture != 0 && !self.registry_textures.contains(&gl_texture) {
+        if (gl_texture != 0 && !self.registry_textures.contains(&gl_texture))
+            || (gl_layer1 != 0 && !self.registry_textures.contains(&gl_layer1)) {
             return Err("3D SMD texture is not owned by this context".into());
         }
         let gl = self.ensure_2d_gl()?;
@@ -545,19 +547,35 @@ impl WindowContext {
             (gl.ui.disable)(0x0de1);
         }
 
-        (gl.ui.begin)(4); // GL_TRIANGLES
-        for (vi, ti) in &smd.faces {
-            for corner in 0..3 {
-                let tc = smd.texcoords.get(ti[corner] as usize).copied().unwrap_or([0.0, 0.0]);
-                let v = smd.vertices.get(vi[corner] as usize).copied().unwrap_or([0.0, 0.0, 0.0]);
-                (gl.ui.tex_coord_f32)(tc[0], tc[1]);
-                vertex3f(v[0], v[1], v[2]);
+        let emit_smd_tris = || {
+            (gl.ui.begin)(4); // GL_TRIANGLES
+            for (vi, ti) in &smd.faces {
+                for corner in 0..3 {
+                    let tc = smd.texcoords.get(ti[corner] as usize).copied().unwrap_or([0.0, 0.0]);
+                    let v = smd.vertices.get(vi[corner] as usize).copied().unwrap_or([0.0, 0.0, 0.0]);
+                    (gl.ui.tex_coord_f32)(tc[0], tc[1]);
+                    vertex3f(v[0], v[1], v[2]);
+                }
             }
+            (gl.ui.end)();
+        };
+        emit_smd_tris();
+        if gl_layer1 != 0 {
+            (gl.ui.enable)(0x0be2); // GL_BLEND
+            (gl.ui.blend_func)(0x0302, 0x0303); // SRC_ALPHA, ONE_MINUS_SRC_ALPHA
+            (gl.ui.enable)(0x0de1);
+            (gl.ui.bind)(0x0de1, gl_layer1);
+            emit_smd_tris();
+            (gl.ui.disable)(0x0be2);
         }
-        (gl.ui.end)();
         (gl.ui.bind)(0x0de1, 0);
         (gl.ui.disable)(0x0b71);
         (gl.depth_mask)(0);
+        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
+        let err = get_error();
+        if err != 0 {
+            return Err(format!("draw_smd_3d GL error {err:#x}"));
+        }
         Ok(())
     }
 

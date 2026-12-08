@@ -2062,6 +2062,7 @@ struct OwnedRendererModel {
     record: Box<shine_launcher::rendogl::registry::ModelRecord32>,
     smd: Option<shine_launcher::rendogl::smd::SmdModelData>,
     smd_texture_gl: u32,
+    smd_layer1_gl: u32,
 }
 
 unsafe extern "thiscall" fn rust_effector_first_virtual_method(
@@ -3308,7 +3309,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0 });
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0 });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
         addr as *mut c_void
@@ -3494,6 +3495,14 @@ unsafe extern "thiscall" fn rust_renderer_shutdown(this: *mut c_void, arg: i32) 
             }
         }
     });
+    RUST_OWNED_MODELS.with(|models_slot| {
+        if let Ok(mut guard) = models_slot.try_borrow_mut() {
+            for model in guard.iter_mut() {
+                model.smd_texture_gl = 0;
+                model.smd_layer1_gl = 0;
+            }
+        }
+    });
     let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
     (*registry).items.fill(0);
     (*registry).high_water = 0;
@@ -3581,8 +3590,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
         let vp_y = ptr::read_unaligned(frame_input.add(1)) as i32;
         let vp_w = ptr::read_unaligned(frame_input.add(2)) as i32;
         let vp_h = ptr::read_unaligned(frame_input.add(3)) as i32;
-        let fov_x = f32::from_bits(ptr::read_unaligned(frame_input.add(4)));
-        let fov_y = f32::from_bits(ptr::read_unaligned(frame_input.add(5)));
+        let fov_x = f32::from_bits(ptr::read_unaligned(frame_input.add(5)));
+        let fov_y = f32::from_bits(ptr::read_unaligned(frame_input.add(6)));
         let cam_origin = [
             f32::from_bits(ptr::read_unaligned(frame_input.add(7))),
             f32::from_bits(ptr::read_unaligned(frame_input.add(8))),
@@ -3595,6 +3604,12 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
         ];
         let entity_count = ptr::read_unaligned(frame_input.add(0x23)) as usize;
         let entities_ptr = ptr::read_unaligned(frame_input.add(0x24)) as *const u32;
+        static LOGGED_INPUT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if !LOGGED_INPUT.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            log(&format!(
+                "Rust renderer: +0x04c vp=[{vp_x},{vp_y},{vp_w},{vp_h}] fov=({fov_x},{fov_y}) cam_origin={cam_origin:?} cam_angles={cam_angles:?} entity_count={entity_count}"
+            ));
+        }
         if entity_count > 1 && !entities_ptr.is_null() && vp_w > 0 && vp_h > 0 {
             for i in 1..entity_count {
                 let entity = *entities_ptr.add(i) as *const u8;
@@ -3619,12 +3634,48 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                     let eff_ptr = rust_renderer_effector_pending(this, c_name.as_ptr(), -1, 5, 0);
                     if !eff_ptr.is_null() {
                         let eff_idx = (*(eff_ptr as *const shine_launcher::rendogl::registry::EffectorRecord32)).index as usize;
-                        let gl_h = RUST_OWNED_EFFECTORS.with(|es| {
-                            es.borrow().get(eff_idx).and_then(|o| o.as_ref()).map_or(0, |e| e.texture_gl_handle)
+                        let handles = RUST_ENGINE_CONTEXT.with(|ctx_slot| {
+                            let mut ctx_slot = ctx_slot.borrow_mut();
+                            let context = ctx_slot.as_mut().ok_or("no context for SMD effector")?;
+                            RUST_OWNED_EFFECTORS.with(|es| {
+                                let mut effectors = es.borrow_mut();
+                                let e = effectors.get_mut(eff_idx).and_then(Option::as_mut)
+                                    .ok_or("missing SMD effector")?;
+                                if e.texture_gl_handle == 0 {
+                                    let (handle, bw, bh) = resolve_named_texture_for_context(
+                                        context, e.ui_state.texture_name.as_ref(), e.record.flags,
+                                    )?;
+                                    let mut extras = Vec::with_capacity(e.ui_state.extra_layers.len());
+                                    let (mut w, mut h) = (bw, bh);
+                                    for layer in &e.ui_state.extra_layers {
+                                        let (eh, ew, eh_h) = resolve_named_texture_for_context(
+                                            context, layer.texture_name.as_ref(), e.record.flags,
+                                        )?;
+                                        w = w.max(ew);
+                                        h = h.max(eh_h);
+                                        extras.push((eh, ew, eh_h));
+                                    }
+                                    e.texture_gl_handle = handle;
+                                    e.base_tex_width = bw;
+                                    e.base_tex_height = bh;
+                                    e.extra_layer_handles = extras;
+                                    e.texture_width = w;
+                                    e.texture_height = h;
+                                }
+                                Ok::<_, String>((e.texture_gl_handle, e.extra_layer_handles.first().map_or(0, |l| l.0)))
+                            })
                         });
+                        let (gl_h, gl_h1) = match handles {
+                            Ok(handles) => handles,
+                            Err(error) => {
+                                log(&format!("Rust renderer: SMD effector texture reload failed: {error}"));
+                                continue;
+                            }
+                        };
                         RUST_OWNED_MODELS.with(|models_slot| {
                             if let Some(m) = models_slot.borrow_mut().get_mut(model_index) {
                                 m.smd_texture_gl = gl_h;
+                                m.smd_layer1_gl = gl_h1;
                             }
                         });
                     }
@@ -3647,7 +3698,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 let ent_pitch = ptr::read_unaligned(entity.add(0x190).cast::<f32>());
                                 let ent_yaw = ptr::read_unaligned(entity.add(0x194).cast::<f32>());
                                 let ent_roll = ptr::read_unaligned(entity.add(0x198).cast::<f32>());
-                                let _ = context.draw_smd_3d(
+                                let draw_res = context.draw_smd_3d(
                                     height,
                                     [vp_x, vp_y, vp_w, vp_h],
                                     fov_x,
@@ -3658,7 +3709,18 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     [ent_pitch, ent_yaw, ent_roll],
                                     smd,
                                     model.smd_texture_gl,
+                                    model.smd_layer1_gl,
                                 );
+                                static FRAME_CTR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+                                let fnum = FRAME_CTR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                if fnum == 0 || fnum == 30 {
+                                    log(&format!(
+                                        "Rust renderer: +0x04c f={fnum} draw_smd_3d model_idx={model_index} ent_origin={ent_origin:?} ent_angles=[{ent_pitch},{ent_yaw},{ent_roll}] gl_tex={} gl_l1={} scale={} res={draw_res:?}",
+                                        model.smd_texture_gl,
+                                        model.smd_layer1_gl,
+                                        smd.scale
+                                    ));
+                                }
                             }
                         }
                     }

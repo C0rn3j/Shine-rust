@@ -62,11 +62,11 @@ impl SmdModelData {
         let mut bounds_max = [f32::MIN; 3];
         for i in 0..vertex_count {
             let off = i * 0x28;
-            let p = [
-                read_f32(&v_bytes, off) * scale,
-                read_f32(&v_bytes, off + 4) * scale,
-                read_f32(&v_bytes, off + 8) * scale,
-            ];
+            let raw_x = read_f32(&v_bytes, off) * scale;
+            let raw_y = read_f32(&v_bytes, off + 4) * scale;
+            let raw_z = read_f32(&v_bytes, off + 8) * scale;
+            // FinalizeSmdModelCoordinates converts SMD (x, y, z) -> Shine (-z, -x, y).
+            let p = [-raw_z, -raw_x, raw_y];
             for k in 0..3 {
                 if p[k] < bounds_min[k] { bounds_min[k] = p[k]; }
                 if p[k] > bounds_max[k] { bounds_max[k] = p[k]; }
@@ -94,7 +94,7 @@ impl SmdModelData {
         let mut texcoords = Vec::with_capacity(texcoord_count);
         for i in 0..texcoord_count {
             let off = i * 8;
-            texcoords.push([read_f32(&tc_bytes, off), read_f32(&tc_bytes, off + 4)]);
+            texcoords.push([read_f32(&tc_bytes, off), 1.0 - read_f32(&tc_bytes, off + 4)]);
         }
 
         let f_bytes = archive
