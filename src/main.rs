@@ -3284,8 +3284,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                         match shine_launcher::rendogl::smd::SmdModelData::parse(&file_bytes) {
                             Ok(parsed) => {
                                 record.model_type = 3;
-                                record.bounds_min = parsed.bounds_min;
-                                record.bounds_max = parsed.bounds_max;
+                                (record.bounds_min, record.bounds_max) = parsed.render_bounds();
                                 record.radius = parsed.radius;
                                 log(&format!(
                                     "Rust renderer: parsed SMD model \"{}\" verts={} faces={} bounds={:?}..{:?} r={}",

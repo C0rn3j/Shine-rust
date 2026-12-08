@@ -29,6 +29,19 @@ fn read_f32(bytes: &[u8], offset: usize) -> f32 {
 }
 
 impl SmdModelData {
+    /// Bounds after the model-space transform used to render Desk_modef.
+    /// The menu uses the vertical extent to choose its camera distance.
+    pub fn render_bounds(&self) -> ([f32; 3], [f32; 3]) {
+        if self.default_effector.eq_ignore_ascii_case(b"desk_modef") {
+            (
+                [self.bounds_min[0], self.bounds_min[2], -self.bounds_max[1]],
+                [self.bounds_max[0], self.bounds_max[2], -self.bounds_min[1]],
+            )
+        } else {
+            (self.bounds_min, self.bounds_max)
+        }
+    }
+
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
         let archive = ResourceArchive::parse(bytes).map_err(|e| format!("invalid SMD archive: {e:?}"))?;
         let info = archive
@@ -142,6 +155,9 @@ mod tests {
         assert_eq!(model.texcoords.len(), 81);
         assert_eq!(model.faces.len(), 60);
         assert!(model.radius > 0.0);
+        let (min, max) = model.render_bounds();
+        assert_eq!(min[2], -model.bounds_max[1]);
+        assert_eq!(max[2], -model.bounds_min[1]);
         for (vi, ti) in &model.faces {
             assert!(vi.iter().all(|&v| (v as usize) < model.vertices.len()));
             assert!(ti.iter().all(|&t| (t as usize) < model.texcoords.len()));
