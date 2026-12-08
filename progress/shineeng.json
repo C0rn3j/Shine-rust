@@ -2,6 +2,22 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x13b780": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::construct_app", "src/native_startup.rs::attempt"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
+      "notes": "Owned model records cwd and five cleared fields; not binary layout, vtable, system-interface publication, or Win32 log window. Stops before clock seed and app initializer."
+    },
+    "0x130a40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::construct_app"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
+      "notes": "Uses host current_dir rather than the original 256-byte ANSI _getcwd buffer and assertion; base system interface and Win32 log window are not implemented."
+    },
     "0x124ad0": {
       "implementation": "candidate",
       "verification": "unverified",

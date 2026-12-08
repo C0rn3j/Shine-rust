@@ -1,6 +1,6 @@
 //! First native startup boundary, not a complete engine implementation.
 
-use std::{fmt, io};
+use std::{fmt, io, path::PathBuf};
 use crate::startup::{self, Config};
 
 /// Run the native startup path with a console diagnostic on failure.
@@ -25,27 +25,42 @@ pub fn allocate_wrapper<T>(size: u32, allocate: impl FnOnce(u32) -> Option<T>) -
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum StartupError {
-    AllocationFailed,
+    AllocationFailed(u32),
     ProfilesReadFailed(io::ErrorKind),
     UnsupportedProfilesLine(usize),
     UnsupportedProfileFilename(Vec<u8>),
     ProfileReadFailed(io::ErrorKind),
     UnsupportedProfileLine(usize),
-    MissingAppConstructor { profile: Vec<u8>, dedicated: bool },
+    WorkingDirectoryFailed(io::ErrorKind),
+    MissingAppInitialization { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::AllocationFailed => write!(f, "native allocation of 0x9c bytes failed"),
+            Self::AllocationFailed(size) => write!(f, "native allocation of {size:#x} bytes failed"),
             Self::ProfilesReadFailed(kind) => write!(f, "cannot read Profiles.ini: {kind:?}; no game was launched"),
             Self::UnsupportedProfilesLine(line) => write!(f, "unsupported Profiles.ini record at line {line}; no game was launched"),
             Self::UnsupportedProfileFilename(name) => write!(f, "unsupported profile filename bytes {name:02x?}; no game was launched"),
             Self::ProfileReadFailed(kind) => write!(f, "cannot read selected profile: {kind:?}; no game was launched"),
             Self::UnsupportedProfileLine(line) => write!(f, "unsupported selected profile record at line {line}; no game was launched"),
-            Self::MissingAppConstructor { profile, dedicated } => write!(f, "startup stopped at CRealShineApp_construct (ShineEng RVA 0x13b780), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::WorkingDirectoryFailed(kind) => write!(f, "cannot capture startup working directory: {kind:?}; no game was launched"),
+            Self::MissingAppInitialization { profile, dedicated } => write!(f, "startup stopped before timeGetTime/srand and CRealShineApp_mfInitialize (ShineEng RVA 0x13cc30), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
+}
+
+/// Native-owned model of the observed constructor state. The original creates
+/// a Windows log window and publishes a vtable; neither is represented here.
+#[derive(Debug, PartialEq, Eq)]
+pub struct NativeApp {
+    pub working_directory: PathBuf,
+    pub cleared_app_fields: [u32; 5],
+}
+
+pub fn construct_app(working_directory: io::Result<PathBuf>) -> Result<NativeApp, StartupError> {
+    let working_directory = working_directory.map_err(|error| StartupError::WorkingDirectoryFailed(error.kind()))?;
+    Ok(NativeApp { working_directory, cleared_app_fields: [0; 5] })
 }
 
 /// Model ShineRun's byte-oriented splitting of WinMain's command line.
@@ -107,7 +122,7 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
         bytes.try_reserve_exact(size as usize).ok()?;
         bytes.resize(size as usize, 0);
         Some(bytes)
-    }).ok_or(StartupError::AllocationFailed);
+    }).ok_or(StartupError::AllocationFailed(0x9c));
     let profile_storage = allocate()?;
     let profiles = std::fs::read("Profiles.ini");
     let name = select_profile(profiles.as_deref().map_err(|error| error.kind()))?;
@@ -117,7 +132,14 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let args = initialize_arguments(args);
     let refs = args.iter().map(Vec::as_slice).collect::<Vec<_>>();
     let dedicated = startup::find_option(&refs, b"-dedicated").is_some();
-    Err(StartupError::MissingAppConstructor { profile: name, dedicated })
+    let _app_storage = allocate_wrapper(0x48, |size| {
+        let mut bytes = Vec::<u8>::new();
+        bytes.try_reserve_exact(size as usize).ok()?;
+        bytes.resize(size as usize, 0);
+        Some(bytes)
+    }).ok_or(StartupError::AllocationFailed(0x48))?;
+    let _app = construct_app(std::env::current_dir())?;
+    Err(StartupError::MissingAppInitialization { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -155,5 +177,13 @@ mod tests {
         assert_eq!(startup::find_option(&refs, b"-dedicated"), Some(4));
         assert_eq!(initialize_arguments(&vec![b"x".to_vec(); 80]).len(), 50);
         assert_eq!(initialize_arguments(&[b"-SAFE".to_vec()]).len(), 2);
+    }
+
+    #[test]
+    fn app_model_captures_directory_and_initial_fields() {
+        let app = construct_app(Ok(PathBuf::from("sample"))).unwrap();
+        assert_eq!(app.working_directory, PathBuf::from("sample"));
+        assert_eq!(app.cleared_app_fields, [0; 5]);
+        assert_eq!(construct_app(Err(io::ErrorKind::NotFound.into())), Err(StartupError::WorkingDirectoryFailed(io::ErrorKind::NotFound)));
     }
 }
