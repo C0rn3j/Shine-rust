@@ -2036,6 +2036,8 @@ static mut RUST_FIND_CVAR: u32 = 0;
 static mut RUST_REGISTER_CVAR: u32 = 0;
 static mut RUST_WINDOW_INPUTS: [u32; 3] = [0; 3];
 static mut RUST_TEXTURE_DIRECTORY: u32 = 0;
+static mut RUST_CURSOR_X_PTR: *mut i32 = ptr::null_mut();
+static mut RUST_CURSOR_Y_PTR: *mut i32 = ptr::null_mut();
 static mut RUST_RENDERER_SELECTION: [u8; 256] = [0; 256];
 thread_local! {
     // Experimental engine-return mode only; destroyed on this thread's exit.
@@ -2774,49 +2776,53 @@ unsafe extern "thiscall" fn rust_renderer_get_font_glyph_height(this: *mut c_voi
 
 static mut RUST_FONT_LINE_PTRS: [usize; 64] = [0; 64];
 static mut RUST_FONT_LINE_BUF: [u8; 4096] = [0; 4096];
+static mut RUST_WRAP_LINE_PTRS: [usize; 64] = [0; 64];
+static mut RUST_WRAP_LINE_BUF: [u8; 4096] = [0; 4096];
 
-unsafe extern "thiscall" fn rust_renderer_measure_and_wrap_font_text(
+unsafe fn wrap_font_text_into(
     this: *mut c_void,
     text: *const c_char,
     font_index: i32,
+    start_x: i32,
+    ptrs: &mut [usize; 64],
+    buf: &mut [u8; 4096],
     out_width: *mut i32,
     out_height: *mut i32,
 ) -> *const *const c_char {
-    let ptrs = ptr::addr_of_mut!(RUST_FONT_LINE_PTRS);
-    (*ptrs).fill(0);
+    ptrs.fill(0);
     if this.is_null() || text.is_null() {
         if !out_width.is_null() { ptr::write_unaligned(out_width, 0); }
         if !out_height.is_null() { ptr::write_unaligned(out_height, 0); }
-        return (*ptrs).as_ptr().cast();
+        return ptrs.as_ptr().cast();
     }
     let font_idx = if (0..4).contains(&font_index) { font_index as usize } else { 0 };
-    let font = &*this.cast::<u8>().add(0x10 + font_idx * 0x858)
+    let font = &*this.cast::<u8>()
+        .add(0x38 + font_idx * std::mem::size_of::<shine_launcher::rendogl::font::FontSlot32>())
         .cast::<shine_launcher::rendogl::font::FontSlot32>();
     let max_width = ptr::read_unaligned(this.cast::<u8>().add(4).cast::<i32>());
-    let buf = ptr::addr_of_mut!(RUST_FONT_LINE_BUF);
     let src = std::ffi::CStr::from_ptr(text).to_bytes();
 
     let mut line_count = 0usize;
     let mut buf_pos = 0usize;
     let mut line_start = 0usize;
     let mut i = 0usize;
-    let mut x = 0i32;
+    let mut x = start_x;
     let mut max_x = 0i32;
     let mut last_space_x = -1i32;
     let mut last_space_idx = 0usize;
 
-    let emit_line = |start: usize, end: usize, line_count: &mut usize, buf_pos: &mut usize| {
-        if *line_count + 1 >= (*ptrs).len() {
+    let mut emit_line = |start: usize, end: usize, line_count: &mut usize, buf_pos: &mut usize| {
+        if *line_count + 1 >= ptrs.len() {
             return;
         }
         let len = end.saturating_sub(start);
-        if *buf_pos + len + 1 > (*buf).len() {
+        if *buf_pos + len + 1 > buf.len() {
             return;
         }
-        let dst = (*buf).as_mut_ptr().add(*buf_pos);
+        let dst = buf.as_mut_ptr().add(*buf_pos);
         ptr::copy_nonoverlapping(src.as_ptr().add(start), dst, len);
         *dst.add(len) = 0;
-        (*ptrs)[*line_count] = dst as usize;
+        ptrs[*line_count] = dst as usize;
         *line_count += 1;
         *buf_pos += len + 1;
     };
@@ -2827,7 +2833,7 @@ unsafe extern "thiscall" fn rust_renderer_measure_and_wrap_font_text(
             emit_line(line_start, i, &mut line_count, &mut buf_pos);
             last_space_x = -1;
             line_start = i + 1;
-            x = 0;
+            x = start_x;
             i += 1;
             continue;
         }
@@ -2884,7 +2890,7 @@ unsafe extern "thiscall" fn rust_renderer_measure_and_wrap_font_text(
                         i = last_space_idx;
                     }
                     line_start = i + 1;
-                    x = 0;
+                    x = start_x;
                     last_space_x = -1;
                 }
             }
@@ -2894,7 +2900,7 @@ unsafe extern "thiscall" fn rust_renderer_measure_and_wrap_font_text(
     if i > line_start {
         emit_line(line_start, i, &mut line_count, &mut buf_pos);
     }
-    (*ptrs)[line_count] = 0;
+    ptrs[line_count] = 0;
     if !out_width.is_null() {
         ptr::write_unaligned(out_width, max_x);
     }
@@ -2902,7 +2908,197 @@ unsafe extern "thiscall" fn rust_renderer_measure_and_wrap_font_text(
         let height = if line_count == 0 { 0 } else { font.line_height * line_count as i32 };
         ptr::write_unaligned(out_height, height);
     }
-    (*ptrs).as_ptr().cast()
+    ptrs.as_ptr().cast()
+}
+
+unsafe extern "thiscall" fn rust_renderer_wrap_font_text_from_current_cursor(
+    this: *mut c_void,
+    text: *const c_char,
+    font_index: i32,
+    out_width: *mut i32,
+) -> *const *const c_char {
+    let start_x = if RUST_CURSOR_X_PTR.is_null() { 0 } else { ptr::read_unaligned(RUST_CURSOR_X_PTR) };
+    wrap_font_text_into(
+        this,
+        text,
+        font_index,
+        start_x,
+        &mut *ptr::addr_of_mut!(RUST_WRAP_LINE_PTRS),
+        &mut *ptr::addr_of_mut!(RUST_WRAP_LINE_BUF),
+        out_width,
+        ptr::null_mut(),
+    )
+}
+
+unsafe extern "thiscall" fn rust_renderer_measure_and_wrap_font_text(
+    this: *mut c_void,
+    text: *const c_char,
+    font_index: i32,
+    out_width: *mut i32,
+    out_height: *mut i32,
+) -> *const *const c_char {
+    wrap_font_text_into(
+        this,
+        text,
+        font_index,
+        0,
+        &mut *ptr::addr_of_mut!(RUST_FONT_LINE_PTRS),
+        &mut *ptr::addr_of_mut!(RUST_FONT_LINE_BUF),
+        out_width,
+        out_height,
+    )
+}
+
+unsafe extern "thiscall" fn rust_renderer_draw_formatted_font_text(
+    this: *mut c_void,
+    text: *const c_char,
+    flags: u32,
+    max_x: i32,
+    flush: i32,
+) -> u32 {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log("Rust renderer: entered +0x004 draw_formatted_font_text");
+    }
+    if this.is_null() || text.is_null() {
+        return 1;
+    }
+    if flush != 0 {
+        rust_renderer_sort_and_render_queued_effectors(this, 0);
+        rust_renderer_reset_render_queue(this);
+    }
+    let font_idx = rust_renderer_get_font_index(this).clamp(0, 3) as usize;
+    let font = &*this.cast::<u8>()
+        .add(0x38 + font_idx * std::mem::size_of::<shine_launcher::rendogl::font::FontSlot32>())
+        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+    let mut total_width = 0i32;
+    let lines = rust_renderer_wrap_font_text_from_current_cursor(this, text, font_idx as i32, &mut total_width);
+    let mut line_count = 0usize;
+    while !(*lines.add(line_count)).is_null() {
+        line_count += 1;
+    }
+    if line_count == 0 {
+        return 1;
+    }
+    let screen_w = ptr::read_unaligned(this.cast::<u8>().add(4).cast::<i32>());
+    let screen_h = ptr::read_unaligned(this.cast::<u8>().add(8).cast::<i32>());
+    let cur_x = if RUST_CURSOR_X_PTR.is_null() { 0 } else { ptr::read_unaligned(RUST_CURSOR_X_PTR) };
+    let cur_y = if RUST_CURSOR_Y_PTR.is_null() { 0 } else { ptr::read_unaligned(RUST_CURSOR_Y_PTR) };
+
+    let mut y = if (flags & 2) != 0 {
+        let next_y = cur_y - font.line_height * line_count as i32;
+        if !RUST_CURSOR_Y_PTR.is_null() {
+            ptr::write_unaligned(RUST_CURSOR_Y_PTR, next_y);
+        }
+        next_y
+    } else if (flags & 4) != 0 {
+        if !RUST_CURSOR_X_PTR.is_null() {
+            ptr::write_unaligned(RUST_CURSOR_X_PTR, (screen_w - cur_x) / 2 - total_width / 2);
+        }
+        (screen_h - cur_y) / 2 - (font.line_height * line_count as i32) / 2
+    } else {
+        cur_y
+    };
+
+    let mut rgba = [1.0f32; 4];
+    let mut x = if RUST_CURSOR_X_PTR.is_null() { 0 } else { ptr::read_unaligned(RUST_CURSOR_X_PTR) };
+    for line_idx in 0..line_count {
+        let line_ptr = *lines.add(line_idx);
+        if (flags & 8) != 0 {
+            let mut line_w = 0i32;
+            let mut line_h = 0i32;
+            rust_renderer_measure_and_wrap_font_text(this, line_ptr, font_idx as i32, &mut line_w, &mut line_h);
+            x = screen_w / 2 - line_w / 2;
+            if !RUST_CURSOR_X_PTR.is_null() {
+                ptr::write_unaligned(RUST_CURSOR_X_PTR, x);
+            }
+        } else {
+            x = if RUST_CURSOR_X_PTR.is_null() { 0 } else { ptr::read_unaligned(RUST_CURSOR_X_PTR) };
+        }
+        let line_bytes = std::ffi::CStr::from_ptr(line_ptr).to_bytes();
+        let mut i = 0usize;
+        while i < line_bytes.len() {
+            let ch = line_bytes[i];
+            if ch == b'\\' && i + 1 < line_bytes.len() {
+                let esc = line_bytes[i + 1];
+                if esc == b'b' || esc == b'c' {
+                    let start = i + 2;
+                    let mut end = start;
+                    while end < line_bytes.len() && line_bytes[end] != b'|' {
+                        end += 1;
+                    }
+                    if esc == b'c' {
+                        let s = String::from_utf8_lossy(&line_bytes[start..end]);
+                        let mut parts = s.split_whitespace().filter_map(|p| p.parse::<i32>().ok());
+                        if let (Some(r), Some(g), Some(b), Some(a)) = (parts.next(), parts.next(), parts.next(), parts.next()) {
+                            rgba = [r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, a as f32 / 255.0];
+                        }
+                    }
+                    i = if end < line_bytes.len() { end + 1 } else { end };
+                    continue;
+                } else if esc == b't' {
+                    let mut end = i + 2;
+                    let mut val = 0i32;
+                    while end < line_bytes.len() && line_bytes[end].is_ascii_digit() {
+                        val = val.saturating_mul(10).saturating_add((line_bytes[end] - b'0') as i32);
+                        end += 1;
+                    }
+                    if val > 0 {
+                        x = val;
+                    }
+                    if end < line_bytes.len() && line_bytes[end] == b'|' {
+                        end += 1;
+                    }
+                    i = end;
+                    continue;
+                }
+            }
+            if ch == b'\r' {
+                i += 1;
+                continue;
+            }
+            if ch == b' ' {
+                x += font.space_advance;
+            } else {
+                let mut glyph_idx = ch.wrapping_sub(0x21) as usize;
+                if font.glyph_count <= glyph_idx as i32 {
+                    glyph_idx = 0;
+                }
+                if let Some(glyph) = font.glyphs.get(glyph_idx) {
+                    let dst = [x, y, glyph.width as i32, glyph.height as i32];
+                    let mut src = [glyph.x as i32, glyph.y as i32, glyph.width as i32, glyph.height as i32];
+                    rust_renderer_queue_partial_effector_quad(
+                        this,
+                        font.effector as *mut c_void,
+                        dst.as_ptr(),
+                        src.as_mut_ptr(),
+                        rgba.as_ptr(),
+                        font.inv_tex_width,
+                        font.inv_tex_height,
+                    );
+                    x += glyph.width as i32 + font.glyph_spacing;
+                    if max_x > 0 && x >= max_x {
+                        break;
+                    }
+                }
+            }
+            i += 1;
+        }
+        if max_x > 0 && x >= max_x {
+            break;
+        }
+        y += font.line_height;
+    }
+    if flush != 0 {
+        rust_renderer_sort_and_render_queued_effectors(this, 0);
+    }
+    if (flags & 2) == 0 && !RUST_CURSOR_Y_PTR.is_null() {
+        ptr::write_unaligned(RUST_CURSOR_Y_PTR, y);
+    }
+    if !RUST_CURSOR_X_PTR.is_null() {
+        ptr::write_unaligned(RUST_CURSOR_X_PTR, x);
+    }
+    1
 }
 
 unsafe extern "thiscall" fn rust_renderer_draw_scaled_font_glyph(
@@ -3386,6 +3582,8 @@ unsafe extern "thiscall" fn rust_render_load(
         table.add(0xac / 4).write(rust_renderer_texture_load as *const () as usize);
         table.add(0xf4 / 4).write(rust_renderer_effector_pending as *const () as usize);
         if unsafe_renderer_return_enabled() {
+            table.add(0x00 / 4).write(rust_renderer_wrap_font_text_from_current_cursor as *const () as usize);
+            table.add(0x04 / 4).write(rust_renderer_draw_formatted_font_text as *const () as usize);
             table.add(0x08 / 4).write(rust_renderer_measure_and_wrap_font_text as *const () as usize);
             table.add(0x0c / 4).write(rust_renderer_draw_scaled_font_glyph as *const () as usize);
             table.add(0x10 / 4).write(rust_renderer_select_font_index as *const () as usize);
@@ -3440,6 +3638,8 @@ unsafe extern "thiscall" fn rust_render_load(
         RUST_FIND_CVAR = ptr::read_unaligned(bytes.add(0x84).cast::<u32>());
         RUST_REGISTER_CVAR = ptr::read_unaligned(bytes.add(0x7c).cast::<u32>());
         RUST_TEXTURE_DIRECTORY = ptr::read_unaligned(bytes.add(0x14).cast::<u32>());
+        RUST_CURSOR_X_PTR = ptr::read_unaligned(bytes.add(0x48).cast::<u32>()) as *mut i32;
+        RUST_CURSOR_Y_PTR = ptr::read_unaligned(bytes.add(0x4c).cast::<u32>()) as *mut i32;
         RUST_WINDOW_INPUTS = [
             ptr::read_unaligned(bytes.add(0x9c).cast::<u32>()),
             ptr::read_unaligned(bytes.add(0xa0).cast::<u32>()),
