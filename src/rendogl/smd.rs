@@ -1,21 +1,5 @@
 use super::resource::ResourceArchive;
 
-/// Temporary animated approximation of the shipped Sparks::Fire3 procedure.
-/// The original particle simulation is not implemented yet.
-pub fn desk_fire_frame(frame: u32, palette: &[[u8; 4]; 256]) -> Vec<[u8; 4]> {
-    let mut pixels = Vec::with_capacity(128 * 128);
-    for y in 0..128 {
-        for x in 0..128 {
-            let wave = ((x as f32 * 0.13 + frame as f32 * 0.08).sin()
-                + (y as f32 * 0.11 - frame as f32 * 0.12).sin()
-                + ((x + y) as f32 * 0.075 + frame as f32 * 0.05).sin()) / 6.0 + 0.5;
-            let heat = wave.clamp(0.0, 1.0);
-            pixels.push(palette[(heat * 255.0) as usize]);
-        }
-    }
-    pixels
-}
-
 #[derive(Debug, Clone)]
 pub struct SmdModelData {
     pub default_effector: Vec<u8>,
@@ -145,16 +129,6 @@ impl SmdModelData {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn desk_fire_is_animated_and_opaque() {
-        let palette = std::array::from_fn(|i| [i as u8, 0, 0, 255]);
-        let a = desk_fire_frame(0, &palette);
-        let b = desk_fire_frame(10, &palette);
-        assert_eq!(a.len(), 128 * 128);
-        assert_ne!(a, b);
-        assert!(a.iter().all(|p| p[3] == 255 && p[0] >= p[1] && p[1] >= p[2]));
-    }
 
     #[test]
     fn parses_desk_logo_smd_when_supplied() {
