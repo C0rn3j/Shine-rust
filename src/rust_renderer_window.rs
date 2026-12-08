@@ -427,6 +427,65 @@ impl WindowContext {
         Ok(())
     }
 
+    pub unsafe fn draw_texture_quad_2d(
+        &mut self,
+        gl_texture: u32,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        flags: u32,
+    ) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("2D texture quad drawing requires the owning WGL context and DC".into());
+        }
+        if !self.registry_textures.contains(&gl_texture) {
+            return Err("2D texture quad texture is not owned by this context".into());
+        }
+        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
+            let address = GetProcAddress(self.module, name.as_ptr().cast());
+            if address.is_null() { Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) } else { Ok(address) }
+        };
+        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
+        let enable: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glEnable\0")?);
+        let disable: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glDisable\0")?);
+        let blend_func: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBlendFunc\0")?);
+        let depth_mask: unsafe extern "system" fn(u8) = std::mem::transmute(symbol(b"glDepthMask\0")?);
+        let bind: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBindTexture\0")?);
+        let color4ub: unsafe extern "system" fn(u8, u8, u8, u8) = std::mem::transmute(symbol(b"glColor4ub\0")?);
+        let begin: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glBegin\0")?);
+        let tex_coord_2f: unsafe extern "system" fn(f32, f32) = std::mem::transmute(symbol(b"glTexCoord2f\0")?);
+        let vertex_2i: unsafe extern "system" fn(i32, i32) = std::mem::transmute(symbol(b"glVertex2i\0")?);
+        let end: unsafe extern "system" fn() = std::mem::transmute(symbol(b"glEnd\0")?);
+        let error = get_error();
+        if error != 0 { return Err(format!("preexisting GL error {error:#x}")); }
+        enable(0x0de1); // GL_TEXTURE_2D
+        if (flags & 1) != 0 {
+            enable(0x0be2); // GL_BLEND
+            blend_func(0x0302, 0x0303);
+        } else {
+            disable(0x0be2);
+        }
+        depth_mask(0);
+        color4ub(255, 255, 255, 255);
+        bind(0x0de1, gl_texture);
+        begin(7); // GL_QUADS
+        tex_coord_2f(0.0, 0.0);
+        vertex_2i(x, y);
+        tex_coord_2f(1.0, 0.0);
+        vertex_2i(x + width, y);
+        tex_coord_2f(1.0, 1.0);
+        vertex_2i(x + width, y + height);
+        tex_coord_2f(0.0, 1.0);
+        vertex_2i(x, y + height);
+        end();
+        bind(0x0de1, 0);
+        let error = get_error();
+        if error != 0 { return Err(format!("2D texture quad GL error {error:#x}")); }
+        Ok(())
+    }
+
     pub unsafe fn clear_buffers(&mut self, r: f32, g: f32, b: f32, a: f32, mask: u32) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {

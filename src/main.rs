@@ -2967,6 +2967,57 @@ unsafe extern "thiscall" fn rust_renderer_shutdown(this: *mut c_void, arg: i32) 
     });
 }
 
+unsafe extern "thiscall" fn rust_renderer_draw_texture_quad_2d(
+    _this: *mut c_void,
+    texture: *const c_void,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    flags: u32,
+) -> u32 {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log("Rust renderer: entered +0x074 draw_texture_quad_2d");
+    }
+    if texture.is_null() {
+        return 0;
+    }
+    let gl_handle = (*texture.cast::<shine_launcher::rendogl::registry::TextureRecord32>()).gl_handle;
+    let result = RUST_ENGINE_CONTEXT.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        slot.as_mut().ok_or_else(|| "no context on quad draw thread".to_string())
+            .and_then(|context| context.draw_texture_quad_2d(gl_handle, x, y, width, height, flags))
+    });
+    if let Err(error) = result {
+        log(&format!("Rust renderer: +0x074 draw_texture_quad_2d failed: {error}; aborting"));
+        std::process::abort();
+    }
+    1
+}
+
+unsafe extern "thiscall" fn rust_renderer_draw_texture_quad_by_registry_index(
+    this: *mut c_void,
+    index: i32,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    flags: u32,
+) {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log(&format!("Rust renderer: entered +0x070 draw_texture_quad_by_registry_index index={index}"));
+    }
+    let registry = ptr::addr_of!(RUST_TEXTURE_REGISTRY);
+    if index < 0 || (index as usize) >= (*registry).items.len() {
+        log(&format!("Rust renderer: +0x070 invalid texture index={index}; aborting"));
+        std::process::abort();
+    }
+    let texture = (*registry).items[index as usize] as *const c_void;
+    rust_renderer_draw_texture_quad_2d(this, texture, x, y, width, height, flags);
+}
+
 unsafe extern "thiscall" fn rust_renderer_begin_frame(
     _this: *mut c_void, _arg1: u32, separation: f32, _arg3: u32, _arg4: u32,
 ) -> u32 {
@@ -3215,6 +3266,8 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
             table.add(0x50 / 4).write(rust_renderer_load_model_by_name as *const () as usize);
             table.add(0x58 / 4).write(rust_renderer_clear_buffers as *const () as usize);
+            table.add(0x70 / 4).write(rust_renderer_draw_texture_quad_by_registry_index as *const () as usize);
+            table.add(0x74 / 4).write(rust_renderer_draw_texture_quad_2d as *const () as usize);
             table.add(0x94 / 4).write(rust_renderer_queue_partial_effector_quad_by_index as *const () as usize);
             table.add(0x98 / 4).write(rust_renderer_queue_partial_effector_quad as *const () as usize);
             table.add(0xa0 / 4).write(rust_renderer_reset_render_queue as *const () as usize);
