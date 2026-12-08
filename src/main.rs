@@ -3352,6 +3352,7 @@ unsafe extern "thiscall" fn rust_renderer_clear_resources(this: *mut c_void, fla
             guard.clear();
         }
     });
+    RUST_MODEL_TABLE.fill(0);
     RUST_MODEL_COUNT = 0;
     RUST_OWNED_EFFECTORS.with(|slot| {
         if let Ok(mut guard) = slot.try_borrow_mut() {

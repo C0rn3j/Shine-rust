@@ -236,7 +236,7 @@ impl ModelRecord32 {
             name,
             registry_index: index,
             needs_load: 0,
-            loaded: 0,
+            loaded: 1,
             model_type: 0,
             unknown_114: 0,
             bounds_min: [0.0; 3],
