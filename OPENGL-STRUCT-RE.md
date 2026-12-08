@@ -651,6 +651,17 @@ It does not reproduce reverse, loop, blend, action replacement, event callback
 mutation or the DLL's complete boundary semantics. In particular it must not
 be treated as a safe implementation of gameplay callback dispatch.
 
+Further ShineEng disassembly (`0x1011d330..0x1011d41f`) links that pistol
+descriptor to weapon state: after selecting the current weapon it starts
+descriptor `0x10190d50`; in state 1 it tests action-state +0x20 bit 0x800.
+When that bit is set and weapon state +0x3f0 bit 0 is set, it transitions
+to state 3 and starts the firing descriptor `0x10190de8`. The event callback
+at frame 51 is therefore on the firing path, although the full effects of
+`0x1011d190` still require analysis. The Rust action stub never sets this
+animation state. `parse_frame_events` validates copied 16-byte event records
+and their negative-frame sentinel without invoking pointers; it is not yet
+connected to the model vtable.
+
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3
 selects the attached model registry entry. It uses that bone's runtime matrix

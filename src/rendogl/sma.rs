@@ -26,6 +26,46 @@ pub struct Advance {
     pub completed: bool,
 }
 
+/// One 16-byte engine-supplied animation event. Addresses are retained as
+/// integers; parsing does not call either function pointer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FrameEvent {
+    pub first: i32,
+    pub last: i32,
+    pub movement_callback: u32,
+    pub event_callback: u32,
+}
+
+/// Parse a bounded, sentinel-terminated event table. The engine terminates on
+/// a negative first frame. The caller must copy readable bytes before calling.
+pub fn parse_frame_events(bytes: &[u8], max_events: usize) -> Result<Vec<FrameEvent>, &'static str> {
+    let mut result = Vec::new();
+    for r in bytes.chunks_exact(16).take(max_events.saturating_add(1)) {
+        let word = |n: usize| u32::from_le_bytes(r[n..n + 4].try_into().unwrap());
+        let first = word(0) as i32;
+        if first < 0 { return Ok(result); }
+        if result.len() >= max_events { return Err("event count limit exceeded"); }
+        let last = word(4) as i32;
+        if last < first { return Err("invalid event frame range"); }
+        result.push(FrameEvent { first, last, movement_callback: word(8), event_callback: word(12) });
+    }
+    Err("missing event sentinel")
+}
+
+/// Return matching event indices in source order for each crossed frame.
+pub fn matching_events(frames: &[u32], events: &[FrameEvent]) -> Vec<(u32, usize)> {
+    let mut result = Vec::new();
+    for &frame in frames {
+        if frame > i32::MAX as u32 { continue; }
+        for (index, event) in events.iter().enumerate() {
+            if event.first <= frame as i32 && frame as i32 <= event.last {
+                result.push((frame, index));
+            }
+        }
+    }
+    result
+}
+
 impl ForwardClock {
     pub fn new(first: u32, last: u32, start_time: f32, frame_time: f32) -> Result<Self, &'static str> {
         if first > last || last - first > 65535 { return Err("unsupported frame range"); }
@@ -171,5 +211,18 @@ mod tests {
         assert_eq!(c, before);
         assert!(super::ForwardClock::new(3, 1, 0.0, 1.0).is_err());
         assert!(super::ForwardClock::new(0, 1, 0.0, f32::NAN).is_err());
+    }
+
+    #[test]
+    fn pistol_event_is_discovered_only_on_crossing_frame_51() {
+        let mut table = Vec::new();
+        for word in [51u32, 51, 0, 0x1011d190, u32::MAX, 0, 0, 0] {
+            table.extend_from_slice(&word.to_le_bytes());
+        }
+        let events = super::parse_frame_events(&table, 8).unwrap();
+        assert_eq!(events[0].event_callback, 0x1011d190);
+        assert_eq!(super::matching_events(&[50, 51, 52], &events), vec![(51, 0)]);
+        assert!(super::parse_frame_events(&table[..16], 8).is_err());
+        assert!(super::parse_frame_events(&table, 0).is_err());
     }
 }
