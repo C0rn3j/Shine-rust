@@ -2612,6 +2612,10 @@ unsafe extern "thiscall" fn rust_renderer_queue_partial_effector_quad(
 }
 
 unsafe extern "thiscall" fn rust_renderer_reset_render_queue(_this: *mut c_void) {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log("Rust renderer: entered +0x0a0 reset_render_queue");
+    }
     RUST_UI_QUAD_QUEUE.with(|slot| slot.borrow_mut().clear());
 }
 
@@ -2619,6 +2623,10 @@ unsafe extern "thiscall" fn rust_renderer_sort_and_render_queued_effectors(
     this: *mut c_void, sort_flag: i32,
 ) {
     let items = RUST_UI_QUAD_QUEUE.with(|slot| slot.borrow_mut().drain(sort_flag));
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log(&format!("Rust renderer: entered +0x0a4 sort_and_render_queued_effectors items={}", items.len()));
+    }
     if items.is_empty() {
         return;
     }
@@ -2916,6 +2924,10 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
 unsafe extern "thiscall" fn rust_renderer_begin_frame(
     _this: *mut c_void, _arg1: u32, separation: f32, _arg3: u32, _arg4: u32,
 ) -> u32 {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log("Rust renderer: entered +0x03c begin_frame");
+    }
     let result = RUST_ENGINE_CONTEXT.with(|slot| {
         let mut slot = slot.borrow_mut();
         slot.as_mut().ok_or_else(|| "no context on frame thread".to_string())
@@ -2926,6 +2938,10 @@ unsafe extern "thiscall" fn rust_renderer_begin_frame(
 }
 
 unsafe extern "thiscall" fn rust_renderer_end_frame(_this: *mut c_void) {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log("Rust renderer: entered +0x040 end_frame");
+    }
     let result = RUST_ENGINE_CONTEXT.with(|slot| {
         let mut slot = slot.borrow_mut();
         slot.as_mut().ok_or_else(|| "no context on frame thread".to_string())
