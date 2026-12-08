@@ -295,6 +295,8 @@ pub struct ParsedUiEffector {
     pub blend_src: u32,
     pub blend_dst: u32,
     pub no_depth_test: bool,
+    pub rgb_from_client: bool,
+    pub alpha_from_client: bool,
 }
 
 impl Default for ParsedUiEffector {
@@ -308,6 +310,8 @@ impl Default for ParsedUiEffector {
             blend_src: 0x0302,
             blend_dst: 0x0303,
             no_depth_test: false,
+            rgb_from_client: false,
+            alpha_from_client: false,
         }
     }
 }
@@ -461,23 +465,32 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                                 j += 2;
                             }
                             "alphagen" | "rgbgen" => {
-                                if block.get(j + 1).map(String::as_str) == Some("=") {
+                                let is_rgb = block[j].as_str() == "rgbgen";
+                                let (val, next_j) = if block.get(j + 1).map(String::as_str) == Some("=") {
                                     let val = block.get(j + 2).map(String::as_str).ok_or("missing gen value")?;
                                     if val == "fixed" || val == "wave" {
-                                        let (_, next_j) = parse_paren_block(block, j + 3)?;
-                                        j = next_j;
+                                        let (_, end) = parse_paren_block(block, j + 3)?;
+                                        (val, end)
                                     } else {
-                                        j += 3;
+                                        (val, j + 3)
                                     }
                                 } else {
                                     let val = block.get(j + 1).map(String::as_str).ok_or("missing gen value")?;
                                     if val == "fixed" || val == "wave" {
-                                        let (_, next_j) = parse_paren_block(block, j + 2)?;
-                                        j = next_j;
+                                        let (_, end) = parse_paren_block(block, j + 2)?;
+                                        (val, end)
                                     } else {
-                                        j += 2;
+                                        (val, j + 2)
+                                    }
+                                };
+                                if val == "fromclient" || val == "vertex" {
+                                    if is_rgb {
+                                        parsed.rgb_from_client = true;
+                                    } else {
+                                        parsed.alpha_from_client = true;
                                     }
                                 }
+                                j = next_j;
                             }
                             "nodepthtest" => {
                                 parsed.no_depth_test = true;
@@ -637,7 +650,13 @@ pub fn draw_ui_quad(
     gl.cull_face(state.cull_mode != 2);
     gl.texture_2d(true);
     gl.bind_texture_2d(texture);
-    gl.color_rgba(quad.rgba);
+    let color = [
+        if state.rgb_from_client { quad.rgba[0] } else { 255 },
+        if state.rgb_from_client { quad.rgba[1] } else { 255 },
+        if state.rgb_from_client { quad.rgba[2] } else { 255 },
+        if state.alpha_from_client { quad.rgba[3] } else { 255 },
+    ];
+    gl.color_rgba(color);
     let [x, y, w, h] = quad.dst_rect;
     let [u0, v0, u1, v1] = quad.uv_rect;
     let right = x.wrapping_add(w);

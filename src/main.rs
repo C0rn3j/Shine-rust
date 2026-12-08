@@ -2470,6 +2470,8 @@ unsafe fn resolve_and_register_ui_effector(
             blend_src: 0x0302,
             blend_dst: 0x0303,
             no_depth_test: true,
+            rgb_from_client: true,
+            alpha_from_client: true,
         };
         (fallback, 0x10000u32)
     };
@@ -2499,6 +2501,18 @@ unsafe fn resolve_and_register_ui_effector(
         if RUST_EFFECTOR_HEADER.count_candidate <= index as i32 {
             RUST_EFFECTOR_HEADER.count_candidate = (index + 1) as i32;
         }
+        log(&format!(
+            "Rust renderer: effector +0xf4 index={} name=\"{}\" flags={:#x} tex={}x{} gl={} blend={}({:#x},{:#x})",
+            index,
+            String::from_utf8_lossy(name),
+            flags,
+            tex_w,
+            tex_h,
+            tex_handle,
+            ui_state.blend_enabled,
+            ui_state.blend_src,
+            ui_state.blend_dst,
+        ));
         storage[index] = Some(OwnedRendererEffector {
             name: name.to_vec(),
             media_type,
@@ -2580,6 +2594,15 @@ unsafe extern "thiscall" fn rust_renderer_queue_partial_effector_quad(
     let dst = ptr::read_unaligned(dst_rect.cast::<[i32; 4]>());
     let mut src = ptr::read_unaligned(src_rect.cast::<[i32; 4]>());
     let color = ptr::read_unaligned(rgba.cast::<[f32; 4]>());
+    static mut LOGGED_QUAD_INDICES: [bool; 0x600] = [false; 0x600];
+    if (0..0x600).contains(&index) && !LOGGED_QUAD_INDICES[index as usize] {
+        LOGGED_QUAD_INDICES[index as usize] = true;
+        let name_str = String::from_utf8_lossy(&rec.name).trim_end_matches('\0').to_string();
+        log(&format!(
+            "Rust renderer: +0x98 first quad index={} name=\"{}\" dst={:?} src={:?} rgba={:?} scale=({},{})",
+            index, name_str, dst, src, color, scale_u, scale_v
+        ));
+    }
     let queued = RUST_UI_QUAD_QUEUE.with(|slot| {
         slot.borrow_mut().push_effect_quad(
             index as usize, sort_key, tex_w, tex_h, dst, &mut src, color, scale_u, scale_v,
