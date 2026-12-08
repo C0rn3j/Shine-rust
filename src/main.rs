@@ -3426,12 +3426,8 @@ unsafe extern "thiscall" fn rust_renderer_draw_formatted_font_text(
                     while end < line_bytes.len() && line_bytes[end] != b'|' {
                         end += 1;
                     }
-                    if esc == b'c' {
-                        let s = String::from_utf8_lossy(&line_bytes[start..end]);
-                        let mut parts = s.split_whitespace().filter_map(|p| p.parse::<i32>().ok());
-                        if let (Some(r), Some(g), Some(b), Some(a)) = (parts.next(), parts.next(), parts.next(), parts.next()) {
-                            rgba = [r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, a as f32 / 255.0];
-                        }
+                    if let Some(color) = shine_launcher::rendogl::font::parse_color_escape(esc, &line_bytes[start..end]) {
+                        rgba = color;
                     }
                     i = if end < line_bytes.len() { end + 1 } else { end };
                     continue;

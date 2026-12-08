@@ -10,6 +10,25 @@ pub enum FontMetricsError {
     Truncated,
 }
 
+/// Parse the four slash-separated decimal components used by the font
+/// formatter's \b (byte color) and \c (0..7 color) escape sequences.
+/// Other scanf %i forms and partially specified colors are not modeled.
+pub fn parse_color_escape(kind: u8, value: &[u8]) -> Option<[f32; 4]> {
+    let divisor = match kind {
+        b'b' => 255.0,
+        b'c' => 7.0,
+        _ => return None,
+    };
+    let text = std::str::from_utf8(value).ok()?;
+    let mut parts = text.split('/');
+    let mut color = [0.0; 4];
+    for channel in &mut color {
+        *channel = parts.next()?.trim().parse::<i32>().ok()? as f32 / divisor;
+    }
+    if parts.next().is_some() { return None; }
+    Some(color)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct FontMetrics {
     /// Opaque eight-byte records in file order.
@@ -85,6 +104,16 @@ impl Default for FontSlot32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn slash_color_escapes_include_loading_screen_shadow() {
+        assert_eq!(parse_color_escape(b'b', b"0/0/0/185"),
+            Some([0.0, 0.0, 0.0, 185.0 / 255.0]));
+        assert_eq!(parse_color_escape(b'c', b"7/0/3/7"),
+            Some([1.0, 0.0, 3.0 / 7.0, 1.0]));
+        assert_eq!(parse_color_escape(b'b', b"0/0/0"), None);
+        assert_eq!(parse_color_escape(b'x', b"0/0/0/0"), None);
+    }
 
     #[test]
     fn reads_records_and_signed_first_word() {

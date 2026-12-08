@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x45990": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x950d4"],
+      "rust": ["src/main.rs::rust_renderer_draw_formatted_font_text", "src/rendogl/font.rs::parse_color_escape"],
+      "evidence": ["src/rendogl/font.rs::slash_color_escapes_include_loading_screen_shadow"],
+      "notes": "Experimental formatted text renderer handles slash-separated decimal byte and 0..7 color escapes; original scanf partial and nondecimal inputs and full rendering equivalence remain unverified. Loading shadow fix awaits runtime validation."
+    },
     "0x49e50": {
       "implementation": "candidate",
       "verification": "unverified",

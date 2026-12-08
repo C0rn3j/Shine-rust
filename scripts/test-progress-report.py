@@ -83,6 +83,7 @@ class ProgressTests(unittest.TestCase):
             "functions": [{"rva": "7b610", "address": "2007b610", "name": "renderer_init"},
                           {"rva": "1000", "address": "20001000", "name": "unknown"},
                           {"rva": "44f90", "address": "20044f90", "name": "load_fonts"},
+                          {"rva": "45990", "address": "20045990", "name": "draw_formatted_text"},
                           {"rva": "295c0", "address": "200295c0", "name": "append_2d_fan"},
                           {"rva": "49d80", "address": "20049d80", "name": "get_initialized"},
                           {"rva": "58d90", "address": "20058d90", "name": "get_factory_value"},
