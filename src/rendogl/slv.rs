@@ -158,6 +158,27 @@ fn index(value: i32, count: usize, name: &'static str) -> Result<usize, SlvError
 }
 
 impl CollisionData {
+    /// ShineEng WorldFindPointLeafFromNode (0x10128660): axial planes use
+    /// the selected coordinate directly and points on a plane go to child 0.
+    pub fn find_point_leaf(&self, point: [f32; 3], first_node: i32) -> Result<usize, SlvError> {
+        if point.iter().any(|v| !v.is_finite()) { return Err(SlvError::InvalidReference("point")); }
+        let mut current = first_node;
+        // A valid tree cannot visit more nodes than it contains.
+        for _ in 0..=self.nodes.len() {
+            if current < 0 {
+                return index(!current, self.leaves.len(), "node leaf");
+            }
+            let node = self.nodes.get(current as usize).ok_or(SlvError::InvalidReference("node"))?;
+            let plane = self.planes.get(node.plane).ok_or(SlvError::InvalidReference("node plane"))?;
+            let axis = plane.source_type as u8;
+            let distance = if axis < 3 { point[axis as usize] } else {
+                plane.normal[0] * point[0] + plane.normal[1] * point[1] + plane.normal[2] * point[2]
+            } - plane.distance;
+            current = node.children[if distance >= 0.0 { 0 } else { 1 }];
+        }
+        Err(SlvError::InvalidReference("node cycle"))
+    }
+
     /// Model of ShineEng's leaf point-contents path at 0x101298c0.
     /// This does not include moving entities or curve-patch collision.
     pub fn point_contents_in_leaf(&self, leaf_index: usize, point: [f32; 3]) -> Result<u32, SlvError> {
@@ -351,5 +372,21 @@ mod tests {
         assert_eq!(data.point_contents_in_leaf(0, [2., 0., 0.]).unwrap(), 0);
         data.leaves[0].cluster = -1;
         assert_eq!(data.point_contents_in_leaf(0, [2., 0., 0.]).unwrap(), 7);
+    }
+
+    #[test]
+    fn point_leaf_uses_engine_plane_boundary() {
+        let leaf = || Leaf { cluster: 0, area: 0, bounds_min: [0;3], bounds_max: [0;3],
+            first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 0, source_2c: 0 };
+        let mut data = CollisionData {
+            planes: vec![Plane { normal: [1., 0., 0.], distance: 4., source_type: 0, sign_bits: 0 }],
+            brush_sides: vec![], brushes: vec![], leaf_brushes: vec![],
+            leaves: vec![leaf(), leaf()],
+            nodes: vec![Node { plane: 0, children: [-1, -2], bounds_min: [0;3], bounds_max: [0;3] }],
+        };
+        assert_eq!(data.find_point_leaf([4., 0., 0.], 0).unwrap(), 0);
+        assert_eq!(data.find_point_leaf([3., 0., 0.], 0).unwrap(), 1);
+        data.nodes[0].children[0] = 0;
+        assert!(data.find_point_leaf([4., 0., 0.], 0).is_err());
     }
 }
