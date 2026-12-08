@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
     invalid_assets = bin_dir / "invalid-assets"
     invalid_assets.mkdir()
     (invalid_assets / "T00.stx").write_bytes(b"not an archive")
-    for case in ("success", "unsafe_return", "initialized_getter", "slot_0", "slot_69", "assets", "missing_assets", "missing_lens", "invalid_assets", "missing_export", "missing_cvar", "duplicate_filter", "bad_filter", "window", "engine_window"):
+    for case in ("success", "unsafe_return", "initialized_getter", "texture_trap", "slot_0", "slot_69", "assets", "missing_assets", "missing_lens", "invalid_assets", "missing_export", "missing_cvar", "duplicate_filter", "bad_filter", "window", "engine_window"):
         logfile = bin_dir / "shine-rust.log"
         if logfile.exists():
             logfile.unlink()
@@ -59,11 +59,14 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         env.pop("SHINE_TEST_RUST_RENDERER_RETURN", None)
         env.pop("SHINE_TEST_RUST_RENDERER_MISSING_SLOT", None)
         env.pop("SHINE_TEST_RUST_RENDERER_INITIALIZED_GETTER", None)
-        if case in ("unsafe_return", "initialized_getter") or case.startswith("slot_"):
+        env.pop("SHINE_TEST_RUST_RENDERER_TEXTURE_TRAP", None)
+        if case in ("unsafe_return", "initialized_getter", "texture_trap") or case.startswith("slot_"):
             env["SHINE_RUST_RENDERER_UNSAFE_RETURN"] = "1"
             env["SHINE_TEST_RUST_RENDERER_RETURN"] = "1"
             if case == "initialized_getter":
                 env["SHINE_TEST_RUST_RENDERER_INITIALIZED_GETTER"] = "1"
+            if case == "texture_trap":
+                env["SHINE_TEST_RUST_RENDERER_TEXTURE_TRAP"] = "1"
             if case.startswith("slot_"):
                 env["SHINE_TEST_RUST_RENDERER_MISSING_SLOT"] = case.removeprefix("slot_")
         if case == "missing_export":
@@ -94,7 +97,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         log = logfile.read_text(errors="replace") if logfile.exists() else ""
         expected = ["renderer trap synthetic test: invoking loader",
                     "experimental factory published placeholder registries"]
-        if case in ("unsafe_return", "initialized_getter") or case.startswith("slot_"):
+        if case in ("unsafe_return", "initialized_getter", "texture_trap") or case.startswith("slot_"):
             expected += ["synthetic-only initializer return without a window",
                          "UNSAFE returning incomplete renderer object to engine",
                          "synthetic test: unsafe object and registry output returned"]
@@ -103,6 +106,8 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             if case == "initialized_getter":
                 expected.append("synthetic test: initialized getter reads object field")
                 expected.append("synthetic test: factory value getter returns 4")
+            if case == "texture_trap":
+                expected.append('unimplemented texture load slot +0x0ac name="T00/white" name_status=terminated second_arg=0x1234')
         elif case == "missing_export":
             expected.append("driver probe failed: missing driver export shine_test_missing_gl_export; libraries released")
         elif case == "missing_cvar":
@@ -160,7 +165,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                          "registered gl_TextureFilter=GL_LINEAR_MIPMAP_NEAREST",
                          "UNIMPLEMENTED window/context creation"]
         expected_status = 0 if case in ("unsafe_return", "initialized_getter") else 1
-        status_ok = run.returncode != 0 if case.startswith("slot_") else run.returncode == expected_status
+        status_ok = run.returncode != 0 if case.startswith("slot_") or case == "texture_trap" else run.returncode == expected_status
         if not status_ok or any(item not in log for item in expected):
             raise SystemExit(f"renderer trap test failed ({case}): {run.returncode}\n{log}\n{run.stderr!r}")
     print("PASS: driver probe, synthetic video settings, and failure stops without RendOGL.dll")

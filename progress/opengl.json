@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x580b0": {
+      "implementation": "guard_only",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x9517c"],
+      "rust": ["src/main.rs::rust_renderer_texture_load_pending"],
+      "evidence": ["scripts/test-rust-renderer-trap.py"],
+      "notes": "Experimental slot +0xac only logs a bounded name and aborts. It does not load textures, create GL resources, publish registry records, or return an index; synthetic test only."
+    },
     "0x58d90": {
       "implementation": "candidate",
       "verification": "unverified",

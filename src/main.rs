@@ -2275,6 +2275,36 @@ unsafe extern "thiscall" fn rust_renderer_factory_value(_this: *mut c_void) -> u
     4
 }
 
+// Slot +0xac is thiscall(name, unused), RET 8 in the original. Do not return
+// a fabricated index: callers can dereference the published registry entry.
+unsafe extern "thiscall" fn rust_renderer_texture_load_pending(
+    _this: *mut c_void, name: *const u8, unused: u32,
+) -> ! {
+    let mut bytes = Vec::new();
+    let mut status = "unterminated";
+    if name.is_null() {
+        status = "null";
+    } else {
+        for i in 0..128usize {
+            let mut value = 0u8;
+            let mut read = 0usize;
+            if ReadProcessMemory(GetCurrentProcess(), name.wrapping_add(i).cast(),
+                (&mut value as *mut u8).cast(), 1, &mut read) == 0 || read != 1 {
+                status = "unreadable";
+                break;
+            }
+            if value == 0 {
+                status = "terminated";
+                break;
+            }
+            bytes.push(if value.is_ascii_graphic() || value == b' ' { value } else { b'?' });
+        }
+    }
+    log(&format!("Rust renderer: unimplemented texture load slot +0x0ac name=\"{}\" name_status={} second_arg={:#x}; aborting before returning an invalid registry index",
+        String::from_utf8_lossy(&bytes), status, unused));
+    std::process::abort()
+}
+
 unsafe extern "thiscall" fn rust_renderer_begin_frame(
     _this: *mut c_void, _arg1: u32, separation: f32, _arg3: u32, _arg4: u32,
 ) -> u32 {
@@ -2487,6 +2517,7 @@ unsafe extern "thiscall" fn rust_render_load(
         table.add(0x2c / 4).write(rust_renderer_initialize as *const () as usize);
         table.add(0x38 / 4).write(rust_renderer_factory_value as *const () as usize);
         table.add(0x54 / 4).write(rust_renderer_windows_gl_initialized as *const () as usize);
+        table.add(0xac / 4).write(rust_renderer_texture_load_pending as *const () as usize);
         if unsafe_renderer_return_enabled() {
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
@@ -4630,8 +4661,14 @@ pub fn main() {
                     log("renderer trap synthetic test: initialized getter reads object field");
                     log("renderer trap synthetic test: factory value getter returns 4");
                 }
+                if std::env::var_os("SHINE_TEST_RUST_RENDERER_TEXTURE_TRAP").is_some() {
+                    let table = ptr::read(result.cast::<*const usize>());
+                    let load: unsafe extern "thiscall" fn(*mut c_void, *const u8, u32) -> ! =
+                        std::mem::transmute(ptr::read(table.add(0xac / 4)));
+                    load(result, b"T00/white\0".as_ptr(), 0x1234);
+                }
                 if let Ok(value) = std::env::var("SHINE_TEST_RUST_RENDERER_MISSING_SLOT") {
-                    let slot = value.parse::<usize>().ok().filter(|&v| v < 0x118 / 4 && ![11, 14, 15, 16, 21].contains(&v));
+                    let slot = value.parse::<usize>().ok().filter(|&v| v < 0x118 / 4 && ![11, 14, 15, 16, 21, 43].contains(&v));
                     if let Some(slot) = slot {
                         let table = ptr::read(result.cast::<*const usize>());
                         let function: unsafe extern "thiscall" fn(*mut c_void) -> ! =
