@@ -2473,37 +2473,11 @@ unsafe fn resolve_and_register_ui_effector(
         };
         (fallback, 0x10000u32)
     };
-    let (tex_handle, tex_w, tex_h) = match &ui_state.texture_name {
-        None => lookup_registered_texture_info(b"T00/white")?,
-        Some(tex_name) => {
-            if let Some(normalized) = shine_launcher::rendogl::resource::normalize_archive_texture_name(tex_name) {
-                match shine_launcher::rendogl::resource::load_named_texture_source(
-                    &tex_dir, &normalized, 32 * 1024 * 1024, 4 * 1024 * 1024,
-                ) {
-                    Ok(source) => {
-                        let idx = RUST_ENGINE_CONTEXT.with(|slot| {
-                            let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
-                            let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
-                            register_renderer_texture(context, &normalized, &source)
-                        })?;
-                        lookup_registered_texture_by_index(idx as usize)?
-                    }
-                    Err(_) if flags & 0x10000 != 0 => {
-                        let (handle, _, _) = lookup_registered_texture_info(b"T00/white")?;
-                        (handle, 64, 64)
-                    }
-                    Err(error) => return Err(error),
-                }
-            } else if flags & 0x10000 != 0 {
-                // Fallback missing texture (e.g., CursorShadow): use white texture handle,
-                // but report 64x64 dimensions matching QueuePartialEffectQuad fallback.
-                let (handle, _, _) = lookup_registered_texture_info(b"T00/white")?;
-                (handle, 64, 64)
-            } else {
-                return Err(format!("unsupported effector texture name {}", String::from_utf8_lossy(tex_name)));
-            }
-        }
-    };
+    let (tex_handle, tex_w, tex_h) = RUST_ENGINE_CONTEXT.with(|slot| {
+        let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
+        let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
+        resolve_effector_texture_for_context(context, &ui_state, flags)
+    })?;
     RUST_OWNED_EFFECTORS.with(|slot| {
         let mut storage = slot.borrow_mut();
         let index = storage.iter().position(|e| e.is_none()).unwrap_or_else(|| {
@@ -2627,6 +2601,39 @@ unsafe extern "thiscall" fn rust_renderer_reset_render_queue(_this: *mut c_void)
     RUST_UI_QUAD_QUEUE.with(|slot| slot.borrow_mut().clear());
 }
 
+unsafe fn resolve_effector_texture_for_context(
+    context: &mut rust_renderer_window::WindowContext,
+    ui_state: &shine_launcher::rendogl::effector::ParsedUiEffector,
+    flags: u32,
+) -> Result<(u32, i32, i32), String> {
+    let tex_dir = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)?;
+    match &ui_state.texture_name {
+        None => lookup_registered_texture_info(b"T00/white"),
+        Some(tex_name) => {
+            if let Some(normalized) = shine_launcher::rendogl::resource::normalize_archive_texture_name(tex_name) {
+                match shine_launcher::rendogl::resource::load_named_texture_source(
+                    &tex_dir, &normalized, 32 * 1024 * 1024, 4 * 1024 * 1024,
+                ) {
+                    Ok(source) => {
+                        let idx = register_renderer_texture(context, &normalized, &source)?;
+                        lookup_registered_texture_by_index(idx as usize)
+                    }
+                    Err(_) if flags & 0x10000 != 0 => {
+                        let (handle, _, _) = lookup_registered_texture_info(b"T00/white")?;
+                        Ok((handle, 64, 64))
+                    }
+                    Err(error) => Err(error),
+                }
+            } else if flags & 0x10000 != 0 {
+                let (handle, _, _) = lookup_registered_texture_info(b"T00/white")?;
+                Ok((handle, 64, 64))
+            } else {
+                Err(format!("unsupported effector texture name {}", String::from_utf8_lossy(tex_name)))
+            }
+        }
+    }
+}
+
 unsafe extern "thiscall" fn rust_renderer_sort_and_render_queued_effectors(
     this: *mut c_void, sort_flag: i32,
 ) {
@@ -2645,9 +2652,19 @@ unsafe extern "thiscall" fn rust_renderer_sort_and_render_queued_effectors(
         let context = ctx_slot.as_mut().ok_or_else(|| "no context on UI flush thread".to_string())?;
         context.set_orthographic_2d_viewport(width, height)?;
         RUST_OWNED_EFFECTORS.with(|eff_slot| {
-            let effectors = eff_slot.borrow();
+            let mut effectors = eff_slot.borrow_mut();
             for quad in &items {
-                if let Some(Some(eff)) = effectors.get(quad.effector_index) {
+                if let Some(Some(eff)) = effectors.get_mut(quad.effector_index) {
+                    if eff.texture_gl_handle == 0 {
+                        let (handle, w, h) = resolve_effector_texture_for_context(
+                            context,
+                            &eff.ui_state,
+                            eff.record.flags,
+                        )?;
+                        eff.texture_gl_handle = handle;
+                        eff.texture_width = w;
+                        eff.texture_height = h;
+                    }
                     context.draw_ui_quad(eff.texture_gl_handle, &eff.ui_state, quad)?;
                 }
             }
@@ -3291,6 +3308,13 @@ unsafe extern "thiscall" fn rust_renderer_shutdown(this: *mut c_void, arg: i32) 
     RUST_OWNED_TEXTURES.with(|storage| {
         if let Ok(mut guard) = storage.try_borrow_mut() {
             guard.clear();
+        }
+    });
+    RUST_OWNED_EFFECTORS.with(|eff_slot| {
+        if let Ok(mut guard) = eff_slot.try_borrow_mut() {
+            for eff in guard.iter_mut().flatten() {
+                eff.texture_gl_handle = 0;
+            }
         }
     });
     let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
