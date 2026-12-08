@@ -147,6 +147,14 @@ headless-safe and accepts window creation failure.
 
 ## Experimental native startup
 
+Set `SHINE_RUST_ENGINE=1` on the Windows `Shine.exe` to select the built-in
+engine startup instead of loading `ShineEng.dll`. This takes precedence over
+DLL oracle and hook modes. The launcher writes diagnostics to `shine-rust.log`
+and aborts at the first unimplemented operation; it cannot start the game yet.
+Only the exact value `1` enables it. Existing engine and renderer hooks are not
+installed in this mode. `SHINE_RUST_RENDERER` does not make this scaffold
+playable.
+
 The native Linux and Windows scaffolds use the same Rust startup path. The
 Linux executable needs neither Wine nor game DLLs, but still depends on normal
 Linux system libraries. Each attempts the beginning of `RunShineEngine`, makes a native
@@ -164,6 +172,8 @@ ported before either native executable can proceed.
 `cargo test` tests both Linux entry points. After cross-building, run
 `python3 scripts/test-native-windows.py` to exercise the Windows scaffold
 under Wine in a temporary directory without game DLLs.
+`python3 scripts/test-rust-engine.py` checks the toggle and logged failure in
+the normal Windows launcher without any game DLLs.
 
 For Ghidra inventory exports and Rust replacement tracking, see
 [`progress/README.md`](progress/README.md).

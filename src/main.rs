@@ -6128,6 +6128,20 @@ pub fn main() {
             log(&format!("WinMain lpCmdLine bytes={:02x?} (lossy={:?})",
                 CStr::from_ptr(command).to_bytes(), CStr::from_ptr(command).to_string_lossy()));
         }
+        if std::env::var_os("SHINE_RUST_ENGINE").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            log("experimental Rust engine selected; ShineEng.dll and DLL hooks will not be loaded");
+            log("Rust engine: RunShineEngine startup: allocating 0x9c bytes for profile storage");
+            match shine_launcher::native_startup::attempt() {
+                Err(error) => {
+                    log(&format!("Rust engine: fatal: {error}; aborting"));
+                    std::process::abort();
+                }
+                Ok(()) => {
+                    log("Rust engine: fatal: startup returned unexpectedly; aborting");
+                    std::process::abort();
+                }
+            }
+        }
         if std::env::var_os("SHINE_TEST_RENDERER_TEXTURES").as_deref() == Some(std::ffi::OsStr::new("1")) {
             let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
             if renderer.is_null() {
