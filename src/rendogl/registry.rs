@@ -145,6 +145,70 @@ impl EffectorSlots {
     }
 }
 
+/// Partial engine-visible SEffector record (0x130 bytes, matching
+/// OGLEffectorPartial). Unrecovered fields remain zero.
+#[repr(C)]
+pub struct EffectorRecord32 {
+    pub vtable: u32,
+    pub render_sort_key: u32,
+    pub flags: u32,
+    pub render_flags: u32,
+    pub cull_mode: i32,
+    pub vertex_format_flags: u32,
+    pub sort_order: i32,
+    pub index: i32,
+    pub media_type: i32,
+    pub name: [u8; 64],
+    pub lightmap_texture: u32,
+    pub lightmap_selector: i32,
+    pub unknown_6c: u32,
+    pub draw_routine: u32,
+    pub layers: u32,
+    pub layer_count: i32,
+    pub layer_capacity: i32,
+    pub rest: [u32; 44],
+}
+
+impl EffectorRecord32 {
+    pub fn new(
+        vtable: u32,
+        index: i32,
+        media_type: i32,
+        name_bytes: &[u8],
+        lightmap_selector: i32,
+        cull_mode: i32,
+        sort_order: i32,
+        flags: u32,
+    ) -> Result<Self, &'static str> {
+        if name_bytes.len() >= 64 || index < 0 || index >= EFFECTOR_SLOTS as i32 {
+            return Err("invalid effector record parameters");
+        }
+        let mut name = [0u8; 64];
+        name[..name_bytes.len()].copy_from_slice(name_bytes);
+        let render_sort_key = (((sort_order as u32) << 21) | (index as u32)) << 7;
+        Ok(Self {
+            vtable,
+            render_sort_key,
+            flags,
+            render_flags: 0,
+            cull_mode,
+            vertex_format_flags: 0,
+            sort_order,
+            index,
+            media_type,
+            name,
+            lightmap_texture: 0,
+            lightmap_selector,
+            unknown_6c: 0,
+            draw_routine: 0,
+            layers: 0,
+            layer_count: 0,
+            layer_capacity: 0,
+            rest: [0; 44],
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -159,6 +223,15 @@ mod tests {
         assert_eq!(size_of::<TextureRecord32>(), 0xe4);
         assert_eq!(offset_of!(TextureRecord32, gl_handle), 0xb4);
         assert_eq!(offset_of!(TextureRecord32, alpha_address), 0xe0);
+        assert_eq!(size_of::<EffectorRecord32>(), 0x130);
+        assert_eq!(offset_of!(EffectorRecord32, render_sort_key), 0x04);
+        assert_eq!(offset_of!(EffectorRecord32, flags), 0x08);
+        assert_eq!(offset_of!(EffectorRecord32, cull_mode), 0x10);
+        assert_eq!(offset_of!(EffectorRecord32, sort_order), 0x18);
+        assert_eq!(offset_of!(EffectorRecord32, index), 0x1c);
+        assert_eq!(offset_of!(EffectorRecord32, media_type), 0x20);
+        assert_eq!(offset_of!(EffectorRecord32, name), 0x24);
+        assert_eq!(offset_of!(EffectorRecord32, lightmap_selector), 0x68);
     }
 
     #[test]

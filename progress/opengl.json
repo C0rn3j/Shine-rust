@@ -3,13 +3,75 @@
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
     "0x49e50": {
-      "implementation": "guard_only",
+      "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x951c4"],
-      "rust": ["src/main.rs::rust_renderer_effector_pending"],
-      "evidence": ["scripts/test-rust-renderer-trap.py"],
-      "notes": "Experimental slot +0xf4 logs bounded name and four stack arguments then aborts. No effector lookup, script compilation, fallback, material record or draw path; synthetic ABI test only."
+      "rust": [
+        "src/main.rs::rust_renderer_effector_pending",
+        "src/main.rs::resolve_and_register_ui_effector",
+        "src/rendogl/effector.rs::scan_directory",
+        "src/rendogl/effector.rs::parse_ui_effector_body"
+      ],
+      "evidence": [
+        "src/rendogl/effector.rs::parses_general_ui_effectors_and_whiteimage",
+        "src/rendogl/registry.rs::registry_layouts_are_pe32",
+        "scripts/test-rust-renderer-trap.py"
+      ],
+      "notes": "Experimental UI effector lookup/cache in unsafe-return mode scans Data/Effectors/*.ses, parses UI-compatible Params/Layer scripts or falls back to texture-only/white effectors, and publishes 0x130-byte EffectorRecord32 entries. Non-UI scripts and type-7 clones remain unsupported; trap mode preserves abort behavior."
+    },
+    "0x49ea0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x951cc"],
+      "rust": ["src/main.rs::rust_renderer_effector_delete"],
+      "evidence": ["src/rendogl/registry.rs::registry_layouts_are_pe32"],
+      "notes": "Experimental slot +0xfc clears the indexed effector table slot and drops the owned Rust effector record in unsafe-return mode."
+    },
+    "0x4bce0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x95164"],
+      "rust": ["src/main.rs::rust_renderer_queue_partial_effector_quad_by_index"],
+      "evidence": ["src/rendogl/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
+      "notes": "Experimental slot +0x94 resolves the effector index from RUST_EFFECTOR_TABLE and forwards to +0x98 with zero UV scales."
+    },
+    "0x4b7f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x95168"],
+      "rust": [
+        "src/main.rs::rust_renderer_queue_partial_effector_quad",
+        "src/rendogl/effector.rs::push_effect_quad"
+      ],
+      "evidence": ["src/rendogl/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
+      "notes": "Experimental slot +0x98 normalizes source UVs against effector texture dimensions (64x64 fallback), mutates negative source width/height in place, and queues a 2D quad."
+    },
+    "0x4b640": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x95170"],
+      "rust": ["src/main.rs::rust_renderer_reset_render_queue"],
+      "evidence": ["src/rendogl/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
+      "notes": "Experimental slot +0xa0 clears the queued 2D UI quad list."
+    },
+    "0x4bb30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x95174"],
+      "rust": [
+        "src/main.rs::rust_renderer_sort_and_render_queued_effectors",
+        "src/rust_renderer_window.rs::set_orthographic_2d_viewport",
+        "src/rust_renderer_window.rs::draw_ui_quad",
+        "src/rendogl/effector.rs::drain"
+      ],
+      "evidence": ["src/rendogl/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
+      "notes": "Experimental slot +0xa4 drains queued UI quads (preserving order when sort_flag == 0, sorting by render_sort_key otherwise), sets 2D orthographic projection, and submits textured GL quads. In-game graphical verification pending."
     },
     "0x7e450": {
       "implementation": "candidate",

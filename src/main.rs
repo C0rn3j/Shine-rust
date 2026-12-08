@@ -2042,6 +2042,33 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
     static RUST_OWNED_TEXTURES: std::cell::RefCell<Vec<OwnedRendererTexture>> =
         const { std::cell::RefCell::new(Vec::new()) };
+    static RUST_OWNED_EFFECTORS: std::cell::RefCell<Vec<Option<OwnedRendererEffector>>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+    static RUST_EFFECTOR_SCRIPTS: std::cell::RefCell<Option<shine_launcher::rendogl::effector::EffectorScriptIndex>> =
+        const { std::cell::RefCell::new(None) };
+    static RUST_UI_QUAD_QUEUE: std::cell::RefCell<shine_launcher::rendogl::effector::UiQuadQueue> =
+        std::cell::RefCell::new(shine_launcher::rendogl::effector::UiQuadQueue::default());
+}
+
+unsafe extern "thiscall" fn rust_effector_first_virtual_method(
+    _this: *mut c_void, _arg1: u32, _arg2: u32,
+) -> u32 {
+    0
+}
+
+static RUST_EFFECTOR_VTABLE: [usize; 1] = [
+    rust_effector_first_virtual_method as *const () as usize,
+];
+
+struct OwnedRendererEffector {
+    name: Vec<u8>,
+    media_type: i32,
+    selector: i32,
+    record: Box<shine_launcher::rendogl::registry::EffectorRecord32>,
+    ui_state: shine_launcher::rendogl::effector::ParsedUiEffector,
+    texture_gl_handle: u32,
+    texture_width: i32,
+    texture_height: i32,
 }
 
 struct OwnedRendererTexture {
@@ -2333,11 +2360,10 @@ unsafe extern "thiscall" fn rust_renderer_factory_value(_this: *mut c_void) -> u
     4
 }
 
-// Slot +0xf4 forwards four stack words and returns with RET 0x10. The full
-// effector compiler and registry are not ready; never fabricate a record.
+// Slot +0xf4 forwards four stack words and returns with RET 0x10.
 unsafe extern "thiscall" fn rust_renderer_effector_pending(
     _this: *mut c_void, name: *const u8, selector: i32, media_type: i32, flags: u32,
-) -> ! {
+) -> *mut c_void {
     let mut bytes = Vec::new();
     let mut status = if name.is_null() { "null" } else { "unterminated" };
     if !name.is_null() {
@@ -2353,23 +2379,255 @@ unsafe extern "thiscall" fn rust_renderer_effector_pending(
             bytes.push(if value.is_ascii_graphic() || value == b' ' { value } else { b'?' });
         }
     }
-    if status == "terminated" && bytes.eq_ignore_ascii_case(b"Cursor")
-        && selector == -1 && media_type == 6 && flags == 0 {
-        let prepared = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
-            .and_then(|directory| shine_launcher::rendogl::effector::load_cursor_source(&directory))
-            .and_then(|(material, source)| RUST_ENGINE_CONTEXT.with(|slot| {
-                let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
-                let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
-                register_renderer_texture(context, material.texture, &source)
-            }));
-        match prepared {
-            Ok(index) => log(&format!("Rust renderer: Cursor script validated and texture registered at index {index}; effector object still unavailable")),
-            Err(error) => log(&format!("Rust renderer: Cursor preparation failed: {error}")),
+    let synthetic_trap = std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref()
+        == Some(std::ffi::OsStr::new("1"));
+    if synthetic_trap || !unsafe_renderer_return_enabled() {
+        if status == "terminated" && bytes.eq_ignore_ascii_case(b"Cursor")
+            && selector == -1 && media_type == 6 && flags == 0 {
+            let prepared = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
+                .and_then(|directory| shine_launcher::rendogl::effector::load_cursor_source(&directory))
+                .and_then(|(material, source)| RUST_ENGINE_CONTEXT.with(|slot| {
+                    let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
+                    let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
+                    register_renderer_texture(context, material.texture, &source)
+                }));
+            match prepared {
+                Ok(index) => log(&format!("Rust renderer: Cursor script validated and texture registered at index {index}; effector object still unavailable")),
+                Err(error) => log(&format!("Rust renderer: Cursor preparation failed: {error}")),
+            }
+        }
+        log(&format!("Rust renderer: unimplemented effector slot +0x0f4 name=\"{}\" name_status={} selector={} media_type={} flags={:#x}; aborting before returning an invalid effector",
+            String::from_utf8_lossy(&bytes), status, selector, media_type, flags));
+        std::process::abort()
+    }
+    if status != "terminated" || bytes.is_empty() {
+        log(&format!("Rust renderer: effector +0x0f4 invalid name status={status}; aborting"));
+        std::process::abort();
+    }
+    let existing = RUST_OWNED_EFFECTORS.with(|slot| {
+        let storage = slot.borrow();
+        storage.iter().flatten().find(|entry| {
+            entry.name.eq_ignore_ascii_case(&bytes)
+                && entry.media_type == media_type
+                && entry.selector == selector
+        }).map(|entry| (&*entry.record as *const shine_launcher::rendogl::registry::EffectorRecord32) as *mut c_void)
+    });
+    if let Some(ptr) = existing {
+        return ptr;
+    }
+    let resolved = resolve_and_register_ui_effector(&bytes, selector, media_type);
+    match resolved {
+        Ok(ptr) => ptr,
+        Err(error) => {
+            log(&format!("Rust renderer: effector +0x0f4 name=\"{}\" selector={} media_type={} flags={:#x} failed: {error}; aborting",
+                String::from_utf8_lossy(&bytes), selector, media_type, flags));
+            std::process::abort();
         }
     }
-    log(&format!("Rust renderer: unimplemented effector slot +0x0f4 name=\"{}\" name_status={} selector={} media_type={} flags={:#x}; aborting before returning an invalid effector",
-        String::from_utf8_lossy(&bytes), status, selector, media_type, flags));
-    std::process::abort()
+}
+
+unsafe fn resolve_and_register_ui_effector(
+    name: &[u8], selector: i32, media_type: i32,
+) -> Result<*mut c_void, String> {
+    let tex_dir = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)?;
+    let data_dir = tex_dir.parent().ok_or("texture directory has no parent")?;
+    let name_str = std::str::from_utf8(name).map_err(|_| "non-utf8 effector name".to_string())?;
+    let script_tokens = RUST_EFFECTOR_SCRIPTS.with(|slot| -> Result<Option<Vec<String>>, String> {
+        let mut slot = slot.borrow_mut();
+        if slot.is_none() {
+            *slot = Some(shine_launcher::rendogl::effector::EffectorScriptIndex::scan_directory(data_dir)?);
+        }
+        Ok(slot.as_ref().and_then(|idx| idx.get(name_str).map(|s| s.to_vec())))
+    })?;
+    let (ui_state, flags) = if let Some(tokens) = script_tokens {
+        let parsed = shine_launcher::rendogl::effector::parse_ui_effector_body(&tokens)
+            .map_err(|e| format!("parse effector '{name_str}': {e}"))?;
+        (parsed, 0u32)
+    } else {
+        let fallback = shine_launcher::rendogl::effector::ParsedUiEffector {
+            cull_mode: 2,
+            no_mipmaps: true,
+            sort_order: 3,
+            texture_name: Some(name.to_vec()),
+            blend_enabled: true,
+            blend_src: 0x0302,
+            blend_dst: 0x0303,
+            no_depth_test: true,
+        };
+        (fallback, 0x10000u32)
+    };
+    let (tex_handle, tex_w, tex_h) = match &ui_state.texture_name {
+        None => lookup_registered_texture_info(b"T00/white")?,
+        Some(tex_name) => {
+            let normalized = shine_launcher::rendogl::resource::normalize_archive_texture_name(tex_name)
+                .ok_or_else(|| format!("unsupported effector texture name {}", String::from_utf8_lossy(tex_name)))?;
+            match shine_launcher::rendogl::resource::load_named_texture_source(
+                &tex_dir, &normalized, 32 * 1024 * 1024, 4 * 1024 * 1024,
+            ) {
+                Ok(source) => {
+                    let idx = RUST_ENGINE_CONTEXT.with(|slot| {
+                        let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
+                        let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
+                        register_renderer_texture(context, &normalized, &source)
+                    })?;
+                    lookup_registered_texture_by_index(idx as usize)?
+                }
+                Err(_) if flags & 0x10000 != 0 => {
+                    // Fallback missing texture (e.g., optional CursorShadow): use white texture handle,
+                    // but report 64x64 dimensions matching QueuePartialEffectQuad fallback.
+                    let (handle, _, _) = lookup_registered_texture_info(b"T00/white")?;
+                    (handle, 64, 64)
+                }
+                Err(error) => return Err(error),
+            }
+        }
+    };
+    RUST_OWNED_EFFECTORS.with(|slot| {
+        let mut storage = slot.borrow_mut();
+        let index = storage.iter().position(|e| e.is_none()).unwrap_or_else(|| {
+            storage.push(None);
+            storage.len() - 1
+        });
+        if index >= 0x5ff {
+            return Err("normal effector limit reached".to_string());
+        }
+        let vtable = ptr::addr_of!(RUST_EFFECTOR_VTABLE) as u32;
+        let record = Box::new(
+            shine_launcher::rendogl::registry::EffectorRecord32::new(
+                vtable, index as i32, media_type, name, selector,
+                ui_state.cull_mode, ui_state.sort_order, flags,
+            ).map_err(str::to_string)?,
+        );
+        let record_addr = (&*record as *const shine_launcher::rendogl::registry::EffectorRecord32) as u32;
+        RUST_EFFECTOR_TABLE[index] = record_addr;
+        if RUST_EFFECTOR_HEADER.count_candidate <= index as i32 {
+            RUST_EFFECTOR_HEADER.count_candidate = (index + 1) as i32;
+        }
+        storage[index] = Some(OwnedRendererEffector {
+            name: name.to_vec(),
+            media_type,
+            selector,
+            record,
+            ui_state,
+            texture_gl_handle: tex_handle,
+            texture_width: tex_w,
+            texture_height: tex_h,
+        });
+        Ok(record_addr as *mut c_void)
+    })
+}
+
+unsafe fn lookup_registered_texture_info(name: &[u8]) -> Result<(u32, i32, i32), String> {
+    RUST_OWNED_TEXTURES.with(|slot| {
+        let storage = slot.borrow();
+        let tex = storage.iter().find(|t| t.name.eq_ignore_ascii_case(name))
+            .ok_or_else(|| format!("missing registered texture {}", String::from_utf8_lossy(name)))?;
+        Ok((tex.record.gl_handle, tex.record.width as i32, tex.record.height as i32))
+    })
+}
+
+unsafe fn lookup_registered_texture_by_index(index: usize) -> Result<(u32, i32, i32), String> {
+    RUST_OWNED_TEXTURES.with(|slot| {
+        let storage = slot.borrow();
+        let tex = storage.get(index).ok_or("texture index out of bounds")?;
+        Ok((tex.record.gl_handle, tex.record.width as i32, tex.record.height as i32))
+    })
+}
+
+unsafe extern "thiscall" fn rust_renderer_effector_delete(_this: *mut c_void, effector: *mut c_void) {
+    if effector.is_null() {
+        return;
+    }
+    let index = (*(effector as *const shine_launcher::rendogl::registry::EffectorRecord32)).index;
+    if (0..shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32).contains(&index) {
+        RUST_EFFECTOR_TABLE[index as usize] = 0;
+        RUST_OWNED_EFFECTORS.with(|slot| {
+            let mut storage = slot.borrow_mut();
+            if let Some(entry) = storage.get_mut(index as usize) {
+                *entry = None;
+            }
+        });
+    }
+}
+
+unsafe extern "thiscall" fn rust_renderer_queue_partial_effector_quad_by_index(
+    this: *mut c_void, index: i32, dst_rect: *const i32, src_rect: *mut i32, rgba: *const f32,
+) {
+    let effector = if (0..shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32).contains(&index) {
+        RUST_EFFECTOR_TABLE[index as usize] as *mut c_void
+    } else {
+        ptr::null_mut()
+    };
+    rust_renderer_queue_partial_effector_quad(this, effector, dst_rect, src_rect, rgba, 0.0, 0.0);
+}
+
+unsafe extern "thiscall" fn rust_renderer_queue_partial_effector_quad(
+    _this: *mut c_void,
+    effector: *mut c_void,
+    dst_rect: *const i32,
+    src_rect: *mut i32,
+    rgba: *const f32,
+    scale_u: f32,
+    scale_v: f32,
+) -> u32 {
+    if effector.is_null() || dst_rect.is_null() || src_rect.is_null() || rgba.is_null() {
+        return 0;
+    }
+    let rec = &*(effector as *const shine_launcher::rendogl::registry::EffectorRecord32);
+    let index = rec.index;
+    let sort_key = rec.render_sort_key;
+    let (tex_w, tex_h) = RUST_OWNED_EFFECTORS.with(|slot| {
+        let storage = slot.borrow();
+        storage.get(index as usize).and_then(|e| e.as_ref())
+            .map_or((64, 64), |e| (e.texture_width, e.texture_height))
+    });
+    let dst = ptr::read_unaligned(dst_rect.cast::<[i32; 4]>());
+    let mut src = ptr::read_unaligned(src_rect.cast::<[i32; 4]>());
+    let color = ptr::read_unaligned(rgba.cast::<[f32; 4]>());
+    let queued = RUST_UI_QUAD_QUEUE.with(|slot| {
+        slot.borrow_mut().push_effect_quad(
+            index as usize, sort_key, tex_w, tex_h, dst, &mut src, color, scale_u, scale_v,
+        )
+    });
+    if let Err(error) = queued {
+        log(&format!("Rust renderer: queue partial effect quad failed: {error}"));
+        return 1;
+    }
+    ptr::write_unaligned(src_rect.cast::<[i32; 4]>(), src);
+    1
+}
+
+unsafe extern "thiscall" fn rust_renderer_reset_render_queue(_this: *mut c_void) {
+    RUST_UI_QUAD_QUEUE.with(|slot| slot.borrow_mut().clear());
+}
+
+unsafe extern "thiscall" fn rust_renderer_sort_and_render_queued_effectors(
+    this: *mut c_void, sort_flag: i32,
+) {
+    let items = RUST_UI_QUAD_QUEUE.with(|slot| slot.borrow_mut().drain(sort_flag));
+    if items.is_empty() {
+        return;
+    }
+    let width = if this.is_null() { 800 } else { ptr::read_unaligned(this.cast::<u8>().add(4).cast::<i32>()) };
+    let height = if this.is_null() { 600 } else { ptr::read_unaligned(this.cast::<u8>().add(8).cast::<i32>()) };
+    let result = RUST_ENGINE_CONTEXT.with(|ctx_slot| {
+        let mut ctx_slot = ctx_slot.borrow_mut();
+        let context = ctx_slot.as_mut().ok_or_else(|| "no context on UI flush thread".to_string())?;
+        context.set_orthographic_2d_viewport(width, height)?;
+        RUST_OWNED_EFFECTORS.with(|eff_slot| {
+            let effectors = eff_slot.borrow();
+            for quad in &items {
+                if let Some(Some(eff)) = effectors.get(quad.effector_index) {
+                    context.draw_ui_quad(eff.texture_gl_handle, &eff.ui_state, quad)?;
+                }
+            }
+            Ok::<(), String>(())
+        })
+    });
+    if let Err(error) = result {
+        log(&format!("Rust renderer: UI quad flush failed: {error}; aborting"));
+        std::process::abort();
+    }
 }
 
 // Slot +0xac is thiscall(name, unused), RET 8 in the original.
@@ -2657,6 +2915,11 @@ unsafe extern "thiscall" fn rust_render_load(
         if unsafe_renderer_return_enabled() {
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
+            table.add(0x94 / 4).write(rust_renderer_queue_partial_effector_quad_by_index as *const () as usize);
+            table.add(0x98 / 4).write(rust_renderer_queue_partial_effector_quad as *const () as usize);
+            table.add(0xa0 / 4).write(rust_renderer_reset_render_queue as *const () as usize);
+            table.add(0xa4 / 4).write(rust_renderer_sort_and_render_queued_effectors as *const () as usize);
+            table.add(0xfc / 4).write(rust_renderer_effector_delete as *const () as usize);
         }
         let object = ptr::addr_of_mut!(RUST_RENDERER_OBJECT).cast::<u32>();
         ptr::write_bytes(object, 0, 0x4cc4 / 4);

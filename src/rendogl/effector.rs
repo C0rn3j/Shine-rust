@@ -119,6 +119,469 @@ pub fn load_cursor_source(
     Ok((material, source))
 }
 
+/// Tokenize an effector `.ses` script: strips `//` line comments, preserves
+/// `'...'` quoted strings as single tokens (lowercased, without quotes), and
+/// splits `(`, `)`, `=` as standalone tokens.
+pub fn tokenize_effector_script(input: &[u8]) -> Result<Vec<String>, &'static str> {
+    if input.len() > 2 * 1024 * 1024 || !input.is_ascii() {
+        return Err("unsupported script");
+    }
+    let text = std::str::from_utf8(input).map_err(|_| "invalid script")?;
+    let mut tokens = Vec::new();
+    for line in text.lines() {
+        let line = line.split_once("//").map_or(line, |(before, _)| before);
+        let mut chars = line.chars().peekable();
+        while let Some(ch) = chars.next() {
+            if ch.is_ascii_whitespace() {
+                continue;
+            }
+            if matches!(ch, '(' | ')' | '=') {
+                tokens.push(ch.to_string());
+            } else if ch == '\'' {
+                let mut quoted = String::new();
+                let mut closed = false;
+                for qch in chars.by_ref() {
+                    if qch == '\'' {
+                        closed = true;
+                        break;
+                    }
+                    quoted.push(qch.to_ascii_lowercase());
+                }
+                if !closed {
+                    return Err("unterminated quoted token");
+                }
+                tokens.push(quoted);
+            } else {
+                let mut word = String::new();
+                word.push(ch.to_ascii_lowercase());
+                while let Some(&next) = chars.peek() {
+                    if next.is_ascii_whitespace() || matches!(next, '(' | ')' | '=' | '\'') {
+                        break;
+                    }
+                    word.push(chars.next().unwrap().to_ascii_lowercase());
+                }
+                tokens.push(word);
+            }
+        }
+    }
+    Ok(tokens)
+}
+
+#[derive(Debug, Default)]
+pub struct EffectorScriptIndex {
+    entries: std::collections::HashMap<String, Vec<String>>,
+}
+
+impl EffectorScriptIndex {
+    pub fn add_script_bytes(&mut self, input: &[u8]) -> Result<(), &'static str> {
+        let tokens = tokenize_effector_script(input)?;
+        let mut i = 0;
+        while i < tokens.len() {
+            if tokens[i] == ".effector" {
+                let name = tokens.get(i + 1).ok_or("missing effector name")?;
+                if tokens.get(i + 2).map(String::as_str) != Some("(") {
+                    return Err("missing effector body");
+                }
+                let body_start = i + 3;
+                let mut depth = 1usize;
+                let mut j = body_start;
+                while j < tokens.len() && depth > 0 {
+                    match tokens[j].as_str() {
+                        "(" => depth += 1,
+                        ")" => depth -= 1,
+                        _ => {}
+                    }
+                    j += 1;
+                }
+                if depth != 0 {
+                    return Err("unbalanced effector parentheses");
+                }
+                let body = tokens[body_start..j - 1].to_vec();
+                self.entries.entry(name.clone()).or_insert(body);
+                i = j;
+            } else {
+                i += 1;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn scan_directory(data_directory: &std::path::Path) -> Result<Self, String> {
+        use std::io::Read;
+        const MAX_FILES: usize = 512;
+        const FILE_LIMIT: u64 = 2 * 1024 * 1024;
+        let effectors_dir = data_directory.join("Effectors");
+        let mut index = Self::default();
+        if !effectors_dir.is_dir() {
+            return Ok(index);
+        }
+        let mut stack = vec![effectors_dir];
+        let mut files_read = 0usize;
+        while let Some(dir) = stack.pop() {
+            let entries = std::fs::read_dir(&dir)
+                .map_err(|error| format!("read_dir {}: {error}", dir.display()))?;
+            for entry in entries {
+                let entry = entry.map_err(|error| format!("dir entry: {error}"))?;
+                let path = entry.path();
+                if path.is_dir() {
+                    stack.push(path);
+                } else if path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("ses")) {
+                    files_read += 1;
+                    if files_read > MAX_FILES {
+                        return Err("too many .ses files".into());
+                    }
+                    let file = std::fs::File::open(&path)
+                        .map_err(|error| format!("open {}: {error}", path.display()))?;
+                    let mut bytes = Vec::new();
+                    file.take(FILE_LIMIT + 1).read_to_end(&mut bytes)
+                        .map_err(|error| format!("read {}: {error}", path.display()))?;
+                    index.add_script_bytes(&bytes)
+                        .map_err(|error| format!("parse {}: {error}", path.display()))?;
+                }
+            }
+        }
+        Ok(index)
+    }
+
+    pub fn get(&self, name: &str) -> Option<&[String]> {
+        self.entries.get(&name.to_ascii_lowercase()).map(Vec::as_slice)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedUiEffector {
+    pub cull_mode: i32,
+    pub no_mipmaps: bool,
+    pub sort_order: i32,
+    /// `None` means `$whiteimage` (the renderer's white texture).
+    pub texture_name: Option<Vec<u8>>,
+    pub blend_enabled: bool,
+    pub blend_src: u32,
+    pub blend_dst: u32,
+    pub no_depth_test: bool,
+}
+
+impl Default for ParsedUiEffector {
+    fn default() -> Self {
+        Self {
+            cull_mode: 0,
+            no_mipmaps: false,
+            sort_order: 3,
+            texture_name: None,
+            blend_enabled: false,
+            blend_src: 0x0302,
+            blend_dst: 0x0303,
+            no_depth_test: false,
+        }
+    }
+}
+
+fn parse_gl_blend_factor(token: &str) -> Option<u32> {
+    match token {
+        "zero" | "gl_zero" => Some(0),
+        "one" | "gl_one" => Some(1),
+        "src_color" | "gl_src_color" => Some(0x0300),
+        "one_minus_src_color" | "gl_one_minus_src_color" => Some(0x0301),
+        "src_alpha" | "gl_src_alpha" => Some(0x0302),
+        "one_minus_src_alpha" | "gl_one_minus_src_alpha" => Some(0x0303),
+        "dst_alpha" | "gl_dst_alpha" => Some(0x0304),
+        "one_minus_dst_alpha" | "gl_one_minus_dst_alpha" => Some(0x0305),
+        "dst_color" | "gl_dst_color" => Some(0x0306),
+        "one_minus_dst_color" | "gl_one_minus_dst_color" => Some(0x0307),
+        _ => None,
+    }
+}
+
+fn parse_paren_block<'a>(tokens: &'a [String], start: usize) -> Result<(&'a [String], usize), &'static str> {
+    if tokens.get(start).map(String::as_str) != Some("(") {
+        return Err("expected '('");
+    }
+    let mut depth = 1usize;
+    let mut i = start + 1;
+    while i < tokens.len() && depth > 0 {
+        match tokens[i].as_str() {
+            "(" => depth += 1,
+            ")" => depth -= 1,
+            _ => {}
+        }
+        i += 1;
+    }
+    if depth != 0 {
+        return Err("unbalanced parentheses");
+    }
+    Ok((&tokens[start + 1..i - 1], i))
+}
+
+/// Parse a UI-compatible effector body (`Params` + single `Layer`).
+/// Unsupported sections or directives return an explicit error.
+pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'static str> {
+    let mut parsed = ParsedUiEffector::default();
+    let mut i = 0;
+    let mut saw_layer = false;
+    while i < tokens.len() {
+        match tokens[i].as_str() {
+            "params" => {
+                let (block, next) = parse_paren_block(tokens, i + 1)?;
+                let mut j = 0;
+                while j < block.len() {
+                    match block[j].as_str() {
+                        "cull" => {
+                            if block.get(j + 1).map(String::as_str) != Some("=") {
+                                return Err("expected '=' after Cull");
+                            }
+                            let val = block.get(j + 2).map(String::as_str).ok_or("missing Cull value")?;
+                            parsed.cull_mode = match val {
+                                "front" => 0,
+                                "back" => 1,
+                                "twosided" | "disable" | "none" => 2,
+                                _ => return Err("unsupported Cull value"),
+                            };
+                            j += 3;
+                        }
+                        "nomipmaps" => {
+                            parsed.no_mipmaps = true;
+                            j += 1;
+                        }
+                        "sort" => {
+                            if block.get(j + 1).map(String::as_str) != Some("=") {
+                                return Err("expected '=' after Sort");
+                            }
+                            let val = block.get(j + 2).map(String::as_str).ok_or("missing Sort value")?;
+                            parsed.sort_order = match val {
+                                "portal" => 1,
+                                "sky" => 2,
+                                "opaque" => 3,
+                                "decal" => 4,
+                                "seethrough" => 5,
+                                "banner" => 6,
+                                "underwater" => 7,
+                                "water" => 8,
+                                "additive" => 9,
+                                "fogonly" => 12,
+                                "nearest" => 15,
+                                _ => return Err("unsupported Sort value"),
+                            };
+                            j += 3;
+                        }
+                        _ => return Err("unsupported Params directive"),
+                    }
+                }
+                i = next;
+            }
+            "layer" => {
+                if saw_layer {
+                    return Err("multiple layers unsupported in UI effector");
+                }
+                saw_layer = true;
+                // Optional layer name token before '('
+                let block_start = if tokens.get(i + 1).map(String::as_str) == Some("(") {
+                    i + 1
+                } else {
+                    i + 2
+                };
+                let (block, next) = parse_paren_block(tokens, block_start)?;
+                let mut j = 0;
+                while j < block.len() {
+                    match block[j].as_str() {
+                        "map" => {
+                            if block.get(j + 1).map(String::as_str) != Some("=") {
+                                return Err("expected '=' after Map");
+                            }
+                            let val = block.get(j + 2).ok_or("missing Map value")?;
+                            if val == "$whiteimage" {
+                                parsed.texture_name = None;
+                            } else {
+                                parsed.texture_name = Some(val.as_bytes().to_vec());
+                            }
+                            j += 3;
+                        }
+                        "blend" => {
+                            let val = block.get(j + 1).ok_or("missing Blend value")?;
+                            let mut parts = val.split_whitespace();
+                            let src = parts.next().and_then(parse_gl_blend_factor)
+                                .ok_or("unsupported Blend src factor")?;
+                            let dst = parts.next().and_then(parse_gl_blend_factor)
+                                .ok_or("unsupported Blend dst factor")?;
+                            if parts.next().is_some() {
+                                return Err("unexpected extra Blend token");
+                            }
+                            parsed.blend_enabled = true;
+                            parsed.blend_src = src;
+                            parsed.blend_dst = dst;
+                            j += 2;
+                        }
+                        "alphagen" | "rgbgen" => {
+                            if block.get(j + 1).map(String::as_str) != Some("=") {
+                                return Err("expected '=' after AlphaGen/RGBGen");
+                            }
+                            let val = block.get(j + 2).map(String::as_str).ok_or("missing gen value")?;
+                            if !matches!(val, "fromclient" | "identity") {
+                                return Err("unsupported AlphaGen/RGBGen mode");
+                            }
+                            j += 3;
+                        }
+                        "nodepthtest" => {
+                            parsed.no_depth_test = true;
+                            j += 1;
+                        }
+                        _ => return Err("unsupported Layer directive"),
+                    }
+                }
+                i = next;
+            }
+            _ => return Err("unsupported effector section"),
+        }
+    }
+    Ok(parsed)
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct QueuedUiQuad {
+    pub effector_index: usize,
+    pub render_sort_key: u32,
+    pub dst_rect: [i32; 4],
+    pub uv_rect: [f32; 4],
+    pub rgba: [u8; 4],
+}
+
+#[derive(Debug, Default)]
+pub struct UiQuadQueue {
+    items: Vec<QueuedUiQuad>,
+}
+
+impl UiQuadQueue {
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+
+    pub fn clear(&mut self) {
+        self.items.clear();
+    }
+
+    /// Models `QueuePartialEffectQuad` (`0x2004b7f0`): mutates negative `src_rect[2]`/`src_rect[3]`
+    /// in place to texture dimensions (falling back to 64x64 when dimensions are zero),
+    /// computes normalized UVs (or uses `scale_u`/`scale_v` when `scale_u != 0.0`),
+    /// and queues a 4-vertex quad.
+    pub fn push_effect_quad(
+        &mut self,
+        effector_index: usize,
+        render_sort_key: u32,
+        tex_width: i32,
+        tex_height: i32,
+        dst_rect: [i32; 4],
+        src_rect: &mut [i32; 4],
+        rgba: [f32; 4],
+        scale_u: f32,
+        scale_v: f32,
+    ) -> Result<(), &'static str> {
+        if self.items.len() >= 0x800 {
+            return Err("2D quad queue full");
+        }
+        if rgba.iter().any(|v| !v.is_finite() || !(0.0..=1.0).contains(v)) {
+            return Err("unsupported effect quad color");
+        }
+        let color = rgba.map(|v| (v * 255.0).trunc() as u8);
+        let (w, h) = if tex_width > 0 && tex_height > 0 {
+            (tex_width, tex_height)
+        } else {
+            (64, 64)
+        };
+        if src_rect[2] < 0 {
+            src_rect[2] = w;
+        }
+        if src_rect[3] < 0 {
+            src_rect[3] = h;
+        }
+        let (u0, v0, u1, v1) = if scale_u != 0.0 {
+            (
+                src_rect[0] as f32 * scale_u,
+                src_rect[1] as f32 * scale_v,
+                (src_rect[0] + src_rect[2]) as f32 * scale_u,
+                (src_rect[1] + src_rect[3]) as f32 * scale_v,
+            )
+        } else {
+            (
+                src_rect[0] as f32 / w as f32,
+                src_rect[1] as f32 / h as f32,
+                (src_rect[0] + src_rect[2]) as f32 / w as f32,
+                (src_rect[1] + src_rect[3]) as f32 / h as f32,
+            )
+        };
+        self.items.push(QueuedUiQuad {
+            effector_index,
+            render_sort_key,
+            dst_rect,
+            uv_rect: [u0, v0, u1, v1],
+            rgba: color,
+        });
+        Ok(())
+    }
+
+    /// Returns items in queue order when `sort_flag == 0`, or sorted by
+    /// `render_sort_key` when nonzero, then clears the queue.
+    pub fn drain(&mut self, sort_flag: i32) -> Vec<QueuedUiQuad> {
+        let mut drained = std::mem::take(&mut self.items);
+        if sort_flag != 0 {
+            drained.sort_by_key(|q| q.render_sort_key);
+        }
+        drained
+    }
+}
+
+pub trait UiQuadGl {
+    fn blend(&mut self, enabled: bool);
+    fn blend_func(&mut self, source: u32, destination: u32);
+    fn depth_test(&mut self, enabled: bool);
+    fn cull_face(&mut self, enabled: bool);
+    fn texture_2d(&mut self, enabled: bool);
+    fn bind_texture_2d(&mut self, texture: u32);
+    fn color_rgba(&mut self, rgba: [u8; 4]);
+    fn begin(&mut self, mode: u32);
+    fn tex_coord_f32(&mut self, s: f32, t: f32);
+    fn vertex_i32(&mut self, x: i32, y: i32);
+    fn end(&mut self);
+}
+
+pub fn draw_ui_quad(
+    gl: &mut impl UiQuadGl,
+    texture: u32,
+    state: &ParsedUiEffector,
+    quad: &QueuedUiQuad,
+) -> Result<(), &'static str> {
+    if texture == 0 {
+        return Err("null UI effector texture");
+    }
+    gl.blend(state.blend_enabled);
+    if state.blend_enabled {
+        gl.blend_func(state.blend_src, state.blend_dst);
+    }
+    gl.depth_test(!state.no_depth_test);
+    gl.cull_face(state.cull_mode != 2);
+    gl.texture_2d(true);
+    gl.bind_texture_2d(texture);
+    gl.color_rgba(quad.rgba);
+    let [x, y, w, h] = quad.dst_rect;
+    let [u0, v0, u1, v1] = quad.uv_rect;
+    let right = x.wrapping_add(w);
+    let bottom = y.wrapping_add(h);
+    gl.begin(7);
+    for (s, t, vx, vy) in [
+        (u0, v0, x, y),
+        (u1, v0, right, y),
+        (u1, v1, right, bottom),
+        (u0, v1, x, bottom),
+    ] {
+        gl.tex_coord_f32(s, t);
+        gl.vertex_i32(vx, vy);
+    }
+    gl.end();
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,5 +668,60 @@ mod tests {
             "uv 0 0", "vertex 10 20", "uv 1 0", "vertex 40 20",
             "uv 1 1", "vertex 40 60", "uv 0 1", "vertex 10 60", "end",
         ]);
+    }
+
+    #[test]
+    fn parses_general_ui_effectors_and_whiteimage() {
+        let script = b"
+            .Effector 'White' (
+                Params ( Cull = TwoSided NoMipmaps Sort = Opaque )
+                Layer '0' ( Map = $whiteimage Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA'
+                    RgbGen = FromClient AlphaGen = FromClient NoDepthTest )
+            )
+            .Effector 'Target' (
+                Params ( Cull = TwoSided NoMipmaps Sort = Opaque )
+                Layer '0' ( Map = Interface/Target Blend 'ONE ONE' AlphaGen = FromClient NoDepthTest )
+            )
+        ";
+        let mut index = EffectorScriptIndex::default();
+        index.add_script_bytes(script).unwrap();
+        let white = parse_ui_effector_body(index.get("white").unwrap()).unwrap();
+        assert_eq!(white.cull_mode, 2);
+        assert!(white.no_mipmaps);
+        assert_eq!(white.sort_order, 3);
+        assert_eq!(white.texture_name, None);
+        assert!(white.blend_enabled);
+        assert_eq!((white.blend_src, white.blend_dst), (0x0302, 0x0303));
+        assert!(white.no_depth_test);
+
+        let target = parse_ui_effector_body(index.get("TARGET").unwrap()).unwrap();
+        assert_eq!(target.texture_name.as_deref(), Some(&b"interface/target"[..]));
+        assert_eq!((target.blend_src, target.blend_dst), (1, 1));
+    }
+
+    #[test]
+    fn ui_quad_queue_mutates_negative_src_and_respects_sort_flag() {
+        let mut queue = UiQuadQueue::default();
+        let mut src = [32, 16, -1, -1];
+        queue.push_effect_quad(1, 0x200, 128, 64, [10, 20, 32, 16], &mut src, [1.0; 4], 0.0, 0.0).unwrap();
+        assert_eq!(src, [32, 16, 128, 64]);
+        let mut fallback_src = [0, 0, -1, -1];
+        queue.push_effect_quad(2, 0x100, 0, 0, [0, 0, 64, 64], &mut fallback_src, [1.0; 4], 0.0, 0.0).unwrap();
+        assert_eq!(fallback_src, [0, 0, 64, 64]);
+
+        let ordered = queue.drain(0);
+        assert_eq!(ordered.len(), 2);
+        assert_eq!(ordered[0].effector_index, 1);
+        assert_eq!(ordered[0].uv_rect, [0.25, 0.25, 1.25, 1.25]);
+        assert_eq!(ordered[1].effector_index, 2);
+        assert!(queue.is_empty());
+
+        let mut src_a = [0, 0, 10, 10];
+        let mut src_b = [0, 0, 10, 10];
+        queue.push_effect_quad(1, 0x300, 100, 100, [0; 4], &mut src_a, [1.0; 4], 0.0, 0.0).unwrap();
+        queue.push_effect_quad(2, 0x100, 100, 100, [0; 4], &mut src_b, [1.0; 4], 0.0, 0.0).unwrap();
+        let sorted = queue.drain(1);
+        assert_eq!(sorted[0].effector_index, 2);
+        assert_eq!(sorted[1].effector_index, 1);
     }
 }

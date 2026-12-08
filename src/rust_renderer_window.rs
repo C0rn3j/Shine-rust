@@ -178,6 +178,32 @@ impl shine_launcher::rendogl::effector::CursorDrawGl for GlCursor {
     fn color_rgba(&mut self, rgba: [u8; 4]) { unsafe { (self.color)(rgba[0], rgba[1], rgba[2], rgba[3]) } }
 }
 
+struct GlUiQuad {
+    enable: unsafe extern "system" fn(u32),
+    disable: unsafe extern "system" fn(u32),
+    blend_func: unsafe extern "system" fn(u32, u32),
+    bind: unsafe extern "system" fn(u32, u32),
+    color: unsafe extern "system" fn(u8, u8, u8, u8),
+    begin: unsafe extern "system" fn(u32),
+    tex_coord_f32: unsafe extern "system" fn(f32, f32),
+    vertex_i32: unsafe extern "system" fn(i32, i32),
+    end: unsafe extern "system" fn(),
+}
+
+impl shine_launcher::rendogl::effector::UiQuadGl for GlUiQuad {
+    fn blend(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0be2) } }
+    fn blend_func(&mut self, s: u32, d: u32) { unsafe { (self.blend_func)(s, d) } }
+    fn depth_test(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0b71) } }
+    fn cull_face(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0b44) } }
+    fn texture_2d(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0de1) } }
+    fn bind_texture_2d(&mut self, texture: u32) { unsafe { (self.bind)(0x0de1, texture) } }
+    fn color_rgba(&mut self, rgba: [u8; 4]) { unsafe { (self.color)(rgba[0], rgba[1], rgba[2], rgba[3]) } }
+    fn begin(&mut self, mode: u32) { unsafe { (self.begin)(mode) } }
+    fn tex_coord_f32(&mut self, s: f32, t: f32) { unsafe { (self.tex_coord_f32)(s, t) } }
+    fn vertex_i32(&mut self, x: i32, y: i32) { unsafe { (self.vertex_i32)(x, y) } }
+    fn end(&mut self) { unsafe { (self.end)() } }
+}
+
 struct GlPackedState<'a> {
     gl: &'a mut GlFns,
     parameter: unsafe extern "system" fn(u32, u32, f32),
@@ -322,6 +348,82 @@ impl WindowContext {
         shine_launcher::rendogl::effector::draw_cursor(&mut gl, texture, rect, color).map_err(str::to_string)?;
         let error = get_error();
         if error != 0 { return Err(format!("Cursor draw GL error {error:#x}")); }
+        Ok(())
+    }
+
+    pub unsafe fn set_orthographic_2d_viewport(&mut self, width: i32, height: i32) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("2D viewport setup requires the owning WGL context and DC".into());
+        }
+        if width < 1 || height < 1 {
+            return Err("invalid 2D viewport dimensions".into());
+        }
+        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
+            let address = GetProcAddress(self.module, name.as_ptr().cast());
+            if address.is_null() { Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) } else { Ok(address) }
+        };
+        let viewport: unsafe extern "system" fn(i32, i32, i32, i32) = std::mem::transmute(symbol(b"glViewport\0")?);
+        let scissor: unsafe extern "system" fn(i32, i32, i32, i32) = std::mem::transmute(symbol(b"glScissor\0")?);
+        let matrix_mode: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glMatrixMode\0")?);
+        let load_identity: unsafe extern "system" fn() = std::mem::transmute(symbol(b"glLoadIdentity\0")?);
+        let ortho: unsafe extern "system" fn(f64, f64, f64, f64, f64, f64) = std::mem::transmute(symbol(b"glOrtho\0")?);
+        let disable: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glDisable\0")?);
+        let depth_range: unsafe extern "system" fn(f64, f64) = std::mem::transmute(symbol(b"glDepthRange\0")?);
+        let color4f: unsafe extern "system" fn(f32, f32, f32, f32) = std::mem::transmute(symbol(b"glColor4f\0")?);
+        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
+        let prior = get_error();
+        if prior != 0 { return Err(format!("preexisting GL error {prior:#x}")); }
+        viewport(0, 0, width, height);
+        scissor(0, 0, width, height);
+        matrix_mode(0x1701); // GL_PROJECTION
+        load_identity();
+        ortho(0.0, width as f64, height as f64, 0.0, -100000.0, 100000.0);
+        matrix_mode(0x1700); // GL_MODELVIEW
+        load_identity();
+        disable(0x0b44); // GL_CULL_FACE
+        disable(0x3000); // GL_CLIP_PLANE0
+        depth_range(0.0, 0.0);
+        color4f(1.0, 1.0, 1.0, 1.0);
+        let error = get_error();
+        if error != 0 { return Err(format!("2D viewport GL error {error:#x}")); }
+        Ok(())
+    }
+
+    pub unsafe fn draw_ui_quad(
+        &mut self,
+        texture: u32,
+        state: &shine_launcher::rendogl::effector::ParsedUiEffector,
+        quad: &shine_launcher::rendogl::effector::QueuedUiQuad,
+    ) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("UI quad drawing requires the owning WGL context and DC".into());
+        }
+        if !self.registry_textures.contains(&texture) {
+            return Err("UI quad texture is not owned by this context".into());
+        }
+        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
+            let address = GetProcAddress(self.module, name.as_ptr().cast());
+            if address.is_null() { Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) } else { Ok(address) }
+        };
+        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
+        let mut gl = GlUiQuad {
+            enable: std::mem::transmute(symbol(b"glEnable\0")?),
+            disable: std::mem::transmute(symbol(b"glDisable\0")?),
+            blend_func: std::mem::transmute(symbol(b"glBlendFunc\0")?),
+            bind: std::mem::transmute(symbol(b"glBindTexture\0")?),
+            color: std::mem::transmute(symbol(b"glColor4ub\0")?),
+            begin: std::mem::transmute(symbol(b"glBegin\0")?),
+            tex_coord_f32: std::mem::transmute(symbol(b"glTexCoord2f\0")?),
+            vertex_i32: std::mem::transmute(symbol(b"glVertex2i\0")?),
+            end: std::mem::transmute(symbol(b"glEnd\0")?),
+        };
+        let error = get_error();
+        if error != 0 { return Err(format!("preexisting GL error {error:#x}")); }
+        shine_launcher::rendogl::effector::draw_ui_quad(&mut gl, texture, state, quad).map_err(str::to_string)?;
+        let error = get_error();
+        if error != 0 { return Err(format!("UI quad draw GL error {error:#x}")); }
         Ok(())
     }
 
