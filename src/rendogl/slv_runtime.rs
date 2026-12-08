@@ -5,6 +5,7 @@
 //! texture-info pointers are not recovered here. Do not pass these to Shine.
 
 use super::slv::CollisionData;
+use super::slv_geometry::Geometry;
 
 #[repr(C)]
 #[derive(Clone, Debug, Default)]
@@ -150,6 +151,32 @@ impl PartialCollision32 {
         }
         Ok(Self { planes, nodes, leaves, brushes })
     }
+
+    /// Builds the original leaf-face pointer array using hypothetical PE32
+    /// addresses. Surface records are not constructed by this method.
+    pub fn attach_leaf_faces(&mut self, source: &CollisionData, geometry: &Geometry,
+        leaf_faces_base: u32, surfaces_base: u32) -> Result<Vec<u32>, RuntimeError>
+    {
+        if self.leaves.len() != source.leaves.len() { return Err(RuntimeError::InvalidReference); }
+        address(leaf_faces_base, geometry.leaf_faces.len(), 4)?;
+        address(surfaces_base, geometry.surfaces.len(), 52)?;
+        let mut pointers = Vec::with_capacity(geometry.leaf_faces.len());
+        for &face in &geometry.leaf_faces {
+            if face >= geometry.surfaces.len() { return Err(RuntimeError::InvalidReference); }
+            pointers.push(address(surfaces_base, face, 52)?);
+        }
+        // Validate every range before changing any leaf so failure is atomic.
+        let mut starts = Vec::with_capacity(source.leaves.len());
+        for leaf in &source.leaves {
+            let first = usize::try_from(leaf.first_leaf_face).map_err(|_| RuntimeError::InvalidReference)?;
+            let count = usize::try_from(leaf.leaf_face_count).map_err(|_| RuntimeError::InvalidReference)?;
+            first.checked_add(count).filter(|&end| end <= pointers.len())
+                .ok_or(RuntimeError::InvalidReference)?;
+            starts.push(address(leaf_faces_base, first, 4)?);
+        }
+        for (leaf, start) in self.leaves.iter_mut().zip(starts) { leaf.leaf_faces = start; }
+        Ok(pointers)
+    }
 }
 
 #[cfg(test)]
@@ -195,8 +222,12 @@ mod tests {
             let path = entry.unwrap().path();
             if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("slv")) { continue; }
             let mut source = CollisionData::parse(&std::fs::read(&path).unwrap()).unwrap();
-            PartialCollision32::from_collision(&source, bases)
+            let mut output = PartialCollision32::from_collision(&source, bases)
                 .unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
+            let geometry = Geometry::parse(&std::fs::read(&path).unwrap()).unwrap();
+            let face_ptrs = output.attach_leaf_faces(&source, &geometry, 0x3000000, 0x4000000)
+                .unwrap_or_else(|e| panic!("{} leaf faces: {e:?}", path.display()));
+            assert_eq!(face_ptrs.len(), geometry.leaf_faces.len());
             source.nodes[0].children[0] = 0;
             assert!(matches!(PartialCollision32::from_collision(&source, bases), Err(RuntimeError::InvalidTree)));
             count += 1;
