@@ -83,7 +83,7 @@ application initialization, then probes CPU signature and feature bits and
 calibrates a native timer, then models video variable registration and directory
 configuration, dispatches ordinary arguments and reads the render-device
 setting. It models input-state clearing, random seeding and initial name-table
-setup and loads supported localization entries. It stops at profile-list loading,
+setup and loads supported localization and profile-list entries. It stops at command-callback initialization,
 or earlier for `-help`, an input binding, or unsupported localization data.
 Only simple ASCII profile filenames are supported. Unsupported records and read errors stop early; the
 configuration parser and engine startup are not complete or DLL-equivalent.
@@ -188,8 +188,8 @@ Startup then models directory defaults, dispatches ordinary arguments, reads
 device settings (default `auto`), and clears native-owned input state. After
 system setup it seeds an owned MSVCRT-style random generator; this does not seed
 the host CRT and has not been compared against the DLL's runtime. It stops
-after loading the supported language section in `Strings.ini`, before the
-subsequent profile-list load. Localization and the name table are not
+after loading the supported language section in `Strings.ini` and `[Users]`
+in `Profiles.ini`, before command-callback initialization. These models and the name table are not
 ABI-compatible or verified against the DLL runtime. Unsupported localization
 data, a configured input binding or `-help` stops
 earlier because their stateful handlers are not implemented. It does not load

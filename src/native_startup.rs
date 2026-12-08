@@ -41,7 +41,8 @@ pub enum StartupError {
     LocalizationReadFailed(io::ErrorKind),
     UnsupportedLocalizationLine(usize),
     UnsupportedLocalizationComparison(Vec<u8>),
-    MissingProfilesLoad { profile: Vec<u8>, dedicated: bool },
+    UnsupportedProfileListComparison(Vec<u8>),
+    MissingCommandCallbacks { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -63,7 +64,8 @@ impl fmt::Display for StartupError {
             Self::LocalizationReadFailed(kind) => write!(f, "cannot read Strings.ini: {kind:?}; no game was launched"),
             Self::UnsupportedLocalizationLine(line) => write!(f, "unsupported Strings.ini record at line {line}; no game was launched"),
             Self::UnsupportedLocalizationComparison(key) => write!(f, "unsupported non-ASCII localization replacement comparison for key {key:02x?}; no game was launched"),
-            Self::MissingProfilesLoad { profile, dedicated } => write!(f, "startup stopped at ProfilesLoadDefaultFile (ShineEng RVA 0x126710), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::UnsupportedProfileListComparison(key) => write!(f, "unsupported non-ASCII profile-list replacement comparison for key {key:02x?}; no game was launched"),
+            Self::MissingCommandCallbacks { profile, dedicated } => write!(f, "startup stopped at InitializeCommandCallbacks (ShineEng RVA 0x124b80), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -467,6 +469,36 @@ pub fn select_profile(input: Result<&[u8], io::ErrorKind>) -> Result<Vec<u8>, St
     Ok(name)
 }
 
+/// Owned fresh-state subset of the [Users] table, indexed by interned name ID.
+pub fn load_profile_list(
+    input: Result<&[u8], io::ErrorKind>,
+    names: &mut NameTable,
+) -> Result<Vec<Option<Vec<u8>>>, StartupError> {
+    let bytes = match input {
+        Ok(bytes) => bytes,
+        Err(io::ErrorKind::NotFound) => &[],
+        Err(kind) => return Err(StartupError::ProfilesReadFailed(kind)),
+    };
+    let config = Config::parse_text(bytes).map_err(StartupError::UnsupportedProfilesLine)?;
+    let mut values: Vec<Option<Vec<u8>>> = Vec::new();
+    for (key, value) in config.entries(b"Users") {
+        let id = names.find_or_add(key, 1)? as usize;
+        if values.len() <= id {
+            values.resize_with(id + 1, || None);
+        }
+        let slot = &mut values[id];
+        if let Some(previous) = slot {
+            if previous.as_slice() == value { continue; }
+            if !previous.is_ascii() || !value.is_ascii() {
+                return Err(StartupError::UnsupportedProfileListComparison(key.to_vec()));
+            }
+            if previous.eq_ignore_ascii_case(value) { continue; }
+        }
+        *slot = Some(value.to_vec());
+    }
+    Ok(values)
+}
+
 /// Execute a bounded portion of RunShineEngine with native storage.
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
@@ -512,12 +544,29 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     // unique names, satisfying the modeled validation invariants.
     let strings = std::fs::read("Strings.ini");
     let _localization = initialize_localization(&selected_profile, strings.as_deref().map_err(|error| error.kind()), &mut names)?;
-    Err(StartupError::MissingProfilesLoad { profile: name, dedicated })
+    let profiles = std::fs::read("Profiles.ini");
+    let _profile_list = load_profile_list(profiles.as_deref().map_err(|error| error.kind()), &mut names)?;
+    Err(StartupError::MissingCommandCallbacks { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn profile_list_interns_keys_and_handles_duplicates() {
+        let mut names = NameTable::default();
+        names.find_or_add(b"Shine", 1).unwrap();
+        let values = load_profile_list(Ok(b"[Users]\nAlice=First\nALICE=FIRST\nalice=Second\nBob=File\n"), &mut names).unwrap();
+        assert_eq!(values[2].as_deref(), Some(&b"Second"[..]));
+        assert_eq!(values[3].as_deref(), Some(&b"File"[..]));
+        let values = load_profile_list(Ok(b"[Users]\nAlice=First\nalice=FIRST\n"), &mut names).unwrap();
+        assert_eq!(values[2].as_deref(), Some(&b"First"[..]));
+        assert_eq!(load_profile_list(Err(io::ErrorKind::NotFound), &mut names).unwrap(), Vec::<Option<Vec<u8>>>::new());
+        assert_eq!(load_profile_list(Err(io::ErrorKind::PermissionDenied), &mut names), Err(StartupError::ProfilesReadFailed(io::ErrorKind::PermissionDenied)));
+        assert_eq!(load_profile_list(Ok(b"[Users]\nx=\xe9\nX=\xea\n"), &mut names), Err(StartupError::UnsupportedProfileListComparison(b"X".to_vec())));
+        assert_eq!(load_profile_list(Ok(b"[Users]\nbad=\n"), &mut names), Err(StartupError::UnsupportedProfilesLine(2)));
+    }
 
     #[test]
     fn zero_size_does_not_call_allocator() {

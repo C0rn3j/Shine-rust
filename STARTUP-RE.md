@@ -243,7 +243,15 @@ subset, preserving byte values and insertion order. It rejects differing
 non-ASCII duplicate values because locale-dependent comparison is unresolved.
 It does not reproduce allocation, logging, ABI, or pre-existing DLL state.
 A missing file is treated as empty by the scaffold, not established as
-DLL-equivalent. The next boundary is `ProfilesLoadDefaultFile` (`10126710`).
+DLL-equivalent. `ProfilesLoadDefaultFile` (`10126710`) reopens `Profiles.ini`
+and enumerates `[Users]`. Callback assembly at `10126600` interns each key and
+stores its value by ID, preserving the old value when `_stricmp` considers it
+equal and replacing it otherwise; `10126480` grows the indexed record table.
+The owned fresh-state model supports ASCII comparisons and rejects differing
+non-ASCII duplicates. It does not reproduce allocation, logging, pre-existing
+state, locale, or ABI. Missing files use the scaffold's unverified empty-file
+policy. The next boundary is `InitializeCommandCallbacks` (`10124b80`),
+which installs function pointers and registers a console variable and command.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -416,7 +424,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at profile-list loading, or earlier at help, input-binding or unsupported localization data;
+  stops at command-callback initialization, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers
