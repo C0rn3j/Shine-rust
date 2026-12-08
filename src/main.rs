@@ -2056,8 +2056,8 @@ unsafe extern "thiscall" fn rust_effector_first_virtual_method(
     0
 }
 
-static RUST_EFFECTOR_VTABLE: [usize; 1] = [
-    rust_effector_first_virtual_method as *const () as usize,
+static RUST_EFFECTOR_VTABLE: [unsafe extern "thiscall" fn(*mut c_void, u32, u32) -> u32; 1] = [
+    rust_effector_first_virtual_method,
 ];
 
 struct OwnedRendererEffector {
