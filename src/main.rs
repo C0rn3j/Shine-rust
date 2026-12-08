@@ -2779,6 +2779,16 @@ unsafe extern "thiscall" fn rust_renderer_draw_scaled_font_glyph(
     w
 }
 
+unsafe extern "thiscall" fn rust_renderer_handle_activation_change(
+    this: *mut c_void, _active: i32,
+) -> u32 {
+    if this.is_null() {
+        return 0;
+    }
+    let initialized = ptr::read_unaligned(this.cast::<u8>().add(0x4398).cast::<u32>());
+    u32::from(initialized != 0)
+}
+
 unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
     _this: *mut c_void, name: *const u8, flag: u8,
 ) -> *mut c_void {
@@ -3104,6 +3114,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x1c / 4).write(rust_renderer_get_font_glyph_size as *const () as usize);
             table.add(0x20 / 4).write(rust_renderer_get_font_glyph_width as *const () as usize);
             table.add(0x24 / 4).write(rust_renderer_get_font_glyph_height as *const () as usize);
+            table.add(0x30 / 4).write(rust_renderer_handle_activation_change as *const () as usize);
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
             table.add(0x50 / 4).write(rust_renderer_load_model_by_name as *const () as usize);
