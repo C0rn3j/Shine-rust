@@ -10,7 +10,10 @@ import re
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--visible", action="store_true", help="show and present the isolated windowed diagnostic")
+parser.add_argument("--t00", type=Path, help="explicit T00.stx to upload and draw in the visible diagnostic")
 args = parser.parse_args()
+if args.t00 and not args.visible:
+    parser.error("--t00 requires --visible")
 root = Path(__file__).resolve().parents[1]
 exe = root / "target/i686-pc-windows-gnu/release/Shine.exe"
 with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/opencode") as tmp:
@@ -37,6 +40,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         env.pop("SHINE_TEST_RUST_RENDERER_DUPLICATE_FILTER", None)
         env.pop("SHINE_TEST_RUST_RENDERER_BAD_FILTER", None)
         env.pop("SHINE_TEST_RUST_RENDERER_VISIBLE", None)
+        env.pop("SHINE_TEST_RUST_RENDERER_T00", None)
         if case == "missing_export":
             env["SHINE_TEST_RUST_RENDERER_MISSING_EXPORT"] = "1"
         if case == "missing_cvar":
@@ -49,6 +53,9 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             env["SHINE_TEST_RUST_RENDERER_WINDOW"] = "1"
         if case == "window" and args.visible:
             env["SHINE_TEST_RUST_RENDERER_VISIBLE"] = "1"
+            if args.t00:
+                # The disposable Wine prefix maps the Unix root to Z:.
+                env["SHINE_TEST_RUST_RENDERER_T00"] = "Z:" + str(args.t00.resolve()).replace("/", "\\")
         if case == "engine_window":
             env["SHINE_TEST_RUST_RENDERER_ENGINE_WINDOW"] = "1"
         run = subprocess.run(["wine", str(bin_dir / "Shine.exe")], cwd=bin_dir,
@@ -71,6 +78,8 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                              "nested WGL context restored previous context and DC",
                              "Rust renderer: diagnostic presented ",
                              "temporary WGL context created; GL_RENDERER="]
+                if args.t00:
+                    expected.append("explicit T00 WHITE source uploaded, texture readback matched and quad verified")
                 frames = re.search(r"diagnostic presented (\d+) frames", log)
                 if frames is None or int(frames.group(1)) < 2:
                     raise SystemExit(f"fewer than two frames presented:\n{log}\n{run.stderr!r}")

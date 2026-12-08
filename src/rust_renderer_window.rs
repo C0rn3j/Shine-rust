@@ -577,8 +577,59 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         return Err(format!("fog texture upload failed: GL error {error:#x}, size {uploaded_width}x{uploaded_height}"));
     }
     draw_result?;
-    state.diagnostic_draw = Some(DiagnosticDraw { quad, bind, clear, get_error: gl.get_error, width, height });
     super::log("Rust renderer: diagnostic fog-textured quad drawn; center/corner pixels verified");
     super::log("Rust renderer: 256x32 fog pixels uploaded to owned diagnostic texture (DLL lookup matched Wine oracle; registry pending)");
+    // Explicit diagnostic input, not engine filesystem resolution. WHITE is
+    // checked before drawing so the existing center/corner readback remains
+    // meaningful without assuming arbitrary image orientation or filtering.
+    if let Some(path) = std::env::var_os("SHINE_TEST_RUST_RENDERER_T00") {
+        use std::io::Read;
+        const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
+        let file = std::fs::File::open(&path)
+            .map_err(|error| format!("diagnostic T00 open failed: {error}"))?;
+        let mut bytes = Vec::new();
+        file.take(ARCHIVE_LIMIT + 1).read_to_end(&mut bytes)
+            .map_err(|error| format!("diagnostic T00 read failed: {error}"))?;
+        if bytes.len() as u64 > ARCHIVE_LIMIT {
+            return Err("diagnostic T00 archive exceeds size limit".into());
+        }
+        let archive = shine_launcher::rendogl::resource::ResourceArchive::parse(&bytes)
+            .map_err(|error| format!("diagnostic T00 archive invalid: {error:?}"))?;
+        let white = archive.load_texture_source(b"WHITE", 1024 * 1024)
+            .map_err(|error| format!("diagnostic WHITE decode failed: {error:?}"))?
+            .ok_or("diagnostic T00 has no WHITE entry")?;
+        if white.width != 64 || white.height != 64
+            || white.pixels.iter().any(|pixel| *pixel != [255; 4]) {
+            return Err("diagnostic WHITE is not the expected opaque 64x64 source".into());
+        }
+        image(0x0de1, 0, 0x1908, 64, 64, 0, 0x1908, 0x1401, white.pixels.as_ptr().cast());
+        let mut actual_width = 0;
+        let mut actual_height = 0;
+        get_level(0x0de1, 0, 0x1000, &mut actual_width);
+        get_level(0x0de1, 0, 0x1001, &mut actual_height);
+        let error = (gl.get_error)();
+        if error != 0 || actual_width != 64 || actual_height != 64 {
+            return Err(format!("diagnostic WHITE upload failed: size {actual_width}x{actual_height}, GL error {error:#x}"));
+        }
+        let get_image: unsafe extern "system" fn(u32, i32, u32, u32, *mut c_void) =
+            std::mem::transmute(symbol(b"glGetTexImage\0")?);
+        let mut downloaded = vec![[0u8; 4]; white.pixels.len()];
+        get_image(0x0de1, 0, 0x1908, 0x1401, downloaded.as_mut_ptr().cast());
+        clear(0x4000);
+        shine_launcher::rendogl::quad::draw_bound_quad_geometry(
+            &mut quad, width / 4, height / 4, width / 2, height / 2);
+        let mut center = [0u8; 4];
+        let mut corner = [0u8; 4];
+        read_pixels(width / 2, height / 2, 1, 1, 0x1908, 0x1401, center.as_mut_ptr().cast());
+        read_pixels(0, 0, 1, 1, 0x1908, 0x1401, corner.as_mut_ptr().cast());
+        let error = (gl.get_error)();
+        if error != 0 || downloaded != white.pixels
+            || center[..3].iter().any(|&v| v < 240)
+            || corner[..3].iter().any(|&v| v > 15) {
+            return Err(format!("diagnostic WHITE upload/draw failed: center {center:?}, corner {corner:?}, GL error {error:#x}"));
+        }
+        super::log("Rust renderer: explicit T00 WHITE source uploaded, texture readback matched and quad verified (not engine registry or DLL upload equivalence)");
+    }
+    state.diagnostic_draw = Some(DiagnosticDraw { quad, bind, clear, get_error: gl.get_error, width, height });
     Ok((state, renderer))
 }
