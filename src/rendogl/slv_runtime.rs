@@ -4,7 +4,7 @@
 //! Leaves do not yet have surface pointers; plane normal-table indices and
 //! texture-info pointers are not recovered here. Do not pass these to Shine.
 
-use super::slv::CollisionData;
+use super::slv::{CollisionData, SlvMetadata};
 use super::slv_geometry::Geometry;
 
 #[repr(C)]
@@ -65,6 +65,46 @@ pub struct Brush32 {
 pub struct BrushSide32 {
     pub plane: u32,
     pub texture_info: u32,
+}
+
+/// Fields written by ShineEng WorldInitializeInlineModels (0x10127d50).
+/// The real renderer supplies the vtable and registry index separately.
+#[repr(C)]
+pub struct InlineModel32 {
+    pub vtable: u32,
+    pub name: [u8; 256],
+    pub registry_index: i32,
+    pub needs_load: i32,
+    pub loaded: i32,
+    pub model_type: i32,
+    pub first_node: i32,
+    pub bounds_min: [f32; 3],
+    pub bounds_max: [f32; 3],
+    pub radius: f32,
+    pub source_word_28: i32,
+    pub source_word_2c: i32,
+}
+
+/// Offline conversion only; records lack a vtable and have not been registered.
+pub fn inline_models(metadata: &SlvMetadata, node_length: usize, leaf_length: usize) -> Result<Vec<InlineModel32>, RuntimeError> {
+    let mut records = Vec::with_capacity(metadata.submodels.len());
+    for (i, model) in metadata.submodels.iter().enumerate() {
+        let first_node = model.source_words[0];
+        if (first_node >= 0 && first_node as usize >= node_length)
+            || (first_node < 0 && (!first_node) as usize >= leaf_length) {
+            return Err(RuntimeError::InvalidReference);
+        }
+        let name_text = format!("*{i}");
+        let mut name = [0; 256];
+        name[..name_text.len()].copy_from_slice(name_text.as_bytes());
+        records.push(InlineModel32 {
+            vtable: 0, name, registry_index: -1, needs_load: 0, loaded: 0,
+            model_type: 6, first_node, bounds_min: model.bounds_min,
+            bounds_max: model.bounds_max, radius: model.radius,
+            source_word_28: model.source_words[1], source_word_2c: model.source_words[2],
+        });
+    }
+    Ok(records)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -230,6 +270,9 @@ mod tests {
         assert_eq!(size_of::<Leaf32>(), 68);
         assert_eq!(size_of::<Brush32>(), 16);
         assert_eq!(size_of::<BrushSide32>(), 8);
+        assert_eq!(size_of::<InlineModel32>(), 0x13c);
+        assert_eq!(offset_of!(InlineModel32, first_node), 0x114);
+        assert_eq!(offset_of!(InlineModel32, source_word_28), 0x134);
         assert_eq!(offset_of!(Node32, plane), 40);
         assert_eq!(offset_of!(Node32, children), 44);
         assert_eq!(offset_of!(Leaf32, leaf_faces), 48);
@@ -262,8 +305,12 @@ mod tests {
             let path = entry.unwrap().path();
             if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("slv")) { continue; }
             let mut source = CollisionData::parse(&std::fs::read(&path).unwrap()).unwrap();
+            let metadata = SlvMetadata::parse(&std::fs::read(&path).unwrap()).unwrap();
             let mut output = PartialCollision32::from_collision(&source, bases)
                 .unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
+            let inline = inline_models(&metadata, output.nodes.len(), output.leaves.len())
+                .unwrap_or_else(|e| panic!("{} inline model: {e:?}", path.display()));
+            assert_eq!(inline.len(), metadata.submodels.len());
             let geometry = Geometry::parse(&std::fs::read(&path).unwrap()).unwrap();
             output.attach_brush_sides(&source, &geometry, bases.planes, 0x5000000, 0x6000000)
                 .unwrap_or_else(|e| panic!("{} brush sides: {e:?}", path.display()));
