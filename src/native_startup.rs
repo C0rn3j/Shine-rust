@@ -45,7 +45,8 @@ pub enum StartupError {
     UnsupportedRegisteredValue(Vec<u8>),
     UnsupportedConsoleValue(Vec<u8>),
     UnsupportedConsoleTimer,
-    MissingGameVariables { profile: Vec<u8>, dedicated: bool },
+    UnsupportedGameVariable(Vec<u8>),
+    MissingServerSlots { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -71,7 +72,8 @@ impl fmt::Display for StartupError {
             Self::UnsupportedRegisteredValue(value) => write!(f, "unsupported registered console value {value:02x?}; no game was launched"),
             Self::UnsupportedConsoleValue(key) => write!(f, "unsupported console configuration value for {key:02x?}; no game was launched"),
             Self::UnsupportedConsoleTimer => write!(f, "unsupported console timestamp conversion; no game was launched"),
-            Self::MissingGameVariables { profile, dedicated } => write!(f, "startup stopped at game console variable registration (ShineEng RVA 0x13ca20), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::UnsupportedGameVariable(name) => write!(f, "unsupported game console variable value for {name:02x?}; no game was launched"),
+            Self::MissingServerSlots { profile, dedicated } => write!(f, "startup stopped at InitializeServerClientSlots (ShineEng RVA 0x13c8d0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -746,6 +748,42 @@ pub fn register_game_commands(system: &mut CommandSystem) {
     }
 }
 
+const GAME_VARIABLES: &[(&[u8], &[u8], u32)] = &[
+    (b"maxFPS", b"90", 0), (b"Rate", b"3000", 8), (b"Snaps", b"20", 8),
+    (b"FilterTime", b"0", 0), (b"ShowActivate", b"0", 0), (b"ShowTrace", b"0", 0),
+    (b"Log", b"0", 0), (b"FragLimit", b"0", 4), (b"CaptureLimit", b"0", 4),
+    (b"TimeLimit", b"0", 4), (b"TeamPlay", b"0", 0), (b"NoExit", b"0", 0),
+    (b"Skill", b"1", 0), (b"PointsOfVictory", b"100", 4), (b"Developer", b"0", 0),
+    (b"fpu_precision", b"1", 0), (b"Pausable", b"1", 0), (b"temp1", b"0", 0),
+    (b"write_orgs", b"0", 0), (b"Intro_played", b"0", 0),
+];
+
+/// Fresh-state registry subset; only simple decimal or boolean overrides.
+pub fn register_game_variables(profile: &Config) -> Result<Vec<VideoVariable>, StartupError> {
+    let mut variables = Vec::new();
+    for &(name, default, flags) in GAME_VARIABLES {
+        let configured = profile.get(b"Host", name);
+        let input = configured.unwrap_or(default);
+        let value: &[u8] = if configured.is_some() && [b"yes".as_slice(), b"true", b"on"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
+            b"1"
+        } else if configured.is_some() && [b"no".as_slice(), b"false", b"off"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
+            b"0"
+        } else { input };
+        let digits = value.strip_prefix(b"-").unwrap_or(value);
+        if digits.is_empty() || digits.len() > 8 || !digits.iter().any(u8::is_ascii_digit)
+            || digits.iter().filter(|&&b| b == b'.').count() > 1
+            || !digits.iter().all(|b| b.is_ascii_digit() || *b == b'.') {
+            return Err(StartupError::UnsupportedGameVariable(name.to_vec()));
+        }
+        let numeric = std::str::from_utf8(value).ok().and_then(|v| v.parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v >= -2_147_483_648.0 && *v < 2_147_483_648.0)
+            .ok_or_else(|| StartupError::UnsupportedGameVariable(name.to_vec()))?;
+        variables.push(VideoVariable { name: name.to_vec(), value: value.to_vec(), numeric,
+            integer: numeric as i32, flags: flags | 2 | u32::from(configured.is_some()) });
+    }
+    Ok(variables)
+}
+
 /// Execute a bounded portion of RunShineEngine with native storage.
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
@@ -800,12 +838,27 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _console_finish = finish_console(&selected_profile, [first, second])?;
     let mut command_system = initialize_command_system(&command_callbacks);
     register_game_commands(&mut command_system);
-    Err(StartupError::MissingGameVariables { profile: name, dedicated })
+    let _game_variables = register_game_variables(&selected_profile)?;
+    Err(StartupError::MissingServerSlots { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn game_variables_defaults_flags_overrides_and_boundaries() {
+        let profile = Config::parse_text(b"[Host]\nRate=5000\nDeveloper=yes\nIntro_played=1\n[Player]\nIntro_played=0\n").unwrap();
+        let values = register_game_variables(&profile).unwrap();
+        assert_eq!(values.len(), 20);
+        assert_eq!((values[0].value.as_slice(), values[0].flags), (b"90".as_slice(), 2));
+        assert_eq!((values[1].value.as_slice(), values[1].flags), (b"5000".as_slice(), 11));
+        assert_eq!((values[7].value.as_slice(), values[7].flags), (b"0".as_slice(), 6));
+        assert_eq!(values[14].value, b"1");
+        assert_eq!(values[19].value, b"1");
+        let unsupported = Config::parse_text(b"[Host]\nmaxFPS=0x40\n").unwrap();
+        assert!(matches!(register_game_variables(&unsupported), Err(StartupError::UnsupportedGameVariable(_))));
+    }
 
     #[test]
     fn game_commands_are_registered_in_original_prepend_order() {

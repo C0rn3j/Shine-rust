@@ -283,7 +283,14 @@ the owned fresh-state model records their names and handler RVAs in prepend
 order. The startup model's earlier known commands and cvars do not collide
 with these names. It does not emulate arbitrary pre-existing registry state,
 handler execution, logging, allocation or DLL ABI. The next boundary is the
-20 game-console-variable registrations in `1013ca20`, before server slots.
+20 game-console-variable registrations in `1013ca20` use the static defaults
+and flags at `101970f8`–`101973f0`. Their names have no recognized cvar prefix,
+so `10125bb0` looks up the full name in `[Host]`. The owned model registers
+them in order with bounded decimal/boolean overrides, retaining original flags
+and the registration/override bits; numeric conversion, pre-existing registry
+state and DLL ABI remain unverified. The next boundary is
+`InitializeServerClientSlots` (`1013c8d0`), which processes `-dedicated` and
+`-listen`, clamps client counts, allocates and clears client slots.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -456,7 +463,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at game-variable registration, or earlier at help, input-binding or unsupported configuration data;
+  stops at server-slot initialization, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers

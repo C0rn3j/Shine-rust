@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x13ca20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::register_game_commands", "src/native_startup.rs::register_game_variables"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
+      "notes": "Partial fresh-state command and 20 game-cvar registrations using static defaults, flags and bounded Host overrides; stops before server slots and later object fields. No DLL runtime or ABI verification."
+    },
     "0x144900": {
       "implementation": "candidate",
       "verification": "unverified",
