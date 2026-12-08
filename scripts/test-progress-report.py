@@ -88,6 +88,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "58d90", "address": "20058d90", "name": "get_factory_value"},
                           {"rva": "580b0", "address": "200580b0", "name": "load_texture_index"},
                           {"rva": "7e450", "address": "2007e450", "name": "load_texture_source"},
+                          {"rva": "49e50", "address": "20049e50", "name": "find_effector"},
                           {"rva": "7d0c0", "address": "2007d0c0", "name": "extract_channel"},
                           {"rva": "7d1d0", "address": "2007d1d0", "name": "round_dimension"}],
             "structs": [],

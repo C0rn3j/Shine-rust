@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x49e50": {
+      "implementation": "guard_only",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x951c4"],
+      "rust": ["src/main.rs::rust_renderer_effector_pending"],
+      "evidence": ["scripts/test-rust-renderer-trap.py"],
+      "notes": "Experimental slot +0xf4 logs bounded name and four stack arguments then aborts. No effector lookup, script compilation, fallback, material record or draw path; synthetic ABI test only."
+    },
     "0x7e450": {
       "implementation": "candidate",
       "verification": "unverified",
