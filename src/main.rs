@@ -2651,6 +2651,46 @@ unsafe fn compare_renderer_box_mipmaps(renderer: Handle) -> Result<(), String> {
     result
 }
 
+// Engine LZSS uses process-global scratch storage; invoke only in this isolated
+// single-threaded oracle process, with bounded output plus a guard region.
+unsafe fn compare_engine_resource_lzss(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine.cast::<u8>();
+    let original: unsafe extern "C" fn(*const u8, *mut u8, i32) =
+        std::mem::transmute(base.add(0x14dd70));
+    let mut cases = vec![
+        vec![0x01, b'A', 0xee, 0xf0],
+        vec![0x00, 0x00, 0x00],
+        vec![0xff, 0xff, 0, 1, 2, 3, 4, 5, 6],
+        vec![0x03, b'A', b'B', 0xee, 0xf5],
+    ];
+    for seed in 0..=255u8 {
+        let mut input = vec![0xff];
+        input.extend((0..8u8).map(|i| seed.wrapping_add(i.wrapping_mul(37))));
+        input.extend([0x00, 0xee, 0xf7]); // Repeat the first 10 dictionary bytes.
+        cases.push(input);
+    }
+    for input in &cases {
+        // Generated cases are deliberately valid and bounded. The engine
+        // writes without an output-size argument, so reserve a guard as well.
+        let expected_len = if input.len() == 3 { 3 }
+            else if input.len() == 4 { 4 }
+            else if input.len() == 5 { 10 }
+            else if input.len() == 9 { 8 } else { 18 };
+        let expected = shine_launcher::rendogl::resource::decode_lzss(input, expected_len, 64)
+            .map_err(|error| format!("LZSS test vector invalid: {error:?}"))?;
+        let mut actual = vec![0xa5; expected_len + 32];
+        // Last 18 dictionary bytes survive the DLL's reset; the test inputs
+        // never read them before writing, as required by the Rust decoder.
+        original(input.as_ptr(), actual.as_mut_ptr(), input.len() as i32);
+        if actual[..expected_len] != expected || actual[expected_len..].iter().any(|&v| v != 0xa5) {
+            return Err(format!("engine LZSS differs for {input:02x?}"));
+        }
+    }
+    log(&format!("engine resource LZSS DLL comparison passed: {} cases", cases.len()));
+    Ok(())
+}
+
 // Isolated oracle reproducing the table builder's x87 instructions, including
 // the DLL's imported _CIpow. The original constructor around that loop has
 // unrelated side effects, so call its exact arithmetic in a small cdecl bridge.
@@ -3655,6 +3695,15 @@ pub fn main() {
             std::process::exit(1);
         }
         log(&format!("loaded engine={:p} path={:?}", engine, module_path(engine)));
+        if std::env::var_os("SHINE_TEST_RESOURCE_LZSS").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            match compare_engine_resource_lzss(engine) {
+                Ok(()) => std::process::exit(0),
+                Err(error) => {
+                    log(&format!("engine resource LZSS DLL comparison FAILED: {error}"));
+                    std::process::exit(1);
+                }
+            }
+        }
         if std::env::var_os("SHINE_TEST_NETWORK_CHANNEL").as_deref() == Some(std::ffi::OsStr::new("1")) {
             match compare_network_channel_helpers(engine)
                 .and_then(|_| compare_network_datagram_wrappers(engine))

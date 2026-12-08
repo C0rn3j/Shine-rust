@@ -13,6 +13,62 @@ pub enum ResourceError {
     UnsupportedCompression(u32),
     UnsupportedTextureFormat(u32),
     MissingPalette,
+    InvalidCompressedData,
+    UninitializedDictionary,
+    OutputLimit,
+}
+
+/// Engine LZSS decoder (ShineEng 0x1014dbf0). The final 18 bytes of the DLL's
+/// global dictionary are not reset between calls. Reject reads from those
+/// bytes until this stream has written them, rather than depending on stale
+/// state. Decode exactly the stored length and require the advertised output
+/// size; malformed/truncated streams never write past a caller's allocation.
+pub fn decode_lzss(input: &[u8], expected: usize, limit: usize) -> Result<Vec<u8>, ResourceError> {
+    if expected > limit { return Err(ResourceError::OutputLimit); }
+    let mut dictionary = [0u8; 4096];
+    dictionary[..0xfee].fill(b' ');
+    let mut known = [false; 4096];
+    known[..0xfee].fill(true);
+    let mut cursor = 0xfeeusize;
+    let mut pos = 0usize;
+    let mut output = Vec::new();
+    output.try_reserve_exact(expected).map_err(|_| ResourceError::OutputLimit)?;
+    while pos < input.len() {
+        let flags = input[pos];
+        pos += 1;
+        for bit in 0..8 {
+            if pos == input.len() { break; }
+            if flags & (1 << bit) != 0 {
+                if output.len() == expected { return Err(ResourceError::InvalidCompressedData); }
+                let byte = input[pos];
+                pos += 1;
+                output.push(byte);
+                dictionary[cursor] = byte;
+                known[cursor] = true;
+                cursor = (cursor + 1) & 0xfff;
+            } else {
+                let lo = input[pos] as usize;
+                let hi = *input.get(pos + 1).ok_or(ResourceError::InvalidCompressedData)? as usize;
+                pos += 2;
+                let index = lo | ((hi & 0xf0) << 4);
+                let count = (hi & 0x0f) + 3;
+                if output.len().checked_add(count).filter(|&n| n <= expected).is_none() {
+                    return Err(ResourceError::InvalidCompressedData);
+                }
+                for i in 0..count {
+                    let source = (index + i) & 0xfff;
+                    if !known[source] { return Err(ResourceError::UninitializedDictionary); }
+                    let byte = dictionary[source];
+                    output.push(byte);
+                    dictionary[cursor] = byte;
+                    known[cursor] = true;
+                    cursor = (cursor + 1) & 0xfff;
+                }
+            }
+        }
+    }
+    if output.len() != expected { return Err(ResourceError::InvalidCompressedData); }
+    Ok(output)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -140,6 +196,26 @@ impl<'a> ResourceArchive<'a> {
         let start = entry.file_offset as usize;
         Ok(Some(&self.bytes[start..start + entry.stored_size as usize]))
     }
+
+    /// Return owned data for direct or LZSS-compressed entries, enforcing an
+    /// explicit decoded-size cap for both paths.
+    pub fn read(&self, name: &[u8], limit: usize) -> Result<Option<Vec<u8>>, ResourceError> {
+        let Some(entry) = self.find(name) else { return Ok(None); };
+        let start = entry.file_offset as usize;
+        let stored = &self.bytes[start..start + entry.stored_size as usize];
+        match entry.compression {
+            0 => {
+                if stored.len() > limit { return Err(ResourceError::OutputLimit); }
+                Ok(Some(stored.to_vec()))
+            }
+            2 => {
+                if stored.len() < 4 { return Err(ResourceError::InvalidCompressedData); }
+                let decoded = word(stored, 0) as usize;
+                Ok(Some(decode_lzss(&stored[4..], decoded, limit)?))
+            }
+            other => Err(ResourceError::UnsupportedCompression(other)),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -239,5 +315,30 @@ mod tests {
             [[0, 0, 0, 255], [0, 1, 2, 255]]);
         data[0x4c..0x50].copy_from_slice(&3u32.to_le_bytes());
         assert_eq!(decode_archived_texture(&data, None), Err(ResourceError::UnsupportedTextureFormat(3)));
+    }
+
+    #[test]
+    fn lzss_literals_overlap_and_invalid_streams() {
+        assert_eq!(decode_lzss(&[0x01, b'A', 0xee, 0xf0], 4, 4), Ok(b"AAAA".to_vec()));
+        assert_eq!(decode_lzss(&[0x00, 0, 0], 3, 3), Ok(b"   ".to_vec()));
+        assert_eq!(decode_lzss(&[0xff, 0xff], 1, 1), Ok(vec![0xff]));
+        assert_eq!(decode_lzss(&[0, 0xee, 0xf0], 3, 3), Err(ResourceError::UninitializedDictionary));
+        assert_eq!(decode_lzss(&[0, 0], 3, 3), Err(ResourceError::InvalidCompressedData));
+        assert_eq!(decode_lzss(&[1, 42], 0, 2), Err(ResourceError::InvalidCompressedData));
+        assert_eq!(decode_lzss(&[1, 42], 1, 0), Err(ResourceError::OutputLimit));
+    }
+
+    #[test]
+    fn archive_reads_compressed_entries_with_size_limit() {
+        let mut bytes = archive();
+        bytes.truncate(108);
+        bytes.extend_from_slice(&4u32.to_le_bytes());
+        bytes.extend_from_slice(&[0x01, b'A', 0xee, 0xf0]);
+        bytes[84..88].copy_from_slice(&8u32.to_le_bytes());
+        bytes[104..108].copy_from_slice(&2u32.to_le_bytes());
+        let archive = ResourceArchive::parse(&bytes).unwrap();
+        assert_eq!(archive.read(b"white", 4), Ok(Some(b"AAAA".to_vec())));
+        assert_eq!(archive.read(b"white", 3), Err(ResourceError::OutputLimit));
+        assert_eq!(archive.read(b"missing", 4), Ok(None));
     }
 }
