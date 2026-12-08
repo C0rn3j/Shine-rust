@@ -590,6 +590,14 @@ depth choice and the omission of `r_Hand`/secondary-view controls are explicit
 approximations, not recovered DLL behavior. The nine shipped `models/hands`
 SMDs pass the static rigid hierarchy parser, but use unanimated poses and the
 whole-mesh material fallback. This has not been visually verified.
+The shipped hand SMS files assign `WeapFlash` to `Joint2`, except machinegun,
+which assigns `Joint3`. The original `ApplySmdMaterialSelections`
+(`0x20014150`) applies group selection bytes and `CullSmdBonesAndAssignFog`
+(`0x20018e30`) skips bones with visibility bit 0x10. The preview cannot yet
+render flash materials or reproduce stateful group visibility; it omits
+triangles wholly owned by these known shipped flash bones, even during
+firing. This avoids treating flash geometry as opaque gun geometry but does
+not establish that the camera-relative weapon pose is correct.
 
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3

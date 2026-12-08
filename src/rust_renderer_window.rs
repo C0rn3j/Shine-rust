@@ -724,6 +724,7 @@ impl WindowContext {
         fire: Option<&mut shine_launcher::rendogl::fire::DeskFire>,
         clear_depth: bool,
         player_skeleton: bool,
+        omitted_vertex_range: Option<(usize, usize)>,
     ) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -814,6 +815,8 @@ impl WindowContext {
         let emit_smd_tris = |uv_scale: f32| {
             (gl.ui.begin)(4); // GL_TRIANGLES
             for (vi, ti) in &smd.faces {
+                if omitted_vertex_range.is_some_and(|range|
+                    shine_launcher::rendogl::smd::face_in_vertex_range(*vi, range)) { continue; }
                 for corner in 0..3 {
                     let tc = smd.texcoords.get(ti[corner] as usize).copied().unwrap_or([0.0, 0.0]);
                     let v = smd.vertices.get(vi[corner] as usize).copied().unwrap_or([0.0, 0.0, 0.0]);

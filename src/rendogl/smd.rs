@@ -1,5 +1,11 @@
 use super::resource::ResourceArchive;
 
+/// Omit only triangles wholly owned by a disabled rigid bone.
+pub fn face_in_vertex_range(face: [u16; 3], range: (usize, usize)) -> bool {
+    let (first, count) = range;
+    face.iter().all(|&v| (v as usize).checked_sub(first).is_some_and(|i| i < count))
+}
+
 #[derive(Debug, Clone)]
 pub struct SmdModelData {
     /// Optional approximate static skeleton; invalid hierarchy does not prevent mesh loading.
@@ -187,7 +193,20 @@ mod tests {
             let mut model = super::SmdModelData::parse(&std::fs::read(&path).unwrap()).unwrap();
             assert!(model.prepare_rigid_player_preview(), "{}", path.display());
             assert!(!model.vertices.is_empty());
+            let name = format!("models/hands/{}", path.file_name().unwrap().to_string_lossy());
+            let range = model.skeleton.as_ref().unwrap().shipped_hand_flash_range(name.as_bytes()).unwrap();
+            if range.1 > 0 {
+                assert!(model.faces.iter().any(|(face, _)| super::face_in_vertex_range(*face, range)), "{}", path.display());
+                assert!(model.faces.iter().any(|(face, _)| !super::face_in_vertex_range(*face, range)), "{}", path.display());
+            }
         }
+    }
+    #[test]
+    fn omitted_bone_range_requires_all_three_vertices() {
+        assert!(super::face_in_vertex_range([10, 11, 12], (10, 3)));
+        assert!(!super::face_in_vertex_range([9, 10, 11], (10, 3)));
+        assert!(!super::face_in_vertex_range([10, 11, 13], (10, 3)));
+        assert!(!super::face_in_vertex_range([0, 0, 0], (usize::MAX, 2)));
     }
     use super::*;
 

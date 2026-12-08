@@ -145,6 +145,8 @@ First-person hand/weapon entities are also drawn using an approximate static
 pose in a separate depth pass. They have not been visually verified; weapon
 animation, per-bone materials, muzzle flashes, and weapons attached to other
 players are not yet implemented.
+Known shipped muzzle-flash bone triangles are omitted rather than drawn as
+opaque gun geometry; they will not appear when firing.
 The overlay is approximate and has not been runtime-verified.
 `NoLightmap` scripts skip the preview lightmap pass. Other scripted effectors, special surfaces and dynamic lighting
 remain unsupported. Some accepted material settings are approximated because

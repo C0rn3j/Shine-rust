@@ -4540,10 +4540,11 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     if !seen.contains(&model_index) {
                                         seen.push(model_index);
                                         log(&format!(
-                                            "Rust renderer: SMD transform model_idx={model_index} name={:?} origin={ent_origin:?} angles={:?} bounds={:?}..{:?}",
+                                            "Rust renderer: SMD transform model_idx={model_index} name={:?} origin={ent_origin:?} angles={:?} bounds={:?}..{:?} camera={cam_origin:?} camera_angles={cam_angles:?} flags={ent_flags:#x} group0={:#x} selection={:#x}",
                                             String::from_utf8_lossy(&model.name),
                                             [ent_pitch, ent_yaw, ent_roll],
                                             smd.bounds_min, smd.bounds_max,
+                                            *entity.add(0x8c), *entity.add(0x97),
                                         ));
                                     }
                                 });
@@ -4572,6 +4573,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     model.smd_fire.as_mut(),
                                     clear_depth,
                                     shine_launcher::rendogl::skeleton::is_player_model(&model.name),
+                                    smd.skeleton.as_ref().and_then(|s| s.shipped_hand_flash_range(&model.name)),
                                 );
                                 static FRAME_CTR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                                 let fnum = FRAME_CTR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

@@ -9,6 +9,7 @@ pub struct Skeleton {
     /// Approximate hierarchy matrices in source coordinates.
     pub matrices: Vec<[f32; 16]>,
     pub vertex_ranges: Vec<(usize, usize)>,
+    pub bone_names: Vec<Vec<u8>>,
     pub first_material: Option<Vec<u8>>,
     /// Common material at each low-five-bit selection, if all populated bones agree.
     pub common_materials: Vec<Option<Vec<u8>>>,
@@ -84,7 +85,10 @@ impl Skeleton {
         let mut locals = Vec::with_capacity(count);
         let mut links = Vec::with_capacity(count);
         let mut vertex_ranges = Vec::with_capacity(count);
+        let mut bone_names = Vec::with_capacity(count);
         for r in records.chunks_exact(stride) {
+            let end = r[..64].iter().position(|&b| b == 0).unwrap_or(64);
+            bone_names.push(r[..end].to_vec());
             let (child_off, flag_off, mat_off) = if stride == 0x144 {
                 (0xd8, 0xf8, 0xfc)
             } else { (0xc8, 0xd8, 0xdc) };
@@ -174,7 +178,21 @@ impl Skeleton {
             }).unwrap_or_default()
         } else { Vec::new() };
         let first_material = common_materials.first().cloned().flatten();
-        Ok(Self { positions, edges, matrices, vertex_ranges, first_material, common_materials, scale })
+        Ok(Self { positions, edges, matrices, vertex_ranges, bone_names, first_material, common_materials, scale })
+    }
+
+    /// The shipped hand scripts assign WeapFlash to Joint2, except the
+    /// machinegun, which assigns Joint3. This is not a general SMS parser.
+    pub fn shipped_hand_flash_range(&self, name: &[u8]) -> Option<(usize, usize)> {
+        if !is_hand_model(name) { return None; }
+        let normalized: Vec<u8> = name.iter().map(|b| if *b == b'\\' { b'/' } else { b.to_ascii_lowercase() }).collect();
+        let filename = normalized.rsplit(|&b| b == b'/').next()?;
+        if ![b"pistol.smd".as_slice(), b"rifle.smd", b"shotgun.smd", b"machinegun.smd",
+            b"rlauncher.smd", b"glauncher.smd", b"elektra.smd", b"supersonic.smd",
+            b"hyperblaster.smd"].contains(&filename) { return None; }
+        let bone: &[u8] = if normalized.ends_with(b"/machinegun.smd") { b"Joint3" } else { b"Joint2" };
+        let i = self.bone_names.iter().position(|n| n.eq_ignore_ascii_case(bone))?;
+        self.vertex_ranges.get(i).copied()
     }
 
     /// Apply each bone's approximate static transform to its local vertices.
