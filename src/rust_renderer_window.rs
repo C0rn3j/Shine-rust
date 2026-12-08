@@ -531,6 +531,11 @@ impl WindowContext {
         rotatef(ent_angles[1], 0.0, 0.0, 1.0);
         rotatef(ent_angles[0], 0.0, 1.0, 0.0);
         rotatef(ent_angles[2], 1.0, 0.0, 0.0);
+        let desk_logo = smd.default_effector.eq_ignore_ascii_case(b"desk_modef");
+        if desk_logo {
+            // Correct the logo in model space, before the entity's yaw is applied.
+            rotatef(90.0, 1.0, 0.0, 0.0);
+        }
 
         (gl.depth_range)(0.0, 1.0);
         (gl.depth_mask)(1);
@@ -543,29 +548,37 @@ impl WindowContext {
         if gl_texture != 0 {
             (gl.ui.enable)(0x0de1);
             (gl.ui.bind)(0x0de1, gl_texture);
+            if desk_logo {
+                static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+                let frame = (START.get_or_init(std::time::Instant::now).elapsed().as_secs_f32() * 25.0) as u32;
+                let pixels = shine_launcher::rendogl::smd::desk_fire_frame(frame);
+                let sub_image: unsafe extern "system" fn(u32, i32, i32, i32, i32, i32, u32, u32, *const c_void) =
+                    std::mem::transmute(symbol(b"glTexSubImage2D\0")?);
+                sub_image(0x0de1, 0, 0, 0, 128, 128, 0x1908, 0x1401, pixels.as_ptr().cast());
+            }
         } else {
             (gl.ui.disable)(0x0de1);
         }
 
-        let emit_smd_tris = || {
+        let emit_smd_tris = |uv_scale: f32| {
             (gl.ui.begin)(4); // GL_TRIANGLES
             for (vi, ti) in &smd.faces {
                 for corner in 0..3 {
                     let tc = smd.texcoords.get(ti[corner] as usize).copied().unwrap_or([0.0, 0.0]);
                     let v = smd.vertices.get(vi[corner] as usize).copied().unwrap_or([0.0, 0.0, 0.0]);
-                    (gl.ui.tex_coord_f32)(tc[0], tc[1]);
+                    (gl.ui.tex_coord_f32)(tc[0] * uv_scale, tc[1] * uv_scale);
                     vertex3f(v[0], v[1], v[2]);
                 }
             }
             (gl.ui.end)();
         };
-        emit_smd_tris();
+        emit_smd_tris(if desk_logo { 4.0 } else { 1.0 });
         if gl_layer1 != 0 {
             (gl.ui.enable)(0x0be2); // GL_BLEND
             (gl.ui.blend_func)(0x0302, 0x0303); // SRC_ALPHA, ONE_MINUS_SRC_ALPHA
             (gl.ui.enable)(0x0de1);
             (gl.ui.bind)(0x0de1, gl_layer1);
-            emit_smd_tris();
+            emit_smd_tris(1.0);
             (gl.ui.disable)(0x0be2);
         }
         (gl.ui.bind)(0x0de1, 0);

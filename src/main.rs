@@ -3662,7 +3662,20 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     e.texture_width = w;
                                     e.texture_height = h;
                                 }
-                                Ok::<_, String>((e.texture_gl_handle, e.extra_layer_handles.first().map_or(0, |l| l.0)))
+                                let base = if e.name.eq_ignore_ascii_case(b"desk_modef") {
+                                    // Fire3 is procedural; do not overwrite the shared archive texture.
+                                    let source = shine_launcher::rendogl::resource::ArchivedTexture {
+                                        width: 128,
+                                        height: 128,
+                                        payload_format: 0,
+                                        pixels: shine_launcher::rendogl::smd::desk_fire_frame(0),
+                                        indexed: None,
+                                    };
+                                    context.upload_registry_texture(&source)?
+                                } else {
+                                    e.texture_gl_handle
+                                };
+                                Ok::<_, String>((base, e.extra_layer_handles.first().map_or(0, |l| l.0)))
                             })
                         });
                         let (gl_h, gl_h1) = match handles {
