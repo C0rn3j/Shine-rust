@@ -332,6 +332,14 @@ pub struct ParsedUiEffector {
     pub fixed_alpha: Option<u8>,
     pub scroll_uv: [f32; 2],
     pub extra_layers: Vec<ParsedUiLayer>,
+    /// Parsed but not executed by the experimental renderer.
+    pub client_effects: Vec<ClientEffect>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClientEffect {
+    pub name: String,
+    pub tokens: Vec<String>,
 }
 
 impl Default for ParsedUiEffector {
@@ -351,6 +359,7 @@ impl Default for ParsedUiEffector {
             fixed_alpha: None,
             scroll_uv: [0.0, 0.0],
             extra_layers: Vec::new(),
+            client_effects: Vec::new(),
         }
     }
 }
@@ -461,6 +470,13 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
             }
             "shinemap" => {
                 let (_, next) = parse_paren_block(tokens, i + 1)?;
+                i = next;
+            }
+            "clienteffect" => {
+                let name = tokens.get(i + 1).ok_or("missing ClientEffect name")?;
+                if name == "(" || name == ")" { return Err("missing ClientEffect name"); }
+                let (block, next) = parse_paren_block(tokens, i + 2)?;
+                parsed.client_effects.push(ClientEffect { name: name.clone(), tokens: block.to_vec() });
                 i = next;
             }
             "layer" => {
@@ -986,3 +1002,24 @@ mod tests {
         assert_eq!(console_bg.texture_name.as_deref(), Some(&b"t99/sky50_dn"[..]));
     }
 }
+    #[test]
+    fn parses_flashgun_client_effect_without_claiming_execution() {
+        let script = b".Effector 'FlashGun' ( Params ( Sort = Additive Nomipmaps Cull = TwoSided ) ClientEffect 'PolyBlend' ( Scale = 5 Orients ( 0 ) ) Layer '0' ( Map = equ/Pistol_shot2 Blend 'ONE ONE' ) )";
+        let mut index = EffectorScriptIndex::default();
+        index.add_script_bytes(script).unwrap();
+        let effect = parse_ui_effector_body(index.get("FlashGun").unwrap()).unwrap();
+        assert_eq!(effect.client_effects.len(), 1);
+        assert_eq!(effect.client_effects[0].name, "polyblend");
+        assert_eq!(effect.texture_name.as_deref(), Some(&b"equ/pistol_shot2"[..]));
+        assert_eq!((effect.blend_src, effect.blend_dst), (1, 1));
+        assert!(parse_ui_effector_body(&["clienteffect".into(), "polyblend".into(), "(".into()]).is_err());
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../NMG/HTT/Data/Effectors/EQU.ses");
+        if path.is_file() {
+            let mut shipped = EffectorScriptIndex::default();
+            shipped.add_script_bytes(&std::fs::read(path).unwrap()).unwrap();
+            let actual = parse_ui_effector_body(shipped.get("FlashGun").unwrap()).unwrap();
+            assert_eq!(actual.client_effects[0].name, "polyblend");
+            assert_eq!((actual.blend_src, actual.blend_dst), (1, 1));
+        }
+    }

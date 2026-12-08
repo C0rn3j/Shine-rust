@@ -2470,6 +2470,10 @@ unsafe fn resolve_and_register_ui_effector(
     let (ui_state, flags) = if let Some(tokens) = script_tokens {
         let parsed = shine_launcher::rendogl::effector::parse_ui_effector_body(&tokens)
             .map_err(|e| format!("parse effector '{name_str}': {e}"))?;
+        if !parsed.client_effects.is_empty() {
+            log(&format!("Rust renderer: effector '{name_str}' retains {} ClientEffect sections but does not execute them",
+                parsed.client_effects.len()));
+        }
         (parsed, 0u32)
     } else {
         let fallback = shine_launcher::rendogl::effector::ParsedUiEffector {
