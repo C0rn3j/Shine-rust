@@ -13,6 +13,7 @@ pub mod fog;
 pub mod quad;
 pub mod packed_state;
 pub mod resource;
+pub mod frame;
 
 /// PE32 renderer object prefix, based on the original factory and a captured
 /// loader result. This is not a complete engine-compatible renderer.

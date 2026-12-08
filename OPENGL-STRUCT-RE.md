@@ -231,6 +231,17 @@ temporary probe; the engine-directory diagnostic also draws NOTEX and verifies
 one nearest-filtered source sample. These source pixels are not published as
 registry entries and are not claimed to match the DLL's quantized uploads.
 
+The frame methods are vtable +0x3c (`BeginOpenGLFrame`, thiscall with four
+stack words) and +0x40 (`EndOpenGLFrameAndSwapBuffers`, no stack words).
+The former stores the second argument at renderer +0x4cb4 and chooses
+back-left for negative or unordered stereo separation, back-right for
+positive, and the configured front/back buffer for zero. The latter skips
+swapping when the configured string is `GL_FRONT`, independently of stereo
+separation. Rust models these decisions and uses the ordinary back-buffer
+case in its isolated repeated-frame probe; it does not yet implement either
+engine-facing frame method or the original cvar, viewport, driver and logging
+side effects.
+
 The archive decoder retains the raw 256-entry palette and indices for format 0
 and expands formats 2 and 3 as source pixels. The format-0 loader scans every
 palette alpha byte, including unused entries, when setting flag 0x4; palette

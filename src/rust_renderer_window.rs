@@ -136,6 +136,7 @@ struct DiagnosticDraw {
     quad: GlQuad,
     bind: unsafe extern "system" fn(u32, u32),
     clear: unsafe extern "system" fn(u32),
+    draw_buffer: unsafe extern "system" fn(u32),
     get_error: unsafe extern "system" fn() -> u32,
     width: i32,
     height: i32,
@@ -288,10 +289,15 @@ impl WindowContext {
                 TranslateMessage(&message);
                 DispatchMessageA(&message);
             }
-            if self.get_current_context.map_or(true, |get_current| get_current() != self.context) {
-                return Err("diagnostic WGL context is no longer current".into());
+            if self.get_current_context.map_or(true, |get_current| get_current() != self.context)
+                || self.get_current_dc.map_or(true, |get_dc| get_dc() != self.dc) {
+                return Err("diagnostic WGL context or device context is no longer current".into());
             }
             let draw = self.diagnostic_draw.as_mut().ok_or("missing diagnostic draw state")?;
+            // Exercise the non-stereo, back-buffer decisions from the DLL's
+            // frame methods; the rest of those methods is not implemented.
+            let configured_buffer = b"GL_BACK";
+            (draw.draw_buffer)(shine_launcher::rendogl::frame::draw_buffer(0.0, configured_buffer));
             (draw.bind)(0x0de1, self.diagnostic_texture);
             (draw.clear)(0x4000);
             // A moving quad demonstrates multiple distinct frames rather than
@@ -301,7 +307,10 @@ impl WindowContext {
                 &mut draw.quad, offset, draw.height / 4, draw.width / 4, draw.height / 2);
             let error = (draw.get_error)();
             if error != 0 { return Err(format!("diagnostic frame GL error {error:#x}")); }
-            if SwapBuffers(self.dc) == 0 { return Err(format!("SwapBuffers failed: {}", GetLastError())); }
+            if shine_launcher::rendogl::frame::should_swap(configured_buffer)
+                && SwapBuffers(self.dc) == 0 {
+                return Err(format!("SwapBuffers failed: {}", GetLastError()));
+            }
             frames += 1;
             Sleep(33);
         }
@@ -490,6 +499,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     let load_identity: unsafe extern "system" fn() = std::mem::transmute(symbol(b"glLoadIdentity\0")?);
     let ortho: unsafe extern "system" fn(f64, f64, f64, f64, f64, f64) = std::mem::transmute(symbol(b"glOrtho\0")?);
     let clear: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glClear\0")?);
+    let draw_buffer: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glDrawBuffer\0")?);
     let blend: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBlendFunc\0")?);
     let alpha_func: unsafe extern "system" fn(u32, f32) = std::mem::transmute(symbol(b"glAlphaFunc\0")?);
     let read_pixels: unsafe extern "system" fn(i32, i32, i32, i32, u32, u32, *mut c_void) =
@@ -676,6 +686,6 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         }
         super::log("Rust renderer: engine-directory T00 NOTEX source drawn; sampled source color and corner verified (not DLL quantization)");
     }
-    state.diagnostic_draw = Some(DiagnosticDraw { quad, bind, clear, get_error: gl.get_error, width, height });
+    state.diagnostic_draw = Some(DiagnosticDraw { quad, bind, clear, draw_buffer, get_error: gl.get_error, width, height });
     Ok((state, renderer))
 }
