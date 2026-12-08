@@ -335,11 +335,11 @@ pub unsafe fn synthetic_engine_window(output: *mut Handle) -> EngineWindow {
 
 /// Returns the live resource owner. Engine HWND publication is restored when
 /// the owner is dropped. Visible mode is restricted to the isolated window.
-pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, startup_white: Option<&shine_launcher::rendogl::resource::ArchivedTexture>) -> Result<(WindowContext, String), String> {
-    probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, CLASS, startup_white)
+pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
+    probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, CLASS, startup_sources)
 }
 
-unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, class_name: &'static [u8], startup_white: Option<&shine_launcher::rendogl::resource::ArchivedTexture>) -> Result<(WindowContext, String), String> {
+unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, class_name: &'static [u8], startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
     debug_assert_eq!(std::mem::size_of::<PixelFormat>(), 40);
     if visible && engine.is_some() { return Err("visible diagnostic requires isolated window".into()); }
     let mut state = WindowContext {
@@ -582,6 +582,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     // Either an engine-directory startup source or an explicit diagnostic
     // archive. WHITE is checked before drawing, so readback does not depend on
     // unverified orientation or arbitrary filtering.
+    let startup_white = startup_sources.map(|sources| &sources.white);
     let explicit_white = if startup_white.is_none() {
         if let Some(path) = std::env::var_os("SHINE_TEST_RUST_RENDERER_T00") {
             use std::io::Read;
@@ -639,6 +640,41 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         } else {
             super::log("Rust renderer: explicit T00 WHITE source uploaded, texture readback matched and quad verified (not engine registry or DLL upload equivalence)");
         }
+    }
+    if let Some(sources) = startup_sources {
+        let notex = &sources.notex;
+        if notex.width != 64 || notex.height != 64 || notex.pixels.len() != 64 * 64 {
+            return Err("diagnostic NOTEX is not a 64x64 source".into());
+        }
+        parameter(0x0de1, 0x2801, 0x2600); // GL_NEAREST: deterministic source sampling.
+        parameter(0x0de1, 0x2800, 0x2600);
+        image(0x0de1, 0, 0x1908, 64, 64, 0, 0x1908, 0x1401, notex.pixels.as_ptr().cast());
+        let mut actual_width = 0;
+        let mut actual_height = 0;
+        get_level(0x0de1, 0, 0x1000, &mut actual_width);
+        get_level(0x0de1, 0, 0x1001, &mut actual_height);
+        let error = (gl.get_error)();
+        if error != 0 || actual_width != 64 || actual_height != 64 {
+            return Err(format!("diagnostic NOTEX upload failed: size {actual_width}x{actual_height}, GL error {error:#x}"));
+        }
+        clear(0x4000);
+        shine_launcher::rendogl::quad::draw_bound_quad_geometry(
+            &mut quad, width / 4, height / 4, width / 2, height / 2);
+        let x = width / 2;
+        let y = height / 2;
+        let sx = ((2 * x + 1 - 2 * (width / 4)) * 64 / (2 * (width / 2))) as usize;
+        let sy = ((2 * (height - 1 - y) + 1 - 2 * (height / 4)) * 64 / (2 * (height / 2))) as usize;
+        let expected = notex.pixels[sy * 64 + sx];
+        let mut center = [0u8; 4];
+        let mut corner = [0u8; 4];
+        read_pixels(x, y, 1, 1, 0x1908, 0x1401, center.as_mut_ptr().cast());
+        read_pixels(0, 0, 1, 1, 0x1908, 0x1401, corner.as_mut_ptr().cast());
+        let error = (gl.get_error)();
+        if error != 0 || (0..3).any(|i| center[i].abs_diff(expected[i]) > 8)
+            || corner[..3].iter().any(|&v| v > 15) {
+            return Err(format!("diagnostic NOTEX draw failed: center {center:?}, expected {expected:?}, corner {corner:?}, GL error {error:#x}"));
+        }
+        super::log("Rust renderer: engine-directory T00 NOTEX source drawn; sampled source color and corner verified (not DLL quantization)");
     }
     state.diagnostic_draw = Some(DiagnosticDraw { quad, bind, clear, get_error: gl.get_error, width, height });
     Ok((state, renderer))

@@ -94,9 +94,20 @@ pub fn decode_lzss(input: &[u8], expected: usize, limit: usize) -> Result<Vec<u8
 pub struct ArchivedTexture {
     pub width: u32,
     pub height: u32,
-    /// Source expansion only: format 2 is later quantized by the DLL, so
+    /// Source expansion only: formats 2 and 3 are later quantized by the DLL, so
     /// these bytes are not asserted to equal its final uploaded pixels.
     pub pixels: Vec<[u8; 4]>,
+    /// Original palette and indices for format 0, before the renderer's
+    /// conditional palette channel swap and other upload processing.
+    pub indexed: Option<IndexedTextureSource>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct IndexedTextureSource {
+    pub palette: [[u8; 4]; 256],
+    pub indices: Vec<u8>,
+    /// The DLL scans all 256 palette alpha bytes, including unused entries.
+    pub has_nonopaque_palette_entry: bool,
 }
 
 /// Decoded sources only; these are not renderer registry entries or the
@@ -145,7 +156,7 @@ pub fn load_startup_texture_sources(directory: &std::path::Path)
     Ok(StartupTextureSources { notex, white, dot_r })
 }
 
-/// Decode the known uncompressed indexed (0) and RGB (2) archive payloads.
+/// Decode known indexed (0), RGB (2), and RGBA (3) archive payloads.
 /// For indexed data, the optional shared palette is the archive's 1024-byte
 /// `Palette` entry; flag bit 0 instead selects a palette embedded at the
 /// payload offset. Other payload formats and renderer-side quantization,
@@ -163,6 +174,7 @@ pub fn decode_archived_texture(bytes: &[u8], shared_palette: Option<&[u8]>)
     let format = word(bytes, 0x4c);
     let flags = word(bytes, 0x54);
     let mut pixels = Vec::new();
+    let mut indexed = None;
     match format {
         0 => {
             let (palette, pixel_start) = if flags & 1 != 0 {
@@ -178,6 +190,18 @@ pub fn decode_archived_texture(bytes: &[u8], shared_palette: Option<&[u8]>)
                 let offset = index as usize * 4;
                 pixels.push(palette[offset..offset + 4].try_into().unwrap());
             }
+            let mut retained_palette = [[0u8; 4]; 256];
+            for (dst, src) in retained_palette.iter_mut().zip(palette.chunks_exact(4)) {
+                dst.copy_from_slice(src);
+            }
+            let mut retained_indices = Vec::new();
+            retained_indices.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
+            retained_indices.extend_from_slice(indices);
+            indexed = Some(IndexedTextureSource {
+                has_nonopaque_palette_entry: retained_palette.iter().any(|entry| entry[3] != 255),
+                palette: retained_palette,
+                indices: retained_indices,
+            });
         }
         2 => {
             let len = count.checked_mul(3).ok_or(ResourceError::InvalidPayload)?;
@@ -186,9 +210,16 @@ pub fn decode_archived_texture(bytes: &[u8], shared_palette: Option<&[u8]>)
             pixels.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
             for pixel in rgb.chunks_exact(3) { pixels.push([pixel[0], pixel[1], pixel[2], 255]); }
         }
+        3 => {
+            let len = count.checked_mul(4).ok_or(ResourceError::InvalidPayload)?;
+            let end = start.checked_add(len).ok_or(ResourceError::InvalidPayload)?;
+            let rgba = bytes.get(start..end).ok_or(ResourceError::InvalidPayload)?;
+            pixels.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
+            for pixel in rgba.chunks_exact(4) { pixels.push(pixel.try_into().unwrap()); }
+        }
         _ => return Err(ResourceError::UnsupportedTextureFormat(format)),
     }
-    Ok(ArchivedTexture { width, height, pixels })
+    Ok(ArchivedTexture { width, height, pixels, indexed })
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -286,7 +317,8 @@ impl<'a> ResourceArchive<'a> {
     /// payload formats supported by `decode_archived_texture`: it does not
     /// perform the original renderer's quantization, filtering or GL upload.
     /// The caller resolves the archive path; engine filesystem semantics are
-    /// not modeled. `limit` bounds entry bytes and expanded RGBA bytes.
+    /// not modeled. `limit` bounds entry bytes and expanded RGBA bytes;
+    /// indexed sources additionally retain one byte per pixel and a palette.
     pub fn load_texture_source(&self, name: &[u8], limit: usize)
         -> Result<Option<ArchivedTexture>, ResourceError>
     {
@@ -394,7 +426,7 @@ mod tests {
     }
 
     #[test]
-    fn decodes_indexed_and_rgb_payloads_with_checked_bounds() {
+    fn decodes_indexed_rgb_and_rgba_payloads_with_checked_bounds() {
         let mut data = vec![0u8; 108 + 1024 + 2];
         data[0x20..0x24].copy_from_slice(&2u32.to_le_bytes());
         data[0x24..0x28].copy_from_slice(&1u32.to_le_bytes());
@@ -402,16 +434,28 @@ mod tests {
         data[0x54..0x58].copy_from_slice(&1u32.to_le_bytes());
         data[108 + 4..108 + 8].copy_from_slice(&[1, 2, 3, 4]);
         data[108 + 1024..].copy_from_slice(&[1, 0]);
-        assert_eq!(decode_archived_texture(&data, None).unwrap().pixels,
-            [[1, 2, 3, 4], [0, 0, 0, 0]]);
+        let decoded = decode_archived_texture(&data, None).unwrap();
+        assert_eq!(decoded.pixels, [[1, 2, 3, 4], [0, 0, 0, 0]]);
+        let indexed = decoded.indexed.unwrap();
+        assert_eq!(indexed.indices, [1, 0]);
+        assert_eq!(indexed.palette[1], [1, 2, 3, 4]);
+        assert!(indexed.has_nonopaque_palette_entry);
+        for alpha in data[108..108 + 1024].iter_mut().skip(3).step_by(4) { *alpha = 255; }
+        assert!(!decode_archived_texture(&data, None).unwrap().indexed.unwrap().has_nonopaque_palette_entry);
+        data[108 + 200 * 4 + 3] = 0;
+        assert!(decode_archived_texture(&data, None).unwrap().indexed.unwrap().has_nonopaque_palette_entry);
         assert_eq!(decode_archived_texture(&data[..data.len() - 1], None), Err(ResourceError::InvalidPayload));
         data[0x54..0x58].copy_from_slice(&0u32.to_le_bytes());
         assert_eq!(decode_archived_texture(&data, None), Err(ResourceError::MissingPalette));
         data[0x4c..0x50].copy_from_slice(&2u32.to_le_bytes());
         assert_eq!(decode_archived_texture(&data, None).unwrap().pixels,
-            [[0, 0, 0, 255], [0, 1, 2, 255]]);
+            [[0, 0, 0, 255], [255, 1, 2, 255]]);
         data[0x4c..0x50].copy_from_slice(&3u32.to_le_bytes());
-        assert_eq!(decode_archived_texture(&data, None), Err(ResourceError::UnsupportedTextureFormat(3)));
+        assert_eq!(decode_archived_texture(&data, None).unwrap().pixels,
+            [[0, 0, 0, 255], [1, 2, 3, 255]]);
+        assert_eq!(decode_archived_texture(&data[..115], None), Err(ResourceError::InvalidPayload));
+        data[0x4c..0x50].copy_from_slice(&4u32.to_le_bytes());
+        assert_eq!(decode_archived_texture(&data, None), Err(ResourceError::UnsupportedTextureFormat(4)));
     }
 
     #[test]
@@ -453,6 +497,7 @@ mod tests {
         let white = t00.load_texture_source(entry, 1024 * 1024).unwrap().unwrap();
         assert_eq!((white.width, white.height), (64, 64));
         assert!(white.pixels.iter().all(|pixel| *pixel == [255, 255, 255, 255]));
+        assert!(white.indexed.as_ref().unwrap().indices.iter().all(|&index| index == 2));
         // A later duplicate WHITE exists in this archive; engine lookup and
         // this reader both select the first matching entry.
         assert_eq!(t00.entries().iter().filter(|e| e.name.eq_ignore_ascii_case(b"WHITE")).count(), 2);
@@ -469,5 +514,10 @@ mod tests {
         assert_eq!(dot.pixels.len(), 4096);
         assert_eq!(lens.load_texture_source(b"dot_r", 4096), Err(ResourceError::OutputLimit));
         assert_eq!(lens.load_texture_source(b"missing", 1024 * 1024), Ok(None));
+        let t01_bytes = std::fs::read(dir.join("t01.stx")).unwrap();
+        let t01 = ResourceArchive::parse(&t01_bytes).unwrap();
+        let rgba = t01.load_texture_source(b"METL01N2", 1024 * 1024).unwrap().unwrap();
+        assert_eq!((rgba.width, rgba.height, rgba.pixels.len()), (64, 64, 4096));
+        assert!(rgba.indexed.is_none());
     }
 }

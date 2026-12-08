@@ -111,6 +111,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                     expected.append("explicit T00 WHITE source uploaded, texture readback matched and quad verified")
                 if args.engine_assets:
                     expected.append("engine-directory T00 WHITE source uploaded, texture readback matched and quad verified")
+                    expected.append("engine-directory T00 NOTEX source drawn; sampled source color and corner verified")
                 frames = re.search(r"diagnostic presented (\d+) frames", log)
                 if frames is None or int(frames.group(1)) < 2:
                     raise SystemExit(f"fewer than two frames presented:\n{log}\n{run.stderr!r}")

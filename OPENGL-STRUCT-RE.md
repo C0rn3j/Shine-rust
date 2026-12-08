@@ -227,8 +227,15 @@ bounded ASCII string, reads the two startup archives with size limits, and
 decodes the three source textures before its temporary WGL probe. It joins
 paths itself rather than invoking the unchecked engine path method; non-ASCII
 directories and missing archives fail closed. WHITE can be drawn by that
-temporary probe, but these source pixels are not published as registry entries
-and are not claimed to match the DLL's quantized uploads.
+temporary probe; the engine-directory diagnostic also draws NOTEX and verifies
+one nearest-filtered source sample. These source pixels are not published as
+registry entries and are not claimed to match the DLL's quantized uploads.
+
+The archive decoder retains the raw 256-entry palette and indices for format 0
+and expands formats 2 and 3 as source pixels. The format-0 loader scans every
+palette alpha byte, including unused entries, when setting flag 0x4; palette
+channel order also depends on the GL format global. Retained raw source data
+does not yet implement that renderer allocation, conversion, or lifecycle.
 It generates `T00_fog` at +0x4388 as 256×32 four-byte pixels: RGB bytes are
 255 and alpha comes from `LookupFogFactor`, multiplied by 255 and converted
 via x87/`ftol`. Its exact rounding and exceptional behavior remain untested.
