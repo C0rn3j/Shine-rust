@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x49d80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x95124"],
+      "rust": ["src/main.rs::rust_renderer_windows_gl_initialized"],
+      "evidence": ["scripts/test-rust-renderer-trap.py", "OPENGL-STRUCT-RE.md"],
+      "notes": "Experimental Rust renderer slot +0x54 reads object +0x4398. Flag stays zero because full initialization, including fonts, is not implemented. Synthetic ABI test does not verify game engine behavior or full initialization."
+    },
     "0x295c0": {
       "implementation": "candidate",
       "verification": "unverified",

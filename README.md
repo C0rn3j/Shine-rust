@@ -106,6 +106,9 @@ most slots and registries are missing and an unsupported virtual call aborts.
 The abort log reports the missing vtable byte offset (for example `+0x100`);
 the model-load callback has a separate generic abort. This is diagnostic only,
 not an implementation of the missing method.
+Slot `+0x54` reads the original initialized flag at object offset `+0x4398`.
+It remains zero because retaining a GL context is not full renderer startup;
+the engine may therefore stop or take another path before reaching a frame.
 It may crash, corrupt rendering, or damage game data; use a disposable game
 copy and Wine prefix, not valuable saves or settings. Fullscreen, reset,
 resource ownership, and orderly shutdown are not implemented. A visible

@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
     invalid_assets = bin_dir / "invalid-assets"
     invalid_assets.mkdir()
     (invalid_assets / "T00.stx").write_bytes(b"not an archive")
-    for case in ("success", "unsafe_return", "slot_0", "slot_69", "assets", "missing_assets", "missing_lens", "invalid_assets", "missing_export", "missing_cvar", "duplicate_filter", "bad_filter", "window", "engine_window"):
+    for case in ("success", "unsafe_return", "initialized_getter", "slot_0", "slot_69", "assets", "missing_assets", "missing_lens", "invalid_assets", "missing_export", "missing_cvar", "duplicate_filter", "bad_filter", "window", "engine_window"):
         logfile = bin_dir / "shine-rust.log"
         if logfile.exists():
             logfile.unlink()
@@ -58,9 +58,12 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         env.pop("SHINE_RUST_RENDERER_UNSAFE_RETURN", None)
         env.pop("SHINE_TEST_RUST_RENDERER_RETURN", None)
         env.pop("SHINE_TEST_RUST_RENDERER_MISSING_SLOT", None)
-        if case == "unsafe_return" or case.startswith("slot_"):
+        env.pop("SHINE_TEST_RUST_RENDERER_INITIALIZED_GETTER", None)
+        if case in ("unsafe_return", "initialized_getter") or case.startswith("slot_"):
             env["SHINE_RUST_RENDERER_UNSAFE_RETURN"] = "1"
             env["SHINE_TEST_RUST_RENDERER_RETURN"] = "1"
+            if case == "initialized_getter":
+                env["SHINE_TEST_RUST_RENDERER_INITIALIZED_GETTER"] = "1"
             if case.startswith("slot_"):
                 env["SHINE_TEST_RUST_RENDERER_MISSING_SLOT"] = case.removeprefix("slot_")
         if case == "missing_export":
@@ -91,12 +94,14 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         log = logfile.read_text(errors="replace") if logfile.exists() else ""
         expected = ["renderer trap synthetic test: invoking loader",
                     "experimental factory published placeholder registries"]
-        if case == "unsafe_return" or case.startswith("slot_"):
+        if case in ("unsafe_return", "initialized_getter") or case.startswith("slot_"):
             expected += ["synthetic-only initializer return without a window",
                          "UNSAFE returning incomplete renderer object to engine",
                          "synthetic test: unsafe object and registry output returned"]
             if case.startswith("slot_"):
                 expected.append(f"unimplemented virtual method slot +0x{int(case[5:]) * 4:03x}; aborting before returning to engine")
+            if case == "initialized_getter":
+                expected.append("synthetic test: initialized getter reads object field")
         elif case == "missing_export":
             expected.append("driver probe failed: missing driver export shine_test_missing_gl_export; libraries released")
         elif case == "missing_cvar":
@@ -153,7 +158,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                          "video settings 800x600 fullscreen=0 position=20,30 color=32 depth=24 alpha=8 stencil=8",
                          "registered gl_TextureFilter=GL_LINEAR_MIPMAP_NEAREST",
                          "UNIMPLEMENTED window/context creation"]
-        expected_status = 0 if case == "unsafe_return" else 1
+        expected_status = 0 if case in ("unsafe_return", "initialized_getter") else 1
         status_ok = run.returncode != 0 if case.startswith("slot_") else run.returncode == expected_status
         if not status_ok or any(item not in log for item in expected):
             raise SystemExit(f"renderer trap test failed ({case}): {run.returncode}\n{log}\n{run.stderr!r}")
