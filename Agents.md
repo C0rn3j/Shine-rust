@@ -4,6 +4,8 @@
 
 Git commit your work in between milestones. If commit fails due to signing, set `gpgsign = false` in `~/.gitconfig`.
 
+Always build the project when you make a change.
+
 ## Project and scope
 
 - `shine-rust/` is the Git repository. It contains a 32-bit Windows Rust
@@ -25,12 +27,11 @@ Git commit your work in between milestones. If commit fails due to signing, set 
   prototypes, and structures. Use its available annotation tools to record
   supported findings, marking inferred names and unresolved behavior.
 - Before analysis or modification, call the Ghidra server's program-info tool
-  and verify the loaded path and SHA-256. Different servers may have different
-  programs open; never assume which one is active.
+  and verify the loaded path and SHA-256. `ghidra-ShineEng` has `ShineEng.dll` and `ghidra-RendOGL` has the `RendOGL.dll`
+- Only one of RendOGL or ShineEng can be connected at the time, ask the user to switch if needed
 - Selected baselines (SHA-256):
   - `Bin/ShineEng.dll`: `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`
   - `Bin/RendOGL.dll`: `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`
-  - `Bin/RendOGL_bugfix.dll`: `8f084e99578092f82acc54ee91e9b4e41d1135f7a39cb7988fa7bb623abe4eab`
 - Separate static findings, inferred behavior, runtime observations, and
   untested cases. Check calling conventions, register effects, relocations,
   original instructions, and error paths before adding a hook.
@@ -39,6 +40,8 @@ Git commit your work in between milestones. If commit fails due to signing, set 
   `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;
   the versioned manifest tracks implementation and verification, not
   completeness of the game.
+- Add newly discovered relevant structs, function/parameter names/types and return types, or updates to existing ones via Ghidra MCP
+- If a whole new function needs to be defined, analyze the surroundings to find any other ones then write .java a patch script to scripts and ask the user to turn off MCP so you can run it
 
 ## Implementation and tests
 
