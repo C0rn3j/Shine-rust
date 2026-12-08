@@ -42,11 +42,20 @@ pub struct Surface {
 
 #[derive(Debug)]
 pub struct Geometry {
+    pub texture_info: Vec<TextureInfo>,
     pub vertices: Vec<Vertex>,
     /// Relative indices within each surface's vertex range.
     pub indices: Vec<i32>,
     pub surfaces: Vec<Surface>,
     pub leaf_faces: Vec<usize>,
+}
+
+#[derive(Debug)]
+pub struct TextureInfo {
+    pub vectors: [[f32; 4]; 2],
+    pub flags: u32,
+    pub source_word_24: u32,
+    pub name: Vec<u8>,
 }
 
 fn word(b: &[u8], offset: usize) -> u32 {
@@ -70,6 +79,21 @@ impl Geometry {
         let header = read("SHeader")?;
         if header.len() != 8 || word(&header, 0) != 0x5053_4253 || !matches!(word(&header, 4), 50 | 51) {
             return Err(GeometryError::BadHeader);
+        }
+        let raw = read("STexInfo")?;
+        let stride = if word(&header, 4) == 50 { 76 } else { 104 };
+        if raw.len() % stride != 0 { return Err(GeometryError::BadLump("STexInfo")); }
+        let mut texture_info = Vec::with_capacity(raw.len() / stride);
+        for r in raw.chunks_exact(stride) {
+            let mut vectors = [[0.0; 4]; 2];
+            for (i, value) in vectors.iter_mut().flatten().enumerate() {
+                *value = f32::from_bits(word(r, i * 4));
+                if !value.is_finite() { return Err(GeometryError::BadLump("STexInfo")); }
+            }
+            let name = &r[40..];
+            let end = name.iter().position(|&b| b == 0).ok_or(GeometryError::BadLump("STexInfo name"))?;
+            texture_info.push(TextureInfo { vectors, flags: word(r, 32),
+                source_word_24: word(r, 36), name: name[..end].to_vec() });
         }
         let raw = read("SVertexes")?;
         if raw.len() % 44 != 0 { return Err(GeometryError::BadLump("SVertexes")); }
@@ -96,6 +120,9 @@ impl Geometry {
         for r in raw.chunks_exact(136) {
             let w = |offset| word(r, offset) as i32;
             let kind = w(8);
+            if w(0) < 0 || w(0) as usize >= texture_info.len() {
+                return Err(GeometryError::BadRange("texture info"));
+            }
             // Effect records may repurpose geometry fields; do not infer them.
             let (vertex_range, index_range) = if (1..=3).contains(&kind) {
                 (range(w(12), w(16), vertices.len(), "vertices")?,
@@ -119,7 +146,7 @@ impl Geometry {
             if idx >= surfaces.len() { return Err(GeometryError::BadIndex); }
             leaf_faces.push(idx);
         }
-        Ok(Self { vertices, indices, surfaces, leaf_faces })
+        Ok(Self { texture_info, vertices, indices, surfaces, leaf_faces })
     }
 }
 
