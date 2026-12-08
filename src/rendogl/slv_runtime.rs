@@ -60,6 +60,13 @@ pub struct Brush32 {
     pub padding: [u8; 7],
 }
 
+#[repr(C)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BrushSide32 {
+    pub plane: u32,
+    pub texture_info: u32,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct AddressBases { pub planes: u32, pub nodes: u32, pub leaves: u32 }
 
@@ -76,6 +83,8 @@ pub struct PartialCollision32 {
     pub nodes: Vec<Node32>,
     pub leaves: Vec<Leaf32>,
     pub brushes: Vec<Brush32>,
+    pub leaf_brushes: Vec<i32>,
+    pub brush_sides: Vec<BrushSide32>,
 }
 
 fn address(base: u32, index: usize, stride: usize) -> Result<u32, RuntimeError> {
@@ -92,20 +101,22 @@ impl PartialCollision32 {
         }
         // Check the full arrays, not just pointers to the first byte.
         for (base, count, size) in [
-            (bases.planes, source.planes.len(), 20usize),
-            (bases.nodes, source.nodes.len(), 60),
-            (bases.leaves, source.leaves.len(), 68),
+            (bases.planes, source.planes.len().checked_add(12).ok_or(RuntimeError::InvalidAddress)?, 20usize),
+            (bases.nodes, source.nodes.len().checked_add(6).ok_or(RuntimeError::InvalidAddress)?, 60),
+            (bases.leaves, source.leaves.len().checked_add(7).ok_or(RuntimeError::InvalidAddress)?, 68),
         ] {
             address(base, count, size)?;
         }
-        let planes = source.planes.iter().map(|p| Plane32 {
+        let mut planes: Vec<_> = source.planes.iter().map(|p| Plane32 {
             normal: p.normal, distance: p.distance, axial_type: p.source_type as u8,
             sign_bits: p.sign_bits, normal_table_index: 0, padding: 0,
         }).collect();
-        let brushes = source.brushes.iter().map(|b| Brush32 {
+        planes.resize(source.planes.len() + 12, Plane32::default());
+        let mut brushes: Vec<_> = source.brushes.iter().map(|b| Brush32 {
             source_word_8: b[2], first_side_index: b[0],
             source_word_4_low: b[1] as u8, padding: [0; 7],
         }).collect();
+        brushes.push(Brush32::default());
         let mut leaves: Vec<Leaf32> = source.leaves.iter().map(|l| Leaf32 {
             kind_or_contents: l.source_2c,
             bounds_min: l.bounds_min.map(|x| x as f32),
@@ -149,7 +160,35 @@ impl PartialCollision32 {
                 else { leaves[(!child) as usize].parent = own; }
             }
         }
-        Ok(Self { planes, nodes, leaves, brushes })
+        nodes.resize(source.nodes.len() + 6, Node32::default());
+        leaves.resize(source.leaves.len() + 7, Leaf32::default());
+        let mut leaf_brushes = source.leaf_brushes.clone();
+        leaf_brushes.push(0);
+        // Texture pointers require separate, stable PE32 allocations.
+        let brush_sides = vec![BrushSide32::default(); source.brush_sides.len() + 6];
+        Ok(Self { planes, nodes, leaves, brushes, leaf_brushes, brush_sides })
+    }
+
+    pub fn attach_brush_sides(&mut self, source: &CollisionData, geometry: &Geometry,
+        planes_base: u32, texture_base: u32, fallback_texture: u32) -> Result<(), RuntimeError>
+    {
+        if self.brush_sides.len() != source.brush_sides.len() + 6 || fallback_texture == 0 {
+            return Err(RuntimeError::InvalidReference);
+        }
+        address(planes_base, self.planes.len(), 20)?;
+        address(texture_base, geometry.texture_info.len(), 48)?;
+        let mut linked = Vec::with_capacity(source.brush_sides.len());
+        for side in &source.brush_sides {
+            if side.plane >= source.planes.len() { return Err(RuntimeError::InvalidReference); }
+            let texture_info = if side.texture_info < 0 { fallback_texture } else {
+                let i = side.texture_info as usize;
+                if i >= geometry.texture_info.len() { return Err(RuntimeError::InvalidReference); }
+                address(texture_base, i, 48)?
+            };
+            linked.push(BrushSide32 { plane: address(planes_base, side.plane, 20)?, texture_info });
+        }
+        self.brush_sides[..linked.len()].clone_from_slice(&linked);
+        Ok(())
     }
 
     /// Builds the original leaf-face pointer array using hypothetical PE32
@@ -157,7 +196,7 @@ impl PartialCollision32 {
     pub fn attach_leaf_faces(&mut self, source: &CollisionData, geometry: &Geometry,
         leaf_faces_base: u32, surfaces_base: u32) -> Result<Vec<u32>, RuntimeError>
     {
-        if self.leaves.len() != source.leaves.len() { return Err(RuntimeError::InvalidReference); }
+        if self.leaves.len() < source.leaves.len() { return Err(RuntimeError::InvalidReference); }
         address(leaf_faces_base, geometry.leaf_faces.len(), 4)?;
         address(surfaces_base, geometry.surfaces.len(), 52)?;
         let mut pointers = Vec::with_capacity(geometry.leaf_faces.len());
@@ -190,6 +229,7 @@ mod tests {
         assert_eq!(size_of::<Node32>(), 60);
         assert_eq!(size_of::<Leaf32>(), 68);
         assert_eq!(size_of::<Brush32>(), 16);
+        assert_eq!(size_of::<BrushSide32>(), 8);
         assert_eq!(offset_of!(Node32, plane), 40);
         assert_eq!(offset_of!(Node32, children), 44);
         assert_eq!(offset_of!(Leaf32, leaf_faces), 48);
@@ -225,6 +265,14 @@ mod tests {
             let mut output = PartialCollision32::from_collision(&source, bases)
                 .unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
             let geometry = Geometry::parse(&std::fs::read(&path).unwrap()).unwrap();
+            output.attach_brush_sides(&source, &geometry, bases.planes, 0x5000000, 0x6000000)
+                .unwrap_or_else(|e| panic!("{} brush sides: {e:?}", path.display()));
+            assert_eq!(output.planes.len(), source.planes.len() + 12);
+            assert_eq!(output.nodes.len(), source.nodes.len() + 6);
+            assert_eq!(output.leaves.len(), source.leaves.len() + 7);
+            assert_eq!(output.brushes.len(), source.brushes.len() + 1);
+            assert_eq!(output.brush_sides.len(), source.brush_sides.len() + 6);
+            assert_eq!(output.leaf_brushes.len(), source.leaf_brushes.len() + 1);
             let face_ptrs = output.attach_leaf_faces(&source, &geometry, 0x3000000, 0x4000000)
                 .unwrap_or_else(|e| panic!("{} leaf faces: {e:?}", path.display()));
             assert_eq!(face_ptrs.len(), geometry.leaf_faces.len());
