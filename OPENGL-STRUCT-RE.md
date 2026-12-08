@@ -535,6 +535,30 @@ intensity. +0x28 is a working position: `0x20047b80` copies the world position
 there, while `0x20047be0` transforms it to object space. Color scaling and
 potentially inconsistent distance comparisons still require verification.
 
+### SMD skeleton debug preview
+
+`LoadSmdSkeletalModel` (`0x200170e0`) selects `MBones` strides 0x11c,
+0x124, or 0x144 and validates the `MChilds` short-index array.
+`BuildSmdModelFromSections` (`0x20016b80`) takes the root from the
+`MChilds` slot indexed by `MModelInfo+0x9c`. The version-0x124 loader
+(`0x20014a70`) reads child count/start at bone +0xc8/+0xca, copies the
+matrix at +0xdc, and adds the vector at +0x40 to its decomposed translation.
+The 0x144 variant uses +0xd8/+0xda and +0xfc. These source records are
+distinct from runtime `OGLSmdBonePartial`; Ghidra now contains
+`SmdDiskBone124Partial`.
+
+`UpdateSmdBoneHierarchyTransforms` (`0x200186e0`) recursively traverses
+child links. Runtime transform flag 8 enables translation, while the low
+three bits select rotation order. Its hierarchy matrix stores the bone origin
+at float indices 12–14. The debug visualization reconstructs an approximate
+static hierarchy directly from source matrices, not the DLL's complete
+decomposition and Euler rebuild; animation, overrides, and exact
+coordinate conventions remain unverified. It rejects invalid, cyclic,
+multiply-parented, disconnected, or over-64-bone hierarchies. Enable with
+`SHINE_SMD_SKELETON=1`; only already-submitted SMD entities are drawn and
+an unsupported hierarchy falls back to the existing mesh. No runtime visual
+comparison has been performed.
+
 ### Terrain and flare
 
 `EffectorCompileScript` (`0x2003f230`) separately allocates a 0x40-byte

@@ -2,6 +2,8 @@ use super::resource::ResourceArchive;
 
 #[derive(Debug, Clone)]
 pub struct SmdModelData {
+    /// Optional approximate static skeleton; invalid hierarchy does not prevent mesh loading.
+    pub skeleton: Option<super::skeleton::Skeleton>,
     pub default_effector: Vec<u8>,
     pub scale: f32,
     pub vertices: Vec<[f32; 3]>,
@@ -122,6 +124,7 @@ impl SmdModelData {
         }
 
         Ok(Self {
+            skeleton: super::skeleton::Skeleton::parse(bytes).ok(),
             default_effector,
             scale,
             vertices,
@@ -142,6 +145,7 @@ mod tests {
     fn render_bounds_rotate_all_smds_before_entity_orientation() {
         for effector in [b"desk_modef".as_slice(), b"pickup".as_slice()] {
             let model = SmdModelData {
+                skeleton: None,
                 default_effector: effector.to_vec(),
                 scale: 1.0,
                 vertices: vec![],

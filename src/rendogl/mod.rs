@@ -21,6 +21,7 @@ pub mod fire;
 pub mod slv;
 pub mod slv_runtime;
 pub mod slv_geometry;
+pub mod skeleton;
 pub mod lightmap;
 
 /// PE32 renderer object prefix, based on the original factory and a captured

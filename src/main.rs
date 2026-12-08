@@ -3710,6 +3710,13 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                                 record.model_type = 3;
                                 (record.bounds_min, record.bounds_max) = parsed.render_bounds();
                                 record.radius = parsed.radius;
+                                if std::env::var_os("SHINE_SMD_SKELETON").is_some_and(|v| v == "1") {
+                                    match &parsed.skeleton {
+                                        Some(skeleton) => log(&format!("Rust renderer: SMD {rel} static skeleton: {} bones, {} links (approximate, not animated)",
+                                            skeleton.positions.len(), skeleton.edges.len())),
+                                        None => log(&format!("Rust renderer: SMD {rel} skeleton unavailable; drawing mesh")),
+                                    }
+                                }
                                 log(&format!(
                                     "Rust renderer: parsed SMD model \"{}\" verts={} faces={} bounds={:?}..{:?} r={}",
                                     rel,

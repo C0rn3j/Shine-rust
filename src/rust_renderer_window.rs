@@ -818,8 +818,33 @@ impl WindowContext {
             }
             (gl.ui.end)();
         };
-        emit_smd_tris(if desk_logo { 4.0 } else { 1.0 });
-        if gl_layer1 != 0 {
+        let show_skeleton = std::env::var_os("SHINE_SMD_SKELETON").is_some_and(|v| v == "1");
+        if show_skeleton {
+            if let Some(skeleton) = &smd.skeleton {
+                let point_size: unsafe extern "system" fn(f32) = std::mem::transmute(symbol(b"glPointSize\0")?);
+                (gl.ui.disable)(0x0de1);
+                (gl.ui.disable)(0x0bc0);
+                (gl.ui.color)(255, 220, 32, 255);
+                (gl.ui.begin)(1); // GL_LINES
+                for &(a, b) in &skeleton.edges {
+                    for p in [skeleton.positions[a], skeleton.positions[b]] {
+                        vertex3f(p[0], p[1], p[2]);
+                    }
+                }
+                (gl.ui.end)();
+                (gl.ui.color)(255, 64, 32, 255);
+                point_size(4.0);
+                (gl.ui.begin)(0); // GL_POINTS
+                for p in &skeleton.positions { vertex3f(p[0], p[1], p[2]); }
+                (gl.ui.end)();
+                point_size(1.0);
+            } else {
+                emit_smd_tris(if desk_logo { 4.0 } else { 1.0 });
+            }
+        } else {
+            emit_smd_tris(if desk_logo { 4.0 } else { 1.0 });
+        }
+        if !show_skeleton && gl_layer1 != 0 {
             (gl.ui.enable)(0x0be2); // GL_BLEND
             (gl.ui.blend_func)(0x0302, 0x0303); // SRC_ALPHA, ONE_MINUS_SRC_ALPHA
             (gl.ui.enable)(0x0de1);
