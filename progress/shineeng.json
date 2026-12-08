@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x147fa0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::dispatch_startup_arguments"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
+      "notes": "Models dispatch to the concrete app callback for the original argument list. Ordinary arguments are ignored; help stops before its unimplemented logging and cleanup. Not DLL-oracle tested."
+    },
     "0x125bb0": {
       "implementation": "candidate",
       "verification": "unverified",

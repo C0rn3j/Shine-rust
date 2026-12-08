@@ -212,7 +212,13 @@ for those ten variables, with `[Screen]` overrides and boolean normalization.
 It accepts a bounded simple-decimal subset and rejects other formats. Rust float
 conversion is not verified against the DLL's parser; command collisions, engine
 linked lists, allocator, and registry ABI are not emulated. Startup retains
-owned directory bytes and stops at `DispatchCommandLineArguments` (`10147fa0`).
+owned directory bytes. `DispatchCommandLineArguments` (`10147fa0`) visits
+indices 1 through argc-1, and this app's +`0x50` callback (`10147fe0`) only
+checks for `-help` case-insensitively. The Rust model uses the initializer's
+original argument list and stops on help before its logging and cleanup.
+Otherwise it reads `[Engine] RenderDevice`, default `auto`, models the app's
+return-one +8 stub (`101479e0`), and stops at input initialization (`101478a0`,
+vtable +`0xc`). This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
 arguments instead. The model does not publish engine globals or a pointer
@@ -384,7 +390,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at `DispatchCommandLineArguments` (`10147fa0`);
+  stops at input initialization (`101478a0`), or at the `-help` handler;
   no DLL is loaded.
 
 ### Clear helpers

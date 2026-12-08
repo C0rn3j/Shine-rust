@@ -35,7 +35,8 @@ pub enum StartupError {
     CpuProbeUnavailable,
     TimerCalibrationUnavailable,
     UnsupportedVideoValue(Vec<u8>),
-    MissingArgumentDispatcher { profile: Vec<u8>, dedicated: bool },
+    MissingHelpHandler,
+    MissingInputInitialization { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -51,7 +52,8 @@ impl fmt::Display for StartupError {
             Self::CpuProbeUnavailable => write!(f, "CPUID leaf 1 unavailable; no game was launched"),
             Self::TimerCalibrationUnavailable => write!(f, "timestamp-counter calibration unavailable or invalid; no game was launched"),
             Self::UnsupportedVideoValue(value) => write!(f, "unsupported video console value {value:02x?}; no game was launched"),
-            Self::MissingArgumentDispatcher { profile, dedicated } => write!(f, "startup stopped at DispatchCommandLineArguments (ShineEng RVA 0x147fa0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingHelpHandler => write!(f, "startup stopped at -help logging and cleanup (ShineEng RVA 0x147fe0): not implemented; no game was launched"),
+            Self::MissingInputInitialization { profile, dedicated } => write!(f, "startup stopped at InitializeInputSubsystem (ShineEng RVA 0x1478a0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -140,6 +142,23 @@ pub fn system_startup_config<E>(
     Ok(DIRECTORY_DEFAULTS.iter().map(|(key, default)| {
         (key.to_vec(), profile.get(b"Directories", key).unwrap_or(default).to_vec())
     }).collect())
+}
+
+/// Model the app's +0x50 argument callback, dispatched from index 1 using the
+/// original initializer's argument list. Help performs stateful cleanup in the
+/// DLL and is therefore a boundary, not a no-op in this model.
+pub fn dispatch_startup_arguments(arguments: &[Vec<u8>]) -> Result<(), StartupError> {
+    for argument in arguments.iter().skip(1) {
+        if argument.eq_ignore_ascii_case(b"-help") {
+            return Err(StartupError::MissingHelpHandler);
+        }
+    }
+    Ok(())
+}
+
+/// Owned value for the [Engine] RenderDevice lookup after argument dispatch.
+pub fn startup_render_device(profile: &Config) -> Vec<u8> {
+    profile.get(b"Engine", b"RenderDevice").unwrap_or(b"auto").to_vec()
 }
 
 /// Compute seconds per timestamp-counter tick using the original low-word
@@ -332,12 +351,16 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
         Some(bytes)
     }).ok_or(StartupError::AllocationFailed(0x48))?;
     let _app = construct_app(std::env::current_dir())?;
-    let _initializer = begin_app_initialization(args, startup_clock());
+    let initializer = begin_app_initialization(args, startup_clock());
     let _cpu = probe_cpu_features()?;
     let _seconds_per_tick = calibrate_timer()?;
     let mut registry = VideoRegistry::default();
     let _directories = system_startup_config(&selected_profile, |variable| registry.register(&selected_profile, variable))?;
-    Err(StartupError::MissingArgumentDispatcher { profile: name, dedicated })
+    dispatch_startup_arguments(&initializer.arguments)?;
+    let _render_device = startup_render_device(&selected_profile);
+    // The concrete app's slot +8 points to 101479e0, a return-1 stub.
+    // Its next slot +0xc enters the input subsystem.
+    Err(StartupError::MissingInputInitialization { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -452,5 +475,23 @@ mod tests {
         let mut registry = VideoRegistry::default();
         assert!(registry.register(&config, b"vid_FullScreen").is_err());
         assert!(registry.variables.is_empty());
+    }
+
+    #[test]
+    fn argument_dispatch_uses_original_arguments_and_stops_for_help() {
+        assert_eq!(dispatch_startup_arguments(&[]), Ok(()));
+        assert_eq!(dispatch_startup_arguments(&[b"-help".to_vec()]), Ok(()));
+        let init = begin_app_initialization(&[b"-safe".to_vec(), b"-HELP".to_vec()], 0);
+        assert_eq!(dispatch_startup_arguments(&init.arguments), Err(StartupError::MissingHelpHandler));
+        let init = begin_app_initialization(&[b"-dedicated".to_vec(), b"help".to_vec()], 0);
+        assert_eq!(dispatch_startup_arguments(&init.arguments), Ok(()));
+    }
+
+    #[test]
+    fn render_device_uses_engine_configuration_or_auto() {
+        let empty = Config::parse_text(b"").unwrap();
+        assert_eq!(startup_render_device(&empty), b"auto");
+        let config = Config::parse_text(b"[Engine]\nRenderDevice=OpenGL\n").unwrap();
+        assert_eq!(startup_render_device(&config), b"OpenGL");
     }
 }
