@@ -3710,11 +3710,12 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                         match shine_launcher::rendogl::smd::SmdModelData::parse(&file_bytes) {
                             Ok(mut parsed) => {
                                 if shine_launcher::rendogl::skeleton::is_player_model(&bytes)
-                                    || shine_launcher::rendogl::skeleton::is_hand_model(&bytes) {
+                                    || shine_launcher::rendogl::skeleton::is_hand_model(&bytes)
+                                    || shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&bytes) {
                                     if parsed.prepare_rigid_player_preview() {
-                                        log(&format!("Rust renderer: SMD {rel} uses approximate rigid static player pose; animation and joint weights omitted"));
+                                        log(&format!("Rust renderer: SMD {rel} uses approximate rigid static pose; animation and joint weights omitted"));
                                     } else {
-                                        log(&format!("Rust renderer: SMD {rel} rigid player pose unsupported; using raw mesh"));
+                                        log(&format!("Rust renderer: SMD {rel} rigid pose unsupported; using raw mesh"));
                                     }
                                 }
                                 record.model_type = 3;
@@ -4527,6 +4528,13 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                         }
                         if let Some(model) = models.get_mut(model_index) {
                             if let Some(smd) = model.smd.as_ref() {
+                                // Raw skeletal weapon vertices are bone-local and can surround
+                                // the camera. Do not draw them as a single first-person mesh.
+                                if pass == 1
+                                    && shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&model.name)
+                                    && !smd.rigid_player_preview {
+                                    continue;
+                                }
                                 let ent_origin = ptr::read_unaligned(entity.add(0x160).cast::<[f32; 3]>());
                                 let ent_pitch = ptr::read_unaligned(entity.add(0x190).cast::<f32>());
                                 let ent_yaw = ptr::read_unaligned(entity.add(0x194).cast::<f32>());

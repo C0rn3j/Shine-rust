@@ -32,6 +32,17 @@ pub fn is_hand_model(name: &[u8]) -> bool {
         && !name[b"hands/".len()..].is_empty()
 }
 
+/// Shipped first-person weapon/arm SMDs, distinct from level pickups and
+/// the smaller models in `hands/` used for attachments.
+pub fn is_first_person_weapon_model(name: &[u8]) -> bool {
+    let normalized: Vec<u8> = name.iter().map(|b| if *b == b'\\' { b'/' } else { b.to_ascii_lowercase() }).collect();
+    let name = normalized.strip_prefix(b"models/").unwrap_or(&normalized);
+    [b"pistol/pistol.smd".as_slice(), b"machinegun/machinegun.smd",
+        b"shotgun/shotgun.smd", b"glauncher/glauncher.smd", b"rifle/rifle.smd",
+        b"rlauncher/rlauncher.smd", b"hyperblaster/hyperblaster.smd",
+        b"supersonic/supersonic.smd", b"elektra/elektra.smd"].contains(&name)
+}
+
 /// Approximate normal-view entity selection; the original also checks
 /// secondary-view and r_Hand state, neither of which is modeled here.
 pub fn preview_entity_pass(flags: u32, draw_self: bool) -> Option<usize> {
@@ -229,6 +240,9 @@ mod tests {
         assert!(super::is_hand_model(b"Models\\Hands\\Pistol.SMD"));
         assert!(!super::is_hand_model(b"models/level/pistol.smd"));
         assert!(!super::is_player_model(b"models/hands/pistol.smd"));
+        assert!(super::is_first_person_weapon_model(b"Models\\Pistol\\Pistol.SMD"));
+        assert!(!super::is_first_person_weapon_model(b"models/level/pistol.smd"));
+        assert!(!super::is_first_person_weapon_model(b"models/hands/pistol.smd"));
         assert_eq!(super::preview_entity_pass(0, false), Some(0));
         assert_eq!(super::preview_entity_pass(0x800, false), Some(1));
         assert_eq!(super::preview_entity_pass(0x2000, false), None);

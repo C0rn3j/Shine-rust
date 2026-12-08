@@ -598,6 +598,14 @@ render flash materials or reproduce stateful group visibility; it omits
 triangles wholly owned by these known shipped flash bones, even during
 firing. This avoids treating flash geometry as opaque gun geometry but does
 not establish that the camera-relative weapon pose is correct.
+The 2026-12-08 capture shows the camera-attached entity using
+`pistol/pistol.smd`, not `hands/pistol.smd`: its origin equals the view origin,
+and entity flags are `0x04000800`. That SMD has 51 bones. The Rust preview
+previously treated it as a raw single mesh, leaving its bone-local vertex
+groups unassembled at the camera. The shipped `weapon/weapon.smd` paths now
+use the bounded rigid hierarchy preview as well; unsupported first-person
+weapon hierarchies are not drawn as raw meshes. This is still a static
+approximation, and camera-relative pose and materials need visual validation.
 
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3

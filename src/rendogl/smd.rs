@@ -184,6 +184,21 @@ impl SmdModelData {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn shipped_first_person_weapons_use_rigid_geometry_when_available() {
+        let root = std::path::Path::new("../NMG/HTT/Data/models");
+        if !root.exists() { return; }
+        for weapon in ["pistol", "machinegun", "shotgun", "glauncher", "rifle",
+            "rlauncher", "hyperblaster", "supersonic", "elektra"] {
+            let path = root.join(weapon).join(format!("{weapon}.smd"));
+            if !path.exists() { continue; }
+            let mut model = super::SmdModelData::parse(&std::fs::read(&path).unwrap()).unwrap();
+            let raw = model.vertices.clone();
+            assert!(model.prepare_rigid_player_preview(), "{}", path.display());
+            assert_ne!(model.vertices, raw, "{}", path.display());
+            assert!(model.vertices.iter().flatten().all(|v| v.is_finite()));
+        }
+    }
+    #[test]
     fn shipped_hand_models_support_rigid_preview_when_available() {
         let dir = std::path::Path::new("../NMG/HTT/Data/models/hands");
         if !dir.exists() { return; }
