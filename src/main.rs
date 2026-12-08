@@ -2708,6 +2708,13 @@ unsafe fn lookup_registered_texture_by_index(index: usize) -> Result<(u32, i32, 
     })
 }
 
+unsafe extern "thiscall" fn rust_renderer_prebind_registry_textures(_this: *mut c_void) {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log("Rust renderer: entered +0x0f0 prebind_registry_textures");
+    }
+}
+
 unsafe extern "thiscall" fn rust_renderer_get_global_pointer(_this: *mut c_void, id: i32) -> *mut c_void {
     static mut RUST_GLOBAL_7_STATE: [u32; 0x90 / 4] = [0; 0x90 / 4];
     match id {
@@ -4492,6 +4499,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x98 / 4).write(rust_renderer_queue_partial_effector_quad as *const () as usize);
             table.add(0xa0 / 4).write(rust_renderer_reset_render_queue as *const () as usize);
             table.add(0xa4 / 4).write(rust_renderer_sort_and_render_queued_effectors as *const () as usize);
+            table.add(0xf0 / 4).write(rust_renderer_prebind_registry_textures as *const () as usize);
             table.add(0xf8 / 4).write(rust_renderer_effector_clone as *const () as usize);
             table.add(0xfc / 4).write(rust_renderer_effector_delete as *const () as usize);
             table.add(0x104 / 4).write(rust_renderer_clear_queued_polygon_counts as *const () as usize);
