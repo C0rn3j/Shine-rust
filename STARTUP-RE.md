@@ -250,8 +250,15 @@ equal and replacing it otherwise; `10126480` grows the indexed record table.
 The owned fresh-state model supports ASCII comparisons and rejects differing
 non-ASCII duplicates. It does not reproduce allocation, logging, pre-existing
 state, locale, or ABI. Missing files use the scaffold's unverified empty-file
-policy. The next boundary is `InitializeCommandCallbacks` (`10124b80`),
-which installs function pointers and registers a console variable and command.
+policy. `InitializeCommandCallbacks` (`10124b80`) chooses the little-endian
+branch, assigns six conversion callback pointers and a zero flag, registers
+`registered` (default `0`, optional `[Host] registered` override), and
+registers command `path` with handler `100041f0`. The scaffold records the
+callback RVAs and owned registration metadata, not callable pointers or DLL
+registry nodes; it accepts only a restricted numeric/boolean override subset.
+This assumes fresh registry state and does not execute the command. The next
+boundary is `ConsoleInitialize` (`10144fc0`), which reads console settings,
+allocates buffers, queries an interface and registers further variables.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -424,7 +431,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at command-callback initialization, or earlier at help, input-binding or unsupported configuration data;
+  stops at console initialization, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers

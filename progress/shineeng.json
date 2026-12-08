@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x124b80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_command_callbacks"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
+      "notes": "Fresh-state metadata for little-endian callback RVAs, registered cvar and path command. Restricted numeric/boolean overrides; no callable pointers, DLL registry ABI or runtime oracle."
+    },
     "0x126570": {
       "implementation": "candidate",
       "verification": "unverified",

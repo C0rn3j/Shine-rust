@@ -42,7 +42,8 @@ pub enum StartupError {
     UnsupportedLocalizationLine(usize),
     UnsupportedLocalizationComparison(Vec<u8>),
     UnsupportedProfileListComparison(Vec<u8>),
-    MissingCommandCallbacks { profile: Vec<u8>, dedicated: bool },
+    UnsupportedRegisteredValue(Vec<u8>),
+    MissingConsoleInitialize { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -65,7 +66,8 @@ impl fmt::Display for StartupError {
             Self::UnsupportedLocalizationLine(line) => write!(f, "unsupported Strings.ini record at line {line}; no game was launched"),
             Self::UnsupportedLocalizationComparison(key) => write!(f, "unsupported non-ASCII localization replacement comparison for key {key:02x?}; no game was launched"),
             Self::UnsupportedProfileListComparison(key) => write!(f, "unsupported non-ASCII profile-list replacement comparison for key {key:02x?}; no game was launched"),
-            Self::MissingCommandCallbacks { profile, dedicated } => write!(f, "startup stopped at InitializeCommandCallbacks (ShineEng RVA 0x124b80), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::UnsupportedRegisteredValue(value) => write!(f, "unsupported registered console value {value:02x?}; no game was launched"),
+            Self::MissingConsoleInitialize { profile, dedicated } => write!(f, "startup stopped at ConsoleInitialize (ShineEng RVA 0x144fc0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -499,6 +501,48 @@ pub fn load_profile_list(
     Ok(values)
 }
 
+/// Startup metadata only: RVAs identify original callbacks, not callable pointers.
+#[derive(Debug, PartialEq)]
+pub struct CommandCallbacks {
+    pub endian_flag: u32,
+    pub callback_rvas: [u32; 6],
+    pub registered: VideoVariable,
+    pub command_name: &'static [u8],
+    pub command_handler_rva: u32,
+}
+
+/// Fresh-state candidate for the little-endian PE32 initializer.
+pub fn initialize_command_callbacks(profile: &Config) -> Result<CommandCallbacks, StartupError> {
+    let override_value = profile.get(b"Host", b"registered");
+    let input = override_value.unwrap_or(b"0");
+    let value: &[u8] = if override_value.is_some() && [b"yes".as_slice(), b"true", b"on"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
+        b"1"
+    } else if override_value.is_some() && [b"no".as_slice(), b"false", b"off"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
+        b"0"
+    } else {
+        input
+    };
+    let digits = value.strip_prefix(b"-").unwrap_or(value);
+    if digits.is_empty() || digits.len() > 8 || !digits.iter().any(u8::is_ascii_digit)
+        || digits.iter().filter(|&&b| b == b'.').count() > 1
+        || !digits.iter().all(|b| b.is_ascii_digit() || *b == b'.') {
+        return Err(StartupError::UnsupportedRegisteredValue(input.to_vec()));
+    }
+    let numeric = std::str::from_utf8(value).ok().and_then(|v| v.parse::<f32>().ok())
+        .filter(|v| v.is_finite() && *v >= -2_147_483_648.0 && *v < 2_147_483_648.0)
+        .ok_or_else(|| StartupError::UnsupportedRegisteredValue(input.to_vec()))?;
+    Ok(CommandCallbacks {
+        endian_flag: 0,
+        callback_rvas: [0x124860, 0x124880, 0x124890, 0x1248d0, 0x1248e0, 0x124910],
+        registered: VideoVariable {
+            name: b"registered".to_vec(), value: value.to_vec(), numeric,
+            integer: numeric as i32, flags: 2 | u32::from(override_value.is_some()),
+        },
+        command_name: b"path",
+        command_handler_rva: 0x41f0,
+    })
+}
+
 /// Execute a bounded portion of RunShineEngine with native storage.
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
@@ -546,12 +590,32 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _localization = initialize_localization(&selected_profile, strings.as_deref().map_err(|error| error.kind()), &mut names)?;
     let profiles = std::fs::read("Profiles.ini");
     let _profile_list = load_profile_list(profiles.as_deref().map_err(|error| error.kind()), &mut names)?;
-    Err(StartupError::MissingCommandCallbacks { profile: name, dedicated })
+    let _command_callbacks = initialize_command_callbacks(&selected_profile)?;
+    Err(StartupError::MissingConsoleInitialize { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn command_callbacks_register_default_and_host_override() {
+        let empty = Config::parse_text(b"").unwrap();
+        let callbacks = initialize_command_callbacks(&empty).unwrap();
+        assert_eq!(callbacks.endian_flag, 0);
+        assert_eq!(callbacks.callback_rvas, [0x124860, 0x124880, 0x124890, 0x1248d0, 0x1248e0, 0x124910]);
+        assert_eq!(callbacks.registered.value, b"0");
+        assert_eq!(callbacks.registered.flags, 2);
+        assert_eq!(callbacks.command_name, b"path");
+        assert_eq!(callbacks.command_handler_rva, 0x41f0);
+        let configured = Config::parse_text(b"[Host]\nregistered=YES\n").unwrap();
+        let callbacks = initialize_command_callbacks(&configured).unwrap();
+        assert_eq!(callbacks.registered.value, b"1");
+        assert_eq!(callbacks.registered.integer, 1);
+        assert_eq!(callbacks.registered.flags, 3);
+        let unsupported = Config::parse_text(b"[Host]\nregistered=0x10\n").unwrap();
+        assert_eq!(initialize_command_callbacks(&unsupported), Err(StartupError::UnsupportedRegisteredValue(b"0x10".to_vec())));
+    }
 
     #[test]
     fn profile_list_interns_keys_and_handles_duplicates() {
