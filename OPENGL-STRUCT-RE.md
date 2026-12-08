@@ -561,6 +561,20 @@ falls back to the existing mesh. The skeleton omits the mesh preview's extra
 -90-degree X rotation in response to a sideways-player runtime observation;
 this adjustment still needs visual verification.
 
+For player mesh preview, `LoadSmdBonesRecord144` (`0x20015150`) takes each
+bone's vertex start/count from disk +0xdc/+0xde and its effector count/start
+from +0x13c/+0x140. Ghidra records these in `SmdDiskBone144Partial`.
+`BuildSmdModelFromSections` transforms each bone's local vertex range with
+its hierarchy matrix; the Rust preview applies the approximate static matrices
+and renders the resulting mesh. It does **not** implement
+`BuildSmdSkinnedBoneVertices` (`0x200194f0`), including joint-weight and
+dependent-vertex adjustments, or animation. When all populated bones share
+their first effector, it uses that effector as a static texture fallback.
+`ApplySmdMaterialSelections` (`0x20014150`) also uses entity +0x97 and
+per-group bytes at +0x8c to select materials and visibility; this selection is
+not yet reproduced. Rigid transforms, lighting and texture selection are
+approximations and the player mesh has not been runtime-verified.
+
 ### Terrain and flare
 
 `EffectorCompileScript` (`0x2003f230`) separately allocates a 0x40-byte

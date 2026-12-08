@@ -135,6 +135,10 @@ debug bone-and-joint visualization. The filter uses the shipped `players/`
 model directory; pickups and menu models remain meshes. It is an approximate static hierarchy,
 not the animated pose; unsupported hierarchies fall back to the mesh and are
 logged. It only applies to entities already submitted to the Rust renderer.
+With that switch unset, supported player meshes use an approximate rigid
+static pose and, when all populated bones agree, their first listed effector.
+Joint blending, animation, skin selection and dynamic lighting are not yet
+implemented; the resulting model may have seams and has not been visually verified.
 The overlay is approximate and has not been runtime-verified.
 `NoLightmap` scripts skip the preview lightmap pass. Other scripted effectors, special surfaces and dynamic lighting
 remain unsupported. Some accepted material settings are approximated because

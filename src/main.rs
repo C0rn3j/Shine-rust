@@ -3706,7 +3706,14 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 if let Some(path) = candidates.into_iter().find(|p| p.is_file()) {
                     if let Ok(file_bytes) = std::fs::read(&path) {
                         match shine_launcher::rendogl::smd::SmdModelData::parse(&file_bytes) {
-                            Ok(parsed) => {
+                            Ok(mut parsed) => {
+                                if shine_launcher::rendogl::skeleton::is_player_model(&bytes) {
+                                    if parsed.prepare_rigid_player_preview() {
+                                        log(&format!("Rust renderer: SMD {rel} uses approximate rigid static player pose; animation and joint weights omitted"));
+                                    } else {
+                                        log(&format!("Rust renderer: SMD {rel} rigid player pose unsupported; using raw mesh"));
+                                    }
+                                }
                                 record.model_type = 3;
                                 (record.bounds_min, record.bounds_max) = parsed.render_bounds();
                                 record.radius = parsed.radius;

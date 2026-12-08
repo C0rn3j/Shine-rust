@@ -4,6 +4,7 @@ use super::resource::ResourceArchive;
 pub struct SmdModelData {
     /// Optional approximate static skeleton; invalid hierarchy does not prevent mesh loading.
     pub skeleton: Option<super::skeleton::Skeleton>,
+    pub rigid_player_preview: bool,
     pub default_effector: Vec<u8>,
     pub scale: f32,
     pub vertices: Vec<[f32; 3]>,
@@ -31,8 +32,34 @@ fn read_f32(bytes: &[u8], offset: usize) -> f32 {
 }
 
 impl SmdModelData {
+    /// Approximate player bind pose. Returns false without modifying the mesh
+    /// when hierarchy or vertex ownership is unsupported.
+    pub fn prepare_rigid_player_preview(&mut self) -> bool {
+        let Some(skeleton) = &self.skeleton else { return false; };
+        let Ok(vertices) = skeleton.rigid_vertices(&self.vertices) else { return false; };
+        if vertices.is_empty() { return false; }
+        let mut min = [f32::INFINITY; 3];
+        let mut max = [f32::NEG_INFINITY; 3];
+        let mut radius_sq = 0.0f32;
+        for p in &vertices {
+            for axis in 0..3 {
+                min[axis] = min[axis].min(p[axis]);
+                max[axis] = max[axis].max(p[axis]);
+            }
+            radius_sq = radius_sq.max(p.iter().map(|v| v * v).sum());
+        }
+        if let Some(material) = &skeleton.first_material { self.default_effector = material.clone(); }
+        self.vertices = vertices;
+        self.bounds_min = min;
+        self.bounds_max = max;
+        self.radius = radius_sq.sqrt();
+        self.rigid_player_preview = true;
+        true
+    }
+
     /// Bounds after the model-space rotation used when drawing SMDs.
     pub fn render_bounds(&self) -> ([f32; 3], [f32; 3]) {
+        if self.rigid_player_preview { return (self.bounds_min, self.bounds_max); }
         (
             [self.bounds_min[0], self.bounds_min[2], -self.bounds_max[1]],
             [self.bounds_max[0], self.bounds_max[2], -self.bounds_min[1]],
@@ -125,6 +152,7 @@ impl SmdModelData {
 
         Ok(Self {
             skeleton: super::skeleton::Skeleton::parse(bytes).ok(),
+            rigid_player_preview: false,
             default_effector,
             scale,
             vertices,
@@ -146,6 +174,7 @@ mod tests {
         for effector in [b"desk_modef".as_slice(), b"pickup".as_slice()] {
             let model = SmdModelData {
                 skeleton: None,
+                rigid_player_preview: false,
                 default_effector: effector.to_vec(),
                 scale: 1.0,
                 vertices: vec![],
@@ -178,5 +207,25 @@ mod tests {
             assert!(vi.iter().all(|&v| (v as usize) < model.vertices.len()));
             assert!(ti.iter().all(|&t| (t as usize) < model.texcoords.len()));
         }
+    }
+
+    #[test]
+    fn shipped_player_rigid_preview_when_available() {
+        let path = std::path::Path::new("../NMG/HTT/Data/models/players/ron.smd");
+        if !path.exists() { return; }
+        let mut model = SmdModelData::parse(&std::fs::read(path).unwrap()).unwrap();
+        let before = model.vertices.clone();
+        assert!(model.prepare_rigid_player_preview());
+        assert_ne!(before, model.vertices);
+        assert_eq!(model.default_effector, b"ron_green0");
+        let script = std::path::Path::new("../NMG/HTT/Data/Effectors/RudyBear/Player.ses");
+        if script.exists() {
+            let mut index = crate::rendogl::effector::EffectorScriptIndex::default();
+            index.add_script_bytes(&std::fs::read(script).unwrap()).unwrap();
+            let effector = crate::rendogl::effector::parse_ui_effector_body(index.get("ron_green0").unwrap()).unwrap();
+            assert_eq!(effector.texture_name.as_deref(), Some(&b"player/makskin"[..]));
+        }
+        assert_eq!(model.render_bounds(), (model.bounds_min, model.bounds_max));
+        assert!(model.bounds_max[2] - model.bounds_min[2] > model.bounds_max[1] - model.bounds_min[1]);
     }
 }

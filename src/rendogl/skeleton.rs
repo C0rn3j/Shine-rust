@@ -6,6 +6,11 @@ use super::resource::ResourceArchive;
 pub struct Skeleton {
     pub positions: Vec<[f32; 3]>,
     pub edges: Vec<(usize, usize)>,
+    /// Approximate hierarchy matrices in source coordinates.
+    pub matrices: Vec<[f32; 16]>,
+    pub vertex_ranges: Vec<(usize, usize)>,
+    pub first_material: Option<Vec<u8>>,
+    pub scale: f32,
 }
 
 /// Restrict this debug view to the shipped player-model directory.
@@ -60,6 +65,7 @@ impl Skeleton {
         if !scale.is_finite() { return Err("invalid model scale".into()); }
         let mut locals = Vec::with_capacity(count);
         let mut links = Vec::with_capacity(count);
+        let mut vertex_ranges = Vec::with_capacity(count);
         for r in records.chunks_exact(stride) {
             let (child_off, flag_off, mat_off) = if stride == 0x144 {
                 (0xd8, 0xf8, 0xfc)
@@ -77,6 +83,11 @@ impl Skeleton {
                 list.push(child as usize);
             }
             links.push(list);
+            let vertex_off = if stride == 0x144 { 0xdc } else { 0xcc };
+            let first_vertex = i16_at(r, vertex_off);
+            let vertex_count = i16_at(r, vertex_off + 2);
+            if first_vertex < 0 || vertex_count < 0 { return Err("invalid vertex range".into()); }
+            vertex_ranges.push((first_vertex as usize, vertex_count as usize));
             let mut m = [0.0; 16];
             for (i, v) in m.iter_mut().enumerate() { *v = f32_at(r, mat_off + i * 4); }
             if m.iter().any(|v| !v.is_finite()) { return Err("invalid bone matrix".into()); }
@@ -96,6 +107,7 @@ impl Skeleton {
         }
         let identity = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.];
         let mut positions = vec![[0.; 3]; count];
+        let mut matrices = vec![identity; count];
         let mut edges = Vec::new();
         let mut visited = vec![false; count];
         let mut stack = vec![(root as usize, identity, None)];
@@ -110,11 +122,57 @@ impl Skeleton {
             let p = [world[12] * scale, world[13] * scale, world[14] * scale];
             if p.iter().any(|v| !v.is_finite()) { return Err("nonfinite hierarchy".into()); }
             positions[index] = [-p[2], -p[0], p[1]];
+            matrices[index] = world;
             if let Some(parent_index) = parent_index { edges.push((parent_index, index)); }
             for &child in &links[index] { stack.push((child, world, Some(index))); }
         }
         if visited.iter().any(|v| !v) { return Err("unreachable bones".into()); }
-        Ok(Self { positions, edges })
+        let first_material = if stride != 0x11c {
+            let selections = archive.read(b"MBoneEffectors", 1024 * 1024).ok().flatten();
+            let names = archive.read(b"MNameEffectors", 1024 * 1024).ok().flatten();
+            selections.zip(names).and_then(|(selections, names)| {
+                let mut selected: Option<Vec<u8>> = None;
+                for (record, &(_, vertex_count)) in records.chunks_exact(stride).zip(&vertex_ranges) {
+                    if vertex_count == 0 { continue; }
+                    let n = u32_at(record, stride - 8) as usize;
+                    let first = u32_at(record, stride - 4) as usize;
+                    if n == 0 || first.checked_add(n)? > selections.len() { return None; }
+                    let name = names.get(selections[first] as usize * 64..selections[first] as usize * 64 + 64)?;
+                    let end = name.iter().position(|&b| b == 0)?;
+                    if end == 0 { return None; }
+                    if selected.as_ref().is_some_and(|s| !s.eq_ignore_ascii_case(&name[..end])) { return None; }
+                    selected = Some(name[..end].to_vec());
+                }
+                selected
+            })
+        } else { None };
+        Ok(Self { positions, edges, matrices, vertex_ranges, first_material, scale })
+    }
+
+    /// Apply each bone's approximate static transform to its local vertices.
+    /// Joint weights and dependencies are intentionally not applied.
+    pub fn rigid_vertices(&self, vertices: &[[f32; 3]]) -> Result<Vec<[f32; 3]>, &'static str> {
+        if self.matrices.len() != self.vertex_ranges.len() { return Err("bone count mismatch"); }
+        let mut result = vertices.to_vec();
+        let mut assigned = vec![false; vertices.len()];
+        for (m, &(first, count)) in self.matrices.iter().zip(&self.vertex_ranges) {
+            let end = first.checked_add(count).filter(|&n| n <= vertices.len()).ok_or("vertex range out of bounds")?;
+            for index in first..end {
+                if assigned[index] { return Err("overlapping vertex ranges"); }
+                assigned[index] = true;
+                let v = vertices[index];
+                let p = [-v[1], v[2], -v[0]];
+                let q = [
+                    m[0]*p[0] + m[4]*p[1] + m[8]*p[2] + m[12]*self.scale,
+                    m[1]*p[0] + m[5]*p[1] + m[9]*p[2] + m[13]*self.scale,
+                    m[2]*p[0] + m[6]*p[1] + m[10]*p[2] + m[14]*self.scale,
+                ];
+                if q.iter().any(|v| !v.is_finite()) { return Err("invalid transformed vertex"); }
+                result[index] = [-q[2], -q[0], q[1]];
+            }
+        }
+        if assigned.iter().any(|v| !v) { return Err("unassigned vertices"); }
+        Ok(result)
     }
 }
 
@@ -185,6 +243,7 @@ mod tests {
         let path = std::path::Path::new("../NMG/HTT/Data/models/players/ron.smd");
         if !path.exists() { return; }
         let skeleton = Skeleton::parse(&std::fs::read(path).unwrap()).unwrap();
+        assert_eq!(skeleton.first_material.as_deref(), Some(&b"ron_green0"[..]));
         let extent = |axis: usize| {
             let min = skeleton.positions.iter().map(|p| p[axis]).fold(f32::INFINITY, f32::min);
             let max = skeleton.positions.iter().map(|p| p[axis]).fold(f32::NEG_INFINITY, f32::max);
@@ -196,6 +255,17 @@ mod tests {
     #[test]
     fn invalid_archive_is_rejected() {
         assert!(Skeleton::parse(b"not an SMD").is_err());
+    }
+
+    #[test]
+    fn rigid_vertex_ranges_are_checked_before_use() {
+        let mut skeleton = Skeleton::parse(&fixture(false)).unwrap();
+        skeleton.vertex_ranges = vec![(0, 1), (0, 1)];
+        assert_eq!(skeleton.rigid_vertices(&[[0.; 3]]), Err("overlapping vertex ranges"));
+        skeleton.vertex_ranges = vec![(0, 1), (1, 1)];
+        assert_eq!(skeleton.rigid_vertices(&[[0.; 3]]), Err("vertex range out of bounds"));
+        skeleton.vertex_ranges = vec![(0, 0), (0, 0)];
+        assert_eq!(skeleton.rigid_vertices(&[[0.; 3]]), Err("unassigned vertices"));
     }
 
     #[test]

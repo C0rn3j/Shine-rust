@@ -781,7 +781,7 @@ impl WindowContext {
             && std::env::var_os("SHINE_SMD_SKELETON").is_some_and(|v| v == "1");
         // Skeleton positions have already been converted to the renderer's
         // model coordinates. The mesh's additional rotation lies them on their side.
-        if !show_skeleton {
+        if !show_skeleton && !smd.rigid_player_preview {
             rotatef(-90.0, 1.0, 0.0, 0.0);
         }
         let desk_logo = smd.default_effector.eq_ignore_ascii_case(b"desk_modef");
