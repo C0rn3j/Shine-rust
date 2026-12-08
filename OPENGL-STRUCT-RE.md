@@ -639,6 +639,18 @@ recorded in Ghidra. `rendogl::sma` now validates these ranges and extracts
 action names and `FrameTime` from shipped weapon SMA files; it does not start
 actions, dispatch callbacks, or animate poses.
 
+ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
+frames 50..60, and points at the event table `0x10190dc8`: that table specifies
+frame 51 and callback `0x1011d190`. The client firing-animation function
+`ClientStartWeaponFireAnimation` (`0x10010dc0`) separately submits action
+descriptors through renderer virtual slot +0x10. The relationship between
+the recorded pistol descriptor and the gameplay firing path is not yet
+verified. `rendogl::sma::ForwardClock` is an isolated bounded forward
+non-looping timing model with unit tests; it is **not wired to the renderer**.
+It does not reproduce reverse, loop, blend, action replacement, event callback
+mutation or the DLL's complete boundary semantics. In particular it must not
+be treated as a safe implementation of gameplay callback dispatch.
+
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3
 selects the attached model registry entry. It uses that bone's runtime matrix

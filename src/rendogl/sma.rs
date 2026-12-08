@@ -8,6 +8,63 @@ pub struct Action {
     pub frame_time: Option<f32>,
 }
 
+/// Bounded forward, non-looping action timing. Callbacks are deliberately not
+/// invoked here: the caller must handle engine pointer validity and reentrancy.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ForwardClock {
+    frame: u32,
+    last: u32,
+    next_time: f32,
+    frame_time: f32,
+    first_pending: bool,
+    finished: bool,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Advance {
+    pub frames: Vec<u32>,
+    pub completed: bool,
+}
+
+impl ForwardClock {
+    pub fn new(first: u32, last: u32, start_time: f32, frame_time: f32) -> Result<Self, &'static str> {
+        if first > last || last - first > 65535 { return Err("unsupported frame range"); }
+        if !start_time.is_finite() || !frame_time.is_finite() || frame_time <= 0.0 {
+            return Err("invalid action timing");
+        }
+        let next_time = start_time + frame_time;
+        if !next_time.is_finite() || next_time <= start_time { return Err("invalid next frame time"); }
+        Ok(Self { frame: first, last, next_time, frame_time, first_pending: true, finished: false })
+    }
+
+    /// Returns every newly crossed frame, including the initial frame once.
+    /// Large jumps are bounded and rejected without mutating the clock.
+    pub fn advance(&mut self, now: f32, limit: usize) -> Result<Advance, &'static str> {
+        if !now.is_finite() { return Err("invalid update time"); }
+        let mut next = self.clone();
+        let mut frames = Vec::new();
+        if !next.finished && next.first_pending {
+            next.first_pending = false;
+            frames.push(next.frame);
+        }
+        while !next.finished && next.frame < next.last && now >= next.next_time {
+            next.frame += 1;
+            frames.push(next.frame);
+            if frames.len() > limit { return Err("action frame limit exceeded"); }
+            let t = next.next_time + next.frame_time;
+            if !t.is_finite() || t <= next.next_time { return Err("invalid next frame time"); }
+            next.next_time = t;
+        }
+        if frames.len() > limit { return Err("action frame limit exceeded"); }
+        // A single-frame, non-looping action completes on its first update.
+        // Other actions finish when the last frame is reached.
+        let completed = !next.finished && next.frame == next.last && !next.first_pending;
+        if completed { next.finished = true; }
+        *self = next;
+        Ok(Advance { frames, completed })
+    }
+}
+
 fn short(b: &[u8], off: usize) -> i16 {
     i16::from_le_bytes([b[off], b[off + 1]])
 }
@@ -95,5 +152,24 @@ mod tests {
         assert!(super::parse_actions(b"bad").is_err());
         assert!(super::range(-1, 1, 8).is_err());
         assert!(super::range(8, 1, 8).is_err());
+    }
+
+    #[test]
+    fn forward_clock_reports_crossed_frames_once() {
+        let mut c = super::ForwardClock::new(50, 53, 10.0, 0.1).unwrap();
+        assert_eq!(c.advance(10.0, 8).unwrap(), super::Advance { frames: vec![50], completed: false });
+        assert_eq!(c.advance(10.11, 8).unwrap(), super::Advance { frames: vec![51], completed: false });
+        assert_eq!(c.advance(11.0, 8).unwrap(), super::Advance { frames: vec![52, 53], completed: true });
+        assert_eq!(c.advance(12.0, 8).unwrap(), super::Advance { frames: vec![], completed: false });
+    }
+
+    #[test]
+    fn forward_clock_rejection_preserves_state() {
+        let mut c = super::ForwardClock::new(0, 5, 0.0, 0.1).unwrap();
+        let before = c.clone();
+        assert!(c.advance(1.0, 2).is_err());
+        assert_eq!(c, before);
+        assert!(super::ForwardClock::new(3, 1, 0.0, 1.0).is_err());
+        assert!(super::ForwardClock::new(0, 1, 0.0, f32::NAN).is_err());
     }
 }
