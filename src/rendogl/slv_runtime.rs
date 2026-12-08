@@ -127,6 +127,43 @@ pub struct PartialCollision32 {
     pub brush_sides: Vec<BrushSide32>,
 }
 
+/// Stable allocations for the collision portion of a PE32 BSP. This is not
+/// itself a publishable model: surface and texture records must still be
+/// attached, and the owner must outlive every engine reference.
+pub struct OwnedCollision32 {
+    records: PartialCollision32,
+}
+
+impl OwnedCollision32 {
+    /// Read-only access keeps callers from reallocating the linked buffers.
+    pub fn records(&self) -> &PartialCollision32 { &self.records }
+
+    /// Allocates the final buffers before constructing any internal pointers.
+    /// This operation is meaningful only in a 32-bit process.
+    pub fn new(source: &CollisionData) -> Result<Self, RuntimeError> {
+        if usize::BITS != 32 { return Err(RuntimeError::InvalidAddress); }
+        let planes_len = source.planes.len().checked_add(12).ok_or(RuntimeError::InvalidAddress)?;
+        let nodes_len = source.nodes.len().checked_add(6).ok_or(RuntimeError::InvalidAddress)?;
+        let leaves_len = source.leaves.len().checked_add(7).ok_or(RuntimeError::InvalidAddress)?;
+        let mut planes = vec![Plane32::default(); planes_len];
+        let mut nodes = vec![Node32::default(); nodes_len];
+        let mut leaves = vec![Leaf32::default(); leaves_len];
+        let bases = AddressBases {
+            planes: u32::try_from(planes.as_mut_ptr() as usize).map_err(|_| RuntimeError::InvalidAddress)?,
+            nodes: u32::try_from(nodes.as_mut_ptr() as usize).map_err(|_| RuntimeError::InvalidAddress)?,
+            leaves: u32::try_from(leaves.as_mut_ptr() as usize).map_err(|_| RuntimeError::InvalidAddress)?,
+        };
+        let converted = PartialCollision32::from_collision(source, bases)?;
+        planes.clone_from_slice(&converted.planes);
+        nodes.clone_from_slice(&converted.nodes);
+        leaves.clone_from_slice(&converted.leaves);
+        Ok(Self { records: PartialCollision32 {
+            planes, nodes, leaves, brushes: converted.brushes,
+            leaf_brushes: converted.leaf_brushes, brush_sides: converted.brush_sides,
+        } })
+    }
+}
+
 /// Owned source data and initialized engine-side area tables. This still does
 /// not constitute a renderer model or expose process pointers.
 pub struct PreparedLevel {
@@ -372,5 +409,13 @@ mod tests {
     fn address_checks_overflow_and_null() {
         assert_eq!(address(0, 0, 20), Err(RuntimeError::InvalidAddress));
         assert_eq!(address(u32::MAX - 2, 1, 20), Err(RuntimeError::InvalidAddress));
+    }
+
+    #[test]
+    fn owned_collision_requires_pe32_addresses() {
+        if usize::BITS == 32 { return; }
+        let source = CollisionData { planes: vec![], nodes: vec![], leaves: vec![],
+            brushes: vec![], brush_sides: vec![], leaf_brushes: vec![] };
+        assert!(matches!(OwnedCollision32::new(&source), Err(RuntimeError::InvalidAddress)));
     }
 }
