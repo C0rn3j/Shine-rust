@@ -470,7 +470,9 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                                 "additive" => 9,
                                 "fogonly" => 12,
                                 "nearest" => 15,
-                                _ => return Err("unsupported Sort value"),
+                                _ => val.parse::<i32>().ok()
+                                    .filter(|&n| (0..=15).contains(&n))
+                                    .ok_or("unsupported Sort value")?,
                             };
                             j += 3;
                         }
