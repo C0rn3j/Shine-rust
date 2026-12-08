@@ -4,6 +4,60 @@
 pub const TEXTURE_SLOTS: usize = 4096;
 pub const EFFECTOR_SLOTS: usize = 2048;
 
+/// Partial engine-visible STexPic record. Unrecovered fields remain zero.
+/// The caller owns any memory whose address is placed in this record.
+#[repr(C)]
+pub struct TextureRecord32 {
+    pub state: u32,
+    pub index: u32,
+    pub short_name: [u8; 48],
+    pub path_part: [u8; 16],
+    pub flags: u32,
+    pub flags2: u32,
+    pub normalized_name: [u8; 64],
+    pub width: u32,
+    pub height: u32,
+    pub source_width: u32,
+    pub source_height: u32,
+    pub average_rgb: [f32; 3],
+    pub payload_format: u32,
+    pub variant_key: u32,
+    pub gl_handle: u32,
+    pub cache_index: i32,
+    pub unknown: [u32; 9],
+    pub alpha_address: u32,
+}
+
+impl TextureRecord32 {
+    /// Simple archive texture record. Reject names that cannot fit original
+    /// fields; only source dimensions and alpha are represented here.
+    pub fn from_source(name: &[u8], index: u32, handle: u32,
+        width: u32, height: u32, payload_format: u32, flags: u32,
+        alpha_address: u32) -> Result<Self, &'static str> {
+        let (_, short) = super::resource::split_startup_texture_name(name).ok_or("unsupported name")?;
+        let split = name.len() - short.len() - 1;
+        if short.len() >= 48 || split >= 16 || name.len() >= 64
+            || width == 0 || height == 0 || handle == 0
+            || (flags & 4 != 0 && alpha_address == 0) {
+            return Err("unsupported texture record");
+        }
+        let mut record = Self {
+            state: 1, index, short_name: [0; 48], path_part: [0; 16],
+            flags, flags2: 0, normalized_name: [0; 64],
+            width, height, source_width: width, source_height: height,
+            average_rgb: [0.0; 3], payload_format, variant_key: 0,
+            gl_handle: handle, cache_index: -1, unknown: [0; 9], alpha_address,
+        };
+        record.short_name[..short.len()].copy_from_slice(short);
+        record.path_part[..split].copy_from_slice(&name[..split]);
+        record.normalized_name[..name.len()].copy_from_slice(name);
+        for byte in &mut record.normalized_name[..name.len()] {
+            if *byte == b'/' { *byte = b'\\'; }
+        }
+        Ok(record)
+    }
+}
+
 /// The texture table is inline; the factory publishes the address of `items`,
 /// not the preceding high-water word. Values are 32-bit process addresses.
 #[repr(C)]
@@ -102,6 +156,19 @@ mod tests {
         assert_eq!(size_of::<TextureRegistry32>(), 4 + 4096 * 4);
         assert_eq!(size_of::<EffectorArrayHeader32>(), 12);
         assert_eq!(offset_of!(EffectorArrayHeader32, capacity), 8);
+        assert_eq!(size_of::<TextureRecord32>(), 0xe4);
+        assert_eq!(offset_of!(TextureRecord32, gl_handle), 0xb4);
+        assert_eq!(offset_of!(TextureRecord32, alpha_address), 0xe0);
+    }
+
+    #[test]
+    fn builds_bounded_texture_record() {
+        let record = TextureRecord32::from_source(b"Interface/iface", 3, 42, 256, 256, 3, 0x4007, 123).unwrap();
+        assert_eq!(record.index, 3);
+        assert_eq!(&record.normalized_name[..15], b"Interface\\iface");
+        assert_eq!(&record.short_name[..5], b"iface");
+        assert_eq!(record.flags, 0x4007);
+        assert!(TextureRecord32::from_source(b"Interface/iface", 0, 0, 1, 1, 3, 0x4007, 123).is_err());
     }
 
     #[test]

@@ -107,7 +107,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                 expected.append("synthetic test: initialized getter reads object field")
                 expected.append("synthetic test: factory value getter returns 4")
             if case == "texture_trap":
-                expected.append('unimplemented texture load slot +0x0ac name="T00/white" name_status=terminated second_arg=0x1234')
+                expected.append('texture load +0x0ac name="T00/white" second_arg=0x1234 failed: null texture directory; aborting')
         elif case == "missing_export":
             expected.append("driver probe failed: missing driver export shine_test_missing_gl_export; libraries released")
         elif case == "missing_cvar":
@@ -137,6 +137,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                 if args.engine_assets:
                     expected.append("engine-directory T00 WHITE source uploaded, texture readback matched and quad verified")
                     expected.append("engine-directory T00 NOTEX source drawn; sampled source color and corner verified")
+                    expected.append("experimental registry texture upload readback verified")
                 frames = re.search(r"diagnostic presented (\d+) frames", log)
                 if frames is None or int(frames.group(1)) < 2:
                     raise SystemExit(f"fewer than two frames presented:\n{log}\n{run.stderr!r}")

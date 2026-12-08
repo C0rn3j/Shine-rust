@@ -94,6 +94,7 @@ pub fn decode_lzss(input: &[u8], expected: usize, limit: usize) -> Result<Vec<u8
 pub struct ArchivedTexture {
     pub width: u32,
     pub height: u32,
+    pub payload_format: u32,
     /// Source expansion only: formats 2 and 3 are later quantized by the DLL, so
     /// these bytes are not asserted to equal its final uploaded pixels.
     pub pixels: Vec<[u8; 4]>,
@@ -248,7 +249,7 @@ pub fn decode_archived_texture(bytes: &[u8], shared_palette: Option<&[u8]>)
         }
         _ => return Err(ResourceError::UnsupportedTextureFormat(format)),
     }
-    Ok(ArchivedTexture { width, height, pixels, indexed })
+    Ok(ArchivedTexture { width, height, payload_format: format, pixels, indexed })
 }
 
 #[derive(Debug, PartialEq, Eq)]

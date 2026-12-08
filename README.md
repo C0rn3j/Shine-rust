@@ -110,8 +110,12 @@ Slot `+0x54` reads the original initialized flag at object offset `+0x4398`.
 It remains zero because retaining a GL context is not full renderer startup;
 the engine may therefore stop or take another path before reaching a frame.
 Slot `+0x38` returns the factory-initialized value `4`, whose meaning is unknown.
-Slot `+0xac` logs the bounded requested texture name and aborts: texture loading
-and engine-visible registry publication are not implemented.
+Slot `+0xac` has an experimental simple archive-texture path with owned records,
+alpha data and GL objects. Startup also publishes the three default texture
+records. The implementation uses linear non-mipmapped uploads and does not
+reproduce all original conversion, fallback, resource reset or shutdown behavior;
+unsupported names, formats, failures or wrong-thread calls abort instead of
+returning a fabricated registry index.
 It may crash, corrupt rendering, or damage game data; use a disposable game
 copy and Wine prefix, not valuable saves or settings. Fullscreen, reset,
 resource ownership, and orderly shutdown are not implemented. A visible

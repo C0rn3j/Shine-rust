@@ -11,13 +11,13 @@
       "notes": "Bounded simple archive texture source decoding only; tested against interface/iface from supplied installation. No engine path callback, external-image fallback, flag-dependent conversion, GL upload, registry, or lifecycle integration."
     },
     "0x580b0": {
-      "implementation": "guard_only",
+      "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x9517c"],
-      "rust": ["src/main.rs::rust_renderer_texture_load_pending"],
+      "rust": ["src/main.rs::rust_renderer_texture_load", "src/main.rs::register_renderer_texture", "src/rust_renderer_window.rs::upload_registry_texture"],
       "evidence": ["scripts/test-rust-renderer-trap.py"],
-      "notes": "Experimental slot +0xac only logs a bounded name and aborts. It does not load textures, create GL resources, publish registry records, or return an index; synthetic test only."
+      "notes": "Experimental limited simple archive path publishes owned records and GL textures; no external image fallback, exact conversion, mipmaps, full resource reset or lifetime verification. Unsupported paths abort. Synthetic failure test only; full game path unverified."
     },
     "0x58d90": {
       "implementation": "candidate",

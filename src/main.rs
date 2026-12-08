@@ -2032,6 +2032,56 @@ thread_local! {
     // Experimental engine-return mode only; destroyed on this thread's exit.
     static RUST_ENGINE_CONTEXT: std::cell::RefCell<Option<rust_renderer_window::WindowContext>> =
         const { std::cell::RefCell::new(None) };
+    static RUST_OWNED_TEXTURES: std::cell::RefCell<Vec<OwnedRendererTexture>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+struct OwnedRendererTexture {
+    name: Vec<u8>,
+    record: Box<shine_launcher::rendogl::registry::TextureRecord32>,
+    _alpha: Option<Box<[u8]>>,
+}
+
+unsafe fn register_renderer_texture(
+    context: &mut rust_renderer_window::WindowContext, name: &[u8],
+    source: &shine_launcher::rendogl::resource::ArchivedTexture,
+) -> Result<u32, String> {
+    RUST_OWNED_TEXTURES.with(|storage| {
+        let mut storage = storage.try_borrow_mut().map_err(|_| "reentrant texture loading")?;
+        if let Some(texture) = storage.iter().find(|texture| texture.name.eq_ignore_ascii_case(name)) {
+            return Ok(texture.record.index);
+        }
+        let index = storage.len();
+        if index >= shine_launcher::rendogl::registry::TEXTURE_SLOTS {
+            return Err("texture registry full".into());
+        }
+        if !matches!(source.payload_format, 0 | 2 | 3) {
+            return Err(format!("unsupported experimental payload format {}", source.payload_format));
+        }
+        let alpha_needed = source.payload_format == 3
+            || source.pixels.iter().any(|pixel| pixel[3] != 255);
+        let alpha = if alpha_needed {
+            Some(source.pixels.iter().map(|pixel| pixel[3]).collect::<Vec<_>>().into_boxed_slice())
+        } else { None };
+        let flags = 0x4003 | if alpha_needed { 4 } else { 0 };
+        // Validate record fields before creating a GL object.
+        let alpha_address = alpha.as_ref().map_or(0, |data| data.as_ptr() as u32);
+        shine_launcher::rendogl::registry::TextureRecord32::from_source(
+            name, index as u32, 1, source.width, source.height, source.payload_format, flags, alpha_address)
+            .map_err(str::to_string)?;
+        let handle = context.upload_registry_texture(source)?;
+        let record = Box::new(shine_launcher::rendogl::registry::TextureRecord32::from_source(
+            name, index as u32, handle, source.width, source.height, source.payload_format, flags, alpha_address)
+            .map_err(str::to_string)?);
+        let record_address = (&*record as *const shine_launcher::rendogl::registry::TextureRecord32) as u32;
+        storage.push(OwnedRendererTexture { name: name.to_vec(), record, _alpha: alpha });
+        let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
+        (*registry).items[index] = record_address;
+        (*registry).high_water = (index + 1) as i32;
+        log(&format!("Rust renderer: experimental texture {} index={} GL={} size={}x{}",
+            String::from_utf8_lossy(name), index, handle, source.width, source.height));
+        Ok(index as u32)
+    })
 }
 
 fn unsafe_renderer_return_enabled() -> bool {
@@ -2275,11 +2325,10 @@ unsafe extern "thiscall" fn rust_renderer_factory_value(_this: *mut c_void) -> u
     4
 }
 
-// Slot +0xac is thiscall(name, unused), RET 8 in the original. Do not return
-// a fabricated index: callers can dereference the published registry entry.
-unsafe extern "thiscall" fn rust_renderer_texture_load_pending(
+// Slot +0xac is thiscall(name, unused), RET 8 in the original.
+unsafe extern "thiscall" fn rust_renderer_texture_load(
     _this: *mut c_void, name: *const u8, unused: u32,
-) -> ! {
+) -> u32 {
     let mut bytes = Vec::new();
     let mut status = "unterminated";
     if name.is_null() {
@@ -2297,12 +2346,33 @@ unsafe extern "thiscall" fn rust_renderer_texture_load_pending(
                 status = "terminated";
                 break;
             }
-            bytes.push(if value.is_ascii_graphic() || value == b' ' { value } else { b'?' });
+            if !value.is_ascii_graphic() {
+                status = "unsupported characters";
+                break;
+            }
+            bytes.push(value);
         }
     }
-    log(&format!("Rust renderer: unimplemented texture load slot +0x0ac name=\"{}\" name_status={} second_arg={:#x}; aborting before returning an invalid registry index",
-        String::from_utf8_lossy(&bytes), status, unused));
-    std::process::abort()
+    if status != "terminated" {
+        log(&format!("Rust renderer: texture name {status}; aborting"));
+        std::process::abort();
+    }
+    let result = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
+        .and_then(|directory| shine_launcher::rendogl::resource::load_named_texture_source(
+            &directory, &bytes, 32 * 1024 * 1024, 4 * 1024 * 1024))
+        .and_then(|source| RUST_ENGINE_CONTEXT.with(|slot| {
+            let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
+            let context = slot.as_mut().ok_or("no renderer context on texture thread")?;
+            register_renderer_texture(context, &bytes, &source)
+        }));
+    match result {
+        Ok(index) => index,
+        Err(error) => {
+            log(&format!("Rust renderer: texture load +0x0ac name=\"{}\" second_arg={unused:#x} failed: {error}; aborting",
+                String::from_utf8_lossy(&bytes)));
+            std::process::abort()
+        }
+    }
 }
 
 unsafe extern "thiscall" fn rust_renderer_begin_frame(
@@ -2457,6 +2527,16 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
             startup_sources.as_ref());
         let result = result.and_then(|(mut context, renderer)| {
             if !synthetic && unsafe_renderer_return_enabled() {
+                let sources = startup_sources.as_ref().ok_or("missing startup texture sources")?;
+                for (offset, name, source) in [
+                    (0x4378usize, &b"T00/notex"[..], &sources.notex),
+                    (0x437cusize, &b"T00/white"[..], &sources.white),
+                    (0x4380usize, &b"Lens/dot_r"[..], &sources.dot_r),
+                ] {
+                    let index = register_renderer_texture(&mut context, name, source)?;
+                    let address = (*ptr::addr_of!(RUST_TEXTURE_REGISTRY)).items[index as usize];
+                    ptr::write_unaligned(_this.cast::<u8>().add(offset).cast::<u32>(), address);
+                }
                 RUST_ENGINE_CONTEXT.with(|slot| *slot.borrow_mut() = Some(context));
                 log("Rust renderer: UNSAFE engine-return mode retains window/context on initializer thread");
                 return Ok(renderer);
@@ -2517,7 +2597,7 @@ unsafe extern "thiscall" fn rust_render_load(
         table.add(0x2c / 4).write(rust_renderer_initialize as *const () as usize);
         table.add(0x38 / 4).write(rust_renderer_factory_value as *const () as usize);
         table.add(0x54 / 4).write(rust_renderer_windows_gl_initialized as *const () as usize);
-        table.add(0xac / 4).write(rust_renderer_texture_load_pending as *const () as usize);
+        table.add(0xac / 4).write(rust_renderer_texture_load as *const () as usize);
         if unsafe_renderer_return_enabled() {
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
@@ -4663,9 +4743,11 @@ pub fn main() {
                 }
                 if std::env::var_os("SHINE_TEST_RUST_RENDERER_TEXTURE_TRAP").is_some() {
                     let table = ptr::read(result.cast::<*const usize>());
-                    let load: unsafe extern "thiscall" fn(*mut c_void, *const u8, u32) -> ! =
+                    let load: unsafe extern "thiscall" fn(*mut c_void, *const u8, u32) -> u32 =
                         std::mem::transmute(ptr::read(table.add(0xac / 4)));
                     load(result, b"T00/white\0".as_ptr(), 0x1234);
+                    log("renderer trap synthetic test: missing texture context unexpectedly succeeded");
+                    std::process::exit(2);
                 }
                 if let Ok(value) = std::env::var("SHINE_TEST_RUST_RENDERER_MISSING_SLOT") {
                     let slot = value.parse::<usize>().ok().filter(|&v| v < 0x118 / 4 && ![11, 14, 15, 16, 21, 43].contains(&v));

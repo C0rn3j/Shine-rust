@@ -190,6 +190,7 @@ pub struct WindowContext {
     previous_output: Handle,
     published: bool,
     diagnostic_texture: u32,
+    registry_textures: Vec<u32>,
     delete_texture: Option<unsafe extern "system" fn(i32, *const u32)>,
     texture_error: Option<unsafe extern "system" fn() -> u32>,
     diagnostic_draw: Option<DiagnosticDraw>,
@@ -203,6 +204,11 @@ impl Drop for WindowContext {
         unsafe {
             let owns_current = self.current && self.get_current_context
                 .map_or(false, |get_current| get_current() == self.context);
+            if owns_current && !self.registry_textures.is_empty() {
+                if let Some(delete) = self.delete_texture {
+                    delete(self.registry_textures.len() as i32, self.registry_textures.as_ptr());
+                }
+            }
             if owns_current && self.diagnostic_texture != 0 {
                 if let Some(delete) = self.delete_texture {
                     delete(1, &self.diagnostic_texture);
@@ -253,6 +259,52 @@ impl Drop for WindowContext {
 }
 
 impl WindowContext {
+    /// Upload a standalone RGBA level on the owning context. This deliberately
+    /// uses linear non-mipmapped filtering; it is not the full DLL upload path.
+    pub unsafe fn upload_registry_texture(&mut self, source: &shine_launcher::rendogl::resource::ArchivedTexture) -> Result<u32, String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("texture upload requires the owning WGL context and DC".into());
+        }
+        let expected = (source.width as usize).checked_mul(source.height as usize).ok_or("texture size overflow")?;
+        if expected != source.pixels.len() || source.width > i32::MAX as u32 || source.height > i32::MAX as u32 {
+            return Err("invalid texture dimensions".into());
+        }
+        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
+            let address = GetProcAddress(self.module, name.as_ptr().cast());
+            if address.is_null() { Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) } else { Ok(address) }
+        };
+        let gen: unsafe extern "system" fn(i32, *mut u32) = std::mem::transmute(symbol(b"glGenTextures\0")?);
+        let bind: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBindTexture\0")?);
+        let parameter: unsafe extern "system" fn(u32, u32, i32) = std::mem::transmute(symbol(b"glTexParameteri\0")?);
+        let image: unsafe extern "system" fn(u32, i32, i32, i32, i32, i32, u32, u32, *const c_void) =
+            std::mem::transmute(symbol(b"glTexImage2D\0")?);
+        let get_integer: unsafe extern "system" fn(u32, *mut i32) = std::mem::transmute(symbol(b"glGetIntegerv\0")?);
+        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
+        let delete = self.delete_texture.ok_or("missing texture deletion function")?;
+        let prior_error = get_error();
+        if prior_error != 0 { return Err(format!("preexisting GL error {prior_error:#x}")); }
+        let mut previous = 0i32;
+        get_integer(0x8069, &mut previous);
+        let mut texture = 0u32;
+        gen(1, &mut texture);
+        if texture == 0 { return Err("glGenTextures returned zero".into()); }
+        bind(0x0de1, texture);
+        parameter(0x0de1, 0x2801, 0x2601);
+        parameter(0x0de1, 0x2800, 0x2601);
+        image(0x0de1, 0, 0x1908, source.width as i32, source.height as i32,
+            0, 0x1908, 0x1401, source.pixels.as_ptr().cast());
+        let error = get_error();
+        bind(0x0de1, previous as u32);
+        let restore_error = get_error();
+        if error != 0 || restore_error != 0 {
+            delete(1, &texture);
+            return Err(format!("texture upload GL error {error:#x}, binding restore error {restore_error:#x}"));
+        }
+        self.registry_textures.push(texture);
+        Ok(texture)
+    }
+
     /// Deliberately incomplete engine experiment: render the retained
     /// diagnostic texture, not the engine's scene.
     pub unsafe fn experimental_begin_frame(&mut self, separation: f32) -> Result<(), String> {
@@ -384,7 +436,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         get_current_context: None, get_current_dc: None,
         previous_context: ptr::null_mut(), previous_dc: ptr::null_mut(),
         output: ptr::null_mut(), previous_output: ptr::null_mut(), published: false,
-        diagnostic_texture: 0, delete_texture: None, texture_error: None, diagnostic_draw: None,
+        diagnostic_texture: 0, registry_textures: Vec::new(), delete_texture: None, texture_error: None, diagnostic_draw: None,
         _thread_bound: std::marker::PhantomData,
     };
     if let Some(ref engine) = engine {
@@ -446,8 +498,9 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     if SetPixelFormat(state.dc, index, &format) == 0 { return Err(format!("SetPixelFormat failed: {}", GetLastError())); }
     state.module = LoadLibraryA(b"opengl32.dll\0".as_ptr().cast());
     if state.module.is_null() { return Err(format!("LoadLibraryA(opengl32.dll) failed: {}", GetLastError())); }
+    let gl_module = state.module;
     let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
-        let address = GetProcAddress(state.module, name.as_ptr().cast());
+        let address = GetProcAddress(gl_module, name.as_ptr().cast());
         if address.is_null() { Err(format!("missing OpenGL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) }
         else { Ok(address) }
     };
@@ -543,6 +596,21 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     state.diagnostic_texture = texture;
     state.delete_texture = Some(delete);
     state.texture_error = Some(gl.get_error);
+    if std::env::var_os("SHINE_TEST_RUST_RENDERER_VISIBLE").is_some() {
+        if let Some(sources) = startup_sources {
+            let uploaded = state.upload_registry_texture(&sources.white)?;
+            let get_image: unsafe extern "system" fn(u32, i32, u32, u32, *mut c_void) =
+                std::mem::transmute(symbol(b"glGetTexImage\0")?);
+            let mut readback = vec![[0u8; 4]; sources.white.pixels.len()];
+            bind(0x0de1, uploaded);
+            get_image(0x0de1, 0, 0x1908, 0x1401, readback.as_mut_ptr().cast());
+            let error = (gl.get_error)();
+            if error != 0 || readback != sources.white.pixels {
+                return Err(format!("registry texture readback mismatch or GL error {error:#x}"));
+            }
+            super::log("Rust renderer: experimental registry texture upload readback verified");
+        }
+    }
     bind(0x0de1, texture);
     // Linear filtering makes this standalone, level-zero probe complete. The
     // original texture-registry flags/filter selection are not implemented.
