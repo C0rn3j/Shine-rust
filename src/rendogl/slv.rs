@@ -35,6 +35,8 @@ pub enum SlvError {
     UnsupportedVersion(u32),
     InvalidSubmodels,
     InvalidObjects,
+    InvalidLump(&'static str),
+    InvalidReference(&'static str),
 }
 
 impl From<ResourceError> for SlvError {
@@ -96,6 +98,139 @@ impl SlvMetadata {
     }
 }
 
+/// Decoded disk records only, not the original pointer-linked runtime layout.
+#[derive(Debug)]
+pub struct CollisionData {
+    pub planes: Vec<Plane>,
+    pub brush_sides: Vec<BrushSide>,
+    /// Raw disk words, since the engine-visible meaning of all fields is not yet established.
+    pub brushes: Vec<[i32; 3]>,
+    pub leaf_brushes: Vec<i32>,
+    pub leaves: Vec<Leaf>,
+    pub nodes: Vec<Node>,
+}
+
+#[derive(Debug)]
+pub struct Plane {
+    pub normal: [f32; 3],
+    pub distance: f32,
+    pub source_type: i32,
+    pub sign_bits: u8,
+}
+
+#[derive(Debug)]
+pub struct BrushSide { pub plane: usize, pub texture_info: i32 }
+
+#[derive(Debug)]
+pub struct Leaf {
+    pub cluster: i32,
+    pub area: i32,
+    pub bounds_min: [i32; 3],
+    pub bounds_max: [i32; 3],
+    pub first_leaf_face: i32,
+    pub leaf_face_count: i32,
+    pub source_28: i16,
+    pub source_2a: i16,
+    pub source_2c: i32,
+}
+
+#[derive(Debug)]
+pub struct Node {
+    pub plane: usize,
+    /// Nonnegative = node index; negative = leaf index encoded as -1-index.
+    pub children: [i32; 2],
+    pub bounds_min: [i32; 3],
+    pub bounds_max: [i32; 3],
+}
+
+fn signed(data: &[u8], offset: usize) -> i32 { word(&data[offset..]) as i32 }
+fn three(data: &[u8], offset: usize) -> [i32; 3] {
+    [signed(data, offset), signed(data, offset + 4), signed(data, offset + 8)]
+}
+fn records<'a>(data: &'a [u8], size: usize, name: &'static str)
+    -> Result<std::slice::ChunksExact<'a, u8>, SlvError>
+{
+    if data.len() % size != 0 { return Err(SlvError::InvalidLump(name)); }
+    Ok(data.chunks_exact(size))
+}
+fn index(value: i32, count: usize, name: &'static str) -> Result<usize, SlvError> {
+    usize::try_from(value).ok().filter(|&v| v < count).ok_or(SlvError::InvalidReference(name))
+}
+
+impl CollisionData {
+    pub fn parse(bytes: &[u8]) -> Result<Self, SlvError> {
+        let archive = ResourceArchive::parse(bytes)?;
+        let read = |name: &'static str| -> Result<Vec<u8>, SlvError> {
+            archive.read(name.as_bytes(), ENTRY_LIMIT)?.ok_or(SlvError::MissingEntry(name))
+        };
+        let header = read("SHeader")?;
+        if header.len() != 8 || word(&header) != 0x5053_4253 { return Err(SlvError::InvalidHeader); }
+        let version = word(&header[4..]);
+        if version != 50 && version != 51 { return Err(SlvError::UnsupportedVersion(version)); }
+        let tex = read("STexInfo")?;
+        let tex_count = records(&tex, if version == 50 { 76 } else { 104 }, "STexInfo")?.len();
+
+        let raw = read("SPlanes")?;
+        let mut planes = Vec::new();
+        for r in records(&raw, 20, "SPlanes")? {
+            let normal = [f32::from_bits(word(r)), f32::from_bits(word(&r[4..])),
+                f32::from_bits(word(&r[8..]))];
+            let distance = f32::from_bits(word(&r[12..]));
+            if !normal.iter().all(|v| v.is_finite()) || !distance.is_finite() {
+                return Err(SlvError::InvalidLump("SPlanes"));
+            }
+            let sign_bits = normal.iter().enumerate().fold(0, |bits, (i, v)| bits | (u8::from(*v < 0.0) << i));
+            planes.push(Plane { normal, distance, source_type: signed(r, 16), sign_bits });
+        }
+        let raw = read("SBrushSides")?;
+        let mut brush_sides = Vec::new();
+        for r in records(&raw, 8, "SBrushSides")? {
+            let plane = index(signed(r, 0), planes.len(), "brush side plane")?;
+            let texture_info = signed(r, 4);
+            if texture_info >= 0 { index(texture_info, tex_count, "brush side texture")?; }
+            brush_sides.push(BrushSide { plane, texture_info });
+        }
+        let raw = read("SBrushes")?;
+        let brushes = records(&raw, 12, "SBrushes")?.map(|r| three(r, 0)).collect::<Vec<_>>();
+        let raw = read("SLeafBrushes")?;
+        let mut leaf_brushes = Vec::new();
+        for r in records(&raw, 4, "SLeafBrushes")? {
+            let v = signed(r, 0);
+            index(v, brushes.len(), "leaf brush")?;
+            leaf_brushes.push(v);
+        }
+        let raw = read("SLeafs")?;
+        let mut leaves = Vec::new();
+        for r in records(&raw, 48, "SLeafs")? {
+            leaves.push(Leaf {
+                cluster: signed(r, 0), area: signed(r, 4),
+                bounds_min: three(r, 8), bounds_max: three(r, 20),
+                first_leaf_face: signed(r, 32), leaf_face_count: signed(r, 36),
+                source_28: i16::from_le_bytes(r[40..42].try_into().unwrap()),
+                source_2a: i16::from_le_bytes(r[42..44].try_into().unwrap()),
+                source_2c: signed(r, 44),
+            });
+        }
+        let raw = read("SNodes")?;
+        let count = records(&raw, 36, "SNodes")?.len();
+        if count == 0 { return Err(SlvError::InvalidLump("SNodes")); }
+        let mut nodes = Vec::new();
+        for r in records(&raw, 36, "SNodes")? {
+            let plane = index(signed(r, 0), planes.len(), "node plane")?;
+            let children = [signed(r, 4), signed(r, 8)];
+            for child in children {
+                if child >= 0 { index(child, count, "node child")?; }
+                else {
+                    let leaf = !child;
+                    index(leaf, leaves.len(), "node leaf")?;
+                }
+            }
+            nodes.push(Node { plane, children, bounds_min: three(r, 12), bounds_max: three(r, 24) });
+        }
+        Ok(Self { planes, brush_sides, brushes, leaf_brushes, leaves, nodes })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -131,5 +266,23 @@ mod tests {
         assert!(metadata.version == 50 || metadata.version == 51);
         assert!(!metadata.submodels.is_empty());
         assert!(metadata.objects.windows(10).any(|s| s.eq_ignore_ascii_case(b"worldspawn")));
+    }
+
+    #[test]
+    fn shipped_collision_when_available() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../NMG/HTT/Data/Maps/enter.SLV");
+        if !path.is_file() { return; }
+        let collision = CollisionData::parse(&std::fs::read(path).unwrap()).unwrap();
+        assert!(!collision.planes.is_empty());
+        assert!(!collision.leaves.is_empty());
+        assert!(!collision.nodes.is_empty());
+    }
+
+    #[test]
+    fn rejects_bad_indices_and_record_sizes() {
+        assert_eq!(index(-1, 3, "plane"), Err(SlvError::InvalidReference("plane")));
+        assert_eq!(index(3, 3, "plane"), Err(SlvError::InvalidReference("plane")));
+        assert!(matches!(records(&[0; 9], 8, "sides"), Err(SlvError::InvalidLump("sides"))));
     }
 }
