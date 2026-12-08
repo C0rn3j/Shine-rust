@@ -508,6 +508,70 @@ impl WindowContext {
         Ok(())
     }
 
+    /// Experimental untextured SLV preview. Material and visibility handling
+    /// are not implemented; caller chooses the map explicitly.
+    pub unsafe fn draw_slv_preview(&mut self, screen_h: i32, vp: [i32; 4],
+        fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3],
+        meshes: &[shine_launcher::rendogl::slv_geometry::SurfaceMesh]) -> Result<(), String>
+    {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("SLV preview requires the owning WGL context and DC".into());
+        }
+        if vp[2] <= 0 || vp[3] <= 0 { return Err("invalid SLV viewport".into()); }
+        let gl = self.ensure_2d_gl()?;
+        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
+            let p = GetProcAddress(self.module, name.as_ptr().cast());
+            if p.is_null() { Err(format!("missing GL export {:?}", name)) } else { Ok(p) }
+        };
+        let frustum: unsafe extern "system" fn(f64, f64, f64, f64, f64, f64) = std::mem::transmute(symbol(b"glFrustum\0")?);
+        let rotate: unsafe extern "system" fn(f32, f32, f32, f32) = std::mem::transmute(symbol(b"glRotatef\0")?);
+        let translate: unsafe extern "system" fn(f32, f32, f32) = std::mem::transmute(symbol(b"glTranslatef\0")?);
+        let vertex: unsafe extern "system" fn(f32, f32, f32) = std::mem::transmute(symbol(b"glVertex3f\0")?);
+        let depth_func: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glDepthFunc\0")?);
+        let clear: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glClear\0")?);
+        let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
+        let fy = if fov_y > 1.0 && fov_y < 179.0 { fov_y as f64 } else { 60.0 };
+        let fx = if fov_x > 1.0 && fov_x < 179.0 { fov_x as f64 } else { 60.0 };
+        let x = (fx.to_radians() * 0.5).tan();
+        let y = (fy.to_radians() * 0.5).tan();
+        (gl.viewport)(vp[0], (screen_h - vp[1] - vp[3]).max(0), vp[2], vp[3]);
+        (gl.scissor)(vp[0], (screen_h - vp[1] - vp[3]).max(0), vp[2], vp[3]);
+        (gl.matrix_mode)(0x1701);
+        (gl.load_identity)();
+        frustum(-x, x, -y, y, 1.0, 16384.0);
+        (gl.matrix_mode)(0x1700);
+        (gl.load_identity)();
+        rotate(-90.0, 1.0, 0.0, 0.0);
+        rotate(90.0, 0.0, 0.0, 1.0);
+        rotate(-cam_angles[2], 1.0, 0.0, 0.0);
+        rotate(-cam_angles[0], 0.0, 1.0, 0.0);
+        rotate(-cam_angles[1], 0.0, 0.0, 1.0);
+        translate(-cam_origin[0], -cam_origin[1], -cam_origin[2]);
+        (gl.depth_range)(0.0, 1.0);
+        (gl.depth_mask)(1);
+        depth_func(0x0203);
+        clear(0x0100);
+        (gl.ui.enable)(0x0b71);
+        (gl.ui.disable)(0x0b44);
+        (gl.ui.disable)(0x0be2);
+        (gl.ui.disable)(0x0de1);
+        (gl.ui.begin)(4);
+        for mesh in meshes {
+            for &i in &mesh.indices {
+                let v = &mesh.vertices[i as usize];
+                (gl.ui.color)(v.color[0], v.color[1], v.color[2], v.color[3]);
+                vertex(v.position[0], v.position[1], v.position[2]);
+            }
+        }
+        (gl.ui.end)();
+        (gl.ui.disable)(0x0b71);
+        (gl.depth_mask)(0);
+        let error = get_error();
+        if error != 0 { return Err(format!("SLV preview GL error {error:#x}")); }
+        Ok(())
+    }
+
     pub unsafe fn draw_smd_3d(
         &mut self,
         screen_h: i32,

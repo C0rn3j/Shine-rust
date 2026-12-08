@@ -2064,6 +2064,8 @@ struct OwnedRendererModel {
     smd_texture_gl: u32,
     smd_layer1_gl: u32,
     smd_fire: Option<shine_launcher::rendogl::fire::DeskFire>,
+    slv: Option<shine_launcher::rendogl::slv_runtime::OwnedLevel32>,
+    slv_preview: Vec<shine_launcher::rendogl::slv_geometry::SurfaceMesh>,
 }
 
 unsafe extern "thiscall" fn rust_effector_first_virtual_method(
@@ -3240,7 +3242,7 @@ unsafe extern "C" fn rust_model_load_callback(name: *const u8) -> u32 {
 }
 
 /// Validate actual SLV input without publishing an incomplete engine model.
-unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<String, String> {
+unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<shine_launcher::rendogl::slv_runtime::OwnedLevel32, String> {
     use std::io::Read;
     if name.len() < 5 || !name.iter().all(|b| b.is_ascii_alphanumeric() || matches!(*b, b'_' | b'-' | b'.'))
         || !name[name.len()-4..].eq_ignore_ascii_case(b".slv") {
@@ -3258,11 +3260,7 @@ unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<String, String> {
     let prepared = shine_launcher::rendogl::slv_runtime::PreparedLevel::parse(&bytes)?;
     let owned = shine_launcher::rendogl::slv_runtime::OwnedLevel32::new(prepared)
         .map_err(|e| format!("engine collision allocation: {e:?}"))?;
-    let level = owned.prepared();
-    Ok(format!("version={} models={} nodes={} leaves={} brushes={} surfaces={} areas={}",
-        level.metadata.version, level.metadata.submodels.len(), level.collision.nodes.len(),
-        level.collision.leaves.len(), level.collision.brushes.len(), level.geometry.surfaces.len(),
-        level.areas.len()))
+    Ok(owned)
 }
 
 unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
@@ -3298,10 +3296,40 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
             }
         };
         let mut smd = None;
+        let mut slv = None;
+        let mut slv_preview = Vec::new();
         if bytes.len() >= 4 && bytes[bytes.len() - 4..].eq_ignore_ascii_case(b".slv") {
             match inspect_slv_for_renderer(&bytes) {
-                Ok(summary) => log(&format!("Rust renderer: SLV {:?} validated ({summary}); engine integration incomplete",
-                    String::from_utf8_lossy(&bytes))),
+                Ok(level) => {
+                    if std::env::var_os("SHINE_RUST_RENDERER_SLV_PREVIEW").as_deref() == Some(std::ffi::OsStr::new("1")) {
+                        let geometry = &level.prepared().geometry;
+                        let mut vertices = 0usize;
+                        let mut indices = 0usize;
+                        for i in 0..geometry.surfaces.len() {
+                            match geometry.surface_mesh(i, 2) {
+                                Ok(Some(mesh)) => {
+                                    vertices = vertices.saturating_add(mesh.vertices.len());
+                                    indices = indices.saturating_add(mesh.indices.len());
+                                    if vertices > 2_000_000 || indices > 6_000_000 {
+                                        log("Rust renderer: SLV preview mesh limit exceeded");
+                                        slv_preview.clear();
+                                        break;
+                                    }
+                                    slv_preview.push(mesh);
+                                }
+                                Ok(None) => {}
+                                Err(e) => {
+                                    log(&format!("Rust renderer: SLV preview surface {i}: {e:?}"));
+                                    slv_preview.clear();
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    log(&format!("Rust renderer: SLV {:?} validated, {} preview surfaces; engine integration incomplete",
+                        String::from_utf8_lossy(&bytes), slv_preview.len()));
+                    slv = Some(level);
+                }
                 Err(error) => log(&format!("Rust renderer: SLV {:?} validation failed: {error}",
                     String::from_utf8_lossy(&bytes))),
             }
@@ -3343,7 +3371,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_fire: None });
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_fire: None, slv, slv_preview });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
         addr as *mut c_void
@@ -3644,6 +3672,21 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                 "Rust renderer: +0x04c vp=[{vp_x},{vp_y},{vp_w},{vp_h}] fov=({fov_x},{fov_y}) cam_origin={cam_origin:?} cam_angles={cam_angles:?} entity_count={entity_count}"
             ));
         }
+        if vp_w > 0 && vp_h > 0 && cam_origin.iter().chain(cam_angles.iter()).all(|v| v.is_finite()) {
+            RUST_OWNED_MODELS.with(|models_slot| {
+                let models = models_slot.borrow();
+                if let Some(model) = models.iter().rev().find(|m| m.slv.is_some() && !m.slv_preview.is_empty()) {
+                    RUST_ENGINE_CONTEXT.with(|slot| {
+                        if let Some(context) = slot.borrow_mut().as_mut() {
+                            if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
+                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview) {
+                                log(&format!("Rust renderer: SLV preview failed: {error}"));
+                            }
+                        }
+                    });
+                }
+            });
+        }
         if entity_count > 1 && !entities_ptr.is_null() && vp_w > 0 && vp_h > 0 {
             for i in 1..entity_count {
                 let entity = *entities_ptr.add(i) as *const u8;
@@ -3791,6 +3834,11 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                 context.set_orthographic_2d_viewport(width, height)
             });
         }
+        let _ = RUST_ENGINE_CONTEXT.with(|slot| {
+            if let Some(context) = slot.borrow_mut().as_mut() {
+                context.set_orthographic_2d_viewport(width, height)
+            } else { Ok(()) }
+        });
         ptr::write_unaligned(frame_input.add(0x1f), 0);
         ptr::write_unaligned(frame_input.add(0x2f), 0);
     }
