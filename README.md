@@ -124,7 +124,9 @@ The experimental SLV geometry preview displays static lightmaps by default;
 set `SHINE_SLV_LIGHTMAP_PREVIEW=0` to disable them. It uses fixed shift zero
 and RGB order, not the original runtime settings. The preview also attempts
 direct archive-image wall materials, limited opaque single-map scripts, and
-the common `$lightmap` followed by `DST_COLOR ZERO` diffuse-layer pattern.
+the common `$lightmap` followed by `DST_COLOR ZERO` diffuse-layer pattern,
+and a limited static, alpha-blended environment overlay drawn per frame.
+The overlay is approximate and has not been runtime-verified.
 `NoLightmap` scripts skip the preview lightmap pass. Other scripted effectors, special surfaces and dynamic lighting
 remain unsupported. Some accepted material settings are approximated because
 the preview does not implement culling, mipmaps, or dynamic effects. The user reported the earlier preview worked; these

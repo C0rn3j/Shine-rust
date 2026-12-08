@@ -2070,7 +2070,7 @@ struct OwnedRendererModel {
     slv_lightmaps: Vec<Vec<u8>>,
     slv_lightmap_handles: Vec<u32>,
     slv_lightmap_upload_attempted: bool,
-    slv_material_handles: Vec<Option<(u32, i32, i32, bool)>>,
+    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>)>>,
     slv_material_upload_attempted: bool,
     published_address: u32,
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
@@ -4268,27 +4268,39 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         let material = if info.flags & 4 != 0 { None }
                                             else if let Some(script) = script {
                                                 shine_launcher::rendogl::resource::wall_script_texture(script)
+                                                    .map(|base| (base, None))
+                                                    .or_else(|| shine_launcher::rendogl::resource::environment_wall_script(script)
+                                                        .map(|(base, overlay)| (base, Some(overlay))))
                                             } else {
                                                 shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, false)
-                                                    .map(|name| shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true })
+                                                    .map(|name| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true }, None))
                                             };
-                                        let Some(material) = material else {
+                                        let Some((material, overlay)) = material else {
                                             handles.push(None);
                                             continue;
                                         };
-                                        let name = material.name;
-                                        let key = name.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
-                                        let handle = *resolved.entry(key).or_insert_with(|| {
-                                            lookup_registered_texture_info(&name).or_else(|_| {
+                                        let mut load = |name: &[u8]| {
+                                            let key = name.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
+                                            *resolved.entry(key).or_insert_with(|| {
+                                            lookup_registered_texture_info(name).or_else(|_| {
                                                 shine_launcher::rendogl::resource::load_named_texture_source(
-                                                    &directory, &name, 32 * 1024 * 1024, 32 * 1024 * 1024,
+                                                    &directory, name, 32 * 1024 * 1024, 32 * 1024 * 1024,
                                                 ).and_then(|source| {
-                                                    let index = register_renderer_texture(context, &name, &source)?;
+                                                    let index = register_renderer_texture(context, name, &source)?;
                                                     lookup_registered_texture_by_index(index as usize)
                                                 })
                                             }).ok()
-                                        });
-                                        handles.push(handle.map(|(id, w, h)| (id, w, h, material.use_lightmap)));
+                                            })
+                                        };
+                                        let handle = load(&material.name);
+                                        let extra = match overlay {
+                                            Some(overlay) => match load(&overlay.name) {
+                                                Some((id, _, _)) => Some(Some((id, overlay.alpha, overlay.scale))),
+                                                None => None,
+                                            },
+                                            None => Some(None),
+                                        };
+                                        handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra)));
                                     }
                                     Ok::<_, String>(handles)
                                 });

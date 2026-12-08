@@ -453,7 +453,7 @@ scripts' `$lightmap` then diffuse `DST_COLOR ZERO` pattern, and a static map
 with `ShineMap ( NoLightmap )`; material-name metadata is not executed. The
 preview renders the multiply in reverse order and uses its existing vertex
 color behavior, so equivalence is not established. The extracted map test
-classifies 21 direct, 2538 supported scripted, and 3016 unsupported scripted
+classifies 21 direct, 4604 supported scripted, and 950 unsupported scripted
 texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives
 in that subset are accepted as approximations, not fully implemented. It skips
 other script-defined and flag-4 materials, substitutes
@@ -476,8 +476,10 @@ two floats compiled at `0x2003be00`. Ghidra now records the tag mapping and
 the 12-byte `OGLTexCoordScaleModifier` layout. The Rust
 `environment_texture_uv` models this calculation with exact normalization and
 rejects invalid or coincident inputs; coordinate-space provenance and runtime
-equivalence remain unverified. It is not yet connected to the preview, whose
-display list must not cache camera-dependent UVs.
+equivalence remain unverified. The preview draws a bounded static environment
+overlay in a per-frame pass after the cached base and lightmap display list;
+it approximates alpha with GL_MODULATE and does not implement full material
+sorting or portal-specific behavior. It has not been runtime-verified.
 
 `EffectorCompileParams` (`0x2003ab10`) writes culling at +0x10:
 Front=0, Back=1, and None/TwoSided/Disable=2. At +0x18 it maps

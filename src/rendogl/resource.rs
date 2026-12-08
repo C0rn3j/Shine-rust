@@ -113,6 +113,36 @@ pub struct WallScriptTexture {
     pub use_lightmap: bool,
 }
 
+#[derive(Debug, PartialEq)]
+pub struct EnvironmentWallOverlay {
+    pub name: Vec<u8>,
+    pub alpha: f32,
+    pub scale: [f32; 2],
+}
+
+/// Recognize the shipped static chrome overlay without accepting arbitrary
+/// nested directives or silently discarding an unsupported layer.
+pub fn environment_wall_script(tokens: &[String]) -> Option<(WallScriptTexture, EnvironmentWallOverlay)> {
+    let start = tokens.iter().rposition(|t| t == "layer")?;
+    let t: Vec<&str> = tokens[start..].iter().map(String::as_str).collect();
+    let ["layer", "2", "(", "map", "=", name, "texgen", "=", "environment",
+        "blend", blend, "alphagen", "fixed", "(", alpha, ")", "tcmod", "(",
+        "scale", "(", "uscale", "=", u, "vscale", "=", v, ")", ")", ")"] = t.as_slice()
+        else { return None; };
+    if blend.split_whitespace().collect::<Vec<_>>() != ["src_alpha", "one_minus_src_alpha"] {
+        return None;
+    }
+    let alpha: f32 = alpha.parse().ok()?;
+    let scale = [u.parse::<f32>().ok()?, v.parse::<f32>().ok()?];
+    if !alpha.is_finite() || !(0.0..=1.0).contains(&alpha)
+        || scale.iter().any(|v| !v.is_finite()) { return None; }
+    let base = wall_script_texture(&tokens[..start])?;
+    if !base.use_lightmap || !tokens[..start].iter().any(|t| t == "$lightmap") { return None; }
+    Some((base, EnvironmentWallOverlay {
+        name: normalize_archive_texture_name(name.as_bytes())?, alpha, scale,
+    }))
+}
+
 /// Two-layer lightmap * diffuse and one-layer NoLightmap forms found in the
 /// extracted enter map. Material names affect physics, which this preview does
 /// not implement. All other unrecognized blocks remain unsupported.
@@ -580,6 +610,18 @@ mod tests {
         assert_eq!(wall_script_texture(&unsupported), None);
         let extra_layer = tokens("Params ( Material = metal NoDetail ) Layer ( Map = $lightmap ) Layer ( Map = t00/x Blend 'DST_COLOR ZERO' ) Layer ( Map = env/chrome TexGen = Environment )");
         assert_eq!(wall_script_texture(&extra_layer), None);
+    }
+
+    #[test]
+    fn environment_wall_script_accepts_bounded_overlay() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let script = "Params ( Material = metal NoDetail ) Layer '0' ( Map = $lightmap ) Layer '1' ( Map = t01/crat03c3 Blend 'DST_COLOR ZERO' ) Layer '2' ( Map = env/chrome TexGen = Environment Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' AlphaGen 'Fixed' ( 0.1 ) TcMod ( Scale ( UScale = .5 VScale = .7 ) ) )";
+        let (base, overlay) = environment_wall_script(&tokens(script)).unwrap();
+        assert_eq!(base.name, b"t01/crat03c3");
+        assert_eq!(overlay, EnvironmentWallOverlay { name: b"env/chrome".to_vec(), alpha: 0.1, scale: [0.5, 0.7] });
+        assert!(environment_wall_script(&tokens(&script.replace("0.1", "nan"))).is_none());
+        assert!(environment_wall_script(&tokens(&script.replace("SRC_ALPHA ONE_MINUS_SRC_ALPHA", "ONE ONE"))).is_none());
+        assert!(environment_wall_script(&tokens(&script.replace("Environment", "SphereMap"))).is_none());
     }
 
     #[test]
