@@ -127,6 +127,42 @@ pub struct PartialCollision32 {
     pub brush_sides: Vec<BrushSide32>,
 }
 
+/// Owned source data and initialized engine-side area tables. This still does
+/// not constitute a renderer model or expose process pointers.
+pub struct PreparedLevel {
+    pub metadata: SlvMetadata,
+    pub collision: CollisionData,
+    pub geometry: Geometry,
+    pub areas: Vec<[i32; 2]>,
+    pub area_connections: Vec<i32>,
+}
+
+impl PreparedLevel {
+    pub fn parse(bytes: &[u8]) -> Result<Self, String> {
+        let metadata = SlvMetadata::parse(bytes).map_err(|e| format!("metadata: {e:?}"))?;
+        let collision = CollisionData::parse(bytes).map_err(|e| format!("collision: {e:?}"))?;
+        let geometry = Geometry::parse(bytes).map_err(|e| format!("geometry: {e:?}"))?;
+        let node_length = collision.nodes.len().checked_add(6).ok_or("node count overflow")?;
+        let leaf_length = collision.leaves.len().checked_add(7).ok_or("leaf count overflow")?;
+        inline_models(&metadata, node_length, leaf_length).map_err(|e| format!("inline models: {e:?}"))?;
+        let area_count = collision.leaves.iter().filter_map(|leaf| usize::try_from(leaf.area).ok())
+            .max().map_or(0, |max| max.saturating_add(1));
+        // The original allocates an area_count squared matrix; cap this
+        // untrusted input before allocation.
+        let matrix_len = area_count.checked_mul(area_count).filter(|&n| n <= 1_048_576)
+            .ok_or("area matrix exceeds limit")?;
+        for (i, leaf) in collision.leaves.iter().enumerate() {
+            collision.point_contents_in_leaf(i, [0.; 3]).map_err(|e| format!("leaf {i}: {e:?}"))?;
+            let count = usize::try_from(leaf.leaf_face_count).map_err(|_| "negative leaf face count")?;
+            let first = usize::try_from(leaf.first_leaf_face).map_err(|_| "negative leaf face index")?;
+            first.checked_add(count).filter(|&v| v <= geometry.leaf_faces.len())
+                .ok_or("leaf face range outside array")?;
+        }
+        Ok(Self { metadata, collision, geometry, areas: vec![[0, 0]; area_count],
+            area_connections: vec![0; matrix_len] })
+    }
+}
+
 fn address(base: u32, index: usize, stride: usize) -> Result<u32, RuntimeError> {
     if base == 0 { return Err(RuntimeError::InvalidAddress); }
     let offset = index.checked_mul(stride).and_then(|v| u32::try_from(v).ok())
@@ -304,14 +340,16 @@ mod tests {
         for entry in std::fs::read_dir(directory).unwrap() {
             let path = entry.unwrap().path();
             if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("slv")) { continue; }
-            let mut source = CollisionData::parse(&std::fs::read(&path).unwrap()).unwrap();
-            let metadata = SlvMetadata::parse(&std::fs::read(&path).unwrap()).unwrap();
+            let prepared = PreparedLevel::parse(&std::fs::read(&path).unwrap())
+                .unwrap_or_else(|e| panic!("{} prepare: {e}", path.display()));
+            let mut source = prepared.collision;
+            let metadata = prepared.metadata;
             let mut output = PartialCollision32::from_collision(&source, bases)
                 .unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
             let inline = inline_models(&metadata, output.nodes.len(), output.leaves.len())
                 .unwrap_or_else(|e| panic!("{} inline model: {e:?}", path.display()));
             assert_eq!(inline.len(), metadata.submodels.len());
-            let geometry = Geometry::parse(&std::fs::read(&path).unwrap()).unwrap();
+            let geometry = prepared.geometry;
             output.attach_brush_sides(&source, &geometry, bases.planes, 0x5000000, 0x6000000)
                 .unwrap_or_else(|e| panic!("{} brush sides: {e:?}", path.display()));
             assert_eq!(output.planes.len(), source.planes.len() + 12);
