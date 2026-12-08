@@ -296,6 +296,14 @@ pub struct ParsedUiLayer {
     pub fixed_rgb: Option<[u8; 3]>,
     pub fixed_alpha: Option<u8>,
     pub scroll_uv: [f32; 2],
+    pub sequence: Option<TextureSequence>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextureSequence {
+    pub frames: Vec<Vec<u8>>,
+    pub frame_seconds: f32,
+    pub looping: bool,
 }
 
 impl Default for ParsedUiLayer {
@@ -311,6 +319,7 @@ impl Default for ParsedUiLayer {
             fixed_rgb: None,
             fixed_alpha: None,
             scroll_uv: [0.0, 0.0],
+            sequence: None,
         }
     }
 }
@@ -332,6 +341,7 @@ pub struct ParsedUiEffector {
     pub fixed_alpha: Option<u8>,
     pub scroll_uv: [f32; 2],
     pub extra_layers: Vec<ParsedUiLayer>,
+    pub sequence: Option<TextureSequence>,
     /// Parsed but not executed by the experimental renderer.
     pub client_effects: Vec<ClientEffect>,
 }
@@ -359,6 +369,7 @@ impl Default for ParsedUiEffector {
             fixed_alpha: None,
             scroll_uv: [0.0, 0.0],
             extra_layers: Vec::new(),
+            sequence: None,
             client_effects: Vec::new(),
         }
     }
@@ -500,6 +511,7 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                     parsed.fixed_rgb = layer.fixed_rgb;
                     parsed.fixed_alpha = layer.fixed_alpha;
                     parsed.scroll_uv = layer.scroll_uv;
+                    parsed.sequence = layer.sequence;
                 } else {
                     parsed.extra_layers.push(layer);
                 }
@@ -639,6 +651,41 @@ fn parse_ui_layer_block(block: &[String]) -> Result<ParsedUiLayer, &'static str>
                 }
                 j += 3;
             }
+            "sequence" => {
+                let (inner, next) = parse_paren_block(block, j + 1)?;
+                let mut pattern = None;
+                let mut duration = None;
+                let mut looping = false;
+                let mut k = 0;
+                while k < inner.len() {
+                    match inner[k].as_str() {
+                        "maps" | "time" => {
+                            if inner.get(k + 1).map(String::as_str) != Some("=") { return Err("invalid Sequence assignment"); }
+                            let value = inner.get(k + 2).ok_or("missing Sequence value")?;
+                            if inner[k] == "maps" { pattern = Some(value.as_str()); }
+                            else { duration = Some(value.parse::<f32>().map_err(|_| "invalid Sequence time")?); }
+                            k += 3;
+                        }
+                        "loop" => { looping = true; k += 1; }
+                        _ => return Err("unsupported Sequence directive"),
+                    }
+                }
+                let pattern = pattern.ok_or("missing Sequence maps")?;
+                let (prefix, range) = pattern.split_once('#').ok_or("invalid Sequence maps")?;
+                let hashes = 1 + range.bytes().take_while(|&b| b == b'#').count();
+                if hashes > 8 { return Err("invalid Sequence padding"); }
+                let (first, last) = range[hashes - 1..].split_once('_').ok_or("invalid Sequence range")?;
+                let first = first.parse::<u32>().map_err(|_| "invalid Sequence start")?;
+                let last = last.parse::<u32>().map_err(|_| "invalid Sequence end")?;
+                if last < first || last - first >= 256 { return Err("invalid Sequence range"); }
+                let frame_seconds = duration.ok_or("missing Sequence time")?;
+                if !frame_seconds.is_finite() || frame_seconds <= 0.0 { return Err("invalid Sequence time"); }
+                let frames: Vec<Vec<u8>> = (first..=last)
+                    .map(|n| format!("{prefix}{n:0hashes$}").into_bytes()).collect();
+                layer.texture_name = frames.first().cloned();
+                layer.sequence = Some(TextureSequence { frames, frame_seconds, looping });
+                j = next;
+            }
             "blend" => {
                 let val = block.get(j + 1).ok_or("missing Blend value")?;
                 let mut parts = val.split_whitespace();
@@ -772,6 +819,7 @@ pub fn draw_ui_quad(
         fixed_rgb: state.fixed_rgb,
         fixed_alpha: state.fixed_alpha,
         scroll_uv: state.scroll_uv,
+        sequence: state.sequence.clone(),
     };
     draw_ui_layer(gl, texture, eff_size, exact_layer_uv, state.cull_mode, &base_layer, quad, time_secs)?;
     for (layer, &layer_tex) in state.extra_layers.iter().zip(extra_textures.iter()) {
