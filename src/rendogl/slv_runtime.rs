@@ -138,6 +138,16 @@ impl OwnedCollision32 {
     /// Read-only access keeps callers from reallocating the linked buffers.
     pub fn records(&self) -> &PartialCollision32 { &self.records }
 
+    /// Link brush sides after the caller has allocated stable texture records.
+    /// Both texture addresses must remain valid for the lifetime of this owner.
+    pub fn attach_brush_sides(&mut self, source: &CollisionData, geometry: &Geometry,
+        texture_base: u32, fallback_texture: u32) -> Result<(), RuntimeError>
+    {
+        let planes = u32::try_from(self.records.planes.as_ptr() as usize)
+            .map_err(|_| RuntimeError::InvalidAddress)?;
+        self.records.attach_brush_sides(source, geometry, planes, texture_base, fallback_texture)
+    }
+
     /// Allocates the final buffers before constructing any internal pointers.
     /// This operation is meaningful only in a 32-bit process.
     pub fn new(source: &CollisionData) -> Result<Self, RuntimeError> {
@@ -417,5 +427,35 @@ mod tests {
         let source = CollisionData { planes: vec![], nodes: vec![], leaves: vec![],
             brushes: vec![], brush_sides: vec![], leaf_brushes: vec![] };
         assert!(matches!(OwnedCollision32::new(&source), Err(RuntimeError::InvalidAddress)));
+    }
+
+    #[test]
+    #[cfg(target_pointer_width = "32")]
+    fn owned_collision_links_actual_stable_addresses() {
+        use super::super::slv::{Leaf, Node, Plane};
+        let leaf = || Leaf { cluster: 0, area: 0, bounds_min: [0; 3], bounds_max: [0; 3],
+            first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 0, source_2c: 0 };
+        let source = CollisionData {
+            planes: vec![Plane { normal: [1., 0., 0.], distance: 0., source_type: 0, sign_bits: 0 }],
+            nodes: vec![Node { plane: 0, children: [-1, -2], bounds_min: [0; 3], bounds_max: [0; 3] }],
+            leaves: vec![leaf(), leaf()], brushes: vec![], brush_sides: vec![], leaf_brushes: vec![],
+        };
+        let owner = OwnedCollision32::new(&source).unwrap();
+        let records = owner.records();
+        let plane_base = records.planes.as_ptr() as u32;
+        let node_base = records.nodes.as_ptr() as u32;
+        let leaf_base = records.leaves.as_ptr() as u32;
+        assert_eq!(records.nodes[0].plane, plane_base + source.nodes[0].plane as u32 * 20);
+        for (i, node) in source.nodes.iter().enumerate() {
+            for (slot, &child) in node.children.iter().enumerate() {
+                let expected = if child >= 0 { node_base + child as u32 * 60 }
+                    else { leaf_base + (!child) as u32 * 68 };
+                assert_eq!(records.nodes[i].children[slot], expected);
+            }
+        }
+        let moved = Box::new(owner);
+        assert_eq!(moved.records().nodes.as_ptr() as u32, node_base);
+        assert_eq!(moved.records().planes.as_ptr() as u32, plane_base);
+        assert_eq!(moved.records().leaves.as_ptr() as u32, leaf_base);
     }
 }
