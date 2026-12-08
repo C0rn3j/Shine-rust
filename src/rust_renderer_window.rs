@@ -393,8 +393,10 @@ impl WindowContext {
     pub unsafe fn draw_ui_quad(
         &mut self,
         texture: u32,
+        extra_textures: &[u32],
         state: &shine_launcher::rendogl::effector::ParsedUiEffector,
         quad: &shine_launcher::rendogl::effector::QueuedUiQuad,
+        time_secs: f32,
     ) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -402,6 +404,11 @@ impl WindowContext {
         }
         if !self.registry_textures.contains(&texture) {
             return Err("UI quad texture is not owned by this context".into());
+        }
+        for &extra in extra_textures {
+            if extra != 0 && !self.registry_textures.contains(&extra) {
+                return Err("UI quad extra layer texture is not owned by this context".into());
+            }
         }
         let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
             let address = GetProcAddress(self.module, name.as_ptr().cast());
@@ -421,7 +428,14 @@ impl WindowContext {
         };
         let error = get_error();
         if error != 0 { return Err(format!("preexisting GL error {error:#x}")); }
-        shine_launcher::rendogl::effector::draw_ui_quad(&mut gl, texture, state, quad).map_err(str::to_string)?;
+        shine_launcher::rendogl::effector::draw_ui_quad(
+            &mut gl,
+            texture,
+            extra_textures,
+            state,
+            quad,
+            time_secs,
+        ).map_err(str::to_string)?;
         let error = get_error();
         if error != 0 { return Err(format!("UI quad draw GL error {error:#x}")); }
         Ok(())

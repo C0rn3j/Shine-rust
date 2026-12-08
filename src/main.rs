@@ -2079,6 +2079,7 @@ struct OwnedRendererEffector {
     record: Box<shine_launcher::rendogl::registry::EffectorRecord32>,
     ui_state: shine_launcher::rendogl::effector::ParsedUiEffector,
     texture_gl_handle: u32,
+    extra_layer_handles: Vec<u32>,
     texture_width: i32,
     texture_height: i32,
 }
@@ -2472,13 +2473,20 @@ unsafe fn resolve_and_register_ui_effector(
             no_depth_test: true,
             rgb_from_client: true,
             alpha_from_client: true,
+            ..Default::default()
         };
         (fallback, 0x10000u32)
     };
-    let (tex_handle, tex_w, tex_h) = RUST_ENGINE_CONTEXT.with(|slot| {
+    let (tex_handle, extra_handles, tex_w, tex_h) = RUST_ENGINE_CONTEXT.with(|slot| {
         let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
         let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
-        resolve_effector_texture_for_context(context, &ui_state, flags)
+        let (h, w, hh) = resolve_named_texture_for_context(context, ui_state.texture_name.as_ref(), flags)?;
+        let mut extras = Vec::with_capacity(ui_state.extra_layers.len());
+        for layer in &ui_state.extra_layers {
+            let (eh, _, _) = resolve_named_texture_for_context(context, layer.texture_name.as_ref(), flags)?;
+            extras.push(eh);
+        }
+        Ok::<_, String>((h, extras, w, hh))
     })?;
     RUST_OWNED_EFFECTORS.with(|slot| {
         let mut storage = slot.borrow_mut();
@@ -2520,6 +2528,7 @@ unsafe fn resolve_and_register_ui_effector(
             record,
             ui_state,
             texture_gl_handle: tex_handle,
+            extra_layer_handles: extra_handles,
             texture_width: tex_w,
             texture_height: tex_h,
         });
@@ -2624,13 +2633,13 @@ unsafe extern "thiscall" fn rust_renderer_reset_render_queue(_this: *mut c_void)
     RUST_UI_QUAD_QUEUE.with(|slot| slot.borrow_mut().clear());
 }
 
-unsafe fn resolve_effector_texture_for_context(
+unsafe fn resolve_named_texture_for_context(
     context: &mut rust_renderer_window::WindowContext,
-    ui_state: &shine_launcher::rendogl::effector::ParsedUiEffector,
+    texture_name: Option<&Vec<u8>>,
     flags: u32,
 ) -> Result<(u32, i32, i32), String> {
     let tex_dir = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)?;
-    match &ui_state.texture_name {
+    match texture_name {
         None => lookup_registered_texture_info(b"T00/white"),
         Some(tex_name) => {
             if let Some(normalized) = shine_launcher::rendogl::resource::normalize_archive_texture_name(tex_name) {
@@ -2676,19 +2685,38 @@ unsafe extern "thiscall" fn rust_renderer_sort_and_render_queued_effectors(
         context.set_orthographic_2d_viewport(width, height)?;
         RUST_OWNED_EFFECTORS.with(|eff_slot| {
             let mut effectors = eff_slot.borrow_mut();
+            static START_TIME: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+            let start = START_TIME.get_or_init(std::time::Instant::now);
+            let time_secs = start.elapsed().as_secs_f32();
             for quad in &items {
                 if let Some(Some(eff)) = effectors.get_mut(quad.effector_index) {
                     if eff.texture_gl_handle == 0 {
-                        let (handle, w, h) = resolve_effector_texture_for_context(
+                        let (handle, w, h) = resolve_named_texture_for_context(
                             context,
-                            &eff.ui_state,
+                            eff.ui_state.texture_name.as_ref(),
                             eff.record.flags,
                         )?;
+                        let mut extras = Vec::with_capacity(eff.ui_state.extra_layers.len());
+                        for layer in &eff.ui_state.extra_layers {
+                            let (eh, _, _) = resolve_named_texture_for_context(
+                                context,
+                                layer.texture_name.as_ref(),
+                                eff.record.flags,
+                            )?;
+                            extras.push(eh);
+                        }
                         eff.texture_gl_handle = handle;
+                        eff.extra_layer_handles = extras;
                         eff.texture_width = w;
                         eff.texture_height = h;
                     }
-                    context.draw_ui_quad(eff.texture_gl_handle, &eff.ui_state, quad)?;
+                    context.draw_ui_quad(
+                        eff.texture_gl_handle,
+                        &eff.extra_layer_handles,
+                        &eff.ui_state,
+                        quad,
+                        time_secs,
+                    )?;
                 }
             }
             Ok::<(), String>(())
@@ -3343,6 +3371,7 @@ unsafe extern "thiscall" fn rust_renderer_shutdown(this: *mut c_void, arg: i32) 
         if let Ok(mut guard) = eff_slot.try_borrow_mut() {
             for eff in guard.iter_mut().flatten() {
                 eff.texture_gl_handle = 0;
+                eff.extra_layer_handles.clear();
             }
         }
     });

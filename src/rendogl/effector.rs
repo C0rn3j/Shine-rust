@@ -284,7 +284,38 @@ impl EffectorScriptIndex {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParsedUiLayer {
+    pub texture_name: Option<Vec<u8>>,
+    pub blend_enabled: bool,
+    pub blend_src: u32,
+    pub blend_dst: u32,
+    pub no_depth_test: bool,
+    pub rgb_from_client: bool,
+    pub alpha_from_client: bool,
+    pub fixed_rgb: Option<[u8; 3]>,
+    pub fixed_alpha: Option<u8>,
+    pub scroll_uv: [f32; 2],
+}
+
+impl Default for ParsedUiLayer {
+    fn default() -> Self {
+        Self {
+            texture_name: None,
+            blend_enabled: false,
+            blend_src: 0x0302,
+            blend_dst: 0x0303,
+            no_depth_test: false,
+            rgb_from_client: false,
+            alpha_from_client: false,
+            fixed_rgb: None,
+            fixed_alpha: None,
+            scroll_uv: [0.0, 0.0],
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ParsedUiEffector {
     pub cull_mode: i32,
     pub no_mipmaps: bool,
@@ -297,6 +328,10 @@ pub struct ParsedUiEffector {
     pub no_depth_test: bool,
     pub rgb_from_client: bool,
     pub alpha_from_client: bool,
+    pub fixed_rgb: Option<[u8; 3]>,
+    pub fixed_alpha: Option<u8>,
+    pub scroll_uv: [f32; 2],
+    pub extra_layers: Vec<ParsedUiLayer>,
 }
 
 impl Default for ParsedUiEffector {
@@ -312,6 +347,10 @@ impl Default for ParsedUiEffector {
             no_depth_test: false,
             rgb_from_client: false,
             alpha_from_client: false,
+            fixed_rgb: None,
+            fixed_alpha: None,
+            scroll_uv: [0.0, 0.0],
+            extra_layers: Vec::new(),
         }
     }
 }
@@ -432,87 +471,21 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                     i + 2
                 };
                 let (block, next) = parse_paren_block(tokens, block_start)?;
+                let layer = parse_ui_layer_block(block)?;
                 if !saw_layer {
                     saw_layer = true;
-                    let mut j = 0;
-                    while j < block.len() {
-                        match block[j].as_str() {
-                            "map" => {
-                                if block.get(j + 1).map(String::as_str) != Some("=") {
-                                    return Err("expected '=' after Map");
-                                }
-                                let val = block.get(j + 2).ok_or("missing Map value")?;
-                                if val == "$whiteimage" {
-                                    parsed.texture_name = None;
-                                } else {
-                                    parsed.texture_name = Some(val.as_bytes().to_vec());
-                                }
-                                j += 3;
-                            }
-                            "blend" => {
-                                let val = block.get(j + 1).ok_or("missing Blend value")?;
-                                let mut parts = val.split_whitespace();
-                                let src = parts.next().and_then(parse_gl_blend_factor)
-                                    .ok_or("unsupported Blend src factor")?;
-                                let dst = parts.next().and_then(parse_gl_blend_factor)
-                                    .ok_or("unsupported Blend dst factor")?;
-                                if parts.next().is_some() {
-                                    return Err("unexpected extra Blend token");
-                                }
-                                parsed.blend_enabled = true;
-                                parsed.blend_src = src;
-                                parsed.blend_dst = dst;
-                                j += 2;
-                            }
-                            "alphagen" | "rgbgen" => {
-                                let is_rgb = block[j].as_str() == "rgbgen";
-                                let (val, next_j) = if block.get(j + 1).map(String::as_str) == Some("=") {
-                                    let val = block.get(j + 2).map(String::as_str).ok_or("missing gen value")?;
-                                    if val == "fixed" || val == "wave" {
-                                        let (_, end) = parse_paren_block(block, j + 3)?;
-                                        (val, end)
-                                    } else {
-                                        (val, j + 3)
-                                    }
-                                } else {
-                                    let val = block.get(j + 1).map(String::as_str).ok_or("missing gen value")?;
-                                    if val == "fixed" || val == "wave" {
-                                        let (_, end) = parse_paren_block(block, j + 2)?;
-                                        (val, end)
-                                    } else {
-                                        (val, j + 2)
-                                    }
-                                };
-                                if val == "fromclient" || val == "vertex" {
-                                    if is_rgb {
-                                        parsed.rgb_from_client = true;
-                                    } else {
-                                        parsed.alpha_from_client = true;
-                                    }
-                                }
-                                j = next_j;
-                            }
-                            "nodepthtest" => {
-                                parsed.no_depth_test = true;
-                                j += 1;
-                            }
-                            "depthwrite" | "nodepthwrite" | "clamp" | "noclamp" => {
-                                j += 1;
-                            }
-                            "tcmod" | "texcoordmod" => {
-                                let (_, next_j) = parse_paren_block(block, j + 1)?;
-                                j = next_j;
-                            }
-                            "procedure" | "depthfunc" | "alphafunc" | "tcgen" | "texcoordgen" => {
-                                if block.get(j + 1).map(String::as_str) == Some("=") {
-                                    j += 3;
-                                } else {
-                                    j += 2;
-                                }
-                            }
-                            _ => return Err("unsupported Layer directive"),
-                        }
-                    }
+                    parsed.texture_name = layer.texture_name;
+                    parsed.blend_enabled = layer.blend_enabled;
+                    parsed.blend_src = layer.blend_src;
+                    parsed.blend_dst = layer.blend_dst;
+                    parsed.no_depth_test = layer.no_depth_test;
+                    parsed.rgb_from_client = layer.rgb_from_client;
+                    parsed.alpha_from_client = layer.alpha_from_client;
+                    parsed.fixed_rgb = layer.fixed_rgb;
+                    parsed.fixed_alpha = layer.fixed_alpha;
+                    parsed.scroll_uv = layer.scroll_uv;
+                } else {
+                    parsed.extra_layers.push(layer);
                 }
                 i = next;
             }
@@ -633,32 +606,203 @@ pub trait UiQuadGl {
     fn end(&mut self);
 }
 
+fn parse_ui_layer_block(block: &[String]) -> Result<ParsedUiLayer, &'static str> {
+    let mut layer = ParsedUiLayer::default();
+    let mut j = 0;
+    while j < block.len() {
+        match block[j].as_str() {
+            "map" => {
+                if block.get(j + 1).map(String::as_str) != Some("=") {
+                    return Err("expected '=' after Map");
+                }
+                let val = block.get(j + 2).ok_or("missing Map value")?;
+                if val == "$whiteimage" {
+                    layer.texture_name = None;
+                } else {
+                    layer.texture_name = Some(val.as_bytes().to_vec());
+                }
+                j += 3;
+            }
+            "blend" => {
+                let val = block.get(j + 1).ok_or("missing Blend value")?;
+                let mut parts = val.split_whitespace();
+                let src = parts.next().and_then(parse_gl_blend_factor)
+                    .ok_or("unsupported Blend src factor")?;
+                let dst = parts.next().and_then(parse_gl_blend_factor)
+                    .ok_or("unsupported Blend dst factor")?;
+                if parts.next().is_some() {
+                    return Err("unexpected extra Blend token");
+                }
+                layer.blend_enabled = true;
+                layer.blend_src = src;
+                layer.blend_dst = dst;
+                j += 2;
+            }
+            "alphagen" | "rgbgen" => {
+                let is_rgb = block[j].as_str() == "rgbgen";
+                let (val, params, next_j) = if block.get(j + 1).map(String::as_str) == Some("=") {
+                    let val = block.get(j + 2).map(String::as_str).ok_or("missing gen value")?;
+                    if val == "fixed" || val == "wave" {
+                        let (inner, end) = parse_paren_block(block, j + 3)?;
+                        (val, Some(inner), end)
+                    } else {
+                        (val, None, j + 3)
+                    }
+                } else {
+                    let val = block.get(j + 1).map(String::as_str).ok_or("missing gen value")?;
+                    if val == "fixed" || val == "wave" {
+                        let (inner, end) = parse_paren_block(block, j + 2)?;
+                        (val, Some(inner), end)
+                    } else {
+                        (val, None, j + 2)
+                    }
+                };
+                if val == "fromclient" || val == "vertex" {
+                    if is_rgb {
+                        layer.rgb_from_client = true;
+                    } else {
+                        layer.alpha_from_client = true;
+                    }
+                } else if val == "fixed" {
+                    if let Some(inner) = params {
+                        if is_rgb {
+                            if inner.len() >= 3 {
+                                if let (Ok(r), Ok(g), Ok(b)) = (
+                                    inner[0].parse::<f32>(),
+                                    inner[1].parse::<f32>(),
+                                    inner[2].parse::<f32>(),
+                                ) {
+                                    layer.fixed_rgb = Some([
+                                        (r.clamp(0.0, 1.0) * 255.0).round() as u8,
+                                        (g.clamp(0.0, 1.0) * 255.0).round() as u8,
+                                        (b.clamp(0.0, 1.0) * 255.0).round() as u8,
+                                    ]);
+                                }
+                            }
+                        } else if let Some(Ok(a)) = inner.first().map(|s| s.parse::<f32>()) {
+                            layer.fixed_alpha = Some((a.clamp(0.0, 1.0) * 255.0).round() as u8);
+                        }
+                    }
+                }
+                j = next_j;
+            }
+            "nodepthtest" => {
+                layer.no_depth_test = true;
+                j += 1;
+            }
+            "depthwrite" | "nodepthwrite" | "clamp" | "noclamp" | "forceopaque" => {
+                j += 1;
+            }
+            "tcmod" | "texcoordmod" => {
+                let (tc_block, next_j) = parse_paren_block(block, j + 1)?;
+                let mut k = 0;
+                while k < tc_block.len() {
+                    if tc_block[k] == "scroll" {
+                        if let Ok((scroll_block, next_k)) = parse_paren_block(tc_block, k + 1) {
+                            let mut s = 0;
+                            while s + 2 < scroll_block.len() {
+                                if scroll_block[s + 1] == "=" {
+                                    if let Ok(v) = scroll_block[s + 2].parse::<f32>() {
+                                        if scroll_block[s] == "uscroll" {
+                                            layer.scroll_uv[0] = v;
+                                        } else if scroll_block[s] == "vscroll" {
+                                            layer.scroll_uv[1] = v;
+                                        }
+                                    }
+                                    s += 3;
+                                } else {
+                                    s += 1;
+                                }
+                            }
+                            k = next_k;
+                            continue;
+                        }
+                    }
+                    k += 1;
+                }
+                j = next_j;
+            }
+            "procedure" | "depthfunc" | "alphafunc" | "tcgen" | "texcoordgen" => {
+                if block.get(j + 1).map(String::as_str) == Some("=") {
+                    j += 3;
+                } else {
+                    j += 2;
+                }
+            }
+            _ => return Err("unsupported Layer directive"),
+        }
+    }
+    Ok(layer)
+}
+
 pub fn draw_ui_quad(
     gl: &mut impl UiQuadGl,
     texture: u32,
+    extra_textures: &[u32],
     state: &ParsedUiEffector,
     quad: &QueuedUiQuad,
+    time_secs: f32,
+) -> Result<(), &'static str> {
+    let base_layer = ParsedUiLayer {
+        texture_name: state.texture_name.clone(),
+        blend_enabled: state.blend_enabled,
+        blend_src: state.blend_src,
+        blend_dst: state.blend_dst,
+        no_depth_test: state.no_depth_test,
+        rgb_from_client: state.rgb_from_client,
+        alpha_from_client: state.alpha_from_client,
+        fixed_rgb: state.fixed_rgb,
+        fixed_alpha: state.fixed_alpha,
+        scroll_uv: state.scroll_uv,
+    };
+    draw_ui_layer(gl, texture, state.cull_mode, &base_layer, quad, time_secs)?;
+    for (layer, &layer_tex) in state.extra_layers.iter().zip(extra_textures.iter()) {
+        if layer_tex != 0 {
+            draw_ui_layer(gl, layer_tex, state.cull_mode, layer, quad, time_secs)?;
+        }
+    }
+    Ok(())
+}
+
+fn draw_ui_layer(
+    gl: &mut impl UiQuadGl,
+    texture: u32,
+    cull_mode: i32,
+    layer: &ParsedUiLayer,
+    quad: &QueuedUiQuad,
+    time_secs: f32,
 ) -> Result<(), &'static str> {
     if texture == 0 {
         return Err("null UI effector texture");
     }
-    gl.blend(state.blend_enabled);
-    if state.blend_enabled {
-        gl.blend_func(state.blend_src, state.blend_dst);
+    gl.blend(layer.blend_enabled);
+    if layer.blend_enabled {
+        gl.blend_func(layer.blend_src, layer.blend_dst);
     }
-    gl.depth_test(!state.no_depth_test);
-    gl.cull_face(state.cull_mode != 2);
+    gl.depth_test(!layer.no_depth_test);
+    gl.cull_face(cull_mode != 2);
     gl.texture_2d(true);
     gl.bind_texture_2d(texture);
-    let color = [
-        if state.rgb_from_client { quad.rgba[0] } else { 255 },
-        if state.rgb_from_client { quad.rgba[1] } else { 255 },
-        if state.rgb_from_client { quad.rgba[2] } else { 255 },
-        if state.alpha_from_client { quad.rgba[3] } else { 255 },
-    ];
-    gl.color_rgba(color);
+    let rgb = if layer.rgb_from_client {
+        [quad.rgba[0], quad.rgba[1], quad.rgba[2]]
+    } else {
+        layer.fixed_rgb.unwrap_or([255, 255, 255])
+    };
+    let alpha = if layer.alpha_from_client {
+        quad.rgba[3]
+    } else {
+        layer.fixed_alpha.unwrap_or(255)
+    };
+    gl.color_rgba([rgb[0], rgb[1], rgb[2], alpha]);
     let [x, y, w, h] = quad.dst_rect;
-    let [u0, v0, u1, v1] = quad.uv_rect;
+    let du = layer.scroll_uv[0] * time_secs;
+    let dv = layer.scroll_uv[1] * time_secs;
+    let [u0, v0, u1, v1] = [
+        quad.uv_rect[0] + du,
+        quad.uv_rect[1] + dv,
+        quad.uv_rect[2] + du,
+        quad.uv_rect[3] + dv,
+    ];
     let right = x.wrapping_add(w);
     let bottom = y.wrapping_add(h);
     gl.begin(7);
