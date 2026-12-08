@@ -26,7 +26,7 @@ Direct3D. A Win32 **log window** is created earlier by
 | CLI | `ShineRun` splits the raw mutable command line as described below; `10124ad0` copies at most 50 argument pointers. An exact case-sensitive `-safe` match causes six extra entries to be appended, in order: `-stdvid`, `-nolan`, `-nosound`, `-nocdaudio`, `-nojoy`, `-nomouse`. Later `10124a20` option lookup is case-insensitive and skips argv[0]. | Bounds and edge cases need verification before claiming a complete equivalent parser. |
 | System/log | `101478f0` installs the system interface, creates `ShineWinLog`, initializes fields and clears the renderer pointer; `10130a40` saves the current directory. The log creates Win32 window and edit controls and a dedicated-server input control when applicable. | Standalone Rust can use another logger deliberately; a drop-in replacement must preserve the interface and failure paths. |
 | Timing | `1013b230` identifies CPU features and estimates a TSC scale using performance counter calls and `Sleep(100)`. | Modern monotonic timing is a possible standalone choice, not binary-compatible calibration. |
-| Directory defaults | Virtual +0x2c jumps via `10130b00` to currently undefined code at `10147b70`: raw assembly registers ten cvars and reads `[Directories]` strings into globals. Defaults include `../Data/Cache`, `System`, `Maps`, `Models`, `Textures`, `Sounds`, `Music`, `Scripts`, `BotMaps`, `Demos`, `Effectors`, `HWEffectors`, `Terrains`, `Video`, and `Save` (each with the `../Data/` prefix), plus `CDPath=D:`. | Buffer bounds, all cvar names, config failure paths and consumers require analysis; code has not been recovered as a Ghidra function. |
+| Directory defaults | Virtual +0x2c jumps via `10130b00` to recovered function `10147b70`, which registers ten cvars and reads `[Directories]` strings into globals. Defaults include `../Data/Cache`, `System`, `Maps`, `Models`, `Textures`, `Sounds`, `Music`, `Scripts`, `BotMaps`, `Demos`, `Effectors`, `HWEffectors`, `Terrains`, `Video`, and `Save` (each with the `../Data/` prefix), plus `CDPath=D:`. | Buffer bounds, config failure paths and consumers remain incompletely analyzed. |
 | Input setup | `101478a0` constructs an 8-byte input object, clears binding state, invokes `SPI_jnmInit` (a no-op in this build), and enumerates `[Input]`. Virtual +0x10 loads `[Engine] InputDevice`; +0x14 returns 1. The actual keyboard-opening call occurs at `1013c29d`, before the boundary. | Binding callback and concrete keyboard implementation/failure behavior still need tracing. Mouse opening in `1013c030` occurs **after** the renderer call and is outside this cutoff. |
 | Localization/profiles | `101279f0` loads `Strings.ini`, selects `[Engine] Language` default `English`, enumerates that section, and destroys the temporary config. `10126570` loads `Profiles.ini`, enumerates `[Users]`, and destroys it. This profile enumeration is separate from the earlier profile selection. | Callbacks, duplicate behavior and missing-file side effects remain to be characterized. |
 | Console and commands | `10124b80` installs callback pointers and registers a variable/command. `10144fc0` reads console config and allocates 0x200-byte strings for message, scrollback and history arrays. Defaults include `LineMessageMax=32`, `MaxLines=128`, `LinesHistory=64`. `10124270` initializes an 0x2000 size buffer and registers six commands. | Registration and parsing semantics need oracle tests; these are not mere logging no-ops when retaining the engine. |
@@ -207,9 +207,12 @@ the DLL. Legacy classification, CPU logging and the engine timing global remain
 unimplemented; later device callbacks have not been implemented. The recovered
 system vtable slot +`0x2c` callback registers ten `vid_*` variables,
 then copies 16 `[Directories]` settings (including `CDPath` default `D:`).
-The Rust sequencing model accepts an injected registration callback and retains
-owned directory bytes, but the native registry is unimplemented; actual startup
-stops on the first `vid_FullScreen` registration, before directory lookup.
+The Rust sequencing model uses an owned, initially empty startup-only registry
+for those ten variables, with `[Screen]` overrides and boolean normalization.
+It accepts a bounded simple-decimal subset and rejects other formats. Rust float
+conversion is not verified against the DLL's parser; command collisions, engine
+linked lists, allocator, and registry ABI are not emulated. Startup retains
+owned directory bytes and stops at `DispatchCommandLineArguments` (`10147fa0`).
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
 arguments instead. The model does not publish engine globals or a pointer
@@ -380,8 +383,8 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   `src/native_startup.rs` models the zero-size/dispatch boundary of `10007b10`
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
-  That startup allocates 0x9c bytes as `RunShineEngine` does, then stops at the
-  the first `ConsoleVariableRegister` (`10125bb0`) within system slot +`0x2c`;
+  That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
+  stops at `DispatchCommandLineArguments` (`10147fa0`);
   no DLL is loaded.
 
 ### Clear helpers

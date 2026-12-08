@@ -80,8 +80,8 @@ parser, selects the profile filename (default `Shine.ini`), reads that profile
 using the same limited parser, initializes command-line state, and constructs
 an owned application model. It captures a clock seed and models the start of
 application initialization, then probes CPU signature and feature bits and
-calibrates a native timer. It stops at the first video console-variable
-registration in the next system callback.
+calibrates a native timer, then models video variable registration and directory
+configuration. It stops at command-line argument dispatch.
 Only simple ASCII profile filenames are supported. Unsupported records and read errors stop early; the
 configuration parser and engine startup are not complete or DLL-equivalent.
 
@@ -177,10 +177,11 @@ return-zero stub; it does not open an archive. It retains a seed but does not
 seed or emulate MSVCRT's random generator. The CPU probe models only the
 legacy signature mask and MMX/SSE flags. The timer calibration uses a 100 ms
 RDTSC sample and Rust's monotonic clock, with extra failure guards; it is not
-verified against the DLL's Windows performance counter. Startup stops before
-the first video console-variable registration in the next system callback.
-A tested sequencing model for its directory defaults is present, but is not
-reached during startup until the console registry is implemented. It does not load
+verified against the DLL's Windows performance counter. A startup-only owned
+registry handles the ten video variables and simple `[Screen]` overrides;
+unsupported numeric formats fail explicitly. It is not the DLL registry ABI
+and its floating-point conversion has not been verified against the DLL.
+Startup then models directory defaults and stops at argument dispatch. It does not load
 game assets, create a window, or run the game. It is a startup scaffold, not
 a playable port. The Windows DLL-backed launcher uses the raw ANSI WinMain
 command line and the engine's splitting rules; standalone native executables

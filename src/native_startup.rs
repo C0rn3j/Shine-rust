@@ -34,7 +34,8 @@ pub enum StartupError {
     WorkingDirectoryFailed(io::ErrorKind),
     CpuProbeUnavailable,
     TimerCalibrationUnavailable,
-    MissingSystemCallback { profile: Vec<u8>, dedicated: bool },
+    UnsupportedVideoValue(Vec<u8>),
+    MissingArgumentDispatcher { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -49,7 +50,8 @@ impl fmt::Display for StartupError {
             Self::WorkingDirectoryFailed(kind) => write!(f, "cannot capture startup working directory: {kind:?}; no game was launched"),
             Self::CpuProbeUnavailable => write!(f, "CPUID leaf 1 unavailable; no game was launched"),
             Self::TimerCalibrationUnavailable => write!(f, "timestamp-counter calibration unavailable or invalid; no game was launched"),
-            Self::MissingSystemCallback { profile, dedicated } => write!(f, "startup stopped at ConsoleVariableRegister for vid_FullScreen (ShineEng RVA 0x125bb0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::UnsupportedVideoValue(value) => write!(f, "unsupported video console value {value:02x?}; no game was launched"),
+            Self::MissingArgumentDispatcher { profile, dedicated } => write!(f, "startup stopped at DispatchCommandLineArguments (ShineEng RVA 0x147fa0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -59,6 +61,61 @@ const VIDEO_VARIABLES: [&[u8]; 10] = [
     b"vid_StencilDepth", b"vid_Gamma", b"vid_XPos", b"vid_YPos",
     b"vid_Width", b"vid_Height",
 ];
+const VIDEO_DEFAULTS: [&[u8]; 10] = [
+    b"0", b"16", b"8", b"16", b"4", b"1.2", b"0", b"0", b"640", b"480",
+];
+const VIDEO_FLAGS: [u32; 10] = [0, 0, 0x20, 0x20, 0x20, 0, 0, 0, 0, 0];
+
+/// Owned startup-only registry; not the DLL's linked list or public ABI.
+#[derive(Debug, PartialEq)]
+pub struct VideoVariable {
+    pub name: Vec<u8>,
+    pub value: Vec<u8>,
+    pub numeric: f32,
+    pub integer: i32,
+    pub flags: u32,
+}
+
+#[derive(Default, Debug)]
+pub struct VideoRegistry {
+    pub variables: Vec<VideoVariable>,
+}
+
+impl VideoRegistry {
+    pub fn register(&mut self, profile: &Config, name: &[u8]) -> Result<(), StartupError> {
+        let index = VIDEO_VARIABLES.iter().position(|candidate| *candidate == name)
+            .ok_or_else(|| StartupError::UnsupportedVideoValue(name.to_vec()))?;
+        if self.variables.iter().any(|variable| variable.name.eq_ignore_ascii_case(name)) {
+            return Err(StartupError::UnsupportedVideoValue(name.to_vec()));
+        }
+        let override_value = profile.get(b"Screen", &name[4..]);
+        let input = override_value.unwrap_or(VIDEO_DEFAULTS[index]);
+        let value: &[u8] = if override_value.is_some() && [b"yes".as_slice(), b"true", b"on"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
+            b"1"
+        } else if override_value.is_some() && [b"no".as_slice(), b"false", b"off"].iter().any(|v| input.eq_ignore_ascii_case(v)) {
+            b"0"
+        } else {
+            input
+        };
+        // Restrict input to simple decimal strings. The DLL's parser also
+        // accepts hex, character literals and partial/multiple-dot numbers.
+        let digits = value.strip_prefix(b"-").unwrap_or(value);
+        if digits.is_empty() || !digits.iter().any(u8::is_ascii_digit)
+            || digits.iter().filter(|&&b| b == b'.').count() > 1
+            || !digits.iter().all(|b| b.is_ascii_digit() || *b == b'.')
+            || digits.len() > 8 {
+            return Err(StartupError::UnsupportedVideoValue(input.to_vec()));
+        }
+        let numeric = std::str::from_utf8(value).ok().and_then(|v| v.parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v >= -2_147_483_648.0 && *v < 2_147_483_648.0)
+            .ok_or_else(|| StartupError::UnsupportedVideoValue(input.to_vec()))?;
+        self.variables.push(VideoVariable {
+            name: name.to_vec(), value: value.to_vec(), numeric, integer: numeric as i32,
+            flags: VIDEO_FLAGS[index] | 2 | u32::from(override_value.is_some()),
+        });
+        Ok(())
+    }
+}
 const DIRECTORY_DEFAULTS: [(&[u8], &[u8]); 16] = [
     (b"SavePath", b"../Data/Save"), (b"CachePath", b"../Data/Cache"),
     (b"SystemPath", b"../Data/System"), (b"MapsPath", b"../Data/Maps"),
@@ -278,10 +335,9 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _initializer = begin_app_initialization(args, startup_clock());
     let _cpu = probe_cpu_features()?;
     let _seconds_per_tick = calibrate_timer()?;
-    system_startup_config(&selected_profile, |_| {
-        Err(StartupError::MissingSystemCallback { profile: name.clone(), dedicated })
-    })?;
-    unreachable!("native console registry is not implemented")
+    let mut registry = VideoRegistry::default();
+    let _directories = system_startup_config(&selected_profile, |variable| registry.register(&selected_profile, variable))?;
+    Err(StartupError::MissingArgumentDispatcher { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -373,5 +429,28 @@ mod tests {
         let result = system_startup_config(&config, |_| { calls += 1; Err::<(), _>("unavailable") });
         assert_eq!(result, Err("unavailable"));
         assert_eq!(calls, 1);
+    }
+
+    #[test]
+    fn video_registry_registers_defaults_and_screen_overrides() {
+        let config = Config::parse_text(b"[Screen]\nFullscreen=YES\nWidth=800\nGamma=1.5\n").unwrap();
+        let mut registry = VideoRegistry::default();
+        system_startup_config(&config, |name| registry.register(&config, name)).unwrap();
+        assert_eq!(registry.variables.len(), 10);
+        assert_eq!(registry.variables[0].value, b"1");
+        assert_eq!(registry.variables[0].flags, 3);
+        assert_eq!(registry.variables[2].flags, 0x22);
+        assert_eq!(registry.variables[5].numeric, 1.5);
+        assert_eq!(registry.variables[8].integer, 800);
+        assert_eq!(registry.variables[9].integer, 480);
+        assert!(registry.register(&config, b"vid_Width").is_err());
+    }
+
+    #[test]
+    fn video_registry_rejects_unmodeled_values_without_insertion() {
+        let config = Config::parse_text(b"[Screen]\nFullScreen=0x1\n").unwrap();
+        let mut registry = VideoRegistry::default();
+        assert!(registry.register(&config, b"vid_FullScreen").is_err());
+        assert!(registry.variables.is_empty());
     }
 }

@@ -14,7 +14,7 @@ fn starts_without_game_files_and_reports_first_missing_operation() {
         assert!(!output.status.success());
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains("native linux startup"), "{stderr}");
-        assert!(stderr.contains("ConsoleVariableRegister for vid_FullScreen"), "{stderr}");
+        assert!(stderr.contains("DispatchCommandLineArguments"), "{stderr}");
         assert!(stderr.contains("no game was launched"), "{stderr}");
     }
     std::fs::write(dir.join("Profiles.ini"), b"[CurProfile]\nProfile=Alice\n").unwrap();
@@ -24,7 +24,7 @@ fn starts_without_game_files_and_reports_first_missing_operation() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(!output.status.success());
     assert!(stderr.contains("41, 6c, 69, 63, 65, 2e, 69, 6e, 69"), "{stderr}");
-    assert!(stderr.contains("ConsoleVariableRegister for vid_FullScreen"), "{stderr}");
+    assert!(stderr.contains("DispatchCommandLineArguments"), "{stderr}");
     assert!(stderr.contains("dedicated=true"), "{stderr}");
     std::fs::write(dir.join("Alice.ini"), b"[Settings]\nvalue=\n").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
