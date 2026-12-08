@@ -186,10 +186,11 @@ are examples from this installation, not immutable defaults.
   Note that the profile filename is dynamic: `Shine.ini` is the default,
   not necessarily the actual file.
 
-The experimental native scaffold now reads `Profiles.ini` and selects the
-second filename using the existing ordinary-text subset parser, or `Shine.ini`
-if the file is absent. It stops before loading that second file. Unsupported
-records and non-missing read failures stop explicitly; config object layout,
+The experimental native scaffold reads `Profiles.ini`, selects the second
+filename (default `Shine.ini`), and reads that file using the existing
+ordinary-text subset parser. Missing files yield empty configurations. It stops
+before command-line initialization. Only simple ASCII profile basenames are
+accepted. Unsupported records and non-missing read failures stop explicitly; config object layout,
 encoded data, Windows filename behavior and equivalence to the DLL remain
 unverified. The original uses a fixed local buffer without a visible bounds
 check; the scaffold retains filename bytes in a Rust vector instead.
@@ -356,7 +357,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then stops at the
-  selected profile's `ConfigFileConstructAndLoad` (`1014de40`); no DLL is loaded.
+  `InitializeCommandLineArguments` (`10124ad0`); no DLL is loaded.
 
 ### Clear helpers
 

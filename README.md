@@ -76,8 +76,9 @@ selected calls; it is not a standalone engine. The Windows native scaffold
 does not require game DLLs, but does import Windows system/runtime DLLs. It is
 a console executable; run it from a terminal to see its diagnostic.
 The experimental engine reads `Profiles.ini` using a limited ordinary-text
-parser, selects the profile filename (default `Shine.ini`), and stops before
-loading that profile. Unsupported records and read errors stop early; the
+parser, selects the profile filename (default `Shine.ini`), reads that profile
+using the same limited parser, and stops before command-line initialization.
+Only simple ASCII profile filenames are supported. Unsupported records and read errors stop early; the
 configuration parser and engine startup are not complete or DLL-equivalent.
 
 ### Experimental Rust renderer
@@ -163,7 +164,8 @@ The native Linux and Windows scaffolds use the same Rust startup path. The
 Linux executable needs neither Wine nor game DLLs, but still depends on normal
 Linux system libraries. Each attempts the beginning of `RunShineEngine`, makes a native
 allocation for the first 0x9c-byte profile object, reads `Profiles.ini` from
-the working directory, and exits before loading the selected profile. It does not load
+the working directory, reads the selected profile, and exits before command-line
+initialization. It does not load
 game assets, create a window, or run the game. It is a startup scaffold, not
 a playable port. Arguments are not yet used.
 
