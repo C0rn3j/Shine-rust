@@ -2066,6 +2066,8 @@ struct OwnedRendererModel {
     smd_fire: Option<shine_launcher::rendogl::fire::DeskFire>,
     slv: Option<shine_launcher::rendogl::slv_runtime::OwnedLevel32>,
     slv_preview: Vec<shine_launcher::rendogl::slv_geometry::SurfaceMesh>,
+    published_address: u32,
+    _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
 }
 
 unsafe extern "thiscall" fn rust_effector_first_virtual_method(
@@ -3281,7 +3283,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
     RUST_OWNED_MODELS.with(|slot| {
         let mut storage = slot.borrow_mut();
         if let Some(existing) = storage.iter().find(|m| m.name.eq_ignore_ascii_case(&bytes)) {
-            return (&*existing.record as *const shine_launcher::rendogl::registry::ModelRecord32) as *mut c_void;
+            return existing.published_address as *mut c_void;
         }
         let index = storage.len();
         if index >= 1024 {
@@ -3301,7 +3303,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         if bytes.len() >= 4 && bytes[bytes.len() - 4..].eq_ignore_ascii_case(b".slv") {
             match inspect_slv_for_renderer(&bytes) {
                 Ok(level) => {
-                    if std::env::var_os("SHINE_RUST_RENDERER_SLV_PREVIEW").as_deref() == Some(std::ffi::OsStr::new("1")) {
+                    {
                         let geometry = &level.prepared().geometry;
                         let mut vertices = 0usize;
                         let mut indices = 0usize;
@@ -3367,11 +3369,25 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 }
             }
         }
-        let addr = (&*record as *const shine_launcher::rendogl::registry::ModelRecord32) as u32;
+        let mut inline_storage = if bytes.first() == Some(&b'*') {
+            let mut words = Box::new([0u32; 0x13c / 4]);
+            ptr::copy_nonoverlapping((&*record as *const shine_launcher::rendogl::registry::ModelRecord32).cast::<u8>(),
+                words.as_mut_ptr().cast::<u8>(), std::mem::size_of::<shine_launcher::rendogl::registry::ModelRecord32>());
+            Some(words)
+        } else { None };
+        let addr = if let Some(level) = slv.as_mut() {
+            log("Rust renderer: WARNING publishing incomplete SLV as loaded; crashes are expected");
+            level.activate_incomplete(&record) as u32
+        } else if let Some(words) = inline_storage.as_mut() {
+            words.as_mut_ptr() as u32
+        } else {
+            (&*record as *const shine_launcher::rendogl::registry::ModelRecord32) as u32
+        };
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_fire: None, slv, slv_preview });
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_fire: None, slv, slv_preview,
+            published_address: addr, _inline_storage: inline_storage });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
         addr as *mut c_void
