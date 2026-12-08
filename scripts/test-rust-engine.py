@@ -19,14 +19,14 @@ with tempfile.TemporaryDirectory(prefix="shine-rust-engine-", dir="/tmp/opencode
         if logfile.exists():
             logfile.unlink()
         env["SHINE_RUST_ENGINE"] = value
-        run = subprocess.run(["wine", str(directory / "Shine.exe")], cwd=directory,
+        run = subprocess.run(["wine", str(directory / "Shine.exe"), "-DEDICATED"], cwd=directory,
                              env=env, timeout=120, capture_output=True)
         log = logfile.read_text(errors="replace") if logfile.exists() else ""
         if run.returncode == 0:
             raise SystemExit(f"{value}: expected failure\n{log}")
         if value == "1":
             expected = ("experimental Rust engine selected", "allocating 0x9c bytes",
-                         "InitializeCommandLineArguments", "aborting")
+                         "CRealShineApp_construct", "dedicated=true", "aborting")
             if any(item not in log for item in expected) or "loading ShineEng.dll" in log:
                 raise SystemExit(f"{value}: unexpected log\n{log}")
         elif "loading ShineEng.dll" not in log or "LoadLibraryA failed" not in log:

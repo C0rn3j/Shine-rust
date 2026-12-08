@@ -188,8 +188,12 @@ are examples from this installation, not immutable defaults.
 
 The experimental native scaffold reads `Profiles.ini`, selects the second
 filename (default `Shine.ini`), and reads that file using the existing
-ordinary-text subset parser. Missing files yield empty configurations. It stops
-before command-line initialization. Only simple ASCII profile basenames are
+ordinary-text subset parser. Missing files yield empty configurations. It models
+command-line copying, `-safe` expansion and `-dedicated` detection, then stops
+before the application constructor. The Windows DLL-backed launcher supplies
+raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
+arguments instead. The model does not publish engine globals or a pointer
+sentinel. Only simple ASCII profile basenames are
 accepted. Unsupported records and non-missing read failures stop explicitly; config object layout,
 encoded data, Windows filename behavior and equivalence to the DLL remain
 unverified. The original uses a fixed local buffer without a visible bounds
@@ -357,7 +361,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then stops at the
-  `InitializeCommandLineArguments` (`10124ad0`); no DLL is loaded.
+  `CRealShineApp_construct` (`1013b780`); no DLL is loaded.
 
 ### Clear helpers
 

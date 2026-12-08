@@ -6131,7 +6131,10 @@ pub fn main() {
         if std::env::var_os("SHINE_RUST_ENGINE").as_deref() == Some(std::ffi::OsStr::new("1")) {
             log("experimental Rust engine selected; ShineEng.dll and DLL hooks will not be loaded");
             log("Rust engine: RunShineEngine startup: allocating 0x9c bytes for profile storage");
-            match shine_launcher::native_startup::attempt() {
+            let args = if command.is_null() { Vec::new() } else {
+                shine_launcher::native_startup::split_winmain_command_line(CStr::from_ptr(command).to_bytes())
+            };
+            match shine_launcher::native_startup::attempt(&args) {
                 Err(error) => {
                     log(&format!("Rust engine: fatal: {error}; aborting"));
                     std::process::abort();

@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x124ad0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_arguments", "src/startup.rs::safe_options"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
+      "notes": "Owned-argument model copies up to 50 entries and appends safe switches. Does not publish the engine's globals or reproduce pointer identity and sentinel. No DLL oracle."
+    },
     "0x13ba10": {
       "implementation": "intentional_bypass",
       "verification": "installation_tested",

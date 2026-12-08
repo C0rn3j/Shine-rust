@@ -1,12 +1,16 @@
 //! First native startup boundary, not a complete engine implementation.
 
 use std::{fmt, io};
-use crate::startup::Config;
+use crate::startup::{self, Config};
 
 /// Run the native startup path with a console diagnostic on failure.
 pub fn run() {
     eprintln!("Shine: experimental native {} startup (no game DLLs)", std::env::consts::OS);
-    if let Err(error) = attempt() {
+    // Native executables use the host's already-parsed arguments. The
+    // DLL-backed Windows launcher supplies WinMain's raw bytes separately.
+    let args = std::env::args_os().skip(1)
+        .map(|arg| arg.to_string_lossy().as_bytes().to_vec()).collect::<Vec<_>>();
+    if let Err(error) = attempt(&args) {
         eprintln!("Shine: {error}");
         std::process::exit(1);
     }
@@ -27,7 +31,7 @@ pub enum StartupError {
     UnsupportedProfileFilename(Vec<u8>),
     ProfileReadFailed(io::ErrorKind),
     UnsupportedProfileLine(usize),
-    MissingCommandLineInitialization(Vec<u8>),
+    MissingAppConstructor { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -39,9 +43,28 @@ impl fmt::Display for StartupError {
             Self::UnsupportedProfileFilename(name) => write!(f, "unsupported profile filename bytes {name:02x?}; no game was launched"),
             Self::ProfileReadFailed(kind) => write!(f, "cannot read selected profile: {kind:?}; no game was launched"),
             Self::UnsupportedProfileLine(line) => write!(f, "unsupported selected profile record at line {line}; no game was launched"),
-            Self::MissingCommandLineInitialization(name) => write!(f, "startup stopped at InitializeCommandLineArguments (ShineEng RVA 0x124ad0), selected profile filename bytes {name:02x?}: not implemented; no game was launched"),
+            Self::MissingAppConstructor { profile, dedicated } => write!(f, "startup stopped at CRealShineApp_construct (ShineEng RVA 0x13b780), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
+}
+
+/// Model ShineRun's byte-oriented splitting of WinMain's command line.
+pub fn split_winmain_command_line(command: &[u8]) -> Vec<Vec<u8>> {
+    let mut buffer = command.to_vec();
+    let offsets = startup::split_command_line(&mut buffer);
+    offsets.into_iter().map(|offset| buffer[offset..].iter().copied()
+        .take_while(|&byte| byte != 0).collect()).collect()
+}
+
+/// Model the copied argument list and -safe expansion, retaining owned bytes.
+/// The returned list includes the engine's empty argv[0].
+pub fn initialize_arguments(args: &[Vec<u8>]) -> Vec<Vec<u8>> {
+    let mut result = vec![Vec::new()];
+    result.extend(args.iter().take(49).cloned());
+    let refs = result.iter().map(Vec::as_slice).collect::<Vec<_>>();
+    let extra = startup::safe_options(&refs);
+    result.extend(extra.iter().map(|arg| arg.to_vec()));
+    result
 }
 
 /// Load the selected profile into the same restricted configuration model.
@@ -78,7 +101,7 @@ pub fn select_profile(input: Result<&[u8], io::ErrorKind>) -> Result<Vec<u8>, St
 /// Execute a bounded portion of RunShineEngine with native storage.
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
-pub fn attempt() -> Result<(), StartupError> {
+pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let allocate = || allocate_wrapper(0x9c, |size| {
         let mut bytes = Vec::<u8>::new();
         bytes.try_reserve_exact(size as usize).ok()?;
@@ -91,7 +114,10 @@ pub fn attempt() -> Result<(), StartupError> {
     let _selected_storage = allocate()?;
     let _selected_profile = load_selected_profile(&name)?;
     drop(profile_storage);
-    Err(StartupError::MissingCommandLineInitialization(name))
+    let args = initialize_arguments(args);
+    let refs = args.iter().map(Vec::as_slice).collect::<Vec<_>>();
+    let dedicated = startup::find_option(&refs, b"-dedicated").is_some();
+    Err(StartupError::MissingAppConstructor { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -117,5 +143,17 @@ mod tests {
         assert_eq!(select_profile(Err(io::ErrorKind::PermissionDenied)), Err(StartupError::ProfilesReadFailed(io::ErrorKind::PermissionDenied)));
         assert!(matches!(load_selected_profile(b"../bad.ini"), Err(StartupError::UnsupportedProfileFilename(_))));
         assert!(matches!(load_selected_profile(b"\xe9.ini"), Err(StartupError::UnsupportedProfileFilename(_))));
+    }
+
+    #[test]
+    fn initializes_arguments_and_detects_dedicated() {
+        let split = split_winmain_command_line(b" -safe \"two words\" -DEDICATED");
+        let args = initialize_arguments(&split);
+        assert_eq!(&args[..5], &[b"".to_vec(), b"-safe".to_vec(), b"\"two".to_vec(), b"words\"".to_vec(), b"-DEDICATED".to_vec()]);
+        assert_eq!(args.len(), 11);
+        let refs = args.iter().map(Vec::as_slice).collect::<Vec<_>>();
+        assert_eq!(startup::find_option(&refs, b"-dedicated"), Some(4));
+        assert_eq!(initialize_arguments(&vec![b"x".to_vec(); 80]).len(), 50);
+        assert_eq!(initialize_arguments(&[b"-SAFE".to_vec()]).len(), 2);
     }
 }
