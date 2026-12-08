@@ -64,6 +64,15 @@ pub struct PatchMesh {
     pub indices: Vec<u32>,
 }
 
+/// One drawable surface with indices local to its vertex array.
+#[derive(Debug)]
+pub struct SurfaceMesh {
+    pub texture_info: usize,
+    pub lightmap: i32,
+    pub vertices: Vec<Vertex>,
+    pub indices: Vec<u32>,
+}
+
 fn word(b: &[u8], offset: usize) -> u32 {
     u32::from_le_bytes(b[offset..offset + 4].try_into().unwrap())
 }
@@ -77,6 +86,36 @@ fn range(first: i32, count: i32, max: usize, name: &'static str)
 }
 
 impl Geometry {
+    /// Convert one planar, triangle-soup, or quadratic patch surface for a
+    /// renderer. Other SLV surface kinds are returned as `None`, not silently
+    /// interpreted as triangles.
+    pub fn surface_mesh(&self, surface_index: usize, patch_steps: usize)
+        -> Result<Option<SurfaceMesh>, GeometryError>
+    {
+        let surface = self.surfaces.get(surface_index).ok_or(GeometryError::BadRange("surface"))?;
+        if !(1..=3).contains(&surface.kind) { return Ok(None); }
+        let texture_info = usize::try_from(surface.texture_info).map_err(|_| GeometryError::BadIndex)?;
+        if texture_info >= self.texture_info.len() { return Err(GeometryError::BadIndex); }
+        let (vertices, indices) = if surface.kind == 2 {
+            let mesh = self.tessellate_patch(surface_index, patch_steps)?;
+            (mesh.vertices, mesh.indices)
+        } else {
+            let vertices = self.vertices.get(surface.vertex_range.clone())
+                .ok_or(GeometryError::BadRange("vertices"))?.to_vec();
+            let source_indices = self.indices.get(surface.index_range.clone())
+                .ok_or(GeometryError::BadRange("indices"))?;
+            if source_indices.len() % 3 != 0 { return Err(GeometryError::BadLump("triangle indices")); }
+            let mut indices = Vec::with_capacity(source_indices.len());
+            for &index in source_indices {
+                let index = u32::try_from(index).map_err(|_| GeometryError::BadIndex)?;
+                if index as usize >= vertices.len() { return Err(GeometryError::BadIndex); }
+                indices.push(index);
+            }
+            (vertices, indices)
+        };
+        Ok(Some(SurfaceMesh { texture_info, lightmap: surface.lightmap, vertices, indices }))
+    }
+
     /// Uniform quadratic Bézier approximation. The original renderer uses
     /// adaptive subdivision, so this is not a pixel-identical implementation.
     pub fn tessellate_patch(&self, surface_index: usize, steps: usize) -> Result<PatchMesh, GeometryError> {
@@ -103,7 +142,8 @@ impl Geometry {
                 let u = (x - sx * steps) as f32 / steps as f32;
                 let wx = [(1.0-u)*(1.0-u), 2.0*u*(1.0-u), u*u];
                 let mut out = Vertex { position: [0.;3], texture_uv: [0.;2], lightmap_uv: [0.;2],
-                    normal: [0.;3], color: [255;4] };
+                    normal: [0.;3], color: [0;4] };
+                let mut color = [0.0f32; 4];
                 for iy in 0..3 {
                     for ix in 0..3 {
                         let source = &control[(sy * 2 + iy) * width + sx * 2 + ix];
@@ -116,8 +156,10 @@ impl Geometry {
                             out.texture_uv[k] += source.texture_uv[k] * weight;
                             out.lightmap_uv[k] += source.lightmap_uv[k] * weight;
                         }
+                        for k in 0..4 { color[k] += source.color[k] as f32 * weight; }
                     }
                 }
+                for k in 0..4 { out.color[k] = color[k].round().clamp(0.0, 255.0) as u8; }
                 let length = out.normal.iter().map(|n| n*n).sum::<f32>().sqrt();
                 if length > 0.0 { for n in &mut out.normal { *n /= length; } }
                 vertices.push(out);
@@ -228,7 +270,8 @@ mod tests {
     fn quadratic_patch_interpolates_center_and_corners() {
         let vertices = (0..9).map(|i| Vertex {
             position: [(i % 3) as f32, (i / 3) as f32, if i == 4 { 4.0 } else { 0.0 }],
-            texture_uv: [0.; 2], lightmap_uv: [0.; 2], normal: [0., 0., 1.], color: [255;4],
+            texture_uv: [0.; 2], lightmap_uv: [0.; 2], normal: [0., 0., 1.],
+            color: if i == 4 { [0, 0, 0, 0] } else { [255; 4] },
         }).collect();
         let mut disk = [0; 136];
         disk[128..132].copy_from_slice(&3u32.to_le_bytes());
@@ -241,6 +284,7 @@ mod tests {
         assert_eq!(mesh.indices.len(), 24);
         assert_eq!(mesh.vertices[0].position, [0., 0., 0.]);
         assert_eq!(mesh.vertices[4].position, [1., 1., 1.]);
+        assert_eq!(mesh.vertices[4].color, [191; 4]);
         assert_eq!(mesh.vertices[8].position, [2., 2., 0.]);
     }
 
@@ -255,9 +299,9 @@ mod tests {
             let geometry = Geometry::parse(&std::fs::read(&path).unwrap())
                 .unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
             for (i, surface) in geometry.surfaces.iter().enumerate() {
-                if surface.kind == 2 {
-                    geometry.tessellate_patch(i, 2)
-                        .unwrap_or_else(|e| panic!("{} patch {i}: {e:?}", path.display()));
+                if (1..=3).contains(&surface.kind) {
+                    geometry.surface_mesh(i, 2)
+                        .unwrap_or_else(|e| panic!("{} surface {i}: {e:?}", path.display()));
                 }
             }
             count += 1;
