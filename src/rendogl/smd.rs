@@ -1,0 +1,150 @@
+use super::resource::ResourceArchive;
+
+#[derive(Debug, Clone)]
+pub struct SmdModelData {
+    pub default_effector: Vec<u8>,
+    pub scale: f32,
+    pub vertices: Vec<[f32; 3]>,
+    pub texcoords: Vec<[f32; 2]>,
+    pub faces: Vec<([u16; 3], [u16; 3])>,
+    pub bounds_min: [f32; 3],
+    pub bounds_max: [f32; 3],
+    pub radius: f32,
+}
+
+fn read_u16(bytes: &[u8], offset: usize) -> u16 {
+    u16::from_le_bytes([bytes[offset], bytes[offset + 1]])
+}
+
+fn read_i16(bytes: &[u8], offset: usize) -> i16 {
+    i16::from_le_bytes([bytes[offset], bytes[offset + 1]])
+}
+
+fn read_u32(bytes: &[u8], offset: usize) -> u32 {
+    u32::from_le_bytes([bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]])
+}
+
+fn read_f32(bytes: &[u8], offset: usize) -> f32 {
+    f32::from_le_bytes([bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]])
+}
+
+impl SmdModelData {
+    pub fn parse(bytes: &[u8]) -> Result<Self, String> {
+        let archive = ResourceArchive::parse(bytes).map_err(|e| format!("invalid SMD archive: {e:?}"))?;
+        let info = archive
+            .read(b"MModelInfo", 4096)
+            .map_err(|e| format!("MModelInfo read error: {e:?}"))?
+            .ok_or_else(|| "missing MModelInfo".to_string())?;
+        if info.len() != 0xa4 && info.len() != 0xa8 {
+            return Err(format!("unexpected MModelInfo size {}", info.len()));
+        }
+        if read_u32(&info, 0x40) != 1 {
+            return Err("unsupported SMD version".into());
+        }
+        let vertex_count = read_i16(&info, 0x44).max(0) as usize;
+        let texcoord_count = read_i16(&info, 0x46).max(0) as usize;
+        let face_count = read_i16(&info, 0x4a).max(0) as usize;
+        let raw_scale = read_f32(&info, 0xa0);
+        let scale = if raw_scale == 0.0 || !raw_scale.is_finite() { 1.0 } else { raw_scale };
+        let effector_slice = &info[0x5c..0x9c.min(info.len())];
+        let eff_end = effector_slice.iter().position(|&b| b == 0).unwrap_or(effector_slice.len());
+        let default_effector = effector_slice[..eff_end].to_vec();
+
+        let v_bytes = archive
+            .read(b"MVertexes", 4 * 1024 * 1024)
+            .map_err(|e| format!("MVertexes read error: {e:?}"))?
+            .ok_or_else(|| "missing MVertexes".to_string())?;
+        if v_bytes.len() / 0x28 != vertex_count {
+            return Err(format!("MVertexes size mismatch: {} vs {}", v_bytes.len(), vertex_count));
+        }
+        let mut vertices = Vec::with_capacity(vertex_count);
+        let mut bounds_min = [f32::MAX; 3];
+        let mut bounds_max = [f32::MIN; 3];
+        for i in 0..vertex_count {
+            let off = i * 0x28;
+            let p = [
+                read_f32(&v_bytes, off) * scale,
+                read_f32(&v_bytes, off + 4) * scale,
+                read_f32(&v_bytes, off + 8) * scale,
+            ];
+            for k in 0..3 {
+                if p[k] < bounds_min[k] { bounds_min[k] = p[k]; }
+                if p[k] > bounds_max[k] { bounds_max[k] = p[k]; }
+            }
+            vertices.push(p);
+        }
+        if vertices.is_empty() {
+            bounds_min = [0.0; 3];
+            bounds_max = [0.0; 3];
+        }
+        let mut max_r2 = 0.0f32;
+        for p in &vertices {
+            let r2 = p[0] * p[0] + p[1] * p[1] + p[2] * p[2];
+            if r2 > max_r2 { max_r2 = r2; }
+        }
+        let radius = max_r2.sqrt();
+
+        let tc_bytes = archive
+            .read(b"MTexCoords", 4 * 1024 * 1024)
+            .map_err(|e| format!("MTexCoords read error: {e:?}"))?
+            .ok_or_else(|| "missing MTexCoords".to_string())?;
+        if tc_bytes.len() / 8 != texcoord_count {
+            return Err(format!("MTexCoords size mismatch: {} vs {}", tc_bytes.len(), texcoord_count));
+        }
+        let mut texcoords = Vec::with_capacity(texcoord_count);
+        for i in 0..texcoord_count {
+            let off = i * 8;
+            texcoords.push([read_f32(&tc_bytes, off), read_f32(&tc_bytes, off + 4)]);
+        }
+
+        let f_bytes = archive
+            .read(b"MFaces", 4 * 1024 * 1024)
+            .map_err(|e| format!("MFaces read error: {e:?}"))?
+            .ok_or_else(|| "missing MFaces".to_string())?;
+        if f_bytes.len() / 0x10 != face_count {
+            return Err(format!("MFaces size mismatch: {} vs {}", f_bytes.len(), face_count));
+        }
+        let mut faces = Vec::with_capacity(face_count);
+        for i in 0..face_count {
+            let off = i * 0x10;
+            // MFaces 16-byte entry: 3 vertex u16s (+0..+6), 3 texcoord u16s (+6..+12)
+            let v_idx = [read_u16(&f_bytes, off), read_u16(&f_bytes, off + 2), read_u16(&f_bytes, off + 4)];
+            let t_idx = [read_u16(&f_bytes, off + 6), read_u16(&f_bytes, off + 8), read_u16(&f_bytes, off + 10)];
+            faces.push((v_idx, t_idx));
+        }
+
+        Ok(Self {
+            default_effector,
+            scale,
+            vertices,
+            texcoords,
+            faces,
+            bounds_min,
+            bounds_max,
+            radius,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_desk_logo_smd_when_supplied() {
+        let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+            return;
+        };
+        let path = std::path::PathBuf::from(data_dir).join("models").join("DeskLogo.smd");
+        let bytes = std::fs::read(&path).expect("read DeskLogo.smd");
+        let model = SmdModelData::parse(&bytes).expect("parse DeskLogo.smd");
+        assert_eq!(model.vertices.len(), 40);
+        assert_eq!(model.texcoords.len(), 81);
+        assert_eq!(model.faces.len(), 60);
+        assert!(model.radius > 0.0);
+        for (vi, ti) in &model.faces {
+            assert!(vi.iter().all(|&v| (v as usize) < model.vertices.len()));
+            assert!(ti.iter().all(|&t| (t as usize) < model.texcoords.len()));
+        }
+    }
+}

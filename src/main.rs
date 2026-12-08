@@ -2060,6 +2060,7 @@ static mut RUST_MODEL_TABLE: [u32; 1024] = [0; 1024];
 struct OwnedRendererModel {
     name: Vec<u8>,
     record: Box<shine_launcher::rendogl::registry::ModelRecord32>,
+    smd: Option<shine_launcher::rendogl::smd::SmdModelData>,
 }
 
 unsafe extern "thiscall" fn rust_effector_first_virtual_method(
@@ -3244,18 +3245,53 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
             log("Rust renderer: model table full; aborting");
             std::process::abort();
         }
-        let record = match shine_launcher::rendogl::registry::ModelRecord32::new(0, index as i32, &bytes) {
+        let mut record = match shine_launcher::rendogl::registry::ModelRecord32::new(0, index as i32, &bytes) {
             Ok(rec) => Box::new(rec),
             Err(error) => {
                 log(&format!("Rust renderer: model record failed: {error}; aborting"));
                 std::process::abort();
             }
         };
+        let mut smd = None;
+        if bytes.len() >= 4 && bytes[bytes.len() - 4..].eq_ignore_ascii_case(b".smd") {
+            if let Ok(tex_dir) = renderer_texture_directory(RUST_TEXTURE_DIRECTORY) {
+                let rel = String::from_utf8_lossy(&bytes).replace('\\', "/");
+                let candidates = vec![
+                    tex_dir.parent().unwrap_or(&tex_dir).join("models").join(&rel),
+                    tex_dir.parent().unwrap_or(&tex_dir).join("Models").join(&rel),
+                ];
+                if let Some(path) = candidates.into_iter().find(|p| p.is_file()) {
+                    if let Ok(file_bytes) = std::fs::read(&path) {
+                        match shine_launcher::rendogl::smd::SmdModelData::parse(&file_bytes) {
+                            Ok(parsed) => {
+                                record.model_type = 3;
+                                record.bounds_min = parsed.bounds_min;
+                                record.bounds_max = parsed.bounds_max;
+                                record.radius = parsed.radius;
+                                log(&format!(
+                                    "Rust renderer: parsed SMD model \"{}\" verts={} faces={} bounds={:?}..{:?} r={}",
+                                    rel,
+                                    parsed.vertices.len(),
+                                    parsed.faces.len(),
+                                    parsed.bounds_min,
+                                    parsed.bounds_max,
+                                    parsed.radius,
+                                ));
+                                smd = Some(parsed);
+                            }
+                            Err(e) => {
+                                log(&format!("Rust renderer: SMD parse failed for \"{}\": {e}", rel));
+                            }
+                        }
+                    }
+                }
+            }
+        }
         let addr = (&*record as *const shine_launcher::rendogl::registry::ModelRecord32) as u32;
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record });
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
         addr as *mut c_void
@@ -3522,6 +3558,27 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
         rust_renderer_reset_render_queue(this);
     }
     if !frame_input.is_null() {
+        let vp_x = ptr::read_unaligned(frame_input.add(0)) as i32;
+        let vp_y = ptr::read_unaligned(frame_input.add(1)) as i32;
+        let vp_w = ptr::read_unaligned(frame_input.add(2)) as i32;
+        let vp_h = ptr::read_unaligned(frame_input.add(3)) as i32;
+        static LOGGED_SUBVIEW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if !this.is_null() && vp_w > 0 && vp_h > 0 {
+            let screen_w = ptr::read_unaligned(this.cast::<u8>().add(4).cast::<i32>());
+            if vp_w < screen_w && !LOGGED_SUBVIEW.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                let cam_x = f32::from_bits(ptr::read_unaligned(frame_input.add(7)));
+                let cam_y = f32::from_bits(ptr::read_unaligned(frame_input.add(8)));
+                let cam_z = f32::from_bits(ptr::read_unaligned(frame_input.add(9)));
+                let ang_p = f32::from_bits(ptr::read_unaligned(frame_input.add(10)));
+                let ang_y = f32::from_bits(ptr::read_unaligned(frame_input.add(11)));
+                let ang_r = f32::from_bits(ptr::read_unaligned(frame_input.add(12)));
+                let w24 = ptr::read_unaligned(frame_input.add(0x24));
+                let w25 = ptr::read_unaligned(frame_input.add(0x25));
+                log(&format!(
+                    "Rust renderer: +0x04c subview vp=({vp_x},{vp_y},{vp_w},{vp_h}) cam=({cam_x},{cam_y},{cam_z}) ang=({ang_p},{ang_y},{ang_r}) w24={w24:#x} w25={w25:#x}"
+                ));
+            }
+        }
         ptr::write_unaligned(frame_input.add(0x1f), 0);
         ptr::write_unaligned(frame_input.add(0x2f), 0);
     }
@@ -3795,6 +3852,7 @@ unsafe extern "thiscall" fn rust_render_load(
         let object = ptr::addr_of_mut!(RUST_RENDERER_OBJECT).cast::<u32>();
         ptr::write_bytes(object, 0, 0x4cc4 / 4);
         object.write(table as u32);
+        ptr::write_unaligned(object.cast::<u8>().add(0x4300).cast::<u32>(), 0x40);
         let effector_header = ptr::addr_of_mut!(RUST_EFFECTOR_HEADER);
         if (*effector_header).items_address == 0 {
             (*effector_header).items_address = ptr::addr_of_mut!(RUST_EFFECTOR_TABLE).cast::<u32>() as u32;
