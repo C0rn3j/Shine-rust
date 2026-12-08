@@ -2732,6 +2732,21 @@ unsafe extern "thiscall" fn rust_renderer_prebind_registry_textures(_this: *mut 
     }
 }
 
+unsafe extern "thiscall" fn rust_renderer_queue_indexed_effector_triangle_fan(
+    _this: *mut c_void,
+    effector_index: i32,
+    vertex_count: i32,
+    vertices: *const u8,
+) {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log(&format!(
+            "Rust renderer: entered +0x108 queue_indexed_effector_triangle_fan idx={effector_index} verts={vertex_count} ptr={:p}",
+            vertices
+        ));
+    }
+}
+
 unsafe extern "C" fn rust_renderer_noop_draw_routine() {}
 
 unsafe extern "thiscall" fn rust_renderer_get_effector_draw_routine_by_mode(
@@ -4654,6 +4669,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0xf8 / 4).write(rust_renderer_effector_clone as *const () as usize);
             table.add(0xfc / 4).write(rust_renderer_effector_delete as *const () as usize);
             table.add(0x104 / 4).write(rust_renderer_clear_queued_polygon_counts as *const () as usize);
+            table.add(0x108 / 4).write(rust_renderer_queue_indexed_effector_triangle_fan as *const () as usize);
             table.add(0x10c / 4).write(rust_renderer_get_effector_draw_routine_by_mode as *const () as usize);
             table.add(0x114 / 4).write(rust_renderer_clear_resources as *const () as usize);
             table.add(0x118 / 4).write(rust_renderer_get_selection as *const () as usize);
