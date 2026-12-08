@@ -280,6 +280,27 @@ mod tests {
     }
 
     #[test]
+    fn shipped_maps_collision_compatibility() {
+        let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../NMG/HTT/Data/Maps");
+        if !directory.is_dir() { return; }
+        let mut errors = Vec::new();
+        let mut count = 0;
+        for entry in std::fs::read_dir(directory).unwrap() {
+            let path = entry.unwrap().path();
+            if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("slv")) { continue; }
+            count += 1;
+            match std::fs::read(&path).map_err(|e| format!("{e}"))
+                .and_then(|bytes| CollisionData::parse(&bytes).map(|_| ()).map_err(|e| format!("{e:?}"))) {
+                Ok(()) => (),
+                Err(error) => errors.push(format!("{}: {error}", path.display())),
+            }
+        }
+        assert!(count > 0);
+        assert!(errors.is_empty(), "{}", errors.join("\n"));
+    }
+
+    #[test]
     fn rejects_bad_indices_and_record_sizes() {
         assert_eq!(index(-1, 3, "plane"), Err(SlvError::InvalidReference("plane")));
         assert_eq!(index(3, 3, "plane"), Err(SlvError::InvalidReference("plane")));
