@@ -2862,6 +2862,20 @@ unsafe extern "thiscall" fn rust_renderer_draw_effector_quad_by_index(
     rust_renderer_queue_effect_quad(this, effector, x, y, width, height, rgba)
 }
 
+// RendOGL 0x2004bc30: resolve the name through +0xf4, then forward to +0x8c.
+unsafe extern "thiscall" fn rust_renderer_draw_effector_quad_by_name(
+    this: *mut c_void,
+    name: *const u8,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    rgba: *const f32,
+) -> u32 {
+    let effector = rust_renderer_effector_pending(this, name, -1, 6, 0);
+    rust_renderer_queue_effect_quad(this, effector, x, y, width, height, rgba)
+}
+
 unsafe extern "thiscall" fn rust_renderer_queue_partial_effector_quad_by_index(
     this: *mut c_void, index: i32, dst_rect: *const i32, src_rect: *mut i32, rgba: *const f32,
 ) {
@@ -4672,6 +4686,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x74 / 4).write(rust_renderer_draw_texture_quad_2d as *const () as usize);
             table.add(0x7c / 4).write(rust_renderer_draw_texture_subrect_2d as *const () as usize);
             table.add(0x80 / 4).write(rust_renderer_draw_texture_subrect_2d_by_index as *const () as usize);
+            table.add(0x84 / 4).write(rust_renderer_draw_effector_quad_by_name as *const () as usize);
             table.add(0x88 / 4).write(rust_renderer_draw_effector_quad_by_index as *const () as usize);
             table.add(0x8c / 4).write(rust_renderer_queue_effect_quad as *const () as usize);
             table.add(0x94 / 4).write(rust_renderer_queue_partial_effector_quad_by_index as *const () as usize);
