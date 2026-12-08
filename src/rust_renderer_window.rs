@@ -253,6 +253,33 @@ impl Drop for WindowContext {
 }
 
 impl WindowContext {
+    /// Deliberately incomplete engine experiment: render the retained
+    /// diagnostic texture, not the engine's scene.
+    pub unsafe fn experimental_begin_frame(&mut self, separation: f32) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("engine frame entered on a different WGL context or DC".into());
+        }
+        let draw = self.diagnostic_draw.as_mut().ok_or("missing diagnostic draw state")?;
+        (draw.draw_buffer)(shine_launcher::rendogl::frame::draw_buffer(separation, b"GL_BACK"));
+        (draw.bind)(0x0de1, self.diagnostic_texture);
+        (draw.clear)(0x4000);
+        shine_launcher::rendogl::quad::draw_bound_quad_geometry(
+            &mut draw.quad, draw.width / 4, draw.height / 4, draw.width / 2, draw.height / 2);
+        let error = (draw.get_error)();
+        if error != 0 { return Err(format!("experimental begin frame GL error {error:#x}")); }
+        Ok(())
+    }
+
+    pub unsafe fn experimental_end_frame(&mut self) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("engine frame ended on a different WGL context or DC".into());
+        }
+        if SwapBuffers(self.dc) == 0 { return Err(format!("SwapBuffers failed: {}", GetLastError())); }
+        Ok(())
+    }
+
     /// Isolated diagnostic: create a second context while this one is current,
     /// destroy it, and verify both the original context and DC were restored.
     pub unsafe fn test_nested_context_restore(&mut self, filter: &str) -> Result<(), String> {
@@ -343,14 +370,13 @@ pub unsafe fn synthetic_engine_window(output: *mut Handle) -> EngineWindow {
 }
 
 /// Returns the live resource owner. Engine HWND publication is restored when
-/// the owner is dropped. Visible mode is restricted to the isolated window.
+/// the owner is dropped. Visible engine windows are experimental.
 pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
     probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, CLASS, startup_sources)
 }
 
 unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, class_name: &'static [u8], startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
     debug_assert_eq!(std::mem::size_of::<PixelFormat>(), 40);
-    if visible && engine.is_some() { return Err("visible diagnostic requires isolated window".into()); }
     let mut state = WindowContext {
         instance: GetModuleHandleA(ptr::null()), class_name, registered: false, window: ptr::null_mut(),
         dc: ptr::null_mut(), module: ptr::null_mut(), context: ptr::null_mut(), current: false,

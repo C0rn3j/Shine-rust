@@ -23,6 +23,9 @@ The official game registration server has also been reimplemented in Python.
 
 TODO:
 * Fix missing [Input] crash - DMP is there
+* Fix crash on loading up Requiem in MP - reimplemented RendOGL.dll should do it without explicitly fixing it in the og renderer
+* Add normal OS-detected resolution modes, og game maxes out at 1600x1200 - maybe don't show 16-bit colors modes either :D
+* Rework the netcode - currently it's very prone to being axed by NAT/firewall due to the stupid way ports get assigned
 * Implement standalone server
 * Implement language selection
 * Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
@@ -82,11 +85,11 @@ fails closed if the expected engine instructions are not present. This also
 supersedes `SHINE_TRACE_RENDER` and blocks other renderer selections at those
 sites. The rest of the original engine DLLs are still required.
 
-**This is not playable:** the scaffold deliberately returns no renderer.
+**This is not playable:** by default the scaffold returns no renderer.
 The engine's response to that failure, other potential loader paths, and an
 actual startup without the DLL have not yet been verified. An experimental
-object and vtable exist only for the terminating probe; they are not usable by
-the game. Unset the switch for the existing default behavior.
+object and vtable are incomplete and are not usable by the game. Unset the
+switch for the existing default behavior.
 
 For incremental development, `SHINE_RUST_RENDERER_TRAP=1` together with
 `SHINE_RUST_RENDERER=1` builds an experimental renderer object, publishes
@@ -94,6 +97,16 @@ placeholder registry addresses, and invokes initialization slot +0x2c. It
 probes a hidden temporary GL window and deliberately terminates rather than
 returning the incomplete renderer to the engine. Registry contents and most
 vtable entries are not implemented. Test only with a disposable copy of the game.
+
+For a deliberately unsafe engine-integration experiment, set
+`SHINE_RUST_RENDERER=1` and `SHINE_RUST_RENDERER_UNSAFE_RETURN=1`. This
+attempts to keep a visible window/context and return the incomplete renderer
+to the engine. Its frame slots draw a diagnostic texture, not the game scene;
+most slots and registries are missing and an unsupported virtual call aborts.
+It may crash, corrupt rendering, or damage game data; use a disposable game
+copy and Wine prefix, not valuable saves or settings. Fullscreen, reset,
+resource ownership, and orderly shutdown are not implemented. A visible
+window or an engine frame is not guaranteed.
 
 `python3 scripts/test-rust-renderer.py` checks hook installation in a
 disposable Wine directory without `RendOGL.dll`; it does not start the engine.

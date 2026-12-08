@@ -2027,12 +2027,28 @@ static mut RUST_FIND_CVAR: u32 = 0;
 static mut RUST_REGISTER_CVAR: u32 = 0;
 static mut RUST_WINDOW_INPUTS: [u32; 3] = [0; 3];
 static mut RUST_TEXTURE_DIRECTORY: u32 = 0;
+static mut RUST_RENDERER_SELECTION: [u8; 256] = [0; 256];
+thread_local! {
+    // Experimental engine-return mode only; destroyed on this thread's exit.
+    static RUST_ENGINE_CONTEXT: std::cell::RefCell<Option<rust_renderer_window::WindowContext>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+fn unsafe_renderer_return_enabled() -> bool {
+    std::env::var_os("SHINE_RUST_RENDERER_UNSAFE_RETURN").as_deref()
+        == Some(std::ffi::OsStr::new("1"))
+}
 static mut RUST_FILTER_CVAR: shine_launcher::rendogl::factory::CvarDescriptor32 =
     shine_launcher::rendogl::factory::CvarDescriptor32 {
         name: 0, default_string: 0, flags: 0, float_value: 0.0, integer_value: 0,
         current_string: 0, engine_storage: [0; 4],
     };
 static mut SYNTHETIC_FILTER_REGISTERED: bool = false;
+static mut SYNTHETIC_RENDERER_CALLBACK_CALLED: bool = false;
+
+unsafe extern "C" fn synthetic_renderer_callback() {
+    SYNTHETIC_RENDERER_CALLBACK_CALLED = true;
+}
 
 unsafe fn register_renderer_filter(register_address: u32, find_address: u32) -> Result<String, String> {
     if register_address == 0 || find_address == 0 {
@@ -2216,8 +2232,33 @@ unsafe extern "C" fn synthetic_register_cvar(cvar: *mut shine_launcher::rendogl:
 }
 
 unsafe extern "C" fn rust_renderer_unimplemented() -> ! {
+    if unsafe_renderer_return_enabled() {
+        log("Rust renderer: engine called an unimplemented virtual method; aborting unsafe experiment");
+        std::process::abort();
+    }
     log("Rust renderer: called unimplemented virtual method or model callback; terminating");
     ExitProcess(1)
+}
+
+unsafe extern "thiscall" fn rust_renderer_begin_frame(
+    _this: *mut c_void, _arg1: u32, separation: f32, _arg3: u32, _arg4: u32,
+) -> u32 {
+    let result = RUST_ENGINE_CONTEXT.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        slot.as_mut().ok_or_else(|| "no context on frame thread".to_string())
+            .and_then(|context| context.experimental_begin_frame(separation))
+    });
+    if let Err(error) = result { log(&format!("Rust renderer: {error}")); std::process::abort(); }
+    1
+}
+
+unsafe extern "thiscall" fn rust_renderer_end_frame(_this: *mut c_void) {
+    let result = RUST_ENGINE_CONTEXT.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        slot.as_mut().ok_or_else(|| "no context on frame thread".to_string())
+            .and_then(|context| context.experimental_end_frame())
+    });
+    if let Err(error) = result { log(&format!("Rust renderer: {error}")); std::process::abort(); }
 }
 
 // An owned reference, not a borrowed module handle. Both partial failures and
@@ -2287,6 +2328,12 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
             ExitProcess(1);
         }
     };
+    if unsafe_renderer_return_enabled() && !_this.is_null() {
+        let object = _this.cast::<u8>();
+        ptr::write_unaligned(object.add(4).cast::<i32>(), settings.width);
+        ptr::write_unaligned(object.add(8).cast::<i32>(), settings.height);
+        ptr::write_unaligned(object.add(0x14).cast::<i32>(), settings.stencil);
+    }
     let filter = match register_renderer_filter(RUST_REGISTER_CVAR, RUST_FIND_CVAR) {
         Ok(filter) => {
             log(&format!("Rust renderer: registered gl_TextureFilter={filter}"));
@@ -2315,11 +2362,17 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
             }
         }
     } else { None };
+    if synthetic && unsafe_renderer_return_enabled()
+        && std::env::var_os("SHINE_TEST_RUST_RENDERER_RETURN").is_some() {
+        log("Rust renderer: synthetic-only initializer return without a window");
+        return 1;
+    }
     if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() != Some(std::ffi::OsStr::new("1"))
         || std::env::var_os("SHINE_TEST_RUST_RENDERER_WINDOW").is_some() {
         let synthetic = std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1"));
-        let visible = synthetic
-            && std::env::var_os("SHINE_TEST_RUST_RENDERER_VISIBLE").as_deref() == Some(std::ffi::OsStr::new("1"));
+        let visible = (synthetic
+            && std::env::var_os("SHINE_TEST_RUST_RENDERER_VISIBLE").as_deref() == Some(std::ffi::OsStr::new("1")))
+            || (!synthetic && unsafe_renderer_return_enabled());
         let mut synthetic_output = ptr::null_mut();
         let engine_window = if synthetic {
             if std::env::var_os("SHINE_TEST_RUST_RENDERER_ENGINE_WINDOW").is_some() {
@@ -2338,6 +2391,11 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
             settings.depth as u8, settings.alpha as u8, settings.stencil as u8, engine_window, &filter, visible,
             startup_sources.as_ref());
         let result = result.and_then(|(mut context, renderer)| {
+            if !synthetic && unsafe_renderer_return_enabled() {
+                RUST_ENGINE_CONTEXT.with(|slot| *slot.borrow_mut() = Some(context));
+                log("Rust renderer: UNSAFE engine-return mode retains window/context on initializer thread");
+                return Ok(renderer);
+            }
             let presented = if visible {
                 context.test_nested_context_restore(&filter)
                     .and_then(|()| context.present_diagnostic(3000))
@@ -2350,11 +2408,17 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
             ExitProcess(1);
         }
         match result {
+            Ok(renderer) if !synthetic && unsafe_renderer_return_enabled() =>
+                log(&format!("Rust renderer: retained experimental WGL context; GL_RENDERER={renderer}")),
             Ok(renderer) => log(&format!("Rust renderer: temporary WGL context created; GL_RENDERER={renderer}; temporary resource cleanup attempted")),
             Err(error) => {
                 log(&format!("Rust renderer: temporary WGL context failed: {error}; temporary resource cleanup attempted; terminating"));
                 ExitProcess(1);
             }
+        }
+        if !synthetic && unsafe_renderer_return_enabled() {
+            log("Rust renderer: UNSAFE initialization returns with incomplete registries and methods");
+            return 1;
         }
         log("Rust renderer: UNIMPLEMENTED default/fog textures, fonts and persistent engine window; terminating");
     } else {
@@ -2376,7 +2440,7 @@ unsafe extern "thiscall" fn rust_render_load(
 ) -> *mut c_void {
     debug_assert!(!shine_launcher::rendogl::renderer_available());
     if std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref()
-        == Some(std::ffi::OsStr::new("1")) {
+        == Some(std::ffi::OsStr::new("1")) || unsafe_renderer_return_enabled() {
         if interface.is_null() {
             log("Rust renderer: null factory interface; terminating");
             ExitProcess(1);
@@ -2386,6 +2450,10 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(i).write(rust_renderer_unimplemented as *const () as usize);
         }
         table.add(0x2c / 4).write(rust_renderer_initialize as *const () as usize);
+        if unsafe_renderer_return_enabled() {
+            table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
+            table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
+        }
         let object = ptr::addr_of_mut!(RUST_RENDERER_OBJECT).cast::<u32>();
         ptr::write_bytes(object, 0, 0x4cc4 / 4);
         object.write(table as u32);
@@ -2423,10 +2491,43 @@ unsafe extern "thiscall" fn rust_render_load(
         ] {
             ptr::write_unaligned(bytes.add(offset).cast::<u32>(), value);
         }
+        if unsafe_renderer_return_enabled() {
+            let base = ENGINE_BASE.load(Ordering::Acquire) as usize;
+            if base == 0 { log("Rust renderer: missing engine base"); ExitProcess(1); }
+            if !_selector.is_null() {
+                let selection = ptr::addr_of_mut!(RUST_RENDERER_SELECTION).cast::<u8>();
+                let mut terminated = false;
+                for i in 0..256 {
+                    let mut byte = 0u8;
+                    let mut read = 0usize;
+                    if ReadProcessMemory(GetCurrentProcess(), _selector.wrapping_add(i).cast(),
+                        (&mut byte as *mut u8).cast(), 1, &mut read) == 0 || read != 1 {
+                        log("Rust renderer: unreadable renderer selection"); ExitProcess(1);
+                    }
+                    selection.add(i).write(byte);
+                    if byte == 0 { terminated = true; break; }
+                }
+                if !terminated { log("Rust renderer: renderer selection too long"); ExitProcess(1); }
+                ptr::write_unaligned(bytes.add(0x2c).cast::<u32>(), selection as u32);
+            }
+            if !_callback.is_null() {
+                let callback: unsafe extern "C" fn() = std::mem::transmute(_callback);
+                callback();
+            }
+            for (offset, value) in [
+                (0x460ad0, exchange.model_load_callback), (0x460acc, exchange.model_items_address),
+                (0x460ac8, exchange.model_count_address), (0x460abc, exchange.texture_registry_address),
+                (0x460ac4, exchange.effector_items_address), (0x460ac0, exchange.effector_registry_count_address),
+            ] { ptr::write_unaligned((base + offset) as *mut u32, value); }
+        }
         log("Rust renderer: experimental factory published placeholder registries; invoking vtable +0x2c");
         let initialize: unsafe extern "thiscall" fn(*mut c_void, *const c_char) -> u32 =
             std::mem::transmute(table.add(0x2c / 4).read());
-        initialize(object.cast(), _arg5 as *const c_char);
+        let initialized = initialize(object.cast(), _arg5 as *const c_char);
+        if unsafe_renderer_return_enabled() && initialized != 0 {
+            log("Rust renderer: UNSAFE returning incomplete renderer object to engine; crash or corruption likely");
+            return object.cast();
+        }
         log("Rust renderer: initializer unexpectedly returned; terminating");
         ExitProcess(1);
     }
@@ -4413,6 +4514,7 @@ pub fn main() {
                 log(&format!("fatal: Rust renderer requires the selected engine: {error}"));
                 std::process::exit(1);
             }
+            ENGINE_BASE.store(engine, Ordering::Release);
             for (site, bytes) in [
                 (0x13be04, [0xe8, 0x07, 0xfc, 0xff, 0xff]),
                 (0x13bec6, [0xe8, 0x45, 0xfb, 0xff, 0xff]),
@@ -4454,7 +4556,21 @@ pub fn main() {
                 interface.unknown_10[1] = path.as_ptr() as u32;
             }
             log("renderer trap synthetic test: invoking loader with isolated interface");
-            rust_render_load(ptr::null_mut(), 0, 0, ptr::null_mut(), (&mut interface as *mut shine_launcher::rendogl::factory::FactoryInterface32).cast(), 0, ptr::null_mut());
+            let callback = if unsafe_renderer_return_enabled() && std::env::var_os("SHINE_TEST_RUST_RENDERER_RETURN").is_some() {
+                synthetic_renderer_callback as *const () as *mut c_void
+            } else { ptr::null_mut() };
+            let result = rust_render_load(ptr::null_mut(), 0, 0, ptr::null_mut(), (&mut interface as *mut shine_launcher::rendogl::factory::FactoryInterface32).cast(), 0, callback);
+            if unsafe_renderer_return_enabled() && std::env::var_os("SHINE_TEST_RUST_RENDERER_RETURN").is_some() {
+                if result != ptr::addr_of_mut!(RUST_RENDERER_OBJECT).cast()
+                    || interface.texture_registry_address != ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY.items) as u32
+                    || !SYNTHETIC_RENDERER_CALLBACK_CALLED
+                    || ptr::read_unaligned((engine as usize + 0x460abc) as *const u32) != interface.texture_registry_address {
+                    log("renderer trap synthetic test: unsafe return mismatch");
+                    std::process::exit(2);
+                }
+                log("renderer trap synthetic test: unsafe object and registry output returned");
+                std::process::exit(0);
+            }
             log("renderer trap synthetic test unexpectedly returned");
             std::process::exit(2);
         }
