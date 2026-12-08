@@ -41,6 +41,47 @@ impl FontMetrics {
     }
 }
 
+#[repr(C)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct FontGlyph32 {
+    pub x: i16,
+    pub y: i16,
+    pub width: i16,
+    pub height: i16,
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct FontSlot32 {
+    pub slot_index: i32,
+    pub name: [u8; 64],
+    pub effector: u32,
+    pub inv_tex_width: f32,
+    pub inv_tex_height: f32,
+    pub line_height: i32,
+    pub glyph_spacing: i32,
+    pub glyph_count: i32,
+    pub space_advance: i32,
+    pub glyphs: [FontGlyph32; 255],
+}
+
+impl Default for FontSlot32 {
+    fn default() -> Self {
+        Self {
+            slot_index: 0,
+            name: [0; 64],
+            effector: 0,
+            inv_tex_width: 0.0,
+            inv_tex_height: 0.0,
+            line_height: 0,
+            glyph_spacing: 2,
+            glyph_count: 0,
+            space_advance: 4,
+            glyphs: [FontGlyph32::default(); 255],
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,5 +106,14 @@ mod tests {
         let mut max = 255i32.to_le_bytes().to_vec();
         max.resize(4 + 255 * 8, 0);
         assert_eq!(FontMetrics::parse(&max).unwrap().glyphs.len(), 255);
+    }
+
+    #[test]
+    fn font_slot_layout_matches_pe32() {
+        assert_eq!(std::mem::size_of::<FontGlyph32>(), 8);
+        assert_eq!(std::mem::size_of::<FontSlot32>(), 0x858);
+        assert_eq!(std::mem::offset_of!(FontSlot32, effector), 0x44);
+        assert_eq!(std::mem::offset_of!(FontSlot32, glyph_count), 0x58);
+        assert_eq!(std::mem::offset_of!(FontSlot32, glyphs), 0x60);
     }
 }

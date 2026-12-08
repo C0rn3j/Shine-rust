@@ -2635,6 +2635,128 @@ unsafe extern "thiscall" fn rust_renderer_sort_and_render_queued_effectors(
     }
 }
 
+unsafe fn load_renderer_fonts(renderer: *mut c_void) -> Result<(), String> {
+    if renderer.is_null() {
+        return Err("null renderer in load_renderer_fonts".into());
+    }
+    let tex_dir = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)?;
+    let data_dir = tex_dir.parent().ok_or("texture directory has no parent")?;
+    let system_dir = data_dir.join("System");
+    let fonts: [(&[u8], &str); 4] = [
+        (b"Font_medium", "font_medium.ofs"),
+        (b"Font_large", "font_large.ofs"),
+        (b"Font_Menu", "font_menu.ofs"),
+        (b"Font_BoldMenu", "font_boldmenu.ofs"),
+    ];
+    let mut loaded = 0usize;
+    for (slot_idx, (font_name, ofs_file)) in fonts.iter().enumerate() {
+        let eff_ptr = resolve_and_register_ui_effector(font_name, -1, 6)?;
+        let eff_rec = &*(eff_ptr as *const shine_launcher::rendogl::registry::EffectorRecord32);
+        let mut slot = shine_launcher::rendogl::font::FontSlot32::default();
+        slot.slot_index = slot_idx as i32;
+        slot.name[..font_name.len()].copy_from_slice(font_name);
+        if eff_rec.flags & 0x10000 == 0 {
+            slot.effector = eff_ptr as u32;
+            let ofs_path = system_dir.join(ofs_file);
+            if let Ok(bytes) = std::fs::read(&ofs_path) {
+                if let Ok(metrics) = shine_launcher::rendogl::font::FontMetrics::parse(&bytes) {
+                    let (tex_w, tex_h) = RUST_OWNED_EFFECTORS.with(|eff_slot| {
+                        let storage = eff_slot.borrow();
+                        storage.get(eff_rec.index as usize).and_then(|e| e.as_ref())
+                            .map_or((256, 256), |e| (e.texture_width.max(1), e.texture_height.max(1)))
+                    });
+                    slot.inv_tex_width = 1.0 / tex_w as f32;
+                    slot.inv_tex_height = 1.0 / tex_h as f32;
+                    slot.line_height = metrics.first_metric_word_6().unwrap_or(0) as i32;
+                    slot.glyph_count = metrics.glyphs.len() as i32;
+                    for (i, g) in metrics.glyphs.iter().enumerate().take(255) {
+                        slot.glyphs[i] = shine_launcher::rendogl::font::FontGlyph32 {
+                            x: i16::from_le_bytes([g[0], g[1]]),
+                            y: i16::from_le_bytes([g[2], g[3]]),
+                            width: i16::from_le_bytes([g[4], g[5]]),
+                            height: i16::from_le_bytes([g[6], g[7]]),
+                        };
+                    }
+                    loaded += 1;
+                }
+            }
+        }
+        let dst = renderer.cast::<u8>().add(0x38 + slot_idx * std::mem::size_of::<shine_launcher::rendogl::font::FontSlot32>());
+        ptr::write_unaligned(dst.cast::<shine_launcher::rendogl::font::FontSlot32>(), slot);
+    }
+    ptr::write_unaligned(renderer.cast::<u8>().add(0x42fc).cast::<i32>(), 0);
+    if loaded == 0 {
+        return Err("no .ofs font metrics loaded".into());
+    }
+    log(&format!("Rust renderer: loaded {loaded} font metric slots"));
+    Ok(())
+}
+
+unsafe extern "thiscall" fn rust_renderer_select_font_index(this: *mut c_void, index: i32) {
+    if this.is_null() {
+        return;
+    }
+    let clamped = if (0..=3).contains(&index) { index } else { 0 };
+    ptr::write_unaligned(this.cast::<u8>().add(0x42fc).cast::<i32>(), clamped);
+}
+
+unsafe extern "thiscall" fn rust_renderer_get_font_index(this: *mut c_void) -> i32 {
+    if this.is_null() {
+        return 0;
+    }
+    ptr::read_unaligned(this.cast::<u8>().add(0x42fc).cast::<i32>())
+}
+
+unsafe extern "thiscall" fn rust_renderer_get_selected_font_slot(this: *mut c_void) -> *mut c_void {
+    let idx = rust_renderer_get_font_index(this).clamp(0, 3) as usize;
+    this.cast::<u8>().add(0x38 + idx * std::mem::size_of::<shine_launcher::rendogl::font::FontSlot32>()).cast()
+}
+
+unsafe extern "thiscall" fn rust_renderer_get_font_glyph_size(
+    this: *mut c_void, ch: i32, out_w: *mut i32, out_h: *mut i32,
+) {
+    if this.is_null() || out_w.is_null() || out_h.is_null() {
+        return;
+    }
+    let slot_ptr = rust_renderer_get_selected_font_slot(this)
+        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+    let slot = &*slot_ptr;
+    let glyph_idx = (ch - 0x21).clamp(0, (slot.glyph_count - 1).max(0)) as usize;
+    let glyph = slot.glyphs.get(glyph_idx).copied().unwrap_or_default();
+    ptr::write_unaligned(out_w, glyph.width as i32);
+    ptr::write_unaligned(out_h, glyph.height as i32);
+}
+
+unsafe extern "thiscall" fn rust_renderer_draw_scaled_font_glyph(
+    this: *mut c_void, ch: i32, x: i32, y: i32, rgba: *const f32, scale_x: f32, scale_y: f32,
+) -> i32 {
+    if this.is_null() {
+        return 0;
+    }
+    let slot_ptr = rust_renderer_get_selected_font_slot(this)
+        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+    let slot = &*slot_ptr;
+    let mut idx = ch - 0x21;
+    if idx < 0 || idx >= slot.glyph_count {
+        idx = 0;
+    }
+    let glyph = slot.glyphs.get(idx as usize).copied().unwrap_or_default();
+    let w = if scale_x != 1.0 { (glyph.width as f32 * scale_x) as i32 } else { glyph.width as i32 };
+    let h = if scale_y != 1.0 { (glyph.height as f32 * scale_y) as i32 } else { glyph.height as i32 };
+    let dst_rect = [x, y, w, h];
+    let mut src_rect = [glyph.x as i32, glyph.y as i32, glyph.width as i32, glyph.height as i32];
+    rust_renderer_queue_partial_effector_quad(
+        this,
+        slot.effector as *mut c_void,
+        dst_rect.as_ptr(),
+        src_rect.as_mut_ptr(),
+        rgba,
+        slot.inv_tex_width,
+        slot.inv_tex_height,
+    );
+    w
+}
+
 // Slot +0xac is thiscall(name, unused), RET 8 in the original.
 unsafe extern "thiscall" fn rust_renderer_texture_load(
     _this: *mut c_void, name: *const u8, unused: u32,
@@ -2856,6 +2978,7 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
                     ptr::write_unaligned(_this.cast::<u8>().add(offset).cast::<u32>(), address);
                 }
                 RUST_ENGINE_CONTEXT.with(|slot| *slot.borrow_mut() = Some(context));
+                load_renderer_fonts(_this)?;
                 log("Rust renderer: UNSAFE engine-return mode retains window/context on initializer thread");
                 return Ok(renderer);
             }
@@ -2918,6 +3041,11 @@ unsafe extern "thiscall" fn rust_render_load(
         table.add(0xac / 4).write(rust_renderer_texture_load as *const () as usize);
         table.add(0xf4 / 4).write(rust_renderer_effector_pending as *const () as usize);
         if unsafe_renderer_return_enabled() {
+            table.add(0x0c / 4).write(rust_renderer_draw_scaled_font_glyph as *const () as usize);
+            table.add(0x10 / 4).write(rust_renderer_select_font_index as *const () as usize);
+            table.add(0x14 / 4).write(rust_renderer_get_font_index as *const () as usize);
+            table.add(0x18 / 4).write(rust_renderer_get_selected_font_slot as *const () as usize);
+            table.add(0x1c / 4).write(rust_renderer_get_font_glyph_size as *const () as usize);
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
             table.add(0x94 / 4).write(rust_renderer_queue_partial_effector_quad_by_index as *const () as usize);
