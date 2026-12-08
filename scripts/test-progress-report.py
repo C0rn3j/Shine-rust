@@ -99,7 +99,8 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "7d1d0", "address": "2007d1d0", "name": "round_dimension"},
                           {"rva": "10490", "address": "20010490", "name": "convert_lightmaps"},
                           {"rva": "10890", "address": "20010890", "name": "load_light_styles"},
-                          {"rva": "10c90", "address": "20010c90", "name": "allocate_lightmap_atlas"}],
+                          {"rva": "10c90", "address": "20010c90", "name": "allocate_lightmap_atlas"},
+                          {"rva": "12600", "address": "20012600", "name": "resolve_bsp_materials"}],
             "structs": [],
         }
         result = report.generate(inventory, renderer, root.parent / "Bin/RendOGL.dll")

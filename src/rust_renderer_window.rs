@@ -530,7 +530,8 @@ impl WindowContext {
     /// are not implemented; caller chooses the map explicitly.
     pub unsafe fn draw_slv_preview(&mut self, screen_h: i32, vp: [i32; 4],
         fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3],
-        meshes: &[shine_launcher::rendogl::slv_geometry::SurfaceMesh], lightmaps: &[u32]) -> Result<(), String>
+        meshes: &[shine_launcher::rendogl::slv_geometry::SurfaceMesh],
+        materials: &[Option<(u32, i32, i32)>], lightmaps: &[u32]) -> Result<(), String>
     {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -539,6 +540,9 @@ impl WindowContext {
         if vp[2] <= 0 || vp[3] <= 0 { return Err("invalid SLV viewport".into()); }
         if lightmaps.iter().any(|id| !self.registry_textures.contains(id)) {
             return Err("SLV lightmap is not owned by this context".into());
+        }
+        if materials.iter().flatten().any(|(id, w, h)| !self.registry_textures.contains(id) || *w <= 0 || *h <= 0) {
+            return Err("SLV material texture is invalid or not owned by this context".into());
         }
         let gl = self.ensure_2d_gl()?;
         let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
@@ -598,9 +602,15 @@ impl WindowContext {
                 }
                 new_list(id, 0x1300); // GL_COMPILE
                 for mesh in meshes {
-                    if let Some(index) = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len()) {
+                    let material = materials.get(mesh.texture_info).copied().flatten();
+                    let lightmap = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len())
+                        .map(|index| lightmaps[index]);
+                    if let Some((texture, _, _)) = material {
                         (gl.ui.enable)(0x0de1);
-                        (gl.ui.bind)(0x0de1, lightmaps[index]);
+                        (gl.ui.bind)(0x0de1, texture);
+                    } else if let Some(texture) = lightmap {
+                        (gl.ui.enable)(0x0de1);
+                        (gl.ui.bind)(0x0de1, texture);
                     } else {
                         (gl.ui.disable)(0x0de1);
                     }
@@ -608,11 +618,37 @@ impl WindowContext {
                     for &i in &mesh.indices {
                         let v = &mesh.vertices[i as usize];
                         (gl.ui.color)(v.color[0], v.color[1], v.color[2], v.color[3]);
+                        if let Some((_, w, h)) = material {
+                            let scale = if mesh.kind == 1 || mesh.kind == 2 { [1.0 / w as f32, 1.0 / h as f32] } else { [1.0, 1.0] };
+                            texcoord(v.texture_uv[0] * scale[0], v.texture_uv[1] * scale[1]);
+                        } else {
+                            texcoord(v.lightmap_uv[0], v.lightmap_uv[1]);
+                        }
+                        vertex(v.position[0], v.position[1], v.position[2]);
+                    }
+                    (gl.ui.end)();
+                }
+                (gl.ui.enable)(0x0be2);
+                (gl.ui.blend_func)(0x0306, 0); // GL_DST_COLOR, GL_ZERO
+                (gl.depth_mask)(0);
+                depth_func(0x0202); // GL_EQUAL
+                (gl.ui.color)(255, 255, 255, 255);
+                for mesh in meshes {
+                    if materials.get(mesh.texture_info).copied().flatten().is_none() { continue; }
+                    let Some(index) = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len()) else { continue; };
+                    (gl.ui.enable)(0x0de1);
+                    (gl.ui.bind)(0x0de1, lightmaps[index]);
+                    (gl.ui.begin)(4);
+                    for &i in &mesh.indices {
+                        let v = &mesh.vertices[i as usize];
                         texcoord(v.lightmap_uv[0], v.lightmap_uv[1]);
                         vertex(v.position[0], v.position[1], v.position[2]);
                     }
                     (gl.ui.end)();
                 }
+                (gl.ui.disable)(0x0be2);
+                depth_func(0x0203);
+                (gl.depth_mask)(1);
                 end_list();
                 self.slv_preview_list = Some((key.0, key.1, id));
                 id

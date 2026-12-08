@@ -46,6 +46,13 @@ pub fn normalize_archive_texture_name(name: &[u8]) -> Option<Vec<u8>> {
     Some(result)
 }
 
+/// Direct image fallback only. Script-defined effectors and sky/special
+/// surfaces are not equivalent to their name interpreted as a texture.
+pub fn direct_wall_texture_name(name: &[u8], flags: u32, has_script: bool) -> Option<Vec<u8>> {
+    if has_script || flags & 4 != 0 { return None; }
+    normalize_archive_texture_name(name)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum ResourceError {
     InvalidHeader,
@@ -388,6 +395,14 @@ impl<'a> ResourceArchive<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn direct_wall_material_rejects_scripts_and_special_flags() {
+        assert_eq!(direct_wall_texture_name(b"T00\\wall.tga", 0, false), Some(b"T00/wall".to_vec()));
+        assert_eq!(direct_wall_texture_name(b"T00/wall", 4, false), None);
+        assert_eq!(direct_wall_texture_name(b"T00/wall", 0, true), None);
+        assert_eq!(direct_wall_texture_name(b"../wall", 0, false), None);
+    }
 
     #[test]
     fn named_texture_loader_rejects_bad_names_and_missing_files() {

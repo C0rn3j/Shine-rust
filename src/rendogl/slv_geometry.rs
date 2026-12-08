@@ -98,6 +98,7 @@ pub struct PatchMesh {
 #[derive(Debug)]
 pub struct SurfaceMesh {
     pub texture_info: usize,
+    pub kind: i32,
     pub lightmap: i32,
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
@@ -143,7 +144,7 @@ impl Geometry {
             }
             (vertices, indices)
         };
-        Ok(Some(SurfaceMesh { texture_info, lightmap: surface.lightmap, vertices, indices }))
+        Ok(Some(SurfaceMesh { texture_info, kind: surface.kind, lightmap: surface.lightmap, vertices, indices }))
     }
 
     /// Uniform quadratic Bézier approximation. The original renderer uses

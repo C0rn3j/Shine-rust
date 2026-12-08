@@ -2070,6 +2070,8 @@ struct OwnedRendererModel {
     slv_lightmaps: Vec<Vec<u8>>,
     slv_lightmap_handles: Vec<u32>,
     slv_lightmap_upload_attempted: bool,
+    slv_material_handles: Vec<Option<(u32, i32, i32)>>,
+    slv_material_upload_attempted: bool,
     published_address: u32,
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
 }
@@ -3629,6 +3631,8 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 slv_lightmaps: Vec::new(),
                 slv_lightmap_handles: Vec::new(),
                 slv_lightmap_upload_attempted: false,
+                slv_material_handles: Vec::new(),
+                slv_material_upload_attempted: false,
                 published_address: null_addr,
                 _inline_storage: None,
             });
@@ -3744,6 +3748,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_COUNT = (index + 1) as u32;
         storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_fire: None, slv, slv_preview, slv_lightmaps,
             slv_lightmap_handles: Vec::new(), slv_lightmap_upload_attempted: false,
+            slv_material_handles: Vec::new(), slv_material_upload_attempted: false,
             published_address: addr, _inline_storage: inline_storage });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
@@ -4249,6 +4254,39 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                     has_slv = true;
                     RUST_ENGINE_CONTEXT.with(|slot| {
                         if let Some(context) = slot.borrow_mut().as_mut() {
+                            if !model.slv_material_upload_attempted {
+                                model.slv_material_upload_attempted = true;
+                                let geometry = &model.slv.as_ref().unwrap().prepared().geometry;
+                                let result = renderer_texture_directory(RUST_TEXTURE_DIRECTORY).and_then(|directory| {
+                                    let data = directory.parent().ok_or("texture directory has no parent")?;
+                                    let scripts = shine_launcher::rendogl::effector::EffectorScriptIndex::scan_directory(data)?;
+                                    let mut handles = Vec::with_capacity(geometry.texture_info.len());
+                                    for info in &geometry.texture_info {
+                                        let scripted = std::str::from_utf8(&info.name)
+                                            .ok().is_some_and(|name| scripts.get(name).is_some());
+                                        let Some(name) = shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, scripted) else {
+                                            handles.push(None);
+                                            continue;
+                                        };
+                                        let handle = shine_launcher::rendogl::resource::load_named_texture_source(
+                                            &directory, &name, 32 * 1024 * 1024, 32 * 1024 * 1024,
+                                        ).and_then(|source| {
+                                            let index = register_renderer_texture(context, &name, &source)?;
+                                            lookup_registered_texture_by_index(index as usize)
+                                        });
+                                        handles.push(handle.ok());
+                                    }
+                                    Ok::<_, String>(handles)
+                                });
+                                match result {
+                                    Ok(handles) => {
+                                        log(&format!("Rust renderer: SLV direct wall textures {}/{} resolved; scripted materials skipped",
+                                            handles.iter().flatten().count(), handles.len()));
+                                        model.slv_material_handles = handles;
+                                    }
+                                    Err(error) => log(&format!("Rust renderer: wall material preparation failed: {error}")),
+                                }
+                            }
                             if !model.slv_lightmap_upload_attempted {
                                 model.slv_lightmap_upload_attempted = true;
                                 for map in &model.slv_lightmaps {
@@ -4272,7 +4310,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 model.slv_lightmaps.clear();
                             }
                             if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
-                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_lightmap_handles) {
+                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_material_handles,
+                                &model.slv_lightmap_handles) {
                                 log(&format!("Rust renderer: SLV preview failed: {error}"));
                             } else {
                                 cleared_depth = true;

@@ -440,8 +440,14 @@ alongside geometry with explicitly supplied shift and channel order. The
 offline model was exercised on extracted map files, not compared against the
 DLL. The opt-in `SHINE_SLV_LIGHTMAP_PREVIEW=1` experimental renderer path
 uploads static lightmaps with assumed shift zero and RGB order, then draws
-preview surfaces using lightmap UVs modulated by vertex color. It does not
-render base wall materials, dynamic styles or original effectors, and does not
+preview surfaces using lightmap UVs. Direct archive-image wall materials are
+also attempted in the experimental preview. `ResolveBspSurfaceMaterials`
+(`0x20012600`) resolves material effectors and divides base UVs by the chosen
+image dimensions for element types 1 and 2; type 3 is not scaled in that
+block. The preview skips script-defined and flag-4 materials, substitutes
+vertex-color/lightmap-only geometry for missing sources, and approximates
+lightmap composition with a second multiplicative pass. It does not implement
+dynamic styles or original effectors, and does not
 discover the renderer's real overbright settings. It is not a DLL-equivalent
 rendering path and has not been runtime-verified.
 

@@ -2,13 +2,21 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x12600": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/rendogl/resource.rs::direct_wall_texture_name", "src/main.rs::rust_renderer_render_world_frame", "src/rust_renderer_window.rs::draw_slv_preview"],
+      "evidence": ["src/rendogl/resource.rs::direct_wall_material_rejects_scripts_and_special_flags", "OPENGL-STRUCT-RE.md"],
+      "notes": "Experimental preview direct archive textures only; scripts, special flags, animated/multilayer materials and original material sorting are not implemented. UV scaling inferred for planar and patch elements; GL path unverified."
+    },
     "0x10490": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/rendogl/lightmap.rs::convert_static_lightmaps", "src/rendogl/lightmap.rs::load_static_lightmaps", "src/main.rs::inspect_slv_for_renderer", "src/rust_renderer_window.rs::draw_slv_preview"],
       "evidence": ["src/rendogl/lightmap.rs::static_lightmaps_scale_and_swap", "src/rendogl/lightmap.rs::shipped_map_lighting_when_available", "OPENGL-STRUCT-RE.md"],
-      "notes": "Opt-in experimental SLV preview uploads normal-color SLighting with assumed shift 0 and RGB order. No base wall materials, dynamic styles, debug mode or runtime oracle."
+      "notes": "Opt-in experimental SLV preview uploads normal-color SLighting with assumed shift 0 and RGB order. Direct base texture subset only; no dynamic styles, debug mode or runtime oracle."
     },
     "0x10c90": {
       "implementation": "candidate",

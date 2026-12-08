@@ -122,8 +122,9 @@ the model-load callback has a separate generic abort. This is diagnostic only,
 not an implementation of the missing method.
 The experimental SLV geometry preview can optionally display static lightmaps
 with `SHINE_SLV_LIGHTMAP_PREVIEW=1`. This uses fixed shift zero and RGB order,
-not the original runtime settings. It does not render the base wall textures
-or dynamic lighting, and the GL preview has not been runtime-verified.
+not the original runtime settings. The preview also attempts direct
+archive-image wall materials; scripted effectors, special surfaces and dynamic
+lighting remain unsupported. The GL preview has not been runtime-verified.
 When `vid_fullscreen` is enabled, the Rust renderer requests a fullscreen
 display-mode switch by default and restores the previous mode on shutdown.
 Set `SHINE_RUST_RENDERER_BORDERLESS=1` to use a borderless window at the
