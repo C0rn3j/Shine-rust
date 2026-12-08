@@ -4,6 +4,25 @@
 
 use std::collections::HashSet;
 
+/// Resolve the simple `archive/entry` form used by the shipped startup
+/// textures. RendOGL 0x2007d230 normalizes slashes, derives an archive name
+/// and adds `.stx` before calling the engine path method. Complex paths and
+/// extensions are deliberately rejected until their behavior is verified.
+/// The returned archive is a name, not a filesystem path.
+pub fn split_startup_texture_name(name: &[u8]) -> Option<(Vec<u8>, &[u8])> {
+    let separator = name.iter().position(|&b| b == b'/' || b == b'\\')?;
+    let (archive, rest) = name.split_at(separator);
+    let entry = &rest[1..];
+    if archive.is_empty() || entry.is_empty()
+        || archive.iter().chain(entry).any(|&b| b == 0 || b == b'/' || b == b'\\' || b == b'.')
+        || archive.len() > 59 || entry.len() > 63 {
+        return None;
+    }
+    let mut filename = archive.to_vec();
+    filename.extend_from_slice(b".stx");
+    Some((filename, entry))
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum ResourceError {
     InvalidHeader,
@@ -241,6 +260,19 @@ impl<'a> ResourceArchive<'a> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn startup_names_split_without_guessing_complex_paths() {
+        assert_eq!(split_startup_texture_name(b"T00/white"), Some((b"T00.stx".to_vec(), &b"white"[..])));
+        assert_eq!(split_startup_texture_name(b"Lens\\dot_r"), Some((b"Lens.stx".to_vec(), &b"dot_r"[..])));
+        for invalid in [&b""[..], b"T00", b"/white", b"T00/", b"a/b/c",
+            b"a\\b/c", b"a.stx/b", b"a/b.png", b"a/\0b"] {
+            assert_eq!(split_startup_texture_name(invalid), None);
+        }
+        assert!(split_startup_texture_name(&[vec![b'a'; 59], b"/".to_vec(), vec![b'b'; 63]].concat()).is_some());
+        assert!(split_startup_texture_name(&[vec![b'a'; 60], b"/b".to_vec()].concat()).is_none());
+        assert!(split_startup_texture_name(&[b"a/".to_vec(), vec![b'b'; 64]].concat()).is_none());
+    }
+
     fn archive() -> Vec<u8> {
         let mut bytes = vec![0u8; 20 + 88 + 3];
         bytes[..4].copy_from_slice(b"SPCK");
@@ -367,17 +399,23 @@ mod tests {
         let dir = std::path::Path::new(&dir);
         let t00_bytes = std::fs::read(dir.join("T00.stx")).unwrap();
         let t00 = ResourceArchive::parse(&t00_bytes).unwrap();
-        let white = t00.load_texture_source(b"white", 1024 * 1024).unwrap().unwrap();
+        let (archive, entry) = split_startup_texture_name(b"T00/white").unwrap();
+        assert_eq!(archive, b"T00.stx");
+        let white = t00.load_texture_source(entry, 1024 * 1024).unwrap().unwrap();
         assert_eq!((white.width, white.height), (64, 64));
         assert!(white.pixels.iter().all(|pixel| *pixel == [255, 255, 255, 255]));
         // A later duplicate WHITE exists in this archive; engine lookup and
         // this reader both select the first matching entry.
         assert_eq!(t00.entries().iter().filter(|e| e.name.eq_ignore_ascii_case(b"WHITE")).count(), 2);
-        let notex = t00.load_texture_source(b"notex", 1024 * 1024).unwrap().unwrap();
+        let (archive, entry) = split_startup_texture_name(b"T00/notex").unwrap();
+        assert_eq!(archive, b"T00.stx");
+        let notex = t00.load_texture_source(entry, 1024 * 1024).unwrap().unwrap();
         assert_eq!((notex.width, notex.height, notex.pixels[0]), (64, 64, [255, 0, 0, 255]));
         let lens_bytes = std::fs::read(dir.join("Lens.stx")).unwrap();
         let lens = ResourceArchive::parse(&lens_bytes).unwrap();
-        let dot = lens.load_texture_source(b"dot_r", 1024 * 1024).unwrap().unwrap();
+        let (archive, entry) = split_startup_texture_name(b"Lens/dot_r").unwrap();
+        assert_eq!(archive, b"Lens.stx");
+        let dot = lens.load_texture_source(entry, 1024 * 1024).unwrap().unwrap();
         assert_eq!((dot.width, dot.height), (64, 64));
         assert_eq!(dot.pixels.len(), 4096);
         assert_eq!(lens.load_texture_source(b"dot_r", 4096), Err(ResourceError::OutputLimit));

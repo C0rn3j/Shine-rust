@@ -209,8 +209,19 @@ found each is 1788 bytes: a little-endian count of 223 followed by exactly
 223 eight-byte records. This validates framing for these assets only; it does
 not establish glyph field semantics or exercise the DLL.
 
-`InitializeDefaultAndFogTextures` (`0x20080ad0`) loads `T00_notex`,
-`T00_white` and `Lens_dot_r` into renderer +0x4378, +0x437c and +0x4380.
+`InitializeDefaultAndFogTextures` (`0x20080ad0`) loads `T00/notex`,
+`T00/white` and `Lens/dot_r` into renderer +0x4378, +0x437c and +0x4380.
+The slash spelling is present in the DLL at 0x200acac4, 0x200a31b8 and
+0x200acab8 respectively; earlier underscore spellings were incorrect.
+At 0x2007d230 the renderer normalizes slashes, constructs an archive name
+with `.stx`, and calls the engine object's vtable +0x18 to combine it with a
+directory. Complex names and the selector's ownership remain unverified.
+In the engine, the startup interface +0x0c points to `CRealShineApp`;
+its vtable +0x18 implementation at 0x10147aa0 joins the supplied directory
+and filename into the caller's output, or copies the filename when the
+directory pointer is null. It has no output capacity argument. This is path
+construction, not evidence that the file exists or that the Rust renderer
+can safely call it with arbitrary inputs.
 It generates `T00_fog` at +0x4388 as 256×32 four-byte pixels: RGB bytes are
 255 and alpha comes from `LookupFogFactor`, multiplied by 255 and converted
 via x87/`ftol`. Its exact rounding and exceptional behavior remain untested.

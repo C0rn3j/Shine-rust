@@ -595,7 +595,9 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         }
         let archive = shine_launcher::rendogl::resource::ResourceArchive::parse(&bytes)
             .map_err(|error| format!("diagnostic T00 archive invalid: {error:?}"))?;
-        let white = archive.load_texture_source(b"WHITE", 1024 * 1024)
+        let (_, entry) = shine_launcher::rendogl::resource::split_startup_texture_name(b"T00/white")
+            .ok_or("invalid diagnostic texture name")?;
+        let white = archive.load_texture_source(entry, 1024 * 1024)
             .map_err(|error| format!("diagnostic WHITE decode failed: {error:?}"))?
             .ok_or("diagnostic T00 has no WHITE entry")?;
         if white.width != 64 || white.height != 64
