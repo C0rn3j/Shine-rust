@@ -241,6 +241,7 @@ pub struct OwnedLevel32 {
     submodels: Box<[Submodel32]>,
     _texture_infos: Box<[TextureInfo32]>,
     _fallback_texture: Box<TextureInfo32>,
+    _surfaces: Box<[[u32; 13]]>,
     model_words: Box<[u32; 0x234 / 4]>,
 }
 
@@ -269,6 +270,9 @@ impl OwnedLevel32 {
             ptr(texture_infos.as_ptr() as usize)?
         };
         collision.attach_brush_sides(&prepared.collision, &prepared.geometry, texture_base, fallback_ptr)?;
+        let surfaces = vec![[0u32; 13]; prepared.geometry.surfaces.len().max(1)].into_boxed_slice();
+        let surfaces_base = ptr(surfaces.as_ptr() as usize)?;
+        collision.attach_leaf_faces(&prepared.collision, &prepared.geometry, surfaces_base)?;
         let mut model_words = Box::new([0u32; 0x234 / 4]);
         let count = |n: usize| i32::try_from(n).map(|v| v as u32).map_err(|_| RuntimeError::InvalidAddress);
         let r = collision.records();
@@ -301,6 +305,7 @@ impl OwnedLevel32 {
             submodels,
             _texture_infos: texture_infos,
             _fallback_texture: fallback_texture,
+            _surfaces: surfaces,
             model_words,
         })
     }
