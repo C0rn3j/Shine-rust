@@ -2240,6 +2240,28 @@ unsafe extern "C" fn rust_renderer_unimplemented() -> ! {
     ExitProcess(1)
 }
 
+// Each vtable entry needs a distinct target: a shared trap cannot recover the
+// slot from the return address. These never return, so they do not guess the
+// missing method's arguments or stack cleanup convention.
+unsafe extern "C" fn rust_renderer_missing_slot<const SLOT: usize>() -> ! {
+    log(&format!("Rust renderer: unimplemented virtual method slot +{:#05x}; aborting before returning to engine", SLOT * 4));
+    std::process::abort()
+}
+
+macro_rules! renderer_missing_slots {
+    ($($slot:literal),* $(,)?) => {
+        [$(rust_renderer_missing_slot::<$slot> as unsafe extern "C" fn() -> !),*]
+    };
+}
+
+const RENDERER_MISSING_SLOTS: [unsafe extern "C" fn() -> !; 0x118 / 4] = renderer_missing_slots![
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+    32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
+    48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
+    64, 65, 66, 67, 68, 69,
+];
+
 unsafe extern "thiscall" fn rust_renderer_begin_frame(
     _this: *mut c_void, _arg1: u32, separation: f32, _arg3: u32, _arg4: u32,
 ) -> u32 {
@@ -2446,8 +2468,8 @@ unsafe extern "thiscall" fn rust_render_load(
             ExitProcess(1);
         }
         let table = ptr::addr_of_mut!(RUST_RENDERER_VTABLE).cast::<usize>();
-        for i in 0..(0x118 / 4) {
-            table.add(i).write(rust_renderer_unimplemented as *const () as usize);
+        for (i, trap) in RENDERER_MISSING_SLOTS.iter().enumerate() {
+            table.add(i).write(*trap as usize);
         }
         table.add(0x2c / 4).write(rust_renderer_initialize as *const () as usize);
         if unsafe_renderer_return_enabled() {
@@ -4569,6 +4591,17 @@ pub fn main() {
                     std::process::exit(2);
                 }
                 log("renderer trap synthetic test: unsafe object and registry output returned");
+                if let Ok(value) = std::env::var("SHINE_TEST_RUST_RENDERER_MISSING_SLOT") {
+                    let slot = value.parse::<usize>().ok().filter(|&v| v < 0x118 / 4 && ![11, 15, 16].contains(&v));
+                    if let Some(slot) = slot {
+                        let table = ptr::read(result.cast::<*const usize>());
+                        let function: unsafe extern "thiscall" fn(*mut c_void) -> ! =
+                            std::mem::transmute(ptr::read(table.add(slot)));
+                        function(result);
+                    }
+                    log("renderer trap synthetic test: invalid missing slot");
+                    std::process::exit(2);
+                }
                 std::process::exit(0);
             }
             log("renderer trap synthetic test unexpectedly returned");

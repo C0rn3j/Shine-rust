@@ -103,6 +103,9 @@ For a deliberately unsafe engine-integration experiment, set
 attempts to keep a visible window/context and return the incomplete renderer
 to the engine. Its frame slots draw a diagnostic texture, not the game scene;
 most slots and registries are missing and an unsupported virtual call aborts.
+The abort log reports the missing vtable byte offset (for example `+0x100`);
+the model-load callback has a separate generic abort. This is diagnostic only,
+not an implementation of the missing method.
 It may crash, corrupt rendering, or damage game data; use a disposable game
 copy and Wine prefix, not valuable saves or settings. Fullscreen, reset,
 resource ownership, and orderly shutdown are not implemented. A visible

@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x295c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/rendogl/fan.rs::append", "src/rendogl/fan.rs::check_capacity"],
+      "evidence": ["src/rendogl/fan.rs::formats_and_relative_indices", "src/rendogl/fan.rs::strict_limits_and_atomic_rejections"],
+      "notes": "Portable 2D batch layout and index expansion only. Rejects invalid indices, oversized fans and unsupported formats rather than reproducing unsafe behavior; zeroes unwritten bytes. Caller must flush and retry. Not connected to renderer ABI, GPU submission, or engine; no DLL oracle."
+    },
     "0x44f90": {
       "implementation": "candidate",
       "verification": "unverified",
