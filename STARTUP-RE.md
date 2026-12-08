@@ -196,8 +196,11 @@ construct an ABI-compatible system interface or vtable. It captures a seed
 (Windows `timeGetTime`, Linux wall-clock fallback) without implementing MSVCRT
 `srand`. The partial app initializer restores the original argument list and
 models the fixed `../Data/Shine.spk` call to the return-zero stub; it does not
-open a package or reproduce the original log header. It stops before system and
-device initialization. The Windows DLL-backed launcher supplies
+open a package or reproduce the original log header. The system initializer's
+CPU probe reads CPUID leaf 1 on x86, masking EAX to `0x3fff` and mapping EDX
+bits 23/25 to engine flags `0x2`/`0x8`. Non-x86 or unavailable leaf 1 stops.
+Legacy classification, CPU logging and timer calibration remain unimplemented;
+startup stops before calibration and later device callbacks. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
 arguments instead. The model does not publish engine globals or a pointer
 sentinel. Only simple ASCII profile basenames are
@@ -368,7 +371,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then stops at the
-  `InitializeSystemAndDevices` (`10147950`); no DLL is loaded.
+  timer calibration within `DetectCpuAndCalibrateTimer` (`1013b230`); no DLL is loaded.
 
 ### Clear helpers
 

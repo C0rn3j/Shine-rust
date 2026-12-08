@@ -32,7 +32,8 @@ pub enum StartupError {
     ProfileReadFailed(io::ErrorKind),
     UnsupportedProfileLine(usize),
     WorkingDirectoryFailed(io::ErrorKind),
-    MissingSystemInitialization { profile: Vec<u8>, dedicated: bool },
+    CpuProbeUnavailable,
+    MissingTimerCalibration { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -45,9 +46,43 @@ impl fmt::Display for StartupError {
             Self::ProfileReadFailed(kind) => write!(f, "cannot read selected profile: {kind:?}; no game was launched"),
             Self::UnsupportedProfileLine(line) => write!(f, "unsupported selected profile record at line {line}; no game was launched"),
             Self::WorkingDirectoryFailed(kind) => write!(f, "cannot capture startup working directory: {kind:?}; no game was launched"),
-            Self::MissingSystemInitialization { profile, dedicated } => write!(f, "startup stopped at InitializeSystemAndDevices (ShineEng RVA 0x147950), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::CpuProbeUnavailable => write!(f, "CPUID leaf 1 unavailable; no game was launched"),
+            Self::MissingTimerCalibration { profile, dedicated } => write!(f, "startup stopped at DetectCpuAndCalibrateTimer calibration (ShineEng RVA 0x13b230), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
+}
+
+/// CPU signature and feature bits used by the original legacy detector.
+#[derive(Debug, PartialEq, Eq)]
+pub struct CpuFeatures {
+    pub signature: u32,
+    pub flags: u32,
+}
+
+pub fn decode_cpu_features(eax: u32, edx: u32) -> CpuFeatures {
+    CpuFeatures {
+        signature: eax & 0x3fff,
+        flags: if edx & (1 << 23) != 0 { 2 } else { 0 }
+            | if edx & (1 << 25) != 0 { 8 } else { 0 },
+    }
+}
+
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+pub fn probe_cpu_features() -> Result<CpuFeatures, StartupError> {
+    #[cfg(target_arch = "x86")]
+    use std::arch::x86::__cpuid;
+    #[cfg(target_arch = "x86_64")]
+    use std::arch::x86_64::__cpuid;
+    // The original also assumes CPUID is available; leaf availability is
+    // checked here so an unsupported leaf is never interpreted as leaf 1.
+    if __cpuid(0).eax < 1 { return Err(StartupError::CpuProbeUnavailable); }
+    let leaf = __cpuid(1);
+    Ok(decode_cpu_features(leaf.eax, leaf.edx))
+}
+
+#[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
+pub fn probe_cpu_features() -> Result<CpuFeatures, StartupError> {
+    Err(StartupError::CpuProbeUnavailable)
 }
 
 /// Native-owned model of the observed constructor state. The original creates
@@ -172,7 +207,8 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     }).ok_or(StartupError::AllocationFailed(0x48))?;
     let _app = construct_app(std::env::current_dir())?;
     let _initializer = begin_app_initialization(args, startup_clock());
-    Err(StartupError::MissingSystemInitialization { profile: name, dedicated })
+    let _cpu = probe_cpu_features()?;
+    Err(StartupError::MissingTimerCalibration { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -228,5 +264,13 @@ mod tests {
         assert_eq!(init.seed, 123);
         assert_eq!(init.arguments, [b"".to_vec(), b"-safe".to_vec()]);
         assert_eq!(init.package_path, b"../Data/Shine.spk");
+    }
+
+    #[test]
+    fn cpu_signature_and_flags_follow_leaf_one_bits() {
+        assert_eq!(decode_cpu_features(0xffffabcd, 0), CpuFeatures { signature: 0x2bcd, flags: 0 });
+        assert_eq!(decode_cpu_features(0, 1 << 23), CpuFeatures { signature: 0, flags: 2 });
+        assert_eq!(decode_cpu_features(0, 1 << 25), CpuFeatures { signature: 0, flags: 8 });
+        assert_eq!(decode_cpu_features(0, (1 << 23) | (1 << 25)), CpuFeatures { signature: 0, flags: 10 });
     }
 }

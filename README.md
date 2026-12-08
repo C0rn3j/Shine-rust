@@ -79,7 +79,8 @@ The experimental engine reads `Profiles.ini` using a limited ordinary-text
 parser, selects the profile filename (default `Shine.ini`), reads that profile
 using the same limited parser, initializes command-line state, and constructs
 an owned application model. It captures a clock seed and models the start of
-application initialization, then stops before system/device initialization.
+application initialization, then probes CPU signature and feature bits. It
+stops before timer calibration and the remaining system/device initialization.
 Only simple ASCII profile filenames are supported. Unsupported records and read errors stop early; the
 configuration parser and engine startup are not complete or DLL-equivalent.
 
@@ -172,8 +173,9 @@ console diagnostics rather than the original Win32 log window and is not an
 ABI-compatible engine object. The initial app-initializer model restores the
 original argument list and models a package-registration call that reaches a
 return-zero stub; it does not open an archive. It retains a seed but does not
-seed or emulate MSVCRT's random generator. Startup stops before system/device
-initialization. It does not load
+seed or emulate MSVCRT's random generator. The CPU probe models only the
+legacy signature mask and MMX/SSE flags; startup stops before timer calibration
+and remaining system/device initialization. It does not load
 game assets, create a window, or run the game. It is a startup scaffold, not
 a playable port. The Windows DLL-backed launcher uses the raw ANSI WinMain
 command line and the engine's splitting rules; standalone native executables

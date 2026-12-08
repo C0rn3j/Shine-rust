@@ -2,13 +2,21 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x13b230": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::decode_cpu_features", "src/native_startup.rs::probe_cpu_features"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
+      "notes": "Models signature and MMX/SSE bits only; legacy CPU classification, logging, receiver state, calibration and error paths remain unimplemented. Host CPUID is not a DLL oracle."
+    },
     "0x13cc30": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::begin_app_initialization", "src/native_startup.rs::attempt"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
-      "notes": "Models initial argument reassignment and package stub only; no ABI globals, MSVCRT srand, original log header, or system initialization. Stops before InitializeSystemAndDevices."
+      "notes": "Models initial argument reassignment and package stub only; no ABI globals, MSVCRT srand, original log header, or complete system initialization. CPU probe begins, but timer calibration and device callbacks remain unimplemented."
     },
     "0x14d1b0": {
       "implementation": "candidate",
