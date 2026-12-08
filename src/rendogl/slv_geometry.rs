@@ -360,4 +360,27 @@ mod tests {
         }
         assert!(count > 0);
     }
+
+    #[test]
+    fn shipped_wall_material_coverage_when_available() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        let path = data.join("Maps/enter.SLV");
+        if !path.is_file() { return; }
+        let geometry = Geometry::parse(&std::fs::read(path).unwrap()).unwrap();
+        let scripts = super::super::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let mut direct = 0;
+        let mut simple = 0;
+        let mut complex = 0;
+        for info in &geometry.texture_info {
+            let script = std::str::from_utf8(&info.name).ok().and_then(|n| scripts.get(n));
+            if let Some(script) = script {
+                if super::super::resource::wall_script_texture(script).is_some() { simple += 1; }
+                else { complex += 1; }
+            } else if super::super::resource::direct_wall_texture_name(&info.name, info.flags, false).is_some() {
+                direct += 1;
+            }
+        }
+        eprintln!("enter material records: {direct} direct, {simple} supported scripts, {complex} unsupported scripts");
+        assert!(direct > 0 && simple > 0);
+    }
 }

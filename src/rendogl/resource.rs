@@ -107,6 +107,74 @@ pub fn simple_wall_script_texture(tokens: &[String]) -> Option<Vec<u8>> {
     layer
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct WallScriptTexture {
+    pub name: Vec<u8>,
+    pub use_lightmap: bool,
+}
+
+/// Two-layer lightmap * diffuse and one-layer NoLightmap forms found in the
+/// extracted enter map. Material names affect physics, which this preview does
+/// not implement. All other unrecognized blocks remain unsupported.
+pub fn wall_script_texture(tokens: &[String]) -> Option<WallScriptTexture> {
+    if let Some(name) = simple_wall_script_texture(tokens) {
+        return Some(WallScriptTexture { name, use_lightmap: true });
+    }
+    let mut i = 0;
+    let mut no_lightmap = false;
+    let mut lightmap_layer = false;
+    let mut saw_params = false;
+    let mut diffuse: Option<Vec<u8>> = None;
+    while i < tokens.len() {
+        let name = tokens.get(i)?.as_str();
+        i += 1;
+        if name == "layer" && tokens.get(i)?.as_str() != "(" { i += 1; }
+        if tokens.get(i)?.as_str() != "(" { return None; }
+        i += 1;
+        let start = i;
+        while tokens.get(i)?.as_str() != ")" {
+            if tokens[i] == "(" { return None; }
+            i += 1;
+        }
+        let block = &tokens[start..i];
+        i += 1;
+        match name {
+            "shinemap" if !no_lightmap && block.len() == 1 && block[0] == "nolightmap" => no_lightmap = true,
+            "params" if !saw_params => {
+                saw_params = true;
+                let mut j = 0;
+                while j < block.len() {
+                    if block[j] == "material" && block.get(j + 1)?.as_str() == "="
+                        && !matches!(block.get(j + 2)?.as_str(), "(" | ")" | "=") {
+                        j += 3;
+                    } else { return None; }
+                }
+            }
+            "layer" if block.iter().map(String::as_str).eq(["map", "=", "$lightmap"]) => {
+                if lightmap_layer || diffuse.is_some() || no_lightmap { return None; }
+                lightmap_layer = true;
+            }
+            "layer" if diffuse.is_none() => {
+                let mut plain = block.to_vec();
+                if lightmap_layer {
+                    if plain.len() < 2 || plain[plain.len() - 2] != "blend"
+                        || plain.last()?.split_whitespace().collect::<Vec<_>>() != ["dst_color", "zero"] {
+                        return None;
+                    }
+                    plain.truncate(plain.len() - 2);
+                }
+                let mut normalized = vec!["layer".to_string(), "(".to_string()];
+                normalized.extend(plain);
+                normalized.push(")".into());
+                diffuse = Some(simple_wall_script_texture(&normalized)?);
+            }
+            _ => return None,
+        }
+    }
+    if no_lightmap && lightmap_layer { return None; }
+    Some(WallScriptTexture { name: diffuse?, use_lightmap: !no_lightmap })
+}
+
 /// Default on; only the explicit value "0" disables static lightmaps.
 pub fn lightmap_preview_enabled(value: Option<&std::ffi::OsStr>) -> bool {
     value != Some(std::ffi::OsStr::new("0"))
@@ -485,6 +553,19 @@ mod tests {
         let body = scripts.get("WALLNAME").unwrap();
         assert_eq!(simple_wall_script_texture(body), Some(b"t00/wall".to_vec()));
         assert!(scripts.get("missing").is_none());
+    }
+
+    #[test]
+    fn wall_script_handles_lightmap_multiply_and_unlit() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let lit = tokens("Params ( Material = metal ) Layer '0' ( Map = $lightmap ) Layer '1' ( Map = tech_2/t2_2f4z Blend 'DST_COLOR ZERO' )");
+        assert_eq!(wall_script_texture(&lit), Some(WallScriptTexture { name: b"tech_2/t2_2f4z".to_vec(), use_lightmap: true }));
+        let unlit = tokens("ShineMap ( NoLightmap ) Params ( Material = mud ) Layer '0' ( Map = t00/clgauge )");
+        assert_eq!(wall_script_texture(&unlit), Some(WallScriptTexture { name: b"t00/clgauge".to_vec(), use_lightmap: false }));
+        let wrong_blend = tokens("Layer ( Map = $lightmap ) Layer ( Map = t00/x Blend 'ONE ONE' )");
+        assert_eq!(wall_script_texture(&wrong_blend), None);
+        let conflict = tokens("Layer ( Map = $lightmap ) ShineMap ( NoLightmap ) Layer ( Map = t00/x Blend 'DST_COLOR ZERO' )");
+        assert_eq!(wall_script_texture(&conflict), None);
     }
 
     #[test]

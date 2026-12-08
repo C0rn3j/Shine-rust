@@ -448,7 +448,13 @@ image dimensions for element types 1 and 2; type 3 is not scaled in that
 block. `EffectorCompileLayer` (`0x2003ced0`) distinguishes ordinary texture,
 environment and lightmap coordinate generation. The preview supports one
 static-map layer with ordinary UVs, optional identity color/alpha, and a
-limited opaque Params subset. Cull, mipmap and dynamic-lighting directives
+limited opaque Params subset. It also recognizes the extracted `enter.SLV`
+scripts' `$lightmap` then diffuse `DST_COLOR ZERO` pattern, and a static map
+with `ShineMap ( NoLightmap )`; material-name metadata is not executed. The
+preview renders the multiply in reverse order and uses its existing vertex
+color behavior, so equivalence is not established. The extracted map test
+classifies 21 direct, 2164 supported scripted, and 3390 unsupported scripted
+texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives
 in that subset are accepted as approximations, not fully implemented. It skips
 other script-defined and flag-4 materials, substitutes
 vertex-color/lightmap-only geometry for missing sources, and approximates

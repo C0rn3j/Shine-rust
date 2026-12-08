@@ -2070,7 +2070,7 @@ struct OwnedRendererModel {
     slv_lightmaps: Vec<Vec<u8>>,
     slv_lightmap_handles: Vec<u32>,
     slv_lightmap_upload_attempted: bool,
-    slv_material_handles: Vec<Option<(u32, i32, i32)>>,
+    slv_material_handles: Vec<Option<(u32, i32, i32, bool)>>,
     slv_material_upload_attempted: bool,
     published_address: u32,
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
@@ -4262,27 +4262,33 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let data = directory.parent().ok_or("texture directory has no parent")?;
                                     let scripts = shine_launcher::rendogl::effector::EffectorScriptIndex::scan_directory(data)?;
                                     let mut handles = Vec::with_capacity(geometry.texture_info.len());
+                                    let mut resolved = std::collections::HashMap::<Vec<u8>, Option<(u32, i32, i32)>>::new();
                                     for info in &geometry.texture_info {
                                         let script = std::str::from_utf8(&info.name).ok().and_then(|name| scripts.get(name));
-                                        let name = if info.flags & 4 != 0 { None }
+                                        let material = if info.flags & 4 != 0 { None }
                                             else if let Some(script) = script {
-                                                shine_launcher::rendogl::resource::simple_wall_script_texture(script)
+                                                shine_launcher::rendogl::resource::wall_script_texture(script)
                                             } else {
                                                 shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, false)
+                                                    .map(|name| shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true })
                                             };
-                                        let Some(name) = name else {
+                                        let Some(material) = material else {
                                             handles.push(None);
                                             continue;
                                         };
-                                        let handle = lookup_registered_texture_info(&name).or_else(|_| {
-                                            shine_launcher::rendogl::resource::load_named_texture_source(
-                                                &directory, &name, 32 * 1024 * 1024, 32 * 1024 * 1024,
-                                            ).and_then(|source| {
-                                                let index = register_renderer_texture(context, &name, &source)?;
-                                                lookup_registered_texture_by_index(index as usize)
-                                            })
+                                        let name = material.name;
+                                        let key = name.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
+                                        let handle = *resolved.entry(key).or_insert_with(|| {
+                                            lookup_registered_texture_info(&name).or_else(|_| {
+                                                shine_launcher::rendogl::resource::load_named_texture_source(
+                                                    &directory, &name, 32 * 1024 * 1024, 32 * 1024 * 1024,
+                                                ).and_then(|source| {
+                                                    let index = register_renderer_texture(context, &name, &source)?;
+                                                    lookup_registered_texture_by_index(index as usize)
+                                                })
+                                            }).ok()
                                         });
-                                        handles.push(handle.ok());
+                                        handles.push(handle.map(|(id, w, h)| (id, w, h, material.use_lightmap)));
                                     }
                                     Ok::<_, String>(handles)
                                 });
