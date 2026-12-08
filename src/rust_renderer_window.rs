@@ -745,6 +745,52 @@ impl WindowContext {
         Ok(())
     }
 
+    pub unsafe fn draw_texture_subrect_2d(
+        &mut self,
+        gl_texture: u32,
+        dst: [i32; 4],
+        uv: [f32; 4],
+        rgba: [f32; 4],
+        blend: bool,
+    ) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("2D texture subrect drawing requires the owning WGL context and DC".into());
+        }
+        if !self.registry_textures.contains(&gl_texture) {
+            return Err("2D texture subrect texture is not owned by this context".into());
+        }
+        let gl = self.ensure_2d_gl()?;
+        (gl.ui.disable)(0x0b44); // GL_CULL_FACE
+        (gl.ui.disable)(0x0b71); // GL_DEPTH_TEST
+        (gl.ui.enable)(0x0de1); // GL_TEXTURE_2D
+        if blend {
+            (gl.ui.enable)(0x0be2); // GL_BLEND
+            (gl.ui.blend_func)(0x0302, 0x0303);
+        } else {
+            (gl.ui.disable)(0x0be2);
+        }
+        (gl.depth_mask)(0);
+        let to_u8 = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+        (gl.ui.color)(to_u8(rgba[0]), to_u8(rgba[1]), to_u8(rgba[2]), to_u8(rgba[3]));
+        (gl.ui.bind)(0x0de1, gl_texture);
+        (gl.ui.begin)(7); // GL_QUADS
+        (gl.ui.tex_coord_f32)(uv[0], uv[1]);
+        (gl.ui.vertex_i32)(dst[0], dst[1]);
+        (gl.ui.tex_coord_f32)(uv[2], uv[1]);
+        (gl.ui.vertex_i32)(dst[0] + dst[2], dst[1]);
+        (gl.ui.tex_coord_f32)(uv[2], uv[3]);
+        (gl.ui.vertex_i32)(dst[0] + dst[2], dst[1] + dst[3]);
+        (gl.ui.tex_coord_f32)(uv[0], uv[3]);
+        (gl.ui.vertex_i32)(dst[0], dst[1] + dst[3]);
+        (gl.ui.end)();
+        (gl.ui.bind)(0x0de1, 0);
+        (gl.ui.color)(255, 255, 255, 255);
+        let error = (gl.get_error)();
+        if error != 0 { return Err(format!("2D texture subrect GL error {error:#x}")); }
+        Ok(())
+    }
+
     pub unsafe fn clear_buffers(&mut self, r: f32, g: f32, b: f32, a: f32, mask: u32) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {

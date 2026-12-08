@@ -3897,6 +3897,83 @@ unsafe extern "thiscall" fn rust_renderer_draw_texture_quad_by_registry_index(
     rust_renderer_draw_texture_quad_2d(this, texture, x, y, width, height, flags);
 }
 
+unsafe extern "thiscall" fn rust_renderer_draw_texture_subrect_2d(
+    _this: *mut c_void,
+    texture: *const c_void,
+    screen_rect: *const [i32; 4],
+    src_rect: *mut i32,
+    rgba_color: *const [f32; 4],
+    draw_flags: u32,
+) -> u32 {
+    if texture.is_null() || screen_rect.is_null() || src_rect.is_null() {
+        return 0;
+    }
+    let rec = &*texture.cast::<shine_launcher::rendogl::registry::TextureRecord32>();
+    let sw = rec.width.max(1) as i32;
+    let sh = rec.height.max(1) as i32;
+    let dst = ptr::read_unaligned(screen_rect);
+    let sx = ptr::read_unaligned(src_rect);
+    let sy = ptr::read_unaligned(src_rect.add(1));
+    let mut s_w = ptr::read_unaligned(src_rect.add(2));
+    let mut s_h = ptr::read_unaligned(src_rect.add(3));
+    if s_w < 0 {
+        s_w = sw;
+        ptr::write_unaligned(src_rect.add(2), s_w);
+    }
+    if s_h < 0 {
+        s_h = sh;
+        ptr::write_unaligned(src_rect.add(3), s_h);
+    }
+    let uv = [
+        sx as f32 / sw as f32,
+        sy as f32 / sh as f32,
+        (sx + s_w) as f32 / sw as f32,
+        (sy + s_h) as f32 / sh as f32,
+    ];
+    let (rgba, blend) = if draw_flags < 4 {
+        let color = if (draw_flags & 2) != 0 && !rgba_color.is_null() {
+            ptr::read_unaligned(rgba_color)
+        } else {
+            [1.0, 1.0, 1.0, 1.0]
+        };
+        (color, (draw_flags & 1) != 0)
+    } else {
+        let color = if !rgba_color.is_null() {
+            ptr::read_unaligned(rgba_color)
+        } else {
+            [1.0, 1.0, 1.0, 1.0]
+        };
+        (color, (draw_flags & 0x65) != 0)
+    };
+    let result = RUST_ENGINE_CONTEXT.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        slot.as_mut()
+            .ok_or_else(|| "no context on subrect draw thread".to_string())
+            .and_then(|context| context.draw_texture_subrect_2d(rec.gl_handle, dst, uv, rgba, blend))
+    });
+    if let Err(error) = result {
+        log(&format!("Rust renderer: +0x07c draw_texture_subrect_2d failed: {error}; aborting"));
+        std::process::abort();
+    }
+    1
+}
+
+unsafe extern "thiscall" fn rust_renderer_draw_texture_subrect_2d_by_index(
+    this: *mut c_void,
+    index: i32,
+    screen_rect: *const [i32; 4],
+    src_rect: *mut i32,
+    rgba_color: *const [f32; 4],
+    draw_flags: u32,
+) -> u32 {
+    let registry = ptr::addr_of!(RUST_TEXTURE_REGISTRY);
+    if index < 0 || (index as usize) >= (*registry).items.len() {
+        return 0;
+    }
+    let texture = (*registry).items[index as usize] as *const c_void;
+    rust_renderer_draw_texture_subrect_2d(this, texture, screen_rect, src_rect, rgba_color, draw_flags)
+}
+
 unsafe extern "thiscall" fn rust_renderer_set_fog_parameters(
     this: *mut c_void,
     config: *const u32,
@@ -4409,6 +4486,8 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x58 / 4).write(rust_renderer_clear_buffers as *const () as usize);
             table.add(0x70 / 4).write(rust_renderer_draw_texture_quad_by_registry_index as *const () as usize);
             table.add(0x74 / 4).write(rust_renderer_draw_texture_quad_2d as *const () as usize);
+            table.add(0x7c / 4).write(rust_renderer_draw_texture_subrect_2d as *const () as usize);
+            table.add(0x80 / 4).write(rust_renderer_draw_texture_subrect_2d_by_index as *const () as usize);
             table.add(0x94 / 4).write(rust_renderer_queue_partial_effector_quad_by_index as *const () as usize);
             table.add(0x98 / 4).write(rust_renderer_queue_partial_effector_quad as *const () as usize);
             table.add(0xa0 / 4).write(rust_renderer_reset_render_queue as *const () as usize);
