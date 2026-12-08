@@ -2,6 +2,7 @@
 //! Curved patches and effect elements are retained but are not rendered here.
 
 use super::resource::{ResourceArchive, ResourceError};
+use super::lightmap::{self, LightmapError, StyleAtlases};
 
 const ENTRY_LIMIT: usize = 32 * 1024 * 1024;
 
@@ -48,6 +49,35 @@ pub struct Geometry {
     pub indices: Vec<i32>,
     pub surfaces: Vec<Surface>,
     pub leaf_faces: Vec<usize>,
+}
+
+/// Offline map data; no renderer handles, uploads, or dynamic style updates.
+#[derive(Debug)]
+pub struct LitGeometry {
+    pub geometry: Geometry,
+    pub static_lightmaps: Option<Vec<Vec<u8>>>,
+    pub style_atlases: Option<StyleAtlases>,
+}
+
+#[derive(Debug)]
+pub enum LitGeometryError {
+    Geometry(GeometryError),
+    Lightmap(LightmapError),
+}
+
+impl LitGeometry {
+    /// Settings are supplied explicitly: discovering the renderer/map
+    /// overbright difference and channel order remains a separate operation.
+    pub fn parse(bytes: &[u8], shift: u32, swap_red_blue: bool) -> Result<Self, LitGeometryError> {
+        let geometry = Geometry::parse(bytes).map_err(LitGeometryError::Geometry)?;
+        let archive = ResourceArchive::parse(bytes)
+            .map_err(|error| LitGeometryError::Lightmap(LightmapError::Resource(error)))?;
+        let static_lightmaps = lightmap::load_static_lightmaps(&archive, shift, swap_red_blue, ENTRY_LIMIT)
+            .map_err(LitGeometryError::Lightmap)?;
+        let style_atlases = lightmap::load_style_atlases(&archive, swap_red_blue, ENTRY_LIMIT)
+            .map_err(LitGeometryError::Lightmap)?;
+        Ok(Self { geometry, static_lightmaps, style_atlases })
+    }
 }
 
 #[derive(Debug)]
@@ -296,8 +326,9 @@ mod tests {
         for item in std::fs::read_dir(directory).unwrap() {
             let path = item.unwrap().path();
             if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("slv")) { continue; }
-            let geometry = Geometry::parse(&std::fs::read(&path).unwrap())
+            let map = LitGeometry::parse(&std::fs::read(&path).unwrap(), 0, false)
                 .unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
+            let geometry = map.geometry;
             for (i, surface) in geometry.surfaces.iter().enumerate() {
                 if (1..=3).contains(&surface.kind) {
                     geometry.surface_mesh(i, 2)

@@ -431,10 +431,15 @@ between renderer and map overbright settings; if their bitwise OR exceeds
 division. Alpha is 255, and a global format flag swaps red and blue. The
 separate debug color mode and unusual shift/overflow cases remain unresolved.
 `src/rendogl/lightmap.rs` models the normal conversion for shifts 0–15,
-the atlas skyline, and bounded rectangle copies. It rejects malformed lengths
-and dimensions instead of reproducing unchecked DLL behavior. These are
-test-only components: SLV loading, GL uploads, dynamic styles, and in-game
-rendering are not wired to them, and no DLL runtime comparison was performed.
+the atlas skyline, record-order swaps in the shared style-data copy, and
+bounded atlas assembly. It rejects malformed lengths and dimensions instead of
+reproducing unchecked DLL behavior. Atlas images begin zeroed in Rust and
+retain their earlier contents between uploads; the original first image's
+unwritten bytes are not established. `LitGeometry::parse` reads these resources
+alongside geometry with explicitly supplied shift and channel order. The
+offline model was exercised on extracted map files, not compared against the
+DLL. GL uploads, dynamic styles, overbright setting discovery, and in-game
+rendering are not wired to it.
 
 ### Effector: `OGLEffectorPartial` (0x130 bytes)
 

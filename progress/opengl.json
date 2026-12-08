@@ -6,9 +6,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/rendogl/lightmap.rs::convert_static_lightmaps"],
-      "evidence": ["src/rendogl/lightmap.rs::static_lightmaps_scale_and_swap", "OPENGL-STRUCT-RE.md"],
-      "notes": "Portable normal-color SLighting RGB conversion only; bounded shift, rejects partial maps, no debug color mode, archive integration, upload or runtime oracle."
+      "rust": ["src/rendogl/lightmap.rs::convert_static_lightmaps", "src/rendogl/lightmap.rs::load_static_lightmaps"],
+      "evidence": ["src/rendogl/lightmap.rs::static_lightmaps_scale_and_swap", "src/rendogl/lightmap.rs::shipped_map_lighting_when_available", "OPENGL-STRUCT-RE.md"],
+      "notes": "Portable normal-color SLighting archive conversion; bounded shift, rejects partial maps. No debug mode, GL upload or runtime oracle."
     },
     "0x10c90": {
       "implementation": "candidate",
@@ -22,9 +22,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/rendogl/lightmap.rs::copy_style_rectangle"],
-      "evidence": ["src/rendogl/lightmap.rs::style_copy_checks_bounds_and_preserves_other_pixels", "OPENGL-STRUCT-RE.md"],
-      "notes": "Bounded style RGB rectangle copy only; disk records, whole atlas construction, texture upload and overlapping source mutations are not implemented."
+      "rust": ["src/rendogl/lightmap.rs::copy_style_rectangle", "src/rendogl/lightmap.rs::build_style_atlases", "src/rendogl/lightmap.rs::load_style_atlases"],
+      "evidence": ["src/rendogl/lightmap.rs::style_atlas_packing_and_shared_source_swaps", "src/rendogl/lightmap.rs::shipped_map_lighting_when_available", "OPENGL-STRUCT-RE.md"],
+      "notes": "Bounded disk style parsing and owned atlas packing, including shared-buffer channel swaps. Initial unused pixels zeroed; conversion callback, uploads and runtime equivalence unverified."
     },
     "0x45990": {
       "implementation": "candidate",

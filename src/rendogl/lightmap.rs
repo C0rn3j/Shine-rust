@@ -1,14 +1,109 @@
 //! Bounded CPU models of RendOGL BSP lightmap preparation, not GL uploads.
 
+use super::resource::{ResourceArchive, ResourceError};
+
 pub const SIDE: usize = 128;
 pub const RGB_BYTES: usize = SIDE * SIDE * 3;
 pub const RGBA_BYTES: usize = SIDE * SIDE * 4;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum LightmapError {
+    Resource(ResourceError),
     InvalidLength,
     UnsupportedShift,
     InvalidRectangle,
+    MissingStyleData,
+    TooManyAtlases,
+}
+
+impl From<ResourceError> for LightmapError {
+    fn from(error: ResourceError) -> Self { Self::Resource(error) }
+}
+
+/// Read the optional SLighting resource from an SLV archive. A missing entry
+/// remains distinct from an empty entry; settings are explicitly supplied.
+pub fn load_static_lightmaps(
+    archive: &ResourceArchive<'_>, shift: u32, swap_red_blue: bool, limit: usize,
+) -> Result<Option<Vec<Vec<u8>>>, LightmapError> {
+    let Some(source) = archive.read(b"SLighting", limit)? else { return Ok(None); };
+    convert_static_lightmaps(&source, shift, swap_red_blue).map(Some)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct StylePlacement {
+    pub style_index: i32,
+    pub destination: [i32; 2],
+    pub size: [usize; 2],
+    pub atlas: usize,
+    pub atlas_position: [usize; 2],
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct StyleAtlases {
+    pub placements: Vec<StylePlacement>,
+    pub images: Vec<Vec<u8>>,
+}
+
+/// Pack SLStyles and SLStyleData into owned atlas pixels. Words are decoded
+/// little-endian, as used for PE32 maps; the engine's conversion callback has
+/// not been verified independently. Initial untouched pixels are zeroed by
+/// this model; subsequent atlas buffers preserve the preceding image.
+pub fn build_style_atlases(
+    records: &[u8], data: &[u8], swap_red_blue: bool,
+) -> Result<StyleAtlases, LightmapError> {
+    const MAX_STYLES: usize = 65_536;
+    const MAX_ATLASES: usize = 256;
+    if records.len() % 24 != 0 || records.len() / 24 > MAX_STYLES {
+        return Err(LightmapError::InvalidLength);
+    }
+    let mut source = data.to_vec();
+    let mut styles = Vec::with_capacity(records.len() / 24);
+    for record in records.chunks_exact(24) {
+        let word = |offset| i32::from_le_bytes(record[offset..offset + 4].try_into().unwrap());
+        let width = usize::try_from(word(12)).map_err(|_| LightmapError::InvalidRectangle)?;
+        let height = usize::try_from(word(16)).map_err(|_| LightmapError::InvalidRectangle)?;
+        let offset = usize::try_from(word(20)).map_err(|_| LightmapError::InvalidRectangle)?;
+        if width == 0 || height == 0 || width > SIDE || height > SIDE {
+            return Err(LightmapError::InvalidRectangle);
+        }
+        let end = offset.checked_add(width * height * 3)
+            .filter(|&end| end <= source.len()).ok_or(LightmapError::InvalidRectangle)?;
+        if swap_red_blue {
+            for pixel in source[offset..end].chunks_exact_mut(3) { pixel.swap(0, 2); }
+        }
+        styles.push((word(0), [word(4), word(8)], width, height, offset, end));
+    }
+    let mut skyline = Skyline::default();
+    let mut image = vec![0; RGBA_BYTES];
+    let mut images = Vec::new();
+    let mut placements = Vec::with_capacity(styles.len());
+    for (style_index, destination, width, height, offset, end) in styles {
+        let (x, y) = match skyline.allocate(width, height) {
+            Some(position) => position,
+            None => {
+                if images.len() + 1 >= MAX_ATLASES { return Err(LightmapError::TooManyAtlases); }
+                images.push(image.clone());
+                skyline = Skyline::default();
+                skyline.allocate(width, height).ok_or(LightmapError::InvalidRectangle)?
+            }
+        };
+        copy_style_rectangle(&mut image, x, y, width, height, &source[offset..end], false)?;
+        placements.push(StylePlacement { style_index, destination, size: [width, height],
+            atlas: images.len(), atlas_position: [x, y] });
+    }
+    if !placements.is_empty() { images.push(image); }
+    Ok(StyleAtlases { placements, images })
+}
+
+/// Missing/empty styles are treated as absent; nonempty styles require data.
+pub fn load_style_atlases(
+    archive: &ResourceArchive<'_>, swap_red_blue: bool, limit: usize,
+) -> Result<Option<StyleAtlases>, LightmapError> {
+    let Some(records) = archive.read(b"SLStyles", limit)? else { return Ok(None); };
+    if records.is_empty() { return Ok(None); }
+    let data = archive.read(b"SLStyleData", limit)?.filter(|data| !data.is_empty())
+        .ok_or(LightmapError::MissingStyleData)?;
+    build_style_atlases(&records, &data, swap_red_blue).map(Some)
 }
 
 /// Convert complete SLighting RGB maps in the ordinary (non-debug) color mode.
@@ -94,6 +189,86 @@ pub fn copy_style_rectangle(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn record(style: i32, width: i32, height: i32, offset: i32) -> Vec<u8> {
+        [style, 7, 9, width, height, offset].iter().flat_map(|x| x.to_le_bytes()).collect()
+    }
+
+    fn make_archive(entries: &[(&[u8], &[u8])]) -> Vec<u8> {
+        let start = 20 + entries.len() * 88;
+        let mut bytes = vec![0; start];
+        bytes[..4].copy_from_slice(b"SPCK");
+        bytes[4..8].copy_from_slice(&1u32.to_le_bytes());
+        bytes[12..16].copy_from_slice(&(entries.len() as u32).to_le_bytes());
+        bytes[16..20].copy_from_slice(&20u32.to_le_bytes());
+        for (i, (name, data)) in entries.iter().enumerate() {
+            let p = 20 + i * 88;
+            bytes[p..p + name.len()].copy_from_slice(name);
+            bytes[p + 64..p + 68].copy_from_slice(&(data.len() as u32).to_le_bytes());
+            let payload_offset = bytes.len() as u32;
+            bytes[p + 68..p + 72].copy_from_slice(&payload_offset.to_le_bytes());
+            let next = if i + 1 == entries.len() { u32::MAX } else { (p + 88) as u32 };
+            bytes[p + 72..p + 76].copy_from_slice(&next.to_le_bytes());
+            bytes.extend_from_slice(data);
+        }
+        bytes
+    }
+
+    #[test]
+    fn style_atlas_packing_and_shared_source_swaps() {
+        let mut records = record(3, 1, 1, 0);
+        records.extend(record(4, 1, 1, 0));
+        let result = build_style_atlases(&records, &[1, 2, 3], true).unwrap();
+        assert_eq!(result.placements[0].destination, [7, 9]);
+        assert_eq!(result.placements[1].atlas_position, [1, 0]);
+        assert_eq!(&result.images[0][..8], &[1, 2, 3, 255, 1, 2, 3, 255]);
+        assert_eq!(build_style_atlases(&records, &[1, 2], false), Err(LightmapError::InvalidRectangle));
+        assert_eq!(build_style_atlases(&record(0, 129, 1, 0), &[], false), Err(LightmapError::InvalidRectangle));
+        let mut full = record(0, 128, 128, 0);
+        full.extend(record(1, 1, 1, 0));
+        let result = build_style_atlases(&full, &vec![4; RGB_BYTES], false).unwrap();
+        assert_eq!(result.images.len(), 2);
+        assert_eq!(result.placements[1].atlas, 1);
+        assert_eq!(&result.images[1][4..8], &[4, 4, 4, 255]);
+    }
+
+    #[test]
+    fn reads_lightmap_resources_from_archive() {
+        let lighting = vec![5; RGB_BYTES];
+        let records = record(2, 1, 1, 0);
+        let bytes = make_archive(&[(b"SLighting", &lighting), (b"SLStyles", &records),
+            (b"SLStyleData", &[10, 20, 30])]);
+        let archive = ResourceArchive::parse(&bytes).unwrap();
+        assert_eq!(&load_static_lightmaps(&archive, 0, false, RGB_BYTES).unwrap().unwrap()[0][..4], &[5, 5, 5, 255]);
+        let styles = load_style_atlases(&archive, false, RGB_BYTES).unwrap().unwrap();
+        assert_eq!(&styles.images[0][..4], &[10, 20, 30, 255]);
+        assert_eq!(load_static_lightmaps(&archive, 0, false, 1), Err(LightmapError::Resource(ResourceError::OutputLimit)));
+        let bytes = make_archive(&[(b"SLStyles", &records)]);
+        let archive = ResourceArchive::parse(&bytes).unwrap();
+        assert_eq!(load_style_atlases(&archive, false, RGB_BYTES), Err(LightmapError::MissingStyleData));
+        assert_eq!(load_static_lightmaps(&archive, 0, false, RGB_BYTES), Ok(None));
+    }
+
+    #[test]
+    fn shipped_map_lighting_when_available() {
+        let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !directory.is_dir() { return; }
+        let mut maps_with_lighting = 0;
+        for item in std::fs::read_dir(directory).unwrap() {
+            let path = item.unwrap().path();
+            if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("slv")) { continue; }
+            let bytes = std::fs::read(&path).unwrap();
+            let archive = ResourceArchive::parse(&bytes).unwrap();
+            if let Some(maps) = load_static_lightmaps(&archive, 0, false, 32 * 1024 * 1024)
+                .unwrap_or_else(|e| panic!("{}: {e:?}", path.display())) {
+                assert!(maps.iter().all(|map| map.len() == RGBA_BYTES));
+                maps_with_lighting += 1;
+            }
+            load_style_atlases(&archive, false, 32 * 1024 * 1024)
+                .unwrap_or_else(|e| panic!("{} styles: {e:?}, entry {:?}", path.display(), archive.find(b"SLStyles")));
+        }
+        assert!(maps_with_lighting > 0);
+    }
 
     #[test]
     fn static_lightmaps_scale_and_swap() {
