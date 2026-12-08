@@ -29,17 +29,12 @@ fn read_f32(bytes: &[u8], offset: usize) -> f32 {
 }
 
 impl SmdModelData {
-    /// Bounds after the model-space transform used to render Desk_modef.
-    /// The menu uses the vertical extent to choose its camera distance.
+    /// Bounds after the model-space rotation used when drawing SMDs.
     pub fn render_bounds(&self) -> ([f32; 3], [f32; 3]) {
-        if self.default_effector.eq_ignore_ascii_case(b"desk_modef") {
-            (
-                [self.bounds_min[0], self.bounds_min[2], -self.bounds_max[1]],
-                [self.bounds_max[0], self.bounds_max[2], -self.bounds_min[1]],
-            )
-        } else {
-            (self.bounds_min, self.bounds_max)
-        }
+        (
+            [self.bounds_min[0], self.bounds_min[2], -self.bounds_max[1]],
+            [self.bounds_max[0], self.bounds_max[2], -self.bounds_min[1]],
+        )
     }
 
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
@@ -142,6 +137,23 @@ impl SmdModelData {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn render_bounds_rotate_all_smds_before_entity_orientation() {
+        for effector in [b"desk_modef".as_slice(), b"pickup".as_slice()] {
+            let model = SmdModelData {
+                default_effector: effector.to_vec(),
+                scale: 1.0,
+                vertices: vec![],
+                texcoords: vec![],
+                faces: vec![],
+                bounds_min: [-1.0, -2.0, -3.0],
+                bounds_max: [4.0, 5.0, 6.0],
+                radius: 0.0,
+            };
+            assert_eq!(model.render_bounds(), ([-1.0, -3.0, -5.0], [4.0, 6.0, 2.0]));
+        }
+    }
 
     #[test]
     fn parses_desk_logo_smd_when_supplied() {

@@ -683,11 +683,10 @@ impl WindowContext {
         rotatef(ent_angles[1], 0.0, 0.0, 1.0);
         rotatef(ent_angles[0], 0.0, 1.0, 0.0);
         rotatef(ent_angles[2], 1.0, 0.0, 0.0);
+        // Convert SMD model space before applying the entity orientation.
+        // Keep this consistent with SmdModelData::render_bounds.
+        rotatef(-90.0, 1.0, 0.0, 0.0);
         let desk_logo = smd.default_effector.eq_ignore_ascii_case(b"desk_modef");
-        if desk_logo {
-            // Correct the logo in model space, before the entity's yaw is applied.
-            rotatef(-90.0, 1.0, 0.0, 0.0);
-        }
 
         (gl.depth_range)(0.0, 1.0);
         (gl.depth_mask)(1);
