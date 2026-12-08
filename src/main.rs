@@ -2708,6 +2708,17 @@ unsafe fn lookup_registered_texture_by_index(index: usize) -> Result<(u32, i32, 
     })
 }
 
+unsafe extern "thiscall" fn rust_renderer_get_global_pointer(_this: *mut c_void, id: i32) -> *mut c_void {
+    static mut RUST_GLOBAL_7_STATE: [u32; 0x90 / 4] = [0; 0x90 / 4];
+    match id {
+        7 => ptr::addr_of_mut!(RUST_GLOBAL_7_STATE).cast::<c_void>(),
+        _ => {
+            log(&format!("Rust renderer: +0x148 get_global_pointer id={id} returning null"));
+            ptr::null_mut()
+        }
+    }
+}
+
 unsafe extern "thiscall" fn rust_renderer_effector_clone(_this: *mut c_void, effector: *mut c_void) -> *mut c_void {
     if effector.is_null() {
         return ptr::null_mut();
@@ -4408,6 +4419,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x114 / 4).write(rust_renderer_clear_resources as *const () as usize);
             table.add(0x118 / 4).write(rust_renderer_get_selection as *const () as usize);
             table.add(0x11c / 4).write(rust_renderer_set_selection as *const () as usize);
+            table.add(0x148 / 4).write(rust_renderer_get_global_pointer as *const () as usize);
         }
         let object = ptr::addr_of_mut!(RUST_RENDERER_OBJECT).cast::<u32>();
         ptr::write_bytes(object, 0, 0x4cc4 / 4);
