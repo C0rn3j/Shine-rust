@@ -82,7 +82,8 @@ an owned application model. It captures a clock seed and models the start of
 application initialization, then probes CPU signature and feature bits and
 calibrates a native timer, then models video variable registration and directory
 configuration, dispatches ordinary arguments and reads the render-device
-setting. It stops at input-subsystem initialization, or earlier for `-help`.
+setting. It models input-state clearing and stops at random initialization,
+or earlier for `-help` or an input-binding entry.
 Only simple ASCII profile filenames are supported. Unsupported records and read errors stop early; the
 configuration parser and engine startup are not complete or DLL-equivalent.
 
@@ -182,9 +183,10 @@ verified against the DLL's Windows performance counter. A startup-only owned
 registry handles the ten video variables and simple `[Screen]` overrides;
 unsupported numeric formats fail explicitly. It is not the DLL registry ABI
 and its floating-point conversion has not been verified against the DLL.
-Startup then models directory defaults, dispatches ordinary arguments and reads
-`[Engine] RenderDevice` (default `auto`). It stops at input initialization;
-`-help` stops earlier because its logging and cleanup are not implemented. It does not load
+Startup then models directory defaults, dispatches ordinary arguments, reads
+device settings (default `auto`), and clears native-owned input state. It stops
+at MSVCRT random initialization. A configured input binding or `-help` stops
+earlier because their stateful handlers are not implemented. It does not load
 game assets, create a window, or run the game. It is a startup scaffold, not
 a playable port. The Windows DLL-backed launcher uses the raw ANSI WinMain
 command line and the engine's splitting rules; standalone native executables

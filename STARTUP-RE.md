@@ -217,8 +217,16 @@ indices 1 through argc-1, and this app's +`0x50` callback (`10147fe0`) only
 checks for `-help` case-insensitively. The Rust model uses the initializer's
 original argument list and stops on help before its logging and cleanup.
 Otherwise it reads `[Engine] RenderDevice`, default `auto`, models the app's
-return-one +8 stub (`101479e0`), and stops at input initialization (`101478a0`,
-vtable +`0xc`). This is static analysis, not a DLL-oracle comparison.
+return-one +8 stub (`101479e0`), and enters input initialization (`101478a0`,
+vtable +`0xc`). The native-owned input model clears two fields and binding
+states as in `1005db90`; it starts with an empty table and does not model the
+DLL's vtable or heap. `SPI_jnmInit` (`100041f0`) is a no-op in this build.
+If `[Input]` has records, startup stops before the unrecovered callback
+`10147310`; otherwise it reads `[Engine] InputDevice` (default `auto`) and
+models the return-one +`0x14` stub. The next boundary is MSVCRT `srand` in
+`1013cc30`. The earlier retained seed is sampled before system initialization
+in the scaffold, unlike the DLL, and is not yet used to seed MSVCRT.
+This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
 arguments instead. The model does not publish engine globals or a pointer
@@ -390,7 +398,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at input initialization (`101478a0`), or at the `-help` handler;
+  stops at `srand`, or earlier at the `-help` or input-binding handler;
   no DLL is loaded.
 
 ### Clear helpers

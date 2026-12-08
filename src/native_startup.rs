@@ -36,7 +36,8 @@ pub enum StartupError {
     TimerCalibrationUnavailable,
     UnsupportedVideoValue(Vec<u8>),
     MissingHelpHandler,
-    MissingInputInitialization { profile: Vec<u8>, dedicated: bool },
+    MissingInputBinding(Vec<u8>),
+    MissingRandomInitialization { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -53,7 +54,8 @@ impl fmt::Display for StartupError {
             Self::TimerCalibrationUnavailable => write!(f, "timestamp-counter calibration unavailable or invalid; no game was launched"),
             Self::UnsupportedVideoValue(value) => write!(f, "unsupported video console value {value:02x?}; no game was launched"),
             Self::MissingHelpHandler => write!(f, "startup stopped at -help logging and cleanup (ShineEng RVA 0x147fe0): not implemented; no game was launched"),
-            Self::MissingInputInitialization { profile, dedicated } => write!(f, "startup stopped at InitializeInputSubsystem (ShineEng RVA 0x1478a0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingInputBinding(key) => write!(f, "startup stopped at input binding callback (ShineEng RVA 0x147310), key bytes {key:02x?}: not implemented; no game was launched"),
+            Self::MissingRandomInitialization { profile, dedicated } => write!(f, "startup stopped at MSVCRT srand after system initialization, profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -159,6 +161,37 @@ pub fn dispatch_startup_arguments(arguments: &[Vec<u8>]) -> Result<(), StartupEr
 /// Owned value for the [Engine] RenderDevice lookup after argument dispatch.
 pub fn startup_render_device(profile: &Config) -> Vec<u8> {
     profile.get(b"Engine", b"RenderDevice").unwrap_or(b"auto").to_vec()
+}
+
+/// Native-owned approximation of the input constructor's cleared state.
+/// The real object's PE32 vtable, allocator and global binding records are
+/// not represented. Existing records are modeled as their cleared +8 fields.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct InputState {
+    pub fields: [u32; 2],
+    pub binding_states: Vec<u32>,
+}
+
+impl InputState {
+    pub fn clear(&mut self) {
+        self.fields = [0; 2];
+        self.binding_states.fill(0);
+    }
+}
+
+/// The DLL invokes the callback once per [Input] record. Until that callback is
+/// recovered, fail before processing the first record rather than discard it.
+pub fn initialize_input(profile: &Config, state: &mut InputState) -> Result<(), StartupError> {
+    state.clear();
+    // SPI_jnmInit is a no-op in this DLL.
+    if let Some((key, _)) = profile.entries(b"Input").next() {
+        return Err(StartupError::MissingInputBinding(key.to_vec()));
+    }
+    Ok(())
+}
+
+pub fn startup_input_device(profile: &Config) -> Vec<u8> {
+    profile.get(b"Engine", b"InputDevice").unwrap_or(b"auto").to_vec()
 }
 
 /// Compute seconds per timestamp-counter tick using the original low-word
@@ -359,8 +392,11 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     dispatch_startup_arguments(&initializer.arguments)?;
     let _render_device = startup_render_device(&selected_profile);
     // The concrete app's slot +8 points to 101479e0, a return-1 stub.
-    // Its next slot +0xc enters the input subsystem.
-    Err(StartupError::MissingInputInitialization { profile: name, dedicated })
+    let mut input = InputState::default();
+    initialize_input(&selected_profile, &mut input)?;
+    let _input_device = startup_input_device(&selected_profile);
+    // Slot +0x14 is a return-one stub. The caller next seeds MSVCRT.
+    Err(StartupError::MissingRandomInitialization { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -493,5 +529,18 @@ mod tests {
         assert_eq!(startup_render_device(&empty), b"auto");
         let config = Config::parse_text(b"[Engine]\nRenderDevice=OpenGL\n").unwrap();
         assert_eq!(startup_render_device(&config), b"OpenGL");
+    }
+
+    #[test]
+    fn input_initialization_clears_state_and_stops_before_binding_callback() {
+        let config = Config::parse_text(b"[Input]\nKey=command\n").unwrap();
+        let mut state = InputState { fields: [3, 5], binding_states: vec![1, 2, 3] };
+        assert_eq!(initialize_input(&config, &mut state), Err(StartupError::MissingInputBinding(b"Key".to_vec())));
+        assert_eq!(state.fields, [0, 0]);
+        assert_eq!(state.binding_states, [0, 0, 0]);
+        let empty = Config::parse_text(b"[Input]\n[Engine]\nInputDevice=DirectInput\n").unwrap();
+        assert_eq!(initialize_input(&empty, &mut state), Ok(()));
+        assert_eq!(startup_input_device(&empty), b"DirectInput");
+        assert_eq!(startup_input_device(&Config::parse_text(b"").unwrap()), b"auto");
     }
 }
