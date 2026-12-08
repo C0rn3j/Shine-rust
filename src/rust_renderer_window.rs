@@ -299,6 +299,7 @@ pub struct WindowContext {
     texture_error: Option<unsafe extern "system" fn() -> u32>,
     diagnostic_draw: Option<DiagnosticDraw>,
     cached_2d_gl: Option<Cached2dGl>,
+    slv_preview_list: Option<(usize, usize, u32)>,
     previous_display_mode: Option<DeviceMode>,
     _thread_bound: std::marker::PhantomData<std::rc::Rc<()>>,
 }
@@ -313,6 +314,15 @@ impl Drop for WindowContext {
             if owns_current && !self.registry_textures.is_empty() {
                 if let Some(delete) = self.delete_texture {
                     delete(self.registry_textures.len() as i32, self.registry_textures.as_ptr());
+                }
+            }
+            if owns_current {
+                if let Some((_, _, list_id)) = self.slv_preview_list.take() {
+                    let sym = GetProcAddress(self.module, b"glDeleteLists\0".as_ptr().cast());
+                    if !sym.is_null() {
+                        let delete_lists: unsafe extern "system" fn(u32, i32) = std::mem::transmute(sym);
+                        delete_lists(list_id, 1);
+                    }
                 }
             }
             if owns_current && self.diagnostic_texture != 0 {
@@ -530,6 +540,11 @@ impl WindowContext {
         let vertex: unsafe extern "system" fn(f32, f32, f32) = std::mem::transmute(symbol(b"glVertex3f\0")?);
         let depth_func: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glDepthFunc\0")?);
         let clear: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glClear\0")?);
+        let gen_lists: unsafe extern "system" fn(i32) -> u32 = std::mem::transmute(symbol(b"glGenLists\0")?);
+        let new_list: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glNewList\0")?);
+        let end_list: unsafe extern "system" fn() = std::mem::transmute(symbol(b"glEndList\0")?);
+        let call_list: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glCallList\0")?);
+        let delete_lists: unsafe extern "system" fn(u32, i32) = std::mem::transmute(symbol(b"glDeleteLists\0")?);
         let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
         let fy = if fov_y > 1.0 && fov_y < 179.0 { fov_y as f64 } else { 60.0 };
         let fx = if fov_x > 1.0 && fov_x < 179.0 { fov_x as f64 } else { 60.0 };
@@ -556,15 +571,35 @@ impl WindowContext {
         (gl.ui.disable)(0x0b44);
         (gl.ui.disable)(0x0be2);
         (gl.ui.disable)(0x0de1);
-        (gl.ui.begin)(4);
-        for mesh in meshes {
-            for &i in &mesh.indices {
-                let v = &mesh.vertices[i as usize];
-                (gl.ui.color)(v.color[0], v.color[1], v.color[2], v.color[3]);
-                vertex(v.position[0], v.position[1], v.position[2]);
+        let key = (meshes.as_ptr() as usize, meshes.len());
+        let list_id = match self.slv_preview_list {
+            Some((ptr_k, len_k, id)) if ptr_k == key.0 && len_k == key.1 && id != 0 => id,
+            old => {
+                if let Some((_, _, old_id)) = old {
+                    if old_id != 0 {
+                        delete_lists(old_id, 1);
+                    }
+                }
+                let id = gen_lists(1);
+                if id == 0 {
+                    return Err("glGenLists returned 0".into());
+                }
+                new_list(id, 0x1300); // GL_COMPILE
+                (gl.ui.begin)(4);
+                for mesh in meshes {
+                    for &i in &mesh.indices {
+                        let v = &mesh.vertices[i as usize];
+                        (gl.ui.color)(v.color[0], v.color[1], v.color[2], v.color[3]);
+                        vertex(v.position[0], v.position[1], v.position[2]);
+                    }
+                }
+                (gl.ui.end)();
+                end_list();
+                self.slv_preview_list = Some((key.0, key.1, id));
+                id
             }
-        }
-        (gl.ui.end)();
+        };
+        call_list(list_id);
         (gl.ui.disable)(0x0b71);
         (gl.depth_mask)(0);
         let error = get_error();
@@ -1009,7 +1044,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         get_current_context: None, get_current_dc: None,
         previous_context: ptr::null_mut(), previous_dc: ptr::null_mut(),
         output: ptr::null_mut(), previous_output: ptr::null_mut(), published: false,
-        diagnostic_texture: 0, registry_textures: Vec::new(), delete_texture: None, texture_error: None, diagnostic_draw: None, cached_2d_gl: None, previous_display_mode: None,
+        diagnostic_texture: 0, registry_textures: Vec::new(), delete_texture: None, texture_error: None, diagnostic_draw: None, cached_2d_gl: None, slv_preview_list: None, previous_display_mode: None,
         _thread_bound: std::marker::PhantomData,
     };
     if let Some(ref engine) = engine {
