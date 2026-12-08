@@ -38,6 +38,16 @@ public class ExportProgressInventory extends GhidraScript {
                 ? Long.toHexString(address.subtract(currentProgram.getImageBase())) : null);
             string(row, "name", f.getName(true));
             string(row, "signature", f.getSignature().getPrototypeString());
+            string(row, "return_type", f.getReturnType().getPathName());
+            JsonArray parameters = new JsonArray();
+            for (Parameter param : f.getParameters()) {
+                JsonObject item = new JsonObject();
+                item.addProperty("ordinal", param.getOrdinal());
+                string(item, "name", param.getName());
+                string(item, "type", param.getDataType().getPathName());
+                parameters.add(item);
+            }
+            row.add("parameters", parameters);
             string(row, "calling_convention", f.getCallingConventionName());
             row.addProperty("body_size", f.getBody().getNumAddresses());
             row.addProperty("thunk", f.isThunk());

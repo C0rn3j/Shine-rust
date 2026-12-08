@@ -133,14 +133,29 @@ def main():
                 file.write("\n")
         if args.csv:
             with args.csv.open("w", encoding="utf-8", newline="") as file:
-                writer = csv.DictWriter(file, fieldnames=["address", "rva", "name", "implementation",
-                    "verification", "deployment", "rust", "call_sites", "switch"])
+                writer = csv.DictWriter(file, fieldnames=[
+                    "address", "rva", "name", "return", "params",
+                    "implementation", "verification", "deployment",
+                    "rust", "call_sites", "switch"
+                ])
                 writer.writeheader()
                 for row in result["functions"]:
                     p = row["progress"]
-                    writer.writerow({"address": row["address"], "rva": row["rva"], "name": row["name"],
-                        **{k: p.get(k, "") for k in ("implementation", "verification", "deployment", "switch")},
-                        "rust": "; ".join(p.get("rust", [])), "call_sites": "; ".join(p.get("call_sites", []))})
+                    writer.writerow({
+                        "address": row["address"],
+                        "rva": row["rva"],
+                        "name": row["name"],
+                        "return": row.get("return_type", ""),
+                        "params": ", ".join(
+                            f"{param['type']} {param['name']}"
+                            for param in row.get("parameters", [])
+                        ),
+                        **{k: p.get(k, "") for k in (
+                            "implementation", "verification", "deployment", "switch"
+                        )},
+                        "rust": "; ".join(p.get("rust", [])),
+                        "call_sites": "; ".join(p.get("call_sites", []))
+                    })
         if args.structs_csv:
             with args.structs_csv.open("w", encoding="utf-8", newline="") as file:
                 writer = csv.DictWriter(file, fieldnames=["path", "size", "alignment", "packed",
