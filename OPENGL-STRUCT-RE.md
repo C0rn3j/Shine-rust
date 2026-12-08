@@ -438,13 +438,15 @@ retain their earlier contents between uploads; the original first image's
 unwritten bytes are not established. `LitGeometry::parse` reads these resources
 alongside geometry with explicitly supplied shift and channel order. The
 offline model was exercised on extracted map files, not compared against the
-DLL. The opt-in `SHINE_SLV_LIGHTMAP_PREVIEW=1` experimental renderer path
+DLL. The default-on experimental renderer path (disable with
+`SHINE_SLV_LIGHTMAP_PREVIEW=0`)
 uploads static lightmaps with assumed shift zero and RGB order, then draws
 preview surfaces using lightmap UVs. Direct archive-image wall materials are
 also attempted in the experimental preview. `ResolveBspSurfaceMaterials`
 (`0x20012600`) resolves material effectors and divides base UVs by the chosen
 image dimensions for element types 1 and 2; type 3 is not scaled in that
-block. The preview skips script-defined and flag-4 materials, substitutes
+block. The preview supports scripts whose entire body is one static map layer,
+but skips other script-defined and flag-4 materials, substitutes
 vertex-color/lightmap-only geometry for missing sources, and approximates
 lightmap composition with a second multiplicative pass. It does not implement
 dynamic styles or original effectors, and does not

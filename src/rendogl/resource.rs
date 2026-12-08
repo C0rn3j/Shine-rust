@@ -53,6 +53,23 @@ pub fn direct_wall_texture_name(name: &[u8], flags: u32, has_script: bool) -> Op
     normalize_archive_texture_name(name)
 }
 
+/// Conservative preview of a scripted material with exactly one static map.
+/// Any other directives must be implemented rather than silently discarded.
+pub fn simple_wall_script_texture(tokens: &[String]) -> Option<Vec<u8>> {
+    let tokens: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let name = match tokens.as_slice() {
+        ["layer", "(", "map", "=", name, ")"] => *name,
+        ["layer", _, "(", "map", "=", name, ")"] => *name,
+        _ => return None,
+    };
+    normalize_archive_texture_name(name.as_bytes())
+}
+
+/// Default on; only the explicit value "0" disables static lightmaps.
+pub fn lightmap_preview_enabled(value: Option<&std::ffi::OsStr>) -> bool {
+    value != Some(std::ffi::OsStr::new("0"))
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum ResourceError {
     InvalidHeader,
@@ -402,6 +419,24 @@ mod tests {
         assert_eq!(direct_wall_texture_name(b"T00/wall", 4, false), None);
         assert_eq!(direct_wall_texture_name(b"T00/wall", 0, true), None);
         assert_eq!(direct_wall_texture_name(b"../wall", 0, false), None);
+    }
+
+    #[test]
+    fn simple_script_accepts_only_one_static_map() {
+        let tokens = |s: &str| s.split_whitespace().map(str::to_string).collect::<Vec<_>>();
+        assert_eq!(simple_wall_script_texture(&tokens("layer ( map = T00/wall )")), Some(b"T00/wall".to_vec()));
+        assert_eq!(simple_wall_script_texture(&tokens("layer x ( map = T00/wall )")), Some(b"T00/wall".to_vec()));
+        assert_eq!(simple_wall_script_texture(&tokens("layer ( map = T00/wall blend add )")), None);
+        assert_eq!(simple_wall_script_texture(&tokens("layer ( map = T00/wall ) layer ( map = T00/x )")), None);
+        assert_eq!(simple_wall_script_texture(&tokens("layer ( map = $whiteimage )")), None);
+    }
+
+    #[test]
+    fn lightmap_preview_is_default_on() {
+        assert!(lightmap_preview_enabled(None));
+        assert!(lightmap_preview_enabled(Some(std::ffi::OsStr::new("1"))));
+        assert!(lightmap_preview_enabled(Some(std::ffi::OsStr::new("unexpected"))));
+        assert!(!lightmap_preview_enabled(Some(std::ffi::OsStr::new("0"))));
     }
 
     #[test]

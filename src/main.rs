@@ -3567,7 +3567,8 @@ unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<(shine_launcher::rendo
     const LIMIT: u64 = 128 * 1024 * 1024;
     file.take(LIMIT + 1).read_to_end(&mut bytes).map_err(|e| format!("map read: {e}"))?;
     if bytes.len() as u64 > LIMIT { return Err("map exceeds size limit".into()); }
-    let lightmaps = if std::env::var_os("SHINE_SLV_LIGHTMAP_PREVIEW").as_deref() == Some(std::ffi::OsStr::new("1")) {
+    let lightmaps = if shine_launcher::rendogl::resource::lightmap_preview_enabled(
+        std::env::var_os("SHINE_SLV_LIGHTMAP_PREVIEW").as_deref()) {
         let archive = shine_launcher::rendogl::resource::ResourceArchive::parse(&bytes)
             .map_err(|e| format!("lightmap archive: {e:?}"))?;
         match shine_launcher::rendogl::lightmap::load_static_lightmaps(&archive, 0, false, 32 * 1024 * 1024) {
@@ -4262,9 +4263,14 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let scripts = shine_launcher::rendogl::effector::EffectorScriptIndex::scan_directory(data)?;
                                     let mut handles = Vec::with_capacity(geometry.texture_info.len());
                                     for info in &geometry.texture_info {
-                                        let scripted = std::str::from_utf8(&info.name)
-                                            .ok().is_some_and(|name| scripts.get(name).is_some());
-                                        let Some(name) = shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, scripted) else {
+                                        let script = std::str::from_utf8(&info.name).ok().and_then(|name| scripts.get(name));
+                                        let name = if info.flags & 4 != 0 { None }
+                                            else if let Some(script) = script {
+                                                shine_launcher::rendogl::resource::simple_wall_script_texture(script)
+                                            } else {
+                                                shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, false)
+                                            };
+                                        let Some(name) = name else {
                                             handles.push(None);
                                             continue;
                                         };
@@ -4280,7 +4286,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 });
                                 match result {
                                     Ok(handles) => {
-                                        log(&format!("Rust renderer: SLV direct wall textures {}/{} resolved; scripted materials skipped",
+                                        log(&format!("Rust renderer: SLV wall textures {}/{} resolved; complex materials skipped",
                                             handles.iter().flatten().count(), handles.len()));
                                         model.slv_material_handles = handles;
                                     }

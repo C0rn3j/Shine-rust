@@ -619,8 +619,9 @@ impl WindowContext {
                         let v = &mesh.vertices[i as usize];
                         (gl.ui.color)(v.color[0], v.color[1], v.color[2], v.color[3]);
                         if let Some((_, w, h)) = material {
-                            let scale = if mesh.kind == 1 || mesh.kind == 2 { [1.0 / w as f32, 1.0 / h as f32] } else { [1.0, 1.0] };
-                            texcoord(v.texture_uv[0] * scale[0], v.texture_uv[1] * scale[1]);
+                            let uv = shine_launcher::rendogl::slv_geometry::base_texture_uv(
+                                mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
+                            texcoord(uv[0], uv[1]);
                         } else {
                             texcoord(v.lightmap_uv[0], v.lightmap_uv[1]);
                         }

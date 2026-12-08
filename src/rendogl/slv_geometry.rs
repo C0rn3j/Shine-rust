@@ -104,6 +104,17 @@ pub struct SurfaceMesh {
     pub indices: Vec<u32>,
 }
 
+/// UV normalization in ResolveBspSurfaceMaterials for face and patch elements.
+/// Triangle-soup elements are not adjusted by the recovered block.
+pub fn base_texture_uv(kind: i32, uv: [f32; 2], width: u32, height: u32) -> Option<[f32; 2]> {
+    if width == 0 || height == 0 || uv.iter().any(|v| !v.is_finite()) { return None; }
+    if kind == 1 || kind == 2 {
+        Some([uv[0] / width as f32, uv[1] / height as f32])
+    } else {
+        Some(uv)
+    }
+}
+
 fn word(b: &[u8], offset: usize) -> u32 {
     u32::from_le_bytes(b[offset..offset + 4].try_into().unwrap())
 }
@@ -289,6 +300,15 @@ impl Geometry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn base_uvs_scale_only_faces_and_patches() {
+        assert_eq!(base_texture_uv(1, [64.0, 96.0], 128, 64), Some([0.5, 1.5]));
+        assert_eq!(base_texture_uv(2, [64.0, 96.0], 128, 64), Some([0.5, 1.5]));
+        assert_eq!(base_texture_uv(3, [64.0, 96.0], 128, 64), Some([64.0, 96.0]));
+        assert_eq!(base_texture_uv(1, [1.0, 2.0], 0, 64), None);
+        assert_eq!(base_texture_uv(1, [f32::NAN, 2.0], 1, 1), None);
+    }
 
     #[test]
     fn validates_ranges() {
