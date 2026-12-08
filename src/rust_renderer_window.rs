@@ -477,6 +477,14 @@ impl WindowContext {
         (gl.load_identity)();
         (gl.ui.disable)(0x0b44); // GL_CULL_FACE
         (gl.ui.disable)(0x3000); // GL_CLIP_PLANE0
+        (gl.ui.disable)(0x0bc0); // GL_ALPHA_TEST
+        (gl.ui.disable)(0x0b50); // GL_LIGHTING
+        (gl.ui.disable)(0x0b60); // GL_FOG
+        let tex_envi_sym = GetProcAddress(self.module, b"glTexEnvi\0".as_ptr().cast());
+        if !tex_envi_sym.is_null() {
+            let tex_envi: unsafe extern "system" fn(u32, u32, i32) = std::mem::transmute(tex_envi_sym);
+            tex_envi(0x2300, 0x2200, 0x2100); // GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE
+        }
         (gl.depth_range)(0.0, 0.0);
         (gl.color4f)(1.0, 1.0, 1.0, 1.0);
         Ok(())
