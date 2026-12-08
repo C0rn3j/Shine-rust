@@ -2122,15 +2122,27 @@ unsafe extern "thiscall" fn rust_model_ret1_f32_1(_this: *mut c_void, _a: i32) -
 }
 unsafe extern "thiscall" fn rust_model_find_neg1(_this: *mut c_void, _a1: u32) -> i32 { -1 }
 unsafe extern "thiscall" fn rust_model_start_action(
-    _this: *mut c_void,
-    _a1: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32, _a6: u32,
-    _a7: u32, _a8: u32, _a9: u32, _a10: u32, _a11: u32,
+    this: *mut c_void,
+    a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32,
+    a7: u32, a8: u32, a9: u32, a10: u32, a11: u32,
 ) -> u32 {
+    if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+        static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 256 {
+            log(&format!("Rust renderer: SMD action start stub model={this:p} args=[{a1:#x},{a2:#x},{a3:#x},{a4:#x},{a5:#x},{a6:#x},{a7:#x},{a8:#x},{a9:#x},{a10:#x},{a11:#x}] result=0"));
+        }
+    }
     0
 }
 unsafe extern "thiscall" fn rust_model_update_actions(
-    _this: *mut c_void, _a1: u32, _a2: u32, _a3: u32,
+    this: *mut c_void, a1: u32, a2: u32, a3: u32,
 ) -> u32 {
+    if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+        static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 32 {
+            log(&format!("Rust renderer: SMD action update stub model={this:p} args=[{a1:#x},{a2:#x},{a3:#x}] result=0"));
+        }
+    }
     0
 }
 

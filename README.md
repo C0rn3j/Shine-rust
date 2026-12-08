@@ -148,6 +148,9 @@ animation, per-bone materials, muzzle flashes, and weapons attached to other
 players are not yet implemented.
 Known shipped muzzle-flash bone triangles are omitted rather than drawn as
 opaque gun geometry; they will not appear when firing.
+SMD action callbacks are also unimplemented and may prevent weapon firing or
+switching, not just animation. For diagnostics, set
+`SHINE_TRACE_SMD_ACTIONS=1` to log bounded action-start and update calls.
 The overlay is approximate and has not been runtime-verified.
 `NoLightmap` scripts skip the preview lightmap pass. Other scripted effectors, special surfaces and dynamic lighting
 remain unsupported. Some accepted material settings are approximated because

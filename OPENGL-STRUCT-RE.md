@@ -607,6 +607,19 @@ use the bounded rigid hierarchy preview as well; unsupported first-person
 weapon hierarchies are not drawn as raw meshes. This is still a static
 approximation, and camera-relative pose and materials need visual validation.
 
+The renderer's SMD action interface is not purely visual.
+`StartSmdAnimationActionWithFrameRanges` (`0x2001b430`, virtual slot +0x10,
+`ret 0x2c`) returns a positive action-slot number on success and zero on
+failure. `UpdateSmdActionsWithEventTiming` (`0x2001b560`) advances action
+slots; `DispatchSmdActionFrameEvents` (`0x2001e860`) invokes per-frame event
+function pointers, and `UpdateSmdAnimationActionSlots` (`0x2001f2f0`) invokes
+completion function pointers. The Rust slots currently return zero and never
+dispatch callbacks. This is a plausible contributor to failed firing or weapon
+switching, but the game-side caller, callback ABI, and runtime causality remain
+unverified. Do not synthesize callback invocations or claim shooting works.
+`SHINE_TRACE_SMD_ACTIONS=1` logs bounded raw argument values for these
+placeholder methods; it does not dereference pointers or alter their behavior.
+
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3
 selects the attached model registry entry. It uses that bone's runtime matrix
