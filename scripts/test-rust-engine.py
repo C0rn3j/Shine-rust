@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix="shine-rust-engine-", dir="/tmp/opencode
             raise SystemExit(f"{value}: expected failure\n{log}")
         if value == "1":
             expected = ("experimental Rust engine selected", "allocating 0x9c bytes",
-                         "LocalizationLoadDefaultFile", "dedicated=true", "aborting")
+                         "ProfilesLoadDefaultFile", "dedicated=true", "aborting")
             if any(item not in log for item in expected) or "loading ShineEng.dll" in log:
                 raise SystemExit(f"{value}: unexpected log\n{log}")
         elif "loading ShineEng.dll" not in log or "LoadLibraryA failed" not in log:

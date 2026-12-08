@@ -38,7 +38,10 @@ pub enum StartupError {
     MissingHelpHandler,
     MissingInputBinding(Vec<u8>),
     UnsupportedName(Vec<u8>),
-    MissingLocalization { profile: Vec<u8>, dedicated: bool },
+    LocalizationReadFailed(io::ErrorKind),
+    UnsupportedLocalizationLine(usize),
+    MissingLocalizationEntry(Vec<u8>),
+    MissingProfilesLoad { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -57,7 +60,10 @@ impl fmt::Display for StartupError {
             Self::MissingHelpHandler => write!(f, "startup stopped at -help logging and cleanup (ShineEng RVA 0x147fe0): not implemented; no game was launched"),
             Self::MissingInputBinding(key) => write!(f, "startup stopped at input binding callback (ShineEng RVA 0x147310), key bytes {key:02x?}: not implemented; no game was launched"),
             Self::UnsupportedName(name) => write!(f, "unsupported name-table entry {name:02x?}; no game was launched"),
-            Self::MissingLocalization { profile, dedicated } => write!(f, "startup stopped at LocalizationLoadDefaultFile (ShineEng RVA 0x127bd0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::LocalizationReadFailed(kind) => write!(f, "cannot read Strings.ini: {kind:?}; no game was launched"),
+            Self::UnsupportedLocalizationLine(line) => write!(f, "unsupported Strings.ini record at line {line}; no game was launched"),
+            Self::MissingLocalizationEntry(key) => write!(f, "startup stopped at localization entry callback (ShineEng RVA 0x127a90), key bytes {key:02x?}: not implemented; no game was launched"),
+            Self::MissingProfilesLoad { profile, dedicated } => write!(f, "startup stopped at ProfilesLoadDefaultFile (ShineEng RVA 0x126710), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -353,6 +359,27 @@ impl NameTable {
     }
 }
 
+/// Load the supported ordinary-text subset and select the language section.
+/// A missing Strings.ini follows the scaffold's existing empty-config policy;
+/// other errors and unsupported records are explicit. The first entry stops
+/// before its stateful, not-yet-recovered DLL callback.
+pub fn initialize_localization(
+    profile: &Config,
+    input: Result<&[u8], io::ErrorKind>,
+) -> Result<Vec<u8>, StartupError> {
+    let bytes = match input {
+        Ok(bytes) => bytes,
+        Err(io::ErrorKind::NotFound) => &[],
+        Err(kind) => return Err(StartupError::LocalizationReadFailed(kind)),
+    };
+    let strings = Config::parse_text(bytes).map_err(StartupError::UnsupportedLocalizationLine)?;
+    let language = profile.get(b"Engine", b"Language").unwrap_or(b"English");
+    if let Some((key, _)) = strings.entries(language).next() {
+        return Err(StartupError::MissingLocalizationEntry(key.to_vec()));
+    }
+    Ok(language.to_vec())
+}
+
 #[cfg(windows)]
 fn startup_clock() -> u32 {
     #[link(name = "winmm")]
@@ -460,7 +487,9 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _shine = names.find_or_add(b"Shine", 1)?;
     // This bounded table starts from a single static ID and only inserts
     // unique names, satisfying the modeled validation invariants.
-    Err(StartupError::MissingLocalization { profile: name, dedicated })
+    let strings = std::fs::read("Strings.ini");
+    let _language = initialize_localization(&selected_profile, strings.as_deref().map_err(|error| error.kind()))?;
+    Err(StartupError::MissingProfilesLoad { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -629,5 +658,17 @@ mod tests {
         assert!(names.find_or_add(b"\xff", 1).is_err());
         assert!(names.find_or_add(b"bad\0name", 1).is_err());
         assert_eq!(names.entries.len(), 3);
+    }
+
+    #[test]
+    fn localization_selects_language_and_fails_before_first_entry() {
+        let default = Config::parse_text(b"").unwrap();
+        assert_eq!(initialize_localization(&default, Err(io::ErrorKind::NotFound)), Ok(b"English".to_vec()));
+        assert_eq!(initialize_localization(&default, Ok(b"[English]\nTitle=Hello\n")), Err(StartupError::MissingLocalizationEntry(b"Title".to_vec())));
+        let profile = Config::parse_text(b"[Engine]\nLanguage=French\n").unwrap();
+        assert_eq!(initialize_localization(&profile, Ok(b"[English]\nTitle=Hello\n")), Ok(b"French".to_vec()));
+        assert_eq!(initialize_localization(&profile, Ok(b"[FRENCH]\nTitre=Salut\n")), Err(StartupError::MissingLocalizationEntry(b"Titre".to_vec())));
+        assert_eq!(initialize_localization(&default, Ok(b"[English]\nbad=\n")), Err(StartupError::UnsupportedLocalizationLine(2)));
+        assert_eq!(initialize_localization(&default, Err(io::ErrorKind::PermissionDenied)), Err(StartupError::LocalizationReadFailed(io::ErrorKind::PermissionDenied)));
     }
 }
