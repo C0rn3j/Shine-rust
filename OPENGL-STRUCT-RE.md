@@ -620,6 +620,25 @@ unverified. Do not synthesize callback invocations or claim shooting works.
 `SHINE_TRACE_SMD_ACTIONS=1` logs bounded raw argument values for these
 placeholder methods; it does not dereference pointers or alter their behavior.
 
+The trace from `captures/shine-rust.log` reaches these stubs repeatedly, with
+non-null completion pointers. With the captured ShineEng.dll loaded at
+0x10000000 and matching SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`,
+the static strings at 0x10191168 and 0x1016d940 are `Pistol` and
+`staying_legs`; the `Pistol` starts include frames 255..340 and callback
+0x1011d160. These are observed calls, not proof which were triggered by the
+user's fire/switch inputs: the trace cap was exhausted early.
+Disassembly at `0x2001f481` shows completion called as cdecl with one owner
+argument; reentrancy, slot semantics and timing still need implementation.
+
+`LoadSmaAnimationAction` (`0x20020450`) consumes `MAActions` records of
+0x28 bytes: 32-byte name and signed 16-bit count/start pairs for bone tracks
+and parameters. `LoadSmaActionBoneTrack` uses six-byte bone-name/key
+count/start records. `LoadSmaActionParameter` takes its type at +0x20 and
+data offset at +0x24 from 0x48-byte records. The corresponding disk types are
+recorded in Ghidra. `rendogl::sma` now validates these ranges and extracts
+action names and `FrameTime` from shipped weapon SMA files; it does not start
+actions, dispatch callbacks, or animate poses.
+
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3
 selects the attached model registry entry. It uses that bone's runtime matrix
