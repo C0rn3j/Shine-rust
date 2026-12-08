@@ -3706,6 +3706,26 @@ unsafe extern "thiscall" fn rust_renderer_draw_texture_quad_by_registry_index(
     rust_renderer_draw_texture_quad_2d(this, texture, x, y, width, height, flags);
 }
 
+unsafe extern "thiscall" fn rust_renderer_set_fog_parameters(
+    this: *mut c_void,
+    config: *const u32,
+) {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log("Rust renderer: entered +0x044 set_fog_parameters");
+    }
+    if this.is_null() || config.is_null() {
+        return;
+    }
+    let obj = this.cast::<u8>();
+    ptr::write_unaligned(obj.add(0x430c).cast::<i32>(), -1);
+    ptr::write_unaligned(obj.add(0x4314).cast::<i32>(), -1);
+    ptr::write_unaligned(obj.add(0x4330).cast::<u32>(), ptr::read_unaligned(config.add(1)));
+    ptr::write_unaligned(obj.add(0x4334).cast::<u32>(), ptr::read_unaligned(config.add(2)));
+    ptr::write_unaligned(obj.add(0x4338).cast::<u32>(), ptr::read_unaligned(config.add(3)));
+    ptr::write_unaligned(obj.add(0x4340).cast::<u32>(), ptr::read_unaligned(config.add(4)));
+}
+
 unsafe extern "thiscall" fn rust_renderer_render_world_frame(
     this: *mut c_void,
     frame_input: *mut u32,
@@ -4191,6 +4211,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x34 / 4).write(rust_renderer_shutdown as *const () as usize);
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
+            table.add(0x44 / 4).write(rust_renderer_set_fog_parameters as *const () as usize);
             table.add(0x4c / 4).write(rust_renderer_render_world_frame as *const () as usize);
             table.add(0x50 / 4).write(rust_renderer_load_model_by_name as *const () as usize);
             table.add(0x58 / 4).write(rust_renderer_clear_buffers as *const () as usize);
