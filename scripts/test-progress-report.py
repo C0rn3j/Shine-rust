@@ -85,6 +85,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "44f90", "address": "20044f90", "name": "load_fonts"},
                           {"rva": "295c0", "address": "200295c0", "name": "append_2d_fan"},
                           {"rva": "49d80", "address": "20049d80", "name": "get_initialized"},
+                          {"rva": "58d90", "address": "20058d90", "name": "get_factory_value"},
                           {"rva": "7d0c0", "address": "2007d0c0", "name": "extract_channel"},
                           {"rva": "7d1d0", "address": "2007d1d0", "name": "round_dimension"}],
             "structs": [],

@@ -109,6 +109,7 @@ not an implementation of the missing method.
 Slot `+0x54` reads the original initialized flag at object offset `+0x4398`.
 It remains zero because retaining a GL context is not full renderer startup;
 the engine may therefore stop or take another path before reaching a frame.
+Slot `+0x38` returns the factory-initialized value `4`, whose meaning is unknown.
 It may crash, corrupt rendering, or damage game data; use a disposable game
 copy and Wine prefix, not valuable saves or settings. Fullscreen, reset,
 resource ownership, and orderly shutdown are not implemented. A visible

@@ -102,6 +102,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                 expected.append(f"unimplemented virtual method slot +0x{int(case[5:]) * 4:03x}; aborting before returning to engine")
             if case == "initialized_getter":
                 expected.append("synthetic test: initialized getter reads object field")
+                expected.append("synthetic test: factory value getter returns 4")
         elif case == "missing_export":
             expected.append("driver probe failed: missing driver export shine_test_missing_gl_export; libraries released")
         elif case == "missing_cvar":

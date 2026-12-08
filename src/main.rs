@@ -2269,6 +2269,12 @@ unsafe extern "thiscall" fn rust_renderer_windows_gl_initialized(this: *mut c_vo
     ptr::read_unaligned(this.cast::<u8>().add(0x4398).cast::<u32>())
 }
 
+// RendOGL's factory writes 4 to a DLL global before returning the renderer;
+// slot +0x38 reads it. Its semantic meaning is not established.
+unsafe extern "thiscall" fn rust_renderer_factory_value(_this: *mut c_void) -> u32 {
+    4
+}
+
 unsafe extern "thiscall" fn rust_renderer_begin_frame(
     _this: *mut c_void, _arg1: u32, separation: f32, _arg3: u32, _arg4: u32,
 ) -> u32 {
@@ -2479,6 +2485,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(i).write(*trap as usize);
         }
         table.add(0x2c / 4).write(rust_renderer_initialize as *const () as usize);
+        table.add(0x38 / 4).write(rust_renderer_factory_value as *const () as usize);
         table.add(0x54 / 4).write(rust_renderer_windows_gl_initialized as *const () as usize);
         if unsafe_renderer_return_enabled() {
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
@@ -4603,9 +4610,15 @@ pub fn main() {
                     let table = ptr::read(result.cast::<*const usize>());
                     let get: unsafe extern "thiscall" fn(*mut c_void) -> u32 =
                         std::mem::transmute(ptr::read(table.add(0x54 / 4)));
+                    let factory_value: unsafe extern "thiscall" fn(*mut c_void) -> u32 =
+                        std::mem::transmute(ptr::read(table.add(0x38 / 4)));
                     let flag = result.cast::<u8>().add(0x4398).cast::<u32>();
                     if get(result) != 0 {
                         log("renderer trap synthetic test: initial initialized flag was nonzero");
+                        std::process::exit(2);
+                    }
+                    if factory_value(result) != 4 {
+                        log("renderer trap synthetic test: factory value getter mismatch");
                         std::process::exit(2);
                     }
                     ptr::write_unaligned(flag, 0x12345678);
@@ -4615,9 +4628,10 @@ pub fn main() {
                     }
                     ptr::write_unaligned(flag, 0);
                     log("renderer trap synthetic test: initialized getter reads object field");
+                    log("renderer trap synthetic test: factory value getter returns 4");
                 }
                 if let Ok(value) = std::env::var("SHINE_TEST_RUST_RENDERER_MISSING_SLOT") {
-                    let slot = value.parse::<usize>().ok().filter(|&v| v < 0x118 / 4 && ![11, 15, 16, 21].contains(&v));
+                    let slot = value.parse::<usize>().ok().filter(|&v| v < 0x118 / 4 && ![11, 14, 15, 16, 21].contains(&v));
                     if let Some(slot) = slot {
                         let table = ptr::read(result.cast::<*const usize>());
                         let function: unsafe extern "thiscall" fn(*mut c_void) -> ! =

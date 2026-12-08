@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x58d90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x95108"],
+      "rust": ["src/main.rs::rust_renderer_factory_value"],
+      "evidence": ["scripts/test-rust-renderer-trap.py"],
+      "notes": "Experimental slot +0x38 returns 4, matching the original global after factory construction; the value's meaning is unknown. Synthetic ABI test only; no full engine verification."
+    },
     "0x49d80": {
       "implementation": "candidate",
       "verification": "unverified",
