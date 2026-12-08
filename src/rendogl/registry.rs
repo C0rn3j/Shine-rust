@@ -236,7 +236,10 @@ impl ModelRecord32 {
             name,
             registry_index: index,
             needs_load: 0,
-            loaded: 1,
+            // A level requires a larger record with collision and entity data.
+            // Never advertise an SLV placeholder as a successfully loaded map.
+            loaded: i32::from(!model_name.get(model_name.len().saturating_sub(4)..)
+                .is_some_and(|suffix| suffix.eq_ignore_ascii_case(b".slv"))),
             model_type: 0,
             unknown_114: 0,
             bounds_min: [0.0; 3],
@@ -250,6 +253,14 @@ impl ModelRecord32 {
 mod tests {
     use super::*;
     use std::mem::{offset_of, size_of};
+
+    #[test]
+    fn placeholder_levels_are_not_reported_loaded() {
+        for name in [&b"Enter.slv"[..], &b"ENTER.SLV"[..]] {
+            assert_eq!(ModelRecord32::new(0, 0, name).unwrap().loaded, 0);
+        }
+        assert_eq!(ModelRecord32::new(0, 0, b"DeskLogo.smd").unwrap().loaded, 1);
+    }
 
     #[test]
     fn registry_layouts_are_pe32() {
