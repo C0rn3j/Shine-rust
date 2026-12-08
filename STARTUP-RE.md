@@ -278,8 +278,12 @@ entries, so the resulting list has reverse registration order. The owned
 fresh-state model preserves names and handler RVAs without callable pointers,
 does not execute commands or emulate allocator and linked-list ABI, and
 zeroes the buffer although the original contents are unspecified. The next
-boundary is `RegisterGameCommands` (`10144900`), which registers numerous
-game and input commands.
+`RegisterGameCommands` (`10144900`) makes 74 additional registration calls;
+the owned fresh-state model records their names and handler RVAs in prepend
+order. The startup model's earlier known commands and cvars do not collide
+with these names. It does not emulate arbitrary pre-existing registry state,
+handler execution, logging, allocation or DLL ABI. The next boundary is the
+20 game-console-variable registrations in `1013ca20`, before server slots.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -452,7 +456,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at gameplay-command registration, or earlier at help, input-binding or unsupported configuration data;
+  stops at game-variable registration, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers

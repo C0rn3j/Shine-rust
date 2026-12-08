@@ -45,7 +45,7 @@ pub enum StartupError {
     UnsupportedRegisteredValue(Vec<u8>),
     UnsupportedConsoleValue(Vec<u8>),
     UnsupportedConsoleTimer,
-    MissingGameCommands { profile: Vec<u8>, dedicated: bool },
+    MissingGameVariables { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -71,7 +71,7 @@ impl fmt::Display for StartupError {
             Self::UnsupportedRegisteredValue(value) => write!(f, "unsupported registered console value {value:02x?}; no game was launched"),
             Self::UnsupportedConsoleValue(key) => write!(f, "unsupported console configuration value for {key:02x?}; no game was launched"),
             Self::UnsupportedConsoleTimer => write!(f, "unsupported console timestamp conversion; no game was launched"),
-            Self::MissingGameCommands { profile, dedicated } => write!(f, "startup stopped at RegisterGameCommands (ShineEng RVA 0x144900), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingGameVariables { profile, dedicated } => write!(f, "startup stopped at game console variable registration (ShineEng RVA 0x13ca20), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -710,6 +710,42 @@ pub fn initialize_command_system(callbacks: &CommandCallbacks) -> CommandSystem 
     CommandSystem { buffer: vec![0; 0x2000], used: 0, bit_offset: 0, commands }
 }
 
+// Name/handler pairs in call order from RegisterGameCommands (10144900).
+const GAME_COMMANDS: &[(&[u8], u32)] = &[
+    (b"status", 0x13e300), (b"quit", 0x13e470), (b"god", 0x13e520),
+    (b"notarget", 0x13e4a0), (b"fly", 0x13e5c0), (b"lev", 0x13ec50),
+    (b"mapsloop", 0x13ead0), (b"nextmap", 0x13e930), (b"restart", 0x13eee0),
+    (b"changelevel", 0x13efb0), (b"connect", 0x13f0c0), (b"disconnect", 0x13f160),
+    (b"reconnect", 0x13f0a0), (b"name", 0x13f1c0), (b"noclip", 0x13e8b0),
+    (b"version", 0x13f390), (b"say", 0x13f7d0), (b"say_team", 0x13f840),
+    (b"message", 0x13f7e0), (b"teammessage", 0x13f800), (b"joinmenu", 0x13f810),
+    (b"botcommand", 0x13f820), (b"taunt", 0x13f830), (b"tell", 0x13f850),
+    (b"color", 0x13fa90), (b"kill", 0x13fca0), (b"pause", 0x13fcf0),
+    (b"spawn", 0x13fe40), (b"begin", 0x1402c0), (b"prespawn", 0x13fdd0),
+    (b"kick", 0x140390), (b"ping", 0x13e630), (b"getscore", 0x13e6b0),
+    (b"load", 0x41f0), (b"save", 0x41f0), (b"give", 0x140540),
+    (b"drop", 0x1407d0), (b"bind", 0x140840), (b"unbind", 0x140af0),
+    (b"isbinded", 0x1409f0), (b"startdemos", 0x140be0), (b"demos", 0x140cc0),
+    (b"stopdemo", 0x140cf0), (b"statmem", 0x140d10), (b"dir", 0x140d30),
+    (b"Togglemenu", 0x140d20), (b"score", 0x141250), (b"weapprev", 0x141420),
+    (b"weapnext", 0x141560), (b"weapon", 0x141380), (b"zoomon", 0x141690),
+    (b"zoomoff", 0x1416e0), (b"getmasterdata", 0x141730), (b"stopmasterdata", 0x141770),
+    (b"screenshot", 0x141790), (b"build_all_rmaps", 0x141e70), (b"buildrmap", 0x141b40),
+    (b"loadrmap", 0x141fe0), (b"savermap", 0x142130), (b"RecalcJumpPads", 0x1423f0),
+    (b"ClearMGMFrames", 0x142420), (b"bot", 0x1424a0), (b"bornbot", 0x142f50),
+    (b"removebot", 0x143a90), (b"ai_botsdump", 0x143d80), (b"observer", 0x144040),
+    (b"usemedipack", 0x1440f0), (b"vr_ResetTrackers", 0x144140), (b"setteam", 0x1440a0),
+    (b"savegame", 0x1442e0), (b"loadgame", 0x1445b0), (b"ClearCache", 0x144880),
+    (b"PlayIntro", 0x1448c0), (b"aviplay", 0x19c30),
+];
+
+/// Fresh-state registration; handlers remain non-callable original RVAs.
+pub fn register_game_commands(system: &mut CommandSystem) {
+    for &(name, handler_rva) in GAME_COMMANDS {
+        system.commands.insert(0, CommandEntry { name, handler_rva });
+    }
+}
+
 /// Execute a bounded portion of RunShineEngine with native storage.
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
@@ -762,13 +798,29 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let first = console_timestamp(console_counter(), seconds_per_tick)?;
     let second = console_timestamp(console_counter(), seconds_per_tick)?;
     let _console_finish = finish_console(&selected_profile, [first, second])?;
-    let _command_system = initialize_command_system(&command_callbacks);
-    Err(StartupError::MissingGameCommands { profile: name, dedicated })
+    let mut command_system = initialize_command_system(&command_callbacks);
+    register_game_commands(&mut command_system);
+    Err(StartupError::MissingGameVariables { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn game_commands_are_registered_in_original_prepend_order() {
+        let profile = Config::parse_text(b"").unwrap();
+        let mut system = initialize_command_system(&initialize_command_callbacks(&profile).unwrap());
+        register_game_commands(&mut system);
+        assert_eq!(GAME_COMMANDS.len(), 74);
+        assert_eq!(system.commands.len(), 81);
+        assert_eq!(system.commands[0], CommandEntry { name: b"aviplay", handler_rva: 0x19c30 });
+        assert_eq!(system.commands[73], CommandEntry { name: b"status", handler_rva: 0x13e300 });
+        assert_eq!(system.commands[74].name, b"wait");
+        for (i, entry) in system.commands.iter().enumerate() {
+            assert!(!system.commands[i + 1..].iter().any(|other| other.name == entry.name));
+        }
+    }
 
     #[test]
     fn command_system_initializes_buffer_and_prepends_commands() {

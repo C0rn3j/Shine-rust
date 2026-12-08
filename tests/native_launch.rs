@@ -14,7 +14,7 @@ fn starts_without_game_files_and_reports_first_missing_operation() {
         assert!(!output.status.success());
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains("native linux startup"), "{stderr}");
-        assert!(stderr.contains("RegisterGameCommands"), "{stderr}");
+        assert!(stderr.contains("game console variable registration"), "{stderr}");
         assert!(stderr.contains("no game was launched"), "{stderr}");
     }
     std::fs::write(dir.join("Profiles.ini"), b"[CurProfile]\nProfile=Alice\n[Users]\nAlice=Alice.ini\n").unwrap();
@@ -24,12 +24,12 @@ fn starts_without_game_files_and_reports_first_missing_operation() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(!output.status.success());
     assert!(stderr.contains("41, 6c, 69, 63, 65, 2e, 69, 6e, 69"), "{stderr}");
-    assert!(stderr.contains("RegisterGameCommands"), "{stderr}");
+    assert!(stderr.contains("game console variable registration"), "{stderr}");
     assert!(stderr.contains("dedicated=true"), "{stderr}");
     std::fs::write(dir.join("Alice.ini"), b"[Console]\nMaxLines=4\nLineMessageMax=9\n").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
         .current_dir(&dir).output().unwrap();
-    assert!(String::from_utf8_lossy(&output.stderr).contains("RegisterGameCommands"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("game console variable registration"));
     std::fs::write(dir.join("Alice.ini"), b"[Console]\nFont=custom\n").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
         .current_dir(&dir).output().unwrap();
@@ -52,7 +52,7 @@ fn starts_without_game_files_and_reports_first_missing_operation() {
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
         .current_dir(&dir).output().unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("RegisterGameCommands"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("game console variable registration"));
     std::fs::write(dir.join("Strings.ini"), b"[French]\nTitle=\xe9\nTITLE=\xea\n").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
         .current_dir(&dir).output().unwrap();
