@@ -2026,6 +2026,7 @@ static mut RUST_EFFECTOR_COUNT: u32 = 0;
 static mut RUST_FIND_CVAR: u32 = 0;
 static mut RUST_REGISTER_CVAR: u32 = 0;
 static mut RUST_WINDOW_INPUTS: [u32; 3] = [0; 3];
+static mut RUST_TEXTURE_DIRECTORY: u32 = 0;
 static mut RUST_FILTER_CVAR: shine_launcher::rendogl::factory::CvarDescriptor32 =
     shine_launcher::rendogl::factory::CvarDescriptor32 {
         name: 0, default_string: 0, flags: 0, float_value: 0.0, integer_value: 0,
@@ -2082,6 +2083,27 @@ unsafe fn renderer_read_word(address: *const c_void) -> Result<u32, String> {
         return Err(format!("unreadable window input at {address:p}"));
     }
     Ok(value)
+}
+
+unsafe fn renderer_texture_directory(address: u32) -> Result<std::path::PathBuf, String> {
+    if address == 0 { return Err("null texture directory".into()); }
+    let mut bytes = Vec::new();
+    for offset in 0..1024usize {
+        let mut byte = 0u8;
+        let mut count = 0;
+        if ReadProcessMemory(GetCurrentProcess(), (address as *const u8).wrapping_add(offset).cast(),
+            (&mut byte as *mut u8).cast(), 1, &mut count) == 0 || count != 1 {
+            return Err("unreadable texture directory".into());
+        }
+        if byte == 0 {
+            if bytes.is_empty() { return Err("empty texture directory".into()); }
+            return Ok(std::path::PathBuf::from(String::from_utf8(bytes)
+                .map_err(|_| "non-ASCII texture directory is unsupported")?));
+        }
+        if !byte.is_ascii() { return Err("non-ASCII texture directory is unsupported".into()); }
+        bytes.push(byte);
+    }
+    Err("texture directory exceeds 1023 bytes".into())
 }
 
 unsafe fn renderer_engine_window(title: *const c_char, x: i32, y: i32) -> Result<rust_renderer_window::EngineWindow, String> {
@@ -2275,6 +2297,24 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
             ExitProcess(1);
         }
     };
+    let synthetic = std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref()
+        == Some(std::ffi::OsStr::new("1"));
+    let startup_sources = if !synthetic || std::env::var_os("SHINE_TEST_RUST_RENDERER_ASSET_DIRECTORY").is_some() {
+        let sources = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
+            .and_then(|directory| shine_launcher::rendogl::resource::load_startup_texture_sources(&directory));
+        match sources {
+            Ok(sources) => {
+                log(&format!("Rust renderer: startup texture sources loaded from engine directory: notex={}x{} white={}x{} dot_r={}x{} (source data only; registry pending)",
+                    sources.notex.width, sources.notex.height, sources.white.width, sources.white.height,
+                    sources.dot_r.width, sources.dot_r.height));
+                Some(sources)
+            }
+            Err(error) => {
+                log(&format!("Rust renderer: startup texture sources failed: {error}; terminating"));
+                ExitProcess(1);
+            }
+        }
+    } else { None };
     if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() != Some(std::ffi::OsStr::new("1"))
         || std::env::var_os("SHINE_TEST_RUST_RENDERER_WINDOW").is_some() {
         let synthetic = std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1"));
@@ -2295,7 +2335,8 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
             }
         };
         let result = rust_renderer_window::probe(settings.width, settings.height, settings.color as u8,
-            settings.depth as u8, settings.alpha as u8, settings.stencil as u8, engine_window, &filter, visible);
+            settings.depth as u8, settings.alpha as u8, settings.stencil as u8, engine_window, &filter, visible,
+            startup_sources.as_ref().map(|sources| &sources.white));
         let result = result.and_then(|(mut context, renderer)| {
             let presented = if visible {
                 context.test_nested_context_restore(&filter)
@@ -2369,6 +2410,7 @@ unsafe extern "thiscall" fn rust_render_load(
         let bytes = interface.cast::<u8>();
         RUST_FIND_CVAR = ptr::read_unaligned(bytes.add(0x84).cast::<u32>());
         RUST_REGISTER_CVAR = ptr::read_unaligned(bytes.add(0x7c).cast::<u32>());
+        RUST_TEXTURE_DIRECTORY = ptr::read_unaligned(bytes.add(0x14).cast::<u32>());
         RUST_WINDOW_INPUTS = [
             ptr::read_unaligned(bytes.add(0x9c).cast::<u32>()),
             ptr::read_unaligned(bytes.add(0xa0).cast::<u32>()),
@@ -4406,6 +4448,11 @@ pub fn main() {
             let mut interface = shine_launcher::rendogl::factory::FactoryInterface32::default();
             interface.find_cvar = synthetic_find_video_cvar as *const () as u32;
             interface.register_cvar = synthetic_register_cvar as *const () as u32;
+            let asset_directory = std::env::var("SHINE_TEST_RUST_RENDERER_ASSET_DIRECTORY").ok()
+                .and_then(|path| std::ffi::CString::new(path).ok());
+            if let Some(ref path) = asset_directory {
+                interface.unknown_10[1] = path.as_ptr() as u32;
+            }
             log("renderer trap synthetic test: invoking loader with isolated interface");
             rust_render_load(ptr::null_mut(), 0, 0, ptr::null_mut(), (&mut interface as *mut shine_launcher::rendogl::factory::FactoryInterface32).cast(), 0, ptr::null_mut());
             log("renderer trap synthetic test unexpectedly returned");

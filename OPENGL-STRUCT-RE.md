@@ -222,6 +222,13 @@ and filename into the caller's output, or copies the filename when the
 directory pointer is null. It has no output capacity argument. This is path
 construction, not evidence that the file exists or that the Rust renderer
 can safely call it with arbitrary inputs.
+The experimental Rust initializer copies the interface +0x14 directory as a
+bounded ASCII string, reads the two startup archives with size limits, and
+decodes the three source textures before its temporary WGL probe. It joins
+paths itself rather than invoking the unchecked engine path method; non-ASCII
+directories and missing archives fail closed. WHITE can be drawn by that
+temporary probe, but these source pixels are not published as registry entries
+and are not claimed to match the DLL's quantized uploads.
 It generates `T00_fog` at +0x4388 as 256×32 four-byte pixels: RGB bytes are
 255 and alpha comes from `LookupFogFactor`, multiplied by 255 and converted
 via x87/`ftol`. Its exact rounding and exceptional behavior remain untested.

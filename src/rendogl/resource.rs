@@ -99,6 +99,52 @@ pub struct ArchivedTexture {
     pub pixels: Vec<[u8; 4]>,
 }
 
+/// Decoded sources only; these are not renderer registry entries or the
+/// quantized images uploaded by the original DLL.
+#[derive(Debug, PartialEq, Eq)]
+pub struct StartupTextureSources {
+    pub notex: ArchivedTexture,
+    pub white: ArchivedTexture,
+    pub dot_r: ArchivedTexture,
+}
+
+/// Read the known startup archives from an explicitly provided texture
+/// directory. This does not invoke the engine's path-joining method or model
+/// fallback/image-file lookup. All archive reads and decoded images are
+/// bounded, and no partially loaded set is returned on error.
+pub fn load_startup_texture_sources(directory: &std::path::Path)
+    -> Result<StartupTextureSources, String>
+{
+    use std::io::Read;
+    const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
+    const TEXTURE_LIMIT: usize = 4 * 1024 * 1024;
+    fn archive_bytes(directory: &std::path::Path, archive: &str) -> Result<Vec<u8>, String> {
+        let file = std::fs::File::open(directory.join(archive))
+            .map_err(|error| format!("{archive}: open failed: {error}"))?;
+        let mut bytes = Vec::new();
+        file.take(ARCHIVE_LIMIT + 1).read_to_end(&mut bytes)
+            .map_err(|error| format!("{archive}: read failed: {error}"))?;
+        if bytes.len() as u64 > ARCHIVE_LIMIT {
+            return Err(format!("{archive}: archive exceeds size limit"));
+        }
+        Ok(bytes)
+    }
+    fn texture(archive: &ResourceArchive<'_>, name: &[u8]) -> Result<ArchivedTexture, String> {
+        let (_, entry) = split_startup_texture_name(name).ok_or("invalid startup texture name")?;
+        archive.load_texture_source(entry, TEXTURE_LIMIT)
+            .map_err(|error| format!("{}: {error:?}", String::from_utf8_lossy(name)))?
+            .ok_or_else(|| format!("{}: missing entry", String::from_utf8_lossy(name)))
+    }
+    let t00_bytes = archive_bytes(directory, "T00.stx")?;
+    let t00 = ResourceArchive::parse(&t00_bytes).map_err(|error| format!("T00.stx: {error:?}"))?;
+    let notex = texture(&t00, b"T00/notex")?;
+    let white = texture(&t00, b"T00/white")?;
+    let lens_bytes = archive_bytes(directory, "Lens.stx")?;
+    let lens = ResourceArchive::parse(&lens_bytes).map_err(|error| format!("Lens.stx: {error:?}"))?;
+    let dot_r = texture(&lens, b"Lens/dot_r")?;
+    Ok(StartupTextureSources { notex, white, dot_r })
+}
+
 /// Decode the known uncompressed indexed (0) and RGB (2) archive payloads.
 /// For indexed data, the optional shared palette is the archive's 1024-byte
 /// `Palette` entry; flag bit 0 instead selects a palette embedded at the
@@ -397,6 +443,9 @@ mod tests {
     fn shipped_default_texture_sources_when_supplied() {
         let Some(dir) = std::env::var_os("SHINE_TEST_TEXTURE_DIRECTORY") else { return; };
         let dir = std::path::Path::new(&dir);
+        let startup = load_startup_texture_sources(dir).unwrap();
+        assert_eq!((startup.notex.width, startup.white.width, startup.dot_r.width), (64, 64, 64));
+        assert!(load_startup_texture_sources(&dir.join("__shine_missing_directory__")).is_err());
         let t00_bytes = std::fs::read(dir.join("T00.stx")).unwrap();
         let t00 = ResourceArchive::parse(&t00_bytes).unwrap();
         let (archive, entry) = split_startup_texture_name(b"T00/white").unwrap();

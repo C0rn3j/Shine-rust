@@ -11,9 +11,12 @@ import re
 parser = argparse.ArgumentParser()
 parser.add_argument("--visible", action="store_true", help="show and present the isolated windowed diagnostic")
 parser.add_argument("--t00", type=Path, help="explicit T00.stx to upload and draw in the visible diagnostic")
+parser.add_argument("--engine-assets", action="store_true", help="draw WHITE loaded through the synthetic engine texture-directory input")
 args = parser.parse_args()
 if args.t00 and not args.visible:
     parser.error("--t00 requires --visible")
+if args.engine_assets and (not args.visible or args.t00):
+    parser.error("--engine-assets requires --visible and cannot be combined with --t00")
 root = Path(__file__).resolve().parents[1]
 exe = root / "target/i686-pc-windows-gnu/release/Shine.exe"
 with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/opencode") as tmp:
@@ -29,7 +32,17 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
     env.update(WINEPREFIX="/tmp/opencode/shine-oracle-wine", WINEDEBUG="-all",
                SHINE_RUST_RENDERER="1", SHINE_RUST_RENDERER_TRAP="1",
                SHINE_TEST_RUST_RENDERER_TRAP="1")
-    for case in ("success", "missing_export", "missing_cvar", "duplicate_filter", "bad_filter", "window", "engine_window"):
+    textures = bin_dir / "textures"
+    textures.mkdir()
+    for name in ("T00.stx", "Lens.stx"):
+        shutil.copy2(root.parent / "NMG/HTT/Data/Textures" / name, textures / name)
+    missing_lens = bin_dir / "missing-lens"
+    missing_lens.mkdir()
+    shutil.copy2(textures / "T00.stx", missing_lens / "T00.stx")
+    invalid_assets = bin_dir / "invalid-assets"
+    invalid_assets.mkdir()
+    (invalid_assets / "T00.stx").write_bytes(b"not an archive")
+    for case in ("success", "assets", "missing_assets", "missing_lens", "invalid_assets", "missing_export", "missing_cvar", "duplicate_filter", "bad_filter", "window", "engine_window"):
         logfile = bin_dir / "shine-rust.log"
         if logfile.exists():
             logfile.unlink()
@@ -41,6 +54,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         env.pop("SHINE_TEST_RUST_RENDERER_BAD_FILTER", None)
         env.pop("SHINE_TEST_RUST_RENDERER_VISIBLE", None)
         env.pop("SHINE_TEST_RUST_RENDERER_T00", None)
+        env.pop("SHINE_TEST_RUST_RENDERER_ASSET_DIRECTORY", None)
         if case == "missing_export":
             env["SHINE_TEST_RUST_RENDERER_MISSING_EXPORT"] = "1"
         if case == "missing_cvar":
@@ -49,10 +63,16 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             env["SHINE_TEST_RUST_RENDERER_DUPLICATE_FILTER"] = "1"
         if case == "bad_filter":
             env["SHINE_TEST_RUST_RENDERER_BAD_FILTER"] = "1"
+        if case in ("assets", "missing_assets", "missing_lens", "invalid_assets"):
+            directory = {"assets": textures, "missing_assets": bin_dir / "missing-textures",
+                         "missing_lens": missing_lens, "invalid_assets": invalid_assets}[case]
+            env["SHINE_TEST_RUST_RENDERER_ASSET_DIRECTORY"] = "Z:" + str(directory).replace("/", "\\")
         if case in ("window", "engine_window"):
             env["SHINE_TEST_RUST_RENDERER_WINDOW"] = "1"
         if case == "window" and args.visible:
             env["SHINE_TEST_RUST_RENDERER_VISIBLE"] = "1"
+            if args.engine_assets:
+                env["SHINE_TEST_RUST_RENDERER_ASSET_DIRECTORY"] = "Z:" + str(textures).replace("/", "\\")
             if args.t00:
                 # The disposable Wine prefix maps the Unix root to Z:.
                 env["SHINE_TEST_RUST_RENDERER_T00"] = "Z:" + str(args.t00.resolve()).replace("/", "\\")
@@ -71,6 +91,15 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
             expected.append("texture filter registration failed: gl_TextureFilter already registered")
         elif case == "bad_filter":
             expected.append("texture filter registration failed: unsupported gl_TextureFilter invalid")
+        elif case == "missing_assets":
+            expected.append("startup texture sources failed: T00.stx: open failed:")
+        elif case == "missing_lens":
+            expected.append("startup texture sources failed: Lens.stx: open failed:")
+        elif case == "invalid_assets":
+            expected.append("startup texture sources failed: T00.stx: InvalidHeader")
+        elif case == "assets":
+            expected += ["startup texture sources loaded from engine directory: notex=64x64 white=64x64 dot_r=64x64",
+                         "UNIMPLEMENTED window/context creation"]
         elif case in ("window", "engine_window"):
             expected += ["video settings 800x600", "registered gl_TextureFilter=GL_LINEAR_MIPMAP_NEAREST"]
             if case == "window" and args.visible:
@@ -80,6 +109,8 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
                              "temporary WGL context created; GL_RENDERER="]
                 if args.t00:
                     expected.append("explicit T00 WHITE source uploaded, texture readback matched and quad verified")
+                if args.engine_assets:
+                    expected.append("engine-directory T00 WHITE source uploaded, texture readback matched and quad verified")
                 frames = re.search(r"diagnostic presented (\d+) frames", log)
                 if frames is None or int(frames.group(1)) < 2:
                     raise SystemExit(f"fewer than two frames presented:\n{log}\n{run.stderr!r}")

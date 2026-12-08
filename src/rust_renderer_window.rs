@@ -261,7 +261,7 @@ impl WindowContext {
             return Err("outer diagnostic context is not current".into());
         }
         let (nested, _) = probe_with_class(64, 64, 32, 24, 8, 8, None, filter, false,
-            b"ShineRustWglNestedDiagnostic\0")?;
+            b"ShineRustWglNestedDiagnostic\0", None)?;
         if current() != nested.context || current_dc() != nested.dc {
             return Err("nested diagnostic context is not current".into());
         }
@@ -335,11 +335,11 @@ pub unsafe fn synthetic_engine_window(output: *mut Handle) -> EngineWindow {
 
 /// Returns the live resource owner. Engine HWND publication is restored when
 /// the owner is dropped. Visible mode is restricted to the isolated window.
-pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool) -> Result<(WindowContext, String), String> {
-    probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, CLASS)
+pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, startup_white: Option<&shine_launcher::rendogl::resource::ArchivedTexture>) -> Result<(WindowContext, String), String> {
+    probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, CLASS, startup_white)
 }
 
-unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, class_name: &'static [u8]) -> Result<(WindowContext, String), String> {
+unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, class_name: &'static [u8], startup_white: Option<&shine_launcher::rendogl::resource::ArchivedTexture>) -> Result<(WindowContext, String), String> {
     debug_assert_eq!(std::mem::size_of::<PixelFormat>(), 40);
     if visible && engine.is_some() { return Err("visible diagnostic requires isolated window".into()); }
     let mut state = WindowContext {
@@ -579,28 +579,32 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     draw_result?;
     super::log("Rust renderer: diagnostic fog-textured quad drawn; center/corner pixels verified");
     super::log("Rust renderer: 256x32 fog pixels uploaded to owned diagnostic texture (DLL lookup matched Wine oracle; registry pending)");
-    // Explicit diagnostic input, not engine filesystem resolution. WHITE is
-    // checked before drawing so the existing center/corner readback remains
-    // meaningful without assuming arbitrary image orientation or filtering.
-    if let Some(path) = std::env::var_os("SHINE_TEST_RUST_RENDERER_T00") {
-        use std::io::Read;
-        const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
-        let file = std::fs::File::open(&path)
-            .map_err(|error| format!("diagnostic T00 open failed: {error}"))?;
-        let mut bytes = Vec::new();
-        file.take(ARCHIVE_LIMIT + 1).read_to_end(&mut bytes)
-            .map_err(|error| format!("diagnostic T00 read failed: {error}"))?;
-        if bytes.len() as u64 > ARCHIVE_LIMIT {
-            return Err("diagnostic T00 archive exceeds size limit".into());
-        }
-        let archive = shine_launcher::rendogl::resource::ResourceArchive::parse(&bytes)
-            .map_err(|error| format!("diagnostic T00 archive invalid: {error:?}"))?;
-        let (_, entry) = shine_launcher::rendogl::resource::split_startup_texture_name(b"T00/white")
-            .ok_or("invalid diagnostic texture name")?;
-        let white = archive.load_texture_source(entry, 1024 * 1024)
-            .map_err(|error| format!("diagnostic WHITE decode failed: {error:?}"))?
-            .ok_or("diagnostic T00 has no WHITE entry")?;
-        if white.width != 64 || white.height != 64
+    // Either an engine-directory startup source or an explicit diagnostic
+    // archive. WHITE is checked before drawing, so readback does not depend on
+    // unverified orientation or arbitrary filtering.
+    let explicit_white = if startup_white.is_none() {
+        if let Some(path) = std::env::var_os("SHINE_TEST_RUST_RENDERER_T00") {
+            use std::io::Read;
+            const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
+            let file = std::fs::File::open(&path)
+                .map_err(|error| format!("diagnostic T00 open failed: {error}"))?;
+            let mut bytes = Vec::new();
+            file.take(ARCHIVE_LIMIT + 1).read_to_end(&mut bytes)
+                .map_err(|error| format!("diagnostic T00 read failed: {error}"))?;
+            if bytes.len() as u64 > ARCHIVE_LIMIT {
+                return Err("diagnostic T00 archive exceeds size limit".into());
+            }
+            let archive = shine_launcher::rendogl::resource::ResourceArchive::parse(&bytes)
+                .map_err(|error| format!("diagnostic T00 archive invalid: {error:?}"))?;
+            let (_, entry) = shine_launcher::rendogl::resource::split_startup_texture_name(b"T00/white")
+                .ok_or("invalid diagnostic texture name")?;
+            Some(archive.load_texture_source(entry, 1024 * 1024)
+                .map_err(|error| format!("diagnostic WHITE decode failed: {error:?}"))?
+                .ok_or("diagnostic T00 has no WHITE entry")?)
+        } else { None }
+    } else { None };
+    if let Some(white) = startup_white.or(explicit_white.as_ref()) {
+        if white.width != 64 || white.height != 64 || white.pixels.len() != 64 * 64
             || white.pixels.iter().any(|pixel| *pixel != [255; 4]) {
             return Err("diagnostic WHITE is not the expected opaque 64x64 source".into());
         }
@@ -630,7 +634,11 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
             || corner[..3].iter().any(|&v| v > 15) {
             return Err(format!("diagnostic WHITE upload/draw failed: center {center:?}, corner {corner:?}, GL error {error:#x}"));
         }
-        super::log("Rust renderer: explicit T00 WHITE source uploaded, texture readback matched and quad verified (not engine registry or DLL upload equivalence)");
+        if startup_white.is_some() {
+            super::log("Rust renderer: engine-directory T00 WHITE source uploaded, texture readback matched and quad verified (not engine registry or DLL upload equivalence)");
+        } else {
+            super::log("Rust renderer: explicit T00 WHITE source uploaded, texture readback matched and quad verified (not engine registry or DLL upload equivalence)");
+        }
     }
     state.diagnostic_draw = Some(DiagnosticDraw { quad, bind, clear, get_error: gl.get_error, width, height });
     Ok((state, renderer))
