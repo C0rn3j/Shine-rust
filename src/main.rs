@@ -2727,6 +2727,28 @@ unsafe extern "thiscall" fn rust_renderer_get_font_glyph_size(
     ptr::write_unaligned(out_h, glyph.height as i32);
 }
 
+unsafe extern "thiscall" fn rust_renderer_get_font_glyph_width(this: *mut c_void, ch: i32) -> i32 {
+    if this.is_null() {
+        return 0;
+    }
+    let slot_ptr = rust_renderer_get_selected_font_slot(this)
+        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+    let slot = &*slot_ptr;
+    let glyph_idx = (ch - 0x21).clamp(0, (slot.glyph_count - 1).max(0)) as usize;
+    slot.glyphs.get(glyph_idx).map_or(0, |g| g.width as i32)
+}
+
+unsafe extern "thiscall" fn rust_renderer_get_font_glyph_height(this: *mut c_void, ch: i32) -> i32 {
+    if this.is_null() {
+        return 0;
+    }
+    let slot_ptr = rust_renderer_get_selected_font_slot(this)
+        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+    let slot = &*slot_ptr;
+    let glyph_idx = (ch - 0x21).clamp(0, (slot.glyph_count - 1).max(0)) as usize;
+    slot.glyphs.get(glyph_idx).map_or(0, |g| g.height as i32)
+}
+
 unsafe extern "thiscall" fn rust_renderer_draw_scaled_font_glyph(
     this: *mut c_void, ch: i32, x: i32, y: i32, rgba: *const f32, scale_x: f32, scale_y: f32,
 ) -> i32 {
@@ -3046,6 +3068,8 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x14 / 4).write(rust_renderer_get_font_index as *const () as usize);
             table.add(0x18 / 4).write(rust_renderer_get_selected_font_slot as *const () as usize);
             table.add(0x1c / 4).write(rust_renderer_get_font_glyph_size as *const () as usize);
+            table.add(0x20 / 4).write(rust_renderer_get_font_glyph_width as *const () as usize);
+            table.add(0x24 / 4).write(rust_renderer_get_font_glyph_height as *const () as usize);
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
             table.add(0x94 / 4).write(rust_renderer_queue_partial_effector_quad_by_index as *const () as usize);
