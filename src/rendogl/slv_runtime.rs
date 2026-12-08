@@ -67,6 +67,35 @@ pub struct BrushSide32 {
     pub texture_info: u32,
 }
 
+/// Renderer-provided submodel records consumed by WorldInitializeInlineModels.
+#[repr(C)]
+#[derive(Clone, Debug)]
+pub struct Submodel32 {
+    pub bounds_min: [f32; 3],
+    pub bounds_max: [f32; 3],
+    pub origin: [f32; 3],
+    pub radius: f32,
+    pub first_node: i32,
+    pub reserved_2c: i32,
+    pub source_word_28: i32,
+    pub source_word_2c: i32,
+}
+
+pub fn submodel_records(metadata: &SlvMetadata, node_count: usize, leaf_count: usize)
+    -> Result<Vec<Submodel32>, RuntimeError>
+{
+    metadata.submodels.iter().map(|model| {
+        let first = model.source_words[0];
+        if (first >= 0 && first as usize >= node_count)
+            || (first < 0 && (!first) as usize >= leaf_count) {
+            return Err(RuntimeError::InvalidReference);
+        }
+        Ok(Submodel32 { bounds_min: model.bounds_min, bounds_max: model.bounds_max,
+            origin: model.origin, radius: model.radius, first_node: first, reserved_2c: 0,
+            source_word_28: model.source_words[1], source_word_2c: model.source_words[2] })
+    }).collect()
+}
+
 /// Fields written by ShineEng WorldInitializeInlineModels (0x10127d50).
 /// The real renderer supplies the vtable and registry index separately.
 #[repr(C)]
@@ -203,9 +232,8 @@ impl PreparedLevel {
         let metadata = SlvMetadata::parse(bytes).map_err(|e| format!("metadata: {e:?}"))?;
         let collision = CollisionData::parse(bytes).map_err(|e| format!("collision: {e:?}"))?;
         let geometry = Geometry::parse(bytes).map_err(|e| format!("geometry: {e:?}"))?;
-        let node_length = collision.nodes.len().checked_add(6).ok_or("node count overflow")?;
-        let leaf_length = collision.leaves.len().checked_add(7).ok_or("leaf count overflow")?;
-        inline_models(&metadata, node_length, leaf_length).map_err(|e| format!("inline models: {e:?}"))?;
+        submodel_records(&metadata, collision.nodes.len(), collision.leaves.len())
+            .map_err(|e| format!("inline models: {e:?}"))?;
         let area_count = collision.leaves.iter().filter_map(|leaf| usize::try_from(leaf.area).ok())
             .max().map_or(0, |max| max.saturating_add(1));
         // The original allocates an area_count squared matrix; cap this
@@ -367,6 +395,9 @@ mod tests {
         assert_eq!(size_of::<Leaf32>(), 68);
         assert_eq!(size_of::<Brush32>(), 16);
         assert_eq!(size_of::<BrushSide32>(), 8);
+        assert_eq!(size_of::<Submodel32>(), 0x38);
+        assert_eq!(offset_of!(Submodel32, first_node), 0x28);
+        assert_eq!(offset_of!(Submodel32, source_word_28), 0x30);
         assert_eq!(size_of::<InlineModel32>(), 0x13c);
         assert_eq!(offset_of!(InlineModel32, first_node), 0x114);
         assert_eq!(offset_of!(InlineModel32, source_word_28), 0x134);
@@ -433,6 +464,20 @@ mod tests {
     fn address_checks_overflow_and_null() {
         assert_eq!(address(0, 0, 20), Err(RuntimeError::InvalidAddress));
         assert_eq!(address(u32::MAX - 2, 1, 20), Err(RuntimeError::InvalidAddress));
+    }
+
+    #[test]
+    fn submodels_reject_spare_box_hull_indices() {
+        let mut metadata = SlvMetadata { version: 51, objects: vec![0],
+            submodels: vec![super::super::slv::Submodel { bounds_min: [-1.; 3],
+                bounds_max: [1.; 3], origin: [0.; 3], radius: 2.,
+                source_words: [1, 5, 6] }] };
+        assert!(matches!(submodel_records(&metadata, 1, 1), Err(RuntimeError::InvalidReference)));
+        metadata.submodels[0].source_words[0] = -2;
+        assert!(matches!(submodel_records(&metadata, 1, 1), Err(RuntimeError::InvalidReference)));
+        metadata.submodels[0].source_words[0] = -1;
+        let record = submodel_records(&metadata, 1, 1).unwrap().remove(0);
+        assert_eq!((record.first_node, record.source_word_28, record.source_word_2c), (-1, 5, 6));
     }
 
     #[test]
