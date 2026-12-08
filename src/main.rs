@@ -3709,7 +3709,8 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                     if let Ok(file_bytes) = std::fs::read(&path) {
                         match shine_launcher::rendogl::smd::SmdModelData::parse(&file_bytes) {
                             Ok(mut parsed) => {
-                                if shine_launcher::rendogl::skeleton::is_player_model(&bytes) {
+                                if shine_launcher::rendogl::skeleton::is_player_model(&bytes)
+                                    || shine_launcher::rendogl::skeleton::is_hand_model(&bytes) {
                                     if parsed.prepare_rigid_player_preview() {
                                         log(&format!("Rust renderer: SMD {rel} uses approximate rigid static player pose; animation and joint weights omitted"));
                                     } else {
@@ -4385,7 +4386,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                     continue;
                 }
                 let ent_flags = ptr::read_unaligned(entity.add(0x20).cast::<u32>());
-                if (ent_flags & 0x800) != 0 || ((ent_flags & 0x8002000) != 0 && !draw_self) {
+                if shine_launcher::rendogl::skeleton::preview_entity_pass(ent_flags, draw_self).is_none() {
                     continue;
                 }
                 let model_index = *entity.add(0x94) as usize;
@@ -4509,13 +4510,15 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                 let context = slot.as_mut().ok_or_else(|| "no context on 3D frame".to_string())?;
                 RUST_OWNED_MODELS.with(|models_slot| {
                     let mut models = models_slot.borrow_mut();
+                    for pass in 0..2 {
+                    let mut cleared_hand_depth = false;
                     for i in 1..entity_count {
                         let entity = *entities_ptr.add(i) as *const u8;
                         if entity.is_null() {
                             continue;
                         }
                         let ent_flags = ptr::read_unaligned(entity.add(0x20).cast::<u32>());
-                        if (ent_flags & 0x800) != 0 || ((ent_flags & 0x8002000) != 0 && !draw_self) {
+                        if shine_launcher::rendogl::skeleton::preview_entity_pass(ent_flags, draw_self) != Some(pass) {
                             continue;
                         }
                         let model_index = *entity.add(0x94) as usize;
@@ -4544,7 +4547,11 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         ));
                                     }
                                 });
-                                let clear_depth = !cleared_depth;
+                                let clear_depth = if pass == 1 {
+                                    let first = !cleared_hand_depth;
+                                    cleared_hand_depth = true;
+                                    first
+                                } else { !cleared_depth };
                                 cleared_depth = true;
                                 let (texture, layer1) = if smd.rigid_player_preview {
                                     model.smd_player_materials.get(smd.preview_effector(*entity.add(0x97)))
@@ -4578,6 +4585,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 }
                             }
                         }
+                    }
                     }
                     Ok::<(), String>(())
                 })?;

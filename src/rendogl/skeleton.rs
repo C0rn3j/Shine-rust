@@ -23,6 +23,22 @@ pub fn is_player_model(name: &[u8]) -> bool {
         && !name[b"players/".len()..].is_empty()
 }
 
+/// First-person hand/weapon assets are distinct from world pickups.
+pub fn is_hand_model(name: &[u8]) -> bool {
+    let normalized: Vec<u8> = name.iter().map(|b| if *b == b'\\' { b'/' } else { b.to_ascii_lowercase() }).collect();
+    let name = normalized.strip_prefix(b"models/").unwrap_or(&normalized);
+    name.starts_with(b"hands/") && name.ends_with(b".smd")
+        && !name[b"hands/".len()..].is_empty()
+}
+
+/// Approximate normal-view entity selection; the original also checks
+/// secondary-view and r_Hand state, neither of which is modeled here.
+pub fn preview_entity_pass(flags: u32, draw_self: bool) -> Option<usize> {
+    if flags & 0x8002000 != 0 && !draw_self { None }
+    else if flags & 0x800 != 0 { Some(1) }
+    else { Some(0) }
+}
+
 fn i16_at(b: &[u8], p: usize) -> i16 {
     i16::from_le_bytes([b[p], b[p + 1]])
 }
@@ -190,6 +206,16 @@ impl Skeleton {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn hand_assets_and_entity_passes_are_distinct() {
+        assert!(super::is_hand_model(b"Models\\Hands\\Pistol.SMD"));
+        assert!(!super::is_hand_model(b"models/level/pistol.smd"));
+        assert!(!super::is_player_model(b"models/hands/pistol.smd"));
+        assert_eq!(super::preview_entity_pass(0, false), Some(0));
+        assert_eq!(super::preview_entity_pass(0x800, false), Some(1));
+        assert_eq!(super::preview_entity_pass(0x2000, false), None);
+        assert_eq!(super::preview_entity_pass(0x2800, true), Some(1));
+    }
     use super::*;
 
     fn fixture(cycle: bool) -> Vec<u8> {

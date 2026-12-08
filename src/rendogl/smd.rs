@@ -177,6 +177,18 @@ impl SmdModelData {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shipped_hand_models_support_rigid_preview_when_available() {
+        let dir = std::path::Path::new("../NMG/HTT/Data/models/hands");
+        if !dir.exists() { return; }
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|e| !e.eq_ignore_ascii_case("smd")) { continue; }
+            let mut model = super::SmdModelData::parse(&std::fs::read(&path).unwrap()).unwrap();
+            assert!(model.prepare_rigid_player_preview(), "{}", path.display());
+            assert!(!model.vertices.is_empty());
+        }
+    }
     use super::*;
 
     #[test]

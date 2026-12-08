@@ -578,6 +578,26 @@ per-material texture handles allow different instances of the same model to
 use different common selections. Rigid transforms, lighting and texture selection are
 approximations and the player mesh has not been runtime-verified.
 
+#### Weapon rendering
+
+`OccludeAndQueueSceneObjects` (`0x20047ca0`) submits model index at entity
++0x94; it does not categorically discard flag 0x800 as the old Rust preview
+did. `SelectSmdLodAndQueueModel` (`0x2001b260`) gates that flag on `r_Hand`
+(registered default `1`) and view flags bit 0; secondary view bit 2 suppresses
+entities with flags 0x2800 in scene collection. The preview now draws flag
+0x800 entities after world entities and clears depth once for this pass; that
+depth choice and the omission of `r_Hand`/secondary-view controls are explicit
+approximations, not recovered DLL behavior. The nine shipped `models/hands`
+SMDs pass the static rigid hierarchy parser, but use unanimated poses and the
+whole-mesh material fallback. This has not been visually verified.
+
+`UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
+entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3
+selects the attached model registry entry. It uses that bone's runtime matrix
+as the attached model transform; a `WeapFlash` group is adjusted based on
+flag 0x4000. The Rust renderer does not implement that path, animated bone
+matrices, muzzle flash, or per-bone weapon materials.
+
 ### Terrain and flare
 
 `EffectorCompileScript` (`0x2003f230`) separately allocates a 0x40-byte
