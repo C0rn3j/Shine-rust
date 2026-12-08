@@ -2099,6 +2099,17 @@ unsafe extern "thiscall" fn rust_model_delete(this: *mut c_void, _flags: u32) ->
 }
 unsafe extern "thiscall" fn rust_model_noop_0(_this: *mut c_void) -> u32 { 0 }
 unsafe extern "thiscall" fn rust_model_noop_1(_this: *mut c_void, _a1: u32) -> u32 { 0 }
+unsafe extern "thiscall" fn rust_model_noop_2(_this: *mut c_void, _a1: u32, _a2: u32) -> u32 { 0 }
+unsafe extern "thiscall" fn rust_model_noop_4(
+    _this: *mut c_void, _a1: u32, _a2: u32, _a3: u32, _a4: u32,
+) -> u32 {
+    0
+}
+unsafe extern "thiscall" fn rust_model_ret1_4(
+    _this: *mut c_void, _a1: u32, _a2: u32, _a3: u32, _a4: u32,
+) -> u32 {
+    1
+}
 unsafe extern "thiscall" fn rust_model_find_neg1(_this: *mut c_void, _a1: u32) -> i32 { -1 }
 unsafe extern "thiscall" fn rust_model_start_action(
     _this: *mut c_void,
@@ -2178,6 +2189,14 @@ unsafe fn model_vtable_ptr() -> u32 {
         table.add(0x10 / 4).write(rust_model_start_action as *const () as usize);
         table.add(0x14 / 4).write(rust_model_update_actions as *const () as usize);
         table.add(0x18 / 4).write(rust_model_update_actions as *const () as usize);
+        table.add(0x1c / 4).write(rust_model_noop_2 as *const () as usize);
+        table.add(0x20 / 4).write(rust_model_noop_4 as *const () as usize);
+        table.add(0x24 / 4).write(rust_model_update_actions as *const () as usize);
+        table.add(0x28 / 4).write(rust_model_noop_2 as *const () as usize);
+        table.add(0x2c / 4).write(rust_model_update_actions as *const () as usize);
+        table.add(0x30 / 4).write(rust_model_noop_2 as *const () as usize);
+        table.add(0x34 / 4).write(rust_model_ret1_4 as *const () as usize);
+        table.add(0x38 / 4).write(rust_model_ret1_4 as *const () as usize);
         table.add(0x48 / 4).write(rust_model_find_neg1 as *const () as usize);
         table.add(0x5c / 4).write(rust_model_find_neg1 as *const () as usize);
         table.add(0x64 / 4).write(rust_model_noop_1 as *const () as usize);
