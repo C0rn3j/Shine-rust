@@ -2033,6 +2033,7 @@ static mut RUST_EFFECTOR_HEADER: shine_launcher::rendogl::registry::EffectorArra
 static mut RUST_EFFECTOR_TABLE: [u32; shine_launcher::rendogl::registry::EFFECTOR_SLOTS] =
     [0; shine_launcher::rendogl::registry::EFFECTOR_SLOTS];
 static mut RUST_FIND_CVAR: u32 = 0;
+static mut RUST_ENGINE_ALLOCATOR: u32 = 0;
 static mut RUST_REGISTER_CVAR: u32 = 0;
 static mut RUST_WINDOW_INPUTS: [u32; 3] = [0; 3];
 static mut RUST_TEXTURE_DIRECTORY: u32 = 0;
@@ -2225,6 +2226,7 @@ struct OwnedRendererTexture {
     name: Vec<u8>,
     record: Box<shine_launcher::rendogl::registry::TextureRecord32>,
     _alpha: Option<Box<[u8]>>,
+    rgba: Box<[u8]>,
 }
 
 unsafe fn register_renderer_texture(
@@ -2259,7 +2261,13 @@ unsafe fn register_renderer_texture(
             name, index as u32, handle, source.width, source.height, source.payload_format, flags, alpha_address)
             .map_err(str::to_string)?);
         let record_address = (&*record as *const shine_launcher::rendogl::registry::TextureRecord32) as u32;
-        storage.push(OwnedRendererTexture { name: name.to_vec(), record, _alpha: alpha });
+        let rgba = source
+            .pixels
+            .iter()
+            .flat_map(|p| *p)
+            .collect::<Vec<u8>>()
+            .into_boxed_slice();
+        storage.push(OwnedRendererTexture { name: name.to_vec(), record, _alpha: alpha, rgba });
         let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
         (*registry).items[index] = record_address;
         (*registry).high_water = (index + 1) as i32;
@@ -3618,6 +3626,60 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
     }
 }
 
+// Slot +0xb0 is thiscall(index, out_pixels, out_width, out_height, out_gl_handle) -> u32, RET 0x14 in RendOGL.dll (0x200581a0).
+unsafe extern "thiscall" fn rust_renderer_get_texture_info(
+    _this: *mut c_void,
+    index: u32,
+    out_pixels: *mut *mut u8,
+    out_width: *mut u32,
+    out_height: *mut u32,
+    out_gl_handle: *mut u32,
+) -> u32 {
+    RUST_OWNED_TEXTURES.with(|storage| {
+        let Ok(storage) = storage.try_borrow() else {
+            return 0;
+        };
+        let Some(texture) = storage.get(index as usize) else {
+            return 0;
+        };
+        if !out_pixels.is_null() {
+            let byte_len = texture.rgba.len();
+            let buf = if byte_len > 0 {
+                let allocator = RUST_ENGINE_ALLOCATOR as *mut c_void;
+                if allocator.is_null() {
+                    return 0;
+                }
+                let vtable = *(allocator as *const *const *const c_void);
+                let allocate: unsafe extern "thiscall" fn(*mut c_void, i32, *const c_char) -> *mut u8 =
+                    std::mem::transmute(*vtable);
+                let ptr = allocate(
+                    allocator,
+                    byte_len as i32,
+                    b"GetTextureInfo\0".as_ptr().cast(),
+                );
+                if ptr.is_null() {
+                    return 0;
+                }
+                ptr::copy_nonoverlapping(texture.rgba.as_ptr(), ptr, byte_len);
+                ptr
+            } else {
+                ptr::null_mut()
+            };
+            ptr::write_unaligned(out_pixels, buf);
+        }
+        if !out_width.is_null() {
+            ptr::write_unaligned(out_width, texture.record.width as u32);
+        }
+        if !out_height.is_null() {
+            ptr::write_unaligned(out_height, texture.record.height as u32);
+        }
+        if !out_gl_handle.is_null() {
+            ptr::write_unaligned(out_gl_handle, texture.record.gl_handle);
+        }
+        1
+    })
+}
+
 unsafe extern "thiscall" fn rust_renderer_clear_queued_polygon_counts(_this: *mut c_void) {
     static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
@@ -4282,6 +4344,7 @@ unsafe extern "thiscall" fn rust_render_load(
         table.add(0x38 / 4).write(rust_renderer_factory_value as *const () as usize);
         table.add(0x54 / 4).write(rust_renderer_windows_gl_initialized as *const () as usize);
         table.add(0xac / 4).write(rust_renderer_texture_load as *const () as usize);
+        table.add(0xb0 / 4).write(rust_renderer_get_texture_info as *const () as usize);
         table.add(0xf4 / 4).write(rust_renderer_effector_pending as *const () as usize);
         if unsafe_renderer_return_enabled() {
             table.add(0x00 / 4).write(rust_renderer_wrap_font_text_from_current_cursor as *const () as usize);
@@ -4343,6 +4406,7 @@ unsafe extern "thiscall" fn rust_render_load(
         // The incoming stack structure can contain uninitialized words; write
         // only the six factory outputs, never copy or read the rest.
         let bytes = interface.cast::<u8>();
+        RUST_ENGINE_ALLOCATOR = ptr::read_unaligned(bytes.cast::<u32>());
         RUST_FIND_CVAR = ptr::read_unaligned(bytes.add(0x84).cast::<u32>());
         RUST_REGISTER_CVAR = ptr::read_unaligned(bytes.add(0x7c).cast::<u32>());
         RUST_TEXTURE_DIRECTORY = ptr::read_unaligned(bytes.add(0x14).cast::<u32>());
