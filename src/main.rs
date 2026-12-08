@@ -3239,6 +3239,29 @@ unsafe extern "C" fn rust_model_load_callback(name: *const u8) -> u32 {
     }
 }
 
+/// Validate actual SLV input without publishing an incomplete engine model.
+unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<String, String> {
+    use std::io::Read;
+    if name.len() < 5 || !name.iter().all(|b| b.is_ascii_alphanumeric() || matches!(*b, b'_' | b'-' | b'.'))
+        || !name[name.len()-4..].eq_ignore_ascii_case(b".slv") {
+        return Err("unsupported map name".into());
+    }
+    let texture_dir = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)?;
+    let data_dir = texture_dir.parent().ok_or("texture directory has no parent")?;
+    let filename = std::str::from_utf8(name).map_err(|_| "invalid map name")?;
+    let path = data_dir.join("Maps").join(filename);
+    let file = std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut bytes = Vec::new();
+    const LIMIT: u64 = 128 * 1024 * 1024;
+    file.take(LIMIT + 1).read_to_end(&mut bytes).map_err(|e| format!("map read: {e}"))?;
+    if bytes.len() as u64 > LIMIT { return Err("map exceeds size limit".into()); }
+    let level = shine_launcher::rendogl::slv_runtime::PreparedLevel::parse(&bytes)?;
+    Ok(format!("version={} models={} nodes={} leaves={} brushes={} surfaces={} areas={}",
+        level.metadata.version, level.metadata.submodels.len(), level.collision.nodes.len(),
+        level.collision.leaves.len(), level.collision.brushes.len(), level.geometry.surfaces.len(),
+        level.areas.len()))
+}
+
 unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
     _this: *mut c_void, name: *const u8, flag: u8,
 ) -> *mut c_void {
@@ -3272,6 +3295,14 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
             }
         };
         let mut smd = None;
+        if bytes.len() >= 4 && bytes[bytes.len() - 4..].eq_ignore_ascii_case(b".slv") {
+            match inspect_slv_for_renderer(&bytes) {
+                Ok(summary) => log(&format!("Rust renderer: SLV {:?} validated ({summary}); engine integration incomplete",
+                    String::from_utf8_lossy(&bytes))),
+                Err(error) => log(&format!("Rust renderer: SLV {:?} validation failed: {error}",
+                    String::from_utf8_lossy(&bytes))),
+            }
+        }
         if bytes.len() >= 4 && bytes[bytes.len() - 4..].eq_ignore_ascii_case(b".smd") {
             if let Ok(tex_dir) = renderer_texture_directory(RUST_TEXTURE_DIRECTORY) {
                 let rel = String::from_utf8_lossy(&bytes).replace('\\', "/");
