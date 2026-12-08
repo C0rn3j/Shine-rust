@@ -2943,6 +2943,15 @@ unsafe extern "thiscall" fn rust_renderer_set_selection(_this: *mut c_void, valu
     dst.add(255).write(0);
 }
 
+unsafe extern "thiscall" fn rust_renderer_shutdown(_this: *mut c_void, arg: i32) {
+    log(&format!("Rust renderer: shutdown +0x034 arg={arg}"));
+    RUST_ENGINE_CONTEXT.with(|slot| {
+        if let Ok(mut guard) = slot.try_borrow_mut() {
+            *guard = None;
+        }
+    });
+}
+
 unsafe extern "thiscall" fn rust_renderer_begin_frame(
     _this: *mut c_void, _arg1: u32, separation: f32, _arg3: u32, _arg4: u32,
 ) -> u32 {
@@ -3185,6 +3194,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x20 / 4).write(rust_renderer_get_font_glyph_width as *const () as usize);
             table.add(0x24 / 4).write(rust_renderer_get_font_glyph_height as *const () as usize);
             table.add(0x30 / 4).write(rust_renderer_handle_activation_change as *const () as usize);
+            table.add(0x34 / 4).write(rust_renderer_shutdown as *const () as usize);
             table.add(0x3c / 4).write(rust_renderer_begin_frame as *const () as usize);
             table.add(0x40 / 4).write(rust_renderer_end_frame as *const () as usize);
             table.add(0x50 / 4).write(rust_renderer_load_model_by_name as *const () as usize);
