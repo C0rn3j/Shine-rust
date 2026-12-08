@@ -2054,6 +2054,8 @@ thread_local! {
         std::cell::RefCell::new(shine_launcher::rendogl::effector::UiQuadQueue::default());
     static RUST_OWNED_MODELS: std::cell::RefCell<Vec<OwnedRendererModel>> =
         const { std::cell::RefCell::new(Vec::new()) };
+    static RUST_WEAPON_ACTIONS: std::cell::RefCell<std::collections::HashMap<(u32, usize), WeaponAction>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
 static mut RUST_MODEL_TABLE: [u32; 1024] = [0; 1024];
@@ -2062,6 +2064,7 @@ struct OwnedRendererModel {
     name: Vec<u8>,
     record: Box<shine_launcher::rendogl::registry::ModelRecord32>,
     smd: Option<shine_launcher::rendogl::smd::SmdModelData>,
+    sma_actions: Vec<shine_launcher::rendogl::sma::Action>,
     smd_texture_gl: u32,
     smd_layer1_gl: u32,
     smd_player_materials: std::collections::HashMap<Vec<u8>, (u32, u32)>,
@@ -2077,11 +2080,97 @@ struct OwnedRendererModel {
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
 }
 
+struct WeaponAction {
+    clock: shine_launcher::rendogl::sma::ForwardClock,
+    events: Vec<shine_launcher::rendogl::sma::FrameEvent>,
+    completion: u32,
+    loop_range: Option<(u32, u32)>,
+    frame_time: f32,
+    generation: u64,
+}
+
+unsafe fn read_action_name(address: u32) -> Option<Vec<u8>> {
+    let mut name = Vec::new();
+    for i in 0..64usize {
+        let mut b = 0u8;
+        let mut count = 0usize;
+        if ReadProcessMemory(GetCurrentProcess(), (address as *const u8).wrapping_add(i).cast(),
+            (&mut b as *mut u8).cast(), 1, &mut count) == 0 || count != 1 { return None; }
+        if b == 0 { return Some(name); }
+        name.push(b);
+    }
+    None
+}
+
+unsafe fn read_action_events(address: u32) -> Option<Vec<shine_launcher::rendogl::sma::FrameEvent>> {
+    if address == 0 { return Some(Vec::new()); }
+    let mut bytes = Vec::new();
+    for i in 0..65usize {
+        let mut record = [0u8; 16];
+        let mut count = 0usize;
+        if ReadProcessMemory(GetCurrentProcess(), (address as *const u8).wrapping_add(i * 16).cast(),
+            record.as_mut_ptr().cast(), 16, &mut count) == 0 || count != 16 { return None; }
+        bytes.extend_from_slice(&record);
+        if i32::from_le_bytes(record[..4].try_into().unwrap()) < 0 {
+            let events = shine_launcher::rendogl::sma::parse_frame_events(&bytes, 64).ok()?;
+            if events.iter().any(|e| e.movement_callback != 0) { return None; }
+            return Some(events);
+        }
+    }
+    None
+}
+
+unsafe fn start_weapon_action(
+    this: *mut c_void,
+    a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32,
+    a7: u32, a8: u32, a9: u32, a10: u32, a11: u32,
+) -> u32 {
+    if a1 == 0 || a2 == 0 || a11 > 4 || a4 > a5 || a5 > 65535 { return 0; }
+    let Some(name) = read_action_name(a2) else { return 0; };
+    let frame_time = RUST_OWNED_MODELS.with(|slot| {
+        slot.borrow().iter().find(|m| m.published_address == this as u32)
+            .filter(|m| shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&m.name))
+            .and_then(|m| m.sma_actions.iter().find(|a| a.name.eq_ignore_ascii_case(&name)))
+            .and_then(|a| a.frame_time)
+    });
+    let Some(frame_time) = frame_time else { return 0; };
+    let Some(events) = read_action_events(a8) else { return 0; };
+    let now = f32::from_bits(a10);
+    let Ok(clock) = shine_launcher::rendogl::sma::ForwardClock::new(a4, a5, now, frame_time) else { return 0; };
+    let loop_range = if a6 == u32::MAX { None }
+        else if a6 <= a7 && a7 <= 65535 { Some((a6, a7)) }
+        else { return 0; };
+    let index = if a11 == 0 { 0 } else { (a11 - 1) as usize };
+    let key = (a1, index);
+    static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let generation = GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    RUST_WEAPON_ACTIONS.with(|actions| {
+        let mut actions = actions.borrow_mut();
+        if actions.len() < 4096 || actions.contains_key(&key) {
+            actions.insert(key, WeaponAction { clock, events, completion: a9, loop_range, frame_time, generation });
+        }
+    });
+    if !RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation)) { return 0; }
+    let base = (a1 as *mut u8).add(0x14 + index * 0x40);
+    ptr::write_unaligned(base.cast::<u32>(), 1);
+    ptr::write_unaligned(base.add(4).cast::<u32>(), a4);
+    ptr::write_unaligned(base.add(8).cast::<u32>(), a4.saturating_add(1).min(a5));
+    ptr::write_unaligned(base.add(12).cast::<u32>(), a3 | 8 | if loop_range.is_some() { 4 } else { 0 });
+    ptr::write_unaligned(base.add(16).cast::<u32>(), a4);
+    ptr::write_unaligned(base.add(20).cast::<u32>(), a5);
+    ptr::write_unaligned(base.add(32).cast::<f32>(), frame_time);
+    ptr::write_unaligned(base.add(36).cast::<f32>(), now);
+    ptr::write_unaligned((a1 as *mut u8).add(4).cast::<u32>(), a3 | 8);
+    if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+        log(&format!("Rust renderer: weapon action accepted name={:?} state={a1:#x} slot={} frames={a4}..{a5} events={} completion={a9:#x}", String::from_utf8_lossy(&name), index + 1,
+            RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).map_or(0, |a| a.events.len()))));
+    }
+    (index + 1) as u32
+}
+
 unsafe extern "thiscall" fn rust_effector_first_virtual_method(
     _this: *mut c_void, _arg1: u32, _arg2: u32,
-) -> u32 {
-    0
-}
+) -> u32 { 0 }
 
 static RUST_EFFECTOR_VTABLE: [unsafe extern "thiscall" fn(*mut c_void, u32, u32) -> u32; 1] = [
     rust_effector_first_virtual_method,
@@ -2107,6 +2196,7 @@ unsafe extern "thiscall" fn rust_model_delete(this: *mut c_void, _flags: u32) ->
 unsafe extern "thiscall" fn rust_model_noop_0(_this: *mut c_void) -> u32 { 0 }
 unsafe extern "thiscall" fn rust_model_noop_1(_this: *mut c_void, _a1: u32) -> u32 { 0 }
 unsafe extern "thiscall" fn rust_model_noop_2(_this: *mut c_void, _a1: u32, _a2: u32) -> u32 { 0 }
+unsafe extern "thiscall" fn rust_model_noop_3(_this: *mut c_void, _a1: u32, _a2: u32, _a3: u32) -> u32 { 0 }
 unsafe extern "thiscall" fn rust_model_noop_4(
     _this: *mut c_void, _a1: u32, _a2: u32, _a3: u32, _a4: u32,
 ) -> u32 {
@@ -2129,10 +2219,10 @@ unsafe extern "thiscall" fn rust_model_start_action(
     if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
         static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 256 {
-            log(&format!("Rust renderer: SMD action start stub model={this:p} args=[{a1:#x},{a2:#x},{a3:#x},{a4:#x},{a5:#x},{a6:#x},{a7:#x},{a8:#x},{a9:#x},{a10:#x},{a11:#x}] result=0"));
+            log(&format!("Rust renderer: SMD action start model={this:p} args=[{a1:#x},{a2:#x},{a3:#x},{a4:#x},{a5:#x},{a6:#x},{a7:#x},{a8:#x},{a9:#x},{a10:#x},{a11:#x}]"));
         }
     }
-    0
+    start_weapon_action(this, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11)
 }
 unsafe extern "thiscall" fn rust_model_update_actions(
     this: *mut c_void, a1: u32, a2: u32, a3: u32,
@@ -2140,9 +2230,82 @@ unsafe extern "thiscall" fn rust_model_update_actions(
     if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
         static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 32 {
-            log(&format!("Rust renderer: SMD action update stub model={this:p} args=[{a1:#x},{a2:#x},{a3:#x}] result=0"));
+            log(&format!("Rust renderer: SMD action update model={this:p} args=[{a1:#x},{a2:#x},{a3:#x}]"));
         }
     }
+    let now = f32::from_bits(a3);
+    if a1 == 0 || a2 == 0 || !now.is_finite() { return 0; }
+    let mut active = 0u32;
+    for index in 0..4usize {
+        let key = (a1, index);
+        let update = RUST_WEAPON_ACTIONS.with(|actions| {
+            let mut actions = actions.borrow_mut();
+            let action = actions.get_mut(&key)?;
+            let step = action.clock.advance(now, 1024).ok()?;
+            let matches = shine_launcher::rendogl::sma::matching_events(&step.frames, &action.events);
+            Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied()))
+        });
+        let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame)) = update else { continue; };
+        let base = (a1 as *mut u8).add(0x14 + index * 0x40);
+        if let Some(frame) = last_frame { ptr::write_unaligned(base.add(4).cast::<u32>(), frame); }
+        for (_, event_index) in matches {
+            let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
+            if !still_current { break; }
+            let callback = events[event_index].event_callback;
+            if callback != 0 {
+                if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+                    log(&format!("Rust renderer: weapon action event state={a1:#x} slot={} callback={callback:#x}", index + 1));
+                }
+                let start_time = ptr::read_unaligned(base.add(36).cast::<f32>());
+                ptr::write_unaligned((a2 as *mut u8).add(0x390).cast::<f32>(), now - start_time);
+                let f: unsafe extern "C" fn(*mut c_void) = std::mem::transmute(callback as usize);
+                f(a2 as *mut c_void);
+            }
+        }
+        let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
+        if !still_current { continue; }
+        if completed {
+            if let Some((first, last)) = loop_range {
+                if let Ok(clock) = shine_launcher::rendogl::sma::ForwardClock::new(first, last, now, frame_time) {
+                    RUST_WEAPON_ACTIONS.with(|actions| {
+                        if let Some(a) = actions.borrow_mut().get_mut(&key) { a.clock = clock; }
+                    });
+                    ptr::write_unaligned(base.add(36).cast::<f32>(), now);
+                    active += 1;
+                }
+            } else {
+                RUST_WEAPON_ACTIONS.with(|actions| { actions.borrow_mut().remove(&key); });
+                let flags = ptr::read_unaligned(base.add(12).cast::<u32>()) & !8;
+                ptr::write_unaligned(base.add(12).cast::<u32>(), flags | 0x10000000);
+                if completion != 0 {
+                    if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+                        log(&format!("Rust renderer: weapon action completion state={a1:#x} slot={} callback={completion:#x}", index + 1));
+                    }
+                    let f: unsafe extern "C" fn(*mut c_void) = std::mem::transmute(completion as usize);
+                    f(a2 as *mut c_void);
+                }
+            }
+        } else { active += 1; }
+    }
+    active
+}
+
+unsafe extern "thiscall" fn rust_model_clear_actions(_this: *mut c_void, state: u32, slot: i32) -> u32 {
+    if state == 0 { return 0; }
+    let indices: Vec<usize> = if slot == -1 { (0..4).collect() }
+        else if (1..=4).contains(&slot) { vec![(slot - 1) as usize] }
+        else { return 0 };
+    RUST_WEAPON_ACTIONS.with(|actions| {
+        let mut actions = actions.borrow_mut();
+        for index in indices {
+            if actions.remove(&(state, index)).is_some() {
+                let base = (state as *mut u8).add(0x14 + index * 0x40);
+                ptr::write_unaligned(base.cast::<u32>(), 0);
+                let flags = ptr::read_unaligned(base.add(12).cast::<u32>()) & !8;
+                ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
+            }
+        }
+    });
     0
 }
 
@@ -2211,11 +2374,11 @@ unsafe fn model_vtable_ptr() -> u32 {
         table.add(0x10 / 4).write(rust_model_start_action as *const () as usize);
         table.add(0x14 / 4).write(rust_model_update_actions as *const () as usize);
         table.add(0x18 / 4).write(rust_model_update_actions as *const () as usize);
-        table.add(0x1c / 4).write(rust_model_noop_2 as *const () as usize);
+        table.add(0x1c / 4).write(rust_model_clear_actions as *const () as usize);
         table.add(0x20 / 4).write(rust_model_noop_4 as *const () as usize);
-        table.add(0x24 / 4).write(rust_model_update_actions as *const () as usize);
+        table.add(0x24 / 4).write(rust_model_noop_3 as *const () as usize);
         table.add(0x28 / 4).write(rust_model_noop_2 as *const () as usize);
-        table.add(0x2c / 4).write(rust_model_update_actions as *const () as usize);
+        table.add(0x2c / 4).write(rust_model_noop_3 as *const () as usize);
         table.add(0x30 / 4).write(rust_model_noop_2 as *const () as usize);
         table.add(0x34 / 4).write(rust_model_ret1_4 as *const () as usize);
         table.add(0x38 / 4).write(rust_model_ret1_4 as *const () as usize);
@@ -2956,6 +3119,7 @@ unsafe extern "thiscall" fn rust_renderer_reset_render_queue(_this: *mut c_void)
         log("Rust renderer: entered +0x0a0 reset_render_queue");
     }
     RUST_UI_QUAD_QUEUE.with(|slot| slot.borrow_mut().clear());
+    RUST_WEAPON_ACTIONS.with(|slot| slot.borrow_mut().clear());
 }
 
 unsafe fn resolve_named_texture_for_context(
@@ -3637,6 +3801,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 name: b"NULL model".to_vec(),
                 record: null_record,
                 smd: None,
+                sma_actions: Vec::new(),
                 smd_texture_gl: 0,
                 smd_layer1_gl: 0,
                 smd_player_materials: std::collections::HashMap::new(),
@@ -3669,6 +3834,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
             }
         };
         let mut smd = None;
+        let mut sma_actions = Vec::new();
         let mut slv = None;
         let mut slv_preview = Vec::new();
         let mut slv_lightmaps = Vec::new();
@@ -3718,6 +3884,14 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                     tex_dir.parent().unwrap_or(&tex_dir).join("Models").join(&rel),
                 ];
                 if let Some(path) = candidates.into_iter().find(|p| p.is_file()) {
+                    if shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&bytes) {
+                        if let Ok(data) = std::fs::read(path.with_extension("sma")) {
+                            match shine_launcher::rendogl::sma::parse_actions(&data) {
+                                Ok(actions) => sma_actions = actions,
+                                Err(error) => log(&format!("Rust renderer: SMA {rel} unavailable: {error}")),
+                            }
+                        }
+                    }
                     if let Ok(file_bytes) = std::fs::read(&path) {
                         match shine_launcher::rendogl::smd::SmdModelData::parse(&file_bytes) {
                             Ok(mut parsed) => {
@@ -3778,7 +3952,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, sma_actions, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
             slv_lightmap_handles: Vec::new(), slv_lightmap_upload_attempted: false,
             slv_material_handles: Vec::new(), slv_material_upload_attempted: false,
             published_address: addr, _inline_storage: inline_storage });

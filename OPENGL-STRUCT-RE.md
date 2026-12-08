@@ -613,12 +613,9 @@ The renderer's SMD action interface is not purely visual.
 failure. `UpdateSmdActionsWithEventTiming` (`0x2001b560`) advances action
 slots; `DispatchSmdActionFrameEvents` (`0x2001e860`) invokes per-frame event
 function pointers, and `UpdateSmdAnimationActionSlots` (`0x2001f2f0`) invokes
-completion function pointers. The Rust slots currently return zero and never
-dispatch callbacks. This is a plausible contributor to failed firing or weapon
-switching, but the game-side caller, callback ABI, and runtime causality remain
-unverified. Do not synthesize callback invocations or claim shooting works.
-`SHINE_TRACE_SMD_ACTIONS=1` logs bounded raw argument values for these
-placeholder methods; it does not dereference pointers or alter their behavior.
+completion function pointers. Earlier Rust slots returned zero and never
+dispatched callbacks. The current bounded weapon-only implementation is
+described below. `SHINE_TRACE_SMD_ACTIONS=1` logs bounded raw argument values.
 
 The trace from `captures/shine-rust.log` reaches these stubs repeatedly, with
 non-null completion pointers. With the captured ShineEng.dll loaded at
@@ -636,8 +633,8 @@ and parameters. `LoadSmaActionBoneTrack` uses six-byte bone-name/key
 count/start records. `LoadSmaActionParameter` takes its type at +0x20 and
 data offset at +0x24 from 0x48-byte records. The corresponding disk types are
 recorded in Ghidra. `rendogl::sma` now validates these ranges and extracts
-action names and `FrameTime` from shipped weapon SMA files; it does not start
-actions, dispatch callbacks, or animate poses.
+action names and `FrameTime` from shipped weapon SMA files; parsing alone does
+not start actions, dispatch callbacks, or animate poses.
 
 ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
 frames 50..60, and points at the event table `0x10190dc8`: that table specifies
@@ -645,8 +642,8 @@ frame 51 and callback `0x1011d190`. The client firing-animation function
 `ClientStartWeaponFireAnimation` (`0x10010dc0`) separately submits action
 descriptors through renderer virtual slot +0x10. The relationship between
 the recorded pistol descriptor and the gameplay firing path is not yet
-verified. `rendogl::sma::ForwardClock` is an isolated bounded forward
-non-looping timing model with unit tests; it is **not wired to the renderer**.
+verified. `rendogl::sma::ForwardClock` is a bounded forward
+non-looping timing model with unit tests.
 It does not reproduce reverse, loop, blend, action replacement, event callback
 mutation or the DLL's complete boundary semantics. In particular it must not
 be treated as a safe implementation of gameplay callback dispatch.
@@ -657,10 +654,20 @@ descriptor `0x10190d50`; in state 1 it tests action-state +0x20 bit 0x800.
 When that bit is set and weapon state +0x3f0 bit 0 is set, it transitions
 to state 3 and starts the firing descriptor `0x10190de8`. The event callback
 at frame 51 is therefore on the firing path, although the full effects of
-`0x1011d190` still require analysis. The Rust action stub never sets this
-animation state. `parse_frame_events` validates copied 16-byte event records
-and their negative-frame sentinel without invoking pointers; it is not yet
-connected to the model vtable.
+`0x1011d190` still require analysis. The former Rust action stub never set
+this animation state. `parse_frame_events` validates copied 16-byte event
+records and their negative-frame sentinel without invoking pointers itself.
+
+Experimental integration: shipped first-person weapon models now load SMA
+action metadata, set engine-visible action slots for bounded forward actions,
+advance frames, and invoke supplied event and completion callbacks. Event
+tables are copied with `ReadProcessMemory`, bounded and validated; callback
+replacement is checked by generation. Resource clearing discards action
+state. This is not equivalent to the DLL: reverse playback, movement
+callbacks, bone animation, blending, full slot selection, speed changes and
+exact looping/timing remain unsupported or approximated. It has not been
+runtime-verified; shooting and switching must not be reported as fixed until
+tested in game.
 
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3

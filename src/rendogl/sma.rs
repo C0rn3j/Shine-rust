@@ -1,7 +1,7 @@
 //! Bounded SMA action metadata. This does not execute animation or callbacks.
 use super::resource::ResourceArchive;
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Action {
     pub name: Vec<u8>,
     pub track_count: usize,
