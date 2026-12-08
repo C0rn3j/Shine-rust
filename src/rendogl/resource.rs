@@ -23,6 +23,29 @@ pub fn split_startup_texture_name(name: &[u8]) -> Option<(Vec<u8>, &[u8])> {
     Some((filename, entry))
 }
 
+/// Normalize the supported two-component archive name. The original removes
+/// an image extension before registry lookup. Reject complex paths and unusual
+/// suffixes instead of reproducing its unchecked path parser.
+pub fn normalize_archive_texture_name(name: &[u8]) -> Option<Vec<u8>> {
+    let separator = name.iter().position(|&b| b == b'/' || b == b'\\')?;
+    let entry = name.get(separator + 1..)?;
+    let end = if let Some(dot) = entry.iter().position(|&b| b == b'.') {
+        let extension = &entry[dot + 1..];
+        if extension.is_empty() || extension.len() > 8 || !extension.iter().all(u8::is_ascii_alphanumeric) {
+            return None;
+        }
+        separator + 1 + dot
+    } else { name.len() };
+    let stem = &name[..end];
+    if !stem.iter().all(|b| b.is_ascii_alphanumeric() || matches!(*b, b'_' | b'-' | b'/' | b'\\')) {
+        return None;
+    }
+    split_startup_texture_name(stem)?;
+    let mut result = stem.to_vec();
+    result[separator] = b'/';
+    Some(result)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum ResourceError {
     InvalidHeader,
@@ -166,11 +189,9 @@ pub fn load_named_texture_source(
     directory: &std::path::Path, name: &[u8], archive_limit: u64, texture_limit: usize,
 ) -> Result<ArchivedTexture, String> {
     use std::io::Read;
-    let (archive_name, entry) = split_startup_texture_name(name)
+    let normalized = normalize_archive_texture_name(name).ok_or("unsupported texture name")?;
+    let (archive_name, entry) = split_startup_texture_name(&normalized)
         .ok_or("unsupported texture name")?;
-    if !name.iter().all(|b| b.is_ascii_alphanumeric() || matches!(*b, b'_' | b'-' | b'/' | b'\\')) {
-        return Err("unsupported texture name characters".into());
-    }
     let archive_name = std::str::from_utf8(&archive_name).map_err(|_| "invalid archive name")?;
     let file = std::fs::File::open(directory.join(archive_name))
         .map_err(|error| format!("{archive_name}: open failed: {error}"))?;
@@ -371,7 +392,7 @@ mod tests {
     #[test]
     fn named_texture_loader_rejects_bad_names_and_missing_files() {
         let directory = std::env::temp_dir();
-        for name in [&b"../iface"[..], b"Interface/iface.png", b"Interface/other/path",
+        for name in [&b"../iface"[..], b"Interface/iface..png", b"Interface/other/path",
             b"Interface/:bad", b"Interface/\xff"] {
             assert!(load_named_texture_source(&directory, name, 1024, 1024).is_err());
         }
@@ -391,6 +412,20 @@ mod tests {
         assert!(texture.indexed.is_none());
         assert!(load_named_texture_source(std::path::Path::new(&directory),
             b"interface/iface", 32 * 1024 * 1024, 100).is_err());
+        let crosshair = load_named_texture_source(std::path::Path::new(&directory),
+            b"crosshairs/outer_ring32_1.tga", 32 * 1024 * 1024, 4 * 1024 * 1024).unwrap();
+        assert_eq!((crosshair.width, crosshair.height, crosshair.payload_format), (32, 32, 2));
+    }
+
+    #[test]
+    fn normalizes_archive_texture_suffix_and_separators() {
+        assert_eq!(normalize_archive_texture_name(b"crosshairs\\outer_ring32_1.tga"),
+            Some(b"crosshairs/outer_ring32_1".to_vec()));
+        assert_eq!(normalize_archive_texture_name(b"crosshairs/outer_ring32_1"),
+            normalize_archive_texture_name(b"crosshairs/outer_ring32_1.TGA"));
+        for bad in [&b"../x"[..], b"a/b.", b"a/b..tga", b"a.stx/b", b"a/b.tga/x", b"a/b/\0"] {
+            assert_eq!(normalize_archive_texture_name(bad), None);
+        }
     }
 
     #[test]

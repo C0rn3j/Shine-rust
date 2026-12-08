@@ -8,7 +8,7 @@
       "deployment": "test_only",
       "rust": ["src/rendogl/resource.rs::load_named_texture_source"],
       "evidence": ["src/rendogl/resource.rs::interface_texture_when_supplied", "src/rendogl/resource.rs::named_texture_loader_rejects_bad_names_and_missing_files"],
-      "notes": "Bounded simple archive texture source decoding only; tested against interface/iface from supplied installation. No engine path callback, external-image fallback, flag-dependent conversion, GL upload, registry, or lifecycle integration."
+      "notes": "Bounded simple archive texture source decoding, including simple extension removal; tested against interface/iface and crosshairs/outer_ring32_1.tga from supplied installation. Engine slot uses this partial reader, but the original engine path callback, external-image fallback, exact conversion and lifecycle are not modeled."
     },
     "0x580b0": {
       "implementation": "candidate",

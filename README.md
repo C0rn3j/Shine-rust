@@ -112,7 +112,8 @@ the engine may therefore stop or take another path before reaching a frame.
 Slot `+0x38` returns the factory-initialized value `4`, whose meaning is unknown.
 Slot `+0xac` has an experimental simple archive-texture path with owned records,
 alpha data and GL objects. Startup also publishes the three default texture
-records. The implementation uses linear non-mipmapped uploads and does not
+records. Simple image suffixes such as `.tga` are stripped for archive lookup.
+The implementation uses linear non-mipmapped uploads and does not
 reproduce all original conversion, fallback, resource reset or shutdown behavior;
 unsupported names, formats, failures or wrong-thread calls abort instead of
 returning a fabricated registry index.

@@ -2357,13 +2357,21 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
         log(&format!("Rust renderer: texture name {status}; aborting"));
         std::process::abort();
     }
+    let normalized = match shine_launcher::rendogl::resource::normalize_archive_texture_name(&bytes) {
+        Some(name) => name,
+        None => {
+            log(&format!("Rust renderer: unsupported texture name \"{}\"; aborting",
+                String::from_utf8_lossy(&bytes)));
+            std::process::abort();
+        }
+    };
     let result = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
         .and_then(|directory| shine_launcher::rendogl::resource::load_named_texture_source(
-            &directory, &bytes, 32 * 1024 * 1024, 4 * 1024 * 1024))
+            &directory, &normalized, 32 * 1024 * 1024, 4 * 1024 * 1024))
         .and_then(|source| RUST_ENGINE_CONTEXT.with(|slot| {
             let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
             let context = slot.as_mut().ok_or("no renderer context on texture thread")?;
-            register_renderer_texture(context, &bytes, &source)
+            register_renderer_texture(context, &normalized, &source)
         }));
     match result {
         Ok(index) => index,
