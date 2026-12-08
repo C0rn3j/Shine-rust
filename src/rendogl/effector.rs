@@ -342,6 +342,8 @@ pub struct ParsedUiEffector {
     pub scroll_uv: [f32; 2],
     pub extra_layers: Vec<ParsedUiLayer>,
     pub sequence: Option<TextureSequence>,
+    /// Flare reference is parsed but flare rendering is not implemented.
+    pub cur_flare: Option<String>,
     /// Parsed but not executed by the experimental renderer.
     pub client_effects: Vec<ClientEffect>,
 }
@@ -370,6 +372,7 @@ impl Default for ParsedUiEffector {
             scroll_uv: [0.0, 0.0],
             extra_layers: Vec::new(),
             sequence: None,
+            cur_flare: None,
             client_effects: Vec::new(),
         }
     }
@@ -484,6 +487,17 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
             "shinemap" => {
                 let (_, next) = parse_paren_block(tokens, i + 1)?;
                 i = next;
+            }
+            "curflare" => {
+                if tokens.get(i + 1).map(String::as_str) != Some("=") {
+                    return Err("expected '=' after CurFlare");
+                }
+                let name = tokens.get(i + 2).ok_or("missing CurFlare name")?;
+                if matches!(name.as_str(), "(" | ")" | "=") {
+                    return Err("missing CurFlare name");
+                }
+                parsed.cur_flare = Some(name.clone());
+                i += 3;
             }
             "clienteffect" => {
                 let name = tokens.get(i + 1).ok_or("missing ClientEffect name")?;
@@ -1010,6 +1024,24 @@ mod tests {
         let target = parse_ui_effector_body(index.get("TARGET").unwrap()).unwrap();
         assert_eq!(target.texture_name.as_deref(), Some(&b"interface/target"[..]));
         assert_eq!((target.blend_src, target.blend_dst), (1, 1));
+    }
+
+    #[test]
+    fn parses_sun_effector_with_flare_reference() {
+        let script = b".Effector 'SunN02' (
+            Params ( Sort = 7 )
+            CurFlare = SunFlare02
+            ClientEffect 'PolyBlend' ( Scale = -4 Orients (0) )
+            Layer '0' ( Map = PLANETS/SUN02 Blend 'ONE ONE'
+                RgbGen 'Fixed' (0.8 0.5 0.5 1) )
+        )";
+        let mut index = EffectorScriptIndex::default();
+        index.add_script_bytes(script).unwrap();
+        let effector = parse_ui_effector_body(index.get("sunn02").unwrap()).unwrap();
+        assert_eq!(effector.cur_flare.as_deref(), Some("sunflare02"));
+        assert_eq!(effector.texture_name.as_deref(), Some(&b"planets/sun02"[..]));
+        assert_eq!(effector.client_effects.len(), 1);
+        assert_eq!((effector.blend_src, effector.blend_dst), (1, 1));
     }
 
     #[test]
