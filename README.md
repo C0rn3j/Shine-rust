@@ -106,6 +106,11 @@ most slots and registries are missing and an unsupported virtual call aborts.
 The abort log reports the missing vtable byte offset (for example `+0x100`);
 the model-load callback has a separate generic abort. This is diagnostic only,
 not an implementation of the missing method.
+When `vid_fullscreen` is enabled, the Rust renderer requests a fullscreen
+display-mode switch by default and restores the previous mode on shutdown.
+Set `SHINE_RUST_RENDERER_BORDERLESS=1` to use a borderless window at the
+current desktop resolution instead, without changing the display mode. Wine or
+the desktop compositor may emulate or restrict fullscreen mode switches.
 Slot `+0x54` reads the original initialized flag at object offset `+0x4398`.
 It remains zero because retaining a GL context is not full renderer startup;
 the engine may therefore stop or take another path before reaching a frame.

@@ -787,7 +787,7 @@ impl WindowContext {
         if current() != self.context || current_dc() != self.dc {
             return Err("outer diagnostic context is not current".into());
         }
-        let (nested, _) = probe_with_class(64, 64, 32, 24, 8, 8, None, filter, false, false,
+        let (nested, _) = probe_with_class(64, 64, 32, 24, 8, 8, None, filter, false, false, false,
             b"ShineRustWglNestedDiagnostic\0", None)?;
         if current() != nested.context || current_dc() != nested.dc {
             return Err("nested diagnostic context is not current".into());
@@ -868,13 +868,25 @@ pub unsafe fn synthetic_engine_window(output: *mut Handle) -> EngineWindow {
     }
 }
 
-/// Returns the live resource owner. Engine HWND publication is restored when
-/// the owner is dropped. Visible engine windows are experimental.
-pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, fullscreen: bool, startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
-    probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, fullscreen, CLASS, startup_sources)
+pub unsafe fn desktop_dimensions() -> Result<(i32, i32), String> {
+    let mut mode: DeviceMode = std::mem::zeroed();
+    mode.size = std::mem::size_of::<DeviceMode>() as u16;
+    if EnumDisplaySettingsA(ptr::null(), u32::MAX, &mut mode) == 0 {
+        return Err(format!("cannot query current display mode: {}", GetLastError()));
+    }
+    if mode.width == 0 || mode.height == 0 || mode.width > i32::MAX as u32 || mode.height > i32::MAX as u32 {
+        return Err("invalid current desktop dimensions".into());
+    }
+    Ok((mode.width as i32, mode.height as i32))
 }
 
-unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, fullscreen: bool, class_name: &'static [u8], startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
+/// Returns the live resource owner. Engine HWND publication is restored when
+/// the owner is dropped. Visible engine windows are experimental.
+pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, fullscreen: bool, borderless: bool, startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
+    probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, fullscreen, borderless, CLASS, startup_sources)
+}
+
+unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, fullscreen: bool, borderless: bool, class_name: &'static [u8], startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
     debug_assert_eq!(std::mem::size_of::<PixelFormat>(), 40);
     debug_assert_eq!(std::mem::size_of::<DeviceMode>(), 156);
     let mut state = WindowContext {
@@ -911,7 +923,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     let fullscreen = visible && fullscreen;
     let x = if fullscreen { 0 } else { engine.as_ref().map_or(0, |e| e.x) };
     let y = if fullscreen { 0 } else { engine.as_ref().map_or(0, |e| e.y) };
-    if fullscreen {
+    if fullscreen && !borderless {
         if width <= 0 || height <= 0 { return Err("invalid fullscreen dimensions".into()); }
         let mut mode: DeviceMode = std::mem::zeroed();
         mode.size = std::mem::size_of::<DeviceMode>() as u16;
@@ -930,6 +942,8 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         }
         state.previous_display_mode = Some(previous);
         super::log(&format!("Rust renderer: fullscreen display mode {width}x{height}x{color} activated"));
+    } else if fullscreen {
+        super::log(&format!("Rust renderer: borderless desktop window {width}x{height}; display mode unchanged"));
     }
     let style = if visible && !fullscreen { 0x00cf0000 } else { 0x80000000 }; // WS_OVERLAPPEDWINDOW / WS_POPUP
     let mut rect = Rect { left: 0, top: 0, right: width, bottom: height };
