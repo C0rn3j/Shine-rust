@@ -2800,6 +2800,48 @@ unsafe extern "thiscall" fn rust_renderer_effector_delete(_this: *mut c_void, ef
     }
 }
 
+unsafe extern "thiscall" fn rust_renderer_queue_effect_quad(
+    this: *mut c_void,
+    effector: *mut c_void,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    rgba: *const f32,
+) -> u32 {
+    if effector.is_null() || rgba.is_null() {
+        return 0;
+    }
+    let dst = [x, y, width, height];
+    let mut src = [0, 0, -1, -1];
+    rust_renderer_queue_partial_effector_quad(
+        this,
+        effector,
+        dst.as_ptr(),
+        src.as_mut_ptr(),
+        rgba,
+        0.0,
+        0.0,
+    )
+}
+
+unsafe extern "thiscall" fn rust_renderer_draw_effector_quad_by_index(
+    this: *mut c_void,
+    index: i32,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    rgba: *const f32,
+) -> u32 {
+    let effector = if (0..shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32).contains(&index) {
+        RUST_EFFECTOR_TABLE[index as usize] as *mut c_void
+    } else {
+        ptr::null_mut()
+    };
+    rust_renderer_queue_effect_quad(this, effector, x, y, width, height, rgba)
+}
+
 unsafe extern "thiscall" fn rust_renderer_queue_partial_effector_quad_by_index(
     this: *mut c_void, index: i32, dst_rect: *const i32, src_rect: *mut i32, rgba: *const f32,
 ) {
@@ -4602,6 +4644,8 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x74 / 4).write(rust_renderer_draw_texture_quad_2d as *const () as usize);
             table.add(0x7c / 4).write(rust_renderer_draw_texture_subrect_2d as *const () as usize);
             table.add(0x80 / 4).write(rust_renderer_draw_texture_subrect_2d_by_index as *const () as usize);
+            table.add(0x88 / 4).write(rust_renderer_draw_effector_quad_by_index as *const () as usize);
+            table.add(0x8c / 4).write(rust_renderer_queue_effect_quad as *const () as usize);
             table.add(0x94 / 4).write(rust_renderer_queue_partial_effector_quad_by_index as *const () as usize);
             table.add(0x98 / 4).write(rust_renderer_queue_partial_effector_quad as *const () as usize);
             table.add(0xa0 / 4).write(rust_renderer_reset_render_queue as *const () as usize);
