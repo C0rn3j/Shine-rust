@@ -19,7 +19,7 @@ impl From<ResourceError> for GeometryError {
     fn from(e: ResourceError) -> Self { Self::Resource(e) }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Vertex {
     pub position: [f32; 3],
     pub texture_uv: [f32; 2],
@@ -58,6 +58,12 @@ pub struct TextureInfo {
     pub name: Vec<u8>,
 }
 
+#[derive(Debug)]
+pub struct PatchMesh {
+    pub vertices: Vec<Vertex>,
+    pub indices: Vec<u32>,
+}
+
 fn word(b: &[u8], offset: usize) -> u32 {
     u32::from_le_bytes(b[offset..offset + 4].try_into().unwrap())
 }
@@ -71,6 +77,63 @@ fn range(first: i32, count: i32, max: usize, name: &'static str)
 }
 
 impl Geometry {
+    /// Uniform quadratic Bézier approximation. The original renderer uses
+    /// adaptive subdivision, so this is not a pixel-identical implementation.
+    pub fn tessellate_patch(&self, surface_index: usize, steps: usize) -> Result<PatchMesh, GeometryError> {
+        let surface = self.surfaces.get(surface_index).ok_or(GeometryError::BadRange("surface"))?;
+        if surface.kind != 2 || !(1..=16).contains(&steps) { return Err(GeometryError::BadLump("patch")); }
+        let width = word(&surface.disk_record, 128) as usize;
+        let height = word(&surface.disk_record, 132) as usize;
+        if width < 3 || height < 3 || width > 65 || height > 65 || width % 2 == 0 || height % 2 == 0
+            || width.checked_mul(height) != Some(surface.vertex_range.len()) {
+            return Err(GeometryError::BadLump("patch dimensions"));
+        }
+        let columns = ((width - 1) / 2) * steps + 1;
+        let rows = ((height - 1) / 2) * steps + 1;
+        let count = columns.checked_mul(rows).filter(|&n| n <= 300_000)
+            .ok_or(GeometryError::BadRange("patch output"))?;
+        let control = self.vertices.get(surface.vertex_range.clone()).ok_or(GeometryError::BadRange("patch vertices"))?;
+        let mut vertices = Vec::with_capacity(count);
+        for y in 0..rows {
+            let sy = (y / steps).min((height - 3) / 2);
+            let v = (y - sy * steps) as f32 / steps as f32;
+            let wy = [(1.0-v)*(1.0-v), 2.0*v*(1.0-v), v*v];
+            for x in 0..columns {
+                let sx = (x / steps).min((width - 3) / 2);
+                let u = (x - sx * steps) as f32 / steps as f32;
+                let wx = [(1.0-u)*(1.0-u), 2.0*u*(1.0-u), u*u];
+                let mut out = Vertex { position: [0.;3], texture_uv: [0.;2], lightmap_uv: [0.;2],
+                    normal: [0.;3], color: [255;4] };
+                for iy in 0..3 {
+                    for ix in 0..3 {
+                        let source = &control[(sy * 2 + iy) * width + sx * 2 + ix];
+                        let weight = wy[iy] * wx[ix];
+                        for k in 0..3 {
+                            out.position[k] += source.position[k] * weight;
+                            out.normal[k] += source.normal[k] * weight;
+                        }
+                        for k in 0..2 {
+                            out.texture_uv[k] += source.texture_uv[k] * weight;
+                            out.lightmap_uv[k] += source.lightmap_uv[k] * weight;
+                        }
+                    }
+                }
+                let length = out.normal.iter().map(|n| n*n).sum::<f32>().sqrt();
+                if length > 0.0 { for n in &mut out.normal { *n /= length; } }
+                vertices.push(out);
+            }
+        }
+        let mut indices = Vec::with_capacity((rows - 1) * (columns - 1) * 6);
+        for y in 0..rows-1 {
+            for x in 0..columns-1 {
+                let a = (y * columns + x) as u32;
+                let b = a + columns as u32;
+                indices.extend_from_slice(&[a, b, a+1, a+1, b, b+1]);
+            }
+        }
+        Ok(PatchMesh { vertices, indices })
+    }
+
     pub fn parse(bytes: &[u8]) -> Result<Self, GeometryError> {
         let archive = ResourceArchive::parse(bytes)?;
         let read = |name: &'static str| -> Result<Vec<u8>, GeometryError> {
@@ -162,6 +225,26 @@ mod tests {
     }
 
     #[test]
+    fn quadratic_patch_interpolates_center_and_corners() {
+        let vertices = (0..9).map(|i| Vertex {
+            position: [(i % 3) as f32, (i / 3) as f32, if i == 4 { 4.0 } else { 0.0 }],
+            texture_uv: [0.; 2], lightmap_uv: [0.; 2], normal: [0., 0., 1.], color: [255;4],
+        }).collect();
+        let mut disk = [0; 136];
+        disk[128..132].copy_from_slice(&3u32.to_le_bytes());
+        disk[132..136].copy_from_slice(&3u32.to_le_bytes());
+        let geometry = Geometry { texture_info: vec![], vertices, indices: vec![],
+            surfaces: vec![Surface { texture_info: 0, fog: 0, kind: 2, vertex_range: 0..9,
+                index_range: 0..0, lightmap: 0, disk_record: disk }], leaf_faces: vec![] };
+        let mesh = geometry.tessellate_patch(0, 2).unwrap();
+        assert_eq!(mesh.vertices.len(), 9);
+        assert_eq!(mesh.indices.len(), 24);
+        assert_eq!(mesh.vertices[0].position, [0., 0., 0.]);
+        assert_eq!(mesh.vertices[4].position, [1., 1., 1.]);
+        assert_eq!(mesh.vertices[8].position, [2., 2., 0.]);
+    }
+
+    #[test]
     fn parses_shipped_maps() {
         let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
         if !directory.is_dir() { return; }
@@ -169,8 +252,14 @@ mod tests {
         for item in std::fs::read_dir(directory).unwrap() {
             let path = item.unwrap().path();
             if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("slv")) { continue; }
-            Geometry::parse(&std::fs::read(&path).unwrap())
+            let geometry = Geometry::parse(&std::fs::read(&path).unwrap())
                 .unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
+            for (i, surface) in geometry.surfaces.iter().enumerate() {
+                if surface.kind == 2 {
+                    geometry.tessellate_patch(i, 2)
+                        .unwrap_or_else(|e| panic!("{} patch {i}: {e:?}", path.display()));
+                }
+            }
             count += 1;
         }
         assert!(count > 0);
