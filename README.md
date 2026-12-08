@@ -24,6 +24,7 @@ The official game registration server has also been reimplemented in Python.
 TODO:
 * Fix missing [Input] crash - DMP is there
 * Fix crash on loading up Requiem in MP - reimplemented RendOGL.dll should do it without explicitly fixing it in the og renderer
+* Fix the logo not having the fire particles applied correctly (for surfaces which are not perfectly 90° bends?) - issue present in OG version too
 * Add normal OS-detected resolution modes, og game maxes out at 1600x1200 - maybe don't show 16-bit colors modes either :D
 * Rework the netcode - currently it's very prone to being axed by NAT/firewall due to the stupid way ports get assigned
 * Implement standalone server
