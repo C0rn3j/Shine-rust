@@ -45,7 +45,7 @@ pub enum StartupError {
     UnsupportedRegisteredValue(Vec<u8>),
     UnsupportedConsoleValue(Vec<u8>),
     UnsupportedConsoleTimer,
-    MissingCommandSystem { profile: Vec<u8>, dedicated: bool },
+    MissingGameCommands { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -71,7 +71,7 @@ impl fmt::Display for StartupError {
             Self::UnsupportedRegisteredValue(value) => write!(f, "unsupported registered console value {value:02x?}; no game was launched"),
             Self::UnsupportedConsoleValue(key) => write!(f, "unsupported console configuration value for {key:02x?}; no game was launched"),
             Self::UnsupportedConsoleTimer => write!(f, "unsupported console timestamp conversion; no game was launched"),
-            Self::MissingCommandSystem { profile, dedicated } => write!(f, "startup stopped at CommandSystemInitialize (ShineEng RVA 0x124270), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingGameCommands { profile, dedicated } => write!(f, "startup stopped at RegisterGameCommands (ShineEng RVA 0x144900), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -675,6 +675,41 @@ fn console_counter() -> u64 {
 #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
 fn console_counter() -> u64 { 0 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct CommandEntry {
+    pub name: &'static [u8],
+    pub handler_rva: u32,
+}
+
+/// Fresh startup command buffer and prepend-ordered registration metadata.
+/// The byte buffer is zero-filled for Rust ownership; the DLL's allocator
+/// contents are unspecified, and only the logical used length is initialized.
+#[derive(Debug, PartialEq, Eq)]
+pub struct CommandSystem {
+    pub buffer: Vec<u8>,
+    pub used: usize,
+    pub bit_offset: u32,
+    pub commands: Vec<CommandEntry>,
+}
+
+pub fn initialize_command_system(callbacks: &CommandCallbacks) -> CommandSystem {
+    let mut commands = vec![CommandEntry {
+        name: callbacks.command_name,
+        handler_rva: callbacks.command_handler_rva,
+    }];
+    for (name, handler_rva) in [
+        (b"ParseCommandLine".as_slice(), 0x123d80),
+        (b"exec".as_slice(), 0x123fa0),
+        (b"echo".as_slice(), 0x124060),
+        (b"alias".as_slice(), 0x124130),
+        (b"cmd".as_slice(), 0x1247b0),
+        (b"wait".as_slice(), 0x123b50),
+    ] {
+        commands.insert(0, CommandEntry { name, handler_rva });
+    }
+    CommandSystem { buffer: vec![0; 0x2000], used: 0, bit_offset: 0, commands }
+}
+
 /// Execute a bounded portion of RunShineEngine with native storage.
 /// The zero-filled Vec is an adapter, not an emulation of the engine heap;
 /// the config model is not the original object layout or complete parser.
@@ -722,17 +757,31 @@ pub fn attempt(args: &[Vec<u8>]) -> Result<(), StartupError> {
     let _localization = initialize_localization(&selected_profile, strings.as_deref().map_err(|error| error.kind()), &mut names)?;
     let profiles = std::fs::read("Profiles.ini");
     let _profile_list = load_profile_list(profiles.as_deref().map_err(|error| error.kind()), &mut names)?;
-    let _command_callbacks = initialize_command_callbacks(&selected_profile)?;
+    let command_callbacks = initialize_command_callbacks(&selected_profile)?;
     let _console = initialize_console_prefix(&selected_profile)?;
     let first = console_timestamp(console_counter(), seconds_per_tick)?;
     let second = console_timestamp(console_counter(), seconds_per_tick)?;
     let _console_finish = finish_console(&selected_profile, [first, second])?;
-    Err(StartupError::MissingCommandSystem { profile: name, dedicated })
+    let _command_system = initialize_command_system(&command_callbacks);
+    Err(StartupError::MissingGameCommands { profile: name, dedicated })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn command_system_initializes_buffer_and_prepends_commands() {
+        let profile = Config::parse_text(b"").unwrap();
+        let callbacks = initialize_command_callbacks(&profile).unwrap();
+        let state = initialize_command_system(&callbacks);
+        assert_eq!(state.buffer.len(), 0x2000);
+        assert_eq!((state.used, state.bit_offset), (0, 0));
+        assert_eq!(state.commands.iter().map(|command| command.name).collect::<Vec<_>>(),
+            vec![b"wait".as_slice(), b"cmd", b"alias", b"echo", b"exec", b"ParseCommandLine", b"path"]);
+        assert_eq!(state.commands[0].handler_rva, 0x123b50);
+        assert_eq!(state.commands[6].handler_rva, 0x41f0);
+    }
 
     #[test]
     fn console_finish_registers_variables_and_checks_timer() {

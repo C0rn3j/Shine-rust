@@ -83,7 +83,7 @@ application initialization, then probes CPU signature and feature bits and
 calibrates a native timer, then models video variable registration and directory
 configuration, dispatches ordinary arguments and reads the render-device
 setting. It models input-state clearing, random seeding and initial name-table
-setup and loads supported localization and profile-list entries. It stops at command-system initialization,
+setup and loads supported localization and profile-list entries. It stops at gameplay-command registration,
 or earlier for `-help`, an input binding, or unsupported localization data.
 Only simple ASCII profile filenames are supported. Unsupported records and read errors stop early; the
 configuration parser and engine startup are not complete or DLL-equivalent.
@@ -191,7 +191,8 @@ the host CRT and has not been compared against the DLL's runtime. It stops
 after loading the supported language section in `Strings.ini` and `[Users]`
 in `Profiles.ini`, and models command-callback registration before console
 initialization, where it models bounded console configuration, buffers,
-approximate timestamps and console-variable registrations. These models and the name table are not
+approximate timestamps and console-variable registrations, followed by an owned
+command buffer and registration metadata. These models and the name table are not
 ABI-compatible or verified against the DLL runtime. Unsupported localization
 data, a configured input binding or `-help` stops
 earlier because their stateful handlers are not implemented. It does not load

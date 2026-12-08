@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x124270": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_command_system"],
+      "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
+      "notes": "Fresh owned 8192-byte buffer and six prepend-ordered command registrations plus earlier path command. Handlers are RVA metadata, not callable; allocator, linked-list ABI and runtime behavior are unverified."
+    },
     "0x144fc0": {
       "implementation": "candidate",
       "verification": "unverified",

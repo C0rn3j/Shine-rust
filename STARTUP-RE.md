@@ -270,8 +270,16 @@ The scaffold approximates this twice with f64 and truncation, rejecting values
 outside positive i32 range; x87 rounding and runtime equivalence are unverified.
 It models fresh-state registrations of `con_predict` (default 2),
 `con_ScreenStatFont` and `con_Enable` (both default 0), including supported
-`[Console]` overrides. The next boundary is `CommandSystemInitialize`
-(`10124270`).
+`[Console]` overrides. `CommandSystemInitialize` (`10124270`) initializes an
+8192-byte size buffer with used length and bit offset zero, then registers
+`ParseCommandLine`, `exec`, `echo`, `alias`, `cmd`, and `wait`; the existing
+`path` command precedes this initialization. `CommandRegister` prepends
+entries, so the resulting list has reverse registration order. The owned
+fresh-state model preserves names and handler RVAs without callable pointers,
+does not execute commands or emulate allocator and linked-list ABI, and
+zeroes the buffer although the original contents are unspecified. The next
+boundary is `RegisterGameCommands` (`10144900`), which registers numerous
+game and input commands.
 This is static analysis, not a DLL-oracle comparison.
 The model does not reproduce unchecked DLL fixed-buffer copies. The Windows DLL-backed launcher supplies
 raw WinMain bytes; standalone native binaries use host-parsed, lossily converted
@@ -444,7 +452,7 @@ static investigation. The saved-project names may omit unsaved GUI edits.
   with a Rust-owned allocation adapter for the experimental Linux startup only.
   It does not reproduce the engine allocator, its label, ABI, or lifetime.
   That startup allocates 0x9c bytes as `RunShineEngine` does, then eventually
-  stops at command-system initialization, or earlier at help, input-binding or unsupported configuration data;
+  stops at gameplay-command registration, or earlier at help, input-binding or unsupported configuration data;
   no DLL is loaded.
 
 ### Clear helpers
