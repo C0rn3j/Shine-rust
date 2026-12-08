@@ -404,7 +404,8 @@ mod tests {
             let script = std::str::from_utf8(&info.name).ok().and_then(|n| scripts.get(n));
             if let Some(script) = script {
                 if super::super::resource::wall_script_texture(script).is_some()
-                    || super::super::resource::environment_wall_script(script).is_some() { simple += 1; }
+                    || super::super::resource::environment_wall_script(script).is_some()
+                    || super::super::resource::cutout_wall_script(script).is_some() { simple += 1; }
                 else { complex += 1; }
             } else if super::super::resource::direct_wall_texture_name(&info.name, info.flags, false).is_some() {
                 direct += 1;

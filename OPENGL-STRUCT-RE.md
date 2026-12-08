@@ -453,7 +453,7 @@ scripts' `$lightmap` then diffuse `DST_COLOR ZERO` pattern, and a static map
 with `ShineMap ( NoLightmap )`; material-name metadata is not executed. The
 preview renders the multiply in reverse order and uses its existing vertex
 color behavior, so equivalence is not established. The extracted map test
-classifies 21 direct, 4604 supported scripted, and 950 unsupported scripted
+classifies 21 direct, 4782 supported scripted, and 772 unsupported scripted
 texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives
 in that subset are accepted as approximations, not fully implemented. It skips
 other script-defined and flag-4 materials, substitutes
@@ -462,6 +462,15 @@ lightmap composition with a second multiplicative pass. It does not implement
 dynamic styles or original effectors, and does not
 discover the renderer's real overbright settings. It is not a DLL-equivalent
 rendering path and has not been runtime-verified.
+
+The bounded `TransHole` pattern draws the diffuse texture with alpha test
+`GEQUAL 0.5` and depth writes, then applies the lightmap with depth `EQUAL`.
+`EffectorCompileLayer` (`0x2003ced0`) encodes `GE128` as `0x40000000`;
+`OpenGLApplyPackedRenderState` (`0x20055670`) maps it to that GL alpha test.
+This is recorded in Ghidra's `OGLEffectorLayerPartial.state_flags` comment.
+The preview still multiplies the lightmap in a later global pass without
+reapplying the texture mask, so coincident depth values can cause artifacts;
+color, culling, and original material sorting are not matched.
 
 ### Effector: `OGLEffectorPartial` (0x130 bytes)
 

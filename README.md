@@ -125,7 +125,8 @@ set `SHINE_SLV_LIGHTMAP_PREVIEW=0` to disable them. It uses fixed shift zero
 and RGB order, not the original runtime settings. The preview also attempts
 direct archive-image wall materials, limited opaque single-map scripts, and
 the common `$lightmap` followed by `DST_COLOR ZERO` diffuse-layer pattern,
-and a limited static, alpha-blended environment overlay drawn per frame.
+limited static, alpha-blended environment overlays drawn per frame, and the
+shipped `TransHole` alpha-tested diffuse/lightmap pattern.
 The overlay is approximate and has not been runtime-verified.
 `NoLightmap` scripts skip the preview lightmap pass. Other scripted effectors, special surfaces and dynamic lighting
 remain unsupported. Some accepted material settings are approximated because

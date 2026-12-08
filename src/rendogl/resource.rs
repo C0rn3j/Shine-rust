@@ -143,6 +143,29 @@ pub fn environment_wall_script(tokens: &[String]) -> Option<(WallScriptTexture, 
     }))
 }
 
+/// Static masked diffuse followed by an equal-depth lightmap. This is limited
+/// to the TransHole form observed in the shipped map.
+pub fn cutout_wall_script(tokens: &[String]) -> Option<WallScriptTexture> {
+    let t: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let prefix = ["shinemap", "(", "transhole", "lmres", "=", "16", "lftype", "=", "alpha", "lfperpixel", ")"];
+    if !t.starts_with(&prefix) { return None; }
+    let start = t.iter().position(|&s| s == "layer")?;
+    let ["layer", "0", "(", "map", "=", name, "blend", blend,
+        "alphafunc", "=", "ge128", "depthmask", "rgbgen", "=", "identity", ")",
+        "layer", "1", "(", "map", "=", "$lightmap", "rgbgen", "=", "identity",
+        "blend", lm_blend, "depthfunc", "=", "equal", ")"] = &t[start..] else { return None; };
+    if blend.split_whitespace().collect::<Vec<_>>() != ["one", "zero"]
+        || lm_blend.split_whitespace().collect::<Vec<_>>() != ["dst_color", "zero"] {
+        return None;
+    }
+    // Reuse the opaque parameter validator, including its rejection of
+    // unsupported sort and nested blocks.
+    let mut params = tokens[prefix.len()..start].to_vec();
+    params.extend(["layer", "(", "map", "=", "t00/x", ")"].into_iter().map(str::to_string));
+    wall_script_texture(&params)?;
+    Some(WallScriptTexture { name: normalize_archive_texture_name(name.as_bytes())?, use_lightmap: true })
+}
+
 /// Two-layer lightmap * diffuse and one-layer NoLightmap forms found in the
 /// extracted enter map. Material names affect physics, which this preview does
 /// not implement. All other unrecognized blocks remain unsupported.
@@ -622,6 +645,16 @@ mod tests {
         assert!(environment_wall_script(&tokens(&script.replace("0.1", "nan"))).is_none());
         assert!(environment_wall_script(&tokens(&script.replace("SRC_ALPHA ONE_MINUS_SRC_ALPHA", "ONE ONE"))).is_none());
         assert!(environment_wall_script(&tokens(&script.replace("Environment", "SphereMap"))).is_none());
+    }
+
+    #[test]
+    fn cutout_wall_script_requires_mask_and_equal_depth_lightmap() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let script = "ShineMap ( TransHole LMRes = 16 LFType = alpha LFPerPixel ) Params ( Material = metal Cull = none NoSpots NoMipmaps ) Layer '0' ( Map = t12/hole02n5 Blend 'ONE ZERO' AlphaFunc = GE128 DepthMask RGBGen = Identity ) Layer '1' ( Map = $lightmap RGBGen = Identity Blend 'DST_COLOR ZERO' DepthFunc = Equal )";
+        assert_eq!(cutout_wall_script(&tokens(script)), Some(WallScriptTexture { name: b"t12/hole02n5".to_vec(), use_lightmap: true }));
+        assert!(cutout_wall_script(&tokens(&script.replace("GE128", "LT128"))).is_none());
+        assert!(cutout_wall_script(&tokens(&script.replace("DepthFunc = Equal", "DepthFunc = LEqual"))).is_none());
+        assert!(cutout_wall_script(&tokens(&script.replace("NoSpots", "Sort = Water"))).is_none());
     }
 
     #[test]

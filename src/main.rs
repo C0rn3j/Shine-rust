@@ -2070,7 +2070,7 @@ struct OwnedRendererModel {
     slv_lightmaps: Vec<Vec<u8>>,
     slv_lightmap_handles: Vec<u32>,
     slv_lightmap_upload_attempted: bool,
-    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>)>>,
+    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool)>>,
     slv_material_upload_attempted: bool,
     published_address: u32,
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
@@ -4268,14 +4268,16 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         let material = if info.flags & 4 != 0 { None }
                                             else if let Some(script) = script {
                                                 shine_launcher::rendogl::resource::wall_script_texture(script)
-                                                    .map(|base| (base, None))
+                                                    .map(|base| (base, None, false))
                                                     .or_else(|| shine_launcher::rendogl::resource::environment_wall_script(script)
-                                                        .map(|(base, overlay)| (base, Some(overlay))))
+                                                        .map(|(base, overlay)| (base, Some(overlay), false)))
+                                                    .or_else(|| shine_launcher::rendogl::resource::cutout_wall_script(script)
+                                                        .map(|base| (base, None, true)))
                                             } else {
                                                 shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, false)
-                                                    .map(|name| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true }, None))
+                                                    .map(|name| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true }, None, false))
                                             };
-                                        let Some((material, overlay)) = material else {
+                                        let Some((material, overlay, cutout)) = material else {
                                             handles.push(None);
                                             continue;
                                         };
@@ -4300,7 +4302,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             },
                                             None => Some(None),
                                         };
-                                        handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra)));
+                                        handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout)));
                                     }
                                     Ok::<_, String>(handles)
                                 });

@@ -531,7 +531,7 @@ impl WindowContext {
     pub unsafe fn draw_slv_preview(&mut self, screen_h: i32, vp: [i32; 4],
         fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3],
         meshes: &[shine_launcher::rendogl::slv_geometry::SurfaceMesh],
-        materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>)>], lightmaps: &[u32]) -> Result<(), String>
+        materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool)>], lightmaps: &[u32]) -> Result<(), String>
     {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -541,7 +541,7 @@ impl WindowContext {
         if lightmaps.iter().any(|id| !self.registry_textures.contains(id)) {
             return Err("SLV lightmap is not owned by this context".into());
         }
-        if materials.iter().flatten().any(|(id, w, h, _, overlay)| !self.registry_textures.contains(id) || *w <= 0 || *h <= 0
+        if materials.iter().flatten().any(|(id, w, h, _, overlay, _)| !self.registry_textures.contains(id) || *w <= 0 || *h <= 0
             || overlay.is_some_and(|(id, alpha, scale)| !self.registry_textures.contains(&id)
                 || !alpha.is_finite() || !(0.0..=1.0).contains(&alpha) || scale.iter().any(|v| !v.is_finite()))) {
             return Err("SLV material texture is invalid or not owned by this context".into());
@@ -557,6 +557,7 @@ impl WindowContext {
         let vertex: unsafe extern "system" fn(f32, f32, f32) = std::mem::transmute(symbol(b"glVertex3f\0")?);
         let texcoord: unsafe extern "system" fn(f32, f32) = std::mem::transmute(symbol(b"glTexCoord2f\0")?);
         let tex_envi: unsafe extern "system" fn(u32, u32, i32) = std::mem::transmute(symbol(b"glTexEnvi\0")?);
+        let alpha_func: unsafe extern "system" fn(u32, f32) = std::mem::transmute(symbol(b"glAlphaFunc\0")?);
         let depth_func: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glDepthFunc\0")?);
         let clear: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glClear\0")?);
         let gen_lists: unsafe extern "system" fn(i32) -> u32 = std::mem::transmute(symbol(b"glGenLists\0")?);
@@ -590,6 +591,8 @@ impl WindowContext {
         (gl.ui.disable)(0x0b44);
         (gl.ui.disable)(0x0be2);
         (gl.ui.disable)(0x0de1);
+        (gl.ui.disable)(0x0bc0);
+        tex_envi(0x2300, 0x2200, 0x2100);
         let key = (meshes.as_ptr() as usize, meshes.len());
         let list_id = match self.slv_preview_list {
             Some((ptr_k, len_k, id)) if ptr_k == key.0 && len_k == key.1 && id != 0 => id,
@@ -608,7 +611,14 @@ impl WindowContext {
                     let material = materials.get(mesh.texture_info).copied().flatten();
                     let lightmap = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len())
                         .map(|index| lightmaps[index]);
-                    if let Some((texture, _, _, _, _)) = material {
+                    let cutout = material.is_some_and(|(_, _, _, _, _, cutout)| cutout);
+                    if cutout {
+                        (gl.ui.enable)(0x0bc0); // GL_ALPHA_TEST
+                        alpha_func(0x0206, 0.5); // GL_GEQUAL
+                    } else {
+                        (gl.ui.disable)(0x0bc0);
+                    }
+                    if let Some((texture, _, _, _, _, _)) = material {
                         (gl.ui.enable)(0x0de1);
                         (gl.ui.bind)(0x0de1, texture);
                     } else if let Some(texture) = lightmap {
@@ -620,8 +630,8 @@ impl WindowContext {
                     (gl.ui.begin)(4);
                     for &i in &mesh.indices {
                         let v = &mesh.vertices[i as usize];
-                        (gl.ui.color)(v.color[0], v.color[1], v.color[2], v.color[3]);
-                        if let Some((_, w, h, _, _)) = material {
+                        (gl.ui.color)(v.color[0], v.color[1], v.color[2], if cutout { 255 } else { v.color[3] });
+                        if let Some((_, w, h, _, _, _)) = material {
                             let uv = shine_launcher::rendogl::slv_geometry::base_texture_uv(
                                 mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                             texcoord(uv[0], uv[1]);
@@ -632,13 +642,14 @@ impl WindowContext {
                     }
                     (gl.ui.end)();
                 }
+                (gl.ui.disable)(0x0bc0);
                 (gl.ui.enable)(0x0be2);
                 (gl.ui.blend_func)(0x0306, 0); // GL_DST_COLOR, GL_ZERO
                 (gl.depth_mask)(0);
                 depth_func(0x0202); // GL_EQUAL
                 (gl.ui.color)(255, 255, 255, 255);
                 for mesh in meshes {
-                    if !materials.get(mesh.texture_info).copied().flatten().is_some_and(|(_, _, _, use_lightmap, _)| use_lightmap) { continue; }
+                    if !materials.get(mesh.texture_info).copied().flatten().is_some_and(|(_, _, _, use_lightmap, _, _)| use_lightmap) { continue; }
                     let Some(index) = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len()) else { continue; };
                     (gl.ui.enable)(0x0de1);
                     (gl.ui.bind)(0x0de1, lightmaps[index]);
@@ -667,7 +678,7 @@ impl WindowContext {
         (gl.depth_mask)(0);
         depth_func(0x0202); // EQUAL
         for mesh in meshes {
-            let Some((_, _, _, _, Some((texture, alpha, scale)))) =
+            let Some((_, _, _, _, Some((texture, alpha, scale)), _)) =
                 materials.get(mesh.texture_info).copied().flatten() else { continue; };
             (gl.ui.enable)(0x0de1);
             (gl.ui.bind)(0x0de1, texture);
