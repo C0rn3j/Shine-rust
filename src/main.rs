@@ -4365,6 +4365,22 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 let ent_pitch = ptr::read_unaligned(entity.add(0x190).cast::<f32>());
                                 let ent_yaw = ptr::read_unaligned(entity.add(0x194).cast::<f32>());
                                 let ent_roll = ptr::read_unaligned(entity.add(0x198).cast::<f32>());
+                                thread_local! {
+                                    static LOGGED_SMD_TRANSFORMS: std::cell::RefCell<Vec<usize>> =
+                                        const { std::cell::RefCell::new(Vec::new()) };
+                                }
+                                LOGGED_SMD_TRANSFORMS.with(|seen| {
+                                    let mut seen = seen.borrow_mut();
+                                    if !seen.contains(&model_index) {
+                                        seen.push(model_index);
+                                        log(&format!(
+                                            "Rust renderer: SMD transform model_idx={model_index} name={:?} origin={ent_origin:?} angles={:?} bounds={:?}..{:?}",
+                                            String::from_utf8_lossy(&model.name),
+                                            [ent_pitch, ent_yaw, ent_roll],
+                                            smd.bounds_min, smd.bounds_max,
+                                        ));
+                                    }
+                                });
                                 let clear_depth = !cleared_depth;
                                 cleared_depth = true;
                                 let draw_res = context.draw_smd_3d(
