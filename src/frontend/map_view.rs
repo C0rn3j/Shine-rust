@@ -13,7 +13,7 @@ use crate::renderer::formats::resource::{
     flare_wall_script_base, invisible_clip_wall_script, translucent_glass_wall_script,
     wall_script_texture,
 };
-use crate::renderer::formats::slv::SlvMetadata;
+use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
 
 const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
@@ -92,10 +92,17 @@ struct LoadedSurface {
     indices: Vec<u32>,
 }
 
+pub const PLAYER_RADIUS: f32 = 16.0;
+pub const PLAYER_HEIGHT: f32 = 56.0;
+pub const PLAYER_EYE_HEIGHT: f32 = 48.0;
+const CONTENTS_SOLID: u32 = 1;
+
 pub struct LoadedMap {
     pub name: String,
     surfaces: Vec<LoadedSurface>,
     owned_textures: Vec<u32>,
+    collision: CollisionData,
+    first_node: i32,
     pub spawn_pos: [f32; 3],
     pub spawn_yaw: f32,
     pub surface_count: usize,
@@ -281,6 +288,8 @@ where
         .ok_or_else(|| format!("map '{map_name}' not found in {}", maps_dir.display()))?;
     let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let metadata = SlvMetadata::parse(&bytes).map_err(|e| format!("SLV metadata error: {e:?}"))?;
+    let collision = CollisionData::parse(&bytes).map_err(|e| format!("SLV collision error: {e:?}"))?;
+    let first_node = metadata.submodels.first().map_or(0, |m| m.source_words[0]);
     let lit = LitGeometry::parse(&bytes, 0, false)
         .map_err(|e| format!("SLV geometry error: {e:?}"))?;
 
@@ -362,27 +371,135 @@ where
     } else {
         [0.0, 64.0, 0.0]
     };
-    let (mut spawn_pos, spawn_yaw) = parse_spawn_point(&metadata.objects)
+    let (raw_spawn, spawn_yaw) = parse_spawn_point(&metadata.objects)
         .unwrap_or((fallback_pos, 0.0));
-    spawn_pos[1] += 32.0;
 
     let display_name = path
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| map_name.to_string());
 
-    Ok(LoadedMap {
+    let mut map = LoadedMap {
         name: display_name,
         surface_count: surfaces.len(),
         surfaces,
         owned_textures,
-        spawn_pos,
+        collision,
+        first_node,
+        spawn_pos: raw_spawn,
         spawn_yaw,
         triangle_count,
-    })
+    };
+    map.spawn_pos = map.resolve_spawn_feet(raw_spawn);
+    Ok(map)
 }
 
 impl LoadedMap {
+    pub fn point_solid(&self, point: [f32; 3]) -> bool {
+        let Ok(leaf) = self.collision.find_point_leaf(point, self.first_node) else {
+            return false;
+        };
+        self.collision
+            .point_contents_in_leaf(leaf, point)
+            .is_ok_and(|c| (c & CONTENTS_SOLID) != 0)
+    }
+
+    pub fn box_solid(&self, feet: [f32; 3], radius: f32, height: f32) -> bool {
+        let ys = [feet[1] + 1.0, feet[1] + height * 0.5, feet[1] + height - 1.0];
+        for y in ys {
+            for dx in [-radius, 0.0, radius] {
+                for dz in [-radius, 0.0, radius] {
+                    if self.point_solid([feet[0] + dx, y, feet[2] + dz]) {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    fn resolve_spawn_feet(&self, raw: [f32; 3]) -> [f32; 3] {
+        let mut feet = raw;
+        for _ in 0..16 {
+            if !self.box_solid(feet, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                break;
+            }
+            feet[1] += 8.0;
+        }
+        feet
+    }
+
+    /// Step player physics with gravity, jumping, step-up, and BSP collision.
+    pub fn step_player(
+        &self,
+        feet: &mut [f32; 3],
+        velocity: &mut [f32; 3],
+        on_ground: &mut bool,
+        wish_xz: [f32; 2],
+        jump: bool,
+        sprint: bool,
+        dt: f32,
+    ) {
+        let speed = if sprint { 360.0 } else { 220.0 };
+        velocity[0] = wish_xz[0] * speed;
+        velocity[2] = wish_xz[1] * speed;
+
+        if jump && *on_ground {
+            velocity[1] = 280.0;
+            *on_ground = false;
+        }
+        velocity[1] = (velocity[1] - 800.0 * dt).max(-1200.0);
+
+        const STEP_HEIGHT: f32 = 18.0;
+        // Horizontal X/Z movement with step-up for stairs/ramps
+        for axis in [0usize, 2usize] {
+            let delta = velocity[axis] * dt;
+            if delta.abs() < 1e-5 {
+                continue;
+            }
+            let mut candidate = *feet;
+            candidate[axis] += delta;
+            if !self.box_solid(candidate, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                *feet = candidate;
+            } else if *on_ground {
+                let mut stepped = candidate;
+                stepped[1] += STEP_HEIGHT;
+                if !self.box_solid(stepped, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                    // Drop back down onto the step surface
+                    while stepped[1] > candidate[1] + 1.0 {
+                        let next_y = (stepped[1] - 2.0).max(candidate[1]);
+                        let probe = [stepped[0], next_y, stepped[2]];
+                        if self.box_solid(probe, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                            break;
+                        }
+                        stepped[1] = next_y;
+                    }
+                    *feet = stepped;
+                } else {
+                    velocity[axis] = 0.0;
+                }
+            } else {
+                velocity[axis] = 0.0;
+            }
+        }
+
+        // Vertical Y movement
+        let dy = velocity[1] * dt;
+        let mut vert = *feet;
+        vert[1] += dy;
+        if !self.box_solid(vert, PLAYER_RADIUS, PLAYER_HEIGHT) {
+            *feet = vert;
+            // Check if standing just above ground
+            let ground_probe = [feet[0], feet[1] - 2.0, feet[2]];
+            *on_ground = velocity[1] <= 0.0 && self.box_solid(ground_probe, PLAYER_RADIUS, PLAYER_HEIGHT);
+        } else if velocity[1] < 0.0 {
+            *on_ground = true;
+            velocity[1] = 0.0;
+        } else {
+            velocity[1] = 0.0;
+        }
+    }
+
     pub fn render(&self, cam_pos: [f32; 3], yaw_deg: f32, pitch_deg: f32, win_w: i32, win_h: i32) {
         let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
         let near = 2.0f64;

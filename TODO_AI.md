@@ -10,6 +10,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
 - [x] Windowing & GL context: SDL3 + OpenGL window creation, fullscreen/windowed resolution from `Shine.ini`, event loop & input translation (`sdl3_window.rs`).
 - [x] Intro movies: RIFF/AVI Cinepak (`cvid`) + PCM decoder (`avi.rs`), SDL3 audio + OpenGL playback, `ESC` skip, `[Player] Intro_played` update.
 - [x] Menus (partial): `Interface.ini` `[MainWnd]` layout, animated sky/clouds + fog background, rotating 3D `DeskLogo.smd` with fire effector, bitmap fonts (`.fnt`) with single-byte codepage preservation (CP1250/CP1251/CP1252), `[SGWnd]` Single Player mission browser (`SingleRules.scr`), console overlay toggle.
+- [x] World & audio (partial): OGG Vorbis menu/map music playback via `Data/Music/` + SDL3 audio stream (`music.rs`, `sdl3_window.rs`), `.slv` map loading + two-pass lightmapped OpenGL world view + BSP collision walk/jump + basic HUD (`map_view.rs`).
 - [x] Asset parsers (offline/library): `.slv` geometry/collision/runtime/lightmaps, `.smd`, `.sma`, `.sms`, `.eff` effectors, `.fnt` fonts, `.zip` resource archives, OGG music reader (`music.rs`), UDP/packet codec primitives (`network.rs`).
 
 ---
@@ -49,7 +50,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
 ## 3. 3D World, Models & Effector Rendering (`RendOGL` Parity)
 
 - [ ] **World (`.slv`) rendering**:
-  - [ ] Render static level faces from `slv_geometry.rs` with world textures + lightmap multitexturing (`lightmap.rs`).
+  - [x] Render static level faces from `slv_geometry.rs` with world textures + lightmap multitexturing (`lightmap.rs`) (two-pass lightmapping in `map_view.rs`).
   - [ ] Portal / visibility / frustum culling (`slv_runtime.rs`) so large maps run at full speed.
   - [ ] Animated/flickering lightmap styles and dynamic point lights (muzzle flashes, explosions, rockets, CTF flags).
   - [ ] Skybox / scrolling sky & cloud layers, water/alpha/additive transparent world surfaces, fog distance/color.
@@ -91,7 +92,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
 
 ## 6. Audio & Music (`Bass.dll` Parity)
 
-- [ ] **Music playback (`music.rs`)**: wire `rodio` / SDL3 audio stream to play OGG menu & map music tracks with looping, track switching, and `Shine.ini` volume control.
+- [x] **Music playback (`music.rs`)**: wire `rodio` / SDL3 audio stream to play OGG menu & map music tracks with looping, track switching, and `Shine.ini` volume control.
 - [ ] **3D / 2D SFX engine**: load `.wav` sound effects from `Data/Sounds/`, mix multiple concurrent channels via SDL3 audio with 3D distance attenuation and stereo panning.
 - [ ] **Menu & UI sounds**: button hover/click, console open/close, chat beep.
 
