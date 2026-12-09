@@ -656,6 +656,7 @@ unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elaps
     glLoadIdentity();
     glTranslatef(0.0, 0.0, -extent * 2.2);
     glRotatef(elapsed_s * 45.0, 0.0, 1.0, 0.0);
+    glRotatef(180.0, 0.0, 0.0, 1.0);
     glTranslatef(-cx, -cy, -cz);
 
     glEnable(GL_DEPTH_TEST);
