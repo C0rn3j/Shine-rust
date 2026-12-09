@@ -24,12 +24,12 @@ The modified `Shine.exe`:
 * Plays CD music from Data/Music/track02.ogg - track08.ogg; get the files from [here](https://www.myabandonware.com/download/o9rp-hired-team-trial-gold)
   * Track 1 is the disc's actual game data, so any track 1 audio does not exist - the engine defines track 2 as the start too
 * Plays videos from Data/Video, copy them there off the ISO
-* Fixes a crash when finishing playing the intronmg AVI video
-* Fixes another init crask related to spark something
+* Fixes a crash when finishing playing intronmg.avi
+* Fixes a crash on launch related to a Sparks filter
 * Fixes a crash on launch with OpenGL backend due to extension-list stack overflow
-* Fix security vulnerabilities related to chat formatting
+* Fixes security vulnerabilities related to chat formatting
 * Fixes the `status` command - correctly shows active-player count and player-row output
-* Overrides a bunch of functions to use our reimplemented Rust ones
+* Overrides some functions to use our reimplemented Rust ones - this is an artefact of early RE and isn't really needed
 
 Liberties taken:
 * Main menu background and fog were made more high res
