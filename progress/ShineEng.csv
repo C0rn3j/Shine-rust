@@ -3960,6 +3960,8 @@ address,rva,name,return,params,implementation,verification,deployment,rust,call_
 10148030,148030,SystemLogMessageCandidate,/undefined,,unknown,unknown,unknown,,,
 10148050,148050,FUN_10148050,/undefined,,guard_only,installation_tested,partial_call_sites,src/win32_bridge/mod.rs::literal_fatal,0x148776,SHINE_FIX_FORMAT_STRINGS
 101480b0,1480b0,SystemMessageCandidate,/undefined,,unknown,unknown,unknown,,,
+10148600,148600,SystemPrintWarningFormatted,/undefined,,unknown,unknown,unknown,,,
+10148640,148640,SystemPrintFormatted,/undefined,,unknown,unknown,unknown,,,
 10148ab0,148ab0,ShineLogWriteFormatted,/undefined,,guard_only,installation_tested,partial_call_sites,src/win32_bridge/mod.rs::literal_log,0x14808b; 0x1480c7; 0x1486ae; 0x14872b; 0x1487a6; 0x1488b4; 0x1489a4; 0x1489cb; 0x1489ee; 0x148a08; 0x148a2b; 0x148a4e,SHINE_FIX_FORMAT_STRINGS
 10148bc0,148bc0,FUN_10148bc0,/undefined,,unknown,unknown,unknown,,,
 10148c20,148c20,FUN_10148c20,/undefined,,unknown,unknown,unknown,,,
