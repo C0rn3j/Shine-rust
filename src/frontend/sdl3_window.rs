@@ -2483,7 +2483,7 @@ impl Sdl3Window {
         let sprint = self.keys_held.contains(&SDLK_LSHIFT) || self.keys_held.contains(&SDLK_RSHIFT);
         let yaw_rad = self.cam_yaw.to_radians();
 
-        if let (Some(ref map), Some(ref mut sess)) = (&self.active_map, &mut self.game_session) {
+        if let (Some(ref mut map), Some(ref mut sess)) = (&mut self.active_map, &mut self.game_session) {
             if sess.noclip {
                 let speed = if sprint { 900.0 } else { 360.0 } * dt;
                 let pitch_rad = self.cam_pitch.to_radians();
@@ -2612,6 +2612,24 @@ impl Sdl3Window {
                 }
             }
 
+            let collected = map.step_pickups(sess.feet_pos, sess.health, sess.armor, dt);
+            for item in collected {
+                match item {
+                    super::map_view::PickupKind::Health { amount, overheal } => {
+                        let cap = if overheal { 200 } else { 100 };
+                        sess.health = (sess.health + amount).min(cap);
+                    }
+                    super::map_view::PickupKind::Armor { amount, max_armor } => {
+                        sess.armor = (sess.armor + amount).min(max_armor);
+                    }
+                    super::map_view::PickupKind::Weapon { weapon_idx, .. } => {
+                        sess.active_weapon = weapon_idx;
+                    }
+                    super::map_view::PickupKind::Ammo { .. }
+                    | super::map_view::PickupKind::Powerup => {}
+                }
+            }
+
             self.cam_pos = [
                 sess.feet_pos[0],
                 sess.feet_pos[1],
@@ -2647,8 +2665,9 @@ impl Sdl3Window {
 
         let w = self.width as f32;
         let h = self.height as f32;
+        let time_sec = self.start_time.elapsed().as_secs_f32();
         if let Some(ref map) = self.active_map {
-            map.render(self.cam_pos, self.cam_yaw, self.cam_pitch, self.width, self.height);
+            map.render(self.cam_pos, self.cam_yaw, self.cam_pitch, self.width, self.height, time_sec);
             unsafe {
                 glDisable(GL_DEPTH_TEST);
                 glMatrixMode(GL_PROJECTION);

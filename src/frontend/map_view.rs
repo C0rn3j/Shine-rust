@@ -70,6 +70,8 @@ extern "system" {
     fn glFrustum(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
     fn glTranslatef(x: f32, y: f32, z: f32);
     fn glRotatef(angle: f32, x: f32, y: f32, z: f32);
+    fn glPushMatrix();
+    fn glPopMatrix();
     fn glBegin(mode: u32);
     fn glEnd();
     fn glTexCoord2f(s: f32, t: f32);
@@ -126,6 +128,29 @@ pub struct HurtTrigger {
     pub interval: f32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PickupKind {
+    Health { amount: i32, overheal: bool },
+    Armor { amount: i32, max_armor: i32 },
+    Weapon { weapon_idx: usize, ammo_amount: i32 },
+    Ammo { weapon_idx: usize, amount: i32 },
+    Powerup,
+}
+
+#[derive(Clone, Debug)]
+pub struct PickupItem {
+    pub origin: [f32; 3],
+    pub yaw: f32,
+    pub kind: PickupKind,
+    pub model_index: usize,
+    pub respawn_timer: f32,
+}
+
+struct LoadedPickupModel {
+    mesh: crate::renderer::formats::smd::SmdModelData,
+    texture_id: u32,
+}
+
 pub struct LoadedMap {
     pub name: String,
     surfaces: Vec<LoadedSurface>,
@@ -139,6 +164,8 @@ pub struct LoadedMap {
     pub jumppads: Vec<JumpPadTrigger>,
     pub teleports: Vec<TeleportTrigger>,
     pub hurts: Vec<HurtTrigger>,
+    pickup_models: Vec<LoadedPickupModel>,
+    pub pickups: Vec<PickupItem>,
 }
 
 impl Drop for LoadedMap {
@@ -486,12 +513,101 @@ fn fallback_script_texture(tokens: &[String]) -> Option<(Vec<u8>, SurfaceBlend)>
     normalize_archive_texture_name(name.as_bytes()).map(|tex| (tex, blend_mode))
 }
 
+fn is_editor_utility_texture(name: &[u8]) -> bool {
+    let Ok(s) = std::str::from_utf8(name) else {
+        return false;
+    };
+    let trimmed = s.trim_end_matches('\0').trim();
+    matches!(
+        trimmed.to_ascii_uppercase().as_str(),
+        "T00/CLIP"
+            | "T00/TRIGGER"
+            | "T00/ORIGIN"
+            | "T00/CLGAUGE"
+            | "T00/HINT"
+            | "T00/SKIP"
+            | "T00/PORTAL"
+    )
+}
+
+fn pickup_spec_for_classname(classname: &str) -> Option<(&'static str, PickupKind)> {
+    match classname.to_ascii_lowercase().as_str() {
+        "item_health_small" => Some(("level/health10.smd", PickupKind::Health { amount: 10, overheal: true })),
+        "item_health" => Some(("level/health25.smd", PickupKind::Health { amount: 25, overheal: false })),
+        "item_health_large" => Some(("level/health50.smd", PickupKind::Health { amount: 50, overheal: false })),
+        "item_health_mega" => Some(("level/health100.smd", PickupKind::Health { amount: 100, overheal: true })),
+        "item_armor_jacket" | "item_armor_shard" => {
+            Some(("level/armor_kevlar.smd", PickupKind::Armor { amount: 25, max_armor: 100 }))
+        }
+        "item_armor_combat" => Some(("level/armor_kevlar.smd", PickupKind::Armor { amount: 50, max_armor: 150 })),
+        "item_armor_body" => Some(("level/armor_titanium.smd", PickupKind::Armor { amount: 100, max_armor: 200 })),
+        "weapon_pistol" => Some(("level/pistol.smd", PickupKind::Weapon { weapon_idx: 0, ammo_amount: 12 })),
+        "weapon_shotgun" => Some(("level/shotgun.smd", PickupKind::Weapon { weapon_idx: 1, ammo_amount: 10 })),
+        "weapon_machinegun" => Some(("level/machinegun.smd", PickupKind::Weapon { weapon_idx: 2, ammo_amount: 30 })),
+        "weapon_grenadelauncher" => Some(("level/glauncher.smd", PickupKind::Weapon { weapon_idx: 3, ammo_amount: 10 })),
+        "weapon_rocketlauncher" => Some(("level/rlauncher.smd", PickupKind::Weapon { weapon_idx: 4, ammo_amount: 10 })),
+        "weapon_railgun" | "weapon_rifle" => Some(("level/rifle.smd", PickupKind::Weapon { weapon_idx: 5, ammo_amount: 10 })),
+        "weapon_hyperblaster" => Some(("level/hyperblaster.smd", PickupKind::Weapon { weapon_idx: 6, ammo_amount: 30 })),
+        "weapon_elektra" => Some(("level/elektra.smd", PickupKind::Weapon { weapon_idx: 7, ammo_amount: 20 })),
+        "weapon_supersonic" | "weapon_bfg" => Some(("level/supersonic.smd", PickupKind::Weapon { weapon_idx: 8, ammo_amount: 10 })),
+        "ammo_bullets" => Some(("level/ammob1.smd", PickupKind::Ammo { weapon_idx: 2, amount: 30 })),
+        "ammo_shells" => Some(("level/ammob2.smd", PickupKind::Ammo { weapon_idx: 1, amount: 10 })),
+        "ammo_slugs" | "ammo_nails" => Some(("level/ammob3.smd", PickupKind::Ammo { weapon_idx: 5, amount: 10 })),
+        "ammo_grenades" => Some(("level/gbox.smd", PickupKind::Ammo { weapon_idx: 3, amount: 10 })),
+        "ammo_rockets" => Some(("level/rbox.smd", PickupKind::Ammo { weapon_idx: 4, amount: 10 })),
+        "ammo_cells" => Some(("level/cells.smd", PickupKind::Ammo { weapon_idx: 6, amount: 30 })),
+        "item_quad" | "item_fatality" => Some(("level/fatality.smd", PickupKind::Powerup)),
+        "item_protector" => Some(("level/protector.smd", PickupKind::Powerup)),
+        "item_boomerang" => Some(("level/boomerang.smd", PickupKind::Powerup)),
+        "item_pack" => Some(("level/ete_pack.smd", PickupKind::Powerup)),
+        _ => None,
+    }
+}
+
+fn find_relative_file_ci(root: &Path, rel_parts: &[&str]) -> Option<PathBuf> {
+    let mut cur = root.to_path_buf();
+    for part in rel_parts {
+        let direct = cur.join(part);
+        if direct.exists() {
+            cur = direct;
+            continue;
+        }
+        let entries = std::fs::read_dir(&cur).ok()?;
+        let mut matched = None;
+        for entry in entries.flatten() {
+            if entry.file_name().to_string_lossy().eq_ignore_ascii_case(part) {
+                matched = Some(entry.path());
+                break;
+            }
+        }
+        cur = matched?;
+    }
+    cur.is_file().then_some(cur)
+}
+
+fn resolve_smd_texture_name(
+    effector_name: &[u8],
+    scripts: Option<&EffectorScriptIndex>,
+) -> Option<Vec<u8>> {
+    if effector_name.is_empty() {
+        return None;
+    }
+    if let Some(tokens) = scripts.and_then(|idx| {
+        std::str::from_utf8(effector_name).ok().and_then(|s| idx.get(s))
+    }) {
+        if let Some((tex, _)) = fallback_script_texture(tokens) {
+            return Some(tex);
+        }
+    }
+    normalize_archive_texture_name(effector_name)
+}
+
 fn classify_material(
     name: &[u8],
     flags: u32,
     scripts: Option<&EffectorScriptIndex>,
 ) -> Option<(Vec<u8>, SurfaceBlend)> {
-    if (flags & SURF_NODRAW) != 0 {
+    if (flags & SURF_NODRAW) != 0 || is_editor_utility_texture(name) {
         return None;
     }
     let script = scripts.and_then(|idx| {
@@ -665,6 +781,74 @@ where
         .unwrap_or((fallback_pos, 0.0));
     let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
 
+    let mut pickup_models: Vec<LoadedPickupModel> = Vec::new();
+    let mut pickup_model_cache: HashMap<&'static str, usize> = HashMap::new();
+    let mut pickups: Vec<PickupItem> = Vec::new();
+    if let Some(d) = data_dir {
+        let obj_text = String::from_utf8_lossy(&metadata.objects);
+        for ent in parse_entities(&obj_text) {
+            let Some(classname) = ent.get("classname") else {
+                continue;
+            };
+            let Some((smd_rel, kind)) = pickup_spec_for_classname(classname) else {
+                continue;
+            };
+            let Some(origin) = ent.get("origin").and_then(parse_vec3) else {
+                continue;
+            };
+            let yaw = ent
+                .get("angle")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .unwrap_or(0.0);
+            let model_index = if let Some(&idx) = pickup_model_cache.get(smd_rel) {
+                idx
+            } else {
+                let parts: Vec<&str> = std::iter::once("models")
+                    .chain(smd_rel.split('/'))
+                    .collect();
+                let Some(smd_path) = find_relative_file_ci(d, &parts) else {
+                    continue;
+                };
+                let Ok(smd_bytes) = std::fs::read(&smd_path) else {
+                    continue;
+                };
+                let Ok(mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
+                    continue;
+                };
+                let tex_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
+                    .map(|tex_name| {
+                        let key = tex_name.to_ascii_lowercase();
+                        if let Some(&cached) = texture_cache.get(&key) {
+                            cached
+                        } else {
+                            let id = upload_texture(&tex_name).unwrap_or(0);
+                            if id != 0 {
+                                owned_textures.push(id);
+                            }
+                            texture_cache.insert(key, id);
+                            id
+                        }
+                    })
+                    .unwrap_or(0);
+                let idx = pickup_models.len();
+                pickup_models.push(LoadedPickupModel {
+                    mesh,
+                    texture_id: tex_id,
+                });
+                pickup_model_cache.insert(smd_rel, idx);
+                idx
+            };
+            pickups.push(PickupItem {
+                origin,
+                yaw,
+                kind,
+                model_index,
+                respawn_timer: 0.0,
+            });
+        }
+    }
+
     let display_name = path
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
@@ -683,6 +867,8 @@ where
         jumppads,
         teleports: Vec::new(),
         hurts,
+        pickup_models,
+        pickups,
     };
     map.spawn_pos = map.resolve_spawn_feet(raw_spawn);
     map.teleports = teleports
@@ -720,13 +906,18 @@ impl LoadedMap {
 
     pub fn box_contents(&self, feet: [f32; 3], radius: f32, height: f32) -> u32 {
         let mut contents = 0u32;
-        let zs = [feet[2] + 1.0, feet[2] + height * 0.5, feet[2] + height - 1.0];
-        for z in zs {
+        let top = feet[2] + height - 1.0;
+        let mut z = feet[2] + 1.0;
+        loop {
             for dx in [-radius, 0.0, radius] {
                 for dy in [-radius, 0.0, radius] {
                     contents |= self.point_contents([feet[0] + dx, feet[1] + dy, z]);
                 }
             }
+            if z >= top {
+                break;
+            }
+            z = (z + 8.0).min(top);
         }
         contents
     }
@@ -819,12 +1010,22 @@ impl LoadedMap {
             }
         }
 
-        // Vertical Z movement
+        // Vertical Z movement (sub-stepped so fast falls cannot tunnel or half-sink into thin bridges)
         let dz = velocity[2] * dt;
-        let mut vert = *feet;
-        vert[2] += dz;
-        if !self.box_solid(vert, PLAYER_RADIUS, PLAYER_HEIGHT) {
-            *feet = vert;
+        let steps = (dz.abs() / 4.0).ceil().max(1.0) as usize;
+        let step_dz = dz / (steps as f32);
+        let mut hit_vertical = false;
+        for _ in 0..steps {
+            let mut vert = *feet;
+            vert[2] += step_dz;
+            if !self.box_solid(vert, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                *feet = vert;
+            } else {
+                hit_vertical = true;
+                break;
+            }
+        }
+        if !hit_vertical {
             let ground_probe = [feet[0], feet[1], feet[2] - 2.0];
             *on_ground = velocity[2] <= 0.0 && self.box_solid(ground_probe, PLAYER_RADIUS, PLAYER_HEIGHT);
         } else if velocity[2] < 0.0 {
@@ -833,6 +1034,42 @@ impl LoadedMap {
         } else {
             velocity[2] = 0.0;
         }
+    }
+
+    pub fn step_pickups(
+        &mut self,
+        feet: [f32; 3],
+        health: i32,
+        armor: i32,
+        dt: f32,
+    ) -> Vec<PickupKind> {
+        let mut collected = Vec::new();
+        for p in &mut self.pickups {
+            if p.respawn_timer > 0.0 {
+                p.respawn_timer = (p.respawn_timer - dt).max(0.0);
+                continue;
+            }
+            let dx = p.origin[0] - feet[0];
+            let dy = p.origin[1] - feet[1];
+            if dx * dx + dy * dy <= 34.0 * 34.0
+                && p.origin[2] >= feet[2] - 16.0
+                && p.origin[2] <= feet[2] + PLAYER_HEIGHT + 16.0
+            {
+                let can_take = match p.kind {
+                    PickupKind::Health { overheal, .. } => {
+                        let cap = if overheal { 200 } else { 100 };
+                        health < cap
+                    }
+                    PickupKind::Armor { max_armor, .. } => armor < max_armor,
+                    PickupKind::Weapon { .. } | PickupKind::Ammo { .. } | PickupKind::Powerup => true,
+                };
+                if can_take {
+                    p.respawn_timer = 20.0;
+                    collected.push(p.kind);
+                }
+            }
+        }
+        collected
     }
 
     pub fn player_overlaps(&self, feet: [f32; 3], b_min: [f32; 3], b_max: [f32; 3]) -> bool {
@@ -876,7 +1113,15 @@ impl LoadedMap {
         None
     }
 
-    pub fn render(&self, cam_pos: [f32; 3], yaw_deg: f32, pitch_deg: f32, win_w: i32, win_h: i32) {
+    pub fn render(
+        &self,
+        cam_pos: [f32; 3],
+        yaw_deg: f32,
+        pitch_deg: f32,
+        win_w: i32,
+        win_h: i32,
+        time_sec: f32,
+    ) {
         let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
         let near = 2.0f64;
         let far = 8192.0f64;
@@ -966,6 +1211,40 @@ impl LoadedMap {
 
             glDepthMask(1);
             glDisable(GL_BLEND);
+
+            // Pass 4: Active pickup SMD models
+            for p in &self.pickups {
+                if p.respawn_timer > 0.0 {
+                    continue;
+                }
+                let Some(model) = self.pickup_models.get(p.model_index) else {
+                    continue;
+                };
+                if model.texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                    glColor4f(0.85, 0.85, 0.35, 1.0);
+                }
+                let bob = (time_sec * 3.0 + p.origin[0] * 0.05).sin() * 3.0;
+                let spin = (p.yaw + time_sec * 90.0) % 360.0;
+                glPushMatrix();
+                glTranslatef(p.origin[0], p.origin[1], p.origin[2] + bob);
+                glRotatef(spin, 0.0, 0.0, 1.0);
+                glBegin(GL_TRIANGLES);
+                for (verts, uvs) in &model.mesh.faces {
+                    for k in 0..3 {
+                        let v = model.mesh.vertices[verts[k] as usize];
+                        let uv = model.mesh.texcoords[uvs[k] as usize];
+                        glTexCoord2f(uv[0], uv[1]);
+                        glVertex3f(v[0], v[1], v[2]);
+                    }
+                }
+                glEnd();
+                glPopMatrix();
+            }
         }
     }
 }
@@ -1043,6 +1322,8 @@ mod tests {
         }
         let scripts = EffectorScriptIndex::scan_directory(&data).unwrap();
         assert!(classify_material(b"T00/CLGAUGE", SURF_NODRAW, Some(&scripts)).is_none());
+        assert!(classify_material(b"T00/CLIP", 0x200010, Some(&scripts)).is_none());
+        assert!(classify_material(b"T00/TRIGGER", 0, Some(&scripts)).is_none());
         let (tex, _) = classify_material(b"FireCtfBlueN01", 0x200000, Some(&scripts)).expect("FireCtfBlueN01");
         assert_eq!(tex, b"test/bluegradient1");
     }
@@ -1059,5 +1340,6 @@ mod tests {
         assert_eq!(map.teleports.len(), 2);
         assert_eq!(map.hurts.len(), 1);
         assert_eq!(map.hurts[0].damage, 101);
+        assert!(map.pickups.len() >= 18, "expected pickups in enter.SLV, got {}", map.pickups.len());
     }
 }
