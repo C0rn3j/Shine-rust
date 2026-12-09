@@ -1768,6 +1768,9 @@ struct ActiveGameSession {
     health: i32,
     armor: i32,
     active_weapon: usize,
+    hurt_cooldown: f32,
+    teleport_cooldown: f32,
+    jumppad_cooldown: f32,
 }
 
 /// Owned SDL3 window and OpenGL context on Linux.
@@ -2021,6 +2024,9 @@ impl Sdl3Window {
                     health: 100,
                     armor: 0,
                     active_weapon: 0,
+                    hurt_cooldown: 0.0,
+                    teleport_cooldown: 0.0,
+                    jumppad_cooldown: 0.0,
                 });
                 self.active_map = Some(loaded);
                 self.set_relative_mouse(true);
@@ -2548,11 +2554,72 @@ impl Sdl3Window {
                 self.cam_pitch,
                 dt,
             );
+
+            sess.hurt_cooldown = (sess.hurt_cooldown - dt).max(0.0);
+            sess.teleport_cooldown = (sess.teleport_cooldown - dt).max(0.0);
+            sess.jumppad_cooldown = (sess.jumppad_cooldown - dt).max(0.0);
+
+            if sess.teleport_cooldown <= 0.0 {
+                if let Some(tp) = map.check_teleport(sess.feet_pos) {
+                    sess.feet_pos = tp.dest_origin;
+                    sess.on_ground = false;
+                    self.cam_yaw = tp.dest_yaw - 90.0;
+                    if let Some(max_spd) = tp.max_speed.filter(|&s| s > 0.0) {
+                        let cur_spd = (sess.velocity[0] * sess.velocity[0]
+                            + sess.velocity[1] * sess.velocity[1]
+                            + sess.velocity[2] * sess.velocity[2])
+                            .sqrt()
+                            .min(max_spd);
+                        let dyaw = tp.dest_yaw.to_radians();
+                        sess.velocity = [dyaw.cos() * cur_spd, dyaw.sin() * cur_spd, 0.0];
+                    } else {
+                        sess.velocity = [0.0; 3];
+                    }
+                    sess.teleport_cooldown = 0.25;
+                }
+            }
+
+            if let Some(jp) = map.check_jumppad(sess.feet_pos) {
+                if jp.continuous_push {
+                    let blend = (dt * 6.0).min(1.0);
+                    for i in 0..3 {
+                        sess.velocity[i] += (jp.velocity[i] - sess.velocity[i]) * blend;
+                    }
+                    sess.on_ground = false;
+                } else if sess.jumppad_cooldown <= 0.0 {
+                    sess.velocity = jp.velocity;
+                    sess.on_ground = false;
+                    sess.jumppad_cooldown = 0.15;
+                }
+            }
+
+            let mut death_msg: Option<&'static str> = None;
+            if sess.hurt_cooldown <= 0.0 {
+                if let Some((dmg, interval)) = map.check_hurt(sess.feet_pos) {
+                    sess.health -= dmg;
+                    sess.hurt_cooldown = interval;
+                    if sess.health <= 0 {
+                        sess.feet_pos = map.spawn_pos;
+                        sess.velocity = [0.0; 3];
+                        sess.on_ground = false;
+                        sess.health = 100;
+                        sess.armor = 0;
+                        sess.hurt_cooldown = 0.5;
+                        self.cam_yaw = map.spawn_yaw - 90.0;
+                        self.cam_pitch = 0.0;
+                        death_msg = Some("Died in hazard. Respawned at map start.");
+                    }
+                }
+            }
+
             self.cam_pos = [
                 sess.feet_pos[0],
                 sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
             ];
+            if let Some(msg) = death_msg {
+                self.push_console_line(msg.to_string());
+            }
         }
     }
 

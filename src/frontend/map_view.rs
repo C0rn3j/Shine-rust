@@ -96,8 +96,35 @@ pub const PLAYER_RADIUS: f32 = 16.0;
 pub const PLAYER_HEIGHT: f32 = 56.0;
 pub const PLAYER_EYE_HEIGHT: f32 = 48.0;
 const CONTENTS_SOLID_MASK: u32 = 0x1 | 0x2 | 0x10000;
+const CONTENTS_LAVA: u32 = 0x8;
+const CONTENTS_SLIME: u32 = 0x10;
 const CONTENTS_LADDER: u32 = 0x2000_0000;
 const SURF_NODRAW: u32 = 0x80;
+
+#[derive(Clone, Debug)]
+pub struct JumpPadTrigger {
+    pub bounds_min: [f32; 3],
+    pub bounds_max: [f32; 3],
+    pub velocity: [f32; 3],
+    pub continuous_push: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct TeleportTrigger {
+    pub bounds_min: [f32; 3],
+    pub bounds_max: [f32; 3],
+    pub dest_origin: [f32; 3],
+    pub dest_yaw: f32,
+    pub max_speed: Option<f32>,
+}
+
+#[derive(Clone, Debug)]
+pub struct HurtTrigger {
+    pub bounds_min: [f32; 3],
+    pub bounds_max: [f32; 3],
+    pub damage: i32,
+    pub interval: f32,
+}
 
 pub struct LoadedMap {
     pub name: String,
@@ -109,6 +136,9 @@ pub struct LoadedMap {
     pub spawn_yaw: f32,
     pub surface_count: usize,
     pub triangle_count: usize,
+    pub jumppads: Vec<JumpPadTrigger>,
+    pub teleports: Vec<TeleportTrigger>,
+    pub hurts: Vec<HurtTrigger>,
 }
 
 impl Drop for LoadedMap {
@@ -202,6 +232,225 @@ pub fn parse_spawn_point(objects: &[u8]) -> Option<([f32; 3], f32)> {
     }
 
     best_fallback
+}
+
+struct ParsedEntity<'a> {
+    pairs: Vec<(&'a str, &'a str)>,
+}
+
+impl<'a> ParsedEntity<'a> {
+    fn get(&self, key: &str) -> Option<&'a str> {
+        self.pairs
+            .iter()
+            .rev()
+            .find(|(k, _)| k.eq_ignore_ascii_case(key))
+            .map(|(_, v)| *v)
+    }
+}
+
+fn parse_vec3(val: &str) -> Option<[f32; 3]> {
+    let mut nums = val.split_whitespace().filter_map(|s| s.parse::<f32>().ok());
+    let x = nums.next()?;
+    let y = nums.next()?;
+    let z = nums.next()?;
+    if x.is_finite() && y.is_finite() && z.is_finite() {
+        Some([x, y, z])
+    } else {
+        None
+    }
+}
+
+fn parse_entities(text: &str) -> Vec<ParsedEntity<'_>> {
+    let mut out = Vec::new();
+    for block in text.split('{').skip(1) {
+        let body = block.split('}').next().unwrap_or("");
+        let mut tokens = Vec::new();
+        let mut rest = body;
+        while let Some(start) = rest.find('"') {
+            let after_start = &rest[start + 1..];
+            let Some(end) = after_start.find('"') else { break };
+            tokens.push(&after_start[..end]);
+            rest = &after_start[end + 1..];
+        }
+        let mut pairs = Vec::with_capacity(tokens.len() / 2);
+        for pair in tokens.chunks_exact(2) {
+            pairs.push((pair[0], pair[1]));
+        }
+        if !pairs.is_empty() {
+            out.push(ParsedEntity { pairs });
+        }
+    }
+    out
+}
+
+fn resolve_entity_bounds(
+    ent: &ParsedEntity<'_>,
+    submodels: &[crate::renderer::formats::slv::Submodel],
+) -> Option<([f32; 3], [f32; 3])> {
+    if let Some(model) = ent.get("model") {
+        if let Some(idx_str) = model.trim().strip_prefix('*') {
+            if let Ok(idx) = idx_str.parse::<usize>() {
+                if let Some(sub) = submodels.get(idx) {
+                    return Some((sub.bounds_min, sub.bounds_max));
+                }
+            }
+        }
+    }
+    if let Some(origin) = ent.get("origin").and_then(parse_vec3) {
+        return Some((
+            [origin[0] - 24.0, origin[1] - 24.0, origin[2] - 24.0],
+            [origin[0] + 24.0, origin[1] + 24.0, origin[2] + 48.0],
+        ));
+    }
+    None
+}
+
+fn parse_map_triggers(
+    objects: &[u8],
+    submodels: &[crate::renderer::formats::slv::Submodel],
+) -> (Vec<JumpPadTrigger>, Vec<TeleportTrigger>, Vec<HurtTrigger>) {
+    let text = String::from_utf8_lossy(objects);
+    let entities = parse_entities(&text);
+
+    let mut targets: std::collections::HashMap<String, ([f32; 3], f32, Option<f32>)> =
+        std::collections::HashMap::new();
+    for ent in &entities {
+        let Some(targetname) = ent.get("targetname") else {
+            continue;
+        };
+        let Some(origin) = ent.get("origin").and_then(parse_vec3) else {
+            continue;
+        };
+        let yaw = ent
+            .get("angle")
+            .and_then(|v| v.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite())
+            .or_else(|| ent.get("angles").and_then(parse_vec3).map(|a| a[1]))
+            .unwrap_or(0.0);
+        let speed = ent
+            .get("speed")
+            .and_then(|v| v.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite());
+        targets.insert(targetname.to_ascii_lowercase(), (origin, yaw, speed));
+    }
+
+    let mut jumppads = Vec::new();
+    let mut teleports = Vec::new();
+    let mut hurts = Vec::new();
+
+    for ent in &entities {
+        let Some(classname) = ent.get("classname") else {
+            continue;
+        };
+        if classname.eq_ignore_ascii_case("trigger_jumppad")
+            || classname.eq_ignore_ascii_case("trigger_push")
+        {
+            let Some((bounds_min, bounds_max)) = resolve_entity_bounds(ent, submodels) else {
+                continue;
+            };
+            let is_push = classname.eq_ignore_ascii_case("trigger_push");
+            let speed = ent
+                .get("speed")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .unwrap_or(if is_push { 1000.0 } else { 800.0 });
+            let velocity = if let Some(mangle) = ent.get("mangle").and_then(parse_vec3) {
+                let p = mangle[0].to_radians();
+                let y = mangle[1].to_radians();
+                [p.cos() * y.cos() * speed, p.cos() * y.sin() * speed, p.sin() * speed]
+            } else if let Some(angles) = ent.get("angles").and_then(parse_vec3) {
+                let p = angles[0].to_radians();
+                let y = angles[1].to_radians();
+                let z_sign = if is_push { -1.0 } else { 1.0 };
+                [
+                    p.cos() * y.cos() * speed,
+                    p.cos() * y.sin() * speed,
+                    z_sign * p.sin() * speed,
+                ]
+            } else if let Some(angle) = ent
+                .get("angle")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+            {
+                if (angle - -1.0).abs() < 0.01 {
+                    [0.0, 0.0, speed]
+                } else if (angle - -2.0).abs() < 0.01 {
+                    [0.0, 0.0, -speed]
+                } else {
+                    let y = angle.to_radians();
+                    [y.cos() * speed, y.sin() * speed, 0.0]
+                }
+            } else if let Some((dest, _, _)) = ent
+                .get("target")
+                .and_then(|t| targets.get(&t.to_ascii_lowercase()))
+            {
+                let center = [
+                    (bounds_min[0] + bounds_max[0]) * 0.5,
+                    (bounds_min[1] + bounds_max[1]) * 0.5,
+                    (bounds_min[2] + bounds_max[2]) * 0.5,
+                ];
+                let dz = (dest[2] - center[2]).max(32.0);
+                let time = (2.0 * dz / 800.0).sqrt().max(0.2);
+                [
+                    (dest[0] - center[0]) / time,
+                    (dest[1] - center[1]) / time,
+                    800.0 * time,
+                ]
+            } else {
+                [0.0, 0.0, speed]
+            };
+            jumppads.push(JumpPadTrigger {
+                bounds_min,
+                bounds_max,
+                velocity,
+                continuous_push: is_push,
+            });
+        } else if classname.eq_ignore_ascii_case("teleport")
+            || classname.eq_ignore_ascii_case("misc_teleporter")
+            || classname.eq_ignore_ascii_case("teleporter")
+            || classname.eq_ignore_ascii_case("trigger_teleport")
+        {
+            let Some((bounds_min, bounds_max)) = resolve_entity_bounds(ent, submodels) else {
+                continue;
+            };
+            if let Some((dest_origin, dest_yaw, max_speed)) = ent
+                .get("target")
+                .and_then(|t| targets.get(&t.to_ascii_lowercase()))
+            {
+                teleports.push(TeleportTrigger {
+                    bounds_min,
+                    bounds_max,
+                    dest_origin: *dest_origin,
+                    dest_yaw: *dest_yaw,
+                    max_speed: *max_speed,
+                });
+            }
+        } else if classname.eq_ignore_ascii_case("trigger_hurt") {
+            let Some((bounds_min, bounds_max)) = resolve_entity_bounds(ent, submodels) else {
+                continue;
+            };
+            let damage = ent
+                .get("dmg")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .unwrap_or(5.0)
+                .round()
+                .max(1.0) as i32;
+            let spawnflags = ent
+                .get("spawnflags")
+                .and_then(|v| v.trim().parse::<u32>().ok())
+                .unwrap_or(0);
+            let interval = if (spawnflags & 0x10) != 0 { 1.0 } else { 0.1 };
+            hurts.push(HurtTrigger {
+                bounds_min,
+                bounds_max,
+                damage,
+                interval,
+            });
+        }
+    }
+
+    (jumppads, teleports, hurts)
 }
 
 fn fallback_script_texture(tokens: &[String]) -> Option<(Vec<u8>, SurfaceBlend)> {
@@ -414,6 +663,7 @@ where
     };
     let (raw_spawn, spawn_yaw) = parse_spawn_point(&metadata.objects)
         .unwrap_or((fallback_pos, 0.0));
+    let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
 
     let display_name = path
         .file_stem()
@@ -430,8 +680,18 @@ where
         spawn_pos: raw_spawn,
         spawn_yaw,
         triangle_count,
+        jumppads,
+        teleports: Vec::new(),
+        hurts,
     };
     map.spawn_pos = map.resolve_spawn_feet(raw_spawn);
+    map.teleports = teleports
+        .into_iter()
+        .map(|mut tp| {
+            tp.dest_origin = map.resolve_spawn_feet(tp.dest_origin);
+            tp
+        })
+        .collect();
     Ok(map)
 }
 
@@ -495,8 +755,19 @@ impl LoadedMap {
         } else {
             220.0
         };
-        velocity[0] = wish_xy[0] * speed;
-        velocity[1] = wish_xy[1] * speed;
+        if *on_ground || on_ladder {
+            velocity[0] = wish_xy[0] * speed;
+            velocity[1] = wish_xy[1] * speed;
+        } else {
+            // Preserve jump-pad / teleport horizontal momentum while allowing Quake-style air steering.
+            let cur_speed = velocity[0] * wish_xy[0] + velocity[1] * wish_xy[1];
+            let add_speed = speed - cur_speed;
+            if add_speed > 0.0 {
+                let accel_speed = (2.0 * speed * dt).min(add_speed);
+                velocity[0] += accel_speed * wish_xy[0];
+                velocity[1] += accel_speed * wish_xy[1];
+            }
+        }
 
         if on_ladder {
             let moving = wish_xy[0].abs() > 0.05 || wish_xy[1].abs() > 0.05;
@@ -562,6 +833,47 @@ impl LoadedMap {
         } else {
             velocity[2] = 0.0;
         }
+    }
+
+    pub fn player_overlaps(&self, feet: [f32; 3], b_min: [f32; 3], b_max: [f32; 3]) -> bool {
+        let p_min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
+        let p_max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT];
+        p_min[0] <= b_max[0]
+            && p_max[0] >= b_min[0]
+            && p_min[1] <= b_max[1]
+            && p_max[1] >= b_min[1]
+            && p_min[2] <= b_max[2]
+            && p_max[2] >= b_min[2]
+    }
+
+    pub fn check_teleport(&self, feet: [f32; 3]) -> Option<&TeleportTrigger> {
+        self.teleports
+            .iter()
+            .find(|tp| self.player_overlaps(feet, tp.bounds_min, tp.bounds_max))
+    }
+
+    pub fn check_jumppad(&self, feet: [f32; 3]) -> Option<&JumpPadTrigger> {
+        self.jumppads
+            .iter()
+            .find(|jp| self.player_overlaps(feet, jp.bounds_min, jp.bounds_max))
+    }
+
+    pub fn check_hurt(&self, feet: [f32; 3]) -> Option<(i32, f32)> {
+        if let Some(hurt) = self
+            .hurts
+            .iter()
+            .find(|h| self.player_overlaps(feet, h.bounds_min, h.bounds_max))
+        {
+            return Some((hurt.damage, hurt.interval));
+        }
+        let contents = self.box_contents(feet, PLAYER_RADIUS, PLAYER_HEIGHT);
+        if (contents & CONTENTS_LAVA) != 0 {
+            return Some((30, 0.5));
+        }
+        if (contents & CONTENTS_SLIME) != 0 {
+            return Some((10, 0.5));
+        }
+        None
     }
 
     pub fn render(&self, cam_pos: [f32; 3], yaw_deg: f32, pitch_deg: f32, win_w: i32, win_h: i32) {
@@ -733,5 +1045,19 @@ mod tests {
         assert!(classify_material(b"T00/CLGAUGE", SURF_NODRAW, Some(&scripts)).is_none());
         let (tex, _) = classify_material(b"FireCtfBlueN01", 0x200000, Some(&scripts)).expect("FireCtfBlueN01");
         assert_eq!(tex, b"test/bluegradient1");
+    }
+
+    #[test]
+    fn enter_slv_parses_jumppad_teleports_and_hurt_triggers() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() {
+            return;
+        }
+        let map = load_slv_map("Enter", &data, data.parent(), |_| None).expect("load enter.SLV");
+        assert_eq!(map.jumppads.len(), 1);
+        assert!(map.jumppads[0].velocity[2] > 700.0, "jumppad should launch upward: {:?}", map.jumppads[0].velocity);
+        assert_eq!(map.teleports.len(), 2);
+        assert_eq!(map.hurts.len(), 1);
+        assert_eq!(map.hurts[0].damage, 101);
     }
 }
