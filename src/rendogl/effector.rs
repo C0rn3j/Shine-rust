@@ -733,22 +733,30 @@ fn parse_ui_layer_block(block: &[String]) -> Result<ParsedUiLayer, &'static str>
             }
             "alphagen" | "rgbgen" => {
                 let is_rgb = block[j].as_str() == "rgbgen";
-                let (val, params, next_j) = if block.get(j + 1).map(String::as_str) == Some("=") {
-                    let val = block.get(j + 2).map(String::as_str).ok_or("missing gen value")?;
-                    if val == "fixed" || val == "wave" {
-                        let (inner, end) = parse_paren_block(block, j + 3)?;
-                        (val, Some(inner), end)
+                let val_idx = if block.get(j + 1).map(String::as_str) == Some("=") { j + 2 } else { j + 1 };
+                let val = block.get(val_idx).map(String::as_str).ok_or("missing gen value")?;
+                let param_start = val_idx + 1;
+                let (params, next_j) = if val == "fixed" {
+                    if block.get(param_start).map(String::as_str) == Some("=") {
+                        if block.get(param_start + 1).map(String::as_str) == Some("(") {
+                            let (inner, end) = parse_paren_block(block, param_start + 1)?;
+                            (Some(inner), end)
+                        } else {
+                            let end = param_start + 2;
+                            if end > block.len() {
+                                return Err("missing Fixed gen value");
+                            }
+                            (Some(&block[param_start + 1..end]), end)
+                        }
                     } else {
-                        (val, None, j + 3)
+                        let (inner, end) = parse_paren_block(block, param_start)?;
+                        (Some(inner), end)
                     }
+                } else if val == "wave" {
+                    let (inner, end) = parse_paren_block(block, param_start)?;
+                    (Some(inner), end)
                 } else {
-                    let val = block.get(j + 1).map(String::as_str).ok_or("missing gen value")?;
-                    if val == "fixed" || val == "wave" {
-                        let (inner, end) = parse_paren_block(block, j + 2)?;
-                        (val, Some(inner), end)
-                    } else {
-                        (val, None, j + 2)
-                    }
+                    (None, param_start)
                 };
                 if val == "fromclient" || val == "vertex" {
                     if is_rgb {
@@ -1038,6 +1046,25 @@ mod tests {
         let target = parse_ui_effector_body(index.get("TARGET").unwrap()).unwrap();
         assert_eq!(target.texture_name.as_deref(), Some(&b"interface/target"[..]));
         assert_eq!((target.blend_src, target.blend_dst), (1, 1));
+    }
+
+    #[test]
+    fn parses_fixed_gen_with_equals_and_parens() {
+        let script = b".Effector 'CTF_redflag' (
+            Params ( Cull = TwoSided NoSpots )
+            Layer '0' ( Map = $whiteimage RGBGen 'Fixed' (1 0 0) AlphaGen 'Fixed' = 1 )
+            Layer '1' ( Map = env/chrome TexGen = SphereMapEnvironment
+                Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' AlphaGen 'Fixed' (0.2) )
+        )";
+        let mut index = EffectorScriptIndex::default();
+        index.add_script_bytes(script).unwrap();
+        let effector = parse_ui_effector_body(index.get("ctf_redflag").unwrap()).unwrap();
+        assert_eq!(effector.cull_mode, 2);
+        assert_eq!(effector.texture_name, None);
+        assert_eq!(effector.fixed_rgb, Some([255, 0, 0]));
+        assert_eq!(effector.fixed_alpha, Some(255));
+        assert_eq!(effector.extra_layers.len(), 1);
+        assert_eq!(effector.extra_layers[0].fixed_alpha, Some(51));
     }
 
     #[test]
