@@ -2125,7 +2125,7 @@ unsafe fn start_weapon_action(
     a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32,
     a7: u32, a8: u32, a9: u32, a10: u32, a11: u32,
 ) -> u32 {
-    if a1 == 0 || a2 == 0 || a11 > 4 || a4 > a5 || a5 > 65535 { return 0; }
+    if a1 == 0 || a2 == 0 || a11 > 4 || a4 > 65535 || a5 > 65535 { return 0; }
     let Some(name) = read_action_name(a2) else { return 0; };
     let frame_time = RUST_OWNED_MODELS.with(|slot| {
         slot.borrow().iter().find(|m| m.published_address == this as u32)
@@ -2138,7 +2138,7 @@ unsafe fn start_weapon_action(
     let now = f32::from_bits(a10);
     let Ok(clock) = shine_launcher::rendogl::sma::ForwardClock::new(a4, a5, now, frame_time) else { return 0; };
     let loop_range = if a6 == u32::MAX { None }
-        else if a6 <= a7 && a7 <= 65535 { Some((a6, a7)) }
+        else if a6 <= 65535 && a7 <= 65535 { Some((a6, a7)) }
         else { return 0; };
     let index = if a11 == 0 { 0 } else { (a11 - 1) as usize };
     let key = (a1, index);
@@ -2154,7 +2154,8 @@ unsafe fn start_weapon_action(
     let base = (a1 as *mut u8).add(0x14 + index * 0x40);
     ptr::write_unaligned(base.cast::<u32>(), 1);
     ptr::write_unaligned(base.add(4).cast::<u32>(), a4);
-    ptr::write_unaligned(base.add(8).cast::<u32>(), a4.saturating_add(1).min(a5));
+    let next_frame = if a4 < a5 { a4 + 1 } else if a4 > a5 { a4 - 1 } else { a4 };
+    ptr::write_unaligned(base.add(8).cast::<u32>(), next_frame);
     ptr::write_unaligned(base.add(12).cast::<u32>(), a3 | 8 | if loop_range.is_some() { 4 } else { 0 });
     ptr::write_unaligned(base.add(16).cast::<u32>(), a4);
     ptr::write_unaligned(base.add(20).cast::<u32>(), a5);

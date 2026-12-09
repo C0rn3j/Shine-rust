@@ -148,7 +148,7 @@ animation, per-bone materials, muzzle flashes, and weapons attached to other
 players are not yet implemented.
 Known shipped muzzle-flash bone triangles are omitted rather than drawn as
 opaque gun geometry; they will not appear when firing.
-Shipped first-person weapon actions have an experimental forward-action and
+Shipped first-person weapon actions have an experimental bidirectional action and
 frame-event path; skeletal poses remain static and other action types are
 unsupported. Shooting and switching have not yet been runtime-verified.
 For diagnostics, set `SHINE_TRACE_SMD_ACTIONS=1` to log bounded action calls.

@@ -663,7 +663,7 @@ action metadata, set engine-visible action slots for bounded forward actions,
 advance frames, and invoke supplied event and completion callbacks. Event
 tables are copied with `ReadProcessMemory`, bounded and validated; callback
 replacement is checked by generation. Resource clearing discards action
-state. This is not equivalent to the DLL: reverse playback, movement
+state. This is not equivalent to the DLL: movement
 callbacks, bone animation, blending, full slot selection, speed changes and
 exact looping/timing remain unsupported or approximated. It has not been
 runtime-verified; shooting and switching must not be reported as fixed until
@@ -681,6 +681,13 @@ virtual `+0x4c` after a firing event. The original SMD vtable entry
 at `+0x50`, or `-1` for an invalid index or missing group. ShineEng calls it
 at `0x1011b5b7`. Rust now returns `-1` as an unavailable-group fallback;
 actual group lookup and its gameplay consequences remain unimplemented.
+
+The SMG action descriptors at `0x10190808` and `0x10190830` use descending
+frame ranges 88..58 and 100..88. The earlier Rust implementation rejected
+these ranges. Its bounded action clock now traverses descending frames and
+dispatches crossed-frame events in playback order; exact original timing and
+loop behavior remain unverified. In-game SMG firing and switching back still
+require verification.
 
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3

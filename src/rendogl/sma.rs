@@ -8,7 +8,7 @@ pub struct Action {
     pub frame_time: Option<f32>,
 }
 
-/// Bounded forward, non-looping action timing. Callbacks are deliberately not
+/// Bounded bidirectional, non-looping action timing. Callbacks are deliberately not
 /// invoked here: the caller must handle engine pointer validity and reentrancy.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ForwardClock {
@@ -68,7 +68,7 @@ pub fn matching_events(frames: &[u32], events: &[FrameEvent]) -> Vec<(u32, usize
 
 impl ForwardClock {
     pub fn new(first: u32, last: u32, start_time: f32, frame_time: f32) -> Result<Self, &'static str> {
-        if first > last || last - first > 65535 { return Err("unsupported frame range"); }
+        if first.abs_diff(last) > 65535 { return Err("unsupported frame range"); }
         if !start_time.is_finite() || !frame_time.is_finite() || frame_time <= 0.0 {
             return Err("invalid action timing");
         }
@@ -87,8 +87,8 @@ impl ForwardClock {
             next.first_pending = false;
             frames.push(next.frame);
         }
-        while !next.finished && next.frame < next.last && now >= next.next_time {
-            next.frame += 1;
+        while !next.finished && next.frame != next.last && now >= next.next_time {
+            if next.frame < next.last { next.frame += 1; } else { next.frame -= 1; }
             frames.push(next.frame);
             if frames.len() > limit { return Err("action frame limit exceeded"); }
             let t = next.next_time + next.frame_time;
@@ -209,8 +209,21 @@ mod tests {
         let before = c.clone();
         assert!(c.advance(1.0, 2).is_err());
         assert_eq!(c, before);
-        assert!(super::ForwardClock::new(3, 1, 0.0, 1.0).is_err());
+        assert!(super::ForwardClock::new(65536, 0, 0.0, 1.0).is_err());
         assert!(super::ForwardClock::new(0, 1, 0.0, f32::NAN).is_err());
+    }
+
+    #[test]
+    fn reverse_weapon_equip_and_events_cross_in_order() {
+        let mut c = super::ForwardClock::new(88, 58, 1.0, 0.1).unwrap();
+        assert_eq!(c.advance(1.0, 64).unwrap().frames, vec![88]);
+        let step = c.advance(4.1, 64).unwrap();
+        assert_eq!(step.frames.first(), Some(&87));
+        assert_eq!(step.frames.last(), Some(&58));
+        assert!(step.completed);
+        let event = super::FrameEvent { first: 60, last: 60, movement_callback: 0, event_callback: 1 };
+        assert_eq!(super::matching_events(&step.frames, &[event]), vec![(60, 0)]);
+        assert!(!c.advance(5.0, 64).unwrap().completed);
     }
 
     #[test]
