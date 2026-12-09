@@ -416,6 +416,7 @@ mod tests {
         let mut unsupported = std::collections::BTreeMap::new();
         let mut flare_fallback = 0;
         let mut invisible = 0;
+        let mut frozen_sequence = 0;
         for info in &geometry.texture_info {
             let script = std::str::from_utf8(&info.name).ok().and_then(|n| scripts.get(n));
             if let Some(script) = script {
@@ -425,6 +426,7 @@ mod tests {
                     || super::super::resource::cutout_wall_script(script).is_some()
                     || super::super::resource::translucent_glass_wall_script(script).is_some() { simple += 1; }
                 else if super::super::resource::flare_wall_script_base(script).is_some() { flare_fallback += 1; }
+                else if super::super::resource::first_frame_wall_sequence(script).is_some() { frozen_sequence += 1; }
                 else {
                     complex += 1;
                     *unsupported.entry(String::from_utf8_lossy(&info.name).into_owned()).or_insert(0usize) += 1;
@@ -433,7 +435,7 @@ mod tests {
                 direct += 1;
             }
         }
-        eprintln!("enter material records: {direct} direct, {simple} supported scripts, {invisible} invisible clips, {flare_fallback} flare-omitted fallbacks, {complex} unsupported scripts");
+        eprintln!("enter material records: {direct} direct, {simple} supported scripts, {invisible} invisible clips, {flare_fallback} flare-omitted fallbacks, {frozen_sequence} frozen sequences, {complex} unsupported scripts");
         if std::env::var_os("SHINE_TRACE_UNSUPPORTED_WALLS").is_some() {
             for (name, count) in &unsupported {
                 eprintln!("{count} {name}: {:?}", scripts.get(name));

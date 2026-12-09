@@ -4550,6 +4550,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let mut invisible = Vec::with_capacity(geometry.texture_info.len());
                                     let mut resolved = std::collections::HashMap::<Vec<u8>, Option<(u32, i32, i32)>>::new();
                                     let mut omitted_flares = 0usize;
+                                    let mut frozen_sequences = 0usize;
                                     for info in &geometry.texture_info {
                                         let script = std::str::from_utf8(&info.name).ok().and_then(|name| scripts.get(name));
                                         let is_invisible = info.flags & 4 == 0 && script.is_some_and(
@@ -4571,6 +4572,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                         .map(|base| { omitted_flares += 1; (base, None, false, None) }))
                                                     .or_else(|| shine_launcher::rendogl::resource::translucent_glass_wall_script(script)
                                                         .map(|(name, alpha)| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: false }, None, false, Some(alpha))))
+                                                    .or_else(|| shine_launcher::rendogl::resource::first_frame_wall_sequence(script)
+                                                        .map(|base| { frozen_sequences += 1; (base, None, false, None) }))
                                             } else {
                                                 shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, false)
                                                     .map(|name| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true }, None, false, None))
@@ -4602,14 +4605,17 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         };
                                         handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout, script.is_some(), alpha)));
                                     }
-                                    Ok::<_, String>((handles, invisible, omitted_flares))
+                                    Ok::<_, String>((handles, invisible, omitted_flares, frozen_sequences))
                                 });
                                 match result {
-                                    Ok((handles, invisible, omitted_flares)) => {
+                                    Ok((handles, invisible, omitted_flares, frozen_sequences)) => {
                                         log(&format!("Rust renderer: SLV wall textures {}/{} resolved; {} invisible clip records omitted; complex materials skipped",
                                             handles.iter().flatten().count(), handles.len(), invisible.iter().filter(|&&value| value).count()));
                                         if omitted_flares != 0 {
                                             log(&format!("Rust renderer: {omitted_flares} wall material records omit unsupported flare effects"));
+                                        }
+                                        if frozen_sequences != 0 {
+                                            log(&format!("Rust renderer: {frozen_sequences} wall material records recognized for frozen first-frame fallback"));
                                         }
                                         model.slv_material_handles = handles;
                                         model.slv_invisible_materials = invisible;

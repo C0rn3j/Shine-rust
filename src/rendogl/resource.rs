@@ -82,6 +82,37 @@ pub fn translucent_glass_wall_script(tokens: &[String]) -> Option<(Vec<u8>, f32)
     Some((normalize_archive_texture_name(name.as_bytes())?, alpha))
 }
 
+/// Approximate a recognized lightmapped numbered sequence by its first frame.
+/// The remaining sequence is deliberately not executed or claimed equivalent.
+pub fn first_frame_wall_sequence(tokens: &[String]) -> Option<WallScriptTexture> {
+    let start = tokens.iter().position(|t| t == "sequence")?;
+    let part = tokens.get(start..start.checked_add(9)?)?;
+    let words: Vec<&str> = part.iter().map(String::as_str).collect();
+    let ["sequence", "(", "maps", "=", pattern, "time", "=", duration, "loop"] =
+        words.as_slice() else { return None; };
+    if tokens.get(start + 9)?.as_str() != ")" { return None; }
+    let seconds: f32 = duration.parse().ok()?;
+    if !seconds.is_finite() || seconds <= 0.0 { return None; }
+    let (prefix, range) = pattern.split_once('#')?;
+    let (first, last) = range.split_once('_')?;
+    if first.len() != 1 || last.is_empty() || last.len() > 3
+        || !first.bytes().all(|b| b.is_ascii_digit())
+        || !last.bytes().all(|b| b.is_ascii_digit()) { return None; }
+    let first: u32 = first.parse().ok()?;
+    let last: u32 = last.parse().ok()?;
+    if last < first || last - first >= 256 { return None; }
+    let name = normalize_archive_texture_name(format!("{prefix}{first}").as_bytes())?;
+    let blend_before = start >= 2 && tokens[start - 2] == "blend";
+    let mut rewritten = tokens[..start - if blend_before { 2 } else { 0 }].to_vec();
+    rewritten.extend(["map".to_string(), "=".to_string(), String::from_utf8(name).ok()?]);
+    if blend_before { rewritten.extend_from_slice(&tokens[start - 2..start]); }
+    rewritten.extend_from_slice(&tokens[start + 10..]);
+    let material = wall_script_texture(&rewritten)?;
+    // Restrict the approximation to the observed lightmap-then-diffuse form.
+    if !material.use_lightmap || !rewritten.iter().any(|t| t == "$lightmap") { return None; }
+    Some(material)
+}
+
 /// Conservative preview of one opaque static map. A small subset of Params
 /// affects unsupported rendering features, so accepting it is an approximation.
 pub fn simple_wall_script_texture(tokens: &[String]) -> Option<Vec<u8>> {
@@ -699,6 +730,25 @@ mod tests {
     }
 
     #[test]
+    fn sequence_wall_preview_is_bounded_and_requires_lightmap() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let script = "Params ( Material = glass ) Layer '0' ( Map = $lightmap ) Layer '1' ( Blend 'DST_COLOR ZERO' Sequence ( Maps = t14/tlpr01b#0_5 Time = 0.05 Loop ) )";
+        assert_eq!(first_frame_wall_sequence(&tokens(script)), Some(WallScriptTexture {
+            name: b"t14/tlpr01b0".to_vec(), use_lightmap: true,
+        }));
+        for bad in [
+            script.replace("0_5", "5_0"),
+            script.replace("0_5", "0_999"),
+            script.replace("0.05", "nan"),
+            script.replace(" Loop", ""),
+            script.replace("$lightmap", "t00/wall"),
+            script.replace("DST_COLOR ZERO", "ONE ONE"),
+        ] {
+            assert!(first_frame_wall_sequence(&tokens(&bad)).is_none());
+        }
+    }
+
+    #[test]
     fn simple_script_accepts_only_one_static_map() {
         let tokens = |s: &str| s.split_whitespace().map(str::to_string).collect::<Vec<_>>();
         assert_eq!(simple_wall_script_texture(&tokens("layer ( map = T00/wall )")), Some(b"T00/wall".to_vec()));
@@ -777,6 +827,18 @@ mod tests {
             32 * 1024 * 1024, 32 * 1024 * 1024).unwrap();
         assert!(source.width > 0 && source.height > 0);
         assert!(source.pixels.iter().all(|pixel| pixel[3] < 128));
+    }
+
+    #[test]
+    fn shipped_teleporter_sequence_first_frame_when_available() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.join("Effectors").is_dir() || !data.join("Textures/T14.stx").is_file() { return; }
+        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let material = first_frame_wall_sequence(scripts.get("TeleDownN02").unwrap()).unwrap();
+        assert_eq!(material.name, b"t14/tlpr01b0");
+        let source = load_named_texture_source(&data.join("Textures"), b"T14/tlpr01b0",
+            32 * 1024 * 1024, 32 * 1024 * 1024).unwrap();
+        assert!(source.width > 0 && source.height > 0);
     }
 
     #[test]
