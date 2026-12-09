@@ -272,8 +272,14 @@ fn find_textures_dir() -> Option<std::path::PathBuf> {
 
 fn upload_rgba_texture(textures_dir: &Path, name: &[u8]) -> Option<GlTexture> {
     const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
-    const TEXTURE_LIMIT: usize = 4 * 1024 * 1024;
-    let tex = load_named_texture_source(textures_dir, name, ARCHIVE_LIMIT, TEXTURE_LIMIT).ok()?;
+    const TEXTURE_LIMIT: usize = 8 * 1024 * 1024;
+    let tex = match load_named_texture_source(textures_dir, name, ARCHIVE_LIMIT, TEXTURE_LIMIT) {
+        Ok(tex) => tex,
+        Err(err) => {
+            eprintln!("Shine: texture '{}' load failed: {err}", String::from_utf8_lossy(name));
+            return None;
+        }
+    };
     let mut id = 0u32;
     unsafe {
         glGenTextures(1, &mut id);
@@ -350,8 +356,8 @@ impl Sdl3Window {
             SDL_GL_SetSwapInterval(1);
             glViewport(0, 0, width, height);
             let backdrop = find_textures_dir().and_then(|dir| {
-                upload_rgba_texture(&dir, b"Interface2/DeskLogo")
-                    .or_else(|| upload_rgba_texture(&dir, b"interface2/hired_menu"))
+                upload_rgba_texture(&dir, b"interface2/hired_menu")
+                    .or_else(|| upload_rgba_texture(&dir, b"interface2/desklogo"))
                     .or_else(|| upload_rgba_texture(&dir, b"T00/notex"))
             });
             Ok(Self {
