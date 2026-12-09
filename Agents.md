@@ -10,7 +10,7 @@ Always build the project when you make a change.
 
 - `shine-rust/` is the Git repository. It contains:
   - `Shine` (`src/bin/shine.rs`, `src/win32_bridge/`): a 32-bit Windows Rust replacement for `Shine.exe` with incremental `ShineEng.dll` / `RendOGL.dll` hooks and `thiscall` vtable bridges.
-  - `ShineNative` (`src/bin/shine_native.rs`, `src/engine/`, `src/renderer/`, `src/frontend/`): an experimental cross-platform SDL3 + OpenGL native runtime (64-bit Linux `ShineNative`, 32-bit Windows `ShineNative.exe` loading `SDL3.dll` at runtime) with no game DLLs.
+  - `ShineNative` (`src/bin/shine_native.rs`, `src/engine/`, `src/renderer/`, `src/frontend/`): an experimental cross-platform SDL3 + OpenGL native runtime (64-bit Linux `ShineNative`, 64-bit Windows `ShineNative.exe` loading `SDL3.dll` at runtime) with no game DLLs.
   - Tests, progress manifests (`progress/`), and Python master-server tools. It is not yet a full gameplay engine or renderer port.
 - `Bin/` holds the selected game binaries; `NMG/HTT/` is an extracted game
   installation. Their DLLs differ: do not assume the extract is pristine or
@@ -54,10 +54,10 @@ cargo test --test native_launch
 python3 scripts/test-progress-report.py
 cargo build --release --bin ShineNative
 cargo build --release --bin Shine --target i686-pc-windows-gnu
-cargo build --release --bin ShineNative --target i686-pc-windows-gnu
+cargo build --release --bin ShineNative --target x86_64-pc-windows-gnu
 ```
 
-The Windows build needs the matching Rust target and i686 MinGW GCC. If the
+The Windows builds need the matching Rust targets and MinGW GCC toolchains (`i686` for `Shine.exe`, `x86_64` for `ShineNative.exe`). If the
 active toolchain lacks the target, check whether an existing isolated toolchain
 is available; do not claim a cross-build or runtime test passed if it was not
 run. See `shine-rust/README.md` for exports, environment switches, staged Wine

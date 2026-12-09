@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-exe = root / "target/i686-pc-windows-gnu/release/ShineNative.exe"
+exe = root / "target/x86_64-pc-windows-gnu/release/ShineNative.exe"
 with tempfile.TemporaryDirectory(prefix="shine-native-", dir="/tmp/opencode") as tmp:
     stage = Path(tmp)
     shutil.copy2(exe, stage / "ShineNative.exe")
