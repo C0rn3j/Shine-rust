@@ -751,6 +751,46 @@
       "rust": ["src/native_startup.rs::initialize_screen"],
       "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
       "notes": "Models twelve unsectioned screen cvars, sizeup/sizedown commands, and initialized/state flags on non-dedicated startup."
+    },
+    "0x1a080": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_client"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
+      "notes": "Models 0x400 buffer capacity, 15 cl_* cvars, 5 demo commands (record/recordclient/stop/play/timedemo), and initialized flag."
+    },
+    "0xc970": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_client"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models cg_* and v_* cvar batches; raw TArray and CCObject heap pointers are not emulated in native storage."
+    },
+    "0xc8b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_client"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models the 18 cg_* console variable defaults and flags."
+    },
+    "0x14590": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_client"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models the 19 v_* view/weapon-bob console variable defaults and flags."
+    },
+    "0x1c000": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_client"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models the 9 cl_* movement console variable defaults and flags."
     }
   },
   "structs": {}

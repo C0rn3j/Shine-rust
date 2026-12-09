@@ -1229,6 +1229,110 @@ pub struct ScreenSetup {
     pub state: u32,
 }
 
+const CLIENT_CG_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
+    (b"cg_NoMarks", b"0", 0.0, 0),
+    (b"cg_MarkTime", b"200", 200.0, 0),
+    (b"cg_Blood", b"1", 1.0, 0),
+    (b"cg_Gibs", b"1", 1.0, 0),
+    (b"cg_NoFootSteps", b"0", 0.0, 0),
+    (b"cg_ErrorDecay", b"0.1", 0.1, 0),
+    (b"cg_NoPredict", b"0", 0.0, 0),
+    (b"cg_NoPredictItems", b"0", 0.0, 8),
+    (b"cg_ShowEvents", b"0", 0.0, 0),
+    (b"cg_IconItems", b"0", 0.0, 0x1000),
+    (b"cg_cartridgeCaseTime", b"3.5", 3.5, 0x1000),
+    (b"cg_BrassTrail", b"1", 1.0, 0x1000),
+    (b"cg_SmokeTrail", b"1", 1.0, 0x1000),
+    (b"cg_NoSplash", b"0", 0.0, 0x1000),
+    (b"cg_NoShadows", b"0", 0.0, 0x1000),
+    (b"cg_ShowInfo", b"0", 0.0, 0x1000),
+    (b"cg_NoSound", b"0", 0.0, 0),
+    (b"cg_NoStepSounds", b"0", 0.0, 0x1000),
+];
+
+const CLIENT_VIEW_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
+    (b"v_writeavi", b"0", 0.0, 0),
+    (b"v_ThirdPerson", b"0", 0.0, 0x1000),
+    (b"v_ThirdPersonAngle", b"0", 0.0, 0x1000),
+    (b"v_ThirdPersonRange", b"50", 50.0, 0x1000),
+    (b"v_DrawGun", b"1", 1.0, 0x1000),
+    (b"v_fov", b"90", 90.0, 0x1000),
+    (b"v_zoomfov", b"22", 22.0, 0x1000),
+    (b"v_mViewKolbasa_aphases_accel", b"0.7", 0.7, 0x1000),
+    (b"v_mViewKolbasa_avel_accel", b"4.0", 4.0, 0x1000),
+    (b"v_mViewKolbasa_aconst_deccel", b"0.0002", 0.0002, 0x1000),
+    (b"v_mViewKolbasa_a_deccel", b"4.95", 4.95, 0x1000),
+    (b"v_RunPitch", b"0.002", 0.002, 0x1000),
+    (b"v_RunRoll", b"0.005", 0.005, 0x1000),
+    (b"v_BobPitch", b"0.002", 0.002, 0x1000),
+    (b"v_BobRoll", b"0.002", 0.002, 0x1000),
+    (b"v_BobUp", b"0.005", 0.005, 0x1000),
+    (b"v_Gun_X", b"0", 0.0, 0x1000),
+    (b"v_Gun_Y", b"0", 0.0, 0x1000),
+    (b"v_Gun_Z", b"0", 0.0, 0x1000),
+];
+
+const CLIENT_MOVEMENT_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
+    (b"cl_upspeed", b"80", 80.0, 0x1000),
+    (b"cl_forwardspeed", b"80", 80.0, 0x1000),
+    (b"cl_backspeed", b"80", 80.0, 0x1000),
+    (b"cl_sidespeed", b"100", 100.0, 0x1000),
+    (b"cl_movespeedkey", b"2.0", 2.0, 0x1000),
+    (b"cl_yawspeed", b"140", 140.0, 0x1000),
+    (b"cl_pitchspeed", b"150", 150.0, 0x1000),
+    (b"cl_anglespeedkey", b"1.5", 1.5, 0x1000),
+    (b"cl_alwaysrun", b"0", 0.0, 0x1000),
+];
+
+const CLIENT_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
+    (b"cl_Name", b"player", 0.0, 0x1000),
+    (b"cl_Color", b"0", 0.0, 0x1000),
+    (b"cl_Model", b"players/soldier", 0.0, 0x1008),
+    (b"cl_Menu", b"0", 0.0, 0x1008),
+    (b"cl_Console", b"0", 0.0, 0x1008),
+    (b"cl_TimeNudge", b"0", 0.0, 0x1000),
+    (b"cl_TimeOut", b"180", 180.0, 0x1000),
+    (b"cl_ShowNet", b"0", 0.0, 0),
+    (b"cl_AutoSwitch", b"0", 0.0, 0x1008),
+    (b"cl_IdentityTarget", b"1", 1.0, 0x1000),
+    (b"cl_CrosshaireType", b"1", 1.0, 0x1000),
+    (b"cl_CrosshaireSize", b"0", 0.0, 0x1000),
+    (b"cl_PacketDup", b"1", 1.0, 0),
+    (b"cl_MaxPackets", b"30", 30.0, 0),
+    (b"cl_Stereo_Separation", b"0", 0.0, 0),
+];
+
+#[derive(Debug, PartialEq)]
+pub struct ClientSetup {
+    pub buffer_capacity: usize,
+    pub cg_variables: Vec<VideoVariable>,
+    pub view_variables: Vec<VideoVariable>,
+    pub movement_variables: Vec<VideoVariable>,
+    pub client_variables: Vec<VideoVariable>,
+    pub commands: Vec<CommandEntry>,
+    pub initialized: u32,
+}
+
+/// Models `ClientInitialize` (`0x1a080`), `ClientStateInitialize` (`0xc970`),
+/// and `InitializeClientVariableBatchAndRecords` (`0x1c000`).
+pub fn initialize_client() -> ClientSetup {
+    ClientSetup {
+        buffer_capacity: 0x400,
+        cg_variables: build_unsectioned_variables(CLIENT_CG_VARIABLES),
+        view_variables: build_unsectioned_variables(CLIENT_VIEW_VARIABLES),
+        movement_variables: build_unsectioned_variables(CLIENT_MOVEMENT_VARIABLES),
+        client_variables: build_unsectioned_variables(CLIENT_VARIABLES),
+        commands: vec![
+            CommandEntry { name: b"record", handler_rva: 0x1b2b0 },
+            CommandEntry { name: b"recordclient", handler_rva: 0x1b520 },
+            CommandEntry { name: b"stop", handler_rva: 0x1b220 },
+            CommandEntry { name: b"play", handler_rva: 0x1b790 },
+            CommandEntry { name: b"timedemo", handler_rva: 0x1bb30 },
+        ],
+        initialized: 1,
+    }
+}
+
 /// Models `CScreen::Init` (`0x45b40`): twelve unsectioned screen console
 /// variables, `sizeup`/`sizedown` commands, and `[esi]=1, [esi+4]=0`.
 pub fn initialize_screen() -> ScreenSetup {
@@ -1493,7 +1597,7 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     let _server = initialize_server_state(std::path::Path::new("Data"));
     if !dedicated {
         let _screen = initialize_screen();
-        return Err(StartupError::MissingClientInitialization { profile: name });
+        let _client = initialize_client();
     }
     Err(StartupError::MissingSystemDevices { profile: name, dedicated })
 }
@@ -1557,6 +1661,15 @@ mod tests {
             CommandEntry { name: b"sizedown", handler_rva: 0x45f90 },
         ]);
         assert_eq!((screen.initialized, screen.state), (1, 0));
+
+        let client = initialize_client();
+        assert_eq!(client.buffer_capacity, 0x400);
+        assert_eq!(client.cg_variables.len(), 18);
+        assert_eq!(client.view_variables.len(), 19);
+        assert_eq!(client.movement_variables.len(), 9);
+        assert_eq!(client.client_variables.len(), 15);
+        assert_eq!(client.commands.len(), 5);
+        assert_eq!(client.initialized, 1);
     }
 
     #[test]
