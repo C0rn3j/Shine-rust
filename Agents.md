@@ -65,13 +65,15 @@ Always build the project when you make a change.
 Run commands from `shine-rust/`:
 
 ```sh
-SHINE_TEST_DATA_DIRECTORY=/path/to/HTT/Data cargo test --lib
+SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib
 cargo test --test native_launch
 python3 scripts/test-progress-report.py
 cargo build --release --bin ShineNative
 cargo build --release --bin Shine --target i686-pc-windows-gnu
 cargo build --release --bin ShineNative --target x86_64-pc-windows-gnu
 ```
+
+In this workspace, the extracted game data directory is `../NMG/HTT/Data` (relative to `shine-rust/`).
 
 The Windows builds need the matching Rust targets and MinGW GCC toolchains (`i686` for `Shine.exe`, `x86_64` for `ShineNative.exe`). If the
 active toolchain lacks the target, check whether an existing isolated toolchain
@@ -87,6 +89,13 @@ safe failure path, and test the behavior and installation separately. A hook at
 selected sites is not a full replacement. Do not silently overwrite binaries
 on disk. Document switches, prerequisites, coverage, and limitations.
 
+### `ShineNative` and asset conventions
+
+- `Cargo.toml` uses Rust `edition = "2024"`.
+- `NMG/HTT/Data/` uses mixed-case paths (`Maps/enter.SLV`, `Textures/T00.stx`, `Scripts/SingleRules.scr`, `models/level/*.smd`); Linux asset lookups must be case-insensitive.
+- `.slv` geometry, BSP collision, `SObjects` entities, and parsed `SmdModelData` vertices are **Z-up** (Quake-style). The GL camera rotates `-90°` around X for Y-up, and entity yaw `angle` maps to `cam_yaw = angle - 90.0`.
+- Verified SLV BSP/surface flags: `CONTENTS_SOLID_MASK = 0x1 | 0x2 | 0x10000`, `CONTENTS_LAVA = 0x8`, `CONTENTS_SLIME = 0x10`, `CONTENTS_LADDER = 0x2000_0000`, `SURF_NODRAW = 0x80`. Editor utility textures (`T00/CLIP`, `T00/TRIGGER`, `T00/ORIGIN`, `T00/CLGAUGE`, `T00/HINT`, `T00/SKIP`, `T00/PORTAL`) should not be rendered.
+
 The default-on OpenGL extension fix loads and patches the selected renderer in
 memory; `SHINE_FIX_GL_EXTENSIONS=0` disables it. It replaces the fixed-buffer
 logging loop rather than dropping the extension list as the supplied bugfix
@@ -95,6 +104,7 @@ current changes; portable long-list tests alone do not validate the bridge.
 
 ## Further references
 
+- `shine-rust/TODO_AI.md`: live `ShineNative` runtime parity checklist.
 - `shine-rust/README.md`: launcher behavior, current switches and testing.
 - `shine-rust/STARTUP-RE.md`, `AVI-RE.md`, `NETWORK-RE.md`: subsystem findings
   and limitations; paths are relative to `shine-rust/`.
@@ -103,6 +113,4 @@ current changes; portable long-list tests alone do not validate the bridge.
 - `RESEARCH-HISTORY.md`: original research and chronological handoff, including
   older source-search leads. Do not treat old build status as current.
 
-The user requested commits between work runs. Preserve unrelated changes, and
-do not alter global Git signing configuration; if signing prevents an
-authorized commit, use a per-command configuration override instead.
+The user requested commits between work runs. Preserve unrelated changes.
