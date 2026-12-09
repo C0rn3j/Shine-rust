@@ -864,6 +864,133 @@ pub enum NetworkModePreparation {
     Transport { registration_attempts: Vec<CommandEntry> },
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct OnlineNetworkSetup {
+    pub registration_attempts: Vec<CommandEntry>,
+    pub driver_command: CommandEntry,
+    pub nolan: bool,
+    pub udp_port: Option<u16>,
+}
+
+fn parse_c_atoi_prefix(bytes: &[u8]) -> i32 {
+    let mut i = 0;
+    while i < bytes.len() && matches!(bytes[i], b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c) {
+        i += 1;
+    }
+    let negative = match bytes.get(i) {
+        Some(b'-') => { i += 1; true }
+        Some(b'+') => { i += 1; false }
+        _ => false,
+    };
+    let mut value: i64 = 0;
+    while i < bytes.len() && bytes[i].is_ascii_digit() {
+        value = value.wrapping_mul(10).wrapping_add(i64::from(bytes[i] - b'0'));
+        i += 1;
+    }
+    if negative { (-value) as i32 } else { value as i32 }
+}
+
+/// Models the online branch (`0x3cb3..0x3dae`), `CSocketDriver::Init` (`0x4890`),
+/// and `Winsock_Init` port selection (`0x12d500`) without opening OS sockets.
+pub fn prepare_online_network(arguments: &[Vec<u8>]) -> OnlineNetworkSetup {
+    let NetworkModePreparation::Transport { registration_attempts } = prepare_network_mode(true) else {
+        unreachable!("prepare_network_mode(true) always returns Transport");
+    };
+    let refs = arguments.iter().map(Vec::as_slice).collect::<Vec<_>>();
+    let nolan = startup::find_option(&refs, b"-nolan").is_some();
+    let udp_port = if nolan {
+        None
+    } else if let Some(index) = startup::find_option(&refs, b"-udpport") {
+        if index + 1 < refs.len() {
+            Some(parse_c_atoi_prefix(refs[index + 1]) as u16)
+        } else {
+            Some(0x720f)
+        }
+    } else {
+        Some(0x720f)
+    };
+    OnlineNetworkSetup {
+        registration_attempts,
+        driver_command: CommandEntry { name: b"net_stats", handler_rva: 0x4670 },
+        nolan,
+        udp_port,
+    }
+}
+
+const SERVER_VARIABLES: &[(&[u8], &[u8], f32)] = &[
+    (b"sv_numplayers", b"2", 2.0),
+    (b"sv_Inactivity", b"0", 0.0),
+    (b"sv_NoPhysics", b"0", 0.0),
+    (b"sv_weaponstay", b"0", 0.0),
+    (b"sv_timeout", b"200", 200.0),
+    (b"sv_maxRate", b"0", 0.0),
+    (b"sv_loadtimeout", b"300", 300.0),
+    (b"sv_PrecacheModels", b"1", 1.0),
+];
+
+#[derive(Debug, PartialEq)]
+pub struct ServerPrefixSetup {
+    pub protocol_version: f64,
+    pub variables: Vec<VideoVariable>,
+}
+
+/// Models the start of `CServer::Init` (`0x530f0..0x53181`): protocol version 7.00
+/// and the eight unsectioned server console variables before rule compilation.
+pub fn initialize_server_prefix() -> ServerPrefixSetup {
+    let variables = SERVER_VARIABLES.iter().map(|&(name, default, numeric)| VideoVariable {
+        name: name.to_vec(),
+        value: default.to_vec(),
+        numeric,
+        integer: numeric as i32,
+        flags: 2,
+    }).collect();
+    ServerPrefixSetup { protocol_version: 7.0, variables }
+}
+
+const SCREEN_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
+    (b"fov", b"90", 90.0, 0x1000),
+    (b"viewsize", b"100", 100.0, 0x1000),
+    (b"scr_showpause", b"1", 1.0, 0x1000),
+    (b"scr_centertime", b"10", 10.0, 0),
+    (b"scr_printspeed", b"8", 8.0, 0),
+    (b"scr_drawinterface", b"1", 1.0, 0x1000),
+    (b"scr_printrenderstatus", b"0", 0.0, 0),
+    (b"scr_drawfps", b"0", 0.0, 0x1000),
+    (b"scr_GraphVelocity", b"0", 0.0, 0),
+    (b"scr_GraphFrameTime", b"0", 0.0, 0),
+    (b"scr_GraphNet", b"0", 0.0, 0),
+    (b"scr_GraphNetScale", b"1000", 1000.0, 0),
+];
+
+#[derive(Debug, PartialEq)]
+pub struct ScreenSetup {
+    pub variables: Vec<VideoVariable>,
+    pub commands: Vec<CommandEntry>,
+    pub initialized: u32,
+    pub state: u32,
+}
+
+/// Models `CScreen::Init` (`0x45b40`): twelve unsectioned screen console
+/// variables, `sizeup`/`sizedown` commands, and `[esi]=1, [esi+4]=0`.
+pub fn initialize_screen() -> ScreenSetup {
+    let variables = SCREEN_VARIABLES.iter().map(|&(name, default, numeric, flags)| VideoVariable {
+        name: name.to_vec(),
+        value: default.to_vec(),
+        numeric,
+        integer: numeric as i32,
+        flags: flags | 2,
+    }).collect();
+    ScreenSetup {
+        variables,
+        commands: vec![
+            CommandEntry { name: b"sizeup", handler_rva: 0x45f70 },
+            CommandEntry { name: b"sizedown", handler_rva: 0x45f90 },
+        ],
+        initialized: 1,
+        state: 0,
+    }
+}
+
 /// Models both statically recovered branches given the DLL's already-resolved
 /// mode value. Handler RVAs are metadata, not callable function pointers.
 pub fn prepare_network_mode(winsock_available: bool) -> NetworkModePreparation {
@@ -1100,10 +1227,12 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     let _network_identity = register_network_identity(&selected_profile, dedicated)?;
     if raw_command_line.is_some_and(raw_command_line_disables_tcp) {
         let _offline = prepare_network_mode(false);
-        // SPI_jnmInit (0x100041f0) is a return-only stub.
-        return Err(StartupError::MissingGameProtocol { profile: name, dedicated });
+    } else {
+        let _online = prepare_online_network(&initializer.arguments);
     }
-    Err(StartupError::MissingNetworkMode { profile: name, dedicated })
+    // SPI_jnmInit (0x100041f0) is a return-only stub.
+    let _server_prefix = initialize_server_prefix();
+    Err(StartupError::MissingGameProtocol { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -1117,6 +1246,39 @@ mod tests {
         assert!(!raw_command_line_disables_tcp(b"shine.exe -NoTcp"));
         assert!(!raw_command_line_disables_tcp(b"shine.exe\0-notcp"));
         assert!(!raw_command_line_disables_tcp(b"shine.exe"));
+    }
+
+    #[test]
+    fn online_network_server_prefix_and_screen_init_match_dll_constants() {
+        let default_net = prepare_online_network(&[b"Shine.exe".to_vec()]);
+        assert_eq!(default_net.driver_command, CommandEntry { name: b"net_stats", handler_rva: 0x4670 });
+        assert!(!default_net.nolan);
+        assert_eq!(default_net.udp_port, Some(29199));
+        assert_eq!(default_net.registration_attempts.len(), 3);
+
+        let custom_port = prepare_online_network(&[b"Shine.exe".to_vec(), b"-udpport".to_vec(), b"28000".to_vec()]);
+        assert_eq!(custom_port.udp_port, Some(28000));
+
+        let nolan = prepare_online_network(&[b"Shine.exe".to_vec(), b"-nolan".to_vec()]);
+        assert!(nolan.nolan);
+        assert_eq!(nolan.udp_port, None);
+
+        let server = initialize_server_prefix();
+        assert_eq!(server.protocol_version, 7.0);
+        assert_eq!(server.variables.len(), 8);
+        assert_eq!(server.variables[0].name, b"sv_numplayers");
+        assert_eq!(server.variables[0].integer, 2);
+        assert_eq!(server.variables[7].name, b"sv_PrecacheModels");
+        assert_eq!(server.variables[7].integer, 1);
+
+        let screen = initialize_screen();
+        assert_eq!(screen.variables.len(), 12);
+        assert_eq!((screen.variables[0].name.as_slice(), screen.variables[0].flags), (b"fov".as_slice(), 0x1002));
+        assert_eq!(screen.commands, vec![
+            CommandEntry { name: b"sizeup", handler_rva: 0x45f70 },
+            CommandEntry { name: b"sizedown", handler_rva: 0x45f90 },
+        ]);
+        assert_eq!((screen.initialized, screen.state), (1, 0));
     }
 
     #[test]

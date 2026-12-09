@@ -14,9 +14,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/native_startup.rs::network_startup_prefix", "src/native_startup.rs::register_network_variables", "src/native_startup.rs::initialize_network_connections", "src/native_startup.rs::register_network_identity", "src/native_startup.rs::prepare_network_mode"],
+      "rust": ["src/native_startup.rs::network_startup_prefix", "src/native_startup.rs::register_network_variables", "src/native_startup.rs::initialize_network_connections", "src/native_startup.rs::register_network_identity", "src/native_startup.rs::prepare_network_mode", "src/native_startup.rs::prepare_online_network"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
-      "notes": "Fresh-state network prefix, cvars, approximate timestamp, record-list metadata, buffers and dedicated status. Windows raw -notcp/-NOTCP reaches offline path; other cases stop at Winsock mode decision. No transport setup or DLL runtime verification."
+      "notes": "Fresh-state network prefix, cvars, approximate timestamp, record-list metadata, buffers, dedicated status, and online/offline mode branches (serlist/listen/maxplayers, net_stats, -nolan/-udpport). No OS socket setup or DLL runtime verification."
     },
     "0x13c8d0": {
       "implementation": "candidate",
@@ -671,6 +671,38 @@
       "call_sites": ["0x13ce6f"],
       "switch": "SHINE_SKIP_CD_CHECK",
       "notes": "Intentional behavior change, not equivalent implementation."
+    },
+    "0x4890": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::prepare_online_network"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models net_stats command registration and -nolan check for socket driver 0 without OS socket creation."
+    },
+    "0x12d500": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::prepare_online_network"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models -udpport selection (default 29199 / 0x720f) without WSAStartup or hostname resolution."
+    },
+    "0x530f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_server_prefix"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
+      "notes": "Models protocol version 7.00 and the eight unsectioned server cvars before rule script compilation."
+    },
+    "0x45b40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_screen"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models twelve unsectioned screen cvars, sizeup/sizedown commands, and initialized/state flags; not yet wired into attempt_with_raw_command_line."
     }
   },
   "structs": {}
