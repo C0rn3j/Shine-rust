@@ -2,14 +2,38 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-: "${SDL3_BUILD_DIR:?Set SDL3_BUILD_DIR to the Emscripten SDL3 build directory}"
 : "${SHINE_GAME_DIR:?Set SHINE_GAME_DIR to an extracted game installation containing Bin and Data}"
 command -v emcc >/dev/null || { echo "Activate the Emscripten SDK first" >&2; exit 1; }
-test -f "$SDL3_BUILD_DIR/libSDL3.a"
 test -d "$SHINE_GAME_DIR/Data"
 test -d "$SHINE_GAME_DIR/Bin"
-SDL3_BUILD_DIR=$(realpath "$SDL3_BUILD_DIR")
 SHINE_GAME_DIR=$(realpath "$SHINE_GAME_DIR")
+
+# Keep sources and build outputs between runs. Never replace a pre-existing
+# checkout: a partial clone or a different revision needs manual attention.
+if [ -z "${SDL3_BUILD_DIR:-}" ]; then
+    sdl_revision=4efb4a0d95e8187a77f2574d197e6843e483c5bf # release-3.4.22
+    deps="$PWD/target/web-deps"
+    sdl_source="$deps/SDL-release-3.4.22"
+    SDL3_BUILD_DIR="$deps/SDL-build-3.4.22"
+    mkdir -p "$deps"
+    if [ ! -e "$sdl_source" ]; then
+        git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git "$sdl_source"
+    fi
+    if ! git -C "$sdl_source" rev-parse --verify HEAD >/dev/null 2>&1 ||
+       [ "$(git -C "$sdl_source" rev-parse HEAD)" != "$sdl_revision" ]; then
+        echo "SDL source at $sdl_source is not the expected 3.4.22 checkout" >&2
+        exit 1
+    fi
+    if ! git -C "$sdl_source" diff --quiet || ! git -C "$sdl_source" diff --cached --quiet; then
+        echo "SDL source at $sdl_source has local modifications; refusing to build it" >&2
+        exit 1
+    fi
+    emcmake cmake -S "$sdl_source" -B "$SDL3_BUILD_DIR" -G Ninja \
+        -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+    cmake --build "$SDL3_BUILD_DIR"
+fi
+test -f "$SDL3_BUILD_DIR/libSDL3.a" || { echo "SDL3 static library not found in $SDL3_BUILD_DIR" >&2; exit 1; }
+SDL3_BUILD_DIR=$(realpath "$SDL3_BUILD_DIR")
 # RUSTFLAGS is whitespace-separated. Reject paths it cannot represent safely.
 case "$SDL3_BUILD_DIR$SHINE_GAME_DIR$(pwd)" in *[[:space:]]*) echo "Paths with whitespace are not supported" >&2; exit 1;; esac
 

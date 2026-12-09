@@ -8,19 +8,29 @@ movies and music (music currently requires a native decoding thread).
 
 ## Build
 
-The following was tested with Emscripten **7.0.4**, SDL **3.2.28**, CMake,
-Ninja and Rust with `wasm32-unknown-emscripten` installed. Activate the SDK in
-your shell first. Build SDL3 for that SDK, not for the host:
+Install Emscripten, Git, CMake, Ninja, Python and Rust with
+`wasm32-unknown-emscripten` installed. On Arch Linux:
 
 ```sh
+sudo pacman -S --needed base-devel git cmake ninja emscripten rustup python chromium
+rustup default stable
 rustup target add wasm32-unknown-emscripten
-emcmake cmake -S /path/to/SDL -B /path/to/SDL-build -G Ninja \
-  -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
-cmake --build /path/to/SDL-build
-SDL3_BUILD_DIR=/path/to/SDL-build SHINE_GAME_DIR=/path/to/game \
-  scripts/build-web.sh
+```
+
+From `shine-rust/`, with Emscripten available on `PATH`:
+
+```sh
+SHINE_GAME_DIR=../NMG/HTT scripts/build-web.sh
 python3 -m http.server 8000 --directory target/wasm32-unknown-emscripten/release
 ```
+
+The script downloads SDL **3.4.22** and builds it for Emscripten under
+`target/web-deps/`, reusing the checkout and build on subsequent runs. It
+checks the release commit and refuses to replace a different or modified
+checkout. If you already have an Emscripten-built SDL3 static library, set
+`SDL3_BUILD_DIR` to its build directory to skip the download and build; the
+host Arch `sdl3` package is not a WebAssembly library. When changing
+Emscripten versions, use a fresh SDL build directory.
 
 Open `http://localhost:8000/`. The game directory must contain `Bin/` and
 `Data/`. Paths with spaces are currently unsupported. The script packages the
@@ -35,7 +45,8 @@ adjustment for other SDK versions. Legacy emulation itself is limited.
 
 ## Verification and limitations
 
-Headless Chromium 159 with software WebGL was used to load the page, dismiss
+With Emscripten 7.0.4 and SDL 3.4.22, headless Chromium 159 with software WebGL
+was used to load the page, dismiss
 the welcome dialog, open the trial menu and start the Enter map. The menu and
 map rendered without a JavaScript exception during that test. This is a smoke
 test, not verification of gameplay, sound, multiplayer, every asset, or other
