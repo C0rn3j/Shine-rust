@@ -2081,6 +2081,8 @@ struct OwnedRendererModel {
 }
 
 struct WeaponAction {
+    model: u32,
+    name: Vec<u8>,
     clock: shine_launcher::rendogl::sma::ForwardClock,
     events: Vec<shine_launcher::rendogl::sma::FrameEvent>,
     completion: u32,
@@ -2138,6 +2140,11 @@ unsafe fn start_weapon_action(
     let player_experiment = std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").is_some_and(|v| v == "1")
         && RUST_OWNED_MODELS.with(|slot| slot.borrow().iter().any(|m|
             m.published_address == this as u32 && shine_launcher::rendogl::skeleton::is_player_model(&m.name)));
+    if player_experiment && RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().iter().any(|(&(state, _), action)|
+        state == a1 && action.model == this as u32
+            && shine_launcher::rendogl::sma::rejects_active_duplicate(a3, &name, &action.name))) {
+        return 0;
+    }
     if player_experiment && !shine_launcher::rendogl::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11) {
         // A replacement in the same slot must not leave the old experimental
         // player loop visible indefinitely. Clear only a slot owned by us.
@@ -2167,7 +2174,7 @@ unsafe fn start_weapon_action(
     RUST_WEAPON_ACTIONS.with(|actions| {
         let mut actions = actions.borrow_mut();
         if actions.len() < 4096 || actions.contains_key(&key) {
-            actions.insert(key, WeaponAction { clock, events, completion: a9, loop_range, frame_time, generation });
+            actions.insert(key, WeaponAction { model: this as u32, name: name.clone(), clock, events, completion: a9, loop_range, frame_time, generation });
         }
     });
     if !RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation)) { return 0; }
@@ -2179,6 +2186,7 @@ unsafe fn start_weapon_action(
     ptr::write_unaligned(base.add(20).cast::<u32>(), a5);
     ptr::write_unaligned(base.add(32).cast::<f32>(), frame_time);
     ptr::write_unaligned(base.add(36).cast::<f32>(), now);
+    if player_experiment { ptr::write_unaligned(base.add(0x3c).cast::<u32>(), 0); }
     ptr::write_unaligned((a1 as *mut u8).add(4).cast::<u32>(), a3 | 8);
     if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
         log(&format!("Rust renderer: {} action accepted name={:?} state={a1:#x} slot={} frames={a4}..{a5} events={} completion={a9:#x}", if player_experiment { "player" } else { "weapon" }, String::from_utf8_lossy(&name), index + 1,
@@ -4804,15 +4812,34 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     && !model.sma_actions.is_empty()
                                 {
                                     let state = std::slice::from_raw_parts(entity.add(0x19c), 0x114);
-                                    shine_launcher::rendogl::sma::parse_pose_slots(state, model.sma_actions.len()).ok()
-                                        .filter(|slots| slots.len() == 1 && slots[0].blend_mode == 0 && slots[0].flags & 0xf0 == 0)
+                                    let result = shine_launcher::rendogl::sma::parse_pose_slots(state, model.sma_actions.len())
                                         .and_then(|slots| {
+                                            if slots.len() != 1 { return Err("not exactly one action slot"); }
                                             let slot = slots[0];
-                                            smd.skeleton.as_ref()?.animated_rigid_vertices(
-                                                smd.rigid_source_vertices.as_deref()?,
+                                            if pass == 1 && (slot.blend_mode != 0 || slot.flags & 0xf0 != 0) {
+                                                return Err("unsupported weapon blend");
+                                            }
+                                            smd.skeleton.as_ref().ok_or("missing skeleton")?.animated_rigid_vertices(
+                                                smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?,
                                                 &model.sma_actions[slot.action_index], slot.frame, slot.next_frame, slot.fraction,
-                                            ).ok()
-                                        })
+                                            )
+                                        });
+                                    if pass == 0 && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+                                        if let Err(reason) = result.as_ref() {
+                                            thread_local! {
+                                                static LOGGED_PLAYER_POSE_FAILURES: std::cell::RefCell<Vec<(usize, &'static str)>> =
+                                                    const { std::cell::RefCell::new(Vec::new()) };
+                                            }
+                                            LOGGED_PLAYER_POSE_FAILURES.with(|seen| {
+                                                let mut seen = seen.borrow_mut();
+                                                if !seen.contains(&(model_index, *reason)) && seen.len() < 128 {
+                                                    seen.push((model_index, *reason));
+                                                    log(&format!("Rust renderer: player pose {:?} static fallback: {reason}", String::from_utf8_lossy(&model.name)));
+                                                }
+                                            });
+                                        }
+                                    }
+                                    result.ok()
                                 } else { None };
                                 if posed_vertices.is_some() {
                                     thread_local! {

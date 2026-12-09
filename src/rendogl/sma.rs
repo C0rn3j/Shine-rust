@@ -64,6 +64,12 @@ pub fn supported_player_loop(flags: u32, first: u32, last: u32, loop_first: u32,
         && events == 0 && completion == 0 && slot == 1
 }
 
+/// OpenSmdAnimationAction rejects an active action of the same name when the
+/// incoming flags contain bit 1, without replacing the existing slot.
+pub fn rejects_active_duplicate(flags: u32, requested_name: &[u8], active_name: &[u8]) -> bool {
+    flags & 1 != 0 && requested_name.eq_ignore_ascii_case(active_name)
+}
+
 #[cfg(test)]
 #[test]
 fn player_loop_gate_rejects_unmodeled_action_semantics() {
@@ -75,6 +81,9 @@ fn player_loop_gate_rejects_unmodeled_action_semantics() {
     assert!(!supported(0x1001, 0, 41, 0, 41, 0, 1, 1));
     assert!(!supported(0x1001, 0, 41, 0, 40, 0, 0, 1));
     assert!(!supported(0x1001, 0, 41, 0, 41, 0, 0, 2));
+    assert!(rejects_active_duplicate(0x41, b"staying_legs", b"STAYING_LEGS"));
+    assert!(!rejects_active_duplicate(0x40, b"staying_legs", b"staying_legs"));
+    assert!(!rejects_active_duplicate(0x41, b"walking_legs", b"staying_legs"));
 }
 
 /// Invalid or unavailable timing deliberately falls back to the current frame.

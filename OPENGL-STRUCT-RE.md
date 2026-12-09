@@ -692,6 +692,17 @@ and falls back. This opt-in changes action-start responses, is not runtime
 verified, and does not implement player callbacks, multiple slots, joint weights,
 or the full player state machine. The skeleton debug view remains static.
 
+A subsequent user trace showed that `0x1001` loop accepted and then immediately
+cleared by our rejection of a same-name `0x41` request. In
+`OpenSmdAnimationAction` (`0x2001f4d0`), flag bit 1 rejects an already-active
+same-action request before selecting or changing the slot. The opt-in player
+path now preserves its matching active loop on that duplicate request; it
+still rejects unsupported starts. `BlendSmdBoneKeyFrames` forces its default
+mode for the first active slot regardless of the stored blend mode, so the
+player single-slot preview does not reject a slot merely for blend flags.
+This fix and the path from copied player state to draw remain unverified
+in-game; `SHINE_TRACE_SMD_ACTIONS=1` now logs bounded player pose fallbacks.
+
 ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
 frames 50..60, and points at the event table `0x10190dc8`: that table specifies
 frame 51 and callback `0x1011d190`. The client firing-animation function
