@@ -178,7 +178,7 @@
       "switch": "SHINE_RUST_RENDERER",
       "rust": ["src/main.rs::rust_render_load", "src/rendogl/mod.rs::renderer_available"],
       "evidence": ["README.md", "OPENGL-STRUCT-RE.md", "scripts/test-rust-renderer.py"],
-      "notes": "Opt-in scaffold intercepts two known calls and returns null without loading any renderer; Wine hook installation passed without RendOGL.dll, but the test does not call ShineRun. It does not implement the engine loader, renderer factory or vtable. Other calls and engine failure handling are unverified."
+      "notes": "Opt-in scaffold intercepts two known calls. The incomplete Rust renderer unsafe-return path is now default-on once selected; SHINE_RUST_RENDERER_UNSAFE_RETURN=0 disables it. With that disabled and trap unset it returns null. Wine hook installation passed without RendOGL.dll, but that test does not call ShineRun. Other calls and full engine behavior remain unverified."
     },
     "0x7b10": {
       "implementation": "candidate",

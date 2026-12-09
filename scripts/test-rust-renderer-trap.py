@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
     invalid_assets = bin_dir / "invalid-assets"
     invalid_assets.mkdir()
     (invalid_assets / "T00.stx").write_bytes(b"not an archive")
-    for case in ("success", "unsafe_return", "initialized_getter", "texture_trap", "effector_trap", "cursor_trap", "slot_0", "slot_69", "assets", "missing_assets", "missing_lens", "invalid_assets", "missing_export", "missing_cvar", "duplicate_filter", "bad_filter", "window", "engine_window"):
+    for case in ("success", "unsafe_return", "initialized_getter", "texture_trap", "effector_trap", "cursor_trap", "slot_27", "slot_64", "assets", "missing_assets", "missing_lens", "invalid_assets", "missing_export", "missing_cvar", "duplicate_filter", "bad_filter", "window", "engine_window"):
         logfile = bin_dir / "shine-rust.log"
         if logfile.exists():
             logfile.unlink()
@@ -55,14 +55,19 @@ with tempfile.TemporaryDirectory(prefix="shine-renderer-trap-", dir="/tmp/openco
         env.pop("SHINE_TEST_RUST_RENDERER_VISIBLE", None)
         env.pop("SHINE_TEST_RUST_RENDERER_T00", None)
         env.pop("SHINE_TEST_RUST_RENDERER_ASSET_DIRECTORY", None)
-        env.pop("SHINE_RUST_RENDERER_UNSAFE_RETURN", None)
+        # Most cases exercise the explicit diagnostic-stop opt-out. The
+        # unsafe_return case checks that an unset switch now enables return.
+        env["SHINE_RUST_RENDERER_UNSAFE_RETURN"] = "0"
         env.pop("SHINE_TEST_RUST_RENDERER_RETURN", None)
         env.pop("SHINE_TEST_RUST_RENDERER_MISSING_SLOT", None)
         env.pop("SHINE_TEST_RUST_RENDERER_INITIALIZED_GETTER", None)
         env.pop("SHINE_TEST_RUST_RENDERER_TEXTURE_TRAP", None)
         env.pop("SHINE_TEST_RUST_RENDERER_EFFECTOR_TRAP", None)
         if case in ("unsafe_return", "initialized_getter", "texture_trap", "effector_trap", "cursor_trap") or case.startswith("slot_"):
-            env["SHINE_RUST_RENDERER_UNSAFE_RETURN"] = "1"
+            if case == "unsafe_return":
+                env.pop("SHINE_RUST_RENDERER_UNSAFE_RETURN")
+            else:
+                env["SHINE_RUST_RENDERER_UNSAFE_RETURN"] = "1"
             env["SHINE_TEST_RUST_RENDERER_RETURN"] = "1"
             if case == "initialized_getter":
                 env["SHINE_TEST_RUST_RENDERER_INITIALIZED_GETTER"] = "1"

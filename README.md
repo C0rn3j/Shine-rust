@@ -99,23 +99,24 @@ fails closed if the expected engine instructions are not present. This also
 supersedes `SHINE_TRACE_RENDER` and blocks other renderer selections at those
 sites. The rest of the original engine DLLs are still required.
 
-**This is not playable:** by default the scaffold returns no renderer.
-The engine's response to that failure, other potential loader paths, and an
-actual startup without the DLL have not yet been verified. An experimental
-object and vtable are incomplete and are not usable by the game. Unset the
-switch for the existing default behavior.
+The experimental renderer object and vtable are incomplete and may abort on
+unsupported calls. The original renderer remains the default; unset
+`SHINE_RUST_RENDERER` to use it. Other loader paths and behavior without the
+original DLL have not been comprehensively verified.
 
 For incremental development, `SHINE_RUST_RENDERER_TRAP=1` together with
-`SHINE_RUST_RENDERER=1` builds an experimental renderer object, publishes
+`SHINE_RUST_RENDERER=1` and `SHINE_RUST_RENDERER_UNSAFE_RETURN=0` builds an experimental renderer object, publishes
 placeholder registry addresses, and invokes initialization slot +0x2c. It
 probes a hidden temporary GL window and deliberately terminates rather than
 returning the incomplete renderer to the engine. Registry contents and most
 vtable entries are not implemented. Test only with a disposable copy of the game.
 
 For a deliberately unsafe engine-integration experiment, set
-`SHINE_RUST_RENDERER=1` and `SHINE_RUST_RENDERER_UNSAFE_RETURN=1`. This
+`SHINE_RUST_RENDERER=1`. The Rust renderer remains opt-in; its
+`SHINE_RUST_RENDERER_UNSAFE_RETURN` behavior is now enabled by default when
+selected. Set that switch to `0` to disable the return path. This
 attempts to keep a visible window/context and return the incomplete renderer
-to the engine. Its frame slots draw a diagnostic texture, not the game scene;
+to the engine. Its frame slots include an experimental scene preview;
 most slots and registries are missing and an unsupported virtual call aborts.
 The abort log reports the missing vtable byte offset (for example `+0x100`);
 the model-load callback has a separate generic abort. This is diagnostic only,
@@ -154,9 +155,9 @@ model directory; pickups and menu models remain meshes. It is an approximate sta
 not the animated pose; unsupported hierarchies fall back to the mesh and are
 logged. It only applies to entities already submitted to the Rust renderer.
 With that switch unset, supported player meshes use an approximate rigid
-static pose. When all populated bones agree on a material for the entity's
+pose, animated where the experimental path supports it. When all populated bones agree on a material for the entity's
 global selection, the preview uses that material; otherwise it falls back to
-the first common material. Per-bone overrides, joint blending, animation and
+the first common material. Per-bone overrides, joint blending, full animation and
 dynamic lighting are not implemented. Models may have seams and this path
 has not been visually verified.
 First-person hand/weapon entities are drawn in a separate depth pass. Supported
@@ -167,14 +168,14 @@ the interpolated version has not yet been verified. Per-bone materials,
 weighted joints, muzzle flashes, and weapons attached to other players are not
 yet implemented.
 
-`SHINE_SMD_PLAYER_ANIMATION=1` opts into an experimental player rigid-pose
-path. It accepts narrow looping and callback-driven transition shapes seen
+The experimental player rigid-pose path is enabled by default; set
+`SHINE_SMD_PLAYER_ANIMATION=0` to disable it. It accepts narrow looping and callback-driven transition shapes seen
 in a prior trace, including a `running_legs` transition in slot 3. That
 transition temporarily replaces the full preview pose rather than blending
 layers; other starts and blended poses may leave the player static. Models without a same-named SMA can load the
 bounded action-only shared SMS named by their `FileAnim` descriptor. The experiment
 changes action-start responses and has not been
-verified in-game, so leave it unset for normal play. The player skeleton debug
+verified in-game. The player skeleton debug
 view remains static and takes precedence when enabled.
 Known shipped muzzle-flash bone triangles are omitted rather than drawn as
 opaque gun geometry; they will not appear when firing.

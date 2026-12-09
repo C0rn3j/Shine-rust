@@ -726,17 +726,18 @@ primary and loop ranges 0..41, slot 1, and null event/completion pointers. A
 subsequent start in the same trace uses flags `0x41` and a completion callback;
 its semantics are not implemented. Five available shipped player SMD/SMA pairs
 bind and sample their staying, walking, and running leg tracks in tests.
-With `SHINE_SMD_PLAYER_ANIMATION=1`, the Rust renderer loads player SMA data and
+By default, the Rust renderer loads player SMA data and
 attempts a single-slot rigid pose for the observed callback-free looping shape
 only. Replacing that slot with an unsupported start clears a Rust-owned loop
-and falls back. This opt-in changes action-start responses, is not runtime
+and falls back. This experimental path changes action-start responses, is not runtime
 verified, and does not implement player callbacks, multiple slots, joint weights,
-or the full player state machine. The skeleton debug view remains static.
+or the full player state machine. Set `SHINE_SMD_PLAYER_ANIMATION=0` to disable
+it. The skeleton debug view remains static.
 
 A subsequent user trace showed that `0x1001` loop accepted and then immediately
 cleared by our rejection of a same-name `0x41` request. In
 `OpenSmdAnimationAction` (`0x2001f4d0`), flag bit 1 rejects an already-active
-same-action request before selecting or changing the slot. The opt-in player
+same-action request before selecting or changing the slot. The experimental player
 path now preserves its matching active loop on that duplicate request; it
 still rejects unsupported starts. `BlendSmdBoneKeyFrames` forces its default
 mode for the first active slot regardless of the stored blend mode, so the

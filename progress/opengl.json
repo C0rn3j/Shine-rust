@@ -59,7 +59,7 @@
         "src/rendogl/registry.rs::registry_layouts_are_pe32",
         "scripts/test-rust-renderer-trap.py"
       ],
-      "notes": "Experimental UI effector lookup/cache in unsafe-return mode scans Data/Effectors/*.ses, parses UI-compatible Params/Layer scripts or falls back to texture-only/white effectors, and publishes 0x130-byte EffectorRecord32 entries. CurFlare references are parsed but flare rendering is not implemented. Non-UI scripts and type-7 clones remain unsupported; trap mode preserves abort behavior."
+      "notes": "Experimental UI effector lookup/cache in unsafe-return mode scans Data/Effectors/*.ses, parses UI-compatible Params/Layer scripts or falls back to texture-only/white effectors, and publishes 0x130-byte EffectorRecord32 entries. Unsafe-return mode is default-on only after selecting the opt-in Rust renderer; set SHINE_RUST_RENDERER_UNSAFE_RETURN=0 to disable it. CurFlare references are parsed but flare rendering is not implemented. Non-UI scripts and type-7 clones remain unsupported; diagnostic trap behavior requires unsafe-return disabled."
     },
     "0x49ea0": {
       "implementation": "candidate",

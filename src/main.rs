@@ -2140,7 +2140,7 @@ unsafe fn start_weapon_action(
 ) -> u32 {
     if a1 == 0 || a2 == 0 || a11 > 4 || a4 > 65535 || a5 > 65535 { return 0; }
     let Some(name) = read_action_name(a2) else { return 0; };
-    let player_experiment = std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").is_some_and(|v| v == "1")
+    let player_experiment = player_animation_enabled()
         && RUST_OWNED_MODELS.with(|slot| slot.borrow().iter().any(|m|
             m.published_address == this as u32 && shine_launcher::rendogl::skeleton::is_player_model(&m.name)));
     let action_info = RUST_OWNED_MODELS.with(|slot| {
@@ -2537,8 +2537,11 @@ unsafe fn register_renderer_texture_with_persistence(
 }
 
 fn unsafe_renderer_return_enabled() -> bool {
-    std::env::var_os("SHINE_RUST_RENDERER_UNSAFE_RETURN").as_deref()
-        == Some(std::ffi::OsStr::new("1"))
+    shine_launcher::rendogl::default_on_switch(std::env::var_os("SHINE_RUST_RENDERER_UNSAFE_RETURN").as_deref())
+}
+
+fn player_animation_enabled() -> bool {
+    shine_launcher::rendogl::default_on_switch(std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").as_deref())
 }
 static mut RUST_FILTER_CVAR: shine_launcher::rendogl::factory::CvarDescriptor32 =
     shine_launcher::rendogl::factory::CvarDescriptor32 {
@@ -3943,7 +3946,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 if let Some(path) = candidates.into_iter().find(|p| p.is_file()) {
                     if shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&bytes)
                         || (shine_launcher::rendogl::skeleton::is_player_model(&bytes)
-                            && std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").is_some_and(|v| v == "1")) {
+                            && player_animation_enabled()) {
                         if let Ok(data) = std::fs::read(path.with_extension("sma")) {
                             match shine_launcher::rendogl::sma::parse_actions(&data) {
                                 Ok(actions) => sma_actions = actions,
@@ -4890,7 +4893,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 let animated_model = (pass == 1
                                     && shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&model.name))
                                     || (pass == 0 && shine_launcher::rendogl::skeleton::is_player_model(&model.name)
-                                        && std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").is_some_and(|v| v == "1"));
+                                        && player_animation_enabled());
                                 let posed_vertices = if animated_model
                                     && !model.sma_actions.is_empty()
                                 {

@@ -26,6 +26,12 @@ pub mod slv_geometry;
 pub mod skeleton;
 pub mod lightmap;
 
+/// Default-on experimental switch: unset or exactly "1" enables it.
+/// Other explicit values, including "0", disable it.
+pub fn default_on_switch(value: Option<&std::ffi::OsStr>) -> bool {
+    value.is_none_or(|value| value == std::ffi::OsStr::new("1"))
+}
+
 /// PE32 renderer object prefix, based on the original factory and a captured
 /// loader result. This is not a complete engine-compatible renderer.
 #[repr(C)]
@@ -43,6 +49,16 @@ pub fn renderer_available() -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn default_on_switch_allows_explicit_opt_out() {
+        use std::ffi::OsStr;
+        assert!(super::default_on_switch(None));
+        assert!(super::default_on_switch(Some(OsStr::new("1"))));
+        assert!(!super::default_on_switch(Some(OsStr::new("0"))));
+        assert!(!super::default_on_switch(Some(OsStr::new(""))));
+        assert!(!super::default_on_switch(Some(OsStr::new("unexpected"))));
+    }
+
     #[test]
     fn scaffold_does_not_claim_to_render() {
         assert!(!super::renderer_available());
