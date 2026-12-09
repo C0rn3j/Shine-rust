@@ -1578,9 +1578,12 @@ unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elaps
     glViewport(0, 0, win_w, win_h);
 }
 
+#[cfg(not(target_os = "emscripten"))]
 const MUSIC_TARGET_QUEUE_BYTES: usize = 512 * 1024;
+#[cfg(not(target_os = "emscripten"))]
 const MUSIC_CHUNK_BYTES: usize = 128 * 1024;
 
+#[cfg(not(target_os = "emscripten"))]
 struct MenuMusicPlayer {
     music_dir: Option<PathBuf>,
     enabled: bool,
@@ -1594,6 +1597,7 @@ struct MenuMusicPlayer {
     audio_stream: *mut c_void,
 }
 
+#[cfg(not(target_os = "emscripten"))]
 impl MenuMusicPlayer {
     fn new(music_dir: Option<PathBuf>, enabled: bool, volume: f32) -> Self {
         let clamped = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 1.0 };
@@ -1774,10 +1778,153 @@ impl MenuMusicPlayer {
     }
 }
 
+#[cfg(not(target_os = "emscripten"))]
 impl Drop for MenuMusicPlayer {
     fn drop(&mut self) {
         self.stop();
     }
+}
+
+// Decode a bounded number of Vorbis packets per animation frame. Browser
+// builds do not need pthreads or a whole decoded track resident in memory.
+#[cfg(target_os = "emscripten")]
+struct MenuMusicPlayer {
+    music_dir: Option<PathBuf>,
+    enabled: bool,
+    volume: f32,
+    current_track: Option<u8>,
+    looping: bool,
+    paused: bool,
+    decoder: Option<lewton::inside_ogg::OggStreamReader<std::io::BufReader<std::fs::File>>>,
+    audio_stream: *mut c_void,
+}
+
+#[cfg(target_os = "emscripten")]
+impl MenuMusicPlayer {
+    fn new(music_dir: Option<PathBuf>, enabled: bool, volume: f32) -> Self {
+        Self {
+            music_dir, enabled,
+            volume: if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 1.0 },
+            current_track: None, looping: false, paused: false,
+            decoder: None, audio_stream: std::ptr::null_mut(),
+        }
+    }
+
+    fn play(&mut self, track: u8, looping: bool) {
+        if !self.enabled { return; }
+        let Some(path) = self.music_dir.as_deref()
+            .and_then(|dir| crate::engine::music::track_path_in_dir(dir, track)) else { return; };
+        self.stop();
+        let decoder = std::fs::File::open(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|f| lewton::inside_ogg::OggStreamReader::new(std::io::BufReader::new(f))
+                .map_err(|e| e.to_string()));
+        let decoder = match decoder {
+            Ok(decoder) => decoder,
+            Err(err) => { eprintln!("Shine: music {}: {err}", path.display()); return; }
+        };
+        let spec = SdlAudioSpec {
+            format: SDL_AUDIO_S16,
+            channels: i32::from(decoder.ident_hdr.audio_channels),
+            freq: decoder.ident_hdr.audio_sample_rate as i32,
+        };
+        let stream = unsafe {
+            SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec,
+                std::ptr::null(), std::ptr::null_mut())
+        };
+        if stream.is_null() {
+            eprintln!("Shine: music audio stream failed: {}", sdl_error_string());
+            return;
+        }
+        self.current_track = Some(track);
+        self.looping = looping;
+        self.decoder = Some(decoder);
+        self.audio_stream = stream;
+        unsafe {
+            SDL_SetAudioStreamGain(stream, self.volume);
+            if self.volume > 0.0 { SDL_ResumeAudioStreamDevice(stream); }
+        }
+    }
+
+    fn stop(&mut self) {
+        self.decoder = None;
+        self.current_track = None;
+        self.paused = false;
+        if !self.audio_stream.is_null() {
+            unsafe { SDL_DestroyAudioStream(self.audio_stream); }
+            self.audio_stream = std::ptr::null_mut();
+        }
+    }
+
+    fn pause(&mut self) {
+        self.paused = true;
+        if !self.audio_stream.is_null() {
+            unsafe { SDL_PauseAudioStreamDevice(self.audio_stream); }
+        }
+    }
+
+    fn resume(&mut self) {
+        self.paused = false;
+        if !self.audio_stream.is_null() && self.volume > 0.0 {
+            unsafe { SDL_ResumeAudioStreamDevice(self.audio_stream); }
+        }
+    }
+
+    fn set_volume(&mut self, volume: f32) {
+        self.volume = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 0.0 };
+        if !self.audio_stream.is_null() {
+            unsafe {
+                SDL_SetAudioStreamGain(self.audio_stream, self.volume);
+                if self.volume == 0.0 { SDL_PauseAudioStreamDevice(self.audio_stream); }
+                else if !self.paused { SDL_ResumeAudioStreamDevice(self.audio_stream); }
+            }
+        }
+    }
+
+    fn update(&mut self) {
+        if self.audio_stream.is_null() || self.paused || self.volume == 0.0 { return; }
+        for _ in 0..16 {
+            if unsafe { SDL_GetAudioStreamQueued(self.audio_stream) } >= 128 * 1024 { break; }
+            let Some(decoder) = self.decoder.as_mut() else { break; };
+            match decoder.read_dec_packet_itl() {
+                Ok(Some(samples)) => {
+                    let mut bytes = Vec::with_capacity(samples.len() * 2);
+                    for sample in samples { bytes.extend_from_slice(&sample.to_le_bytes()); }
+                    if !bytes.is_empty() && !unsafe {
+                        SDL_PutAudioStreamData(self.audio_stream, bytes.as_ptr().cast(), bytes.len() as c_int)
+                    } {
+                        eprintln!("Shine: music audio queue failed: {}", sdl_error_string());
+                        self.stop();
+                        return;
+                    }
+                }
+                Ok(None) => {
+                    if self.looping {
+                        if let Err(err) = decoder.seek_absgp_pg(0) {
+                            eprintln!("Shine: music loop failed: {err}");
+                            self.decoder = None;
+                        }
+                    } else {
+                        self.decoder = None;
+                    }
+                    break;
+                }
+                Err(err) => {
+                    eprintln!("Shine: music decoding failed: {err}");
+                    self.decoder = None;
+                    break;
+                }
+            }
+        }
+        if self.decoder.is_none() && unsafe { SDL_GetAudioStreamQueued(self.audio_stream) } <= 0 {
+            self.stop();
+        }
+    }
+}
+
+#[cfg(target_os = "emscripten")]
+impl Drop for MenuMusicPlayer {
+    fn drop(&mut self) { self.stop(); }
 }
 
 struct CachedWav {
@@ -2068,7 +2215,7 @@ impl Sdl3Window {
             let cd_volume = parse_ini_f32(&shine_ini, b"Sound", b"cdvolume", 1.0);
             let music = MenuMusicPlayer::new(
                 find_data_subdir("Music"),
-                !cfg!(target_os = "emscripten") && !no_cd_arg && !no_sound_ini,
+                !no_cd_arg && !no_sound_ini,
                 cd_volume,
             );
             Ok(Self {
