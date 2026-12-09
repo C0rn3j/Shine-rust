@@ -1482,6 +1482,88 @@ pub fn plan_hud_resources() -> HudResourcePlan {
     }
 }
 
+#[derive(Debug, PartialEq)]
+pub struct FrameTimer {
+    pub total_time: f64,
+    pub last_frame_time: f64,
+    pub frame_dt: f64,
+}
+
+impl FrameTimer {
+    pub fn new() -> Self {
+        Self { total_time: 0.0, last_frame_time: 0.0, frame_dt: 0.0 }
+    }
+
+    /// Models `FUN_1013d430` (`CRealShineApp` frame-interval gate & `dt` clamp):
+    /// returns `Some(clamped_dt)` if a frame should run, or `None` if throttled.
+    pub fn step(
+        &mut self,
+        raw_dt: f64,
+        dedicated: bool,
+        cap_active: bool,
+        max_fps: f32,
+        override_fps: i32,
+    ) -> Option<f64> {
+        self.total_time += raw_dt;
+        let min_step = if dedicated { 0.02f32 as f64 } else { 0.01f32 as f64 };
+        if cap_active && (self.total_time - self.last_frame_time) < min_step {
+            return None;
+        }
+        let mut uncapped_min = false;
+        let target_fps = if override_fps != 0 {
+            f64::from(override_fps)
+        } else if max_fps == 0.0 {
+            uncapped_min = true;
+            0.0
+        } else {
+            f64::from(max_fps)
+        };
+        if !uncapped_min && (self.total_time - self.last_frame_time) < (1.0 / target_fps) {
+            return None;
+        }
+        let mut dt = self.total_time - self.last_frame_time;
+        self.last_frame_time = self.total_time;
+        if dt > 0.2 {
+            dt = 0.2;
+        }
+        if uncapped_min && dt < 0.01 {
+            dt = 0.01;
+        }
+        self.frame_dt = dt;
+        Some(dt)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShutdownStage {
+    ClientClose,
+    SoundClose,
+    CdAudioClose,
+    ServerClose,
+    NetworkClose,
+    ConsoleClose,
+    NameClose,
+    SystemDevicesClose,
+}
+
+/// Models the subsystem teardown order in `CRealShineApp::~CRealShineApp` (`0x13b7d0`).
+pub fn plan_shutdown_sequence(client_enabled: bool) -> Vec<ShutdownStage> {
+    let mut stages = Vec::new();
+    if client_enabled {
+        stages.push(ShutdownStage::ClientClose);
+        stages.push(ShutdownStage::SoundClose);
+        stages.push(ShutdownStage::CdAudioClose);
+    }
+    stages.extend_from_slice(&[
+        ShutdownStage::ServerClose,
+        ShutdownStage::NetworkClose,
+        ShutdownStage::ConsoleClose,
+        ShutdownStage::NameClose,
+        ShutdownStage::SystemDevicesClose,
+    ]);
+    stages
+}
+
 /// Models `UpdateUiStateAfterMovie` (`0x46040`), returning `(menu_state, set_menu_called)`.
 pub fn update_ui_state_after_movie(client_active: bool, game_state: u32, flag_10198dd0: bool, current_state: u32) -> (u32, bool) {
     if !client_active {
@@ -1941,6 +2023,16 @@ mod tests {
         assert_eq!(update_ui_state_after_movie(true, 0, false, 0), (1, true));
         assert_eq!(update_ui_state_after_movie(true, 0, true, 3), (1, true));
         assert_eq!(update_ui_state_after_movie(true, 0, true, 1), (1, false));
+
+        let mut timer = FrameTimer::new();
+        assert_eq!(timer.step(0.005, false, true, 90.0, 0), None);
+        assert_eq!(timer.step(0.01, false, true, 90.0, 0), Some(0.015));
+        assert_eq!(timer.step(0.5, false, true, 90.0, 0), Some(0.2));
+        assert_eq!(timer.step(0.002, false, false, 0.0, 0), Some(0.01));
+
+        assert_eq!(plan_shutdown_sequence(false).len(), 5);
+        assert_eq!(plan_shutdown_sequence(true).len(), 8);
+        assert_eq!(plan_shutdown_sequence(true)[0], ShutdownStage::ClientClose);
     }
 
     #[test]

@@ -760,6 +760,22 @@
       "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
       "notes": "Models post-movie UI/menu state transition rules."
     },
+    "0x13d430": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::step"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models frame-interval throttling (0.01 client / 0.02 dedicated), maxFPS/overrideFPS gating, and 0.2s/0.01s dt clamping."
+    },
+    "0x13b7d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::plan_shutdown_sequence"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models the subsystem teardown order for client and dedicated shutdown."
+    },
     "0x4890": {
       "implementation": "candidate",
       "verification": "unverified",
