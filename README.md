@@ -150,9 +150,11 @@ weighted joints, muzzle flashes, and weapons attached to other players are not
 yet implemented.
 
 `SHINE_SMD_PLAYER_ANIMATION=1` opts into an experimental player rigid-pose
-path. It only accepts a callback-free looping action shape seen in a prior
-trace, in slot 1; other player action starts are unsupported and may leave the
-player static. The experiment changes action-start responses and has not been
+path. It accepts a narrow looping and a callback-driven transition shape seen
+in a prior trace, in slot 1; other starts and blended poses are unsupported and
+may leave the player static. Some player models reference shared animation
+scripts rather than a same-named SMA and are not yet supported. The experiment
+changes action-start responses and has not been
 verified in-game, so leave it unset for normal play. The player skeleton debug
 view remains static and takes precedence when enabled.
 Known shipped muzzle-flash bone triangles are omitted rather than drawn as

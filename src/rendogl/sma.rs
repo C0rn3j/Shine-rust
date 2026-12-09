@@ -64,6 +64,16 @@ pub fn supported_player_loop(flags: u32, first: u32, last: u32, loop_first: u32,
         && events == 0 && completion == 0 && slot == 1
 }
 
+/// Observed slot-1 transition: no frame event table, no secondary range.
+/// Completion is dispatched through the same bounded path as weapon actions.
+pub fn supported_player_transition(flags: u32, first: u32, last: u32, loop_first: u32,
+    loop_last: u32, events: u32, slot: u32) -> bool
+{
+    flags == 0x41 && first <= 65535 && last <= 65535
+        && loop_first == u32::MAX && loop_last == u32::MAX
+        && events == 0 && slot == 1
+}
+
 /// OpenSmdAnimationAction rejects an active action of the same name when the
 /// incoming flags contain bit 1, without replacing the existing slot.
 pub fn rejects_active_duplicate(flags: u32, requested_name: &[u8], active_name: &[u8]) -> bool {
@@ -81,6 +91,9 @@ fn player_loop_gate_rejects_unmodeled_action_semantics() {
     assert!(!supported(0x1001, 0, 41, 0, 41, 0, 1, 1));
     assert!(!supported(0x1001, 0, 41, 0, 40, 0, 0, 1));
     assert!(!supported(0x1001, 0, 41, 0, 41, 0, 0, 2));
+    assert!(supported_player_transition(0x41, 0, 10, u32::MAX, u32::MAX, 0, 1));
+    assert!(!supported_player_transition(0x41, 0, 10, u32::MAX, u32::MAX, 1, 1));
+    assert!(!supported_player_transition(0x21, 0, 10, u32::MAX, u32::MAX, 0, 2));
     assert!(rejects_active_duplicate(0x41, b"staying_legs", b"STAYING_LEGS"));
     assert!(!rejects_active_duplicate(0x40, b"staying_legs", b"staying_legs"));
     assert!(!rejects_active_duplicate(0x41, b"walking_legs", b"staying_legs"));

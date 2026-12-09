@@ -703,6 +703,17 @@ player single-slot preview does not reject a slot merely for blend flags.
 This fix and the path from copied player state to draw remain unverified
 in-game; `SHINE_TRACE_SMD_ACTIONS=1` now logs bounded player pose fallbacks.
 
+A later trace showed the same action state being used with a different model
+object; a pointer-identity check therefore cleared the loop despite matching
+action IDs. The opt-in duplicate check now compares the resolved action ID and
+name in the current model, rather than requiring identical model pointers. It
+also accepts the observed no-event `0x41` slot-1 transition, dispatching its
+completion via the existing callback path; mode-7 timing is not reproduced,
+so this is an approximation. The visible `kc_301f` model has no same-named
+SMA and its `.txt` specifies `FileAnim = PlayerAnim`; parsing that shared SMS
+animation source is not implemented. Trace output now distinguishes missing
+SMA, empty slots, and multiple slots. These changes remain unverified in-game.
+
 ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
 frames 50..60, and points at the event table `0x10190dc8`: that table specifies
 frame 51 and callback `0x1011d190`. The client firing-animation function

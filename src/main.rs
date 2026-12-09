@@ -2081,7 +2081,7 @@ struct OwnedRendererModel {
 }
 
 struct WeaponAction {
-    model: u32,
+    action_id: u32,
     name: Vec<u8>,
     clock: shine_launcher::rendogl::sma::ForwardClock,
     events: Vec<shine_launcher::rendogl::sma::FrameEvent>,
@@ -2140,17 +2140,6 @@ unsafe fn start_weapon_action(
     let player_experiment = std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").is_some_and(|v| v == "1")
         && RUST_OWNED_MODELS.with(|slot| slot.borrow().iter().any(|m|
             m.published_address == this as u32 && shine_launcher::rendogl::skeleton::is_player_model(&m.name)));
-    if player_experiment && RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().iter().any(|(&(state, _), action)|
-        state == a1 && action.model == this as u32
-            && shine_launcher::rendogl::sma::rejects_active_duplicate(a3, &name, &action.name))) {
-        return 0;
-    }
-    if player_experiment && !shine_launcher::rendogl::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11) {
-        // A replacement in the same slot must not leave the old experimental
-        // player loop visible indefinitely. Clear only a slot owned by us.
-        if a11 == 1 { rust_model_clear_actions(this, a1, 1); }
-        return 0;
-    }
     let action_info = RUST_OWNED_MODELS.with(|slot| {
         slot.borrow().iter().find(|m| m.published_address == this as u32)
             .filter(|m| shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&m.name)
@@ -2158,6 +2147,19 @@ unsafe fn start_weapon_action(
             .and_then(|m| m.sma_actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(&name)))
             .and_then(|(index, a)| a.frame_time.map(|time| (index, time)))
     });
+    if player_experiment && action_info.is_some_and(|(index, _)| RUST_WEAPON_ACTIONS.with(|actions|
+        actions.borrow().iter().any(|(&(state, _), action)|
+            state == a1 && action.action_id as usize == index + 1
+                && shine_launcher::rendogl::sma::rejects_active_duplicate(a3, &name, &action.name)))) {
+        return 0;
+    }
+    if player_experiment && !shine_launcher::rendogl::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
+        && !shine_launcher::rendogl::sma::supported_player_transition(a3, a4, a5, a6, a7, a8, a11) {
+        // A replacement in the same slot must not leave the old experimental
+        // player loop visible indefinitely. Clear only a slot owned by us.
+        if a11 == 1 { rust_model_clear_actions(this, a1, 1); }
+        return 0;
+    }
     let Some((action_index, frame_time)) = action_info else { return 0; };
     let Ok(action_id) = u32::try_from(action_index + 1) else { return 0; };
     let Some(events) = read_action_events(a8) else { return 0; };
@@ -2174,7 +2176,7 @@ unsafe fn start_weapon_action(
     RUST_WEAPON_ACTIONS.with(|actions| {
         let mut actions = actions.borrow_mut();
         if actions.len() < 4096 || actions.contains_key(&key) {
-            actions.insert(key, WeaponAction { model: this as u32, name: name.clone(), clock, events, completion: a9, loop_range, frame_time, generation });
+            actions.insert(key, WeaponAction { action_id, name: name.clone(), clock, events, completion: a9, loop_range, frame_time, generation });
         }
     });
     if !RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation)) { return 0; }
@@ -4814,7 +4816,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let state = std::slice::from_raw_parts(entity.add(0x19c), 0x114);
                                     let result = shine_launcher::rendogl::sma::parse_pose_slots(state, model.sma_actions.len())
                                         .and_then(|slots| {
-                                            if slots.len() != 1 { return Err("not exactly one action slot"); }
+                                            if slots.is_empty() { return Err("no action slots"); }
+                                            if slots.len() != 1 { return Err("multiple action slots"); }
                                             let slot = slots[0];
                                             if pass == 1 && (slot.blend_mode != 0 || slot.flags & 0xf0 != 0) {
                                                 return Err("unsupported weapon blend");
@@ -4840,7 +4843,23 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         }
                                     }
                                     result.ok()
-                                } else { None };
+                                } else {
+                                    if animated_model && pass == 0 && model.sma_actions.is_empty()
+                                        && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+                                        thread_local! {
+                                            static LOGGED_MISSING_PLAYER_SMA: std::cell::RefCell<Vec<usize>> =
+                                                const { std::cell::RefCell::new(Vec::new()) };
+                                        }
+                                        LOGGED_MISSING_PLAYER_SMA.with(|seen| {
+                                            let mut seen = seen.borrow_mut();
+                                            if !seen.contains(&model_index) && seen.len() < 128 {
+                                                seen.push(model_index);
+                                                log(&format!("Rust renderer: player pose {:?} static fallback: no SMA actions", String::from_utf8_lossy(&model.name)));
+                                            }
+                                        });
+                                    }
+                                    None
+                                };
                                 if posed_vertices.is_some() {
                                     thread_local! {
                                         static LOGGED_ANIMATED_MODELS: std::cell::RefCell<Vec<usize>> =
