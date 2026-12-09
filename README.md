@@ -8,15 +8,19 @@
 
 # About
 
-This is a repo that generates a modified `Shine.exe` for the latest 2.20 patched game from my childhood - Hired Team: Trial Gold (2001).
+Hired Team: Trial Gold (2001) is a game from my childhood - I didn't want it to be lost to the ether.
 
-To get the full game files, grab them off [myabandonware.com](https://www.myabandonware.com/game/hired-team-trial-gold-rdw#downloads).
+This repo does two separate things:
+ * It completely rebuilds the game in 64-bit via SDL3, OpenGL and Rust, for Windows and Linux
+   * This is very WIP at this point and currently far from the authentic experience
+ * It modifies the existing game by means of replacing `Shine.exe` in a 2.20 copy (latest patch) of the game, which hooks into the C++ DLLs, and rewrites/patches portions of them in Rust
+   * There's also debug modes for replacing `RendOGL.dll` and optionally even `ShineEng.dll` fully in Rust, which is only useful for development
+   * This is highly inadvisable to use for multiplayer due to severe security issues(*some* of which are patched out by this project), but it *does* work with it
 
-The `Shine.exe`, which is originally a thin wrapper around the `ShineEng.dll`, was completely reimplemented in Rust and everything this repo does is packed within it.
-
-Namely it:
+The modified `Shine.exe`:
 * Removes the check which requires an optical drive with an inserted disc that contains a HTT.EXE file
 * Replaces the hardcoded `hiredteam.cm.ru` game server with a hardcoded `htt.rys.rs`
+  * The official game registration server has been reimplemented in Python
 * Plays CD music from Data/Music/track02.ogg - track08.ogg; get the files from [here](https://www.myabandonware.com/download/o9rp-hired-team-trial-gold)
   * Track 1 is the disc's actual game data, so any track 1 audio does not exist - the engine defines track 2 as the start too
 * Plays videos from Data/Video, copy them there off the ISO
@@ -28,34 +32,37 @@ Namely it:
 * Overrides a bunch of functions to use our reimplemented Rust ones
 
 Liberties taken:
-* HD main menu background and fog
-* Fix main menu spinning logo not rendering correctly on the sides
+* Main menu background and fog were made more high res
+* Main menu spinning logo was fixed to render the fire correctly on all of its edges
 
-The official game registration server has also been reimplemented in Python.
-
-TODO:
+TODO for `Shine.exe`:
 * Fix missing [Input] crash - DMP is there
 * Fix crash on loading up Requiem in MP - reimplemented RendOGL.dll should do it without explicitly fixing it in the og renderer
-* Fix the logo not having the fire particles applied correctly (for surfaces which are not perfectly 90° bends?) - issue present in OG version too
 * Add normal OS-detected resolution modes, og game maxes out at 1600x1200 - maybe don't show 16-bit colors modes either :D
 * Rework the netcode - currently it's very prone to being axed by NAT/firewall due to the stupid way ports get assigned
-* Implement standalone server
+* Implement a dedicated server mode
 * Implement language selection
 * Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
-* Log everything to Shine.log currently networking logs are only in GUI console but not the actual log file... and some things possibly only in the ingame console???
-* Eliminate shine.log and just log all to the rust logger
-* Fully reimplement ShineEng.dll in Rust
-* Fully reimplement RendOGL.dll in Rust
-* Looks like 3dfxogl.dll might be needed too and comes wrongly capitalized in the source files, should be 3dfxOGL.dll?
+* Log everything to `Shine.log` currently networking logs are only in GUI console but not the actual log file... and some things possibly only in the ingame console???
+* (maybe) Fully reimplement ShineEng.dll in Rust
+* (maybe) Fully reimplement RendOGL.dll in Rust
+* Looks like 3dfxogl.dll might be needed too and comes wrongly capitalized in the source files, should be 3dfxOGL.dll
+
+TODO (general):
 * Port the game to run on Linux & macOS
 * Port the game to run in a browser
-* Figure out how to fuzz things to reveal any serious issues
+* Figure out how to fuzz things to reveal any serious issues in the original `Shine.exe`
+* An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.
 
-An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.
+# Game files
+
+To get the full game files, grab them off [myabandonware.com](https://www.myabandonware.com/game/hired-team-trial-gold-rdw#downloads).
+
+# AI Notice
 
 This entire pet project is vibe coded.
 
-Everything below this text is AI-generated information.
+Everything below this text is AI-generated information, so is any other documentation.
 
 ---
 
