@@ -89,7 +89,7 @@ impl fmt::Display for StartupError {
             Self::MissingNetworkMode { profile, dedicated } => write!(f, "startup stopped at network mode selection (ShineEng RVA 0x3bec), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
             Self::MissingGameProtocol { profile, dedicated } => write!(f, "startup stopped at game protocol and rule initialization (ShineEng RVA 0x530f0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
             Self::MissingClientInitialization { profile } => write!(f, "startup stopped at client initialization (ShineEng RVA 0x1a080), profile bytes {profile:02x?}: not implemented; no game was launched"),
-            Self::MissingSystemDevices { profile, dedicated } => write!(f, "startup stopped at system device initialization (ShineEng RVA 0x13d370), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingSystemDevices { profile, dedicated } => write!(f, "startup stopped at system device opening (ShineEng RVA 0x13c280), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -1313,6 +1313,44 @@ pub struct ClientSetup {
     pub initialized: u32,
 }
 
+/// Models `EnumerateStartupConfigEntries` (`0x13cc10`) and its callback (`0x13cb10`):
+/// collects `[StartUp]` `command=...` entries with trailing newlines for command-buffer queueing.
+pub fn enumerate_startup_commands(profile: &Config) -> Vec<Vec<u8>> {
+    profile.entries(b"StartUp")
+        .filter(|(key, _)| key.eq_ignore_ascii_case(b"command"))
+        .map(|(_, value)| {
+            let mut cmd = value.to_vec();
+            cmd.push(b'\n');
+            cmd
+        })
+        .collect()
+}
+
+/// Models `RegisterMapNoAreasVariable` (`0x127c00`).
+pub fn register_map_noareas_variable() -> VideoVariable {
+    VideoVariable {
+        name: b"map_noareas".to_vec(),
+        value: b"0".to_vec(),
+        numeric: 0.0,
+        integer: 0,
+        flags: 0x1002,
+    }
+}
+
+/// Models the two `0x8000`-entry fast-sqrt mantissa lookup tables initialized near the end
+/// of `CRealShineApp_mfInitialize` (`DAT_1048cc44` and `DAT_1046cc44`).
+pub fn build_fast_sqrt_tables() -> (Vec<u32>, Vec<u32>) {
+    let mut low = Vec::with_capacity(0x8000);
+    let mut high = Vec::with_capacity(0x8000);
+    for i in 0..0x8000u32 {
+        let f_low = f32::from_bits((i | 0x003f_8000) << 8).sqrt();
+        let f_high = f32::from_bits((i | 0x0040_0000) << 8).sqrt();
+        low.push(f_low.to_bits() & 0x007f_ffff);
+        high.push(f_high.to_bits() & 0x007f_ffff);
+    }
+    (low, high)
+}
+
 /// Models `ClientInitialize` (`0x1a080`), `ClientStateInitialize` (`0xc970`),
 /// and `InitializeClientVariableBatchAndRecords` (`0x1c000`).
 pub fn initialize_client() -> ClientSetup {
@@ -1599,6 +1637,8 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
         let _screen = initialize_screen();
         let _client = initialize_client();
     }
+    // CheckHiredTeamDisc (0x1013d370) is intentionally bypassed, matching SHINE_SKIP_CD_CHECK.
+    let _startup_commands = enumerate_startup_commands(&selected_profile);
     Err(StartupError::MissingSystemDevices { profile: name, dedicated })
 }
 
@@ -1670,6 +1710,17 @@ mod tests {
         assert_eq!(client.client_variables.len(), 15);
         assert_eq!(client.commands.len(), 5);
         assert_eq!(client.initialized, 1);
+
+        let startup_cfg = Config::parse_text(b"[StartUp]\nCommand=exec autoexec.cfg\nother=ignored\nCOMMAND=echo hi\n").unwrap();
+        assert_eq!(
+            enumerate_startup_commands(&startup_cfg),
+            vec![b"exec autoexec.cfg\n".to_vec(), b"echo hi\n".to_vec()]
+        );
+        let map_noareas = register_map_noareas_variable();
+        assert_eq!((map_noareas.name.as_slice(), map_noareas.flags), (b"map_noareas".as_slice(), 0x1002));
+        let (sqrt_low, sqrt_high) = build_fast_sqrt_tables();
+        assert_eq!((sqrt_low.len(), sqrt_high.len()), (0x8000, 0x8000));
+        assert_eq!(sqrt_low[0], f32::from_bits(0x3f80_0000).sqrt().to_bits() & 0x007f_ffff);
     }
 
     #[test]

@@ -666,11 +666,27 @@
       "implementation": "intentional_bypass",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/main.rs::skip_cd_check"],
-      "evidence": ["scripts/test-default-hooks.py"],
+      "rust": ["src/main.rs::skip_cd_check", "src/native_startup.rs::attempt_with_raw_command_line"],
+      "evidence": ["scripts/test-default-hooks.py", "tests/native_launch.rs"],
       "call_sites": ["0x13ce6f"],
       "switch": "SHINE_SKIP_CD_CHECK",
-      "notes": "Intentional behavior change, not equivalent implementation."
+      "notes": "Intentional behavior change, not equivalent implementation; also bypassed in native startup."
+    },
+    "0x13cc10": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::enumerate_startup_commands"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
+      "notes": "Models enumerating [StartUp] command entries with trailing newline before command-buffer execution."
+    },
+    "0x127c00": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::register_map_noareas_variable"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models map_noareas console variable registration (default 0, flags 0x1002); not yet wired into attempt_with_raw_command_line."
     },
     "0x4890": {
       "implementation": "candidate",
