@@ -503,11 +503,11 @@ struct SubWindowRect {
 }
 
 struct SingleMission {
-    map: String,
-    desc_map: String,
-    task_type: String,
-    description: String,
-    bots: [Vec<String>; 4],
+    map: Vec<u8>,
+    desc_map: Vec<u8>,
+    task_type: Vec<u8>,
+    description: Vec<u8>,
+    bots: [Vec<Vec<u8>>; 4],
 }
 
 struct SinglePlayerLayout {
@@ -623,12 +623,17 @@ fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
     let mut missions = parse_single_missions(scripts_dir.as_deref());
     if missions.is_empty() {
         for map_file in &maps {
-            let map = map_file.strip_suffix(".slv").or_else(|| map_file.strip_suffix(".SLV")).unwrap_or(map_file).to_string();
+            let map = map_file
+                .strip_suffix(".slv")
+                .or_else(|| map_file.strip_suffix(".SLV"))
+                .unwrap_or(map_file)
+                .as_bytes()
+                .to_vec();
             missions.push(SingleMission {
                 map: map.clone(),
                 desc_map: map,
-                task_type: "Deathmatch".to_string(),
-                description: String::new(),
+                task_type: b"Deathmatch".to_vec(),
+                description: Vec::new(),
                 bots: Default::default(),
             });
         }
@@ -666,43 +671,69 @@ fn read_script_file_ci(scripts_dir: &Path, filename: &str) -> Option<Vec<u8>> {
     None
 }
 
-fn extract_quoted_or_eq(line: &str) -> Option<&str> {
-    if let Some(q1) = line.find('\'') {
+fn trim_ascii_bytes(mut bytes: &[u8]) -> &[u8] {
+    while let Some(&b) = bytes.first() {
+        if b.is_ascii_whitespace() {
+            bytes = &bytes[1..];
+        } else {
+            break;
+        }
+    }
+    while let Some(&b) = bytes.last() {
+        if b.is_ascii_whitespace() {
+            bytes = &bytes[..bytes.len() - 1];
+        } else {
+            break;
+        }
+    }
+    bytes
+}
+
+fn extract_quoted_or_eq_bytes(line: &[u8]) -> Option<&[u8]> {
+    if let Some(q1) = line.iter().position(|&b| b == b'\'') {
         let rest = &line[q1 + 1..];
-        if let Some(q2) = rest.find('\'') {
+        if let Some(q2) = rest.iter().position(|&b| b == b'\'') {
             return Some(&rest[..q2]);
         }
     }
-    if let Some(eq) = line.find('=') {
-        return Some(line[eq + 1..].trim());
+    if let Some(eq) = line.iter().position(|&b| b == b'=') {
+        return Some(trim_ascii_bytes(&line[eq + 1..]));
     }
     None
+}
+
+fn strip_comment_bytes(line: &[u8]) -> &[u8] {
+    for i in 0..line.len().saturating_sub(1) {
+        if line[i] == b'/' && line[i + 1] == b'/' {
+            return trim_ascii_bytes(&line[..i]);
+        }
+    }
+    trim_ascii_bytes(line)
 }
 
 fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
     let Some(dir) = scripts_dir else { return Vec::new() };
     let Some(bytes) = read_script_file_ci(dir, "SingleRules.scr") else { return Vec::new() };
-    let text = String::from_utf8_lossy(&bytes);
     let mut missions = Vec::new();
     let mut current: Option<SingleMission> = None;
 
-    for raw_line in text.lines() {
-        let line = raw_line.split("//").next().unwrap_or("").trim();
+    for raw_line in bytes.split(|&b| b == b'\n') {
+        let line = strip_comment_bytes(raw_line);
         if line.is_empty() {
             continue;
         }
-        if let Some(_rest) = line.strip_prefix(".Task") {
+        if line.starts_with(b".Task") {
             current = Some(SingleMission {
-                map: String::new(),
-                desc_map: String::new(),
-                task_type: "Deathmatch".to_string(),
-                description: String::new(),
+                map: Vec::new(),
+                desc_map: Vec::new(),
+                task_type: b"Deathmatch".to_vec(),
+                description: Vec::new(),
                 bots: Default::default(),
             });
             continue;
         }
         if let Some(m) = &mut current {
-            if line == "}" {
+            if line == b"}" {
                 if !m.map.is_empty() {
                     if m.desc_map.is_empty() {
                         m.desc_map = m.map.clone();
@@ -713,42 +744,41 @@ fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
                 }
                 continue;
             }
-            if let Some(rest) = line.strip_prefix("Description") {
-                if let Some(file) = extract_quoted_or_eq(rest) {
-                    if let Some(desc_bytes) = read_script_file_ci(dir, file) {
-                        m.description = String::from_utf8_lossy(&desc_bytes)
-                            .replace('\r', "")
-                            .trim()
-                            .to_string();
+            if let Some(rest) = line.strip_prefix(b"Description") {
+                if let Some(file) = extract_quoted_or_eq_bytes(rest) {
+                    let file_str = String::from_utf8_lossy(file);
+                    if let Some(desc_bytes) = read_script_file_ci(dir, &file_str) {
+                        let cleaned: Vec<u8> = desc_bytes.into_iter().filter(|&b| b != b'\r').collect();
+                        m.description = trim_ascii_bytes(&cleaned).to_vec();
                     }
                 }
-            } else if let Some(rest) = line.strip_prefix("TaskType") {
-                if let Some(tt) = extract_quoted_or_eq(rest) {
-                    m.task_type = tt.to_string();
+            } else if let Some(rest) = line.strip_prefix(b"TaskType") {
+                if let Some(tt) = extract_quoted_or_eq_bytes(rest) {
+                    m.task_type = tt.to_vec();
                 }
-            } else if let Some(rest) = line.strip_prefix("Map") {
-                if let Some(map) = extract_quoted_or_eq(rest) {
-                    m.map = map.to_string();
+            } else if let Some(rest) = line.strip_prefix(b"Map") {
+                if let Some(map) = extract_quoted_or_eq_bytes(rest) {
+                    m.map = map.to_vec();
                 }
-            } else if let Some(rest) = line.strip_prefix("DescMap") {
-                if let Some(dm) = extract_quoted_or_eq(rest) {
-                    m.desc_map = dm.to_string();
+            } else if let Some(rest) = line.strip_prefix(b"DescMap") {
+                if let Some(dm) = extract_quoted_or_eq_bytes(rest) {
+                    m.desc_map = dm.to_vec();
                 }
-            } else if let Some(rest) = line.strip_prefix("BotEasy") {
-                if let Some(b) = extract_quoted_or_eq(rest) {
-                    m.bots[0].push(b.to_string());
+            } else if let Some(rest) = line.strip_prefix(b"BotEasy") {
+                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
+                    m.bots[0].push(b.to_vec());
                 }
-            } else if let Some(rest) = line.strip_prefix("BotMedium") {
-                if let Some(b) = extract_quoted_or_eq(rest) {
-                    m.bots[1].push(b.to_string());
+            } else if let Some(rest) = line.strip_prefix(b"BotMedium") {
+                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
+                    m.bots[1].push(b.to_vec());
                 }
-            } else if let Some(rest) = line.strip_prefix("BotHard") {
-                if let Some(b) = extract_quoted_or_eq(rest) {
-                    m.bots[2].push(b.to_string());
+            } else if let Some(rest) = line.strip_prefix(b"BotHard") {
+                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
+                    m.bots[2].push(b.to_vec());
                 }
-            } else if let Some(rest) = line.strip_prefix("BotImpossible") {
-                if let Some(b) = extract_quoted_or_eq(rest) {
-                    m.bots[3].push(b.to_string());
+            } else if let Some(rest) = line.strip_prefix(b"BotImpossible") {
+                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
+                    m.bots[3].push(b.to_vec());
                 }
             }
         }
@@ -756,24 +786,24 @@ fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
     missions
 }
 
-fn wrap_text_lines(text: &str, max_chars: usize) -> Vec<String> {
+fn wrap_text_lines(text: &[u8], max_chars: usize) -> Vec<Vec<u8>> {
     let mut lines = Vec::new();
-    for para in text.lines() {
-        let trimmed = para.trim();
+    for para in text.split(|&b| b == b'\n') {
+        let trimmed = trim_ascii_bytes(para);
         if trimmed.is_empty() {
-            lines.push(String::new());
+            lines.push(Vec::new());
             continue;
         }
-        let mut cur = String::new();
-        for word in trimmed.split_whitespace() {
+        let mut cur: Vec<u8> = Vec::new();
+        for word in trimmed.split(|&b| b.is_ascii_whitespace()).filter(|w| !w.is_empty()) {
             if cur.is_empty() {
-                cur.push_str(word);
+                cur.extend_from_slice(word);
             } else if cur.len() + 1 + word.len() <= max_chars {
-                cur.push(' ');
-                cur.push_str(word);
+                cur.push(b' ');
+                cur.extend_from_slice(word);
             } else {
                 lines.push(cur);
-                cur = word.to_string();
+                cur = word.to_vec();
             }
         }
         if !cur.is_empty() {
@@ -1511,7 +1541,7 @@ impl Sdl3Window {
         let Some(tex_dir) = self.textures_dir.as_deref() else { return };
         let Some(mission) = self.sub_menu.missions.get(self.sub_menu.selected_mission) else { return };
         let mut candidates = Vec::new();
-        let lower_map = mission.map.to_ascii_lowercase();
+        let lower_map = String::from_utf8_lossy(&mission.map).to_ascii_lowercase();
         candidates.push(format!("interface/lev{lower_map}"));
         if lower_map == "dem_dom" {
             candidates.push("interface/levdem".to_string());
@@ -1569,9 +1599,10 @@ impl Sdl3Window {
                     self.sub_menu.status_line.clear();
                 } else if hit(&sp.start_btn) {
                     if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
-                        let cmd = format!("map {}\n", m.map);
+                        let map_name = String::from_utf8_lossy(&m.map);
+                        let cmd = format!("map {map_name}\n");
                         engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
-                        self.sub_menu.status_line = format!("Queued: map {} (skill {})", m.map, self.sub_menu.bot_skill);
+                        self.sub_menu.status_line = format!("Queued: map {map_name} (skill {})", self.sub_menu.bot_skill);
                     }
                 } else {
                     for skill_idx in 0..4usize {
@@ -1732,28 +1763,34 @@ impl Sdl3Window {
                             }
 
                             if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
-                                let header = format!(
-                                    "{} ({}/{})",
-                                    m.desc_map,
-                                    self.sub_menu.selected_mission + 1,
-                                    self.sub_menu.missions.len()
+                                let mut header = m.desc_map.clone();
+                                header.extend_from_slice(
+                                    format!(
+                                        " ({}/{})",
+                                        self.sub_menu.selected_mission + 1,
+                                        self.sub_menu.missions.len()
+                                    )
+                                    .as_bytes(),
                                 );
-                                draw_bitmap_text(font, header.as_bytes(), sp.name_x * sx, sp.name_y * sy, sx, sy);
-                                let sub = format!("Map: {}  Mode: {}", m.map, m.task_type);
-                                draw_bitmap_text(font, sub.as_bytes(), (sp.type_x + 20.0) * sx, sp.type_y * sy, sx, sy);
+                                draw_bitmap_text(font, &header, sp.name_x * sx, sp.name_y * sy, sx, sy);
+                                let mut sub = b"Map: ".to_vec();
+                                sub.extend_from_slice(&m.map);
+                                sub.extend_from_slice(b"  Mode: ");
+                                sub.extend_from_slice(&m.task_type);
+                                draw_bitmap_text(font, &sub, (sp.type_x + 20.0) * sx, sp.type_y * sy, sx, sy);
 
                                 let max_chars = ((sp.desc_w / 7.5) as usize).max(32);
                                 draw_solid_rect(sp.desc_x * sx, sp.desc_y * sy, sp.desc_w * sx, 185.0 * sy, 0.03, 0.05, 0.09, 0.72);
                                 let mut lines = wrap_text_lines(&m.description, max_chars);
                                 let bots = &m.bots[self.sub_menu.bot_skill.min(3)];
                                 if !bots.is_empty() {
-                                    lines.push(String::new());
-                                    lines.push(format!("Bots ({}): {}", bots.len(), self.sub_menu.bot_names.len()));
+                                    lines.push(Vec::new());
+                                    lines.push(format!("Bots ({}): {}", bots.len(), self.sub_menu.bot_names.len()).into_bytes());
                                 }
                                 for (row, line) in lines.iter().take(9).enumerate() {
                                     draw_bitmap_text(
                                         font,
-                                        line.as_bytes(),
+                                        line,
                                         (sp.desc_x + 6.0) * sx,
                                         (sp.desc_y + 6.0 + row as f32 * 19.0) * sy,
                                         sx,
@@ -2256,5 +2293,20 @@ mod tests {
                 - (fixed[2][0] - fixed[0][0]) * (fixed[1][1] - fixed[0][1]))
                 .abs();
         assert!(area > 0.05, "expected non-zero 2D UV area on side wall, got {area}");
+    }
+
+    #[test]
+    fn wrap_text_lines_preserves_cp1250_bytes_verbatim() {
+        // "Souboj začal. Úkolem mise je zabít nepřítele" in Windows-1250
+        let cp1250 = b"Souboj za\xe8al. \xdakolem mise je zab\xedt nep\xf8\xedtele";
+        let lines = wrap_text_lines(cp1250, 20);
+        assert_eq!(
+            lines,
+            vec![
+                b"Souboj za\xe8al. \xdakolem".to_vec(),
+                b"mise je zab\xedt".to_vec(),
+                b"nep\xf8\xedtele".to_vec(),
+            ]
+        );
     }
 }
