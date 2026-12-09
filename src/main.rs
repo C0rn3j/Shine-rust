@@ -4858,10 +4858,14 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             if pass == 1 && (slot.blend_mode != 0 || slot.flags & 0xf0 != 0) {
                                                 return Err("unsupported weapon blend");
                                             }
-                                            smd.skeleton.as_ref().ok_or("missing skeleton")?.animated_rigid_vertices(
-                                                smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?,
-                                                &model.sma_actions[slot.action_index], slot.frame, slot.next_frame, slot.fraction,
-                                            )
+                                            let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
+                                            let vertices = smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?;
+                                            let action = &model.sma_actions[slot.action_index];
+                                            if ent_flags & 0x800 == 0 {
+                                                skeleton.animated_world_rigid_vertices(vertices, action, slot.frame, slot.next_frame, slot.fraction)
+                                            } else {
+                                                skeleton.animated_rigid_vertices(vertices, action, slot.frame, slot.next_frame, slot.fraction)
+                                            }
                                         });
                                     if pass == 0 && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
                                         if let Err(reason) = result.as_ref() {

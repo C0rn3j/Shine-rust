@@ -742,6 +742,16 @@ its existing bounded fraction; invalid times fall back to the slot timestamp.
 With `SHINE_TRACE_SMD_ACTIONS=1`, sparse player pose samples report action and
 frame progression. New behavior still requires runtime verification.
 
+After the user observed players snapping backward during leg animation,
+inspection of `UpdateAndQueueSmdModel` (`0x2001ac40`) confirms that, when
+entity flags lack `0x800`, the original clears animated translation X and Y
+on bone index 0 before building the hierarchy. The Rust world-entity rigid
+path now does the same, retaining the root's base translation, animated Z,
+and rotations. Entities with `0x800`, including the first-person weapon
+path, retain all animated translation. A shipped `kc_301f`/`walking_legs` test
+checks the per-vertex offset; this has not yet been visually verified. Other
+causes of snapping, including approximate action transitions, remain possible.
+
 ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
 frames 50..60, and points at the event table `0x10190dc8`: that table specifies
 frame 51 and callback `0x1011d190`. The client firing-animation function

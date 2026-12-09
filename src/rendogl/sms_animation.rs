@@ -197,7 +197,17 @@ mod tests {
         let skeleton = model.skeleton.as_ref().unwrap();
         let first = skeleton.animated_rigid_vertices(&model.vertices, action, 0, 1, 0.).unwrap();
         let later = skeleton.animated_rigid_vertices(&model.vertices, action, 10, 11, 0.5).unwrap();
+        let world = skeleton.animated_world_rigid_vertices(&model.vertices, action, 10, 11, 0.5).unwrap();
         assert_ne!(first, later);
         assert!(first.iter().chain(&later).flatten().all(|v| v.is_finite()));
+        let mapping = super::super::sma::bind_tracks(action, &skeleton.bone_names).unwrap();
+        let root_track = action.tracks.iter().zip(mapping).find(|(_, bone)| *bone == 0).unwrap().0;
+        let (_, root_translation) = super::super::sma::sample_track(root_track, 10, 11, 0.5, skeleton.scale).unwrap();
+        assert!(root_translation[0].abs() + root_translation[1].abs() > 0.01);
+        for (free, fixed) in later.iter().zip(&world) {
+            assert!((free[0] - fixed[0] - root_translation[0]).abs() < 0.001);
+            assert!((free[1] - fixed[1] - root_translation[1]).abs() < 0.001);
+            assert!((free[2] - fixed[2]).abs() < 0.001);
+        }
     }
 }

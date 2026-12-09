@@ -209,12 +209,34 @@ impl Skeleton {
         action: &super::sma::Action, frame: u16, next_frame: u16, fraction: f32)
         -> Result<Vec<[f32; 3]>, &'static str>
     {
+        self.animated_rigid_vertices_impl(vertices, action, frame, next_frame, fraction, false)
+    }
+
+    /// World entities use the submitted entity origin for horizontal movement.
+    /// Like UpdateAndQueueSmdModel, suppress bone 0's animated X/Y offset while
+    /// retaining its base translation, vertical animation, and rotation.
+    pub fn animated_world_rigid_vertices(&self, vertices: &[[f32; 3]],
+        action: &super::sma::Action, frame: u16, next_frame: u16, fraction: f32)
+        -> Result<Vec<[f32; 3]>, &'static str>
+    {
+        self.animated_rigid_vertices_impl(vertices, action, frame, next_frame, fraction, true)
+    }
+
+    fn animated_rigid_vertices_impl(&self, vertices: &[[f32; 3]],
+        action: &super::sma::Action, frame: u16, next_frame: u16, fraction: f32, world: bool)
+        -> Result<Vec<[f32; 3]>, &'static str>
+    {
         let bones = self.pose_bones.as_ref().ok_or("unsupported bind components")?;
         let mapping = super::sma::bind_tracks(action, &self.bone_names)?;
         let mut animated = vec![([0.;3], [0.;3]); bones.len()];
         for (track, index) in action.tracks.iter().zip(mapping) {
             animated[index] = super::sma::sample_track(track, frame, next_frame, fraction, self.scale)
                 .ok_or("unsupported animation track")?;
+        }
+        if world {
+            let root = animated.first_mut().ok_or("missing root bone")?;
+            root.1[0] = 0.;
+            root.1[1] = 0.;
         }
         let matrices = pose_matrices(bones, &animated)?;
         if matrices.len() != self.vertex_ranges.len() { return Err("bone count mismatch"); }
