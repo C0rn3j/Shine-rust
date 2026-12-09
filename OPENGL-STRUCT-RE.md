@@ -459,7 +459,7 @@ alpha mode zero. The supported scripted base layers therefore use white in the
 preview; direct-image fallback still uses approximate vertex colors. This is
 static evidence, not an in-game comparison. The extracted map test
 classifies 21 direct, 4862 supported scripted, 198 omitted zero-alpha clip
-records, 112 flare-omitted fallbacks, 15 frozen-sequence fallbacks, and 367 unsupported scripted
+records, 112 flare-omitted fallbacks, 19 frozen-sequence fallbacks, and 363 unsupported scripted
 texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives
 in that subset are accepted as approximations, not fully implemented. It skips
 other script-defined and flag-4 materials, substitutes
@@ -480,6 +480,8 @@ numbers and loads them ascending from the first. The preview recognizes a
 bounded lightmap-then-diffuse sequence form and substitutes its first frame;
 it does not animate. The extracted `TeleDownN02` script and its first
 `T14/tlpr01b0` texture were checked offline, not against runtime output.
+The extracted `tablo1` script and `scifi/stab1` source were also checked;
+its recognized static environment overlay remains enabled in the preview.
 
 The extracted `TlN03` effect is an unlit single texture layer using
 `SRC_ALPHA ONE_MINUS_SRC_ALPHA` and fixed alpha 0.3. The preview recognizes

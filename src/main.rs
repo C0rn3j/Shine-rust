@@ -4574,6 +4574,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                         .map(|(name, alpha)| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: false }, None, false, Some(alpha))))
                                                     .or_else(|| shine_launcher::rendogl::resource::first_frame_wall_sequence(script)
                                                         .map(|base| { frozen_sequences += 1; (base, None, false, None) }))
+                                                    .or_else(|| shine_launcher::rendogl::resource::first_frame_environment_wall_sequence(script)
+                                                        .map(|(base, overlay)| { frozen_sequences += 1; (base, Some(overlay), false, None) }))
                                             } else {
                                                 shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, false)
                                                     .map(|name| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true }, None, false, None))

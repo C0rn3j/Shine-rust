@@ -82,9 +82,7 @@ pub fn translucent_glass_wall_script(tokens: &[String]) -> Option<(Vec<u8>, f32)
     Some((normalize_archive_texture_name(name.as_bytes())?, alpha))
 }
 
-/// Approximate a recognized lightmapped numbered sequence by its first frame.
-/// The remaining sequence is deliberately not executed or claimed equivalent.
-pub fn first_frame_wall_sequence(tokens: &[String]) -> Option<WallScriptTexture> {
+fn rewrite_first_wall_sequence_frame(tokens: &[String]) -> Option<Vec<String>> {
     let start = tokens.iter().position(|t| t == "sequence")?;
     let part = tokens.get(start..start.checked_add(9)?)?;
     let words: Vec<&str> = part.iter().map(String::as_str).collect();
@@ -107,10 +105,25 @@ pub fn first_frame_wall_sequence(tokens: &[String]) -> Option<WallScriptTexture>
     rewritten.extend(["map".to_string(), "=".to_string(), String::from_utf8(name).ok()?]);
     if blend_before { rewritten.extend_from_slice(&tokens[start - 2..start]); }
     rewritten.extend_from_slice(&tokens[start + 10..]);
+    Some(rewritten)
+}
+
+/// Approximate a recognized lightmapped numbered sequence by its first frame.
+/// The remaining sequence is deliberately not executed or claimed equivalent.
+pub fn first_frame_wall_sequence(tokens: &[String]) -> Option<WallScriptTexture> {
+    let rewritten = rewrite_first_wall_sequence_frame(tokens)?;
     let material = wall_script_texture(&rewritten)?;
     // Restrict the approximation to the observed lightmap-then-diffuse form.
     if !material.use_lightmap || !rewritten.iter().any(|t| t == "$lightmap") { return None; }
     Some(material)
+}
+
+/// Same first-frame approximation for the observed lightmapped sequence with
+/// a separately rendered, static environment overlay.
+pub fn first_frame_environment_wall_sequence(tokens: &[String])
+    -> Option<(WallScriptTexture, EnvironmentWallOverlay)>
+{
+    environment_wall_script(&rewrite_first_wall_sequence_frame(tokens)?)
 }
 
 /// Conservative preview of one opaque static map. A small subset of Params
@@ -746,6 +759,31 @@ mod tests {
         ] {
             assert!(first_frame_wall_sequence(&tokens(&bad)).is_none());
         }
+    }
+
+    #[test]
+    fn sequence_wall_environment_preserves_overlay_and_rejects_extra_effects() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let script = "Params ( Material = metal ) Layer '0' ( Map = $lightmap ) Layer '1' ( Sequence ( Maps = scifi/stab#1_6 Time = 0.3 Loop ) Blend 'DST_COLOR ZERO' ) Layer '2' ( Map = env/chrome TexGen = Environment Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' AlphaGen 'Fixed' ( 0.1 ) TcMod ( Scale ( UScale = .7 VScale = 1.2 ) ) )";
+        let (base, overlay) = first_frame_environment_wall_sequence(&tokens(script)).unwrap();
+        assert_eq!(base.name, b"scifi/stab1");
+        assert_eq!(overlay, EnvironmentWallOverlay { name: b"env/chrome".to_vec(), alpha: 0.1, scale: [0.7, 1.2] });
+        assert!(first_frame_environment_wall_sequence(&tokens(&script.replace("0.3", "0"))).is_none());
+        assert!(first_frame_environment_wall_sequence(&tokens(&script.replace("Environment", "SphereMap"))).is_none());
+        assert!(first_frame_environment_wall_sequence(&tokens(&script.replace("Loop", "Loop Random = 1"))).is_none());
+    }
+
+    #[test]
+    fn shipped_monitor_sequence_overlay_when_available() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.join("Effectors").is_dir() || !data.join("Textures/scifi.stx").is_file() { return; }
+        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let (base, overlay) = first_frame_environment_wall_sequence(scripts.get("tablo1").unwrap()).unwrap();
+        assert_eq!(base.name, b"scifi/stab1");
+        assert_eq!(overlay.name, b"env/chrome");
+        let source = load_named_texture_source(&data.join("Textures"), b"scifi/stab1",
+            32 * 1024 * 1024, 32 * 1024 * 1024).unwrap();
+        assert!(source.width > 0 && source.height > 0);
     }
 
     #[test]
