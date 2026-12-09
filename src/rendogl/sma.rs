@@ -69,9 +69,27 @@ pub fn supported_player_loop(flags: u32, first: u32, last: u32, loop_first: u32,
 pub fn supported_player_transition(flags: u32, first: u32, last: u32, loop_first: u32,
     loop_last: u32, events: u32, slot: u32) -> bool
 {
-    flags == 0x41 && first <= 65535 && last <= 65535
+    ((flags == 0x41 && slot == 1) || (flags == 0x241 && slot == 3))
+        && first <= 65535 && last <= 65535
         && loop_first == u32::MAX && loop_last == u32::MAX
-        && events == 0 && slot == 1
+        && events == 0
+}
+
+/// Approximate player layering: prefer an active running-legs transition over
+/// the base slot. No arbitrary multi-slot or additive blending is attempted.
+pub fn player_preview_slot<'a>(slots: &'a [PoseSlot], actions: &[Action]) -> Result<&'a PoseSlot, &'static str> {
+    if slots.is_empty() { return Err("no action slots"); }
+    if slots.len() == 1 { return Ok(&slots[0]); }
+    if slots.len() == 2 {
+        let running = slots.iter().position(|slot| {
+            slot.flags & 0x2f0 == 0x240
+                && actions.get(slot.action_index).is_some_and(|a| a.name.eq_ignore_ascii_case(b"running_legs"))
+        });
+        if let Some(index) = running {
+            return Ok(if slots[index].flags & 8 != 0 { &slots[index] } else { &slots[1 - index] });
+        }
+    }
+    Err("multiple action slots")
 }
 
 /// OpenSmdAnimationAction rejects an active action of the same name when the
@@ -94,9 +112,25 @@ fn player_loop_gate_rejects_unmodeled_action_semantics() {
     assert!(supported_player_transition(0x41, 0, 10, u32::MAX, u32::MAX, 0, 1));
     assert!(!supported_player_transition(0x41, 0, 10, u32::MAX, u32::MAX, 1, 1));
     assert!(!supported_player_transition(0x21, 0, 10, u32::MAX, u32::MAX, 0, 2));
+    assert!(supported_player_transition(0x241, 0, 10, u32::MAX, u32::MAX, 0, 3));
+    assert!(!supported_player_transition(0x241, 0, 10, u32::MAX, u32::MAX, 0, 2));
     assert!(rejects_active_duplicate(0x41, b"staying_legs", b"STAYING_LEGS"));
     assert!(!rejects_active_duplicate(0x40, b"staying_legs", b"staying_legs"));
     assert!(!rejects_active_duplicate(0x41, b"walking_legs", b"staying_legs"));
+}
+
+#[cfg(test)]
+#[test]
+fn player_preview_prefers_only_supported_running_transition() {
+    let action = |name: &[u8]| Action { name: name.to_vec(), track_count: 0, frame_time: None, tracks: vec![] };
+    let actions = vec![action(b"staying_legs"), action(b"running_legs"), action(b"firing_pistol")];
+    let slot = |action_index, flags| PoseSlot { action_index, flags, frame: 2, next_frame: 3, blend_mode: 0, fraction: 0.5 };
+    let mut slots = vec![slot(0, 8), slot(1, 0x249)];
+    assert_eq!(player_preview_slot(&slots, &actions).unwrap().action_index, 1);
+    slots[1].flags &= !8;
+    assert_eq!(player_preview_slot(&slots, &actions).unwrap().action_index, 0);
+    slots[1] = slot(2, 0x249);
+    assert!(player_preview_slot(&slots, &actions).is_err());
 }
 
 /// Invalid or unavailable timing deliberately falls back to the current frame.
@@ -109,6 +143,12 @@ pub fn pose_fraction(current: f32, next: f32, now: f32) -> f32 {
 }
 
 pub fn parse_pose_slots(state: &[u8], action_count: usize) -> Result<Vec<PoseSlot>, &'static str> {
+    parse_pose_slots_at(state, action_count, None)
+}
+
+/// When supplied, render_time is the current scene time, rather than the
+/// timestamp last saved into the slot by the action updater.
+pub fn parse_pose_slots_at(state: &[u8], action_count: usize, render_time: Option<f32>) -> Result<Vec<PoseSlot>, &'static str> {
     if state.len() < 0x114 { return Err("short animation state"); }
     let mut slots = Vec::new();
     for i in 0..4 {
@@ -124,7 +164,8 @@ pub fn parse_pose_slots(state: &[u8], action_count: usize) -> Result<Vec<PoseSlo
         }
         slots.push(PoseSlot { action_index: index, frame: frame as u16,
             next_frame: next as u16, flags: word(12), blend_mode: word(0x3c),
-            fraction: pose_fraction(f32::from_bits(word(0x28)), f32::from_bits(word(0x2c)), f32::from_bits(word(0x30))) });
+            fraction: pose_fraction(f32::from_bits(word(0x28)), f32::from_bits(word(0x2c)),
+                render_time.filter(|v| v.is_finite()).unwrap_or_else(|| f32::from_bits(word(0x30)))) });
     }
     Ok(slots)
 }
@@ -226,6 +267,12 @@ fn pose_slots_are_bounded_and_keep_action_identity() {
     }]);
     assert!(parse_pose_slots(&state, 1).is_err());
     assert!(parse_pose_slots(&state[..0x113], 2).is_err());
+    put(&mut state, 0x14 + 0x28, 1f32.to_bits());
+    put(&mut state, 0x14 + 0x2c, 2f32.to_bits());
+    put(&mut state, 0x14 + 0x30, 1.25f32.to_bits());
+    assert_eq!(parse_pose_slots(&state, 2).unwrap()[0].fraction, 0.25);
+    assert_eq!(parse_pose_slots_at(&state, 2, Some(1.75)).unwrap()[0].fraction, 0.75);
+    assert_eq!(parse_pose_slots_at(&state, 2, Some(f32::NAN)).unwrap()[0].fraction, 0.25);
 }
 
 #[cfg(test)]

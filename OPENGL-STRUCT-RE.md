@@ -725,6 +725,23 @@ can differ between those assets. A test binds the shared `walking_legs` to
 `kc_301f` and produces distinct finite rigid poses. Neither the new shared-SMS
 draw path nor visually correct player motion has yet been confirmed in-game.
 
+The following user trace reached the rigid path for both `kc_301f` and `lr300`
+but the user observed no motion. A captured slot-3 start with flags `0x241`
+uses the `running_legs` string at ShineEng VA `0x1016d930`. The opt-in stub now
+accepts that specific callback-driven, no-event transition and, when combined
+with one base slot, temporarily previews the running track as the whole rigid
+pose. This is a visual approximation, not the original mode-7 layer blend;
+callback and mode-7 timing are not fully reproduced. Other multiple-slot
+combinations still fall back.
+
+RendOGL `RenderWorldFrame` copies the frame input into globals beginning at
+`0x204be2f8`; `UpdateAndQueueSmdModel` passes `0x204be370` as the pose sample
+time. Thus the original uses frame input +0x78, not the slot's last-saved
+timestamp, for interpolation. The Rust preview now uses this scene time with
+its existing bounded fraction; invalid times fall back to the slot timestamp.
+With `SHINE_TRACE_SMD_ACTIONS=1`, sparse player pose samples report action and
+frame progression. New behavior still requires runtime verification.
+
 ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
 frames 50..60, and points at the event table `0x10190dc8`: that table specifies
 frame 51 and callback `0x1011d190`. The client firing-animation function

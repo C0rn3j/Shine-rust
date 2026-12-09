@@ -2154,10 +2154,11 @@ unsafe fn start_weapon_action(
         return 0;
     }
     if player_experiment && !shine_launcher::rendogl::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
-        && !shine_launcher::rendogl::sma::supported_player_transition(a3, a4, a5, a6, a7, a8, a11) {
+        && !(shine_launcher::rendogl::sma::supported_player_transition(a3, a4, a5, a6, a7, a8, a11)
+            && (a3 != 0x241 || name.eq_ignore_ascii_case(b"running_legs"))) {
         // A replacement in the same slot must not leave the old experimental
         // player loop visible indefinitely. Clear only a slot owned by us.
-        if a11 == 1 { rust_model_clear_actions(this, a1, 1); }
+        if a11 == 1 || a11 == 3 { rust_model_clear_actions(this, a1, a11 as i32); }
         return 0;
     }
     let Some((action_index, frame_time)) = action_info else { return 0; };
@@ -4517,6 +4518,9 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
             f32::from_bits(ptr::read_unaligned(frame_input.add(11))),
             f32::from_bits(ptr::read_unaligned(frame_input.add(12))),
         ];
+        // RenderWorldFrame copies input +0x78 to the scene clock used by
+        // BindSmdActionSlotsAndApplyPose (RendOGL 0x2001acaf).
+        let render_time = f32::from_bits(ptr::read_unaligned(frame_input.add(0x1e)));
         let entity_count = ptr::read_unaligned(frame_input.add(0x23)) as usize;
         let entities_ptr = ptr::read_unaligned(frame_input.add(0x24)) as *const u32;
         static LOGGED_INPUT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -4834,11 +4838,23 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     && !model.sma_actions.is_empty()
                                 {
                                     let state = std::slice::from_raw_parts(entity.add(0x19c), 0x114);
-                                    let result = shine_launcher::rendogl::sma::parse_pose_slots(state, model.sma_actions.len())
+                                    let result = shine_launcher::rendogl::sma::parse_pose_slots_at(state, model.sma_actions.len(), Some(render_time))
                                         .and_then(|slots| {
-                                            if slots.is_empty() { return Err("no action slots"); }
-                                            if slots.len() != 1 { return Err("multiple action slots"); }
-                                            let slot = slots[0];
+                                            let slot = if pass == 0 {
+                                                *shine_launcher::rendogl::sma::player_preview_slot(&slots, &model.sma_actions)?
+                                            } else {
+                                                if slots.is_empty() { return Err("no action slots"); }
+                                                if slots.len() != 1 { return Err("multiple action slots"); }
+                                                slots[0]
+                                            };
+                                            if pass == 0 && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+                                                static POSE_SAMPLES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+                                                let sample = POSE_SAMPLES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                                if sample % 60 == 0 && sample < 7680 {
+                                                    log(&format!("Rust renderer: player pose sample model={:?} entity={entity:p} action={} frame={} next={} fraction={} render_time={render_time}",
+                                                        String::from_utf8_lossy(&model.name), slot.action_index + 1, slot.frame, slot.next_frame, slot.fraction));
+                                                }
+                                            }
                                             if pass == 1 && (slot.blend_mode != 0 || slot.flags & 0xf0 != 0) {
                                                 return Err("unsupported weapon blend");
                                             }
