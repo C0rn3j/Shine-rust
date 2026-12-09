@@ -9,12 +9,17 @@ use std::path::{Path, PathBuf};
 pub const FIRST_TRACK: u8 = 2;
 pub const LAST_TRACK: u8 = 8;
 
-/// Resolve a physical CD track number; track 1 is not an audio file.
-pub fn track_path(game_directory: &Path, track: u8) -> Option<PathBuf> {
+/// Resolve a physical CD track number inside a `Data/Music` directory; track 1 is not an audio file.
+pub fn track_path_in_dir(music_dir: &Path, track: u8) -> Option<PathBuf> {
     if !(FIRST_TRACK..=LAST_TRACK).contains(&track) {
         return None;
     }
-    Some(game_directory.join("Data").join("Music").join(format!("track{track:02}.ogg")))
+    Some(music_dir.join(format!("track{track:02}.ogg")))
+}
+
+/// Resolve a physical CD track number; track 1 is not an audio file.
+pub fn track_path(game_directory: &Path, track: u8) -> Option<PathBuf> {
+    track_path_in_dir(&game_directory.join("Data").join("Music"), track)
 }
 
 /// Decode interleaved signed 16-bit PCM. The caller owns audio-device playback.
@@ -40,11 +45,15 @@ pub fn decode_vorbis<R: Read + Seek>(reader: R) -> Result<DecodedTrack, String> 
     Ok(DecodedTrack { channels, sample_rate, samples })
 }
 
-pub fn load_track(game_directory: &Path, track: u8) -> Result<DecodedTrack, String> {
-    let path = track_path(game_directory, track)
+pub fn load_track_from_dir(music_dir: &Path, track: u8) -> Result<DecodedTrack, String> {
+    let path = track_path_in_dir(music_dir, track)
         .ok_or_else(|| format!("unsupported CD track {track}"))?;
     let file = File::open(&path).map_err(|error| format!("{}: {error}", path.display()))?;
     decode_vorbis(BufReader::new(file)).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+pub fn load_track(game_directory: &Path, track: u8) -> Result<DecodedTrack, String> {
+    load_track_from_dir(&game_directory.join("Data").join("Music"), track)
 }
 
 #[cfg(test)]
@@ -57,8 +66,10 @@ mod tests {
         let root = Path::new("game");
         assert_eq!(track_path(root, 2), Some(root.join("Data/Music/track02.ogg")));
         assert_eq!(track_path(root, 8), Some(root.join("Data/Music/track08.ogg")));
+        assert_eq!(track_path_in_dir(Path::new("../Data/Music"), 2), Some(PathBuf::from("../Data/Music/track02.ogg")));
         for track in [0, 1, 9, 255] {
             assert_eq!(track_path(root, track), None);
+            assert_eq!(track_path_in_dir(Path::new("../Data/Music"), track), None);
         }
     }
 

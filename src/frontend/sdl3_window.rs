@@ -170,6 +170,10 @@ extern "C" {
         userdata: *mut c_void,
     ) -> *mut c_void;
     fn SDL_PutAudioStreamData(stream: *mut c_void, buf: *const c_void, len: c_int) -> bool;
+    fn SDL_GetAudioStreamQueued(stream: *mut c_void) -> c_int;
+    fn SDL_ClearAudioStream(stream: *mut c_void) -> bool;
+    fn SDL_SetAudioStreamGain(stream: *mut c_void, gain: f32) -> bool;
+    fn SDL_PauseAudioStreamDevice(stream: *mut c_void) -> bool;
     fn SDL_ResumeAudioStreamDevice(stream: *mut c_void) -> bool;
     fn SDL_DestroyAudioStream(stream: *mut c_void);
 }
@@ -205,6 +209,10 @@ mod win_sdl3 {
             *mut c_void,
         ) -> *mut c_void,
         pub put_audio_stream_data: unsafe extern "C" fn(*mut c_void, *const c_void, c_int) -> bool,
+        pub get_audio_stream_queued: unsafe extern "C" fn(*mut c_void) -> c_int,
+        pub clear_audio_stream: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub set_audio_stream_gain: unsafe extern "C" fn(*mut c_void, f32) -> bool,
+        pub pause_audio_stream_device: unsafe extern "C" fn(*mut c_void) -> bool,
         pub resume_audio_stream_device: unsafe extern "C" fn(*mut c_void) -> bool,
         pub destroy_audio_stream: unsafe extern "C" fn(*mut c_void),
     }
@@ -247,6 +255,10 @@ mod win_sdl3 {
                     poll_event: sym(dll, b"SDL_PollEvent\0")?,
                     open_audio_device_stream: sym(dll, b"SDL_OpenAudioDeviceStream\0")?,
                     put_audio_stream_data: sym(dll, b"SDL_PutAudioStreamData\0")?,
+                    get_audio_stream_queued: sym(dll, b"SDL_GetAudioStreamQueued\0")?,
+                    clear_audio_stream: sym(dll, b"SDL_ClearAudioStream\0")?,
+                    set_audio_stream_gain: sym(dll, b"SDL_SetAudioStreamGain\0")?,
+                    pause_audio_stream_device: sym(dll, b"SDL_PauseAudioStreamDevice\0")?,
                     resume_audio_stream_device: sym(dll, b"SDL_ResumeAudioStreamDevice\0")?,
                     destroy_audio_stream: sym(dll, b"SDL_DestroyAudioStream\0")?,
                 })
@@ -335,6 +347,26 @@ unsafe fn SDL_OpenAudioDeviceStream(
 #[allow(non_snake_case)]
 unsafe fn SDL_PutAudioStreamData(stream: *mut c_void, buf: *const c_void, len: c_int) -> bool {
     win_sdl3::api().map(|a| (a.put_audio_stream_data)(stream, buf, len)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_GetAudioStreamQueued(stream: *mut c_void) -> c_int {
+    win_sdl3::api().map(|a| (a.get_audio_stream_queued)(stream)).unwrap_or(0)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_ClearAudioStream(stream: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.clear_audio_stream)(stream)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_SetAudioStreamGain(stream: *mut c_void, gain: f32) -> bool {
+    win_sdl3::api().map(|a| (a.set_audio_stream_gain)(stream, gain)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_PauseAudioStreamDevice(stream: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.pause_audio_stream_device)(stream)).unwrap_or(false)
 }
 #[cfg(target_os = "windows")]
 #[allow(non_snake_case)]
@@ -853,6 +885,14 @@ fn parse_ini_i32(cfg: &Config, section: &[u8], key: &[u8], default: i32) -> i32 
     cfg.get(section, key)
         .and_then(|v| std::str::from_utf8(v).ok())
         .and_then(|s| s.trim().parse::<i32>().ok())
+        .unwrap_or(default)
+}
+
+fn parse_ini_f32(cfg: &Config, section: &[u8], key: &[u8], default: f32) -> f32 {
+    cfg.get(section, key)
+        .and_then(|v| std::str::from_utf8(v).ok())
+        .and_then(|s| s.trim().parse::<f32>().ok())
+        .filter(|v| v.is_finite())
         .unwrap_or(default)
 }
 
@@ -1482,6 +1522,208 @@ unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elaps
     glViewport(0, 0, win_w, win_h);
 }
 
+const MUSIC_TARGET_QUEUE_BYTES: usize = 512 * 1024;
+const MUSIC_CHUNK_BYTES: usize = 128 * 1024;
+
+struct MenuMusicPlayer {
+    music_dir: Option<PathBuf>,
+    enabled: bool,
+    volume: f32,
+    current_track: Option<u8>,
+    looping: bool,
+    paused: bool,
+    pending_decode: Option<std::sync::mpsc::Receiver<(u8, Result<crate::engine::music::DecodedTrack, String>)>>,
+    pcm_bytes: Vec<u8>,
+    cursor: usize,
+    audio_stream: *mut c_void,
+}
+
+impl MenuMusicPlayer {
+    fn new(music_dir: Option<PathBuf>, enabled: bool, volume: f32) -> Self {
+        let clamped = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 1.0 };
+        Self {
+            music_dir,
+            enabled,
+            volume: clamped,
+            current_track: None,
+            looping: false,
+            paused: false,
+            pending_decode: None,
+            pcm_bytes: Vec::new(),
+            cursor: 0,
+            audio_stream: std::ptr::null_mut(),
+        }
+    }
+
+    fn play(&mut self, track: u8, looping: bool) {
+        if !self.enabled {
+            return;
+        }
+        let Some(dir) = self.music_dir.clone() else {
+            return;
+        };
+        if crate::engine::music::track_path_in_dir(&dir, track).is_none() {
+            return;
+        }
+        self.stop();
+        self.current_track = Some(track);
+        self.looping = looping;
+        self.paused = false;
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.pending_decode = Some(rx);
+        std::thread::spawn(move || {
+            let result = crate::engine::music::load_track_from_dir(&dir, track);
+            let _ = tx.send((track, result));
+        });
+    }
+
+    fn stop(&mut self) {
+        self.pending_decode = None;
+        self.pcm_bytes.clear();
+        self.cursor = 0;
+        self.current_track = None;
+        self.paused = false;
+        if !self.audio_stream.is_null() {
+            unsafe {
+                SDL_ClearAudioStream(self.audio_stream);
+                SDL_DestroyAudioStream(self.audio_stream);
+            }
+            self.audio_stream = std::ptr::null_mut();
+        }
+    }
+
+    fn pause(&mut self) {
+        if !self.paused {
+            self.paused = true;
+            if !self.audio_stream.is_null() {
+                unsafe {
+                    SDL_PauseAudioStreamDevice(self.audio_stream);
+                }
+            }
+        }
+    }
+
+    fn resume(&mut self) {
+        if self.paused {
+            self.paused = false;
+            if !self.audio_stream.is_null() && self.volume > 0.0 {
+                unsafe {
+                    SDL_ResumeAudioStreamDevice(self.audio_stream);
+                }
+            }
+        }
+    }
+
+    fn set_volume(&mut self, volume: f32) {
+        let clamped = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 0.0 };
+        let prev = self.volume;
+        self.volume = clamped;
+        if !self.audio_stream.is_null() {
+            unsafe {
+                SDL_SetAudioStreamGain(self.audio_stream, self.volume);
+                if self.volume == 0.0 && prev != 0.0 {
+                    SDL_PauseAudioStreamDevice(self.audio_stream);
+                } else if self.volume > 0.0 && prev == 0.0 && !self.paused {
+                    SDL_ResumeAudioStreamDevice(self.audio_stream);
+                }
+            }
+        }
+    }
+
+    fn feed_chunks(&mut self) {
+        if self.audio_stream.is_null() || self.pcm_bytes.is_empty() {
+            return;
+        }
+        unsafe {
+            while SDL_GetAudioStreamQueued(self.audio_stream) < MUSIC_TARGET_QUEUE_BYTES as c_int {
+                if self.cursor >= self.pcm_bytes.len() {
+                    if self.looping {
+                        self.cursor = 0;
+                    } else {
+                        break;
+                    }
+                }
+                let end = (self.cursor + MUSIC_CHUNK_BYTES).min(self.pcm_bytes.len());
+                let chunk = &self.pcm_bytes[self.cursor..end];
+                if !SDL_PutAudioStreamData(self.audio_stream, chunk.as_ptr().cast(), chunk.len() as c_int) {
+                    break;
+                }
+                self.cursor = end;
+            }
+        }
+    }
+
+    fn update(&mut self) {
+        if let Some(rx) = &self.pending_decode {
+            match rx.try_recv() {
+                Ok((track, Ok(decoded))) => {
+                    self.pending_decode = None;
+                    if self.current_track == Some(track) && !decoded.samples.is_empty() {
+                        let mut bytes = Vec::with_capacity(decoded.samples.len() * 2);
+                        for sample in decoded.samples {
+                            bytes.extend_from_slice(&sample.to_le_bytes());
+                        }
+                        self.pcm_bytes = bytes;
+                        self.cursor = 0;
+                        let spec = SdlAudioSpec {
+                            format: SDL_AUDIO_S16,
+                            channels: i32::from(decoded.channels),
+                            freq: decoded.sample_rate as i32,
+                        };
+                        unsafe {
+                            let stream = SDL_OpenAudioDeviceStream(
+                                SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
+                                &spec,
+                                std::ptr::null(),
+                                std::ptr::null_mut(),
+                            );
+                            if !stream.is_null() {
+                                SDL_SetAudioStreamGain(stream, self.volume);
+                                self.audio_stream = stream;
+                                self.feed_chunks();
+                                if !self.paused && self.volume > 0.0 {
+                                    SDL_ResumeAudioStreamDevice(stream);
+                                }
+                            } else {
+                                eprintln!("Shine: menu music audio stream failed: {}", sdl_error_string());
+                                self.current_track = None;
+                                self.pcm_bytes.clear();
+                            }
+                        }
+                    }
+                }
+                Ok((track, Err(err))) => {
+                    self.pending_decode = None;
+                    if self.current_track == Some(track) {
+                        self.current_track = None;
+                    }
+                    eprintln!("Shine: menu music track {track:02} skipped: {err}");
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.pending_decode = None;
+                }
+            }
+        }
+
+        if !self.audio_stream.is_null() && !self.paused && self.volume > 0.0 {
+            self.feed_chunks();
+            if !self.looping && self.cursor >= self.pcm_bytes.len() {
+                let queued = unsafe { SDL_GetAudioStreamQueued(self.audio_stream) };
+                if queued <= 0 {
+                    self.stop();
+                }
+            }
+        }
+    }
+}
+
+impl Drop for MenuMusicPlayer {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
 /// Owned SDL3 window and OpenGL context on Linux.
 pub struct Sdl3Window {
     window: *mut c_void,
@@ -1507,6 +1749,7 @@ pub struct Sdl3Window {
     mouse_vx: f32,
     mouse_vy: f32,
     start_time: Instant,
+    music: MenuMusicPlayer,
 }
 
 impl Sdl3Window {
@@ -1566,6 +1809,17 @@ impl Sdl3Window {
             };
             let shine_ini = Config::parse_text_lenient(&read_bin_file("Shine.ini"));
             let welcome_show_next = parse_ini_i32(&shine_ini, b"Player", b"WelcomeWin", 1) != 0;
+            let no_cd_arg = std::env::args_os().any(|arg| {
+                let s = arg.to_string_lossy();
+                s.eq_ignore_ascii_case("-nocdaudio") || s.eq_ignore_ascii_case("-nosound")
+            });
+            let no_sound_ini = parse_ini_i32(&shine_ini, b"Sound", b"NoSound", 0) != 0;
+            let cd_volume = parse_ini_f32(&shine_ini, b"Sound", b"cdvolume", 1.0);
+            let music = MenuMusicPlayer::new(
+                find_data_subdir("Music"),
+                !no_cd_arg && !no_sound_ini,
+                cd_volume,
+            );
             Ok(Self {
                 window,
                 gl_context,
@@ -1593,8 +1847,17 @@ impl Sdl3Window {
                 mouse_vx: -1.0,
                 mouse_vy: -1.0,
                 start_time: Instant::now(),
+                music,
             })
         }
+    }
+
+    fn start_menu_music(&mut self) {
+        self.music.play(crate::engine::music::FIRST_TRACK, true);
+    }
+
+    fn update_music(&mut self) {
+        self.music.update();
     }
 
     fn push_console_line(&mut self, line: String) {
@@ -1636,6 +1899,35 @@ impl Sdl3Window {
             loop_state.quit_requested = true;
         } else if let Some(rest) = cmd.strip_prefix("echo ") {
             self.push_console_line(rest.to_string());
+        } else if lower == "cd stop" {
+            self.music.stop();
+            self.push_console_line("CD audio stopped.".to_string());
+        } else if lower == "cd pause" {
+            self.music.pause();
+            self.push_console_line("CD audio paused.".to_string());
+        } else if lower == "cd resume" {
+            self.music.resume();
+            self.push_console_line("CD audio resumed.".to_string());
+        } else if let Some(arg) = lower.strip_prefix("cd play ").or_else(|| lower.strip_prefix("cd loop ")) {
+            let looping = lower.starts_with("cd loop ");
+            match arg.trim().parse::<u8>() {
+                Ok(track) if (crate::engine::music::FIRST_TRACK..=crate::engine::music::LAST_TRACK).contains(&track) => {
+                    self.music.play(track, looping);
+                    self.push_console_line(format!("Playing track {track:02} (loop={looping})."));
+                }
+                _ => self.push_console_line(format!(
+                    "Usage: cd play <{}-{}>",
+                    crate::engine::music::FIRST_TRACK,
+                    crate::engine::music::LAST_TRACK
+                )),
+            }
+        } else if let Some(arg) = lower.strip_prefix("cd volume ") {
+            if let Ok(vol) = arg.trim().parse::<f32>() {
+                self.music.set_volume(vol);
+                self.push_console_line(format!("CD volume set to {:.2}.", self.music.volume));
+            } else {
+                self.push_console_line("Usage: cd volume <0.0-1.0>".to_string());
+            }
         } else {
             engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
             engine_state.command_buffer.push(b'\n');
@@ -2205,6 +2497,7 @@ impl Drop for Sdl3Window {
             if let Some(font) = &self.font {
                 glDeleteTextures(1, &font.texture.id);
             }
+            self.music.stop();
             if !self.gl_context.is_null() {
                 SDL_GL_DestroyContext(self.gl_context);
             }
@@ -2425,6 +2718,7 @@ pub fn run_native_sdl3_window(
             Err(err) => eprintln!("Shine: intro movie `{cmd}` skipped: {err}"),
         }
     }
+    window.start_menu_music();
     eprintln!(
         "Shine: opened SDL3 OpenGL window ({}x{}, fullscreen={}); press Esc or close window to exit",
         engine_state.display_mode.width,
@@ -2442,6 +2736,7 @@ pub fn run_native_sdl3_window(
         None,
         |st, eng| {
             window.poll_events(st, eng);
+            window.update_music();
             window.clear_and_swap();
         },
         || start.elapsed().as_secs_f64(),
@@ -2530,5 +2825,25 @@ mod tests {
                 b"nep\xf8\xedtele".to_vec(),
             ]
         );
+    }
+
+    #[test]
+    fn menu_music_player_clamps_volume_and_respects_disabled_flag() {
+        let cfg = Config::parse_text(b"[Sound]\ncdvolume = 0.75\nNoSound = 0\n").unwrap();
+        let vol = parse_ini_f32(&cfg, b"Sound", b"cdvolume", 1.0);
+        assert!((vol - 0.75).abs() < 1e-6);
+
+        let mut disabled = MenuMusicPlayer::new(Some(PathBuf::from("Data/Music")), false, 2.5);
+        assert!((disabled.volume - 1.0).abs() < 1e-6);
+        disabled.play(2, true);
+        assert_eq!(disabled.current_track, None);
+        assert!(disabled.pending_decode.is_none());
+
+        let mut player = MenuMusicPlayer::new(Some(PathBuf::from("Data/Music")), true, -0.5);
+        assert_eq!(player.volume, 0.0);
+        player.play(1, true); // track 1 is data track, not audio
+        assert_eq!(player.current_track, None);
+        player.set_volume(0.4);
+        assert!((player.volume - 0.4).abs() < 1e-6);
     }
 }
