@@ -458,8 +458,8 @@ batch colors with opaque white for RGB mode zero and leaves alpha opaque for
 alpha mode zero. The supported scripted base layers therefore use white in the
 preview; direct-image fallback still uses approximate vertex colors. This is
 static evidence, not an in-game comparison. The extracted map test
-classifies 21 direct, 4862 supported scripted, 198 omitted zero-alpha clip
-records, 112 flare-omitted fallbacks, 31 sequence scripts, and 351 unsupported scripted
+classifies 21 direct, 4934 supported scripted, 198 omitted zero-alpha clip
+records, 112 flare-omitted fallbacks, 31 sequence scripts, and 279 unsupported scripted
 texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives
 in that subset are accepted as approximations, not fully implemented. It skips
 other script-defined and flag-4 materials, substitutes
@@ -497,6 +497,10 @@ The extracted `LightingN17` sequence and its seven source textures were also
 checked offline. It uses the same additive pass; its `NoPortalBlend` and
 lighting metadata are not implemented. Portal behavior and appearance remain
 unverified.
+The extracted `LightingN04` black base and additive environment texture both
+load offline. The preview renders the environment layer additively with
+camera-dependent coordinates but omits the scripted turbulence; its
+appearance, coordinates and pass ordering have not been compared in-game.
 
 The extracted `TlN03` effect is an unlit single texture layer using
 `SRC_ALPHA ONE_MINUS_SRC_ALPHA` and fixed alpha 0.3. The preview recognizes

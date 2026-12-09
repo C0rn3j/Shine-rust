@@ -2074,7 +2074,7 @@ struct OwnedRendererModel {
     slv_lightmaps: Vec<Vec<u8>>,
     slv_lightmap_handles: Vec<u32>,
     slv_lightmap_upload_attempted: bool,
-    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool, bool, Option<f32>)>>,
+    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool)>, bool, bool, Option<f32>)>>,
     slv_invisible_materials: Vec<bool>,
     slv_sequences: Vec<Option<(Vec<(u32, i32, i32)>, f32)>>,
     slv_additive: Vec<bool>,
@@ -4624,7 +4624,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         sequences.push(sequence);
                                         let extra = match overlay {
                                             Some(overlay) => match load(&overlay.name) {
-                                                Some((id, _, _)) => Some(Some((id, overlay.alpha, overlay.scale))),
+                                                Some((id, _, _)) => Some(Some((id, overlay.alpha, overlay.scale, overlay.additive))),
                                                 None => None,
                                             },
                                             None => Some(None),

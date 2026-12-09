@@ -150,6 +150,8 @@ The observed unlit additive jump-arrow sequence also uses a separate preview
 pass; its ordering relative to glass and models is approximate and unverified.
 The observed `LightingN17` sequence uses the same pass, without its portal
 blend or map-compiler lighting effects.
+The `LightingN04` preview draws its additive environment layer over a black
+base, but omits its texture-coordinate turbulence.
 
 Set `SHINE_SMD_SKELETON=1` to replace supported SMD player entity meshes with a
 debug bone-and-joint visualization. The filter uses the shipped `players/`

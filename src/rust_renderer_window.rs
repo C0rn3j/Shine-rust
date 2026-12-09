@@ -531,7 +531,7 @@ impl WindowContext {
     pub unsafe fn draw_slv_preview(&mut self, screen_h: i32, vp: [i32; 4],
         fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3],
         meshes: &[shine_launcher::rendogl::slv_geometry::SurfaceMesh],
-        materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool, bool, Option<f32>)>], invisible: &[bool], animated: &[bool], additive: &[bool], lightmaps: &[u32]) -> Result<(), String>
+        materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool)>, bool, bool, Option<f32>)>], invisible: &[bool], animated: &[bool], additive: &[bool], lightmaps: &[u32]) -> Result<(), String>
     {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -543,7 +543,7 @@ impl WindowContext {
         }
         if materials.iter().flatten().any(|(id, w, h, _, overlay, _, _, alpha)| !self.registry_textures.contains(id) || *w <= 0 || *h <= 0
             || alpha.is_some_and(|a| !a.is_finite() || !(0.0..=1.0).contains(&a))
-            || overlay.is_some_and(|(id, alpha, scale)| !self.registry_textures.contains(&id)
+            || overlay.is_some_and(|(id, alpha, scale, _)| !self.registry_textures.contains(&id)
                 || !alpha.is_finite() || !(0.0..=1.0).contains(&alpha) || scale.iter().any(|v| !v.is_finite()))) {
             return Err("SLV material texture is invalid or not owned by this context".into());
         }
@@ -733,8 +733,13 @@ impl WindowContext {
         depth_func(0x0202); // EQUAL
         for mesh in meshes {
             if invisible.get(mesh.texture_info).copied().unwrap_or(false) { continue; }
-            let Some((_, _, _, _, Some((texture, alpha, scale)), _, _, _)) =
+            let Some((_, _, _, _, Some((texture, alpha, scale, additive_overlay)), _, _, _)) =
                 materials.get(mesh.texture_info).copied().flatten() else { continue; };
+            if additive_overlay {
+                (gl.ui.blend_func)(1, 1); // ONE, ONE
+            } else {
+                (gl.ui.blend_func)(0x0302, 0x0303); // SRC_ALPHA, ONE_MINUS_SRC_ALPHA
+            }
             (gl.ui.enable)(0x0de1);
             (gl.ui.bind)(0x0de1, texture);
             (gl.ui.color)(255, 255, 255, (alpha * 255.0).round() as u8);
