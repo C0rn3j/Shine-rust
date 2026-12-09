@@ -385,7 +385,7 @@ value semantics and relationship to `-dedicated` are not yet established.
    execution side effects warrant further verification before a byte-exact
    parser replacement.
 7. Virtual +0x1c opens system-dependent devices, fatal-erroring on failure.
-   The concrete vtable entry `1013c280`, currently not a defined function,
+   The concrete vtable entry `1013c280` (`OpenSystemDevicesCandidate`),
    calls the keyboard object's +4, `InitializeSelectedRenderer` (`1013bbf0`),
    then `1013c030` (mouse/input device setup); each step gates success.
    `InitializeSelectedRenderer` assembles an engine callback/context table.

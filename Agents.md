@@ -27,9 +27,13 @@ Always build the project when you make a change.
 - The Ghidra project is the canonical source for analysis, names, comments,
   prototypes, and structures. Use its available annotation tools to record
   supported findings, marking inferred names and unresolved behavior.
-- Before analysis or modification, call the Ghidra server's program-info tool
-  and verify the loaded path and SHA-256. `ghidra-ShineEng` has `ShineEng.dll` and `ghidra-RendOGL` has the `RendOGL.dll`
-- Only one of RendOGL or ShineEng can be connected at the time, ask the user to switch if needed
+- The `ghidra-htt` server can open and access both `ShineEng.dll` and
+  `RendOGL.dll` in the same project. List project files/open programs, and pass
+  the explicit `program` path on tool calls; open a project program on demand.
+- Before analysis or modification, verify the program's executable path and
+  recorded SHA-256 using metadata and `Program Information` options, and
+  compare against the selected baseline. Do not assume a program's identity
+  merely from its name.
 - Selected baselines (SHA-256):
   - `Bin/ShineEng.dll`: `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`
   - `Bin/RendOGL.dll`: `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`
@@ -42,7 +46,17 @@ Always build the project when you make a change.
   the versioned manifest tracks implementation and verification, not
   completeness of the game.
 - Add newly discovered relevant structs, function/parameter names/types and return types, or updates to existing ones via Ghidra MCP
-- If a whole new function needs to be defined, analyze the surroundings to find any other ones then write .java a patch script to scripts and ask the user to turn off MCP so you can run it
+- If a new function needs to be defined, inspect its entry, surrounding code,
+  references and expected boundaries first. The MCP `create_function` tool
+  supports dry runs and direct creation without stopping the server. Verify
+  the resulting entry and body, review the decompilation, and save the correct
+  program. Do not create speculative functions just to satisfy an inventory.
+- MCP can run Ghidra scripts only when the server permits script execution
+  (`GHIDRA_MCP_ALLOW_SCRIPTS=1`). If disabled, do not claim scripts ran or
+  silently change the server configuration; use supported direct tools where
+  appropriate, or ask for the server to be configured/restarted. The existing
+  inventory export script still requires script execution or the documented
+  offline/GUI workflow in `progress/README.md`.
 
 ## Implementation and tests
 
