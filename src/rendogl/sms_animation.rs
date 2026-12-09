@@ -1,0 +1,203 @@
+//! Bounded parser for the simple action-only SMS animation files shipped with players.
+//! Other SMS constructs are deliberately rejected.
+use super::sma::{Action, BoneTrack, KeyFrame};
+
+/// Extract a single simple FileAnim basename from a model's text descriptor.
+pub fn animation_basename(text: &str) -> Option<&str> {
+    if text.len() > 4096 || !text.is_ascii() { return None; }
+    let mut found = None;
+    for line in text.lines() {
+        let line = line.split(';').next()?.trim();
+        let Some((key, value)) = line.split_once('=') else { continue; };
+        if !key.trim().eq_ignore_ascii_case("FileAnim") { continue; }
+        let value = value.trim();
+        if value.is_empty() || value.len() > 64
+            || !value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') || found.is_some() {
+            return None;
+        }
+        found = Some(value);
+    }
+    found
+}
+
+struct Tokens<'a> {
+    text: &'a str,
+    pos: usize,
+}
+
+impl<'a> Tokens<'a> {
+    fn next(&mut self) -> Option<&'a str> {
+        let b = self.text.as_bytes();
+        loop {
+            while self.pos < b.len() && b[self.pos].is_ascii_whitespace() { self.pos += 1; }
+            if self.pos < b.len() && b[self.pos] == b';' {
+                while self.pos < b.len() && b[self.pos] != b'\n' { self.pos += 1; }
+            } else { break; }
+        }
+        if self.pos == b.len() { return None; }
+        let start = self.pos;
+        if b[start] == b'(' || b[start] == b')' {
+            self.pos += 1;
+            return Some(&self.text[start..self.pos]);
+        }
+        if b[start] == b'\'' {
+            self.pos += 1;
+            let begin = self.pos;
+            while self.pos < b.len() && b[self.pos] != b'\'' { self.pos += 1; }
+            if self.pos == b.len() { return None; }
+            let result = &self.text[begin..self.pos];
+            self.pos += 1;
+            return Some(result);
+        }
+        while self.pos < b.len() && !b[self.pos].is_ascii_whitespace()
+            && !matches!(b[self.pos], b'(' | b')' | b';' | b'\'') { self.pos += 1; }
+        Some(&self.text[start..self.pos])
+    }
+
+    fn expect(&mut self, expected: &str) -> Result<(), &'static str> {
+        if self.next().is_some_and(|s| s.eq_ignore_ascii_case(expected)) { Ok(()) }
+        else { Err("unexpected SMS token") }
+    }
+    fn name(&mut self) -> Result<Vec<u8>, &'static str> {
+        let s = self.next().ok_or("missing SMS name")?;
+        if s.is_empty() || s.len() > 63 || !s.is_ascii() { return Err("invalid SMS name"); }
+        Ok(s.as_bytes().to_vec())
+    }
+    fn number(&mut self) -> Result<f32, &'static str> {
+        let value: f32 = self.next().ok_or("missing SMS number")?.parse().map_err(|_| "invalid SMS number")?;
+        if value.is_finite() { Ok(value) } else { Err("nonfinite SMS number") }
+    }
+    fn vector(&mut self) -> Result<[f32; 3], &'static str> {
+        self.expect("(")?;
+        let value = [self.number()?, self.number()?, self.number()?];
+        self.expect(")")?;
+        Ok(value)
+    }
+}
+
+/// Parse the shipped action-only dialect, with conservative resource bounds.
+/// Missing rotation or translation inherits the previous key in the same bone
+/// track, as in ParseSmdBoneKeyFrame and ParseSmdActionBoneTrack.
+pub fn parse_player_actions(text: &str) -> Result<Vec<Action>, &'static str> {
+    if text.len() > 8 * 1024 * 1024 || !text.is_ascii() { return Err("invalid SMS size or encoding"); }
+    let mut t = Tokens { text, pos: 0 };
+    t.expect(".StartScript")?;
+    t.expect("Version")?;
+    t.expect("(")?;
+    t.expect("1.00")?;
+    t.expect(")")?;
+    let mut actions = Vec::new();
+    let mut total_keys = 0usize;
+    loop {
+        let token = t.next().ok_or("missing SMS end")?;
+        if token.eq_ignore_ascii_case(".EndScript") { break; }
+        if !token.eq_ignore_ascii_case(".Action") || actions.len() >= 256 { return Err("unsupported SMS action"); }
+        let name = t.name()?;
+        t.expect("(")?;
+        t.expect("Input")?;
+        t.expect("(")?;
+        t.expect("Var")?;
+        t.expect("FrameTime")?;
+        t.expect("(")?;
+        let frame_time = t.number()?;
+        if frame_time <= 0.0 { return Err("invalid SMS frame time"); }
+        t.expect("V0")?;
+        t.expect(")")?;
+        t.expect(")")?;
+        let mut tracks = Vec::new();
+        loop {
+            let token = t.next().ok_or("unterminated SMS action")?;
+            if token == ")" { break; }
+            if !token.eq_ignore_ascii_case("Bone") || tracks.len() >= 128 { return Err("unsupported SMS bone"); }
+            let bone_name = t.name()?;
+            t.expect("(")?;
+            let mut keys = Vec::new();
+            let mut last_rotation = [0.; 3];
+            let mut last_translation = [0.; 3];
+            loop {
+                let token = t.next().ok_or("unterminated SMS bone")?;
+                if token == ")" { break; }
+                if !token.eq_ignore_ascii_case("Keyframe") { return Err("unsupported SMS key"); }
+                let frame: u16 = t.next().ok_or("missing SMS frame")?.parse().map_err(|_| "invalid SMS frame")?;
+                t.expect("(")?;
+                let mut rotation = None;
+                let mut translation = None;
+                loop {
+                    let token = t.next().ok_or("unterminated SMS key")?;
+                    if token == ")" { break; }
+                    if token.eq_ignore_ascii_case("Rot") && rotation.is_none() {
+                        rotation = Some(t.vector()?);
+                    } else if token.eq_ignore_ascii_case("Trans") && translation.is_none() {
+                        translation = Some(t.vector()?);
+                    } else { return Err("unsupported SMS key component"); }
+                }
+                total_keys += 1;
+                if total_keys > 200_000 { return Err("SMS key limit exceeded"); }
+                if let Some(value) = rotation { last_rotation = value; }
+                if let Some(value) = translation { last_translation = value; }
+                keys.push(KeyFrame { frame, flags: 0, rotation: last_rotation, translation: last_translation });
+            }
+            tracks.push(BoneTrack { bone_name, keys });
+        }
+        actions.push(Action { name, track_count: tracks.len(), frame_time: Some(frame_time), tracks });
+    }
+    if t.next().is_some() { return Err("trailing SMS tokens"); }
+    Ok(actions)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_bad_or_unsupported_script() {
+        assert!(parse_player_actions(".StartScript Version (1.00) .Action 'x' ( Input ( Var 'FrameTime' (NaN V0))) .EndScript").is_err());
+        assert!(parse_player_actions(".StartScript Version (1.00) Aliases () .EndScript").is_err());
+        assert_eq!(animation_basename("FileAnim = PlayerAnim\nFileAlias = Other"), Some("PlayerAnim"));
+        assert_eq!(animation_basename("FileAnim = ../bad"), None);
+        assert_eq!(animation_basename("FileAnim=x\nFileAnim=y"), None);
+    }
+
+    #[test]
+    fn omitted_key_components_inherit_within_bone() {
+        let text = ".StartScript Version (1.00) .Action 'a' ( Input (Var 'FrameTime' (0.1 V0)) \
+            Bone 'b' (Keyframe '0' (Trans (1 2 3) Rot (4 5 6)) Keyframe '1' (Rot (7 8 9)))) .EndScript";
+        let parsed = parse_player_actions(text).unwrap();
+        assert_eq!(parsed[0].tracks[0].keys[1].translation, [1., 2., 3.]);
+    }
+
+    #[test]
+    fn shared_player_script_when_available() {
+        let path = std::path::Path::new("../NMG/HTT/Data/models/players/PlayerAnim.sms");
+        if !path.exists() { return; }
+        let actions = parse_player_actions(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert_eq!(actions.len(), 57);
+        assert_eq!(actions[0].name, b"staying_legs");
+        assert_eq!(actions[0].tracks.len(), 33);
+        assert_eq!(actions[0].tracks[0].keys[0].translation, [-0.399525, -1.385538, -2.740678]);
+        let compiled_path = path.with_file_name("lr300.sma");
+        if compiled_path.exists() {
+            let compiled = super::super::sma::parse_actions(&std::fs::read(compiled_path).unwrap()).unwrap();
+            assert_eq!(actions.len(), compiled.len());
+            assert!(actions.iter().zip(&compiled).all(|(a, b)| a.name == b.name));
+            assert_eq!(actions[0], compiled[0]);
+        }
+    }
+
+    #[test]
+    fn shared_script_samples_kc_player_when_available() {
+        let root = std::path::Path::new("../NMG/HTT/Data/models/players");
+        let path = root.join("kc_301f.smd");
+        if !path.exists() || !root.join("PlayerAnim.sms").exists() { return; }
+        let descriptor = std::fs::read_to_string(root.join("kc_301f.txt")).unwrap();
+        assert_eq!(animation_basename(&descriptor), Some("PlayerAnim"));
+        let model = super::super::smd::SmdModelData::parse(&std::fs::read(path).unwrap()).unwrap();
+        let actions = parse_player_actions(&std::fs::read_to_string(root.join("PlayerAnim.sms")).unwrap()).unwrap();
+        let action = actions.iter().find(|a| a.name == b"walking_legs").unwrap();
+        let skeleton = model.skeleton.as_ref().unwrap();
+        let first = skeleton.animated_rigid_vertices(&model.vertices, action, 0, 1, 0.).unwrap();
+        let later = skeleton.animated_rigid_vertices(&model.vertices, action, 10, 11, 0.5).unwrap();
+        assert_ne!(first, later);
+        assert!(first.iter().chain(&later).flatten().all(|v| v.is_finite()));
+    }
+}

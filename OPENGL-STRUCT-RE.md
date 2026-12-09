@@ -710,9 +710,20 @@ name in the current model, rather than requiring identical model pointers. It
 also accepts the observed no-event `0x41` slot-1 transition, dispatching its
 completion via the existing callback path; mode-7 timing is not reproduced,
 so this is an approximation. The visible `kc_301f` model has no same-named
-SMA and its `.txt` specifies `FileAnim = PlayerAnim`; parsing that shared SMS
-animation source is not implemented. Trace output now distinguishes missing
+SMA and its `.txt` specifies `FileAnim = PlayerAnim`. Trace output now distinguishes missing
 SMA, empty slots, and multiple slots. These changes remain unverified in-game.
+
+The next user trace showed `lr300` reaching the animated draw path, while
+`kc_301f` reported no SMA actions. The opt-in player path now resolves a
+strict basename from `FileAnim` and, when its same-name SMA is absent, parses
+the bounded action-only shared SMS dialect. `ParseSmdActionBoneTrack`
+(`0x2001d420`) clears component scratch per bone; `ParseSmdBoneKeyFrame`
+(`0x2001d000`) updates only components present in a key, so omitted components
+inherit from the prior key in that bone. The parsed shared `staying_legs`
+matches the corresponding shipped `lr300.sma` action in a test; other actions
+can differ between those assets. A test binds the shared `walking_legs` to
+`kc_301f` and produces distinct finite rigid poses. Neither the new shared-SMS
+draw path nor visually correct player motion has yet been confirmed in-game.
 
 ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
 frames 50..60, and points at the event table `0x10190dc8`: that table specifies

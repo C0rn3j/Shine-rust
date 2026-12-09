@@ -18,6 +18,7 @@ pub mod fan;
 pub mod effector;
 pub mod smd;
 pub mod sma;
+pub mod sms_animation;
 pub mod fire;
 pub mod slv;
 pub mod slv_runtime;

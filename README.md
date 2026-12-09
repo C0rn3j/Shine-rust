@@ -152,8 +152,8 @@ yet implemented.
 `SHINE_SMD_PLAYER_ANIMATION=1` opts into an experimental player rigid-pose
 path. It accepts a narrow looping and a callback-driven transition shape seen
 in a prior trace, in slot 1; other starts and blended poses are unsupported and
-may leave the player static. Some player models reference shared animation
-scripts rather than a same-named SMA and are not yet supported. The experiment
+may leave the player static. Models without a same-named SMA can load the
+bounded action-only shared SMS named by their `FileAnim` descriptor. The experiment
 changes action-start responses and has not been
 verified in-game, so leave it unset for normal play. The player skeleton debug
 view remains static and takes precedence when enabled.

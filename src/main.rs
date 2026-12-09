@@ -3943,6 +3943,26 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                                 Err(error) => log(&format!("Rust renderer: SMA {rel} unavailable: {error}")),
                             }
                         }
+                        if sma_actions.is_empty() && shine_launcher::rendogl::skeleton::is_player_model(&bytes) {
+                            if let Ok(descriptor) = std::fs::read_to_string(path.with_extension("txt")) {
+                                if let Some(basename) = shine_launcher::rendogl::sms_animation::animation_basename(&descriptor) {
+                                    if let Some(parent) = path.parent() {
+                                        let script = parent.join(format!("{basename}.sms"));
+                                        if std::fs::metadata(&script).is_ok_and(|m| m.is_file() && m.len() <= 8 * 1024 * 1024) {
+                                            if let Ok(text) = std::fs::read_to_string(&script) {
+                                                match shine_launcher::rendogl::sms_animation::parse_player_actions(&text) {
+                                                    Ok(actions) => {
+                                                        log(&format!("Rust renderer: player SMD {rel} loaded shared SMS {basename} ({} actions)", actions.len()));
+                                                        sma_actions = actions;
+                                                    }
+                                                    Err(error) => log(&format!("Rust renderer: player SMS {basename} unavailable: {error}")),
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     if let Ok(file_bytes) = std::fs::read(&path) {
                         match shine_launcher::rendogl::smd::SmdModelData::parse(&file_bytes) {
