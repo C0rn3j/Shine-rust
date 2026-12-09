@@ -23,3 +23,7 @@ path = "src/bin/shine_native.rs"
 [[bin]]
 name = "RenderDeskLogo"
 path = "src/bin/render_desk_logo.rs"
+
+[[bin]]
+name = "ShineWeb"
+path = "src/bin/shine_web.rs"

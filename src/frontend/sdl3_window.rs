@@ -162,6 +162,7 @@ struct SdlAudioSpec {
 
 #[cfg(any(target_os = "linux", target_os = "emscripten"))]
 #[cfg_attr(target_os = "linux", link(name = "SDL3"))]
+#[cfg_attr(target_os = "emscripten", link(name = "SDL3", kind = "static"))]
 unsafe extern "C" {
     fn SDL_Init(flags: u32) -> bool;
     fn SDL_Quit();
@@ -2000,6 +2001,11 @@ impl Sdl3Window {
                 SDL_Quit();
                 return Err(format!("SDL_GL_CreateContext failed: {err}"));
             }
+            #[cfg(target_os = "emscripten")]
+            {
+                unsafe extern "C" { fn shine_web_init_legacy_gl(); }
+                shine_web_init_legacy_gl();
+            }
             SDL_GL_SetSwapInterval(1);
             glViewport(0, 0, width, height);
             let tex_dir = find_data_subdir("Textures");
@@ -2027,7 +2033,7 @@ impl Sdl3Window {
             let cd_volume = parse_ini_f32(&shine_ini, b"Sound", b"cdvolume", 1.0);
             let music = MenuMusicPlayer::new(
                 find_data_subdir("Music"),
-                !no_cd_arg && !no_sound_ini,
+                !cfg!(target_os = "emscripten") && !no_cd_arg && !no_sound_ini,
                 cd_volume,
             );
             Ok(Self {
@@ -3726,6 +3732,76 @@ pub fn run_native_sdl3_window(
         |_| true,
     );
     Ok(loop_state.frames_run)
+}
+
+/// Browser prototype: own all state across animation frames rather than
+/// keeping a native blocking loop on the browser's main thread.
+#[cfg(target_os = "emscripten")]
+pub fn run_browser_window() -> Result<(), String> {
+    use crate::engine::runtime::{
+        ClientFrameState, FrameTimer, MciPlaybackState, ServerFrameState,
+        VideoDisplayModeState, run_engine_frame,
+    };
+    unsafe extern "C" {
+        fn emscripten_set_main_loop_arg(
+            callback: extern "C" fn(*mut c_void), arg: *mut c_void, fps: c_int, simulate_infinite_loop: c_int,
+        );
+        fn emscripten_cancel_main_loop();
+    }
+    struct BrowserState {
+        window: Sdl3Window,
+        engine: EngineFrameState,
+        loop_state: MainLoopState,
+        last: Instant,
+    }
+    extern "C" fn frame(arg: *mut c_void) {
+        // The browser invokes callbacks serially; the box stays alive until quit.
+        let state = unsafe { &mut *arg.cast::<BrowserState>() };
+        state.window.poll_events(&mut state.loop_state, &mut state.engine);
+        if state.loop_state.quit_requested {
+            unsafe {
+                emscripten_cancel_main_loop();
+                drop(Box::from_raw(arg.cast::<BrowserState>()));
+            }
+            return;
+        }
+        state.window.update_music();
+        state.window.clear_and_swap();
+        let now = Instant::now();
+        let dt = now.duration_since(state.last).as_secs_f64();
+        state.last = now;
+        if state.loop_state.active || !state.loop_state.fullscreen {
+            if run_engine_frame(&mut state.engine, dt, false, 0.0, 0, 0.0, |_| true) {
+                state.loop_state.frames_run = state.loop_state.frames_run.wrapping_add(1);
+            }
+        }
+    }
+    let mut window = Sdl3Window::open("Shine 2", 640, 480, false, 16, 0)?;
+    window.start_menu_music();
+    // Legacy GL's immediate-mode buffers must be initialized before
+    // Emscripten's pre-main-loop frame hook runs.
+    window.clear_and_swap();
+    let state = Box::new(BrowserState {
+        window,
+        engine: EngineFrameState {
+            timer: FrameTimer::new(),
+            input_queue: InputEventQueue::default(),
+            command_buffer: Vec::new(),
+            display_mode: VideoDisplayModeState { width: 640, height: 480, ..Default::default() },
+            net_callbacks: Vec::new(),
+            server: ServerFrameState::default(),
+            client: ClientFrameState::default(),
+            mci: MciPlaybackState { initialized: false, last_volume: 0.0, mixer_enabled: false, min_volume: 0.0 },
+            total_time: 0.0,
+            frame_count: 0,
+            server_active: false,
+            dedicated: false,
+        },
+        loop_state: MainLoopState::default(),
+        last: Instant::now(),
+    });
+    unsafe { emscripten_set_main_loop_arg(frame, Box::into_raw(state).cast(), 0, 0) };
+    Ok(())
 }
 
 #[cfg(test)]

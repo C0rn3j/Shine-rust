@@ -1,36 +1,44 @@
-# Browser port investigation
+# Browser prototype
 
-`ShineNative` is the appropriate starting point; the Windows DLL-backed
-launcher cannot run in a browser. This is not yet a working browser build.
+`ShineWeb` runs the experimental `ShineNative` frontend using Emscripten,
+SDL3 and `LEGACY_GL_EMULATION`. It is not the Windows DLL-backed launcher or a
+complete game. The prototype bypasses the x86-specific startup scaffold, uses
+an animation-frame main loop, starts windowed at 640×480, and skips intro
+movies and music (music currently requires a native decoding thread).
 
-The existing SDL3 frontend uses fixed-function OpenGL, so Emscripten's
-`-sLEGACY_GL_EMULATION=1` is a candidate for an initial port, not a guarantee
-that all renderer calls work. A WebGL renderer would be a larger alternative.
-The SDL3 C library must itself be built for the same Emscripten SDK and linked;
-the SDL3 declarations in Rust are not an SDL implementation.
+## Build
 
-As an initial type-checking milestone, install the Rust
-`wasm32-unknown-emscripten` target and run:
+The following was tested with Emscripten **7.0.4**, SDL **3.2.28**, CMake,
+Ninja and Rust with `wasm32-unknown-emscripten` installed. Activate the SDK in
+your shell first. Build SDL3 for that SDK, not for the host:
 
 ```sh
-cargo check --bin ShineNative --target wasm32-unknown-emscripten
+rustup target add wasm32-unknown-emscripten
+emcmake cmake -S /path/to/SDL -B /path/to/SDL-build -G Ninja \
+  -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build /path/to/SDL-build
+SDL3_BUILD_DIR=/path/to/SDL-build SHINE_GAME_DIR=/path/to/game \
+  scripts/build-web.sh
+python3 -m http.server 8000 --directory target/wasm32-unknown-emscripten/release
 ```
 
-This checks Rust code but does not link or run it. A release build attempted
-in the development environment stopped because `emcc` was not installed.
-No browser artifact or runtime test has been produced.
+Open `http://localhost:8000/`. The game directory must contain `Bin/` and
+`Data/`. Paths with spaces are currently unsupported. The script packages the
+local assets into `ShineWeb.data`; the resulting download is hundreds of MiB.
+Game assets are not included in this repository; do not redistribute them
+without permission. Config changes are held in the browser's in-memory
+filesystem and do not persist across reloads.
 
-Before a useful browser build:
+The JS shim initializes Emscripten's internal immediate-mode emulation after
+SDL3 creates the WebGL context. It relies on Emscripten internals and may need
+adjustment for other SDK versions. Legacy emulation itself is limited.
 
-* Build and link SDL3 with Emscripten, configure the linker and test the legacy
-  GL calls against an actual WebGL context.
-* Adapt startup: the native CPU/timer probes fail on non-x86 and the window
-  startup is currently gated to Linux and Windows.
-* Replace the blocking frame loop and blocking AVI playback with browser-safe
-  scheduling and owned state; address browser audio and input restrictions.
-* Supply configuration and game assets through an Emscripten virtual
-  filesystem or a browser-specific loader. The local extracted `Data`
-  directory is approximately 533 MiB; do not redistribute game data without
-  permission. Persistence and browser networking need separate adapters.
+## Verification and limitations
 
-The existing native runtime is experimental and incomplete even on desktop.
+Headless Chromium 159 with software WebGL was used to load the page, dismiss
+the welcome dialog, open the trial menu and start the Enter map. The menu and
+map rendered without a JavaScript exception during that test. This is a smoke
+test, not verification of gameplay, sound, multiplayer, every asset, or other
+browsers. Music and intro movies are disabled; audio generally remains subject
+to browser user-gesture restrictions. Browser networking and persistence are
+not implemented. The native runtime also remains incomplete.
