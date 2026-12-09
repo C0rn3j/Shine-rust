@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use crate::native_startup::{
-    EngineFrameState, InputEventQueue, MainLoopState, QueuedInputEvent, run_main_loop,
+    EngineFrameState, InputEventQueue, MainLoopState, QueuedInputEvent, load_bot_definitions,
+    run_main_loop,
 };
 use crate::rendogl::font::{FontGlyph32, FontMetrics};
 use crate::rendogl::resource::load_named_texture_source;
@@ -134,6 +135,7 @@ extern "C" {
     fn SDL_GL_SetAttribute(attr: c_int, value: c_int) -> bool;
     fn SDL_CreateWindow(title: *const c_char, w: c_int, h: c_int, flags: u64) -> *mut c_void;
     fn SDL_DestroyWindow(window: *mut c_void);
+    fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool;
     fn SDL_GL_CreateContext(window: *mut c_void) -> *mut c_void;
     fn SDL_GL_DestroyContext(context: *mut c_void) -> bool;
     fn SDL_GL_SetSwapInterval(interval: c_int) -> bool;
@@ -288,6 +290,91 @@ struct MenuLayout {
     win_h: f32,
     win_title: Vec<u8>,
     buttons: Vec<MenuButton>,
+}
+
+struct SubMenuData {
+    maps: Vec<String>,
+    selected_map: usize,
+    map_scroll: usize,
+    bot_names: Vec<String>,
+    demos: Vec<String>,
+    profiles: Vec<String>,
+    active_profile: String,
+    audio_device: String,
+    language: String,
+    fullscreen: bool,
+    status_line: String,
+}
+
+fn scan_extension(dir: Option<PathBuf>, ext: &str) -> Vec<String> {
+    let Some(dir) = dir else { return Vec::new() };
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    let mut items: Vec<String> = entries
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if name.to_ascii_lowercase().ends_with(ext) {
+                Some(name)
+            } else {
+                None
+            }
+        })
+        .collect();
+    items.sort_by_key(|a| a.to_ascii_lowercase());
+    items
+}
+
+fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
+    let maps = scan_extension(find_data_subdir("Maps"), ".slv");
+    let demos = scan_extension(find_data_subdir("Demos"), ".dem");
+    let bots_bytes = std::fs::read("bots.ini").ok();
+    let (_, bots) = load_bot_definitions(bots_bytes.as_deref());
+    let bot_names = bots
+        .into_iter()
+        .map(|b| String::from_utf8_lossy(&b.name).into_owned())
+        .collect();
+
+    let profiles_bytes = std::fs::read("Profiles.ini").unwrap_or_default();
+    let profiles_cfg = Config::parse_text(&profiles_bytes).unwrap_or_else(|_| Config::parse_text(b"").unwrap());
+    let active_profile = profiles_cfg
+        .get(b"CurProfile", b"Profile")
+        .map(|v| String::from_utf8_lossy(v).into_owned())
+        .unwrap_or_else(|| "Shine".to_string());
+    let mut profiles: Vec<String> = profiles_cfg
+        .entries(b"Users")
+        .map(|(k, _)| String::from_utf8_lossy(k).into_owned())
+        .collect();
+    if profiles.is_empty() {
+        profiles.push(active_profile.clone());
+    }
+
+    let profile_file = format!("{active_profile}.ini");
+    let shine_bytes = std::fs::read(&profile_file)
+        .or_else(|_| std::fs::read("Shine.ini"))
+        .unwrap_or_default();
+    let shine_cfg = Config::parse_text(&shine_bytes).unwrap_or_else(|_| Config::parse_text(b"").unwrap());
+    let audio_device = shine_cfg
+        .get(b"Engine", b"AudioDevice")
+        .map(|v| String::from_utf8_lossy(v).into_owned())
+        .unwrap_or_else(|| "auto".to_string());
+    let language = shine_cfg
+        .get(b"Engine", b"Language")
+        .map(|v| String::from_utf8_lossy(v).into_owned())
+        .unwrap_or_else(|| "English".to_string());
+
+    SubMenuData {
+        maps,
+        selected_map: 0,
+        map_scroll: 0,
+        bot_names,
+        demos,
+        profiles,
+        active_profile,
+        audio_device,
+        language,
+        fullscreen,
+        status_line: String::new(),
+    }
 }
 
 fn find_data_subdir(sub: &str) -> Option<PathBuf> {
@@ -487,6 +574,7 @@ pub struct Sdl3Window {
     backdrop: Option<GlTexture>,
     font: Option<BitmapFont>,
     layout: MenuLayout,
+    sub_menu: SubMenuData,
     selected_button: Option<usize>,
     mouse_vx: f32,
     mouse_vy: f32,
@@ -553,6 +641,7 @@ impl Sdl3Window {
                 backdrop,
                 font,
                 layout: load_menu_layout(),
+                sub_menu: load_sub_menu_data(fullscreen),
                 selected_button: None,
                 mouse_vx: -1.0,
                 mouse_vy: -1.0,
@@ -564,7 +653,7 @@ impl Sdl3Window {
     pub fn poll_events(
         &mut self,
         loop_state: &mut MainLoopState,
-        input_queue: &mut InputEventQueue,
+        engine_state: &mut EngineFrameState,
     ) {
         let mut raw = RawSdlEvent { padding: [0; 128] };
         let sx = 640.0 / self.width.max(1) as f32;
@@ -574,6 +663,19 @@ impl Sdl3Window {
                 if raw.r#type == SDL_EVENT_MOUSE_MOTION {
                     self.mouse_vx = raw.motion.x * sx;
                     self.mouse_vy = raw.motion.y * sy;
+                } else if raw.r#type == SDL_EVENT_KEY_DOWN && raw.key.key == SDLK_ESCAPE {
+                    if self.selected_button.is_some() {
+                        self.selected_button = None;
+                        self.sub_menu.status_line.clear();
+                        continue;
+                    }
+                } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && self.selected_button == Some(0) {
+                    let max_scroll = self.sub_menu.maps.len().saturating_sub(10);
+                    if raw.wheel.y < 0.0 && self.sub_menu.map_scroll < max_scroll {
+                        self.sub_menu.map_scroll += 1;
+                    } else if raw.wheel.y > 0.0 && self.sub_menu.map_scroll > 0 {
+                        self.sub_menu.map_scroll -= 1;
+                    }
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
                     let vx = raw.button.x * sx;
                     let vy = raw.button.y * sy;
@@ -584,11 +686,88 @@ impl Sdl3Window {
                             loop_state.quit_requested = true;
                         } else {
                             self.selected_button = Some(idx);
+                            self.sub_menu.status_line.clear();
                         }
+                    } else if let Some(active) = self.selected_button {
+                        self.handle_sub_menu_click(active, vx, vy, engine_state);
                     }
                 }
-                apply_sdl3_event(&raw, loop_state, input_queue);
+                apply_sdl3_event(&raw, loop_state, &mut engine_state.input_queue);
             }
+        }
+    }
+
+    fn handle_sub_menu_click(
+        &mut self,
+        active: usize,
+        vx: f32,
+        vy: f32,
+        engine_state: &mut EngineFrameState,
+    ) {
+        let px = 224.0;
+        let py = 22.0;
+        let pw = 384.0;
+        // Close [X] button in top-right of sub-menu title bar
+        if vx >= px + pw - 22.0 && vx <= px + pw - 2.0 && vy >= py + 2.0 && vy <= py + 18.0 {
+            self.selected_button = None;
+            self.sub_menu.status_line.clear();
+            return;
+        }
+        match active {
+            0 => {
+                // Single Player map list + Start Map button
+                for row in 0..10usize {
+                    let ry = py + 32.0 + row as f32 * 22.0;
+                    if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= ry && vy <= ry + 20.0 {
+                        let idx = self.sub_menu.map_scroll + row;
+                        if idx < self.sub_menu.maps.len() {
+                            self.sub_menu.selected_map = idx;
+                        }
+                        return;
+                    }
+                }
+                if vx >= px + 12.0 && vx <= px + 170.0 && vy >= py + 286.0 && vy <= py + 310.0 {
+                    if let Some(map) = self.sub_menu.maps.get(self.sub_menu.selected_map) {
+                        let cmd = format!("map {map}\n");
+                        engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
+                        self.sub_menu.status_line = format!("Queued: map {map}");
+                    }
+                }
+            }
+            1 => {
+                // Multiplayer Host / Join buttons
+                if vx >= px + 12.0 && vx <= px + 180.0 && vy >= py + 100.0 && vy <= py + 124.0 {
+                    engine_state.command_buffer.extend_from_slice(b"listen 1\n");
+                    self.sub_menu.status_line = "Queued: listen 1 (Host)".to_string();
+                } else if vx >= px + 196.0 && vx <= px + 364.0 && vy >= py + 100.0 && vy <= py + 124.0 {
+                    self.sub_menu.status_line = "LAN/Master browser ready".to_string();
+                }
+            }
+            2 => {
+                // Settings: Toggle Fullscreen
+                if vx >= px + 12.0 && vx <= px + 200.0 && vy >= py + 140.0 && vy <= py + 164.0 {
+                    self.sub_menu.fullscreen = !self.sub_menu.fullscreen;
+                    unsafe {
+                        SDL_SetWindowFullscreen(self.window, self.sub_menu.fullscreen);
+                    }
+                    self.sub_menu.status_line = format!(
+                        "Fullscreen: {}",
+                        if self.sub_menu.fullscreen { "On" } else { "Off" }
+                    );
+                }
+            }
+            4 => {
+                // Profiles: click profile row
+                for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(8) {
+                    let ry = py + 36.0 + i as f32 * 24.0;
+                    if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= ry && vy <= ry + 20.0 {
+                        self.sub_menu.active_profile = prof.clone();
+                        self.sub_menu.status_line = format!("Active profile: {prof}");
+                        break;
+                    }
+                }
+            }
+            _ => {}
         }
     }
 
@@ -656,22 +835,97 @@ impl Sdl3Window {
 
             if let Some(idx) = self.selected_button {
                 if let Some(btn) = self.layout.buttons.get(idx) {
-                    let px = (self.layout.win_x + self.layout.win_w + 16.0) * sx;
-                    let py = self.layout.win_y * sy;
-                    let pw = 280.0 * sx;
-                    let ph = 120.0 * sy;
-                    draw_solid_rect(px, py, pw, ph, 0.06, 0.09, 0.14, 0.86);
-                    draw_solid_rect(px, py, pw, 20.0 * sy, 0.12, 0.22, 0.36, 0.94);
+                    let px_v = 224.0f32;
+                    let py_v = 22.0f32;
+                    let pw_v = 384.0f32;
+                    let ph_v = 330.0f32;
+                    let px = px_v * sx;
+                    let py = py_v * sy;
+                    let pw = pw_v * sx;
+                    let ph = ph_v * sy;
+                    draw_solid_rect(px, py, pw, ph, 0.05, 0.08, 0.13, 0.90);
+                    draw_solid_rect(px, py, pw, 20.0 * sy, 0.12, 0.22, 0.36, 0.95);
+                    draw_solid_rect(px + pw - 22.0 * sx, py + 2.0 * sy, 18.0 * sx, 16.0 * sy, 0.45, 0.16, 0.18, 0.95);
                     if let Some(font) = &self.font {
                         draw_bitmap_text(font, &btn.label, px + 8.0 * sx, py + 3.0 * sy, sx, sy);
-                        draw_bitmap_text(
-                            font,
-                            b"Native menu action queued (game runtime WIP)",
-                            px + 8.0 * sx,
-                            py + 34.0 * sy,
-                            sx,
-                            sy,
-                        );
+                        draw_bitmap_text(font, b"X", px + pw - 16.0 * sx, py + 3.0 * sy, sx, sy);
+                        match idx {
+                            0 => {
+                                // Single Player: Map list
+                                for row in 0..10usize {
+                                    let map_idx = self.sub_menu.map_scroll + row;
+                                    let Some(name) = self.sub_menu.maps.get(map_idx) else { break };
+                                    let ry = py + (32.0 + row as f32 * 22.0) * sy;
+                                    let is_sel = map_idx == self.sub_menu.selected_map;
+                                    if is_sel {
+                                        draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.24, 0.44, 0.68, 0.92);
+                                    } else {
+                                        draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.10, 0.14, 0.21, 0.80);
+                                    }
+                                    draw_bitmap_text(font, name.as_bytes(), px + 18.0 * sx, ry + 3.0 * sy, sx, sy);
+                                }
+                                let bot_line = format!("Bots loaded: {}", self.sub_menu.bot_names.len());
+                                draw_bitmap_text(font, bot_line.as_bytes(), px + 14.0 * sx, py + 260.0 * sy, sx, sy);
+                                draw_solid_rect(px + 12.0 * sx, py + 286.0 * sy, 158.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
+                                draw_bitmap_text(font, b"Start Map", px + 24.0 * sx, py + 291.0 * sy, sx, sy);
+                            }
+                            1 => {
+                                // Multiplayer
+                                draw_bitmap_text(font, b"Network: UDP port 27960", px + 14.0 * sx, py + 38.0 * sy, sx, sy);
+                                draw_bitmap_text(font, b"Modes: Deathmatch, TeamDM, CTF", px + 14.0 * sx, py + 62.0 * sy, sx, sy);
+                                draw_solid_rect(px + 12.0 * sx, py + 100.0 * sy, 168.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
+                                draw_bitmap_text(font, b"Host Server", px + 24.0 * sx, py + 105.0 * sy, sx, sy);
+                                draw_solid_rect(px + 196.0 * sx, py + 100.0 * sy, 168.0 * sx, 24.0 * sy, 0.14, 0.22, 0.34, 0.90);
+                                draw_bitmap_text(font, b"Find Servers", px + 208.0 * sx, py + 105.0 * sy, sx, sy);
+                            }
+                            2 => {
+                                // Settings
+                                let res = format!("Resolution: {}x{}", self.width, self.height);
+                                let fs = format!("Fullscreen: {}", if self.sub_menu.fullscreen { "On" } else { "Off" });
+                                let aud = format!("Audio: {}", self.sub_menu.audio_device);
+                                let lang = format!("Language: {}", self.sub_menu.language);
+                                draw_bitmap_text(font, res.as_bytes(), px + 14.0 * sx, py + 38.0 * sy, sx, sy);
+                                draw_bitmap_text(font, fs.as_bytes(), px + 14.0 * sx, py + 62.0 * sy, sx, sy);
+                                draw_bitmap_text(font, aud.as_bytes(), px + 14.0 * sx, py + 86.0 * sy, sx, sy);
+                                draw_bitmap_text(font, lang.as_bytes(), px + 14.0 * sx, py + 110.0 * sy, sx, sy);
+                                draw_solid_rect(px + 12.0 * sx, py + 140.0 * sy, 188.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
+                                draw_bitmap_text(font, b"Toggle Fullscreen", px + 22.0 * sx, py + 145.0 * sy, sx, sy);
+                            }
+                            3 => {
+                                // Demos
+                                if self.sub_menu.demos.is_empty() {
+                                    draw_bitmap_text(font, b"No .dem files found in Data/Demos", px + 14.0 * sx, py + 38.0 * sy, sx, sy);
+                                } else {
+                                    for (i, d) in self.sub_menu.demos.iter().enumerate().take(10) {
+                                        draw_bitmap_text(font, d.as_bytes(), px + 14.0 * sx, py + (38.0 + i as f32 * 22.0) * sy, sx, sy);
+                                    }
+                                }
+                            }
+                            4 => {
+                                // Profiles
+                                for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(8) {
+                                    let ry = py + (36.0 + i as f32 * 24.0) * sy;
+                                    let is_act = *prof == self.sub_menu.active_profile;
+                                    if is_act {
+                                        draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.24, 0.44, 0.68, 0.92);
+                                    } else {
+                                        draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.10, 0.14, 0.21, 0.80);
+                                    }
+                                    draw_bitmap_text(font, prof.as_bytes(), px + 18.0 * sx, ry + 3.0 * sy, sx, sy);
+                                }
+                            }
+                            _ => {}
+                        }
+                        if !self.sub_menu.status_line.is_empty() {
+                            draw_bitmap_text(
+                                font,
+                                self.sub_menu.status_line.as_bytes(),
+                                px + 14.0 * sx,
+                                py + (ph_v - 22.0) * sy,
+                                sx,
+                                sy,
+                            );
+                        }
                     }
                 }
             }
@@ -731,7 +985,7 @@ pub fn run_native_sdl3_window(
         engine_state,
         None,
         |st, eng| {
-            window.poll_events(st, &mut eng.input_queue);
+            window.poll_events(st, eng);
             window.clear_and_swap();
         },
         || start.elapsed().as_secs_f64(),
