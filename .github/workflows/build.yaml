@@ -1,4 +1,4 @@
-name: Build Windows launcher
+name: Build launchers
 
 on:
   push:
@@ -9,29 +9,72 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  linux-native:
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Install 32-bit Windows toolchain
-        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-i686
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libgl1-mesa-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxkbcommon-dev libasound2-dev libpulse-dev
 
-      - name: Install Rust target
+      - name: Build and install SDL3
+        run: |
+          curl -fsSL https://github.com/libsdl-org/SDL/releases/download/release-3.2.8/SDL3-3.2.8.tar.gz -o /tmp/SDL3.tar.gz
+          tar -xzf /tmp/SDL3.tar.gz -C /tmp
+          cmake -S /tmp/SDL3-3.2.8 -B /tmp/SDL3-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+          cmake --build /tmp/SDL3-build
+          sudo cmake --install /tmp/SDL3-build
+          sudo ldconfig
+
+      - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: i686-pc-windows-gnu
 
       - name: Test portable library
         run: cargo test --locked --lib
 
-      - name: Build Windows launcher
-        run: cargo build --locked --release --target i686-pc-windows-gnu
+      - name: Build Linux native executable
+        run: cargo build --locked --release --bin ShineNative
+
+      - name: Upload Linux executable
+        uses: actions/upload-artifact@v7
+        with:
+          name: ShineNative-linux-x86_64
+          path: target/release/ShineNative
+          if-no-files-found: error
+
+  windows:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: i686-pc-windows-gnu
+            package: gcc-mingw-w64-i686
+            binary: Shine
+          - target: x86_64-pc-windows-gnu
+            package: gcc-mingw-w64-x86-64
+            binary: ShineNative
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install Windows toolchain
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.package }}
+
+      - name: Install Rust target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build Windows executable
+        run: cargo build --locked --release --target ${{ matrix.target }} --bin ${{ matrix.binary }}
 
       - name: Upload executable
         uses: actions/upload-artifact@v7
         with:
-          name: Shine-windows-i686
-          path: target/i686-pc-windows-gnu/release/Shine.exe
+          name: ${{ matrix.binary }}-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/${{ matrix.binary }}.exe
           if-no-files-found: error
