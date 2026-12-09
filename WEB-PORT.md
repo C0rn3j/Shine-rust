@@ -3,8 +3,8 @@
 `ShineWeb` runs the experimental `ShineNative` frontend using Emscripten,
 SDL3 and `LEGACY_GL_EMULATION`. It is not the Windows DLL-backed launcher or a
 complete game. The prototype bypasses the x86-specific startup scaffold, uses
-an animation-frame main loop, starts windowed at 640×480, and skips intro
-movies. Music is decoded incrementally during browser frames without WASM threads.
+an animation-frame main loop and starts windowed at 640×480. Intro movies and
+music are decoded during browser frames without WASM threads.
 
 ## Build
 
@@ -43,6 +43,9 @@ Open `http://localhost:8000/`. The game directory must contain `Bin/` and
 local assets into `ShineWeb.data`; the resulting download is hundreds of MiB.
 If available, `Data/Music/track02.ogg` through `track08.ogg` are packaged for
 music; click the page if the browser blocks audio until a user gesture.
+The available `Data/Video` files are packaged for intro playback; press Escape
+to skip a movie. Browser autoplay restrictions may mute movie audio until a
+user gesture.
 Game assets are not included in this repository; do not redistribute them
 without permission. Config changes are held in the browser's in-memory
 filesystem and do not persist across reloads.
@@ -61,6 +64,6 @@ was used to load the page, dismiss
 the welcome dialog, open the trial menu and start the Enter map. The menu and
 map rendered without a JavaScript exception during that test. This is a smoke
 test, not verification of gameplay, sound, multiplayer, every asset, or other
-browsers. Intro movies are disabled; audio generally remains subject
+browsers. Audio generally remains subject
 to browser user-gesture restrictions. Browser networking and persistence are
 not implemented. The native runtime also remains incomplete.

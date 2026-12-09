@@ -235,14 +235,13 @@ impl CinepakDecoder {
             if pos + 12 > data.len() {
                 break;
             }
-            let strip_id = be_u16(data, pos);
-            let strip_size = (be_u16(data, pos + 2) as usize).max(12);
+            let strip_size = (be_u24(data, pos + 1) as usize).max(12);
             let mut y0 = be_u16(data, pos + 4) as usize;
             let x0 = be_u16(data, pos + 6) as usize;
             let mut y1 = be_u16(data, pos + 8) as usize;
             let x1 = (be_u16(data, pos + 10) as usize).min(self.width);
 
-            if strip_idx > 0 && y0 < prev_y1 {
+            if y0 == 0 {
                 y0 = prev_y1;
                 y1 = prev_y1 + y1;
             }
@@ -250,27 +249,27 @@ impl CinepakDecoder {
             prev_y1 = y1;
 
             let strip_end = pos.saturating_add(strip_size).min(data.len());
-            if strip_id == 0x1100 && strip_idx > 0 && strip_idx < self.strips.len() {
-                // Inter strip keeps its own previous codebook (already stored in self.strips[strip_idx])
+            if strip_idx > 0 && data[0] & 1 == 0 {
+                self.strips[strip_idx] = self.strips[strip_idx - 1].clone();
             }
 
             let mut cpos = pos + 12;
             while cpos + 4 <= strip_end {
-                let chunk_id = be_u16(data, cpos);
-                let chunk_size = (be_u16(data, cpos + 2) as usize).max(4);
+                let chunk_id = data[cpos];
+                let chunk_size = (be_u24(data, cpos + 1) as usize).max(4);
                 let chunk_end = cpos.saturating_add(chunk_size).min(strip_end);
                 let payload = &data[cpos + 4..chunk_end];
 
                 match chunk_id {
-                    0x2000 => decode_codebook_12bit_full(payload, &mut self.strips[strip_idx].v4),
-                    0x2100 => decode_codebook_12bit_partial(payload, &mut self.strips[strip_idx].v4),
-                    0x2200 => decode_codebook_12bit_full(payload, &mut self.strips[strip_idx].v1),
-                    0x2300 => decode_codebook_12bit_partial(payload, &mut self.strips[strip_idx].v1),
-                    0x2400 => decode_codebook_8bit_full(payload, &mut self.strips[strip_idx].v4),
-                    0x2500 => decode_codebook_8bit_partial(payload, &mut self.strips[strip_idx].v4),
-                    0x2600 => decode_codebook_8bit_full(payload, &mut self.strips[strip_idx].v1),
-                    0x2700 => decode_codebook_8bit_partial(payload, &mut self.strips[strip_idx].v1),
-                    0x3000 => decode_vectors_intra(
+                    0x20 => decode_codebook_12bit_full(payload, &mut self.strips[strip_idx].v4),
+                    0x21 => decode_codebook_12bit_partial(payload, &mut self.strips[strip_idx].v4),
+                    0x22 => decode_codebook_12bit_full(payload, &mut self.strips[strip_idx].v1),
+                    0x23 => decode_codebook_12bit_partial(payload, &mut self.strips[strip_idx].v1),
+                    0x24 => decode_codebook_8bit_full(payload, &mut self.strips[strip_idx].v4),
+                    0x25 => decode_codebook_8bit_partial(payload, &mut self.strips[strip_idx].v4),
+                    0x26 => decode_codebook_8bit_full(payload, &mut self.strips[strip_idx].v1),
+                    0x27 => decode_codebook_8bit_partial(payload, &mut self.strips[strip_idx].v1),
+                    0x30 => decode_vectors_intra(
                         payload,
                         &self.strips[strip_idx],
                         x0,
@@ -280,7 +279,7 @@ impl CinepakDecoder {
                         self.width,
                         &mut self.rgba,
                     ),
-                    0x3100 => decode_vectors_inter(
+                    0x31 => decode_vectors_inter(
                         payload,
                         &self.strips[strip_idx],
                         x0,
@@ -290,7 +289,7 @@ impl CinepakDecoder {
                         self.width,
                         &mut self.rgba,
                     ),
-                    0x3200 => decode_vectors_all_v1(
+                    0x32 => decode_vectors_all_v1(
                         payload,
                         &self.strips[strip_idx],
                         x0,
@@ -616,6 +615,11 @@ fn be_u16(b: &[u8], off: usize) -> u16 {
 }
 
 #[inline]
+fn be_u24(b: &[u8], off: usize) -> u32 {
+    ((b[off] as u32) << 16) | ((b[off + 1] as u32) << 8) | b[off + 2] as u32
+}
+
+#[inline]
 fn be_u32(b: &[u8], off: usize) -> u32 {
     u32::from_be_bytes([b[off], b[off + 1], b[off + 2], b[off + 3]])
 }
@@ -624,6 +628,75 @@ fn be_u32(b: &[u8], off: usize) -> u32 {
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    #[test]
+    fn strip_codebooks_follow_frame_inheritance_flag() {
+        fn frame(flags: u8) -> Vec<u8> {
+            let mut data = vec![flags, 0, 0, 0, 0, 4, 0, 8, 0, 2];
+            // First strip updates V1 entry zero and draws it.
+            data.extend_from_slice(&[
+                0x10, 0, 0, 25, 0, 0, 0, 0, 0, 4, 0, 4,
+                0x26, 0, 0, 8, 100, 100, 100, 100,
+                0x32, 0, 0, 5, 0,
+            ]);
+            // Second strip draws the same index without updating its codebook.
+            data.extend_from_slice(&[
+                0x10, 0, 0, 17, 0, 0, 0, 0, 0, 4, 0, 4,
+                0x32, 0, 0, 5, 0,
+            ]);
+            data
+        }
+        let mut decoder = CinepakDecoder::new(4, 8);
+        decoder.decode_frame(&frame(0)).unwrap();
+        assert_eq!(&decoder.rgba[4 * 4 * 4..4 * 4 * 4 + 4], &[100, 100, 100, 255]);
+        let mut decoder = CinepakDecoder::new(4, 8);
+        decoder.decode_frame(&frame(1)).unwrap();
+        assert_eq!(&decoder.rgba[4 * 4 * 4..4 * 4 * 4 + 4], &[0, 0, 0, 255]);
+    }
+
+    #[test]
+    fn cinepak_reads_24_bit_strip_and_chunk_lengths() {
+        let mut data = vec![0, 0, 0, 0, 0, 4, 0, 4, 0, 1];
+        let strip_size = 12 + 65536 + 8 + 5;
+        data.extend_from_slice(&[0x10, (strip_size >> 16) as u8, (strip_size >> 8) as u8, strip_size as u8,
+            0, 0, 0, 0, 0, 4, 0, 4]);
+        data.extend_from_slice(&[0x7f, 1, 0, 0]);
+        data.resize(data.len() + 65532, 0);
+        data.extend_from_slice(&[0x26, 0, 0, 8, 77, 77, 77, 77, 0x32, 0, 0, 5, 0]);
+        let mut decoder = CinepakDecoder::new(4, 4);
+        decoder.decode_frame(&data).unwrap();
+        assert_eq!(&decoder.rgba[..4], &[77, 77, 77, 255]);
+    }
+
+    #[test]
+    fn shipped_frames_match_ffmpeg_when_available() {
+        let base = std::env::var_os("SHINE_TEST_DATA_DIRECTORY")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("../NMG/HTT/Data"));
+        for name in ["Video/intronmg.avi", "Video/introhtt.avi"] {
+            let path = base.join(name);
+            if !path.is_file() { continue; }
+            let output = match std::process::Command::new("ffmpeg")
+                .args(["-v", "error", "-i"]).arg(&path)
+                .args(["-frames:v", "40", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+                .output() {
+                    Ok(output) => output,
+                    Err(err) if err.kind() == std::io::ErrorKind::NotFound => return,
+                    Err(err) => panic!("run ffmpeg: {err}"),
+                };
+            assert!(output.status.success(), "ffmpeg: {}", String::from_utf8_lossy(&output.stderr));
+            let mut movie = AviMovie::open(&path).unwrap();
+            let frame_bytes = movie.video.width as usize * movie.video.height as usize * 3;
+            assert_eq!(output.stdout.len(), frame_bytes * 40);
+            for (index, expected) in output.stdout.chunks_exact(frame_bytes).enumerate() {
+                let rgba = movie.decode_frame_rgba(index).unwrap();
+                for (pixel, (actual, reference)) in rgba.chunks_exact(4).zip(expected.chunks_exact(3)).enumerate() {
+                    assert!(actual[..3].iter().zip(reference).all(|(&a, &b)| a.abs_diff(b) <= 1),
+                        "{name} frame {index} pixel {pixel}: {:?} != {:?}", &actual[..3], reference);
+                }
+            }
+        }
+    }
 
     #[test]
     fn decodes_shipped_intro_avis_if_present() {

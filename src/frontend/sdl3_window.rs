@@ -3935,6 +3935,101 @@ pub fn run_native_sdl3_window(
     Ok(loop_state.frames_run)
 }
 
+#[cfg(target_os = "emscripten")]
+struct BrowserMovie {
+    movie: crate::engine::avi::AviMovie,
+    texture: u32,
+    audio: *mut c_void,
+    start: Instant,
+    decoded: isize,
+}
+
+#[cfg(target_os = "emscripten")]
+impl BrowserMovie {
+    fn open(filename: &str) -> Result<Self, String> {
+        let path = resolve_video_path(filename).ok_or_else(|| format!("video file not found: {filename}"))?;
+        let movie = crate::engine::avi::AviMovie::open(&path)?;
+        let mut texture = 0;
+        unsafe {
+            glGenTextures(1, &mut texture);
+            glBindTexture(GL_TEXTURE_2D, texture);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        }
+        let audio = if let Some(ref audio) = movie.audio {
+            let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels: i32::from(audio.channels), freq: audio.sample_rate as i32 };
+            unsafe {
+                let stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, std::ptr::null(), std::ptr::null_mut());
+                if !stream.is_null() {
+                    for chunk in audio.pcm_bytes.chunks(1024 * 1024) {
+                        SDL_PutAudioStreamData(stream, chunk.as_ptr().cast(), chunk.len() as c_int);
+                    }
+                    SDL_ResumeAudioStreamDevice(stream);
+                }
+                stream
+            }
+        } else { std::ptr::null_mut() };
+        Ok(Self { movie, texture, audio, start: Instant::now(), decoded: -1 })
+    }
+
+    fn frame(&mut self, window: &Sdl3Window) -> Result<bool, String> {
+        let target = (self.start.elapsed().as_secs_f64() / self.movie.frame_duration_secs()).floor() as usize;
+        if target >= self.movie.video.frame_count { return Ok(false); }
+        let vw = self.movie.video.width as i32;
+        let vh = self.movie.video.height as i32;
+        while self.decoded < target as isize {
+            let next = (self.decoded + 1) as usize;
+            let rgba = self.movie.decode_frame_rgba(next)?;
+            self.decoded = next as isize;
+            if next == target {
+                unsafe {
+                    glBindTexture(GL_TEXTURE_2D, self.texture);
+                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA as c_int, vw, vh, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.as_ptr().cast());
+                }
+            }
+        }
+        let ww = window.width as f32;
+        let wh = window.height as f32;
+        let aspect = vw as f32 / vh.max(1) as f32;
+        let (dw, dh) = if ww / wh.max(1.0) > aspect { (wh * aspect, wh) } else { (ww, ww / aspect) };
+        let x = (ww - dw) * 0.5;
+        let y = (wh - dh) * 0.5;
+        unsafe {
+            glViewport(0, 0, window.width, window.height);
+            glClearColor(0.0, 0.0, 0.0, 1.0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glDisable(GL_DEPTH_TEST);
+            glDisable(GL_BLEND);
+            glEnable(GL_TEXTURE_2D);
+            glBindTexture(GL_TEXTURE_2D, self.texture);
+            glMatrixMode(GL_PROJECTION);
+            glLoadIdentity();
+            glOrtho(0.0, ww as f64, wh as f64, 0.0, -1.0, 1.0);
+            glMatrixMode(GL_MODELVIEW);
+            glLoadIdentity();
+            glColor4f(1.0, 1.0, 1.0, 1.0);
+            glBegin(GL_QUADS);
+            glTexCoord2f(0.0, 0.0); glVertex2f(x, y);
+            glTexCoord2f(1.0, 0.0); glVertex2f(x + dw, y);
+            glTexCoord2f(1.0, 1.0); glVertex2f(x + dw, y + dh);
+            glTexCoord2f(0.0, 1.0); glVertex2f(x, y + dh);
+            glEnd();
+            SDL_GL_SwapWindow(window.window);
+        }
+        Ok(true)
+    }
+}
+
+#[cfg(target_os = "emscripten")]
+impl Drop for BrowserMovie {
+    fn drop(&mut self) {
+        unsafe {
+            if !self.audio.is_null() { SDL_DestroyAudioStream(self.audio); }
+            if self.texture != 0 { glDeleteTextures(1, &self.texture); }
+        }
+    }
+}
+
 /// Browser prototype: own all state across animation frames rather than
 /// keeping a native blocking loop on the browser's main thread.
 #[cfg(target_os = "emscripten")]
@@ -3954,10 +4049,56 @@ pub fn run_browser_window() -> Result<(), String> {
         engine: EngineFrameState,
         loop_state: MainLoopState,
         last: Instant,
+        movie: Option<BrowserMovie>,
+        next_movie: usize,
     }
     extern "C" fn frame(arg: *mut c_void) {
         // The browser invokes callbacks serially; the box stays alive until quit.
         let state = unsafe { &mut *arg.cast::<BrowserState>() };
+        if state.movie.is_some() || state.next_movie < 2 {
+            let mut skip = false;
+            unsafe {
+                let mut event = std::mem::zeroed::<RawSdlEvent>();
+                while SDL_PollEvent(&mut event) {
+                    match event.r#type {
+                        SDL_EVENT_QUIT | SDL_EVENT_WINDOW_CLOSE_REQUESTED => state.loop_state.quit_requested = true,
+                        SDL_EVENT_KEY_DOWN if event.key.key == SDLK_ESCAPE => skip = true,
+                        _ => {}
+                    }
+                }
+            }
+            if state.loop_state.quit_requested {
+                unsafe {
+                    emscripten_cancel_main_loop();
+                    drop(Box::from_raw(arg.cast::<BrowserState>()));
+                }
+                return;
+            }
+            if skip { state.movie = None; }
+            while state.movie.is_none() && state.next_movie < 2 {
+                let name = ["intronmg.avi", "introhtt.avi"][state.next_movie];
+                state.next_movie += 1;
+                match BrowserMovie::open(name) {
+                    Ok(movie) => state.movie = Some(movie),
+                    Err(err) => eprintln!("Shine: intro movie `{name}` skipped: {err}"),
+                }
+            }
+            if let Some(movie) = state.movie.as_mut() {
+                match movie.frame(&state.window) {
+                    Ok(true) => {}
+                    Ok(false) => state.movie = None,
+                    Err(err) => {
+                        eprintln!("Shine: intro movie playback failed: {err}");
+                        state.movie = None;
+                    }
+                }
+            }
+            if state.movie.is_none() && state.next_movie == 2 {
+                state.window.start_menu_music();
+            }
+            state.last = Instant::now();
+            return;
+        }
         state.window.poll_events(&mut state.loop_state, &mut state.engine);
         if state.loop_state.quit_requested {
             unsafe {
@@ -3978,7 +4119,6 @@ pub fn run_browser_window() -> Result<(), String> {
         }
     }
     let mut window = Sdl3Window::open("Shine 2", 640, 480, false, 16, 0)?;
-    window.start_menu_music();
     // Legacy GL's immediate-mode buffers must be initialized before
     // Emscripten's pre-main-loop frame hook runs.
     window.clear_and_swap();
@@ -4000,6 +4140,8 @@ pub fn run_browser_window() -> Result<(), String> {
         },
         loop_state: MainLoopState::default(),
         last: Instant::now(),
+        movie: None,
+        next_movie: 0,
     });
     unsafe { emscripten_set_main_loop_arg(frame, Box::into_raw(state).cast(), 0, 0) };
     Ok(())
