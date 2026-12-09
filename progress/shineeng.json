@@ -692,17 +692,65 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/native_startup.rs::initialize_server_prefix"],
+      "rust": ["src/native_startup.rs::initialize_server_state", "src/native_startup.rs::initialize_server_prefix"],
       "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
-      "notes": "Models protocol version 7.00 and the eight unsectioned server cvars before rule script compilation."
+      "notes": "Models protocol version 7.00, 8 server cvars, game/physics/rule cvar batches, 6 server rule sets, TArray/0x5c-pool/sentinel/table initialization."
+    },
+    "0x4a740": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::register_server_game_variables"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models the 93 server/weapon/tactical/AI/respawn console variable defaults and flags."
+    },
+    "0x11e730": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::register_player_physics_variables"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models the 25 player movement and VirtuSphere console variable defaults and flags."
+    },
+    "0x4e8e0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_server_rules"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models the 22 rule/game/sound console variables and 6 rule set descriptors."
+    },
+    "0x4f560": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_server_rules"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models loading Data/Scripts/*.scr when present and continuing cleanly when absent; full script VM execution is not yet emulated."
+    },
+    "0x5a0d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_server_state"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models empty sentinel state in native storage without raw intrusive linked-list pointers."
+    },
+    "0x56f40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_server_state"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models resetting slot indices (1..=0x400) and zeroed entity tables in native storage."
     },
     "0x45b40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::initialize_screen"],
-      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
-      "notes": "Models twelve unsectioned screen cvars, sizeup/sizedown commands, and initialized/state flags; not yet wired into attempt_with_raw_command_line."
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
+      "notes": "Models twelve unsectioned screen cvars, sizeup/sizedown commands, and initialized/state flags on non-dedicated startup."
     }
   },
   "structs": {}

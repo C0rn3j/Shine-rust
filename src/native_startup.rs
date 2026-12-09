@@ -53,6 +53,8 @@ pub enum StartupError {
     UnsupportedNetworkCapacity(usize),
     MissingNetworkMode { profile: Vec<u8>, dedicated: bool },
     MissingGameProtocol { profile: Vec<u8>, dedicated: bool },
+    MissingClientInitialization { profile: Vec<u8> },
+    MissingSystemDevices { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -86,6 +88,8 @@ impl fmt::Display for StartupError {
             Self::UnsupportedNetworkCapacity(count) => write!(f, "unsupported network connection capacity {count}; no game was launched"),
             Self::MissingNetworkMode { profile, dedicated } => write!(f, "startup stopped at network mode selection (ShineEng RVA 0x3bec), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
             Self::MissingGameProtocol { profile, dedicated } => write!(f, "startup stopped at game protocol and rule initialization (ShineEng RVA 0x530f0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingClientInitialization { profile } => write!(f, "startup stopped at client initialization (ShineEng RVA 0x1a080), profile bytes {profile:02x?}: not implemented; no game was launched"),
+            Self::MissingSystemDevices { profile, dedicated } => write!(f, "startup stopped at system device initialization (ShineEng RVA 0x13d370), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -934,8 +938,263 @@ pub struct ServerPrefixSetup {
     pub variables: Vec<VideoVariable>,
 }
 
-/// Models the start of `CServer::Init` (`0x530f0..0x53181`): protocol version 7.00
-/// and the eight unsectioned server console variables before rule compilation.
+const SERVER_GAME_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
+    (b"new_game_test", b"0", 0.0, 0),
+    (b"sv_maxvelocity", b"2000", 2000.0, 0),
+    (b"sv_gravity", b"800", 800.0, 0x204),
+    (b"sv_nostep", b"0", 0.0, 0),
+    (b"sv_laddercontrol", b"0.33", 0.33, 0),
+    (b"sv_floor_stopvelocity", b"100", 100.0, 0),
+    (b"sv_Speed", b"320", 320.0, 0),
+    (b"w_sonicmaxdamage", b"20", 20.0, 0),
+    (b"w_sonicinitdamageradius", b"256", 256.0, 0),
+    (b"w_sonicmaxquakeamplitude", b"500", 500.0, 0),
+    (b"w_sonicquakewavelength", b"256", 256.0, 0),
+    (b"w_sonicquake_h_waveamplitude", b"0.8", 0.8, 0),
+    (b"w_sonicpreparebuhhhtime", b"0.7", 0.7, 0),
+    (b"w_sonic_gamma_of_wind", b"0.95", 0.95, 0),
+    (b"w_sonic_life_time", b"3", 3.0, 0),
+    (b"w_sonicmaxwindspeed", b"2000", 2000.0, 0),
+    (b"w_sonicmaxshockwavedamage", b"150", 150.0, 0),
+    (b"w_sonicdamagecloudradius", b"160", 160.0, 0),
+    (b"w_soniccloudmaxdamage", b"50", 50.0, 0),
+    (b"w_ssonic_speed", b"500", 500.0, 0),
+    (b"w_volume_buhh_write_debud_tga", b"0", 0.0, 0),
+    (b"w_sonic_shot_size", b"20", 20.0, 0),
+    (b"w_max_lead_dist", b"1800", 1800.0, 0),
+    (b"w_lead_dist_factor", b"2", 2.0, 0),
+    (b"w_run_spread", b"0", 0.0, 0),
+    (b"tct_critical_piersing", b"20", 20.0, 0),
+    (b"tct_piersing_damage", b"1", 1.0, 0),
+    (b"tct_piersing_factor", b"0.03", 0.03, 0),
+    (b"tct_medipack_power", b"100", 100.0, 0),
+    (b"tct_medipack_piersing_factor", b"0.1", 0.1, 0),
+    (b"tct_medipack_damage_factor", b"0.2", 0.2, 0),
+    (b"tct_drop_of_blood", b"1", 1.0, 0),
+    (b"tct_healthitem_in_tactical", b"0", 0.0, 0),
+    (b"tct_self_radius_damage_factor", b"0.5", 0.5, 0),
+    (b"tct_buhhh_kick_factor", b"0.5", 0.5, 0),
+    (b"tct_knockback_factor", b"1.0", 1.0, 0),
+    (b"tct_max_organ_damage", b"100", 100.0, 0),
+    (b"tct_max_organ_piersing", b"100", 100.0, 0),
+    (b"bot_damage_factor", b"1", 1.0, 0),
+    (b"bodyque_time", b"10", 10.0, 0),
+    (b"w_machinegun_damage", b"8", 8.0, 0),
+    (b"w_machinegun_kick", b"8", 8.0, 0),
+    (b"w_machinegun_hspread", b"350", 350.0, 0),
+    (b"w_machinegun_vspread", b"350", 350.0, 0),
+    (b"w_shotgun_damage", b"6", 6.0, 0),
+    (b"w_shotgun_kick", b"8", 8.0, 0),
+    (b"w_shotgun_nlead", b"12", 12.0, 0),
+    (b"w_shotgun_hspread", b"500", 500.0, 0),
+    (b"w_shotgun_vspread", b"500", 500.0, 0),
+    (b"w_rifle_damage", b"65", 65.0, 0),
+    (b"w_rifle_kick", b"20", 20.0, 0),
+    (b"w_rifle_delay", b"2.12", 2.12, 0),
+    (b"w_pistol_damage", b"8", 8.0, 0),
+    (b"w_pistol_kick", b"8", 8.0, 0),
+    (b"w_pistol_hspread", b"600", 600.0, 0),
+    (b"w_pistol_vspread", b"600", 600.0, 0),
+    (b"w_hyperblaster_damage", b"8", 8.0, 0),
+    (b"w_hyperblaster_kick", b"4", 4.0, 0),
+    (b"w_blaster_speed", b"1400", 1400.0, 0),
+    (b"w_missile_damage", b"90", 90.0, 0),
+    (b"w_missile_damage_radius", b"120", 120.0, 0),
+    (b"w_missile_size", b"4", 4.0, 0),
+    (b"w_missile_speed", b"950", 950.0, 0),
+    (b"w_grenade_damage", b"120", 120.0, 0),
+    (b"w_grenade_damage_radius", b"120", 120.0, 0),
+    (b"w_grenade_size", b"8", 8.0, 0),
+    (b"w_grenade_speed", b"700", 700.0, 0),
+    (b"w_grenade_delay", b"2.2", 2.2, 0),
+    (b"ai_create_debug_markers", b"0", 0.0, 0),
+    (b"ai_write_bot_log", b"0", 0.0, 0),
+    (b"ai_trace_stats", b"0", 0.0, 0),
+    (b"ai_accuracy_correct", b"1", 1.0, 0),
+    (b"ai_create_MGM_links", b"0", 0.0, 0),
+    (b"ai_fasttrace", b"1", 1.0, 0),
+    (b"ai_write_bot_errors", b"0", 0.0, 0),
+    (b"ai_write_bot_output", b"0", 0.0, 0),
+    (b"ai_event_logout", b"1", 1.0, 0),
+    (b"ai_sentence_logout", b"1", 1.0, 0),
+    (b"ai_objective_logout", b"1", 1.0, 0),
+    (b"ai_ophistory", b"0", 0.0, 0),
+    (b"ai_besttrace", b"1", 1.0, 0),
+    (b"i_Respawn_Armor", b"20", 20.0, 0),
+    (b"i_Team_Weapon", b"30", 30.0, 0),
+    (b"i_Respawn_Health", b"30", 30.0, 0),
+    (b"i_Respawn_Ammo", b"30", 30.0, 0),
+    (b"i_Respawn_Holdable", b"60", 60.0, 0),
+    (b"i_Respawn_Megalealth", b"120", 120.0, 0),
+    (b"i_Respawn_MediPack", b"30", 30.0, 0),
+    (b"i_Respawn_PowerUp", b"120", 120.0, 0),
+    (b"i_Respawn_Weapon", b"30", 30.0, 0),
+    (b"i_Respawn_RLauncher", b"10", 10.0, 0),
+    (b"i_Respawn_Sonic", b"90", 90.0, 0),
+    (b"sv_ambient_volume", b"0.5", 0.5, 0x10),
+];
+
+const PLAYER_PHYSICS_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
+    (b"pl_jump_speed", b"300", 300.0, 0),
+    (b"pl_Friction", b"6", 6.0, 4),
+    (b"pl_maxspeed", b"320", 320.0, 0),
+    (b"pl_maxairspeed", b"320", 320.0, 0),
+    (b"pl_WaterFriction", b"1", 1.0, 4),
+    (b"pl_FlightFriction", b"3", 3.0, 4),
+    (b"pl_StopSpeed", b"100", 100.0, 4),
+    (b"pl_DuckScale", b"0.25", 0.25, 4),
+    (b"pl_SwimScale", b"0.5", 0.5, 4),
+    (b"pl_WadeScale", b"0.7", 0.7, 4),
+    (b"pl_maxladderspeed", b"250", 250.0, 4),
+    (b"pl_maxladder_h_speed", b"50", 50.0, 4),
+    (b"pl_ladder_h_deccel", b"150", 150.0, 4),
+    (b"pl_Accelerate", b"10", 10.0, 4),
+    (b"pl_AirAccelerate", b"2", 2.0, 4),
+    (b"pl_WaterAccelerate", b"4", 4.0, 4),
+    (b"pl_FlyAccelerate", b"8", 8.0, 4),
+    (b"tct_min_leg_damage", b"30", 30.0, 0),
+    (b"tct_max_leg_damage", b"100", 100.0, 0),
+    (b"tct_min_jump_speed", b"120", 120.0, 0),
+    (b"pl_smooth_move", b"1", 1.0, 4),
+    (b"pl_waterjump_factor", b"0.1", 0.1, 0),
+    (b"VirtuSphere", b"0", 0.0, 0),
+    (b"VirtuSphere_smooth_move", b"1", 1.0, 0),
+    (b"VirtuSphere_go_forward", b"0", 0.0, 0),
+];
+
+const SERVER_RULE_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
+    (b"sv_GameType", b"DM", 0.0, 0x40),
+    (b"sv_RuleProfile", b"Custom", 0.0, 0x40),
+    (b"sv_RuleTask", b"None", 0.0, 0x40),
+    (b"sv_RuleTaskNum", b"0", 0.0, 0),
+    (b"sv_RuleModGame", b"Arcade", 0.0, 0x40),
+    (b"sv_ScoreBlue", b"0", 0.0, 0x1244),
+    (b"sv_ScoreRed", b"0", 0.0, 0x1244),
+    (b"sv_DomStat", b"0", 0.0, 0x1244),
+    (b"sv_DomPoints", b"0", 0.0, 0x1244),
+    (b"g_allowPowerups", b"1", 1.0, 0x1000),
+    (b"g_dropableItems", b"1", 1.0, 0x1000),
+    (b"g_fallingDamage", b"1", 1.0, 0x1000),
+    (b"g_forceRespawn", b"0", 0.0, 0x1000),
+    (b"g_friendlyFire", b"1", 1.0, 0x1000),
+    (b"g_sameMap", b"0", 0.0, 0x1000),
+    (b"g_weaponsStay", b"0", 0.0, 0x1000),
+    (b"g_usedefaultMGMsounds", b"1", 1.0, 0),
+    (b"g_DefaultDoorRunSound", b"elevator/fast_platf_go.wav", 0.0, 0),
+    (b"g_DefaultDoorStartSound", b"elevator/fast_platf_start.wav", 0.0, 0),
+    (b"g_DefaultDoorStopSound", b"elevator/fast_platf_end.wav", 0.0, 0),
+    (b"g_DefaultDoorStaiSound", b"", 0.0, 0),
+    (b"g_DefaultDoorBlockSound", b"", 0.0, 0),
+];
+
+fn build_unsectioned_variables(defs: &[(&[u8], &[u8], f32, u32)]) -> Vec<VideoVariable> {
+    defs.iter().map(|&(name, default, numeric, flags)| VideoVariable {
+        name: name.to_vec(),
+        value: default.to_vec(),
+        numeric,
+        integer: numeric as i32,
+        flags: flags | 2,
+    }).collect()
+}
+
+/// Models `RegisterGameVariableBatch_1004a740`.
+pub fn register_server_game_variables() -> Vec<VideoVariable> {
+    build_unsectioned_variables(SERVER_GAME_VARIABLES)
+}
+
+/// Models `RegisterVariablesOnce_1011e730`.
+pub fn register_player_physics_variables() -> Vec<VideoVariable> {
+    build_unsectioned_variables(PLAYER_PHYSICS_VARIABLES)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct ServerRuleSet {
+    pub game_type: u32,
+    pub script_name: &'static str,
+    pub loaded: bool,
+    pub sections: usize,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct ServerRulesSetup {
+    pub variables: Vec<VideoVariable>,
+    pub rule_sets: Vec<ServerRuleSet>,
+}
+
+fn count_rule_script_sections(bytes: &[u8]) -> usize {
+    let text = String::from_utf8_lossy(bytes);
+    text.lines().filter(|line| {
+        let trimmed = line.trim_start();
+        trimmed.starts_with(".ModGame") || trimmed.starts_with(".RuleProfile")
+    }).count()
+}
+
+/// Models `InitializeServerRuleSets` (`0x4e8e0`) and `ServerRulesLoadScript` (`0x4f560`),
+/// loading `Data/Scripts/<Rule>.scr` when present and continuing cleanly if absent.
+pub fn initialize_server_rules(data_dir: &std::path::Path) -> ServerRulesSetup {
+    let specs: &[(u32, &str)] = &[
+        (2, "DMRules.scr"),
+        (3, "CTFRules.scr"),
+        (1, "SingleRules.scr"),
+        (4, "TeamRules.scr"),
+        (5, "CTFRules.scr"),
+        (6, "CTFRules.scr"),
+    ];
+    let rule_sets = specs.iter().map(|&(game_type, script_name)| {
+        let path = data_dir.join("Scripts").join(script_name);
+        match std::fs::read(&path) {
+            Ok(bytes) => ServerRuleSet {
+                game_type,
+                script_name,
+                loaded: true,
+                sections: count_rule_script_sections(&bytes),
+            },
+            Err(_) => ServerRuleSet {
+                game_type,
+                script_name,
+                loaded: false,
+                sections: 0,
+            },
+        }
+    }).collect();
+    ServerRulesSetup {
+        variables: build_unsectioned_variables(SERVER_RULE_VARIABLES),
+        rule_sets,
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct ServerStateSetup {
+    pub prefix: ServerPrefixSetup,
+    pub game_variables: Vec<VideoVariable>,
+    pub physics_variables: Vec<VideoVariable>,
+    pub rules: ServerRulesSetup,
+    pub record_5c_count: usize,
+    pub slot_indices: Vec<u32>,
+    pub entity_slots: Vec<u32>,
+}
+
+/// Models the full `InitializeGameProtocolAndRuleState` (`0x530f0`) and
+/// `ResetGameStateTables_10056f40` (`0x56f40`) startup sequence.
+pub fn initialize_server_state(data_dir: &std::path::Path) -> ServerStateSetup {
+    let prefix = initialize_server_prefix();
+    let game_variables = register_server_game_variables();
+    let physics_variables = register_player_physics_variables();
+    let rules = initialize_server_rules(data_dir);
+    let slot_indices = (1..=0x400u32).collect();
+    let entity_slots = vec![0u32; 0x400];
+    ServerStateSetup {
+        prefix,
+        game_variables,
+        physics_variables,
+        rules,
+        record_5c_count: 0x400,
+        slot_indices,
+        entity_slots,
+    }
+}
+
+/// Models `InitializeGameProtocolAndRuleState` (`0x530f0`) prefix.
 pub fn initialize_server_prefix() -> ServerPrefixSetup {
     let variables = SERVER_VARIABLES.iter().map(|&(name, default, numeric)| VideoVariable {
         name: name.to_vec(),
@@ -1231,8 +1490,12 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
         let _online = prepare_online_network(&initializer.arguments);
     }
     // SPI_jnmInit (0x100041f0) is a return-only stub.
-    let _server_prefix = initialize_server_prefix();
-    Err(StartupError::MissingGameProtocol { profile: name, dedicated })
+    let _server = initialize_server_state(std::path::Path::new("Data"));
+    if !dedicated {
+        let _screen = initialize_screen();
+        return Err(StartupError::MissingClientInitialization { profile: name });
+    }
+    Err(StartupError::MissingSystemDevices { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -1270,6 +1533,21 @@ mod tests {
         assert_eq!(server.variables[0].integer, 2);
         assert_eq!(server.variables[7].name, b"sv_PrecacheModels");
         assert_eq!(server.variables[7].integer, 1);
+
+        let full_server = initialize_server_state(std::path::Path::new("missing-data-dir"));
+        assert_eq!(full_server.game_variables.len(), 93);
+        assert_eq!(full_server.physics_variables.len(), 25);
+        assert_eq!(full_server.rules.variables.len(), 22);
+        assert_eq!(full_server.rules.rule_sets.len(), 6);
+        assert!(full_server.rules.rule_sets.iter().all(|r| !r.loaded));
+        assert_eq!(full_server.record_5c_count, 0x400);
+        assert_eq!((full_server.slot_indices[0], full_server.slot_indices[0x3ff]), (1, 0x400));
+        assert_eq!(full_server.entity_slots.len(), 0x400);
+
+        if let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+            let shipped = initialize_server_rules(std::path::Path::new(&data_dir));
+            assert!(shipped.rule_sets.iter().all(|r| r.loaded && r.sections > 0));
+        }
 
         let screen = initialize_screen();
         assert_eq!(screen.variables.len(), 12);
