@@ -133,7 +133,7 @@ def main():
                 file.write("\n")
         if args.csv:
             with args.csv.open("w", encoding="utf-8", newline="") as file:
-                writer = csv.DictWriter(file, fieldnames=[
+                writer = csv.DictWriter(file, lineterminator="\n", fieldnames=[
                     "address", "rva", "name", "return", "params",
                     "implementation", "verification", "deployment",
                     "rust", "call_sites", "switch"
@@ -158,7 +158,7 @@ def main():
                     })
         if args.structs_csv:
             with args.structs_csv.open("w", encoding="utf-8", newline="") as file:
-                writer = csv.DictWriter(file, fieldnames=["path", "size", "alignment", "packed",
+                writer = csv.DictWriter(file, lineterminator="\n", fieldnames=["path", "size", "alignment", "packed",
                     "description", "fields", "status", "rust", "evidence", "notes"])
                 writer.writeheader()
                 for row in sorted(result["structs"], key=lambda item: item["path"]):

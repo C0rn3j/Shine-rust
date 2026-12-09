@@ -137,13 +137,18 @@ class ProgressTests(unittest.TestCase):
             manifest = directory / "manifest.json"
             output = directory / "report.json"
             structs = directory / "structs.csv"
+            functions = directory / "functions.csv"
             inventory.write_text(json.dumps(self.inventory), encoding="utf-8")
             manifest.write_text(json.dumps(self.manifest), encoding="utf-8")
             run = subprocess.run([sys.executable, str(root / "scripts/progress-report.py"),
                                   str(inventory), "--manifest", str(manifest),
-                                  "--json", str(output), "--structs-csv", str(structs)],
+                                  "--json", str(output), "--csv", str(functions),
+                                  "--structs-csv", str(structs)],
                                  capture_output=True, text=True)
             self.assertEqual(run.returncode, 0, run.stderr)
+            for path in (functions, structs):
+                self.assertIn(b"\n", path.read_bytes())
+                self.assertNotIn(b"\r\n", path.read_bytes())
             self.assertEqual(json.loads(output.read_text())["structs"][0]["fields"], fields)
             with structs.open(newline="", encoding="utf-8") as file:
                 rows = list(csv.DictReader(file))
