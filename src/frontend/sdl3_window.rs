@@ -160,8 +160,8 @@ struct SdlAudioSpec {
     freq: c_int,
 }
 
-#[cfg(target_os = "linux")]
-#[link(name = "SDL3")]
+#[cfg(any(target_os = "linux", target_os = "emscripten"))]
+#[cfg_attr(target_os = "linux", link(name = "SDL3"))]
 unsafe extern "C" {
     fn SDL_Init(flags: u32) -> bool;
     fn SDL_Quit();
