@@ -258,7 +258,7 @@ address,rva,name,return,params,implementation,verification,deployment,rust,call_
 2001a620,1a620,TransformPointMatrix4x4Smd,/undefined,"/undefined4 matrix, /undefined4 point, /undefined4 result",unknown,unknown,unknown,,,
 2001a680,1a680,TransformPointAffine12Smd,/undefined,"/undefined4 affine, /undefined4 point, /undefined4 result",unknown,unknown,unknown,,,
 2001a6e0,1a6e0,QueueSmdBoneRenderElements,/undefined,,unknown,unknown,unknown,,,
-2001ac40,1ac40,UpdateAndQueueSmdModel,/undefined,,unknown,unknown,unknown,,,
+2001ac40,1ac40,UpdateAndQueueSmdModel,/undefined,,candidate,unverified,native_scaffold,src/frontend/map_view.rs::load_slv_map; src/frontend/map_view.rs::held_weapon_triangles; src/renderer/formats/skeleton.rs::rigid_vertices,,
 2001b21d,1b21d,Catch@2001b21d,/undefined,,unknown,unknown,unknown,,,
 2001b231,1b231,Catch@2001b231,/undefined,,unknown,unknown,unknown,,,
 2001b260,1b260,SelectSmdLodAndQueueModel,/undefined,/undefined4 model,unknown,unknown,unknown,,,
