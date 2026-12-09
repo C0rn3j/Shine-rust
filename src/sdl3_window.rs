@@ -287,10 +287,6 @@ struct MenuLayout {
     win_w: f32,
     win_h: f32,
     win_title: Vec<u8>,
-    logo_x: f32,
-    logo_y: f32,
-    logo_w: f32,
-    logo_h: f32,
     buttons: Vec<MenuButton>,
 }
 
@@ -320,11 +316,6 @@ fn load_menu_layout() -> MenuLayout {
     let win_h = parse_ini_i32(&cfg, b"MainWnd", b"H", 181) as f32;
     let win_title = cfg.get(b"MainWnd", b"Text").unwrap_or(b"Hired Team OS v1.0g").to_vec();
 
-    let logo_x = parse_ini_i32(&cfg, b"MBDP", b"X", 400) as f32;
-    let logo_y = parse_ini_i32(&cfg, b"MBDP", b"Y", 200) as f32;
-    let logo_w = parse_ini_i32(&cfg, b"MBDP", b"EW", 256) as f32;
-    let logo_h = parse_ini_i32(&cfg, b"MBDP", b"EH", 256) as f32;
-
     let defs: [(&[u8], &[u8], i32, i32, bool); 6] = [
         (b"MBSingle", b"Single Player", 10, 0, false),
         (b"MBMulti", b"Multiplayer", 10, 25, false),
@@ -351,10 +342,6 @@ fn load_menu_layout() -> MenuLayout {
         win_w: win_w.max(192.0),
         win_h,
         win_title,
-        logo_x,
-        logo_y,
-        logo_w,
-        logo_h,
         buttons,
     }
 }
@@ -457,7 +444,11 @@ unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], mut x: f32, y: f32, s
             x += 5.0 * scale_x;
             continue;
         }
-        let Some(g) = font.glyphs.get(usize::from(ch)) else {
+        let Some(idx) = ch.checked_sub(32).map(usize::from) else {
+            x += 5.0 * scale_x;
+            continue;
+        };
+        let Some(g) = font.glyphs.get(idx) else {
             x += 5.0 * scale_x;
             continue;
         };
@@ -494,9 +485,9 @@ pub struct Sdl3Window {
     sky: Option<GlTexture>,
     clouds: Option<GlTexture>,
     backdrop: Option<GlTexture>,
-    desk_logo: Option<GlTexture>,
     font: Option<BitmapFont>,
     layout: MenuLayout,
+    selected_button: Option<usize>,
     mouse_vx: f32,
     mouse_vy: f32,
     start_time: Instant,
@@ -548,7 +539,6 @@ impl Sdl3Window {
                 upload_rgba_texture(d, b"interface2/hired_menu", false)
                     .or_else(|| upload_rgba_texture(d, b"T00/notex", false))
             });
-            let desk_logo = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"interface2/desklogo", false));
             let font = match (tex_dir.as_deref(), sys_dir.as_deref()) {
                 (Some(t), Some(s)) => load_bitmap_font(t, s),
                 _ => None,
@@ -561,9 +551,9 @@ impl Sdl3Window {
                 sky,
                 clouds,
                 backdrop,
-                desk_logo,
                 font,
                 layout: load_menu_layout(),
+                selected_button: None,
                 mouse_vx: -1.0,
                 mouse_vy: -1.0,
                 start_time: Instant::now(),
@@ -587,10 +577,14 @@ impl Sdl3Window {
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
                     let vx = raw.button.x * sx;
                     let vy = raw.button.y * sy;
-                    if self.layout.buttons.iter().any(|b| {
-                        b.is_quit && vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h
+                    if let Some((idx, btn)) = self.layout.buttons.iter().enumerate().find(|(_, b)| {
+                        vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h
                     }) {
-                        loop_state.quit_requested = true;
+                        if btn.is_quit {
+                            loop_state.quit_requested = true;
+                        } else {
+                            self.selected_button = Some(idx);
+                        }
                     }
                 }
                 apply_sdl3_event(&raw, loop_state, input_queue);
@@ -627,20 +621,6 @@ impl Sdl3Window {
             if let Some(tex) = self.backdrop {
                 draw_textured_rect(tex, 0.0, 0.0, w, h, 0.0, 0.0, 1.0, 1.0, 1.0);
             }
-            if let Some(logo) = self.desk_logo {
-                draw_textured_rect(
-                    logo,
-                    self.layout.logo_x * sx,
-                    self.layout.logo_y * sy,
-                    self.layout.logo_w * sx,
-                    self.layout.logo_h * sy,
-                    0.0,
-                    0.0,
-                    1.0,
-                    1.0,
-                    1.0,
-                );
-            }
 
             let wx = self.layout.win_x * sx;
             let wy = self.layout.win_y * sy;
@@ -652,22 +632,47 @@ impl Sdl3Window {
                 draw_bitmap_text(font, &self.layout.win_title, wx + 6.0 * sx, wy + 3.0 * sy, sx, sy);
             }
 
-            for btn in &self.layout.buttons {
+            for (idx, btn) in self.layout.buttons.iter().enumerate() {
                 let hovered = self.mouse_vx >= btn.x
                     && self.mouse_vx <= btn.x + btn.w
                     && self.mouse_vy >= btn.y
                     && self.mouse_vy <= btn.y + btn.h;
+                let selected = self.selected_button == Some(idx);
                 let bx = btn.x * sx;
                 let by = btn.y * sy;
                 let bw = btn.w * sx;
                 let bh = btn.h * sy;
-                if hovered {
+                if selected {
+                    draw_solid_rect(bx, by, bw, bh, 0.26, 0.48, 0.72, 0.94);
+                } else if hovered {
                     draw_solid_rect(bx, by, bw, bh, 0.22, 0.38, 0.58, 0.90);
                 } else {
                     draw_solid_rect(bx, by, bw, bh, 0.10, 0.15, 0.23, 0.85);
                 }
                 if let Some(font) = &self.font {
-                    draw_bitmap_text(font, &btn.label, bx + 8.0 * sx, by + 4.0 * sy, sx, sy);
+                    draw_bitmap_text(font, &btn.label, bx + 8.0 * sx, by + 3.0 * sy, sx, sy);
+                }
+            }
+
+            if let Some(idx) = self.selected_button {
+                if let Some(btn) = self.layout.buttons.get(idx) {
+                    let px = (self.layout.win_x + self.layout.win_w + 16.0) * sx;
+                    let py = self.layout.win_y * sy;
+                    let pw = 280.0 * sx;
+                    let ph = 120.0 * sy;
+                    draw_solid_rect(px, py, pw, ph, 0.06, 0.09, 0.14, 0.86);
+                    draw_solid_rect(px, py, pw, 20.0 * sy, 0.12, 0.22, 0.36, 0.94);
+                    if let Some(font) = &self.font {
+                        draw_bitmap_text(font, &btn.label, px + 8.0 * sx, py + 3.0 * sy, sx, sy);
+                        draw_bitmap_text(
+                            font,
+                            b"Native menu action queued (game runtime WIP)",
+                            px + 8.0 * sx,
+                            py + 34.0 * sy,
+                            sx,
+                            sy,
+                        );
+                    }
                 }
             }
 
@@ -680,7 +685,7 @@ impl Sdl3Window {
 impl Drop for Sdl3Window {
     fn drop(&mut self) {
         unsafe {
-            for tex in [self.sky, self.clouds, self.backdrop, self.desk_logo].into_iter().flatten() {
+            for tex in [self.sky, self.clouds, self.backdrop].into_iter().flatten() {
                 glDeleteTextures(1, &tex.id);
             }
             if let Some(font) = &self.font {
