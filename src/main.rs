@@ -2402,6 +2402,9 @@ unsafe fn model_vtable_ptr() -> u32 {
         table.add(0x38 / 4).write(rust_model_ret1_4 as *const () as usize);
         table.add(0x3c / 4).write(rust_model_ret1_f32_1 as *const () as usize);
         table.add(0x48 / 4).write(rust_model_find_neg1 as *const () as usize);
+        // The original returns -1 when the indexed bone/group is unavailable.
+        // Group data is not yet exposed by our model, so report it absent.
+        table.add(0x4c / 4).write(rust_model_find_neg1 as *const () as usize);
         table.add(0x5c / 4).write(rust_model_find_neg1 as *const () as usize);
         table.add(0x64 / 4).write(rust_model_noop_1 as *const () as usize);
         table.add(0x6c / 4).write(rust_model_point_in_leaf as *const () as usize);

@@ -675,6 +675,13 @@ render-queue reset erroneously cleared the weapon-action map every frame.
 Action cleanup now occurs on resource teardown instead. This fixes that
 identified lifetime bug; firing and switching still need in-game verification.
 
+The next runtime test confirmed shots register but hit the unimplemented model
+virtual `+0x4c` after a firing event. The original SMD vtable entry
+`0x2001c500` takes one bone index and returns the associated group's integer
+at `+0x50`, or `-1` for an invalid index or missing group. ShineEng calls it
+at `0x1011b5b7`. Rust now returns `-1` as an unavailable-group fallback;
+actual group lookup and its gameplay consequences remain unimplemented.
+
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3
 selects the attached model registry entry. It uses that bone's runtime matrix
