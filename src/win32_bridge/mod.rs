@@ -1,5 +1,5 @@
-#[path = "music_windows.rs"]
 mod music_windows;
+#[path = "wgl_window.rs"]
 mod rust_renderer_window;
 
 use std::ffi::{c_char, c_void, CStr};
@@ -2859,7 +2859,10 @@ unsafe extern "thiscall" fn rust_renderer_create_dynamic_texture(
         })
     });
     match result {
-        Ok(idx) => idx,
+        Ok(idx) => {
+            log(&format!("Rust renderer: +0x0dc create_dynamic_texture({width}x{height} bpp={_bpp}) -> index={idx}"));
+            idx
+        }
         Err(err) => {
             log(&format!("Rust renderer: +0x0dc create_dynamic_texture({width}x{height}) failed: {err}"));
             0
@@ -2909,6 +2912,10 @@ unsafe extern "thiscall" fn rust_renderer_upload_dynamic_texture(
     bit_depth: u32,
     pixels: *const u8,
 ) {
+    static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log(&format!("Rust renderer: +0x0e4 upload_dynamic_texture(index={index}, bit_depth={bit_depth}, null={})", pixels.is_null()));
+    }
     if index <= 0 || pixels.is_null() {
         return;
     }

@@ -6,7 +6,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/rendogl/resource.rs::direct_wall_texture_name", "src/rendogl/resource.rs::invisible_clip_wall_script", "src/rendogl/resource.rs::translucent_glass_wall_script", "src/rendogl/resource.rs::wall_texture_sequence", "src/rendogl/resource.rs::wall_sequence_frame", "src/rendogl/resource.rs::first_frame_wall_sequence", "src/rendogl/resource.rs::first_frame_environment_wall_sequence", "src/rendogl/resource.rs::simple_wall_script_texture", "src/rendogl/resource.rs::wall_script_texture", "src/rendogl/slv_geometry.rs::base_texture_uv", "src/rendogl/slv_geometry.rs::preview_wall_color", "src/main.rs::rust_renderer_render_world_frame", "src/rust_renderer_window.rs::draw_slv_preview"],
+      "rust": ["src/rendogl/resource.rs::direct_wall_texture_name", "src/rendogl/resource.rs::invisible_clip_wall_script", "src/rendogl/resource.rs::translucent_glass_wall_script", "src/rendogl/resource.rs::wall_texture_sequence", "src/rendogl/resource.rs::wall_sequence_frame", "src/rendogl/resource.rs::first_frame_wall_sequence", "src/rendogl/resource.rs::first_frame_environment_wall_sequence", "src/rendogl/resource.rs::simple_wall_script_texture", "src/rendogl/resource.rs::wall_script_texture", "src/rendogl/slv_geometry.rs::base_texture_uv", "src/rendogl/slv_geometry.rs::preview_wall_color", "src/win32_bridge/mod.rs::rust_renderer_render_world_frame", "src/win32_bridge/wgl_window.rs::draw_slv_preview"],
       "evidence": ["src/rendogl/resource.rs::wall_script_handles_lightmap_multiply_and_unlit", "src/rendogl/resource.rs::invisible_clip_requires_exact_zero_alpha_script", "src/rendogl/resource.rs::translucent_glass_requires_unlit_fixed_alpha", "src/rendogl/resource.rs::sequence_wall_preview_is_bounded_and_requires_lightmap", "src/rendogl/resource.rs::sequence_wall_environment_preserves_overlay_and_rejects_extra_effects", "src/rendogl/resource.rs::shipped_monitor_sequence_overlay_when_available", "src/rendogl/resource.rs::shipped_teleporter_sequence_first_frame_when_available", "src/rendogl/resource.rs::shipped_portal_cutout_when_available", "src/rendogl/slv_geometry.rs::shipped_wall_material_coverage_when_available", "src/rendogl/slv_geometry.rs::base_uvs_scale_only_faces_and_patches", "src/rendogl/slv_geometry.rs::scripted_identity_color_does_not_tint_or_weaken_mask", "src/rendogl/slv_geometry.rs::animated_wall_pass_requires_material_and_frames", "OPENGL-STRUCT-RE.md"],
       "notes": "Experimental preview supports direct textures, limited opaque scripts, lightmap/diffuse multiplication, NoLightmap, bounded environment overlays, TransHole alpha-tested walls and one fixed-alpha glass form with approximate surface sorting. Narrow lightmapped and unlit additive numbered sequences use approximate scene-clock timing when all frames load, otherwise the first frame; these surfaces are drawn outside the static display list. Additive pass ordering relative to glass and models is approximate. Number padding and suffixes follow static loader analysis but have only synthetic tests. Exact zero-alpha T00/CLIP is omitted; portal and depth behavior are not implemented. Accepted script base layers use identity color; direct-image fallback retains approximate vertex tint. Fixed-flare scripts can render wall layers with the flare omitted and logged. Culling, mipmaps, dynamic settings and composition approximated. Other animated and general multilayer materials unsupported; GL changes unverified."
     },
@@ -14,7 +14,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/rendogl/lightmap.rs::convert_static_lightmaps", "src/rendogl/lightmap.rs::load_static_lightmaps", "src/main.rs::inspect_slv_for_renderer", "src/rust_renderer_window.rs::draw_slv_preview"],
+      "rust": ["src/rendogl/lightmap.rs::convert_static_lightmaps", "src/rendogl/lightmap.rs::load_static_lightmaps", "src/win32_bridge/mod.rs::inspect_slv_for_renderer", "src/win32_bridge/wgl_window.rs::draw_slv_preview"],
       "evidence": ["src/rendogl/lightmap.rs::static_lightmaps_scale_and_swap", "src/rendogl/lightmap.rs::shipped_map_lighting_when_available", "OPENGL-STRUCT-RE.md"],
       "notes": "Default-on experimental SLV preview uploads normal-color SLighting with assumed shift 0 and RGB order; opt out via SHINE_SLV_LIGHTMAP_PREVIEW=0. Partial base textures only; no dynamic styles, debug mode or runtime oracle."
     },
@@ -39,7 +39,7 @@
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x950d4"],
-      "rust": ["src/main.rs::rust_renderer_draw_formatted_font_text", "src/rendogl/font.rs::parse_color_escape"],
+      "rust": ["src/win32_bridge/mod.rs::rust_renderer_draw_formatted_font_text", "src/rendogl/font.rs::parse_color_escape"],
       "evidence": ["src/rendogl/font.rs::slash_color_escapes_include_loading_screen_shadow"],
       "notes": "Experimental formatted text renderer handles slash-separated decimal byte and 0..7 color escapes; original scanf partial and nondecimal inputs and full rendering equivalence remain unverified. Loading shadow fix awaits runtime validation."
     },
@@ -49,8 +49,8 @@
       "deployment": "vtable_slots",
       "vtable_slots": ["0x951c4"],
       "rust": [
-        "src/main.rs::rust_renderer_effector_pending",
-        "src/main.rs::resolve_and_register_ui_effector",
+        "src/win32_bridge/mod.rs::rust_renderer_effector_pending",
+        "src/win32_bridge/mod.rs::resolve_and_register_ui_effector",
         "src/rendogl/effector.rs::scan_directory",
         "src/rendogl/effector.rs::parse_ui_effector_body"
       ],
@@ -66,7 +66,7 @@
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x951cc"],
-      "rust": ["src/main.rs::rust_renderer_effector_delete"],
+      "rust": ["src/win32_bridge/mod.rs::rust_renderer_effector_delete"],
       "evidence": ["src/rendogl/registry.rs::registry_layouts_are_pe32"],
       "notes": "Experimental slot +0xfc clears the indexed effector table slot and drops the owned Rust effector record in unsafe-return mode."
     },
@@ -75,7 +75,7 @@
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x95164"],
-      "rust": ["src/main.rs::rust_renderer_queue_partial_effector_quad_by_index"],
+      "rust": ["src/win32_bridge/mod.rs::rust_renderer_queue_partial_effector_quad_by_index"],
       "evidence": ["src/rendogl/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
       "notes": "Experimental slot +0x94 resolves the effector index from RUST_EFFECTOR_TABLE and forwards to +0x98 with zero UV scales."
     },
@@ -85,7 +85,7 @@
       "deployment": "vtable_slots",
       "vtable_slots": ["0x95168"],
       "rust": [
-        "src/main.rs::rust_renderer_queue_partial_effector_quad",
+        "src/win32_bridge/mod.rs::rust_renderer_queue_partial_effector_quad",
         "src/rendogl/effector.rs::push_effect_quad"
       ],
       "evidence": ["src/rendogl/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
@@ -96,7 +96,7 @@
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x95170"],
-      "rust": ["src/main.rs::rust_renderer_reset_render_queue"],
+      "rust": ["src/win32_bridge/mod.rs::rust_renderer_reset_render_queue"],
       "evidence": ["src/rendogl/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
       "notes": "Experimental slot +0xa0 clears the queued 2D UI quad list."
     },
@@ -106,9 +106,9 @@
       "deployment": "vtable_slots",
       "vtable_slots": ["0x95174"],
       "rust": [
-        "src/main.rs::rust_renderer_sort_and_render_queued_effectors",
-        "src/rust_renderer_window.rs::set_orthographic_2d_viewport",
-        "src/rust_renderer_window.rs::draw_ui_quad",
+        "src/win32_bridge/mod.rs::rust_renderer_sort_and_render_queued_effectors",
+        "src/win32_bridge/wgl_window.rs::set_orthographic_2d_viewport",
+        "src/win32_bridge/wgl_window.rs::draw_ui_quad",
         "src/rendogl/effector.rs::drain"
       ],
       "evidence": ["src/rendogl/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
@@ -127,7 +127,7 @@
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x9517c"],
-      "rust": ["src/main.rs::rust_renderer_texture_load", "src/main.rs::register_renderer_texture", "src/rust_renderer_window.rs::upload_registry_texture"],
+      "rust": ["src/win32_bridge/mod.rs::rust_renderer_texture_load", "src/win32_bridge/mod.rs::register_renderer_texture", "src/win32_bridge/wgl_window.rs::upload_registry_texture"],
       "evidence": ["scripts/test-rust-renderer-trap.py"],
       "notes": "Experimental limited simple archive path publishes owned records and GL textures; no external image fallback, exact conversion, mipmaps, full resource reset or lifetime verification. Unsupported paths abort. Synthetic failure test only; full game path unverified."
     },
@@ -136,7 +136,7 @@
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x95108"],
-      "rust": ["src/main.rs::rust_renderer_factory_value"],
+      "rust": ["src/win32_bridge/mod.rs::rust_renderer_factory_value"],
       "evidence": ["scripts/test-rust-renderer-trap.py"],
       "notes": "Experimental slot +0x38 returns 4, matching the original global after factory construction; the value's meaning is unknown. Synthetic ABI test only; no full engine verification."
     },
@@ -145,7 +145,7 @@
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x95124"],
-      "rust": ["src/main.rs::rust_renderer_windows_gl_initialized"],
+      "rust": ["src/win32_bridge/mod.rs::rust_renderer_windows_gl_initialized"],
       "evidence": ["scripts/test-rust-renderer-trap.py", "OPENGL-STRUCT-RE.md"],
       "notes": "Experimental Rust renderer slot +0x54 reads object +0x4398. Flag stays zero because full initialization, including fonts, is not implemented. Synthetic ABI test does not verify game engine behavior or full initialization."
     },
@@ -169,7 +169,7 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "test_only",
-      "rust": ["src/rendogl/texture.rs::round_dimension", "src/main.rs::compare_renderer_texture_rounding"],
+      "rust": ["src/rendogl/texture.rs::round_dimension", "src/win32_bridge/mod.rs::compare_renderer_texture_rounding"],
       "evidence": ["src/rendogl/texture.rs::dimensions_and_overflow_boundaries", "scripts/test-renderer-textures.py"],
       "notes": "Wine DLL oracle compares terminating inputs -16..4096 and selected extremes in four mode values; returns None rather than invoking the alternative mode's infinite loop above 0x40000000. Not integrated into the renderer."
     },
@@ -185,7 +185,7 @@
       "implementation": "guard_only",
       "verification": "unverified",
       "deployment": "in_function_guard",
-      "rust": ["src/main.rs::install_gl_extensions_fix", "src/main.rs::log_gl_extensions", "src/gl_extensions.rs::tokens"],
+      "rust": ["src/win32_bridge/mod.rs::install_gl_extensions_fix", "src/win32_bridge/mod.rs::log_gl_extensions", "src/gl_extensions.rs::tokens"],
       "evidence": ["src/gl_extensions.rs::handles_empty_and_repeated_spaces", "src/gl_extensions.rs::preserves_extensions_beyond_the_old_stack_buffer", "README.md"],
       "switch": "SHINE_FIX_GL_EXTENSIONS",
       "notes": "Replaces the extension-list logging loop at RVA 0x7b942 in memory and resumes at RVA 0x7b9bb; it does not replace renderer initialization or extension detection. Portable token tests do not verify the Windows bridge, installation, or in-game behavior. This is unrelated to replacing legacy NVIDIA bump-mapping combiners."

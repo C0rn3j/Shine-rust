@@ -14,8 +14,8 @@ rodio = { version = "0.17", default-features = false }
 
 [[bin]]
 name = "Shine"
-path = "src/platform.rs"
+path = "src/bin/shine.rs"
 
 [[bin]]
 name = "ShineNative"
-path = "src/native_main.rs"
+path = "src/bin/shine_native.rs"

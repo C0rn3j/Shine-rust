@@ -1,7 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(windows)]
-#[path = "main.rs"]
+#[path = "../win32_bridge/mod.rs"]
 mod windows_launcher;
 
 #[cfg(windows)]

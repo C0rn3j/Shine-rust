@@ -49,7 +49,7 @@ class ProgressTests(unittest.TestCase):
             report.generate(self.inventory, self.manifest, None)
 
     def test_invalid_source(self):
-        self.manifest["functions"]["0x260f0"]["rust"] = ["src/main.rs::not_a_function"]
+        self.manifest["functions"]["0x260f0"]["rust"] = ["src/win32_bridge/mod.rs::not_a_function"]
         with self.assertRaisesRegex(ValueError, "symbol not found"):
             report.generate(self.inventory, self.manifest, None)
 
