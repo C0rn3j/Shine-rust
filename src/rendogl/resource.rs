@@ -92,15 +92,19 @@ fn rewrite_first_wall_sequence_frame(tokens: &[String]) -> Option<(Vec<String>, 
     let seconds: f32 = duration.parse().ok()?;
     if !seconds.is_finite() || seconds <= 0.0 { return None; }
     let (prefix, range) = pattern.split_once('#')?;
-    let (first, last) = range.split_once('_')?;
-    if first.len() != 1 || last.is_empty() || last.len() > 3
-        || !first.bytes().all(|b| b.is_ascii_digit())
-        || !last.bytes().all(|b| b.is_ascii_digit()) { return None; }
+    let width = 1 + range.bytes().take_while(|&b| b == b'#').count();
+    if width > 9 { return None; }
+    let range = &range[width - 1..];
+    let (first, rest) = range.split_once('_')?;
+    let last_len = rest.bytes().take_while(u8::is_ascii_digit).count();
+    let (last, suffix) = rest.split_at(last_len);
+    if first.is_empty() || first.len() > 3 || last.is_empty() || last.len() > 3
+        || !first.bytes().all(|b| b.is_ascii_digit()) || suffix.contains('#') { return None; }
     let first: u32 = first.parse().ok()?;
     let last: u32 = last.parse().ok()?;
     if last < first || last - first >= 256 { return None; }
     let frames: Vec<Vec<u8>> = (first..=last).map(|n|
-        normalize_archive_texture_name(format!("{prefix}{n}").as_bytes())).collect::<Option<_>>()?;
+        normalize_archive_texture_name(format!("{prefix}{n:0width$}{suffix}").as_bytes())).collect::<Option<_>>()?;
     let name = frames.first()?.clone();
     let blend_before = start >= 2 && tokens[start - 2] == "blend";
     let mut rewritten = tokens[..start - if blend_before { 2 } else { 0 }].to_vec();
@@ -795,6 +799,17 @@ mod tests {
             (0.0, 0.0, 3), (0.0, f32::INFINITY, 3), (0.0, 1.0, 0)] {
             assert_eq!(wall_sequence_frame(time, duration, count), None);
         }
+    }
+
+    #[test]
+    fn numbered_wall_sequence_supports_padding_and_suffix() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let script = "Layer '0' ( Map = $lightmap ) Layer '1' ( Blend 'DST_COLOR ZERO' Sequence ( Maps = t14/frame##9_11_glow Time = 0.1 Loop ) )";
+        let (frames, _) = wall_texture_sequence(&tokens(script)).unwrap();
+        assert_eq!(frames, vec![b"t14/frame09_glow".to_vec(),
+            b"t14/frame10_glow".to_vec(), b"t14/frame11_glow".to_vec()]);
+        assert!(wall_texture_sequence(&tokens(&script.replace("##9_11", "##########9_11"))).is_none());
+        assert!(wall_texture_sequence(&tokens(&script.replace("##9_11", "##9_11#"))).is_none());
     }
 
     #[test]

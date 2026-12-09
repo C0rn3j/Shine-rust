@@ -476,7 +476,10 @@ visual approximation: portal handling and its original depth effects are not
 implemented.
 
 The numbered sequence loader (`0x2003f840`) parses the first and last frame
-numbers and loads them ascending from the first. The preview recognizes a
+numbers and loads them ascending from the first. Its constructed printf format
+uses the number of `#` characters as minimum decimal width and preserves the
+suffix after the end number. The preview supports those forms within its bounded
+range; padded and suffixed examples have synthetic tests only. It recognizes a
 bounded lightmap-then-diffuse sequence form and selects loaded frames using
 the scene clock; if any frame is unavailable it keeps the first. Animated
 surfaces are drawn separately from the static display list. This timing,
