@@ -41,8 +41,20 @@ const SDL_EVENT_MOUSE_WHEEL: u32 = 0x403;
 const SDLK_BACKSPACE: u32 = 0x08;
 const SDLK_RETURN: u32 = 0x0d;
 const SDLK_ESCAPE: u32 = 0x1b;
+const SDLK_SPACE: u32 = 0x20;
 const SDLK_GRAVE: u32 = 0x60;
+const SDLK_A: u32 = b'a' as u32;
+const SDLK_C: u32 = b'c' as u32;
+const SDLK_D: u32 = b'd' as u32;
+const SDLK_S: u32 = b's' as u32;
+const SDLK_W: u32 = b'w' as u32;
 const SDLK_F1: u32 = 0x4000_003a;
+const SDLK_RIGHT: u32 = 0x4000_004f;
+const SDLK_LEFT: u32 = 0x4000_0050;
+const SDLK_DOWN: u32 = 0x4000_0051;
+const SDLK_UP: u32 = 0x4000_0052;
+const SDLK_LSHIFT: u32 = 0x4000_00e1;
+const SDLK_RSHIFT: u32 = 0x4000_00e5;
 const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
 const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
 const GL_TRIANGLES: u32 = 0x0004;
@@ -1749,7 +1761,16 @@ pub struct Sdl3Window {
     mouse_vx: f32,
     mouse_vy: f32,
     start_time: Instant,
+    last_frame_time: Instant,
     music: MenuMusicPlayer,
+    active_map: Option<super::map_view::LoadedMap>,
+    cam_pos: [f32; 3],
+    cam_yaw: f32,
+    cam_pitch: f32,
+    keys_held: std::collections::HashSet<u32>,
+    mouse_look_dragging: bool,
+    last_mouse_x: f32,
+    last_mouse_y: f32,
 }
 
 impl Sdl3Window {
@@ -1847,7 +1868,16 @@ impl Sdl3Window {
                 mouse_vx: -1.0,
                 mouse_vy: -1.0,
                 start_time: Instant::now(),
+                last_frame_time: Instant::now(),
                 music,
+                active_map: None,
+                cam_pos: [0.0, 64.0, 0.0],
+                cam_yaw: 0.0,
+                cam_pitch: 0.0,
+                keys_held: std::collections::HashSet::new(),
+                mouse_look_dragging: false,
+                last_mouse_x: 0.0,
+                last_mouse_y: 0.0,
             })
         }
     }
@@ -1858,6 +1888,51 @@ impl Sdl3Window {
 
     fn update_music(&mut self) {
         self.music.update();
+    }
+
+    fn load_map(&mut self, map_name: &str) {
+        let Some(maps_dir) = find_data_subdir("Maps") else {
+            let msg = "Data/Maps directory not found".to_string();
+            self.sub_menu.status_line = msg.clone();
+            self.push_console_line(msg);
+            return;
+        };
+        let data_dir = maps_dir.parent().map(Path::to_path_buf);
+        let tex_dir = self.textures_dir.clone();
+        match super::map_view::load_slv_map(
+            map_name,
+            &maps_dir,
+            data_dir.as_deref(),
+            |tex_name| {
+                tex_dir
+                    .as_deref()
+                    .and_then(|d| upload_rgba_texture(d, tex_name, true))
+                    .map(|t| t.id)
+            },
+        ) {
+            Ok(loaded) => {
+                let info = format!(
+                    "Loaded map '{}' ({} surfaces, {} tris)",
+                    loaded.name, loaded.surface_count, loaded.triangle_count
+                );
+                self.cam_pos = loaded.spawn_pos;
+                self.cam_yaw = loaded.spawn_yaw;
+                self.cam_pitch = 0.0;
+                self.keys_held.clear();
+                self.mouse_look_dragging = false;
+                self.selected_button = None;
+                self.welcome_open = false;
+                self.console_open = false;
+                self.sub_menu.status_line.clear();
+                self.push_console_line(info);
+                self.active_map = Some(loaded);
+            }
+            Err(err) => {
+                let msg = format!("Map load failed: {err}");
+                self.sub_menu.status_line = msg.clone();
+                self.push_console_line(msg);
+            }
+        }
     }
 
     fn push_console_line(&mut self, line: String) {
@@ -1899,6 +1974,18 @@ impl Sdl3Window {
             loop_state.quit_requested = true;
         } else if let Some(rest) = cmd.strip_prefix("echo ") {
             self.push_console_line(rest.to_string());
+        } else if lower.starts_with("map ") {
+            let map_name = cmd[4..].trim().to_string();
+            if map_name.is_empty() {
+                self.push_console_line("Usage: map <name>".to_string());
+            } else {
+                self.load_map(&map_name);
+            }
+        } else if lower == "disconnect" {
+            self.active_map = None;
+            self.keys_held.clear();
+            self.mouse_look_dragging = false;
+            self.push_console_line("Disconnected from map.".to_string());
         } else if lower == "cd stop" {
             self.music.stop();
             self.push_console_line("CD audio stopped.".to_string());
@@ -1944,17 +2031,35 @@ impl Sdl3Window {
         unsafe {
             while SDL_PollEvent(&mut raw) {
                 if raw.r#type == SDL_EVENT_MOUSE_MOTION {
+                    if self.active_map.is_some() && !self.console_open && self.mouse_look_dragging {
+                        let dx = raw.motion.x - self.last_mouse_x;
+                        let dy = raw.motion.y - self.last_mouse_y;
+                        self.cam_yaw = (self.cam_yaw - dx * 0.25) % 360.0;
+                        self.cam_pitch = (self.cam_pitch - dy * 0.25).clamp(-89.0, 89.0);
+                    }
+                    self.last_mouse_x = raw.motion.x;
+                    self.last_mouse_y = raw.motion.y;
                     self.mouse_vx = raw.motion.x;
                     self.mouse_vy = raw.motion.y;
+                } else if raw.r#type == SDL_EVENT_KEY_UP {
+                    self.keys_held.remove(&raw.key.key);
                 } else if raw.r#type == SDL_EVENT_KEY_DOWN {
                     let key = raw.key.key;
                     if key == SDLK_GRAVE || key == SDLK_F1 {
                         self.console_open = !self.console_open;
+                        self.keys_held.clear();
+                        self.mouse_look_dragging = false;
                         continue;
                     }
                     if key == SDLK_ESCAPE {
                         if self.console_open {
                             self.console_open = false;
+                            continue;
+                        }
+                        if self.active_map.is_some() {
+                            self.active_map = None;
+                            self.keys_held.clear();
+                            self.mouse_look_dragging = false;
                             continue;
                         }
                         if self.welcome_open {
@@ -1971,6 +2076,10 @@ impl Sdl3Window {
                             self.sub_menu.status_line.clear();
                             continue;
                         }
+                    }
+                    if !self.console_open && self.active_map.is_some() {
+                        self.keys_held.insert(key);
+                        continue;
                     }
                     if self.console_open {
                         if key == SDLK_BACKSPACE {
@@ -2005,6 +2114,12 @@ impl Sdl3Window {
                         }
                         self.refresh_mission_preview();
                     }
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP && self.active_map.is_some() {
+                    self.mouse_look_dragging = false;
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && !self.console_open {
+                    self.mouse_look_dragging = true;
+                    self.last_mouse_x = raw.button.x;
+                    self.last_mouse_y = raw.button.y;
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
                     let vx = raw.button.x;
                     let vy = raw.button.y;
@@ -2120,10 +2235,10 @@ impl Sdl3Window {
                     self.sub_menu.status_line.clear();
                 } else if hit(&sp.start_btn) {
                     if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
-                        let map_name = String::from_utf8_lossy(&m.map);
+                        let map_name = String::from_utf8_lossy(&m.map).into_owned();
                         let cmd = format!("map {map_name}\n");
                         engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
-                        self.sub_menu.status_line = format!("Queued: map {map_name} (skill {})", self.sub_menu.bot_skill);
+                        self.load_map(&map_name);
                     }
                 } else {
                     for skill_idx in 0..4usize {
@@ -2186,9 +2301,109 @@ impl Sdl3Window {
         }
     }
 
+    fn update_flycam(&mut self, dt: f32) {
+        if self.active_map.is_none() || self.console_open {
+            return;
+        }
+        let turn_speed = 90.0f32 * dt;
+        if self.keys_held.contains(&SDLK_LEFT) {
+            self.cam_yaw = (self.cam_yaw + turn_speed) % 360.0;
+        }
+        if self.keys_held.contains(&SDLK_RIGHT) {
+            self.cam_yaw = (self.cam_yaw - turn_speed) % 360.0;
+        }
+        if self.keys_held.contains(&SDLK_UP) {
+            self.cam_pitch = (self.cam_pitch + turn_speed).clamp(-89.0, 89.0);
+        }
+        if self.keys_held.contains(&SDLK_DOWN) {
+            self.cam_pitch = (self.cam_pitch - turn_speed).clamp(-89.0, 89.0);
+        }
+
+        let sprint = self.keys_held.contains(&SDLK_LSHIFT) || self.keys_held.contains(&SDLK_RSHIFT);
+        let speed = if sprint { 900.0 } else { 360.0 } * dt;
+        let yaw_rad = self.cam_yaw.to_radians();
+        let pitch_rad = self.cam_pitch.to_radians();
+        let fwd = [
+            -yaw_rad.sin() * pitch_rad.cos(),
+            pitch_rad.sin(),
+            -yaw_rad.cos() * pitch_rad.cos(),
+        ];
+        let right = [yaw_rad.cos(), 0.0, -yaw_rad.sin()];
+
+        if self.keys_held.contains(&SDLK_W) {
+            for i in 0..3 { self.cam_pos[i] += fwd[i] * speed; }
+        }
+        if self.keys_held.contains(&SDLK_S) {
+            for i in 0..3 { self.cam_pos[i] -= fwd[i] * speed; }
+        }
+        if self.keys_held.contains(&SDLK_D) {
+            for i in 0..3 { self.cam_pos[i] += right[i] * speed; }
+        }
+        if self.keys_held.contains(&SDLK_A) {
+            for i in 0..3 { self.cam_pos[i] -= right[i] * speed; }
+        }
+        if self.keys_held.contains(&SDLK_SPACE) {
+            self.cam_pos[1] += speed;
+        }
+        if self.keys_held.contains(&SDLK_C) {
+            self.cam_pos[1] -= speed;
+        }
+    }
+
+    unsafe fn draw_console_overlay(&self, w: f32) {
+        if !self.console_open {
+            return;
+        }
+        draw_solid_rect(0.0, 0.0, w, 240.0, 0.03, 0.05, 0.09, 0.92);
+        draw_solid_rect(0.0, 238.0, w, 2.0, 0.22, 0.42, 0.68, 0.96);
+        if let Some(font) = &self.font {
+            let max_lines = 10usize;
+            let start = self.console_lines.len().saturating_sub(max_lines);
+            for (row, line) in self.console_lines[start..].iter().enumerate() {
+                draw_bitmap_text(font, line.as_bytes(), 12.0, 10.0 + row as f32 * 20.0, 1.0, 1.0);
+            }
+            let prompt = format!("> {}_", self.console_input);
+            draw_bitmap_text(font, prompt.as_bytes(), 12.0, 214.0, 1.0, 1.0);
+        }
+    }
+
     pub fn clear_and_swap(&mut self) {
+        let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
+        self.last_frame_time = Instant::now();
+        self.update_flycam(dt);
+
         let w = self.width as f32;
         let h = self.height as f32;
+        if let Some(ref map) = self.active_map {
+            map.render(self.cam_pos, self.cam_yaw, self.cam_pitch, self.width, self.height);
+            unsafe {
+                glDisable(GL_DEPTH_TEST);
+                glMatrixMode(GL_PROJECTION);
+                glLoadIdentity();
+                glOrtho(0.0, f64::from(w), f64::from(h), 0.0, -1.0, 1.0);
+                glMatrixMode(GL_MODELVIEW);
+                glLoadIdentity();
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+                draw_solid_rect(8.0, 8.0, (w - 16.0).min(560.0), 42.0, 0.03, 0.05, 0.09, 0.72);
+                if let Some(font) = &self.font {
+                    let line1 = format!(
+                        "Map: {}  |  Surfaces: {}  Tris: {}  |  Pos: ({:.0}, {:.0}, {:.0})",
+                        map.name, map.surface_count, map.triangle_count,
+                        self.cam_pos[0], self.cam_pos[1], self.cam_pos[2]
+                    );
+                    let line2 = "WASD + Space/C + Mouse Drag (or Arrows) to fly  |  ~/F1: Console  |  ESC: Menu";
+                    draw_bitmap_text(font, line1.as_bytes(), 16.0, 14.0, 1.0, 1.0);
+                    draw_bitmap_text(font, line2.as_bytes(), 16.0, 32.0, 1.0, 1.0);
+                }
+                self.draw_console_overlay(w);
+                glDisable(GL_BLEND);
+                SDL_GL_SwapWindow(self.window);
+            }
+            return;
+        }
+
         let t = self.start_time.elapsed().as_secs_f32();
         unsafe {
             glClearColor(0.02, 0.03, 0.05, 1.0);
@@ -2459,19 +2674,7 @@ impl Sdl3Window {
                 draw_bitmap_text(font, clock.as_bytes(), w - 60.0, h - 20.0, 1.0, 1.0);
             }
 
-            if self.console_open {
-                draw_solid_rect(0.0, 0.0, w, 240.0, 0.03, 0.05, 0.09, 0.92);
-                draw_solid_rect(0.0, 238.0, w, 2.0, 0.22, 0.42, 0.68, 0.96);
-                if let Some(font) = &self.font {
-                    let max_lines = 10usize;
-                    let start = self.console_lines.len().saturating_sub(max_lines);
-                    for (row, line) in self.console_lines[start..].iter().enumerate() {
-                        draw_bitmap_text(font, line.as_bytes(), 12.0, 10.0 + row as f32 * 20.0, 1.0, 1.0);
-                    }
-                    let prompt = format!("> {}_", self.console_input);
-                    draw_bitmap_text(font, prompt.as_bytes(), 12.0, 214.0, 1.0, 1.0);
-                }
-            }
+            self.draw_console_overlay(w);
 
             glDisable(GL_BLEND);
             SDL_GL_SwapWindow(self.window);
@@ -2497,6 +2700,7 @@ impl Drop for Sdl3Window {
             if let Some(font) = &self.font {
                 glDeleteTextures(1, &font.texture.id);
             }
+            self.active_map = None;
             self.music.stop();
             if !self.gl_context.is_null() {
                 SDL_GL_DestroyContext(self.gl_context);

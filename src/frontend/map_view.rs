@@ -1,0 +1,524 @@
+//! SLV map loader and OpenGL 1.1 world renderer for `ShineNative`.
+
+use std::collections::HashMap;
+use std::ffi::c_void;
+use std::os::raw::c_int;
+use std::path::{Path, PathBuf};
+
+use crate::renderer::formats::effector::EffectorScriptIndex;
+use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
+use crate::renderer::formats::resource::{
+    additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
+    environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
+    flare_wall_script_base, invisible_clip_wall_script, translucent_glass_wall_script,
+    wall_script_texture,
+};
+use crate::renderer::formats::slv::SlvMetadata;
+use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
+
+const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
+const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
+const GL_TRIANGLES: u32 = 0x0004;
+const GL_TEXTURE_2D: u32 = 0x0DE1;
+const GL_DEPTH_TEST: u32 = 0x0B71;
+const GL_LEQUAL: u32 = 0x0203;
+const GL_BLEND: u32 = 0x0BE2;
+const GL_ZERO: u32 = 0;
+const GL_ONE: u32 = 1;
+const GL_SRC_ALPHA: u32 = 0x0302;
+const GL_ONE_MINUS_SRC_ALPHA: u32 = 0x0303;
+const GL_DST_COLOR: u32 = 0x0306;
+const GL_RGBA: u32 = 0x1908;
+const GL_UNSIGNED_BYTE: u32 = 0x1401;
+const GL_TEXTURE_MIN_FILTER: u32 = 0x2801;
+const GL_TEXTURE_MAG_FILTER: u32 = 0x2800;
+const GL_TEXTURE_WRAP_S: u32 = 0x2802;
+const GL_TEXTURE_WRAP_T: u32 = 0x2803;
+const GL_CLAMP_TO_EDGE: i32 = 0x812F;
+const GL_LINEAR: i32 = 0x2601;
+const GL_MODELVIEW: u32 = 0x1700;
+const GL_PROJECTION: u32 = 0x1701;
+
+#[cfg_attr(target_os = "linux", link(name = "GL"))]
+#[cfg_attr(target_os = "windows", link(name = "opengl32"))]
+extern "system" {
+    fn glViewport(x: c_int, y: c_int, width: c_int, height: c_int);
+    fn glClearColor(red: f32, green: f32, blue: f32, alpha: f32);
+    fn glClear(mask: u32);
+    fn glGenTextures(n: c_int, textures: *mut u32);
+    fn glDeleteTextures(n: c_int, textures: *const u32);
+    fn glBindTexture(target: u32, texture: u32);
+    fn glTexParameteri(target: u32, pname: u32, param: c_int);
+    fn glTexImage2D(
+        target: u32,
+        level: c_int,
+        internalformat: c_int,
+        width: c_int,
+        height: c_int,
+        border: c_int,
+        format: u32,
+        r#type: u32,
+        pixels: *const c_void,
+    );
+    fn glEnable(cap: u32);
+    fn glDisable(cap: u32);
+    fn glDepthFunc(func: u32);
+    fn glDepthMask(flag: u8);
+    fn glBlendFunc(sfactor: u32, dfactor: u32);
+    fn glMatrixMode(mode: u32);
+    fn glLoadIdentity();
+    fn glFrustum(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
+    fn glTranslatef(x: f32, y: f32, z: f32);
+    fn glRotatef(angle: f32, x: f32, y: f32, z: f32);
+    fn glBegin(mode: u32);
+    fn glEnd();
+    fn glTexCoord2f(s: f32, t: f32);
+    fn glVertex3f(x: f32, y: f32, z: f32);
+    fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32);
+}
+
+#[derive(Clone, Copy)]
+enum SurfaceBlend {
+    Opaque,
+    Alpha(f32),
+    Additive,
+}
+
+struct LoadedSurface {
+    texture_id: u32,
+    lightmap_id: u32,
+    blend: SurfaceBlend,
+    vertices: Vec<Vertex>,
+    indices: Vec<u32>,
+}
+
+pub struct LoadedMap {
+    pub name: String,
+    surfaces: Vec<LoadedSurface>,
+    owned_textures: Vec<u32>,
+    pub spawn_pos: [f32; 3],
+    pub spawn_yaw: f32,
+    pub surface_count: usize,
+    pub triangle_count: usize,
+}
+
+impl Drop for LoadedMap {
+    fn drop(&mut self) {
+        if !self.owned_textures.is_empty() {
+            unsafe {
+                glDeleteTextures(self.owned_textures.len() as c_int, self.owned_textures.as_ptr());
+            }
+            self.owned_textures.clear();
+        }
+    }
+}
+
+/// Find `<map_name>.slv` case-insensitively inside `maps_dir`.
+pub fn find_map_file_ci(maps_dir: &Path, map_name: &str) -> Option<PathBuf> {
+    let trimmed = map_name.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let stem = trimmed
+        .strip_suffix(".slv")
+        .or_else(|| trimmed.strip_suffix(".SLV"))
+        .unwrap_or(trimmed);
+    let wanted = format!("{stem}.slv");
+    let direct = maps_dir.join(&wanted);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    let entries = std::fs::read_dir(maps_dir).ok()?;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.eq_ignore_ascii_case(&wanted) && entry.path().is_file() {
+            return Some(entry.path());
+        }
+    }
+    None
+}
+
+/// Parse `SObjects` Quake-style entity text to locate a player spawn (`origin` + `angle`).
+pub fn parse_spawn_point(objects: &[u8]) -> Option<([f32; 3], f32)> {
+    let text = String::from_utf8_lossy(objects);
+    let mut best_fallback: Option<([f32; 3], f32)> = None;
+
+    for block in text.split('{').skip(1) {
+        let body = block.split('}').next().unwrap_or("");
+        let mut tokens = Vec::new();
+        let mut rest = body;
+        while let Some(start) = rest.find('"') {
+            let after_start = &rest[start + 1..];
+            let Some(end) = after_start.find('"') else { break };
+            tokens.push(&after_start[..end]);
+            rest = &after_start[end + 1..];
+        }
+
+        let mut classname = "";
+        let mut origin: Option<[f32; 3]> = None;
+        let mut angle = 0.0f32;
+        for pair in tokens.chunks_exact(2) {
+            let key = pair[0];
+            let val = pair[1];
+            if key.eq_ignore_ascii_case("classname") {
+                classname = val;
+            } else if key.eq_ignore_ascii_case("origin") {
+                let nums: Vec<f32> = val
+                    .split_whitespace()
+                    .filter_map(|s| s.parse::<f32>().ok())
+                    .collect();
+                if nums.len() >= 3 && nums[..3].iter().all(|v| v.is_finite()) {
+                    origin = Some([nums[0], nums[1], nums[2]]);
+                }
+            } else if key.eq_ignore_ascii_case("angle") {
+                if let Ok(a) = val.trim().parse::<f32>() {
+                    if a.is_finite() {
+                        angle = a;
+                    }
+                }
+            }
+        }
+
+        if let Some(pos) = origin {
+            if classname.eq_ignore_ascii_case("info_player_start") {
+                return Some((pos, angle));
+            }
+            if best_fallback.is_none()
+                && (classname.eq_ignore_ascii_case("info_player_deathmatch")
+                    || classname.to_ascii_lowercase().starts_with("info_player_"))
+            {
+                best_fallback = Some((pos, angle));
+            }
+        }
+    }
+
+    best_fallback
+}
+
+fn classify_material(
+    name: &[u8],
+    flags: u32,
+    scripts: Option<&EffectorScriptIndex>,
+) -> Option<(Vec<u8>, SurfaceBlend)> {
+    let script = scripts.and_then(|idx| {
+        std::str::from_utf8(name).ok().and_then(|s| idx.get(s))
+    });
+    if let Some(tokens) = script {
+        if flags & 4 == 0 && invisible_clip_wall_script(tokens) {
+            return None;
+        }
+        if let Some(tex) = wall_script_texture(tokens) {
+            return Some((tex.name, SurfaceBlend::Opaque));
+        }
+        if let Some((tex, _)) = environment_wall_script(tokens) {
+            return Some((tex.name, SurfaceBlend::Opaque));
+        }
+        if let Some(tex) = cutout_wall_script(tokens) {
+            return Some((tex.name, SurfaceBlend::Opaque));
+        }
+        if let Some((tex, alpha)) = translucent_glass_wall_script(tokens) {
+            return Some((tex, SurfaceBlend::Alpha(alpha)));
+        }
+        if let Some(tex) = flare_wall_script_base(tokens) {
+            return Some((tex.name, SurfaceBlend::Additive));
+        }
+        if let Some(tex) = first_frame_wall_sequence(tokens) {
+            return Some((tex.name, SurfaceBlend::Opaque));
+        }
+        if let Some((tex, _)) = first_frame_environment_wall_sequence(tokens) {
+            return Some((tex.name, SurfaceBlend::Opaque));
+        }
+        if let Some((frames, _)) = additive_wall_sequence(tokens) {
+            if let Some(first) = frames.into_iter().next() {
+                return Some((first, SurfaceBlend::Additive));
+            }
+        }
+    }
+    direct_wall_texture_name(name, flags, script.is_some())
+        .map(|tex| (tex, SurfaceBlend::Opaque))
+}
+
+fn upload_lightmap_rgba(rgba: &[u8]) -> Option<u32> {
+    if rgba.len() != lightmap::RGBA_BYTES {
+        return None;
+    }
+    let mut id = 0u32;
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 {
+            return None;
+        }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(
+            GL_TEXTURE_2D,
+            0,
+            GL_RGBA as c_int,
+            LIGHTMAP_SIDE as c_int,
+            LIGHTMAP_SIDE as c_int,
+            0,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+            rgba.as_ptr().cast(),
+        );
+    }
+    Some(id)
+}
+
+pub fn load_slv_map<F>(
+    map_name: &str,
+    maps_dir: &Path,
+    data_dir: Option<&Path>,
+    mut upload_texture: F,
+) -> Result<LoadedMap, String>
+where
+    F: FnMut(&[u8]) -> Option<u32>,
+{
+    let path = find_map_file_ci(maps_dir, map_name)
+        .ok_or_else(|| format!("map '{map_name}' not found in {}", maps_dir.display()))?;
+    let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let metadata = SlvMetadata::parse(&bytes).map_err(|e| format!("SLV metadata error: {e:?}"))?;
+    let lit = LitGeometry::parse(&bytes, 0, false)
+        .map_err(|e| format!("SLV geometry error: {e:?}"))?;
+
+    let scripts = data_dir.and_then(|d| EffectorScriptIndex::scan_directory(d).ok());
+    let mut owned_textures = Vec::new();
+    let mut texture_cache: HashMap<Vec<u8>, u32> = HashMap::new();
+    let mut materials: Vec<Option<(u32, SurfaceBlend)>> = Vec::with_capacity(lit.geometry.texture_info.len());
+
+    for info in &lit.geometry.texture_info {
+        let classified = classify_material(&info.name, info.flags, scripts.as_ref());
+        let resolved = classified.map(|(tex_name, blend)| {
+            let key = tex_name.to_ascii_lowercase();
+            let tex_id = if let Some(&cached) = texture_cache.get(&key) {
+                cached
+            } else {
+                let id = upload_texture(&tex_name).unwrap_or(0);
+                if id != 0 {
+                    owned_textures.push(id);
+                }
+                texture_cache.insert(key, id);
+                id
+            };
+            (tex_id, blend)
+        });
+        materials.push(resolved);
+    }
+
+    let mut lightmap_ids = Vec::new();
+    if let Some(ref maps) = lit.static_lightmaps {
+        for rgba in maps {
+            let id = upload_lightmap_rgba(rgba).unwrap_or(0);
+            if id != 0 {
+                owned_textures.push(id);
+            }
+            lightmap_ids.push(id);
+        }
+    }
+
+    let mut surfaces = Vec::new();
+    let mut triangle_count = 0usize;
+    let mut min_pt = [f32::INFINITY; 3];
+    let mut max_pt = [f32::NEG_INFINITY; 3];
+
+    for idx in 0..lit.geometry.surfaces.len() {
+        let Ok(Some(mesh)) = lit.geometry.surface_mesh(idx, 4) else {
+            continue;
+        };
+        if mesh.indices.is_empty() || mesh.vertices.is_empty() {
+            continue;
+        }
+        let Some(&(texture_id, blend)) = materials.get(mesh.texture_info).and_then(|m| m.as_ref()) else {
+            continue;
+        };
+        for v in &mesh.vertices {
+            for axis in 0..3 {
+                min_pt[axis] = min_pt[axis].min(v.position[axis]);
+                max_pt[axis] = max_pt[axis].max(v.position[axis]);
+            }
+        }
+        let lightmap_id = lightmap::surface_lightmap(mesh.lightmap, lightmap_ids.len())
+            .map(|lm_idx| lightmap_ids[lm_idx])
+            .unwrap_or(0);
+        triangle_count += mesh.indices.len() / 3;
+        surfaces.push(LoadedSurface {
+            texture_id,
+            lightmap_id,
+            blend,
+            vertices: mesh.vertices,
+            indices: mesh.indices,
+        });
+    }
+
+    let fallback_pos = if min_pt[0].is_finite() {
+        [
+            (min_pt[0] + max_pt[0]) * 0.5,
+            (min_pt[1] + max_pt[1]) * 0.5,
+            (min_pt[2] + max_pt[2]) * 0.5,
+        ]
+    } else {
+        [0.0, 64.0, 0.0]
+    };
+    let (mut spawn_pos, spawn_yaw) = parse_spawn_point(&metadata.objects)
+        .unwrap_or((fallback_pos, 0.0));
+    spawn_pos[1] += 32.0;
+
+    let display_name = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| map_name.to_string());
+
+    Ok(LoadedMap {
+        name: display_name,
+        surface_count: surfaces.len(),
+        surfaces,
+        owned_textures,
+        spawn_pos,
+        spawn_yaw,
+        triangle_count,
+    })
+}
+
+impl LoadedMap {
+    pub fn render(&self, cam_pos: [f32; 3], yaw_deg: f32, pitch_deg: f32, win_w: i32, win_h: i32) {
+        let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
+        let near = 2.0f64;
+        let far = 8192.0f64;
+        let top = near * (37.5f64.to_radians()).tan();
+        let right = top * aspect;
+
+        unsafe {
+            glViewport(0, 0, win_w.max(1), win_h.max(1));
+            glClearColor(0.05, 0.07, 0.10, 1.0);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+            glMatrixMode(GL_PROJECTION);
+            glLoadIdentity();
+            glFrustum(-right, right, -top, top, near, far);
+
+            glMatrixMode(GL_MODELVIEW);
+            glLoadIdentity();
+            glRotatef(-pitch_deg, 1.0, 0.0, 0.0);
+            glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
+            glTranslatef(-cam_pos[0], -cam_pos[1], -cam_pos[2]);
+
+            glEnable(GL_DEPTH_TEST);
+            glDepthFunc(GL_LEQUAL);
+            glDepthMask(1);
+            glDisable(GL_BLEND);
+
+            // Pass 1: Opaque surfaces (base texture)
+            for surf in &self.surfaces {
+                if !matches!(surf.blend, SurfaceBlend::Opaque) {
+                    continue;
+                }
+                if surf.texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, surf.texture_id);
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                    glColor4f(0.45, 0.45, 0.50, 1.0);
+                }
+                draw_surface_base(surf);
+            }
+
+            // Pass 2: Static lightmaps modulated over opaque surfaces
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_DST_COLOR, GL_ZERO);
+            glDepthMask(0);
+            glEnable(GL_TEXTURE_2D);
+            glColor4f(1.0, 1.0, 1.0, 1.0);
+            for surf in &self.surfaces {
+                if !matches!(surf.blend, SurfaceBlend::Opaque) || surf.lightmap_id == 0 {
+                    continue;
+                }
+                glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
+                glBegin(GL_TRIANGLES);
+                for &idx in &surf.indices {
+                    let v = &surf.vertices[idx as usize];
+                    glTexCoord2f(v.lightmap_uv[0], v.lightmap_uv[1]);
+                    glVertex3f(v.position[0], v.position[1], v.position[2]);
+                }
+                glEnd();
+            }
+
+            // Pass 3: Translucent and additive surfaces
+            for surf in &self.surfaces {
+                let alpha = match surf.blend {
+                    SurfaceBlend::Opaque => continue,
+                    SurfaceBlend::Alpha(a) => {
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        a
+                    }
+                    SurfaceBlend::Additive => {
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                        1.0
+                    }
+                };
+                if surf.texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, surf.texture_id);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                }
+                glColor4f(1.0, 1.0, 1.0, alpha);
+                draw_surface_base(surf);
+            }
+
+            glDepthMask(1);
+            glDisable(GL_BLEND);
+        }
+    }
+}
+
+unsafe fn draw_surface_base(surf: &LoadedSurface) {
+    glBegin(GL_TRIANGLES);
+    for &idx in &surf.indices {
+        let v = &surf.vertices[idx as usize];
+        glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
+        glVertex3f(v.position[0], v.position[1], v.position[2]);
+    }
+    glEnd();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_info_player_start_from_sobjects() {
+        let objects = br#"
+        {
+            "classname" "worldspawn"
+            "message" "Entering to Trial"
+        }
+        {
+            "classname" "info_player_deathmatch"
+            "origin" "100 200 300"
+            "angle" "90"
+        }
+        {
+            "classname" "info_player_start"
+            "origin" "-128.5 64 256.25"
+            "angle" "180"
+        }
+        "#;
+        let (pos, angle) = parse_spawn_point(objects).expect("spawn point");
+        assert_eq!(pos, [-128.5, 64.0, 256.25]);
+        assert_eq!(angle, 180.0);
+    }
+
+    #[test]
+    fn finds_shipped_enter_map_case_insensitively() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() {
+            return;
+        }
+        let found = find_map_file_ci(&data, "Enter").expect("enter.SLV");
+        assert!(found.is_file());
+    }
+}
