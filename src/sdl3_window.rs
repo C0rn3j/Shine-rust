@@ -309,6 +309,12 @@ pub fn run_native_sdl3_window(
         16,
         4,
     )?;
+    eprintln!(
+        "Shine: opened SDL3 OpenGL window ({}x{}, fullscreen={}); press Esc or close window to exit",
+        engine_state.display_mode.width,
+        engine_state.display_mode.height,
+        engine_state.display_mode.fullscreen,
+    );
     let mut loop_state = MainLoopState {
         fullscreen: engine_state.display_mode.fullscreen,
         ..MainLoopState::default()

@@ -3206,14 +3206,29 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     let _intro_movies = select_intro_movies(&selected_profile, dedicated);
     #[cfg(target_os = "linux")]
     {
+        let has_data = std::path::Path::new("Data").is_dir() || std::path::Path::new("../Data").is_dir();
         let wants_window = args.iter().any(|arg| arg == b"--window" || arg == b"--sdl3")
-            || (!dedicated && std::path::Path::new("Data").is_dir());
+            || (!dedicated && has_data);
         if wants_window && !dedicated {
+            let read_video_int = |key: &[u8], default: i32| -> i32 {
+                selected_profile
+                    .get(b"Video", key)
+                    .or_else(|| selected_profile.get(b"Screen", key))
+                    .map(parse_c_atoi_prefix)
+                    .unwrap_or(default)
+            };
+            let display_mode = VideoDisplayModeState {
+                width: read_video_int(b"Width", 640).max(512),
+                height: read_video_int(b"Height", 480).max(384),
+                bpp: read_video_int(b"ColorDepth", 16),
+                fullscreen: read_video_int(b"FullScreen", 0) != 0,
+                ..VideoDisplayModeState::default()
+            };
             let mut engine_state = EngineFrameState {
                 timer: FrameTimer::new(),
                 input_queue: InputEventQueue::default(),
                 command_buffer: Vec::new(),
-                display_mode: VideoDisplayModeState::default(),
+                display_mode,
                 net_callbacks: Vec::new(),
                 server: ServerFrameState::default(),
                 client: ClientFrameState::default(),
@@ -3228,10 +3243,14 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
                 server_active: false,
                 dedicated: false,
             };
-            if let Err(err) = crate::sdl3_window::run_native_sdl3_window("Shine 2", &mut engine_state) {
-                eprintln!("Shine: SDL3 window error: {err}");
-            } else {
-                return Ok(());
+            match crate::sdl3_window::run_native_sdl3_window("Shine 2", &mut engine_state) {
+                Ok(frames) => {
+                    eprintln!("Shine: SDL3 window closed after {frames} frames");
+                    return Ok(());
+                }
+                Err(err) => {
+                    eprintln!("Shine: SDL3 window error: {err}");
+                }
             }
         }
     }
