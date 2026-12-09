@@ -68,6 +68,9 @@ The project builds three variants (paths relative to this directory):
 | Linux native scaffold | `cargo build --release --bin ShineNative` | `target/release/ShineNative` |
 
 The Windows builds above require the `i686-pc-windows-gnu` (`Shine.exe`) and `x86_64-pc-windows-gnu` (`ShineNative.exe`) Rust targets and MinGW toolchains.
+`ShineNative.exe` dynamically loads 64-bit `SDL3.dll`; place it next to the
+executable.
+Linux needs the SDL3 shared library installed separately.
 Building without `--bin` builds both binaries for the selected target. On
 Linux, `Shine` is also an alias for the same native scaffold.
 

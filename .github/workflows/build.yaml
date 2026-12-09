@@ -10,27 +10,15 @@ permissions:
 
 jobs:
   linux-native:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux/archlinux:base-devel
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
       - name: Install native dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build libgl1-mesa-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxkbcommon-dev libasound2-dev libpulse-dev
-
-      - name: Build and install SDL3
-        run: |
-          curl -fsSL https://github.com/libsdl-org/SDL/releases/download/release-3.2.8/SDL3-3.2.8.tar.gz -o /tmp/SDL3.tar.gz
-          tar -xzf /tmp/SDL3.tar.gz -C /tmp
-          cmake -S /tmp/SDL3-3.2.8 -B /tmp/SDL3-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
-          cmake --build /tmp/SDL3-build
-          sudo cmake --install /tmp/SDL3-build
-          sudo ldconfig
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        run: pacman -Syu --noconfirm --needed rust sdl3
 
       - name: Test portable library
         run: cargo test --locked --lib
@@ -46,35 +34,46 @@ jobs:
           if-no-files-found: error
 
   windows:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux/archlinux:base-devel
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: i686-pc-windows-gnu
-            package: gcc-mingw-w64-i686
             binary: Shine
           - target: x86_64-pc-windows-gnu
-            package: gcc-mingw-w64-x86-64
             binary: ShineNative
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
       - name: Install Windows toolchain
-        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.package }}
-
-      - name: Install Rust target
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+        run: |
+          pacman -Syu --noconfirm --needed curl mingw-w64-gcc python rustup
+          rustup default stable
+          rustup target add ${{ matrix.target }}
 
       - name: Build Windows executable
         run: cargo build --locked --release --target ${{ matrix.target }} --bin ${{ matrix.binary }}
+
+      - name: Stage Windows artifact
+        run: |
+          mkdir -p dist
+          cp target/${{ matrix.target }}/release/${{ matrix.binary }}.exe dist/
+
+      - name: Include SDL3 runtime
+        if: matrix.binary == 'ShineNative'
+        run: |
+          curl -fL --retry 3 -o /tmp/SDL3.zip https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22-win32-x64.zip
+          echo '274a51d063f1e66dc4a529af80e52e5f9de382be3f045b84f0560d76b277f417  /tmp/SDL3.zip' | sha256sum -c -
+          python -c "import pathlib, zipfile; z = zipfile.ZipFile('/tmp/SDL3.zip'); pathlib.Path('dist/SDL3.dll').write_bytes(z.read('SDL3.dll')); pathlib.Path('dist/SDL3-LICENSE.txt').write_bytes(z.read('LICENSE.txt'))"
+          test -s dist/SDL3.dll
 
       - name: Upload executable
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.binary }}-${{ matrix.target }}
-          path: target/${{ matrix.target }}/release/${{ matrix.binary }}.exe
+          path: dist/
           if-no-files-found: error
