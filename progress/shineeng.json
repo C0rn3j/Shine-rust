@@ -1031,6 +1031,22 @@
       "rust": ["src/native_startup.rs::update_client_game_frame"],
       "evidence": ["src/native_startup.rs::server_object_frame_snapshot_time_and_client_game_match_dll"],
       "notes": "Models ClientGameUpdateFrame active gating, 0x1b disconnect command queuing, stereo pass count, and frame counter; ClientGameUpdateScene and ClientRenderFrameLayers remain unmodeled."
+    },
+    "0x466a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::plan_render_frame_layers"],
+      "evidence": ["src/native_startup.rs::render_layers_and_main_loop_match_dll"],
+      "notes": "Models ClientRenderFrameLayers renderer/movie gating, view/interface/console/menu/pause layer flags, and 3-frame warmup counter; native GL/window draw dispatch remains unmodeled."
+    },
+    "0x130fc0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::run_main_loop"],
+      "evidence": ["src/native_startup.rs::render_layers_and_main_loop_match_dll", "tests/native_launch.rs"],
+      "notes": "Models CRealShineApp::Run event pump, active/minimized/paused/fullscreen idle-wait gating, and Frame(dt) dispatch; Linux windowing/GL surface and live game runtime are not yet wired."
     }
   },
   "structs": {}

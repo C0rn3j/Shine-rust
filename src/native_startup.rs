@@ -56,6 +56,7 @@ pub enum StartupError {
     MissingClientInitialization { profile: Vec<u8> },
     MissingSystemDevices { profile: Vec<u8>, dedicated: bool },
     MissingMainLoop { profile: Vec<u8>, dedicated: bool },
+    MissingNativeWindowOrGame { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -92,6 +93,7 @@ impl fmt::Display for StartupError {
             Self::MissingClientInitialization { profile } => write!(f, "startup stopped at client initialization (ShineEng RVA 0x1a080), profile bytes {profile:02x?}: not implemented; no game was launched"),
             Self::MissingSystemDevices { profile, dedicated } => write!(f, "startup stopped at system device opening (ShineEng RVA 0x13c280), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
             Self::MissingMainLoop { profile, dedicated } => write!(f, "startup stopped at main loop (ShineEng RVA 0x130fc0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingNativeWindowOrGame { profile, dedicated } => write!(f, "startup completed engine init, stopped before native window/renderer and game runtime (ShineEng RVA 0x466a0), profile bytes {profile:02x?}, dedicated={dedicated}: not wired; no game was launched"),
         }
     }
 }
@@ -2734,6 +2736,153 @@ where
     true
 }
 
+/// Render layer plan produced by `plan_render_frame_layers` (`0x466a0`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderLayerPlan {
+    pub rendered: bool,
+    pub render_view: bool,
+    pub warmup_step: Option<u32>,
+    pub avi_capture: bool,
+    pub draw_interface: bool,
+    pub draw_overlay_2d: bool,
+    pub draw_console: bool,
+    pub draw_menu: bool,
+    pub draw_pause_overlay: bool,
+}
+
+/// Client render-layer state tracked by `ClientRenderFrameLayers` (`0x466a0`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClientRenderLayersState {
+    pub renderer_ready: bool,
+    pub skip_if_movie: bool,
+    pub view_enabled: bool,
+    pub hud_enabled: bool,
+    pub overlay_2d_enabled: bool,
+    pub avi_recording: bool,
+    pub warmup_frames: u32,
+    pub paused: bool,
+}
+
+/// Models `ClientRenderFrameLayers` (`0x466a0`): checks renderer readiness and movie skip
+/// flag, selects view (`0x1`), interface (`0x4`), console (`0x2`), menu (`0x8`), and
+/// pause-vs-timed overlay passes, and advances the 3-frame view warmup counter.
+pub fn plan_render_frame_layers(
+    state: &mut ClientRenderLayersState,
+    layer_mask: u32,
+) -> RenderLayerPlan {
+    if !state.renderer_ready || (state.skip_if_movie && (layer_mask & 1) == 0) {
+        return RenderLayerPlan {
+            rendered: false,
+            render_view: false,
+            warmup_step: None,
+            avi_capture: false,
+            draw_interface: false,
+            draw_overlay_2d: false,
+            draw_console: false,
+            draw_menu: false,
+            draw_pause_overlay: false,
+        };
+    }
+    state.skip_if_movie = false;
+    let render_view = (layer_mask & 1) != 0 && state.view_enabled;
+    let mut warmup_step = None;
+    let mut avi_capture = false;
+    if render_view {
+        if state.avi_recording {
+            avi_capture = true;
+        } else if state.warmup_frames < 3 {
+            warmup_step = Some(state.warmup_frames);
+            state.warmup_frames += 1;
+        }
+    }
+    let draw_interface = (layer_mask & 4) != 0 && state.view_enabled && state.hud_enabled;
+    let draw_overlay_2d = (layer_mask & 4) != 0 && state.view_enabled && state.overlay_2d_enabled;
+    RenderLayerPlan {
+        rendered: true,
+        render_view,
+        warmup_step,
+        avi_capture,
+        draw_interface,
+        draw_overlay_2d,
+        draw_console: (layer_mask & 2) != 0,
+        draw_menu: (layer_mask & 8) != 0,
+        draw_pause_overlay: state.paused,
+    }
+}
+
+/// Main loop state tracked by `CRealShineApp::Run` (`0x130fc0`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MainLoopState {
+    pub quit_requested: bool,
+    pub active: bool,
+    pub minimized: bool,
+    pub paused: bool,
+    pub fullscreen: bool,
+    pub last_tick_seconds: f64,
+    pub idle_waits: u32,
+    pub frames_run: u32,
+}
+
+impl Default for MainLoopState {
+    fn default() -> Self {
+        Self {
+            quit_requested: false,
+            active: true,
+            minimized: false,
+            paused: false,
+            fullscreen: false,
+            last_tick_seconds: 0.0,
+            idle_waits: 0,
+            frames_run: 0,
+        }
+    }
+}
+
+/// Models `CRealShineApp::Run` (`0x130fc0`): pumps OS events each iteration, yields via
+/// `idle_wait` (`0x130fa0`) when dedicated or inactive/minimized, and advances
+/// `run_engine_frame` (`0x13d710`) while active or windowed, stopping on `quit_requested`
+/// or `max_iterations`.
+pub fn run_main_loop<P, C, F>(
+    loop_state: &mut MainLoopState,
+    engine_state: &mut EngineFrameState,
+    max_iterations: Option<usize>,
+    mut pump_events: P,
+    mut clock_seconds: C,
+    mut command_handler: F,
+) where
+    P: FnMut(&mut MainLoopState),
+    C: FnMut() -> f64,
+    F: FnMut(&[u8]) -> bool,
+{
+    loop_state.last_tick_seconds = clock_seconds();
+    let mut iterations = 0usize;
+    while !loop_state.quit_requested {
+        if max_iterations.is_some_and(|limit| iterations >= limit) {
+            break;
+        }
+        iterations += 1;
+        pump_events(loop_state);
+        if loop_state.quit_requested {
+            break;
+        }
+        let should_yield = engine_state.dedicated
+            || (loop_state.paused && !loop_state.active)
+            || loop_state.minimized
+            || !loop_state.active;
+        if should_yield {
+            loop_state.idle_waits = loop_state.idle_waits.wrapping_add(1);
+        }
+        if engine_state.dedicated || loop_state.active || !loop_state.fullscreen {
+            let now = clock_seconds();
+            let dt = (now - loop_state.last_tick_seconds).max(0.0);
+            loop_state.last_tick_seconds = now;
+            if run_engine_frame(engine_state, dt, false, 0.0, 0, 0.0, &mut command_handler) {
+                loop_state.frames_run = loop_state.frames_run.wrapping_add(1);
+            }
+        }
+    }
+}
+
 /// Models the two `0x8000`-entry fast-sqrt mantissa lookup tables initialized near the end
 /// of `CRealShineApp_mfInitialize` (`DAT_1048cc44` and `DAT_1046cc44`).
 pub fn build_fast_sqrt_tables() -> (Vec<u32>, Vec<u32>) {
@@ -3055,7 +3204,7 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     let _ui_state = update_ui_state_after_movie(!dedicated, 0, false, 0);
     let _sqrt_tables = build_fast_sqrt_tables();
     let _intro_movies = select_intro_movies(&selected_profile, dedicated);
-    Err(StartupError::MissingMainLoop { profile: name, dedicated })
+    Err(StartupError::MissingNativeWindowOrGame { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -3840,5 +3989,77 @@ mod tests {
         assert_eq!(cg.render_passes, 2);
         assert_eq!(cg.frame_count, 1);
         assert_eq!(cmd_buf, b"disconnect\n");
+    }
+
+    #[test]
+    fn render_layers_and_main_loop_match_dll() {
+        let mut layers = ClientRenderLayersState {
+            renderer_ready: true,
+            skip_if_movie: true,
+            view_enabled: true,
+            hud_enabled: true,
+            overlay_2d_enabled: false,
+            avi_recording: false,
+            warmup_frames: 0,
+            paused: true,
+        };
+        let skipped = plan_render_frame_layers(&mut layers, 0x2);
+        assert!(!skipped.rendered);
+        let plan = plan_render_frame_layers(&mut layers, 0x1 | 0x4 | 0x8);
+        assert!(plan.rendered);
+        assert!(plan.render_view);
+        assert_eq!(plan.warmup_step, Some(0));
+        assert!(plan.draw_interface);
+        assert!(plan.draw_menu);
+        assert!(plan.draw_pause_overlay);
+        assert!(!layers.skip_if_movie);
+
+        let mut loop_state = MainLoopState {
+            active: false,
+            fullscreen: false,
+            ..MainLoopState::default()
+        };
+        let mut engine = EngineFrameState {
+            timer: FrameTimer::new(),
+            input_queue: InputEventQueue::default(),
+            command_buffer: b"echo tick".to_vec(),
+            display_mode: VideoDisplayModeState::default(),
+            net_callbacks: Vec::new(),
+            server: ServerFrameState::default(),
+            client: ClientFrameState::default(),
+            mci: MciPlaybackState {
+                initialized: false,
+                last_volume: 0.0,
+                mixer_enabled: false,
+                min_volume: 0.0,
+            },
+            total_time: 0.0,
+            frame_count: 0,
+            server_active: false,
+            dedicated: false,
+        };
+        let mut now = 0.0;
+        let mut ran = Vec::new();
+        run_main_loop(
+            &mut loop_state,
+            &mut engine,
+            Some(3),
+            |st| {
+                if st.frames_run == 2 {
+                    st.quit_requested = true;
+                }
+            },
+            || {
+                now += 0.02;
+                now
+            },
+            |cmd| {
+                ran.push(cmd.to_vec());
+                true
+            },
+        );
+        assert_eq!(loop_state.frames_run, 2);
+        assert_eq!(loop_state.idle_waits, 2);
+        assert_eq!(ran, vec![b"echo tick".to_vec()]);
     }
 }
