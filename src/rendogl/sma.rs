@@ -54,6 +54,29 @@ pub struct PoseSlot {
     pub fraction: f32,
 }
 
+/// Narrow opt-in player action shape observed in the captured engine calls.
+/// Do not claim callback, movement-event, or other player action semantics.
+pub fn supported_player_loop(flags: u32, first: u32, last: u32, loop_first: u32,
+    loop_last: u32, events: u32, completion: u32, slot: u32) -> bool
+{
+    flags == 0x1001 && first <= 65535 && last <= 65535
+        && loop_first == first && loop_last == last
+        && events == 0 && completion == 0 && slot == 1
+}
+
+#[cfg(test)]
+#[test]
+fn player_loop_gate_rejects_unmodeled_action_semantics() {
+    let supported = |flags, first, last, lf, ll, events, completion, slot|
+        supported_player_loop(flags, first, last, lf, ll, events, completion, slot);
+    assert!(supported(0x1001, 0, 41, 0, 41, 0, 0, 1));
+    assert!(!supported(0x41, 0, 41, 0, 41, 0, 0, 1));
+    assert!(!supported(0x1001, 0, 41, 0, 41, 1, 0, 1));
+    assert!(!supported(0x1001, 0, 41, 0, 41, 0, 1, 1));
+    assert!(!supported(0x1001, 0, 41, 0, 40, 0, 0, 1));
+    assert!(!supported(0x1001, 0, 41, 0, 41, 0, 0, 2));
+}
+
 /// Invalid or unavailable timing deliberately falls back to the current frame.
 pub fn pose_fraction(current: f32, next: f32, now: f32) -> f32 {
     if !current.is_finite() || !next.is_finite() || !now.is_finite() || next <= current {

@@ -2135,9 +2135,19 @@ unsafe fn start_weapon_action(
 ) -> u32 {
     if a1 == 0 || a2 == 0 || a11 > 4 || a4 > 65535 || a5 > 65535 { return 0; }
     let Some(name) = read_action_name(a2) else { return 0; };
+    let player_experiment = std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").is_some_and(|v| v == "1")
+        && RUST_OWNED_MODELS.with(|slot| slot.borrow().iter().any(|m|
+            m.published_address == this as u32 && shine_launcher::rendogl::skeleton::is_player_model(&m.name)));
+    if player_experiment && !shine_launcher::rendogl::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11) {
+        // A replacement in the same slot must not leave the old experimental
+        // player loop visible indefinitely. Clear only a slot owned by us.
+        if a11 == 1 { rust_model_clear_actions(this, a1, 1); }
+        return 0;
+    }
     let action_info = RUST_OWNED_MODELS.with(|slot| {
         slot.borrow().iter().find(|m| m.published_address == this as u32)
-            .filter(|m| shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&m.name))
+            .filter(|m| shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&m.name)
+                || player_experiment)
             .and_then(|m| m.sma_actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(&name)))
             .and_then(|(index, a)| a.frame_time.map(|time| (index, time)))
     });
@@ -2171,7 +2181,7 @@ unsafe fn start_weapon_action(
     ptr::write_unaligned(base.add(36).cast::<f32>(), now);
     ptr::write_unaligned((a1 as *mut u8).add(4).cast::<u32>(), a3 | 8);
     if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
-        log(&format!("Rust renderer: weapon action accepted name={:?} state={a1:#x} slot={} frames={a4}..{a5} events={} completion={a9:#x}", String::from_utf8_lossy(&name), index + 1,
+        log(&format!("Rust renderer: {} action accepted name={:?} state={a1:#x} slot={} frames={a4}..{a5} events={} completion={a9:#x}", if player_experiment { "player" } else { "weapon" }, String::from_utf8_lossy(&name), index + 1,
             RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).map_or(0, |a| a.events.len()))));
     }
     (index + 1) as u32
@@ -3914,7 +3924,9 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                     tex_dir.parent().unwrap_or(&tex_dir).join("Models").join(&rel),
                 ];
                 if let Some(path) = candidates.into_iter().find(|p| p.is_file()) {
-                    if shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&bytes) {
+                    if shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&bytes)
+                        || (shine_launcher::rendogl::skeleton::is_player_model(&bytes)
+                            && std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").is_some_and(|v| v == "1")) {
                         if let Ok(data) = std::fs::read(path.with_extension("sma")) {
                             match shine_launcher::rendogl::sma::parse_actions(&data) {
                                 Ok(actions) => sma_actions = actions,
@@ -4784,8 +4796,11 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         .copied().unwrap_or((0, 0))
                                 } else { (model.smd_texture_gl, model.smd_layer1_gl) };
                                 // Only the unblended single-slot path is currently supported.
-                                let posed_vertices = if pass == 1
-                                    && shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&model.name)
+                                let animated_model = (pass == 1
+                                    && shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&model.name))
+                                    || (pass == 0 && shine_launcher::rendogl::skeleton::is_player_model(&model.name)
+                                        && std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").is_some_and(|v| v == "1"));
+                                let posed_vertices = if animated_model
                                     && !model.sma_actions.is_empty()
                                 {
                                     let state = std::slice::from_raw_parts(entity.add(0x19c), 0x114);
@@ -4808,7 +4823,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         let mut seen = seen.borrow_mut();
                                         if !seen.contains(&model_index) {
                                             seen.push(model_index);
-                                            log(&format!("Rust renderer: first-person SMD {:?} using experimental rigid animation", String::from_utf8_lossy(&model.name)));
+                                            log(&format!("Rust renderer: SMD {:?} using experimental rigid animation", String::from_utf8_lossy(&model.name)));
                                         }
                                     });
                                 }

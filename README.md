@@ -148,6 +148,13 @@ static pose. The earlier discrete version worked on several weapons in-game;
 the interpolated version has not yet been verified. Per-bone materials,
 weighted joints, muzzle flashes, and weapons attached to other players are not
 yet implemented.
+
+`SHINE_SMD_PLAYER_ANIMATION=1` opts into an experimental player rigid-pose
+path. It only accepts a callback-free looping action shape seen in a prior
+trace, in slot 1; other player action starts are unsupported and may leave the
+player static. The experiment changes action-start responses and has not been
+verified in-game, so leave it unset for normal play. The player skeleton debug
+view remains static and takes precedence when enabled.
 Known shipped muzzle-flash bone triangles are omitted rather than drawn as
 opaque gun geometry; they will not appear when firing.
 Shipped first-person weapon actions have an experimental bidirectional action and

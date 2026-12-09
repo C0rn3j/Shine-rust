@@ -533,6 +533,27 @@ mod tests {
     }
 
     #[test]
+    fn shipped_player_actions_bind_and_sample_when_available() {
+        let root = std::path::Path::new("../NMG/HTT/Data/models/players");
+        for name in ["ron", "baster", "cat", "lr300", "robo", "soldier"] {
+            let smd = root.join(format!("{name}.smd"));
+            let sma = root.join(format!("{name}.sma"));
+            if !smd.exists() || !sma.exists() { continue; }
+            let model = super::super::smd::SmdModelData::parse(&std::fs::read(smd).unwrap()).unwrap();
+            let actions = super::super::sma::parse_actions(&std::fs::read(sma).unwrap()).unwrap();
+            let skeleton = model.skeleton.as_ref().unwrap();
+            for action_name in [b"staying_legs".as_slice(), b"walking_legs", b"running_legs"] {
+                let action = actions.iter().find(|a| a.name.eq_ignore_ascii_case(action_name)).unwrap();
+                let first = skeleton.animated_rigid_vertices(&model.vertices, action, 0, 1, 0.).unwrap();
+                let later = skeleton.animated_rigid_vertices(&model.vertices, action, 10, 11, 0.5).unwrap();
+                assert_eq!(first.len(), model.vertices.len(), "{name}");
+                assert!(first.iter().chain(&later).flatten().all(|v| v.is_finite()), "{name}");
+                assert_ne!(first, later, "{name} {}", String::from_utf8_lossy(action_name));
+            }
+        }
+    }
+
+    #[test]
     fn shipped_player_skeleton_has_vertical_extent() {
         let path = std::path::Path::new("../NMG/HTT/Data/models/players/ron.smd");
         if !path.exists() { return; }

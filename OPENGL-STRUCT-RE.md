@@ -680,6 +680,18 @@ interpolation; skinning and multiple slots remain unsupported. The user
 confirmed the earlier discrete rigid path worked on several weapons; the new
 interpolated path needs in-game verification.
 
+The existing runtime trace includes `staying_legs` starts with flags `0x1001`,
+primary and loop ranges 0..41, slot 1, and null event/completion pointers. A
+subsequent start in the same trace uses flags `0x41` and a completion callback;
+its semantics are not implemented. Five available shipped player SMD/SMA pairs
+bind and sample their staying, walking, and running leg tracks in tests.
+With `SHINE_SMD_PLAYER_ANIMATION=1`, the Rust renderer loads player SMA data and
+attempts a single-slot rigid pose for the observed callback-free looping shape
+only. Replacing that slot with an unsupported start clears a Rust-owned loop
+and falls back. This opt-in changes action-start responses, is not runtime
+verified, and does not implement player callbacks, multiple slots, joint weights,
+or the full player state machine. The skeleton debug view remains static.
+
 ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
 frames 50..60, and points at the event table `0x10190dc8`: that table specifies
 frame 51 and callback `0x1011d190`. The client firing-animation function
