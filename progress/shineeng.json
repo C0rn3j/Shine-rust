@@ -935,6 +935,30 @@
       "rust": ["src/native_startup.rs::execute_pending_commands"],
       "evidence": ["src/native_startup.rs::command_buffer_executes_unquoted_semicolons_and_newlines"],
       "notes": "Models CommandBufferExecutePending splitting at unquoted semicolons or newlines and stopping on abort flag."
+    },
+    "0x13dc40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::apply_changed_display_mode"],
+      "evidence": ["src/native_startup.rs::display_mode_mci_and_engine_frame_step_match_dll"],
+      "notes": "Models VideoApplyChangedDisplayMode width/height/bpp normalization, fullscreen snapping, and dirty-bit clearing without native renderer reinit."
+    },
+    "0x12c940": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::update_mci_volume_and_playback"],
+      "evidence": ["src/native_startup.rs::display_mode_mci_and_engine_frame_step_match_dll"],
+      "notes": "Models MciUpdateVolumeAndPlayback pause/resume transitions and minimum mixer volume clamping."
+    },
+    "0x13d710": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::run_engine_frame"],
+      "evidence": ["src/native_startup.rs::display_mode_mci_and_engine_frame_step_match_dll"],
+      "notes": "Models CRealShineApp::Frame orchestration of FrameTimer, command buffer execution, display-mode normalization, total time, and MCI volume; network/server/client frame ticks remain unmodeled."
     }
   },
   "structs": {}

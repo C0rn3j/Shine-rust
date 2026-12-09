@@ -1547,7 +1547,7 @@ pub fn plan_hud_resources() -> HudResourcePlan {
     }
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FrameTimer {
     pub total_time: f64,
     pub last_frame_time: f64,
@@ -1793,6 +1793,186 @@ where
         }
     }
     executed
+}
+
+/// Video display mode state tracked by `VideoApplyChangedDisplayMode` (`0x13dc40`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VideoDisplayModeState {
+    pub width: i32,
+    pub height: i32,
+    pub bpp: i32,
+    pub fullscreen: bool,
+    pub fullscreen_dirty: bool,
+    pub width_dirty: bool,
+    pub height_dirty: bool,
+    pub bpp_dirty: bool,
+}
+
+impl Default for VideoDisplayModeState {
+    fn default() -> Self {
+        Self {
+            width: 640,
+            height: 480,
+            bpp: 16,
+            fullscreen: false,
+            fullscreen_dirty: false,
+            width_dirty: false,
+            height_dirty: false,
+            bpp_dirty: false,
+        }
+    }
+}
+
+/// Models `VideoApplyChangedDisplayMode` (`0x13dc40`): normalizes pending width, height,
+/// and color-depth changes (enforcing `512x384` minimum, valid bpp `15|16|24|32`, and
+/// standard fullscreen resolutions) and clears the dirty bits. Returns `true` when a
+/// mode change was applied.
+pub fn apply_changed_display_mode(state: &mut VideoDisplayModeState) -> bool {
+    let mut mask = 0u8;
+    if state.fullscreen_dirty {
+        state.fullscreen_dirty = false;
+        mask |= 1;
+    }
+    if state.width_dirty {
+        state.width_dirty = false;
+        mask |= 2;
+    }
+    if state.height_dirty {
+        state.height_dirty = false;
+        mask |= 4;
+    }
+    if state.bpp_dirty {
+        state.bpp_dirty = false;
+        mask |= 8;
+    }
+    if mask == 0 {
+        return false;
+    }
+    let mut width = state.width;
+    let mut height = state.height;
+    let mut bpp = state.bpp;
+    if (mask & 8) == 0 && width < 0x200 {
+        width = 0x200;
+        height = 0x180;
+    }
+    if (mask & 8) != 0 {
+        if bpp < 15 {
+            bpp = 15;
+        } else if bpp > 32 {
+            bpp = 32;
+        } else if bpp != 15 && bpp != 16 && bpp != 24 && bpp != 32 {
+            bpp = 16;
+        }
+    }
+    if state.fullscreen {
+        (width, height) = if width < 640 {
+            (512, 384)
+        } else if width < 800 {
+            (640, 480)
+        } else if width < 1024 {
+            (800, 600)
+        } else if width < 1280 {
+            (1024, 768)
+        } else if width < 1600 {
+            (1280, 1024)
+        } else {
+            (1600, 1200)
+        };
+    }
+    state.width = width;
+    state.height = height;
+    state.bpp = bpp;
+    true
+}
+
+/// Playback transition emitted by `MciUpdateVolumeAndPlayback` (`0x12c940`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MciAction {
+    None,
+    Pause,
+    Resume,
+}
+
+/// CD audio playback/volume state tracked by `MciUpdateVolumeAndPlayback` (`0x12c940`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MciPlaybackState {
+    pub initialized: bool,
+    pub last_volume: f32,
+    pub mixer_enabled: bool,
+    pub min_volume: f32,
+}
+
+/// Models `MciUpdateVolumeAndPlayback` (`0x12c940`): pauses or resumes CD playback when
+/// `target_volume` crosses zero and updates `last_volume` (clamping to `min_volume` when
+/// mixer control is enabled). Returns `(action, mixer_volume_updated)`.
+pub fn update_mci_volume_and_playback(
+    state: &mut MciPlaybackState,
+    target_volume: f32,
+) -> (MciAction, Option<f32>) {
+    if !state.initialized || target_volume == state.last_volume {
+        return (MciAction::None, None);
+    }
+    let was_zero = state.last_volume == 0.0;
+    let action = if target_volume == 0.0 {
+        if !was_zero {
+            MciAction::Pause
+        } else {
+            MciAction::None
+        }
+    } else if was_zero {
+        MciAction::Resume
+    } else {
+        MciAction::None
+    };
+    let mut applied = target_volume;
+    state.last_volume = applied;
+    if !state.mixer_enabled {
+        return (action, None);
+    }
+    if applied < state.min_volume {
+        applied = state.min_volume;
+        state.last_volume = applied;
+    }
+    (action, Some(applied))
+}
+
+/// Per-frame state maintained by `CRealShineApp::Frame` (`0x13d710`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineFrameState {
+    pub timer: FrameTimer,
+    pub command_buffer: Vec<u8>,
+    pub display_mode: VideoDisplayModeState,
+    pub mci: MciPlaybackState,
+    pub total_time: f64,
+    pub frame_count: u32,
+    pub server_active: bool,
+    pub dedicated: bool,
+}
+
+/// Models one tick of `CRealShineApp::Frame` (`0x13d710`): steps `FrameTimer`, drains
+/// pending commands, applies display-mode changes, updates total time and MCI volume,
+/// and increments `frame_count`. Returns `true` if a frame executed.
+pub fn run_engine_frame<F>(
+    state: &mut EngineFrameState,
+    elapsed_seconds: f64,
+    cap_active: bool,
+    max_fps: f32,
+    override_fps: i32,
+    target_cd_volume: f32,
+    command_handler: F,
+) -> bool
+where
+    F: FnMut(&[u8]) -> bool,
+{
+    let Some(dt) = state.timer.step(elapsed_seconds, state.dedicated, cap_active, max_fps, override_fps) else {
+        return false;
+    };
+    execute_pending_commands(&mut state.command_buffer, command_handler);
+    apply_changed_display_mode(&mut state.display_mode);
+    state.total_time += dt;
+    update_mci_volume_and_playback(&mut state.mci, target_cd_volume);
+    state.frame_count = state.frame_count.wrapping_add(1);
+    true
 }
 
 /// Models the two `0x8000`-entry fast-sqrt mantissa lookup tables initialized near the end
@@ -2682,5 +2862,47 @@ mod tests {
         assert_eq!(count, 3);
         assert_eq!(ran, vec![b"echo \"a;b\"".to_vec(), b"next".to_vec(), b"stop".to_vec()]);
         assert_eq!(buf, b"after");
+    }
+
+    #[test]
+    fn display_mode_mci_and_engine_frame_step_match_dll() {
+        let mut mode = VideoDisplayModeState {
+            width: 320,
+            height: 200,
+            bpp: 19,
+            fullscreen: true,
+            fullscreen_dirty: false,
+            width_dirty: true,
+            height_dirty: false,
+            bpp_dirty: true,
+        };
+        assert!(apply_changed_display_mode(&mut mode));
+        assert_eq!((mode.width, mode.height, mode.bpp), (512, 384, 16));
+        assert!(!apply_changed_display_mode(&mut mode));
+
+        let mut frame = EngineFrameState {
+            timer: FrameTimer::new(),
+            command_buffer: b"echo hi".to_vec(),
+            display_mode: mode,
+            mci: MciPlaybackState {
+                initialized: true,
+                last_volume: 1.0,
+                mixer_enabled: true,
+                min_volume: 0.1,
+            },
+            total_time: 0.0,
+            frame_count: 0,
+            server_active: false,
+            dedicated: true,
+        };
+        let mut ran = Vec::new();
+        assert!(run_engine_frame(&mut frame, 0.02, false, 0.0, 0, 0.0, |cmd| {
+            ran.push(cmd.to_vec());
+            true
+        }));
+        assert_eq!(ran, vec![b"echo hi".to_vec()]);
+        assert_eq!(frame.frame_count, 1);
+        assert_eq!(frame.mci.last_volume, 0.1);
+        assert!(frame.total_time > 0.0);
     }
 }
