@@ -100,6 +100,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "10490", "address": "20010490", "name": "convert_lightmaps"},
                           {"rva": "10890", "address": "20010890", "name": "load_light_styles"},
                           {"rva": "10c90", "address": "20010c90", "name": "allocate_lightmap_atlas"},
+                          {"rva": "1ac40", "address": "2001ac40", "name": "UpdateAndQueueSmdModel"},
                           {"rva": "12600", "address": "20012600", "name": "resolve_bsp_materials"}],
             "structs": [],
         }

@@ -195,6 +195,43 @@ struct LoadedPickupModel {
     texture_id: u32,
 }
 
+struct HeldWeaponModel {
+    triangles: Vec<([f32; 3], [f32; 2])>,
+    texture_id: u32,
+}
+
+fn held_weapon_triangles(
+    mesh: &crate::renderer::formats::smd::SmdModelData,
+    name: &str,
+) -> Option<Vec<([f32; 3], [f32; 2])>> {
+    let skeleton = mesh.skeleton.as_ref()?;
+    let flash = skeleton.shipped_hand_flash_range(name.as_bytes())?;
+    // The solid geometry of the shipped hands/ attachments belongs to
+    // their first joint. Its local -Y is the barrel axis in parsed SMD space.
+    let body = *skeleton.vertex_ranges.first()?;
+    let matrix = skeleton.matrices.first()?;
+    // Project bind-pose up onto the plane perpendicular to the barrel.
+    // Disk Y is up; the parser maps disk XYZ to (-Z, -X, Y).
+    let up_x = -matrix[9];
+    let up_z = matrix[5];
+    let length = up_x.hypot(up_z);
+    if length < 1e-5 { return None; }
+    let (up_x, up_z) = (up_x / length, up_z / length);
+    let mut triangles = Vec::new();
+    for &(vertices, uvs) in &mesh.faces {
+        use crate::renderer::formats::smd::face_in_vertex_range;
+        if face_in_vertex_range(vertices, flash) { continue; }
+        if !face_in_vertex_range(vertices, body) { return None; }
+        for (&vertex, &uv) in vertices.iter().zip(&uvs) {
+            let &[x, y, z] = mesh.vertices.get(vertex as usize)?;
+            // Camera-relative (right, forward, up); right = forward × up.
+            let point = [-up_z * x + up_x * z, -y, up_x * x + up_z * z];
+            triangles.push((point, *mesh.texcoords.get(uv as usize)?));
+        }
+    }
+    Some(triangles)
+}
+
 pub struct LoadedMap {
     pub name: String,
     surfaces: Vec<LoadedSurface>,
@@ -210,7 +247,7 @@ pub struct LoadedMap {
     pub hurts: Vec<HurtTrigger>,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
-    hand_models: [Option<LoadedPickupModel>; 9],
+    hand_models: [Option<HeldWeaponModel>; 9],
 }
 
 impl Drop for LoadedMap {
@@ -858,7 +895,7 @@ where
                 let Ok(smd_bytes) = std::fs::read(&smd_path) else {
                     continue;
                 };
-                let Ok(mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
+                let Ok(mut mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
                     continue;
                 };
                 let tex_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
@@ -877,6 +914,9 @@ where
                     })
                     .unwrap_or(0);
                 let idx = pickup_models.len();
+                // Level SMD vertices are bone-local: health25 and shotgun use
+                // different Joint1 bases. Pose once before the world-Z spin.
+                mesh.prepare_rigid_player_preview();
                 pickup_models.push(LoadedPickupModel {
                     mesh,
                     texture_id: tex_id,
@@ -894,7 +934,7 @@ where
         }
     }
 
-    let mut hand_models: [Option<LoadedPickupModel>; 9] = std::array::from_fn(|_| None);
+    let mut hand_models = std::array::from_fn(|_| None);
     if let Some(d) = data_dir {
         for (idx, wdef) in WEAPONS.iter().enumerate() {
             let parts: Vec<&str> = std::iter::once("models")
@@ -907,6 +947,9 @@ where
                 continue;
             };
             let Ok(mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
+                continue;
+            };
+            let Some(triangles) = held_weapon_triangles(&mesh, wdef.hand_smd) else {
                 continue;
             };
             let tex_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
@@ -924,8 +967,8 @@ where
                     }
                 })
                 .unwrap_or(0);
-            hand_models[idx] = Some(LoadedPickupModel {
-                mesh,
+            hand_models[idx] = Some(HeldWeaponModel {
+                triangles,
                 texture_id: tex_id,
             });
         }
@@ -1397,13 +1440,9 @@ impl LoadedMap {
                     glColor4f(0.65, 0.68, 0.72, 1.0);
                 }
                 glBegin(GL_TRIANGLES);
-                for (verts, uvs) in &hand.mesh.faces {
-                    for k in 0..3 {
-                        let v = hand.mesh.vertices[verts[k] as usize];
-                        let uv = hand.mesh.texcoords[uvs[k] as usize];
-                        glTexCoord2f(uv[0], uv[1]);
-                        glVertex3f(v[0], v[1], v[2]);
-                    }
+                for (v, uv) in &hand.triangles {
+                    glTexCoord2f(uv[0], uv[1]);
+                    glVertex3f(v[0], v[1], v[2]);
                 }
                 glEnd();
             }
@@ -1520,6 +1559,52 @@ mod tests {
         assert!(classify_material(b"T00/TRIGGER", 0, Some(&scripts)).is_none());
         let (tex, _) = classify_material(b"FireCtfBlueN01", 0x200000, Some(&scripts)).expect("FireCtfBlueN01");
         assert_eq!(tex, b"test/bluegradient1");
+    }
+
+    #[test]
+    fn shipped_held_weapons_point_forward_and_omit_flash_faces() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let models = Path::new(&data).join("models");
+        for weapon in WEAPONS {
+            let bytes = std::fs::read(models.join(weapon.hand_smd)).unwrap();
+            let mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).unwrap();
+            let triangles = held_weapon_triangles(&mesh, weapon.hand_smd).unwrap();
+            let body = mesh.skeleton.as_ref().unwrap().vertex_ranges[0];
+            let body_faces = mesh.faces.iter().filter(|(face, _)|
+                crate::renderer::formats::smd::face_in_vertex_range(*face, body)).count();
+            assert!(body_faces > 0);
+            assert_eq!(triangles.len(), body_faces * 3);
+            if weapon.hand_smd == "hands/pistol.smd" {
+                assert!(body_faces < mesh.faces.len());
+                // In the shipped pistol, vertex 47 is the muzzle lip and
+                // vertex 0 is the heel of the grip. Both must survive.
+                let point = |vertex| {
+                    let corner = mesh.faces.iter().flat_map(|(face, _)| face)
+                        .position(|&i| i == vertex).unwrap();
+                    triangles[corner].0
+                };
+                let (muzzle, grip) = (point(47), point(0));
+                assert!(muzzle[1] > grip[1] + 10.0 && muzzle[2] > grip[2]);
+            }
+        }
+    }
+
+    #[test]
+    fn enter_slv_pickups_use_their_model_bind_orientation() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.is_dir() {
+            return;
+        }
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).unwrap();
+        let health = map.pickups.iter().find(|p| matches!(p.kind, PickupKind::Health { amount: 25, .. })).unwrap();
+        let shotgun = map.pickups.iter().find(|p| matches!(p.kind, PickupKind::Weapon { weapon_idx: 2, .. })).unwrap();
+        let health = &map.pickup_models[health.model_index].mesh;
+        let shotgun = &map.pickup_models[shotgun.model_index].mesh;
+        // health25 stands on its base; the shotgun barrel runs along world X at zero yaw.
+        assert!(health.bounds_min[2].abs() < 0.1);
+        assert!((health.bounds_max[2] - 26.03).abs() < 0.1);
+        assert!((shotgun.bounds_max[0] - shotgun.bounds_min[0] - 80.41).abs() < 0.1);
+        assert!((shotgun.bounds_max[2] - shotgun.bounds_min[2] - 23.39).abs() < 0.1);
     }
 
     #[test]

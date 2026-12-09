@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x1ac40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::load_slv_map", "src/frontend/map_view.rs::held_weapon_triangles", "src/renderer/formats/skeleton.rs::rigid_vertices"],
+      "evidence": ["src/frontend/map_view.rs::enter_slv_pickups_use_their_model_bind_orientation", "src/frontend/map_view.rs::shipped_held_weapons_point_forward_and_omit_flash_faces", "OPENGL-STRUCT-RE.md"],
+      "notes": "ShineNative uses the rigid bind pose for world pickups and displays the solid hands/ attachment mesh in camera space with the flash group omitted. All nine held meshes rendered in an offscreen Enter scene. This is a static preview, not first-person animation or verified equivalence to the original render queue."
+    },
     "0x12600": {
       "implementation": "candidate",
       "verification": "unverified",
