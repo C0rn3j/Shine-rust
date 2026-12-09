@@ -44,6 +44,9 @@ local assets into `ShineWeb.data`; the resulting download is hundreds of MiB.
 Game assets are not included in this repository; do not redistribute them
 without permission. Config changes are held in the browser's in-memory
 filesystem and do not persist across reloads.
+At startup the browser console logs `ShineWeb` followed by the Cargo package
+version and the Git tag/commit description embedded at build time. Builds
+without Git metadata report `git-unavailable` instead.
 
 The JS shim initializes Emscripten's internal immediate-mode emulation after
 SDL3 creates the WebGL context. It relies on Emscripten internals and may need
