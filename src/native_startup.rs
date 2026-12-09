@@ -1409,6 +1409,93 @@ pub fn select_intro_movies(profile: &Config, dedicated: bool) -> &'static [&'sta
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct CdAudioConfig {
+    pub disabled: bool,
+    pub command: Option<CommandEntry>,
+    pub track_count: usize,
+}
+
+/// Models `MciInitializeCdAudio` (`0x12ca90`) `-nocdaudio` check and `cd` command registration
+/// without opening Win32 MCI/mixer devices.
+pub fn initialize_cd_audio_config(arguments: &[Vec<u8>]) -> CdAudioConfig {
+    let refs = arguments.iter().map(Vec::as_slice).collect::<Vec<_>>();
+    if startup::find_option(&refs, b"-nocdaudio").is_some() {
+        return CdAudioConfig {
+            disabled: true,
+            command: None,
+            track_count: 0,
+        };
+    }
+    CdAudioConfig {
+        disabled: false,
+        command: Some(CommandEntry { name: b"cd", handler_rva: 0x12ce80 }),
+        track_count: 100,
+    }
+}
+
+const HUD_WEAPON_ICONS: &[&str] = &[
+    "iweapon\\pistol.tga",
+    "iweapon\\machineGun.tga",
+    "iweapon\\shotgun.tga",
+    "iweapon\\glauncher.tga",
+    "iweapon\\rifle.tga",
+    "iweapon\\rlauncher.tga",
+    "iweapon\\hyperblaster.tga",
+    "iweapon\\elektra.tga",
+    "iweapon\\sonic.tga",
+];
+
+const HUD_CHARACTER_ICONS: &[&str] = &[
+    "interface/baster_hi.tga",
+    "interface/cat_hi.tga",
+    "interface/fatman_hi.tga",
+    "interface/KC_301F_hi.tga",
+    "interface/lr300_hi.tga",
+    "interface/mario_hi.tga",
+    "interface/paul_hi.tga",
+    "interface/RD_600M_hi.tga",
+    "interface/Rock_Ray_hi.tga",
+    "interface/ron_hi.tga",
+];
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct HudResourcePlan {
+    pub base_texture: &'static str,
+    pub crosshair_outer: &'static str,
+    pub crosshair_inner: &'static str,
+    pub weapon_icons: &'static [&'static str],
+    pub character_icons: &'static [&'static str],
+    pub initialized: u32,
+}
+
+/// Models `ClientInitializeHud` (`0x1fab0`), `ClientInitializeHudResources` (`0x1fa20`),
+/// `ClientLoadWeaponHudIcons` (`0x239d0`), and `CommandMenuInitializeLabelsAndIcons` (`0x24de0`).
+pub fn plan_hud_resources() -> HudResourcePlan {
+    HudResourcePlan {
+        base_texture: "Interface/iface",
+        crosshair_outer: "crosshairs/outer_ring32_1.tga",
+        crosshair_inner: "crosshairs/cross.tga",
+        weapon_icons: HUD_WEAPON_ICONS,
+        character_icons: HUD_CHARACTER_ICONS,
+        initialized: 1,
+    }
+}
+
+/// Models `UpdateUiStateAfterMovie` (`0x46040`), returning `(menu_state, set_menu_called)`.
+pub fn update_ui_state_after_movie(client_active: bool, game_state: u32, flag_10198dd0: bool, current_state: u32) -> (u32, bool) {
+    if !client_active {
+        return (1, false);
+    }
+    if game_state == 4 {
+        return (0, false);
+    }
+    if !flag_10198dd0 || current_state == 3 {
+        return (1, true);
+    }
+    (1, false)
+}
+
 /// Models `EnumerateStartupConfigEntries` (`0x13cc10`) and its callback (`0x13cb10`):
 /// collects `[StartUp]` `command=...` entries with trailing newlines for command-buffer queueing.
 pub fn enumerate_startup_commands(profile: &Config) -> Vec<Vec<u8>> {
@@ -1836,6 +1923,24 @@ mod tests {
         assert_eq!(select_intro_movies(&Config::parse_text(b"").unwrap(), false).len(), 2);
         assert_eq!(select_intro_movies(&Config::parse_text(b"[Player]\nIntro_played=1\n").unwrap(), false).len(), 0);
         assert_eq!(select_intro_movies(&Config::parse_text(b"").unwrap(), true).len(), 0);
+
+        let cd_on = initialize_cd_audio_config(&[b"Shine.exe".to_vec()]);
+        assert!(!cd_on.disabled);
+        assert_eq!(cd_on.track_count, 100);
+        assert_eq!(cd_on.command.unwrap().name, b"cd");
+        assert!(initialize_cd_audio_config(&[b"Shine.exe".to_vec(), b"-nocdaudio".to_vec()]).disabled);
+
+        let hud = plan_hud_resources();
+        assert_eq!(hud.base_texture, "Interface/iface");
+        assert_eq!(hud.weapon_icons.len(), 9);
+        assert_eq!(hud.character_icons.len(), 10);
+        assert_eq!(hud.initialized, 1);
+
+        assert_eq!(update_ui_state_after_movie(false, 0, true, 0), (1, false));
+        assert_eq!(update_ui_state_after_movie(true, 4, false, 0), (0, false));
+        assert_eq!(update_ui_state_after_movie(true, 0, false, 0), (1, true));
+        assert_eq!(update_ui_state_after_movie(true, 0, true, 3), (1, true));
+        assert_eq!(update_ui_state_after_movie(true, 0, true, 1), (1, false));
     }
 
     #[test]

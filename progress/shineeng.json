@@ -712,6 +712,54 @@
       "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
       "notes": "Models RenderDevice and -stdvid/-nomouse/-nojoy flag selection before OS device opening."
     },
+    "0x12ca90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_cd_audio_config"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models -nocdaudio flag check, cd command registration, and 100-track table size without opening Win32 MCI/mixer."
+    },
+    "0x1fab0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::plan_hud_resources"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models HUD initialization state and resource list."
+    },
+    "0x1fa20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::plan_hud_resources"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models Interface/iface and crosshair resource list without renderer texture calls."
+    },
+    "0x239d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::plan_hud_resources"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models the 9 iweapon\\*.tga HUD icon paths."
+    },
+    "0x24de0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::plan_hud_resources"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models the 10 interface/*_hi.tga character icon paths."
+    },
+    "0x46040": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::update_ui_state_after_movie"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models post-movie UI/menu state transition rules."
+    },
     "0x4890": {
       "implementation": "candidate",
       "verification": "unverified",
