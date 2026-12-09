@@ -20,7 +20,7 @@ rustup target add wasm32-unknown-emscripten
 From `shine-rust/`, with Emscripten available on `PATH`:
 
 ```sh
-SHINE_GAME_DIR=../NMG/HTT scripts/build-web.sh
+scripts/build-web.sh
 python3 -m http.server 8000 --directory target/wasm32-unknown-emscripten/release
 ```
 
@@ -31,6 +31,10 @@ checkout. If you already have an Emscripten-built SDL3 static library, set
 `SDL3_BUILD_DIR` to its build directory to skip the download and build; the
 host Arch `sdl3` package is not a WebAssembly library. When changing
 Emscripten versions, use a fresh SDL build directory.
+The default game installation is `../NMG/HTT`, relative to `shine-rust/`.
+Set `SHINE_GAME_DIR` to override it when your installation is elsewhere.
+The Arch Emscripten package puts `emcc` on `PATH`; no SDK activation is
+necessary.
 
 Open `http://localhost:8000/`. The game directory must contain `Bin/` and
 `Data/`. Paths with spaces are currently unsupported. The script packages the

@@ -2,10 +2,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-: "${SHINE_GAME_DIR:?Set SHINE_GAME_DIR to an extracted game installation containing Bin and Data}"
-command -v emcc >/dev/null || { echo "Activate the Emscripten SDK first" >&2; exit 1; }
-test -d "$SHINE_GAME_DIR/Data"
-test -d "$SHINE_GAME_DIR/Bin"
+: "${SHINE_GAME_DIR:=../NMG/HTT}"
+command -v emcc >/dev/null || {
+    echo "emcc not found on PATH. On Arch Linux install it with: sudo pacman -S emscripten" >&2
+    exit 1
+}
+if [ ! -d "$SHINE_GAME_DIR/Data" ] || [ ! -d "$SHINE_GAME_DIR/Bin" ]; then
+    echo "Game installation not found at $SHINE_GAME_DIR (expected Bin/ and Data/)." >&2
+    echo "Set SHINE_GAME_DIR to the extracted game installation." >&2
+    exit 1
+fi
 SHINE_GAME_DIR=$(realpath "$SHINE_GAME_DIR")
 
 # Keep sources and build outputs between runs. Never replace a pre-existing
