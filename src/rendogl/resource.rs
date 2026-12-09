@@ -142,14 +142,21 @@ pub fn wall_texture_sequence(tokens: &[String]) -> Option<(Vec<Vec<u8>>, f32)> {
     Some((frames, seconds))
 }
 
-/// The observed unlit jump-arrow effect: one additive looping sequence.
-/// Reject additional material directives rather than silently dropping them.
+/// Observed additive looping sequences. The LightingN17 form ignores its
+/// portal blend and map-compiler lighting metadata in the preview.
+/// Reject other directives rather than silently dropping them.
 pub fn additive_wall_sequence(tokens: &[String]) -> Option<(Vec<Vec<u8>>, f32)> {
     let (rewritten, frames, seconds) = rewrite_first_wall_sequence_frame(tokens)?;
     let t: Vec<&str> = rewritten.iter().map(String::as_str).collect();
-    let ["shinemap", "(", "nolightmap", ")", "params", "(", "nospots", ")",
-        "layer", "0", "(", "map", "=", _, "blend", blend, ")"] = t.as_slice()
-        else { return None; };
+    let blend = match t.as_slice() {
+        ["shinemap", "(", "nolightmap", ")", "params", "(", "nospots", ")",
+            "layer", "0", "(", "map", "=", _, "blend", blend, ")"] => *blend,
+        ["shinemap", "(", "nolightmap", "lftype", "=", "color", "lfscale", "=", "2", ")",
+            "params", "(", "sort", "=", "9", "nospots", ")", "layer", "0", "(",
+            "map", "=", _, "blend", blend, "noportalblend", portal, ")"]
+            if portal.split_whitespace().eq(["dst_color", "zero"]) => *blend,
+        _ => return None,
+    };
     if !blend.split_whitespace().eq(["one", "one"]) { return None; }
     Some((frames, seconds))
 }
@@ -846,6 +853,37 @@ mod tests {
         assert_eq!(frames.len(), 4);
         for frame in frames {
             let mut disk_name = b"T14/".to_vec();
+            disk_name.extend_from_slice(&frame[4..]);
+            let source = load_named_texture_source(&data.join("Textures"), &disk_name,
+                32 * 1024 * 1024, 32 * 1024 * 1024).unwrap();
+            assert!(source.width > 0 && source.height > 0);
+        }
+    }
+
+    #[test]
+    fn additive_portal_sequence_is_bounded() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let script = "ShineMap ( NoLightmap LFType = color LFScale = 2 ) Params ( Sort = 9 NoSpots ) Layer '0' ( Sequence ( Maps = t98/lasr03g#0_6 Time = 0.05 Loop ) Blend 'ONE ONE' NoPortalBlend 'DST_COLOR ZERO' )";
+        let (frames, seconds) = additive_wall_sequence(&tokens(script)).unwrap();
+        assert_eq!(frames.len(), 7);
+        assert_eq!(seconds, 0.05);
+        for bad in [script.replace("DST_COLOR ZERO", "ONE ZERO"),
+            script.replace("Sort = 9", "Sort = water"),
+            script.replace("LFScale = 2", "LFScale = 3"),
+            script.replace("NoSpots", "NoSpots Portal")] {
+            assert!(additive_wall_sequence(&tokens(&bad)).is_none());
+        }
+    }
+
+    #[test]
+    fn shipped_lighting_sequence_when_available() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.is_dir() { return; }
+        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let (frames, _) = additive_wall_sequence(scripts.get("LightingN17").unwrap()).unwrap();
+        assert_eq!(frames.len(), 7);
+        for frame in frames {
+            let mut disk_name = b"T98/".to_vec();
             disk_name.extend_from_slice(&frame[4..]);
             let source = load_named_texture_source(&data.join("Textures"), &disk_name,
                 32 * 1024 * 1024, 32 * 1024 * 1024).unwrap();
