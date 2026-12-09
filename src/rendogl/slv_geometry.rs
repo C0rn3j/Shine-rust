@@ -134,6 +134,13 @@ pub fn base_texture_uv(kind: i32, uv: [f32; 2], width: u32, height: u32) -> Opti
     }
 }
 
+/// The recognized cutout script explicitly requests identity RGB. Keep the
+/// existing vertex-color approximation for other materials, whose defaults
+/// have not been established.
+pub fn preview_wall_color(vertex_color: [u8; 4], cutout: bool) -> [u8; 4] {
+    if cutout { [255; 4] } else { vertex_color }
+}
+
 fn word(b: &[u8], offset: usize) -> u32 {
     u32::from_le_bytes(b[offset..offset + 4].try_into().unwrap())
 }
@@ -388,6 +395,12 @@ mod tests {
             count += 1;
         }
         assert!(count > 0);
+    }
+
+    #[test]
+    fn cutout_identity_color_does_not_tint_or_weaken_mask() {
+        assert_eq!(preview_wall_color([17, 40, 80, 3], true), [255; 4]);
+        assert_eq!(preview_wall_color([17, 40, 80, 3], false), [17, 40, 80, 3]);
     }
 
     #[test]

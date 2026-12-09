@@ -127,6 +127,8 @@ direct archive-image wall materials, limited opaque single-map scripts, and
 the common `$lightmap` followed by `DST_COLOR ZERO` diffuse-layer pattern,
 limited static, alpha-blended environment overlays drawn per frame, and the
 shipped `TransHole` alpha-tested diffuse/lightmap pattern.
+That cutout pattern uses white identity color instead of tinting its diffuse
+texture by SLV vertex colors; other material colors remain approximations.
 For a limited fixed-flare script, the wall layers render without the flare;
 the omitted effect is logged.
 

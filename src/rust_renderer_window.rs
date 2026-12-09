@@ -630,7 +630,8 @@ impl WindowContext {
                     (gl.ui.begin)(4);
                     for &i in &mesh.indices {
                         let v = &mesh.vertices[i as usize];
-                        (gl.ui.color)(v.color[0], v.color[1], v.color[2], if cutout { 255 } else { v.color[3] });
+                        let color = shine_launcher::rendogl::slv_geometry::preview_wall_color(v.color, cutout);
+                        (gl.ui.color)(color[0], color[1], color[2], color[3]);
                         if let Some((_, w, h, _, _, _)) = material {
                             let uv = shine_launcher::rendogl::slv_geometry::base_texture_uv(
                                 mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);

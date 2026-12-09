@@ -6,9 +6,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/rendogl/resource.rs::direct_wall_texture_name", "src/rendogl/resource.rs::simple_wall_script_texture", "src/rendogl/resource.rs::wall_script_texture", "src/rendogl/slv_geometry.rs::base_texture_uv", "src/main.rs::rust_renderer_render_world_frame", "src/rust_renderer_window.rs::draw_slv_preview"],
-      "evidence": ["src/rendogl/resource.rs::wall_script_handles_lightmap_multiply_and_unlit", "src/rendogl/slv_geometry.rs::shipped_wall_material_coverage_when_available", "src/rendogl/slv_geometry.rs::base_uvs_scale_only_faces_and_patches", "OPENGL-STRUCT-RE.md"],
-      "notes": "Experimental preview supports direct textures, limited opaque scripts, lightmap/diffuse multiplication, NoLightmap, bounded environment overlays and TransHole alpha-tested walls. Fixed-flare scripts can render wall layers with the flare omitted and logged. Material/culling/mipmap/dynamic settings and composition approximated. Special flags, animated and general multilayer materials unsupported; GL changes unverified."
+      "rust": ["src/rendogl/resource.rs::direct_wall_texture_name", "src/rendogl/resource.rs::simple_wall_script_texture", "src/rendogl/resource.rs::wall_script_texture", "src/rendogl/slv_geometry.rs::base_texture_uv", "src/rendogl/slv_geometry.rs::preview_wall_color", "src/main.rs::rust_renderer_render_world_frame", "src/rust_renderer_window.rs::draw_slv_preview"],
+      "evidence": ["src/rendogl/resource.rs::wall_script_handles_lightmap_multiply_and_unlit", "src/rendogl/slv_geometry.rs::shipped_wall_material_coverage_when_available", "src/rendogl/slv_geometry.rs::base_uvs_scale_only_faces_and_patches", "src/rendogl/slv_geometry.rs::cutout_identity_color_does_not_tint_or_weaken_mask", "OPENGL-STRUCT-RE.md"],
+      "notes": "Experimental preview supports direct textures, limited opaque scripts, lightmap/diffuse multiplication, NoLightmap, bounded environment overlays and TransHole alpha-tested walls. The recognized cutout's explicit identity color uses white rather than vertex tint. Fixed-flare scripts can render wall layers with the flare omitted and logged. Other material colors, culling, mipmaps, dynamic settings and composition approximated. Special flags, animated and general multilayer materials unsupported; GL changes unverified."
     },
     "0x10490": {
       "implementation": "candidate",
