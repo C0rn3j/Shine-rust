@@ -8,9 +8,10 @@ Always build the project when you make a change.
 
 ## Project and scope
 
-- `shine-rust/` is the Git repository. It contains a 32-bit Windows Rust
-  replacement for `Shine.exe`, incremental engine and renderer hooks, tests,
-  and Python master-server tools. It is not yet a full engine or renderer port.
+- `shine-rust/` is the Git repository. It contains:
+  - `Shine` (`src/bin/shine.rs`, `src/win32_bridge/`): a 32-bit Windows Rust replacement for `Shine.exe` with incremental `ShineEng.dll` / `RendOGL.dll` hooks and `thiscall` vtable bridges.
+  - `ShineNative` (`src/bin/shine_native.rs`, `src/engine/`, `src/renderer/`, `src/frontend/`): an experimental cross-platform SDL3 + OpenGL native runtime (64-bit Linux `ShineNative`, 32-bit Windows `ShineNative.exe` loading `SDL3.dll` at runtime) with no game DLLs.
+  - Tests, progress manifests (`progress/`), and Python master-server tools. It is not yet a full gameplay engine or renderer port.
 - `Bin/` holds the selected game binaries; `NMG/HTT/` is an extracted game
   installation. Their DLLs differ: do not assume the extract is pristine or
   that any particular file has a verified provenance or patch level.
@@ -48,9 +49,12 @@ Always build the project when you make a change.
 Run commands from `shine-rust/`:
 
 ```sh
-cargo test --lib
-cargo build --release --target i686-pc-windows-gnu
+SHINE_TEST_DATA_DIRECTORY=/path/to/HTT/Data cargo test --lib
+cargo test --test native_launch
 python3 scripts/test-progress-report.py
+cargo build --release --bin ShineNative
+cargo build --release --bin Shine --target i686-pc-windows-gnu
+cargo build --release --bin ShineNative --target i686-pc-windows-gnu
 ```
 
 The Windows build needs the matching Rust target and i686 MinGW GCC. If the
@@ -61,8 +65,7 @@ tests, and the full build procedure. `scripts/test-default-hooks.py` checks
 default hook installation and opt-outs in a disposable Wine process; it needs
 the release executable, Wine, and the game test assets.
 
-Prefer portable Rust logic in `src/lib.rs` modules, with Windows ABI and hook
-bridges in `src/main.rs`. For binary-specific hooks, check the exact DLL hash
+Prefer portable Rust logic in `src/engine/`, `src/renderer/`, and `src/frontend/` modules, with 32-bit Windows ABI and hook bridges isolated in `src/win32_bridge/`. For binary-specific hooks, check the exact DLL hash
 and expected in-memory bytes, preserve the original ABI and state, provide a
 safe failure path, and test the behavior and installation separately. A hook at
 selected sites is not a full replacement. Do not silently overwrite binaries
