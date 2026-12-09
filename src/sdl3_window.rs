@@ -583,21 +583,24 @@ fn load_desk_logo_3d(models_dir: Option<&Path>, tex_dir: Option<&Path>) -> Optio
 }
 
 unsafe fn draw_desk_logo_3d(logo: &DeskLogo3D, win_w: i32, win_h: i32, angle_deg: f32) {
-    let (bmin, bmax) = (logo.model.bounds_min, logo.model.bounds_max);
-    let cx = (bmin[0] + bmax[0]) * 0.5;
-    let cy = (bmin[1] + bmax[1]) * 0.5;
-    let cz = (bmin[2] + bmax[2]) * 0.5;
-    let radius = logo.model.radius.max(1.0);
+    let (rmin, rmax) = logo.model.render_bounds();
+    let cx = (rmin[0] + rmax[0]) * 0.5;
+    let cy = (rmin[1] + rmax[1]) * 0.5;
+    let cz = (rmin[2] + rmax[2]) * 0.5;
+    let half_w = (rmax[0] - rmin[0]) * 0.5;
+    let half_h = (rmax[1] - rmin[1]) * 0.5;
+    let half_d = (rmax[2] - rmin[2]) * 0.5;
+    let extent = half_w.max(half_h).max(half_d).max(1.0);
 
-    let vp_w = (win_w as f32 * 0.34).round() as c_int;
-    let vp_h = (win_h as f32 * 0.38).round() as c_int;
-    let vp_x = win_w - vp_w - (win_w as f32 * 0.03).round() as c_int;
-    let vp_y = (win_h as f32 * 0.04).round() as c_int;
+    let vp_w = (win_w as f32 * 0.48).round() as c_int;
+    let vp_h = (win_h as f32 * 0.56).round() as c_int;
+    let vp_x = win_w - vp_w;
+    let vp_y = 0;
     glViewport(vp_x, vp_y, vp_w.max(1), vp_h.max(1));
 
     let aspect = (vp_w.max(1) as f64) / (vp_h.max(1) as f64);
     let near = 0.5f64;
-    let top = near * 0.45;
+    let top = near * 0.55;
     let right = top * aspect;
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
@@ -605,9 +608,8 @@ unsafe fn draw_desk_logo_3d(logo: &DeskLogo3D, win_w: i32, win_h: i32, angle_deg
 
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
-    glTranslatef(0.0, 0.0, -radius * 2.4);
-    glRotatef(-80.0, 1.0, 0.0, 0.0);
-    glRotatef(angle_deg, 0.0, 0.0, 1.0);
+    glTranslatef(0.0, 0.0, -extent * 2.2);
+    glRotatef(angle_deg, 0.0, 1.0, 0.0);
     glTranslatef(-cx, -cy, -cz);
 
     glEnable(GL_DEPTH_TEST);
@@ -620,7 +622,7 @@ unsafe fn draw_desk_logo_3d(logo: &DeskLogo3D, win_w: i32, win_h: i32, angle_deg
             let v = logo.model.vertices[vi[k] as usize];
             let tc = logo.model.texcoords[ti[k] as usize];
             glTexCoord2f(tc[0], tc[1]);
-            glVertex3f(v[0], v[1], v[2]);
+            glVertex3f(v[0], v[2], -v[1]);
         }
     }
     glEnd();
