@@ -8,6 +8,7 @@ use crate::native_startup::{
     EngineFrameState, InputEventQueue, MainLoopState, QueuedInputEvent, load_bot_definitions,
     run_main_loop,
 };
+use crate::rendogl::fire::DeskFire;
 use crate::rendogl::font::{FontGlyph32, FontMetrics};
 use crate::rendogl::resource::load_named_texture_source;
 use crate::rendogl::smd::SmdModelData;
@@ -41,6 +42,8 @@ const GL_TRIANGLES: u32 = 0x0004;
 const GL_QUADS: u32 = 0x0007;
 const GL_TEXTURE_2D: u32 = 0x0DE1;
 const GL_DEPTH_TEST: u32 = 0x0B71;
+const GL_LEQUAL: u32 = 0x0203;
+const GL_LESS: u32 = 0x0201;
 const GL_BLEND: u32 = 0x0BE2;
 const GL_SRC_ALPHA: u32 = 0x0302;
 const GL_ONE_MINUS_SRC_ALPHA: u32 = 0x0303;
@@ -168,6 +171,7 @@ extern "C" {
     );
     fn glEnable(cap: u32);
     fn glDisable(cap: u32);
+    fn glDepthFunc(func: u32);
     fn glBlendFunc(sfactor: u32, dfactor: u32);
     fn glMatrixMode(mode: u32);
     fn glLoadIdentity();
@@ -573,23 +577,65 @@ unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], mut x: f32, y: f32, s
 struct DeskLogo3D {
     model: SmdModelData,
     texture: GlTexture,
+    fire: Option<DeskFire>,
+    fire_texture_id: u32,
 }
 
-fn load_desk_logo_3d(models_dir: Option<&Path>, tex_dir: Option<&Path>) -> Option<DeskLogo3D> {
+fn default_fire_palette() -> [[u8; 4]; 256] {
+    std::array::from_fn(|i| {
+        let v = i as u8;
+        if i < 64 {
+            [(v * 4).min(255), 0, 0, 255]
+        } else if i < 128 {
+            [255, ((i - 64) * 4).min(255) as u8, 0, 255]
+        } else if i < 192 {
+            [255, 255, ((i - 128) * 4).min(255) as u8, 255]
+        } else {
+            [255, 255, 255, 255]
+        }
+    })
+}
+
+fn load_desk_logo_3d(
+    models_dir: Option<&Path>,
+    tex_dir: Option<&Path>,
+    effectors_dir: Option<&Path>,
+) -> Option<DeskLogo3D> {
     let bytes = std::fs::read(models_dir?.join("DeskLogo.smd")).ok()?;
     let model = SmdModelData::parse(&bytes).ok()?;
     let texture = upload_rgba_texture(tex_dir?, b"interface2/desklogo", false)?;
-    Some(DeskLogo3D { model, texture })
+    let fire = effectors_dir
+        .and_then(|d| std::fs::read(d.join("RudyBear/Procedures4.ses")).ok())
+        .and_then(|script| DeskFire::from_script(&script, default_fire_palette()).ok());
+    let mut fire_texture_id = 0u32;
+    if fire.is_some() {
+        unsafe {
+            glGenTextures(1, &mut fire_texture_id);
+            if fire_texture_id != 0 {
+                glBindTexture(GL_TEXTURE_2D, fire_texture_id);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            }
+        }
+    }
+    Some(DeskLogo3D {
+        model,
+        texture,
+        fire,
+        fire_texture_id,
+    })
 }
 
-unsafe fn draw_desk_logo_3d(logo: &DeskLogo3D, win_w: i32, win_h: i32, angle_deg: f32) {
-    let (rmin, rmax) = logo.model.render_bounds();
-    let cx = (rmin[0] + rmax[0]) * 0.5;
-    let cy = (rmin[1] + rmax[1]) * 0.5;
-    let cz = (rmin[2] + rmax[2]) * 0.5;
-    let half_w = (rmax[0] - rmin[0]) * 0.5;
-    let half_h = (rmax[1] - rmin[1]) * 0.5;
-    let half_d = (rmax[2] - rmin[2]) * 0.5;
+unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elapsed_s: f32) {
+    let (bmin, bmax) = (logo.model.bounds_min, logo.model.bounds_max);
+    let cx = (bmin[0] + bmax[0]) * 0.5;
+    let cy = (bmin[1] + bmax[1]) * 0.5;
+    let cz = (bmin[2] + bmax[2]) * 0.5;
+    let half_w = (bmax[0] - bmin[0]) * 0.5;
+    let half_h = (bmax[1] - bmin[1]) * 0.5;
+    let half_d = (bmax[2] - bmin[2]) * 0.5;
     let extent = half_w.max(half_h).max(half_d).max(1.0);
 
     let vp_w = (win_w as f32 * 0.48).round() as c_int;
@@ -609,23 +655,55 @@ unsafe fn draw_desk_logo_3d(logo: &DeskLogo3D, win_w: i32, win_h: i32, angle_deg
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glTranslatef(0.0, 0.0, -extent * 2.2);
-    glRotatef(angle_deg, 0.0, 1.0, 0.0);
+    glRotatef(elapsed_s * 45.0, 0.0, 1.0, 0.0);
     glTranslatef(-cx, -cy, -cz);
 
     glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LEQUAL);
     glEnable(GL_TEXTURE_2D);
-    glBindTexture(GL_TEXTURE_2D, logo.texture.id);
     glColor4f(1.0, 1.0, 1.0, 1.0);
+
+    if let Some(fire) = &mut logo.fire {
+        if logo.fire_texture_id != 0 {
+            let target_frame = (elapsed_s * 30.0) as u32;
+            let pixels = fire.advance(target_frame);
+            glBindTexture(GL_TEXTURE_2D, logo.fire_texture_id);
+            glTexImage2D(
+                GL_TEXTURE_2D,
+                0,
+                GL_RGBA as c_int,
+                128,
+                128,
+                0,
+                GL_RGBA,
+                GL_UNSIGNED_BYTE,
+                pixels.as_ptr().cast(),
+            );
+            glBegin(GL_TRIANGLES);
+            for &(vi, ti) in &logo.model.faces {
+                for k in 0..3 {
+                    let v = logo.model.vertices[vi[k] as usize];
+                    let tc = logo.model.texcoords[ti[k] as usize];
+                    glTexCoord2f(tc[0] * 4.0, tc[1] * 4.0);
+                    glVertex3f(v[0], v[1], v[2]);
+                }
+            }
+            glEnd();
+        }
+    }
+
+    glBindTexture(GL_TEXTURE_2D, logo.texture.id);
     glBegin(GL_TRIANGLES);
     for &(vi, ti) in &logo.model.faces {
         for k in 0..3 {
             let v = logo.model.vertices[vi[k] as usize];
             let tc = logo.model.texcoords[ti[k] as usize];
             glTexCoord2f(tc[0], tc[1]);
-            glVertex3f(v[0], v[2], -v[1]);
+            glVertex3f(v[0], v[1], v[2]);
         }
     }
     glEnd();
+    glDepthFunc(GL_LESS);
     glDisable(GL_TEXTURE_2D);
     glDisable(GL_DEPTH_TEST);
     glViewport(0, 0, win_w, win_h);
@@ -691,13 +769,14 @@ impl Sdl3Window {
             let tex_dir = find_data_subdir("Textures");
             let sys_dir = find_data_subdir("System");
             let models_dir = find_data_subdir("models");
+            let effectors_dir = find_data_subdir("Effectors");
             let sky = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"t99/sky50_dn", true));
             let clouds = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"t99/cloud_up", true));
             let backdrop = tex_dir.as_deref().and_then(|d| {
                 upload_rgba_texture(d, b"interface2/hired_menu", false)
                     .or_else(|| upload_rgba_texture(d, b"T00/notex", false))
             });
-            let desk_logo_3d = load_desk_logo_3d(models_dir.as_deref(), tex_dir.as_deref());
+            let desk_logo_3d = load_desk_logo_3d(models_dir.as_deref(), tex_dir.as_deref(), effectors_dir.as_deref());
             let font = match (tex_dir.as_deref(), sys_dir.as_deref()) {
                 (Some(t), Some(s)) => load_bitmap_font(t, s),
                 _ => None,
@@ -843,7 +922,7 @@ impl Sdl3Window {
         }
     }
 
-    pub fn clear_and_swap(&self) {
+    pub fn clear_and_swap(&mut self) {
         let w = self.width as f32;
         let h = self.height as f32;
         let sx = w / 640.0;
@@ -872,8 +951,8 @@ impl Sdl3Window {
             if let Some(tex) = self.backdrop {
                 draw_textured_rect(tex, 0.0, 0.0, w, h, 0.0, 0.0, 1.0, 1.0, 1.0);
             }
-            if let Some(logo) = &self.desk_logo_3d {
-                draw_desk_logo_3d(logo, self.width, self.height, t * 45.0);
+            if let Some(logo) = &mut self.desk_logo_3d {
+                draw_desk_logo_3d(logo, self.width, self.height, t);
                 glMatrixMode(GL_PROJECTION);
                 glLoadIdentity();
                 glOrtho(0.0, f64::from(w), f64::from(h), 0.0, -1.0, 1.0);
@@ -1024,6 +1103,9 @@ impl Drop for Sdl3Window {
             }
             if let Some(logo) = &self.desk_logo_3d {
                 glDeleteTextures(1, &logo.texture.id);
+                if logo.fire_texture_id != 0 {
+                    glDeleteTextures(1, &logo.fire_texture_id);
+                }
             }
             if let Some(font) = &self.font {
                 glDeleteTextures(1, &font.texture.id);
