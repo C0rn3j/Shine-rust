@@ -19,6 +19,10 @@ Namely it:
 * Fixes the `status` command - correctly shows active-player count and player-row output
 * Overrides a bunch of functions to use our reimplemented Rust ones
 
+Liberties taken:
+* HD main menu background and fog
+* Fix main menu spinning logo not rendering correctly on the sides
+
 The official game registration server has also been reimplemented in Python.
 
 TODO:
