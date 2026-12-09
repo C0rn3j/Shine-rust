@@ -2089,6 +2089,14 @@ struct WeaponAction {
     generation: u64,
 }
 
+unsafe fn publish_weapon_pose(base: *mut u8, pose: (u32, u32, f32, f32, f32)) {
+    ptr::write_unaligned(base.add(4).cast::<u32>(), pose.0);
+    ptr::write_unaligned(base.add(8).cast::<u32>(), pose.1);
+    ptr::write_unaligned(base.add(0x28).cast::<f32>(), pose.2);
+    ptr::write_unaligned(base.add(0x2c).cast::<f32>(), pose.3);
+    ptr::write_unaligned(base.add(0x30).cast::<f32>(), pose.4);
+}
+
 unsafe fn read_action_name(address: u32) -> Option<Vec<u8>> {
     let mut name = Vec::new();
     for i in 0..64usize {
@@ -2127,16 +2135,18 @@ unsafe fn start_weapon_action(
 ) -> u32 {
     if a1 == 0 || a2 == 0 || a11 > 4 || a4 > 65535 || a5 > 65535 { return 0; }
     let Some(name) = read_action_name(a2) else { return 0; };
-    let frame_time = RUST_OWNED_MODELS.with(|slot| {
+    let action_info = RUST_OWNED_MODELS.with(|slot| {
         slot.borrow().iter().find(|m| m.published_address == this as u32)
             .filter(|m| shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&m.name))
-            .and_then(|m| m.sma_actions.iter().find(|a| a.name.eq_ignore_ascii_case(&name)))
-            .and_then(|a| a.frame_time)
+            .and_then(|m| m.sma_actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(&name)))
+            .and_then(|(index, a)| a.frame_time.map(|time| (index, time)))
     });
-    let Some(frame_time) = frame_time else { return 0; };
+    let Some((action_index, frame_time)) = action_info else { return 0; };
+    let Ok(action_id) = u32::try_from(action_index + 1) else { return 0; };
     let Some(events) = read_action_events(a8) else { return 0; };
     let now = f32::from_bits(a10);
     let Ok(clock) = shine_launcher::rendogl::sma::ForwardClock::new(a4, a5, now, frame_time) else { return 0; };
+    let Some(initial_pose) = clock.pose_state(now) else { return 0; };
     let loop_range = if a6 == u32::MAX { None }
         else if a6 <= 65535 && a7 <= 65535 { Some((a6, a7)) }
         else { return 0; };
@@ -2152,10 +2162,8 @@ unsafe fn start_weapon_action(
     });
     if !RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation)) { return 0; }
     let base = (a1 as *mut u8).add(0x14 + index * 0x40);
-    ptr::write_unaligned(base.cast::<u32>(), 1);
-    ptr::write_unaligned(base.add(4).cast::<u32>(), a4);
-    let next_frame = if a4 < a5 { a4 + 1 } else if a4 > a5 { a4 - 1 } else { a4 };
-    ptr::write_unaligned(base.add(8).cast::<u32>(), next_frame);
+    ptr::write_unaligned(base.cast::<u32>(), action_id);
+    publish_weapon_pose(base, initial_pose);
     ptr::write_unaligned(base.add(12).cast::<u32>(), a3 | 8 | if loop_range.is_some() { 4 } else { 0 });
     ptr::write_unaligned(base.add(16).cast::<u32>(), a4);
     ptr::write_unaligned(base.add(20).cast::<u32>(), a5);
@@ -2253,9 +2261,9 @@ unsafe extern "thiscall" fn rust_model_update_actions(
             let action = actions.get_mut(&key)?;
             let step = action.clock.advance(now, 1024).ok()?;
             let matches = shine_launcher::rendogl::sma::matching_events(&step.frames, &action.events);
-            Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied()))
+            Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), action.clock.pose_state(now)?))
         });
-        let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame)) = update else { continue; };
+        let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame, pose)) = update else { continue; };
         if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
             static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
             if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 128 {
@@ -2263,7 +2271,7 @@ unsafe extern "thiscall" fn rust_model_update_actions(
             }
         }
         let base = (a1 as *mut u8).add(0x14 + index * 0x40);
-        if let Some(frame) = last_frame { ptr::write_unaligned(base.add(4).cast::<u32>(), frame); }
+        publish_weapon_pose(base, pose);
         for (_, event_index) in matches {
             let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
             if !still_current { break; }
@@ -2283,6 +2291,7 @@ unsafe extern "thiscall" fn rust_model_update_actions(
         if completed {
             if let Some((first, last)) = loop_range {
                 if let Ok(clock) = shine_launcher::rendogl::sma::ForwardClock::new(first, last, now, frame_time) {
+                    if let Some(pose) = clock.pose_state(now) { publish_weapon_pose(base, pose); }
                     RUST_WEAPON_ACTIONS.with(|actions| {
                         if let Some(a) = actions.borrow_mut().get_mut(&key) { a.clock = clock; }
                     });
@@ -4774,6 +4783,35 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     model.smd_player_materials.get(smd.preview_effector(*entity.add(0x97)))
                                         .copied().unwrap_or((0, 0))
                                 } else { (model.smd_texture_gl, model.smd_layer1_gl) };
+                                // Only the unblended single-slot path is currently supported.
+                                let posed_vertices = if pass == 1
+                                    && shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&model.name)
+                                    && !model.sma_actions.is_empty()
+                                {
+                                    let state = std::slice::from_raw_parts(entity.add(0x19c), 0x114);
+                                    shine_launcher::rendogl::sma::parse_pose_slots(state, model.sma_actions.len()).ok()
+                                        .filter(|slots| slots.len() == 1 && slots[0].blend_mode == 0 && slots[0].flags & 0xf0 == 0)
+                                        .and_then(|slots| {
+                                            let slot = slots[0];
+                                            smd.skeleton.as_ref()?.animated_rigid_vertices(
+                                                smd.rigid_source_vertices.as_deref()?,
+                                                &model.sma_actions[slot.action_index], slot.frame, slot.next_frame, slot.fraction,
+                                            ).ok()
+                                        })
+                                } else { None };
+                                if posed_vertices.is_some() {
+                                    thread_local! {
+                                        static LOGGED_ANIMATED_MODELS: std::cell::RefCell<Vec<usize>> =
+                                            const { std::cell::RefCell::new(Vec::new()) };
+                                    }
+                                    LOGGED_ANIMATED_MODELS.with(|seen| {
+                                        let mut seen = seen.borrow_mut();
+                                        if !seen.contains(&model_index) {
+                                            seen.push(model_index);
+                                            log(&format!("Rust renderer: first-person SMD {:?} using experimental rigid animation", String::from_utf8_lossy(&model.name)));
+                                        }
+                                    });
+                                }
                                 let draw_res = context.draw_smd_3d(
                                     height,
                                     [vp_x, vp_y, vp_w, vp_h],
@@ -4790,9 +4828,10 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     clear_depth,
                                     shine_launcher::rendogl::skeleton::is_player_model(&model.name),
                                     smd.skeleton.as_ref().and_then(|s| s.shipped_hand_flash_range(&model.name)),
-                                    if pass == 1 && smd.rigid_player_preview {
+                                    if pass == 1 && smd.rigid_player_preview && posed_vertices.is_none() {
                                         shine_launcher::rendogl::skeleton::first_person_preview_offset(&model.name, smd.bounds_max)
                                     } else { [0.0; 3] },
+                                    posed_vertices.as_deref(),
                                 );
                                 static FRAME_CTR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                                 let fnum = FRAME_CTR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

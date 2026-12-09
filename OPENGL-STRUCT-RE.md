@@ -649,6 +649,37 @@ weapon instances. The RendOGL Ghidra project contains `SmaDiskKeyFrame32`,
 were already present. Earlier copies were also recorded in the ShineEng project
 under `/cross-binary/RendOGL`, not applied to ShineEng memory.
 
+`BlendSmdBoneKeyFrames` (`0x2001ddf0`) interpolates the two selected
+fill-forward frame slots. Rotation deltas above 120 or below -120 degrees
+are adjusted by 360 degrees, while translations are linearly interpolated.
+The first unpopulated slots start at zero. The hierarchy adds the resulting
+animated translation and rotation to each bone's base components; those fields
+are now recorded at +0x12c and +0x138 in `OGLSmdBonePartial` in Ghidra.
+The Rust `sample_track` implements the default sampling calculation only;
+other blend modes are not implemented.
+
+`UpdateAndQueueSmdModel` (`0x2001ac40`) calls
+`BindSmdActionSlotsAndApplyPose` with the submitted entity's embedded state at
+entity +0x19c. Its four slots begin at state +0x14 with stride 0x40; slot +0
+is a one-based model action index, +4/+8 are frame indices, +0x0c flags,
+and +0x3c is the blend mode. This is not necessarily the same pointer as the
+independently updated weapon callback state. The Rust slot parser and
+case-insensitive track-to-bone base-name binding are used by the experimental
+draw path. The weapon action stub now publishes the one-based action index,
+current and next frames, and interpolation times. These fields are still part
+of an incomplete action-state implementation, not a fully faithful copy.
+
+The Ghidra project now also contains `OGLSmdPoseSlot40`. The bounded Rust
+`pose_matrices` helper implements the renderer-space translation and six
+Euler orders in `UpdateSmdBoneHierarchyTransforms`. SMD loading now retains
+decomposed rigid bind components; matrices with scale, shear or reflection
+fall back. The first-person draw path attempts rigid animation only
+when the submitted entity has one supported unblended slot, and otherwise
+retains the static preview. The current action clock publishes times for
+interpolation; skinning and multiple slots remain unsupported. The user
+confirmed the earlier discrete rigid path worked on several weapons; the new
+interpolated path needs in-game verification.
+
 ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
 frames 50..60, and points at the event table `0x10190dc8`: that table specifies
 frame 51 and callback `0x1011d190`. The client firing-animation function

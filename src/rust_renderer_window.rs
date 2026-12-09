@@ -726,6 +726,7 @@ impl WindowContext {
         player_skeleton: bool,
         omitted_vertex_range: Option<(usize, usize)>,
         preview_offset: [f32; 3],
+        posed_vertices: Option<&[[f32; 3]]>,
     ) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -821,7 +822,7 @@ impl WindowContext {
                     shine_launcher::rendogl::smd::face_in_vertex_range(*vi, range)) { continue; }
                 for corner in 0..3 {
                     let tc = smd.texcoords.get(ti[corner] as usize).copied().unwrap_or([0.0, 0.0]);
-                    let v = smd.vertices.get(vi[corner] as usize).copied().unwrap_or([0.0, 0.0, 0.0]);
+                    let v = posed_vertices.unwrap_or(&smd.vertices).get(vi[corner] as usize).copied().unwrap_or([0.0, 0.0, 0.0]);
                     (gl.ui.tex_coord_f32)(tc[0] * uv_scale, tc[1] * uv_scale);
                     vertex3f(v[0], v[1], v[2]);
                 }

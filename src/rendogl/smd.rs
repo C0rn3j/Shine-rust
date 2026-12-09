@@ -14,6 +14,8 @@ pub struct SmdModelData {
     pub default_effector: Vec<u8>,
     pub scale: f32,
     pub vertices: Vec<[f32; 3]>,
+    /// Bone-local converted vertices retained for per-instance rigid posing.
+    pub rigid_source_vertices: Option<Vec<[f32; 3]>>,
     pub texcoords: Vec<[f32; 2]>,
     pub faces: Vec<([u16; 3], [u16; 3])>,
     pub bounds_min: [f32; 3],
@@ -65,7 +67,7 @@ impl SmdModelData {
             radius_sq = radius_sq.max(p.iter().map(|v| v * v).sum());
         }
         if let Some(material) = &skeleton.first_material { self.default_effector = material.clone(); }
-        self.vertices = vertices;
+        self.rigid_source_vertices = Some(std::mem::replace(&mut self.vertices, vertices));
         self.bounds_min = min;
         self.bounds_max = max;
         self.radius = radius_sq.sqrt();
@@ -172,6 +174,7 @@ impl SmdModelData {
             default_effector,
             scale,
             vertices,
+            rigid_source_vertices: None,
             texcoords,
             faces,
             bounds_min,
@@ -234,6 +237,7 @@ mod tests {
                 default_effector: effector.to_vec(),
                 scale: 1.0,
                 vertices: vec![],
+                rigid_source_vertices: None,
                 texcoords: vec![],
                 faces: vec![],
                 bounds_min: [-1.0, -2.0, -3.0],

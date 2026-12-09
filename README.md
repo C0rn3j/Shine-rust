@@ -141,16 +141,18 @@ global selection, the preview uses that material; otherwise it falls back to
 the first common material. Per-bone overrides, joint blending, animation and
 dynamic lighting are not implemented. Models may have seams and this path
 has not been visually verified.
-First-person hand/weapon entities are also drawn using an approximate static
-pose in a separate depth pass, including the shipped `pistol/pistol.smd`-style
-weapon-and-arm models. They have not been visually verified; weapon
-animation, per-bone materials, muzzle flashes, and weapons attached to other
-players are not yet implemented.
+First-person hand/weapon entities are drawn in a separate depth pass. Supported
+weapon models can use experimental interpolated rigid animation from one
+unblended submitted entity action slot; unsupported cases use an approximate
+static pose. The earlier discrete version worked on several weapons in-game;
+the interpolated version has not yet been verified. Per-bone materials,
+weighted joints, muzzle flashes, and weapons attached to other players are not
+yet implemented.
 Known shipped muzzle-flash bone triangles are omitted rather than drawn as
 opaque gun geometry; they will not appear when firing.
 Shipped first-person weapon actions have an experimental bidirectional action and
-frame-event path; skeletal poses remain static and other action types are
-unsupported. Shooting and switching have not yet been runtime-verified.
+frame-event path; other action types remain unsupported. Pistol shooting and
+SMG switching were previously confirmed, but the animated pose path is new.
 For diagnostics, set `SHINE_TRACE_SMD_ACTIONS=1` to log bounded action calls.
 The overlay is approximate and has not been runtime-verified.
 `NoLightmap` scripts skip the preview lightmap pass. Other scripted effectors, special surfaces and dynamic lighting

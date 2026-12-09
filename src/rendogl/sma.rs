@@ -24,6 +24,66 @@ pub struct BoneTrack {
     pub keys: Vec<KeyFrame>,
 }
 
+/// Match the model-side prefix before '+' or '-', like FindSmdBoneByBaseName.
+/// Duplicate model names are rejected instead of silently selecting a bone.
+pub fn bind_tracks(action: &Action, bone_names: &[Vec<u8>]) -> Result<Vec<usize>, &'static str> {
+    let mut result = Vec::with_capacity(action.tracks.len());
+    for track in &action.tracks {
+        let mut matches = bone_names.iter().enumerate().filter(|(_, name)| {
+            let end = name.iter().position(|&b| b == b'+' || b == b'-').unwrap_or(name.len());
+            name[..end].eq_ignore_ascii_case(&track.bone_name)
+        });
+        let index = matches.next().ok_or("animation bone not found")?.0;
+        if matches.next().is_some() || result.contains(&index) {
+            return Err("ambiguous animation bone");
+        }
+        result.push(index);
+    }
+    Ok(result)
+}
+
+/// Read a submitted entity's four 0x40-byte animation slots from its embedded
+/// state (entity +0x19c). This is distinct from the weapon callback state.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PoseSlot {
+    pub action_index: usize,
+    pub frame: u16,
+    pub next_frame: u16,
+    pub flags: u32,
+    pub blend_mode: u32,
+    pub fraction: f32,
+}
+
+/// Invalid or unavailable timing deliberately falls back to the current frame.
+pub fn pose_fraction(current: f32, next: f32, now: f32) -> f32 {
+    if !current.is_finite() || !next.is_finite() || !now.is_finite() || next <= current {
+        return 0.0;
+    }
+    let fraction = (now - current) / (next - current);
+    if fraction.is_finite() { fraction.clamp(0.0, 1.0) } else { 0.0 }
+}
+
+pub fn parse_pose_slots(state: &[u8], action_count: usize) -> Result<Vec<PoseSlot>, &'static str> {
+    if state.len() < 0x114 { return Err("short animation state"); }
+    let mut slots = Vec::new();
+    for i in 0..4 {
+        let base = 0x14 + i * 0x40;
+        let word = |off: usize| u32::from_le_bytes(state[base + off..base + off + 4].try_into().unwrap());
+        let action = word(0);
+        if action == 0 { continue; }
+        let index = (action - 1) as usize;
+        let frame = word(4);
+        let next = word(8);
+        if index >= action_count || frame > u16::MAX as u32 || next > u16::MAX as u32 {
+            return Err("invalid animation slot");
+        }
+        slots.push(PoseSlot { action_index: index, frame: frame as u16,
+            next_frame: next as u16, flags: word(12), blend_mode: word(0x3c),
+            fraction: pose_fraction(f32::from_bits(word(0x28)), f32::from_bits(word(0x2c)), f32::from_bits(word(0x30))) });
+    }
+    Ok(slots)
+}
+
 impl KeyFrame {
     /// Convert like RendOGL's key loader at 0x200200c0. This does not
     /// interpolate keys or combine them with a bone's bind transform.
@@ -34,6 +94,96 @@ impl KeyFrame {
         let result = ([-x, y, -z], [-tz * scale, -tx * scale, ty * scale]);
         if result.0.iter().chain(result.1.iter()).all(|v| v.is_finite()) { Some(result) } else { None }
     }
+}
+
+/// Sample the default (non-additive) track pose. Sparse slots are filled from
+/// the preceding key, including zero-filled slots before the first key.
+/// This does not implement action blending, reverse slot selection or flags.
+pub fn sample_track(track: &BoneTrack, frame: u16, next_frame: u16, fraction: f32, scale: f32)
+    -> Option<([f32; 3], [f32; 3])>
+{
+    if !fraction.is_finite() || !(0.0..=1.0).contains(&fraction) || !scale.is_finite() || track.keys.is_empty() {
+        return None;
+    }
+    // Duplicate frame semantics have not been established.
+    let mut seen = std::collections::HashSet::with_capacity(track.keys.len());
+    if track.keys.iter().any(|k| !seen.insert(k.frame)) {
+        return None;
+    }
+    let slot = |frame| {
+        track.keys.iter().filter(|k| k.frame <= frame).max_by_key(|k| k.frame)
+            .map_or(Some(([0.0; 3], [0.0; 3])), |key| key.renderer_components(scale))
+    };
+    let (a_rot, a_pos) = slot(frame)?;
+    let (b_rot, b_pos) = slot(next_frame)?;
+    let mut rotation = [0.0; 3];
+    let mut translation = [0.0; 3];
+    for i in 0..3 {
+        let mut b = b_rot[i];
+        if b - a_rot[i] > 120.0 { b -= 360.0; }
+        if b - a_rot[i] < -120.0 { b += 360.0; }
+        rotation[i] = a_rot[i] + (b - a_rot[i]) * fraction;
+        translation[i] = a_pos[i] + (b_pos[i] - a_pos[i]) * fraction;
+    }
+    if rotation.iter().chain(translation.iter()).all(|v| v.is_finite()) {
+        Some((rotation, translation))
+    } else { None }
+}
+
+#[cfg(test)]
+#[test]
+fn sparse_track_samples_adjacent_filled_slots_and_wraps_angles() {
+    let key = |frame, x: f32| KeyFrame { frame, flags: 0, rotation: [-x, 0., 0.], translation: [0., 0., -x] };
+    let mut track = BoneTrack { bone_name: b"bone".to_vec(), keys: vec![key(2, 10.), key(5, 350.)] };
+    assert_eq!(sample_track(&track, 0, 1, 0.5, 1.).unwrap().0[0], 0.);
+    assert_eq!(sample_track(&track, 2, 3, 0.5, 1.).unwrap().0[0], 10.);
+    let (rot, pos) = sample_track(&track, 4, 5, 0.5, 1.).unwrap();
+    assert_eq!(rot[0], 0.);
+    assert_eq!(pos[0], 180.);
+    track.keys.push(key(5, 1.));
+    assert!(sample_track(&track, 4, 5, 0.5, 1.).is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn pose_slots_are_bounded_and_keep_action_identity() {
+    let mut state = [0u8; 0x114];
+    let put = |b: &mut [u8], off: usize, n: u32| b[off..off+4].copy_from_slice(&n.to_le_bytes());
+    put(&mut state, 0x14, 2);
+    put(&mut state, 0x18, 50);
+    put(&mut state, 0x1c, 49);
+    assert_eq!(parse_pose_slots(&state, 2).unwrap(), vec![PoseSlot {
+        action_index: 1, frame: 50, next_frame: 49, flags: 0, blend_mode: 0, fraction: 0.
+    }]);
+    assert!(parse_pose_slots(&state, 1).is_err());
+    assert!(parse_pose_slots(&state[..0x113], 2).is_err());
+}
+
+#[cfg(test)]
+#[test]
+fn pose_timing_handles_forward_reverse_completion_and_invalid_input() {
+    let mut clock = ForwardClock::new(8, 6, 10.0, 0.5).unwrap();
+    assert_eq!(clock.pose_state(10.25), Some((8, 7, 10., 10.5, 10.25)));
+    assert_eq!(pose_fraction(10., 10.5, 10.25), 0.5);
+    clock.advance(10.75, 4).unwrap();
+    assert_eq!(clock.pose_state(10.75), Some((7, 6, 10.5, 11., 10.75)));
+    clock.advance(11., 4).unwrap();
+    assert_eq!(clock.pose_state(11.).unwrap().0..=clock.pose_state(11.).unwrap().1, 6..=6);
+    assert_eq!(pose_fraction(1., 1., 2.), 0.);
+    assert_eq!(pose_fraction(1., 2., f32::NAN), 0.);
+    assert_eq!(pose_fraction(1., 2., 4.), 1.);
+}
+
+#[cfg(test)]
+#[test]
+fn binds_tracks_to_unique_case_insensitive_bone_prefixes() {
+    let track = BoneTrack { bone_name: b"hand".to_vec(), keys: vec![] };
+    let mut action = Action { name: b"weapon".to_vec(), track_count: 1, frame_time: None, tracks: vec![track] };
+    let bones = vec![b"root".to_vec(), b"Hand+part".to_vec()];
+    assert_eq!(bind_tracks(&action, &bones), Ok(vec![1]));
+    assert!(bind_tracks(&action, &[b"hand+a".to_vec(), b"hand-b".to_vec()]).is_err());
+    action.tracks.push(action.tracks[0].clone());
+    assert!(bind_tracks(&action, &bones).is_err());
 }
 
 /// Bounded bidirectional, non-looping action timing. Callbacks are deliberately not
@@ -95,6 +245,16 @@ pub fn matching_events(frames: &[u32], events: &[FrameEvent]) -> Vec<(u32, usize
 }
 
 impl ForwardClock {
+    /// State to publish into an engine-compatible pose slot after advancing.
+    pub fn pose_state(&self, now: f32) -> Option<(u32, u32, f32, f32, f32)> {
+        if !now.is_finite() { return None; }
+        let next = if self.frame < self.last { self.frame + 1 }
+            else if self.frame > self.last { self.frame - 1 } else { self.frame };
+        let current_time = self.next_time - self.frame_time;
+        if !current_time.is_finite() { return None; }
+        Some((self.frame, next, current_time, self.next_time, now))
+    }
+
     pub fn new(first: u32, last: u32, start_time: f32, frame_time: f32) -> Result<Self, &'static str> {
         if first.abs_diff(last) > 65535 { return Err("unsupported frame range"); }
         if !start_time.is_finite() || !frame_time.is_finite() || frame_time <= 0.0 {
