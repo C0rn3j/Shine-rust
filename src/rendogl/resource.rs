@@ -68,6 +68,20 @@ pub fn invisible_clip_wall_script(tokens: &[String]) -> bool {
         && alpha.parse::<f32>().is_ok_and(|value| value == 0.0)
 }
 
+/// One unlit, fixed-alpha glass effect observed in the extracted enter map.
+/// Other sort modes, lighting settings and layer operations are not implied.
+pub fn translucent_glass_wall_script(tokens: &[String]) -> Option<(Vec<u8>, f32)> {
+    let t: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let ["shinemap", "(", "nolightmap", "lftype", "=", "alpha", "lfperpixel",
+        "lfscale", "=", "1", ")", "layer", "0", "(", "map", "=", name,
+        "blend", blend, "alphagen", "fixed", "(", alpha, ")", ")"] = t.as_slice()
+        else { return None; };
+    if !blend.split_whitespace().eq(["src_alpha", "one_minus_src_alpha"]) { return None; }
+    let alpha: f32 = alpha.parse().ok()?;
+    if !alpha.is_finite() || !(0.0..=1.0).contains(&alpha) { return None; }
+    Some((normalize_archive_texture_name(name.as_bytes())?, alpha))
+}
+
 /// Conservative preview of one opaque static map. A small subset of Params
 /// affects unsupported rendering features, so accepting it is an approximation.
 pub fn simple_wall_script_texture(tokens: &[String]) -> Option<Vec<u8>> {
@@ -669,6 +683,17 @@ mod tests {
         assert!(!invisible_clip_wall_script(&tokens(&script.replace("( 0 )", "( 0.1 )"))));
         assert!(!invisible_clip_wall_script(&tokens(&script.replace("t00/clip", "t00/wall"))));
         assert!(!invisible_clip_wall_script(&tokens(&script.replace("NoSpots", "NoSpots Portal"))));
+    }
+
+    #[test]
+    fn translucent_glass_requires_unlit_fixed_alpha() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let script = "ShineMap ( NoLightmap LFType = alpha LFPerPixel LFScale = 1 ) Layer '0' ( Map = t07/glas01c0 Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' AlphaGen 'Fixed' ( 0.3 ) )";
+        assert_eq!(translucent_glass_wall_script(&tokens(script)), Some((b"t07/glas01c0".to_vec(), 0.3)));
+        assert!(translucent_glass_wall_script(&tokens(&script.replace("0.3", "nan"))).is_none());
+        assert!(translucent_glass_wall_script(&tokens(&script.replace("0.3", "1.1"))).is_none());
+        assert!(translucent_glass_wall_script(&tokens(&script.replace("SRC_ALPHA ONE_MINUS_SRC_ALPHA", "ONE ONE"))).is_none());
+        assert!(translucent_glass_wall_script(&tokens(&script.replace("LFPerPixel", "LFPerPixel extra"))).is_none());
     }
 
     #[test]

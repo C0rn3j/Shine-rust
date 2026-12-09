@@ -2074,7 +2074,7 @@ struct OwnedRendererModel {
     slv_lightmaps: Vec<Vec<u8>>,
     slv_lightmap_handles: Vec<u32>,
     slv_lightmap_upload_attempted: bool,
-    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool, bool)>>,
+    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool, bool, Option<f32>)>>,
     slv_invisible_materials: Vec<bool>,
     slv_material_upload_attempted: bool,
     published_address: u32,
@@ -4562,18 +4562,20 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         let material = if info.flags & 4 != 0 { None }
                                             else if let Some(script) = script {
                                                 shine_launcher::rendogl::resource::wall_script_texture(script)
-                                                    .map(|base| (base, None, false))
+                                                    .map(|base| (base, None, false, None))
                                                     .or_else(|| shine_launcher::rendogl::resource::environment_wall_script(script)
-                                                        .map(|(base, overlay)| (base, Some(overlay), false)))
+                                                        .map(|(base, overlay)| (base, Some(overlay), false, None)))
                                                     .or_else(|| shine_launcher::rendogl::resource::cutout_wall_script(script)
-                                                        .map(|base| (base, None, true)))
+                                                        .map(|base| (base, None, true, None)))
                                                     .or_else(|| shine_launcher::rendogl::resource::flare_wall_script_base(script)
-                                                        .map(|base| { omitted_flares += 1; (base, None, false) }))
+                                                        .map(|base| { omitted_flares += 1; (base, None, false, None) }))
+                                                    .or_else(|| shine_launcher::rendogl::resource::translucent_glass_wall_script(script)
+                                                        .map(|(name, alpha)| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: false }, None, false, Some(alpha))))
                                             } else {
                                                 shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, false)
-                                                    .map(|name| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true }, None, false))
+                                                    .map(|name| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true }, None, false, None))
                                             };
-                                        let Some((material, overlay, cutout)) = material else {
+                                        let Some((material, overlay, cutout, alpha)) = material else {
                                             handles.push(None);
                                             continue;
                                         };
@@ -4598,7 +4600,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             },
                                             None => Some(None),
                                         };
-                                        handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout, script.is_some())));
+                                        handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout, script.is_some(), alpha)));
                                     }
                                     Ok::<_, String>((handles, invisible, omitted_flares))
                                 });

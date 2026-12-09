@@ -458,8 +458,8 @@ batch colors with opaque white for RGB mode zero and leaves alpha opaque for
 alpha mode zero. The supported scripted base layers therefore use white in the
 preview; direct-image fallback still uses approximate vertex colors. This is
 static evidence, not an in-game comparison. The extracted map test
-classifies 21 direct, 4782 supported scripted, 198 omitted zero-alpha clip
-records, 112 flare-omitted fallbacks, and 462 unsupported scripted
+classifies 21 direct, 4854 supported scripted, 198 omitted zero-alpha clip
+records, 112 flare-omitted fallbacks, and 390 unsupported scripted
 texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives
 in that subset are accepted as approximations, not fully implemented. It skips
 other script-defined and flag-4 materials, substitutes
@@ -474,6 +474,13 @@ fixed alpha zero and a separate `NoPortalBlend` setting. The preview omits
 this exact script instead of drawing unsupported fallback geometry. This is a
 visual approximation: portal handling and its original depth effects are not
 implemented.
+
+The extracted `TlN03` effect is an unlit single texture layer using
+`SRC_ALPHA ONE_MINUS_SRC_ALPHA` and fixed alpha 0.3. The preview recognizes
+this exact form and draws it after opaque surfaces, without depth writes and
+with approximate far-to-near surface-center sorting. Ordering of intersections,
+depth state equivalence and the visual result have not been verified. Scene
+models are drawn later and are not correctly composited through this glass.
 
 The bounded `TransHole` pattern draws the diffuse texture with alpha test
 `GEQUAL 0.5` and depth writes, then applies the lightmap with depth `EQUAL`.

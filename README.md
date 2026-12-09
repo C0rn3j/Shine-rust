@@ -133,6 +133,10 @@ approximation.
 The exact zero-alpha `T00/CLIP` script is omitted from the preview instead of
 being drawn as an opaque fallback; portal and original depth behavior remain
 unimplemented.
+One unlit fixed-alpha glass script is drawn after opaque geometry with
+approximate back-to-front surface sorting; intersecting surfaces, portal
+effects and other transparent scripts remain unsupported. Scene models drawn
+after the wall preview are not correctly composited through the glass.
 For a limited fixed-flare script, the wall layers render without the flare;
 the omitted effect is logged.
 

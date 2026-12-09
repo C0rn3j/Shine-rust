@@ -422,7 +422,8 @@ mod tests {
                 if info.flags & 4 == 0 && super::super::resource::invisible_clip_wall_script(script) { invisible += 1; }
                 else if super::super::resource::wall_script_texture(script).is_some()
                     || super::super::resource::environment_wall_script(script).is_some()
-                    || super::super::resource::cutout_wall_script(script).is_some() { simple += 1; }
+                    || super::super::resource::cutout_wall_script(script).is_some()
+                    || super::super::resource::translucent_glass_wall_script(script).is_some() { simple += 1; }
                 else if super::super::resource::flare_wall_script_base(script).is_some() { flare_fallback += 1; }
                 else {
                     complex += 1;

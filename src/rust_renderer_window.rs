@@ -531,7 +531,7 @@ impl WindowContext {
     pub unsafe fn draw_slv_preview(&mut self, screen_h: i32, vp: [i32; 4],
         fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3],
         meshes: &[shine_launcher::rendogl::slv_geometry::SurfaceMesh],
-        materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool, bool)>], invisible: &[bool], lightmaps: &[u32]) -> Result<(), String>
+        materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool, bool, Option<f32>)>], invisible: &[bool], lightmaps: &[u32]) -> Result<(), String>
     {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -541,7 +541,8 @@ impl WindowContext {
         if lightmaps.iter().any(|id| !self.registry_textures.contains(id)) {
             return Err("SLV lightmap is not owned by this context".into());
         }
-        if materials.iter().flatten().any(|(id, w, h, _, overlay, _, _)| !self.registry_textures.contains(id) || *w <= 0 || *h <= 0
+        if materials.iter().flatten().any(|(id, w, h, _, overlay, _, _, alpha)| !self.registry_textures.contains(id) || *w <= 0 || *h <= 0
+            || alpha.is_some_and(|a| !a.is_finite() || !(0.0..=1.0).contains(&a))
             || overlay.is_some_and(|(id, alpha, scale)| !self.registry_textures.contains(&id)
                 || !alpha.is_finite() || !(0.0..=1.0).contains(&alpha) || scale.iter().any(|v| !v.is_finite()))) {
             return Err("SLV material texture is invalid or not owned by this context".into());
@@ -612,14 +613,15 @@ impl WindowContext {
                     let material = materials.get(mesh.texture_info).copied().flatten();
                     let lightmap = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len())
                         .map(|index| lightmaps[index]);
-                    let cutout = material.is_some_and(|(_, _, _, _, _, cutout, _)| cutout);
+                    if material.is_some_and(|(_, _, _, _, _, _, _, alpha)| alpha.is_some()) { continue; }
+                    let cutout = material.is_some_and(|(_, _, _, _, _, cutout, _, _)| cutout);
                     if cutout {
                         (gl.ui.enable)(0x0bc0); // GL_ALPHA_TEST
                         alpha_func(0x0206, 0.5); // GL_GEQUAL
                     } else {
                         (gl.ui.disable)(0x0bc0);
                     }
-                    if let Some((texture, _, _, _, _, _, _)) = material {
+                    if let Some((texture, _, _, _, _, _, _, _)) = material {
                         (gl.ui.enable)(0x0de1);
                         (gl.ui.bind)(0x0de1, texture);
                     } else if let Some(texture) = lightmap {
@@ -631,10 +633,10 @@ impl WindowContext {
                     (gl.ui.begin)(4);
                     for &i in &mesh.indices {
                         let v = &mesh.vertices[i as usize];
-                        let identity = material.is_some_and(|(_, _, _, _, _, _, identity)| identity);
+                        let identity = material.is_some_and(|(_, _, _, _, _, _, identity, _)| identity);
                         let color = shine_launcher::rendogl::slv_geometry::preview_wall_color(v.color, identity);
                         (gl.ui.color)(color[0], color[1], color[2], color[3]);
-                        if let Some((_, w, h, _, _, _, _)) = material {
+                        if let Some((_, w, h, _, _, _, _, _)) = material {
                             let uv = shine_launcher::rendogl::slv_geometry::base_texture_uv(
                                 mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                             texcoord(uv[0], uv[1]);
@@ -653,7 +655,7 @@ impl WindowContext {
                 (gl.ui.color)(255, 255, 255, 255);
                 for mesh in meshes {
                     if invisible.get(mesh.texture_info).copied().unwrap_or(false) { continue; }
-                    if !materials.get(mesh.texture_info).copied().flatten().is_some_and(|(_, _, _, use_lightmap, _, _, _)| use_lightmap) { continue; }
+                    if !materials.get(mesh.texture_info).copied().flatten().is_some_and(|(_, _, _, use_lightmap, _, _, _, _)| use_lightmap) { continue; }
                     let Some(index) = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len()) else { continue; };
                     (gl.ui.enable)(0x0de1);
                     (gl.ui.bind)(0x0de1, lightmaps[index]);
@@ -683,7 +685,7 @@ impl WindowContext {
         depth_func(0x0202); // EQUAL
         for mesh in meshes {
             if invisible.get(mesh.texture_info).copied().unwrap_or(false) { continue; }
-            let Some((_, _, _, _, Some((texture, alpha, scale)), _, _)) =
+            let Some((_, _, _, _, Some((texture, alpha, scale)), _, _, _)) =
                 materials.get(mesh.texture_info).copied().flatten() else { continue; };
             (gl.ui.enable)(0x0de1);
             (gl.ui.bind)(0x0de1, texture);
@@ -700,6 +702,39 @@ impl WindowContext {
                         vertex(v.position[0], v.position[1], v.position[2]);
                     }
                 }
+            }
+            (gl.ui.end)();
+        }
+        // Approximate back-to-front ordering by surface center. Intersecting
+        // or very large translucent surfaces still require proper sorting.
+        let mut transparent = meshes.iter().filter_map(|mesh| {
+            if invisible.get(mesh.texture_info).copied().unwrap_or(false) { return None; }
+            let (texture, w, h, _, _, _, _, Some(alpha)) = materials.get(mesh.texture_info).copied().flatten()? else { return None; };
+            if mesh.vertices.is_empty() { return None; }
+            let mut center = [0.0f64; 3];
+            for v in &mesh.vertices {
+                for axis in 0..3 { center[axis] += v.position[axis] as f64; }
+            }
+            let distance = (0..3).map(|axis| {
+                let delta = center[axis] / mesh.vertices.len() as f64 - cam_origin[axis] as f64;
+                delta * delta
+            }).sum::<f64>();
+            if !distance.is_finite() { return None; }
+            Some((distance, mesh, texture, w, h, alpha))
+        }).collect::<Vec<_>>();
+        transparent.sort_by(|a, b| b.0.total_cmp(&a.0));
+        depth_func(0x0203); // LEQUAL against opaque depth
+        for (_, mesh, texture, w, h, alpha) in transparent {
+            (gl.ui.enable)(0x0de1);
+            (gl.ui.bind)(0x0de1, texture);
+            (gl.ui.color)(255, 255, 255, (alpha * 255.0).round() as u8);
+            (gl.ui.begin)(4);
+            for &i in &mesh.indices {
+                let v = &mesh.vertices[i as usize];
+                let uv = shine_launcher::rendogl::slv_geometry::base_texture_uv(
+                    mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
+                texcoord(uv[0], uv[1]);
+                vertex(v.position[0], v.position[1], v.position[2]);
             }
             (gl.ui.end)();
         }
