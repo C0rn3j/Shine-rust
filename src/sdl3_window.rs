@@ -1,13 +1,15 @@
 //! Linux SDL3 window, OpenGL context, and event pump for `ShineNative`.
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use crate::native_startup::{
     EngineFrameState, InputEventQueue, MainLoopState, QueuedInputEvent, run_main_loop,
 };
+use crate::rendogl::font::{FontGlyph32, FontMetrics};
 use crate::rendogl::resource::load_named_texture_source;
+use crate::startup::Config;
 
 const SDL_INIT_VIDEO: u32 = 0x0000_0020;
 const SDL_WINDOW_FULLSCREEN: u64 = 0x0000_0000_0000_0001;
@@ -42,6 +44,9 @@ const GL_RGBA: u32 = 0x1908;
 const GL_UNSIGNED_BYTE: u32 = 0x1401;
 const GL_TEXTURE_MIN_FILTER: u32 = 0x2801;
 const GL_TEXTURE_MAG_FILTER: u32 = 0x2800;
+const GL_TEXTURE_WRAP_S: u32 = 0x2802;
+const GL_TEXTURE_WRAP_T: u32 = 0x2803;
+const GL_REPEAT: i32 = 0x2901;
 const GL_LINEAR: i32 = 0x2601;
 const GL_MODELVIEW: u32 = 0x1700;
 const GL_PROJECTION: u32 = 0x1701;
@@ -254,23 +259,107 @@ pub fn apply_sdl3_event(
     }
 }
 
+#[derive(Clone, Copy)]
 struct GlTexture {
     id: u32,
     width: u32,
     height: u32,
 }
 
-fn find_textures_dir() -> Option<std::path::PathBuf> {
-    for candidate in ["Data/Textures", "../Data/Textures"] {
-        let path = Path::new(candidate);
+struct BitmapFont {
+    texture: GlTexture,
+    glyphs: Vec<FontGlyph32>,
+}
+
+#[derive(Clone)]
+struct MenuButton {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    label: Vec<u8>,
+    is_quit: bool,
+}
+
+struct MenuLayout {
+    win_x: f32,
+    win_y: f32,
+    win_w: f32,
+    win_h: f32,
+    win_title: Vec<u8>,
+    logo_x: f32,
+    logo_y: f32,
+    logo_w: f32,
+    logo_h: f32,
+    buttons: Vec<MenuButton>,
+}
+
+fn find_data_subdir(sub: &str) -> Option<PathBuf> {
+    for root in ["Data", "../Data"] {
+        let path = Path::new(root).join(sub);
         if path.is_dir() {
-            return Some(path.to_path_buf());
+            return Some(path);
         }
     }
     None
 }
 
-fn upload_rgba_texture(textures_dir: &Path, name: &[u8]) -> Option<GlTexture> {
+fn parse_ini_i32(cfg: &Config, section: &[u8], key: &[u8], default: i32) -> i32 {
+    cfg.get(section, key)
+        .and_then(|v| std::str::from_utf8(v).ok())
+        .and_then(|s| s.trim().parse::<i32>().ok())
+        .unwrap_or(default)
+}
+
+fn load_menu_layout() -> MenuLayout {
+    let bytes = std::fs::read("Interface.ini").unwrap_or_default();
+    let cfg = Config::parse_text(&bytes).unwrap_or_else(|_| Config::parse_text(b"").unwrap());
+    let win_x = parse_ini_i32(&cfg, b"MainWnd", b"X", 22) as f32;
+    let win_y = parse_ini_i32(&cfg, b"MainWnd", b"Y", 22) as f32;
+    let win_w = parse_ini_i32(&cfg, b"MainWnd", b"W", 167) as f32;
+    let win_h = parse_ini_i32(&cfg, b"MainWnd", b"H", 181) as f32;
+    let win_title = cfg.get(b"MainWnd", b"Text").unwrap_or(b"Hired Team OS v1.0g").to_vec();
+
+    let logo_x = parse_ini_i32(&cfg, b"MBDP", b"X", 400) as f32;
+    let logo_y = parse_ini_i32(&cfg, b"MBDP", b"Y", 200) as f32;
+    let logo_w = parse_ini_i32(&cfg, b"MBDP", b"EW", 256) as f32;
+    let logo_h = parse_ini_i32(&cfg, b"MBDP", b"EH", 256) as f32;
+
+    let defs: [(&[u8], &[u8], i32, i32, bool); 6] = [
+        (b"MBSingle", b"Single Player", 10, 0, false),
+        (b"MBMulti", b"Multiplayer", 10, 25, false),
+        (b"MBSet", b"Settings", 10, 50, false),
+        (b"MBDemos", b"Demos", 10, 75, false),
+        (b"MBUsers", b"Profile", 10, 100, false),
+        (b"MBQuit", b"Quit", 10, 125, true),
+    ];
+    let buttons = defs
+        .iter()
+        .map(|&(sec, fallback, dx, dy, is_quit)| {
+            let x = win_x + parse_ini_i32(&cfg, sec, b"X", dx) as f32;
+            let y = win_y + 24.0 + parse_ini_i32(&cfg, sec, b"Y", dy) as f32;
+            let w = parse_ini_i32(&cfg, sec, b"W", 172) as f32;
+            let h = parse_ini_i32(&cfg, sec, b"H", 21) as f32;
+            let label = cfg.get(sec, b"Text").unwrap_or(fallback).to_vec();
+            MenuButton { x, y, w, h, label, is_quit }
+        })
+        .collect();
+
+    MenuLayout {
+        win_x,
+        win_y,
+        win_w: win_w.max(192.0),
+        win_h,
+        win_title,
+        logo_x,
+        logo_y,
+        logo_w,
+        logo_h,
+        buttons,
+    }
+}
+
+fn upload_rgba_texture(textures_dir: &Path, name: &[u8], repeat: bool) -> Option<GlTexture> {
     const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
     const TEXTURE_LIMIT: usize = 8 * 1024 * 1024;
     let tex = match load_named_texture_source(textures_dir, name, ARCHIVE_LIMIT, TEXTURE_LIMIT) {
@@ -289,6 +378,10 @@ fn upload_rgba_texture(textures_dir: &Path, name: &[u8]) -> Option<GlTexture> {
         glBindTexture(GL_TEXTURE_2D, id);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        if repeat {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        }
         glTexImage2D(
             GL_TEXTURE_2D,
             0,
@@ -308,13 +401,105 @@ fn upload_rgba_texture(textures_dir: &Path, name: &[u8]) -> Option<GlTexture> {
     })
 }
 
+fn load_bitmap_font(textures_dir: &Path, system_dir: &Path) -> Option<BitmapFont> {
+    let texture = upload_rgba_texture(textures_dir, b"interface/font_menu", false)?;
+    let ofs_bytes = std::fs::read(system_dir.join("font_menu.ofs")).ok()?;
+    let metrics = FontMetrics::parse(&ofs_bytes).ok()?;
+    let glyphs = metrics
+        .glyphs
+        .iter()
+        .map(|g| FontGlyph32 {
+            x: i16::from_le_bytes([g[0], g[1]]),
+            y: i16::from_le_bytes([g[2], g[3]]),
+            width: i16::from_le_bytes([g[4], g[5]]),
+            height: i16::from_le_bytes([g[6], g[7]]),
+        })
+        .collect();
+    Some(BitmapFont { texture, glyphs })
+}
+
+unsafe fn draw_textured_rect(tex: GlTexture, x: f32, y: f32, w: f32, h: f32, u0: f32, v0: f32, u1: f32, v1: f32, alpha: f32) {
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, tex.id);
+    glColor4f(1.0, 1.0, 1.0, alpha);
+    glBegin(GL_QUADS);
+    glTexCoord2f(u0, v0);
+    glVertex2f(x, y);
+    glTexCoord2f(u1, v0);
+    glVertex2f(x + w, y);
+    glTexCoord2f(u1, v1);
+    glVertex2f(x + w, y + h);
+    glTexCoord2f(u0, v1);
+    glVertex2f(x, y + h);
+    glEnd();
+    glDisable(GL_TEXTURE_2D);
+}
+
+unsafe fn draw_solid_rect(x: f32, y: f32, w: f32, h: f32, r: f32, g: f32, b: f32, a: f32) {
+    glColor4f(r, g, b, a);
+    glBegin(GL_QUADS);
+    glVertex2f(x, y);
+    glVertex2f(x + w, y);
+    glVertex2f(x + w, y + h);
+    glVertex2f(x, y + h);
+    glEnd();
+}
+
+unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], mut x: f32, y: f32, scale_x: f32, scale_y: f32) {
+    let inv_w = 1.0 / font.texture.width.max(1) as f32;
+    let inv_h = 1.0 / font.texture.height.max(1) as f32;
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, font.texture.id);
+    glColor4f(0.92, 0.96, 1.0, 1.0);
+    glBegin(GL_QUADS);
+    for &ch in text {
+        if ch == b' ' {
+            x += 5.0 * scale_x;
+            continue;
+        }
+        let Some(g) = font.glyphs.get(usize::from(ch)) else {
+            x += 5.0 * scale_x;
+            continue;
+        };
+        if g.width <= 0 || g.height <= 0 {
+            x += 5.0 * scale_x;
+            continue;
+        }
+        let u0 = g.x as f32 * inv_w;
+        let v0 = g.y as f32 * inv_h;
+        let u1 = (g.x + g.width) as f32 * inv_w;
+        let v1 = (g.y + g.height) as f32 * inv_h;
+        let dw = g.width as f32 * scale_x;
+        let dh = g.height as f32 * scale_y;
+        glTexCoord2f(u0, v0);
+        glVertex2f(x, y);
+        glTexCoord2f(u1, v0);
+        glVertex2f(x + dw, y);
+        glTexCoord2f(u1, v1);
+        glVertex2f(x + dw, y + dh);
+        glTexCoord2f(u0, v1);
+        glVertex2f(x, y + dh);
+        x += dw + 1.0 * scale_x;
+    }
+    glEnd();
+    glDisable(GL_TEXTURE_2D);
+}
+
 /// Owned SDL3 window and OpenGL context on Linux.
 pub struct Sdl3Window {
     window: *mut c_void,
     gl_context: *mut c_void,
     width: i32,
     height: i32,
+    sky: Option<GlTexture>,
+    clouds: Option<GlTexture>,
     backdrop: Option<GlTexture>,
+    desk_logo: Option<GlTexture>,
+    font: Option<BitmapFont>,
+    layout: MenuLayout,
+    mouse_vx: f32,
+    mouse_vy: f32,
+    start_time: Instant,
 }
 
 impl Sdl3Window {
@@ -355,29 +540,59 @@ impl Sdl3Window {
             }
             SDL_GL_SetSwapInterval(1);
             glViewport(0, 0, width, height);
-            let backdrop = find_textures_dir().and_then(|dir| {
-                upload_rgba_texture(&dir, b"interface2/hired_menu")
-                    .or_else(|| upload_rgba_texture(&dir, b"interface2/desklogo"))
-                    .or_else(|| upload_rgba_texture(&dir, b"T00/notex"))
+            let tex_dir = find_data_subdir("Textures");
+            let sys_dir = find_data_subdir("System");
+            let sky = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"t99/sky50_dn", true));
+            let clouds = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"t99/cloud_up", true));
+            let backdrop = tex_dir.as_deref().and_then(|d| {
+                upload_rgba_texture(d, b"interface2/hired_menu", false)
+                    .or_else(|| upload_rgba_texture(d, b"T00/notex", false))
             });
+            let desk_logo = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"interface2/desklogo", false));
+            let font = match (tex_dir.as_deref(), sys_dir.as_deref()) {
+                (Some(t), Some(s)) => load_bitmap_font(t, s),
+                _ => None,
+            };
             Ok(Self {
                 window,
                 gl_context,
                 width,
                 height,
+                sky,
+                clouds,
                 backdrop,
+                desk_logo,
+                font,
+                layout: load_menu_layout(),
+                mouse_vx: -1.0,
+                mouse_vy: -1.0,
+                start_time: Instant::now(),
             })
         }
     }
 
     pub fn poll_events(
-        &self,
+        &mut self,
         loop_state: &mut MainLoopState,
         input_queue: &mut InputEventQueue,
     ) {
         let mut raw = RawSdlEvent { padding: [0; 128] };
+        let sx = 640.0 / self.width.max(1) as f32;
+        let sy = 480.0 / self.height.max(1) as f32;
         unsafe {
             while SDL_PollEvent(&mut raw) {
+                if raw.r#type == SDL_EVENT_MOUSE_MOTION {
+                    self.mouse_vx = raw.motion.x * sx;
+                    self.mouse_vy = raw.motion.y * sy;
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
+                    let vx = raw.button.x * sx;
+                    let vy = raw.button.y * sy;
+                    if self.layout.buttons.iter().any(|b| {
+                        b.is_quit && vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h
+                    }) {
+                        loop_state.quit_requested = true;
+                    }
+                }
                 apply_sdl3_event(&raw, loop_state, input_queue);
             }
         }
@@ -386,8 +601,11 @@ impl Sdl3Window {
     pub fn clear_and_swap(&self) {
         let w = self.width as f32;
         let h = self.height as f32;
+        let sx = w / 640.0;
+        let sy = h / 480.0;
+        let t = self.start_time.elapsed().as_secs_f32();
         unsafe {
-            glClearColor(0.03, 0.04, 0.06, 1.0);
+            glClearColor(0.02, 0.03, 0.05, 1.0);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             glMatrixMode(GL_PROJECTION);
@@ -399,29 +617,58 @@ impl Sdl3Window {
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-            if let Some(tex) = &self.backdrop {
-                let scale = (w / tex.width as f32).min(h / tex.height as f32).min(1.0);
-                let draw_w = tex.width as f32 * scale;
-                let draw_h = tex.height as f32 * scale;
-                let x0 = (w - draw_w) * 0.5;
-                let y0 = (h - draw_h) * 0.5;
-                let x1 = x0 + draw_w;
-                let y1 = y0 + draw_h;
+            if let Some(sky) = self.sky {
+                draw_textured_rect(sky, 0.0, 0.0, w, h, 0.0, 0.0, 1.0, 1.0, 1.0);
+            }
+            if let Some(clouds) = self.clouds {
+                draw_textured_rect(clouds, 0.0, 0.0, w, h, t * 0.01, t * 0.03, t * 0.01 + 1.0, t * 0.03 + 1.0, 0.18);
+                draw_textured_rect(clouds, 0.0, 0.0, w, h, t * 0.04, t * 0.01, t * 0.04 + 0.8, t * 0.01 + 0.81, 0.14);
+            }
+            if let Some(tex) = self.backdrop {
+                draw_textured_rect(tex, 0.0, 0.0, w, h, 0.0, 0.0, 1.0, 1.0, 1.0);
+            }
+            if let Some(logo) = self.desk_logo {
+                draw_textured_rect(
+                    logo,
+                    self.layout.logo_x * sx,
+                    self.layout.logo_y * sy,
+                    self.layout.logo_w * sx,
+                    self.layout.logo_h * sy,
+                    0.0,
+                    0.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                );
+            }
 
-                glEnable(GL_TEXTURE_2D);
-                glBindTexture(GL_TEXTURE_2D, tex.id);
-                glColor4f(1.0, 1.0, 1.0, 1.0);
-                glBegin(GL_QUADS);
-                glTexCoord2f(0.0, 0.0);
-                glVertex2f(x0, y0);
-                glTexCoord2f(1.0, 0.0);
-                glVertex2f(x1, y0);
-                glTexCoord2f(1.0, 1.0);
-                glVertex2f(x1, y1);
-                glTexCoord2f(0.0, 1.0);
-                glVertex2f(x0, y1);
-                glEnd();
-                glDisable(GL_TEXTURE_2D);
+            let wx = self.layout.win_x * sx;
+            let wy = self.layout.win_y * sy;
+            let ww = self.layout.win_w * sx;
+            let wh = self.layout.win_h * sy;
+            draw_solid_rect(wx, wy, ww, wh, 0.06, 0.09, 0.14, 0.82);
+            draw_solid_rect(wx, wy, ww, 20.0 * sy, 0.12, 0.22, 0.36, 0.92);
+            if let Some(font) = &self.font {
+                draw_bitmap_text(font, &self.layout.win_title, wx + 6.0 * sx, wy + 3.0 * sy, sx, sy);
+            }
+
+            for btn in &self.layout.buttons {
+                let hovered = self.mouse_vx >= btn.x
+                    && self.mouse_vx <= btn.x + btn.w
+                    && self.mouse_vy >= btn.y
+                    && self.mouse_vy <= btn.y + btn.h;
+                let bx = btn.x * sx;
+                let by = btn.y * sy;
+                let bw = btn.w * sx;
+                let bh = btn.h * sy;
+                if hovered {
+                    draw_solid_rect(bx, by, bw, bh, 0.22, 0.38, 0.58, 0.90);
+                } else {
+                    draw_solid_rect(bx, by, bw, bh, 0.10, 0.15, 0.23, 0.85);
+                }
+                if let Some(font) = &self.font {
+                    draw_bitmap_text(font, &btn.label, bx + 8.0 * sx, by + 4.0 * sy, sx, sy);
+                }
             }
 
             glDisable(GL_BLEND);
@@ -433,8 +680,11 @@ impl Sdl3Window {
 impl Drop for Sdl3Window {
     fn drop(&mut self) {
         unsafe {
-            if let Some(tex) = &self.backdrop {
+            for tex in [self.sky, self.clouds, self.backdrop, self.desk_logo].into_iter().flatten() {
                 glDeleteTextures(1, &tex.id);
+            }
+            if let Some(font) = &self.font {
+                glDeleteTextures(1, &font.texture.id);
             }
             if !self.gl_context.is_null() {
                 SDL_GL_DestroyContext(self.gl_context);
@@ -452,7 +702,7 @@ pub fn run_native_sdl3_window(
     title: &str,
     engine_state: &mut EngineFrameState,
 ) -> Result<u32, String> {
-    let window = Sdl3Window::open(
+    let mut window = Sdl3Window::open(
         title,
         engine_state.display_mode.width,
         engine_state.display_mode.height,
