@@ -15,9 +15,11 @@ fn main() {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().collect();
-    if args.len() != 4 { return Err("usage: RenderDeskLogo DATA_DIR OUTPUT.webp SIZE".into()); }
+    if args.len() != 5 { return Err("usage: RenderDeskLogo DATA_DIR OUTPUT.webp SIZE QUALITY".into()); }
     let size: usize = args[3].parse()?;
     if !(32..=2048).contains(&size) { return Err("size must be between 32 and 2048".into()); }
+    let quality: u8 = args[4].parse()?;
+    if quality > 100 { return Err("quality must be between 0 and 100".into()); }
     let data = Path::new(&args[1]);
     let model = SmdModelData::parse(&std::fs::read(data.join("models/DeskLogo.smd"))?)?;
     let tex = load_named_texture_source(&data.join("Textures"), b"interface2/desklogo", 32 * 1024 * 1024, 8 * 1024 * 1024)?;
@@ -31,16 +33,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut fire = DeskFire::from_script(&script, palette)?;
     // Warm up in bounded steps; the resulting still is shared by all frames.
     for frame in [100, 200] { fire.advance(frame); }
-    let fire_pixels = fire.advance(300);
     let mut child = Command::new("ffmpeg").args([
         "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo",
         "-pixel_format", "rgba", "-video_size", &format!("{size}x{size}"),
         "-framerate", "60", "-i", "pipe:0", "-an", "-c:v", "libwebp_anim",
-        "-lossless", "1", "-loop", "0", "-f", "webp", &args[2],
+        "-lossless", "0", "-quality", &quality.to_string(), "-loop", "0", "-f", "webp", &args[2],
     ]).stdin(Stdio::piped()).spawn()?;
     let mut input = child.stdin.take().ok_or("ffmpeg stdin unavailable")?;
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
         for frame in 0..FRAMES {
+            let fire_pixels = fire.advance(300 + (frame / 2) as u32);
             let image = render(&model, &tex.pixels, tex.width as usize, tex.height as usize, &fire_pixels, size, frame);
             input.write_all(&image)?;
             if frame % 60 == 0 { eprintln!("Rendering frame {}/{}", frame + 1, FRAMES); }
