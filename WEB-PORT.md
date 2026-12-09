@@ -30,11 +30,13 @@ checks the release commit and refuses to replace a different or modified
 checkout. If you already have an Emscripten-built SDL3 static library, set
 `SDL3_BUILD_DIR` to its build directory to skip the download and build; the
 host Arch `sdl3` package is not a WebAssembly library. When changing
-Emscripten versions, use a fresh SDL build directory.
+Emscripten versions with `SDL3_BUILD_DIR`, use a matching SDL build.
 The default game installation is `../NMG/HTT`, relative to `shine-rust/`.
 Set `SHINE_GAME_DIR` to override it when your installation is elsewhere.
-The Arch Emscripten package puts `emcc` on `PATH`; no SDK activation is
-necessary.
+The script uses `emcc` from `PATH`, or automatically adds Arch's
+`/usr/lib/emscripten` if `emcc` is not already available. No SDK activation
+is necessary for the Arch package. Automatic SDL builds are cached separately
+by Emscripten path and version.
 
 Open `http://localhost:8000/`. The game directory must contain `Bin/` and
 `Data/`. Paths with spaces are currently unsupported. The script packages the

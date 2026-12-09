@@ -3,6 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 : "${SHINE_GAME_DIR:=../NMG/HTT}"
+# Arch's emscripten package installs its executables here, outside the
+# standard PATH. Prefer an explicitly selected SDK already on PATH.
+if ! command -v emcc >/dev/null && [ -x /usr/lib/emscripten/emcc ]; then
+    export PATH="/usr/lib/emscripten:$PATH"
+fi
 command -v emcc >/dev/null || {
     echo "emcc not found on PATH. On Arch Linux install it with: sudo pacman -S emscripten" >&2
     exit 1
@@ -20,7 +25,10 @@ if [ -z "${SDL3_BUILD_DIR:-}" ]; then
     sdl_revision=4efb4a0d95e8187a77f2574d197e6843e483c5bf # release-3.4.22
     deps="$PWD/target/web-deps"
     sdl_source="$deps/SDL-release-3.4.22"
-    SDL3_BUILD_DIR="$deps/SDL-build-3.4.22"
+    # CMake caches the compiler path. Don't reuse a build configured for a
+    # different SDK (or for a different version installed at the same path).
+    toolchain_id=$( { command -v emcc; emcc --version; } | sha256sum | cut -c1-12)
+    SDL3_BUILD_DIR="$deps/SDL-build-3.4.22-$toolchain_id"
     mkdir -p "$deps"
     if [ ! -e "$sdl_source" ]; then
         git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git "$sdl_source"
