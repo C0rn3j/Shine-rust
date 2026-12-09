@@ -2545,6 +2545,7 @@ impl Sdl3Window {
                 wish,
                 jump,
                 sprint,
+                self.cam_pitch,
                 dt,
             );
             self.cam_pos = [

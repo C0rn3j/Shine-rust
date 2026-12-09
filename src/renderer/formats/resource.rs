@@ -576,7 +576,25 @@ pub fn load_named_texture_source(
     let (archive_name, entry) = split_startup_texture_name(&normalized)
         .ok_or("unsupported texture name")?;
     let archive_name = std::str::from_utf8(&archive_name).map_err(|_| "invalid archive name")?;
-    let file = std::fs::File::open(directory.join(archive_name))
+    let direct_path = directory.join(archive_name);
+    let path = if direct_path.is_file() {
+        direct_path
+    } else {
+        std::fs::read_dir(directory)
+            .ok()
+            .and_then(|entries| {
+                entries.flatten().find_map(|entry| {
+                    let name = entry.file_name();
+                    if name.to_string_lossy().eq_ignore_ascii_case(archive_name) && entry.path().is_file() {
+                        Some(entry.path())
+                    } else {
+                        None
+                    }
+                })
+            })
+            .unwrap_or(direct_path)
+    };
+    let file = std::fs::File::open(&path)
         .map_err(|error| format!("{archive_name}: open failed: {error}"))?;
     let mut bytes = Vec::new();
     file.take(archive_limit.checked_add(1).ok_or("invalid archive limit")?)

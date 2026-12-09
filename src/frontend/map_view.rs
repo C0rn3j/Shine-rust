@@ -10,8 +10,8 @@ use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
 use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
-    flare_wall_script_base, invisible_clip_wall_script, translucent_glass_wall_script,
-    wall_script_texture,
+    flare_wall_script_base, invisible_clip_wall_script, normalize_archive_texture_name,
+    translucent_glass_wall_script, wall_script_texture,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -96,6 +96,8 @@ pub const PLAYER_RADIUS: f32 = 16.0;
 pub const PLAYER_HEIGHT: f32 = 56.0;
 pub const PLAYER_EYE_HEIGHT: f32 = 48.0;
 const CONTENTS_SOLID_MASK: u32 = 0x1 | 0x2 | 0x10000;
+const CONTENTS_LADDER: u32 = 0x2000_0000;
+const SURF_NODRAW: u32 = 0x80;
 
 pub struct LoadedMap {
     pub name: String,
@@ -202,11 +204,47 @@ pub fn parse_spawn_point(objects: &[u8]) -> Option<([f32; 3], f32)> {
     best_fallback
 }
 
+fn fallback_script_texture(tokens: &[String]) -> Option<(Vec<u8>, SurfaceBlend)> {
+    let mut map_name: Option<&str> = None;
+    let mut blend_mode = SurfaceBlend::Opaque;
+    let mut i = 0;
+    while i < tokens.len() {
+        let tok = tokens[i].as_str();
+        if tok.eq_ignore_ascii_case("map") && tokens.get(i + 1).is_some_and(|t| t == "=") {
+            if let Some(name) = tokens.get(i + 2) {
+                if map_name.is_none() {
+                    map_name = Some(name.as_str());
+                }
+                i += 3;
+                continue;
+            }
+        }
+        if tok.eq_ignore_ascii_case("blend") {
+            if let Some(spec) = tokens.get(i + 1) {
+                let lower = spec.to_ascii_lowercase();
+                if lower.contains("one one") || (lower.contains("src_alpha one") && !lower.contains("one_minus")) {
+                    blend_mode = SurfaceBlend::Additive;
+                } else if lower.contains("one_minus_src_alpha") {
+                    blend_mode = SurfaceBlend::Alpha(0.75);
+                }
+                i += 2;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    let name = map_name?;
+    normalize_archive_texture_name(name.as_bytes()).map(|tex| (tex, blend_mode))
+}
+
 fn classify_material(
     name: &[u8],
     flags: u32,
     scripts: Option<&EffectorScriptIndex>,
 ) -> Option<(Vec<u8>, SurfaceBlend)> {
+    if (flags & SURF_NODRAW) != 0 {
+        return None;
+    }
     let script = scripts.and_then(|idx| {
         std::str::from_utf8(name).ok().and_then(|s| idx.get(s))
     });
@@ -239,6 +277,9 @@ fn classify_material(
             if let Some(first) = frames.into_iter().next() {
                 return Some((first, SurfaceBlend::Additive));
             }
+        }
+        if let Some(fallback) = fallback_script_texture(tokens) {
+            return Some(fallback);
         }
     }
     direct_wall_texture_name(name, flags, script.is_some())
@@ -395,13 +436,15 @@ where
 }
 
 impl LoadedMap {
-    pub fn point_solid(&self, point: [f32; 3]) -> bool {
+    pub fn point_contents(&self, point: [f32; 3]) -> u32 {
         let Ok(leaf) = self.collision.find_point_leaf(point, self.first_node) else {
-            return false;
+            return 0;
         };
-        self.collision
-            .point_contents_in_leaf(leaf, point)
-            .is_ok_and(|c| (c & CONTENTS_SOLID_MASK) != 0)
+        self.collision.point_contents_in_leaf(leaf, point).unwrap_or(0)
+    }
+
+    pub fn point_solid(&self, point: [f32; 3]) -> bool {
+        (self.point_contents(point) & CONTENTS_SOLID_MASK) != 0
     }
 
     fn resolve_spawn_feet(&self, raw: [f32; 3]) -> [f32; 3] {
@@ -415,21 +458,24 @@ impl LoadedMap {
         feet
     }
 
-    pub fn box_solid(&self, feet: [f32; 3], radius: f32, height: f32) -> bool {
+    pub fn box_contents(&self, feet: [f32; 3], radius: f32, height: f32) -> u32 {
+        let mut contents = 0u32;
         let zs = [feet[2] + 1.0, feet[2] + height * 0.5, feet[2] + height - 1.0];
         for z in zs {
             for dx in [-radius, 0.0, radius] {
                 for dy in [-radius, 0.0, radius] {
-                    if self.point_solid([feet[0] + dx, feet[1] + dy, z]) {
-                        return true;
-                    }
+                    contents |= self.point_contents([feet[0] + dx, feet[1] + dy, z]);
                 }
             }
         }
-        false
+        contents
     }
 
-    /// Step player physics with gravity, jumping, step-up, and BSP collision (SLV Z-up).
+    pub fn box_solid(&self, feet: [f32; 3], radius: f32, height: f32) -> bool {
+        (self.box_contents(feet, radius, height) & CONTENTS_SOLID_MASK) != 0
+    }
+
+    /// Step player physics with gravity, jumping, ladder climbing, step-up, and BSP collision (SLV Z-up).
     pub fn step_player(
         &self,
         feet: &mut [f32; 3],
@@ -438,17 +484,37 @@ impl LoadedMap {
         wish_xy: [f32; 2],
         jump: bool,
         sprint: bool,
+        pitch_deg: f32,
         dt: f32,
     ) {
-        let speed = if sprint { 360.0 } else { 220.0 };
+        let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, PLAYER_HEIGHT) & CONTENTS_LADDER) != 0;
+        let speed = if on_ladder {
+            200.0
+        } else if sprint {
+            360.0
+        } else {
+            220.0
+        };
         velocity[0] = wish_xy[0] * speed;
         velocity[1] = wish_xy[1] * speed;
 
-        if jump && *on_ground {
-            velocity[2] = 280.0;
+        if on_ladder {
+            let moving = wish_xy[0].abs() > 0.05 || wish_xy[1].abs() > 0.05;
+            if jump || (moving && pitch_deg >= -25.0) {
+                velocity[2] = 220.0;
+            } else if moving && pitch_deg < -25.0 {
+                velocity[2] = -220.0;
+            } else {
+                velocity[2] = 0.0;
+            }
             *on_ground = false;
+        } else {
+            if jump && *on_ground {
+                velocity[2] = 280.0;
+                *on_ground = false;
+            }
+            velocity[2] = (velocity[2] - 800.0 * dt).max(-1200.0);
         }
-        velocity[2] = (velocity[2] - 800.0 * dt).max(-1200.0);
 
         const STEP_HEIGHT: f32 = 18.0;
         // Horizontal X/Y movement with step-up for stairs/ramps
@@ -651,9 +717,21 @@ mod tests {
         let mut on_ground = false;
         // Simulate 2 seconds of gravity (120 frames at 60 Hz)
         for _ in 0..120 {
-            map.step_player(&mut feet, &mut vel, &mut on_ground, [0.0, 0.0], false, false, 1.0 / 60.0);
+            map.step_player(&mut feet, &mut vel, &mut on_ground, [0.0, 0.0], false, false, 0.0, 1.0 / 60.0);
         }
         assert!(on_ground, "player should land on solid floor, feet={feet:?}");
         assert!(feet[2] >= -4.0 && feet[2] <= 40.0, "unexpected floor height feet={feet:?}");
+    }
+
+    #[test]
+    fn skips_nodraw_clgauge_and_resolves_scripted_textures() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.is_dir() {
+            return;
+        }
+        let scripts = EffectorScriptIndex::scan_directory(&data).unwrap();
+        assert!(classify_material(b"T00/CLGAUGE", SURF_NODRAW, Some(&scripts)).is_none());
+        let (tex, _) = classify_material(b"FireCtfBlueN01", 0x200000, Some(&scripts)).expect("FireCtfBlueN01");
+        assert_eq!(tex, b"test/bluegradient1");
     }
 }
