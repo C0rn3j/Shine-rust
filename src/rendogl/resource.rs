@@ -236,6 +236,7 @@ pub struct EnvironmentWallOverlay {
     pub alpha: f32,
     pub scale: [f32; 2],
     pub additive: bool,
+    pub lighting_n04_turbulence: bool,
 }
 
 /// Recognize the shipped static chrome overlay without accepting arbitrary
@@ -251,7 +252,7 @@ pub fn environment_wall_script(tokens: &[String]) -> Option<(WallScriptTexture, 
         if !blend.split_whitespace().eq(["one", "one"]) { return None; }
         return Some((WallScriptTexture { name: b"t00/black".to_vec(), use_lightmap: false },
             EnvironmentWallOverlay { name: b"t98/lasr01gh".to_vec(), alpha: 1.0,
-                scale: [1.0, 1.0], additive: true }));
+                scale: [1.0, 1.0], additive: true, lighting_n04_turbulence: true }));
     }
     let start = tokens.iter().rposition(|t| t == "layer")?;
     let t: Vec<&str> = tokens[start..].iter().map(String::as_str).collect();
@@ -270,6 +271,7 @@ pub fn environment_wall_script(tokens: &[String]) -> Option<(WallScriptTexture, 
     if !base.use_lightmap || !tokens[..start].iter().any(|t| t == "$lightmap") { return None; }
     Some((base, EnvironmentWallOverlay {
         name: normalize_archive_texture_name(name.as_bytes())?, alpha, scale, additive: false,
+        lighting_n04_turbulence: false,
     }))
 }
 
@@ -913,6 +915,7 @@ mod tests {
         assert!(!base.use_lightmap);
         assert_eq!(overlay.name, b"t98/lasr01gh");
         assert!(overlay.additive);
+        assert!(overlay.lighting_n04_turbulence);
         for bad in [script.replace("ONE ONE", "SRC_ALPHA ONE"),
             script.replace("0.45", "0.5"), script.replace("NoSpots", "NoSpots Portal"),
             script.replace("lasr01gh", "other")] {
@@ -927,6 +930,7 @@ mod tests {
         let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
         let (base, overlay) = environment_wall_script(scripts.get("LightingN04").unwrap()).unwrap();
         assert!(overlay.additive);
+        assert!(overlay.lighting_n04_turbulence);
         for name in [&base.name, &overlay.name] {
             let mut disk_name = name.clone();
             disk_name[..3].make_ascii_uppercase();
@@ -942,7 +946,7 @@ mod tests {
         let script = "Params ( Material = metal ) Layer '0' ( Map = $lightmap ) Layer '1' ( Sequence ( Maps = scifi/stab#1_6 Time = 0.3 Loop ) Blend 'DST_COLOR ZERO' ) Layer '2' ( Map = env/chrome TexGen = Environment Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' AlphaGen 'Fixed' ( 0.1 ) TcMod ( Scale ( UScale = .7 VScale = 1.2 ) ) )";
         let (base, overlay) = first_frame_environment_wall_sequence(&tokens(script)).unwrap();
         assert_eq!(base.name, b"scifi/stab1");
-        assert_eq!(overlay, EnvironmentWallOverlay { name: b"env/chrome".to_vec(), alpha: 0.1, scale: [0.7, 1.2], additive: false });
+        assert_eq!(overlay, EnvironmentWallOverlay { name: b"env/chrome".to_vec(), alpha: 0.1, scale: [0.7, 1.2], additive: false, lighting_n04_turbulence: false });
         assert!(first_frame_environment_wall_sequence(&tokens(&script.replace("0.3", "0"))).is_none());
         assert!(first_frame_environment_wall_sequence(&tokens(&script.replace("Environment", "SphereMap"))).is_none());
         assert!(first_frame_environment_wall_sequence(&tokens(&script.replace("Loop", "Loop Random = 1"))).is_none());
@@ -1010,7 +1014,7 @@ mod tests {
         let script = "Params ( Material = metal NoDetail ) Layer '0' ( Map = $lightmap ) Layer '1' ( Map = t01/crat03c3 Blend 'DST_COLOR ZERO' ) Layer '2' ( Map = env/chrome TexGen = Environment Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' AlphaGen 'Fixed' ( 0.1 ) TcMod ( Scale ( UScale = .5 VScale = .7 ) ) )";
         let (base, overlay) = environment_wall_script(&tokens(script)).unwrap();
         assert_eq!(base.name, b"t01/crat03c3");
-        assert_eq!(overlay, EnvironmentWallOverlay { name: b"env/chrome".to_vec(), alpha: 0.1, scale: [0.5, 0.7], additive: false });
+        assert_eq!(overlay, EnvironmentWallOverlay { name: b"env/chrome".to_vec(), alpha: 0.1, scale: [0.5, 0.7], additive: false, lighting_n04_turbulence: false });
         assert!(environment_wall_script(&tokens(&script.replace("0.1", "nan"))).is_none());
         assert!(environment_wall_script(&tokens(&script.replace("SRC_ALPHA ONE_MINUS_SRC_ALPHA", "ONE ONE"))).is_none());
         assert!(environment_wall_script(&tokens(&script.replace("Environment", "SphereMap"))).is_none());

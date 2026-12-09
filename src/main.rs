@@ -2074,7 +2074,7 @@ struct OwnedRendererModel {
     slv_lightmaps: Vec<Vec<u8>>,
     slv_lightmap_handles: Vec<u32>,
     slv_lightmap_upload_attempted: bool,
-    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool)>, bool, bool, Option<f32>)>>,
+    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool, bool)>, bool, bool, Option<f32>)>>,
     slv_invisible_materials: Vec<bool>,
     slv_sequences: Vec<Option<(Vec<(u32, i32, i32)>, f32)>>,
     slv_additive: Vec<bool>,
@@ -4624,7 +4624,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         sequences.push(sequence);
                                         let extra = match overlay {
                                             Some(overlay) => match load(&overlay.name) {
-                                                Some((id, _, _)) => Some(Some((id, overlay.alpha, overlay.scale, overlay.additive))),
+                                                Some((id, _, _)) => Some(Some((id, overlay.alpha, overlay.scale, overlay.additive, overlay.lighting_n04_turbulence))),
                                                 None => None,
                                             },
                                             None => Some(None),
@@ -4687,7 +4687,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 .map(|(sequence, material)| shine_launcher::rendogl::slv_geometry::use_animated_wall_pass(material.is_some(), sequence.is_some()))
                                 .collect::<Vec<_>>();
                             if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
-                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_material_handles, &model.slv_invisible_materials, &animated, &model.slv_additive,
+                                fov_x, fov_y, cam_origin, cam_angles, render_time, &model.slv_preview, &model.slv_material_handles, &model.slv_invisible_materials, &animated, &model.slv_additive,
                                 &model.slv_lightmap_handles) {
                                 log(&format!("Rust renderer: SLV preview failed: {error}"));
                             } else {

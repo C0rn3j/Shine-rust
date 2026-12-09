@@ -499,8 +499,13 @@ lighting metadata are not implemented. Portal behavior and appearance remain
 unverified.
 The extracted `LightingN04` black base and additive environment texture both
 load offline. The preview renders the environment layer additively with
-camera-dependent coordinates but omits the scripted turbulence; its
-appearance, coordinates and pass ordering have not been compared in-game.
+camera-dependent coordinates and approximates its scripted turbulence.
+The original dispatcher table selects `ApplyPositionWaveToTexcoords`
+(`0x20043ec0`), which adds sine-table offsets based on `(x+z)/1024` and
+`y/1024`, plus global time times frequency; the script supplies scale 0.45,
+start 0 and frequency 0.1. The preview uses a continuous sine and scene clock
+instead of the DLL's lookup and global clock. Its appearance, coordinates,
+clock, table rounding and pass ordering have not been compared in-game.
 
 The extracted `TlN03` effect is an unlit single texture layer using
 `SRC_ALPHA ONE_MINUS_SRC_ALPHA` and fixed alpha 0.3. The preview recognizes

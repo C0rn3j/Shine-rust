@@ -48,6 +48,20 @@ pub fn environment_texture_uv(position: [f32; 3], normal: [f32; 3],
     if uv.iter().all(|v| v.is_finite()) { Some(uv) } else { None }
 }
 
+/// Continuous approximation of the observed LightingN04 modifier at
+/// 0x20043ec0. The DLL uses a quantized sine table and its own global clock.
+pub fn lighting_n04_turbulence(uv: [f32; 2], position: [f32; 3], time: f32) -> Option<[f32; 2]> {
+    if uv.iter().chain(position.iter()).any(|v| !v.is_finite()) || !time.is_finite() { return None; }
+    let phase = time as f64 * 0.1;
+    let u = (position[0] as f64 + position[2] as f64) / 1024.0 + phase;
+    let v = position[1] as f64 / 1024.0 + phase;
+    let result = [
+        uv[0] + (u * std::f64::consts::TAU).sin() as f32 * 0.45,
+        uv[1] + (v * std::f64::consts::TAU).sin() as f32 * 0.45,
+    ];
+    result.iter().all(|v| v.is_finite()).then_some(result)
+}
+
 #[derive(Debug)]
 pub struct Surface {
     pub texture_info: i32,
@@ -415,6 +429,21 @@ mod tests {
         assert!(!use_animated_wall_pass(false, true));
         assert!(!use_animated_wall_pass(true, false));
         assert!(!use_animated_wall_pass(false, false));
+    }
+
+    #[test]
+    fn lighting_n04_turbulence_uses_position_and_time() {
+        let close = |a: f32, b: f32| assert!((a - b).abs() < 0.00001, "{a} != {b}");
+        let uv = [0.2, 0.3];
+        assert_eq!(lighting_n04_turbulence(uv, [0.; 3], 0.0), Some(uv));
+        let position = lighting_n04_turbulence(uv, [128., 256., 128.], 0.0).unwrap();
+        close(position[0], 0.65);
+        close(position[1], 0.75);
+        let timed = lighting_n04_turbulence(uv, [0.; 3], 2.5).unwrap();
+        close(timed[0], 0.65);
+        close(timed[1], 0.75);
+        assert!(lighting_n04_turbulence(uv, [0.; 3], f32::NAN).is_none());
+        assert!(lighting_n04_turbulence(uv, [f32::INFINITY, 0., 0.], 0.0).is_none());
     }
 
     #[test]

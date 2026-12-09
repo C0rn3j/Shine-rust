@@ -529,9 +529,9 @@ impl WindowContext {
     /// Experimental untextured SLV preview. Material and visibility handling
     /// are not implemented; caller chooses the map explicitly.
     pub unsafe fn draw_slv_preview(&mut self, screen_h: i32, vp: [i32; 4],
-        fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3],
+        fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3], render_time: f32,
         meshes: &[shine_launcher::rendogl::slv_geometry::SurfaceMesh],
-        materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool)>, bool, bool, Option<f32>)>], invisible: &[bool], animated: &[bool], additive: &[bool], lightmaps: &[u32]) -> Result<(), String>
+        materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool, bool)>, bool, bool, Option<f32>)>], invisible: &[bool], animated: &[bool], additive: &[bool], lightmaps: &[u32]) -> Result<(), String>
     {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -543,7 +543,7 @@ impl WindowContext {
         }
         if materials.iter().flatten().any(|(id, w, h, _, overlay, _, _, alpha)| !self.registry_textures.contains(id) || *w <= 0 || *h <= 0
             || alpha.is_some_and(|a| !a.is_finite() || !(0.0..=1.0).contains(&a))
-            || overlay.is_some_and(|(id, alpha, scale, _)| !self.registry_textures.contains(&id)
+            || overlay.is_some_and(|(id, alpha, scale, _, _)| !self.registry_textures.contains(&id)
                 || !alpha.is_finite() || !(0.0..=1.0).contains(&alpha) || scale.iter().any(|v| !v.is_finite()))) {
             return Err("SLV material texture is invalid or not owned by this context".into());
         }
@@ -733,7 +733,7 @@ impl WindowContext {
         depth_func(0x0202); // EQUAL
         for mesh in meshes {
             if invisible.get(mesh.texture_info).copied().unwrap_or(false) { continue; }
-            let Some((_, _, _, _, Some((texture, alpha, scale, additive_overlay)), _, _, _)) =
+            let Some((_, _, _, _, Some((texture, alpha, scale, additive_overlay, turbulence)), _, _, _)) =
                 materials.get(mesh.texture_info).copied().flatten() else { continue; };
             if additive_overlay {
                 (gl.ui.blend_func)(1, 1); // ONE, ONE
@@ -747,8 +747,14 @@ impl WindowContext {
             for triangle in mesh.indices.chunks_exact(3) {
                 let vertices = [ &mesh.vertices[triangle[0] as usize], &mesh.vertices[triangle[1] as usize],
                     &mesh.vertices[triangle[2] as usize] ];
-                let coords = vertices.map(|v| shine_launcher::rendogl::slv_geometry::environment_texture_uv(
-                    v.position, v.normal, cam_origin, scale));
+                let coords = vertices.map(|v| {
+                    let uv = shine_launcher::rendogl::slv_geometry::environment_texture_uv(
+                        v.position, v.normal, cam_origin, scale)?;
+                    if turbulence {
+                        Some(shine_launcher::rendogl::slv_geometry::lighting_n04_turbulence(
+                            uv, v.position, render_time).unwrap_or(uv))
+                    } else { Some(uv) }
+                });
                 if let [Some(a), Some(b), Some(c)] = coords {
                     for (v, uv) in vertices.into_iter().zip([a, b, c]) {
                         texcoord(uv[0], uv[1]);
