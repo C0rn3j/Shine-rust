@@ -45,7 +45,9 @@ Always build the project when you make a change.
   `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;
   the versioned manifest tracks implementation and verification, not
   completeness of the game.
-- Add newly discovered relevant structs, function/parameter names/types and return types, or updates to existing ones via Ghidra MCP
+- Add newly discovered relevant structs, function/parameter names/types and return types, or updates to existing ones via Ghidra MCP.
+- Ghidra MCP starts with only default tool groups (`function`, `listing`, `program`) loaded; call `connect_instance` (`Hired team trial gold`) and `load_tool_group` (e.g., `datatype`, `xref`, `comment`) as needed.
+- Many `/ghidra-mcp/*` structs are packed: `add_struct_field` rejects explicit offsets on packed structs, and changing a field's byte size with `modify_struct_field` shifts later fields. Keep equal byte sizes when retyping, or remove and re-append trailing fields in order, then verify total size with `get_struct_layout`. Use `rename_data_type` to rename structs in place while preserving references, and `save_all_programs` after edits.
 - If a new function needs to be defined, inspect its entry, surrounding code,
   references and expected boundaries first. The MCP `create_function` tool
   supports dry runs and direct creation without stopping the server. Verify
