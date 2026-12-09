@@ -55,6 +55,7 @@ pub enum StartupError {
     MissingGameProtocol { profile: Vec<u8>, dedicated: bool },
     MissingClientInitialization { profile: Vec<u8> },
     MissingSystemDevices { profile: Vec<u8>, dedicated: bool },
+    MissingMainLoop { profile: Vec<u8>, dedicated: bool },
 }
 
 impl fmt::Display for StartupError {
@@ -90,6 +91,7 @@ impl fmt::Display for StartupError {
             Self::MissingGameProtocol { profile, dedicated } => write!(f, "startup stopped at game protocol and rule initialization (ShineEng RVA 0x530f0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
             Self::MissingClientInitialization { profile } => write!(f, "startup stopped at client initialization (ShineEng RVA 0x1a080), profile bytes {profile:02x?}: not implemented; no game was launched"),
             Self::MissingSystemDevices { profile, dedicated } => write!(f, "startup stopped at system device opening (ShineEng RVA 0x13c280), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
+            Self::MissingMainLoop { profile, dedicated } => write!(f, "startup stopped at main loop (ShineEng RVA 0x130fc0), profile bytes {profile:02x?}, dedicated={dedicated}: not implemented; no game was launched"),
         }
     }
 }
@@ -1665,6 +1667,134 @@ pub fn register_map_noareas_variable() -> VideoVariable {
     }
 }
 
+/// Models one bot definition record loaded by `UILoadBotDefinitions` (`0x2db30`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BotDefinition {
+    pub name: Vec<u8>,
+    pub run_name: Vec<u8>,
+    pub desc: Vec<u8>,
+    pub picture: Vec<u8>,
+    pub easy: Vec<u8>,
+    pub medium: Vec<u8>,
+    pub hard: Vec<u8>,
+}
+
+/// Models `UILoadBotDefinitions` (`0x2db30`), reading `bots.ini` (`[Bots] TotalBots`
+/// capped at 10 `Bot%i` sections).
+pub fn load_bot_definitions(bots_ini: Option<&[u8]>) -> (i32, Vec<BotDefinition>) {
+    let config = bots_ini
+        .and_then(|bytes| Config::parse_text(bytes).ok())
+        .unwrap_or_else(|| Config::parse_text(b"").expect("empty config"));
+    let total_bots = config
+        .get(b"Bots", b"TotalBots")
+        .map(parse_c_atoi_prefix)
+        .unwrap_or(0);
+    let count = total_bots.clamp(0, 10) as usize;
+    let mut bots = Vec::with_capacity(count);
+    for idx in 0..count {
+        let section = format!("Bot{idx}");
+        let section_bytes = section.as_bytes();
+        bots.push(BotDefinition {
+            name: config.get(section_bytes, b"Name").unwrap_or_default().to_vec(),
+            run_name: config.get(section_bytes, b"RunName").unwrap_or_default().to_vec(),
+            desc: config.get(section_bytes, b"Desc").unwrap_or_default().to_vec(),
+            picture: config.get(section_bytes, b"Picture").unwrap_or_default().to_vec(),
+            easy: config.get(section_bytes, b"Easy").unwrap_or_default().to_vec(),
+            medium: config.get(section_bytes, b"Medium").unwrap_or_default().to_vec(),
+            hard: config.get(section_bytes, b"Hard").unwrap_or_default().to_vec(),
+        });
+    }
+    (total_bots, bots)
+}
+
+/// Models `UIInitializeMenuSystem` (`0x38a80`) layout constants, console receiver, and bot list.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MenuSystemState {
+    pub initialized: bool,
+    pub cs: i32,
+    pub os: i32,
+    pub co: i32,
+    pub oo: i32,
+    pub qs: i32,
+    pub qo: i32,
+    pub console_name: Vec<u8>,
+    pub receiver_size: usize,
+    pub receiver_tint: [f32; 4],
+    pub total_bots: i32,
+    pub bots: Vec<BotDefinition>,
+}
+
+/// Models `UIInitializeMenuSystem` (`0x38a80`): loads `Interface.ini` `[Standart]` layout
+/// integers, reads `[p41] Name` (default `Comnsole`), and loads bot definitions from `bots.ini`.
+pub fn initialize_menu_system(
+    interface_ini: Option<&[u8]>,
+    bots_ini: Option<&[u8]>,
+    profile: &Config,
+) -> MenuSystemState {
+    let interface = interface_ini
+        .and_then(|bytes| Config::parse_text(bytes).ok())
+        .unwrap_or_else(|| Config::parse_text(b"").expect("empty config"));
+    let read_std = |key: &[u8], default: i32| -> i32 {
+        interface
+            .get(b"Standart", key)
+            .map(parse_c_atoi_prefix)
+            .unwrap_or(default)
+    };
+    let console_name = profile
+        .get(b"p41", b"Name")
+        .unwrap_or(b"Comnsole")
+        .to_vec();
+    let (total_bots, bots) = load_bot_definitions(bots_ini);
+    MenuSystemState {
+        initialized: true,
+        cs: read_std(b"CS", 0x3c),
+        os: read_std(b"OS", 0x3c),
+        co: read_std(b"CO", 0x47),
+        oo: read_std(b"OO", 0x8d),
+        qs: read_std(b"QS", 0x3c),
+        qo: read_std(b"QO", 0x47),
+        console_name,
+        receiver_size: 0x688,
+        receiver_tint: [1.0, 1.0, 1.0, 1.0],
+        total_bots,
+        bots,
+    }
+}
+
+/// Models `CommandBufferExecutePending` (`0x123c80`): splits buffered commands at unquoted
+/// `;` or `\n`, removes each executed prefix from `buffer`, and stops early if `handler`
+/// returns `false` (matching `DAT_10348d84 != 0`).
+pub fn execute_pending_commands<F>(buffer: &mut Vec<u8>, mut handler: F) -> usize
+where
+    F: FnMut(&[u8]) -> bool,
+{
+    let mut executed = 0usize;
+    while !buffer.is_empty() {
+        let mut in_quotes = false;
+        let mut split_at = buffer.len();
+        for (idx, &byte) in buffer.iter().enumerate() {
+            if byte == b'"' {
+                in_quotes = !in_quotes;
+            }
+            if (!in_quotes && byte == b';') || byte == b'\n' {
+                split_at = idx;
+                break;
+            }
+        }
+        let command = buffer[..split_at].to_vec();
+        if split_at == buffer.len() {
+            buffer.clear();
+        } else {
+            buffer.drain(..=split_at);
+        }
+        executed += 1;
+        if !handler(&command) {
+            break;
+        }
+    }
+    executed
+}
+
 /// Models the two `0x8000`-entry fast-sqrt mantissa lookup tables initialized near the end
 /// of `CRealShineApp_mfInitialize` (`DAT_1048cc44` and `DAT_1046cc44`).
 pub fn build_fast_sqrt_tables() -> (Vec<u32>, Vec<u32>) {
@@ -1968,7 +2098,25 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     // CheckHiredTeamDisc (0x1013d370) is intentionally bypassed, matching SHINE_SKIP_CD_CHECK.
     let _startup_commands = enumerate_startup_commands(&selected_profile);
     let _device_selection = select_system_devices(&selected_profile, &initializer.arguments);
-    Err(StartupError::MissingSystemDevices { profile: name, dedicated })
+    if !dedicated {
+        let _sound = initialize_sound_config(&selected_profile);
+        let _cd_audio = initialize_cd_audio_config(&initializer.arguments);
+    }
+    let _map_noareas = register_map_noareas_variable();
+    if !dedicated {
+        let _hud = plan_hud_resources();
+        let interface_ini = std::fs::read("Interface.ini").ok();
+        let bots_ini = std::fs::read("bots.ini").ok();
+        let _menu = initialize_menu_system(
+            interface_ini.as_deref(),
+            bots_ini.as_deref(),
+            &selected_profile,
+        );
+    }
+    let _ui_state = update_ui_state_after_movie(!dedicated, 0, false, 0);
+    let _sqrt_tables = build_fast_sqrt_tables();
+    let _intro_movies = select_intro_movies(&selected_profile, dedicated);
+    Err(StartupError::MissingMainLoop { profile: name, dedicated })
 }
 
 #[cfg(test)]
@@ -2499,5 +2647,40 @@ mod tests {
         let strings = initialize_localization(&profile, Ok(&bytes), &mut names).unwrap();
         let id = names.find_or_add(b"Desktop", 0).unwrap() as usize;
         assert_eq!(strings.values[id].as_deref(), Some(&b"Hired Team: Trial 1.0g"[..]));
+    }
+
+    #[test]
+    fn menu_system_and_bot_definitions_match_dll_defaults() {
+        let interface_ini = b"[Standart]\nCS=40\nOO=200\n";
+        let bots_ini = b"[Bots]\nTotalBots=12\n[Bot0]\nName=Alpha\nRunName=alpha\nDesc=Scout\nPicture=p0\nEasy=1\nMedium=2\nHard=3\n";
+        let profile = Config::parse_text(b"[p41]\nName=CustomCon\n").unwrap();
+        let state = initialize_menu_system(Some(interface_ini), Some(bots_ini), &profile);
+        assert!(state.initialized);
+        assert_eq!((state.cs, state.os, state.co, state.oo, state.qs, state.qo), (40, 60, 71, 200, 60, 71));
+        assert_eq!(state.console_name, b"CustomCon");
+        assert_eq!(state.receiver_size, 0x688);
+        assert_eq!(state.receiver_tint, [1.0, 1.0, 1.0, 1.0]);
+        assert_eq!(state.total_bots, 12);
+        assert_eq!(state.bots.len(), 10);
+        assert_eq!(state.bots[0].name, b"Alpha");
+        assert_eq!(state.bots[0].hard, b"3");
+
+        let default_state = initialize_menu_system(None, None, &Config::parse_text(b"").unwrap());
+        assert_eq!((default_state.cs, default_state.os, default_state.co, default_state.oo, default_state.qs, default_state.qo), (60, 60, 71, 141, 60, 71));
+        assert_eq!(default_state.console_name, b"Comnsole");
+        assert!(default_state.bots.is_empty());
+    }
+
+    #[test]
+    fn command_buffer_executes_unquoted_semicolons_and_newlines() {
+        let mut buf = b"echo \"a;b\";next\nstop;after".to_vec();
+        let mut ran = Vec::new();
+        let count = execute_pending_commands(&mut buf, |cmd| {
+            ran.push(cmd.to_vec());
+            cmd != b"stop"
+        });
+        assert_eq!(count, 3);
+        assert_eq!(ran, vec![b"echo \"a;b\"".to_vec(), b"next".to_vec(), b"stop".to_vec()]);
+        assert_eq!(buf, b"after");
     }
 }

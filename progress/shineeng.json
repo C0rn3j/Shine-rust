@@ -911,6 +911,30 @@
       "rust": ["src/native_startup.rs::initialize_client"],
       "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
       "notes": "Models the 9 cl_* movement console variable defaults and flags."
+    },
+    "0x38a80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_menu_system"],
+      "evidence": ["src/native_startup.rs::menu_system_and_bot_definitions_match_dll_defaults", "tests/native_launch.rs"],
+      "notes": "Models Interface.ini [Standart] layout constants, [p41] Name console receiver configuration, and UILoadBotDefinitions; full UI window tree widgets remain unmodeled."
+    },
+    "0x2db30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::load_bot_definitions"],
+      "evidence": ["src/native_startup.rs::menu_system_and_bot_definitions_match_dll_defaults"],
+      "notes": "Models bots.ini [Bots] TotalBots (capped at 10) and Bot%i Name/RunName/Desc/Picture/Easy/Medium/Hard fields."
+    },
+    "0x123c80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::execute_pending_commands"],
+      "evidence": ["src/native_startup.rs::command_buffer_executes_unquoted_semicolons_and_newlines"],
+      "notes": "Models CommandBufferExecutePending splitting at unquoted semicolons or newlines and stopping on abort flag."
     }
   },
   "structs": {}
