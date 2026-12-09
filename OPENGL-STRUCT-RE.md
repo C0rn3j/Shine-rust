@@ -458,8 +458,8 @@ batch colors with opaque white for RGB mode zero and leaves alpha opaque for
 alpha mode zero. The supported scripted base layers therefore use white in the
 preview; direct-image fallback still uses approximate vertex colors. This is
 static evidence, not an in-game comparison. The extracted map test
-classifies 21 direct, 4782 supported scripted, 112 flare-omitted fallbacks,
-and 660 unsupported scripted
+classifies 21 direct, 4782 supported scripted, 198 omitted zero-alpha clip
+records, 112 flare-omitted fallbacks, and 462 unsupported scripted
 texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives
 in that subset are accepted as approximations, not fully implemented. It skips
 other script-defined and flag-4 materials, substitutes
@@ -468,6 +468,12 @@ lightmap composition with a second multiplicative pass. It does not implement
 dynamic styles or original effectors, and does not
 discover the renderer's real overbright settings. It is not a DLL-equivalent
 rendering path and has not been runtime-verified.
+
+The extracted `T00/CLIP` script uses `SRC_ALPHA ONE_MINUS_SRC_ALPHA` with
+fixed alpha zero and a separate `NoPortalBlend` setting. The preview omits
+this exact script instead of drawing unsupported fallback geometry. This is a
+visual approximation: portal handling and its original depth effects are not
+implemented.
 
 The bounded `TransHole` pattern draws the diffuse texture with alpha test
 `GEQUAL 0.5` and depth writes, then applies the lightmap with depth `EQUAL`.

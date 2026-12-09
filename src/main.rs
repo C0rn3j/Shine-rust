@@ -2075,6 +2075,7 @@ struct OwnedRendererModel {
     slv_lightmap_handles: Vec<u32>,
     slv_lightmap_upload_attempted: bool,
     slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool, bool)>>,
+    slv_invisible_materials: Vec<bool>,
     slv_material_upload_attempted: bool,
     published_address: u32,
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
@@ -3863,6 +3864,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 slv_lightmap_handles: Vec::new(),
                 slv_lightmap_upload_attempted: false,
                 slv_material_handles: Vec::new(),
+                slv_invisible_materials: Vec::new(),
                 slv_material_upload_attempted: false,
                 published_address: null_addr,
                 _inline_storage: None,
@@ -4027,7 +4029,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_COUNT = (index + 1) as u32;
         storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, sma_actions, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
             slv_lightmap_handles: Vec::new(), slv_lightmap_upload_attempted: false,
-            slv_material_handles: Vec::new(), slv_material_upload_attempted: false,
+            slv_material_handles: Vec::new(), slv_invisible_materials: Vec::new(), slv_material_upload_attempted: false,
             published_address: addr, _inline_storage: inline_storage });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
@@ -4545,10 +4547,18 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let data = directory.parent().ok_or("texture directory has no parent")?;
                                     let scripts = shine_launcher::rendogl::effector::EffectorScriptIndex::scan_directory(data)?;
                                     let mut handles = Vec::with_capacity(geometry.texture_info.len());
+                                    let mut invisible = Vec::with_capacity(geometry.texture_info.len());
                                     let mut resolved = std::collections::HashMap::<Vec<u8>, Option<(u32, i32, i32)>>::new();
                                     let mut omitted_flares = 0usize;
                                     for info in &geometry.texture_info {
                                         let script = std::str::from_utf8(&info.name).ok().and_then(|name| scripts.get(name));
+                                        let is_invisible = info.flags & 4 == 0 && script.is_some_and(
+                                            shine_launcher::rendogl::resource::invisible_clip_wall_script);
+                                        invisible.push(is_invisible);
+                                        if is_invisible {
+                                            handles.push(None);
+                                            continue;
+                                        }
                                         let material = if info.flags & 4 != 0 { None }
                                             else if let Some(script) = script {
                                                 shine_launcher::rendogl::resource::wall_script_texture(script)
@@ -4590,16 +4600,17 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         };
                                         handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout, script.is_some())));
                                     }
-                                    Ok::<_, String>((handles, omitted_flares))
+                                    Ok::<_, String>((handles, invisible, omitted_flares))
                                 });
                                 match result {
-                                    Ok((handles, omitted_flares)) => {
-                                        log(&format!("Rust renderer: SLV wall textures {}/{} resolved; complex materials skipped",
-                                            handles.iter().flatten().count(), handles.len()));
+                                    Ok((handles, invisible, omitted_flares)) => {
+                                        log(&format!("Rust renderer: SLV wall textures {}/{} resolved; {} invisible clip records omitted; complex materials skipped",
+                                            handles.iter().flatten().count(), handles.len(), invisible.iter().filter(|&&value| value).count()));
                                         if omitted_flares != 0 {
                                             log(&format!("Rust renderer: {omitted_flares} wall material records omit unsupported flare effects"));
                                         }
                                         model.slv_material_handles = handles;
+                                        model.slv_invisible_materials = invisible;
                                     }
                                     Err(error) => log(&format!("Rust renderer: wall material preparation failed: {error}")),
                                 }
@@ -4627,7 +4638,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 model.slv_lightmaps.clear();
                             }
                             if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
-                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_material_handles,
+                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_material_handles, &model.slv_invisible_materials,
                                 &model.slv_lightmap_handles) {
                                 log(&format!("Rust renderer: SLV preview failed: {error}"));
                             } else {

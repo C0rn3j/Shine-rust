@@ -130,6 +130,9 @@ shipped `TransHole` alpha-tested diffuse/lightmap pattern.
 Accepted scripted base layers use white identity color instead of tinting their
 diffuse textures by SLV vertex colors; direct-image fallback color remains an
 approximation.
+The exact zero-alpha `T00/CLIP` script is omitted from the preview instead of
+being drawn as an opaque fallback; portal and original depth behavior remain
+unimplemented.
 For a limited fixed-flare script, the wall layers render without the flare;
 the omitted effect is logged.
 

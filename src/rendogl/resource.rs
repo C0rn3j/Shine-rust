@@ -53,6 +53,21 @@ pub fn direct_wall_texture_name(name: &[u8], flags: u32, has_script: bool) -> Op
     normalize_archive_texture_name(name)
 }
 
+/// Exact invisible clip effect observed in the extracted enter map. The
+/// preview omits its geometry rather than drawing a solid fallback. This does
+/// not implement portal-specific blending or claim original depth behavior.
+pub fn invisible_clip_wall_script(tokens: &[String]) -> bool {
+    let t: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let ["shinemap", "(", "nolightmap", ")", "params", "(", "nospots", ")",
+        "layer", "0", "(", "map", "=", name, "blend", blend,
+        "noportalblend", portal_blend, "alphagen", "fixed", "(", alpha, ")", ")"] = t.as_slice()
+        else { return false; };
+    name.eq_ignore_ascii_case("t00/clip")
+        && blend.split_whitespace().eq(["src_alpha", "one_minus_src_alpha"])
+        && portal_blend.split_whitespace().eq(["dst_color", "zero"])
+        && alpha.parse::<f32>().is_ok_and(|value| value == 0.0)
+}
+
 /// Conservative preview of one opaque static map. A small subset of Params
 /// affects unsupported rendering features, so accepting it is an approximation.
 pub fn simple_wall_script_texture(tokens: &[String]) -> Option<Vec<u8>> {
@@ -644,6 +659,16 @@ mod tests {
         assert_eq!(direct_wall_texture_name(b"T00/wall", 4, false), None);
         assert_eq!(direct_wall_texture_name(b"T00/wall", 0, true), None);
         assert_eq!(direct_wall_texture_name(b"../wall", 0, false), None);
+    }
+
+    #[test]
+    fn invisible_clip_requires_exact_zero_alpha_script() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let script = "ShineMap ( NoLightmap ) Params ( NoSpots ) Layer '0' ( Map = t00/clip Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' NoPortalBlend 'DST_COLOR ZERO' AlphaGen 'Fixed' ( 0 ) )";
+        assert!(invisible_clip_wall_script(&tokens(script)));
+        assert!(!invisible_clip_wall_script(&tokens(&script.replace("( 0 )", "( 0.1 )"))));
+        assert!(!invisible_clip_wall_script(&tokens(&script.replace("t00/clip", "t00/wall"))));
+        assert!(!invisible_clip_wall_script(&tokens(&script.replace("NoSpots", "NoSpots Portal"))));
     }
 
     #[test]
