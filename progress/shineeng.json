@@ -958,7 +958,31 @@
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::run_engine_frame"],
       "evidence": ["src/native_startup.rs::display_mode_mci_and_engine_frame_step_match_dll"],
-      "notes": "Models CRealShineApp::Frame orchestration of FrameTimer, command buffer execution, display-mode normalization, total time, and MCI volume; network/server/client frame ticks remain unmodeled."
+      "notes": "Models CRealShineApp::Frame orchestration of FrameTimer, input dispatch, command buffer execution, display-mode normalization, scheduled network callbacks, client frame, total time, and MCI volume; server frame tick remains unmodeled."
+    },
+    "0x5ccc0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::dispatch_queued_input_events"],
+      "evidence": ["src/native_startup.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"],
+      "notes": "Models InputDispatchQueuedEvents 256-entry ring buffer drain, console/command-menu/menu/gameplay routing, digit-key inhibition, and binding modifier mask checks."
+    },
+    "0x2d20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::run_scheduled_network_callbacks"],
+      "evidence": ["src/native_startup.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"],
+      "notes": "Models NetworkRunScheduledCallbacks due-time callback draining and master-list poll gating."
+    },
+    "0x1a8a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::run_client_frame_and_poll_server"],
+      "evidence": ["src/native_startup.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"],
+      "notes": "Models ClientRunFrameAndPollServer time advance, 5-strike server timeout disconnect, demo timestamp advance, and frame counter; raw packet parsing and ClientGameUpdateFrame remain unmodeled."
     }
   },
   "structs": {}

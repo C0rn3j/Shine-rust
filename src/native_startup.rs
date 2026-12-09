@@ -1795,6 +1795,278 @@ where
     executed
 }
 
+/// Active input routing mode (`DAT_10176be4`) for `InputDispatchQueuedEvents` (`0x5ccc0`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputMode {
+    Gameplay,
+    Console,
+    Menu,
+    CommandMenu,
+}
+
+/// Queued input event stored in the 256-entry ring buffer of `InputDispatchQueuedEvents` (`0x5ccc0`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QueuedInputEvent {
+    KeyDown { key: u32, modifiers: u32 },
+    KeyUp { key: u32, modifiers: u32 },
+    MouseMove { dx: i32, dy: i32 },
+    MouseButtonDown { x: i32, y: i32, button: u32, modifiers: u32 },
+    MouseButtonUp { x: i32, y: i32, button: u32, modifiers: u32 },
+    WheelDown { x: i32, y: i32, wheel: u32 },
+    WheelUp { x: i32, y: i32, wheel: u32 },
+    Char { ch: u32 },
+}
+
+/// Action emitted by `dispatch_queued_input_events` (`0x5ccc0`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DispatchedInputAction {
+    ConsoleKey(u32),
+    ToggleConsole,
+    CommandMenuKey { key: u32, modifiers: u32, pressed: bool },
+    MenuKey { key: u32, modifiers: u32 },
+    MenuChar(u32),
+    MenuPointerMove { x: i32, y: i32 },
+    MenuPointerPress { x: i32, y: i32, button: u32 },
+    MenuPointerRelease { x: i32, y: i32, button: u32 },
+    MouseMotionAxes { dx: i32, dy: i32 },
+    Binding { slot: usize, pressed: bool },
+    AlternateBinding { slot: usize, x: i32, y: i32, pressed: bool },
+}
+
+/// 256-slot input event ring buffer modeled after `InputDispatchQueuedEvents` (`0x5ccc0`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InputEventQueue {
+    pub events: Vec<QueuedInputEvent>,
+    pub mode: InputMode,
+    pub dedicated: bool,
+    pub menu_state: i32,
+    pub console_toggle_key: Option<u32>,
+    pub inhibit_digit_keys: bool,
+}
+
+impl Default for InputEventQueue {
+    fn default() -> Self {
+        Self {
+            events: Vec::new(),
+            mode: InputMode::Gameplay,
+            dedicated: false,
+            menu_state: 0,
+            console_toggle_key: None,
+            inhibit_digit_keys: false,
+        }
+    }
+}
+
+/// Models `InputDispatchQueuedEvents` (`0x5ccc0`): drains up to 256 queued events and
+/// routes them according to `mode` (`Console`, `CommandMenu`, `Menu`, or `Gameplay`)
+/// and binding modifier masks (`mod_mask == 0 || (mod_mask & 8) != 0 || (mod_mask & 7) == modifiers`).
+pub fn dispatch_queued_input_events(
+    queue: &mut InputEventQueue,
+    bindings: &[(usize, u32)],
+) -> Vec<DispatchedInputAction> {
+    if queue.dedicated {
+        queue.events.clear();
+        return Vec::new();
+    }
+    if queue.menu_state >= 1 && queue.menu_state != 4 {
+        return Vec::new();
+    }
+    let mut actions = Vec::new();
+    let drained: Vec<_> = queue.events.drain(..queue.events.len().min(0x100)).collect();
+    for event in drained {
+        match queue.mode {
+            InputMode::Console => {
+                if let QueuedInputEvent::KeyDown { key, .. } = event {
+                    if queue.console_toggle_key == Some(key) {
+                        actions.push(DispatchedInputAction::ToggleConsole);
+                    } else {
+                        actions.push(DispatchedInputAction::ConsoleKey(key));
+                    }
+                }
+            }
+            InputMode::CommandMenu => match event {
+                QueuedInputEvent::KeyDown { key, modifiers } => {
+                    actions.push(DispatchedInputAction::CommandMenuKey { key, modifiers, pressed: true });
+                }
+                QueuedInputEvent::KeyUp { key, modifiers } => {
+                    actions.push(DispatchedInputAction::CommandMenuKey { key, modifiers, pressed: false });
+                }
+                _ => {}
+            },
+            InputMode::Menu => match event {
+                QueuedInputEvent::KeyDown { key, modifiers } => {
+                    actions.push(DispatchedInputAction::MenuKey { key, modifiers });
+                }
+                QueuedInputEvent::Char { ch } => {
+                    actions.push(DispatchedInputAction::MenuChar(ch));
+                }
+                QueuedInputEvent::MouseMove { dx, dy } => {
+                    actions.push(DispatchedInputAction::MenuPointerMove { x: dx, y: dy });
+                }
+                QueuedInputEvent::MouseButtonDown { x, y, button, .. } => {
+                    actions.push(DispatchedInputAction::MenuPointerPress { x, y, button });
+                }
+                QueuedInputEvent::MouseButtonUp { x, y, button, .. } => {
+                    actions.push(DispatchedInputAction::MenuPointerRelease { x, y, button });
+                }
+                QueuedInputEvent::WheelDown { x, y, wheel } => {
+                    actions.push(DispatchedInputAction::MenuPointerPress { x, y, button: wheel });
+                }
+                _ => {}
+            },
+            InputMode::Gameplay => match event {
+                QueuedInputEvent::KeyDown { key, modifiers } => {
+                    if !queue.inhibit_digit_keys || !(0x31..=0x39).contains(&key) {
+                        let slot = key as usize;
+                        for &(b_slot, mod_mask) in bindings {
+                            if b_slot == slot && (mod_mask == 0 || (mod_mask & 8) != 0 || (mod_mask & 7) == modifiers) {
+                                actions.push(DispatchedInputAction::Binding { slot, pressed: true });
+                            }
+                        }
+                    }
+                }
+                QueuedInputEvent::KeyUp { key, .. } => {
+                    let slot = key as usize;
+                    if bindings.iter().any(|&(b_slot, _)| b_slot == slot) {
+                        actions.push(DispatchedInputAction::Binding { slot, pressed: false });
+                    }
+                }
+                QueuedInputEvent::MouseMove { dx, dy } => {
+                    actions.push(DispatchedInputAction::MouseMotionAxes { dx, dy });
+                }
+                QueuedInputEvent::MouseButtonDown { button, modifiers, .. } => {
+                    let slot = button as usize + 0x403;
+                    for &(b_slot, mod_mask) in bindings {
+                        if b_slot == slot && (mod_mask == 0 || (mod_mask & 8) != 0 || (mod_mask & 7) == modifiers) {
+                            actions.push(DispatchedInputAction::Binding { slot, pressed: true });
+                        }
+                    }
+                }
+                QueuedInputEvent::MouseButtonUp { button, .. } => {
+                    let slot = button as usize + 0x403;
+                    if bindings.iter().any(|&(b_slot, _)| b_slot == slot) {
+                        actions.push(DispatchedInputAction::Binding { slot, pressed: false });
+                    }
+                }
+                QueuedInputEvent::WheelDown { x, y, wheel } => {
+                    let slot = wheel as usize + 0x406;
+                    if bindings.iter().any(|&(b_slot, _)| b_slot == slot) {
+                        actions.push(DispatchedInputAction::AlternateBinding { slot, x, y, pressed: true });
+                    }
+                }
+                QueuedInputEvent::WheelUp { x, y, wheel } => {
+                    let slot = wheel as usize + 0x406;
+                    if bindings.iter().any(|&(b_slot, _)| b_slot == slot) {
+                        actions.push(DispatchedInputAction::AlternateBinding { slot, x, y, pressed: false });
+                    }
+                }
+                QueuedInputEvent::Char { .. } => {}
+            },
+        }
+    }
+    actions
+}
+
+/// Scheduled callback entry for `NetworkRunScheduledCallbacks` (`0x2d20`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScheduledNetCallback {
+    pub due_time: f64,
+    pub id: u32,
+}
+
+/// Models `NetworkRunScheduledCallbacks` (`0x2d20`): fires all callbacks whose
+/// `due_time <= now` in order, removes them from `callbacks`, and reports whether
+/// `NetworkPollMasterListScheduled` should run (`master_poll_enabled && !server_active`).
+pub fn run_scheduled_network_callbacks(
+    now: f64,
+    callbacks: &mut Vec<ScheduledNetCallback>,
+    master_poll_enabled: bool,
+    server_active: bool,
+) -> (Vec<u32>, bool) {
+    let mut fired = Vec::new();
+    let mut remaining = Vec::with_capacity(callbacks.len());
+    for cb in callbacks.drain(..) {
+        if cb.due_time <= now {
+            fired.push(cb.id);
+        } else {
+            remaining.push(cb);
+        }
+    }
+    *callbacks = remaining;
+    (fired, master_poll_enabled && !server_active)
+}
+
+/// Outcome of `run_client_frame_and_poll_server` (`0x1a8a0`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClientFrameOutcome {
+    Updated { timed_out_warning: bool },
+    TimedOutDisconnect,
+}
+
+/// Client frame state tracked by `ClientRunFrameAndPollServer` (`0x1a8a0`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClientFrameState {
+    pub client_mode: i32,
+    pub game_state: i32,
+    pub client_time: f32,
+    pub last_server_packet_time: f32,
+    pub timeout_threshold: f32,
+    pub timeout_count: i32,
+    pub demo_playback: bool,
+    pub demo_frame: i32,
+    pub demo_base_time: f32,
+    pub demo_time: f32,
+    pub frame_count: u32,
+}
+
+impl Default for ClientFrameState {
+    fn default() -> Self {
+        Self {
+            client_mode: 0,
+            game_state: 0,
+            client_time: 0.0,
+            last_server_packet_time: 0.0,
+            timeout_threshold: 10.0,
+            timeout_count: 0,
+            demo_playback: false,
+            demo_frame: 0,
+            demo_base_time: 0.0,
+            demo_time: 0.0,
+            frame_count: 0,
+        }
+    }
+}
+
+/// Models `ClientRunFrameAndPollServer` (`0x1a8a0`): advances `client_time`, tracks
+/// server timeout warnings (disconnecting after more than 5 consecutive timeouts),
+/// updates demo playback timestamps (`demo_frame * 0.05 + demo_base_time`), and
+/// increments `frame_count`.
+pub fn run_client_frame_and_poll_server(
+    state: &mut ClientFrameState,
+    dt: f32,
+) -> ClientFrameOutcome {
+    state.client_time += dt;
+    let mut timed_out_warning = false;
+    if state.client_mode == 2
+        && state.game_state >= 3
+        && (state.client_time - state.last_server_packet_time) > state.timeout_threshold
+    {
+        state.timeout_count += 1;
+        if state.timeout_count > 5 {
+            return ClientFrameOutcome::TimedOutDisconnect;
+        }
+        timed_out_warning = true;
+    } else {
+        state.timeout_count = 0;
+    }
+    if state.demo_playback && state.game_state == 4 {
+        state.demo_frame += 1;
+        state.demo_time = (state.demo_frame as f32) * 0.05 + state.demo_base_time;
+    }
+    state.frame_count = state.frame_count.wrapping_add(1);
+    ClientFrameOutcome::Updated { timed_out_warning }
+}
+
 /// Video display mode state tracked by `VideoApplyChangedDisplayMode` (`0x13dc40`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VideoDisplayModeState {
@@ -1940,8 +2212,11 @@ pub fn update_mci_volume_and_playback(
 #[derive(Debug, Clone, PartialEq)]
 pub struct EngineFrameState {
     pub timer: FrameTimer,
+    pub input_queue: InputEventQueue,
     pub command_buffer: Vec<u8>,
     pub display_mode: VideoDisplayModeState,
+    pub net_callbacks: Vec<ScheduledNetCallback>,
+    pub client: ClientFrameState,
     pub mci: MciPlaybackState,
     pub total_time: f64,
     pub frame_count: u32,
@@ -1949,9 +2224,10 @@ pub struct EngineFrameState {
     pub dedicated: bool,
 }
 
-/// Models one tick of `CRealShineApp::Frame` (`0x13d710`): steps `FrameTimer`, drains
-/// pending commands, applies display-mode changes, updates total time and MCI volume,
-/// and increments `frame_count`. Returns `true` if a frame executed.
+/// Models one tick of `CRealShineApp::Frame` (`0x13d710`): steps `FrameTimer`, dispatches
+/// queued input events, drains pending commands, applies display-mode changes, runs
+/// scheduled network callbacks, updates total time, runs client frame when not dedicated,
+/// updates MCI volume, and increments `frame_count`. Returns `true` if a frame executed.
 pub fn run_engine_frame<F>(
     state: &mut EngineFrameState,
     elapsed_seconds: f64,
@@ -1967,9 +2243,14 @@ where
     let Some(dt) = state.timer.step(elapsed_seconds, state.dedicated, cap_active, max_fps, override_fps) else {
         return false;
     };
+    dispatch_queued_input_events(&mut state.input_queue, &[]);
     execute_pending_commands(&mut state.command_buffer, command_handler);
     apply_changed_display_mode(&mut state.display_mode);
+    run_scheduled_network_callbacks(state.total_time, &mut state.net_callbacks, false, state.server_active);
     state.total_time += dt;
+    if !state.dedicated {
+        run_client_frame_and_poll_server(&mut state.client, dt as f32);
+    }
     update_mci_volume_and_playback(&mut state.mci, target_cd_volume);
     state.frame_count = state.frame_count.wrapping_add(1);
     true
@@ -2882,8 +3163,11 @@ mod tests {
 
         let mut frame = EngineFrameState {
             timer: FrameTimer::new(),
+            input_queue: InputEventQueue::default(),
             command_buffer: b"echo hi".to_vec(),
             display_mode: mode,
+            net_callbacks: vec![ScheduledNetCallback { due_time: 0.0, id: 7 }],
+            client: ClientFrameState::default(),
             mci: MciPlaybackState {
                 initialized: true,
                 last_volume: 1.0,
@@ -2901,8 +3185,56 @@ mod tests {
             true
         }));
         assert_eq!(ran, vec![b"echo hi".to_vec()]);
+        assert!(frame.net_callbacks.is_empty());
         assert_eq!(frame.frame_count, 1);
         assert_eq!(frame.mci.last_volume, 0.1);
         assert!(frame.total_time > 0.0);
+    }
+
+    #[test]
+    fn input_dispatch_net_callbacks_and_client_frame_match_dll() {
+        let mut queue = InputEventQueue {
+            events: vec![
+                QueuedInputEvent::KeyDown { key: 0x31, modifiers: 0 },
+                QueuedInputEvent::MouseButtonDown { x: 1, y: 2, button: 0, modifiers: 2 },
+                QueuedInputEvent::MouseMove { dx: 5, dy: -3 },
+            ],
+            inhibit_digit_keys: true,
+            ..InputEventQueue::default()
+        };
+        let actions = dispatch_queued_input_events(&mut queue, &[(0x31, 0), (0x403, 2)]);
+        assert_eq!(
+            actions,
+            vec![
+                DispatchedInputAction::Binding { slot: 0x403, pressed: true },
+                DispatchedInputAction::MouseMotionAxes { dx: 5, dy: -3 },
+            ]
+        );
+
+        let mut cbs = vec![
+            ScheduledNetCallback { due_time: 1.0, id: 1 },
+            ScheduledNetCallback { due_time: 3.0, id: 2 },
+        ];
+        let (fired, poll) = run_scheduled_network_callbacks(2.0, &mut cbs, true, false);
+        assert_eq!(fired, vec![1]);
+        assert!(poll);
+        assert_eq!(cbs.len(), 1);
+
+        let mut client = ClientFrameState {
+            client_mode: 2,
+            game_state: 3,
+            timeout_threshold: 0.25,
+            ..ClientFrameState::default()
+        };
+        for _ in 0..5 {
+            assert_eq!(
+                run_client_frame_and_poll_server(&mut client, 0.5),
+                ClientFrameOutcome::Updated { timed_out_warning: true }
+            );
+        }
+        assert_eq!(
+            run_client_frame_and_poll_server(&mut client, 0.5),
+            ClientFrameOutcome::TimedOutDisconnect
+        );
     }
 }
