@@ -71,7 +71,7 @@ struct Message {
 }
 
 #[link(name = "user32")]
-extern "system" {
+unsafe extern "system" {
     fn RegisterClassA(class: *const WndClass) -> u16;
     fn UnregisterClassA(name: *const c_char, instance: Handle) -> i32;
     fn CreateWindowExA(ex: u32, class: *const c_char, title: *const c_char,
@@ -92,14 +92,14 @@ extern "system" {
 }
 
 #[link(name = "gdi32")]
-extern "system" {
+unsafe extern "system" {
     fn ChoosePixelFormat(dc: Handle, format: *const PixelFormat) -> i32;
     fn SetPixelFormat(dc: Handle, index: i32, format: *const PixelFormat) -> i32;
     fn SwapBuffers(dc: Handle) -> i32;
 }
 
 #[link(name = "kernel32")]
-extern "system" {
+unsafe extern "system" {
     fn GetModuleHandleA(name: *const c_char) -> Handle;
     fn LoadLibraryA(name: *const c_char) -> Handle;
     fn FreeLibrary(module: Handle) -> i32;
@@ -1153,7 +1153,7 @@ impl WindowContext {
             let address = GetProcAddress(self.module, name.as_ptr().cast());
             if address.is_null() { Err(format!("missing GL export {}", String::from_utf8_lossy(&name[..name.len()-1]))) } else { Ok(address) }
         };
-        let gen: unsafe extern "system" fn(i32, *mut u32) = std::mem::transmute(symbol(b"glGenTextures\0")?);
+        let gen_textures: unsafe extern "system" fn(i32, *mut u32) = std::mem::transmute(symbol(b"glGenTextures\0")?);
         let bind: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBindTexture\0")?);
         let parameter: unsafe extern "system" fn(u32, u32, i32) = std::mem::transmute(symbol(b"glTexParameteri\0")?);
         let image: unsafe extern "system" fn(u32, i32, i32, i32, i32, i32, u32, u32, *const c_void) =
@@ -1166,7 +1166,7 @@ impl WindowContext {
         let mut previous = 0i32;
         get_integer(0x8069, &mut previous);
         let mut texture = 0u32;
-        gen(1, &mut texture);
+        gen_textures(1, &mut texture);
         if texture == 0 { return Err("glGenTextures returned zero".into()); }
         bind(0x0de1, texture);
         parameter(0x0de1, 0x2801, 0x2601);
@@ -1334,7 +1334,7 @@ impl WindowContext {
 }
 
 #[link(name = "kernel32")]
-extern "system" {
+unsafe extern "system" {
     fn GetCurrentProcess() -> Handle;
     fn ReadProcessMemory(process: Handle, address: *const c_void, buffer: *mut c_void, size: usize, read: *mut usize) -> i32;
     fn WriteProcessMemory(process: Handle, address: *mut c_void, buffer: *const c_void, size: usize, written: *mut usize) -> i32;
@@ -1535,7 +1535,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         }
     }
     super::log("Rust renderer: core GL state and configured texture parameters verified (registry, caches and extensions pending)");
-    let gen: unsafe extern "system" fn(i32, *mut u32) = std::mem::transmute(symbol(b"glGenTextures\0")?);
+    let gen_textures: unsafe extern "system" fn(i32, *mut u32) = std::mem::transmute(symbol(b"glGenTextures\0")?);
     let bind: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBindTexture\0")?);
     let parameter: unsafe extern "system" fn(u32, u32, i32) = std::mem::transmute(symbol(b"glTexParameteri\0")?);
     let image: unsafe extern "system" fn(u32, i32, i32, i32, i32, i32, u32, u32, *const c_void) =
@@ -1562,7 +1562,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     };
     let pixels = shine_launcher::renderer::fog::generate_fog_rgba();
     let mut texture = 0u32;
-    gen(1, &mut texture);
+    gen_textures(1, &mut texture);
     if texture == 0 { return Err("glGenTextures returned zero for fog image".into()); }
     state.diagnostic_texture = texture;
     state.delete_texture = Some(delete);

@@ -162,7 +162,7 @@ struct SdlAudioSpec {
 
 #[cfg(target_os = "linux")]
 #[link(name = "SDL3")]
-extern "C" {
+unsafe extern "C" {
     fn SDL_Init(flags: u32) -> bool;
     fn SDL_Quit();
     fn SDL_GetError() -> *const c_char;
@@ -197,7 +197,7 @@ mod win_sdl3 {
     use std::sync::OnceLock;
 
     #[link(name = "kernel32")]
-    extern "system" {
+    unsafe extern "system" {
         fn LoadLibraryA(lp_lib_file_name: *const c_char) -> *mut c_void;
         fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const c_char) -> *mut c_void;
     }
@@ -401,7 +401,7 @@ unsafe fn SDL_DestroyAudioStream(stream: *mut c_void) {
 
 #[cfg_attr(target_os = "linux", link(name = "GL"))]
 #[cfg_attr(target_os = "windows", link(name = "opengl32"))]
-extern "system" {
+unsafe extern "system" {
     fn glViewport(x: c_int, y: c_int, width: c_int, height: c_int);
     fn glClearColor(red: f32, green: f32, blue: f32, alpha: f32);
     fn glClear(mask: u32);
@@ -1271,7 +1271,7 @@ fn format_local_hhmmss() -> String {
         tm_hour: c_int,
         _rest: [c_int; 6],
     }
-    extern "C" {
+    unsafe extern "C" {
         fn time(t: *mut i64) -> i64;
         fn localtime(t: *const i64) -> *const CTm;
     }
@@ -2106,7 +2106,7 @@ impl Sdl3Window {
                 self.push_console_line("Not in a map.".to_string());
             }
         } else if lower == "respawn" || lower == "spawn" {
-            if let (Some(ref map), Some(ref mut sess)) = (&self.active_map, &mut self.game_session) {
+            if let (Some(map), Some(sess)) = (&self.active_map, &mut self.game_session) {
                 sess.feet_pos = map.spawn_pos;
                 sess.velocity = [0.0; 3];
                 sess.on_ground = false;
@@ -2483,7 +2483,7 @@ impl Sdl3Window {
         let sprint = self.keys_held.contains(&SDLK_LSHIFT) || self.keys_held.contains(&SDLK_RSHIFT);
         let yaw_rad = self.cam_yaw.to_radians();
 
-        if let (Some(ref mut map), Some(ref mut sess)) = (&mut self.active_map, &mut self.game_session) {
+        if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
             if sess.noclip {
                 let speed = if sprint { 900.0 } else { 360.0 } * dt;
                 let pitch_rad = self.cam_pitch.to_radians();

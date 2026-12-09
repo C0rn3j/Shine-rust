@@ -1467,7 +1467,7 @@ struct StartupInfoA {
 }
 
 #[link(name = "kernel32")]
-extern "system" {
+unsafe extern "system" {
     fn GetCommandLineA() -> *mut c_char;
     fn GetModuleHandleA(name: *const c_char) -> Handle;
     fn GetStartupInfoA(info: *mut StartupInfoA);
@@ -1490,18 +1490,18 @@ extern "system" {
 }
 
 #[link(name = "msvcrt")]
-extern "C" {
+unsafe extern "C" {
     fn _stricmp(a: *const c_char, b: *const c_char) -> i32;
     fn _snprintf(dest: *mut c_char, size: usize, format: *const c_char, ...) -> i32;
 }
 
 #[link(name = "winmm")]
-extern "system" {
+unsafe extern "system" {
     fn timeGetTime() -> u32;
 }
 
 #[link(name = "avifil32")]
-extern "system" {
+unsafe extern "system" {
     fn AVIFileInit();
     fn AVIFileExit();
     fn AVIFileOpenA(file: *mut Handle, name: *const c_char, mode: u32, handler: Handle) -> i32;
@@ -4416,14 +4416,14 @@ unsafe extern "thiscall" fn rust_renderer_clear_resources(this: *mut c_void, fla
             guard.clear();
         }
     });
-    RUST_MODEL_TABLE.fill(0);
+    ptr::addr_of_mut!(RUST_MODEL_TABLE).write_bytes(0, 1);
     RUST_MODEL_COUNT = 0;
     RUST_OWNED_EFFECTORS.with(|slot| {
         if let Ok(mut guard) = slot.try_borrow_mut() {
             guard.clear();
         }
     });
-    RUST_EFFECTOR_TABLE.fill(0);
+    ptr::addr_of_mut!(RUST_EFFECTOR_TABLE).write_bytes(0, 1);
     RUST_EFFECTOR_HEADER.count_candidate = 0;
     let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
     let clear_textures = RUST_OWNED_TEXTURES.with(|storage| -> Result<(), String> {
@@ -6816,19 +6816,19 @@ unsafe fn install_app_init_hook(engine: Handle) -> Result<(), String> {
 
 // These callbacks are cdecl, as shown by their plain `ret` instructions.
 // Avoid I/O here: the engine may call them while the Windows loader lock is held.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn EXEget_hInstance() -> Handle {
     INSTANCE_CALLS.fetch_add(1, Ordering::Relaxed);
     INSTANCE.load(Ordering::Acquire)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn EXEget_lpCmdLine() -> *mut c_char {
     COMMAND_CALLS.fetch_add(1, Ordering::Relaxed);
     COMMAND_LINE.load(Ordering::Acquire)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn EXEget_nCmdShow() -> i32 {
     SHOW_CALLS.fetch_add(1, Ordering::Relaxed);
     SHOW.load(Ordering::Acquire)

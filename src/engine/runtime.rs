@@ -499,7 +499,7 @@ pub fn initialize_localization(
 #[cfg(windows)]
 fn startup_clock() -> u32 {
     #[link(name = "winmm")]
-    extern "system" { fn timeGetTime() -> u32; }
+    unsafe extern "system" { fn timeGetTime() -> u32; }
     unsafe { timeGetTime() }
 }
 
@@ -3054,7 +3054,7 @@ pub fn raw_command_line_disables_tcp(raw: &[u8]) -> bool {
 #[cfg(windows)]
 fn raw_process_command_line() -> Option<Vec<u8>> {
     #[link(name = "kernel32")]
-    extern "system" { fn GetCommandLineA() -> *const std::ffi::c_char; }
+    unsafe extern "system" { fn GetCommandLineA() -> *const std::ffi::c_char; }
     let ptr = unsafe { GetCommandLineA() };
     if ptr.is_null() { None } else {
         Some(unsafe { std::ffi::CStr::from_ptr(ptr) }.to_bytes().to_vec())

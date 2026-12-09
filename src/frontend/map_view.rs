@@ -41,7 +41,7 @@ const GL_PROJECTION: u32 = 0x1701;
 
 #[cfg_attr(target_os = "linux", link(name = "GL"))]
 #[cfg_attr(target_os = "windows", link(name = "opengl32"))]
-extern "system" {
+unsafe extern "system" {
     fn glViewport(x: c_int, y: c_int, width: c_int, height: c_int);
     fn glClearColor(red: f32, green: f32, blue: f32, alpha: f32);
     fn glClear(mask: u32);
