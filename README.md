@@ -127,6 +127,8 @@ direct archive-image wall materials, limited opaque single-map scripts, and
 the common `$lightmap` followed by `DST_COLOR ZERO` diffuse-layer pattern,
 limited static, alpha-blended environment overlays drawn per frame, and the
 shipped `TransHole` alpha-tested diffuse/lightmap pattern.
+The recognized cutout forms include the extracted `T00/PORTAL` material;
+actual portal rendering is still unsupported.
 Accepted scripted base layers use white identity color instead of tinting their
 diffuse textures by SLV vertex colors; direct-image fallback color remains an
 approximation.

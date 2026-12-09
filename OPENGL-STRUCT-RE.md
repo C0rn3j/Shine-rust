@@ -458,8 +458,8 @@ batch colors with opaque white for RGB mode zero and leaves alpha opaque for
 alpha mode zero. The supported scripted base layers therefore use white in the
 preview; direct-image fallback still uses approximate vertex colors. This is
 static evidence, not an in-game comparison. The extracted map test
-classifies 21 direct, 4854 supported scripted, 198 omitted zero-alpha clip
-records, 112 flare-omitted fallbacks, and 390 unsupported scripted
+classifies 21 direct, 4862 supported scripted, 198 omitted zero-alpha clip
+records, 112 flare-omitted fallbacks, and 382 unsupported scripted
 texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives
 in that subset are accepted as approximations, not fully implemented. It skips
 other script-defined and flag-4 materials, substitutes
@@ -484,6 +484,10 @@ models are drawn later and are not correctly composited through this glass.
 
 The bounded `TransHole` pattern draws the diffuse texture with alpha test
 `GEQUAL 0.5` and depth writes, then applies the lightmap with depth `EQUAL`.
+The observed LMRes 16 and 64 forms are accepted; the extracted `T00/PORTAL`
+uses the latter with `T12/empty`, whose decoded source pixels all have alpha
+below the threshold. This does not implement portal rendering or establish
+the renderer's final uploaded alpha or in-game behavior.
 `EffectorCompileLayer` (`0x2003ced0`) encodes `GE128` as `0x40000000`;
 `OpenGLApplyPackedRenderState` (`0x20055670`) maps it to that GL alpha test.
 This is recorded in Ghidra's `OGLEffectorLayerPartial.state_flags` comment.

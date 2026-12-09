@@ -173,11 +173,13 @@ pub fn environment_wall_script(tokens: &[String]) -> Option<(WallScriptTexture, 
 }
 
 /// Static masked diffuse followed by an equal-depth lightmap. This is limited
-/// to the TransHole form observed in the shipped map.
+/// to the TransHole forms observed in the shipped map. LMRes is map lighting
+/// metadata, not a change to the recognized rendering layers.
 pub fn cutout_wall_script(tokens: &[String]) -> Option<WallScriptTexture> {
     let t: Vec<&str> = tokens.iter().map(String::as_str).collect();
-    let prefix = ["shinemap", "(", "transhole", "lmres", "=", "16", "lftype", "=", "alpha", "lfperpixel", ")"];
-    if !t.starts_with(&prefix) { return None; }
+    let prefix = t.get(..11)?;
+    let ["shinemap", "(", "transhole", "lmres", "=", resolution, "lftype", "=", "alpha", "lfperpixel", ")"] = prefix else { return None; };
+    if !matches!(*resolution, "16" | "64") { return None; }
     let start = t.iter().position(|&s| s == "layer")?;
     let ["layer", "0", "(", "map", "=", name, "blend", blend,
         "alphafunc", "=", "ge128", "depthmask", "rgbgen", "=", "identity", ")",
@@ -759,6 +761,22 @@ mod tests {
         assert!(cutout_wall_script(&tokens(&script.replace("GE128", "LT128"))).is_none());
         assert!(cutout_wall_script(&tokens(&script.replace("DepthFunc = Equal", "DepthFunc = LEqual"))).is_none());
         assert!(cutout_wall_script(&tokens(&script.replace("NoSpots", "Sort = Water"))).is_none());
+        let portal = script.replace("LMRes = 16", "LMRes = 64").replace("t12/hole02n5", "t12/empty");
+        assert_eq!(cutout_wall_script(&tokens(&portal)), Some(WallScriptTexture { name: b"t12/empty".to_vec(), use_lightmap: true }));
+        assert!(cutout_wall_script(&tokens(&script.replace("LMRes = 16", "LMRes = 32"))).is_none());
+    }
+
+    #[test]
+    fn shipped_portal_cutout_when_available() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.join("Effectors").is_dir() || !data.join("Textures/T12.stx").is_file() { return; }
+        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let material = cutout_wall_script(scripts.get("T00/PORTAL").unwrap()).unwrap();
+        assert_eq!(material.name, b"t12/empty");
+        let source = load_named_texture_source(&data.join("Textures"), b"T12/empty",
+            32 * 1024 * 1024, 32 * 1024 * 1024).unwrap();
+        assert!(source.width > 0 && source.height > 0);
+        assert!(source.pixels.iter().all(|pixel| pixel[3] < 128));
     }
 
     #[test]
