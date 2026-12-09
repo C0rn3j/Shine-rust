@@ -171,6 +171,7 @@ unsafe extern "C" {
     fn SDL_CreateWindow(title: *const c_char, w: c_int, h: c_int, flags: u64) -> *mut c_void;
     fn SDL_DestroyWindow(window: *mut c_void);
     fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool;
+    fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool;
     fn SDL_SetWindowRelativeMouseMode(window: *mut c_void, enabled: bool) -> bool;
     fn SDL_GL_CreateContext(window: *mut c_void) -> *mut c_void;
     fn SDL_GL_DestroyContext(context: *mut c_void) -> bool;
@@ -192,6 +193,33 @@ unsafe extern "C" {
     fn SDL_DestroyAudioStream(stream: *mut c_void);
 }
 
+const WINDOW_RESOLUTIONS: &[(i32, i32)] = &[
+    (640, 480), (800, 600), (1024, 768), (1280, 720),
+    (1280, 1024), (1600, 900), (1600, 1200), (1920, 1080),
+    (2560, 1440), (3840, 2160),
+];
+
+fn next_window_resolution(width: i32, height: i32, forward: bool) -> (i32, i32) {
+    let current = WINDOW_RESOLUTIONS.iter().position(|&mode| mode == (width, height));
+    let index = match (current, forward) {
+        (Some(i), true) => (i + 1) % WINDOW_RESOLUTIONS.len(),
+        (Some(i), false) => (i + WINDOW_RESOLUTIONS.len() - 1) % WINDOW_RESOLUTIONS.len(),
+        (None, true) => 0,
+        (None, false) => WINDOW_RESOLUTIONS.len() - 1,
+    };
+    WINDOW_RESOLUTIONS[index]
+}
+
+#[cfg(test)]
+#[test]
+fn window_resolution_selection_wraps_and_handles_custom_sizes() {
+    assert_eq!(next_window_resolution(640, 480, true), (800, 600));
+    assert_eq!(next_window_resolution(640, 480, false), (3840, 2160));
+    assert_eq!(next_window_resolution(3840, 2160, true), (640, 480));
+    assert_eq!(next_window_resolution(1234, 567, true), (640, 480));
+    assert_eq!(next_window_resolution(1234, 567, false), (3840, 2160));
+}
+
 #[cfg(target_os = "windows")]
 mod win_sdl3 {
     use super::*;
@@ -211,6 +239,7 @@ mod win_sdl3 {
         pub create_window: unsafe extern "C" fn(*const c_char, c_int, c_int, u64) -> *mut c_void,
         pub destroy_window: unsafe extern "C" fn(*mut c_void),
         pub set_window_fullscreen: unsafe extern "C" fn(*mut c_void, bool) -> bool,
+        pub set_window_size: unsafe extern "C" fn(*mut c_void, c_int, c_int) -> bool,
         pub set_window_relative_mouse_mode: unsafe extern "C" fn(*mut c_void, bool) -> bool,
         pub gl_create_context: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
         pub gl_destroy_context: unsafe extern "C" fn(*mut c_void) -> bool,
@@ -263,6 +292,7 @@ mod win_sdl3 {
                     create_window: sym(dll, b"SDL_CreateWindow\0")?,
                     destroy_window: sym(dll, b"SDL_DestroyWindow\0")?,
                     set_window_fullscreen: sym(dll, b"SDL_SetWindowFullscreen\0")?,
+                    set_window_size: sym(dll, b"SDL_SetWindowSize\0")?,
                     set_window_relative_mouse_mode: sym(dll, b"SDL_SetWindowRelativeMouseMode\0")?,
                     gl_create_context: sym(dll, b"SDL_GL_CreateContext\0")?,
                     gl_destroy_context: sym(dll, b"SDL_GL_DestroyContext\0")?,
@@ -321,6 +351,11 @@ unsafe fn SDL_DestroyWindow(window: *mut c_void) {
 #[allow(non_snake_case)]
 unsafe fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool {
     win_sdl3::api().map(|a| (a.set_window_fullscreen)(window, fullscreen)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool {
+    win_sdl3::api().map(|a| (a.set_window_size)(window, w, h)).unwrap_or(false)
 }
 #[cfg(target_os = "windows")]
 #[allow(non_snake_case)]
@@ -2619,14 +2654,31 @@ impl Sdl3Window {
                 // Settings ([SetWnd]): 7 OG category buttons or active category panel
                 if let Some(cat) = self.settings_sub {
                     if cat == 2 && vx >= px + 12.0 && vx <= px + 200.0 && vy >= py + 120.0 && vy <= py + 144.0 {
-                        self.sub_menu.fullscreen = !self.sub_menu.fullscreen;
-                        unsafe {
-                            SDL_SetWindowFullscreen(self.window, self.sub_menu.fullscreen);
+                        let fullscreen = !self.sub_menu.fullscreen;
+                        if unsafe { SDL_SetWindowFullscreen(self.window, fullscreen) } {
+                            self.sub_menu.fullscreen = fullscreen;
+                            engine_state.display_mode.fullscreen = fullscreen;
+                            self.sub_menu.status_line = format!("Fullscreen: {}", if fullscreen { "On" } else { "Off" });
+                        } else {
+                            self.sub_menu.status_line = "Could not change fullscreen".to_string();
                         }
-                        self.sub_menu.status_line = format!(
-                            "Fullscreen: {}",
-                            if self.sub_menu.fullscreen { "On" } else { "Off" }
-                        );
+                    } else if cat == 2 && vy >= py + 152.0 && vy <= py + 176.0
+                        && ((vx >= px + 12.0 && vx <= px + 100.0)
+                            || (vx >= px + 106.0 && vx <= px + 200.0)) {
+                        if self.sub_menu.fullscreen {
+                            self.sub_menu.status_line = "Change resolution in windowed mode".to_string();
+                        } else {
+                            let (width, height) = next_window_resolution(self.width, self.height, vx >= px + 106.0);
+                            if unsafe { SDL_SetWindowSize(self.window, width, height) } {
+                                self.width = width;
+                                self.height = height;
+                                engine_state.display_mode.width = width;
+                                engine_state.display_mode.height = height;
+                                self.sub_menu.status_line = "Resolution changed for this session".to_string();
+                            } else {
+                                self.sub_menu.status_line = "Could not change resolution".to_string();
+                            }
+                        }
                     } else if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + win.h - 32.0 && vy <= py + win.h - 10.0 {
                         self.settings_sub = None;
                         self.sub_menu.status_line.clear();
@@ -3348,6 +3400,8 @@ impl Sdl3Window {
                                         draw_bitmap_text_colored(font, res.as_bytes(), px + 14.0, py + 60.0, 1.0, 1.0, black);
                                         draw_bitmap_text_colored(font, fs.as_bytes(), px + 14.0, py + 84.0, 1.0, 1.0, black);
                                         draw_og_button(px + 12.0, py + 120.0, 188.0, 24.0, b"Toggle Fullscreen", false, Some(font));
+                                        draw_og_button(px + 12.0, py + 152.0, 88.0, 24.0, b"< Previous", false, Some(font));
+                                        draw_og_button(px + 106.0, py + 152.0, 94.0, 24.0, b"Next >", false, Some(font));
                                     }
                                     4 => {
                                         let prof = format!("Profile: {}", self.sub_menu.active_profile);
