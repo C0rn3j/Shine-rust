@@ -644,9 +644,10 @@ entries from the preceding populated key and appends a terminal key; this is
 not ordinary interpolation of the sparse records. The Rust parser now retains
 bounded named tracks and disk keys and implements that component conversion,
 but does not yet fill tracks, evaluate the hierarchy, or bind them to rendered
-weapon instances. The layouts `SMAKeyFrameDisk`, `SMABoneTrackDisk`, and
-`SMAActionDisk` are saved in the connected ShineEng Ghidra project under
-`/cross-binary/RendOGL`, not applied to ShineEng memory.
+weapon instances. The RendOGL Ghidra project contains `SmaDiskKeyFrame32`,
+`SmaDiskBoneTrack6`, and `SmaDiskAction40` under `/ghidra-mcp`; the latter two
+were already present. Earlier copies were also recorded in the ShineEng project
+under `/cross-binary/RendOGL`, not applied to ShineEng memory.
 
 ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
 frames 50..60, and points at the event table `0x10190dc8`: that table specifies
