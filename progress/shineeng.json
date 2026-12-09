@@ -96,7 +96,23 @@
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::initialize_input"],
       "evidence": ["STARTUP-RE.md", "tests/native_launch.rs"],
-      "notes": "Models owned input-state clearing and the no-op SPI_jnmInit. Stops before the unrecovered callback for any Input entry; original allocator, vtable and global table are not emulated."
+      "notes": "Models owned input-state clearing, no-op SPI_jnmInit, and [Input] binding parsing; original allocator, vtable and global table are not emulated."
+    },
+    "0x147880": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_input"],
+      "evidence": ["tests/native_launch.rs"],
+      "notes": "Models iterating [Input] entries from the selected profile."
+    },
+    "0x147310": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_input"],
+      "evidence": ["src/native_startup.rs::input_initialization_clears_state_and_stops_before_binding_callback"],
+      "notes": "Models the 56-entry key table, single-character keys, and shift/ctrl/alt modifier prefixes."
     },
     "0x147fa0": {
       "implementation": "candidate",

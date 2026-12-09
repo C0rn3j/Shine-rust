@@ -197,29 +197,92 @@ pub fn startup_render_device(profile: &Config) -> Vec<u8> {
     profile.get(b"Engine", b"RenderDevice").unwrap_or(b"auto").to_vec()
 }
 
-/// Native-owned approximation of the input constructor's cleared state.
-/// The real object's PE32 vtable, allocator and global binding records are
-/// not represented. Existing records are modeled as their cleared +8 fields.
+const INPUT_KEY_NAMES: &[(&[u8], i32)] = &[
+    (b"esc", 27), (b"leftarrow", 1002), (b"rightarrow", 1003), (b"uparrow", 1000),
+    (b"downarrow", 1001), (b"space", 32), (b"tab", 9), (b"enter", 10),
+    (b"backspace", 8), (b"pgup", 1004), (b"pgdn", 1005), (b"home", 1006),
+    (b"end", 1007), (b"ins", 1008), (b"del", 1009), (b"alt", 1011),
+    (b"ctrl", 1010), (b"shift", 1012), (b"f1", 1013), (b"f2", 1014),
+    (b"f3", 1015), (b"f4", 1016), (b"f5", 1017), (b"f6", 1018),
+    (b"f7", 1019), (b"f8", 1020), (b"f9", 1021), (b"f10", 1022),
+    (b"f11", 1023), (b"f12", 1024), (b"mousex", 1025), (b"mousey", 1026),
+    (b"mousebutl", 1027), (b"mousebutm", 1028), (b"mousebutr", 1029),
+    (b"mousewheelup", 1033), (b"mousewheeldown", 1034),
+    (b"pistolfire", 1031), (b"pistolselect", 1032), (b"pause", 1030),
+    (b"joybut0", 1040), (b"joybut1", 1041), (b"joybut2", 1042), (b"joybut3", 1043),
+    (b"joybut4", 1044), (b"joybut5", 1045), (b"joybut6", 1046), (b"joybut7", 1047),
+    (b"joybut8", 1048), (b"joybut9", 1049), (b"joybut10", 1050), (b"joybut11", 1051),
+    (b"joybut12", 1052), (b"joybut13", 1053), (b"joybut14", 1054), (b"joybut15", 1055),
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InputBinding {
+    pub key_code: i32,
+    pub modifier_mask: u32,
+    pub key_name: Vec<u8>,
+    pub command: Vec<u8>,
+}
+
+/// Native-owned approximation of the input constructor's cleared state and `[Input]` bindings.
+/// The real object's PE32 vtable and allocator are not represented.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct InputState {
     pub fields: [u32; 2],
     pub binding_states: Vec<u32>,
+    pub bindings: Vec<InputBinding>,
 }
 
 impl InputState {
     pub fn clear(&mut self) {
         self.fields = [0; 2];
         self.binding_states.fill(0);
+        self.bindings.clear();
     }
 }
 
-/// The DLL invokes the callback once per [Input] record. Until that callback is
-/// recovered, fail before processing the first record rather than discard it.
+fn parse_input_binding(raw_key: &[u8], raw_value: &[u8]) -> Option<InputBinding> {
+    let key_lower = raw_key.to_ascii_lowercase();
+    let mut modifier_mask = 0u32;
+    let mut base_key = key_lower.as_slice();
+    if let Some(pos) = key_lower.iter().rposition(|&b| b == b'_') {
+        for part in key_lower[..pos].split(|&b| b == b'_') {
+            match part {
+                b"shift" => modifier_mask |= 1,
+                b"ctrl" => modifier_mask |= 2,
+                b"alt" => modifier_mask |= 4,
+                _ => {}
+            }
+        }
+        base_key = &key_lower[pos + 1..];
+    }
+    let key_code = if base_key.len() == 1 {
+        i32::from(base_key[0] as i8)
+    } else {
+        INPUT_KEY_NAMES.iter()
+            .find(|(name, _)| *name == base_key)
+            .map(|(_, code)| *code)?
+    };
+    let mut command = raw_value.to_ascii_lowercase();
+    if let Some(paren) = command.iter().position(|&b| b == b'(') {
+        command.truncate(paren);
+    }
+    Some(InputBinding {
+        key_code,
+        modifier_mask,
+        key_name: base_key.to_vec(),
+        command,
+    })
+}
+
+/// Models `InitializeInputSubsystem` (`0x1478a0`), `LoadInputBindingsFromConfig` (`0x147880`),
+/// and the key-binding callback (`0x147310`).
 pub fn initialize_input(profile: &Config, state: &mut InputState) -> Result<(), StartupError> {
     state.clear();
     // SPI_jnmInit is a no-op in this DLL.
-    if let Some((key, _)) = profile.entries(b"Input").next() {
-        return Err(StartupError::MissingInputBinding(key.to_vec()));
+    for (key, value) in profile.entries(b"Input") {
+        if let Some(binding) = parse_input_binding(key, value) {
+            state.bindings.push(binding);
+        }
     }
     Ok(())
 }
@@ -2370,13 +2433,18 @@ mod tests {
 
     #[test]
     fn input_initialization_clears_state_and_stops_before_binding_callback() {
-        let config = Config::parse_text(b"[Input]\nKey=command\n").unwrap();
-        let mut state = InputState { fields: [3, 5], binding_states: vec![1, 2, 3] };
-        assert_eq!(initialize_input(&config, &mut state), Err(StartupError::MissingInputBinding(b"Key".to_vec())));
+        let config = Config::parse_text(b"[Input]\nLeftArrow=+left\nShift_a=cmd\nUnknownKey=noop\n").unwrap();
+        let mut state = InputState { fields: [3, 5], binding_states: vec![1, 2, 3], bindings: Vec::new() };
+        assert_eq!(initialize_input(&config, &mut state), Ok(()));
         assert_eq!(state.fields, [0, 0]);
         assert_eq!(state.binding_states, [0, 0, 0]);
+        assert_eq!(state.bindings, vec![
+            InputBinding { key_code: 1002, modifier_mask: 0, key_name: b"leftarrow".to_vec(), command: b"+left".to_vec() },
+            InputBinding { key_code: i32::from(b'a' as i8), modifier_mask: 1, key_name: b"a".to_vec(), command: b"cmd".to_vec() },
+        ]);
         let empty = Config::parse_text(b"[Input]\n[Engine]\nInputDevice=DirectInput\n").unwrap();
         assert_eq!(initialize_input(&empty, &mut state), Ok(()));
+        assert!(state.bindings.is_empty());
         assert_eq!(startup_input_device(&empty), b"DirectInput");
         assert_eq!(startup_input_device(&Config::parse_text(b"").unwrap()), b"auto");
     }

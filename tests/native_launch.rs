@@ -49,11 +49,11 @@ fn starts_without_game_files_and_reports_first_missing_operation() {
         .arg("-HeLp").current_dir(&dir).output().unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("-help logging and cleanup"));
-    std::fs::write(dir.join("Alice.ini"), b"[Input]\nKey=command\n").unwrap();
+    std::fs::write(dir.join("Alice.ini"), b"[Input]\nLeftArrow=+left\n").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
         .current_dir(&dir).output().unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("input binding callback"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("system device opening"));
     std::fs::write(dir.join("Alice.ini"), b"[Engine]\nLanguage=French\n").unwrap();
     std::fs::write(dir.join("Strings.ini"), b"[French]\nTitle=Salut\n").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
