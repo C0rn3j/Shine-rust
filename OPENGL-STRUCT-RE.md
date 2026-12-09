@@ -451,8 +451,13 @@ static-map layer with ordinary UVs, optional identity color/alpha, and a
 limited opaque Params subset. It also recognizes the extracted `enter.SLV`
 scripts' `$lightmap` then diffuse `DST_COLOR ZERO` pattern, and a static map
 with `ShineMap ( NoLightmap )`; material-name metadata is not executed. The
-preview renders the multiply in reverse order and uses its existing vertex
-color behavior, so equivalence is not established. The extracted map test
+preview renders the multiply in reverse order, so equivalence is not established.
+The layer compiler zero-initializes RGB and alpha modes and maps explicit
+Identity to zero; `GenerateShaderStageVertexColors` (`0x2004a2d0`) fills
+batch colors with opaque white for RGB mode zero and leaves alpha opaque for
+alpha mode zero. The supported scripted base layers therefore use white in the
+preview; direct-image fallback still uses approximate vertex colors. This is
+static evidence, not an in-game comparison. The extracted map test
 classifies 21 direct, 4782 supported scripted, 112 flare-omitted fallbacks,
 and 660 unsupported scripted
 texture-info records; this is not visual coverage or a DLL oracle. Cull, mipmap and dynamic-lighting directives

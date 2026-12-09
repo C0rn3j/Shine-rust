@@ -2074,7 +2074,7 @@ struct OwnedRendererModel {
     slv_lightmaps: Vec<Vec<u8>>,
     slv_lightmap_handles: Vec<u32>,
     slv_lightmap_upload_attempted: bool,
-    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool)>>,
+    slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool, bool)>>,
     slv_material_upload_attempted: bool,
     published_address: u32,
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
@@ -4588,7 +4588,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             },
                                             None => Some(None),
                                         };
-                                        handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout)));
+                                        handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout, script.is_some())));
                                     }
                                     Ok::<_, String>((handles, omitted_flares))
                                 });

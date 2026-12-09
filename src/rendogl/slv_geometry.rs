@@ -134,11 +134,11 @@ pub fn base_texture_uv(kind: i32, uv: [f32; 2], width: u32, height: u32) -> Opti
     }
 }
 
-/// The recognized cutout script explicitly requests identity RGB. Keep the
-/// existing vertex-color approximation for other materials, whose defaults
-/// have not been established.
-pub fn preview_wall_color(vertex_color: [u8; 4], cutout: bool) -> [u8; 4] {
-    if cutout { [255; 4] } else { vertex_color }
+/// Accepted script layers use identity RGB/alpha, either explicitly or via
+/// the zero-initialized layer defaults. Direct-image fallback is not a script
+/// and retains its previous vertex-color approximation.
+pub fn preview_wall_color(vertex_color: [u8; 4], scripted_identity: bool) -> [u8; 4] {
+    if scripted_identity { [255; 4] } else { vertex_color }
 }
 
 fn word(b: &[u8], offset: usize) -> u32 {
@@ -398,7 +398,7 @@ mod tests {
     }
 
     #[test]
-    fn cutout_identity_color_does_not_tint_or_weaken_mask() {
+    fn scripted_identity_color_does_not_tint_or_weaken_mask() {
         assert_eq!(preview_wall_color([17, 40, 80, 3], true), [255; 4]);
         assert_eq!(preview_wall_color([17, 40, 80, 3], false), [17, 40, 80, 3]);
     }
