@@ -9,5 +9,5 @@ pub mod startup;
 pub mod native_startup;
 pub mod rendogl;
 pub mod avi_player;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod sdl3_window;

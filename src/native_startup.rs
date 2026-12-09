@@ -1551,7 +1551,7 @@ fn trim_ascii_whitespace(mut bytes: &[u8]) -> &[u8] {
     bytes
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 fn mark_intro_played_in_ini(profile_name: &[u8]) {
     let Ok(path_str) = std::str::from_utf8(profile_name) else {
         return;
@@ -3290,9 +3290,9 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     }
     let _ui_state = update_ui_state_after_movie(!dedicated, 0, false, 0);
     let _sqrt_tables = build_fast_sqrt_tables();
-    #[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+    #[cfg_attr(not(any(target_os = "linux", target_os = "windows")), allow(unused_variables))]
     let intro_movies = select_intro_movies(&selected_profile, dedicated);
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     {
         let has_data = std::path::Path::new("Data").is_dir() || std::path::Path::new("../Data").is_dir();
         let wants_window = args.iter().any(|arg| arg == b"--window" || arg == b"--sdl3")

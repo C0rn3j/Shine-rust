@@ -148,6 +148,7 @@ struct SdlAudioSpec {
     freq: c_int,
 }
 
+#[cfg(target_os = "linux")]
 #[link(name = "SDL3")]
 extern "C" {
     fn SDL_Init(flags: u32) -> bool;
@@ -173,8 +174,182 @@ extern "C" {
     fn SDL_DestroyAudioStream(stream: *mut c_void);
 }
 
-#[link(name = "GL")]
-extern "C" {
+#[cfg(target_os = "windows")]
+mod win_sdl3 {
+    use super::*;
+    use std::sync::OnceLock;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LoadLibraryA(lp_lib_file_name: *const c_char) -> *mut c_void;
+        fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const c_char) -> *mut c_void;
+    }
+
+    pub struct Sdl3Api {
+        pub init: unsafe extern "C" fn(u32) -> bool,
+        pub quit: unsafe extern "C" fn(),
+        pub get_error: unsafe extern "C" fn() -> *const c_char,
+        pub gl_set_attribute: unsafe extern "C" fn(c_int, c_int) -> bool,
+        pub create_window: unsafe extern "C" fn(*const c_char, c_int, c_int, u64) -> *mut c_void,
+        pub destroy_window: unsafe extern "C" fn(*mut c_void),
+        pub set_window_fullscreen: unsafe extern "C" fn(*mut c_void, bool) -> bool,
+        pub gl_create_context: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
+        pub gl_destroy_context: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub gl_set_swap_interval: unsafe extern "C" fn(c_int) -> bool,
+        pub gl_swap_window: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub poll_event: unsafe extern "C" fn(*mut RawSdlEvent) -> bool,
+        pub open_audio_device_stream: unsafe extern "C" fn(
+            u32,
+            *const SdlAudioSpec,
+            *const c_void,
+            *mut c_void,
+        ) -> *mut c_void,
+        pub put_audio_stream_data: unsafe extern "C" fn(*mut c_void, *const c_void, c_int) -> bool,
+        pub resume_audio_stream_device: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub destroy_audio_stream: unsafe extern "C" fn(*mut c_void),
+    }
+
+    unsafe impl Sync for Sdl3Api {}
+    unsafe impl Send for Sdl3Api {}
+
+    static SDL3_API: OnceLock<Result<Sdl3Api, String>> = OnceLock::new();
+
+    unsafe fn sym<T: Copy>(dll: *mut c_void, name: &[u8]) -> Result<T, String> {
+        let ptr = GetProcAddress(dll, name.as_ptr().cast());
+        if ptr.is_null() {
+            return Err(format!(
+                "SDL3.dll missing export {}",
+                String::from_utf8_lossy(&name[..name.len().saturating_sub(1)])
+            ));
+        }
+        Ok(std::mem::transmute_copy(&ptr))
+    }
+
+    pub fn api() -> Result<&'static Sdl3Api, String> {
+        SDL3_API
+            .get_or_init(|| unsafe {
+                let dll = LoadLibraryA(b"SDL3.dll\0".as_ptr().cast());
+                if dll.is_null() {
+                    return Err("failed to load SDL3.dll (place SDL3.dll next to ShineNative.exe)".to_string());
+                }
+                Ok(Sdl3Api {
+                    init: sym(dll, b"SDL_Init\0")?,
+                    quit: sym(dll, b"SDL_Quit\0")?,
+                    get_error: sym(dll, b"SDL_GetError\0")?,
+                    gl_set_attribute: sym(dll, b"SDL_GL_SetAttribute\0")?,
+                    create_window: sym(dll, b"SDL_CreateWindow\0")?,
+                    destroy_window: sym(dll, b"SDL_DestroyWindow\0")?,
+                    set_window_fullscreen: sym(dll, b"SDL_SetWindowFullscreen\0")?,
+                    gl_create_context: sym(dll, b"SDL_GL_CreateContext\0")?,
+                    gl_destroy_context: sym(dll, b"SDL_GL_DestroyContext\0")?,
+                    gl_set_swap_interval: sym(dll, b"SDL_GL_SetSwapInterval\0")?,
+                    gl_swap_window: sym(dll, b"SDL_GL_SwapWindow\0")?,
+                    poll_event: sym(dll, b"SDL_PollEvent\0")?,
+                    open_audio_device_stream: sym(dll, b"SDL_OpenAudioDeviceStream\0")?,
+                    put_audio_stream_data: sym(dll, b"SDL_PutAudioStreamData\0")?,
+                    resume_audio_stream_device: sym(dll, b"SDL_ResumeAudioStreamDevice\0")?,
+                    destroy_audio_stream: sym(dll, b"SDL_DestroyAudioStream\0")?,
+                })
+            })
+            .as_ref()
+            .map_err(Clone::clone)
+    }
+}
+
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_Init(flags: u32) -> bool {
+    win_sdl3::api().map(|a| (a.init)(flags)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_Quit() {
+    if let Ok(a) = win_sdl3::api() { (a.quit)(); }
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_GetError() -> *const c_char {
+    match win_sdl3::api() {
+        Ok(a) => (a.get_error)(),
+        Err(_) => b"SDL3.dll not loaded\0".as_ptr().cast(),
+    }
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_GL_SetAttribute(attr: c_int, value: c_int) -> bool {
+    win_sdl3::api().map(|a| (a.gl_set_attribute)(attr, value)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_CreateWindow(title: *const c_char, w: c_int, h: c_int, flags: u64) -> *mut c_void {
+    win_sdl3::api().map(|a| (a.create_window)(title, w, h, flags)).unwrap_or(std::ptr::null_mut())
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_DestroyWindow(window: *mut c_void) {
+    if let Ok(a) = win_sdl3::api() { (a.destroy_window)(window); }
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool {
+    win_sdl3::api().map(|a| (a.set_window_fullscreen)(window, fullscreen)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_GL_CreateContext(window: *mut c_void) -> *mut c_void {
+    win_sdl3::api().map(|a| (a.gl_create_context)(window)).unwrap_or(std::ptr::null_mut())
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_GL_DestroyContext(context: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.gl_destroy_context)(context)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_GL_SetSwapInterval(interval: c_int) -> bool {
+    win_sdl3::api().map(|a| (a.gl_set_swap_interval)(interval)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_GL_SwapWindow(window: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.gl_swap_window)(window)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_PollEvent(event: *mut RawSdlEvent) -> bool {
+    win_sdl3::api().map(|a| (a.poll_event)(event)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_OpenAudioDeviceStream(
+    devid: u32,
+    spec: *const SdlAudioSpec,
+    callback: *const c_void,
+    userdata: *mut c_void,
+) -> *mut c_void {
+    win_sdl3::api()
+        .map(|a| (a.open_audio_device_stream)(devid, spec, callback, userdata))
+        .unwrap_or(std::ptr::null_mut())
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_PutAudioStreamData(stream: *mut c_void, buf: *const c_void, len: c_int) -> bool {
+    win_sdl3::api().map(|a| (a.put_audio_stream_data)(stream, buf, len)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_ResumeAudioStreamDevice(stream: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.resume_audio_stream_device)(stream)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_DestroyAudioStream(stream: *mut c_void) {
+    if let Ok(a) = win_sdl3::api() { (a.destroy_audio_stream)(stream); }
+}
+
+#[cfg_attr(target_os = "linux", link(name = "GL"))]
+#[cfg_attr(target_os = "windows", link(name = "opengl32"))]
+extern "system" {
     fn glViewport(x: c_int, y: c_int, width: c_int, height: c_int);
     fn glClearColor(red: f32, green: f32, blue: f32, alpha: f32);
     fn glClear(mask: u32);
@@ -1109,6 +1284,8 @@ impl Sdl3Window {
         let height = height.max(384);
         let title_c = CString::new(title).map_err(|_| "invalid window title".to_string())?;
         unsafe {
+            #[cfg(target_os = "windows")]
+            win_sdl3::api()?;
             if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) && !SDL_Init(SDL_INIT_VIDEO) {
                 return Err(format!("SDL_Init failed: {}", sdl_error_string()));
             }
