@@ -2785,6 +2785,205 @@ unsafe extern "thiscall" fn rust_renderer_factory_value(_this: *mut c_void) -> u
     4
 }
 
+// Slot +0xdc is thiscall(width, height, bpp, out_width, out_height) -> i32, RET 0x14.
+unsafe extern "thiscall" fn rust_renderer_create_dynamic_texture(
+    _this: *mut c_void,
+    width: i32,
+    height: i32,
+    _bpp: u32,
+    out_width: *mut i32,
+    out_height: *mut i32,
+) -> i32 {
+    if width <= 0 || height <= 0 {
+        return 0;
+    }
+    let w = width as u32;
+    let h = height as u32;
+    if !out_width.is_null() {
+        ptr::write_unaligned(out_width, width);
+    }
+    if !out_height.is_null() {
+        ptr::write_unaligned(out_height, height);
+    }
+    let source = shine_launcher::rendogl::resource::ArchivedTexture {
+        width: w,
+        height: h,
+        payload_format: 2,
+        pixels: vec![[0, 0, 0, 255]; (w as usize) * (h as usize)],
+        indexed: None,
+    };
+    let result = RUST_ENGINE_CONTEXT.with(|slot| {
+        let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
+        let context = slot.as_mut().ok_or("no renderer context for dynamic texture")?;
+        RUST_OWNED_TEXTURES.with(|storage| {
+            let mut storage = storage.try_borrow_mut().map_err(|_| "reentrant texture storage".to_string())?;
+            if storage.is_empty() {
+                storage.push(None);
+            }
+            let index = storage
+                .iter()
+                .enumerate()
+                .skip(1)
+                .find(|(_, entry)| entry.is_none())
+                .map(|(i, _)| i)
+                .unwrap_or(storage.len());
+            if index >= shine_launcher::rendogl::registry::TEXTURE_SLOTS {
+                return Err("texture registry full".to_string());
+            }
+            let name = format!("__dynamic_tex_{index}").into_bytes();
+            let handle = context.upload_registry_texture(&source)?;
+            let record = Box::new(
+                shine_launcher::rendogl::registry::TextureRecord32::from_source(
+                    &name, index as u32, handle, w, h, 2, 0x0003, 0,
+                )
+                .map_err(str::to_string)?,
+            );
+            let record_address = (&*record as *const shine_launcher::rendogl::registry::TextureRecord32) as u32;
+            let rgba = vec![0u8; (w as usize) * (h as usize) * 4].into_boxed_slice();
+            let entry = Some(OwnedRendererTexture {
+                name,
+                record,
+                _alpha: None,
+                rgba,
+                persistent: false,
+            });
+            if index < storage.len() {
+                storage[index] = entry;
+            } else {
+                storage.push(entry);
+            }
+            let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
+            (*registry).items[index] = record_address;
+            (*registry).high_water = storage.len() as i32;
+            Ok(index as i32)
+        })
+    });
+    match result {
+        Ok(idx) => idx,
+        Err(err) => {
+            log(&format!("Rust renderer: +0x0dc create_dynamic_texture({width}x{height}) failed: {err}"));
+            0
+        }
+    }
+}
+
+// Slot +0xe0 is thiscall(index) -> (), RET 4.
+unsafe extern "thiscall" fn rust_renderer_destroy_dynamic_texture(
+    _this: *mut c_void,
+    index: i32,
+) {
+    if index <= 0 {
+        return;
+    }
+    let idx = index as usize;
+    let gl_handle = RUST_OWNED_TEXTURES.with(|storage| {
+        let Ok(mut storage) = storage.try_borrow_mut() else {
+            return 0;
+        };
+        if idx >= storage.len() {
+            return 0;
+        }
+        let handle = storage[idx].as_ref().map_or(0, |t| t.record.gl_handle);
+        storage[idx] = None;
+        let registry = ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY);
+        if idx < (*registry).items.len() {
+            (*registry).items[idx] = 0;
+        }
+        handle
+    });
+    if gl_handle != 0 {
+        RUST_ENGINE_CONTEXT.with(|slot| {
+            if let Ok(mut slot) = slot.try_borrow_mut() {
+                if let Some(context) = slot.as_mut() {
+                    context.delete_registry_texture(gl_handle);
+                }
+            }
+        });
+    }
+}
+
+// Slot +0xe4 is thiscall(index, bit_depth, pixels) -> (), RET 0xc.
+unsafe extern "thiscall" fn rust_renderer_upload_dynamic_texture(
+    _this: *mut c_void,
+    index: i32,
+    bit_depth: u32,
+    pixels: *const u8,
+) {
+    if index <= 0 || pixels.is_null() {
+        return;
+    }
+    let idx = index as usize;
+    RUST_OWNED_TEXTURES.with(|storage| {
+        let Ok(mut storage) = storage.try_borrow_mut() else {
+            return;
+        };
+        let Some(Some(texture)) = storage.get_mut(idx) else {
+            return;
+        };
+        let w = texture.record.width as usize;
+        let h = texture.record.height as usize;
+        let handle = texture.record.gl_handle;
+        if w == 0 || h == 0 || handle == 0 || texture.rgba.len() != w * h * 4 {
+            return;
+        }
+        let bytes_per_pixel = match bit_depth {
+            16 => 2usize,
+            24 => 3usize,
+            32 => 4usize,
+            _ => return,
+        };
+        let src_stride = (w * bytes_per_pixel + 3) & !3;
+        for dst_y in 0..h {
+            let src_y = h - 1 - dst_y;
+            let row = std::slice::from_raw_parts(pixels.add(src_y * src_stride), w * bytes_per_pixel);
+            let dst_row = &mut texture.rgba[dst_y * w * 4..(dst_y + 1) * w * 4];
+            match bit_depth {
+                24 => {
+                    for x in 0..w {
+                        let s = x * 3;
+                        let d = x * 4;
+                        dst_row[d] = row[s + 2];
+                        dst_row[d + 1] = row[s + 1];
+                        dst_row[d + 2] = row[s];
+                        dst_row[d + 3] = 255;
+                    }
+                }
+                32 => {
+                    for x in 0..w {
+                        let s = x * 4;
+                        let d = x * 4;
+                        dst_row[d] = row[s + 2];
+                        dst_row[d + 1] = row[s + 1];
+                        dst_row[d + 2] = row[s];
+                        dst_row[d + 3] = 255;
+                    }
+                }
+                16 => {
+                    for x in 0..w {
+                        let px = u16::from_le_bytes([row[x * 2], row[x * 2 + 1]]);
+                        let r = (((px >> 10) & 0x1f) * 255 / 31) as u8;
+                        let g = (((px >> 5) & 0x1f) * 255 / 31) as u8;
+                        let b = ((px & 0x1f) * 255 / 31) as u8;
+                        let d = x * 4;
+                        dst_row[d] = r;
+                        dst_row[d + 1] = g;
+                        dst_row[d + 2] = b;
+                        dst_row[d + 3] = 255;
+                    }
+                }
+                _ => {}
+            }
+        }
+        RUST_ENGINE_CONTEXT.with(|slot| {
+            if let Ok(mut slot) = slot.try_borrow_mut() {
+                if let Some(context) = slot.as_mut() {
+                    let _ = context.update_registry_texture(handle, w as u32, h as u32, &texture.rgba);
+                }
+            }
+        });
+    });
+}
+
 // Slot +0xf4 forwards four stack words and returns with RET 0x10.
 unsafe extern "thiscall" fn rust_renderer_effector_pending(
     _this: *mut c_void, name: *const u8, selector: i32, media_type: i32, flags: u32,
@@ -5312,6 +5511,9 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x98 / 4).write(rust_renderer_queue_partial_effector_quad as *const () as usize);
             table.add(0xa0 / 4).write(rust_renderer_reset_render_queue as *const () as usize);
             table.add(0xa4 / 4).write(rust_renderer_sort_and_render_queued_effectors as *const () as usize);
+            table.add(0xdc / 4).write(rust_renderer_create_dynamic_texture as *const () as usize);
+            table.add(0xe0 / 4).write(rust_renderer_destroy_dynamic_texture as *const () as usize);
+            table.add(0xe4 / 4).write(rust_renderer_upload_dynamic_texture as *const () as usize);
             table.add(0xf0 / 4).write(rust_renderer_prebind_registry_textures as *const () as usize);
             table.add(0xf8 / 4).write(rust_renderer_effector_clone as *const () as usize);
             table.add(0xfc / 4).write(rust_renderer_effector_delete as *const () as usize);

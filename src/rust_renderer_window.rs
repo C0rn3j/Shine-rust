@@ -1184,6 +1184,63 @@ impl WindowContext {
         Ok(texture)
     }
 
+    pub unsafe fn update_registry_texture(
+        &mut self,
+        handle: u32,
+        width: u32,
+        height: u32,
+        rgba: &[u8],
+    ) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc)
+        {
+            return Err("texture update requires the owning WGL context and DC".into());
+        }
+        if rgba.len() != (width as usize) * (height as usize) * 4 {
+            return Err("invalid RGBA buffer length".into());
+        }
+        let symbol = |name: &'static [u8]| -> Result<*mut c_void, String> {
+            let address = GetProcAddress(self.module, name.as_ptr().cast());
+            if address.is_null() {
+                Err(format!(
+                    "missing GL export {}",
+                    String::from_utf8_lossy(&name[..name.len() - 1])
+                ))
+            } else {
+                Ok(address)
+            }
+        };
+        let bind: unsafe extern "system" fn(u32, u32) = std::mem::transmute(symbol(b"glBindTexture\0")?);
+        let image: unsafe extern "system" fn(u32, i32, i32, i32, i32, i32, u32, u32, *const c_void) =
+            std::mem::transmute(symbol(b"glTexImage2D\0")?);
+        let get_integer: unsafe extern "system" fn(u32, *mut i32) =
+            std::mem::transmute(symbol(b"glGetIntegerv\0")?);
+        let mut previous = 0i32;
+        get_integer(0x8069, &mut previous);
+        bind(0x0de1, handle);
+        image(
+            0x0de1,
+            0,
+            0x1908,
+            width as i32,
+            height as i32,
+            0,
+            0x1908,
+            0x1401,
+            rgba.as_ptr().cast(),
+        );
+        bind(0x0de1, previous as u32);
+        Ok(())
+    }
+
+    pub unsafe fn delete_registry_texture(&mut self, handle: u32) {
+        if handle != 0 {
+            if let Some(delete) = self.delete_texture {
+                delete(1, &handle);
+            }
+        }
+    }
+
     /// Deliberately incomplete engine experiment: render the retained
     /// diagnostic texture, not the engine's scene.
     pub unsafe fn experimental_begin_frame(&mut self, separation: f32) -> Result<(), String> {
