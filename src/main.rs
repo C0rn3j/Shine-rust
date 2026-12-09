@@ -2235,6 +2235,15 @@ unsafe extern "thiscall" fn rust_model_update_actions(
     }
     let now = f32::from_bits(a3);
     if a1 == 0 || a2 == 0 || !now.is_finite() { return 0; }
+    if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+        static WEAPON_UPDATES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let is_weapon = RUST_OWNED_MODELS.with(|models| models.borrow().iter().any(|m|
+            m.published_address == this as u32 && shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&m.name)));
+        if is_weapon && WEAPON_UPDATES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 1024 {
+            let tracked = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().keys().filter(|(state, _)| *state == a1).count());
+            log(&format!("Rust renderer: weapon update state={a1:#x} owner={a2:#x} now={now} tracked={tracked}"));
+        }
+    }
     let mut active = 0u32;
     for index in 0..4usize {
         let key = (a1, index);
@@ -2246,6 +2255,12 @@ unsafe extern "thiscall" fn rust_model_update_actions(
             Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied()))
         });
         let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame)) = update else { continue; };
+        if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+            static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 128 {
+                log(&format!("Rust renderer: weapon event action update state={a1:#x} slot={} now={now} frame={last_frame:?} frame_time={frame_time} completed={completed} matches={}", index + 1, matches.len()));
+            }
+        }
         let base = (a1 as *mut u8).add(0x14 + index * 0x40);
         if let Some(frame) = last_frame { ptr::write_unaligned(base.add(4).cast::<u32>(), frame); }
         for (_, event_index) in matches {
@@ -2299,6 +2314,9 @@ unsafe extern "thiscall" fn rust_model_clear_actions(_this: *mut c_void, state: 
         let mut actions = actions.borrow_mut();
         for index in indices {
             if actions.remove(&(state, index)).is_some() {
+                if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+                    log(&format!("Rust renderer: weapon action cleared state={state:#x} slot={} request={slot}", index + 1));
+                }
                 let base = (state as *mut u8).add(0x14 + index * 0x40);
                 ptr::write_unaligned(base.cast::<u32>(), 0);
                 let flags = ptr::read_unaligned(base.add(12).cast::<u32>()) & !8;
@@ -3119,7 +3137,6 @@ unsafe extern "thiscall" fn rust_renderer_reset_render_queue(_this: *mut c_void)
         log("Rust renderer: entered +0x0a0 reset_render_queue");
     }
     RUST_UI_QUAD_QUEUE.with(|slot| slot.borrow_mut().clear());
-    RUST_WEAPON_ACTIONS.with(|slot| slot.borrow_mut().clear());
 }
 
 unsafe fn resolve_named_texture_for_context(
@@ -4121,6 +4138,7 @@ unsafe extern "thiscall" fn rust_renderer_clear_resources(this: *mut c_void, fla
     if (flags & 1) == 0 {
         return;
     }
+    RUST_WEAPON_ACTIONS.with(|slot| slot.borrow_mut().clear());
     RUST_UI_QUAD_QUEUE.with(|slot| slot.borrow_mut().clear());
     RUST_OWNED_MODELS.with(|slot| {
         if let Ok(mut guard) = slot.try_borrow_mut() {

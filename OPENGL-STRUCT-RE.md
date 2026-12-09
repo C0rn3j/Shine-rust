@@ -669,6 +669,12 @@ exact looping/timing remain unsupported or approximated. It has not been
 runtime-verified; shooting and switching must not be reported as fixed until
 tested in game.
 
+The subsequent action trace showed a firing action tracked at frame 50, then
+the same state updated with zero tracked actions on the next frame. The Rust
+render-queue reset erroneously cleared the weapon-action map every frame.
+Action cleanup now occurs on resource teardown instead. This fixes that
+identified lifetime bug; firing and switching still need in-game verification.
+
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3
 selects the attached model registry entry. It uses that bone's runtime matrix
