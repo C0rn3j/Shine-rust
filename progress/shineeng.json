@@ -688,6 +688,30 @@
       "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
       "notes": "Models map_noareas console variable registration (default 0, flags 0x1002); not yet wired into attempt_with_raw_command_line."
     },
+    "0x470d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_sound_config"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models the 11 s_* audio console variable defaults and flags."
+    },
+    "0x47200": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::initialize_sound_config"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "notes": "Models AudioDevice backend selection (Auto/A3D/DirectSound3D/DirectSound/WaveMap) without opening OS audio devices."
+    },
+    "0x13c280": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::select_system_devices"],
+      "evidence": ["src/native_startup.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
+      "notes": "Models RenderDevice and -stdvid/-nomouse/-nojoy flag selection before OS device opening."
+    },
     "0x4890": {
       "implementation": "candidate",
       "verification": "unverified",

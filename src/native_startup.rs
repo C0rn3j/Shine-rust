@@ -1313,6 +1313,102 @@ pub struct ClientSetup {
     pub initialized: u32,
 }
 
+const SOUND_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
+    (b"s_NoSound", b"0", 0.0, 0),
+    (b"s_NoMusic", b"0", 0.0, 0),
+    (b"s_Frequency", b"22050", 22050.0, 0),
+    (b"s_MusFrequency", b"22050", 22050.0, 0),
+    (b"s_Bits", b"16", 16.0, 0),
+    (b"s_MusBits", b"16", 16.0, 0),
+    (b"s_SfxVolume", b"0.8", 0.8, 0),
+    (b"s_MusVolume", b"0.8", 0.8, 0),
+    (b"s_CDVolume", b"1", 1.0, 0),
+    (b"s_Channels", b"32", 32.0, 0),
+    (b"s_StereoMusic", b"1", 1.0, 0),
+];
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum AudioBackend {
+    Auto,
+    A3d,
+    DirectSound3D,
+    DirectSound,
+    WaveMap,
+    Unsupported(Vec<u8>),
+}
+
+#[derive(Debug, PartialEq)]
+pub struct SoundConfigSetup {
+    pub variables: Vec<VideoVariable>,
+    pub configured_device: Vec<u8>,
+    pub backend: AudioBackend,
+}
+
+/// Models `SoundRegisterConsoleVariablesOnce` (`0x470d0`) and the backend-selection
+/// prefix of `SoundInitializeConfiguredBackend` (`0x47200`).
+pub fn initialize_sound_config(profile: &Config) -> SoundConfigSetup {
+    let variables = build_unsectioned_variables(SOUND_VARIABLES);
+    let configured_device = profile
+        .get(b"Engine", b"AudioDevice")
+        .unwrap_or(b"auto")
+        .to_vec();
+    let backend = if configured_device.len() >= 4 && configured_device[..4].eq_ignore_ascii_case(b"auto") {
+        AudioBackend::Auto
+    } else if configured_device.len() >= 3 && configured_device[..3].eq_ignore_ascii_case(b"a3d") {
+        AudioBackend::A3d
+    } else if configured_device.len() >= 13 && configured_device[..13].eq_ignore_ascii_case(b"directsound3d") {
+        AudioBackend::DirectSound3D
+    } else if configured_device.len() >= 11 && configured_device[..11].eq_ignore_ascii_case(b"directsound") {
+        AudioBackend::DirectSound
+    } else if configured_device.len() >= 7 && configured_device[..7].eq_ignore_ascii_case(b"wavemap") {
+        AudioBackend::WaveMap
+    } else {
+        AudioBackend::Unsupported(configured_device.clone())
+    };
+    SoundConfigSetup {
+        variables,
+        configured_device,
+        backend,
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct SystemDeviceSelection {
+    pub render_device: Vec<u8>,
+    pub standard_video: bool,
+    pub no_mouse: bool,
+    pub no_joy: bool,
+}
+
+/// Models the configuration/flag selection before opening Keyboard, 3D Render, and Mouse
+/// devices at `0x13c280` (`OpenSystemDevices`).
+pub fn select_system_devices(profile: &Config, arguments: &[Vec<u8>]) -> SystemDeviceSelection {
+    let refs = arguments.iter().map(Vec::as_slice).collect::<Vec<_>>();
+    SystemDeviceSelection {
+        render_device: startup_render_device(profile),
+        standard_video: startup::find_option(&refs, b"-stdvid").is_some(),
+        no_mouse: startup::find_option(&refs, b"-nomouse").is_some(),
+        no_joy: startup::find_option(&refs, b"-nojoy").is_some(),
+    }
+}
+
+/// Models the `Intro_played` check at the end of `CRealShineApp_mfInitialize`.
+pub fn select_intro_movies(profile: &Config, dedicated: bool) -> &'static [&'static str] {
+    if dedicated {
+        return &[];
+    }
+    let played = profile
+        .get(b"Player", b"Intro_played")
+        .and_then(|v| std::str::from_utf8(v).ok())
+        .and_then(|s| s.parse::<i32>().ok())
+        .unwrap_or(0);
+    if played == 0 {
+        &["aviplay intronmg.avi full", "aviplay introhtt.avi full"]
+    } else {
+        &[]
+    }
+}
+
 /// Models `EnumerateStartupConfigEntries` (`0x13cc10`) and its callback (`0x13cb10`):
 /// collects `[StartUp]` `command=...` entries with trailing newlines for command-buffer queueing.
 pub fn enumerate_startup_commands(profile: &Config) -> Vec<Vec<u8>> {
@@ -1639,6 +1735,7 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     }
     // CheckHiredTeamDisc (0x1013d370) is intentionally bypassed, matching SHINE_SKIP_CD_CHECK.
     let _startup_commands = enumerate_startup_commands(&selected_profile);
+    let _device_selection = select_system_devices(&selected_profile, &initializer.arguments);
     Err(StartupError::MissingSystemDevices { profile: name, dedicated })
 }
 
@@ -1721,6 +1818,24 @@ mod tests {
         let (sqrt_low, sqrt_high) = build_fast_sqrt_tables();
         assert_eq!((sqrt_low.len(), sqrt_high.len()), (0x8000, 0x8000));
         assert_eq!(sqrt_low[0], f32::from_bits(0x3f80_0000).sqrt().to_bits() & 0x007f_ffff);
+
+        let sound_default = initialize_sound_config(&Config::parse_text(b"").unwrap());
+        assert_eq!(sound_default.variables.len(), 11);
+        assert_eq!(sound_default.backend, AudioBackend::Auto);
+        let sound_ds = initialize_sound_config(&Config::parse_text(b"[Engine]\nAudioDevice=DirectSound3D\n").unwrap());
+        assert_eq!(sound_ds.backend, AudioBackend::DirectSound3D);
+
+        let dev = select_system_devices(
+            &Config::parse_text(b"[Engine]\nRenderDevice=OpenGL\n").unwrap(),
+            &[b"Shine.exe".to_vec(), b"-nomouse".to_vec()],
+        );
+        assert_eq!(dev.render_device, b"OpenGL");
+        assert!(dev.no_mouse);
+        assert!(!dev.standard_video);
+
+        assert_eq!(select_intro_movies(&Config::parse_text(b"").unwrap(), false).len(), 2);
+        assert_eq!(select_intro_movies(&Config::parse_text(b"[Player]\nIntro_played=1\n").unwrap(), false).len(), 0);
+        assert_eq!(select_intro_movies(&Config::parse_text(b"").unwrap(), true).len(), 0);
     }
 
     #[test]
