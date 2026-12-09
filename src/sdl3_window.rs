@@ -35,7 +35,11 @@ const SDL_EVENT_MOUSE_BUTTON_DOWN: u32 = 0x401;
 const SDL_EVENT_MOUSE_BUTTON_UP: u32 = 0x402;
 const SDL_EVENT_MOUSE_WHEEL: u32 = 0x403;
 
+const SDLK_BACKSPACE: u32 = 0x08;
+const SDLK_RETURN: u32 = 0x0d;
 const SDLK_ESCAPE: u32 = 0x1b;
+const SDLK_GRAVE: u32 = 0x60;
+const SDLK_F1: u32 = 0x4000_003a;
 const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
 const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
 const GL_TRIANGLES: u32 = 0x0004;
@@ -294,6 +298,15 @@ struct MenuButton {
     is_quit: bool,
 }
 
+#[derive(Clone)]
+struct SubWindowRect {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    title: Vec<u8>,
+}
+
 struct MenuLayout {
     win_x: f32,
     win_y: f32,
@@ -301,6 +314,9 @@ struct MenuLayout {
     win_h: f32,
     win_title: Vec<u8>,
     buttons: Vec<MenuButton>,
+    console_button: MenuButton,
+    sub_windows: [SubWindowRect; 5],
+    settings_buttons: Vec<MenuButton>,
 }
 
 struct SubMenuData {
@@ -434,6 +450,52 @@ fn load_menu_layout() -> MenuLayout {
         })
         .collect();
 
+    let load_win = |sec: &[u8], fx: i32, fy: i32, fw: i32, fh: i32, ftitle: &[u8]| SubWindowRect {
+        x: parse_ini_i32(&cfg, sec, b"X", fx) as f32,
+        y: parse_ini_i32(&cfg, sec, b"Y", fy) as f32,
+        w: parse_ini_i32(&cfg, sec, b"W", fw) as f32,
+        h: parse_ini_i32(&cfg, sec, b"H", fh) as f32,
+        title: cfg.get(sec, b"Text").unwrap_or(ftitle).to_vec(),
+    };
+    let sub_windows = [
+        load_win(b"SGWnd", 62, 32, 490, 420, b"Single Player"),
+        load_win(b"MGWnd", 20, 20, 600, 440, b"Multiplayer"),
+        load_win(b"SetWnd", 62, 32, 270, 200, b"Settings"),
+        load_win(b"DMWnd", 32, 62, 310, 310, b"Demos"),
+        load_win(b"AboutWnd", 100, 100, 300, 140, b"About / Profile"),
+    ];
+    let set_win = &sub_windows[2];
+    let set_defs: [(&[u8], &[u8], i32); 7] = [
+        (b"SBCont", b"Controls", 0),
+        (b"SBSound", b"Sound", 25),
+        (b"SBDisp", b"Display", 50),
+        (b"SBGameOpt", b"Game Options", 75),
+        (b"SBPlSet", b"Player Setup", 100),
+        (b"NetworkSetup", b"Network", 125),
+        (b"CGSB", b"GS Calibration", 150),
+    ];
+    let settings_buttons = set_defs
+        .iter()
+        .map(|&(sec, fallback, dy)| MenuButton {
+            x: set_win.x + parse_ini_i32(&cfg, sec, b"X", 10) as f32,
+            y: set_win.y + 24.0 + parse_ini_i32(&cfg, sec, b"Y", dy) as f32,
+            w: parse_ini_i32(&cfg, sec, b"W", 250) as f32,
+            h: parse_ini_i32(&cfg, sec, b"H", 21) as f32,
+            label: cfg.get(sec, b"Text").unwrap_or(fallback).to_vec(),
+            is_quit: false,
+        })
+        .collect();
+
+    // UIInitializeMenuSystem (0x10038a80): bottom-left Console button at (20, 480 - 51, 100, 21)
+    let console_button = MenuButton {
+        x: 20.0,
+        y: 429.0,
+        w: 100.0,
+        h: 21.0,
+        label: b"Console".to_vec(),
+        is_quit: false,
+    };
+
     MenuLayout {
         win_x,
         win_y,
@@ -441,6 +503,9 @@ fn load_menu_layout() -> MenuLayout {
         win_h,
         win_title,
         buttons,
+        console_button,
+        sub_windows,
+        settings_buttons,
     }
 }
 
@@ -772,6 +837,10 @@ pub struct Sdl3Window {
     layout: MenuLayout,
     sub_menu: SubMenuData,
     selected_button: Option<usize>,
+    settings_sub: Option<usize>,
+    console_open: bool,
+    console_input: String,
+    console_lines: Vec<String>,
     mouse_vx: f32,
     mouse_vy: f32,
     start_time: Instant,
@@ -843,10 +912,63 @@ impl Sdl3Window {
                 layout: load_menu_layout(),
                 sub_menu: load_sub_menu_data(fullscreen),
                 selected_button: None,
+                settings_sub: None,
+                console_open: false,
+                console_input: String::new(),
+                console_lines: vec![
+                    "Shine 2 Native Linux Console".to_string(),
+                    "Type 'help' for commands.".to_string(),
+                ],
                 mouse_vx: -1.0,
                 mouse_vy: -1.0,
                 start_time: Instant::now(),
             })
+        }
+    }
+
+    fn push_console_line(&mut self, line: String) {
+        self.console_lines.push(line);
+        if self.console_lines.len() > 64 {
+            let drain = self.console_lines.len() - 64;
+            self.console_lines.drain(..drain);
+        }
+    }
+
+    fn execute_console_line(
+        &mut self,
+        loop_state: &mut MainLoopState,
+        engine_state: &mut EngineFrameState,
+    ) {
+        let cmd = self.console_input.trim().to_string();
+        self.console_input.clear();
+        if cmd.is_empty() {
+            return;
+        }
+        self.push_console_line(format!("> {cmd}"));
+        let lower = cmd.to_ascii_lowercase();
+        if lower == "clear" {
+            self.console_lines.clear();
+        } else if lower == "help" {
+            self.push_console_line("Commands: help, clear, status, version, echo <t>, map <slv>, quit".to_string());
+        } else if lower == "version" {
+            self.push_console_line("Hired Team OS v1.0g (ShineNative SDL3/OpenGL)".to_string());
+        } else if lower == "status" {
+            self.push_console_line(format!(
+                "res={}x{} fullscreen={} profile={} maps={}",
+                self.width,
+                self.height,
+                self.sub_menu.fullscreen,
+                self.sub_menu.active_profile,
+                self.sub_menu.maps.len()
+            ));
+        } else if lower == "quit" || lower == "exit" {
+            loop_state.quit_requested = true;
+        } else if let Some(rest) = cmd.strip_prefix("echo ") {
+            self.push_console_line(rest.to_string());
+        } else {
+            engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
+            engine_state.command_buffer.push(b'\n');
+            self.push_console_line(format!("Queued: {cmd}"));
         }
     }
 
@@ -863,13 +985,52 @@ impl Sdl3Window {
                 if raw.r#type == SDL_EVENT_MOUSE_MOTION {
                     self.mouse_vx = raw.motion.x * sx;
                     self.mouse_vy = raw.motion.y * sy;
-                } else if raw.r#type == SDL_EVENT_KEY_DOWN && raw.key.key == SDLK_ESCAPE {
-                    if self.selected_button.is_some() {
-                        self.selected_button = None;
-                        self.sub_menu.status_line.clear();
+                } else if raw.r#type == SDL_EVENT_KEY_DOWN {
+                    let key = raw.key.key;
+                    if key == SDLK_GRAVE || key == SDLK_F1 {
+                        self.console_open = !self.console_open;
                         continue;
                     }
-                } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && self.selected_button == Some(0) {
+                    if key == SDLK_ESCAPE {
+                        if self.console_open {
+                            self.console_open = false;
+                            continue;
+                        }
+                        if self.settings_sub.is_some() {
+                            self.settings_sub = None;
+                            self.sub_menu.status_line.clear();
+                            continue;
+                        }
+                        if self.selected_button.is_some() {
+                            self.selected_button = None;
+                            self.sub_menu.status_line.clear();
+                            continue;
+                        }
+                    }
+                    if self.console_open {
+                        if key == SDLK_BACKSPACE {
+                            self.console_input.pop();
+                        } else if key == SDLK_RETURN {
+                            self.execute_console_line(loop_state, engine_state);
+                        } else if (0x20..=0x7e).contains(&key) {
+                            let shift = (raw.key.r#mod & 0x0003) != 0;
+                            let ch = (key as u8) as char;
+                            let out = if shift && ch.is_ascii_lowercase() {
+                                ch.to_ascii_uppercase()
+                            } else if shift && ch == '-' {
+                                '_'
+                            } else if shift && ch == '=' {
+                                '+'
+                            } else {
+                                ch
+                            };
+                            if self.console_input.len() < 72 {
+                                self.console_input.push(out);
+                            }
+                        }
+                        continue;
+                    }
+                } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.selected_button == Some(0) {
                     let max_scroll = self.sub_menu.maps.len().saturating_sub(10);
                     if raw.wheel.y < 0.0 && self.sub_menu.map_scroll < max_scroll {
                         self.sub_menu.map_scroll += 1;
@@ -879,17 +1040,26 @@ impl Sdl3Window {
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
                     let vx = raw.button.x * sx;
                     let vy = raw.button.y * sy;
-                    if let Some((idx, btn)) = self.layout.buttons.iter().enumerate().find(|(_, b)| {
+                    let cb = &self.layout.console_button;
+                    if vx >= cb.x && vx <= cb.x + cb.w && vy >= cb.y && vy <= cb.y + cb.h {
+                        self.console_open = !self.console_open;
+                        continue;
+                    }
+                    if self.console_open {
+                        continue;
+                    }
+                    if let Some(active) = self.selected_button {
+                        self.handle_sub_menu_click(active, vx, vy, engine_state);
+                    } else if let Some((idx, btn)) = self.layout.buttons.iter().enumerate().find(|(_, b)| {
                         vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h
                     }) {
                         if btn.is_quit {
                             loop_state.quit_requested = true;
                         } else {
                             self.selected_button = Some(idx);
+                            self.settings_sub = None;
                             self.sub_menu.status_line.clear();
                         }
-                    } else if let Some(active) = self.selected_button {
-                        self.handle_sub_menu_click(active, vx, vy, engine_state);
                     }
                 }
                 apply_sdl3_event(&raw, loop_state, &mut engine_state.input_queue);
@@ -904,19 +1074,24 @@ impl Sdl3Window {
         vy: f32,
         engine_state: &mut EngineFrameState,
     ) {
-        let px = 224.0;
-        let py = 22.0;
-        let pw = 384.0;
+        let win = &self.layout.sub_windows[active.min(4)];
+        let px = win.x;
+        let py = win.y;
+        let pw = win.w;
         // Close [X] button in top-right of sub-menu title bar
         if vx >= px + pw - 22.0 && vx <= px + pw - 2.0 && vy >= py + 2.0 && vy <= py + 18.0 {
-            self.selected_button = None;
+            if active == 2 && self.settings_sub.is_some() {
+                self.settings_sub = None;
+            } else {
+                self.selected_button = None;
+            }
             self.sub_menu.status_line.clear();
             return;
         }
         match active {
             0 => {
-                // Single Player map list + Start Map button
-                for row in 0..10usize {
+                // Single Player map list + Start button ([SGWnd])
+                for row in 0..14usize {
                     let ry = py + 32.0 + row as f32 * 22.0;
                     if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= ry && vy <= ry + 20.0 {
                         let idx = self.sub_menu.map_scroll + row;
@@ -926,7 +1101,7 @@ impl Sdl3Window {
                         return;
                     }
                 }
-                if vx >= px + 12.0 && vx <= px + 170.0 && vy >= py + 286.0 && vy <= py + 310.0 {
+                if vx >= px + 12.0 && vx <= px + 170.0 && vy >= py + win.h - 40.0 && vy <= py + win.h - 16.0 {
                     if let Some(map) = self.sub_menu.maps.get(self.sub_menu.selected_map) {
                         let cmd = format!("map {map}\n");
                         engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
@@ -935,7 +1110,7 @@ impl Sdl3Window {
                 }
             }
             1 => {
-                // Multiplayer Host / Join buttons
+                // Multiplayer Host / Join buttons ([MGWnd])
                 if vx >= px + 12.0 && vx <= px + 180.0 && vy >= py + 100.0 && vy <= py + 124.0 {
                     engine_state.command_buffer.extend_from_slice(b"listen 1\n");
                     self.sub_menu.status_line = "Queued: listen 1 (Host)".to_string();
@@ -944,22 +1119,36 @@ impl Sdl3Window {
                 }
             }
             2 => {
-                // Settings: Toggle Fullscreen
-                if vx >= px + 12.0 && vx <= px + 200.0 && vy >= py + 140.0 && vy <= py + 164.0 {
-                    self.sub_menu.fullscreen = !self.sub_menu.fullscreen;
-                    unsafe {
-                        SDL_SetWindowFullscreen(self.window, self.sub_menu.fullscreen);
+                // Settings ([SetWnd]): 7 OG category buttons or active category panel
+                if let Some(cat) = self.settings_sub {
+                    if cat == 2 && vx >= px + 12.0 && vx <= px + 200.0 && vy >= py + 120.0 && vy <= py + 144.0 {
+                        self.sub_menu.fullscreen = !self.sub_menu.fullscreen;
+                        unsafe {
+                            SDL_SetWindowFullscreen(self.window, self.sub_menu.fullscreen);
+                        }
+                        self.sub_menu.status_line = format!(
+                            "Fullscreen: {}",
+                            if self.sub_menu.fullscreen { "On" } else { "Off" }
+                        );
+                    } else if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + win.h - 32.0 && vy <= py + win.h - 10.0 {
+                        self.settings_sub = None;
+                        self.sub_menu.status_line.clear();
                     }
-                    self.sub_menu.status_line = format!(
-                        "Fullscreen: {}",
-                        if self.sub_menu.fullscreen { "On" } else { "Off" }
-                    );
+                } else if let Some((cat_idx, _)) = self
+                    .layout
+                    .settings_buttons
+                    .iter()
+                    .enumerate()
+                    .find(|(_, b)| vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h)
+                {
+                    self.settings_sub = Some(cat_idx);
+                    self.sub_menu.status_line.clear();
                 }
             }
             4 => {
-                // Profiles: click profile row
-                for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(8) {
-                    let ry = py + 36.0 + i as f32 * 24.0;
+                // Profiles / About ([AboutWnd])
+                for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(4) {
+                    let ry = py + 32.0 + i as f32 * 22.0;
                     if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= ry && vy <= ry + 20.0 {
                         self.sub_menu.active_profile = prof.clone();
                         self.sub_menu.status_line = format!("Active profile: {prof}");
@@ -1009,27 +1198,181 @@ impl Sdl3Window {
                 glLoadIdentity();
             }
 
-            let wx = self.layout.win_x * sx;
-            let wy = self.layout.win_y * sy;
-            let ww = self.layout.win_w * sx;
-            let wh = self.layout.win_h * sy;
-            draw_solid_rect(wx, wy, ww, wh, 0.06, 0.09, 0.14, 0.82);
-            draw_solid_rect(wx, wy, ww, 20.0 * sy, 0.12, 0.22, 0.36, 0.92);
-            if let Some(font) = &self.font {
-                draw_bitmap_text(font, &self.layout.win_title, wx + 6.0 * sx, wy + 3.0 * sy, sx, sy);
+            if self.selected_button.is_none() {
+                let wx = self.layout.win_x * sx;
+                let wy = self.layout.win_y * sy;
+                let ww = self.layout.win_w * sx;
+                let wh = self.layout.win_h * sy;
+                draw_solid_rect(wx, wy, ww, wh, 0.06, 0.09, 0.14, 0.82);
+                draw_solid_rect(wx, wy, ww, 20.0 * sy, 0.12, 0.22, 0.36, 0.92);
+                if let Some(font) = &self.font {
+                    draw_bitmap_text(font, &self.layout.win_title, wx + 6.0 * sx, wy + 3.0 * sy, sx, sy);
+                }
+
+                for btn in &self.layout.buttons {
+                    let hovered = !self.console_open
+                        && self.mouse_vx >= btn.x
+                        && self.mouse_vx <= btn.x + btn.w
+                        && self.mouse_vy >= btn.y
+                        && self.mouse_vy <= btn.y + btn.h;
+                    let bx = btn.x * sx;
+                    let by = btn.y * sy;
+                    let bw = btn.w * sx;
+                    let bh = btn.h * sy;
+                    if hovered {
+                        draw_solid_rect(bx, by, bw, bh, 0.22, 0.38, 0.58, 0.90);
+                    } else {
+                        draw_solid_rect(bx, by, bw, bh, 0.10, 0.15, 0.23, 0.85);
+                    }
+                    if let Some(font) = &self.font {
+                        draw_bitmap_text(font, &btn.label, bx + 8.0 * sx, by + 3.0 * sy, sx, sy);
+                    }
+                }
+            } else if let Some(idx) = self.selected_button {
+                let win = &self.layout.sub_windows[idx.min(4)];
+                let px_v = win.x;
+                let py_v = win.y;
+                let pw_v = win.w;
+                let ph_v = win.h;
+                let px = px_v * sx;
+                let py = py_v * sy;
+                let pw = pw_v * sx;
+                let ph = ph_v * sy;
+                draw_solid_rect(px, py, pw, ph, 0.05, 0.08, 0.13, 0.92);
+                draw_solid_rect(px, py, pw, 20.0 * sy, 0.12, 0.22, 0.36, 0.96);
+                draw_solid_rect(px + pw - 22.0 * sx, py + 2.0 * sy, 18.0 * sx, 16.0 * sy, 0.45, 0.16, 0.18, 0.95);
+                if let Some(font) = &self.font {
+                    draw_bitmap_text(font, &win.title, px + 8.0 * sx, py + 3.0 * sy, sx, sy);
+                    draw_bitmap_text(font, b"X", px + pw - 16.0 * sx, py + 3.0 * sy, sx, sy);
+                    match idx {
+                        0 => {
+                            // Single Player ([SGWnd]): Map list + Start
+                            for row in 0..14usize {
+                                let map_idx = self.sub_menu.map_scroll + row;
+                                let Some(name) = self.sub_menu.maps.get(map_idx) else { break };
+                                let ry = py + (32.0 + row as f32 * 22.0) * sy;
+                                let is_sel = map_idx == self.sub_menu.selected_map;
+                                if is_sel {
+                                    draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.24, 0.44, 0.68, 0.92);
+                                } else {
+                                    draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.10, 0.14, 0.21, 0.80);
+                                }
+                                draw_bitmap_text(font, name.as_bytes(), px + 18.0 * sx, ry + 3.0 * sy, sx, sy);
+                            }
+                            let bot_line = format!("Bots loaded: {}", self.sub_menu.bot_names.len());
+                            draw_bitmap_text(font, bot_line.as_bytes(), px + 14.0 * sx, py + (ph_v - 66.0) * sy, sx, sy);
+                            draw_solid_rect(px + 12.0 * sx, py + (ph_v - 40.0) * sy, 158.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
+                            draw_bitmap_text(font, b"Start", px + 24.0 * sx, py + (ph_v - 35.0) * sy, sx, sy);
+                        }
+                        1 => {
+                            // Multiplayer ([MGWnd])
+                            draw_bitmap_text(font, b"Network: UDP port 27960", px + 14.0 * sx, py + 38.0 * sy, sx, sy);
+                            draw_bitmap_text(font, b"Modes: Deathmatch, TeamDM, CTF", px + 14.0 * sx, py + 62.0 * sy, sx, sy);
+                            draw_solid_rect(px + 12.0 * sx, py + 100.0 * sy, 168.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
+                            draw_bitmap_text(font, b"Host Server", px + 24.0 * sx, py + 105.0 * sy, sx, sy);
+                            draw_solid_rect(px + 196.0 * sx, py + 100.0 * sy, 168.0 * sx, 24.0 * sy, 0.14, 0.22, 0.34, 0.90);
+                            draw_bitmap_text(font, b"Find Servers", px + 208.0 * sx, py + 105.0 * sy, sx, sy);
+                        }
+                        2 => {
+                            // Settings ([SetWnd]): 7 OG category buttons or active category
+                            if let Some(cat) = self.settings_sub {
+                                let cat_name = self.layout.settings_buttons.get(cat).map(|b| b.label.as_slice()).unwrap_or(b"Settings");
+                                draw_bitmap_text(font, cat_name, px + 14.0 * sx, py + 32.0 * sy, sx, sy);
+                                match cat {
+                                    1 => {
+                                        let aud = format!("Audio: {}", self.sub_menu.audio_device);
+                                        draw_bitmap_text(font, aud.as_bytes(), px + 14.0 * sx, py + 60.0 * sy, sx, sy);
+                                    }
+                                    2 => {
+                                        let res = format!("Resolution: {}x{}", self.width, self.height);
+                                        let fs = format!("Fullscreen: {}", if self.sub_menu.fullscreen { "On" } else { "Off" });
+                                        draw_bitmap_text(font, res.as_bytes(), px + 14.0 * sx, py + 60.0 * sy, sx, sy);
+                                        draw_bitmap_text(font, fs.as_bytes(), px + 14.0 * sx, py + 84.0 * sy, sx, sy);
+                                        draw_solid_rect(px + 12.0 * sx, py + 120.0 * sy, 188.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
+                                        draw_bitmap_text(font, b"Toggle Fullscreen", px + 22.0 * sx, py + 125.0 * sy, sx, sy);
+                                    }
+                                    4 => {
+                                        let prof = format!("Profile: {}", self.sub_menu.active_profile);
+                                        let lang = format!("Language: {}", self.sub_menu.language);
+                                        draw_bitmap_text(font, prof.as_bytes(), px + 14.0 * sx, py + 60.0 * sy, sx, sy);
+                                        draw_bitmap_text(font, lang.as_bytes(), px + 14.0 * sx, py + 84.0 * sy, sx, sy);
+                                    }
+                                    _ => {
+                                        draw_bitmap_text(font, b"Configured via Shine.ini", px + 14.0 * sx, py + 60.0 * sy, sx, sy);
+                                    }
+                                }
+                                draw_solid_rect(px + 12.0 * sx, py + (ph_v - 32.0) * sy, 100.0 * sx, 22.0 * sy, 0.14, 0.22, 0.34, 0.90);
+                                draw_bitmap_text(font, b"Back", px + 24.0 * sx, py + (ph_v - 28.0) * sy, sx, sy);
+                            } else {
+                                for btn in &self.layout.settings_buttons {
+                                    let hovered = !self.console_open
+                                        && self.mouse_vx >= btn.x
+                                        && self.mouse_vx <= btn.x + btn.w
+                                        && self.mouse_vy >= btn.y
+                                        && self.mouse_vy <= btn.y + btn.h;
+                                    let bx = btn.x * sx;
+                                    let by = btn.y * sy;
+                                    let bw = btn.w * sx;
+                                    let bh = btn.h * sy;
+                                    if hovered {
+                                        draw_solid_rect(bx, by, bw, bh, 0.22, 0.38, 0.58, 0.90);
+                                    } else {
+                                        draw_solid_rect(bx, by, bw, bh, 0.10, 0.15, 0.23, 0.85);
+                                    }
+                                    draw_bitmap_text(font, &btn.label, bx + 8.0 * sx, by + 3.0 * sy, sx, sy);
+                                }
+                            }
+                        }
+                        3 => {
+                            // Demos ([DMWnd])
+                            if self.sub_menu.demos.is_empty() {
+                                draw_bitmap_text(font, b"No .dem files in Data/Demos", px + 14.0 * sx, py + 38.0 * sy, sx, sy);
+                            } else {
+                                for (i, d) in self.sub_menu.demos.iter().enumerate().take(10) {
+                                    draw_bitmap_text(font, d.as_bytes(), px + 14.0 * sx, py + (38.0 + i as f32 * 22.0) * sy, sx, sy);
+                                }
+                            }
+                        }
+                        4 => {
+                            // Profiles / About ([AboutWnd])
+                            for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(4) {
+                                let ry = py + (32.0 + i as f32 * 22.0) * sy;
+                                let is_act = *prof == self.sub_menu.active_profile;
+                                if is_act {
+                                    draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.24, 0.44, 0.68, 0.92);
+                                } else {
+                                    draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.10, 0.14, 0.21, 0.80);
+                                }
+                                draw_bitmap_text(font, prof.as_bytes(), px + 18.0 * sx, ry + 3.0 * sy, sx, sy);
+                            }
+                        }
+                        _ => {}
+                    }
+                    if !self.sub_menu.status_line.is_empty() {
+                        draw_bitmap_text(
+                            font,
+                            self.sub_menu.status_line.as_bytes(),
+                            px + 14.0 * sx,
+                            py + (ph_v - 18.0) * sy,
+                            sx,
+                            sy,
+                        );
+                    }
+                }
             }
 
-            for (idx, btn) in self.layout.buttons.iter().enumerate() {
-                let hovered = self.mouse_vx >= btn.x
-                    && self.mouse_vx <= btn.x + btn.w
-                    && self.mouse_vy >= btn.y
-                    && self.mouse_vy <= btn.y + btn.h;
-                let selected = self.selected_button == Some(idx);
-                let bx = btn.x * sx;
-                let by = btn.y * sy;
-                let bw = btn.w * sx;
-                let bh = btn.h * sy;
-                if selected {
+            // Bottom-left Console button (UIInitializeMenuSystem: X=20, Y=429, W=100, H=21)
+            {
+                let cb = &self.layout.console_button;
+                let hovered = self.mouse_vx >= cb.x
+                    && self.mouse_vx <= cb.x + cb.w
+                    && self.mouse_vy >= cb.y
+                    && self.mouse_vy <= cb.y + cb.h;
+                let bx = cb.x * sx;
+                let by = cb.y * sy;
+                let bw = cb.w * sx;
+                let bh = cb.h * sy;
+                if self.console_open {
                     draw_solid_rect(bx, by, bw, bh, 0.26, 0.48, 0.72, 0.94);
                 } else if hovered {
                     draw_solid_rect(bx, by, bw, bh, 0.22, 0.38, 0.58, 0.90);
@@ -1037,104 +1380,21 @@ impl Sdl3Window {
                     draw_solid_rect(bx, by, bw, bh, 0.10, 0.15, 0.23, 0.85);
                 }
                 if let Some(font) = &self.font {
-                    draw_bitmap_text(font, &btn.label, bx + 8.0 * sx, by + 3.0 * sy, sx, sy);
+                    draw_bitmap_text(font, &cb.label, bx + 12.0 * sx, by + 3.0 * sy, sx, sy);
                 }
             }
 
-            if let Some(idx) = self.selected_button {
-                if let Some(btn) = self.layout.buttons.get(idx) {
-                    let px_v = 224.0f32;
-                    let py_v = 22.0f32;
-                    let pw_v = 384.0f32;
-                    let ph_v = 330.0f32;
-                    let px = px_v * sx;
-                    let py = py_v * sy;
-                    let pw = pw_v * sx;
-                    let ph = ph_v * sy;
-                    draw_solid_rect(px, py, pw, ph, 0.05, 0.08, 0.13, 0.90);
-                    draw_solid_rect(px, py, pw, 20.0 * sy, 0.12, 0.22, 0.36, 0.95);
-                    draw_solid_rect(px + pw - 22.0 * sx, py + 2.0 * sy, 18.0 * sx, 16.0 * sy, 0.45, 0.16, 0.18, 0.95);
-                    if let Some(font) = &self.font {
-                        draw_bitmap_text(font, &btn.label, px + 8.0 * sx, py + 3.0 * sy, sx, sy);
-                        draw_bitmap_text(font, b"X", px + pw - 16.0 * sx, py + 3.0 * sy, sx, sy);
-                        match idx {
-                            0 => {
-                                // Single Player: Map list
-                                for row in 0..10usize {
-                                    let map_idx = self.sub_menu.map_scroll + row;
-                                    let Some(name) = self.sub_menu.maps.get(map_idx) else { break };
-                                    let ry = py + (32.0 + row as f32 * 22.0) * sy;
-                                    let is_sel = map_idx == self.sub_menu.selected_map;
-                                    if is_sel {
-                                        draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.24, 0.44, 0.68, 0.92);
-                                    } else {
-                                        draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.10, 0.14, 0.21, 0.80);
-                                    }
-                                    draw_bitmap_text(font, name.as_bytes(), px + 18.0 * sx, ry + 3.0 * sy, sx, sy);
-                                }
-                                let bot_line = format!("Bots loaded: {}", self.sub_menu.bot_names.len());
-                                draw_bitmap_text(font, bot_line.as_bytes(), px + 14.0 * sx, py + 260.0 * sy, sx, sy);
-                                draw_solid_rect(px + 12.0 * sx, py + 286.0 * sy, 158.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
-                                draw_bitmap_text(font, b"Start Map", px + 24.0 * sx, py + 291.0 * sy, sx, sy);
-                            }
-                            1 => {
-                                // Multiplayer
-                                draw_bitmap_text(font, b"Network: UDP port 27960", px + 14.0 * sx, py + 38.0 * sy, sx, sy);
-                                draw_bitmap_text(font, b"Modes: Deathmatch, TeamDM, CTF", px + 14.0 * sx, py + 62.0 * sy, sx, sy);
-                                draw_solid_rect(px + 12.0 * sx, py + 100.0 * sy, 168.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
-                                draw_bitmap_text(font, b"Host Server", px + 24.0 * sx, py + 105.0 * sy, sx, sy);
-                                draw_solid_rect(px + 196.0 * sx, py + 100.0 * sy, 168.0 * sx, 24.0 * sy, 0.14, 0.22, 0.34, 0.90);
-                                draw_bitmap_text(font, b"Find Servers", px + 208.0 * sx, py + 105.0 * sy, sx, sy);
-                            }
-                            2 => {
-                                // Settings
-                                let res = format!("Resolution: {}x{}", self.width, self.height);
-                                let fs = format!("Fullscreen: {}", if self.sub_menu.fullscreen { "On" } else { "Off" });
-                                let aud = format!("Audio: {}", self.sub_menu.audio_device);
-                                let lang = format!("Language: {}", self.sub_menu.language);
-                                draw_bitmap_text(font, res.as_bytes(), px + 14.0 * sx, py + 38.0 * sy, sx, sy);
-                                draw_bitmap_text(font, fs.as_bytes(), px + 14.0 * sx, py + 62.0 * sy, sx, sy);
-                                draw_bitmap_text(font, aud.as_bytes(), px + 14.0 * sx, py + 86.0 * sy, sx, sy);
-                                draw_bitmap_text(font, lang.as_bytes(), px + 14.0 * sx, py + 110.0 * sy, sx, sy);
-                                draw_solid_rect(px + 12.0 * sx, py + 140.0 * sy, 188.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
-                                draw_bitmap_text(font, b"Toggle Fullscreen", px + 22.0 * sx, py + 145.0 * sy, sx, sy);
-                            }
-                            3 => {
-                                // Demos
-                                if self.sub_menu.demos.is_empty() {
-                                    draw_bitmap_text(font, b"No .dem files found in Data/Demos", px + 14.0 * sx, py + 38.0 * sy, sx, sy);
-                                } else {
-                                    for (i, d) in self.sub_menu.demos.iter().enumerate().take(10) {
-                                        draw_bitmap_text(font, d.as_bytes(), px + 14.0 * sx, py + (38.0 + i as f32 * 22.0) * sy, sx, sy);
-                                    }
-                                }
-                            }
-                            4 => {
-                                // Profiles
-                                for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(8) {
-                                    let ry = py + (36.0 + i as f32 * 24.0) * sy;
-                                    let is_act = *prof == self.sub_menu.active_profile;
-                                    if is_act {
-                                        draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.24, 0.44, 0.68, 0.92);
-                                    } else {
-                                        draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.10, 0.14, 0.21, 0.80);
-                                    }
-                                    draw_bitmap_text(font, prof.as_bytes(), px + 18.0 * sx, ry + 3.0 * sy, sx, sy);
-                                }
-                            }
-                            _ => {}
-                        }
-                        if !self.sub_menu.status_line.is_empty() {
-                            draw_bitmap_text(
-                                font,
-                                self.sub_menu.status_line.as_bytes(),
-                                px + 14.0 * sx,
-                                py + (ph_v - 22.0) * sy,
-                                sx,
-                                sy,
-                            );
-                        }
+            if self.console_open {
+                draw_solid_rect(0.0, 0.0, w, 240.0 * sy, 0.03, 0.05, 0.09, 0.92);
+                draw_solid_rect(0.0, 238.0 * sy, w, 2.0 * sy, 0.22, 0.42, 0.68, 0.96);
+                if let Some(font) = &self.font {
+                    let max_lines = 10usize;
+                    let start = self.console_lines.len().saturating_sub(max_lines);
+                    for (row, line) in self.console_lines[start..].iter().enumerate() {
+                        draw_bitmap_text(font, line.as_bytes(), 12.0 * sx, (10.0 + row as f32 * 20.0) * sy, sx, sy);
                     }
+                    let prompt = format!("> {}_", self.console_input);
+                    draw_bitmap_text(font, prompt.as_bytes(), 12.0 * sx, 214.0 * sy, sx, sy);
                 }
             }
 
