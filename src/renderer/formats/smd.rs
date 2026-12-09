@@ -283,9 +283,9 @@ mod tests {
         assert_eq!(model.preview_effector(31), b"ron_green0");
         let script = std::path::Path::new("../NMG/HTT/Data/Effectors/RudyBear/Player.ses");
         if script.exists() {
-            let mut index = crate::rendogl::effector::EffectorScriptIndex::default();
+            let mut index = crate::renderer::formats::effector::EffectorScriptIndex::default();
             index.add_script_bytes(&std::fs::read(script).unwrap()).unwrap();
-            let effector = crate::rendogl::effector::parse_ui_effector_body(index.get("ron_green0").unwrap()).unwrap();
+            let effector = crate::renderer::formats::effector::parse_ui_effector_body(index.get("ron_green0").unwrap()).unwrap();
             assert_eq!(effector.texture_name.as_deref(), Some(&b"player/makskin"[..]));
         }
         assert_eq!(model.render_bounds(), (model.bounds_min, model.bounds_max));

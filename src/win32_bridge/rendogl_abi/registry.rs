@@ -34,7 +34,7 @@ impl TextureRecord32 {
     pub fn from_source(name: &[u8], index: u32, handle: u32,
         width: u32, height: u32, payload_format: u32, flags: u32,
         alpha_address: u32) -> Result<Self, &'static str> {
-        let (_, short) = super::resource::split_startup_texture_name(name).ok_or("unsupported name")?;
+        let (_, short) = crate::renderer::formats::resource::split_startup_texture_name(name).ok_or("unsupported name")?;
         let split = name.len() - short.len() - 1;
         if short.len() >= 48 || split >= 16 || name.len() >= 64
             || width == 0 || height == 0 || handle == 0

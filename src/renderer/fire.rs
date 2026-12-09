@@ -1,6 +1,6 @@
 //! Bounded reconstruction of the Desk_modef Sparks::Fire3 texture procedure.
 //! The random generator and heat filter are not yet DLL-oracle verified.
-use super::effector::tokenize_effector_script;
+use super::formats::effector::tokenize_effector_script;
 
 #[derive(Clone, Copy, Debug)]
 struct Spark {

@@ -782,7 +782,7 @@ mod tests {
 
     #[test]
     fn invisible_clip_requires_exact_zero_alpha_script() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "ShineMap ( NoLightmap ) Params ( NoSpots ) Layer '0' ( Map = t00/clip Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' NoPortalBlend 'DST_COLOR ZERO' AlphaGen 'Fixed' ( 0 ) )";
         assert!(invisible_clip_wall_script(&tokens(script)));
         assert!(!invisible_clip_wall_script(&tokens(&script.replace("( 0 )", "( 0.1 )"))));
@@ -792,7 +792,7 @@ mod tests {
 
     #[test]
     fn translucent_glass_requires_unlit_fixed_alpha() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "ShineMap ( NoLightmap LFType = alpha LFPerPixel LFScale = 1 ) Layer '0' ( Map = t07/glas01c0 Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' AlphaGen 'Fixed' ( 0.3 ) )";
         assert_eq!(translucent_glass_wall_script(&tokens(script)), Some((b"t07/glas01c0".to_vec(), 0.3)));
         assert!(translucent_glass_wall_script(&tokens(&script.replace("0.3", "nan"))).is_none());
@@ -803,7 +803,7 @@ mod tests {
 
     #[test]
     fn sequence_wall_preview_is_bounded_and_requires_lightmap() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "Params ( Material = glass ) Layer '0' ( Map = $lightmap ) Layer '1' ( Blend 'DST_COLOR ZERO' Sequence ( Maps = t14/tlpr01b#0_5 Time = 0.05 Loop ) )";
         assert_eq!(first_frame_wall_sequence(&tokens(script)), Some(WallScriptTexture {
             name: b"t14/tlpr01b0".to_vec(), use_lightmap: true,
@@ -837,7 +837,7 @@ mod tests {
 
     #[test]
     fn numbered_wall_sequence_supports_padding_and_suffix() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "Layer '0' ( Map = $lightmap ) Layer '1' ( Blend 'DST_COLOR ZERO' Sequence ( Maps = t14/frame##9_11_glow Time = 0.1 Loop ) )";
         let (frames, _) = wall_texture_sequence(&tokens(script)).unwrap();
         assert_eq!(frames, vec![b"t14/frame09_glow".to_vec(),
@@ -848,7 +848,7 @@ mod tests {
 
     #[test]
     fn additive_wall_sequence_requires_exact_observed_effect() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "ShineMap ( NoLightmap ) Params ( NoSpots ) Layer '0' ( Blend 'ONE ONE' Sequence ( Maps = t14/arow01a#0_3 Time = 0.1 Loop ) )";
         let (frames, seconds) = additive_wall_sequence(&tokens(script)).unwrap();
         assert_eq!(frames, (0..4).map(|i| format!("t14/arow01a{i}").into_bytes()).collect::<Vec<_>>());
@@ -863,7 +863,7 @@ mod tests {
     fn shipped_jump_arrow_sequence_when_available() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
         if !data.is_dir() { return; }
-        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
         let (frames, _) = additive_wall_sequence(scripts.get("JumpArowN01").unwrap()).unwrap();
         assert_eq!(frames.len(), 4);
         for frame in frames {
@@ -877,7 +877,7 @@ mod tests {
 
     #[test]
     fn additive_portal_sequence_is_bounded() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "ShineMap ( NoLightmap LFType = color LFScale = 2 ) Params ( Sort = 9 NoSpots ) Layer '0' ( Sequence ( Maps = t98/lasr03g#0_6 Time = 0.05 Loop ) Blend 'ONE ONE' NoPortalBlend 'DST_COLOR ZERO' )";
         let (frames, seconds) = additive_wall_sequence(&tokens(script)).unwrap();
         assert_eq!(frames.len(), 7);
@@ -894,7 +894,7 @@ mod tests {
     fn shipped_lighting_sequence_when_available() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
         if !data.is_dir() { return; }
-        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
         let (frames, _) = additive_wall_sequence(scripts.get("LightingN17").unwrap()).unwrap();
         assert_eq!(frames.len(), 7);
         for frame in frames {
@@ -908,7 +908,7 @@ mod tests {
 
     #[test]
     fn additive_environment_preview_is_limited_to_observed_effect() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "ShineMap ( NoLightmap ) Params ( NoSpots ) Layer '0' ( Map = t00/black ) Layer '1' ( Map = t98/lasr01gh Blend 'ONE ONE' TexGen = Environment TexCoordMod ( Turbulence ( Const = 0 Scale = 0.45 Start = 0 Freq = 0.1 ) ) )";
         let (base, overlay) = environment_wall_script(&tokens(script)).unwrap();
         assert_eq!(base.name, b"t00/black");
@@ -927,7 +927,7 @@ mod tests {
     fn shipped_additive_environment_textures_when_available() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
         if !data.is_dir() { return; }
-        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
         let (base, overlay) = environment_wall_script(scripts.get("LightingN04").unwrap()).unwrap();
         assert!(overlay.additive);
         assert!(overlay.lighting_n04_turbulence);
@@ -942,7 +942,7 @@ mod tests {
 
     #[test]
     fn sequence_wall_environment_preserves_overlay_and_rejects_extra_effects() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "Params ( Material = metal ) Layer '0' ( Map = $lightmap ) Layer '1' ( Sequence ( Maps = scifi/stab#1_6 Time = 0.3 Loop ) Blend 'DST_COLOR ZERO' ) Layer '2' ( Map = env/chrome TexGen = Environment Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' AlphaGen 'Fixed' ( 0.1 ) TcMod ( Scale ( UScale = .7 VScale = 1.2 ) ) )";
         let (base, overlay) = first_frame_environment_wall_sequence(&tokens(script)).unwrap();
         assert_eq!(base.name, b"scifi/stab1");
@@ -956,7 +956,7 @@ mod tests {
     fn shipped_monitor_sequence_overlay_when_available() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
         if !data.join("Effectors").is_dir() || !data.join("Textures/scifi.stx").is_file() { return; }
-        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
         let (base, overlay) = first_frame_environment_wall_sequence(scripts.get("tablo1").unwrap()).unwrap();
         assert_eq!(base.name, b"scifi/stab1");
         assert_eq!(overlay.name, b"env/chrome");
@@ -982,7 +982,7 @@ mod tests {
 
     #[test]
     fn wall_script_lookup_parses_case_and_quoted_names() {
-        let mut scripts = crate::rendogl::effector::EffectorScriptIndex::default();
+        let mut scripts = crate::renderer::formats::effector::EffectorScriptIndex::default();
         scripts.add_script_bytes(b".Effector 'WallName' ( Params ( Cull = Back Sort = Opaque ) Layer '0' ( Map = T00/Wall.TGA TexGen = Texture ) )").unwrap();
         let body = scripts.get("WALLNAME").unwrap();
         assert_eq!(simple_wall_script_texture(body), Some(b"t00/wall".to_vec()));
@@ -991,7 +991,7 @@ mod tests {
 
     #[test]
     fn wall_script_handles_lightmap_multiply_and_unlit() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let lit = tokens("Params ( Material = metal ) Layer '0' ( Map = $lightmap ) Layer '1' ( Map = tech_2/t2_2f4z Blend 'DST_COLOR ZERO' )");
         assert_eq!(wall_script_texture(&lit), Some(WallScriptTexture { name: b"tech_2/t2_2f4z".to_vec(), use_lightmap: true }));
         let unlit = tokens("ShineMap ( NoLightmap ) Params ( Material = mud ) Layer '0' ( Map = t00/clgauge )");
@@ -1010,7 +1010,7 @@ mod tests {
 
     #[test]
     fn environment_wall_script_accepts_bounded_overlay() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "Params ( Material = metal NoDetail ) Layer '0' ( Map = $lightmap ) Layer '1' ( Map = t01/crat03c3 Blend 'DST_COLOR ZERO' ) Layer '2' ( Map = env/chrome TexGen = Environment Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' AlphaGen 'Fixed' ( 0.1 ) TcMod ( Scale ( UScale = .5 VScale = .7 ) ) )";
         let (base, overlay) = environment_wall_script(&tokens(script)).unwrap();
         assert_eq!(base.name, b"t01/crat03c3");
@@ -1022,7 +1022,7 @@ mod tests {
 
     #[test]
     fn cutout_wall_script_requires_mask_and_equal_depth_lightmap() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "ShineMap ( TransHole LMRes = 16 LFType = alpha LFPerPixel ) Params ( Material = metal Cull = none NoSpots NoMipmaps ) Layer '0' ( Map = t12/hole02n5 Blend 'ONE ZERO' AlphaFunc = GE128 DepthMask RGBGen = Identity ) Layer '1' ( Map = $lightmap RGBGen = Identity Blend 'DST_COLOR ZERO' DepthFunc = Equal )";
         assert_eq!(cutout_wall_script(&tokens(script)), Some(WallScriptTexture { name: b"t12/hole02n5".to_vec(), use_lightmap: true }));
         assert!(cutout_wall_script(&tokens(&script.replace("GE128", "LT128"))).is_none());
@@ -1037,7 +1037,7 @@ mod tests {
     fn shipped_portal_cutout_when_available() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
         if !data.join("Effectors").is_dir() || !data.join("Textures/T12.stx").is_file() { return; }
-        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
         let material = cutout_wall_script(scripts.get("T00/PORTAL").unwrap()).unwrap();
         assert_eq!(material.name, b"t12/empty");
         let source = load_named_texture_source(&data.join("Textures"), b"T12/empty",
@@ -1050,7 +1050,7 @@ mod tests {
     fn shipped_teleporter_sequence_first_frame_when_available() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
         if !data.join("Effectors").is_dir() || !data.join("Textures/T14.stx").is_file() { return; }
-        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
         let material = first_frame_wall_sequence(scripts.get("TeleDownN02").unwrap()).unwrap();
         assert_eq!(material.name, b"t14/tlpr01b0");
         let (frames, _) = wall_texture_sequence(scripts.get("TeleDownN02").unwrap()).unwrap();
@@ -1067,7 +1067,7 @@ mod tests {
 
     #[test]
     fn flare_wall_fallback_keeps_only_supported_wall_layers() {
-        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let script = "ShineMap ( SurfLight = 100 ) Params ( ) Flare ( Flare = lensflaren06 RgbStyle 'Fixed' ( .2 .2 1 1 ) ColorScale = 1 ) Layer '0' ( Map = $lightmap ) Layer '1' ( Map = probe/light_001 Blend 'DST_COLOR ZERO' )";
         assert_eq!(flare_wall_script_base(&tokens(script)), Some(WallScriptTexture {
             name: b"probe/light_001".to_vec(), use_lightmap: true,

@@ -133,7 +133,7 @@ struct GlFns {
     get_error: unsafe extern "system" fn() -> u32,
 }
 
-impl shine_launcher::rendogl::gl_state::GlState for GlFns {
+impl shine_launcher::rendogl_abi::gl_state::GlState for GlFns {
     fn clear_color(&mut self, r:f32,g:f32,b:f32,a:f32) { unsafe { (self.clear_color)(r,g,b,a) } }
     fn clear_depth(&mut self, n:f64) { unsafe { (self.clear_depth)(n) } }
     fn cull_face(&mut self, n:u32) { unsafe { (self.cull_face)(n) } }
@@ -154,7 +154,7 @@ struct GlParameters {
     get_error: unsafe extern "system" fn() -> u32,
 }
 
-impl shine_launcher::rendogl::gl_state::GlTextureParameters for GlParameters {
+impl shine_launcher::rendogl_abi::gl_state::GlTextureParameters for GlParameters {
     fn parameter(&mut self, name: u32, value: f32) { unsafe { (self.parameter)(0x0de1, name, value) } }
     fn get_error(&mut self) -> u32 { unsafe { (self.get_error)() } }
 }
@@ -176,7 +176,7 @@ struct DiagnosticDraw {
     height: i32,
 }
 
-impl shine_launcher::rendogl::quad::QuadGl for GlQuad {
+impl shine_launcher::rendogl_abi::quad::QuadGl for GlQuad {
     fn begin(&mut self, mode: u32) { unsafe { (self.begin)(mode) } }
     fn tex_coord(&mut self, s: i32, t: i32) { unsafe { (self.tex_coord)(s, t) } }
     fn vertex(&mut self, x: i32, y: i32) { unsafe { (self.vertex)(x, y) } }
@@ -192,21 +192,21 @@ struct GlCursor {
     color: unsafe extern "system" fn(u8, u8, u8, u8),
 }
 
-impl shine_launcher::rendogl::effector::CursorGl for GlCursor {
+impl shine_launcher::renderer::formats::effector::CursorGl for GlCursor {
     fn blend(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0be2) } }
     fn blend_func(&mut self, s: u32, d: u32) { unsafe { (self.blend_func)(s, d) } }
     fn depth_test(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0b71) } }
     fn cull_face(&mut self, _enabled: bool) { unsafe { (self.disable)(0x0b44) } }
 }
 
-impl shine_launcher::rendogl::quad::QuadGl for GlCursor {
-    fn begin(&mut self, mode: u32) { shine_launcher::rendogl::quad::QuadGl::begin(&mut self.quad, mode) }
-    fn tex_coord(&mut self, s: i32, t: i32) { shine_launcher::rendogl::quad::QuadGl::tex_coord(&mut self.quad, s, t) }
-    fn vertex(&mut self, x: i32, y: i32) { shine_launcher::rendogl::quad::QuadGl::vertex(&mut self.quad, x, y) }
-    fn end(&mut self) { shine_launcher::rendogl::quad::QuadGl::end(&mut self.quad) }
+impl shine_launcher::rendogl_abi::quad::QuadGl for GlCursor {
+    fn begin(&mut self, mode: u32) { shine_launcher::rendogl_abi::quad::QuadGl::begin(&mut self.quad, mode) }
+    fn tex_coord(&mut self, s: i32, t: i32) { shine_launcher::rendogl_abi::quad::QuadGl::tex_coord(&mut self.quad, s, t) }
+    fn vertex(&mut self, x: i32, y: i32) { shine_launcher::rendogl_abi::quad::QuadGl::vertex(&mut self.quad, x, y) }
+    fn end(&mut self) { shine_launcher::rendogl_abi::quad::QuadGl::end(&mut self.quad) }
 }
 
-impl shine_launcher::rendogl::effector::CursorDrawGl for GlCursor {
+impl shine_launcher::renderer::formats::effector::CursorDrawGl for GlCursor {
     fn texture_2d(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0de1) } }
     fn bind_texture_2d(&mut self, texture: u32) { unsafe { (self.bind)(0x0de1, texture) } }
     fn color_rgba(&mut self, rgba: [u8; 4]) { unsafe { (self.color)(rgba[0], rgba[1], rgba[2], rgba[3]) } }
@@ -239,7 +239,7 @@ struct Cached2dGl {
     get_error: unsafe extern "system" fn() -> u32,
 }
 
-impl shine_launcher::rendogl::effector::UiQuadGl for GlUiQuad {
+impl shine_launcher::renderer::formats::effector::UiQuadGl for GlUiQuad {
     fn blend(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0be2) } }
     fn blend_func(&mut self, s: u32, d: u32) { unsafe { (self.blend_func)(s, d) } }
     fn depth_test(&mut self, enabled: bool) { unsafe { (if enabled { self.enable } else { self.disable })(0x0b71) } }
@@ -260,7 +260,7 @@ struct GlPackedState<'a> {
     alpha: unsafe extern "system" fn(u32, f32),
 }
 
-impl shine_launcher::rendogl::packed_state::PackedStateGl for GlPackedState<'_> {
+impl shine_launcher::rendogl_abi::packed_state::PackedStateGl for GlPackedState<'_> {
     fn texture_parameter(&mut self, n:u32, v:f32) { unsafe { (self.parameter)(0x0de1,n,v) } }
     fn depth_func(&mut self, n:u32) { unsafe { (self.gl.depth_func)(n) } }
     fn enable(&mut self, n:u32) { unsafe { (self.gl.enable)(n) } }
@@ -414,7 +414,7 @@ impl WindowContext {
         };
         let error = get_error();
         if error != 0 { return Err(format!("preexisting GL error {error:#x}")); }
-        shine_launcher::rendogl::effector::draw_cursor(&mut gl, texture, rect, color).map_err(str::to_string)?;
+        shine_launcher::renderer::formats::effector::draw_cursor(&mut gl, texture, rect, color).map_err(str::to_string)?;
         let error = get_error();
         if error != 0 { return Err(format!("Cursor draw GL error {error:#x}")); }
         Ok(())
@@ -496,8 +496,8 @@ impl WindowContext {
         extra_textures: &[(u32, i32, i32)],
         eff_size: (i32, i32),
         exact_layer_uv: bool,
-        state: &shine_launcher::rendogl::effector::ParsedUiEffector,
-        quad: &shine_launcher::rendogl::effector::QueuedUiQuad,
+        state: &shine_launcher::renderer::formats::effector::ParsedUiEffector,
+        quad: &shine_launcher::renderer::formats::effector::QueuedUiQuad,
         time_secs: f32,
     ) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
@@ -513,7 +513,7 @@ impl WindowContext {
             }
         }
         let mut gl = self.ensure_2d_gl()?.ui;
-        shine_launcher::rendogl::effector::draw_ui_quad(
+        shine_launcher::renderer::formats::effector::draw_ui_quad(
             &mut gl,
             texture,
             extra_textures,
@@ -530,7 +530,7 @@ impl WindowContext {
     /// are not implemented; caller chooses the map explicitly.
     pub unsafe fn draw_slv_preview(&mut self, screen_h: i32, vp: [i32; 4],
         fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3], render_time: f32,
-        meshes: &[shine_launcher::rendogl::slv_geometry::SurfaceMesh],
+        meshes: &[shine_launcher::renderer::formats::slv_geometry::SurfaceMesh],
         materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool, bool)>, bool, bool, Option<f32>)>], invisible: &[bool], animated: &[bool], additive: &[bool], lightmaps: &[u32]) -> Result<(), String>
     {
         if self.get_current_context.map_or(true, |get| get() != self.context)
@@ -613,7 +613,7 @@ impl WindowContext {
                     if additive.get(mesh.texture_info).copied().unwrap_or(false) && materials.get(mesh.texture_info).is_some_and(Option::is_some) { continue; }
                     if animated.get(mesh.texture_info).copied().unwrap_or(false) { continue; }
                     let material = materials.get(mesh.texture_info).copied().flatten();
-                    let lightmap = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len())
+                    let lightmap = shine_launcher::renderer::formats::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len())
                         .map(|index| lightmaps[index]);
                     if material.is_some_and(|(_, _, _, _, _, _, _, alpha)| alpha.is_some()) { continue; }
                     let cutout = material.is_some_and(|(_, _, _, _, _, cutout, _, _)| cutout);
@@ -636,10 +636,10 @@ impl WindowContext {
                     for &i in &mesh.indices {
                         let v = &mesh.vertices[i as usize];
                         let identity = material.is_some_and(|(_, _, _, _, _, _, identity, _)| identity);
-                        let color = shine_launcher::rendogl::slv_geometry::preview_wall_color(v.color, identity);
+                        let color = shine_launcher::renderer::formats::slv_geometry::preview_wall_color(v.color, identity);
                         (gl.ui.color)(color[0], color[1], color[2], color[3]);
                         if let Some((_, w, h, _, _, _, _, _)) = material {
-                            let uv = shine_launcher::rendogl::slv_geometry::base_texture_uv(
+                            let uv = shine_launcher::renderer::formats::slv_geometry::base_texture_uv(
                                 mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                             texcoord(uv[0], uv[1]);
                         } else {
@@ -660,7 +660,7 @@ impl WindowContext {
                     if additive.get(mesh.texture_info).copied().unwrap_or(false) { continue; }
                     if animated.get(mesh.texture_info).copied().unwrap_or(false) { continue; }
                     if !materials.get(mesh.texture_info).copied().flatten().is_some_and(|(_, _, _, use_lightmap, _, _, _, _)| use_lightmap) { continue; }
-                    let Some(index) = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len()) else { continue; };
+                    let Some(index) = shine_launcher::renderer::formats::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len()) else { continue; };
                     (gl.ui.enable)(0x0de1);
                     (gl.ui.bind)(0x0de1, lightmaps[index]);
                     (gl.ui.begin)(4);
@@ -697,7 +697,7 @@ impl WindowContext {
             (gl.ui.begin)(4);
             for &i in &mesh.indices {
                 let v = &mesh.vertices[i as usize];
-                let uv = shine_launcher::rendogl::slv_geometry::base_texture_uv(
+                let uv = shine_launcher::renderer::formats::slv_geometry::base_texture_uv(
                     mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                 texcoord(uv[0], uv[1]);
                 vertex(v.position[0], v.position[1], v.position[2]);
@@ -713,7 +713,7 @@ impl WindowContext {
                 || invisible.get(mesh.texture_info).copied().unwrap_or(false)
                 || additive.get(mesh.texture_info).copied().unwrap_or(false) { continue; }
             if !materials.get(mesh.texture_info).copied().flatten().is_some_and(|(_, _, _, lit, _, _, _, _)| lit) { continue; }
-            let Some(index) = shine_launcher::rendogl::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len()) else { continue; };
+            let Some(index) = shine_launcher::renderer::formats::lightmap::surface_lightmap(mesh.lightmap, lightmaps.len()) else { continue; };
             (gl.ui.enable)(0x0de1);
             (gl.ui.bind)(0x0de1, lightmaps[index]);
             (gl.ui.begin)(4);
@@ -748,10 +748,10 @@ impl WindowContext {
                 let vertices = [ &mesh.vertices[triangle[0] as usize], &mesh.vertices[triangle[1] as usize],
                     &mesh.vertices[triangle[2] as usize] ];
                 let coords = vertices.map(|v| {
-                    let uv = shine_launcher::rendogl::slv_geometry::environment_texture_uv(
+                    let uv = shine_launcher::renderer::formats::slv_geometry::environment_texture_uv(
                         v.position, v.normal, cam_origin, scale)?;
                     if turbulence {
-                        Some(shine_launcher::rendogl::slv_geometry::lighting_n04_turbulence(
+                        Some(shine_launcher::renderer::formats::slv_geometry::lighting_n04_turbulence(
                             uv, v.position, render_time).unwrap_or(uv))
                     } else { Some(uv) }
                 });
@@ -780,7 +780,7 @@ impl WindowContext {
             (gl.ui.begin)(4);
             for &i in &mesh.indices {
                 let v = &mesh.vertices[i as usize];
-                let uv = shine_launcher::rendogl::slv_geometry::base_texture_uv(
+                let uv = shine_launcher::renderer::formats::slv_geometry::base_texture_uv(
                     mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                 texcoord(uv[0], uv[1]);
                 vertex(v.position[0], v.position[1], v.position[2]);
@@ -814,7 +814,7 @@ impl WindowContext {
             (gl.ui.begin)(4);
             for &i in &mesh.indices {
                 let v = &mesh.vertices[i as usize];
-                let uv = shine_launcher::rendogl::slv_geometry::base_texture_uv(
+                let uv = shine_launcher::renderer::formats::slv_geometry::base_texture_uv(
                     mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                 texcoord(uv[0], uv[1]);
                 vertex(v.position[0], v.position[1], v.position[2]);
@@ -841,10 +841,10 @@ impl WindowContext {
         cam_angles: [f32; 3],
         ent_origin: [f32; 3],
         ent_angles: [f32; 3],
-        smd: &shine_launcher::rendogl::smd::SmdModelData,
+        smd: &shine_launcher::renderer::formats::smd::SmdModelData,
         gl_texture: u32,
         gl_layer1: u32,
-        fire: Option<&mut shine_launcher::rendogl::fire::DeskFire>,
+        fire: Option<&mut shine_launcher::renderer::fire::DeskFire>,
         clear_depth: bool,
         player_skeleton: bool,
         omitted_vertex_range: Option<(usize, usize)>,
@@ -942,7 +942,7 @@ impl WindowContext {
             (gl.ui.begin)(4); // GL_TRIANGLES
             for (vi, ti) in &smd.faces {
                 if omitted_vertex_range.is_some_and(|range|
-                    shine_launcher::rendogl::smd::face_in_vertex_range(*vi, range)) { continue; }
+                    shine_launcher::renderer::formats::smd::face_in_vertex_range(*vi, range)) { continue; }
                 for corner in 0..3 {
                     let tc = smd.texcoords.get(ti[corner] as usize).copied().unwrap_or([0.0, 0.0]);
                     let v = posed_vertices.unwrap_or(&smd.vertices).get(vi[corner] as usize).copied().unwrap_or([0.0, 0.0, 0.0]);
@@ -1140,7 +1140,7 @@ impl WindowContext {
 
     /// Upload a standalone RGBA level on the owning context. This deliberately
     /// uses linear non-mipmapped filtering; it is not the full DLL upload path.
-    pub unsafe fn upload_registry_texture(&mut self, source: &shine_launcher::rendogl::resource::ArchivedTexture) -> Result<u32, String> {
+    pub unsafe fn upload_registry_texture(&mut self, source: &shine_launcher::renderer::formats::resource::ArchivedTexture) -> Result<u32, String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
             return Err("texture upload requires the owning WGL context and DC".into());
@@ -1252,7 +1252,7 @@ impl WindowContext {
             let draw = self.diagnostic_draw.as_mut().ok_or("missing diagnostic draw state")?;
             (draw.draw_buffer, draw.clear, draw.width, draw.height)
         };
-        (draw_buffer_fn)(shine_launcher::rendogl::frame::draw_buffer(separation, b"GL_BACK"));
+        (draw_buffer_fn)(shine_launcher::renderer::frame::draw_buffer(separation, b"GL_BACK"));
         self.set_orthographic_2d_viewport(width, height)?;
         (clear_fn)(0x4100);
         Ok(())
@@ -1311,17 +1311,17 @@ impl WindowContext {
             // Exercise the non-stereo, back-buffer decisions from the DLL's
             // frame methods; the rest of those methods is not implemented.
             let configured_buffer = b"GL_BACK";
-            (draw.draw_buffer)(shine_launcher::rendogl::frame::draw_buffer(0.0, configured_buffer));
+            (draw.draw_buffer)(shine_launcher::renderer::frame::draw_buffer(0.0, configured_buffer));
             (draw.bind)(0x0de1, self.diagnostic_texture);
             (draw.clear)(0x4000);
             // A moving quad demonstrates multiple distinct frames rather than
             // repeatedly swapping an unchanged back buffer.
             let offset = ((GetTickCount().wrapping_sub(start) % 2000) as i32 * (draw.width / 2)) / 2000;
-            shine_launcher::rendogl::quad::draw_bound_quad_geometry(
+            shine_launcher::rendogl_abi::quad::draw_bound_quad_geometry(
                 &mut draw.quad, offset, draw.height / 4, draw.width / 4, draw.height / 2);
             let error = (draw.get_error)();
             if error != 0 { return Err(format!("diagnostic frame GL error {error:#x}")); }
-            if shine_launcher::rendogl::frame::should_swap(configured_buffer)
+            if shine_launcher::renderer::frame::should_swap(configured_buffer)
                 && SwapBuffers(self.dc) == 0 {
                 return Err(format!("SwapBuffers failed: {}", GetLastError()));
             }
@@ -1370,11 +1370,11 @@ pub unsafe fn desktop_dimensions() -> Result<(i32, i32), String> {
 
 /// Returns the live resource owner. Engine HWND publication is restored when
 /// the owner is dropped. Visible engine windows are experimental.
-pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, fullscreen: bool, borderless: bool, startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
+pub unsafe fn probe(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, fullscreen: bool, borderless: bool, startup_sources: Option<&shine_launcher::renderer::formats::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
     probe_with_class(width, height, color, depth, alpha, stencil, engine, filter, visible, fullscreen, borderless, CLASS, startup_sources)
 }
 
-unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, fullscreen: bool, borderless: bool, class_name: &'static [u8], startup_sources: Option<&shine_launcher::rendogl::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
+unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha: u8, stencil: u8, engine: Option<EngineWindow>, filter: &str, visible: bool, fullscreen: bool, borderless: bool, class_name: &'static [u8], startup_sources: Option<&shine_launcher::renderer::formats::resource::StartupTextureSources>) -> Result<(WindowContext, String), String> {
     debug_assert_eq!(std::mem::size_of::<PixelFormat>(), 40);
     debug_assert_eq!(std::mem::size_of::<DeviceMode>(), 156);
     let mut state = WindowContext {
@@ -1514,15 +1514,15 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         depth_mask: std::mem::transmute(symbol(b"glDepthMask\0")?),
         get_error: std::mem::transmute(symbol(b"glGetError\0")?),
     };
-    shine_launcher::rendogl::gl_state::initialize_core_state(&mut gl)
+    shine_launcher::rendogl_abi::gl_state::initialize_core_state(&mut gl)
         .map_err(|error| format!("core GL state failed: GL error {error:#x}"))?;
     let mut params = GlParameters {
         parameter: std::mem::transmute(symbol(b"glTexParameterf\0")?),
         get_error: gl.get_error,
     };
-    let (min, mag) = shine_launcher::rendogl::gl_state::texture_filter(filter)
+    let (min, mag) = shine_launcher::rendogl_abi::gl_state::texture_filter(filter)
         .ok_or("unsupported texture filter")?;
-    shine_launcher::rendogl::gl_state::initialize_texture_parameters(&mut params, filter)
+    shine_launcher::rendogl_abi::gl_state::initialize_texture_parameters(&mut params, filter)
         .map_err(|error| format!("texture parameter probe failed: {error}"))?;
     let get_parameter: unsafe extern "system" fn(u32, u32, *mut i32) =
         std::mem::transmute(symbol(b"glGetTexParameteriv\0")?);
@@ -1560,7 +1560,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         vertex: std::mem::transmute(symbol(b"glVertex2i\0")?),
         end: std::mem::transmute(symbol(b"glEnd\0")?),
     };
-    let pixels = shine_launcher::rendogl::fog::generate_fog_rgba();
+    let pixels = shine_launcher::renderer::fog::generate_fog_rgba();
     let mut texture = 0u32;
     gen(1, &mut texture);
     if texture == 0 { return Err("glGenTextures returned zero for fog image".into()); }
@@ -1589,7 +1589,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     parameter(0x0de1, 0x2800, 0x2601);
     let rgba: Vec<[u8; 4]> = pixels.chunks_exact(4)
         .map(|p| [p[0], p[1], p[2], p[3]]).collect();
-    let levels = shine_launcher::rendogl::texture::box_mip_chain(&rgba, 256, 32)
+    let levels = shine_launcher::rendogl_abi::texture::box_mip_chain(&rgba, 256, 32)
         .map_err(|error| format!("diagnostic mipmap preparation failed: {error}"))?;
     for (level, mip) in levels.iter().enumerate() {
         image(0x0de1, level as i32, 0x1908, mip.width as i32, mip.height as i32,
@@ -1624,7 +1624,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
             ortho(0.0, width as f64, height as f64, 0.0, -100000.0, 100000.0);
             matrix_mode(0x1700); // GL_MODELVIEW
             load_identity();
-            let mut packed = shine_launcher::rendogl::packed_state::PackedState::from_known_state(0x10100);
+            let mut packed = shine_launcher::rendogl_abi::packed_state::PackedState::from_known_state(0x10100);
             let mut state_gl = GlPackedState { gl: &mut gl, parameter: params.parameter, blend, alpha: alpha_func };
             let state_result = packed.apply(&mut state_gl, 0x10065)
                 .and_then(|_| packed.apply(&mut state_gl, 0x10000));
@@ -1634,7 +1634,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
             (gl.color)(1.0, 1.0, 1.0, 1.0);
             (gl.clear_color)(0.0, 0.0, 0.0, 0.0);
             clear(0x4000); // GL_COLOR_BUFFER_BIT
-            shine_launcher::rendogl::quad::draw_bound_quad_geometry(
+            shine_launcher::rendogl_abi::quad::draw_bound_quad_geometry(
                 &mut quad, width / 4, height / 4, width / 2, height / 2);
             let mut center = [0u8; 4];
             let mut corner = [0u8; 4];
@@ -1654,7 +1654,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     draw_result?;
     super::log("Rust renderer: diagnostic fog-textured quad drawn; center/corner pixels verified");
     if std::env::var_os("SHINE_TEST_RUST_RENDERER_VISIBLE").is_some() {
-        let source = shine_launcher::rendogl::resource::ArchivedTexture {
+        let source = shine_launcher::renderer::formats::resource::ArchivedTexture {
             width: 1, height: 1, payload_format: 3,
             pixels: vec![[255, 0, 0, 255]], indexed: None,
         };
@@ -1696,9 +1696,9 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
             if bytes.len() as u64 > ARCHIVE_LIMIT {
                 return Err("diagnostic T00 archive exceeds size limit".into());
             }
-            let archive = shine_launcher::rendogl::resource::ResourceArchive::parse(&bytes)
+            let archive = shine_launcher::renderer::formats::resource::ResourceArchive::parse(&bytes)
                 .map_err(|error| format!("diagnostic T00 archive invalid: {error:?}"))?;
-            let (_, entry) = shine_launcher::rendogl::resource::split_startup_texture_name(b"T00/white")
+            let (_, entry) = shine_launcher::renderer::formats::resource::split_startup_texture_name(b"T00/white")
                 .ok_or("invalid diagnostic texture name")?;
             Some(archive.load_texture_source(entry, 1024 * 1024)
                 .map_err(|error| format!("diagnostic WHITE decode failed: {error:?}"))?
@@ -1724,7 +1724,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
         let mut downloaded = vec![[0u8; 4]; white.pixels.len()];
         get_image(0x0de1, 0, 0x1908, 0x1401, downloaded.as_mut_ptr().cast());
         clear(0x4000);
-        shine_launcher::rendogl::quad::draw_bound_quad_geometry(
+        shine_launcher::rendogl_abi::quad::draw_bound_quad_geometry(
             &mut quad, width / 4, height / 4, width / 2, height / 2);
         let mut center = [0u8; 4];
         let mut corner = [0u8; 4];
@@ -1759,7 +1759,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
             return Err(format!("diagnostic NOTEX upload failed: size {actual_width}x{actual_height}, GL error {error:#x}"));
         }
         clear(0x4000);
-        shine_launcher::rendogl::quad::draw_bound_quad_geometry(
+        shine_launcher::rendogl_abi::quad::draw_bound_quad_geometry(
             &mut quad, width / 4, height / 4, width / 2, height / 2);
         let x = width / 2;
         let y = height / 2;

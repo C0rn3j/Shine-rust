@@ -4,15 +4,15 @@ use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use crate::native_startup::{
+use crate::engine::runtime::{
     EngineFrameState, InputEventQueue, MainLoopState, QueuedInputEvent, load_bot_definitions,
     run_main_loop,
 };
-use crate::rendogl::fire::DeskFire;
-use crate::rendogl::font::{FontGlyph32, FontMetrics};
-use crate::rendogl::resource::load_named_texture_source;
-use crate::rendogl::smd::SmdModelData;
-use crate::startup::Config;
+use crate::renderer::fire::DeskFire;
+use crate::renderer::formats::font::{FontGlyph32, FontMetrics};
+use crate::renderer::formats::resource::load_named_texture_source;
+use crate::renderer::formats::smd::SmdModelData;
+use crate::engine::startup::Config;
 
 const SDL_INIT_AUDIO: u32 = 0x0000_0010;
 const SDL_INIT_VIDEO: u32 = 0x0000_0020;
@@ -1991,7 +1991,7 @@ impl Sdl3Window {
         let Some(path) = resolve_video_path(filename) else {
             return Err(format!("video file not found: {filename}"));
         };
-        let mut movie = crate::avi_player::AviMovie::open(&path)?;
+        let mut movie = crate::engine::avi::AviMovie::open(&path)?;
         let vw = movie.video.width as i32;
         let vh = movie.video.height as i32;
         let frame_dur = movie.frame_duration_secs();

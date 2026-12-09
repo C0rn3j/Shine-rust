@@ -1,3 +1,3 @@
 fn main() {
-    shine_launcher::native_startup::run();
+    shine_launcher::engine::runtime::run();
 }

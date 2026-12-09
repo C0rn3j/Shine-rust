@@ -15,13 +15,13 @@ type Handle = *mut c_void;
 /// x86 thiscall bridges for selected original network-helper call sites.
 /// Socket storage belongs to the engine; only the documented fields are read.
 unsafe extern "thiscall" fn network_no_pending_bridge(_network: *mut u8, socket: *const u8) -> u32 {
-    let mut state = shine_launcher::network::ReliableChannelState::default();
+    let mut state = shine_launcher::engine::network::ReliableChannelState::default();
     state.unacknowledged_reliable_size = ptr::read_unaligned(socket.add(0x18174).cast::<u32>());
-    shine_launcher::network::socket_has_no_pending_reliable_bytes(&state) as u32
+    shine_launcher::engine::network::socket_has_no_pending_reliable_bytes(&state) as u32
 }
 
 unsafe extern "thiscall" fn network_pending_bridge(_network: *mut u8, socket: *const u8) -> u32 {
-    let state = shine_launcher::network::ReliableChannelState {
+    let state = shine_launcher::engine::network::ReliableChannelState {
         incoming_acknowledged_sequence: ptr::read_unaligned(socket.add(0x40fc).cast::<u32>()),
         incoming_reliable_ack_bit: ptr::read_unaligned(socket.add(0x4100).cast::<u32>()),
         outgoing_reliable_sequence_bit: ptr::read_unaligned(socket.add(0x410c).cast::<u32>()),
@@ -30,21 +30,21 @@ unsafe extern "thiscall" fn network_pending_bridge(_network: *mut u8, socket: *c
         unacknowledged_reliable_size: ptr::read_unaligned(socket.add(0x18174).cast::<u32>()),
         ..Default::default()
     };
-    shine_launcher::network::has_pending_reliable_data(&state) as u32
+    shine_launcher::engine::network::has_pending_reliable_data(&state) as u32
 }
 
 unsafe extern "thiscall" fn network_queued_bridge(_network: *mut u8, socket: *const u8) -> u32 {
-    let state = shine_launcher::network::ReliableChannelState {
+    let state = shine_launcher::engine::network::ReliableChannelState {
         queued_reliable_used: ptr::read_unaligned(socket.add(0x6144).cast::<i32>()),
         outgoing_used: ptr::read_unaligned(socket.add(0x4124).cast::<i32>()),
         unacknowledged_reliable_size: ptr::read_unaligned(socket.add(0x18174).cast::<u32>()),
         ..Default::default()
     };
-    shine_launcher::network::socket_has_queued_or_pending_data(&state) as u32
+    shine_launcher::engine::network::socket_has_queued_or_pending_data(&state) as u32
 }
 
 unsafe extern "thiscall" fn network_client_port_base_bridge(_network: *mut u8) -> u32 {
-    u32::from(shine_launcher::network::client_port_base())
+    u32::from(shine_launcher::engine::network::client_port_base())
 }
 
 /// Winsock LAN driver slot +0x48: scan using the driver's own open callback.
@@ -52,7 +52,7 @@ unsafe extern "thiscall" fn network_port_scan_bridge(driver: *mut u8) -> i32 {
     let vtable = ptr::read(driver.cast::<*const usize>());
     let open: unsafe extern "thiscall" fn(*mut u8, i32) -> i32 =
         std::mem::transmute(ptr::read(vtable.add(3)));
-    shine_launcher::network::open_client_port_range(|port| open(driver, i32::from(port)))
+    shine_launcher::engine::network::open_client_port_range(|port| open(driver, i32::from(port)))
 }
 
 static NETWORK_ORACLE_RESULT: AtomicI32 = AtomicI32::new(0);
@@ -145,7 +145,7 @@ unsafe extern "system" fn socket_oracle_close(socket: i32) -> i32 {
 }
 
 struct SocketOracleOps;
-impl shine_launcher::network::UdpSocketOpenOps for SocketOracleOps {
+impl shine_launcher::engine::network::UdpSocketOpenOps for SocketOracleOps {
     fn socket(&mut self, family: i32, kind: i32, protocol: i32) -> i32 {
         unsafe { socket_oracle_create(family, kind, protocol) }
     }
@@ -185,7 +185,7 @@ unsafe fn compare_network_socket_open(engine: Handle) -> Result<(), String> {
             SOCKET_ORACLE_TRACE.lock().unwrap().clear();
             let dll = original(ptr::null_mut(), port);
             let dll_trace = std::mem::take(&mut *SOCKET_ORACLE_TRACE.lock().unwrap());
-            let rust = shine_launcher::network::open_bound_udp_socket(&mut SocketOracleOps, port);
+            let rust = shine_launcher::engine::network::open_bound_udp_socket(&mut SocketOracleOps, port);
             let rust_trace = std::mem::take(&mut *SOCKET_ORACLE_TRACE.lock().unwrap());
             if dll != rust || dll_trace != rust_trace {
                 return Err(format!("UDP socket opener differs socket={socket} ioctl={ioctl} bind={bind} port={port}: DLL={dll} {dll_trace:?}, Rust={rust} {rust_trace:?}"));
@@ -197,7 +197,7 @@ unsafe fn compare_network_socket_open(engine: Handle) -> Result<(), String> {
 }
 
 unsafe fn compare_network_datagram_wrappers(engine: Handle) -> Result<(), String> {
-    use shine_launcher::network::{receive_datagram, send_datagram};
+    use shine_launcher::engine::network::{receive_datagram, send_datagram};
     use std::cell::Cell;
     verify_engine(engine)?;
     let base = engine as usize;
@@ -288,7 +288,7 @@ unsafe extern "thiscall" fn network_oracle_open(driver: *mut NetworkOracleDriver
 /// Synthetic in-memory oracle; executes only the selected, hash-checked DLL
 /// functions and never installs a hook or opens a network socket.
 unsafe fn compare_network_channel_helpers(engine: Handle) -> Result<(), String> {
-    use shine_launcher::network::{
+    use shine_launcher::engine::network::{
         compare_ipv4_addresses, Ipv4Endpoint, ReliableChannelState,
     };
     verify_engine(engine)?;
@@ -1222,7 +1222,7 @@ unsafe fn compare_size_buffer_initialize(engine: Handle) -> Result<(), String> {
 }
 
 unsafe extern "fastcall" fn initialize_record_5c_hook(object: *mut u8) -> u32 {
-    shine_launcher::record::initialize_record_5c(object);
+    shine_launcher::engine::record::initialize_record_5c(object);
     0
 }
 
@@ -1339,11 +1339,11 @@ unsafe fn compare_script_skip_chars(engine: Handle) -> Result<(), String> {
 }
 
 unsafe extern "C" fn input_measure_token(text: *const u8, length: *mut u32) -> *const u8 {
-    shine_launcher::input_tokens::measure(text, length)
+    shine_launcher::engine::input_tokens::measure(text, length)
 }
 
 unsafe extern "C" fn input_skip_to_token(text: *const u8, end: *mut u32, delimiter: i32) -> *const u8 {
-    shine_launcher::input_tokens::skip(text, end, delimiter)
+    shine_launcher::engine::input_tokens::skip(text, end, delimiter)
 }
 
 unsafe fn compare_input_tokens(engine: Handle) -> Result<(), String> {
@@ -2018,20 +2018,20 @@ static mut RUST_RENDERER_VTABLE: [usize; 0x15c / 4] = [0; 0x15c / 4];
 static mut RUST_RENDERER_OBJECT: [u32; 0x4cc4 / 4] = [0; 0x4cc4 / 4];
 static mut RUST_MODEL_ITEMS: u32 = 0;
 static mut RUST_MODEL_COUNT: u32 = 0;
-static mut RUST_TEXTURE_REGISTRY: shine_launcher::rendogl::registry::TextureRegistry32 =
-    shine_launcher::rendogl::registry::TextureRegistry32 {
-        high_water: 0, items: [0; shine_launcher::rendogl::registry::TEXTURE_SLOTS],
+static mut RUST_TEXTURE_REGISTRY: shine_launcher::rendogl_abi::registry::TextureRegistry32 =
+    shine_launcher::rendogl_abi::registry::TextureRegistry32 {
+        high_water: 0, items: [0; shine_launcher::rendogl_abi::registry::TEXTURE_SLOTS],
     };
 // The original factory publishes addresses of the first two words of a
 // three-word dynamic-array header, not the array itself. Keep the header and
 // pointer table at stable process-lifetime addresses; no effectors are
 // published until a complete supported record exists.
-static mut RUST_EFFECTOR_HEADER: shine_launcher::rendogl::registry::EffectorArrayHeader32 =
-    shine_launcher::rendogl::registry::EffectorArrayHeader32 {
+static mut RUST_EFFECTOR_HEADER: shine_launcher::rendogl_abi::registry::EffectorArrayHeader32 =
+    shine_launcher::rendogl_abi::registry::EffectorArrayHeader32 {
         items_address: 0, count_candidate: 0, capacity: 0,
     };
-static mut RUST_EFFECTOR_TABLE: [u32; shine_launcher::rendogl::registry::EFFECTOR_SLOTS] =
-    [0; shine_launcher::rendogl::registry::EFFECTOR_SLOTS];
+static mut RUST_EFFECTOR_TABLE: [u32; shine_launcher::rendogl_abi::registry::EFFECTOR_SLOTS] =
+    [0; shine_launcher::rendogl_abi::registry::EFFECTOR_SLOTS];
 static mut RUST_FIND_CVAR: u32 = 0;
 static mut RUST_ENGINE_ALLOCATOR: u32 = 0;
 static mut RUST_REGISTER_CVAR: u32 = 0;
@@ -2048,10 +2048,10 @@ thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
     static RUST_OWNED_EFFECTORS: std::cell::RefCell<Vec<Option<OwnedRendererEffector>>> =
         const { std::cell::RefCell::new(Vec::new()) };
-    static RUST_EFFECTOR_SCRIPTS: std::cell::RefCell<Option<shine_launcher::rendogl::effector::EffectorScriptIndex>> =
+    static RUST_EFFECTOR_SCRIPTS: std::cell::RefCell<Option<shine_launcher::renderer::formats::effector::EffectorScriptIndex>> =
         const { std::cell::RefCell::new(None) };
-    static RUST_UI_QUAD_QUEUE: std::cell::RefCell<shine_launcher::rendogl::effector::UiQuadQueue> =
-        std::cell::RefCell::new(shine_launcher::rendogl::effector::UiQuadQueue::default());
+    static RUST_UI_QUAD_QUEUE: std::cell::RefCell<shine_launcher::renderer::formats::effector::UiQuadQueue> =
+        std::cell::RefCell::new(shine_launcher::renderer::formats::effector::UiQuadQueue::default());
     static RUST_OWNED_MODELS: std::cell::RefCell<Vec<OwnedRendererModel>> =
         const { std::cell::RefCell::new(Vec::new()) };
     static RUST_WEAPON_ACTIONS: std::cell::RefCell<std::collections::HashMap<(u32, usize), WeaponAction>> =
@@ -2062,15 +2062,15 @@ static mut RUST_MODEL_TABLE: [u32; 1024] = [0; 1024];
 
 struct OwnedRendererModel {
     name: Vec<u8>,
-    record: Box<shine_launcher::rendogl::registry::ModelRecord32>,
-    smd: Option<shine_launcher::rendogl::smd::SmdModelData>,
-    sma_actions: Vec<shine_launcher::rendogl::sma::Action>,
+    record: Box<shine_launcher::rendogl_abi::registry::ModelRecord32>,
+    smd: Option<shine_launcher::renderer::formats::smd::SmdModelData>,
+    sma_actions: Vec<shine_launcher::renderer::formats::sma::Action>,
     smd_texture_gl: u32,
     smd_layer1_gl: u32,
     smd_player_materials: std::collections::HashMap<Vec<u8>, (u32, u32)>,
-    smd_fire: Option<shine_launcher::rendogl::fire::DeskFire>,
-    slv: Option<shine_launcher::rendogl::slv_runtime::OwnedLevel32>,
-    slv_preview: Vec<shine_launcher::rendogl::slv_geometry::SurfaceMesh>,
+    smd_fire: Option<shine_launcher::renderer::fire::DeskFire>,
+    slv: Option<shine_launcher::renderer::formats::slv_runtime::OwnedLevel32>,
+    slv_preview: Vec<shine_launcher::renderer::formats::slv_geometry::SurfaceMesh>,
     slv_lightmaps: Vec<Vec<u8>>,
     slv_lightmap_handles: Vec<u32>,
     slv_lightmap_upload_attempted: bool,
@@ -2086,8 +2086,8 @@ struct OwnedRendererModel {
 struct WeaponAction {
     action_id: u32,
     name: Vec<u8>,
-    clock: shine_launcher::rendogl::sma::ForwardClock,
-    events: Vec<shine_launcher::rendogl::sma::FrameEvent>,
+    clock: shine_launcher::renderer::formats::sma::ForwardClock,
+    events: Vec<shine_launcher::renderer::formats::sma::FrameEvent>,
     completion: u32,
     loop_range: Option<(u32, u32)>,
     frame_time: f32,
@@ -2115,7 +2115,7 @@ unsafe fn read_action_name(address: u32) -> Option<Vec<u8>> {
     None
 }
 
-unsafe fn read_action_events(address: u32) -> Option<Vec<shine_launcher::rendogl::sma::FrameEvent>> {
+unsafe fn read_action_events(address: u32) -> Option<Vec<shine_launcher::renderer::formats::sma::FrameEvent>> {
     if address == 0 { return Some(Vec::new()); }
     let mut bytes = Vec::new();
     for i in 0..65usize {
@@ -2125,7 +2125,7 @@ unsafe fn read_action_events(address: u32) -> Option<Vec<shine_launcher::rendogl
             record.as_mut_ptr().cast(), 16, &mut count) == 0 || count != 16 { return None; }
         bytes.extend_from_slice(&record);
         if i32::from_le_bytes(record[..4].try_into().unwrap()) < 0 {
-            let events = shine_launcher::rendogl::sma::parse_frame_events(&bytes, 64).ok()?;
+            let events = shine_launcher::renderer::formats::sma::parse_frame_events(&bytes, 64).ok()?;
             if events.iter().any(|e| e.movement_callback != 0) { return None; }
             return Some(events);
         }
@@ -2142,10 +2142,10 @@ unsafe fn start_weapon_action(
     let Some(name) = read_action_name(a2) else { return 0; };
     let player_experiment = player_animation_enabled()
         && RUST_OWNED_MODELS.with(|slot| slot.borrow().iter().any(|m|
-            m.published_address == this as u32 && shine_launcher::rendogl::skeleton::is_player_model(&m.name)));
+            m.published_address == this as u32 && shine_launcher::renderer::formats::skeleton::is_player_model(&m.name)));
     let action_info = RUST_OWNED_MODELS.with(|slot| {
         slot.borrow().iter().find(|m| m.published_address == this as u32)
-            .filter(|m| shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&m.name)
+            .filter(|m| shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&m.name)
                 || player_experiment)
             .and_then(|m| m.sma_actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(&name)))
             .and_then(|(index, a)| a.frame_time.map(|time| (index, time)))
@@ -2153,11 +2153,11 @@ unsafe fn start_weapon_action(
     if player_experiment && action_info.is_some_and(|(index, _)| RUST_WEAPON_ACTIONS.with(|actions|
         actions.borrow().iter().any(|(&(state, _), action)|
             state == a1 && action.action_id as usize == index + 1
-                && shine_launcher::rendogl::sma::rejects_active_duplicate(a3, &name, &action.name)))) {
+                && shine_launcher::renderer::formats::sma::rejects_active_duplicate(a3, &name, &action.name)))) {
         return 0;
     }
-    if player_experiment && !shine_launcher::rendogl::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
-        && !(shine_launcher::rendogl::sma::supported_player_transition(a3, a4, a5, a6, a7, a8, a11)
+    if player_experiment && !shine_launcher::renderer::formats::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
+        && !(shine_launcher::renderer::formats::sma::supported_player_transition(a3, a4, a5, a6, a7, a8, a11)
             && (a3 != 0x241 || name.eq_ignore_ascii_case(b"running_legs"))) {
         // A replacement in the same slot must not leave the old experimental
         // player loop visible indefinitely. Clear only a slot owned by us.
@@ -2168,7 +2168,7 @@ unsafe fn start_weapon_action(
     let Ok(action_id) = u32::try_from(action_index + 1) else { return 0; };
     let Some(events) = read_action_events(a8) else { return 0; };
     let now = f32::from_bits(a10);
-    let Ok(clock) = shine_launcher::rendogl::sma::ForwardClock::new(a4, a5, now, frame_time) else { return 0; };
+    let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(a4, a5, now, frame_time) else { return 0; };
     let Some(initial_pose) = clock.pose_state(now) else { return 0; };
     let loop_range = if a6 == u32::MAX { None }
         else if a6 <= 65535 && a7 <= 65535 { Some((a6, a7)) }
@@ -2271,7 +2271,7 @@ unsafe extern "thiscall" fn rust_model_update_actions(
     if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
         static WEAPON_UPDATES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let is_weapon = RUST_OWNED_MODELS.with(|models| models.borrow().iter().any(|m|
-            m.published_address == this as u32 && shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&m.name)));
+            m.published_address == this as u32 && shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&m.name)));
         if is_weapon && WEAPON_UPDATES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 1024 {
             let tracked = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().keys().filter(|(state, _)| *state == a1).count());
             log(&format!("Rust renderer: weapon update state={a1:#x} owner={a2:#x} now={now} tracked={tracked}"));
@@ -2284,7 +2284,7 @@ unsafe extern "thiscall" fn rust_model_update_actions(
             let mut actions = actions.borrow_mut();
             let action = actions.get_mut(&key)?;
             let step = action.clock.advance(now, 1024).ok()?;
-            let matches = shine_launcher::rendogl::sma::matching_events(&step.frames, &action.events);
+            let matches = shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events);
             Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), action.clock.pose_state(now)?))
         });
         let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame, pose)) = update else { continue; };
@@ -2314,7 +2314,7 @@ unsafe extern "thiscall" fn rust_model_update_actions(
         if !still_current { continue; }
         if completed {
             if let Some((first, last)) = loop_range {
-                if let Ok(clock) = shine_launcher::rendogl::sma::ForwardClock::new(first, last, now, frame_time) {
+                if let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(first, last, now, frame_time) {
                     if let Some(pose) = clock.pose_state(now) { publish_weapon_pose(base, pose); }
                     RUST_WEAPON_ACTIONS.with(|actions| {
                         if let Some(a) = actions.borrow_mut().get_mut(&key) { a.clock = clock; }
@@ -2453,8 +2453,8 @@ struct OwnedRendererEffector {
     name: Vec<u8>,
     media_type: i32,
     selector: i32,
-    record: Box<shine_launcher::rendogl::registry::EffectorRecord32>,
-    ui_state: shine_launcher::rendogl::effector::ParsedUiEffector,
+    record: Box<shine_launcher::rendogl_abi::registry::EffectorRecord32>,
+    ui_state: shine_launcher::renderer::formats::effector::ParsedUiEffector,
     texture_gl_handle: u32,
     base_tex_width: i32,
     base_tex_height: i32,
@@ -2465,7 +2465,7 @@ struct OwnedRendererEffector {
 
 struct OwnedRendererTexture {
     name: Vec<u8>,
-    record: Box<shine_launcher::rendogl::registry::TextureRecord32>,
+    record: Box<shine_launcher::rendogl_abi::registry::TextureRecord32>,
     _alpha: Option<Box<[u8]>>,
     rgba: Box<[u8]>,
     persistent: bool,
@@ -2473,14 +2473,14 @@ struct OwnedRendererTexture {
 
 unsafe fn register_renderer_texture(
     context: &mut rust_renderer_window::WindowContext, name: &[u8],
-    source: &shine_launcher::rendogl::resource::ArchivedTexture,
+    source: &shine_launcher::renderer::formats::resource::ArchivedTexture,
 ) -> Result<u32, String> {
     register_renderer_texture_with_persistence(context, name, source, false)
 }
 
 unsafe fn register_renderer_texture_with_persistence(
     context: &mut rust_renderer_window::WindowContext, name: &[u8],
-    source: &shine_launcher::rendogl::resource::ArchivedTexture,
+    source: &shine_launcher::renderer::formats::resource::ArchivedTexture,
     persistent: bool,
 ) -> Result<u32, String> {
     RUST_OWNED_TEXTURES.with(|storage| {
@@ -2493,7 +2493,7 @@ unsafe fn register_renderer_texture_with_persistence(
             return Ok(texture.record.index);
         }
         let index = storage.iter().position(Option::is_none).unwrap_or(storage.len());
-        if index >= shine_launcher::rendogl::registry::TEXTURE_SLOTS {
+        if index >= shine_launcher::rendogl_abi::registry::TEXTURE_SLOTS {
             return Err("texture registry full".into());
         }
         if !matches!(source.payload_format, 0 | 2 | 3) {
@@ -2507,14 +2507,14 @@ unsafe fn register_renderer_texture_with_persistence(
         let flags = (if persistent { 0x4003 } else { 0x0003 }) | if alpha_needed { 4 } else { 0 };
         // Validate record fields before creating a GL object.
         let alpha_address = alpha.as_ref().map_or(0, |data| data.as_ptr() as u32);
-        shine_launcher::rendogl::registry::TextureRecord32::from_source(
+        shine_launcher::rendogl_abi::registry::TextureRecord32::from_source(
             name, index as u32, 1, source.width, source.height, source.payload_format, flags, alpha_address)
             .map_err(str::to_string)?;
         let handle = context.upload_registry_texture(source)?;
-        let record = Box::new(shine_launcher::rendogl::registry::TextureRecord32::from_source(
+        let record = Box::new(shine_launcher::rendogl_abi::registry::TextureRecord32::from_source(
             name, index as u32, handle, source.width, source.height, source.payload_format, flags, alpha_address)
             .map_err(str::to_string)?);
-        let record_address = (&*record as *const shine_launcher::rendogl::registry::TextureRecord32) as u32;
+        let record_address = (&*record as *const shine_launcher::rendogl_abi::registry::TextureRecord32) as u32;
         let rgba = source
             .pixels
             .iter()
@@ -2537,14 +2537,14 @@ unsafe fn register_renderer_texture_with_persistence(
 }
 
 fn unsafe_renderer_return_enabled() -> bool {
-    shine_launcher::rendogl::default_on_switch(std::env::var_os("SHINE_RUST_RENDERER_UNSAFE_RETURN").as_deref())
+    shine_launcher::renderer::default_on_switch(std::env::var_os("SHINE_RUST_RENDERER_UNSAFE_RETURN").as_deref())
 }
 
 fn player_animation_enabled() -> bool {
-    shine_launcher::rendogl::default_on_switch(std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").as_deref())
+    shine_launcher::renderer::default_on_switch(std::env::var_os("SHINE_SMD_PLAYER_ANIMATION").as_deref())
 }
-static mut RUST_FILTER_CVAR: shine_launcher::rendogl::factory::CvarDescriptor32 =
-    shine_launcher::rendogl::factory::CvarDescriptor32 {
+static mut RUST_FILTER_CVAR: shine_launcher::rendogl_abi::factory::CvarDescriptor32 =
+    shine_launcher::rendogl_abi::factory::CvarDescriptor32 {
         name: 0, default_string: 0, flags: 0, float_value: 0.0, integer_value: 0,
         current_string: 0, engine_storage: [0; 4],
     };
@@ -2559,7 +2559,7 @@ unsafe fn register_renderer_filter(register_address: u32, find_address: u32) -> 
     if register_address == 0 || find_address == 0 {
         return Err("missing cvar registration or lookup callback".into());
     }
-    let register: unsafe extern "C" fn(*mut shine_launcher::rendogl::factory::CvarDescriptor32) =
+    let register: unsafe extern "C" fn(*mut shine_launcher::rendogl_abi::factory::CvarDescriptor32) =
         std::mem::transmute(register_address as usize);
     let find: unsafe extern "C" fn(*const c_char) -> *const u8 =
         std::mem::transmute(find_address as usize);
@@ -2590,7 +2590,7 @@ unsafe fn register_renderer_filter(register_address: u32, find_address: u32) -> 
         }
         if byte == 0 {
             let value = String::from_utf8(bytes).map_err(|_| "non-UTF8 gl_TextureFilter")?;
-            if shine_launcher::rendogl::gl_state::texture_filter(&value).is_none() {
+            if shine_launcher::rendogl_abi::gl_state::texture_filter(&value).is_none() {
                 return Err(format!("unsupported gl_TextureFilter {value}"));
             }
             return Ok(value);
@@ -2733,7 +2733,7 @@ unsafe extern "C" fn synthetic_find_video_cvar(name: *const c_char) -> *const u8
         .map_or(ptr::null(), |i| SYNTHETIC_VIDEO_CVARS[i].as_ptr().cast())
 }
 
-unsafe extern "C" fn synthetic_register_cvar(cvar: *mut shine_launcher::rendogl::factory::CvarDescriptor32) {
+unsafe extern "C" fn synthetic_register_cvar(cvar: *mut shine_launcher::rendogl_abi::factory::CvarDescriptor32) {
     (*cvar).current_string = if std::env::var_os("SHINE_TEST_RUST_RENDERER_BAD_FILTER").is_some() {
         b"invalid\0".as_ptr() as u32
     } else { (*cvar).default_string };
@@ -2805,7 +2805,7 @@ unsafe extern "thiscall" fn rust_renderer_create_dynamic_texture(
     if !out_height.is_null() {
         ptr::write_unaligned(out_height, height);
     }
-    let source = shine_launcher::rendogl::resource::ArchivedTexture {
+    let source = shine_launcher::renderer::formats::resource::ArchivedTexture {
         width: w,
         height: h,
         payload_format: 2,
@@ -2827,18 +2827,18 @@ unsafe extern "thiscall" fn rust_renderer_create_dynamic_texture(
                 .find(|(_, entry)| entry.is_none())
                 .map(|(i, _)| i)
                 .unwrap_or(storage.len());
-            if index >= shine_launcher::rendogl::registry::TEXTURE_SLOTS {
+            if index >= shine_launcher::rendogl_abi::registry::TEXTURE_SLOTS {
                 return Err("texture registry full".to_string());
             }
             let name = format!("__dynamic_tex_{index}").into_bytes();
             let handle = context.upload_registry_texture(&source)?;
             let record = Box::new(
-                shine_launcher::rendogl::registry::TextureRecord32::from_source(
+                shine_launcher::rendogl_abi::registry::TextureRecord32::from_source(
                     &name, index as u32, handle, w, h, 2, 0x0003, 0,
                 )
                 .map_err(str::to_string)?,
             );
-            let record_address = (&*record as *const shine_launcher::rendogl::registry::TextureRecord32) as u32;
+            let record_address = (&*record as *const shine_launcher::rendogl_abi::registry::TextureRecord32) as u32;
             let rgba = vec![0u8; (w as usize) * (h as usize) * 4].into_boxed_slice();
             let entry = Some(OwnedRendererTexture {
                 name,
@@ -3016,7 +3016,7 @@ unsafe extern "thiscall" fn rust_renderer_effector_pending(
         if status == "terminated" && bytes.eq_ignore_ascii_case(b"Cursor")
             && selector == -1 && media_type == 6 && flags == 0 {
             let prepared = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
-                .and_then(|directory| shine_launcher::rendogl::effector::load_cursor_source(&directory))
+                .and_then(|directory| shine_launcher::renderer::formats::effector::load_cursor_source(&directory))
                 .and_then(|(material, source)| RUST_ENGINE_CONTEXT.with(|slot| {
                     let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
                     let context = slot.as_mut().ok_or("no renderer context on effector thread")?;
@@ -3041,7 +3041,7 @@ unsafe extern "thiscall" fn rust_renderer_effector_pending(
             entry.name.eq_ignore_ascii_case(&bytes)
                 && entry.media_type == media_type
                 && entry.selector == selector
-        }).map(|entry| (&*entry.record as *const shine_launcher::rendogl::registry::EffectorRecord32) as *mut c_void)
+        }).map(|entry| (&*entry.record as *const shine_launcher::rendogl_abi::registry::EffectorRecord32) as *mut c_void)
     });
     if let Some(ptr) = existing {
         return ptr;
@@ -3066,12 +3066,12 @@ unsafe fn resolve_and_register_ui_effector(
     let script_tokens = RUST_EFFECTOR_SCRIPTS.with(|slot| -> Result<Option<Vec<String>>, String> {
         let mut slot = slot.borrow_mut();
         if slot.is_none() {
-            *slot = Some(shine_launcher::rendogl::effector::EffectorScriptIndex::scan_directory(data_dir)?);
+            *slot = Some(shine_launcher::renderer::formats::effector::EffectorScriptIndex::scan_directory(data_dir)?);
         }
         Ok(slot.as_ref().and_then(|idx| idx.get(name_str).map(|s| s.to_vec())))
     })?;
     let (ui_state, flags) = if let Some(tokens) = script_tokens {
-        let parsed = shine_launcher::rendogl::effector::parse_ui_effector_body(&tokens)
+        let parsed = shine_launcher::renderer::formats::effector::parse_ui_effector_body(&tokens)
             .map_err(|e| format!("parse effector '{name_str}': {e}"))?;
         if !parsed.client_effects.is_empty() {
             log(&format!("Rust renderer: effector '{name_str}' retains {} ClientEffect sections but does not execute them",
@@ -3079,7 +3079,7 @@ unsafe fn resolve_and_register_ui_effector(
         }
         (parsed, 0u32)
     } else {
-        let fallback = shine_launcher::rendogl::effector::ParsedUiEffector {
+        let fallback = shine_launcher::renderer::formats::effector::ParsedUiEffector {
             cull_mode: 2,
             no_mipmaps: true,
             sort_order: 3,
@@ -3119,12 +3119,12 @@ unsafe fn resolve_and_register_ui_effector(
         }
         let vtable = ptr::addr_of!(RUST_EFFECTOR_VTABLE) as u32;
         let record = Box::new(
-            shine_launcher::rendogl::registry::EffectorRecord32::new(
+            shine_launcher::rendogl_abi::registry::EffectorRecord32::new(
                 vtable, index as i32, media_type, name, selector,
                 ui_state.cull_mode, ui_state.sort_order, flags,
             ).map_err(str::to_string)?,
         );
-        let record_addr = (&*record as *const shine_launcher::rendogl::registry::EffectorRecord32) as u32;
+        let record_addr = (&*record as *const shine_launcher::rendogl_abi::registry::EffectorRecord32) as u32;
         RUST_EFFECTOR_TABLE[index] = record_addr;
         if RUST_EFFECTOR_HEADER.count_candidate <= index as i32 {
             RUST_EFFECTOR_HEADER.count_candidate = (index + 1) as i32;
@@ -3224,7 +3224,7 @@ unsafe extern "thiscall" fn rust_renderer_effector_clone(_this: *mut c_void, eff
     if effector.is_null() {
         return ptr::null_mut();
     }
-    let src_index = (*(effector as *const shine_launcher::rendogl::registry::EffectorRecord32)).index;
+    let src_index = (*(effector as *const shine_launcher::rendogl_abi::registry::EffectorRecord32)).index;
     RUST_OWNED_EFFECTORS.with(|slot| {
         let mut storage = slot.borrow_mut();
         let Some(src) = storage.get(src_index as usize).and_then(|e| e.as_ref()).cloned() else {
@@ -3234,12 +3234,12 @@ unsafe extern "thiscall" fn rust_renderer_effector_clone(_this: *mut c_void, eff
             storage.push(None);
             storage.len() - 1
         });
-        if index >= shine_launcher::rendogl::registry::EFFECTOR_SLOTS {
+        if index >= shine_launcher::rendogl_abi::registry::EFFECTOR_SLOTS {
             return ptr::null_mut();
         }
         let mut cloned = src;
         cloned.record.index = index as i32;
-        let record_addr = (&*cloned.record as *const shine_launcher::rendogl::registry::EffectorRecord32) as u32;
+        let record_addr = (&*cloned.record as *const shine_launcher::rendogl_abi::registry::EffectorRecord32) as u32;
         RUST_EFFECTOR_TABLE[index] = record_addr;
         if RUST_EFFECTOR_HEADER.count_candidate <= index as i32 {
             RUST_EFFECTOR_HEADER.count_candidate = (index + 1) as i32;
@@ -3253,8 +3253,8 @@ unsafe extern "thiscall" fn rust_renderer_effector_delete(_this: *mut c_void, ef
     if effector.is_null() {
         return;
     }
-    let index = (*(effector as *const shine_launcher::rendogl::registry::EffectorRecord32)).index;
-    if (0..shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32).contains(&index) {
+    let index = (*(effector as *const shine_launcher::rendogl_abi::registry::EffectorRecord32)).index;
+    if (0..shine_launcher::rendogl_abi::registry::EFFECTOR_SLOTS as i32).contains(&index) {
         RUST_EFFECTOR_TABLE[index as usize] = 0;
         RUST_OWNED_EFFECTORS.with(|slot| {
             let mut storage = slot.borrow_mut();
@@ -3299,7 +3299,7 @@ unsafe extern "thiscall" fn rust_renderer_draw_effector_quad_by_index(
     height: i32,
     rgba: *const f32,
 ) -> u32 {
-    let effector = if (0..shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32).contains(&index) {
+    let effector = if (0..shine_launcher::rendogl_abi::registry::EFFECTOR_SLOTS as i32).contains(&index) {
         RUST_EFFECTOR_TABLE[index as usize] as *mut c_void
     } else {
         ptr::null_mut()
@@ -3324,7 +3324,7 @@ unsafe extern "thiscall" fn rust_renderer_draw_effector_quad_by_name(
 unsafe extern "thiscall" fn rust_renderer_queue_partial_effector_quad_by_index(
     this: *mut c_void, index: i32, dst_rect: *const i32, src_rect: *mut i32, rgba: *const f32,
 ) {
-    let effector = if (0..shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32).contains(&index) {
+    let effector = if (0..shine_launcher::rendogl_abi::registry::EFFECTOR_SLOTS as i32).contains(&index) {
         RUST_EFFECTOR_TABLE[index as usize] as *mut c_void
     } else {
         ptr::null_mut()
@@ -3344,7 +3344,7 @@ unsafe extern "thiscall" fn rust_renderer_queue_partial_effector_quad(
     if effector.is_null() || dst_rect.is_null() || src_rect.is_null() || rgba.is_null() {
         return 0;
     }
-    let rec = &*(effector as *const shine_launcher::rendogl::registry::EffectorRecord32);
+    let rec = &*(effector as *const shine_launcher::rendogl_abi::registry::EffectorRecord32);
     let index = rec.index;
     let sort_key = rec.render_sort_key;
     let (tex_w, tex_h) = RUST_OWNED_EFFECTORS.with(|slot| {
@@ -3394,8 +3394,8 @@ unsafe fn resolve_named_texture_for_context(
     match texture_name {
         None => lookup_registered_texture_info(b"T00/white"),
         Some(tex_name) => {
-            if let Some(normalized) = shine_launcher::rendogl::resource::normalize_archive_texture_name(tex_name) {
-                match shine_launcher::rendogl::resource::load_named_texture_source(
+            if let Some(normalized) = shine_launcher::renderer::formats::resource::normalize_archive_texture_name(tex_name) {
+                match shine_launcher::renderer::formats::resource::load_named_texture_source(
                     &tex_dir, &normalized, 32 * 1024 * 1024, 32 * 1024 * 1024,
                 ) {
                     Ok(source) => {
@@ -3510,15 +3510,15 @@ unsafe fn load_renderer_fonts(renderer: *mut c_void) -> Result<(), String> {
     let mut loaded = 0usize;
     for (slot_idx, (font_name, ofs_file)) in fonts.iter().enumerate() {
         let eff_ptr = resolve_and_register_ui_effector(font_name, -1, 6)?;
-        let eff_rec = &*(eff_ptr as *const shine_launcher::rendogl::registry::EffectorRecord32);
-        let mut slot = shine_launcher::rendogl::font::FontSlot32::default();
+        let eff_rec = &*(eff_ptr as *const shine_launcher::rendogl_abi::registry::EffectorRecord32);
+        let mut slot = shine_launcher::renderer::formats::font::FontSlot32::default();
         slot.slot_index = slot_idx as i32;
         slot.name[..font_name.len()].copy_from_slice(font_name);
         if eff_rec.flags & 0x10000 == 0 {
             slot.effector = eff_ptr as u32;
             let ofs_path = system_dir.join(ofs_file);
             if let Ok(bytes) = std::fs::read(&ofs_path) {
-                if let Ok(metrics) = shine_launcher::rendogl::font::FontMetrics::parse(&bytes) {
+                if let Ok(metrics) = shine_launcher::renderer::formats::font::FontMetrics::parse(&bytes) {
                     let (tex_w, tex_h) = RUST_OWNED_EFFECTORS.with(|eff_slot| {
                         let storage = eff_slot.borrow();
                         storage.get(eff_rec.index as usize).and_then(|e| e.as_ref())
@@ -3529,7 +3529,7 @@ unsafe fn load_renderer_fonts(renderer: *mut c_void) -> Result<(), String> {
                     slot.line_height = metrics.first_metric_word_6().unwrap_or(0) as i32;
                     slot.glyph_count = metrics.glyphs.len() as i32;
                     for (i, g) in metrics.glyphs.iter().enumerate().take(255) {
-                        slot.glyphs[i] = shine_launcher::rendogl::font::FontGlyph32 {
+                        slot.glyphs[i] = shine_launcher::renderer::formats::font::FontGlyph32 {
                             x: i16::from_le_bytes([g[0], g[1]]),
                             y: i16::from_le_bytes([g[2], g[3]]),
                             width: i16::from_le_bytes([g[4], g[5]]),
@@ -3540,8 +3540,8 @@ unsafe fn load_renderer_fonts(renderer: *mut c_void) -> Result<(), String> {
                 }
             }
         }
-        let dst = renderer.cast::<u8>().add(0x38 + slot_idx * std::mem::size_of::<shine_launcher::rendogl::font::FontSlot32>());
-        ptr::write_unaligned(dst.cast::<shine_launcher::rendogl::font::FontSlot32>(), slot);
+        let dst = renderer.cast::<u8>().add(0x38 + slot_idx * std::mem::size_of::<shine_launcher::renderer::formats::font::FontSlot32>());
+        ptr::write_unaligned(dst.cast::<shine_launcher::renderer::formats::font::FontSlot32>(), slot);
     }
     ptr::write_unaligned(renderer.cast::<u8>().add(0x42fc).cast::<i32>(), 0);
     if loaded == 0 {
@@ -3568,7 +3568,7 @@ unsafe extern "thiscall" fn rust_renderer_get_font_index(this: *mut c_void) -> i
 
 unsafe extern "thiscall" fn rust_renderer_get_selected_font_slot(this: *mut c_void) -> *mut c_void {
     let idx = rust_renderer_get_font_index(this).clamp(0, 3) as usize;
-    this.cast::<u8>().add(0x38 + idx * std::mem::size_of::<shine_launcher::rendogl::font::FontSlot32>()).cast()
+    this.cast::<u8>().add(0x38 + idx * std::mem::size_of::<shine_launcher::renderer::formats::font::FontSlot32>()).cast()
 }
 
 unsafe extern "thiscall" fn rust_renderer_get_font_glyph_size(
@@ -3578,7 +3578,7 @@ unsafe extern "thiscall" fn rust_renderer_get_font_glyph_size(
         return;
     }
     let slot_ptr = rust_renderer_get_selected_font_slot(this)
-        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+        .cast::<shine_launcher::renderer::formats::font::FontSlot32>();
     let slot = &*slot_ptr;
     let glyph_idx = (ch - 0x21).clamp(0, (slot.glyph_count - 1).max(0)) as usize;
     let glyph = slot.glyphs.get(glyph_idx).copied().unwrap_or_default();
@@ -3591,7 +3591,7 @@ unsafe extern "thiscall" fn rust_renderer_get_font_glyph_width(this: *mut c_void
         return 0;
     }
     let slot_ptr = rust_renderer_get_selected_font_slot(this)
-        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+        .cast::<shine_launcher::renderer::formats::font::FontSlot32>();
     let slot = &*slot_ptr;
     let glyph_idx = (ch - 0x21).clamp(0, (slot.glyph_count - 1).max(0)) as usize;
     slot.glyphs.get(glyph_idx).map_or(0, |g| g.width as i32)
@@ -3602,7 +3602,7 @@ unsafe extern "thiscall" fn rust_renderer_get_font_glyph_height(this: *mut c_voi
         return 0;
     }
     let slot_ptr = rust_renderer_get_selected_font_slot(this)
-        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+        .cast::<shine_launcher::renderer::formats::font::FontSlot32>();
     let slot = &*slot_ptr;
     let glyph_idx = (ch - 0x21).clamp(0, (slot.glyph_count - 1).max(0)) as usize;
     slot.glyphs.get(glyph_idx).map_or(0, |g| g.height as i32)
@@ -3631,8 +3631,8 @@ unsafe fn wrap_font_text_into(
     }
     let font_idx = if (0..4).contains(&font_index) { font_index as usize } else { 0 };
     let font = &*this.cast::<u8>()
-        .add(0x38 + font_idx * std::mem::size_of::<shine_launcher::rendogl::font::FontSlot32>())
-        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+        .add(0x38 + font_idx * std::mem::size_of::<shine_launcher::renderer::formats::font::FontSlot32>())
+        .cast::<shine_launcher::renderer::formats::font::FontSlot32>();
     let max_width = ptr::read_unaligned(this.cast::<u8>().add(4).cast::<i32>());
     let src = std::ffi::CStr::from_ptr(text).to_bytes();
 
@@ -3809,8 +3809,8 @@ unsafe extern "thiscall" fn rust_renderer_draw_formatted_font_text(
     }
     let font_idx = rust_renderer_get_font_index(this).clamp(0, 3) as usize;
     let font = &*this.cast::<u8>()
-        .add(0x38 + font_idx * std::mem::size_of::<shine_launcher::rendogl::font::FontSlot32>())
-        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+        .add(0x38 + font_idx * std::mem::size_of::<shine_launcher::renderer::formats::font::FontSlot32>())
+        .cast::<shine_launcher::renderer::formats::font::FontSlot32>();
     let mut total_width = 0i32;
     let lines = rust_renderer_wrap_font_text_from_current_cursor(this, text, font_idx as i32, &mut total_width);
     let mut line_count = 0usize;
@@ -3871,7 +3871,7 @@ unsafe extern "thiscall" fn rust_renderer_draw_formatted_font_text(
                     while end < line_bytes.len() && line_bytes[end] != b'|' {
                         end += 1;
                     }
-                    if let Some(color) = shine_launcher::rendogl::font::parse_color_escape(esc, &line_bytes[start..end]) {
+                    if let Some(color) = shine_launcher::renderer::formats::font::parse_color_escape(esc, &line_bytes[start..end]) {
                         rgba = color;
                     }
                     i = if end < line_bytes.len() { end + 1 } else { end };
@@ -3948,7 +3948,7 @@ unsafe extern "thiscall" fn rust_renderer_draw_scaled_font_glyph(
         return 0;
     }
     let slot_ptr = rust_renderer_get_selected_font_slot(this)
-        .cast::<shine_launcher::rendogl::font::FontSlot32>();
+        .cast::<shine_launcher::renderer::formats::font::FontSlot32>();
     let slot = &*slot_ptr;
     let mut idx = ch - 0x21;
     if idx < 0 || idx >= slot.glyph_count {
@@ -3987,12 +3987,12 @@ unsafe extern "C" fn rust_model_load_callback(name: *const u8) -> u32 {
     if model.is_null() {
         0
     } else {
-        (*(model as *const shine_launcher::rendogl::registry::ModelRecord32)).registry_index as u32
+        (*(model as *const shine_launcher::rendogl_abi::registry::ModelRecord32)).registry_index as u32
     }
 }
 
 /// Validate actual SLV input without publishing an incomplete engine model.
-unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<(shine_launcher::rendogl::slv_runtime::OwnedLevel32, Vec<Vec<u8>>), String> {
+unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<(shine_launcher::renderer::formats::slv_runtime::OwnedLevel32, Vec<Vec<u8>>), String> {
     use std::io::Read;
     if name.len() < 5 || !name.iter().all(|b| b.is_ascii_alphanumeric() || matches!(*b, b'_' | b'-' | b'.'))
         || !name[name.len()-4..].eq_ignore_ascii_case(b".slv") {
@@ -4007,11 +4007,11 @@ unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<(shine_launcher::rendo
     const LIMIT: u64 = 128 * 1024 * 1024;
     file.take(LIMIT + 1).read_to_end(&mut bytes).map_err(|e| format!("map read: {e}"))?;
     if bytes.len() as u64 > LIMIT { return Err("map exceeds size limit".into()); }
-    let lightmaps = if shine_launcher::rendogl::resource::lightmap_preview_enabled(
+    let lightmaps = if shine_launcher::renderer::formats::resource::lightmap_preview_enabled(
         std::env::var_os("SHINE_SLV_LIGHTMAP_PREVIEW").as_deref()) {
-        let archive = shine_launcher::rendogl::resource::ResourceArchive::parse(&bytes)
+        let archive = shine_launcher::renderer::formats::resource::ResourceArchive::parse(&bytes)
             .map_err(|e| format!("lightmap archive: {e:?}"))?;
-        match shine_launcher::rendogl::lightmap::load_static_lightmaps(&archive, 0, false, 32 * 1024 * 1024) {
+        match shine_launcher::renderer::formats::lightmap::load_static_lightmaps(&archive, 0, false, 32 * 1024 * 1024) {
             Ok(maps) => maps.unwrap_or_default(),
             Err(error) => {
                 log(&format!("Rust renderer: lightmap preparation failed: {error:?}; using untextured preview"));
@@ -4019,8 +4019,8 @@ unsafe fn inspect_slv_for_renderer(name: &[u8]) -> Result<(shine_launcher::rendo
             }
         }
     } else { Vec::new() };
-    let prepared = shine_launcher::rendogl::slv_runtime::PreparedLevel::parse(&bytes)?;
-    let owned = shine_launcher::rendogl::slv_runtime::OwnedLevel32::new(prepared)
+    let prepared = shine_launcher::renderer::formats::slv_runtime::PreparedLevel::parse(&bytes)?;
+    let owned = shine_launcher::renderer::formats::slv_runtime::OwnedLevel32::new(prepared)
         .map_err(|e| format!("engine collision allocation: {e:?}"))?;
     Ok((owned, lightmaps))
 }
@@ -4044,7 +4044,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         let mut storage = slot.borrow_mut();
         if storage.is_empty() {
             let model_vtable = model_vtable_ptr();
-            let mut null_record = match shine_launcher::rendogl::registry::ModelRecord32::new(
+            let mut null_record = match shine_launcher::rendogl_abi::registry::ModelRecord32::new(
                 model_vtable, 0, b"NULL model",
             ) {
                 Ok(rec) => Box::new(rec),
@@ -4056,7 +4056,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
             null_record.needs_load = 0;
             null_record.loaded = 0;
             null_record.model_type = 0;
-            let null_addr = (&*null_record as *const shine_launcher::rendogl::registry::ModelRecord32) as u32;
+            let null_addr = (&*null_record as *const shine_launcher::rendogl_abi::registry::ModelRecord32) as u32;
             RUST_MODEL_TABLE[0] = null_addr;
             RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
             RUST_MODEL_COUNT = 1;
@@ -4092,7 +4092,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
             std::process::abort();
         }
         let model_vtable = model_vtable_ptr();
-        let mut record = match shine_launcher::rendogl::registry::ModelRecord32::new(model_vtable, index as i32, &bytes) {
+        let mut record = match shine_launcher::rendogl_abi::registry::ModelRecord32::new(model_vtable, index as i32, &bytes) {
             Ok(rec) => Box::new(rec),
             Err(error) => {
                 log(&format!("Rust renderer: model record failed: {error}; aborting"));
@@ -4150,23 +4150,23 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                     tex_dir.parent().unwrap_or(&tex_dir).join("Models").join(&rel),
                 ];
                 if let Some(path) = candidates.into_iter().find(|p| p.is_file()) {
-                    if shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&bytes)
-                        || (shine_launcher::rendogl::skeleton::is_player_model(&bytes)
+                    if shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&bytes)
+                        || (shine_launcher::renderer::formats::skeleton::is_player_model(&bytes)
                             && player_animation_enabled()) {
                         if let Ok(data) = std::fs::read(path.with_extension("sma")) {
-                            match shine_launcher::rendogl::sma::parse_actions(&data) {
+                            match shine_launcher::renderer::formats::sma::parse_actions(&data) {
                                 Ok(actions) => sma_actions = actions,
                                 Err(error) => log(&format!("Rust renderer: SMA {rel} unavailable: {error}")),
                             }
                         }
-                        if sma_actions.is_empty() && shine_launcher::rendogl::skeleton::is_player_model(&bytes) {
+                        if sma_actions.is_empty() && shine_launcher::renderer::formats::skeleton::is_player_model(&bytes) {
                             if let Ok(descriptor) = std::fs::read_to_string(path.with_extension("txt")) {
-                                if let Some(basename) = shine_launcher::rendogl::sms_animation::animation_basename(&descriptor) {
+                                if let Some(basename) = shine_launcher::renderer::formats::sms_animation::animation_basename(&descriptor) {
                                     if let Some(parent) = path.parent() {
                                         let script = parent.join(format!("{basename}.sms"));
                                         if std::fs::metadata(&script).is_ok_and(|m| m.is_file() && m.len() <= 8 * 1024 * 1024) {
                                             if let Ok(text) = std::fs::read_to_string(&script) {
-                                                match shine_launcher::rendogl::sms_animation::parse_player_actions(&text) {
+                                                match shine_launcher::renderer::formats::sms_animation::parse_player_actions(&text) {
                                                     Ok(actions) => {
                                                         log(&format!("Rust renderer: player SMD {rel} loaded shared SMS {basename} ({} actions)", actions.len()));
                                                         sma_actions = actions;
@@ -4181,11 +4181,11 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                         }
                     }
                     if let Ok(file_bytes) = std::fs::read(&path) {
-                        match shine_launcher::rendogl::smd::SmdModelData::parse(&file_bytes) {
+                        match shine_launcher::renderer::formats::smd::SmdModelData::parse(&file_bytes) {
                             Ok(mut parsed) => {
-                                if shine_launcher::rendogl::skeleton::is_player_model(&bytes)
-                                    || shine_launcher::rendogl::skeleton::is_hand_model(&bytes)
-                                    || shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&bytes) {
+                                if shine_launcher::renderer::formats::skeleton::is_player_model(&bytes)
+                                    || shine_launcher::renderer::formats::skeleton::is_hand_model(&bytes)
+                                    || shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&bytes) {
                                     if parsed.prepare_rigid_player_preview() {
                                         log(&format!("Rust renderer: SMD {rel} uses approximate rigid static pose; animation and joint weights omitted"));
                                     } else {
@@ -4195,7 +4195,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                                 record.model_type = 3;
                                 (record.bounds_min, record.bounds_max) = parsed.render_bounds();
                                 record.radius = parsed.radius;
-                                if shine_launcher::rendogl::skeleton::is_player_model(&bytes)
+                                if shine_launcher::renderer::formats::skeleton::is_player_model(&bytes)
                                     && std::env::var_os("SHINE_SMD_SKELETON").is_some_and(|v| v == "1") {
                                     match &parsed.skeleton {
                                         Some(skeleton) => log(&format!("Rust renderer: SMD {rel} static skeleton: {} bones, {} links (approximate, not animated)",
@@ -4225,8 +4225,8 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         let mut inline_storage = if bytes.first() == Some(&b'*') {
             record.model_type = 5;
             let mut words = Box::new([0u32; 0x13c / 4]);
-            ptr::copy_nonoverlapping((&*record as *const shine_launcher::rendogl::registry::ModelRecord32).cast::<u8>(),
-                words.as_mut_ptr().cast::<u8>(), std::mem::size_of::<shine_launcher::rendogl::registry::ModelRecord32>());
+            ptr::copy_nonoverlapping((&*record as *const shine_launcher::rendogl_abi::registry::ModelRecord32).cast::<u8>(),
+                words.as_mut_ptr().cast::<u8>(), std::mem::size_of::<shine_launcher::rendogl_abi::registry::ModelRecord32>());
             Some(words)
         } else { None };
         let addr = if let Some(level) = slv.as_mut() {
@@ -4235,7 +4235,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         } else if let Some(words) = inline_storage.as_mut() {
             words.as_mut_ptr() as u32
         } else {
-            (&*record as *const shine_launcher::rendogl::registry::ModelRecord32) as u32
+            (&*record as *const shine_launcher::rendogl_abi::registry::ModelRecord32) as u32
         };
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
@@ -4299,7 +4299,7 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
         log(&format!("Rust renderer: texture name {status}; aborting"));
         std::process::abort();
     }
-    let normalized = match shine_launcher::rendogl::resource::normalize_archive_texture_name(&bytes) {
+    let normalized = match shine_launcher::renderer::formats::resource::normalize_archive_texture_name(&bytes) {
         Some(name) => name,
         None => {
             log(&format!("Rust renderer: unsupported texture name \"{}\"; aborting",
@@ -4309,7 +4309,7 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
     };
     let result = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
         .and_then(|directory| {
-            let source = match shine_launcher::rendogl::resource::load_named_texture_source(
+            let source = match shine_launcher::renderer::formats::resource::load_named_texture_source(
                 &directory, &normalized, 32 * 1024 * 1024, 32 * 1024 * 1024,
             ) {
                 Ok(source) => source,
@@ -4318,7 +4318,7 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
                         "Rust renderer: texture load +0x0ac name=\"{}\" missing ({error}); using 2x2 transparent fallback",
                         String::from_utf8_lossy(&bytes)
                     ));
-                    shine_launcher::rendogl::resource::ArchivedTexture {
+                    shine_launcher::renderer::formats::resource::ArchivedTexture {
                         width: 2,
                         height: 2,
                         payload_format: 3,
@@ -4460,7 +4460,7 @@ unsafe extern "thiscall" fn rust_renderer_clear_resources(this: *mut c_void, fla
         return;
     }
     let reload = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
-        .and_then(|dir| shine_launcher::rendogl::resource::load_startup_texture_sources(&dir))
+        .and_then(|dir| shine_launcher::renderer::formats::resource::load_startup_texture_sources(&dir))
         .and_then(|sources| {
             RUST_ENGINE_CONTEXT.with(|slot| {
                 let mut guard = slot.try_borrow_mut().map_err(|_| "reentrant context".to_string())?;
@@ -4563,7 +4563,7 @@ unsafe extern "thiscall" fn rust_renderer_draw_texture_quad_2d(
     if texture.is_null() {
         return 0;
     }
-    let gl_handle = (*texture.cast::<shine_launcher::rendogl::registry::TextureRecord32>()).gl_handle;
+    let gl_handle = (*texture.cast::<shine_launcher::rendogl_abi::registry::TextureRecord32>()).gl_handle;
     let result = RUST_ENGINE_CONTEXT.with(|slot| {
         let mut slot = slot.borrow_mut();
         slot.as_mut().ok_or_else(|| "no context on quad draw thread".to_string())
@@ -4609,7 +4609,7 @@ unsafe extern "thiscall" fn rust_renderer_draw_texture_subrect_2d(
     if texture.is_null() || screen_rect.is_null() || src_rect.is_null() {
         return 0;
     }
-    let rec = &*texture.cast::<shine_launcher::rendogl::registry::TextureRecord32>();
+    let rec = &*texture.cast::<shine_launcher::rendogl_abi::registry::TextureRecord32>();
     let sw = rec.width.max(1) as i32;
     let sh = rec.height.max(1) as i32;
     let dst = ptr::read_unaligned(screen_rect);
@@ -4758,7 +4758,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 let geometry = &model.slv.as_ref().unwrap().prepared().geometry;
                                 let result = renderer_texture_directory(RUST_TEXTURE_DIRECTORY).and_then(|directory| {
                                     let data = directory.parent().ok_or("texture directory has no parent")?;
-                                    let scripts = shine_launcher::rendogl::effector::EffectorScriptIndex::scan_directory(data)?;
+                                    let scripts = shine_launcher::renderer::formats::effector::EffectorScriptIndex::scan_directory(data)?;
                                     let mut handles = Vec::with_capacity(geometry.texture_info.len());
                                     let mut invisible = Vec::with_capacity(geometry.texture_info.len());
                                     let mut sequences = Vec::with_capacity(geometry.texture_info.len());
@@ -4769,11 +4769,11 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     for info in &geometry.texture_info {
                                         let script = std::str::from_utf8(&info.name).ok().and_then(|name| scripts.get(name));
                                         let additive_sequence = if info.flags & 4 == 0 {
-                                            script.and_then(shine_launcher::rendogl::resource::additive_wall_sequence)
+                                            script.and_then(shine_launcher::renderer::formats::resource::additive_wall_sequence)
                                         } else { None };
                                         additive.push(additive_sequence.is_some());
                                         let is_invisible = info.flags & 4 == 0 && script.is_some_and(
-                                            shine_launcher::rendogl::resource::invisible_clip_wall_script);
+                                            shine_launcher::renderer::formats::resource::invisible_clip_wall_script);
                                         invisible.push(is_invisible);
                                         if is_invisible {
                                             handles.push(None);
@@ -4782,26 +4782,26 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         }
                                         let material = if info.flags & 4 != 0 { None }
                                             else if let Some(script) = script {
-                                                shine_launcher::rendogl::resource::wall_script_texture(script)
+                                                shine_launcher::renderer::formats::resource::wall_script_texture(script)
                                                     .map(|base| (base, None, false, None))
-                                                    .or_else(|| shine_launcher::rendogl::resource::environment_wall_script(script)
+                                                    .or_else(|| shine_launcher::renderer::formats::resource::environment_wall_script(script)
                                                         .map(|(base, overlay)| (base, Some(overlay), false, None)))
-                                                    .or_else(|| shine_launcher::rendogl::resource::cutout_wall_script(script)
+                                                    .or_else(|| shine_launcher::renderer::formats::resource::cutout_wall_script(script)
                                                         .map(|base| (base, None, true, None)))
-                                                    .or_else(|| shine_launcher::rendogl::resource::flare_wall_script_base(script)
+                                                    .or_else(|| shine_launcher::renderer::formats::resource::flare_wall_script_base(script)
                                                         .map(|base| { omitted_flares += 1; (base, None, false, None) }))
-                                                    .or_else(|| shine_launcher::rendogl::resource::translucent_glass_wall_script(script)
-                                                        .map(|(name, alpha)| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: false }, None, false, Some(alpha))))
-                                                    .or_else(|| shine_launcher::rendogl::resource::first_frame_wall_sequence(script)
+                                                    .or_else(|| shine_launcher::renderer::formats::resource::translucent_glass_wall_script(script)
+                                                        .map(|(name, alpha)| (shine_launcher::renderer::formats::resource::WallScriptTexture { name, use_lightmap: false }, None, false, Some(alpha))))
+                                                    .or_else(|| shine_launcher::renderer::formats::resource::first_frame_wall_sequence(script)
                                                         .map(|base| { frozen_sequences += 1; (base, None, false, None) }))
-                                                    .or_else(|| shine_launcher::rendogl::resource::first_frame_environment_wall_sequence(script)
+                                                    .or_else(|| shine_launcher::renderer::formats::resource::first_frame_environment_wall_sequence(script)
                                                         .map(|(base, overlay)| { frozen_sequences += 1; (base, Some(overlay), false, None) }))
                                                     .or_else(|| additive_sequence.as_ref().map(|(frames, _)| {
-                                                        (shine_launcher::rendogl::resource::WallScriptTexture { name: frames[0].clone(), use_lightmap: false }, None, false, None)
+                                                        (shine_launcher::renderer::formats::resource::WallScriptTexture { name: frames[0].clone(), use_lightmap: false }, None, false, None)
                                                     }))
                                             } else {
-                                                shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, false)
-                                                    .map(|name| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true }, None, false, None))
+                                                shine_launcher::renderer::formats::resource::direct_wall_texture_name(&info.name, info.flags, false)
+                                                    .map(|name| (shine_launcher::renderer::formats::resource::WallScriptTexture { name, use_lightmap: true }, None, false, None))
                                             };
                                         let Some((material, overlay, cutout, alpha)) = material else {
                                             handles.push(None);
@@ -4812,7 +4812,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             let key = name.iter().map(u8::to_ascii_lowercase).collect::<Vec<_>>();
                                             *resolved.entry(key).or_insert_with(|| {
                                             lookup_registered_texture_info(name).or_else(|_| {
-                                                shine_launcher::rendogl::resource::load_named_texture_source(
+                                                shine_launcher::renderer::formats::resource::load_named_texture_source(
                                                     &directory, name, 32 * 1024 * 1024, 32 * 1024 * 1024,
                                                 ).and_then(|source| {
                                                     let index = register_renderer_texture(context, name, &source)?;
@@ -4822,7 +4822,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             })
                                         };
                                         let handle = load(&material.name);
-                                        let sequence = script.and_then(shine_launcher::rendogl::resource::wall_texture_sequence).or(additive_sequence)
+                                        let sequence = script.and_then(shine_launcher::renderer::formats::resource::wall_texture_sequence).or(additive_sequence)
                                             .and_then(|(names, seconds)| {
                                                 let frames = names.iter().map(|name| load(name)).collect::<Option<Vec<_>>>()?;
                                                 Some((frames, seconds))
@@ -4860,7 +4860,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                             if !model.slv_lightmap_upload_attempted {
                                 model.slv_lightmap_upload_attempted = true;
                                 for map in &model.slv_lightmaps {
-                                    let source = shine_launcher::rendogl::resource::ArchivedTexture {
+                                    let source = shine_launcher::renderer::formats::resource::ArchivedTexture {
                                         width: 128, height: 128, payload_format: 0,
                                         pixels: map.chunks_exact(4).map(|p| [p[0], p[1], p[2], p[3]]).collect(),
                                         indexed: None,
@@ -4881,7 +4881,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                             }
                             for (material, sequence) in model.slv_material_handles.iter_mut().zip(&model.slv_sequences) {
                                 if let (Some(material), Some((frames, seconds))) = (material, sequence) {
-                                    if let Some(frame) = shine_launcher::rendogl::resource::wall_sequence_frame(render_time, *seconds, frames.len()) {
+                                    if let Some(frame) = shine_launcher::renderer::formats::resource::wall_sequence_frame(render_time, *seconds, frames.len()) {
                                         let (id, w, h) = frames[frame];
                                         if (material.0, material.1, material.2) != (id, w, h) {
                                             (material.0, material.1, material.2) = (id, w, h);
@@ -4890,7 +4890,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 }
                             }
                             let animated = model.slv_sequences.iter().zip(&model.slv_material_handles)
-                                .map(|(sequence, material)| shine_launcher::rendogl::slv_geometry::use_animated_wall_pass(material.is_some(), sequence.is_some()))
+                                .map(|(sequence, material)| shine_launcher::renderer::formats::slv_geometry::use_animated_wall_pass(material.is_some(), sequence.is_some()))
                                 .collect::<Vec<_>>();
                             if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
                                 fov_x, fov_y, cam_origin, cam_angles, render_time, &model.slv_preview, &model.slv_material_handles, &model.slv_invisible_materials, &animated, &model.slv_additive,
@@ -4916,7 +4916,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                     continue;
                 }
                 let ent_flags = ptr::read_unaligned(entity.add(0x20).cast::<u32>());
-                if shine_launcher::rendogl::skeleton::preview_entity_pass(ent_flags, draw_self).is_none() {
+                if shine_launcher::renderer::formats::skeleton::preview_entity_pass(ent_flags, draw_self).is_none() {
                     continue;
                 }
                 let model_index = *entity.add(0x94) as usize;
@@ -4941,7 +4941,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                         let existing = RUST_OWNED_EFFECTORS.with(|slot| {
                             slot.borrow().iter().flatten().find(|e|
                                 e.name.eq_ignore_ascii_case(&c_name) && e.selector == -1 && e.media_type == 5)
-                                .map(|e| (&*e.record as *const shine_launcher::rendogl::registry::EffectorRecord32) as *mut c_void)
+                                .map(|e| (&*e.record as *const shine_launcher::rendogl_abi::registry::EffectorRecord32) as *mut c_void)
                         });
                         match existing.map(Ok).unwrap_or_else(|| resolve_and_register_ui_effector(&c_name, -1, 5)) {
                             Ok(ptr) => ptr,
@@ -4956,7 +4956,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                         rust_renderer_effector_pending(this, c_name.as_ptr(), -1, 5, 0)
                     };
                     if !eff_ptr.is_null() {
-                        let eff_idx = (*(eff_ptr as *const shine_launcher::rendogl::registry::EffectorRecord32)).index as usize;
+                        let eff_idx = (*(eff_ptr as *const shine_launcher::rendogl_abi::registry::EffectorRecord32)).index as usize;
                         let handles = RUST_ENGINE_CONTEXT.with(|ctx_slot| {
                             let mut ctx_slot = ctx_slot.borrow_mut();
                             let context = ctx_slot.as_mut().ok_or("no context for SMD effector")?;
@@ -4990,7 +4990,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     // Fire3 is procedural; do not overwrite the shared archive texture.
                                     let directory = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)?;
                                     let name = e.ui_state.texture_name.as_ref().ok_or("Fire3 missing texture")?;
-                                    let original = shine_launcher::rendogl::resource::load_named_texture_source(
+                                    let original = shine_launcher::renderer::formats::resource::load_named_texture_source(
                                         &directory, name, 32 * 1024 * 1024, 32 * 1024 * 1024,
                                     )?;
                                     let colors = original.indexed.ok_or("Fire3 requires an indexed palette")?.palette;
@@ -4998,8 +4998,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         directory.parent().ok_or("texture directory has no parent")?
                                             .join("Effectors").join("RudyBear").join("Procedures4.ses")
                                     ).map_err(|error| format!("read Fire3 script: {error}"))?;
-                                    let mut procedure = shine_launcher::rendogl::fire::DeskFire::from_script(&script, colors)?;
-                                    let source = shine_launcher::rendogl::resource::ArchivedTexture {
+                                    let mut procedure = shine_launcher::renderer::fire::DeskFire::from_script(&script, colors)?;
+                                    let source = shine_launcher::renderer::formats::resource::ArchivedTexture {
                                         width: 128,
                                         height: 128,
                                         payload_format: 0,
@@ -5048,7 +5048,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                             continue;
                         }
                         let ent_flags = ptr::read_unaligned(entity.add(0x20).cast::<u32>());
-                        if shine_launcher::rendogl::skeleton::preview_entity_pass(ent_flags, draw_self) != Some(pass) {
+                        if shine_launcher::renderer::formats::skeleton::preview_entity_pass(ent_flags, draw_self) != Some(pass) {
                             continue;
                         }
                         let model_index = *entity.add(0x94) as usize;
@@ -5060,7 +5060,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 // Raw skeletal weapon vertices are bone-local and can surround
                                 // the camera. Do not draw them as a single first-person mesh.
                                 if pass == 1
-                                    && shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&model.name)
+                                    && shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&model.name)
                                     && !smd.rigid_player_preview {
                                     continue;
                                 }
@@ -5097,17 +5097,17 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 } else { (model.smd_texture_gl, model.smd_layer1_gl) };
                                 // Only the unblended single-slot path is currently supported.
                                 let animated_model = (pass == 1
-                                    && shine_launcher::rendogl::skeleton::is_first_person_weapon_model(&model.name))
-                                    || (pass == 0 && shine_launcher::rendogl::skeleton::is_player_model(&model.name)
+                                    && shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&model.name))
+                                    || (pass == 0 && shine_launcher::renderer::formats::skeleton::is_player_model(&model.name)
                                         && player_animation_enabled());
                                 let posed_vertices = if animated_model
                                     && !model.sma_actions.is_empty()
                                 {
                                     let state = std::slice::from_raw_parts(entity.add(0x19c), 0x114);
-                                    let result = shine_launcher::rendogl::sma::parse_pose_slots_at(state, model.sma_actions.len(), Some(render_time))
+                                    let result = shine_launcher::renderer::formats::sma::parse_pose_slots_at(state, model.sma_actions.len(), Some(render_time))
                                         .and_then(|slots| {
                                             let slot = if pass == 0 {
-                                                *shine_launcher::rendogl::sma::player_preview_slot(&slots, &model.sma_actions)?
+                                                *shine_launcher::renderer::formats::sma::player_preview_slot(&slots, &model.sma_actions)?
                                             } else {
                                                 if slots.is_empty() { return Err("no action slots"); }
                                                 if slots.len() != 1 { return Err("multiple action slots"); }
@@ -5193,10 +5193,10 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     layer1,
                                     model.smd_fire.as_mut(),
                                     clear_depth,
-                                    shine_launcher::rendogl::skeleton::is_player_model(&model.name),
+                                    shine_launcher::renderer::formats::skeleton::is_player_model(&model.name),
                                     smd.skeleton.as_ref().and_then(|s| s.shipped_hand_flash_range(&model.name)),
                                     if pass == 1 && smd.rigid_player_preview && posed_vertices.is_none() {
-                                        shine_launcher::rendogl::skeleton::first_person_preview_offset(&model.name, smd.bounds_max)
+                                        shine_launcher::renderer::formats::skeleton::first_person_preview_offset(&model.name, smd.bounds_max)
                                     } else { [0.0; 3] },
                                     posed_vertices.as_deref(),
                                 );
@@ -5367,7 +5367,7 @@ unsafe extern "thiscall" fn rust_renderer_initialize(_this: *mut c_void, title: 
         == Some(std::ffi::OsStr::new("1"));
     let startup_sources = if !synthetic || std::env::var_os("SHINE_TEST_RUST_RENDERER_ASSET_DIRECTORY").is_some() {
         let sources = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)
-            .and_then(|directory| shine_launcher::rendogl::resource::load_startup_texture_sources(&directory));
+            .and_then(|directory| shine_launcher::renderer::formats::resource::load_startup_texture_sources(&directory));
         match sources {
             Ok(sources) => {
                 log(&format!("Rust renderer: startup texture sources loaded from engine directory: notex={}x{} white={}x{} dot_r={}x{} (source data only; registry pending)",
@@ -5470,7 +5470,7 @@ unsafe extern "thiscall" fn rust_render_load(
     _arg5: u32,
     _callback: *mut c_void,
 ) -> *mut c_void {
-    debug_assert!(!shine_launcher::rendogl::renderer_available());
+    debug_assert!(!shine_launcher::renderer::renderer_available());
     if std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref()
         == Some(std::ffi::OsStr::new("1")) || unsafe_renderer_return_enabled() {
         if interface.is_null() {
@@ -5539,9 +5539,9 @@ unsafe extern "thiscall" fn rust_render_load(
         let effector_header = ptr::addr_of_mut!(RUST_EFFECTOR_HEADER);
         if (*effector_header).items_address == 0 {
             (*effector_header).items_address = ptr::addr_of_mut!(RUST_EFFECTOR_TABLE).cast::<u32>() as u32;
-            (*effector_header).capacity = shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32;
+            (*effector_header).capacity = shine_launcher::rendogl_abi::registry::EFFECTOR_SLOTS as i32;
         }
-        let outputs = shine_launcher::rendogl::factory::PublishedRegistryAddresses32 {
+        let outputs = shine_launcher::rendogl_abi::factory::PublishedRegistryAddresses32 {
             model_load_callback: rust_model_load_callback as *const () as u32,
             model_items_address: ptr::addr_of_mut!(RUST_MODEL_ITEMS) as u32,
             model_count_address: ptr::addr_of_mut!(RUST_MODEL_COUNT) as u32,
@@ -5549,7 +5549,7 @@ unsafe extern "thiscall" fn rust_render_load(
             effector_items_address: ptr::addr_of_mut!((*effector_header).items_address) as u32,
             effector_registry_count_address: ptr::addr_of_mut!((*effector_header).count_candidate) as u32,
         };
-        let mut exchange = shine_launcher::rendogl::factory::FactoryInterface32::default();
+        let mut exchange = shine_launcher::rendogl_abi::factory::FactoryInterface32::default();
         if exchange.publish(outputs).is_err() {
             log("Rust renderer: invalid registry publication; terminating");
             ExitProcess(1);
@@ -5711,7 +5711,7 @@ unsafe extern "C" fn log_gl_extensions(extensions: *const c_char, logger_slot: *
     let vtable = *(logger as *const *const usize);
     let write: unsafe extern "C" fn(Handle, u32, *const c_char, ...) =
         std::mem::transmute(*vtable.add(0x3c / 4));
-    for token in shine_launcher::gl_extensions::tokens(CStr::from_ptr(extensions).to_bytes()) {
+    for token in shine_launcher::renderer::gl_extensions::tokens(CStr::from_ptr(extensions).to_bytes()) {
         if let Ok(token) = std::ffi::CString::new(token) {
             write(logger, 4, b"  %s\n\0".as_ptr().cast(), token.as_ptr());
         }
@@ -5757,7 +5757,7 @@ unsafe fn compare_renderer_texture_rounding(renderer: Handle) -> Result<(), Stri
         for flag in [0u32, 1, 2, u32::MAX] {
             ptr::write_volatile(mode, flag);
             for value in (-16..=4096).chain(boundaries) {
-                let expected = shine_launcher::rendogl::texture::round_dimension(value, flag != 0);
+                let expected = shine_launcher::rendogl_abi::texture::round_dimension(value, flag != 0);
                 // The original loops forever here; do not invoke it.
                 if let Some(expected) = expected {
                     let actual = original(value);
@@ -5797,7 +5797,7 @@ unsafe fn compare_renderer_nearest_resample(renderer: Handle) -> Result<(), Stri
                     [(i * 13) as u8, (i * 47) as u8, (i * 89) as u8, (i * 7) as u8]).collect();
                 for width in [4usize, 8, 12, 16, 20] {
                     for height in 1..=8usize {
-                        let expected = shine_launcher::rendogl::texture::resample_nearest_rgba(
+                        let expected = shine_launcher::rendogl_abi::texture::resample_nearest_rgba(
                             &source, sw, sh, width, height)?;
                         let mut actual = vec![[0u8; 4]; width * height];
                         original(actual.as_mut_ptr(), width as i32, height as i32,
@@ -5851,7 +5851,7 @@ unsafe fn compare_renderer_box_mipmaps(renderer: Handle) -> Result<(), String> {
                     let mut pixels: Vec<[u8; 4]> = (0..width * height).map(|i|
                         [(i * 13 + seed) as u8, (i * 47 + seed) as u8,
                          (i * 89 + seed) as u8, (i * 7 + seed) as u8]).collect();
-                    let expected = shine_launcher::rendogl::texture::box_mip_chain(&pixels, width, height)?;
+                    let expected = shine_launcher::rendogl_abi::texture::box_mip_chain(&pixels, width, height)?;
                     let mut captured = Vec::new();
                     MIP_ORACLE_CAPTURE = &mut captured;
                     let info = [0u8; 0xe4];
@@ -5907,7 +5907,7 @@ unsafe fn compare_engine_resource_lzss(engine: Handle) -> Result<(), String> {
             else if input.len() == 4 { 4 }
             else if input.len() == 5 { 10 }
             else if input.len() == 9 { 8 } else { 18 };
-        let expected = shine_launcher::rendogl::resource::decode_lzss(input, expected_len, 64)
+        let expected = shine_launcher::renderer::formats::resource::decode_lzss(input, expected_len, 64)
             .map_err(|error| format!("LZSS test vector invalid: {error:?}"))?;
         let mut actual = vec![0xa5; expected_len + 32];
         // Last 18 dictionary bytes survive the DLL's reset; the test inputs
@@ -5967,7 +5967,7 @@ unsafe fn compare_renderer_fog(renderer: Handle) -> Result<(), String> {
     for (i, &value) in dll_table.iter().enumerate() { ptr::write_volatile(table.add(i), value); }
     let result = (|| {
         let lookup: unsafe extern "C" fn(f32, f32) -> f64 = std::mem::transmute(entry);
-        let pixels = shine_launcher::rendogl::fog::generate_fog_rgba();
+        let pixels = shine_launcher::renderer::fog::generate_fog_rgba();
         let mut differences = 0;
         let mut first = String::new();
         for y in 0..32 {
@@ -6062,7 +6062,7 @@ unsafe fn install_gl_extensions_fix(renderer: Handle) -> Result<(), String> {
 }
 
 unsafe fn install_master_host_patch(engine: Handle) -> Result<(), String> {
-    use shine_launcher::network::{master_host_patch, DEFAULT_MASTER_HOST, LEGACY_MASTER_HOST};
+    use shine_launcher::engine::network::{master_host_patch, DEFAULT_MASTER_HOST, LEGACY_MASTER_HOST};
     verify_engine(engine)?;
     let patch = master_host_patch(DEFAULT_MASTER_HOST)
         .ok_or_else(|| "replacement master hostname does not fit".to_string())?;
@@ -6929,9 +6929,9 @@ pub fn main() {
             log("experimental Rust engine selected; ShineEng.dll and DLL hooks will not be loaded");
             log("Rust engine: RunShineEngine startup: allocating 0x9c bytes for profile storage");
             let args = if command.is_null() { Vec::new() } else {
-                shine_launcher::native_startup::split_winmain_command_line(CStr::from_ptr(command).to_bytes())
+                shine_launcher::engine::runtime::split_winmain_command_line(CStr::from_ptr(command).to_bytes())
             };
-            match shine_launcher::native_startup::attempt(&args) {
+            match shine_launcher::engine::runtime::attempt(&args) {
                 Err(error) => {
                     log(&format!("Rust engine: fatal: {error}; aborting"));
                     std::process::abort();
@@ -7680,7 +7680,7 @@ pub fn main() {
         }
         if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1"))
             && rust_renderer && std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1")) {
-            let mut interface = shine_launcher::rendogl::factory::FactoryInterface32::default();
+            let mut interface = shine_launcher::rendogl_abi::factory::FactoryInterface32::default();
             interface.find_cvar = synthetic_find_video_cvar as *const () as u32;
             interface.register_cvar = synthetic_register_cvar as *const () as u32;
             let asset_directory = std::env::var("SHINE_TEST_RUST_RENDERER_ASSET_DIRECTORY").ok()
@@ -7692,7 +7692,7 @@ pub fn main() {
             let callback = if unsafe_renderer_return_enabled() && std::env::var_os("SHINE_TEST_RUST_RENDERER_RETURN").is_some() {
                 synthetic_renderer_callback as *const () as *mut c_void
             } else { ptr::null_mut() };
-            let result = rust_render_load(ptr::null_mut(), 0, 0, ptr::null_mut(), (&mut interface as *mut shine_launcher::rendogl::factory::FactoryInterface32).cast(), 0, callback);
+            let result = rust_render_load(ptr::null_mut(), 0, 0, ptr::null_mut(), (&mut interface as *mut shine_launcher::rendogl_abi::factory::FactoryInterface32).cast(), 0, callback);
             if unsafe_renderer_return_enabled() && std::env::var_os("SHINE_TEST_RUST_RENDERER_RETURN").is_some() {
                 if result != ptr::addr_of_mut!(RUST_RENDERER_OBJECT).cast()
                     || interface.texture_registry_address != ptr::addr_of_mut!(RUST_TEXTURE_REGISTRY.items) as u32
@@ -7702,12 +7702,12 @@ pub fn main() {
                     std::process::exit(2);
                 }
                 log("renderer trap synthetic test: unsafe object and registry output returned");
-                let header = interface.effector_items_address as *const shine_launcher::rendogl::registry::EffectorArrayHeader32;
+                let header = interface.effector_items_address as *const shine_launcher::rendogl_abi::registry::EffectorArrayHeader32;
                 if header.is_null()
                     || interface.effector_registry_count_address != interface.effector_items_address + 4
                     || (*header).items_address != ptr::addr_of_mut!(RUST_EFFECTOR_TABLE).cast::<u32>() as u32
                     || (*header).count_candidate != 0
-                    || (*header).capacity != shine_launcher::rendogl::registry::EFFECTOR_SLOTS as i32
+                    || (*header).capacity != shine_launcher::rendogl_abi::registry::EFFECTOR_SLOTS as i32
                     || (*(ptr::addr_of!(RUST_EFFECTOR_TABLE))).iter().any(|&entry| entry != 0) {
                     log("renderer trap synthetic test: effector registry header mismatch");
                     std::process::exit(2);

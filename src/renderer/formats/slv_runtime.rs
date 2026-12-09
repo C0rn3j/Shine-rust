@@ -321,11 +321,11 @@ impl OwnedLevel32 {
     /// # Safety
     /// The caller must keep this owner alive while the engine holds its address.
     /// The resulting model is incomplete and is not safe for gameplay.
-    pub unsafe fn activate_incomplete(&mut self, base: &super::registry::ModelRecord32) -> *mut u32 {
+    pub unsafe fn activate_incomplete(&mut self, base: &crate::rendogl_abi::registry::ModelRecord32) -> *mut u32 {
         std::ptr::copy_nonoverlapping(
-            (base as *const super::registry::ModelRecord32).cast::<u8>(),
+            (base as *const crate::rendogl_abi::registry::ModelRecord32).cast::<u8>(),
             self.model_words.as_mut_ptr().cast::<u8>(),
-            std::mem::size_of::<super::registry::ModelRecord32>(),
+            std::mem::size_of::<crate::rendogl_abi::registry::ModelRecord32>(),
         );
         self.model_words[0x10c / 4] = 1;
         self.model_words.as_mut_ptr()

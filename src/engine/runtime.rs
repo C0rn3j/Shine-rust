@@ -1,7 +1,7 @@
 //! First native startup boundary, not a complete engine implementation.
 
 use std::{fmt, io, path::PathBuf};
-use crate::startup::{self, Config};
+use crate::engine::startup::{self, Config};
 
 /// Run the native startup path with a console diagnostic on failure.
 pub fn run() {
@@ -3331,7 +3331,7 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
                 server_active: false,
                 dedicated: false,
             };
-            match crate::sdl3_window::run_native_sdl3_window("Shine 2", &mut engine_state, intro_movies) {
+            match crate::frontend::sdl3_window::run_native_sdl3_window("Shine 2", &mut engine_state, intro_movies) {
                 Ok(frames) => {
                     if !intro_movies.is_empty() {
                         mark_intro_played_in_ini(&name);

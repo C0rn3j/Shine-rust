@@ -11,7 +11,7 @@ fn main() {
 
 #[cfg(target_os = "linux")]
 fn main() {
-    shine_launcher::native_startup::run();
+    shine_launcher::engine::runtime::run();
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]

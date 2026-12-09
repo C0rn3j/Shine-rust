@@ -52,7 +52,7 @@ fn start_player() {
                     Ok(Message::Play(track, looping)) => {
                         if let Some(old) = sink.take() { old.stop(); }
                         PLAYING.store(false, Ordering::Release);
-                        match shine_launcher::music::load_track(&game_root(), track) {
+                        match shine_launcher::engine::music::load_track(&game_root(), track) {
                             Ok(audio) if !audio.samples.is_empty() => {
                                 match Sink::try_new(&output) {
                                     Ok(next) => {
@@ -106,7 +106,7 @@ unsafe fn word(state: *mut u8, offset: usize) -> *mut i32 {
 unsafe extern "fastcall" fn query(state: *mut u8) -> i32 {
     let root = game_root();
     let max = (2..=8).rev().find(|&n| {
-        shine_launcher::music::track_path(&root, n).is_some_and(|p| p.is_file())
+        shine_launcher::engine::music::track_path(&root, n).is_some_and(|p| p.is_file())
     }).unwrap_or(0);
     *state.add(0x82) = max;
     *word(state, 0) = i32::from(max != 0);

@@ -4,27 +4,11 @@
 //! Keep the failure explicit until the factory, initialization and ownership
 //! contracts are understood well enough to return a usable object.
 
-pub mod texture;
-pub mod font;
-pub mod factory;
-pub mod registry;
-pub mod gl_state;
-pub mod fog;
-pub mod quad;
-pub mod packed_state;
-pub mod resource;
-pub mod frame;
-pub mod fan;
-pub mod effector;
-pub mod smd;
-pub mod sma;
-pub mod sms_animation;
 pub mod fire;
-pub mod slv;
-pub mod slv_runtime;
-pub mod slv_geometry;
-pub mod skeleton;
-pub mod lightmap;
+pub mod fog;
+pub mod formats;
+pub mod frame;
+pub mod gl_extensions;
 
 /// Default-on experimental switch: unset or exactly "1" enables it.
 /// Other explicit values, including "0", disable it.

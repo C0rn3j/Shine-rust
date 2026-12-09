@@ -25,7 +25,7 @@ pub fn apply_cursor_state(gl: &mut impl CursorGl) {
 /// Backend operations used by the bounded Cursor draw path. Projection,
 /// viewport and the active render target must already be configured by the
 /// caller. State is deliberately not restored.
-pub trait CursorDrawGl: CursorGl + super::quad::QuadGl {
+pub trait CursorDrawGl: CursorGl + crate::rendogl_abi::quad::QuadGl {
     fn texture_2d(&mut self, enabled: bool);
     fn bind_texture_2d(&mut self, texture: u32);
     fn color_rgba(&mut self, rgba: [u8; 4]);
@@ -41,12 +41,12 @@ pub fn draw_cursor(
         return Err("null Cursor texture");
     }
     // Validate before touching backend state.
-    let vertices = super::quad::effect_quad_vertices(rect[0], rect[1], rect[2], rect[3], rgba)?;
+    let vertices = crate::rendogl_abi::quad::effect_quad_vertices(rect[0], rect[1], rect[2], rect[3], rgba)?;
     apply_cursor_state(gl);
     gl.texture_2d(true);
     gl.bind_texture_2d(texture);
     gl.color_rgba(vertices[0].rgba);
-    super::quad::draw_bound_quad_geometry(gl, rect[0], rect[1], rect[2], rect[3]);
+    crate::rendogl_abi::quad::draw_bound_quad_geometry(gl, rect[0], rect[1], rect[2], rect[3]);
     Ok(())
 }
 
@@ -995,7 +995,7 @@ mod tests {
             fn depth_test(&mut self, value: bool) { self.0.push(format!("depth {value}")); }
             fn cull_face(&mut self, value: bool) { self.0.push(format!("cull {value}")); }
         }
-        impl super::super::quad::QuadGl for Mock {
+        impl crate::rendogl_abi::quad::QuadGl for Mock {
             fn begin(&mut self, mode: u32) { self.0.push(format!("begin {mode}")); }
             fn tex_coord(&mut self, s: i32, t: i32) { self.0.push(format!("uv {s} {t}")); }
             fn vertex(&mut self, x: i32, y: i32) { self.0.push(format!("vertex {x} {y}")); }
