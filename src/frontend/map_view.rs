@@ -95,7 +95,7 @@ struct LoadedSurface {
 pub const PLAYER_RADIUS: f32 = 16.0;
 pub const PLAYER_HEIGHT: f32 = 56.0;
 pub const PLAYER_EYE_HEIGHT: f32 = 48.0;
-const CONTENTS_SOLID: u32 = 1;
+const CONTENTS_SOLID_MASK: u32 = 0x1 | 0x2 | 0x10000;
 
 pub struct LoadedMap {
     pub name: String,
@@ -401,7 +401,7 @@ impl LoadedMap {
         };
         self.collision
             .point_contents_in_leaf(leaf, point)
-            .is_ok_and(|c| (c & CONTENTS_SOLID) != 0)
+            .is_ok_and(|c| (c & CONTENTS_SOLID_MASK) != 0)
     }
 
     fn resolve_spawn_feet(&self, raw: [f32; 3]) -> [f32; 3] {
@@ -637,5 +637,23 @@ mod tests {
         }
         let found = find_map_file_ci(&data, "Enter").expect("enter.SLV");
         assert!(found.is_file());
+    }
+
+    #[test]
+    fn enter_slv_spawn_lands_on_solid_floor_and_does_not_fall_through() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() {
+            return;
+        }
+        let map = load_slv_map("Enter", &data, data.parent(), |_| None).expect("load enter.SLV");
+        let mut feet = map.spawn_pos;
+        let mut vel = [0.0f32; 3];
+        let mut on_ground = false;
+        // Simulate 2 seconds of gravity (120 frames at 60 Hz)
+        for _ in 0..120 {
+            map.step_player(&mut feet, &mut vel, &mut on_ground, [0.0, 0.0], false, false, 1.0 / 60.0);
+        }
+        assert!(on_ground, "player should land on solid floor, feet={feet:?}");
+        assert!(feet[2] >= -4.0 && feet[2] <= 40.0, "unexpected floor height feet={feet:?}");
     }
 }
