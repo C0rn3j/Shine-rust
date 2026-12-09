@@ -535,6 +535,31 @@ struct SinglePlayerLayout {
     close_btn: MenuButton,
 }
 
+struct WelcomeLayout {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    title: Vec<u8>,
+    heading_x: f32,
+    heading_y: f32,
+    heading: Vec<u8>,
+    text1_x: f32,
+    text1_y: f32,
+    text1_w: f32,
+    text1: Vec<u8>,
+    text2_x: f32,
+    text2_y: f32,
+    text2_w: f32,
+    text2: Vec<u8>,
+    cb_x: f32,
+    cb_y: f32,
+    cb_w: f32,
+    cb_h: f32,
+    cb_label: Vec<u8>,
+    ok_btn: MenuButton,
+}
+
 struct MenuLayout {
     win_x: f32,
     win_y: f32,
@@ -546,6 +571,7 @@ struct MenuLayout {
     sub_windows: [SubWindowRect; 5],
     settings_buttons: Vec<MenuButton>,
     single_player: SinglePlayerLayout,
+    welcome: WelcomeLayout,
 }
 
 struct SubMenuData {
@@ -830,9 +856,25 @@ fn parse_ini_i32(cfg: &Config, section: &[u8], key: &[u8], default: i32) -> i32 
         .unwrap_or(default)
 }
 
-fn load_menu_layout() -> MenuLayout {
-    let bytes = std::fs::read("Interface.ini").unwrap_or_default();
-    let cfg = Config::parse_text(&bytes).unwrap_or_else(|_| Config::parse_text(b"").unwrap());
+fn read_bin_file(name: &str) -> Vec<u8> {
+    for candidate in [
+        PathBuf::from(name),
+        PathBuf::from("Bin").join(name),
+        PathBuf::from("../Bin").join(name),
+    ] {
+        if let Ok(bytes) = std::fs::read(&candidate) {
+            return bytes;
+        }
+    }
+    Vec::new()
+}
+
+fn load_menu_layout(win_h_px: i32) -> MenuLayout {
+    let bytes = read_bin_file("Interface.ini");
+    let cfg = Config::parse_text_lenient(&bytes);
+    let strings_bytes = read_bin_file("Strings.ini");
+    let strings_cfg = Config::parse_text_lenient(&strings_bytes);
+
     let win_x = parse_ini_i32(&cfg, b"MainWnd", b"X", 22) as f32;
     let win_y = parse_ini_i32(&cfg, b"MainWnd", b"Y", 22) as f32;
     let win_w = parse_ini_i32(&cfg, b"MainWnd", b"W", 167) as f32;
@@ -850,9 +892,11 @@ fn load_menu_layout() -> MenuLayout {
     let buttons = defs
         .iter()
         .map(|&(sec, fallback, dx, dy, is_quit)| {
-            let x = win_x + parse_ini_i32(&cfg, sec, b"X", dx) as f32;
-            let y = win_y + 24.0 + parse_ini_i32(&cfg, sec, b"Y", dy) as f32;
-            let w = parse_ini_i32(&cfg, sec, b"W", 172) as f32;
+            let rel_x = parse_ini_i32(&cfg, sec, b"X", dx) as f32;
+            let x = win_x + rel_x;
+            let y = win_y + 20.0 + parse_ini_i32(&cfg, sec, b"Y", dy) as f32;
+            let raw_w = parse_ini_i32(&cfg, sec, b"W", 172) as f32;
+            let w = raw_w.min((win_w - rel_x * 2.0).max(40.0));
             let h = parse_ini_i32(&cfg, sec, b"H", 21) as f32;
             let label = cfg.get(sec, b"Text").unwrap_or(fallback).to_vec();
             MenuButton { x, y, w, h, label, is_quit }
@@ -895,13 +939,14 @@ fn load_menu_layout() -> MenuLayout {
         })
         .collect();
 
-    // UIInitializeMenuSystem (0x10038a80): bottom-left Console button at (20, 480 - 51, 100, 21)
+    // UIInitializeMenuSystem (0x10038a80): bottom-left Console button at (20, win_h - 51, 100, 21)
+    let console_label = cfg.get(b"P41", b"Name").unwrap_or(b"Console").to_vec();
     let console_button = MenuButton {
         x: 20.0,
-        y: 429.0,
+        y: (win_h_px - 51).max(0) as f32,
         w: 100.0,
         h: 21.0,
-        label: b"Console".to_vec(),
+        label: console_label,
         is_quit: false,
     };
 
@@ -948,10 +993,49 @@ fn load_menu_layout() -> MenuLayout {
         },
     };
 
+    let wel_x = parse_ini_i32(&cfg, b"WelWindow", b"X", 100) as f32;
+    let wel_y = parse_ini_i32(&cfg, b"WelWindow", b"Y", 120) as f32;
+    let wel_w = parse_ini_i32(&cfg, b"WelWindow", b"W", 480) as f32;
+    let wel_h = parse_ini_i32(&cfg, b"WelWindow", b"H", 360) as f32;
+    let ok_label = strings_cfg.get(b"English", b"Ok").unwrap_or(b"Ok").to_vec();
+    let os_w = parse_ini_i32(&cfg, b"Standart", b"OS", 60) as f32;
+    let co_x_off = parse_ini_i32(&cfg, b"Standart", b"CO", 71) as f32;
+    let welcome = WelcomeLayout {
+        x: wel_x,
+        y: wel_y,
+        w: wel_w,
+        h: wel_h,
+        title: cfg.get(b"WelWindow", b"Text").unwrap_or(b"Welcome!").to_vec(),
+        heading_x: wel_x + parse_ini_i32(&cfg, b"WelWel", b"X", 160) as f32,
+        heading_y: wel_y + 24.0 + parse_ini_i32(&cfg, b"WelWel", b"Y", 0) as f32,
+        heading: cfg.get(b"WelWel", b"Text").unwrap_or(b"Congratulations!").to_vec(),
+        text1_x: wel_x + parse_ini_i32(&cfg, b"WelText1", b"X", 10) as f32,
+        text1_y: wel_y + 24.0 + parse_ini_i32(&cfg, b"WelText1", b"Y", 20) as f32,
+        text1_w: parse_ini_i32(&cfg, b"WelText1", b"W", 450) as f32,
+        text1: cfg.get(b"WelText1", b"Text").unwrap_or_default().to_vec(),
+        text2_x: wel_x + parse_ini_i32(&cfg, b"WelText2", b"X", 10) as f32,
+        text2_y: wel_y + 24.0 + parse_ini_i32(&cfg, b"WelText2", b"Y", 110) as f32,
+        text2_w: parse_ini_i32(&cfg, b"WelText2", b"W", 450) as f32,
+        text2: cfg.get(b"WelText2", b"Text").unwrap_or_default().to_vec(),
+        cb_x: wel_x + parse_ini_i32(&cfg, b"WWCB", b"X", 10) as f32,
+        cb_y: wel_y + 24.0 + parse_ini_i32(&cfg, b"WWCB", b"Y", 280) as f32,
+        cb_w: parse_ini_i32(&cfg, b"WWCB", b"W", 280) as f32,
+        cb_h: parse_ini_i32(&cfg, b"WWCB", b"H", 16) as f32,
+        cb_label: cfg.get(b"WWCB", b"Text").unwrap_or(b"Show this window next time").to_vec(),
+        ok_btn: MenuButton {
+            x: wel_x + wel_w - co_x_off,
+            y: wel_y + wel_h - 51.0,
+            w: os_w,
+            h: 21.0,
+            label: ok_label,
+            is_quit: false,
+        },
+    };
+
     MenuLayout {
         win_x,
         win_y,
-        win_w: win_w.max(192.0),
+        win_w,
         win_h,
         win_title,
         buttons,
@@ -959,6 +1043,7 @@ fn load_menu_layout() -> MenuLayout {
         sub_windows,
         settings_buttons,
         single_player,
+        welcome,
     }
 }
 
@@ -1048,12 +1133,137 @@ unsafe fn draw_solid_rect(x: f32, y: f32, w: f32, h: f32, r: f32, g: f32, b: f32
     glEnd();
 }
 
-unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], mut x: f32, y: f32, scale_x: f32, scale_y: f32) {
+unsafe fn draw_bevel_box(x: f32, y: f32, w: f32, h: f32, fill: [f32; 4], sunken: bool) {
+    draw_solid_rect(x, y, w, h, fill[0], fill[1], fill[2], fill[3]);
+    // Outer 1px black border
+    draw_solid_rect(x, y, w, 1.0, 0.04, 0.05, 0.07, 0.95);
+    draw_solid_rect(x, y + h - 1.0, w, 1.0, 0.04, 0.05, 0.07, 0.95);
+    draw_solid_rect(x, y, 1.0, h, 0.04, 0.05, 0.07, 0.95);
+    draw_solid_rect(x + w - 1.0, y, 1.0, h, 0.04, 0.05, 0.07, 0.95);
+    let (tl, br) = if sunken {
+        ([0.32, 0.34, 0.38, 0.92], [0.94, 0.95, 0.97, 0.92])
+    } else {
+        ([0.94, 0.95, 0.97, 0.92], [0.32, 0.34, 0.38, 0.92])
+    };
+    draw_solid_rect(x + 1.0, y + 1.0, (w - 2.0).max(0.0), 1.0, tl[0], tl[1], tl[2], tl[3]);
+    draw_solid_rect(x + 1.0, y + 1.0, 1.0, (h - 2.0).max(0.0), tl[0], tl[1], tl[2], tl[3]);
+    draw_solid_rect(x + 1.0, y + h - 2.0, (w - 2.0).max(0.0), 1.0, br[0], br[1], br[2], br[3]);
+    draw_solid_rect(x + w - 2.0, y + 1.0, 1.0, (h - 2.0).max(0.0), br[0], br[1], br[2], br[3]);
+}
+
+unsafe fn draw_og_window(x: f32, y: f32, w: f32, h: f32, title: &[u8], font: Option<&BitmapFont>) {
+    draw_bevel_box(x, y, w, h, [0.76, 0.78, 0.81, 0.88], false);
+    draw_solid_rect(x + 2.0, y + 2.0, (w - 4.0).max(0.0), 18.0, 0.24, 0.28, 0.34, 0.92);
+    if let Some(font) = font {
+        draw_bitmap_text_colored(font, title, x + 6.0, y + 4.0, 1.0, 1.0, [0.95, 0.97, 1.0, 1.0]);
+    }
+}
+
+unsafe fn draw_og_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], hovered: bool, font: Option<&BitmapFont>) {
+    let fill = if hovered {
+        [0.88, 0.90, 0.94, 0.96]
+    } else {
+        [0.80, 0.82, 0.85, 0.92]
+    };
+    draw_bevel_box(x, y, w, h, fill, false);
+    if let Some(font) = font {
+        let tw = measure_bitmap_text_width(font, label, 1.0);
+        let tx = x + ((w - tw) * 0.5).max(4.0);
+        let ty = y + ((h - 14.0) * 0.5).max(2.0);
+        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.05, 0.05, 0.06, 1.0]);
+    }
+}
+
+unsafe fn draw_desk_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], active_or_hovered: bool, font: Option<&BitmapFont>) {
+    let fill = if active_or_hovered {
+        [0.14, 0.20, 0.28, 0.84]
+    } else {
+        [0.05, 0.07, 0.11, 0.68]
+    };
+    draw_solid_rect(x, y, w, h, fill[0], fill[1], fill[2], fill[3]);
+    draw_solid_rect(x, y, w, 1.0, 0.72, 0.76, 0.82, 0.85);
+    draw_solid_rect(x, y + h - 1.0, w, 1.0, 0.72, 0.76, 0.82, 0.85);
+    draw_solid_rect(x, y, 1.0, h, 0.72, 0.76, 0.82, 0.85);
+    draw_solid_rect(x + w - 1.0, y, 1.0, h, 0.72, 0.76, 0.82, 0.85);
+    if let Some(font) = font {
+        let tw = measure_bitmap_text_width(font, label, 1.0);
+        let tx = x + ((w - tw) * 0.5).max(4.0);
+        let ty = y + ((h - 14.0) * 0.5).max(2.0);
+        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.92, 0.96, 1.0, 1.0]);
+    }
+}
+
+unsafe fn draw_og_checkbox(x: f32, y: f32, checked: bool, label: &[u8], font: Option<&BitmapFont>) {
+    draw_bevel_box(x, y + 2.0, 12.0, 12.0, [0.92, 0.93, 0.95, 0.95], true);
+    if checked {
+        draw_solid_rect(x + 3.0, y + 5.0, 6.0, 6.0, 0.06, 0.07, 0.09, 1.0);
+    }
+    if let Some(font) = font {
+        draw_bitmap_text_colored(font, label, x + 18.0, y + 1.0, 1.0, 1.0, [0.05, 0.05, 0.06, 1.0]);
+    }
+}
+
+fn format_local_hhmmss() -> String {
+    #[repr(C)]
+    struct CTm {
+        tm_sec: c_int,
+        tm_min: c_int,
+        tm_hour: c_int,
+        _rest: [c_int; 6],
+    }
+    extern "C" {
+        fn time(t: *mut i64) -> i64;
+        fn localtime(t: *const i64) -> *const CTm;
+    }
+    unsafe {
+        let mut now: i64 = 0;
+        time(&mut now);
+        let tm = localtime(&now);
+        if tm.is_null() {
+            return "00:00:00".to_string();
+        }
+        format!("{:02}:{:02}:{:02}", (*tm).tm_hour, (*tm).tm_min, (*tm).tm_sec)
+    }
+}
+
+fn measure_bitmap_text_width(font: &BitmapFont, text: &[u8], scale_x: f32) -> f32 {
+    let mut w = 0.0f32;
+    for &ch in text {
+        if ch == b' ' {
+            w += 5.0 * scale_x;
+            continue;
+        }
+        let Some(idx) = ch.checked_sub(33).map(usize::from) else {
+            w += 5.0 * scale_x;
+            continue;
+        };
+        if let Some(g) = font.glyphs.get(idx) {
+            if g.width > 0 && g.height > 0 {
+                w += (g.width as f32 + 1.0) * scale_x;
+            }
+        }
+    }
+    w
+}
+
+unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], x: f32, y: f32, scale_x: f32, scale_y: f32) {
+    draw_bitmap_text_colored(font, text, x, y, scale_x, scale_y, [0.92, 0.96, 1.0, 1.0]);
+}
+
+unsafe fn draw_bitmap_text_colored(
+    font: &BitmapFont,
+    text: &[u8],
+    mut x: f32,
+    y: f32,
+    scale_x: f32,
+    scale_y: f32,
+    color: [f32; 4],
+) {
     let inv_w = 1.0 / font.texture.width.max(1) as f32;
     let inv_h = 1.0 / font.texture.height.max(1) as f32;
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, font.texture.id);
-    glColor4f(0.92, 0.96, 1.0, 1.0);
+    glColor4f(color[0], color[1], color[2], color[3]);
     glBegin(GL_QUADS);
     for &ch in text {
         if ch == b' ' {
@@ -1194,13 +1404,9 @@ unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elaps
     let half_d = (bmax[2] - bmin[2]) * 0.5;
     let extent = half_w.max(half_h).max(half_d).max(1.0);
 
-    let vp_w = (win_w as f32 * 0.48).round() as c_int;
-    let vp_h = (win_h as f32 * 0.56).round() as c_int;
-    let vp_x = win_w - vp_w;
-    let vp_y = 0;
-    glViewport(vp_x, vp_y, vp_w.max(1), vp_h.max(1));
+    glViewport(0, 0, win_w.max(1), win_h.max(1));
 
-    let aspect = (vp_w.max(1) as f64) / (vp_h.max(1) as f64);
+    let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
     let near = 0.5f64;
     let top = near * 0.55;
     let right = top * aspect;
@@ -1210,7 +1416,7 @@ unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elaps
 
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
-    glTranslatef(0.0, 0.0, -extent * 2.2);
+    glTranslatef(0.0, -extent * 0.08, -extent * 2.15);
     glRotatef(elapsed_s * 45.0, 0.0, 1.0, 0.0);
     glRotatef(180.0, 0.0, 0.0, 1.0);
     glTranslatef(-cx, -cy, -cz);
@@ -1293,6 +1499,8 @@ pub struct Sdl3Window {
     sub_menu: SubMenuData,
     selected_button: Option<usize>,
     settings_sub: Option<usize>,
+    welcome_open: bool,
+    welcome_show_next: bool,
     console_open: bool,
     console_input: String,
     console_lines: Vec<String>,
@@ -1356,6 +1564,8 @@ impl Sdl3Window {
                 (Some(t), Some(s)) => load_bitmap_font(t, s),
                 _ => None,
             };
+            let shine_ini = Config::parse_text_lenient(&read_bin_file("Shine.ini"));
+            let welcome_show_next = parse_ini_i32(&shine_ini, b"Player", b"WelcomeWin", 1) != 0;
             Ok(Self {
                 window,
                 gl_context,
@@ -1368,10 +1578,12 @@ impl Sdl3Window {
                 textures_dir: tex_dir,
                 mission_preview: None,
                 font,
-                layout: load_menu_layout(),
+                layout: load_menu_layout(height),
                 sub_menu: load_sub_menu_data(fullscreen),
                 selected_button: None,
                 settings_sub: None,
+                welcome_open: welcome_show_next,
+                welcome_show_next,
                 console_open: false,
                 console_input: String::new(),
                 console_lines: vec![
@@ -1437,13 +1649,11 @@ impl Sdl3Window {
         engine_state: &mut EngineFrameState,
     ) {
         let mut raw = RawSdlEvent { padding: [0; 128] };
-        let sx = 640.0 / self.width.max(1) as f32;
-        let sy = 480.0 / self.height.max(1) as f32;
         unsafe {
             while SDL_PollEvent(&mut raw) {
                 if raw.r#type == SDL_EVENT_MOUSE_MOTION {
-                    self.mouse_vx = raw.motion.x * sx;
-                    self.mouse_vy = raw.motion.y * sy;
+                    self.mouse_vx = raw.motion.x;
+                    self.mouse_vy = raw.motion.y;
                 } else if raw.r#type == SDL_EVENT_KEY_DOWN {
                     let key = raw.key.key;
                     if key == SDLK_GRAVE || key == SDLK_F1 {
@@ -1453,6 +1663,10 @@ impl Sdl3Window {
                     if key == SDLK_ESCAPE {
                         if self.console_open {
                             self.console_open = false;
+                            continue;
+                        }
+                        if self.welcome_open {
+                            self.welcome_open = false;
                             continue;
                         }
                         if self.settings_sub.is_some() {
@@ -1500,8 +1714,8 @@ impl Sdl3Window {
                         self.refresh_mission_preview();
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
-                    let vx = raw.button.x * sx;
-                    let vy = raw.button.y * sy;
+                    let vx = raw.button.x;
+                    let vy = raw.button.y;
                     let cb = &self.layout.console_button;
                     if vx >= cb.x && vx <= cb.x + cb.w && vy >= cb.y && vy <= cb.y + cb.h {
                         self.console_open = !self.console_open;
@@ -1509,6 +1723,21 @@ impl Sdl3Window {
                     }
                     if self.console_open {
                         continue;
+                    }
+                    if self.welcome_open {
+                        let wel = &self.layout.welcome;
+                        if vx >= wel.cb_x && vx <= wel.cb_x + wel.cb_w && vy >= wel.cb_y && vy <= wel.cb_y + wel.cb_h {
+                            self.welcome_show_next = !self.welcome_show_next;
+                            continue;
+                        }
+                        let ok = &wel.ok_btn;
+                        if vx >= ok.x && vx <= ok.x + ok.w && vy >= ok.y && vy <= ok.y + ok.h {
+                            self.welcome_open = false;
+                            continue;
+                        }
+                        if vx >= wel.x && vx <= wel.x + wel.w && vy >= wel.y && vy <= wel.y + wel.h {
+                            continue;
+                        }
                     }
                     if let Some(active) = self.selected_button {
                         self.handle_sub_menu_click(active, vx, vy, engine_state);
@@ -1668,8 +1897,6 @@ impl Sdl3Window {
     pub fn clear_and_swap(&mut self) {
         let w = self.width as f32;
         let h = self.height as f32;
-        let sx = w / 640.0;
-        let sy = h / 480.0;
         let t = self.start_time.elapsed().as_secs_f32();
         unsafe {
             glClearColor(0.02, 0.03, 0.05, 1.0);
@@ -1688,8 +1915,8 @@ impl Sdl3Window {
                 draw_textured_rect(sky, 0.0, 0.0, w, h, 0.0, 0.0, 1.0, 1.0, 1.0);
             }
             if let Some(clouds) = self.clouds {
-                draw_textured_rect(clouds, 0.0, 0.0, w, h, t * 0.01, t * 0.03, t * 0.01 + 1.0, t * 0.03 + 1.0, 0.18);
-                draw_textured_rect(clouds, 0.0, 0.0, w, h, t * 0.04, t * 0.01, t * 0.04 + 0.8, t * 0.01 + 0.81, 0.14);
+                draw_textured_rect(clouds, 0.0, 0.0, w, h, t * 0.01, t * 0.03, t * 0.01 + 2.5, t * 0.03 + 2.5, 0.24);
+                draw_textured_rect(clouds, 0.0, 0.0, w, h, t * 0.04, t * 0.01, t * 0.04 + 2.0, t * 0.01 + 2.0, 0.18);
             }
             if let Some(tex) = self.backdrop {
                 draw_textured_rect(tex, 0.0, 0.0, w, h, 0.0, 0.0, 1.0, 1.0, 1.0);
@@ -1704,62 +1931,45 @@ impl Sdl3Window {
             }
 
             if self.selected_button.is_none() {
-                let wx = self.layout.win_x * sx;
-                let wy = self.layout.win_y * sy;
-                let ww = self.layout.win_w * sx;
-                let wh = self.layout.win_h * sy;
-                draw_solid_rect(wx, wy, ww, wh, 0.06, 0.09, 0.14, 0.82);
-                draw_solid_rect(wx, wy, ww, 20.0 * sy, 0.12, 0.22, 0.36, 0.92);
-                if let Some(font) = &self.font {
-                    draw_bitmap_text(font, &self.layout.win_title, wx + 6.0 * sx, wy + 3.0 * sy, sx, sy);
-                }
+                draw_og_window(
+                    self.layout.win_x,
+                    self.layout.win_y,
+                    self.layout.win_w,
+                    self.layout.win_h,
+                    &self.layout.win_title,
+                    self.font.as_ref(),
+                );
 
                 for btn in &self.layout.buttons {
                     let hovered = !self.console_open
+                        && !self.welcome_open
                         && self.mouse_vx >= btn.x
                         && self.mouse_vx <= btn.x + btn.w
                         && self.mouse_vy >= btn.y
                         && self.mouse_vy <= btn.y + btn.h;
-                    let bx = btn.x * sx;
-                    let by = btn.y * sy;
-                    let bw = btn.w * sx;
-                    let bh = btn.h * sy;
-                    if hovered {
-                        draw_solid_rect(bx, by, bw, bh, 0.22, 0.38, 0.58, 0.90);
-                    } else {
-                        draw_solid_rect(bx, by, bw, bh, 0.10, 0.15, 0.23, 0.85);
-                    }
-                    if let Some(font) = &self.font {
-                        draw_bitmap_text(font, &btn.label, bx + 8.0 * sx, by + 3.0 * sy, sx, sy);
-                    }
+                    draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, self.font.as_ref());
                 }
             } else if let Some(idx) = self.selected_button {
                 let win = &self.layout.sub_windows[idx.min(4)];
-                let px_v = win.x;
-                let py_v = win.y;
-                let pw_v = win.w;
-                let ph_v = win.h;
-                let px = px_v * sx;
-                let py = py_v * sy;
-                let pw = pw_v * sx;
-                let ph = ph_v * sy;
-                draw_solid_rect(px, py, pw, ph, 0.05, 0.08, 0.13, 0.92);
-                draw_solid_rect(px, py, pw, 20.0 * sy, 0.12, 0.22, 0.36, 0.96);
-                draw_solid_rect(px + pw - 22.0 * sx, py + 2.0 * sy, 18.0 * sx, 16.0 * sy, 0.45, 0.16, 0.18, 0.95);
+                let px = win.x;
+                let py = win.y;
+                let pw = win.w;
+                let ph = win.h;
+                draw_og_window(px, py, pw, ph, &win.title, self.font.as_ref());
+                draw_og_button(px + pw - 20.0, py + 3.0, 16.0, 16.0, b"X", false, self.font.as_ref());
                 if let Some(font) = &self.font {
-                    draw_bitmap_text(font, &win.title, px + 8.0 * sx, py + 3.0 * sy, sx, sy);
-                    draw_bitmap_text(font, b"X", px + pw - 16.0 * sx, py + 3.0 * sy, sx, sy);
+                    let black = [0.05, 0.05, 0.06, 1.0];
                     match idx {
                         0 => {
                             // Single Player ([SGWnd]): OG mission card
                             let sp = &self.layout.single_player;
-                            draw_bitmap_text(font, &sp.mission_label, sp.mission_label_x * sx, sp.mission_label_y * sy, sx, sy);
-                            draw_bitmap_text(font, &sp.skill_label, sp.skill_label_x * sx, sp.skill_label_y * sy, sx, sy);
+                            draw_bitmap_text_colored(font, &sp.mission_label, sp.mission_label_x, sp.mission_label_y, 1.0, 1.0, black);
+                            draw_bitmap_text_colored(font, &sp.skill_label, sp.skill_label_x, sp.skill_label_y, 1.0, 1.0, black);
 
                             if let Some(tex) = self.mission_preview {
-                                draw_textured_rect(tex, sp.preview_x * sx, sp.preview_y * sy, 96.0 * sx, 96.0 * sy, 0.0, 0.0, 1.0, 1.0, 1.0);
+                                draw_textured_rect(tex, sp.preview_x, sp.preview_y, 96.0, 96.0, 0.0, 0.0, 1.0, 1.0, 1.0);
                             } else {
-                                draw_solid_rect(sp.preview_x * sx, sp.preview_y * sy, 96.0 * sx, 96.0 * sy, 0.08, 0.12, 0.18, 0.90);
+                                draw_bevel_box(sp.preview_x, sp.preview_y, 96.0, 96.0, [0.12, 0.14, 0.18, 0.90], true);
                             }
 
                             if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
@@ -1772,15 +1982,15 @@ impl Sdl3Window {
                                     )
                                     .as_bytes(),
                                 );
-                                draw_bitmap_text(font, &header, sp.name_x * sx, sp.name_y * sy, sx, sy);
+                                draw_bitmap_text_colored(font, &header, sp.name_x, sp.name_y, 1.0, 1.0, black);
                                 let mut sub = b"Map: ".to_vec();
                                 sub.extend_from_slice(&m.map);
                                 sub.extend_from_slice(b"  Mode: ");
                                 sub.extend_from_slice(&m.task_type);
-                                draw_bitmap_text(font, &sub, (sp.type_x + 20.0) * sx, sp.type_y * sy, sx, sy);
+                                draw_bitmap_text_colored(font, &sub, sp.type_x + 20.0, sp.type_y, 1.0, 1.0, black);
 
                                 let max_chars = ((sp.desc_w / 7.5) as usize).max(32);
-                                draw_solid_rect(sp.desc_x * sx, sp.desc_y * sy, sp.desc_w * sx, 185.0 * sy, 0.03, 0.05, 0.09, 0.72);
+                                draw_bevel_box(sp.desc_x, sp.desc_y, sp.desc_w, 185.0, [0.88, 0.90, 0.92, 0.92], true);
                                 let mut lines = wrap_text_lines(&m.description, max_chars);
                                 let bots = &m.bots[self.sub_menu.bot_skill.min(3)];
                                 if !bots.is_empty() {
@@ -1788,13 +1998,14 @@ impl Sdl3Window {
                                     lines.push(format!("Bots ({}): {}", bots.len(), self.sub_menu.bot_names.len()).into_bytes());
                                 }
                                 for (row, line) in lines.iter().take(9).enumerate() {
-                                    draw_bitmap_text(
+                                    draw_bitmap_text_colored(
                                         font,
                                         line,
-                                        (sp.desc_x + 6.0) * sx,
-                                        (sp.desc_y + 6.0 + row as f32 * 19.0) * sy,
-                                        sx,
-                                        sy,
+                                        sp.desc_x + 6.0,
+                                        sp.desc_y + 6.0 + row as f32 * 19.0,
+                                        1.0,
+                                        1.0,
+                                        black,
                                     );
                                 }
                             }
@@ -1803,12 +2014,14 @@ impl Sdl3Window {
                             for (i, label) in skills.iter().enumerate() {
                                 let ry = sp.skill_y + i as f32 * 18.0;
                                 let selected = self.sub_menu.bot_skill == i;
-                                if selected {
-                                    draw_solid_rect(sp.skill_x * sx, ry * sy, sp.skill_w * sx, 16.0 * sy, 0.24, 0.44, 0.68, 0.92);
+                                let fill = if selected {
+                                    [0.32, 0.48, 0.72, 0.95]
                                 } else {
-                                    draw_solid_rect(sp.skill_x * sx, ry * sy, sp.skill_w * sx, 16.0 * sy, 0.10, 0.14, 0.21, 0.80);
-                                }
-                                draw_bitmap_text(font, label.as_bytes(), (sp.skill_x + 8.0) * sx, (ry + 1.0) * sy, sx, sy);
+                                    [0.82, 0.84, 0.87, 0.90]
+                                };
+                                draw_bevel_box(sp.skill_x, ry, sp.skill_w, 16.0, fill, selected);
+                                let tc = if selected { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                draw_bitmap_text_colored(font, label.as_bytes(), sp.skill_x + 8.0, ry + 1.0, 1.0, 1.0, tc);
                             }
 
                             for btn in [&sp.prev_btn, &sp.next_btn, &sp.start_btn, &sp.close_btn] {
@@ -1817,53 +2030,44 @@ impl Sdl3Window {
                                     && self.mouse_vx <= btn.x + btn.w
                                     && self.mouse_vy >= btn.y
                                     && self.mouse_vy <= btn.y + btn.h;
-                                if hovered {
-                                    draw_solid_rect(btn.x * sx, btn.y * sy, btn.w * sx, btn.h * sy, 0.22, 0.38, 0.58, 0.92);
-                                } else {
-                                    draw_solid_rect(btn.x * sx, btn.y * sy, btn.w * sx, btn.h * sy, 0.14, 0.24, 0.38, 0.88);
-                                }
-                                draw_bitmap_text(font, &btn.label, (btn.x + 10.0) * sx, (btn.y + 3.0) * sy, sx, sy);
+                                draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, Some(font));
                             }
                         }
                         1 => {
                             // Multiplayer ([MGWnd])
-                            draw_bitmap_text(font, b"Network: UDP port 27960", px + 14.0 * sx, py + 38.0 * sy, sx, sy);
-                            draw_bitmap_text(font, b"Modes: Deathmatch, TeamDM, CTF", px + 14.0 * sx, py + 62.0 * sy, sx, sy);
-                            draw_solid_rect(px + 12.0 * sx, py + 100.0 * sy, 168.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
-                            draw_bitmap_text(font, b"Host Server", px + 24.0 * sx, py + 105.0 * sy, sx, sy);
-                            draw_solid_rect(px + 196.0 * sx, py + 100.0 * sy, 168.0 * sx, 24.0 * sy, 0.14, 0.22, 0.34, 0.90);
-                            draw_bitmap_text(font, b"Find Servers", px + 208.0 * sx, py + 105.0 * sy, sx, sy);
+                            draw_bitmap_text_colored(font, b"Network: UDP port 27960", px + 14.0, py + 38.0, 1.0, 1.0, black);
+                            draw_bitmap_text_colored(font, b"Modes: Deathmatch, TeamDM, CTF", px + 14.0, py + 62.0, 1.0, 1.0, black);
+                            draw_og_button(px + 12.0, py + 100.0, 168.0, 24.0, b"Host Server", false, Some(font));
+                            draw_og_button(px + 196.0, py + 100.0, 168.0, 24.0, b"Find Servers", false, Some(font));
                         }
                         2 => {
                             // Settings ([SetWnd]): 7 OG category buttons or active category
                             if let Some(cat) = self.settings_sub {
                                 let cat_name = self.layout.settings_buttons.get(cat).map(|b| b.label.as_slice()).unwrap_or(b"Settings");
-                                draw_bitmap_text(font, cat_name, px + 14.0 * sx, py + 32.0 * sy, sx, sy);
+                                draw_bitmap_text_colored(font, cat_name, px + 14.0, py + 32.0, 1.0, 1.0, black);
                                 match cat {
                                     1 => {
                                         let aud = format!("Audio: {}", self.sub_menu.audio_device);
-                                        draw_bitmap_text(font, aud.as_bytes(), px + 14.0 * sx, py + 60.0 * sy, sx, sy);
+                                        draw_bitmap_text_colored(font, aud.as_bytes(), px + 14.0, py + 60.0, 1.0, 1.0, black);
                                     }
                                     2 => {
                                         let res = format!("Resolution: {}x{}", self.width, self.height);
                                         let fs = format!("Fullscreen: {}", if self.sub_menu.fullscreen { "On" } else { "Off" });
-                                        draw_bitmap_text(font, res.as_bytes(), px + 14.0 * sx, py + 60.0 * sy, sx, sy);
-                                        draw_bitmap_text(font, fs.as_bytes(), px + 14.0 * sx, py + 84.0 * sy, sx, sy);
-                                        draw_solid_rect(px + 12.0 * sx, py + 120.0 * sy, 188.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
-                                        draw_bitmap_text(font, b"Toggle Fullscreen", px + 22.0 * sx, py + 125.0 * sy, sx, sy);
+                                        draw_bitmap_text_colored(font, res.as_bytes(), px + 14.0, py + 60.0, 1.0, 1.0, black);
+                                        draw_bitmap_text_colored(font, fs.as_bytes(), px + 14.0, py + 84.0, 1.0, 1.0, black);
+                                        draw_og_button(px + 12.0, py + 120.0, 188.0, 24.0, b"Toggle Fullscreen", false, Some(font));
                                     }
                                     4 => {
                                         let prof = format!("Profile: {}", self.sub_menu.active_profile);
                                         let lang = format!("Language: {}", self.sub_menu.language);
-                                        draw_bitmap_text(font, prof.as_bytes(), px + 14.0 * sx, py + 60.0 * sy, sx, sy);
-                                        draw_bitmap_text(font, lang.as_bytes(), px + 14.0 * sx, py + 84.0 * sy, sx, sy);
+                                        draw_bitmap_text_colored(font, prof.as_bytes(), px + 14.0, py + 60.0, 1.0, 1.0, black);
+                                        draw_bitmap_text_colored(font, lang.as_bytes(), px + 14.0, py + 84.0, 1.0, 1.0, black);
                                     }
                                     _ => {
-                                        draw_bitmap_text(font, b"Configured via Shine.ini", px + 14.0 * sx, py + 60.0 * sy, sx, sy);
+                                        draw_bitmap_text_colored(font, b"Configured via Shine.ini", px + 14.0, py + 60.0, 1.0, 1.0, black);
                                     }
                                 }
-                                draw_solid_rect(px + 12.0 * sx, py + (ph_v - 32.0) * sy, 100.0 * sx, 22.0 * sy, 0.14, 0.22, 0.34, 0.90);
-                                draw_bitmap_text(font, b"Back", px + 24.0 * sx, py + (ph_v - 28.0) * sy, sx, sy);
+                                draw_og_button(px + 12.0, py + ph - 32.0, 100.0, 22.0, b"Back", false, Some(font));
                             } else {
                                 for btn in &self.layout.settings_buttons {
                                     let hovered = !self.console_open
@@ -1871,91 +2075,109 @@ impl Sdl3Window {
                                         && self.mouse_vx <= btn.x + btn.w
                                         && self.mouse_vy >= btn.y
                                         && self.mouse_vy <= btn.y + btn.h;
-                                    let bx = btn.x * sx;
-                                    let by = btn.y * sy;
-                                    let bw = btn.w * sx;
-                                    let bh = btn.h * sy;
-                                    if hovered {
-                                        draw_solid_rect(bx, by, bw, bh, 0.22, 0.38, 0.58, 0.90);
-                                    } else {
-                                        draw_solid_rect(bx, by, bw, bh, 0.10, 0.15, 0.23, 0.85);
-                                    }
-                                    draw_bitmap_text(font, &btn.label, bx + 8.0 * sx, by + 3.0 * sy, sx, sy);
+                                    draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, Some(font));
                                 }
                             }
                         }
                         3 => {
                             // Demos ([DMWnd])
                             if self.sub_menu.demos.is_empty() {
-                                draw_bitmap_text(font, b"No .dem files in Data/Demos", px + 14.0 * sx, py + 38.0 * sy, sx, sy);
+                                draw_bitmap_text_colored(font, b"No .dem files in Data/Demos", px + 14.0, py + 38.0, 1.0, 1.0, black);
                             } else {
                                 for (i, d) in self.sub_menu.demos.iter().enumerate().take(10) {
-                                    draw_bitmap_text(font, d.as_bytes(), px + 14.0 * sx, py + (38.0 + i as f32 * 22.0) * sy, sx, sy);
+                                    draw_bitmap_text_colored(font, d.as_bytes(), px + 14.0, py + 38.0 + i as f32 * 22.0, 1.0, 1.0, black);
                                 }
                             }
                         }
                         4 => {
                             // Profiles / About ([AboutWnd])
                             for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(4) {
-                                let ry = py + (32.0 + i as f32 * 22.0) * sy;
+                                let ry = py + 32.0 + i as f32 * 22.0;
                                 let is_act = *prof == self.sub_menu.active_profile;
-                                if is_act {
-                                    draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.24, 0.44, 0.68, 0.92);
+                                let fill = if is_act {
+                                    [0.32, 0.48, 0.72, 0.95]
                                 } else {
-                                    draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.10, 0.14, 0.21, 0.80);
-                                }
-                                draw_bitmap_text(font, prof.as_bytes(), px + 18.0 * sx, ry + 3.0 * sy, sx, sy);
+                                    [0.82, 0.84, 0.87, 0.90]
+                                };
+                                draw_bevel_box(px + 12.0, ry, pw - 24.0, 20.0, fill, is_act);
+                                let tc = if is_act { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                draw_bitmap_text_colored(font, prof.as_bytes(), px + 18.0, ry + 3.0, 1.0, 1.0, tc);
                             }
                         }
                         _ => {}
                     }
                     if !self.sub_menu.status_line.is_empty() {
-                        draw_bitmap_text(
+                        draw_bitmap_text_colored(
                             font,
                             self.sub_menu.status_line.as_bytes(),
-                            px + 14.0 * sx,
-                            py + (ph_v - 18.0) * sy,
-                            sx,
-                            sy,
+                            px + 14.0,
+                            py + ph - 18.0,
+                            1.0,
+                            1.0,
+                            black,
                         );
                     }
                 }
             }
 
-            // Bottom-left Console button (UIInitializeMenuSystem: X=20, Y=429, W=100, H=21)
+            if self.welcome_open {
+                let wel = &self.layout.welcome;
+                draw_og_window(wel.x, wel.y, wel.w, wel.h, &wel.title, self.font.as_ref());
+                if let Some(font) = &self.font {
+                    let black = [0.05, 0.05, 0.06, 1.0];
+                    draw_bitmap_text_colored(font, &wel.heading, wel.heading_x, wel.heading_y, 1.0, 1.0, black);
+                    let max_chars = ((wel.text1_w / 7.5) as usize).max(36);
+                    for (row, line) in wrap_text_lines(&wel.text1, max_chars).iter().enumerate() {
+                        draw_bitmap_text_colored(font, line, wel.text1_x, wel.text1_y + row as f32 * 16.0, 1.0, 1.0, black);
+                    }
+                    let max_chars2 = ((wel.text2_w / 7.5) as usize).max(36);
+                    for (row, line) in wrap_text_lines(&wel.text2, max_chars2).iter().enumerate() {
+                        draw_bitmap_text_colored(font, line, wel.text2_x, wel.text2_y + row as f32 * 16.0, 1.0, 1.0, black);
+                    }
+                    draw_og_checkbox(wel.cb_x, wel.cb_y, self.welcome_show_next, &wel.cb_label, Some(font));
+                    let ok = &wel.ok_btn;
+                    let hovered = !self.console_open
+                        && self.mouse_vx >= ok.x
+                        && self.mouse_vx <= ok.x + ok.w
+                        && self.mouse_vy >= ok.y
+                        && self.mouse_vy <= ok.y + ok.h;
+                    draw_og_button(ok.x, ok.y, ok.w, ok.h, &ok.label, hovered, Some(font));
+                }
+            }
+
+            // Bottom-left Console button (UIInitializeMenuSystem: X=20, Y=h-51, W=100, H=21)
             {
                 let cb = &self.layout.console_button;
                 let hovered = self.mouse_vx >= cb.x
                     && self.mouse_vx <= cb.x + cb.w
                     && self.mouse_vy >= cb.y
                     && self.mouse_vy <= cb.y + cb.h;
-                let bx = cb.x * sx;
-                let by = cb.y * sy;
-                let bw = cb.w * sx;
-                let bh = cb.h * sy;
-                if self.console_open {
-                    draw_solid_rect(bx, by, bw, bh, 0.26, 0.48, 0.72, 0.94);
-                } else if hovered {
-                    draw_solid_rect(bx, by, bw, bh, 0.22, 0.38, 0.58, 0.90);
+                draw_desk_button(cb.x, cb.y, cb.w, cb.h, &cb.label, self.console_open || hovered, self.font.as_ref());
+            }
+
+            // Bottom-right keyboard/language indicator & clock (UIBuildMainMenu: w-100, w-60, h-20)
+            if let Some(font) = &self.font {
+                let lang_code = if self.sub_menu.language.eq_ignore_ascii_case("czech") {
+                    b"CZ"
                 } else {
-                    draw_solid_rect(bx, by, bw, bh, 0.10, 0.15, 0.23, 0.85);
-                }
-                if let Some(font) = &self.font {
-                    draw_bitmap_text(font, &cb.label, bx + 12.0 * sx, by + 3.0 * sy, sx, sy);
-                }
+                    b"EN"
+                };
+                draw_bitmap_text(font, lang_code, w - 100.0, h - 20.0, 1.0, 1.0);
+                let clock = format_local_hhmmss();
+                draw_bitmap_text(font, clock.as_bytes(), w - 60.0, h - 20.0, 1.0, 1.0);
             }
 
             if self.console_open {
-                draw_solid_rect(0.0, 0.0, w, 240.0 * sy, 0.03, 0.05, 0.09, 0.92);
-                draw_solid_rect(0.0, 238.0 * sy, w, 2.0 * sy, 0.22, 0.42, 0.68, 0.96);
+                draw_solid_rect(0.0, 0.0, w, 240.0, 0.03, 0.05, 0.09, 0.92);
+                draw_solid_rect(0.0, 238.0, w, 2.0, 0.22, 0.42, 0.68, 0.96);
                 if let Some(font) = &self.font {
                     let max_lines = 10usize;
                     let start = self.console_lines.len().saturating_sub(max_lines);
                     for (row, line) in self.console_lines[start..].iter().enumerate() {
-                        draw_bitmap_text(font, line.as_bytes(), 12.0 * sx, (10.0 + row as f32 * 20.0) * sy, sx, sy);
+                        draw_bitmap_text(font, line.as_bytes(), 12.0, 10.0 + row as f32 * 20.0, 1.0, 1.0);
                     }
                     let prompt = format!("> {}_", self.console_input);
-                    draw_bitmap_text(font, prompt.as_bytes(), 12.0 * sx, 214.0 * sy, sx, sy);
+                    draw_bitmap_text(font, prompt.as_bytes(), 12.0, 214.0, 1.0, 1.0);
                 }
             }
 

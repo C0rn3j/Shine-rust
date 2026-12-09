@@ -1821,8 +1821,8 @@ pub fn initialize_menu_system(
     profile: &Config,
 ) -> MenuSystemState {
     let interface = interface_ini
-        .and_then(|bytes| Config::parse_text(bytes).ok())
-        .unwrap_or_else(|| Config::parse_text(b"").expect("empty config"));
+        .map(Config::parse_text_lenient)
+        .unwrap_or_else(|| Config::parse_text_lenient(b""));
     let read_std = |key: &[u8], default: i32| -> i32 {
         interface
             .get(b"Standart", key)

@@ -109,6 +109,33 @@ impl Config {
         Ok(Self { sections })
     }
 
+    /// Lenient INI parser for UI files like `Interface.ini` that contain empty values (`Text =`).
+    pub fn parse_text_lenient(input: &[u8]) -> Self {
+        let mut sections: Vec<Section> = Vec::new();
+        for line in input.split(|&b| b == b'\n') {
+            let line = line.strip_suffix(b"\r").unwrap_or(line);
+            let line = trim_horizontal(line);
+            if line.is_empty() || line[0] == b';' || line[0] == b'#' {
+                continue;
+            }
+            if line[0] == b'[' {
+                if let Some(end) = line.iter().position(|&b| b == b']') {
+                    sections.push(Section {
+                        name: trim_horizontal(&line[1..end]).to_vec(),
+                        entries: Vec::new(),
+                    });
+                }
+            } else if let Some(eq) = line.iter().position(|&b| b == b'=') {
+                if let Some(section) = sections.last_mut() {
+                    let key = trim_horizontal(&line[..eq]).to_vec();
+                    let value = trim_horizontal(&line[eq + 1..]).to_vec();
+                    section.entries.push((key, value));
+                }
+            }
+        }
+        Self { sections }
+    }
+
     /// First case-insensitive section and first case-insensitive key match.
     pub fn get(&self, section: &[u8], key: &[u8]) -> Option<&[u8]> {
         self.sections.iter().find(|s| s.name.eq_ignore_ascii_case(section))
