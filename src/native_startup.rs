@@ -1476,6 +1476,93 @@ pub fn select_intro_movies(profile: &Config, dedicated: bool) -> &'static [&'sta
     }
 }
 
+pub fn mark_intro_played_in_ini_text(raw: &[u8]) -> Vec<u8> {
+    let line_ending: &[u8] = if raw.windows(2).any(|w| w == b"\r\n") {
+        b"\r\n"
+    } else {
+        b"\n"
+    };
+    let mut out = Vec::with_capacity(raw.len() + 32);
+    let mut in_player = false;
+    let mut saw_player = false;
+    let mut replaced = false;
+
+    for raw_line in raw.split(|&b| b == b'\n') {
+        if raw_line.is_empty() && out.ends_with(line_ending) {
+            continue;
+        }
+        let line = raw_line.strip_suffix(b"\r").unwrap_or(raw_line);
+        let trimmed = trim_ascii_whitespace(line);
+        if trimmed.starts_with(b"[") && trimmed.ends_with(b"]") {
+            if in_player && !replaced {
+                out.extend_from_slice(b"Intro_played = 1");
+                out.extend_from_slice(line_ending);
+                replaced = true;
+            }
+            in_player = trimmed.eq_ignore_ascii_case(b"[Player]");
+            if in_player {
+                saw_player = true;
+            }
+            out.extend_from_slice(line);
+            out.extend_from_slice(line_ending);
+            continue;
+        }
+        if in_player {
+            if let Some(eq_pos) = trimmed.iter().position(|&b| b == b'=') {
+                let key = trim_ascii_whitespace(&trimmed[..eq_pos]);
+                if key.eq_ignore_ascii_case(b"Intro_played") {
+                    out.extend_from_slice(b"Intro_played = 1");
+                    out.extend_from_slice(line_ending);
+                    replaced = true;
+                    continue;
+                }
+            }
+        }
+        out.extend_from_slice(line);
+        out.extend_from_slice(line_ending);
+    }
+
+    if !replaced {
+        if !saw_player {
+            out.extend_from_slice(b"[Player]");
+            out.extend_from_slice(line_ending);
+        }
+        out.extend_from_slice(b"Intro_played = 1");
+        out.extend_from_slice(line_ending);
+    }
+    out
+}
+
+fn trim_ascii_whitespace(mut bytes: &[u8]) -> &[u8] {
+    while let Some((&b, rest)) = bytes.split_first() {
+        if b.is_ascii_whitespace() {
+            bytes = rest;
+        } else {
+            break;
+        }
+    }
+    while let Some((&b, rest)) = bytes.split_last() {
+        if b.is_ascii_whitespace() {
+            bytes = rest;
+        } else {
+            break;
+        }
+    }
+    bytes
+}
+
+#[cfg(target_os = "linux")]
+fn mark_intro_played_in_ini(profile_name: &[u8]) {
+    let Ok(path_str) = std::str::from_utf8(profile_name) else {
+        return;
+    };
+    let path = std::path::Path::new(path_str);
+    if let Ok(raw) = std::fs::read(path) {
+        let updated = mark_intro_played_in_ini_text(&raw);
+        let _ = std::fs::write(path, updated);
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct CdAudioConfig {
     pub disabled: bool,
@@ -3203,7 +3290,8 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     }
     let _ui_state = update_ui_state_after_movie(!dedicated, 0, false, 0);
     let _sqrt_tables = build_fast_sqrt_tables();
-    let _intro_movies = select_intro_movies(&selected_profile, dedicated);
+    #[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+    let intro_movies = select_intro_movies(&selected_profile, dedicated);
     #[cfg(target_os = "linux")]
     {
         let has_data = std::path::Path::new("Data").is_dir() || std::path::Path::new("../Data").is_dir();
@@ -3243,8 +3331,11 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
                 server_active: false,
                 dedicated: false,
             };
-            match crate::sdl3_window::run_native_sdl3_window("Shine 2", &mut engine_state) {
+            match crate::sdl3_window::run_native_sdl3_window("Shine 2", &mut engine_state, intro_movies) {
                 Ok(frames) => {
+                    if !intro_movies.is_empty() {
+                        mark_intro_played_in_ini(&name);
+                    }
                     eprintln!("Shine: SDL3 window closed after {frames} frames");
                     return Ok(());
                 }
@@ -3354,6 +3445,8 @@ mod tests {
         assert_eq!(select_intro_movies(&Config::parse_text(b"").unwrap(), false).len(), 2);
         assert_eq!(select_intro_movies(&Config::parse_text(b"[Player]\nIntro_played=1\n").unwrap(), false).len(), 0);
         assert_eq!(select_intro_movies(&Config::parse_text(b"").unwrap(), true).len(), 0);
+        let updated_ini = mark_intro_played_in_ini_text(b"[Player]\r\nIntro_played = 0\r\nWelcomeWin = 1\r\n");
+        assert_eq!(updated_ini, b"[Player]\r\nIntro_played = 1\r\nWelcomeWin = 1\r\n");
 
         let cd_on = initialize_cd_audio_config(&[b"Shine.exe".to_vec()]);
         assert!(!cd_on.disabled);

@@ -14,7 +14,10 @@ use crate::rendogl::resource::load_named_texture_source;
 use crate::rendogl::smd::SmdModelData;
 use crate::startup::Config;
 
+const SDL_INIT_AUDIO: u32 = 0x0000_0010;
 const SDL_INIT_VIDEO: u32 = 0x0000_0020;
+const SDL_AUDIO_S16: u32 = 0x8010;
+const SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK: u32 = 0xFFFF_FFFF;
 const SDL_WINDOW_FULLSCREEN: u64 = 0x0000_0000_0000_0001;
 const SDL_WINDOW_OPENGL: u64 = 0x0000_0000_0000_0002;
 
@@ -137,6 +140,14 @@ pub struct SdlMouseWheelEvent {
     pub integer_y: i32,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct SdlAudioSpec {
+    format: u32,
+    channels: c_int,
+    freq: c_int,
+}
+
 #[link(name = "SDL3")]
 extern "C" {
     fn SDL_Init(flags: u32) -> bool;
@@ -151,6 +162,15 @@ extern "C" {
     fn SDL_GL_SetSwapInterval(interval: c_int) -> bool;
     fn SDL_GL_SwapWindow(window: *mut c_void) -> bool;
     fn SDL_PollEvent(event: *mut RawSdlEvent) -> bool;
+    fn SDL_OpenAudioDeviceStream(
+        devid: u32,
+        spec: *const SdlAudioSpec,
+        callback: *const c_void,
+        userdata: *mut c_void,
+    ) -> *mut c_void;
+    fn SDL_PutAudioStreamData(stream: *mut c_void, buf: *const c_void, len: c_int) -> bool;
+    fn SDL_ResumeAudioStreamDevice(stream: *mut c_void) -> bool;
+    fn SDL_DestroyAudioStream(stream: *mut c_void);
 }
 
 #[link(name = "GL")]
@@ -1089,7 +1109,7 @@ impl Sdl3Window {
         let height = height.max(384);
         let title_c = CString::new(title).map_err(|_| "invalid window title".to_string())?;
         unsafe {
-            if !SDL_Init(SDL_INIT_VIDEO) {
+            if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) && !SDL_Init(SDL_INIT_VIDEO) {
                 return Err(format!("SDL_Init failed: {}", sdl_error_string()));
             }
             SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
@@ -1761,9 +1781,198 @@ impl Drop for Sdl3Window {
 }
 
 /// Runs the native SDL3 + OpenGL main loop (`CRealShineApp::Run`, `0x130fc0`) until quit.
+fn resolve_video_path(filename: &str) -> Option<PathBuf> {
+    let dir = find_data_subdir("Video")?;
+    let direct = dir.join(filename);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    let entries = std::fs::read_dir(&dir).ok()?;
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if name.to_string_lossy().eq_ignore_ascii_case(filename) && entry.path().is_file() {
+            return Some(entry.path());
+        }
+    }
+    None
+}
+
+impl Sdl3Window {
+    /// Plays an AVI movie file fullscreen (aspect-preserved), returning `Ok(false)` if the user
+    /// closed the window or `Ok(true)` when finished or skipped via `ESC`.
+    pub fn play_avi_movie(&self, command_or_file: &str) -> Result<bool, String> {
+        let mut parts = command_or_file.split_whitespace();
+        let first = parts.next().unwrap_or("");
+        let filename = if first.eq_ignore_ascii_case("aviplay") {
+            parts.next().unwrap_or("")
+        } else {
+            first
+        };
+        if filename.is_empty() {
+            return Ok(true);
+        }
+        let Some(path) = resolve_video_path(filename) else {
+            return Err(format!("video file not found: {filename}"));
+        };
+        let mut movie = crate::avi_player::AviMovie::open(&path)?;
+        let vw = movie.video.width as i32;
+        let vh = movie.video.height as i32;
+        let frame_dur = movie.frame_duration_secs();
+
+        let mut tex_id: u32 = 0;
+        unsafe {
+            glGenTextures(1, &mut tex_id);
+            glBindTexture(GL_TEXTURE_2D, tex_id);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        }
+
+        let audio_stream = if let Some(ref audio) = movie.audio {
+            let spec = SdlAudioSpec {
+                format: SDL_AUDIO_S16,
+                channels: i32::from(audio.channels),
+                freq: audio.sample_rate as i32,
+            };
+            unsafe {
+                let stream = SDL_OpenAudioDeviceStream(
+                    SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
+                    &spec,
+                    std::ptr::null(),
+                    std::ptr::null_mut(),
+                );
+                if !stream.is_null() {
+                    for chunk in audio.pcm_bytes.chunks(1024 * 1024) {
+                        SDL_PutAudioStreamData(
+                            stream,
+                            chunk.as_ptr().cast(),
+                            chunk.len() as c_int,
+                        );
+                    }
+                    SDL_ResumeAudioStreamDevice(stream);
+                }
+                stream
+            }
+        } else {
+            std::ptr::null_mut()
+        };
+
+        let start = Instant::now();
+        let mut decoded_until: isize = -1;
+        let mut keep_running = true;
+
+        loop {
+            unsafe {
+                let mut event = std::mem::zeroed::<RawSdlEvent>();
+                while SDL_PollEvent(&mut event) {
+                    match event.r#type {
+                        SDL_EVENT_QUIT | SDL_EVENT_WINDOW_CLOSE_REQUESTED => {
+                            keep_running = false;
+                            break;
+                        }
+                        SDL_EVENT_KEY_DOWN if event.key.key == SDLK_ESCAPE => {
+                            if !audio_stream.is_null() {
+                                SDL_DestroyAudioStream(audio_stream);
+                            }
+                            if tex_id != 0 {
+                                glDeleteTextures(1, &tex_id);
+                            }
+                            return Ok(true);
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            if !keep_running {
+                break;
+            }
+
+            let target_frame = (start.elapsed().as_secs_f64() / frame_dur).floor() as usize;
+            if target_frame >= movie.video.frame_count {
+                break;
+            }
+
+            let mut updated_pixels = false;
+            while decoded_until < target_frame as isize {
+                let next_idx = (decoded_until + 1) as usize;
+                let rgba = movie.decode_frame_rgba(next_idx)?;
+                decoded_until = next_idx as isize;
+                if decoded_until == target_frame as isize {
+                    unsafe {
+                        glBindTexture(GL_TEXTURE_2D, tex_id);
+                        glTexImage2D(
+                            GL_TEXTURE_2D,
+                            0,
+                            GL_RGBA as c_int,
+                            vw,
+                            vh,
+                            0,
+                            GL_RGBA,
+                            GL_UNSIGNED_BYTE,
+                            rgba.as_ptr().cast(),
+                        );
+                    }
+                    updated_pixels = true;
+                }
+            }
+            let _ = updated_pixels;
+
+            let ww = self.width as f32;
+            let wh = self.height as f32;
+            let vid_aspect = vw as f32 / vh.max(1) as f32;
+            let win_aspect = ww / wh.max(1.0);
+            let (dw, dh) = if win_aspect > vid_aspect {
+                (wh * vid_aspect, wh)
+            } else {
+                (ww, ww / vid_aspect)
+            };
+            let x0 = (ww - dw) * 0.5;
+            let y0 = (wh - dh) * 0.5;
+
+            unsafe {
+                glViewport(0, 0, self.width, self.height);
+                glClearColor(0.0, 0.0, 0.0, 1.0);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDisable(GL_DEPTH_TEST);
+                glDisable(GL_BLEND);
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, tex_id);
+                glMatrixMode(GL_PROJECTION);
+                glLoadIdentity();
+                glOrtho(0.0, ww as f64, wh as f64, 0.0, -1.0, 1.0);
+                glMatrixMode(GL_MODELVIEW);
+                glLoadIdentity();
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                glBegin(GL_QUADS);
+                glTexCoord2f(0.0, 0.0);
+                glVertex2f(x0, y0);
+                glTexCoord2f(1.0, 0.0);
+                glVertex2f(x0 + dw, y0);
+                glTexCoord2f(1.0, 1.0);
+                glVertex2f(x0 + dw, y0 + dh);
+                glTexCoord2f(0.0, 1.0);
+                glVertex2f(x0, y0 + dh);
+                glEnd();
+                SDL_GL_SwapWindow(self.window);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+
+        unsafe {
+            if !audio_stream.is_null() {
+                SDL_DestroyAudioStream(audio_stream);
+            }
+            if tex_id != 0 {
+                glDeleteTextures(1, &tex_id);
+            }
+        }
+        Ok(keep_running)
+    }
+}
+
 pub fn run_native_sdl3_window(
     title: &str,
     engine_state: &mut EngineFrameState,
+    intro_movies: &[&str],
 ) -> Result<u32, String> {
     let mut window = Sdl3Window::open(
         title,
@@ -1773,6 +1982,13 @@ pub fn run_native_sdl3_window(
         16,
         4,
     )?;
+    for &cmd in intro_movies {
+        match window.play_avi_movie(cmd) {
+            Ok(true) => {}
+            Ok(false) => return Ok(0),
+            Err(err) => eprintln!("Shine: intro movie `{cmd}` skipped: {err}"),
+        }
+    }
     eprintln!(
         "Shine: opened SDL3 OpenGL window ({}x{}, fullscreen={}); press Esc or close window to exit",
         engine_state.display_mode.width,
