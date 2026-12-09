@@ -1996,10 +1996,10 @@ impl Sdl3Window {
                 let feet = loaded.spawn_pos;
                 self.cam_pos = [
                     feet[0],
-                    feet[1] + super::map_view::PLAYER_EYE_HEIGHT,
-                    feet[2],
+                    feet[1],
+                    feet[2] + super::map_view::PLAYER_EYE_HEIGHT,
                 ];
-                self.cam_yaw = loaded.spawn_yaw;
+                self.cam_yaw = loaded.spawn_yaw - 90.0;
                 self.cam_pitch = 0.0;
                 self.keys_held.clear();
                 self.mouse_look_dragging = false;
@@ -2106,10 +2106,10 @@ impl Sdl3Window {
                 sess.on_ground = false;
                 self.cam_pos = [
                     sess.feet_pos[0],
-                    sess.feet_pos[1] + super::map_view::PLAYER_EYE_HEIGHT,
-                    sess.feet_pos[2],
+                    sess.feet_pos[1],
+                    sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
                 ];
-                self.cam_yaw = map.spawn_yaw;
+                self.cam_yaw = map.spawn_yaw - 90.0;
                 self.cam_pitch = 0.0;
                 self.push_console_line("Respawned at map start.".to_string());
             } else {
@@ -2483,10 +2483,10 @@ impl Sdl3Window {
                 let pitch_rad = self.cam_pitch.to_radians();
                 let fwd = [
                     -yaw_rad.sin() * pitch_rad.cos(),
+                    yaw_rad.cos() * pitch_rad.cos(),
                     pitch_rad.sin(),
-                    -yaw_rad.cos() * pitch_rad.cos(),
                 ];
-                let right = [yaw_rad.cos(), 0.0, -yaw_rad.sin()];
+                let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
                 if self.keys_held.contains(&SDLK_W) {
                     for i in 0..3 { self.cam_pos[i] += fwd[i] * speed; }
                 }
@@ -2500,37 +2500,37 @@ impl Sdl3Window {
                     for i in 0..3 { self.cam_pos[i] -= right[i] * speed; }
                 }
                 if self.keys_held.contains(&SDLK_SPACE) {
-                    self.cam_pos[1] += speed;
+                    self.cam_pos[2] += speed;
                 }
                 if self.keys_held.contains(&SDLK_C) {
-                    self.cam_pos[1] -= speed;
+                    self.cam_pos[2] -= speed;
                 }
                 sess.feet_pos = [
                     self.cam_pos[0],
-                    self.cam_pos[1] - super::map_view::PLAYER_EYE_HEIGHT,
-                    self.cam_pos[2],
+                    self.cam_pos[1],
+                    self.cam_pos[2] - super::map_view::PLAYER_EYE_HEIGHT,
                 ];
                 return;
             }
 
-            let fwd_xz = [-yaw_rad.sin(), -yaw_rad.cos()];
-            let right_xz = [yaw_rad.cos(), -yaw_rad.sin()];
+            let fwd_xy = [-yaw_rad.sin(), yaw_rad.cos()];
+            let right_xy = [yaw_rad.cos(), yaw_rad.sin()];
             let mut wish = [0.0f32, 0.0f32];
             if self.keys_held.contains(&SDLK_W) {
-                wish[0] += fwd_xz[0];
-                wish[1] += fwd_xz[1];
+                wish[0] += fwd_xy[0];
+                wish[1] += fwd_xy[1];
             }
             if self.keys_held.contains(&SDLK_S) {
-                wish[0] -= fwd_xz[0];
-                wish[1] -= fwd_xz[1];
+                wish[0] -= fwd_xy[0];
+                wish[1] -= fwd_xy[1];
             }
             if self.keys_held.contains(&SDLK_D) {
-                wish[0] += right_xz[0];
-                wish[1] += right_xz[1];
+                wish[0] += right_xy[0];
+                wish[1] += right_xy[1];
             }
             if self.keys_held.contains(&SDLK_A) {
-                wish[0] -= right_xz[0];
-                wish[1] -= right_xz[1];
+                wish[0] -= right_xy[0];
+                wish[1] -= right_xy[1];
             }
             let len = (wish[0] * wish[0] + wish[1] * wish[1]).sqrt();
             if len > 1e-4 {
@@ -2549,8 +2549,8 @@ impl Sdl3Window {
             );
             self.cam_pos = [
                 sess.feet_pos[0],
-                sess.feet_pos[1] + super::map_view::PLAYER_EYE_HEIGHT,
-                sess.feet_pos[2],
+                sess.feet_pos[1],
+                sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
             ];
         }
     }

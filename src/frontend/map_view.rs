@@ -404,12 +404,23 @@ impl LoadedMap {
             .is_ok_and(|c| (c & CONTENTS_SOLID) != 0)
     }
 
+    fn resolve_spawn_feet(&self, raw: [f32; 3]) -> [f32; 3] {
+        let mut feet = raw;
+        for _ in 0..16 {
+            if !self.box_solid(feet, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                break;
+            }
+            feet[2] += 8.0;
+        }
+        feet
+    }
+
     pub fn box_solid(&self, feet: [f32; 3], radius: f32, height: f32) -> bool {
-        let ys = [feet[1] + 1.0, feet[1] + height * 0.5, feet[1] + height - 1.0];
-        for y in ys {
+        let zs = [feet[2] + 1.0, feet[2] + height * 0.5, feet[2] + height - 1.0];
+        for z in zs {
             for dx in [-radius, 0.0, radius] {
-                for dz in [-radius, 0.0, radius] {
-                    if self.point_solid([feet[0] + dx, y, feet[2] + dz]) {
+                for dy in [-radius, 0.0, radius] {
+                    if self.point_solid([feet[0] + dx, feet[1] + dy, z]) {
                         return true;
                     }
                 }
@@ -418,41 +429,30 @@ impl LoadedMap {
         false
     }
 
-    fn resolve_spawn_feet(&self, raw: [f32; 3]) -> [f32; 3] {
-        let mut feet = raw;
-        for _ in 0..16 {
-            if !self.box_solid(feet, PLAYER_RADIUS, PLAYER_HEIGHT) {
-                break;
-            }
-            feet[1] += 8.0;
-        }
-        feet
-    }
-
-    /// Step player physics with gravity, jumping, step-up, and BSP collision.
+    /// Step player physics with gravity, jumping, step-up, and BSP collision (SLV Z-up).
     pub fn step_player(
         &self,
         feet: &mut [f32; 3],
         velocity: &mut [f32; 3],
         on_ground: &mut bool,
-        wish_xz: [f32; 2],
+        wish_xy: [f32; 2],
         jump: bool,
         sprint: bool,
         dt: f32,
     ) {
         let speed = if sprint { 360.0 } else { 220.0 };
-        velocity[0] = wish_xz[0] * speed;
-        velocity[2] = wish_xz[1] * speed;
+        velocity[0] = wish_xy[0] * speed;
+        velocity[1] = wish_xy[1] * speed;
 
         if jump && *on_ground {
-            velocity[1] = 280.0;
+            velocity[2] = 280.0;
             *on_ground = false;
         }
-        velocity[1] = (velocity[1] - 800.0 * dt).max(-1200.0);
+        velocity[2] = (velocity[2] - 800.0 * dt).max(-1200.0);
 
         const STEP_HEIGHT: f32 = 18.0;
-        // Horizontal X/Z movement with step-up for stairs/ramps
-        for axis in [0usize, 2usize] {
+        // Horizontal X/Y movement with step-up for stairs/ramps
+        for axis in [0usize, 1usize] {
             let delta = velocity[axis] * dt;
             if delta.abs() < 1e-5 {
                 continue;
@@ -463,16 +463,15 @@ impl LoadedMap {
                 *feet = candidate;
             } else if *on_ground {
                 let mut stepped = candidate;
-                stepped[1] += STEP_HEIGHT;
+                stepped[2] += STEP_HEIGHT;
                 if !self.box_solid(stepped, PLAYER_RADIUS, PLAYER_HEIGHT) {
-                    // Drop back down onto the step surface
-                    while stepped[1] > candidate[1] + 1.0 {
-                        let next_y = (stepped[1] - 2.0).max(candidate[1]);
-                        let probe = [stepped[0], next_y, stepped[2]];
+                    while stepped[2] > candidate[2] + 1.0 {
+                        let next_z = (stepped[2] - 2.0).max(candidate[2]);
+                        let probe = [stepped[0], stepped[1], next_z];
                         if self.box_solid(probe, PLAYER_RADIUS, PLAYER_HEIGHT) {
                             break;
                         }
-                        stepped[1] = next_y;
+                        stepped[2] = next_z;
                     }
                     *feet = stepped;
                 } else {
@@ -483,20 +482,19 @@ impl LoadedMap {
             }
         }
 
-        // Vertical Y movement
-        let dy = velocity[1] * dt;
+        // Vertical Z movement
+        let dz = velocity[2] * dt;
         let mut vert = *feet;
-        vert[1] += dy;
+        vert[2] += dz;
         if !self.box_solid(vert, PLAYER_RADIUS, PLAYER_HEIGHT) {
             *feet = vert;
-            // Check if standing just above ground
-            let ground_probe = [feet[0], feet[1] - 2.0, feet[2]];
-            *on_ground = velocity[1] <= 0.0 && self.box_solid(ground_probe, PLAYER_RADIUS, PLAYER_HEIGHT);
-        } else if velocity[1] < 0.0 {
+            let ground_probe = [feet[0], feet[1], feet[2] - 2.0];
+            *on_ground = velocity[2] <= 0.0 && self.box_solid(ground_probe, PLAYER_RADIUS, PLAYER_HEIGHT);
+        } else if velocity[2] < 0.0 {
             *on_ground = true;
-            velocity[1] = 0.0;
+            velocity[2] = 0.0;
         } else {
-            velocity[1] = 0.0;
+            velocity[2] = 0.0;
         }
     }
 
@@ -520,6 +518,8 @@ impl LoadedMap {
             glLoadIdentity();
             glRotatef(-pitch_deg, 1.0, 0.0, 0.0);
             glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
+            // SLV world coordinates are Z-up; rotate -90 deg around X to map +Z -> +Y and +Y -> -Z.
+            glRotatef(-90.0, 1.0, 0.0, 0.0);
             glTranslatef(-cam_pos[0], -cam_pos[1], -cam_pos[2]);
 
             glEnable(GL_DEPTH_TEST);
