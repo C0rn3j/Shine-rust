@@ -1744,6 +1744,147 @@ impl Drop for MenuMusicPlayer {
     }
 }
 
+struct CachedWav {
+    channels: i32,
+    freq: i32,
+    pcm: Vec<u8>,
+}
+
+struct SfxPlayer {
+    sounds_dir: Option<PathBuf>,
+    cache: std::collections::HashMap<String, Option<CachedWav>>,
+    streams: Vec<*mut c_void>,
+    volume: f32,
+}
+
+impl SfxPlayer {
+    fn new(sounds_dir: Option<PathBuf>, volume: f32) -> Self {
+        Self {
+            sounds_dir,
+            cache: std::collections::HashMap::new(),
+            streams: Vec::new(),
+            volume: volume.clamp(0.0, 1.0),
+        }
+    }
+
+    fn load_wav(sounds_dir: &Path, rel: &str) -> Option<CachedWav> {
+        let mut cur = sounds_dir.to_path_buf();
+        for part in rel.split('/') {
+            let direct = cur.join(part);
+            if direct.exists() {
+                cur = direct;
+                continue;
+            }
+            let entries = std::fs::read_dir(&cur).ok()?;
+            let mut matched = None;
+            for entry in entries.flatten() {
+                if entry.file_name().to_string_lossy().eq_ignore_ascii_case(part) {
+                    matched = Some(entry.path());
+                    break;
+                }
+            }
+            cur = matched?;
+        }
+        let bytes = std::fs::read(cur).ok()?;
+        if bytes.len() < 44 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+            return None;
+        }
+        let mut pos = 12usize;
+        let mut channels = 0i32;
+        let mut freq = 0i32;
+        let mut bits = 0u16;
+        let mut pcm_raw: Option<&[u8]> = None;
+        while pos + 8 <= bytes.len() {
+            let id = &bytes[pos..pos + 4];
+            let sz = u32::from_le_bytes([bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]]) as usize;
+            pos += 8;
+            let end = pos.saturating_add(sz).min(bytes.len());
+            let chunk = &bytes[pos..end];
+            if id == b"fmt " && chunk.len() >= 16 {
+                let fmt_tag = u16::from_le_bytes([chunk[0], chunk[1]]);
+                if fmt_tag != 1 {
+                    return None;
+                }
+                channels = i32::from(u16::from_le_bytes([chunk[2], chunk[3]]));
+                freq = u32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]) as i32;
+                bits = u16::from_le_bytes([chunk[14], chunk[15]]);
+            } else if id == b"data" {
+                pcm_raw = Some(chunk);
+            }
+            pos = end + (sz & 1);
+        }
+        let raw = pcm_raw?;
+        if channels <= 0 || freq <= 0 {
+            return None;
+        }
+        let pcm = match bits {
+            16 => raw[..raw.len() & !1].to_vec(),
+            8 => {
+                let mut out = Vec::with_capacity(raw.len() * 2);
+                for &b in raw {
+                    let s = ((i16::from(b) - 128) << 8).to_le_bytes();
+                    out.extend_from_slice(&s);
+                }
+                out
+            }
+            _ => return None,
+        };
+        Some(CachedWav { channels, freq, pcm })
+    }
+
+    fn play(&mut self, rel: &str) {
+        if self.volume <= 0.0 {
+            return;
+        }
+        let Some(ref dir) = self.sounds_dir else {
+            return;
+        };
+        let key = rel.to_ascii_lowercase();
+        if !self.cache.contains_key(&key) {
+            let loaded = Self::load_wav(dir, rel);
+            self.cache.insert(key.clone(), loaded);
+        }
+        let Some(Some(wav)) = self.cache.get(&key) else {
+            return;
+        };
+        unsafe {
+            self.streams.retain(|&s| SDL_GetAudioStreamQueued(s) > 0 || {
+                SDL_DestroyAudioStream(s);
+                false
+            });
+            if self.streams.len() >= 12 {
+                let oldest = self.streams.remove(0);
+                SDL_DestroyAudioStream(oldest);
+            }
+            let spec = SdlAudioSpec {
+                format: SDL_AUDIO_S16,
+                channels: wav.channels,
+                freq: wav.freq,
+            };
+            let stream = SDL_OpenAudioDeviceStream(
+                SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
+                &spec,
+                std::ptr::null(),
+                std::ptr::null_mut(),
+            );
+            if !stream.is_null() {
+                SDL_SetAudioStreamGain(stream, self.volume);
+                SDL_PutAudioStreamData(stream, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
+                SDL_ResumeAudioStreamDevice(stream);
+                self.streams.push(stream);
+            }
+        }
+    }
+}
+
+impl Drop for SfxPlayer {
+    fn drop(&mut self) {
+        for s in self.streams.drain(..) {
+            unsafe { SDL_DestroyAudioStream(s); }
+        }
+    }
+}
+
 const HUD_WEAPONS: [&str; 9] = [
     "Pistol",
     "MachineGun",
@@ -1807,6 +1948,7 @@ pub struct Sdl3Window {
     start_time: Instant,
     last_frame_time: Instant,
     music: MenuMusicPlayer,
+    sfx: SfxPlayer,
     active_map: Option<super::map_view::LoadedMap>,
     game_session: Option<ActiveGameSession>,
     relative_mouse: bool,
@@ -1917,6 +2059,7 @@ impl Sdl3Window {
                 start_time: Instant::now(),
                 last_frame_time: Instant::now(),
                 music,
+                sfx: SfxPlayer::new(find_data_subdir("Sounds"), 0.65),
                 active_map: None,
                 game_session: None,
                 relative_mouse: false,
@@ -2256,8 +2399,9 @@ impl Sdl3Window {
                         if let Some(ref mut sess) = self.game_session {
                             if (b'1' as u32..=b'9' as u32).contains(&key) {
                                 let idx = (key - b'1' as u32) as usize;
-                                if sess.owned_weapons[idx] {
+                                if sess.owned_weapons[idx] && sess.active_weapon != idx {
                                     sess.active_weapon = idx;
+                                    self.sfx.play("weapon/change.wav");
                                 }
                             }
                         }
@@ -2295,7 +2439,10 @@ impl Sdl3Window {
                             for off in 1..=len {
                                 let cand = (sess.active_weapon + off * step) % len;
                                 if sess.owned_weapons[cand] {
-                                    sess.active_weapon = cand;
+                                    if sess.active_weapon != cand {
+                                        sess.active_weapon = cand;
+                                        self.sfx.play("weapon/change.wav");
+                                    }
                                     break;
                                 }
                             }
@@ -2586,6 +2733,7 @@ impl Sdl3Window {
                 wish[1] /= len;
             }
             let jump = self.keys_held.contains(&SDLK_SPACE);
+            let was_on_ground = sess.on_ground;
             map.step_player(
                 &mut sess.feet_pos,
                 &mut sess.velocity,
@@ -2596,6 +2744,9 @@ impl Sdl3Window {
                 self.cam_pitch,
                 dt,
             );
+            if jump && was_on_ground && !sess.on_ground {
+                self.sfx.play("player/baster/jump.wav");
+            }
 
             sess.hurt_cooldown = (sess.hurt_cooldown - dt).max(0.0);
             sess.teleport_cooldown = (sess.teleport_cooldown - dt).max(0.0);
@@ -2618,6 +2769,7 @@ impl Sdl3Window {
                         sess.velocity = [0.0; 3];
                     }
                     sess.teleport_cooldown = 0.25;
+                    self.sfx.play("misc/tele_in.wav");
                 }
             }
 
@@ -2632,6 +2784,7 @@ impl Sdl3Window {
                     sess.velocity = jp.velocity;
                     sess.on_ground = false;
                     sess.jumppad_cooldown = 0.15;
+                    self.sfx.play("misc/jumppad_1.wav");
                 }
             }
 
@@ -2649,7 +2802,10 @@ impl Sdl3Window {
                         sess.hurt_cooldown = 0.5;
                         self.cam_yaw = map.spawn_yaw - 90.0;
                         self.cam_pitch = 0.0;
+                        self.sfx.play("player/baster/death1.wav");
                         death_msg = Some("Died in hazard. Respawned at map start.");
+                    } else {
+                        self.sfx.play("player/baster/pain_1.wav");
                     }
                 }
             }
@@ -2660,23 +2816,36 @@ impl Sdl3Window {
                     super::map_view::PickupKind::Health { amount, overheal } => {
                         let cap = if overheal { 200 } else { 100 };
                         sess.health = (sess.health + amount).min(cap);
+                        let wav = if amount >= 100 {
+                            "items/mega_pickup.wav"
+                        } else if amount >= 25 {
+                            "items/midh_pickup.wav"
+                        } else {
+                            "items/mh_pickup.wav"
+                        };
+                        self.sfx.play(wav);
                     }
                     super::map_view::PickupKind::Armor { amount, max_armor } => {
                         sess.armor = (sess.armor + amount).min(max_armor);
+                        self.sfx.play("items/ar_pickup.wav");
                     }
                     super::map_view::PickupKind::Weapon { weapon_idx, ammo_amount } => {
                         if weapon_idx < 9 {
                             sess.owned_weapons[weapon_idx] = true;
                             sess.ammo[weapon_idx] += ammo_amount;
                             sess.active_weapon = weapon_idx;
+                            self.sfx.play("weapon/w_pickup.wav");
                         }
                     }
                     super::map_view::PickupKind::Ammo { weapon_idx, amount } => {
                         if weapon_idx < 9 {
                             sess.ammo[weapon_idx] += amount;
+                            self.sfx.play("items/am_pickup.wav");
                         }
                     }
-                    super::map_view::PickupKind::Powerup => {}
+                    super::map_view::PickupKind::Powerup => {
+                        self.sfx.play("items/poweruprespawn.wav");
+                    }
                 }
             }
 
@@ -2701,6 +2870,19 @@ impl Sdl3Window {
                     sess.recoil_kick = 1.0;
                     sess.muzzle_flash_timer = 0.06;
 
+                    let fire_sfx = match widx {
+                        0 => "weapon/pistol/shot_2.wav",
+                        1 => "weapon/mg/mg_1.wav",
+                        2 => "weapon/shotgun/shot_1.wav",
+                        3 => "weapon/gl/shot.wav",
+                        4 => "weapon/rifle/shot.wav",
+                        5 => "weapon/rl/rl_1_1.wav",
+                        6 => "weapon/hyperblaster/shot.wav",
+                        7 => "weapon/elektra/elektra_fire_loop.wav",
+                        _ => "weapon/supersonic/shot.wav",
+                    };
+                    self.sfx.play(fire_sfx);
+
                     let pitch_rad = self.cam_pitch.to_radians();
                     let dir = [
                         -yaw_rad.sin() * pitch_rad.cos(),
@@ -2708,7 +2890,9 @@ impl Sdl3Window {
                         pitch_rad.sin(),
                     ];
                     if wdef.is_projectile {
+                        let is_grenade = widx == 3;
                         sess.projectiles.push(super::map_view::Projectile {
+                            weapon_idx: widx,
                             pos: [
                                 eye_pos[0] + dir[0] * 16.0,
                                 eye_pos[1] + dir[1] * 16.0,
@@ -2717,54 +2901,148 @@ impl Sdl3Window {
                             vel: [
                                 dir[0] * wdef.projectile_speed,
                                 dir[1] * wdef.projectile_speed,
-                                dir[2] * wdef.projectile_speed,
+                                dir[2] * wdef.projectile_speed + if is_grenade { 140.0 } else { 0.0 },
                             ],
                             gravity: wdef.projectile_gravity,
+                            bounce: is_grenade,
                             color: wdef.color,
-                            ttl: 4.0,
+                            ttl: if is_grenade { 2.0 } else { 4.0 },
                         });
+                    } else if widx == 2 {
+                        // Shotgun: 8-pellet spread
+                        let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                        let up = [
+                            yaw_rad.sin() * pitch_rad.sin(),
+                            -yaw_rad.cos() * pitch_rad.sin(),
+                            pitch_rad.cos(),
+                        ];
+                        const PELLETS: [[f32; 2]; 8] = [
+                            [-0.04, -0.02], [0.04, -0.02], [-0.02, 0.04], [0.02, 0.04],
+                            [-0.05, 0.01], [0.05, 0.01], [0.0, -0.04], [0.0, 0.01],
+                        ];
+                        for [sx, sy] in PELLETS {
+                            let pdir = [
+                                dir[0] + right[0] * sx + up[0] * sy,
+                                dir[1] + right[1] * sx + up[1] * sy,
+                                dir[2] + right[2] * sx + up[2] * sy,
+                            ];
+                            if let Some(hit) = map.trace_ray(eye_pos, pdir, 2048.0) {
+                                sess.impacts.push(super::map_view::ImpactEffect {
+                                    pos: hit,
+                                    color: wdef.color,
+                                    ttl: 0.35,
+                                    size: 3.0,
+                                });
+                            }
+                        }
                     } else if let Some(hit) = map.trace_ray(eye_pos, dir, 4096.0) {
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos: hit,
                             color: wdef.color,
                             ttl: 0.35,
-                            size: if widx == 2 { 5.0 } else { 3.5 },
+                            size: 3.5,
                         });
                     }
+                } else {
+                    sess.fire_cooldown = 0.25;
+                    self.sfx.play("weapon/noammo.wav");
                 }
             }
 
             let mut next_projectiles = Vec::with_capacity(sess.projectiles.len());
+            let mut explosions: Vec<(usize, [f32; 3], [f32; 3])> = Vec::new();
             for mut proj in sess.projectiles.drain(..) {
                 proj.ttl -= dt;
+                proj.vel[2] -= proj.gravity * dt;
                 if proj.ttl <= 0.0 {
+                    if proj.bounce {
+                        explosions.push((proj.weapon_idx, proj.pos, proj.color));
+                    }
                     continue;
                 }
-                proj.vel[2] -= proj.gravity * dt;
                 let next_pos = [
                     proj.pos[0] + proj.vel[0] * dt,
                     proj.pos[1] + proj.vel[1] * dt,
                     proj.pos[2] + proj.vel[2] * dt,
                 ];
                 if map.point_solid(next_pos) {
-                    sess.impacts.push(super::map_view::ImpactEffect {
-                        pos: proj.pos,
-                        color: proj.color,
-                        ttl: 0.45,
-                        size: 9.0,
-                    });
+                    if proj.bounce {
+                        for axis in 0..3 {
+                            let mut probe = proj.pos;
+                            probe[axis] = next_pos[axis];
+                            if map.point_solid(probe) {
+                                proj.vel[axis] = -proj.vel[axis] * 0.55;
+                            } else {
+                                proj.pos[axis] = next_pos[axis];
+                            }
+                        }
+                        if proj.vel[0].abs() + proj.vel[1].abs() + proj.vel[2].abs() > 40.0 {
+                            self.sfx.play("weapon/gl/Hgrenb1a.wav");
+                        }
+                        next_projectiles.push(proj);
+                    } else {
+                        explosions.push((proj.weapon_idx, proj.pos, proj.color));
+                    }
                 } else {
                     proj.pos = next_pos;
                     next_projectiles.push(proj);
                 }
             }
             sess.projectiles = next_projectiles;
+
+            for (widx, exp_pos, color) in explosions {
+                sess.impacts.push(super::map_view::ImpactEffect {
+                    pos: exp_pos,
+                    color,
+                    ttl: 0.45,
+                    size: if widx == 6 { 5.5 } else { 12.0 },
+                });
+                let expl_sfx = match widx {
+                    3 => "weapon/gl/expl.wav",
+                    5 => "weapon/rl/rl_expl_1.wav",
+                    6 => "weapon/hyperblaster/expl.wav",
+                    _ => "weapon/supersonic/expl.wav",
+                };
+                self.sfx.play(expl_sfx);
+
+                // Splash knockback & self-damage for explosives (enables rocket jumping!)
+                if matches!(widx, 3 | 5 | 8) {
+                    let center = [
+                        sess.feet_pos[0],
+                        sess.feet_pos[1],
+                        sess.feet_pos[2] + super::map_view::PLAYER_HEIGHT * 0.5,
+                    ];
+                    let dx = center[0] - exp_pos[0];
+                    let dy = center[1] - exp_pos[1];
+                    let dz = center[2] - exp_pos[2];
+                    let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+                    let radius = 140.0;
+                    if dist < radius {
+                        let falloff = 1.0 - dist / radius;
+                        let inv = if dist > 1.0 { 1.0 / dist } else { 0.0 };
+                        let push = 620.0 * falloff;
+                        sess.velocity[0] += dx * inv * push;
+                        sess.velocity[1] += dy * inv * push;
+                        sess.velocity[2] += (dz * inv * push).max(220.0 * falloff);
+                        sess.on_ground = false;
+                        let splash_dmg = (35.0 * falloff).round() as i32;
+                        if splash_dmg > 0 {
+                            sess.health = (sess.health - splash_dmg).max(1);
+                        }
+                    }
+                }
+            }
+
             sess.impacts.retain_mut(|imp| {
                 imp.ttl -= dt;
                 imp.ttl > 0.0
             });
 
-            self.cam_pos = eye_pos;
+            self.cam_pos = [
+                sess.feet_pos[0],
+                sess.feet_pos[1],
+                sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
+            ];
             if let Some(msg) = death_msg {
                 self.push_console_line(msg.to_string());
             }
@@ -2873,6 +3151,30 @@ impl Sdl3Window {
                     let ammo_str = if weapon_idx == 0 { "INF".to_string() } else { format!("{ammo_cnt:3}") };
                     let wep_text = format!("[{}] {}  ({})", weapon_idx + 1, wep, ammo_str);
                     draw_bitmap_text_colored(font, wep_text.as_bytes(), w - 270.0, h - 40.0, 1.0, 1.0, [0.95, 0.85, 0.35, 1.0]);
+
+                    // Bottom-center 1-9 Weapon Slots Bar
+                    if let Some(ref sess) = self.game_session {
+                        let slot_w = 24.0f32;
+                        let gap = 4.0f32;
+                        let bar_w = 9.0 * slot_w + 8.0 * gap;
+                        let bar_x = (w - bar_w) * 0.5;
+                        let bar_y = h - 42.0;
+                        for idx in 0..9 {
+                            let sx = bar_x + idx as f32 * (slot_w + gap);
+                            let owned = sess.owned_weapons[idx];
+                            let active = idx == weapon_idx;
+                            let (bg, fg) = if active {
+                                ([0.22, 0.42, 0.68, 0.88], [1.0, 0.92, 0.40, 1.0])
+                            } else if owned {
+                                ([0.05, 0.10, 0.16, 0.75], [0.80, 0.90, 0.95, 1.0])
+                            } else {
+                                ([0.03, 0.04, 0.06, 0.50], [0.35, 0.38, 0.44, 0.70])
+                            };
+                            draw_solid_rect(sx, bar_y, slot_w, 26.0, bg[0], bg[1], bg[2], bg[3]);
+                            let num = format!("{}", idx + 1);
+                            draw_bitmap_text_colored(font, num.as_bytes(), sx + 7.0, bar_y + 6.0, 1.0, 1.0, fg);
+                        }
+                    }
                 }
                 self.draw_console_overlay(w);
                 glDisable(GL_BLEND);

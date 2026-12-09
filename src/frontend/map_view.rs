@@ -173,9 +173,11 @@ pub const WEAPONS: [WeaponDef; 9] = [
 
 #[derive(Clone, Debug)]
 pub struct Projectile {
+    pub weapon_idx: usize,
     pub pos: [f32; 3],
     pub vel: [f32; 3],
     pub gravity: f32,
+    pub bounce: bool,
     pub color: [f32; 3],
     pub ttl: f32,
 }
