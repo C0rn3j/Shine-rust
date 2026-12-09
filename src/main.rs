@@ -4790,6 +4790,9 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     clear_depth,
                                     shine_launcher::rendogl::skeleton::is_player_model(&model.name),
                                     smd.skeleton.as_ref().and_then(|s| s.shipped_hand_flash_range(&model.name)),
+                                    if pass == 1 && smd.rigid_player_preview {
+                                        shine_launcher::rendogl::skeleton::first_person_preview_offset(&model.name, smd.bounds_max)
+                                    } else { [0.0; 3] },
                                 );
                                 static FRAME_CTR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                                 let fnum = FRAME_CTR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

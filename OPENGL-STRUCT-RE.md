@@ -695,7 +695,10 @@ rocket firing. The parser now retains the material name and loads its layer,
 but does not implement the material's behavior. The launcher mesh was loaded
 and submitted in the reported run; its rigid static bounds extend from
 z=-21.50 to -8.49 relative to the camera. Whether that pose is responsible
-for its invisibility is unverified; animated poses remain unsupported.
+for its invisibility is unverified; animated poses remain unsupported. The
+first-person rigid launcher preview now applies a bounded display-only vertical
+offset based on its static bounds. This is a visibility approximation, not a
+recovered animation transform; world instances and model bounds are unchanged.
 
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3

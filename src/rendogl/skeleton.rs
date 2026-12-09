@@ -43,6 +43,27 @@ pub fn is_first_person_weapon_model(name: &[u8]) -> bool {
         b"supersonic/supersonic.smd", b"elektra/elektra.smd"].contains(&name)
 }
 
+/// Display-only correction for the launcher's lowered, unanimated bind pose.
+/// Other models and world-space instances retain their original coordinates.
+pub fn first_person_preview_offset(name: &[u8], bounds_max: [f32; 3]) -> [f32; 3] {
+    let normalized: Vec<u8> = name.iter().map(|b| if *b == b'\\' { b'/' } else { b.to_ascii_lowercase() }).collect();
+    let name = normalized.strip_prefix(b"models/").unwrap_or(&normalized);
+    if name == b"rlauncher/rlauncher.smd" && bounds_max[2].is_finite() {
+        [0.0, 0.0, (-bounds_max[2]).clamp(0.0, 12.0)]
+    } else {
+        [0.0; 3]
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn launcher_preview_offset_is_bounded_and_model_specific() {
+    assert_eq!(first_person_preview_offset(b"Models\\RLauncher\\RLauncher.SMD", [0.0, 0.0, -8.5]), [0.0, 0.0, 8.5]);
+    assert_eq!(first_person_preview_offset(b"level/rlauncher.smd", [0.0, 0.0, -8.5]), [0.0; 3]);
+    assert_eq!(first_person_preview_offset(b"rlauncher/rlauncher.smd", [0.0, 0.0, -100.0]), [0.0, 0.0, 12.0]);
+    assert_eq!(first_person_preview_offset(b"rlauncher/rlauncher.smd", [0.0, 0.0, f32::NAN]), [0.0; 3]);
+}
+
 /// Approximate normal-view entity selection; the original also checks
 /// secondary-view and r_Hand state, neither of which is modeled here.
 pub fn preview_entity_pass(flags: u32, draw_self: bool) -> Option<usize> {
