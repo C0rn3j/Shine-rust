@@ -8,3 +8,5 @@ pub mod music;
 pub mod startup;
 pub mod native_startup;
 pub mod rendogl;
+#[cfg(target_os = "linux")]
+pub mod sdl3_window;

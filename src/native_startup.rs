@@ -2850,7 +2850,7 @@ pub fn run_main_loop<P, C, F>(
     mut clock_seconds: C,
     mut command_handler: F,
 ) where
-    P: FnMut(&mut MainLoopState),
+    P: FnMut(&mut MainLoopState, &mut EngineFrameState),
     C: FnMut() -> f64,
     F: FnMut(&[u8]) -> bool,
 {
@@ -2861,7 +2861,7 @@ pub fn run_main_loop<P, C, F>(
             break;
         }
         iterations += 1;
-        pump_events(loop_state);
+        pump_events(loop_state, engine_state);
         if loop_state.quit_requested {
             break;
         }
@@ -3204,6 +3204,37 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     let _ui_state = update_ui_state_after_movie(!dedicated, 0, false, 0);
     let _sqrt_tables = build_fast_sqrt_tables();
     let _intro_movies = select_intro_movies(&selected_profile, dedicated);
+    #[cfg(target_os = "linux")]
+    {
+        let wants_window = args.iter().any(|arg| arg == b"--window" || arg == b"--sdl3")
+            || (!dedicated && std::path::Path::new("Data").is_dir());
+        if wants_window && !dedicated {
+            let mut engine_state = EngineFrameState {
+                timer: FrameTimer::new(),
+                input_queue: InputEventQueue::default(),
+                command_buffer: Vec::new(),
+                display_mode: VideoDisplayModeState::default(),
+                net_callbacks: Vec::new(),
+                server: ServerFrameState::default(),
+                client: ClientFrameState::default(),
+                mci: MciPlaybackState {
+                    initialized: false,
+                    last_volume: 0.0,
+                    mixer_enabled: false,
+                    min_volume: 0.0,
+                },
+                total_time: 0.0,
+                frame_count: 0,
+                server_active: false,
+                dedicated: false,
+            };
+            if let Err(err) = crate::sdl3_window::run_native_sdl3_window("Shine 2", &mut engine_state) {
+                eprintln!("Shine: SDL3 window error: {err}");
+            } else {
+                return Ok(());
+            }
+        }
+    }
     Err(StartupError::MissingNativeWindowOrGame { profile: name, dedicated })
 }
 
@@ -4044,7 +4075,7 @@ mod tests {
             &mut loop_state,
             &mut engine,
             Some(3),
-            |st| {
+            |st, _| {
                 if st.frames_run == 2 {
                     st.quit_requested = true;
                 }
