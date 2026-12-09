@@ -1999,6 +1999,209 @@ pub fn update_match_state_and_limits(rules: &mut MatchRulesState, server_time: f
     }
 }
 
+/// Server-side entity slot tracked by `ServerRunObjectFrame` (`0x56d80`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ServerObjectEntry {
+    pub active: bool,
+    pub pending_destroy: bool,
+    pub is_primary_owner: bool,
+    pub spawn_time: f32,
+    pub movetype: i32,
+    pub remove_on_ttl: bool,
+    pub think_count: u32,
+}
+
+/// Models `ServerRunObjectFrame` (`0x56d80`): destroys objects marked `pending_destroy`,
+/// clamps `movetype = 0x20` when `server_time - spawn_time > 0.3` (destroying when
+/// `remove_on_ttl` is set), and invokes `think` on surviving non-`remove_on_ttl` objects.
+/// Returns `(destroyed_count, thought_count)`.
+pub fn run_server_object_frame(
+    objects: &mut [ServerObjectEntry],
+    server_time: f32,
+) -> (usize, usize) {
+    let mut destroyed = 0usize;
+    let mut thought = 0usize;
+    for obj in objects.iter_mut() {
+        if !obj.active {
+            continue;
+        }
+        if obj.pending_destroy {
+            obj.active = false;
+            obj.pending_destroy = false;
+            destroyed += 1;
+            continue;
+        }
+        if !obj.is_primary_owner {
+            continue;
+        }
+        if server_time - obj.spawn_time > 0.3f32 {
+            if obj.movetype > 0x20 {
+                obj.movetype = 0x20;
+            }
+            if obj.remove_on_ttl {
+                obj.active = false;
+                destroyed += 1;
+                continue;
+            }
+        }
+        if !obj.remove_on_ttl {
+            obj.think_count = obj.think_count.wrapping_add(1);
+            thought += 1;
+        }
+    }
+    (destroyed, thought)
+}
+
+/// Outcome of `update_client_server_time_from_snapshots` (`0x1a2a0`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SnapshotTimeOutcome {
+    Inactive,
+    WaitingForSignon,
+    EnteredGameState,
+    Updated { extrapolated_warning: bool },
+    InvalidSnapshotPacket,
+}
+
+/// Snapshot-time synchronization state for `ClientUpdateServerTimeFromSnapshots` (`0x1a2a0`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClientSnapshotTiming {
+    pub new_snapshot_received: bool,
+    pub last_packet_valid: bool,
+    pub last_packet_flags: u32,
+    pub last_packet_server_time: f32,
+    pub old_packet_server_time: f32,
+    pub snapshot_server_time: f32,
+    pub prev_snapshot_time: f32,
+    pub server_time_delta: f32,
+    pub cl_nudge: f32,
+    pub real_time: f32,
+    pub time_extrapolated: bool,
+}
+
+impl Default for ClientSnapshotTiming {
+    fn default() -> Self {
+        Self {
+            new_snapshot_received: false,
+            last_packet_valid: true,
+            last_packet_flags: 0,
+            last_packet_server_time: 0.0,
+            old_packet_server_time: 0.0,
+            snapshot_server_time: 0.0,
+            prev_snapshot_time: 0.0,
+            server_time_delta: 0.0,
+            cl_nudge: 0.0,
+            real_time: 0.0,
+            time_extrapolated: false,
+        }
+    }
+}
+
+/// Models `ClientUpdateServerTimeFromSnapshots` (`0x1a2a0`): transitions `game_state` from
+/// `3 -> 4` on the first non-flagged snapshot, clamps `snapshot_server_time` monotonically,
+/// and flags `time_extrapolated` when `last_packet_server_time - 0.01 <= server_time_delta + client_time`.
+pub fn update_client_server_time_from_snapshots(
+    client_mode: i32,
+    game_state: &mut i32,
+    client_time: f32,
+    demo_base_time: &mut f32,
+    timing: &mut ClientSnapshotTiming,
+) -> SnapshotTimeOutcome {
+    if client_mode != 2 {
+        timing.snapshot_server_time = 0.0;
+        return SnapshotTimeOutcome::Inactive;
+    }
+    if *game_state == 3 {
+        if !timing.new_snapshot_received {
+            return SnapshotTimeOutcome::WaitingForSignon;
+        }
+        timing.new_snapshot_received = false;
+        if (timing.last_packet_flags & 1) == 0 {
+            *game_state = 4;
+            timing.prev_snapshot_time = timing.last_packet_server_time;
+            *demo_base_time = timing.last_packet_server_time;
+            timing.server_time_delta = timing.last_packet_server_time - timing.real_time;
+            return SnapshotTimeOutcome::EnteredGameState;
+        }
+        return SnapshotTimeOutcome::WaitingForSignon;
+    }
+    if *game_state == 4 {
+        if !timing.last_packet_valid {
+            return SnapshotTimeOutcome::InvalidSnapshotPacket;
+        }
+        timing.old_packet_server_time = timing.last_packet_server_time;
+        let mut t = (timing.server_time_delta - timing.cl_nudge) + client_time;
+        if t < timing.prev_snapshot_time {
+            t = timing.prev_snapshot_time;
+        }
+        timing.snapshot_server_time = t;
+        timing.prev_snapshot_time = t;
+        let extrapolated_warning =
+            timing.last_packet_server_time - 0.01f32 <= timing.server_time_delta + client_time;
+        if extrapolated_warning {
+            timing.time_extrapolated = true;
+        }
+        return SnapshotTimeOutcome::Updated { extrapolated_warning };
+    }
+    SnapshotTimeOutcome::Inactive
+}
+
+/// Client game frame state tracked by `ClientGameUpdateFrame` (`0xc460`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClientGameState {
+    pub loaded: bool,
+    pub active: bool,
+    pub snapshot_valid: bool,
+    pub disconnect_pending: u32,
+    pub stereo_enabled: bool,
+    pub stereo_separation: f32,
+    pub last_dt: f32,
+    pub frame_count: u32,
+    pub render_passes: u32,
+}
+
+impl Default for ClientGameState {
+    fn default() -> Self {
+        Self {
+            loaded: false,
+            active: false,
+            snapshot_valid: false,
+            disconnect_pending: 0,
+            stereo_enabled: false,
+            stereo_separation: 0.0,
+            last_dt: 0.0,
+            frame_count: 0,
+            render_passes: 0,
+        }
+    }
+}
+
+/// Models `ClientGameUpdateFrame` (`0xc460`): gates `active` on `loaded && game_state == 4
+/// && client_mode == 2 && snapshot_valid`, queues disconnect when `disconnect_pending == 0x1b`,
+/// computes stereo render pass count (`1` or `2`), and increments `frame_count`.
+pub fn update_client_game_frame(
+    state: &mut ClientGameState,
+    client_mode: i32,
+    game_state: i32,
+    dt: f32,
+    command_buffer: &mut Vec<u8>,
+) {
+    state.last_dt = dt;
+    let mut active = state.loaded && game_state == 4 && client_mode == 2;
+    if active && !state.snapshot_valid {
+        active = false;
+    }
+    state.active = active;
+    if !active && client_mode == 2 && state.disconnect_pending == 0x1b {
+        state.disconnect_pending = 0;
+        if !command_buffer.is_empty() && !command_buffer.ends_with(b"\n") {
+            command_buffer.push(b'\n');
+        }
+        command_buffer.extend_from_slice(b"disconnect\n");
+    }
+    state.render_passes = if state.stereo_enabled { 2 } else { 1 };
+    state.frame_count = state.frame_count.wrapping_add(1);
+}
+
 /// Server simulation frame state tracked by `ServerRunFrame` (`0x54430`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ServerFrameState {
@@ -3565,5 +3768,77 @@ mod tests {
         assert!(step.simulated_world);
         assert!(step.published_master_status);
         assert!(server.rules.time_limit_hit);
+    }
+
+    #[test]
+    fn server_object_frame_snapshot_time_and_client_game_match_dll() {
+        let mut objs = vec![
+            ServerObjectEntry {
+                active: true,
+                pending_destroy: true,
+                is_primary_owner: true,
+                spawn_time: 0.0,
+                movetype: 10,
+                remove_on_ttl: false,
+                think_count: 0,
+            },
+            ServerObjectEntry {
+                active: true,
+                pending_destroy: false,
+                is_primary_owner: true,
+                spawn_time: 0.0,
+                movetype: 0x30,
+                remove_on_ttl: true,
+                think_count: 0,
+            },
+            ServerObjectEntry {
+                active: true,
+                pending_destroy: false,
+                is_primary_owner: true,
+                spawn_time: 0.4,
+                movetype: 5,
+                remove_on_ttl: false,
+                think_count: 0,
+            },
+        ];
+        let (destroyed, thought) = run_server_object_frame(&mut objs, 0.5);
+        assert_eq!((destroyed, thought), (2, 1));
+        assert!(!objs[0].active);
+        assert!(!objs[1].active);
+        assert_eq!(objs[1].movetype, 0x20);
+        assert_eq!(objs[2].think_count, 1);
+
+        let mut game_state = 3;
+        let mut demo_base = 0.0;
+        let mut timing = ClientSnapshotTiming {
+            new_snapshot_received: true,
+            last_packet_server_time: 12.0,
+            real_time: 2.0,
+            ..ClientSnapshotTiming::default()
+        };
+        assert_eq!(
+            update_client_server_time_from_snapshots(2, &mut game_state, 2.5, &mut demo_base, &mut timing),
+            SnapshotTimeOutcome::EnteredGameState
+        );
+        assert_eq!((game_state, demo_base, timing.server_time_delta), (4, 12.0, 10.0));
+        assert_eq!(
+            update_client_server_time_from_snapshots(2, &mut game_state, 2.5, &mut demo_base, &mut timing),
+            SnapshotTimeOutcome::Updated { extrapolated_warning: true }
+        );
+        assert_eq!(timing.snapshot_server_time, 12.5);
+
+        let mut cg = ClientGameState {
+            loaded: true,
+            snapshot_valid: false,
+            disconnect_pending: 0x1b,
+            stereo_enabled: true,
+            ..ClientGameState::default()
+        };
+        let mut cmd_buf = Vec::new();
+        update_client_game_frame(&mut cg, 2, 4, 0.016, &mut cmd_buf);
+        assert!(!cg.active);
+        assert_eq!(cg.render_passes, 2);
+        assert_eq!(cg.frame_count, 1);
+        assert_eq!(cmd_buf, b"disconnect\n");
     }
 }

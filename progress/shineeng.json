@@ -1006,7 +1006,31 @@
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::run_client_frame_and_poll_server"],
       "evidence": ["src/native_startup.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"],
-      "notes": "Models ClientRunFrameAndPollServer time advance, 5-strike server timeout disconnect, demo timestamp advance, and frame counter; raw packet parsing and ClientGameUpdateFrame remain unmodeled."
+      "notes": "Models ClientRunFrameAndPollServer time advance, 5-strike server timeout disconnect, demo timestamp advance, and frame counter; raw packet parsing remains unmodeled."
+    },
+    "0x56d80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::run_server_object_frame"],
+      "evidence": ["src/native_startup.rs::server_object_frame_snapshot_time_and_client_game_match_dll"],
+      "notes": "Models ServerRunObjectFrame pending-destroy cleanup, 0.3s TTL movetype clamp (0x20) and removal, and per-object think tick."
+    },
+    "0x1a2a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::update_client_server_time_from_snapshots"],
+      "evidence": ["src/native_startup.rs::server_object_frame_snapshot_time_and_client_game_match_dll"],
+      "notes": "Models ClientUpdateServerTimeFromSnapshots signon state 3->4 transition, monotonic snapshot clock clamping, and 0.01s extrapolation threshold."
+    },
+    "0xc460": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::update_client_game_frame"],
+      "evidence": ["src/native_startup.rs::server_object_frame_snapshot_time_and_client_game_match_dll"],
+      "notes": "Models ClientGameUpdateFrame active gating, 0x1b disconnect command queuing, stereo pass count, and frame counter; ClientGameUpdateScene and ClientRenderFrameLayers remain unmodeled."
     }
   },
   "structs": {}
