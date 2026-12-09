@@ -693,6 +693,8 @@ unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elaps
         }
     }
 
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glBindTexture(GL_TEXTURE_2D, logo.texture.id);
     glBegin(GL_TRIANGLES);
     for &(vi, ti) in &logo.model.faces {
@@ -704,6 +706,7 @@ unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elaps
         }
     }
     glEnd();
+    glDisable(GL_BLEND);
     glDepthFunc(GL_LESS);
     glDisable(GL_TEXTURE_2D);
     glDisable(GL_DEPTH_TEST);
