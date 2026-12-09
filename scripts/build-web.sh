@@ -55,7 +55,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/Bin"
 find "$SHINE_GAME_DIR/Bin" -maxdepth 1 -type f -iname '*.ini' -exec cp -t "$stage/Bin" -- {} +
-flags="-L native=$SDL3_BUILD_DIR -C link-arg=-sLEGACY_GL_EMULATION=1 -C link-arg=-sMIN_WEBGL_VERSION=2 -C link-arg=-sMAX_WEBGL_VERSION=2 -C link-arg=-sALLOW_MEMORY_GROWTH=1 -C link-arg=--preload-file -C link-arg=$stage/Bin@/Bin"
+flags="-L native=$SDL3_BUILD_DIR -C link-arg=-sLEGACY_GL_EMULATION=1 -C link-arg=-sMIN_WEBGL_VERSION=2 -C link-arg=-sMAX_WEBGL_VERSION=2 -C link-arg=-sALLOW_MEMORY_GROWTH=1 -C link-arg=--use-preload-cache -C link-arg=--preload-file -C link-arg=$stage/Bin@/Bin"
 flags="$flags -C link-arg=--js-library -C link-arg=$(pwd)/web/legacy-gl.js"
 # AVI playback and threaded music are disabled on the web.
 for dir in Textures System models Effectors Maps Sounds Scripts BotMaps; do
