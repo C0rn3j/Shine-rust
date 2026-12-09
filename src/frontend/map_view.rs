@@ -146,6 +146,48 @@ pub struct PickupItem {
     pub respawn_timer: f32,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct WeaponDef {
+    pub name: &'static str,
+    pub hand_smd: &'static str,
+    pub fire_interval: f32,
+    pub damage: i32,
+    pub is_projectile: bool,
+    pub projectile_speed: f32,
+    pub projectile_gravity: f32,
+    pub ammo_per_shot: i32,
+    pub color: [f32; 3],
+}
+
+pub const WEAPONS: [WeaponDef; 9] = [
+    WeaponDef { name: "Pistol", hand_smd: "hands/pistol.smd", fire_interval: 0.28, damage: 18, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 0, color: [1.0, 0.85, 0.35] },
+    WeaponDef { name: "MachineGun", hand_smd: "hands/machinegun.smd", fire_interval: 0.10, damage: 12, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.75, 0.25] },
+    WeaponDef { name: "Shotgun", hand_smd: "hands/shotgun.smd", fire_interval: 0.75, damage: 64, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.55, 0.20] },
+    WeaponDef { name: "Grenade Launcher", hand_smd: "hands/glauncher.smd", fire_interval: 0.80, damage: 90, is_projectile: true, projectile_speed: 720.0, projectile_gravity: 800.0, ammo_per_shot: 1, color: [0.35, 0.95, 0.35] },
+    WeaponDef { name: "Rifle", hand_smd: "hands/rifle.smd", fire_interval: 1.05, damage: 100, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.35, 0.85, 1.0] },
+    WeaponDef { name: "Rocket Launcher", hand_smd: "hands/rlauncher.smd", fire_interval: 0.80, damage: 110, is_projectile: true, projectile_speed: 1050.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.35, 0.15] },
+    WeaponDef { name: "HyperBlaster", hand_smd: "hands/hyperblaster.smd", fire_interval: 0.11, damage: 22, is_projectile: true, projectile_speed: 1500.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.25, 0.65, 1.0] },
+    WeaponDef { name: "Elektra", hand_smd: "hands/elektra.smd", fire_interval: 0.14, damage: 26, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.65, 0.85, 1.0] },
+    WeaponDef { name: "Sonic", hand_smd: "hands/supersonic.smd", fire_interval: 1.00, damage: 140, is_projectile: true, projectile_speed: 900.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.95, 0.35, 1.0] },
+];
+
+#[derive(Clone, Debug)]
+pub struct Projectile {
+    pub pos: [f32; 3],
+    pub vel: [f32; 3],
+    pub gravity: f32,
+    pub color: [f32; 3],
+    pub ttl: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct ImpactEffect {
+    pub pos: [f32; 3],
+    pub color: [f32; 3],
+    pub ttl: f32,
+    pub size: f32,
+}
+
 struct LoadedPickupModel {
     mesh: crate::renderer::formats::smd::SmdModelData,
     texture_id: u32,
@@ -166,6 +208,7 @@ pub struct LoadedMap {
     pub hurts: Vec<HurtTrigger>,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
+    hand_models: [Option<LoadedPickupModel>; 9],
 }
 
 impl Drop for LoadedMap {
@@ -542,19 +585,19 @@ fn pickup_spec_for_classname(classname: &str) -> Option<(&'static str, PickupKin
         "item_armor_combat" => Some(("level/armor_kevlar.smd", PickupKind::Armor { amount: 50, max_armor: 150 })),
         "item_armor_body" => Some(("level/armor_titanium.smd", PickupKind::Armor { amount: 100, max_armor: 200 })),
         "weapon_pistol" => Some(("level/pistol.smd", PickupKind::Weapon { weapon_idx: 0, ammo_amount: 12 })),
-        "weapon_shotgun" => Some(("level/shotgun.smd", PickupKind::Weapon { weapon_idx: 1, ammo_amount: 10 })),
-        "weapon_machinegun" => Some(("level/machinegun.smd", PickupKind::Weapon { weapon_idx: 2, ammo_amount: 30 })),
+        "weapon_machinegun" => Some(("level/machinegun.smd", PickupKind::Weapon { weapon_idx: 1, ammo_amount: 30 })),
+        "weapon_shotgun" => Some(("level/shotgun.smd", PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 })),
         "weapon_grenadelauncher" => Some(("level/glauncher.smd", PickupKind::Weapon { weapon_idx: 3, ammo_amount: 10 })),
-        "weapon_rocketlauncher" => Some(("level/rlauncher.smd", PickupKind::Weapon { weapon_idx: 4, ammo_amount: 10 })),
-        "weapon_railgun" | "weapon_rifle" => Some(("level/rifle.smd", PickupKind::Weapon { weapon_idx: 5, ammo_amount: 10 })),
+        "weapon_railgun" | "weapon_rifle" => Some(("level/rifle.smd", PickupKind::Weapon { weapon_idx: 4, ammo_amount: 10 })),
+        "weapon_rocketlauncher" => Some(("level/rlauncher.smd", PickupKind::Weapon { weapon_idx: 5, ammo_amount: 10 })),
         "weapon_hyperblaster" => Some(("level/hyperblaster.smd", PickupKind::Weapon { weapon_idx: 6, ammo_amount: 30 })),
         "weapon_elektra" => Some(("level/elektra.smd", PickupKind::Weapon { weapon_idx: 7, ammo_amount: 20 })),
         "weapon_supersonic" | "weapon_bfg" => Some(("level/supersonic.smd", PickupKind::Weapon { weapon_idx: 8, ammo_amount: 10 })),
-        "ammo_bullets" => Some(("level/ammob1.smd", PickupKind::Ammo { weapon_idx: 2, amount: 30 })),
-        "ammo_shells" => Some(("level/ammob2.smd", PickupKind::Ammo { weapon_idx: 1, amount: 10 })),
-        "ammo_slugs" | "ammo_nails" => Some(("level/ammob3.smd", PickupKind::Ammo { weapon_idx: 5, amount: 10 })),
+        "ammo_bullets" => Some(("level/ammob1.smd", PickupKind::Ammo { weapon_idx: 1, amount: 30 })),
+        "ammo_shells" => Some(("level/ammob2.smd", PickupKind::Ammo { weapon_idx: 2, amount: 10 })),
+        "ammo_slugs" | "ammo_nails" => Some(("level/ammob3.smd", PickupKind::Ammo { weapon_idx: 4, amount: 10 })),
         "ammo_grenades" => Some(("level/gbox.smd", PickupKind::Ammo { weapon_idx: 3, amount: 10 })),
-        "ammo_rockets" => Some(("level/rbox.smd", PickupKind::Ammo { weapon_idx: 4, amount: 10 })),
+        "ammo_rockets" => Some(("level/rbox.smd", PickupKind::Ammo { weapon_idx: 5, amount: 10 })),
         "ammo_cells" => Some(("level/cells.smd", PickupKind::Ammo { weapon_idx: 6, amount: 30 })),
         "item_quad" | "item_fatality" => Some(("level/fatality.smd", PickupKind::Powerup)),
         "item_protector" => Some(("level/protector.smd", PickupKind::Powerup)),
@@ -849,6 +892,43 @@ where
         }
     }
 
+    let mut hand_models: [Option<LoadedPickupModel>; 9] = std::array::from_fn(|_| None);
+    if let Some(d) = data_dir {
+        for (idx, wdef) in WEAPONS.iter().enumerate() {
+            let parts: Vec<&str> = std::iter::once("models")
+                .chain(wdef.hand_smd.split('/'))
+                .collect();
+            let Some(smd_path) = find_relative_file_ci(d, &parts) else {
+                continue;
+            };
+            let Ok(smd_bytes) = std::fs::read(&smd_path) else {
+                continue;
+            };
+            let Ok(mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
+                continue;
+            };
+            let tex_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
+                .map(|tex_name| {
+                    let key = tex_name.to_ascii_lowercase();
+                    if let Some(&cached) = texture_cache.get(&key) {
+                        cached
+                    } else {
+                        let id = upload_texture(&tex_name).unwrap_or(0);
+                        if id != 0 {
+                            owned_textures.push(id);
+                        }
+                        texture_cache.insert(key, id);
+                        id
+                    }
+                })
+                .unwrap_or(0);
+            hand_models[idx] = Some(LoadedPickupModel {
+                mesh,
+                texture_id: tex_id,
+            });
+        }
+    }
+
     let display_name = path
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
@@ -869,6 +949,7 @@ where
         hurts,
         pickup_models,
         pickups,
+        hand_models,
     };
     map.spawn_pos = map.resolve_spawn_feet(raw_spawn);
     map.teleports = teleports
@@ -891,6 +972,36 @@ impl LoadedMap {
 
     pub fn point_solid(&self, point: [f32; 3]) -> bool {
         (self.point_contents(point) & CONTENTS_SOLID_MASK) != 0
+    }
+
+    /// Raycast against solid BSP geometry, returning the first impact point if hit.
+    pub fn trace_ray(&self, start: [f32; 3], dir: [f32; 3], max_dist: f32) -> Option<[f32; 3]> {
+        let step = 8.0f32;
+        let steps = (max_dist / step).ceil().max(1.0) as usize;
+        let mut prev = start;
+        for i in 1..=steps {
+            let d = (i as f32 * step).min(max_dist);
+            let cur = [start[0] + dir[0] * d, start[1] + dir[1] * d, start[2] + dir[2] * d];
+            if self.point_solid(cur) {
+                let mut lo = prev;
+                let mut hi = cur;
+                for _ in 0..5 {
+                    let mid = [
+                        (lo[0] + hi[0]) * 0.5,
+                        (lo[1] + hi[1]) * 0.5,
+                        (lo[2] + hi[2]) * 0.5,
+                    ];
+                    if self.point_solid(mid) {
+                        hi = mid;
+                    } else {
+                        lo = mid;
+                    }
+                }
+                return Some(lo);
+            }
+            prev = cur;
+        }
+        None
     }
 
     fn resolve_spawn_feet(&self, raw: [f32; 3]) -> [f32; 3] {
@@ -1121,6 +1232,10 @@ impl LoadedMap {
         win_w: i32,
         win_h: i32,
         time_sec: f32,
+        active_weapon: usize,
+        recoil_kick: f32,
+        projectiles: &[Projectile],
+        impacts: &[ImpactEffect],
     ) {
         let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
         let near = 2.0f64;
@@ -1245,6 +1360,51 @@ impl LoadedMap {
                 glEnd();
                 glPopMatrix();
             }
+
+            // Pass 5: Projectiles and impact sparks
+            glDisable(GL_TEXTURE_2D);
+            for proj in projectiles {
+                draw_glow_box(proj.pos, 3.0, proj.color[0], proj.color[1], proj.color[2], 1.0);
+            }
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+            glDepthMask(0);
+            for imp in impacts {
+                let alpha = (imp.ttl * 3.0).clamp(0.0, 1.0);
+                draw_glow_box(imp.pos, imp.size, imp.color[0], imp.color[1], imp.color[2], alpha);
+            }
+            glDepthMask(1);
+            glDisable(GL_BLEND);
+
+            // Pass 6: First-person weapon viewmodel
+            if let Some(Some(hand)) = self.hand_models.get(active_weapon) {
+                glClear(GL_DEPTH_BUFFER_BIT);
+                glMatrixMode(GL_MODELVIEW);
+                glLoadIdentity();
+                glRotatef(-90.0, 1.0, 0.0, 0.0);
+                let bob_x = (time_sec * 2.2).cos() * 0.25;
+                let bob_z = (time_sec * 4.4).sin() * 0.25;
+                glTranslatef(2.5 + bob_x, 16.0 - recoil_kick * 3.5, -7.5 + bob_z);
+                glRotatef(recoil_kick * 10.0, 1.0, 0.0, 0.0);
+                if hand.texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, hand.texture_id);
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                    glColor4f(0.65, 0.68, 0.72, 1.0);
+                }
+                glBegin(GL_TRIANGLES);
+                for (verts, uvs) in &hand.mesh.faces {
+                    for k in 0..3 {
+                        let v = hand.mesh.vertices[verts[k] as usize];
+                        let uv = hand.mesh.texcoords[uvs[k] as usize];
+                        glTexCoord2f(uv[0], uv[1]);
+                        glVertex3f(v[0], v[1], v[2]);
+                    }
+                }
+                glEnd();
+            }
         }
     }
 }
@@ -1257,6 +1417,38 @@ unsafe fn draw_surface_base(surf: &LoadedSurface) {
         glVertex3f(v.position[0], v.position[1], v.position[2]);
     }
     glEnd();
+}
+
+unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32) {
+    unsafe {
+        glColor4f(cr, cg, cb, ca);
+        glBegin(GL_TRIANGLES);
+        let pts = [
+            [c[0] - r, c[1] - r, c[2] - r],
+            [c[0] + r, c[1] - r, c[2] - r],
+            [c[0] + r, c[1] + r, c[2] - r],
+            [c[0] - r, c[1] + r, c[2] - r],
+            [c[0] - r, c[1] - r, c[2] + r],
+            [c[0] + r, c[1] - r, c[2] + r],
+            [c[0] + r, c[1] + r, c[2] + r],
+            [c[0] - r, c[1] + r, c[2] + r],
+        ];
+        let tris = [
+            [0, 1, 2], [0, 2, 3],
+            [4, 5, 6], [4, 6, 7],
+            [0, 1, 5], [0, 5, 4],
+            [2, 3, 7], [2, 7, 6],
+            [0, 3, 7], [0, 7, 4],
+            [1, 2, 6], [1, 6, 5],
+        ];
+        for t in tris {
+            for idx in t {
+                let p = pts[idx];
+                glVertex3f(p[0], p[1], p[2]);
+            }
+        }
+        glEnd();
+    }
 }
 
 #[cfg(test)]

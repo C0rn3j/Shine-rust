@@ -1768,6 +1768,13 @@ struct ActiveGameSession {
     health: i32,
     armor: i32,
     active_weapon: usize,
+    owned_weapons: [bool; 9],
+    ammo: [i32; 9],
+    fire_cooldown: f32,
+    recoil_kick: f32,
+    muzzle_flash_timer: f32,
+    projectiles: Vec<super::map_view::Projectile>,
+    impacts: Vec<super::map_view::ImpactEffect>,
     hurt_cooldown: f32,
     teleport_cooldown: f32,
     jumppad_cooldown: f32,
@@ -1808,6 +1815,7 @@ pub struct Sdl3Window {
     cam_pitch: f32,
     keys_held: std::collections::HashSet<u32>,
     mouse_look_dragging: bool,
+    mouse_left_held: bool,
     last_mouse_x: f32,
     last_mouse_y: f32,
 }
@@ -1917,6 +1925,7 @@ impl Sdl3Window {
                 cam_pitch: 0.0,
                 keys_held: std::collections::HashSet::new(),
                 mouse_look_dragging: false,
+                mouse_left_held: false,
                 last_mouse_x: 0.0,
                 last_mouse_y: 0.0,
             })
@@ -1946,6 +1955,7 @@ impl Sdl3Window {
         self.game_session = None;
         self.keys_held.clear();
         self.mouse_look_dragging = false;
+        self.mouse_left_held = false;
         self.set_relative_mouse(false);
         if was_in_game {
             self.music.play(crate::engine::music::FIRST_TRACK, true);
@@ -2006,6 +2016,7 @@ impl Sdl3Window {
                 self.cam_pitch = 0.0;
                 self.keys_held.clear();
                 self.mouse_look_dragging = false;
+                self.mouse_left_held = false;
                 self.selected_button = None;
                 self.welcome_open = false;
                 self.console_open = false;
@@ -2024,6 +2035,13 @@ impl Sdl3Window {
                     health: 100,
                     armor: 0,
                     active_weapon: 0,
+                    owned_weapons: [true, false, false, false, false, false, false, false, false],
+                    ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0],
+                    fire_cooldown: 0.0,
+                    recoil_kick: 0.0,
+                    muzzle_flash_timer: 0.0,
+                    projectiles: Vec::new(),
+                    impacts: Vec::new(),
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -2102,6 +2120,16 @@ impl Sdl3Window {
             };
             if let Some(on) = toggled {
                 self.push_console_line(format!("noclip {}", if on { "ON" } else { "OFF" }));
+            } else {
+                self.push_console_line("Not in a map.".to_string());
+            }
+        } else if lower == "give all" {
+            if let Some(ref mut sess) = self.game_session {
+                sess.owned_weapons = [true; 9];
+                sess.ammo = [999, 200, 50, 50, 50, 50, 200, 100, 50];
+                sess.health = 100;
+                sess.armor = 100;
+                self.push_console_line("Granted all weapons, ammo, health, and armor.".to_string());
             } else {
                 self.push_console_line("Not in a map.".to_string());
             }
@@ -2227,7 +2255,10 @@ impl Sdl3Window {
                     if !self.console_open && self.active_map.is_some() {
                         if let Some(ref mut sess) = self.game_session {
                             if (b'1' as u32..=b'9' as u32).contains(&key) {
-                                sess.active_weapon = (key - b'1' as u32) as usize;
+                                let idx = (key - b'1' as u32) as usize;
+                                if sess.owned_weapons[idx] {
+                                    sess.active_weapon = idx;
+                                }
                             }
                         }
                         self.keys_held.insert(key);
@@ -2259,10 +2290,15 @@ impl Sdl3Window {
                 } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.active_map.is_some() {
                     if let Some(ref mut sess) = self.game_session {
                         let len = HUD_WEAPONS.len();
-                        if raw.wheel.y > 0.0 {
-                            sess.active_weapon = (sess.active_weapon + 1) % len;
-                        } else if raw.wheel.y < 0.0 {
-                            sess.active_weapon = (sess.active_weapon + len - 1) % len;
+                        let step = if raw.wheel.y > 0.0 { 1 } else if raw.wheel.y < 0.0 { len - 1 } else { 0 };
+                        if step != 0 {
+                            for off in 1..=len {
+                                let cand = (sess.active_weapon + off * step) % len;
+                                if sess.owned_weapons[cand] {
+                                    sess.active_weapon = cand;
+                                    break;
+                                }
+                            }
                         }
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.selected_button == Some(0) {
@@ -2277,8 +2313,14 @@ impl Sdl3Window {
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP && self.active_map.is_some() {
                     self.mouse_look_dragging = false;
+                    if raw.button.button == 1 {
+                        self.mouse_left_held = false;
+                    }
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && !self.console_open {
                     self.mouse_look_dragging = true;
+                    if raw.button.button == 1 {
+                        self.mouse_left_held = true;
+                    }
                     self.last_mouse_x = raw.button.x;
                     self.last_mouse_y = raw.button.y;
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
@@ -2622,19 +2664,107 @@ impl Sdl3Window {
                     super::map_view::PickupKind::Armor { amount, max_armor } => {
                         sess.armor = (sess.armor + amount).min(max_armor);
                     }
-                    super::map_view::PickupKind::Weapon { weapon_idx, .. } => {
-                        sess.active_weapon = weapon_idx;
+                    super::map_view::PickupKind::Weapon { weapon_idx, ammo_amount } => {
+                        if weapon_idx < 9 {
+                            sess.owned_weapons[weapon_idx] = true;
+                            sess.ammo[weapon_idx] += ammo_amount;
+                            sess.active_weapon = weapon_idx;
+                        }
                     }
-                    super::map_view::PickupKind::Ammo { .. }
-                    | super::map_view::PickupKind::Powerup => {}
+                    super::map_view::PickupKind::Ammo { weapon_idx, amount } => {
+                        if weapon_idx < 9 {
+                            sess.ammo[weapon_idx] += amount;
+                        }
+                    }
+                    super::map_view::PickupKind::Powerup => {}
                 }
             }
 
-            self.cam_pos = [
+            // Weapon cooldowns, firing, projectiles, and impact sparks
+            sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
+            sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
+            sess.muzzle_flash_timer = (sess.muzzle_flash_timer - dt).max(0.0);
+
+            let eye_pos = [
                 sess.feet_pos[0],
                 sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
             ];
+            if self.mouse_left_held && !self.console_open && sess.fire_cooldown <= 0.0 {
+                let widx = sess.active_weapon.min(super::map_view::WEAPONS.len() - 1);
+                let wdef = super::map_view::WEAPONS[widx];
+                if wdef.ammo_per_shot == 0 || sess.ammo[widx] >= wdef.ammo_per_shot {
+                    if wdef.ammo_per_shot > 0 {
+                        sess.ammo[widx] -= wdef.ammo_per_shot;
+                    }
+                    sess.fire_cooldown = wdef.fire_interval;
+                    sess.recoil_kick = 1.0;
+                    sess.muzzle_flash_timer = 0.06;
+
+                    let pitch_rad = self.cam_pitch.to_radians();
+                    let dir = [
+                        -yaw_rad.sin() * pitch_rad.cos(),
+                        yaw_rad.cos() * pitch_rad.cos(),
+                        pitch_rad.sin(),
+                    ];
+                    if wdef.is_projectile {
+                        sess.projectiles.push(super::map_view::Projectile {
+                            pos: [
+                                eye_pos[0] + dir[0] * 16.0,
+                                eye_pos[1] + dir[1] * 16.0,
+                                eye_pos[2] + dir[2] * 16.0,
+                            ],
+                            vel: [
+                                dir[0] * wdef.projectile_speed,
+                                dir[1] * wdef.projectile_speed,
+                                dir[2] * wdef.projectile_speed,
+                            ],
+                            gravity: wdef.projectile_gravity,
+                            color: wdef.color,
+                            ttl: 4.0,
+                        });
+                    } else if let Some(hit) = map.trace_ray(eye_pos, dir, 4096.0) {
+                        sess.impacts.push(super::map_view::ImpactEffect {
+                            pos: hit,
+                            color: wdef.color,
+                            ttl: 0.35,
+                            size: if widx == 2 { 5.0 } else { 3.5 },
+                        });
+                    }
+                }
+            }
+
+            let mut next_projectiles = Vec::with_capacity(sess.projectiles.len());
+            for mut proj in sess.projectiles.drain(..) {
+                proj.ttl -= dt;
+                if proj.ttl <= 0.0 {
+                    continue;
+                }
+                proj.vel[2] -= proj.gravity * dt;
+                let next_pos = [
+                    proj.pos[0] + proj.vel[0] * dt,
+                    proj.pos[1] + proj.vel[1] * dt,
+                    proj.pos[2] + proj.vel[2] * dt,
+                ];
+                if map.point_solid(next_pos) {
+                    sess.impacts.push(super::map_view::ImpactEffect {
+                        pos: proj.pos,
+                        color: proj.color,
+                        ttl: 0.45,
+                        size: 9.0,
+                    });
+                } else {
+                    proj.pos = next_pos;
+                    next_projectiles.push(proj);
+                }
+            }
+            sess.projectiles = next_projectiles;
+            sess.impacts.retain_mut(|imp| {
+                imp.ttl -= dt;
+                imp.ttl > 0.0
+            });
+
+            self.cam_pos = eye_pos;
             if let Some(msg) = death_msg {
                 self.push_console_line(msg.to_string());
             }
@@ -2667,7 +2797,23 @@ impl Sdl3Window {
         let h = self.height as f32;
         let time_sec = self.start_time.elapsed().as_secs_f32();
         if let Some(ref map) = self.active_map {
-            map.render(self.cam_pos, self.cam_yaw, self.cam_pitch, self.width, self.height, time_sec);
+            let (widx, recoil, projs, imps) = if let Some(sess) = &self.game_session {
+                (sess.active_weapon, sess.recoil_kick, sess.projectiles.as_slice(), sess.impacts.as_slice())
+            } else {
+                (0, 0.0, &[][..], &[][..])
+            };
+            map.render(
+                self.cam_pos,
+                self.cam_yaw,
+                self.cam_pitch,
+                self.width,
+                self.height,
+                time_sec,
+                widx,
+                recoil,
+                projs,
+                imps,
+            );
             unsafe {
                 glDisable(GL_DEPTH_TEST);
                 glMatrixMode(GL_PROJECTION);
@@ -2687,7 +2833,8 @@ impl Sdl3Window {
                 // Top-left mission info
                 draw_solid_rect(8.0, 8.0, (w - 16.0).min(640.0), 42.0, 0.03, 0.05, 0.09, 0.68);
                 if let Some(font) = &self.font {
-                    let (title, mode, skill, bots_n, noclip, health, armor, weapon_idx) = if let Some(ref sess) = self.game_session {
+                    let (title, mode, skill, bots_n, noclip, health, armor, weapon_idx, ammo_cnt, flash) = if let Some(ref sess) = self.game_session {
+                        let widx = sess.active_weapon.min(HUD_WEAPONS.len() - 1);
                         (
                             sess.mission_title.as_str(),
                             sess.task_type.as_str(),
@@ -2696,17 +2843,22 @@ impl Sdl3Window {
                             sess.noclip,
                             sess.health,
                             sess.armor,
-                            sess.active_weapon,
+                            widx,
+                            sess.ammo[widx],
+                            sess.muzzle_flash_timer > 0.0,
                         )
                     } else {
-                        (map.name.as_str(), "Free", 1, 0, false, 100, 0, 0)
+                        (map.name.as_str(), "Free", 1, 0, false, 100, 0, 0, 999, false)
                     };
+                    if flash {
+                        draw_solid_rect(cx - 10.0, cy - 10.0, 20.0, 20.0, 1.0, 0.85, 0.35, 0.25);
+                    }
                     let line1 = format!(
                         "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  Pos ({:.0}, {:.0}, {:.0})",
                         if noclip { "NOCLIP" } else { "WALK" },
                         self.cam_pos[0], self.cam_pos[1], self.cam_pos[2]
                     );
-                    let line2 = "WASD + Space: Move/Jump  |  Mouse: Look  |  1-9/Wheel: Weapon  |  ~/F1: Console  |  ESC: Menu";
+                    let line2 = "WASD + Space: Move/Jump  |  LMB: Fire  |  1-9/Wheel: Weapon  |  ~/F1: Console  |  ESC: Menu";
                     draw_bitmap_text(font, line1.as_bytes(), 16.0, 14.0, 1.0, 1.0);
                     draw_bitmap_text(font, line2.as_bytes(), 16.0, 32.0, 1.0, 1.0);
 
@@ -2715,11 +2867,12 @@ impl Sdl3Window {
                     let hp_text = format!("HP: {health:3}   ARMOR: {armor:3}");
                     draw_bitmap_text_colored(font, hp_text.as_bytes(), 22.0, h - 40.0, 1.0, 1.0, [0.30, 0.95, 0.45, 1.0]);
 
-                    // Bottom-right Weapon HUD
+                    // Bottom-right Weapon & Ammo HUD
                     let wep = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
-                    draw_solid_rect(w - 232.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
-                    let wep_text = format!("[{}] {}", weapon_idx + 1, wep);
-                    draw_bitmap_text_colored(font, wep_text.as_bytes(), w - 222.0, h - 40.0, 1.0, 1.0, [0.95, 0.85, 0.35, 1.0]);
+                    draw_solid_rect(w - 282.0, h - 54.0, 270.0, 42.0, 0.03, 0.05, 0.09, 0.72);
+                    let ammo_str = if weapon_idx == 0 { "INF".to_string() } else { format!("{ammo_cnt:3}") };
+                    let wep_text = format!("[{}] {}  ({})", weapon_idx + 1, wep, ammo_str);
+                    draw_bitmap_text_colored(font, wep_text.as_bytes(), w - 270.0, h - 40.0, 1.0, 1.0, [0.95, 0.85, 0.35, 1.0]);
                 }
                 self.draw_console_overlay(w);
                 glDisable(GL_BLEND);
