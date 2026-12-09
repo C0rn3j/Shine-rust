@@ -4659,21 +4659,21 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 }
                                 model.slv_lightmaps.clear();
                             }
-                            let mut sequence_changed = false;
                             for (material, sequence) in model.slv_material_handles.iter_mut().zip(&model.slv_sequences) {
                                 if let (Some(material), Some((frames, seconds))) = (material, sequence) {
                                     if let Some(frame) = shine_launcher::rendogl::resource::wall_sequence_frame(render_time, *seconds, frames.len()) {
                                         let (id, w, h) = frames[frame];
                                         if (material.0, material.1, material.2) != (id, w, h) {
                                             (material.0, material.1, material.2) = (id, w, h);
-                                            sequence_changed = true;
                                         }
                                     }
                                 }
                             }
-                            if sequence_changed { context.invalidate_slv_preview(); }
+                            let animated = model.slv_sequences.iter().zip(&model.slv_material_handles)
+                                .map(|(sequence, material)| shine_launcher::rendogl::slv_geometry::use_animated_wall_pass(material.is_some(), sequence.is_some()))
+                                .collect::<Vec<_>>();
                             if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
-                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_material_handles, &model.slv_invisible_materials,
+                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_material_handles, &model.slv_invisible_materials, &animated,
                                 &model.slv_lightmap_handles) {
                                 log(&format!("Rust renderer: SLV preview failed: {error}"));
                             } else {

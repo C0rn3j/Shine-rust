@@ -143,7 +143,7 @@ For a limited fixed-flare script, the wall layers render without the flare;
 the omitted effect is logged.
 Some lightmapped numbered wall sequences animate using the scene clock when
 all frames load; otherwise they fall back to their first frame. Timing and
-display-list rebuilding are experimental; unsupported layers still prevent
+the separate animated draw pass are experimental; unsupported layers still prevent
 recognition. The monitor form retains its approximate environment overlay.
 
 Set `SHINE_SMD_SKELETON=1` to replace supported SMD player entity meshes with a

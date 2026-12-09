@@ -478,8 +478,9 @@ implemented.
 The numbered sequence loader (`0x2003f840`) parses the first and last frame
 numbers and loads them ascending from the first. The preview recognizes a
 bounded lightmap-then-diffuse sequence form and selects loaded frames using
-the scene clock; if any frame is unavailable it keeps the first. This timing,
-clock origin, display-list rebuilding cost and runtime behavior are not verified.
+the scene clock; if any frame is unavailable it keeps the first. Animated
+surfaces are drawn separately from the static display list. This timing,
+clock origin, pass ordering, performance and runtime behavior are not verified.
 The extracted `TeleDownN02` script and its first
 `T14/tlpr01b0` texture were checked offline, not against runtime output.
 The extracted `tablo1` script and `scifi/stab1` source were also checked;

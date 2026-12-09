@@ -141,6 +141,12 @@ pub fn preview_wall_color(vertex_color: [u8; 4], scripted_identity: bool) -> [u8
     if scripted_identity { [255; 4] } else { vertex_color }
 }
 
+/// Only move a material out of the static preview list when its animated
+/// frames and drawable base material are both available.
+pub fn use_animated_wall_pass(has_material: bool, has_frames: bool) -> bool {
+    has_material && has_frames
+}
+
 fn word(b: &[u8], offset: usize) -> u32 {
     u32::from_le_bytes(b[offset..offset + 4].try_into().unwrap())
 }
@@ -401,6 +407,14 @@ mod tests {
     fn scripted_identity_color_does_not_tint_or_weaken_mask() {
         assert_eq!(preview_wall_color([17, 40, 80, 3], true), [255; 4]);
         assert_eq!(preview_wall_color([17, 40, 80, 3], false), [17, 40, 80, 3]);
+    }
+
+    #[test]
+    fn animated_wall_pass_requires_material_and_frames() {
+        assert!(use_animated_wall_pass(true, true));
+        assert!(!use_animated_wall_pass(false, true));
+        assert!(!use_animated_wall_pass(true, false));
+        assert!(!use_animated_wall_pass(false, false));
     }
 
     #[test]
