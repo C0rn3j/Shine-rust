@@ -105,17 +105,29 @@ pub fn sample_track(track: &BoneTrack, frame: u16, next_frame: u16, fraction: f3
     if !fraction.is_finite() || !(0.0..=1.0).contains(&fraction) || !scale.is_finite() || track.keys.is_empty() {
         return None;
     }
-    // Duplicate frame semantics have not been established.
-    let mut seen = std::collections::HashSet::with_capacity(track.keys.len());
-    if track.keys.iter().any(|k| !seen.insert(k.frame)) {
-        return None;
+    // Frame indices are u16. A fixed bitset avoids a heap allocation for each
+    // bone on every draw while still rejecting duplicate frames anywhere in
+    // the track, even after both requested frames.
+    let mut seen = [0u64; 1024];
+    let mut current: Option<&KeyFrame> = None;
+    let mut next: Option<&KeyFrame> = None;
+    for key in &track.keys {
+        let word = key.frame as usize / 64;
+        let bit = 1u64 << (key.frame % 64);
+        if seen[word] & bit != 0 { return None; }
+        seen[word] |= bit;
+        if key.frame <= frame && current.is_none_or(|old| key.frame > old.frame) {
+            current = Some(key);
+        }
+        if key.frame <= next_frame && next.is_none_or(|old| key.frame > old.frame) {
+            next = Some(key);
+        }
     }
-    let slot = |frame| {
-        track.keys.iter().filter(|k| k.frame <= frame).max_by_key(|k| k.frame)
-            .map_or(Some(([0.0; 3], [0.0; 3])), |key| key.renderer_components(scale))
+    let slot = |key: Option<&KeyFrame>| {
+        key.map_or(Some(([0.0; 3], [0.0; 3])), |key| key.renderer_components(scale))
     };
-    let (a_rot, a_pos) = slot(frame)?;
-    let (b_rot, b_pos) = slot(next_frame)?;
+    let (a_rot, a_pos) = slot(current)?;
+    let (b_rot, b_pos) = slot(next)?;
     let mut rotation = [0.0; 3];
     let mut translation = [0.0; 3];
     for i in 0..3 {
@@ -142,6 +154,18 @@ fn sparse_track_samples_adjacent_filled_slots_and_wraps_angles() {
     assert_eq!(pos[0], 180.);
     track.keys.push(key(5, 1.));
     assert!(sample_track(&track, 4, 5, 0.5, 1.).is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn sparse_sampling_accepts_unordered_keys_and_rejects_late_duplicates() {
+    let key = |frame, x: f32| KeyFrame { frame, flags: 0, rotation: [0.; 3], translation: [0., 0., -x] };
+    let mut track = BoneTrack { bone_name: b"bone".to_vec(),
+        keys: vec![key(u16::MAX, 30.), key(8, 8.), key(1, 1.), key(4, 4.)] };
+    assert_eq!(sample_track(&track, 5, 2, 0.5, 1.).unwrap().1[0], 2.5);
+    assert_eq!(sample_track(&track, u16::MAX, u16::MAX, 0., 1.).unwrap().1[0], 30.);
+    track.keys.push(key(u16::MAX, 31.));
+    assert!(sample_track(&track, 1, 2, 0., 1.).is_none());
 }
 
 #[cfg(test)]
