@@ -444,7 +444,7 @@ unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], mut x: f32, y: f32, s
             x += 5.0 * scale_x;
             continue;
         }
-        let Some(idx) = ch.checked_sub(32).map(usize::from) else {
+        let Some(idx) = ch.checked_sub(33).map(usize::from) else {
             x += 5.0 * scale_x;
             continue;
         };
