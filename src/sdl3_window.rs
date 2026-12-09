@@ -1,11 +1,13 @@
 //! Linux SDL3 window, OpenGL context, and event pump for `ShineNative`.
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
+use std::path::Path;
 use std::time::Instant;
 
 use crate::native_startup::{
     EngineFrameState, InputEventQueue, MainLoopState, QueuedInputEvent, run_main_loop,
 };
+use crate::rendogl::resource::load_named_texture_source;
 
 const SDL_INIT_VIDEO: u32 = 0x0000_0020;
 const SDL_WINDOW_FULLSCREEN: u64 = 0x0000_0000_0000_0001;
@@ -31,6 +33,18 @@ const SDL_EVENT_MOUSE_WHEEL: u32 = 0x403;
 const SDLK_ESCAPE: u32 = 0x1b;
 const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
 const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
+const GL_QUADS: u32 = 0x0007;
+const GL_TEXTURE_2D: u32 = 0x0DE1;
+const GL_BLEND: u32 = 0x0BE2;
+const GL_SRC_ALPHA: u32 = 0x0302;
+const GL_ONE_MINUS_SRC_ALPHA: u32 = 0x0303;
+const GL_RGBA: u32 = 0x1908;
+const GL_UNSIGNED_BYTE: u32 = 0x1401;
+const GL_TEXTURE_MIN_FILTER: u32 = 0x2801;
+const GL_TEXTURE_MAG_FILTER: u32 = 0x2800;
+const GL_LINEAR: i32 = 0x2601;
+const GL_MODELVIEW: u32 = 0x1700;
+const GL_PROJECTION: u32 = 0x1701;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -127,6 +141,32 @@ extern "C" {
     fn glViewport(x: c_int, y: c_int, width: c_int, height: c_int);
     fn glClearColor(red: f32, green: f32, blue: f32, alpha: f32);
     fn glClear(mask: u32);
+    fn glGenTextures(n: c_int, textures: *mut u32);
+    fn glDeleteTextures(n: c_int, textures: *const u32);
+    fn glBindTexture(target: u32, texture: u32);
+    fn glTexParameteri(target: u32, pname: u32, param: c_int);
+    fn glTexImage2D(
+        target: u32,
+        level: c_int,
+        internalformat: c_int,
+        width: c_int,
+        height: c_int,
+        border: c_int,
+        format: u32,
+        r#type: u32,
+        pixels: *const c_void,
+    );
+    fn glEnable(cap: u32);
+    fn glDisable(cap: u32);
+    fn glBlendFunc(sfactor: u32, dfactor: u32);
+    fn glMatrixMode(mode: u32);
+    fn glLoadIdentity();
+    fn glOrtho(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
+    fn glBegin(mode: u32);
+    fn glEnd();
+    fn glTexCoord2f(s: f32, t: f32);
+    fn glVertex2f(x: f32, y: f32);
+    fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32);
 }
 
 fn sdl_error_string() -> String {
@@ -214,10 +254,61 @@ pub fn apply_sdl3_event(
     }
 }
 
+struct GlTexture {
+    id: u32,
+    width: u32,
+    height: u32,
+}
+
+fn find_textures_dir() -> Option<std::path::PathBuf> {
+    for candidate in ["Data/Textures", "../Data/Textures"] {
+        let path = Path::new(candidate);
+        if path.is_dir() {
+            return Some(path.to_path_buf());
+        }
+    }
+    None
+}
+
+fn upload_rgba_texture(textures_dir: &Path, name: &[u8]) -> Option<GlTexture> {
+    const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
+    const TEXTURE_LIMIT: usize = 4 * 1024 * 1024;
+    let tex = load_named_texture_source(textures_dir, name, ARCHIVE_LIMIT, TEXTURE_LIMIT).ok()?;
+    let mut id = 0u32;
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 {
+            return None;
+        }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexImage2D(
+            GL_TEXTURE_2D,
+            0,
+            GL_RGBA as c_int,
+            tex.width as c_int,
+            tex.height as c_int,
+            0,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+            tex.pixels.as_ptr().cast(),
+        );
+    }
+    Some(GlTexture {
+        id,
+        width: tex.width,
+        height: tex.height,
+    })
+}
+
 /// Owned SDL3 window and OpenGL context on Linux.
 pub struct Sdl3Window {
     window: *mut c_void,
     gl_context: *mut c_void,
+    width: i32,
+    height: i32,
+    backdrop: Option<GlTexture>,
 }
 
 impl Sdl3Window {
@@ -229,6 +320,8 @@ impl Sdl3Window {
         depth_bits: i32,
         stencil_bits: i32,
     ) -> Result<Self, String> {
+        let width = width.max(512);
+        let height = height.max(384);
         let title_c = CString::new(title).map_err(|_| "invalid window title".to_string())?;
         unsafe {
             if !SDL_Init(SDL_INIT_VIDEO) {
@@ -241,7 +334,7 @@ impl Sdl3Window {
             if fullscreen {
                 flags |= SDL_WINDOW_FULLSCREEN;
             }
-            let window = SDL_CreateWindow(title_c.as_ptr(), width.max(512), height.max(384), flags);
+            let window = SDL_CreateWindow(title_c.as_ptr(), width, height, flags);
             if window.is_null() {
                 let err = sdl_error_string();
                 SDL_Quit();
@@ -255,8 +348,19 @@ impl Sdl3Window {
                 return Err(format!("SDL_GL_CreateContext failed: {err}"));
             }
             SDL_GL_SetSwapInterval(1);
-            glViewport(0, 0, width.max(512), height.max(384));
-            Ok(Self { window, gl_context })
+            glViewport(0, 0, width, height);
+            let backdrop = find_textures_dir().and_then(|dir| {
+                upload_rgba_texture(&dir, b"Interface2/DeskLogo")
+                    .or_else(|| upload_rgba_texture(&dir, b"interface2/hired_menu"))
+                    .or_else(|| upload_rgba_texture(&dir, b"T00/notex"))
+            });
+            Ok(Self {
+                window,
+                gl_context,
+                width,
+                height,
+                backdrop,
+            })
         }
     }
 
@@ -274,9 +378,47 @@ impl Sdl3Window {
     }
 
     pub fn clear_and_swap(&self) {
+        let w = self.width as f32;
+        let h = self.height as f32;
         unsafe {
-            glClearColor(0.05, 0.08, 0.12, 1.0);
+            glClearColor(0.03, 0.04, 0.06, 1.0);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+            glMatrixMode(GL_PROJECTION);
+            glLoadIdentity();
+            glOrtho(0.0, f64::from(w), f64::from(h), 0.0, -1.0, 1.0);
+            glMatrixMode(GL_MODELVIEW);
+            glLoadIdentity();
+
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+            if let Some(tex) = &self.backdrop {
+                let scale = (w / tex.width as f32).min(h / tex.height as f32).min(1.0);
+                let draw_w = tex.width as f32 * scale;
+                let draw_h = tex.height as f32 * scale;
+                let x0 = (w - draw_w) * 0.5;
+                let y0 = (h - draw_h) * 0.5;
+                let x1 = x0 + draw_w;
+                let y1 = y0 + draw_h;
+
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, tex.id);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                glBegin(GL_QUADS);
+                glTexCoord2f(0.0, 0.0);
+                glVertex2f(x0, y0);
+                glTexCoord2f(1.0, 0.0);
+                glVertex2f(x1, y0);
+                glTexCoord2f(1.0, 1.0);
+                glVertex2f(x1, y1);
+                glTexCoord2f(0.0, 1.0);
+                glVertex2f(x0, y1);
+                glEnd();
+                glDisable(GL_TEXTURE_2D);
+            }
+
+            glDisable(GL_BLEND);
             SDL_GL_SwapWindow(self.window);
         }
     }
@@ -285,6 +427,9 @@ impl Sdl3Window {
 impl Drop for Sdl3Window {
     fn drop(&mut self) {
         unsafe {
+            if let Some(tex) = &self.backdrop {
+                glDeleteTextures(1, &tex.id);
+            }
             if !self.gl_context.is_null() {
                 SDL_GL_DestroyContext(self.gl_context);
             }
