@@ -307,6 +307,39 @@ struct SubWindowRect {
     title: Vec<u8>,
 }
 
+struct SingleMission {
+    map: String,
+    desc_map: String,
+    task_type: String,
+    description: String,
+    bots: [Vec<String>; 4],
+}
+
+struct SinglePlayerLayout {
+    mission_label_x: f32,
+    mission_label_y: f32,
+    mission_label: Vec<u8>,
+    preview_x: f32,
+    preview_y: f32,
+    name_x: f32,
+    name_y: f32,
+    type_x: f32,
+    type_y: f32,
+    skill_label_x: f32,
+    skill_label_y: f32,
+    skill_label: Vec<u8>,
+    skill_x: f32,
+    skill_y: f32,
+    skill_w: f32,
+    desc_x: f32,
+    desc_y: f32,
+    desc_w: f32,
+    prev_btn: MenuButton,
+    next_btn: MenuButton,
+    start_btn: MenuButton,
+    close_btn: MenuButton,
+}
+
 struct MenuLayout {
     win_x: f32,
     win_y: f32,
@@ -317,12 +350,14 @@ struct MenuLayout {
     console_button: MenuButton,
     sub_windows: [SubWindowRect; 5],
     settings_buttons: Vec<MenuButton>,
+    single_player: SinglePlayerLayout,
 }
 
 struct SubMenuData {
     maps: Vec<String>,
-    selected_map: usize,
-    map_scroll: usize,
+    missions: Vec<SingleMission>,
+    selected_mission: usize,
+    bot_skill: usize,
     bot_names: Vec<String>,
     demos: Vec<String>,
     profiles: Vec<String>,
@@ -389,10 +424,26 @@ fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         .map(|v| String::from_utf8_lossy(v).into_owned())
         .unwrap_or_else(|| "English".to_string());
 
+    let scripts_dir = find_data_subdir("Scripts");
+    let mut missions = parse_single_missions(scripts_dir.as_deref());
+    if missions.is_empty() {
+        for map_file in &maps {
+            let map = map_file.strip_suffix(".slv").or_else(|| map_file.strip_suffix(".SLV")).unwrap_or(map_file).to_string();
+            missions.push(SingleMission {
+                map: map.clone(),
+                desc_map: map,
+                task_type: "Deathmatch".to_string(),
+                description: String::new(),
+                bots: Default::default(),
+            });
+        }
+    }
+
     SubMenuData {
         maps,
-        selected_map: 0,
-        map_scroll: 0,
+        missions,
+        selected_mission: 0,
+        bot_skill: 1,
         bot_names,
         demos,
         profiles,
@@ -402,6 +453,139 @@ fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         fullscreen,
         status_line: String::new(),
     }
+}
+
+fn read_script_file_ci(scripts_dir: &Path, filename: &str) -> Option<Vec<u8>> {
+    let direct = scripts_dir.join(filename);
+    if let Ok(bytes) = std::fs::read(&direct) {
+        return Some(bytes);
+    }
+    let target = filename.trim();
+    let Ok(entries) = std::fs::read_dir(scripts_dir) else { return None };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.eq_ignore_ascii_case(target) {
+            return std::fs::read(entry.path()).ok();
+        }
+    }
+    None
+}
+
+fn extract_quoted_or_eq(line: &str) -> Option<&str> {
+    if let Some(q1) = line.find('\'') {
+        let rest = &line[q1 + 1..];
+        if let Some(q2) = rest.find('\'') {
+            return Some(&rest[..q2]);
+        }
+    }
+    if let Some(eq) = line.find('=') {
+        return Some(line[eq + 1..].trim());
+    }
+    None
+}
+
+fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
+    let Some(dir) = scripts_dir else { return Vec::new() };
+    let Some(bytes) = read_script_file_ci(dir, "SingleRules.scr") else { return Vec::new() };
+    let text = String::from_utf8_lossy(&bytes);
+    let mut missions = Vec::new();
+    let mut current: Option<SingleMission> = None;
+
+    for raw_line in text.lines() {
+        let line = raw_line.split("//").next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        if let Some(_rest) = line.strip_prefix(".Task") {
+            current = Some(SingleMission {
+                map: String::new(),
+                desc_map: String::new(),
+                task_type: "Deathmatch".to_string(),
+                description: String::new(),
+                bots: Default::default(),
+            });
+            continue;
+        }
+        if let Some(m) = &mut current {
+            if line == "}" {
+                if !m.map.is_empty() {
+                    if m.desc_map.is_empty() {
+                        m.desc_map = m.map.clone();
+                    }
+                    missions.push(current.take().unwrap());
+                } else {
+                    current = None;
+                }
+                continue;
+            }
+            if let Some(rest) = line.strip_prefix("Description") {
+                if let Some(file) = extract_quoted_or_eq(rest) {
+                    if let Some(desc_bytes) = read_script_file_ci(dir, file) {
+                        m.description = String::from_utf8_lossy(&desc_bytes)
+                            .replace('\r', "")
+                            .trim()
+                            .to_string();
+                    }
+                }
+            } else if let Some(rest) = line.strip_prefix("TaskType") {
+                if let Some(tt) = extract_quoted_or_eq(rest) {
+                    m.task_type = tt.to_string();
+                }
+            } else if let Some(rest) = line.strip_prefix("Map") {
+                if let Some(map) = extract_quoted_or_eq(rest) {
+                    m.map = map.to_string();
+                }
+            } else if let Some(rest) = line.strip_prefix("DescMap") {
+                if let Some(dm) = extract_quoted_or_eq(rest) {
+                    m.desc_map = dm.to_string();
+                }
+            } else if let Some(rest) = line.strip_prefix("BotEasy") {
+                if let Some(b) = extract_quoted_or_eq(rest) {
+                    m.bots[0].push(b.to_string());
+                }
+            } else if let Some(rest) = line.strip_prefix("BotMedium") {
+                if let Some(b) = extract_quoted_or_eq(rest) {
+                    m.bots[1].push(b.to_string());
+                }
+            } else if let Some(rest) = line.strip_prefix("BotHard") {
+                if let Some(b) = extract_quoted_or_eq(rest) {
+                    m.bots[2].push(b.to_string());
+                }
+            } else if let Some(rest) = line.strip_prefix("BotImpossible") {
+                if let Some(b) = extract_quoted_or_eq(rest) {
+                    m.bots[3].push(b.to_string());
+                }
+            }
+        }
+    }
+    missions
+}
+
+fn wrap_text_lines(text: &str, max_chars: usize) -> Vec<String> {
+    let mut lines = Vec::new();
+    for para in text.lines() {
+        let trimmed = para.trim();
+        if trimmed.is_empty() {
+            lines.push(String::new());
+            continue;
+        }
+        let mut cur = String::new();
+        for word in trimmed.split_whitespace() {
+            if cur.is_empty() {
+                cur.push_str(word);
+            } else if cur.len() + 1 + word.len() <= max_chars {
+                cur.push(' ');
+                cur.push_str(word);
+            } else {
+                lines.push(cur);
+                cur = word.to_string();
+            }
+        }
+        if !cur.is_empty() {
+            lines.push(cur);
+        }
+    }
+    lines
 }
 
 fn find_data_subdir(sub: &str) -> Option<PathBuf> {
@@ -496,6 +680,49 @@ fn load_menu_layout() -> MenuLayout {
         is_quit: false,
     };
 
+    let sg_win = &sub_windows[0];
+    let sg_btn = |sec: &[u8], fallback: &[u8], fx: i32, fy: i32, fw: i32, fh: i32| MenuButton {
+        x: sg_win.x + parse_ini_i32(&cfg, sec, b"X", fx) as f32,
+        y: sg_win.y + 24.0 + parse_ini_i32(&cfg, sec, b"Y", fy) as f32,
+        w: parse_ini_i32(&cfg, sec, b"W", fw) as f32,
+        h: parse_ini_i32(&cfg, sec, b"H", fh) as f32,
+        label: cfg.get(sec, b"Text").unwrap_or(fallback).to_vec(),
+        is_quit: false,
+    };
+    let close_w = parse_ini_i32(&cfg, b"Standart", b"CloseW", 60) as f32;
+    let close_x_off = parse_ini_i32(&cfg, b"Standart", b"CloseX", 71) as f32;
+    let single_player = SinglePlayerLayout {
+        mission_label_x: sg_win.x + parse_ini_i32(&cfg, b"MM", b"X", 10) as f32,
+        mission_label_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MM", b"Y", 0) as f32,
+        mission_label: cfg.get(b"MM", b"Text").unwrap_or(b"Mission").to_vec(),
+        preview_x: sg_win.x + parse_ini_i32(&cfg, b"MP", b"X", 10) as f32,
+        preview_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MP", b"Y", 20) as f32,
+        name_x: sg_win.x + parse_ini_i32(&cfg, b"MN", b"X", 120) as f32,
+        name_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MN", b"Y", 20) as f32,
+        type_x: sg_win.x + parse_ini_i32(&cfg, b"MA", b"X", 100) as f32,
+        type_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MA", b"Y", 40) as f32,
+        skill_label_x: sg_win.x + parse_ini_i32(&cfg, b"GL", b"X", 320) as f32,
+        skill_label_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"GL", b"Y", 0) as f32,
+        skill_label: cfg.get(b"GL", b"Text").unwrap_or(b"Bot Skill").to_vec(),
+        skill_x: sg_win.x + parse_ini_i32(&cfg, b"GLRB", b"X", 320) as f32,
+        skill_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"GLRB", b"Y", 15) as f32,
+        skill_w: parse_ini_i32(&cfg, b"GLRB", b"W", 100) as f32,
+        desc_x: sg_win.x + parse_ini_i32(&cfg, b"MMiss", b"X", 10) as f32,
+        desc_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MMiss", b"Y", 120) as f32,
+        desc_w: parse_ini_i32(&cfg, b"MMiss", b"W", 460) as f32,
+        prev_btn: sg_btn(b"PM", b"Previous", 10, 335, 150, 21),
+        next_btn: sg_btn(b"NM", b"Next", 170, 335, 150, 21),
+        start_btn: sg_btn(b"SGSB", b"Start", 10, 370, 400, 21),
+        close_btn: MenuButton {
+            x: sg_win.x + sg_win.w - close_x_off,
+            y: sg_win.y + sg_win.h - 27.0,
+            w: close_w,
+            h: 21.0,
+            label: b"Close".to_vec(),
+            is_quit: false,
+        },
+    };
+
     MenuLayout {
         win_x,
         win_y,
@@ -506,6 +733,7 @@ fn load_menu_layout() -> MenuLayout {
         console_button,
         sub_windows,
         settings_buttons,
+        single_player,
     }
 }
 
@@ -833,6 +1061,8 @@ pub struct Sdl3Window {
     clouds: Option<GlTexture>,
     backdrop: Option<GlTexture>,
     desk_logo_3d: Option<DeskLogo3D>,
+    textures_dir: Option<PathBuf>,
+    mission_preview: Option<GlTexture>,
     font: Option<BitmapFont>,
     layout: MenuLayout,
     sub_menu: SubMenuData,
@@ -908,6 +1138,8 @@ impl Sdl3Window {
                 clouds,
                 backdrop,
                 desk_logo_3d,
+                textures_dir: tex_dir,
+                mission_preview: None,
                 font,
                 layout: load_menu_layout(),
                 sub_menu: load_sub_menu_data(fullscreen),
@@ -1031,11 +1263,14 @@ impl Sdl3Window {
                         continue;
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.selected_button == Some(0) {
-                    let max_scroll = self.sub_menu.maps.len().saturating_sub(10);
-                    if raw.wheel.y < 0.0 && self.sub_menu.map_scroll < max_scroll {
-                        self.sub_menu.map_scroll += 1;
-                    } else if raw.wheel.y > 0.0 && self.sub_menu.map_scroll > 0 {
-                        self.sub_menu.map_scroll -= 1;
+                    let count = self.sub_menu.missions.len();
+                    if count > 0 {
+                        if raw.wheel.y < 0.0 {
+                            self.sub_menu.selected_mission = (self.sub_menu.selected_mission + 1) % count;
+                        } else if raw.wheel.y > 0.0 {
+                            self.sub_menu.selected_mission = (self.sub_menu.selected_mission + count - 1) % count;
+                        }
+                        self.refresh_mission_preview();
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
                     let vx = raw.button.x * sx;
@@ -1059,10 +1294,40 @@ impl Sdl3Window {
                             self.selected_button = Some(idx);
                             self.settings_sub = None;
                             self.sub_menu.status_line.clear();
+                            if idx == 0 {
+                                self.refresh_mission_preview();
+                            }
                         }
                     }
                 }
                 apply_sdl3_event(&raw, loop_state, &mut engine_state.input_queue);
+            }
+        }
+    }
+
+    fn refresh_mission_preview(&mut self) {
+        if let Some(old) = self.mission_preview.take() {
+            unsafe {
+                glDeleteTextures(1, &old.id);
+            }
+        }
+        let Some(tex_dir) = self.textures_dir.as_deref() else { return };
+        let Some(mission) = self.sub_menu.missions.get(self.sub_menu.selected_mission) else { return };
+        let mut candidates = Vec::new();
+        let lower_map = mission.map.to_ascii_lowercase();
+        candidates.push(format!("interface/lev{lower_map}"));
+        if lower_map == "dem_dom" {
+            candidates.push("interface/levdem".to_string());
+        } else if lower_map == "tmm_ctf" || lower_map == "tmm_dom" {
+            candidates.push("interface/levtmm".to_string());
+        } else if lower_map == "run_ctf" {
+            candidates.push("interface/levblade".to_string());
+        }
+        candidates.push("interface/nomap".to_string());
+        for cand in candidates {
+            if let Some(tex) = upload_rgba_texture(tex_dir, cand.as_bytes(), false) {
+                self.mission_preview = Some(tex);
+                return;
             }
         }
     }
@@ -1090,22 +1355,34 @@ impl Sdl3Window {
         }
         match active {
             0 => {
-                // Single Player map list + Start button ([SGWnd])
-                for row in 0..14usize {
-                    let ry = py + 32.0 + row as f32 * 22.0;
-                    if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= ry && vy <= ry + 20.0 {
-                        let idx = self.sub_menu.map_scroll + row;
-                        if idx < self.sub_menu.maps.len() {
-                            self.sub_menu.selected_map = idx;
-                        }
-                        return;
-                    }
-                }
-                if vx >= px + 12.0 && vx <= px + 170.0 && vy >= py + win.h - 40.0 && vy <= py + win.h - 16.0 {
-                    if let Some(map) = self.sub_menu.maps.get(self.sub_menu.selected_map) {
-                        let cmd = format!("map {map}\n");
+                // Single Player ([SGWnd]): Previous, Next, Bot Skill ([GLRB]), Start ([SGSB]), Close
+                let sp = &self.layout.single_player;
+                let hit = |b: &MenuButton| vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h;
+                let count = self.sub_menu.missions.len();
+                if hit(&sp.prev_btn) && count > 0 {
+                    self.sub_menu.selected_mission = (self.sub_menu.selected_mission + count - 1) % count;
+                    self.refresh_mission_preview();
+                    self.sub_menu.status_line.clear();
+                } else if hit(&sp.next_btn) && count > 0 {
+                    self.sub_menu.selected_mission = (self.sub_menu.selected_mission + 1) % count;
+                    self.refresh_mission_preview();
+                    self.sub_menu.status_line.clear();
+                } else if hit(&sp.close_btn) {
+                    self.selected_button = None;
+                    self.sub_menu.status_line.clear();
+                } else if hit(&sp.start_btn) {
+                    if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
+                        let cmd = format!("map {}\n", m.map);
                         engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
-                        self.sub_menu.status_line = format!("Queued: map {map}");
+                        self.sub_menu.status_line = format!("Queued: map {} (skill {})", m.map, self.sub_menu.bot_skill);
+                    }
+                } else {
+                    for skill_idx in 0..4usize {
+                        let ry = sp.skill_y + skill_idx as f32 * 18.0;
+                        if vx >= sp.skill_x && vx <= sp.skill_x + sp.skill_w && vy >= ry && vy <= ry + 16.0 {
+                            self.sub_menu.bot_skill = skill_idx;
+                            break;
+                        }
                     }
                 }
             }
@@ -1246,23 +1523,73 @@ impl Sdl3Window {
                     draw_bitmap_text(font, b"X", px + pw - 16.0 * sx, py + 3.0 * sy, sx, sy);
                     match idx {
                         0 => {
-                            // Single Player ([SGWnd]): Map list + Start
-                            for row in 0..14usize {
-                                let map_idx = self.sub_menu.map_scroll + row;
-                                let Some(name) = self.sub_menu.maps.get(map_idx) else { break };
-                                let ry = py + (32.0 + row as f32 * 22.0) * sy;
-                                let is_sel = map_idx == self.sub_menu.selected_map;
-                                if is_sel {
-                                    draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.24, 0.44, 0.68, 0.92);
-                                } else {
-                                    draw_solid_rect(px + 12.0 * sx, ry, pw - 24.0 * sx, 20.0 * sy, 0.10, 0.14, 0.21, 0.80);
-                                }
-                                draw_bitmap_text(font, name.as_bytes(), px + 18.0 * sx, ry + 3.0 * sy, sx, sy);
+                            // Single Player ([SGWnd]): OG mission card
+                            let sp = &self.layout.single_player;
+                            draw_bitmap_text(font, &sp.mission_label, sp.mission_label_x * sx, sp.mission_label_y * sy, sx, sy);
+                            draw_bitmap_text(font, &sp.skill_label, sp.skill_label_x * sx, sp.skill_label_y * sy, sx, sy);
+
+                            if let Some(tex) = self.mission_preview {
+                                draw_textured_rect(tex, sp.preview_x * sx, sp.preview_y * sy, 96.0 * sx, 96.0 * sy, 0.0, 0.0, 1.0, 1.0, 1.0);
+                            } else {
+                                draw_solid_rect(sp.preview_x * sx, sp.preview_y * sy, 96.0 * sx, 96.0 * sy, 0.08, 0.12, 0.18, 0.90);
                             }
-                            let bot_line = format!("Bots loaded: {}", self.sub_menu.bot_names.len());
-                            draw_bitmap_text(font, bot_line.as_bytes(), px + 14.0 * sx, py + (ph_v - 66.0) * sy, sx, sy);
-                            draw_solid_rect(px + 12.0 * sx, py + (ph_v - 40.0) * sy, 158.0 * sx, 24.0 * sy, 0.18, 0.36, 0.56, 0.94);
-                            draw_bitmap_text(font, b"Start", px + 24.0 * sx, py + (ph_v - 35.0) * sy, sx, sy);
+
+                            if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
+                                let header = format!(
+                                    "{} ({}/{})",
+                                    m.desc_map,
+                                    self.sub_menu.selected_mission + 1,
+                                    self.sub_menu.missions.len()
+                                );
+                                draw_bitmap_text(font, header.as_bytes(), sp.name_x * sx, sp.name_y * sy, sx, sy);
+                                let sub = format!("Map: {}  Mode: {}", m.map, m.task_type);
+                                draw_bitmap_text(font, sub.as_bytes(), (sp.type_x + 20.0) * sx, sp.type_y * sy, sx, sy);
+
+                                let max_chars = ((sp.desc_w / 7.5) as usize).max(32);
+                                draw_solid_rect(sp.desc_x * sx, sp.desc_y * sy, sp.desc_w * sx, 185.0 * sy, 0.03, 0.05, 0.09, 0.72);
+                                let mut lines = wrap_text_lines(&m.description, max_chars);
+                                let bots = &m.bots[self.sub_menu.bot_skill.min(3)];
+                                if !bots.is_empty() {
+                                    lines.push(String::new());
+                                    lines.push(format!("Bots ({}): {}", bots.len(), self.sub_menu.bot_names.len()));
+                                }
+                                for (row, line) in lines.iter().take(9).enumerate() {
+                                    draw_bitmap_text(
+                                        font,
+                                        line.as_bytes(),
+                                        (sp.desc_x + 6.0) * sx,
+                                        (sp.desc_y + 6.0 + row as f32 * 19.0) * sy,
+                                        sx,
+                                        sy,
+                                    );
+                                }
+                            }
+
+                            let skills = ["Easy", "Medium", "Hard", "Impossible"];
+                            for (i, label) in skills.iter().enumerate() {
+                                let ry = sp.skill_y + i as f32 * 18.0;
+                                let selected = self.sub_menu.bot_skill == i;
+                                if selected {
+                                    draw_solid_rect(sp.skill_x * sx, ry * sy, sp.skill_w * sx, 16.0 * sy, 0.24, 0.44, 0.68, 0.92);
+                                } else {
+                                    draw_solid_rect(sp.skill_x * sx, ry * sy, sp.skill_w * sx, 16.0 * sy, 0.10, 0.14, 0.21, 0.80);
+                                }
+                                draw_bitmap_text(font, label.as_bytes(), (sp.skill_x + 8.0) * sx, (ry + 1.0) * sy, sx, sy);
+                            }
+
+                            for btn in [&sp.prev_btn, &sp.next_btn, &sp.start_btn, &sp.close_btn] {
+                                let hovered = !self.console_open
+                                    && self.mouse_vx >= btn.x
+                                    && self.mouse_vx <= btn.x + btn.w
+                                    && self.mouse_vy >= btn.y
+                                    && self.mouse_vy <= btn.y + btn.h;
+                                if hovered {
+                                    draw_solid_rect(btn.x * sx, btn.y * sy, btn.w * sx, btn.h * sy, 0.22, 0.38, 0.58, 0.92);
+                                } else {
+                                    draw_solid_rect(btn.x * sx, btn.y * sy, btn.w * sx, btn.h * sy, 0.14, 0.24, 0.38, 0.88);
+                                }
+                                draw_bitmap_text(font, &btn.label, (btn.x + 10.0) * sx, (btn.y + 3.0) * sy, sx, sy);
+                            }
                         }
                         1 => {
                             // Multiplayer ([MGWnd])
@@ -1408,6 +1735,9 @@ impl Drop for Sdl3Window {
     fn drop(&mut self) {
         unsafe {
             for tex in [self.sky, self.clouds, self.backdrop].into_iter().flatten() {
+                glDeleteTextures(1, &tex.id);
+            }
+            if let Some(tex) = self.mission_preview {
                 glDeleteTextures(1, &tex.id);
             }
             if let Some(logo) = &self.desk_logo_3d {
