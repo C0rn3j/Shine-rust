@@ -628,6 +628,44 @@ fn load_desk_logo_3d(
     })
 }
 
+fn fire_uv_for_face(
+    v0: [f32; 3],
+    v1: [f32; 3],
+    v2: [f32; 3],
+    tc: [[f32; 2]; 3],
+    inv_span: f32,
+) -> [[f32; 2]; 3] {
+    let e1 = [v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2]];
+    let e2 = [v2[0] - v0[0], v2[1] - v0[1], v2[2] - v0[2]];
+    let n = [
+        e1[1] * e2[2] - e1[2] * e2[1],
+        e1[2] * e2[0] - e1[0] * e2[2],
+        e1[0] * e2[1] - e1[1] * e2[0],
+    ];
+    let area_3d = 0.5 * (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+    let uv_area = 0.5
+        * ((tc[1][0] - tc[0][0]) * (tc[2][1] - tc[0][1])
+            - (tc[2][0] - tc[0][0]) * (tc[1][1] - tc[0][1]))
+            .abs();
+    let expected_uv_area = area_3d * inv_span * inv_span;
+    if expected_uv_area > 0.0 && uv_area >= expected_uv_area * 0.2 {
+        return tc;
+    }
+    let ax = n[0].abs();
+    let ay = n[1].abs();
+    let az = n[2].abs();
+    let project = |v: [f32; 3]| -> [f32; 2] {
+        if ax >= ay && ax >= az {
+            [v[2] * inv_span, v[1] * inv_span]
+        } else if ay >= ax && ay >= az {
+            [v[0] * inv_span, v[2] * inv_span]
+        } else {
+            [v[0] * inv_span, v[1] * inv_span]
+        }
+    };
+    [project(v0), project(v1), project(v2)]
+}
+
 unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elapsed_s: f32) {
     let (bmin, bmax) = (logo.model.bounds_min, logo.model.bounds_max);
     let cx = (bmin[0] + bmax[0]) * 0.5;
@@ -681,13 +719,20 @@ unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elaps
                 GL_UNSIGNED_BYTE,
                 pixels.as_ptr().cast(),
             );
+            let inv_span = 0.5 / extent;
             glBegin(GL_TRIANGLES);
             for &(vi, ti) in &logo.model.faces {
+                let v0 = logo.model.vertices[vi[0] as usize];
+                let v1 = logo.model.vertices[vi[1] as usize];
+                let v2 = logo.model.vertices[vi[2] as usize];
+                let tc0 = logo.model.texcoords[ti[0] as usize];
+                let tc1 = logo.model.texcoords[ti[1] as usize];
+                let tc2 = logo.model.texcoords[ti[2] as usize];
+                let fire_tcs = fire_uv_for_face(v0, v1, v2, [tc0, tc1, tc2], inv_span);
+                let verts = [v0, v1, v2];
                 for k in 0..3 {
-                    let v = logo.model.vertices[vi[k] as usize];
-                    let tc = logo.model.texcoords[ti[k] as usize];
-                    glTexCoord2f(tc[0] * 4.0, tc[1] * 4.0);
-                    glVertex3f(v[0], v[1], v[2]);
+                    glTexCoord2f(fire_tcs[k][0] * 4.0, fire_tcs[k][1] * 4.0);
+                    glVertex3f(verts[k][0], verts[k][1], verts[k][2]);
                 }
             }
             glEnd();
@@ -1212,5 +1257,21 @@ mod tests {
         };
         apply_sdl3_event(&quit, &mut loop_state, &mut queue);
         assert!(loop_state.quit_requested);
+    }
+
+    #[test]
+    fn fire_uv_for_face_fixes_degenerate_side_walls_and_preserves_front_faces() {
+        let front_tc = [[0.0, 0.0], [0.5, 0.0], [0.0, 0.5]];
+        let kept = fire_uv_for_face([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], front_tc, 0.5);
+        assert_eq!(kept, front_tc);
+
+        // Extruded X-facing side wall where front/back share (u, v) = (0.25, 0.25)/(0.25, 0.75)
+        let side_tc = [[0.25, 0.25], [0.25, 0.25], [0.25, 0.75]];
+        let fixed = fire_uv_for_face([1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [1.0, 1.0, 0.0], side_tc, 0.5);
+        let area = 0.5
+            * ((fixed[1][0] - fixed[0][0]) * (fixed[2][1] - fixed[0][1])
+                - (fixed[2][0] - fixed[0][0]) * (fixed[1][1] - fixed[0][1]))
+                .abs();
+        assert!(area > 0.05, "expected non-zero 2D UV area on side wall, got {area}");
     }
 }
