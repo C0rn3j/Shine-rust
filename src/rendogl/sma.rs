@@ -6,6 +6,34 @@ pub struct Action {
     pub name: Vec<u8>,
     pub track_count: usize,
     pub frame_time: Option<f32>,
+    pub tracks: Vec<BoneTrack>,
+}
+
+/// Original on-disk values, before RendOGL's coordinate conversion.
+#[derive(Debug, Clone, PartialEq)]
+pub struct KeyFrame {
+    pub frame: u16,
+    pub flags: u32,
+    pub rotation: [f32; 3],
+    pub translation: [f32; 3],
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BoneTrack {
+    pub bone_name: Vec<u8>,
+    pub keys: Vec<KeyFrame>,
+}
+
+impl KeyFrame {
+    /// Convert like RendOGL's key loader at 0x200200c0. This does not
+    /// interpolate keys or combine them with a bone's bind transform.
+    pub fn renderer_components(&self, scale: f32) -> Option<([f32; 3], [f32; 3])> {
+        if !scale.is_finite() { return None; }
+        let [x, y, z] = self.rotation;
+        let [tx, ty, tz] = self.translation;
+        let result = ([-x, y, -z], [-tz * scale, -tx * scale, ty * scale]);
+        if result.0.iter().chain(result.1.iter()).all(|v| v.is_finite()) { Some(result) } else { None }
+    }
 }
 
 /// Bounded bidirectional, non-looping action timing. Callbacks are deliberately not
@@ -143,10 +171,28 @@ pub fn parse_actions(bytes: &[u8]) -> Result<Vec<Action>, String> {
         if end == 0 { return Err("empty SMA action name".into()); }
         let track_range = range(short(action, 34), short(action, 32), tracks.len() / 6)?;
         let param_range = range(short(action, 38), short(action, 36), params.len() / 72)?;
+        let mut bone_tracks = Vec::with_capacity(track_range.len());
         for i in track_range.clone() {
             let r = &tracks[i * 6..i * 6 + 6];
-            range(short(r, 0), 1, names.len() / 32)?;
-            range(short(r, 4), short(r, 2), keys.len() / 32)?;
+            let name_index = range(short(r, 0), 1, names.len() / 32)?.start;
+            let name = &names[name_index * 32..name_index * 32 + 32];
+            let name_end = name.iter().position(|&b| b == 0).ok_or("unterminated SMA bone name")?;
+            if name_end == 0 { return Err("empty SMA bone name".into()); }
+            let mut track_keys = Vec::new();
+            for key_index in range(short(r, 4), short(r, 2), keys.len() / 32)? {
+                let key = &keys[key_index * 32..key_index * 32 + 32];
+                let frame = short(key, 0);
+                if frame < 0 { return Err("negative SMA key frame".into()); }
+                let component = |offset: usize| f32::from_le_bytes(key[offset..offset + 4].try_into().unwrap());
+                let rotation = [component(8), component(12), component(16)];
+                let translation = [component(20), component(24), component(28)];
+                if rotation.iter().chain(translation.iter()).any(|x| !x.is_finite()) {
+                    return Err("nonfinite SMA key frame".into());
+                }
+                track_keys.push(KeyFrame { frame: frame as u16,
+                    flags: u32::from_le_bytes(key[4..8].try_into().unwrap()), rotation, translation });
+            }
+            bone_tracks.push(BoneTrack { bone_name: name[..name_end].to_vec(), keys: track_keys });
         }
         let mut frame_time = None;
         for i in param_range {
@@ -162,7 +208,7 @@ pub fn parse_actions(bytes: &[u8]) -> Result<Vec<Action>, String> {
                 frame_time = Some(v);
             }
         }
-        result.push(Action { name: action[..end].to_vec(), track_count: track_range.len(), frame_time });
+        result.push(Action { name: action[..end].to_vec(), track_count: track_range.len(), frame_time, tracks: bone_tracks });
     }
     Ok(result)
 }
@@ -177,6 +223,10 @@ mod tests {
         let pistol = actions.iter().find(|a| a.name.eq_ignore_ascii_case(b"pistol")).unwrap();
         assert!(pistol.track_count > 0);
         assert!(pistol.frame_time.is_some());
+        assert_eq!(pistol.track_count, pistol.tracks.len());
+        assert!(pistol.tracks.iter().any(|track| !track.keys.is_empty()));
+        assert!(pistol.tracks.iter().flat_map(|track| &track.keys)
+            .all(|key| key.renderer_components(1.0).is_some()));
         for weapon in ["shotgun", "machinegun", "glauncher", "rifle", "rlauncher", "hyperblaster", "supersonic"] {
             let path = std::path::Path::new("../NMG/HTT/Data/models").join(weapon).join(format!("{weapon}.sma"));
             if path.exists() {
@@ -185,6 +235,13 @@ mod tests {
                 assert!(!actions.is_empty(), "{}", path.display());
             }
         }
+    }
+
+    #[test]
+    fn key_conversion_matches_original_loader() {
+        let key = super::KeyFrame { frame: 51, flags: 0, rotation: [1., 2., 3.], translation: [4., 5., 6.] };
+        assert_eq!(key.renderer_components(2.0), Some(([-1., 2., -3.], [-12., -8., 10.])));
+        assert_eq!(key.renderer_components(f32::NAN), None);
     }
 
     #[test]

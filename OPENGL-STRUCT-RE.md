@@ -636,6 +636,18 @@ recorded in Ghidra. `rendogl::sma` now validates these ranges and extracts
 action names and `FrameTime` from shipped weapon SMA files; parsing alone does
 not start actions, dispatch callbacks, or animate poses.
 
+Further static inspection of RendOGL `0x200200c0` identifies the 32-byte disk
+key: signed 16-bit frame at +0, flags at +4, three floats at +8 (rotation),
+and three at +0x14 (translation). It converts rotation to `(-x,y,-z)` and
+translation to `(-z,-x,y)*model_scale`. `0x20020260` fills absent per-frame
+entries from the preceding populated key and appends a terminal key; this is
+not ordinary interpolation of the sparse records. The Rust parser now retains
+bounded named tracks and disk keys and implements that component conversion,
+but does not yet fill tracks, evaluate the hierarchy, or bind them to rendered
+weapon instances. The layouts `SMAKeyFrameDisk`, `SMABoneTrackDisk`, and
+`SMAActionDisk` are saved in the connected ShineEng Ghidra project under
+`/cross-binary/RendOGL`, not applied to ShineEng memory.
+
 ShineEng.dll's action descriptor at `0x10190de8` names `Pistol`, uses
 frames 50..60, and points at the event table `0x10190dc8`: that table specifies
 frame 51 and callback `0x1011d190`. The client firing-animation function
