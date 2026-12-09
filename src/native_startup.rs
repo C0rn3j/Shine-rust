@@ -1795,6 +1795,276 @@ where
     executed
 }
 
+/// Outcome of `execute_command_text` (`0x1245a0`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CommandExecutionOutcome {
+    Empty,
+    ExecutedCommand { name: Vec<u8>, argc: usize },
+    ExpandedAlias { name: Vec<u8>, body: Vec<u8> },
+    UpdatedCvar { name: Vec<u8>, value: Vec<u8> },
+    QueriedCvar { name: Vec<u8> },
+    UnknownCommand(Vec<u8>),
+}
+
+fn tokenize_console_command(line: &[u8]) -> Vec<Vec<u8>> {
+    let mut args = Vec::new();
+    let mut i = 0;
+    while i < line.len() {
+        while i < line.len() && line[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= line.len() {
+            break;
+        }
+        if line[i] == b'"' {
+            i += 1;
+            let start = i;
+            while i < line.len() && line[i] != b'"' {
+                i += 1;
+            }
+            args.push(line[start..i].to_vec());
+            if i < line.len() {
+                i += 1;
+            }
+        } else {
+            let start = i;
+            while i < line.len() && !line[i].is_ascii_whitespace() {
+                i += 1;
+            }
+            args.push(line[start..i].to_vec());
+        }
+    }
+    args
+}
+
+/// Models `CommandExecuteText` (`0x1245a0`): tokenizes `line`, checks `commands`
+/// case-insensitively, then `aliases` (prepending the alias body into `command_buffer`),
+/// then `cvars` (updating when an argument is supplied), or returns `UnknownCommand`.
+pub fn execute_command_text(
+    line: &[u8],
+    commands: &[&[u8]],
+    aliases: &[(&[u8], &[u8])],
+    cvars: &mut [(Vec<u8>, Vec<u8>)],
+    command_buffer: &mut Vec<u8>,
+) -> CommandExecutionOutcome {
+    let tokens = tokenize_console_command(line);
+    if tokens.is_empty() {
+        return CommandExecutionOutcome::Empty;
+    }
+    let name = &tokens[0];
+    if let Some(&cmd) = commands.iter().find(|c| c.eq_ignore_ascii_case(name)) {
+        return CommandExecutionOutcome::ExecutedCommand {
+            name: cmd.to_vec(),
+            argc: tokens.len(),
+        };
+    }
+    if let Some(&(alias, body)) = aliases.iter().find(|(a, _)| a.eq_ignore_ascii_case(name)) {
+        let mut prepended = body.to_vec();
+        if !command_buffer.is_empty() {
+            prepended.push(b'\n');
+            prepended.extend_from_slice(command_buffer);
+        }
+        *command_buffer = prepended;
+        return CommandExecutionOutcome::ExpandedAlias {
+            name: alias.to_vec(),
+            body: body.to_vec(),
+        };
+    }
+    if let Some((cvar_name, cvar_val)) = cvars.iter_mut().find(|(n, _)| n.eq_ignore_ascii_case(name)) {
+        if let Some(new_val) = tokens.get(1) {
+            *cvar_val = new_val.clone();
+            return CommandExecutionOutcome::UpdatedCvar {
+                name: cvar_name.clone(),
+                value: new_val.clone(),
+            };
+        }
+        return CommandExecutionOutcome::QueriedCvar {
+            name: cvar_name.clone(),
+        };
+    }
+    CommandExecutionOutcome::UnknownCommand(name.clone())
+}
+
+/// Game mode identifier checked by `GameRulesUpdateMatchStateAndLimits` (`0x516a0`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MatchMode {
+    Deathmatch = 2,
+    Ctf = 3,
+    TeamDeathmatch = 4,
+    CaptureHold = 5,
+    CaptureHoldAlt = 6,
+}
+
+/// Match score and limit state tracked by `GameRulesUpdateMatchStateAndLimits` (`0x516a0`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MatchRulesState {
+    pub mode: MatchMode,
+    pub intermission_ready: bool,
+    pub match_end_start_time: f32,
+    pub current_time: f32,
+    pub round_start_time: f32,
+    pub frag_limit: i32,
+    pub capture_limit: i32,
+    pub hold_limit: i32,
+    pub time_limit_minutes: f32,
+    pub player_scores: Vec<(i16, i32)>,
+    pub best_dm_score: i32,
+    pub blue_score: i32,
+    pub red_score: i32,
+    pub frag_or_capture_limit_hit: bool,
+    pub time_limit_hit: bool,
+    pub intermission_started: bool,
+}
+
+impl Default for MatchRulesState {
+    fn default() -> Self {
+        Self {
+            mode: MatchMode::Deathmatch,
+            intermission_ready: false,
+            match_end_start_time: 0.0,
+            current_time: 0.0,
+            round_start_time: 0.0,
+            frag_limit: 0,
+            capture_limit: 0,
+            hold_limit: 0,
+            time_limit_minutes: 0.0,
+            player_scores: Vec::new(),
+            best_dm_score: 0,
+            blue_score: 0,
+            red_score: 0,
+            frag_or_capture_limit_hit: false,
+            time_limit_hit: false,
+            intermission_started: false,
+        }
+    }
+}
+
+/// Models `GameRulesUpdateMatchStateAndLimits` (`0x516a0`): checks delayed intermission
+/// trigger (`>= 10.0s`), aggregates Deathmatch max score or Blue/Red team scores, and
+/// evaluates `frag_limit`, `capture_limit`, `hold_limit`, and `time_limit_minutes * 60.0`.
+pub fn update_match_state_and_limits(rules: &mut MatchRulesState, server_time: f32) {
+    rules.current_time = server_time;
+    if rules.intermission_ready {
+        return;
+    }
+    if rules.match_end_start_time != 0.0 {
+        if (rules.current_time - rules.match_end_start_time) >= 10.0 {
+            rules.match_end_start_time = 0.0;
+            rules.intermission_started = true;
+        }
+        return;
+    }
+    rules.frag_or_capture_limit_hit = false;
+    rules.time_limit_hit = false;
+    match rules.mode {
+        MatchMode::Deathmatch => {
+            let mut max_score = -99999i32;
+            for &(_, score) in &rules.player_scores {
+                if score > max_score {
+                    max_score = score;
+                }
+            }
+            rules.best_dm_score = max_score;
+            if rules.frag_limit != 0 && max_score >= rules.frag_limit {
+                rules.frag_or_capture_limit_hit = true;
+            }
+        }
+        MatchMode::TeamDeathmatch | MatchMode::Ctf | MatchMode::CaptureHold | MatchMode::CaptureHoldAlt => {
+            let mut blue = 0i32;
+            let mut red = 0i32;
+            for &(team, score) in &rules.player_scores {
+                if team == 1 {
+                    blue += score;
+                } else if team == 2 {
+                    red += score;
+                }
+            }
+            rules.blue_score = blue;
+            rules.red_score = red;
+            let limit = match rules.mode {
+                MatchMode::TeamDeathmatch => rules.frag_limit,
+                MatchMode::Ctf => rules.capture_limit,
+                MatchMode::CaptureHold | MatchMode::CaptureHoldAlt => rules.hold_limit,
+                MatchMode::Deathmatch => 0,
+            };
+            if limit != 0 && (blue >= limit || red >= limit) {
+                rules.frag_or_capture_limit_hit = true;
+            }
+        }
+    }
+    if rules.time_limit_minutes != 0.0
+        && (server_time - rules.round_start_time) >= rules.time_limit_minutes * 60.0
+    {
+        rules.time_limit_hit = true;
+    }
+}
+
+/// Server simulation frame state tracked by `ServerRunFrame` (`0x54430`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ServerFrameState {
+    pub active_clients: usize,
+    pub pause_flag: bool,
+    pub menu_open: bool,
+    pub frozen: bool,
+    pub server_time: f32,
+    pub prev_server_time: f32,
+    pub server_dt: f32,
+    pub tick_count: u32,
+    pub last_master_publish: f32,
+    pub rules: MatchRulesState,
+}
+
+impl Default for ServerFrameState {
+    fn default() -> Self {
+        Self {
+            active_clients: 0,
+            pause_flag: false,
+            menu_open: false,
+            frozen: false,
+            server_time: 0.0,
+            prev_server_time: 0.0,
+            server_dt: 0.0,
+            tick_count: 0,
+            last_master_publish: 0.0,
+            rules: MatchRulesState::default(),
+        }
+    }
+}
+
+/// Outcome of `run_server_frame` (`0x54430`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ServerFrameOutcome {
+    pub paused: bool,
+    pub simulated_world: bool,
+    pub published_master_status: bool,
+}
+
+/// Models `ServerRunFrame` (`0x54430`): computes pause state (`active_clients < 2 &&
+/// (pause_flag || menu_open)`), advances `server_time` and `tick_count`, runs
+/// `update_match_state_and_limits`, and publishes master status every `300.0` seconds.
+pub fn run_server_frame(state: &mut ServerFrameState, dt: f32) -> ServerFrameOutcome {
+    let paused = state.active_clients < 2 && (state.pause_flag || state.menu_open);
+    if !paused {
+        state.prev_server_time = state.server_time;
+        state.server_time += dt;
+        state.server_dt = dt;
+        state.tick_count = state.tick_count.wrapping_add(1);
+    }
+    let simulated_world = !paused && !state.frozen;
+    update_match_state_and_limits(&mut state.rules, state.server_time);
+    let published_master_status = if state.server_time - state.last_master_publish >= 300.0 {
+        state.last_master_publish = state.server_time;
+        true
+    } else {
+        false
+    };
+    ServerFrameOutcome {
+        paused,
+        simulated_world,
+        published_master_status,
+    }
+}
+
 /// Active input routing mode (`DAT_10176be4`) for `InputDispatchQueuedEvents` (`0x5ccc0`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputMode {
@@ -2216,6 +2486,7 @@ pub struct EngineFrameState {
     pub command_buffer: Vec<u8>,
     pub display_mode: VideoDisplayModeState,
     pub net_callbacks: Vec<ScheduledNetCallback>,
+    pub server: ServerFrameState,
     pub client: ClientFrameState,
     pub mci: MciPlaybackState,
     pub total_time: f64,
@@ -2226,8 +2497,9 @@ pub struct EngineFrameState {
 
 /// Models one tick of `CRealShineApp::Frame` (`0x13d710`): steps `FrameTimer`, dispatches
 /// queued input events, drains pending commands, applies display-mode changes, runs
-/// scheduled network callbacks, updates total time, runs client frame when not dedicated,
-/// updates MCI volume, and increments `frame_count`. Returns `true` if a frame executed.
+/// scheduled network callbacks, runs `ServerRunFrame` when active, updates total time,
+/// runs `ClientRunFrameAndPollServer` when not dedicated, updates MCI volume, and
+/// increments `frame_count`. Returns `true` if a frame executed.
 pub fn run_engine_frame<F>(
     state: &mut EngineFrameState,
     elapsed_seconds: f64,
@@ -2247,6 +2519,9 @@ where
     execute_pending_commands(&mut state.command_buffer, command_handler);
     apply_changed_display_mode(&mut state.display_mode);
     run_scheduled_network_callbacks(state.total_time, &mut state.net_callbacks, false, state.server_active);
+    if state.server_active {
+        run_server_frame(&mut state.server, dt as f32);
+    }
     state.total_time += dt;
     if !state.dedicated {
         run_client_frame_and_poll_server(&mut state.client, dt as f32);
@@ -3167,6 +3442,7 @@ mod tests {
             command_buffer: b"echo hi".to_vec(),
             display_mode: mode,
             net_callbacks: vec![ScheduledNetCallback { due_time: 0.0, id: 7 }],
+            server: ServerFrameState::default(),
             client: ClientFrameState::default(),
             mci: MciPlaybackState {
                 initialized: true,
@@ -3236,5 +3512,58 @@ mod tests {
             run_client_frame_and_poll_server(&mut client, 0.5),
             ClientFrameOutcome::TimedOutDisconnect
         );
+    }
+
+    #[test]
+    fn command_execute_server_frame_and_match_limits_match_dll() {
+        let mut buf = b"tail".to_vec();
+        let mut cvars = vec![(b"sv_gravity".to_vec(), b"800".to_vec())];
+        assert_eq!(
+            execute_command_text(b"  ", &[b"quit"], &[], &mut cvars, &mut buf),
+            CommandExecutionOutcome::Empty
+        );
+        assert_eq!(
+            execute_command_text(b"QUIT", &[b"quit"], &[], &mut cvars, &mut buf),
+            CommandExecutionOutcome::ExecutedCommand { name: b"quit".to_vec(), argc: 1 }
+        );
+        assert_eq!(
+            execute_command_text(b"jump", &[], &[(b"jump", b"+moveup")], &mut cvars, &mut buf),
+            CommandExecutionOutcome::ExpandedAlias { name: b"jump".to_vec(), body: b"+moveup".to_vec() }
+        );
+        assert_eq!(buf, b"+moveup\ntail");
+        assert_eq!(
+            execute_command_text(b"SV_GRAVITY \"400\"", &[], &[], &mut cvars, &mut buf),
+            CommandExecutionOutcome::UpdatedCvar { name: b"sv_gravity".to_vec(), value: b"400".to_vec() }
+        );
+        assert_eq!(
+            execute_command_text(b"missing", &[], &[], &mut cvars, &mut buf),
+            CommandExecutionOutcome::UnknownCommand(b"missing".to_vec())
+        );
+
+        let mut server = ServerFrameState {
+            active_clients: 1,
+            menu_open: true,
+            rules: MatchRulesState {
+                mode: MatchMode::TeamDeathmatch,
+                frag_limit: 20,
+                time_limit_minutes: 5.0,
+                player_scores: vec![(1, 12), (1, 9), (2, 10)],
+                ..MatchRulesState::default()
+            },
+            ..ServerFrameState::default()
+        };
+        let paused = run_server_frame(&mut server, 1.0);
+        assert!(paused.paused);
+        assert!(!paused.simulated_world);
+        assert_eq!(server.tick_count, 0);
+        assert_eq!((server.rules.blue_score, server.rules.red_score), (21, 10));
+        assert!(server.rules.frag_or_capture_limit_hit);
+
+        server.menu_open = false;
+        let step = run_server_frame(&mut server, 300.0);
+        assert!(!step.paused);
+        assert!(step.simulated_world);
+        assert!(step.published_master_status);
+        assert!(server.rules.time_limit_hit);
     }
 }

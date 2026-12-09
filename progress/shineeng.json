@@ -958,7 +958,31 @@
       "deployment": "native_scaffold",
       "rust": ["src/native_startup.rs::run_engine_frame"],
       "evidence": ["src/native_startup.rs::display_mode_mci_and_engine_frame_step_match_dll"],
-      "notes": "Models CRealShineApp::Frame orchestration of FrameTimer, input dispatch, command buffer execution, display-mode normalization, scheduled network callbacks, client frame, total time, and MCI volume; server frame tick remains unmodeled."
+      "notes": "Models CRealShineApp::Frame orchestration of FrameTimer, input dispatch, command buffer execution, display-mode normalization, scheduled network callbacks, server frame, client frame, total time, and MCI volume."
+    },
+    "0x1245a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::execute_command_text"],
+      "evidence": ["src/native_startup.rs::command_execute_server_frame_and_match_limits_match_dll"],
+      "notes": "Models CommandExecuteText tokenization, case-insensitive command lookup, alias expansion prepend, and cvar update/query."
+    },
+    "0x54430": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::run_server_frame"],
+      "evidence": ["src/native_startup.rs::command_execute_server_frame_and_match_limits_match_dll"],
+      "notes": "Models ServerRunFrame pause gating (< 2 clients with pause/menu), server_time/tick advance, match limit evaluation, and 300s master heartbeat cadence; raw socket packet I/O and ServerRunObjectFrame remain unmodeled."
+    },
+    "0x516a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/native_startup.rs::update_match_state_and_limits"],
+      "evidence": ["src/native_startup.rs::command_execute_server_frame_and_match_limits_match_dll"],
+      "notes": "Models GameRulesUpdateMatchStateAndLimits 10s intermission delay, Deathmatch/TeamDM/CTF/Hold score aggregation, frag/capture limits, and timelimit * 60.0."
     },
     "0x5ccc0": {
       "implementation": "candidate",
