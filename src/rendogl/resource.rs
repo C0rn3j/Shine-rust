@@ -142,6 +142,18 @@ pub fn wall_texture_sequence(tokens: &[String]) -> Option<(Vec<Vec<u8>>, f32)> {
     Some((frames, seconds))
 }
 
+/// The observed unlit jump-arrow effect: one additive looping sequence.
+/// Reject additional material directives rather than silently dropping them.
+pub fn additive_wall_sequence(tokens: &[String]) -> Option<(Vec<Vec<u8>>, f32)> {
+    let (rewritten, frames, seconds) = rewrite_first_wall_sequence_frame(tokens)?;
+    let t: Vec<&str> = rewritten.iter().map(String::as_str).collect();
+    let ["shinemap", "(", "nolightmap", ")", "params", "(", "nospots", ")",
+        "layer", "0", "(", "map", "=", _, "blend", blend, ")"] = t.as_slice()
+        else { return None; };
+    if !blend.split_whitespace().eq(["one", "one"]) { return None; }
+    Some((frames, seconds))
+}
+
 /// Preview timing is scene-clock based; the DLL's exact time origin and
 /// advancement behavior are not yet established.
 pub fn wall_sequence_frame(time: f32, frame_seconds: f32, count: usize) -> Option<usize> {
@@ -810,6 +822,35 @@ mod tests {
             b"t14/frame10_glow".to_vec(), b"t14/frame11_glow".to_vec()]);
         assert!(wall_texture_sequence(&tokens(&script.replace("##9_11", "##########9_11"))).is_none());
         assert!(wall_texture_sequence(&tokens(&script.replace("##9_11", "##9_11#"))).is_none());
+    }
+
+    #[test]
+    fn additive_wall_sequence_requires_exact_observed_effect() {
+        let tokens = |s: &str| crate::rendogl::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let script = "ShineMap ( NoLightmap ) Params ( NoSpots ) Layer '0' ( Blend 'ONE ONE' Sequence ( Maps = t14/arow01a#0_3 Time = 0.1 Loop ) )";
+        let (frames, seconds) = additive_wall_sequence(&tokens(script)).unwrap();
+        assert_eq!(frames, (0..4).map(|i| format!("t14/arow01a{i}").into_bytes()).collect::<Vec<_>>());
+        assert_eq!(seconds, 0.1);
+        for bad in [script.replace("ONE ONE", "SRC_ALPHA ONE"), script.replace("NoSpots", "NoSpots Cull = none"),
+            script.replace(" Loop", ""), script.replace("NoLightmap", "")] {
+            assert!(additive_wall_sequence(&tokens(&bad)).is_none());
+        }
+    }
+
+    #[test]
+    fn shipped_jump_arrow_sequence_when_available() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.is_dir() { return; }
+        let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+        let (frames, _) = additive_wall_sequence(scripts.get("JumpArowN01").unwrap()).unwrap();
+        assert_eq!(frames.len(), 4);
+        for frame in frames {
+            let mut disk_name = b"T14/".to_vec();
+            disk_name.extend_from_slice(&frame[4..]);
+            let source = load_named_texture_source(&data.join("Textures"), &disk_name,
+                32 * 1024 * 1024, 32 * 1024 * 1024).unwrap();
+            assert!(source.width > 0 && source.height > 0);
+        }
     }
 
     #[test]

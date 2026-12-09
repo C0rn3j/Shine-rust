@@ -145,6 +145,8 @@ Some lightmapped numbered wall sequences animate using the scene clock when
 all frames load; otherwise they fall back to their first frame. Timing and
 the separate animated draw pass are experimental; unsupported layers still prevent
 recognition. The monitor form retains its approximate environment overlay.
+The observed unlit additive jump-arrow sequence also uses a separate preview
+pass; its ordering relative to glass and models is approximate and unverified.
 
 Set `SHINE_SMD_SKELETON=1` to replace supported SMD player entity meshes with a
 debug bone-and-joint visualization. The filter uses the shipped `players/`

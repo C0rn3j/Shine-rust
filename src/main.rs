@@ -2077,6 +2077,7 @@ struct OwnedRendererModel {
     slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool, bool, Option<f32>)>>,
     slv_invisible_materials: Vec<bool>,
     slv_sequences: Vec<Option<(Vec<(u32, i32, i32)>, f32)>>,
+    slv_additive: Vec<bool>,
     slv_material_upload_attempted: bool,
     published_address: u32,
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
@@ -3867,6 +3868,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 slv_material_handles: Vec::new(),
                 slv_invisible_materials: Vec::new(),
                 slv_sequences: Vec::new(),
+                slv_additive: Vec::new(),
                 slv_material_upload_attempted: false,
                 published_address: null_addr,
                 _inline_storage: None,
@@ -4031,7 +4033,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_COUNT = (index + 1) as u32;
         storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, sma_actions, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
             slv_lightmap_handles: Vec::new(), slv_lightmap_upload_attempted: false,
-            slv_material_handles: Vec::new(), slv_invisible_materials: Vec::new(), slv_sequences: Vec::new(), slv_material_upload_attempted: false,
+            slv_material_handles: Vec::new(), slv_invisible_materials: Vec::new(), slv_sequences: Vec::new(), slv_additive: Vec::new(), slv_material_upload_attempted: false,
             published_address: addr, _inline_storage: inline_storage });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
@@ -4551,11 +4553,16 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let mut handles = Vec::with_capacity(geometry.texture_info.len());
                                     let mut invisible = Vec::with_capacity(geometry.texture_info.len());
                                     let mut sequences = Vec::with_capacity(geometry.texture_info.len());
+                                    let mut additive = Vec::with_capacity(geometry.texture_info.len());
                                     let mut resolved = std::collections::HashMap::<Vec<u8>, Option<(u32, i32, i32)>>::new();
                                     let mut omitted_flares = 0usize;
                                     let mut frozen_sequences = 0usize;
                                     for info in &geometry.texture_info {
                                         let script = std::str::from_utf8(&info.name).ok().and_then(|name| scripts.get(name));
+                                        let additive_sequence = if info.flags & 4 == 0 {
+                                            script.and_then(shine_launcher::rendogl::resource::additive_wall_sequence)
+                                        } else { None };
+                                        additive.push(additive_sequence.is_some());
                                         let is_invisible = info.flags & 4 == 0 && script.is_some_and(
                                             shine_launcher::rendogl::resource::invisible_clip_wall_script);
                                         invisible.push(is_invisible);
@@ -4580,6 +4587,9 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                         .map(|base| { frozen_sequences += 1; (base, None, false, None) }))
                                                     .or_else(|| shine_launcher::rendogl::resource::first_frame_environment_wall_sequence(script)
                                                         .map(|(base, overlay)| { frozen_sequences += 1; (base, Some(overlay), false, None) }))
+                                                    .or_else(|| additive_sequence.as_ref().map(|(frames, _)| {
+                                                        (shine_launcher::rendogl::resource::WallScriptTexture { name: frames[0].clone(), use_lightmap: false }, None, false, None)
+                                                    }))
                                             } else {
                                                 shine_launcher::rendogl::resource::direct_wall_texture_name(&info.name, info.flags, false)
                                                     .map(|name| (shine_launcher::rendogl::resource::WallScriptTexture { name, use_lightmap: true }, None, false, None))
@@ -4603,7 +4613,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             })
                                         };
                                         let handle = load(&material.name);
-                                        let sequence = script.and_then(shine_launcher::rendogl::resource::wall_texture_sequence)
+                                        let sequence = script.and_then(shine_launcher::rendogl::resource::wall_texture_sequence).or(additive_sequence)
                                             .and_then(|(names, seconds)| {
                                                 let frames = names.iter().map(|name| load(name)).collect::<Option<Vec<_>>>()?;
                                                 Some((frames, seconds))
@@ -4618,10 +4628,10 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         };
                                         handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout, script.is_some(), alpha)));
                                     }
-                                    Ok::<_, String>((handles, invisible, sequences, omitted_flares, frozen_sequences))
+                                    Ok::<_, String>((handles, invisible, sequences, additive, omitted_flares, frozen_sequences))
                                 });
                                 match result {
-                                    Ok((handles, invisible, sequences, omitted_flares, frozen_sequences)) => {
+                                    Ok((handles, invisible, sequences, additive, omitted_flares, frozen_sequences)) => {
                                         log(&format!("Rust renderer: SLV wall textures {}/{} resolved; {} invisible clip records omitted; complex materials skipped",
                                             handles.iter().flatten().count(), handles.len(), invisible.iter().filter(|&&value| value).count()));
                                         if omitted_flares != 0 {
@@ -4633,6 +4643,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         model.slv_material_handles = handles;
                                         model.slv_invisible_materials = invisible;
                                         model.slv_sequences = sequences;
+                                        model.slv_additive = additive;
                                     }
                                     Err(error) => log(&format!("Rust renderer: wall material preparation failed: {error}")),
                                 }
@@ -4673,7 +4684,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 .map(|(sequence, material)| shine_launcher::rendogl::slv_geometry::use_animated_wall_pass(material.is_some(), sequence.is_some()))
                                 .collect::<Vec<_>>();
                             if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
-                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_material_handles, &model.slv_invisible_materials, &animated,
+                                fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_material_handles, &model.slv_invisible_materials, &animated, &model.slv_additive,
                                 &model.slv_lightmap_handles) {
                                 log(&format!("Rust renderer: SLV preview failed: {error}"));
                             } else {
