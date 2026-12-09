@@ -689,6 +689,14 @@ dispatches crossed-frame events in playback order; exact original timing and
 loop behavior remain unverified. In-game SMG firing and switching back still
 require verification.
 
+The shipped `Rocket` effector in `Data/Effectors/EQU.ses` specifies
+`Material = RocketFly`. Rejecting that directive aborted the renderer during
+rocket firing. The parser now retains the material name and loads its layer,
+but does not implement the material's behavior. The launcher mesh was loaded
+and submitted in the reported run; its rigid static bounds extend from
+z=-21.50 to -8.49 relative to the camera. Whether that pose is responsible
+for its invisibility is unverified; animated poses remain unsupported.
+
 `UpdateAndQueueSmdModel` (`0x2001ac40`) separately handles attachments when
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3
 selects the attached model registry entry. It uses that bone's runtime matrix

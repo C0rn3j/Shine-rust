@@ -329,6 +329,8 @@ pub struct ParsedUiEffector {
     pub cull_mode: i32,
     pub no_mipmaps: bool,
     pub sort_order: i32,
+    /// Named material is retained but its engine behavior is not implemented.
+    pub material: Option<String>,
     /// `None` means `$whiteimage` (the renderer's white texture).
     pub texture_name: Option<Vec<u8>>,
     pub blend_enabled: bool,
@@ -360,6 +362,7 @@ impl Default for ParsedUiEffector {
             cull_mode: 0,
             no_mipmaps: false,
             sort_order: 3,
+            material: None,
             texture_name: None,
             blend_enabled: false,
             blend_src: 0x0302,
@@ -443,6 +446,17 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                         "nomipmaps" => {
                             parsed.no_mipmaps = true;
                             j += 1;
+                        }
+                        "material" => {
+                            if block.get(j + 1).map(String::as_str) != Some("=") {
+                                return Err("expected '=' after Material");
+                            }
+                            let name = block.get(j + 2).ok_or("missing Material value")?;
+                            if matches!(name.as_str(), "(" | ")" | "=") {
+                                return Err("missing Material value");
+                            }
+                            parsed.material = Some(name.clone());
+                            j += 3;
                         }
                         "nospots" | "nodetail" | "fogonly" | "polygonoffset" | "nodeformedges" => {
                             j += 1;
@@ -1103,5 +1117,21 @@ mod tests {
             let actual = parse_ui_effector_body(shipped.get("FlashGun").unwrap()).unwrap();
             assert_eq!(actual.client_effects[0].name, "polyblend");
             assert_eq!((actual.blend_src, actual.blend_dst), (1, 1));
+        }
+    }
+
+    #[test]
+    fn parses_rocket_material_without_executing_it() {
+        let mut index = EffectorScriptIndex::default();
+        index.add_script_bytes(b".Effector 'Rocket' ( Params ( Sort = Opaque Cull = Back Nomipmaps Material = RocketFly ) Layer '0' ( Map = equ/rocketlauncher_rocket RgbGen = Identity ) )").unwrap();
+        let effect = parse_ui_effector_body(index.get("Rocket").unwrap()).unwrap();
+        assert_eq!(effect.material.as_deref(), Some("rocketfly"));
+        assert_eq!(effect.texture_name.as_deref(), Some(&b"equ/rocketlauncher_rocket"[..]));
+        assert!(parse_ui_effector_body(&["params".into(), "(".into(), "material".into(), "=".into(), ")".into()]).is_err());
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Effectors/EQU.ses");
+        if path.is_file() {
+            let mut shipped = EffectorScriptIndex::default();
+            shipped.add_script_bytes(&std::fs::read(path).unwrap()).unwrap();
+            assert_eq!(parse_ui_effector_body(shipped.get("Rocket").unwrap()).unwrap().material.as_deref(), Some("rocketfly"));
         }
     }
