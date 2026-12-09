@@ -1,3 +1,11 @@
+<p align="center">
+	<img src="logo.webp?raw=true" width="256" alt="HT:TG logo">
+</p>
+
+<p align="center">
+	<b>Shine Rust</b>　// Revival of a forgotten game from 2001
+</p>
+
 # About
 
 This is a repo that generates a modified `Shine.exe` for the latest 2.20 patched game from my childhood - Hired Team: Trial Gold (2001).
