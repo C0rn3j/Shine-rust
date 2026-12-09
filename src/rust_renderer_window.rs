@@ -383,6 +383,12 @@ impl Drop for WindowContext {
 }
 
 impl WindowContext {
+    /// Force the next preview draw to delete and rebuild its compiled list.
+    pub fn invalidate_slv_preview(&mut self) {
+        if let Some((pointer, _, _)) = self.slv_preview_list.as_mut() {
+            *pointer = 0;
+        }
+    }
     /// Experimental Cursor submission; caller must configure projection and
     /// viewport and account for changed GL state. Not wired to engine slots.
     #[allow(dead_code)]

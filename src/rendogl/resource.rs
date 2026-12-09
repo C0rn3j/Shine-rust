@@ -82,7 +82,7 @@ pub fn translucent_glass_wall_script(tokens: &[String]) -> Option<(Vec<u8>, f32)
     Some((normalize_archive_texture_name(name.as_bytes())?, alpha))
 }
 
-fn rewrite_first_wall_sequence_frame(tokens: &[String]) -> Option<Vec<String>> {
+fn rewrite_first_wall_sequence_frame(tokens: &[String]) -> Option<(Vec<String>, Vec<Vec<u8>>, f32)> {
     let start = tokens.iter().position(|t| t == "sequence")?;
     let part = tokens.get(start..start.checked_add(9)?)?;
     let words: Vec<&str> = part.iter().map(String::as_str).collect();
@@ -99,19 +99,21 @@ fn rewrite_first_wall_sequence_frame(tokens: &[String]) -> Option<Vec<String>> {
     let first: u32 = first.parse().ok()?;
     let last: u32 = last.parse().ok()?;
     if last < first || last - first >= 256 { return None; }
-    let name = normalize_archive_texture_name(format!("{prefix}{first}").as_bytes())?;
+    let frames: Vec<Vec<u8>> = (first..=last).map(|n|
+        normalize_archive_texture_name(format!("{prefix}{n}").as_bytes())).collect::<Option<_>>()?;
+    let name = frames.first()?.clone();
     let blend_before = start >= 2 && tokens[start - 2] == "blend";
     let mut rewritten = tokens[..start - if blend_before { 2 } else { 0 }].to_vec();
     rewritten.extend(["map".to_string(), "=".to_string(), String::from_utf8(name).ok()?]);
     if blend_before { rewritten.extend_from_slice(&tokens[start - 2..start]); }
     rewritten.extend_from_slice(&tokens[start + 10..]);
-    Some(rewritten)
+    Some((rewritten, frames, seconds))
 }
 
 /// Approximate a recognized lightmapped numbered sequence by its first frame.
 /// The remaining sequence is deliberately not executed or claimed equivalent.
 pub fn first_frame_wall_sequence(tokens: &[String]) -> Option<WallScriptTexture> {
-    let rewritten = rewrite_first_wall_sequence_frame(tokens)?;
+    let (rewritten, _, _) = rewrite_first_wall_sequence_frame(tokens)?;
     let material = wall_script_texture(&rewritten)?;
     // Restrict the approximation to the observed lightmap-then-diffuse form.
     if !material.use_lightmap || !rewritten.iter().any(|t| t == "$lightmap") { return None; }
@@ -123,7 +125,26 @@ pub fn first_frame_wall_sequence(tokens: &[String]) -> Option<WallScriptTexture>
 pub fn first_frame_environment_wall_sequence(tokens: &[String])
     -> Option<(WallScriptTexture, EnvironmentWallOverlay)>
 {
-    environment_wall_script(&rewrite_first_wall_sequence_frame(tokens)?)
+    environment_wall_script(&rewrite_first_wall_sequence_frame(tokens)?.0)
+}
+
+/// Frames and duration for the two narrowly recognized looping wall forms.
+pub fn wall_texture_sequence(tokens: &[String]) -> Option<(Vec<Vec<u8>>, f32)> {
+    let (rewritten, frames, seconds) = rewrite_first_wall_sequence_frame(tokens)?;
+    if wall_script_texture(&rewritten).is_none() && environment_wall_script(&rewritten).is_none() {
+        return None;
+    }
+    if !rewritten.iter().any(|t| t == "$lightmap") { return None; }
+    Some((frames, seconds))
+}
+
+/// Preview timing is scene-clock based; the DLL's exact time origin and
+/// advancement behavior are not yet established.
+pub fn wall_sequence_frame(time: f32, frame_seconds: f32, count: usize) -> Option<usize> {
+    if !time.is_finite() || time < 0.0 || !frame_seconds.is_finite()
+        || frame_seconds <= 0.0 || count == 0 { return None; }
+    let frame = (time as f64 / frame_seconds as f64).floor();
+    Some((frame % count as f64) as usize)
 }
 
 /// Conservative preview of one opaque static map. A small subset of Params
@@ -749,6 +770,10 @@ mod tests {
         assert_eq!(first_frame_wall_sequence(&tokens(script)), Some(WallScriptTexture {
             name: b"t14/tlpr01b0".to_vec(), use_lightmap: true,
         }));
+        let (frames, duration) = wall_texture_sequence(&tokens(script)).unwrap();
+        assert_eq!(frames.len(), 6);
+        assert_eq!(frames[5], b"t14/tlpr01b5");
+        assert_eq!(duration, 0.05);
         for bad in [
             script.replace("0_5", "5_0"),
             script.replace("0_5", "0_999"),
@@ -758,6 +783,17 @@ mod tests {
             script.replace("DST_COLOR ZERO", "ONE ONE"),
         ] {
             assert!(first_frame_wall_sequence(&tokens(&bad)).is_none());
+        }
+    }
+
+    #[test]
+    fn wall_sequence_clock_loops_and_rejects_bad_inputs() {
+        assert_eq!(wall_sequence_frame(0.0, 0.25, 3), Some(0));
+        assert_eq!(wall_sequence_frame(0.25, 0.25, 3), Some(1));
+        assert_eq!(wall_sequence_frame(0.75, 0.25, 3), Some(0));
+        for (time, duration, count) in [(-1.0, 1.0, 3), (f32::NAN, 1.0, 3),
+            (0.0, 0.0, 3), (0.0, f32::INFINITY, 3), (0.0, 1.0, 0)] {
+            assert_eq!(wall_sequence_frame(time, duration, count), None);
         }
     }
 
@@ -874,9 +910,16 @@ mod tests {
         let scripts = crate::rendogl::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
         let material = first_frame_wall_sequence(scripts.get("TeleDownN02").unwrap()).unwrap();
         assert_eq!(material.name, b"t14/tlpr01b0");
-        let source = load_named_texture_source(&data.join("Textures"), b"T14/tlpr01b0",
-            32 * 1024 * 1024, 32 * 1024 * 1024).unwrap();
-        assert!(source.width > 0 && source.height > 0);
+        let (frames, _) = wall_texture_sequence(scripts.get("TeleDownN02").unwrap()).unwrap();
+        for frame in frames {
+            // Windows resolves archive names case-insensitively; use the actual
+            // spelling of the extracted archive for this portable check.
+            let mut disk_name = b"T14/".to_vec();
+            disk_name.extend_from_slice(&frame[4..]);
+            let source = load_named_texture_source(&data.join("Textures"), &disk_name,
+                32 * 1024 * 1024, 32 * 1024 * 1024).unwrap();
+            assert!(source.width > 0 && source.height > 0);
+        }
     }
 
     #[test]

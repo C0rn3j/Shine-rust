@@ -436,7 +436,7 @@ mod tests {
                 direct += 1;
             }
         }
-        eprintln!("enter material records: {direct} direct, {simple} supported scripts, {invisible} invisible clips, {flare_fallback} flare-omitted fallbacks, {frozen_sequence} frozen sequences, {complex} unsupported scripts");
+        eprintln!("enter material records: {direct} direct, {simple} supported scripts, {invisible} invisible clips, {flare_fallback} flare-omitted fallbacks, {frozen_sequence} sequence scripts, {complex} unsupported scripts");
         if std::env::var_os("SHINE_TRACE_UNSUPPORTED_WALLS").is_some() {
             for (name, count) in &unsupported {
                 eprintln!("{count} {name}: {:?}", scripts.get(name));

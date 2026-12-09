@@ -2076,6 +2076,7 @@ struct OwnedRendererModel {
     slv_lightmap_upload_attempted: bool,
     slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2])>, bool, bool, Option<f32>)>>,
     slv_invisible_materials: Vec<bool>,
+    slv_sequences: Vec<Option<(Vec<(u32, i32, i32)>, f32)>>,
     slv_material_upload_attempted: bool,
     published_address: u32,
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
@@ -3865,6 +3866,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 slv_lightmap_upload_attempted: false,
                 slv_material_handles: Vec::new(),
                 slv_invisible_materials: Vec::new(),
+                slv_sequences: Vec::new(),
                 slv_material_upload_attempted: false,
                 published_address: null_addr,
                 _inline_storage: None,
@@ -4029,7 +4031,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_COUNT = (index + 1) as u32;
         storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, sma_actions, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
             slv_lightmap_handles: Vec::new(), slv_lightmap_upload_attempted: false,
-            slv_material_handles: Vec::new(), slv_invisible_materials: Vec::new(), slv_material_upload_attempted: false,
+            slv_material_handles: Vec::new(), slv_invisible_materials: Vec::new(), slv_sequences: Vec::new(), slv_material_upload_attempted: false,
             published_address: addr, _inline_storage: inline_storage });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
@@ -4548,6 +4550,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let scripts = shine_launcher::rendogl::effector::EffectorScriptIndex::scan_directory(data)?;
                                     let mut handles = Vec::with_capacity(geometry.texture_info.len());
                                     let mut invisible = Vec::with_capacity(geometry.texture_info.len());
+                                    let mut sequences = Vec::with_capacity(geometry.texture_info.len());
                                     let mut resolved = std::collections::HashMap::<Vec<u8>, Option<(u32, i32, i32)>>::new();
                                     let mut omitted_flares = 0usize;
                                     let mut frozen_sequences = 0usize;
@@ -4558,6 +4561,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         invisible.push(is_invisible);
                                         if is_invisible {
                                             handles.push(None);
+                                            sequences.push(None);
                                             continue;
                                         }
                                         let material = if info.flags & 4 != 0 { None }
@@ -4582,6 +4586,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             };
                                         let Some((material, overlay, cutout, alpha)) = material else {
                                             handles.push(None);
+                                            sequences.push(None);
                                             continue;
                                         };
                                         let mut load = |name: &[u8]| {
@@ -4598,6 +4603,12 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             })
                                         };
                                         let handle = load(&material.name);
+                                        let sequence = script.and_then(shine_launcher::rendogl::resource::wall_texture_sequence)
+                                            .and_then(|(names, seconds)| {
+                                                let frames = names.iter().map(|name| load(name)).collect::<Option<Vec<_>>>()?;
+                                                Some((frames, seconds))
+                                            });
+                                        sequences.push(sequence);
                                         let extra = match overlay {
                                             Some(overlay) => match load(&overlay.name) {
                                                 Some((id, _, _)) => Some(Some((id, overlay.alpha, overlay.scale))),
@@ -4607,20 +4618,21 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         };
                                         handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout, script.is_some(), alpha)));
                                     }
-                                    Ok::<_, String>((handles, invisible, omitted_flares, frozen_sequences))
+                                    Ok::<_, String>((handles, invisible, sequences, omitted_flares, frozen_sequences))
                                 });
                                 match result {
-                                    Ok((handles, invisible, omitted_flares, frozen_sequences)) => {
+                                    Ok((handles, invisible, sequences, omitted_flares, frozen_sequences)) => {
                                         log(&format!("Rust renderer: SLV wall textures {}/{} resolved; {} invisible clip records omitted; complex materials skipped",
                                             handles.iter().flatten().count(), handles.len(), invisible.iter().filter(|&&value| value).count()));
                                         if omitted_flares != 0 {
                                             log(&format!("Rust renderer: {omitted_flares} wall material records omit unsupported flare effects"));
                                         }
                                         if frozen_sequences != 0 {
-                                            log(&format!("Rust renderer: {frozen_sequences} wall material records recognized for frozen first-frame fallback"));
+                                            log(&format!("Rust renderer: {frozen_sequences} sequence wall records recognized; {} have all frames loaded", sequences.iter().flatten().count()));
                                         }
                                         model.slv_material_handles = handles;
                                         model.slv_invisible_materials = invisible;
+                                        model.slv_sequences = sequences;
                                     }
                                     Err(error) => log(&format!("Rust renderer: wall material preparation failed: {error}")),
                                 }
@@ -4647,6 +4659,19 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 }
                                 model.slv_lightmaps.clear();
                             }
+                            let mut sequence_changed = false;
+                            for (material, sequence) in model.slv_material_handles.iter_mut().zip(&model.slv_sequences) {
+                                if let (Some(material), Some((frames, seconds))) = (material, sequence) {
+                                    if let Some(frame) = shine_launcher::rendogl::resource::wall_sequence_frame(render_time, *seconds, frames.len()) {
+                                        let (id, w, h) = frames[frame];
+                                        if (material.0, material.1, material.2) != (id, w, h) {
+                                            (material.0, material.1, material.2) = (id, w, h);
+                                            sequence_changed = true;
+                                        }
+                                    }
+                                }
+                            }
+                            if sequence_changed { context.invalidate_slv_preview(); }
                             if let Err(error) = context.draw_slv_preview(height, [vp_x, vp_y, vp_w, vp_h],
                                 fov_x, fov_y, cam_origin, cam_angles, &model.slv_preview, &model.slv_material_handles, &model.slv_invisible_materials,
                                 &model.slv_lightmap_handles) {
