@@ -1,4 +1,5 @@
 mod music_windows;
+mod sound_trace;
 #[path = "wgl_window.rs"]
 mod rust_renderer_window;
 
@@ -5715,7 +5716,7 @@ unsafe extern "C" fn trace_sound_dispatch(entry: *const u8, index: u32) {
 }
 
 unsafe fn install_sound_trace(engine: Handle) -> Result<(), String> {
-    use shine_launcher::engine::sound_trace::{bridge_code, EXPECTED, SITE_RVA};
+    use self::sound_trace::{bridge_code, EXPECTED, SITE_RVA};
     verify_engine(engine)?;
     if std::arch::x86::__cpuid(1).edx & (1 << 24) == 0 {
         return Err("CPU does not support FXSAVE".into());
