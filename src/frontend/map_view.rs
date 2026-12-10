@@ -107,6 +107,7 @@ struct LoadedSurface {
     flare: Option<SurfaceFlare>,
     decay_material: usize,
     decay_max_z: f32,
+    center: [f32; 3],
 }
 
 struct WallAnimation {
@@ -120,6 +121,24 @@ impl LoadedSurface {
             wall_sequence_frame(time, a.frame_seconds, a.frames.len()).map(|i| a.frames[i]))
             .filter(|&id| id != 0).unwrap_or(self.texture_id)
     }
+}
+
+// Eye-space Z becomes more negative with distance. This is only a
+// surface-level approximation: intersecting polygons cannot be ordered here.
+fn sort_back_to_front<T>(items: &mut [(f32, T)]) {
+    items.sort_by(|a, b| a.0.total_cmp(&b.0));
+}
+
+fn surface_eye_depth(center: [f32; 3], rotator: Option<&RotatingBrush>,
+    lift: Option<&Lift>, time: f32, view: &[f32; 16]) -> f32
+{
+    let mut center = rotator.map_or(center, |rot| rot.transform_point(center, time));
+    if let Some(lift) = lift {
+        for i in 0..3 {
+            center[i] += lift.direction[i] * lift.offset;
+        }
+    }
+    view[2] * center[0] + view[6] * center[1] + view[10] * center[2] + view[14]
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1264,6 +1283,10 @@ where
         let decay_material = *decay_materials.entry(
             lit.geometry.texture_info[mesh.texture_info].name.to_ascii_lowercase()
         ).or_insert(next_material);
+        let center = std::array::from_fn(|axis| {
+            let sum: f64 = mesh.vertices.iter().map(|v| f64::from(v.position[axis])).sum();
+            (sum / mesh.vertices.len() as f64) as f32
+        });
         surfaces.push(LoadedSurface {
             texture_id,
             animation: animations.get(mesh.texture_info).cloned().flatten(),
@@ -1272,6 +1295,7 @@ where
             flare,
             decay_material,
             decay_max_z: -99999.0,
+            center,
             vertices: mesh.vertices,
             indices: mesh.indices,
             mover: parsed_lifts.iter().position(|(model, _)| {
@@ -2349,11 +2373,24 @@ impl LoadedMap {
                 glPopMatrix();
             }
 
-            // Pass 4: Translucent and additive surfaces. These remain in map
-            // order; intersecting translucent surfaces are still approximate.
+            // Pass 4: Sort translucent and additive surfaces by their
+            // transformed center in eye space. Intersections remain approximate.
+            let mut view = [0.0f32; 16];
+            glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());
+            let mut translucent = Vec::new();
+            for surf in &self.surfaces {
+                if matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
+                    continue;
+                }
+                let depth = surface_eye_depth(surf.center,
+                    surf.rotator.and_then(|i| self.rotators.get(i)),
+                    surf.mover.and_then(|i| self.lifts.get(i)), time_sec, &view);
+                translucent.push((depth, surf));
+            }
+            sort_back_to_front(&mut translucent);
             glEnable(GL_BLEND);
             glDepthMask(0);
-            for surf in &self.surfaces {
+            for (_, surf) in translucent {
                 let alpha = match surf.blend {
                     SurfaceBlend::Opaque | SurfaceBlend::Cutout => continue,
                     SurfaceBlend::Alpha(a) => {
@@ -2404,8 +2441,6 @@ impl LoadedMap {
             // Approximate coronas use the shipped texture. Keep depth testing
             // enabled so intervening geometry occludes them; unlike the
             // original trace this can partially clip a billboard.
-            let mut view = [0.0f32; 16];
-            glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());
             let right = [view[0], view[4], view[8]];
             let up = [view[1], view[5], view[9]];
             glEnable(GL_BLEND);
@@ -3000,6 +3035,23 @@ mod tests {
         assert_eq!(blocked, original);
         assert_eq!(map.step_rotators(&mut blocked, 0.1), 0);
         assert_eq!(map.step_rotators(&mut blocked, 0.5), 7);
+    }
+
+    #[test]
+    fn translucent_depth_uses_view_and_moving_brush_transforms() {
+        let view = [1., 0., 0., 0., 0., 1., 1., 0., 0., 0., 1., 0., 0., 0., -5., 1.];
+        let rot = RotatingBrush { origin: [0., 10., 0.], axis: [0., 0., 1.], speed: 90.,
+            starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 0,
+            first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3] };
+        let lift = Lift { first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3],
+            trigger_min: [0.; 3], trigger_max: [0.; 3], distance: 0.,
+            direction: [0., 1., 0.], automatic: false, speed: 0., offset: 3.,
+            phase: LiftPhase::Bottom };
+        let depth = surface_eye_depth([2., 0., 1.], Some(&rot), Some(&lift), 1., &view);
+        assert!((depth - 11.).abs() < 0.0001);
+        let mut items = [(depth, "near"), (-20., "far"), (depth, "same")];
+        sort_back_to_front(&mut items);
+        assert_eq!(items.map(|(_, name)| name), ["far", "near", "same"]);
     }
 
     #[test]
