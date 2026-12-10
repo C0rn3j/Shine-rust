@@ -1237,10 +1237,13 @@ impl LoadedMap {
         contents
     }
 
-    pub fn step_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) {
-        if !dt.is_finite() || dt <= 0.0 { return; }
+    /// Returns whether an automatic door started opening this frame. Multiple
+    /// panels starting together are coalesced into one preview sound.
+    pub fn step_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> bool {
+        if !dt.is_finite() || dt <= 0.0 { return false; }
         let collision = &self.collision;
         let first_node = self.first_node;
+        let mut door_started = false;
         for lift in &mut self.lifts {
             let overlaps_xy = feet[0] + PLAYER_RADIUS >= lift.bounds_min[0]
                 && feet[0] - PLAYER_RADIUS <= lift.bounds_max[0]
@@ -1256,6 +1259,7 @@ impl LoadedMap {
                 && feet[2] <= lift.trigger_max[2]
                 && feet[2] + PLAYER_HEIGHT >= lift.trigger_min[2];
             let waiting = matches!(lift.phase, LiftPhase::Waiting(_));
+            let was_opening = lift.phase == LiftPhase::Up;
             match lift.phase {
                 LiftPhase::Bottom if trigger => lift.phase = LiftPhase::Up,
                 LiftPhase::Down if trigger && lift.automatic => lift.phase = LiftPhase::Up,
@@ -1305,7 +1309,9 @@ impl LoadedMap {
                 feet[2] = if lift.offset == old { feet[2] } else { carried_z };
                 velocity[2] = 0.0;
             }
+            door_started |= lift.automatic && !was_opening && lift.offset > old;
         }
+        door_started
     }
 
     pub fn point_solid(&self, point: [f32; 3]) -> bool {
@@ -2126,14 +2132,17 @@ mod tests {
         assert!(map.box_solid([-336.0, -568.0, 0.0], PLAYER_RADIUS, PLAYER_HEIGHT));
         let mut feet = [-288.0, -610.0, 0.0];
         let mut velocity = [0.0; 3];
-        map.step_lifts(&mut feet, &mut velocity, 0.5);
+        assert!(map.step_lifts(&mut feet, &mut velocity, 0.5));
         assert!(map.lifts[0].offset > 70.0 && map.lifts[1].offset > 70.0);
         assert!(!map.point_solid(closed));
         assert!(map.point_solid([-416.0, -568.0, 64.0]));
+        assert!(!map.step_lifts(&mut feet, &mut velocity, 0.1));
         feet = [0.0, 0.0, 0.0];
-        map.step_lifts(&mut feet, &mut velocity, 3.1);
-        map.step_lifts(&mut feet, &mut velocity, 0.5);
+        assert!(!map.step_lifts(&mut feet, &mut velocity, 3.1));
+        assert!(!map.step_lifts(&mut feet, &mut velocity, 0.5));
         assert!(map.point_solid(closed));
+        feet = [-288.0, -610.0, 0.0];
+        assert!(map.step_lifts(&mut feet, &mut velocity, 0.1));
     }
 
     #[test]
@@ -2147,7 +2156,7 @@ mod tests {
         let mut feet = [1376.0, 928.0, -247.0];
         let mut velocity = [0.0; 3];
         assert!(map.point_solid([1376.0, 928.0, -252.0]));
-        map.step_lifts(&mut feet, &mut velocity, 0.5);
+        assert!(!map.step_lifts(&mut feet, &mut velocity, 0.5));
         assert!((feet[2] + 147.0).abs() < 0.1);
         assert!(!map.point_solid([1376.0, 928.0, -252.0]));
         assert!(map.point_solid([1376.0, 928.0, -152.0]));

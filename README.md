@@ -147,7 +147,9 @@ not an implementation of the missing method.
 ShineNative approximates the Enter map's proximity-operated sliding doors and
 triggered lift, including their moving BSP collision. Door activation range,
 waiting time and obstruction behavior are preview approximations, not verified
-original game logic; other door types and triggers may not work.
+original game logic; other door types and triggers may not work. Automatic
+doors play the default start WAV once when they begin opening; positional
+audio and continuous movement/stop sounds are not implemented for them.
 
 The experimental SLV geometry preview displays static lightmaps by default;
 set `SHINE_SLV_LIGHTMAP_PREVIEW=0` to disable them. It uses fixed shift zero

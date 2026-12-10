@@ -2938,7 +2938,9 @@ impl Sdl3Window {
                 wish[1] /= len;
             }
             let jump = self.keys_held.contains(&SDLK_SPACE);
-            map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
+            if map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt) {
+                self.sfx.play("elevator/fast_platf_start.wav");
+            }
             let was_on_ground = sess.on_ground;
             map.step_player(
                 &mut sess.feet_pos,
@@ -4151,6 +4153,14 @@ pub fn run_browser_window() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shipped_default_door_start_sound_is_loadable() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), "elevator/fast_platf_start.wav")
+            .expect("default door start sound");
+        assert!(wav.freq > 0 && wav.channels > 0 && !wav.pcm.is_empty());
+    }
 
     #[test]
     fn translates_sdl3_quit_window_and_input_events() {
