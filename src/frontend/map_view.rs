@@ -1070,6 +1070,18 @@ fn classify_material(
         .map(|tex| (tex, SurfaceBlend::Opaque))
 }
 
+// Only suppress lighting for script forms whose base-layer interpretation is
+// already recognized. Unknown fallback scripts retain the previous behavior.
+fn recognized_wall_uses_lightmap(tokens: &[String]) -> Option<bool> {
+    wall_script_texture(tokens)
+        .or_else(|| environment_wall_script(tokens).map(|(base, _)| base))
+        .or_else(|| cutout_wall_script(tokens))
+        .or_else(|| flare_wall_script_base(tokens))
+        .or_else(|| first_frame_wall_sequence(tokens))
+        .or_else(|| first_frame_environment_wall_sequence(tokens).map(|(base, _)| base))
+        .map(|base| base.use_lightmap)
+}
+
 // Approximate the shipped fixed-color N06/N07 coronas, not the general
 // PolyBlend evaluator or its line-of-sight trace.
 fn fixed_corona_color(tokens: &[String], scripts: &EffectorScriptIndex) -> Option<[f32; 3]> {
@@ -1212,8 +1224,13 @@ where
     let mut corona_colors = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut animations = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut overlays = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
+        use_lightmaps.push(scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            recognized_wall_uses_lightmap(index.get(name)?)
+        }).unwrap_or(true));
         let corona = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             fixed_corona_color(index.get(name)?, index)
@@ -1312,9 +1329,11 @@ where
                 max_pt[axis] = max_pt[axis].max(v.position[axis]);
             }
         }
-        let lightmap_id = lightmap::surface_lightmap(mesh.lightmap, lightmap_ids.len())
-            .map(|lm_idx| lightmap_ids[lm_idx])
-            .unwrap_or(0);
+        let uses_lightmap = use_lightmaps.get(mesh.texture_info).copied().unwrap_or(true);
+        let lightmap_id = if uses_lightmap {
+            lightmap::surface_lightmap(mesh.lightmap, lightmap_ids.len())
+                .map(|lm_idx| lightmap_ids[lm_idx]).unwrap_or(0)
+        } else { 0 };
         triangle_count += mesh.indices.len() / 3;
         let flare = corona_colors.get(mesh.texture_info).copied().flatten()
             .filter(|_| corona_texture != 0)
@@ -3129,6 +3148,26 @@ mod tests {
         assert_eq!(blocked, original);
         assert_eq!(map.step_rotators(&mut blocked, 0.1), 0);
         assert_eq!(map.step_rotators(&mut blocked, 0.5), 7);
+    }
+
+    #[test]
+    fn recognized_opaque_materials_respect_no_lightmap() {
+        let mut scripts = EffectorScriptIndex::default();
+        scripts.add_script_bytes(br#"
+          .Effector 'unlit' (
+            ShineMap ( NoLightmap ) Params ( ) Layer '0' ( Map = test/unlit )
+          )
+          .Effector 'lit' (
+            Params ( ) Layer '0' ( Map = $lightmap )
+            Layer '1' ( Map = test/lit Blend 'DST_COLOR ZERO' )
+          )
+          .Effector 'unknown' (
+            ShineMap ( NoLightmap ) Layer '0' ( Map = test/unlit UnknownDirective )
+          )
+        "#).unwrap();
+        assert_eq!(recognized_wall_uses_lightmap(scripts.get("unlit").unwrap()), Some(false));
+        assert_eq!(recognized_wall_uses_lightmap(scripts.get("lit").unwrap()), Some(true));
+        assert_eq!(recognized_wall_uses_lightmap(scripts.get("unknown").unwrap()), None);
     }
 
     #[test]
