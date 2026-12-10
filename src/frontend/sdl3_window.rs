@@ -2385,7 +2385,7 @@ impl Sdl3Window {
                     for warning in warnings { self.push_console_line(warning); }
                 }
                 let info = format!(
-                    "Loaded '{}' [{}] ({} surfaces, {} tris, {} static bot previews, skill {})",
+                    "Loaded '{}' [{}] ({} surfaces, {} tris, {} approximate bots, skill {})",
                     mission_title, task_type, loaded.surface_count, loaded.triangle_count, loaded.bots.len(), skill
                 );
                 let feet = loaded.spawn_pos;
@@ -3048,6 +3048,27 @@ impl Sdl3Window {
             }
 
             let mut death_msg: Option<&'static str> = None;
+            let team_game = sess.task_type.eq_ignore_ascii_case("Team")
+                || sess.task_type.eq_ignore_ascii_case("CTF");
+            let bot_damage = map.step_bots(sess.feet_pos, team_game, dt);
+            if bot_damage > 0 {
+                let absorbed = sess.armor.min(bot_damage / 2);
+                sess.armor -= absorbed;
+                sess.health -= bot_damage - absorbed;
+                if sess.health <= 0 {
+                    sess.feet_pos = map.spawn_pos;
+                    sess.velocity = [0.0; 3];
+                    sess.on_ground = false;
+                    sess.health = 100;
+                    sess.armor = 0;
+                    self.cam_yaw = map.spawn_yaw - 90.0;
+                    self.cam_pitch = 0.0;
+                    self.sfx.play("player/baster/death1.wav");
+                    death_msg = Some("Killed by a bot. Respawned at map start.");
+                } else {
+                    self.sfx.play("player/baster/pain_1.wav");
+                }
+            }
             if sess.hurt_cooldown <= 0.0 {
                 if let Some((dmg, interval)) = map.check_hurt(sess.feet_pos) {
                     sess.health -= dmg;
@@ -3185,7 +3206,8 @@ impl Sdl3Window {
                                 dir[1] + right[1] * sx + up[1] * sy,
                                 dir[2] + right[2] * sx + up[2] * sy,
                             ];
-                            if let Some(hit) = map.trace_ray(eye_pos, pdir, 2048.0) {
+                            if let Some(hit) = map.damage_bot_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1))
+                                .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0)) {
                                 sess.impacts.push(super::map_view::ImpactEffect {
                                     pos: hit,
                                     color: wdef.color,
@@ -3194,7 +3216,8 @@ impl Sdl3Window {
                                 });
                             }
                         }
-                    } else if let Some(hit) = map.trace_ray(eye_pos, dir, 4096.0) {
+                    } else if let Some(hit) = map.damage_bot_ray(eye_pos, dir, 4096.0, wdef.damage)
+                        .or_else(|| map.trace_ray(eye_pos, dir, 4096.0)) {
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos: hit,
                             color: wdef.color,
@@ -3224,7 +3247,13 @@ impl Sdl3Window {
                     proj.pos[1] + proj.vel[1] * dt,
                     proj.pos[2] + proj.vel[2] * dt,
                 ];
-                if map.point_solid(next_pos) {
+                let delta = std::array::from_fn::<_, 3, _>(|i| next_pos[i] - proj.pos[i]);
+                let distance = delta.iter().map(|v| v * v).sum::<f32>().sqrt();
+                let direct_damage = if matches!(proj.weapon_idx, 3 | 5 | 8) { 1 }
+                    else { super::map_view::WEAPONS[proj.weapon_idx].damage };
+                if let Some(hit) = map.damage_bot_ray(proj.pos, delta, distance, direct_damage) {
+                    explosions.push((proj.weapon_idx, hit, proj.color));
+                } else if map.point_solid(next_pos) {
                     if proj.bounce {
                         for axis in 0..3 {
                             let mut probe = proj.pos;
@@ -3250,6 +3279,9 @@ impl Sdl3Window {
             sess.projectiles = next_projectiles;
 
             for (widx, exp_pos, color) in explosions {
+                if matches!(widx, 3 | 5 | 8) {
+                    map.damage_bots_splash(exp_pos, 150.0, super::map_view::WEAPONS[widx].damage);
+                }
                 sess.impacts.push(super::map_view::ImpactEffect {
                     pos: exp_pos,
                     color,
@@ -3391,7 +3423,7 @@ impl Sdl3Window {
                         draw_solid_rect(cx - 10.0, cy - 10.0, 20.0, 20.0, 1.0, 0.85, 0.35, 0.25);
                     }
                     let line1 = format!(
-                        "{title} [{mode}]  |  Skill {skill}  Bot previews {bots_n}  |  {}  |  Pos ({:.0}, {:.0}, {:.0})",
+                        "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  Pos ({:.0}, {:.0}, {:.0})",
                         if noclip { "NOCLIP" } else { "WALK" },
                         self.cam_pos[0], self.cam_pos[1], self.cam_pos[2]
                     );

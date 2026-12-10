@@ -76,8 +76,8 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
   - [ ] Deathmatch, Team Deathmatch, Capture The Flag (flag pickup, drop, return, capture scoring).
   - [ ] Single Player mission rules from `SingleRules.scr` (target frag/score limits, scripted messages/instructor triggers, win/loss flow).
 - [ ] **Bot AI**:
-  - [x] Parse entity records in `Scripts/*.map` and single-player roster arguments. Native single-player currently displays stationary bind-pose previews at available spawn points; these are not gameplay bots.
-  - [ ] Interpret the bot logic records and implement player-like bot simulation, combat, and respawning. Impossible difficulty has no roster in the supplied `SingleRules.scr`; original fallback behavior is unresolved.
+  - [x] Parse entity records in `Scripts/*.map` and single-player roster arguments. Native single-player loads models and supplies basic approximate pursuit, hitscan combat, and respawning.
+  - [ ] Interpret the bot logic records, add animation and accurate combat. Approximate team targeting currently assumes the player is team 1. Impossible difficulty has no roster in the supplied `SingleRules.scr`; original fallback behavior is unresolved.
   - [ ] Navigation/waypoint/item-seeking, obstacle avoidance, target acquisition, strafing/dodging, CTF flag offense/defense.
 
 ---

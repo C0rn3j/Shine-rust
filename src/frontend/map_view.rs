@@ -245,12 +245,40 @@ struct LoadedPickupModel {
     texture_id: u32,
 }
 
-/// Static preview actor; AI and gameplay interactions are not implemented yet.
+/// Approximate native actor; the original instruction graph is not executed.
 pub struct BotActor {
     pub roster: crate::engine::bot_logic::BotRosterEntry,
     pub logic: Vec<crate::engine::bot_logic::LogicEntity>,
     pub feet: [f32; 3],
     pub yaw: f32,
+    pub health: i32,
+    pub respawn_timer: f32,
+    pub velocity: [f32; 3],
+    pub on_ground: bool,
+    pub fire_cooldown: f32,
+    spawn_feet: [f32; 3],
+    spawn_yaw: f32,
+    patrol_index: usize,
+    stuck_time: f32,
+}
+
+/// Intersect a normalized ray with a standing player's world-space bounds.
+fn player_ray_distance(start: [f32; 3], dir: [f32; 3], feet: [f32; 3], max: f32) -> Option<f32> {
+    let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
+    let max_bounds = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT];
+    let (mut near, mut far) = (0.0f32, max);
+    for axis in 0..3 {
+        if dir[axis].abs() < 1e-6 {
+            if start[axis] < min[axis] || start[axis] > max_bounds[axis] { return None; }
+        } else {
+            let a = (min[axis] - start[axis]) / dir[axis];
+            let b = (max_bounds[axis] - start[axis]) / dir[axis];
+            near = near.max(a.min(b));
+            far = far.min(a.max(b));
+            if near > far { return None; }
+        }
+    }
+    Some(near)
 }
 
 struct HeldWeaponModel {
@@ -1256,8 +1284,8 @@ where
 }
 
 impl LoadedMap {
-    /// Load roster-selected models and logic. Actors are static previews, not
-    /// an implementation of the original bot instruction interpreter.
+    /// Load roster-selected models and logic. Behavior is approximate and does
+    /// not implement the original bot instruction interpreter.
     pub fn spawn_bot_previews<F>(
         &mut self,
         data: &Path,
@@ -1274,9 +1302,15 @@ impl LoadedMap {
             let distance = |p: [f32; 3]| (0..3).map(|i| (p[i] - self.spawn_pos[i]).powi(2)).sum::<f32>();
             distance(b.0).total_cmp(&distance(a.0))
         });
+        let mut distinct: Vec<([f32; 3], f32)> = Vec::new();
+        for spawn in spawns {
+            if distinct.iter().all(|other| (0..3).map(|i| (spawn.0[i] - other.0[i]).powi(2)).sum::<f32>() > 32.0 * 32.0) {
+                distinct.push(spawn);
+            }
+        }
         let mut warnings = Vec::new();
         for (index, entry) in roster.iter().enumerate() {
-            let Some(&(feet, yaw)) = spawns.get(index) else {
+            let Some(&(feet, yaw)) = distinct.get(index) else {
                 warnings.push(format!("No distinct spawn for bot {}", String::from_utf8_lossy(&entry.logic)));
                 continue;
             };
@@ -1309,9 +1343,141 @@ impl LoadedMap {
                 .and_then(|name| upload_texture(&name)).unwrap_or(0);
             if texture_id != 0 { self.owned_textures.push(texture_id); }
             self.bot_models.push(Some(LoadedPickupModel { mesh, texture_id }));
-            self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw });
+            self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100,
+                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5,
+                spawn_feet: feet, spawn_yaw: yaw, patrol_index: index, stuck_time: 0.0 });
         }
         warnings
+    }
+
+    /// Approximate bot/player hitscan collision, including BSP occlusion.
+    pub fn damage_bot_ray(&mut self, start: [f32; 3], dir: [f32; 3], max: f32, damage: i32) -> Option<[f32; 3]> {
+        let length = dir.iter().map(|x| x * x).sum::<f32>().sqrt();
+        if !length.is_finite() || length < 1e-6 || max <= 0.0 || damage <= 0 { return None; }
+        let dir = dir.map(|x| x / length);
+        let wall = self.trace_ray(start, dir, max).map(|p| {
+            (0..3).map(|i| (p[i] - start[i]).powi(2)).sum::<f32>().sqrt()
+        }).unwrap_or(max);
+        let hit = self.bots.iter().enumerate().filter(|(_, b)| b.health > 0)
+            .filter_map(|(i, b)| player_ray_distance(start, dir, b.feet, wall).map(|d| (i, d)))
+            .min_by(|a, b| a.1.total_cmp(&b.1));
+        let (index, distance) = hit?;
+        let bot = &mut self.bots[index];
+        bot.health = (bot.health - damage).max(0);
+        if bot.health == 0 { bot.respawn_timer = 3.0; }
+        Some(std::array::from_fn(|i| start[i] + dir[i] * distance))
+    }
+
+    /// Approximate explosive falloff; walls block damage to bot centers.
+    pub fn damage_bots_splash(&mut self, origin: [f32; 3], radius: f32, damage: i32) {
+        if !radius.is_finite() || radius <= 0.0 || damage <= 0 { return; }
+        let hits: Vec<_> = self.bots.iter().enumerate().filter(|(_, b)| b.health > 0)
+            .filter_map(|(index, bot)| {
+                let center = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_HEIGHT * 0.5];
+                let delta: [f32; 3] = std::array::from_fn(|i| center[i] - origin[i]);
+                let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
+                if !distance.is_finite() || distance >= radius { return None; }
+                if distance > 1e-4 && self.trace_ray(origin, delta.map(|v| v / distance), distance).is_some() { return None; }
+                Some((index, ((1.0 - distance / radius) * damage as f32).ceil() as i32))
+            }).collect();
+        for (index, amount) in hits {
+            let bot = &mut self.bots[index];
+            bot.health = (bot.health - amount).max(0);
+            if bot.health == 0 { bot.respawn_timer = 3.0; }
+        }
+    }
+
+    /// Basic fallback behavior, not an interpreter for the loaded AI records.
+    /// Team mode currently assumes the local player belongs to team 1.
+    pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, dt: f32) -> i32 {
+        if !dt.is_finite() || dt <= 0.0 { return 0; }
+        let mut bots = std::mem::take(&mut self.bots);
+        let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
+        let snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
+        let mut bot_damage = vec![0; bots.len()];
+        let mut player_damage = 0;
+        for (index, bot) in bots.iter_mut().enumerate() {
+            if bot.health <= 0 {
+                bot.respawn_timer -= dt;
+                if bot.respawn_timer <= 0.0 {
+                    bot.feet = bot.spawn_feet;
+                    bot.yaw = bot.spawn_yaw;
+                    bot.health = 100;
+                    bot.velocity = [0.0; 3];
+                    bot.on_ground = false;
+                    bot.fire_cooldown = 1.0;
+                    bot.stuck_time = 0.0;
+                }
+                continue;
+            }
+            bot.fire_cooldown = (bot.fire_cooldown - dt).max(0.0);
+            let start = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT];
+            let own_team = snapshot[index].2.as_deref();
+            // None target means the player; Some(i) selects another bot.
+            let mut candidates = Vec::new();
+            if !team_game || own_team != Some(&b"1"[..]) {
+                candidates.push((None, player_feet));
+            }
+            for (other, (feet, alive, team)) in snapshot.iter().enumerate() {
+                if other == index || !alive { continue; }
+                if team_game && own_team.is_some() && own_team == team.as_deref() { continue; }
+                candidates.push((Some(other), *feet));
+            }
+            let selected = candidates.into_iter().filter_map(|(id, feet)| {
+                let target = [feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT];
+                let delta: [f32; 3] = std::array::from_fn(|i| target[i] - start[i]);
+                let dist = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
+                if dist <= 1.0 || dist >= 1600.0
+                    || self.trace_ray(start, delta.map(|v| v / dist), dist).is_some() { return None; }
+                Some((id, delta, dist))
+            }).min_by(|a, b| a.2.total_cmp(&b.2));
+            let mut wish = [0.0; 2];
+            if let Some((target_id, delta, _)) = selected {
+                let horizontal = delta[0].hypot(delta[1]);
+                if horizontal > 1.0 {
+                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                    if horizontal > 240.0 { wish = [delta[0] / horizontal, delta[1] / horizontal]; }
+                }
+                if bot.fire_cooldown <= 0.0 {
+                    let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                        .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                    let damage = 6 + i32::from(skill) / 3;
+                    if let Some(target) = target_id { bot_damage[target] += damage; }
+                    else { player_damage += damage; }
+                    bot.fire_cooldown = 1.5 - f32::from(skill) * 0.08;
+                }
+            } else if !self.bot_spawns.is_empty() {
+                // Fallback patrol, not the original navigation graph.
+                bot.patrol_index %= self.bot_spawns.len();
+                let goal = self.bot_spawns[bot.patrol_index].0;
+                let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
+                let distance = delta[0].hypot(delta[1]);
+                if distance < 48.0 {
+                    bot.patrol_index = (bot.patrol_index + 1) % self.bot_spawns.len();
+                } else {
+                    wish = [delta[0] / distance, delta[1] / distance];
+                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                }
+            }
+            let previous = bot.feet;
+            self.step_player(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground, wish, false, false, 0.0, dt);
+            let moved = (bot.feet[0] - previous[0]).hypot(bot.feet[1] - previous[1]);
+            if wish != [0.0, 0.0] && moved < dt * 5.0 {
+                bot.stuck_time += dt;
+                if bot.stuck_time >= 1.0 && !self.bot_spawns.is_empty() {
+                    bot.patrol_index = (bot.patrol_index + 1) % self.bot_spawns.len();
+                    bot.stuck_time = 0.0;
+                }
+            } else { bot.stuck_time = 0.0; }
+        }
+        for (bot, damage) in bots.iter_mut().zip(bot_damage) {
+            if bot.health > 0 && damage > 0 {
+                bot.health = (bot.health - damage).max(0);
+                if bot.health == 0 { bot.respawn_timer = 3.0; }
+            }
+        }
+        self.bots = bots;
+        player_damage
     }
 
     pub fn point_contents(&self, point: [f32; 3]) -> u32 {
@@ -1802,8 +1968,9 @@ impl LoadedMap {
                 glEnd();
                 glPopMatrix();
             }
-            // Static bind-pose roster previews. No AI or combat is claimed.
+            // Roster models currently use a static bind pose, even while moving.
             for (bot, model) in self.bots.iter().zip(&self.bot_models) {
+                if bot.health <= 0 { continue; }
                 let Some(model) = model else { continue };
                 if model.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
@@ -2005,6 +2172,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn ray_intersects_only_standing_player_bounds() {
+        assert_eq!(player_ray_distance([-40.0, 0.0, 32.0], [1.0, 0.0, 0.0], [0.0; 3], 100.0), Some(24.0));
+        assert_eq!(player_ray_distance([-40.0, 20.0, 32.0], [1.0, 0.0, 0.0], [0.0; 3], 100.0), None);
+        assert_eq!(player_ray_distance([-40.0, 0.0, 70.0], [1.0, 0.0, 0.0], [0.0; 3], 100.0), None);
+        assert_eq!(player_ray_distance([-40.0, 0.0, 32.0], [1.0, 0.0, 0.0], [0.0; 3], 20.0), None);
+    }
+
+    #[test]
     fn enter_loads_first_mission_bot_previews() {
         let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
         let data = Path::new(&dir);
@@ -2017,6 +2192,34 @@ mod tests {
         assert_eq!(map.bots.len(), 2, "{warnings:?}; spawns: {:?}", map.bot_spawns);
         assert_ne!(map.bots[0].feet, map.bots[1].feet);
         assert!(!map.bots[0].logic.is_empty());
+        map.bots[0].feet = map.spawn_pos;
+        let eye = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + PLAYER_EYE_HEIGHT];
+        assert!(map.damage_bot_ray(eye, [1.0, 0.0, 0.0], 100.0, 100).is_some());
+        assert_eq!(map.bots[0].health, 0);
+        map.step_bots(map.spawn_pos, true, 3.1);
+        assert_eq!(map.bots[0].health, 100);
+        assert_eq!(map.bots[0].feet, map.bots[0].spawn_feet);
+        // Put both teams within unobstructed view near the real player spawn.
+        let origin = map.spawn_pos;
+        let eye = [origin[0], origin[1], origin[2] + PLAYER_EYE_HEIGHT];
+        let second = [[48.0, 0.0], [-48.0, 0.0], [0.0, 48.0], [0.0, -48.0]]
+            .into_iter().map(|d| [origin[0] + d[0], origin[1] + d[1], origin[2]])
+            .find(|p| {
+                let delta = [p[0] - origin[0], p[1] - origin[1], 0.0];
+                !map.box_solid(*p, PLAYER_RADIUS, PLAYER_HEIGHT)
+                    && map.trace_ray(eye, [delta[0] / 48.0, delta[1] / 48.0, 0.0], 48.0).is_none()
+            }).expect("open position near player spawn");
+        map.bots[0].feet = origin;
+        map.bots[1].feet = second;
+        map.bots[0].fire_cooldown = 0.0;
+        map.bots[1].fire_cooldown = 0.0;
+        let damage = map.step_bots(origin, true, 0.01);
+        assert!(damage > 0, "enemy bot should attack the player");
+        assert!(map.bots[1].health < 100, "friendly bot should attack the enemy");
+        let before = map.bots[1].health;
+        let center = [map.bots[1].feet[0], map.bots[1].feet[1], map.bots[1].feet[2] + PLAYER_HEIGHT * 0.5];
+        map.damage_bots_splash(center, 100.0, 10);
+        assert_eq!(map.bots[1].health, before - 10);
     }
 
     #[test]
