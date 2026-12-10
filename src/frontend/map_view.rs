@@ -96,9 +96,11 @@ struct LoadedSurface {
 }
 
 pub const PLAYER_RADIUS: f32 = 16.0;
-pub const PLAYER_HEIGHT: f32 = 56.0;
+// Default standing bounds in ShineEng 0x101221a0: [-16,-16,0]..[16,16,64].
+pub const PLAYER_HEIGHT: f32 = 64.0;
 pub const PLAYER_EYE_HEIGHT: f32 = 48.0;
-const CONTENTS_SOLID_MASK: u32 = 0x1 | 0x2 | 0x10000;
+// ServerProcessClientMoveCommand passes this mask to player movement.
+const CONTENTS_SOLID_MASK: u32 = 0x0201_0103;
 const CONTENTS_LAVA: u32 = 0x8;
 const CONTENTS_SLIME: u32 = 0x10;
 const CONTENTS_LADDER: u32 = 0x2000_0000;
@@ -1200,19 +1202,15 @@ impl LoadedMap {
     }
 
     pub fn box_contents(&self, feet: [f32; 3], radius: f32, height: f32) -> u32 {
-        let mut contents = 0u32;
-        let top = feet[2] + height - 1.0;
-        let mut z = feet[2] + 1.0;
-        loop {
-            for dx in [-radius, 0.0, radius] {
-                for dy in [-radius, 0.0, radius] {
-                    contents |= self.point_contents([feet[0] + dx, feet[1] + dy, z]);
-                }
+        let min = [feet[0] - radius, feet[1] - radius, feet[2] + 1.0];
+        let max = [feet[0] + radius, feet[1] + radius, feet[2] + height - 1.0];
+        let mut contents = self.collision.box_contents(min, max, self.first_node).unwrap_or(0);
+        for lift in &self.lifts {
+            let local_min = [min[0], min[1], min[2] - lift.offset];
+            let local_max = [max[0], max[1], max[2] - lift.offset];
+            if (0..3).all(|i| local_max[i] > lift.bounds_min[i] && local_min[i] < lift.bounds_max[i]) {
+                contents |= self.collision.box_contents(local_min, local_max, lift.first_node).unwrap_or(0);
             }
-            if z >= top {
-                break;
-            }
-            z = (z + 8.0).min(top);
         }
         contents
     }
@@ -1280,28 +1278,35 @@ impl LoadedMap {
             if delta.abs() < 1e-5 {
                 continue;
             }
-            let mut candidate = *feet;
-            candidate[axis] += delta;
-            if !self.box_solid(candidate, PLAYER_RADIUS, PLAYER_HEIGHT) {
-                *feet = candidate;
-            } else if *on_ground {
-                let mut stepped = candidate;
-                stepped[2] += STEP_HEIGHT;
-                if !self.box_solid(stepped, PLAYER_RADIUS, PLAYER_HEIGHT) {
-                    while stepped[2] > candidate[2] + 1.0 {
-                        let next_z = (stepped[2] - 2.0).max(candidate[2]);
-                        let probe = [stepped[0], stepped[1], next_z];
-                        if self.box_solid(probe, PLAYER_RADIUS, PLAYER_HEIGHT) {
-                            break;
+            // Substep horizontal movement too: a long frame must not skip
+            // completely past a narrow rail or post.
+            let steps = (delta.abs() / 4.0).ceil().max(1.0) as usize;
+            for _ in 0..steps {
+                let mut candidate = *feet;
+                candidate[axis] += delta / steps as f32;
+                if !self.box_solid(candidate, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                    *feet = candidate;
+                } else if *on_ground {
+                    let mut stepped = candidate;
+                    stepped[2] += STEP_HEIGHT;
+                    if !self.box_solid(stepped, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                        while stepped[2] > candidate[2] + 1.0 {
+                            let next_z = (stepped[2] - 2.0).max(candidate[2]);
+                            let probe = [stepped[0], stepped[1], next_z];
+                            if self.box_solid(probe, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                                break;
+                            }
+                            stepped[2] = next_z;
                         }
-                        stepped[2] = next_z;
+                        *feet = stepped;
+                    } else {
+                        velocity[axis] = 0.0;
+                        break;
                     }
-                    *feet = stepped;
                 } else {
                     velocity[axis] = 0.0;
+                    break;
                 }
-            } else {
-                velocity[axis] = 0.0;
             }
         }
 
@@ -1835,5 +1840,30 @@ mod tests {
             assert!(feet[2] >= top - 2.0,
                 "frame {frame}: feet {feet:?}, platform top {top}, velocity {velocity:?}");
         }
+    }
+
+    #[test]
+    fn enter_teleporter_railing_intersects_whole_player_box() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() { return; }
+        let map = load_slv_map("Enter", &data, None, |_| None).unwrap();
+        let feet = [722.0, 962.0, -192.0];
+        // This solid post sits between all nine old XY samples.
+        assert!(map.point_solid([728.0, 976.0, -143.0]));
+        for dx in [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS] {
+            for dy in [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS] {
+                for z in (1..64).step_by(8) {
+                    assert!(!map.point_solid([feet[0] + dx, feet[1] + dy, feet[2] + z as f32]));
+                }
+            }
+        }
+        assert!(map.box_solid(feet, PLAYER_RADIUS, PLAYER_HEIGHT));
+
+        let mut feet = [722.0, 950.0, -192.0];
+        let mut velocity = [0.0, 360.0, 0.0];
+        let mut grounded = false;
+        map.step_player(&mut feet, &mut velocity, &mut grounded,
+            [0.0, 1.0], false, true, 0.0, 0.1);
+        assert!(feet[1] < 960.0, "walked through the post: {feet:?}");
     }
 }

@@ -2,13 +2,21 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x1221a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::box_contents", "src/frontend/map_view.rs::step_player"],
+      "evidence": ["src/frontend/map_view.rs"],
+      "notes": "Uses the original default standing dimensions, 32 by 32 by 64. Crouching, movement-bound overrides, the original trace and runtime equivalence are not implemented."
+    },
     "0x1298c0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/slv.rs::point_contents_in_leaf", "src/frontend/map_view.rs::point_contents"],
       "evidence": ["src/renderer/formats/slv.rs", "src/frontend/map_view.rs"],
-      "notes": "Native preview also samples the translated collision leaf for the narrowly supported vertical Enter lift, with approximate rising-platform rider and jump interception. Moving entity transforms, collision response, other mover types and DLL equivalence remain unverified."
+      "notes": "Native preview samples point contents and conservatively intersects player boxes with BSP brushes, including the translated Enter lift. Bevelled corner accuracy, moving entity transforms, other mover types and DLL equivalence remain unverified."
     },
     "0x4a0f0": {
       "implementation": "candidate",

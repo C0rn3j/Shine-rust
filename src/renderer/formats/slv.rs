@@ -158,6 +158,56 @@ fn index(value: i32, count: usize, name: &'static str) -> Result<usize, SlvError
 }
 
 impl CollisionData {
+    /// Conservative AABB/brush overlap through the BSP. Unlike a grid of point
+    /// samples, this cannot miss a thin brush between the sample locations.
+    /// Plane-only brush rejection can overestimate overlap at bevelled corners.
+    pub fn box_contents(&self, min: [f32; 3], max: [f32; 3], first_node: i32)
+        -> Result<u32, SlvError>
+    {
+        if (0..3).any(|i| !min[i].is_finite() || !max[i].is_finite() || min[i] > max[i]) {
+            return Err(SlvError::InvalidReference("box"));
+        }
+        let mut pending = vec![first_node];
+        let mut visited = vec![false; self.nodes.len()];
+        let mut contents = 0;
+        while let Some(current) = pending.pop() {
+            if current >= 0 {
+                let i = index(current, self.nodes.len(), "node")?;
+                if visited[i] { continue; }
+                visited[i] = true;
+                let node = &self.nodes[i];
+                let plane = self.planes.get(node.plane).ok_or(SlvError::InvalidReference("node plane"))?;
+                let (lo, hi) = box_plane_range(min, max, plane.normal);
+                if hi >= plane.distance { pending.push(node.children[0]); }
+                if lo < plane.distance { pending.push(node.children[1]); }
+                continue;
+            }
+            let leaf = self.leaves.get(index(!current, self.leaves.len(), "node leaf")?)
+                .ok_or(SlvError::InvalidReference("leaf"))?;
+            if leaf.cluster == -1 {
+                contents |= leaf.source_2c as u32;
+                continue;
+            }
+            let first = usize::try_from(leaf.source_28).map_err(|_| SlvError::InvalidReference("leaf brush start"))?;
+            let count = usize::try_from(leaf.source_2a).map_err(|_| SlvError::InvalidReference("leaf brush count"))?;
+            let end = first.checked_add(count).filter(|&n| n <= self.leaf_brushes.len())
+                .ok_or(SlvError::InvalidReference("leaf brush range"))?;
+            for &brush_index in &self.leaf_brushes[first..end] {
+                let brush = &self.brushes[index(brush_index, self.brushes.len(), "leaf brush")?];
+                let first = usize::try_from(brush[0]).map_err(|_| SlvError::InvalidReference("brush side start"))?;
+                let end = first.checked_add(brush[1] as u8 as usize)
+                    .filter(|&n| n <= self.brush_sides.len()).ok_or(SlvError::InvalidReference("brush sides"))?;
+                if self.brush_sides[first..end].iter().all(|side| {
+                    let plane = &self.planes[side.plane];
+                    box_plane_range(min, max, plane.normal).0 < plane.distance
+                }) {
+                    contents |= brush[2] as u32;
+                }
+            }
+        }
+        Ok(contents)
+    }
+
     /// ShineEng WorldFindPointLeafFromNode (0x10128660): axial planes use
     /// the selected coordinate directly and points on a plane go to child 0.
     pub fn find_point_leaf(&self, point: [f32; 3], first_node: i32) -> Result<usize, SlvError> {
@@ -277,6 +327,21 @@ impl CollisionData {
         }
         Ok(Self { planes, brush_sides, brushes, leaf_brushes, leaves, nodes })
     }
+}
+
+fn box_plane_range(min: [f32; 3], max: [f32; 3], normal: [f32; 3]) -> (f32, f32) {
+    let mut lo = 0.0;
+    let mut hi = 0.0;
+    for i in 0..3 {
+        if normal[i] >= 0.0 {
+            lo += normal[i] * min[i];
+            hi += normal[i] * max[i];
+        } else {
+            lo += normal[i] * max[i];
+            hi += normal[i] * min[i];
+        }
+    }
+    (lo, hi)
 }
 
 #[cfg(test)]
