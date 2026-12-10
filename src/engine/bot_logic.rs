@@ -109,6 +109,37 @@ pub fn parse(input: &[u8]) -> Result<Vec<LogicEntity>, LogicParseError> {
     }
 }
 
+/// Reference-point links from a shipped BotMaps file. These are used as an
+/// approximate patrol graph, not as a reconstruction of the native AI.
+#[derive(Clone, Debug)]
+pub struct PatrolPoint {
+    pub origin: [f32; 3],
+    pub neighbors: Vec<usize>,
+}
+
+pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
+    use std::collections::HashMap;
+    let entities = parse(input).ok()?;
+    let mut ids = HashMap::new();
+    let mut pending = Vec::new();
+    for entity in entities.iter().filter(|e| e.get(b"classname") == Some(&b"refpoint"[..])) {
+        let text = |key: &[u8]| std::str::from_utf8(entity.get(key)?).ok();
+        let id: u32 = text(b"num")?.parse().ok()?;
+        let coords: Vec<f32> = text(b"origin")?.split_ascii_whitespace()
+            .map(str::parse).collect::<Result<_, _>>().ok()?;
+        if coords.len() != 3 || coords.iter().any(|v| !v.is_finite()) { return None; }
+        let neighbors: Vec<u32> = text(b"referenceneis").unwrap_or("").split_ascii_whitespace()
+            .map(str::parse).collect::<Result<_, _>>().ok()?;
+        if ids.insert(id, pending.len()).is_some() { return None; }
+        pending.push(([coords[0], coords[1], coords[2]], neighbors));
+    }
+    if pending.is_empty() { return None; }
+    pending.into_iter().map(|(origin, neighbors)| {
+        Some(PatrolPoint { origin, neighbors: neighbors.into_iter()
+            .map(|id| ids.get(&id).copied()).collect::<Option<_>>()? })
+    }).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -126,6 +157,25 @@ mod tests {
         for input in [&b"{"[..], &b"{ \"key\" }"[..], &b"{ \"key\" \"value"[..], &b"garbage"[..]] {
             assert!(parse(input).is_err());
         }
+    }
+
+    #[test]
+    fn patrol_graph_resolves_ids_and_rejects_broken_links() {
+        let data = b"{ \"classname\" \"refpoint\" \"num\" \"9\" \"origin\" \"1 2 3\" \"referenceneis\" \"2\" }\
+                     { \"classname\" \"refpoint\" \"num\" \"2\" \"origin\" \"4 5 6\" \"referenceneis\" \"9\" }";
+        let graph = patrol_graph(data).unwrap();
+        assert_eq!(graph[0].neighbors, [1]);
+        assert_eq!(graph[1].neighbors, [0]);
+        assert!(patrol_graph(b"{ \"classname\" \"refpoint\" \"num\" \"1\" \"origin\" \"0 0 0\" \"referenceneis\" \"8\" }").is_none());
+    }
+
+    #[test]
+    fn reads_enter_patrol_graph_when_assets_are_available() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let bytes = std::fs::read(std::path::Path::new(&dir).join("BotMaps/enter_rmp.map")).unwrap();
+        let graph = patrol_graph(&bytes).unwrap();
+        assert_eq!(graph.len(), 551);
+        assert_eq!(graph[0].neighbors, [1, 13, 14]);
     }
 
     #[test]

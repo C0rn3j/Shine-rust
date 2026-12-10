@@ -260,6 +260,9 @@ pub struct BotActor {
     spawn_yaw: f32,
     patrol_index: usize,
     stuck_time: f32,
+    patrol_target: Option<usize>,
+    patrol_previous: Option<usize>,
+    patrol_turn: usize,
 }
 
 /// Intersect a normalized ray with a standing player's world-space bounds.
@@ -327,6 +330,7 @@ pub struct LoadedMap {
     pub spawn_pos: [f32; 3],
     pub spawn_yaw: f32,
     pub bot_spawns: Vec<([f32; 3], f32)>,
+    bot_patrol_graph: Vec<crate::engine::bot_logic::PatrolPoint>,
     pub surface_count: usize,
     pub triangle_count: usize,
     pub jumppads: Vec<JumpPadTrigger>,
@@ -1260,6 +1264,7 @@ where
         spawn_pos: raw_spawn,
         spawn_yaw,
         bot_spawns,
+        bot_patrol_graph: Vec::new(),
         triangle_count,
         jumppads,
         teleports: Vec::new(),
@@ -1295,6 +1300,11 @@ impl LoadedMap {
     where F: FnMut(&[u8]) -> Option<u32> {
         self.bots.clear();
         self.bot_models.clear();
+        let nav_name = format!("{}_rmp.map", self.name);
+        self.bot_patrol_graph = find_relative_file_ci(data, &["BotMaps", &nav_name])
+            .and_then(|path| std::fs::read(path).ok())
+            .and_then(|bytes| crate::engine::bot_logic::patrol_graph(&bytes))
+            .unwrap_or_default();
         let scripts = EffectorScriptIndex::scan_directory(data).ok();
         let mut spawns = self.bot_spawns.clone();
         spawns.retain(|(p, _)| (0..3).map(|i| (p[i] - self.spawn_pos[i]).powi(2)).sum::<f32>() > 32.0 * 32.0);
@@ -1345,7 +1355,8 @@ impl LoadedMap {
             self.bot_models.push(Some(LoadedPickupModel { mesh, texture_id }));
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5,
-                spawn_feet: feet, spawn_yaw: yaw, patrol_index: index, stuck_time: 0.0 });
+                spawn_feet: feet, spawn_yaw: yaw, patrol_index: index, stuck_time: 0.0,
+                patrol_target: None, patrol_previous: None, patrol_turn: index });
         }
         warnings
     }
@@ -1407,6 +1418,8 @@ impl LoadedMap {
                     bot.on_ground = false;
                     bot.fire_cooldown = 1.0;
                     bot.stuck_time = 0.0;
+                    bot.patrol_target = None;
+                    bot.patrol_previous = None;
                 }
                 continue;
             }
@@ -1447,6 +1460,30 @@ impl LoadedMap {
                     else { player_damage += damage; }
                     bot.fire_cooldown = 1.5 - f32::from(skill) * 0.08;
                 }
+            } else if !self.bot_patrol_graph.is_empty() {
+                let graph = &self.bot_patrol_graph;
+                let target = *bot.patrol_target.get_or_insert_with(|| {
+                    graph.iter().enumerate().min_by(|(_, a), (_, b)| {
+                        let distance = |p: [f32; 3]| (0..3).map(|i| (p[i] - bot.feet[i]).powi(2)).sum::<f32>();
+                        distance(a.origin).total_cmp(&distance(b.origin))
+                    }).unwrap().0
+                });
+                let goal = graph[target].origin;
+                let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
+                let distance = delta[0].hypot(delta[1]);
+                if distance < 32.0 && (goal[2] - bot.feet[2]).abs() < 80.0 {
+                    let options: Vec<_> = graph[target].neighbors.iter().copied()
+                        .filter(|&n| Some(n) != bot.patrol_previous).collect();
+                    let options = if options.is_empty() { &graph[target].neighbors } else { &options };
+                    if !options.is_empty() {
+                        bot.patrol_previous = Some(target);
+                        bot.patrol_target = Some(options[bot.patrol_turn % options.len()]);
+                        bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
+                    }
+                } else if distance > 1.0 {
+                    wish = [delta[0] / distance, delta[1] / distance];
+                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                }
             } else if !self.bot_spawns.is_empty() {
                 // Fallback patrol, not the original navigation graph.
                 bot.patrol_index %= self.bot_spawns.len();
@@ -1465,8 +1502,12 @@ impl LoadedMap {
             let moved = (bot.feet[0] - previous[0]).hypot(bot.feet[1] - previous[1]);
             if wish != [0.0, 0.0] && moved < dt * 5.0 {
                 bot.stuck_time += dt;
-                if bot.stuck_time >= 1.0 && !self.bot_spawns.is_empty() {
-                    bot.patrol_index = (bot.patrol_index + 1) % self.bot_spawns.len();
+                if bot.stuck_time >= 1.0 {
+                    if !self.bot_spawns.is_empty() {
+                        bot.patrol_index = (bot.patrol_index + 1) % self.bot_spawns.len();
+                    }
+                    bot.patrol_target = None;
+                    bot.patrol_previous = None;
                     bot.stuck_time = 0.0;
                 }
             } else { bot.stuck_time = 0.0; }
@@ -2191,6 +2232,7 @@ mod tests {
         ].map(|s| crate::engine::bot_logic::BotRosterEntry::parse(s).unwrap());
         let warnings = map.spawn_bot_previews(data, &entries, |_| None);
         assert_eq!(map.bots.len(), 2, "{warnings:?}; spawns: {:?}", map.bot_spawns);
+        assert_eq!(map.bot_patrol_graph.len(), 551);
         assert_ne!(map.bots[0].feet, map.bots[1].feet);
         assert!(!map.bots[0].logic.is_empty());
         map.bots[0].feet = map.spawn_pos;
