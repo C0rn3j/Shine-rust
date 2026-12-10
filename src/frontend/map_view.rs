@@ -103,6 +103,8 @@ struct LoadedSurface {
     indices: Vec<u32>,
     mover: Option<usize>,
     flare: Option<SurfaceFlare>,
+    decay_material: usize,
+    decay_max_z: f32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -854,6 +856,48 @@ fn corona_geometry(vertices: &[Vertex]) -> Option<([f32; 3], f32)> {
     Some((center, (extent * 0.75).clamp(8.0, 96.0)))
 }
 
+// Approximate the original visibility-dependent render batches with connected
+// surfaces of the same effector and mover. Different SLV texture-info records
+// can name the same effector; exact shared positions connect their faces.
+fn assign_decay_group_maxima(surfaces: &mut [LoadedSurface]) {
+    fn root(parent: &mut [usize], mut i: usize) -> usize {
+        while parent[i] != i {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        i
+    }
+    let mut parent: Vec<usize> = (0..surfaces.len()).collect();
+    let mut positions = HashMap::new();
+    for (i, surface) in surfaces.iter().enumerate() {
+        if !matches!(surface.blend, SurfaceBlend::VertDecay(_)) { continue; }
+        for vertex in &surface.vertices {
+            let bits = vertex.position.map(|x| if x == 0.0 { 0 } else { x.to_bits() });
+            let key = (surface.decay_material, surface.mover, bits);
+            if let Some(&other) = positions.get(&key) {
+                let a = root(&mut parent, i);
+                let b = root(&mut parent, other);
+                parent[a] = b;
+            } else {
+                positions.insert(key, i);
+            }
+        }
+    }
+    let mut maxima = vec![-99999.0f32; surfaces.len()];
+    for (i, surface) in surfaces.iter().enumerate() {
+        if !matches!(surface.blend, SurfaceBlend::VertDecay(_)) { continue; }
+        let group = root(&mut parent, i);
+        for vertex in &surface.vertices {
+            maxima[group] = maxima[group].max(vertex.position[2]);
+        }
+    }
+    for (i, surface) in surfaces.iter_mut().enumerate() {
+        if matches!(surface.blend, SurfaceBlend::VertDecay(_)) {
+            surface.decay_max_z = maxima[root(&mut parent, i)];
+        }
+    }
+}
+
 fn upload_lightmap_rgba(rgba: &[u8]) -> Option<u32> {
     if rgba.len() != lightmap::RGBA_BYTES {
         return None;
@@ -951,6 +995,7 @@ where
     }
 
     let mut surfaces = Vec::new();
+    let mut decay_materials: HashMap<Vec<u8>, usize> = HashMap::new();
     let mut triangle_count = 0usize;
     let mut min_pt = [f32::INFINITY; 3];
     let mut max_pt = [f32::NEG_INFINITY; 3];
@@ -979,11 +1024,17 @@ where
             .filter(|_| corona_texture != 0)
             .and_then(|color| corona_geometry(&mesh.vertices)
                 .map(|(center, radius)| SurfaceFlare { texture_id: corona_texture, center, radius, color }));
+        let next_material = decay_materials.len();
+        let decay_material = *decay_materials.entry(
+            lit.geometry.texture_info[mesh.texture_info].name.to_ascii_lowercase()
+        ).or_insert(next_material);
         surfaces.push(LoadedSurface {
             texture_id,
             lightmap_id,
             blend,
             flare,
+            decay_material,
+            decay_max_z: -99999.0,
             vertices: mesh.vertices,
             indices: mesh.indices,
             mover: parsed_lifts.iter().position(|(model, _)| {
@@ -994,6 +1045,7 @@ where
             }),
         });
     }
+    assign_decay_group_maxima(&mut surfaces);
 
     let fallback_pos = if min_pt[0].is_finite() {
         [
@@ -1658,15 +1710,10 @@ impl LoadedMap {
                     glTranslatef(0.0, 0.0, lift.offset);
                 }
                 if let SurfaceBlend::VertDecay(decay) = surf.blend {
-                    // The original uses the highest Z in its current render
-                    // batch. Native batches are not yet reconstructed: use
-                    // the surface's maximum as a bounded approximation.
-                    let max_z = surf.vertices.iter().map(|v| v.position[2])
-                        .fold(-99999.0f32, f32::max);
                     glBegin(GL_TRIANGLES);
                     for &idx in &surf.indices {
                         let v = &surf.vertices[idx as usize];
-                        let alpha = vert_decay_alpha(decay, max_z, v.position[2]).unwrap_or(0);
+                        let alpha = vert_decay_alpha(decay, surf.decay_max_z, v.position[2]).unwrap_or(0);
                         glColor4f(1.0, 1.0, 1.0, f32::from(alpha) / 255.0);
                         glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
                         glVertex3f(v.position[0], v.position[1], v.position[2]);
@@ -1966,6 +2013,21 @@ mod tests {
         assert_eq!(vert_decay_alpha(decay, 100.0, 80.0), Some(20));
         assert_eq!(vert_decay_alpha(decay, 100.0, 101.0), Some(200));
         assert_eq!(vert_decay_alpha(decay, f32::NAN, 1.0), None);
+    }
+
+    #[test]
+    fn enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let bottom = map.surfaces.iter().find(|surf| {
+            matches!(surf.blend, SurfaceBlend::VertDecay(_))
+                && surf.vertices.iter().all(|v| v.position[2] == -24.0)
+                && surf.vertices.iter().any(|v| v.position[0] == 1080.0 && v.position[1] == 520.0)
+        }).expect("fluorescent fixture lightflow bottom");
+        assert_eq!(bottom.decay_max_z, 156.0);
+        let SurfaceBlend::VertDecay(decay) = bottom.blend else { unreachable!() };
+        assert!(bottom.vertices.iter().all(|v| vert_decay_alpha(decay, bottom.decay_max_z, v.position[2]) == Some(0)));
     }
 
     #[test]

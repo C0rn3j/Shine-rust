@@ -886,11 +886,14 @@ Static x86 analysis shows the callback finding the maximum batch vertex
 position component at +8, then writing alpha as
 `bottom + (top - bottom) * clamp(1 - (maximum - z) / height, 0, 1)`.
 The layer compiler scales the first two script floats by 255 into bytes and
-stores the third value as a signed 16-bit integer. ShineNative uses the
-surface maximum rather than the original batch maximum; grouping, coordinate
+stores the third value as a signed 16-bit integer. ShineNative groups connected
+surfaces of the same effector and mover to estimate the batch maximum; grouping, coordinate
 provenance, x87 rounding, zero-height behavior and runtime equivalence remain
 unverified. The game scripts supply `(0.1 0 1)` and `(0.12 0 1)` for
 `lightflowN01`–`N05`.
+In `Enter.SLV`, the fluorescent lightflow bottom faces are at Z=-24 and their
+connected tops are at Z=156. Treating the bottom as its own batch incorrectly
+makes that entire square visible; the connected-surface estimate fades it out.
 
 `EffectorCompileScript` (`0x2003f230`) separately allocates a 0x40-byte
 light-flare render element at effector +0x110; `ParseLightFlareParameters`

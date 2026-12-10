@@ -170,9 +170,10 @@ estimated from the surface, and it does not reproduce the original visibility
 trace, animation, or other flare types. This preview has not been visually
 validated against the original renderer.
 ShineNative evaluates the observed `VertDecay` lightflow materials per vertex
-using the original callback's Z-based fade and script parameters. It uses each
-surface's maximum Z rather than the original render batch's maximum, so the
-result is not yet equivalent where batch membership differs. Translucent walls
+using the original callback's Z-based fade and script parameters. Connected
+surfaces sharing an effector and mover share a maximum Z, approximating the
+original visibility-dependent render batches; grouping is not yet equivalent.
+Translucent walls
 draw after opaque pickups, but remain in map order and may blend incorrectly
 when they overlap. This behavior has not been visually verified in-game.
 Some lightmapped numbered wall sequences animate using the scene clock when
