@@ -2938,6 +2938,7 @@ impl Sdl3Window {
                 wish[1] /= len;
             }
             let jump = self.keys_held.contains(&SDLK_SPACE);
+            map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
             let was_on_ground = sess.on_ground;
             map.step_player(
                 &mut sess.feet_pos,
