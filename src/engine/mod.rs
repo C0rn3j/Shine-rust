@@ -1,6 +1,7 @@
 //! Portable ShineEng reimplementation modules.
 
 pub mod avi;
+pub mod bot_logic;
 pub mod input_tokens;
 pub mod music;
 pub mod network;
