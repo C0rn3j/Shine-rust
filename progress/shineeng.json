@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x482c0": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "in_function_guard",
+      "rust": ["src/win32_bridge/mod.rs::install_sound_trace", "src/win32_bridge/mod.rs::trace_sound_dispatch", "src/engine/sound_trace.rs::bridge_code"],
+      "evidence": ["scripts/test-default-hooks.py", "src/engine/sound_trace.rs"],
+      "switch": "SHINE_TRACE_SOUND",
+      "notes": "Opt-in diagnostic instrumentation, not a sound implementation replacement. Wine test executes the patched dispatch with a synthetic registry entry and backend and checks hash rejection. Interactive playback, other sound paths, and audibility remain unverified."
+    },
     "0x1221a0": {
       "implementation": "candidate",
       "verification": "unverified",

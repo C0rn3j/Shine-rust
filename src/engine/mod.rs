@@ -6,4 +6,5 @@ pub mod music;
 pub mod network;
 pub mod record;
 pub mod runtime;
+pub mod sound_trace;
 pub mod startup;

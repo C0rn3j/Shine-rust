@@ -5701,6 +5701,99 @@ unsafe fn verify_engine(engine: Handle) -> Result<(), String> {
     Ok(())
 }
 
+// EAX at the guarded dispatch site is a live 0x70-byte sound registry entry.
+// Its first 64 bytes contain the name; do not scan beyond that fixed field.
+unsafe extern "C" fn trace_sound_dispatch(entry: *const u8, index: u32) {
+    let saved_error = GetLastError();
+    if !entry.is_null() {
+        let name = std::slice::from_raw_parts(entry, 64);
+        let end = name.iter().position(|&b| b == 0).unwrap_or(name.len());
+        let escaped: String = String::from_utf8_lossy(&name[..end]).escape_default().collect();
+        log(&format!("sound dispatch: index={index} name=\"{escaped}\""));
+    }
+    SetLastError(saved_error);
+}
+
+unsafe fn install_sound_trace(engine: Handle) -> Result<(), String> {
+    use shine_launcher::engine::sound_trace::{bridge_code, EXPECTED, SITE_RVA};
+    verify_engine(engine)?;
+    if std::arch::x86::__cpuid(1).edx & (1 << 24) == 0 {
+        return Err("CPU does not support FXSAVE".into());
+    }
+    let base = engine.cast::<u8>();
+    let site = base.add(SITE_RVA);
+    if std::slice::from_raw_parts(site, EXPECTED.len()) != EXPECTED {
+        return Err("sound dispatch instructions differ from baseline".into());
+    }
+    let bridge = VirtualAlloc(ptr::null_mut(), 128, 0x3000, 0x40).cast::<u8>();
+    if bridge.is_null() {
+        return Err(format!("sound trace bridge allocation failed: {}", GetLastError()));
+    }
+    let code = bridge_code(bridge as u32, trace_sound_dispatch as usize as u32,
+        base.add(0x48230) as u32, site.add(EXPECTED.len()) as u32);
+    ptr::copy_nonoverlapping(code.as_ptr(), bridge, code.len());
+    let mut old = 0;
+    if VirtualProtect(bridge.cast(), code.len(), 0x20, &mut old) == 0 ||
+        FlushInstructionCache(GetCurrentProcess(), bridge.cast(), code.len()) == 0 {
+        let error = GetLastError();
+        VirtualFree(bridge.cast(), 0, 0x8000);
+        return Err(format!("sound trace bridge setup failed: {error}"));
+    }
+    if VirtualProtect(site.cast(), EXPECTED.len(), 0x40, &mut old) == 0 {
+        let error = GetLastError();
+        VirtualFree(bridge.cast(), 0, 0x8000);
+        return Err(format!("sound trace page protection failed: {error}"));
+    }
+    let mut patch = [0xe9, 0, 0, 0, 0, 0x90, 0x90, 0x90];
+    patch[1..5].copy_from_slice(&(bridge as u32).wrapping_sub(site.add(5) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(patch.as_ptr(), site, patch.len());
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), patch.len(), old, &mut ignored) == 0 ||
+        FlushInstructionCache(GetCurrentProcess(), site.cast(), patch.len()) == 0 {
+        log("fatal: could not finalize sound trace hook");
+        std::process::exit(1);
+    }
+    log("sound trace hook installed: ShineEng dispatch RVA=0x4831d");
+    Ok(())
+}
+
+// Disposable Wine test only: dispatch a fake loaded entry through the real
+// patched DLL function and a fake backend, restoring its two globals.
+unsafe extern "thiscall" fn sound_trace_test_backend(
+    _this: *mut u32, index: u32, a: u32, b: u32, c: u32, d: u32,
+    e: u32, f: u32, g: u32, h: u32,
+) -> u32 {
+    if [index, a, b, c, d, e, f, g, h] == [1, 2, 3, 4, 5, 6, 7, 8, 9] {
+        0x1234_5678
+    } else { 0 }
+}
+
+unsafe fn test_sound_trace_dispatch(engine: Handle) -> Result<(), String> {
+    let base = engine.cast::<u8>();
+    let registry = base.add(0x29f458).cast::<u32>();
+    let suppressed = base.add(0x172cb0).cast::<u32>();
+    let (old_registry, old_suppressed) = (*registry, *suppressed);
+    let mut entry = [0u32; 0x70 / 4];
+    ptr::copy_nonoverlapping(b"test/trace.wav\0".as_ptr(), entry.as_mut_ptr().cast(), 15);
+    entry[0x68 / 4] = 1;
+    let table = [0u32, entry.as_mut_ptr() as u32];
+    let vtable = [0u32, 0, sound_trace_test_backend as usize as u32];
+    let mut backend = [vtable.as_ptr() as u32];
+    let mut sound = [0u32; 0x14];
+    sound[0] = backend.as_mut_ptr() as u32;
+    sound[0x13] = 1;
+    *registry = table.as_ptr() as u32;
+    *suppressed = 0;
+    let dispatch: unsafe extern "thiscall" fn(*mut u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        std::mem::transmute(base.add(0x482c0));
+    let result = dispatch(sound.as_mut_ptr(), 1, 2, 3, 4, 5, 6, 7, 8, 9);
+    *registry = old_registry;
+    *suppressed = old_suppressed;
+    if result != 0x1234_5678 { return Err(format!("synthetic backend returned {result:#x}")); }
+    log("sound trace synthetic dispatch passed");
+    Ok(())
+}
+
 // Replaces only the unsafe logging loop, not the driver's extension string or
 // the renderer's pointer to it. The original loop splits on ASCII spaces.
 unsafe extern "C" fn log_gl_extensions(extensions: *const c_char, logger_slot: *const Handle) {
@@ -7116,6 +7209,21 @@ pub fn main() {
                     std::process::exit(1);
                 }
             }
+        }
+        if std::env::var_os("SHINE_TRACE_SOUND").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            let saved_error = GetLastError();
+            match install_sound_trace(engine) {
+                Ok(()) if std::env::var_os("SHINE_TEST_HOOKS_ONLY").as_deref() == Some(std::ffi::OsStr::new("1"))
+                    && std::env::var_os("SHINE_TEST_SOUND_TRACE").as_deref() == Some(std::ffi::OsStr::new("1")) => {
+                    if let Err(error) = test_sound_trace_dispatch(engine) {
+                        log(&format!("sound trace synthetic dispatch FAILED: {error}"));
+                        std::process::exit(1);
+                    }
+                }
+                Ok(()) => {}
+                Err(error) => log(&format!("sound trace hook not installed: {error}; continuing unmodified")),
+            }
+            SetLastError(saved_error);
         }
         if replacement_enabled("SHINE_REPLACE_MASTER_HOST") {
             let saved_error = GetLastError();

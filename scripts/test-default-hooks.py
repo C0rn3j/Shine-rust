@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
     for dll in (root.parent / "NMG/HTT/Bin").glob("*.dll"):
         if dll.name.lower() not in present:
             shutil.copy2(dll, bin_dir / dll.name)
-    for mode in ("default", "disabled", "startup-options", *individual_optouts):
+    for mode in ("default", "disabled", "startup-options", "sound-trace", "sound-mismatch", *individual_optouts):
         logfile = bin_dir / "shine-rust.log"
         if logfile.exists():
             logfile.unlink()
@@ -72,13 +72,29 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
         elif mode == "startup-options":
             env.update({switch: "0" for switch in switches})
             env["SHINE_REPLACE_STARTUP_OPTIONS"] = "1"
+        elif mode == "sound-trace":
+            env.update({switch: "0" for switch in switches})
+            env.update(SHINE_TRACE_SOUND="1", SHINE_TEST_SOUND_TRACE="1")
+        elif mode == "sound-mismatch":
+            env.update({switch: "0" for switch in switches})
+            env["SHINE_TRACE_SOUND"] = "1"
         elif mode in individual_optouts:
             env[mode] = "0"
-        run = subprocess.run(["wine", str(bin_dir / "Shine.exe")], cwd=bin_dir,
-                             env=env, timeout=120, capture_output=True)
+        engine = bin_dir / "ShineEng.dll"
+        original = engine.read_bytes() if mode == "sound-mismatch" else None
+        if original is not None:
+            engine.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
+        try:
+            run = subprocess.run(["wine", str(bin_dir / "Shine.exe")], cwd=bin_dir,
+                                 env=env, timeout=120, capture_output=True)
+        finally:
+            if original is not None:
+                engine.write_bytes(original)
         log = logfile.read_text(errors="replace") if logfile.exists() else ""
         if run.returncode or "hook installation test complete" not in log:
             raise SystemExit(f"launch failed: {run.returncode}\n{log}\n{run.stderr!r}")
+        if mode != "sound-trace" and "sound trace hook installed" in log:
+            raise SystemExit(f"sound trace unexpectedly enabled:\n{log}")
         if mode == "disabled":
             if ("call hook installed:" in log or "AVI null-frame guard installed:" in log or
                     "folder music hooks installed" in log or
@@ -95,6 +111,15 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
                         ["0x13e096", "0x3b1a", "0x3b36", "0x13c8e0", "0x13c93a", "0x48b1", "0x12d554",
                          "0x12ca9c", "0x132194", "0x13469e", "0x13470d"])):
                 raise SystemExit(f"startup option replacement missing:\n{log}")
+        elif mode == "sound-trace":
+            if any(message not in log for message in (
+                    "sound trace hook installed: ShineEng dispatch RVA=0x4831d",
+                    'sound dispatch: index=1 name="test/trace.wav"',
+                    "sound trace synthetic dispatch passed")):
+                raise SystemExit(f"sound trace installation or dispatch failed:\n{log}")
+        elif mode == "sound-mismatch":
+            if "sound trace hook not installed: engine hash does not match" not in log:
+                raise SystemExit(f"sound trace did not reject modified DLL:\n{log}")
         elif ("folder music hooks installed" not in log or
               "datagram source mismatch guard installed" not in log or
               "network port scanner vtable replacement installed" not in log or

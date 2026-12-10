@@ -541,6 +541,24 @@ review the log before sharing. If the working directory is not writable,
 logging silently fails. A crash or process termination inside the DLL can
 prevent the final message; the last flushed line still shows progress.
 
+### Optional sound-effect tracing
+
+Set `SHINE_TRACE_SOUND=1` before launching the 32-bit Windows `Shine.exe`
+replacement (for example, `SHINE_TRACE_SOUND=1 wine Shine.exe`). Unset it or
+set it to `0` to disable tracing. The hook appends `sound dispatch` lines with
+the sound registry index and name to `shine-rust.log` in the working directory.
+It instruments the original engine's loaded-effect dispatch, after its backend
+and data checks. This records dispatch attempts, not proof of audible output;
+effects bypassing that path, music, and engine-side sound-control operations
+are not covered. Names are limited to the engine's 64-byte registry field.
+
+The hook requires the selected `ShineEng.dll` SHA-256
+`0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`,
+matching in-memory instructions and FXSAVE support. On mismatch it logs the
+failure and continues without tracing. It patches memory only; the hash checks
+the on-disk DLL and does not verify all loaded memory. Frequent sound events
+may produce a large log or affect timing. This does not apply to ShineNative.
+
 ### Optional startup interception
 
 Set `SHINE_TRACE_INIT=1` in the environment before launching to install an
