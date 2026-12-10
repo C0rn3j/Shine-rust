@@ -151,7 +151,7 @@ pub struct HurtTrigger {
     pub interval: f32,
 }
 
-/// Narrow preview of vertically moving, trigger-operated func_door brushes.
+/// Preview of moving func_door brushes.
 /// Timing and obstruction handling are approximations, not an engine port.
 #[derive(Clone, Debug)]
 struct Lift {
@@ -161,6 +161,8 @@ struct Lift {
     trigger_min: [f32; 3],
     trigger_max: [f32; 3],
     distance: f32,
+    direction: [f32; 3],
+    automatic: bool,
     speed: f32,
     offset: f32,
     phase: LiftPhase,
@@ -463,30 +465,46 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
     let entities = parse_entities(&text);
     let mut lifts = Vec::new();
     for door in &entities {
-        if !door.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("func_door"))
-            || door.get("angle").and_then(|s| s.parse::<f32>().ok()) != Some(-1.0) {
+        if !door.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("func_door")) {
             continue;
         }
-        let Some(name) = door.get("targetname") else { continue };
         let Some(model) = door.get("model").and_then(|s| s.strip_prefix('*'))
             .and_then(|s| s.parse::<usize>().ok()).filter(|&i| i > 0) else { continue };
         let Some(sub) = submodels.get(model) else { continue };
-        let Some(trigger) = entities.iter().find(|e|
-            e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_multiple"))
-            && e.get("target").is_some_and(|s| s.eq_ignore_ascii_case(name)))
-            else { continue };
-        let Some((trigger_min, trigger_max)) = resolve_entity_bounds(trigger, submodels) else { continue };
+        let angle = door.get("angle").and_then(|s| s.parse::<f32>().ok()).unwrap_or(0.0);
+        if !angle.is_finite() { continue; }
+        let direction = if angle == -1.0 { [0.0, 0.0, 1.0] } else if angle == -2.0 {
+            [0.0, 0.0, -1.0]
+        } else {
+            let radians = angle.to_radians();
+            [radians.cos(), radians.sin(), 0.0]
+        };
+        let automatic = door.get("targetname").is_none();
+        let (trigger_min, trigger_max) = if automatic {
+            (std::array::from_fn(|i| sub.bounds_min[i] - if i < 2 { 60.0 } else { 0.0 }),
+             std::array::from_fn(|i| sub.bounds_max[i] + if i < 2 { 60.0 } else { 0.0 }))
+        } else {
+            let name = door.get("targetname").unwrap();
+            let Some(trigger) = entities.iter().find(|e|
+                e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_multiple"))
+                && e.get("target").is_some_and(|s| s.eq_ignore_ascii_case(name)))
+                else { continue };
+            let Some(bounds) = resolve_entity_bounds(trigger, submodels) else { continue };
+            bounds
+        };
         let lip = door.get("lip").and_then(|s| s.parse::<f32>().ok())
             .filter(|v| v.is_finite()).unwrap_or(8.0);
         let speed = door.get("speed").and_then(|s| s.parse::<f32>().ok())
             .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(100.0);
         // SLV bounds were inflated by one unit on each side during parsing.
-        let distance = sub.bounds_max[2] - sub.bounds_min[2] - 2.0 - lip;
+        let distance = (0..3).map(|i|
+            direction[i].abs() * (sub.bounds_max[i] - sub.bounds_min[i] - 2.0)
+        ).sum::<f32>() - lip;
         if !distance.is_finite() || distance <= 0.0 { continue; }
         lifts.push((model, Lift {
             first_node: sub.source_words[0], bounds_min: sub.bounds_min,
             bounds_max: sub.bounds_max, trigger_min, trigger_max,
-            distance, speed, offset: 0.0, phase: LiftPhase::Bottom,
+            distance, direction, automatic, speed, offset: 0.0, phase: LiftPhase::Bottom,
         }));
     }
     lifts
@@ -1211,7 +1229,7 @@ impl LoadedMap {
             .and_then(|leaf| self.collision.point_contents_in_leaf(leaf, p).ok()).unwrap_or(0);
         let mut contents = contents_at(point, self.first_node);
         for lift in &self.lifts {
-            let local = [point[0], point[1], point[2] - lift.offset];
+            let local = std::array::from_fn(|i| point[i] - lift.direction[i] * lift.offset);
             if (0..3).all(|i| local[i] >= lift.bounds_min[i] && local[i] <= lift.bounds_max[i]) {
                 contents |= contents_at(local, lift.first_node);
             }
@@ -1229,7 +1247,7 @@ impl LoadedMap {
                 && feet[1] + PLAYER_RADIUS >= lift.bounds_min[1]
                 && feet[1] - PLAYER_RADIUS <= lift.bounds_max[1];
             let top = lift.bounds_max[2] - 1.0 + lift.offset;
-            let riding = overlaps_xy && velocity[2] <= 0.0
+            let riding = lift.direction == [0.0, 0.0, 1.0] && overlaps_xy && velocity[2] <= 0.0
                 && feet[2] >= top - 2.0 && feet[2] <= top + 5.0;
             let trigger = feet[0] + PLAYER_RADIUS >= lift.trigger_min[0]
                 && feet[0] - PLAYER_RADIUS <= lift.trigger_max[0]
@@ -1240,6 +1258,8 @@ impl LoadedMap {
             let waiting = matches!(lift.phase, LiftPhase::Waiting(_));
             match lift.phase {
                 LiftPhase::Bottom if trigger => lift.phase = LiftPhase::Up,
+                LiftPhase::Down if trigger && lift.automatic => lift.phase = LiftPhase::Up,
+                LiftPhase::Waiting(_) if trigger && lift.automatic => lift.phase = LiftPhase::Waiting(3.0),
                 LiftPhase::Waiting(t) if t <= dt => lift.phase = LiftPhase::Down,
                 LiftPhase::Waiting(t) => lift.phase = LiftPhase::Waiting(t - dt),
                 _ => {}
@@ -1258,7 +1278,7 @@ impl LoadedMap {
             }
             // A rising platform can catch a jumping player between frames,
             // even while their upward velocity is still positive.
-            let caught = overlaps_xy && lift.offset > old
+            let caught = lift.direction == [0.0, 0.0, 1.0] && overlaps_xy && lift.offset > old
                 && feet[2] >= top - 2.0
                 && feet[2] <= top + (lift.offset - old);
             let carried_z = if riding {
@@ -1338,8 +1358,8 @@ impl LoadedMap {
         let max = [feet[0] + radius, feet[1] + radius, feet[2] + height - 1.0];
         let mut contents = self.collision.box_contents(min, max, self.first_node).unwrap_or(0);
         for lift in &self.lifts {
-            let local_min = [min[0], min[1], min[2] - lift.offset];
-            let local_max = [max[0], max[1], max[2] - lift.offset];
+            let local_min = std::array::from_fn(|i| min[i] - lift.direction[i] * lift.offset);
+            let local_max = std::array::from_fn(|i| max[i] - lift.direction[i] * lift.offset);
             if (0..3).all(|i| local_max[i] > lift.bounds_min[i] && local_min[i] < lift.bounds_max[i]) {
                 contents |= self.collision.box_contents(local_min, local_max, lift.first_node).unwrap_or(0);
             }
@@ -1607,7 +1627,7 @@ impl LoadedMap {
                 }
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(0.0, 0.0, lift.offset);
+                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
                 }
                 draw_surface_base(surf);
                 glPopMatrix();
@@ -1628,7 +1648,7 @@ impl LoadedMap {
                 glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(0.0, 0.0, lift.offset);
+                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
                 }
                 glBegin(GL_TRIANGLES);
                 for &idx in &surf.indices {
@@ -1707,7 +1727,7 @@ impl LoadedMap {
                 glColor4f(1.0, 1.0, 1.0, alpha);
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(0.0, 0.0, lift.offset);
+                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
                 }
                 if let SurfaceBlend::VertDecay(decay) = surf.blend {
                     glBegin(GL_TRIANGLES);
@@ -1738,9 +1758,11 @@ impl LoadedMap {
             glEnable(GL_TEXTURE_2D);
             for surf in &self.surfaces {
                 let Some(flare) = surf.flare else { continue };
-                let lift = surf.mover.and_then(|i| self.lifts.get(i)).map_or(0.0, |l| l.offset);
+                let lift = surf.mover.and_then(|i| self.lifts.get(i));
                 let mut center = flare.center;
-                center[2] += lift;
+                if let Some(lift) = lift {
+                    for i in 0..3 { center[i] += lift.direction[i] * lift.offset; }
+                }
                 let to_camera = std::array::from_fn::<_, 3, _>(|i| cam_pos[i] - center[i]);
                 let distance = to_camera.iter().map(|v| v * v).sum::<f32>().sqrt();
                 if distance <= 1.0 || !distance.is_finite() { continue; }
@@ -2092,13 +2114,36 @@ mod tests {
     }
 
     #[test]
+    fn enter_doors_move_and_remain_solid() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() { return; }
+        let mut map = load_slv_map("Enter", &data, None, |_| None).unwrap();
+        assert_eq!(map.lifts.len(), 3);
+        assert!(map.surfaces.iter().any(|s| s.mover == Some(0)));
+        assert!(map.surfaces.iter().any(|s| s.mover == Some(1)));
+        let closed = [-336.0, -568.0, 64.0];
+        assert!(map.point_solid(closed));
+        assert!(map.box_solid([-336.0, -568.0, 0.0], PLAYER_RADIUS, PLAYER_HEIGHT));
+        let mut feet = [-288.0, -610.0, 0.0];
+        let mut velocity = [0.0; 3];
+        map.step_lifts(&mut feet, &mut velocity, 0.5);
+        assert!(map.lifts[0].offset > 70.0 && map.lifts[1].offset > 70.0);
+        assert!(!map.point_solid(closed));
+        assert!(map.point_solid([-416.0, -568.0, 64.0]));
+        feet = [0.0, 0.0, 0.0];
+        map.step_lifts(&mut feet, &mut velocity, 3.1);
+        map.step_lifts(&mut feet, &mut velocity, 0.5);
+        assert!(map.point_solid(closed));
+    }
+
+    #[test]
     fn enter_lift_moves_its_brush_and_carries_player_both_ways() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
         if !data.is_dir() { return; }
         let mut map = load_slv_map("Enter", &data, None, |_| None).unwrap();
-        assert_eq!(map.lifts.len(), 1);
-        assert!((map.lifts[0].distance - 180.0).abs() < 0.1);
-        assert!(map.surfaces.iter().any(|s| s.mover == Some(0)));
+        assert_eq!(map.lifts.len(), 3);
+        assert!((map.lifts[2].distance - 180.0).abs() < 0.1);
+        assert!(map.surfaces.iter().any(|s| s.mover == Some(2)));
         let mut feet = [1376.0, 928.0, -247.0];
         let mut velocity = [0.0; 3];
         assert!(map.point_solid([1376.0, 928.0, -252.0]));
@@ -2146,7 +2191,7 @@ mod tests {
             map.step_lifts(&mut feet, &mut velocity, 1.0 / 60.0);
             map.step_player(&mut feet, &mut velocity, &mut grounded,
                 [0.0; 2], true, false, 0.0, 1.0 / 60.0);
-            let top = map.lifts[0].bounds_max[2] - 1.0 + map.lifts[0].offset;
+            let top = map.lifts[2].bounds_max[2] - 1.0 + map.lifts[2].offset;
             assert!(feet[2] >= top - 2.0,
                 "frame {frame}: feet {feet:?}, platform top {top}, velocity {velocity:?}");
         }

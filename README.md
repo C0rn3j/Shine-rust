@@ -143,6 +143,12 @@ most slots and registries are missing and an unsupported virtual call aborts.
 The abort log reports the missing vtable byte offset (for example `+0x100`);
 the model-load callback has a separate generic abort. This is diagnostic only,
 not an implementation of the missing method.
+
+ShineNative approximates the Enter map's proximity-operated sliding doors and
+triggered lift, including their moving BSP collision. Door activation range,
+waiting time and obstruction behavior are preview approximations, not verified
+original game logic; other door types and triggers may not work.
+
 The experimental SLV geometry preview displays static lightmaps by default;
 set `SHINE_SLV_LIGHTMAP_PREVIEW=0` to disable them. It uses fixed shift zero
 and RGB order, not the original runtime settings. The preview also attempts
