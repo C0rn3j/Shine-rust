@@ -93,6 +93,15 @@ enum SurfaceBlend {
     VertDecay(VertDecay),
     Alpha(f32),
     Additive,
+    AdditiveAlpha,
+}
+
+fn additive_blend_factors(blend: SurfaceBlend) -> Option<(u32, u32)> {
+    match blend {
+        SurfaceBlend::Additive => Some((GL_ONE, GL_ONE)),
+        SurfaceBlend::AdditiveAlpha => Some((GL_SRC_ALPHA, GL_ONE)),
+        _ => None,
+    }
 }
 
 struct LoadedSurface {
@@ -903,8 +912,10 @@ fn fallback_script_texture(tokens: &[String]) -> Option<(Vec<u8>, SurfaceBlend)>
         if tok.eq_ignore_ascii_case("blend") {
             if let Some(spec) = tokens.get(i + 1) {
                 let lower = spec.to_ascii_lowercase();
-                if lower.contains("one one") || (lower.contains("src_alpha one") && !lower.contains("one_minus")) {
+                if lower.split_whitespace().eq(["one", "one"]) {
                     blend_mode = SurfaceBlend::Additive;
+                } else if lower.split_whitespace().eq(["src_alpha", "one"]) {
+                    blend_mode = SurfaceBlend::AdditiveAlpha;
                 } else if lower.contains("one_minus_src_alpha") {
                     blend_mode = SurfaceBlend::Alpha(0.75);
                 }
@@ -2483,8 +2494,9 @@ impl LoadedMap {
                         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         1.0
                     }
-                    SurfaceBlend::Additive => {
-                        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                    SurfaceBlend::Additive | SurfaceBlend::AdditiveAlpha => {
+                        let (src, dst) = additive_blend_factors(surf.blend).unwrap();
+                        glBlendFunc(src, dst);
                         1.0
                     }
                 };
@@ -3117,6 +3129,17 @@ mod tests {
         assert_eq!(blocked, original);
         assert_eq!(map.step_rotators(&mut blocked, 0.1), 0);
         assert_eq!(map.step_rotators(&mut blocked, 0.5), 7);
+    }
+
+    #[test]
+    fn additive_fallback_preserves_source_blend_factor() {
+        let tokens = |blend: &str| vec!["layer".into(), "(".into(), "map".into(), "=".into(),
+            "t00/test".into(), "blend".into(), blend.into(), ")".into()];
+        let (_, one) = fallback_script_texture(&tokens("ONE ONE")).unwrap();
+        let (_, alpha) = fallback_script_texture(&tokens("SRC_ALPHA ONE")).unwrap();
+        assert_eq!(additive_blend_factors(one), Some((GL_ONE, GL_ONE)));
+        assert_eq!(additive_blend_factors(alpha), Some((GL_SRC_ALPHA, GL_ONE)));
+        assert_eq!(additive_blend_factors(SurfaceBlend::Alpha(0.5)), None);
     }
 
     #[test]
