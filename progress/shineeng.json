@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0xf7860": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::step_bots"],
+      "evidence": ["TODO_AI.md", "src/frontend/map_view.rs"],
+      "notes": "Static trace: AI flag 0x1000 maps through a button-state record into user-command bit 0 at 0x100f7d50; the server's dead-player branch checks that bit strictly after a death deadline set to host time + 2.0f at 0x10116dc1. Native respawn uses the delay only and does not implement AI commands, button latching, force respawn, or original spawn selection. Runtime equivalence is unverified."
+    },
     "0xe8c90": {
       "implementation": "candidate",
       "verification": "unverified",

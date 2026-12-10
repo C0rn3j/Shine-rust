@@ -119,6 +119,9 @@ pub const PLAYER_RADIUS: f32 = 16.0;
 // Default standing bounds in ShineEng 0x101221a0: [-16,-16,0]..[16,16,64].
 pub const PLAYER_HEIGHT: f32 = 64.0;
 pub const PLAYER_EYE_HEIGHT: f32 = 48.0;
+// ShineEng 0x10116dc1 sets the death deadline to server time + 2 seconds;
+// ServerProcessClientMoveCommand tests current time strictly after it.
+const BOT_RESPAWN_DELAY: f32 = 2.0;
 // ServerProcessClientMoveCommand passes this mask to player movement.
 const CONTENTS_SOLID_MASK: u32 = 0x0201_0103;
 const CONTENTS_LAVA: u32 = 0x8;
@@ -1379,7 +1382,7 @@ impl LoadedMap {
         let (index, distance) = hit?;
         let bot = &mut self.bots[index];
         bot.health = (bot.health - damage).max(0);
-        if bot.health == 0 { bot.respawn_timer = 3.0; }
+        if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; }
         Some(std::array::from_fn(|i| start[i] + dir[i] * distance))
     }
 
@@ -1398,7 +1401,7 @@ impl LoadedMap {
         for (index, amount) in hits {
             let bot = &mut self.bots[index];
             bot.health = (bot.health - amount).max(0);
-            if bot.health == 0 { bot.respawn_timer = 3.0; }
+            if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; }
         }
     }
 
@@ -1439,7 +1442,7 @@ impl LoadedMap {
             if let Some((damage, interval)) = self.check_hurt(bot.feet) {
                 bot.health = (bot.health - damage).max(0);
                 bot.hurt_cooldown = interval;
-                if bot.health == 0 { bot.respawn_timer = 3.0; }
+                if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; }
             }
         }
     }
@@ -1456,7 +1459,7 @@ impl LoadedMap {
         for (index, bot) in bots.iter_mut().enumerate() {
             if bot.health <= 0 {
                 bot.respawn_timer -= dt;
-                if bot.respawn_timer <= 0.0 {
+                if bot.respawn_timer < 0.0 {
                     bot.feet = bot.spawn_feet;
                     bot.yaw = bot.spawn_yaw;
                     bot.health = 100;
@@ -1565,7 +1568,7 @@ impl LoadedMap {
         for (bot, damage) in bots.iter_mut().zip(bot_damage) {
             if bot.health > 0 && damage > 0 {
                 bot.health = (bot.health - damage).max(0);
-                if bot.health == 0 { bot.respawn_timer = 3.0; }
+                if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; }
             }
         }
         self.bots = bots;
@@ -2304,7 +2307,7 @@ mod tests {
         assert_eq!(bot.health, 40, "hazard cooldown");
         map.step_bot_triggers(&mut bot, 0.5);
         assert_eq!(bot.health, 0);
-        assert_eq!(bot.respawn_timer, 3.0);
+        assert_eq!(bot.respawn_timer, BOT_RESPAWN_DELAY);
     }
 
     #[test]
@@ -2325,7 +2328,9 @@ mod tests {
         let eye = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + PLAYER_EYE_HEIGHT];
         assert!(map.damage_bot_ray(eye, [1.0, 0.0, 0.0], 100.0, 100).is_some());
         assert_eq!(map.bots[0].health, 0);
-        map.step_bots(map.spawn_pos, true, false, 3.1);
+        map.step_bots(map.spawn_pos, true, false, 2.0);
+        assert_eq!(map.bots[0].health, 0, "deadline is strictly after death + 2 seconds");
+        map.step_bots(map.spawn_pos, true, false, 0.01);
         assert_eq!(map.bots[0].health, 100);
         assert_eq!(map.bots[0].feet, map.bots[0].spawn_feet);
         // Put both teams within unobstructed view near the real player spawn.
