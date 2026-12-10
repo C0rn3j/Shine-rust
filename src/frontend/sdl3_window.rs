@@ -2127,7 +2127,6 @@ struct ActiveGameSession {
     mission_title: String,
     task_type: String,
     bot_skill: usize,
-    bots: Vec<String>,
     feet_pos: [f32; 3],
     velocity: [f32; 3],
     on_ground: bool,
@@ -2337,7 +2336,7 @@ impl Sdl3Window {
         }
     }
 
-    fn load_map(&mut self, map_name: &str, engine_state: &mut EngineFrameState) {
+    fn load_map(&mut self, map_name: &str, mission_index: Option<usize>, engine_state: &mut EngineFrameState) {
         let Some(maps_dir) = find_data_subdir("Maps") else {
             let msg = "Data/Maps directory not found".to_string();
             self.sub_menu.status_line = msg.clone();
@@ -2357,10 +2356,8 @@ impl Sdl3Window {
                     .map(|t| t.id)
             },
         ) {
-            Ok(loaded) => {
-                let matched_mission = self.sub_menu.missions.iter().find(|m| {
-                    String::from_utf8_lossy(&m.map).eq_ignore_ascii_case(&loaded.name)
-                });
+            Ok(mut loaded) => {
+                let matched_mission = mission_index.and_then(|i| self.sub_menu.missions.get(i));
                 let skill = self.sub_menu.bot_skill.min(3);
                 let (mission_title, task_type, bots) = if let Some(m) = matched_mission {
                     let title = if m.desc_map.is_empty() {
@@ -2369,7 +2366,7 @@ impl Sdl3Window {
                         String::from_utf8_lossy(&m.desc_map).into_owned()
                     };
                     let task = String::from_utf8_lossy(&m.task_type).into_owned();
-                    let bot_list = m.bots[skill]
+                    let bot_list: Vec<String> = m.bots[skill]
                         .iter()
                         .map(|b| String::from_utf8_lossy(b).into_owned())
                         .collect();
@@ -2377,9 +2374,19 @@ impl Sdl3Window {
                 } else {
                     (loaded.name.clone(), "Deathmatch".to_string(), Vec::new())
                 };
+                let roster: Vec<_> = bots.iter().filter_map(|s| crate::engine::bot_logic::BotRosterEntry::parse(s.as_bytes())).collect();
+                if roster.len() != bots.len() {
+                    self.push_console_line("Some mission bot entries could not be parsed".to_string());
+                }
+                if let Some(data) = data_dir.as_deref() {
+                    let warnings = loaded.spawn_bot_previews(data, &roster, |tex_name| {
+                        tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id)
+                    });
+                    for warning in warnings { self.push_console_line(warning); }
+                }
                 let info = format!(
-                    "Loaded '{}' [{}] ({} surfaces, {} tris, {} bots, skill {})",
-                    mission_title, task_type, loaded.surface_count, loaded.triangle_count, bots.len(), skill
+                    "Loaded '{}' [{}] ({} surfaces, {} tris, {} static bot previews, skill {})",
+                    mission_title, task_type, loaded.surface_count, loaded.triangle_count, loaded.bots.len(), skill
                 );
                 let feet = loaded.spawn_pos;
                 self.cam_pos = [
@@ -2402,7 +2409,6 @@ impl Sdl3Window {
                     mission_title,
                     task_type,
                     bot_skill: skill,
-                    bots,
                     feet_pos: feet,
                     velocity: [0.0; 3],
                     on_ground: false,
@@ -2479,7 +2485,7 @@ impl Sdl3Window {
             if map_name.is_empty() {
                 self.push_console_line("Usage: map <name>".to_string());
             } else {
-                self.load_map(&map_name, engine_state);
+                self.load_map(&map_name, None, engine_state);
             }
         } else if lower == "disconnect" {
             self.exit_to_menu();
@@ -2820,7 +2826,7 @@ impl Sdl3Window {
                         let map_name = String::from_utf8_lossy(&m.map).into_owned();
                         let cmd = format!("map {map_name}\n");
                         engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
-                        self.load_map(&map_name, engine_state);
+                        self.load_map(&map_name, Some(self.sub_menu.selected_mission), engine_state);
                     }
                 } else {
                     for skill_idx in 0..4usize {
@@ -3370,7 +3376,7 @@ impl Sdl3Window {
                             sess.mission_title.as_str(),
                             sess.task_type.as_str(),
                             sess.bot_skill,
-                            sess.bots.len(),
+                            map.bots.len(),
                             sess.noclip,
                             sess.health,
                             sess.armor,
@@ -3385,7 +3391,7 @@ impl Sdl3Window {
                         draw_solid_rect(cx - 10.0, cy - 10.0, 20.0, 20.0, 1.0, 0.85, 0.35, 0.25);
                     }
                     let line1 = format!(
-                        "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  Pos ({:.0}, {:.0}, {:.0})",
+                        "{title} [{mode}]  |  Skill {skill}  Bot previews {bots_n}  |  {}  |  Pos ({:.0}, {:.0}, {:.0})",
                         if noclip { "NOCLIP" } else { "WALK" },
                         self.cam_pos[0], self.cam_pos[1], self.cam_pos[2]
                     );
@@ -4197,6 +4203,19 @@ pub fn run_browser_window() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shipped_mission_rosters_parse() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let missions = super::parse_single_missions(Some(&std::path::Path::new(&dir).join("Scripts")));
+        assert!(!missions.is_empty());
+        for mission in missions {
+            for entry in mission.bots.iter().flatten() {
+                assert!(crate::engine::bot_logic::BotRosterEntry::parse(entry).is_some(),
+                    "invalid roster entry: {:?}", String::from_utf8_lossy(entry));
+            }
+        }
+    }
+
     use super::*;
 
     #[test]

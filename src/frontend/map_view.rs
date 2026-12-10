@@ -245,6 +245,14 @@ struct LoadedPickupModel {
     texture_id: u32,
 }
 
+/// Static preview actor; AI and gameplay interactions are not implemented yet.
+pub struct BotActor {
+    pub roster: crate::engine::bot_logic::BotRosterEntry,
+    pub logic: Vec<crate::engine::bot_logic::LogicEntity>,
+    pub feet: [f32; 3],
+    pub yaw: f32,
+}
+
 struct HeldWeaponModel {
     triangles: Vec<([f32; 3], [f32; 2])>,
     texture_id: u32,
@@ -290,6 +298,7 @@ pub struct LoadedMap {
     first_node: i32,
     pub spawn_pos: [f32; 3],
     pub spawn_yaw: f32,
+    pub bot_spawns: Vec<([f32; 3], f32)>,
     pub surface_count: usize,
     pub triangle_count: usize,
     pub jumppads: Vec<JumpPadTrigger>,
@@ -299,6 +308,8 @@ pub struct LoadedMap {
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
     hand_models: [Option<HeldWeaponModel>; 9],
+    bot_models: Vec<Option<LoadedPickupModel>>,
+    pub bots: Vec<BotActor>,
 }
 
 impl Drop for LoadedMap {
@@ -1083,6 +1094,16 @@ where
     };
     let (raw_spawn, spawn_yaw) = parse_spawn_point(&metadata.objects)
         .unwrap_or((fallback_pos, 0.0));
+    let object_text = String::from_utf8_lossy(&metadata.objects);
+    let bot_spawns = parse_entities(&object_text).into_iter().filter_map(|ent| {
+        let classname = ent.get("classname")?;
+        if !classname.eq_ignore_ascii_case("info_player_deathmatch")
+            && !classname.eq_ignore_ascii_case("info_player_start") { return None; }
+        let position = ent.get("origin").and_then(parse_vec3)?;
+        let angle = ent.get("angle").and_then(|a| a.parse::<f32>().ok())
+            .filter(|a| a.is_finite()).unwrap_or(0.0);
+        Some((position, angle))
+    }).collect();
     let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
 
     let mut pickup_models: Vec<LoadedPickupModel> = Vec::new();
@@ -1210,6 +1231,7 @@ where
         first_node,
         spawn_pos: raw_spawn,
         spawn_yaw,
+        bot_spawns,
         triangle_count,
         jumppads,
         teleports: Vec::new(),
@@ -1218,8 +1240,11 @@ where
         pickup_models,
         pickups,
         hand_models,
+        bot_models: Vec::new(),
+        bots: Vec::new(),
     };
     map.spawn_pos = map.resolve_spawn_feet(raw_spawn);
+    map.bot_spawns = map.bot_spawns.iter().map(|&(p, yaw)| (map.resolve_spawn_feet(p), yaw)).collect();
     map.teleports = teleports
         .into_iter()
         .map(|mut tp| {
@@ -1231,6 +1256,64 @@ where
 }
 
 impl LoadedMap {
+    /// Load roster-selected models and logic. Actors are static previews, not
+    /// an implementation of the original bot instruction interpreter.
+    pub fn spawn_bot_previews<F>(
+        &mut self,
+        data: &Path,
+        roster: &[crate::engine::bot_logic::BotRosterEntry],
+        mut upload_texture: F,
+    ) -> Vec<String>
+    where F: FnMut(&[u8]) -> Option<u32> {
+        self.bots.clear();
+        self.bot_models.clear();
+        let scripts = EffectorScriptIndex::scan_directory(data).ok();
+        let mut spawns = self.bot_spawns.clone();
+        spawns.retain(|(p, _)| (0..3).map(|i| (p[i] - self.spawn_pos[i]).powi(2)).sum::<f32>() > 32.0 * 32.0);
+        spawns.sort_by(|a, b| {
+            let distance = |p: [f32; 3]| (0..3).map(|i| (p[i] - self.spawn_pos[i]).powi(2)).sum::<f32>();
+            distance(b.0).total_cmp(&distance(a.0))
+        });
+        let mut warnings = Vec::new();
+        for (index, entry) in roster.iter().enumerate() {
+            let Some(&(feet, yaw)) = spawns.get(index) else {
+                warnings.push(format!("No distinct spawn for bot {}", String::from_utf8_lossy(&entry.logic)));
+                continue;
+            };
+            let safe_name = |v: &[u8]| !v.is_empty() && v.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_');
+            if !safe_name(&entry.logic) {
+                warnings.push("Invalid bot logic name".to_string());
+                continue;
+            }
+            let logic_name = format!("{}.map", String::from_utf8_lossy(&entry.logic));
+            let logic = find_relative_file_ci(data, &["Scripts", &logic_name])
+                .and_then(|path| std::fs::read(path).ok())
+                .and_then(|bytes| crate::engine::bot_logic::parse(&bytes).ok());
+            let Some(logic) = logic else {
+                warnings.push(format!("Cannot load bot logic {logic_name}"));
+                continue;
+            };
+            let model = entry.option(b"m").unwrap_or(&entry.logic);
+            let mesh = if safe_name(model) {
+                let filename = format!("{}.smd", String::from_utf8_lossy(model));
+                find_relative_file_ci(data, &["models", "players", &filename])
+                    .and_then(|p| std::fs::read(p).ok())
+                    .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())
+            } else { None };
+            let Some(mut mesh) = mesh else {
+                warnings.push(format!("Cannot load bot model {}", String::from_utf8_lossy(model)));
+                continue;
+            };
+            mesh.prepare_rigid_player_preview();
+            let texture_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
+                .and_then(|name| upload_texture(&name)).unwrap_or(0);
+            if texture_id != 0 { self.owned_textures.push(texture_id); }
+            self.bot_models.push(Some(LoadedPickupModel { mesh, texture_id }));
+            self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw });
+        }
+        warnings
+    }
+
     pub fn point_contents(&self, point: [f32; 3]) -> u32 {
         let contents_at = |p, node| self.collision.find_point_leaf(p, node).ok()
             .and_then(|leaf| self.collision.point_contents_in_leaf(leaf, p).ok()).unwrap_or(0);
@@ -1719,6 +1802,32 @@ impl LoadedMap {
                 glEnd();
                 glPopMatrix();
             }
+            // Static bind-pose roster previews. No AI or combat is claimed.
+            for (bot, model) in self.bots.iter().zip(&self.bot_models) {
+                let Some(model) = model else { continue };
+                if model.texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                    glColor4f(0.75, 0.75, 0.75, 1.0);
+                }
+                glPushMatrix();
+                glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
+                glRotatef(bot.yaw, 0.0, 0.0, 1.0);
+                glBegin(GL_TRIANGLES);
+                for (verts, uvs) in &model.mesh.faces {
+                    for k in 0..3 {
+                        let v = model.mesh.vertices[verts[k] as usize];
+                        let uv = model.mesh.texcoords[uvs[k] as usize];
+                        glTexCoord2f(uv[0], uv[1]);
+                        glVertex3f(v[0], v[1], v[2]);
+                    }
+                }
+                glEnd();
+                glPopMatrix();
+            }
 
             // Pass 4: Translucent and additive surfaces. These remain in map
             // order; intersecting translucent surfaces are still approximate.
@@ -1894,6 +2003,21 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn enter_loads_first_mission_bot_previews() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let entries = [
+            b"Mario t=1 s=9 m=lr300 n=Instructor c=1".as_slice(),
+            b"Baster t=2 s=0 m=Fatman n=Fatman c=2".as_slice(),
+        ].map(|s| crate::engine::bot_logic::BotRosterEntry::parse(s).unwrap());
+        let warnings = map.spawn_bot_previews(data, &entries, |_| None);
+        assert_eq!(map.bots.len(), 2, "{warnings:?}; spawns: {:?}", map.bot_spawns);
+        assert_ne!(map.bots[0].feet, map.bots[1].feet);
+        assert!(!map.bots[0].logic.is_empty());
+    }
 
     #[test]
     fn parses_info_player_start_from_sobjects() {
