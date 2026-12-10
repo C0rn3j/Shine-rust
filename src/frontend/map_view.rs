@@ -263,6 +263,9 @@ pub struct BotActor {
     patrol_target: Option<usize>,
     patrol_previous: Option<usize>,
     patrol_turn: usize,
+    teleport_cooldown: f32,
+    jumppad_cooldown: f32,
+    hurt_cooldown: f32,
 }
 
 /// Intersect a normalized ray with a standing player's world-space bounds.
@@ -1356,7 +1359,8 @@ impl LoadedMap {
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5,
                 spawn_feet: feet, spawn_yaw: yaw, patrol_index: index, stuck_time: 0.0,
-                patrol_target: None, patrol_previous: None, patrol_turn: index });
+                patrol_target: None, patrol_previous: None, patrol_turn: index,
+                teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0 });
         }
         warnings
     }
@@ -1398,6 +1402,48 @@ impl LoadedMap {
         }
     }
 
+    /// Apply the same approximate trigger rules used by the local player.
+    fn step_bot_triggers(&self, bot: &mut BotActor, dt: f32) {
+        bot.teleport_cooldown = (bot.teleport_cooldown - dt).max(0.0);
+        bot.jumppad_cooldown = (bot.jumppad_cooldown - dt).max(0.0);
+        bot.hurt_cooldown = (bot.hurt_cooldown - dt).max(0.0);
+        if bot.teleport_cooldown <= 0.0 {
+            if let Some(tp) = self.check_teleport(bot.feet) {
+                bot.feet = tp.dest_origin;
+                bot.yaw = tp.dest_yaw;
+                bot.on_ground = false;
+                bot.velocity = if let Some(max_speed) = tp.max_speed.filter(|&s| s > 0.0) {
+                    let speed = bot.velocity.iter().map(|v| v * v).sum::<f32>().sqrt().min(max_speed);
+                    let yaw = tp.dest_yaw.to_radians();
+                    [yaw.cos() * speed, yaw.sin() * speed, 0.0]
+                } else { [0.0; 3] };
+                bot.teleport_cooldown = 0.25;
+                bot.patrol_target = None;
+                bot.patrol_previous = None;
+            }
+        }
+        if let Some(jp) = self.check_jumppad(bot.feet) {
+            if jp.continuous_push {
+                let blend = (dt * 6.0).min(1.0);
+                for i in 0..3 {
+                    bot.velocity[i] += (jp.velocity[i] - bot.velocity[i]) * blend;
+                }
+                bot.on_ground = false;
+            } else if bot.jumppad_cooldown <= 0.0 {
+                bot.velocity = jp.velocity;
+                bot.on_ground = false;
+                bot.jumppad_cooldown = 0.15;
+            }
+        }
+        if bot.hurt_cooldown <= 0.0 {
+            if let Some((damage, interval)) = self.check_hurt(bot.feet) {
+                bot.health = (bot.health - damage).max(0);
+                bot.hurt_cooldown = interval;
+                if bot.health == 0 { bot.respawn_timer = 3.0; }
+            }
+        }
+    }
+
     /// Basic fallback behavior, not an interpreter for the loaded AI records.
     /// Team mode currently assumes the local player belongs to team 1.
     pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32) -> i32 {
@@ -1420,6 +1466,9 @@ impl LoadedMap {
                     bot.stuck_time = 0.0;
                     bot.patrol_target = None;
                     bot.patrol_previous = None;
+                    bot.teleport_cooldown = 0.0;
+                    bot.jumppad_cooldown = 0.0;
+                    bot.hurt_cooldown = 0.0;
                 }
                 continue;
             }
@@ -1499,6 +1548,7 @@ impl LoadedMap {
             }
             let previous = bot.feet;
             self.step_player(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground, wish, false, false, 0.0, dt);
+            self.step_bot_triggers(bot, dt);
             let moved = (bot.feet[0] - previous[0]).hypot(bot.feet[1] - previous[1]);
             if wish != [0.0, 0.0] && moved < dt * 5.0 {
                 bot.stuck_time += dt;
@@ -2219,6 +2269,42 @@ mod tests {
         assert_eq!(player_ray_distance([-40.0, 20.0, 32.0], [1.0, 0.0, 0.0], [0.0; 3], 100.0), None);
         assert_eq!(player_ray_distance([-40.0, 0.0, 70.0], [1.0, 0.0, 0.0], [0.0; 3], 100.0), None);
         assert_eq!(player_ray_distance([-40.0, 0.0, 32.0], [1.0, 0.0, 0.0], [0.0; 3], 20.0), None);
+    }
+
+    #[test]
+    fn bot_triggers_apply_cooldowns_and_respawn_damage() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+        map.spawn_bot_previews(data, &entries, |_| None);
+        let mut bot = map.bots.pop().expect("shipped bot");
+        let origin = bot.feet;
+        let bounds_min = origin.map(|x| x - 100.0);
+        let bounds_max = origin.map(|x| x + 100.0);
+        map.teleports = vec![TeleportTrigger { bounds_min, bounds_max, dest_origin: origin,
+            dest_yaw: 90.0, max_speed: Some(50.0) }];
+        map.jumppads.clear();
+        map.hurts.clear();
+        bot.velocity = [100.0, 0.0, 0.0];
+        map.step_bot_triggers(&mut bot, 0.01);
+        assert!((bot.velocity[1] - 50.0).abs() < 0.001);
+        assert_eq!(bot.yaw, 90.0);
+        bot.velocity = [10.0, 0.0, 0.0];
+        map.step_bot_triggers(&mut bot, 0.01);
+        assert_eq!(bot.velocity, [10.0, 0.0, 0.0], "teleport cooldown");
+        map.teleports.clear();
+        map.jumppads = vec![JumpPadTrigger { bounds_min, bounds_max,
+            velocity: [0.0, 0.0, 500.0], continuous_push: false }];
+        map.hurts = vec![HurtTrigger { bounds_min, bounds_max, damage: 60, interval: 0.5 }];
+        map.step_bot_triggers(&mut bot, 0.01);
+        assert_eq!(bot.velocity, [0.0, 0.0, 500.0]);
+        assert_eq!(bot.health, 40);
+        map.step_bot_triggers(&mut bot, 0.01);
+        assert_eq!(bot.health, 40, "hazard cooldown");
+        map.step_bot_triggers(&mut bot, 0.5);
+        assert_eq!(bot.health, 0);
+        assert_eq!(bot.respawn_timer, 3.0);
     }
 
     #[test]
