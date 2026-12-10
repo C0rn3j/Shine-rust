@@ -8,7 +8,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/slv.rs::point_contents_in_leaf", "src/frontend/map_view.rs::point_contents"],
       "evidence": ["src/renderer/formats/slv.rs", "src/frontend/map_view.rs"],
-      "notes": "Native preview also samples the translated collision leaf for the narrowly supported vertical Enter lift. Moving entity transforms, collision response, other mover types and DLL equivalence remain unverified."
+      "notes": "Native preview also samples the translated collision leaf for the narrowly supported vertical Enter lift, with approximate rising-platform rider and jump interception. Moving entity transforms, collision response, other mover types and DLL equivalence remain unverified."
     },
     "0x4a0f0": {
       "implementation": "candidate",

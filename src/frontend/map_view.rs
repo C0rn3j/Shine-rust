@@ -1122,13 +1122,22 @@ impl LoadedMap {
                 }
                 _ => {}
             }
+            // A rising platform can catch a jumping player between frames,
+            // even while their upward velocity is still positive.
+            let caught = overlaps_xy && lift.offset > old
+                && feet[2] >= top - 2.0
+                && feet[2] <= top + (lift.offset - old);
+            let carried_z = if riding {
+                feet[2] + lift.offset - old
+            } else {
+                feet[2].max(top + lift.offset - old)
+            };
             // Do not carry a rider into static world geometry. The preview
             // reverses instead of modeling the original crush/damage behavior.
-            if riding && lift.offset > old {
-                let raised = feet[2] + lift.offset - old;
+            if (riding || caught) && lift.offset > old {
                 let blocked = [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS].into_iter().any(|dx|
                     [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS].into_iter().any(|dy| {
-                        let point = [feet[0] + dx, feet[1] + dy, raised + PLAYER_HEIGHT - 1.0];
+                        let point = [feet[0] + dx, feet[1] + dy, carried_z + PLAYER_HEIGHT - 1.0];
                         collision.find_point_leaf(point, first_node).ok()
                             .and_then(|leaf| collision.point_contents_in_leaf(leaf, point).ok())
                             .is_some_and(|contents| contents & CONTENTS_SOLID_MASK != 0)
@@ -1138,8 +1147,8 @@ impl LoadedMap {
                     lift.phase = LiftPhase::Down;
                 }
             }
-            if riding {
-                feet[2] += lift.offset - old;
+            if (riding || caught) && (lift.offset != old || riding) {
+                feet[2] = if lift.offset == old { feet[2] } else { carried_z };
                 velocity[2] = 0.0;
             }
         }
@@ -1808,5 +1817,23 @@ mod tests {
         }
         assert!(high > -75.0, "player did not ascend: {high}");
         assert!(returned, "player did not descend: {feet:?}");
+    }
+
+    #[test]
+    fn enter_lift_does_not_pass_through_player_holding_jump() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() { return; }
+        let mut map = load_slv_map("Enter", &data, None, |_| None).unwrap();
+        let mut feet = [1376.0, 928.0, -247.0];
+        let mut velocity = [0.0; 3];
+        let mut grounded = true;
+        for frame in 0..180 {
+            map.step_lifts(&mut feet, &mut velocity, 1.0 / 60.0);
+            map.step_player(&mut feet, &mut velocity, &mut grounded,
+                [0.0; 2], true, false, 0.0, 1.0 / 60.0);
+            let top = map.lifts[0].bounds_max[2] - 1.0 + map.lifts[0].offset;
+            assert!(feet[2] >= top - 2.0,
+                "frame {frame}: feet {feet:?}, platform top {top}, velocity {velocity:?}");
+        }
     }
 }
