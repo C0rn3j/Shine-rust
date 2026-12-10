@@ -1389,7 +1389,7 @@ impl LoadedMap {
 
     /// Basic fallback behavior, not an interpreter for the loaded AI records.
     /// Team mode currently assumes the local player belongs to team 1.
-    pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, dt: f32) -> i32 {
+    pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32) -> i32 {
         if !dt.is_finite() || dt <= 0.0 { return 0; }
         let mut bots = std::mem::take(&mut self.bots);
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
@@ -1441,7 +1441,8 @@ impl LoadedMap {
                 if bot.fire_cooldown <= 0.0 {
                     let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
                         .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
-                    let damage = 6 + i32::from(skill) / 3;
+                    let base_damage = 6 + i32::from(skill) / 3;
+                    let damage = if impossible { base_damage * 3 / 2 } else { base_damage };
                     if let Some(target) = target_id { bot_damage[target] += damage; }
                     else { player_damage += damage; }
                     bot.fire_cooldown = 1.5 - f32::from(skill) * 0.08;
@@ -2196,7 +2197,7 @@ mod tests {
         let eye = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + PLAYER_EYE_HEIGHT];
         assert!(map.damage_bot_ray(eye, [1.0, 0.0, 0.0], 100.0, 100).is_some());
         assert_eq!(map.bots[0].health, 0);
-        map.step_bots(map.spawn_pos, true, 3.1);
+        map.step_bots(map.spawn_pos, true, false, 3.1);
         assert_eq!(map.bots[0].health, 100);
         assert_eq!(map.bots[0].feet, map.bots[0].spawn_feet);
         // Put both teams within unobstructed view near the real player spawn.
@@ -2213,9 +2214,15 @@ mod tests {
         map.bots[1].feet = second;
         map.bots[0].fire_cooldown = 0.0;
         map.bots[1].fire_cooldown = 0.0;
-        let damage = map.step_bots(origin, true, 0.01);
+        let damage = map.step_bots(origin, true, false, 0.01);
         assert!(damage > 0, "enemy bot should attack the player");
         assert!(map.bots[1].health < 100, "friendly bot should attack the enemy");
+        map.bots[0].feet = origin;
+        map.bots[1].feet = second;
+        map.bots[0].fire_cooldown = 0.0;
+        map.bots[1].fire_cooldown = 0.0;
+        let impossible_damage = map.step_bots(origin, true, true, 0.01);
+        assert_eq!(impossible_damage, damage * 3 / 2);
         let before = map.bots[1].health;
         let center = [map.bots[1].feet[0], map.bots[1].feet[1], map.bots[1].feet[2] + PLAYER_HEIGHT * 0.5];
         map.damage_bots_splash(center, 100.0, 10);

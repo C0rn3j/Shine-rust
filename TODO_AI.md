@@ -77,7 +77,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
   - [ ] Single Player mission rules from `SingleRules.scr` (target frag/score limits, scripted messages/instructor triggers, win/loss flow).
 - [ ] **Bot AI**:
   - [x] Parse entity records in `Scripts/*.map` and single-player roster arguments. Native single-player loads models and supplies basic approximate pursuit, hitscan combat, and respawning.
-  - [ ] Interpret the bot logic records, add animation and accurate combat. Approximate team targeting currently assumes the player is team 1. Impossible difficulty has no roster in the supplied `SingleRules.scr`; original fallback behavior is unresolved.
+  - [ ] Interpret the bot logic records, add animation and accurate combat. Approximate team targeting currently assumes the player is team 1. Static ShineEng evidence shows Impossible uses the Hard roster and a 1.5 bot damage factor; gameplay parity is unverified.
   - [ ] Navigation/waypoint/item-seeking, obstacle avoidance, target acquisition, strafing/dodging, CTF flag offense/defense.
 
 ---

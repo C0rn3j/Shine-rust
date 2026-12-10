@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x501f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window.rs::parse_single_missions", "src/frontend/sdl3_window.rs::mission_bot_roster"],
+      "evidence": ["src/frontend/sdl3_window.rs", "TODO_AI.md"],
+      "notes": "Partial native task parser reads mission metadata and roster strings, not full RuleTaskParse semantics. Static dispatch at 0x1002c9c4 selects the Hard list and sets bot_damage_factor to 1.5 for difficulty index 3. Native AI damage is approximate and no DLL equivalence or runtime behavior is verified."
+    },
     "0x70330": {
       "implementation": "candidate",
       "verification": "unverified",

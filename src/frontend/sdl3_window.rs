@@ -598,6 +598,12 @@ struct SingleMission {
     bots: [Vec<Vec<u8>>; 4],
 }
 
+// ShineEng 0x1002c9c4 dispatches index 3 to the Hard roster and sets
+// bot_damage_factor to 1.5. See RuleTaskParse for the three source lists.
+fn mission_bot_roster(mission: &SingleMission, skill: usize) -> &[Vec<u8>] {
+    &mission.bots[skill.min(2)]
+}
+
 struct SinglePlayerLayout {
     mission_label_x: f32,
     mission_label_y: f32,
@@ -2366,7 +2372,7 @@ impl Sdl3Window {
                         String::from_utf8_lossy(&m.desc_map).into_owned()
                     };
                     let task = String::from_utf8_lossy(&m.task_type).into_owned();
-                    let bot_list: Vec<String> = m.bots[skill]
+                    let bot_list: Vec<String> = mission_bot_roster(m, skill)
                         .iter()
                         .map(|b| String::from_utf8_lossy(b).into_owned())
                         .collect();
@@ -3050,7 +3056,7 @@ impl Sdl3Window {
             let mut death_msg: Option<&'static str> = None;
             let team_game = sess.task_type.eq_ignore_ascii_case("Team")
                 || sess.task_type.eq_ignore_ascii_case("CTF");
-            let bot_damage = map.step_bots(sess.feet_pos, team_game, dt);
+            let bot_damage = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt);
             if bot_damage > 0 {
                 let absorbed = sess.armor.min(bot_damage / 2);
                 sess.armor -= absorbed;
@@ -3569,7 +3575,7 @@ impl Sdl3Window {
                                 let max_chars = ((sp.desc_w / 7.5) as usize).max(32);
                                 draw_bevel_box(sp.desc_x, sp.desc_y, sp.desc_w, 185.0, [0.88, 0.90, 0.92, 0.92], true);
                                 let mut lines = wrap_text_lines(&m.description, max_chars);
-                                let bots = &m.bots[self.sub_menu.bot_skill.min(3)];
+                                let bots = mission_bot_roster(m, self.sub_menu.bot_skill);
                                 if !bots.is_empty() {
                                     lines.push(Vec::new());
                                     lines.push(format!("Bots ({}): {}", bots.len(), self.sub_menu.bot_names.len()).into_bytes());
@@ -4241,6 +4247,7 @@ mod tests {
         let missions = super::parse_single_missions(Some(&std::path::Path::new(&dir).join("Scripts")));
         assert!(!missions.is_empty());
         for mission in missions {
+            assert_eq!(super::mission_bot_roster(&mission, 3), super::mission_bot_roster(&mission, 2));
             for entry in mission.bots.iter().flatten() {
                 assert!(crate::engine::bot_logic::BotRosterEntry::parse(entry).is_some(),
                     "invalid roster entry: {:?}", String::from_utf8_lossy(entry));
