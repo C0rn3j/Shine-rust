@@ -1937,6 +1937,7 @@ struct SfxPlayer {
     sounds_dir: Option<PathBuf>,
     cache: std::collections::HashMap<String, Option<CachedWav>>,
     streams: Vec<*mut c_void>,
+    door_loop: *mut c_void,
     volume: f32,
 }
 
@@ -1946,6 +1947,7 @@ impl SfxPlayer {
             sounds_dir,
             cache: std::collections::HashMap::new(),
             streams: Vec::new(),
+            door_loop: std::ptr::null_mut(),
             volume: volume.clamp(0.0, 1.0),
         }
     }
@@ -2058,10 +2060,51 @@ impl SfxPlayer {
             }
         }
     }
+
+    fn stop_door_loop(&mut self) {
+        if !self.door_loop.is_null() {
+            unsafe { SDL_DestroyAudioStream(self.door_loop); }
+            self.door_loop = std::ptr::null_mut();
+        }
+    }
+
+    fn update_door_sounds(&mut self, sounds: super::map_view::DoorSounds) {
+        if sounds.started { self.play("elevator/fast_platf_start.wav"); }
+        if sounds.moving && self.volume > 0.0 {
+            const PATH: &str = "elevator/fast_platf_go.wav";
+            if !self.cache.contains_key(PATH) {
+                let wav = self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, PATH));
+                self.cache.insert(PATH.to_string(), wav);
+            }
+            if let Some(Some(wav)) = self.cache.get(PATH) {
+                if !wav.pcm.is_empty() {
+                    unsafe {
+                        if self.door_loop.is_null() {
+                            let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels: wav.channels, freq: wav.freq };
+                            self.door_loop = SDL_OpenAudioDeviceStream(
+                                SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, std::ptr::null(), std::ptr::null_mut());
+                            if !self.door_loop.is_null() {
+                                SDL_SetAudioStreamGain(self.door_loop, self.volume);
+                                SDL_ResumeAudioStreamDevice(self.door_loop);
+                            }
+                        }
+                        if !self.door_loop.is_null()
+                            && SDL_GetAudioStreamQueued(self.door_loop) < wav.pcm.len() as c_int {
+                            SDL_PutAudioStreamData(self.door_loop, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
+                        }
+                    }
+                }
+            }
+        } else {
+            self.stop_door_loop();
+        }
+        if sounds.stopped { self.play("elevator/fast_platf_end.wav"); }
+    }
 }
 
 impl Drop for SfxPlayer {
     fn drop(&mut self) {
+        self.stop_door_loop();
         for s in self.streams.drain(..) {
             unsafe { SDL_DestroyAudioStream(s); }
         }
@@ -2281,6 +2324,7 @@ impl Sdl3Window {
     }
 
     fn exit_to_menu(&mut self) {
+        self.sfx.stop_door_loop();
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
         self.game_session = None;
@@ -2858,6 +2902,7 @@ impl Sdl3Window {
 
     fn update_player_movement(&mut self, dt: f32) {
         if self.active_map.is_none() || self.console_open {
+            self.sfx.stop_door_loop();
             return;
         }
         let turn_speed = 90.0f32 * dt;
@@ -2879,6 +2924,7 @@ impl Sdl3Window {
 
         if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
             if sess.noclip {
+                self.sfx.stop_door_loop();
                 let speed = if sprint { 900.0 } else { 360.0 } * dt;
                 let pitch_rad = self.cam_pitch.to_radians();
                 let fwd = [
@@ -2938,9 +2984,8 @@ impl Sdl3Window {
                 wish[1] /= len;
             }
             let jump = self.keys_held.contains(&SDLK_SPACE);
-            if map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt) {
-                self.sfx.play("elevator/fast_platf_start.wav");
-            }
+            let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
+            self.sfx.update_door_sounds(door_sounds);
             let was_on_ground = sess.on_ground;
             map.step_player(
                 &mut sess.feet_pos,
@@ -4155,11 +4200,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn shipped_default_door_start_sound_is_loadable() {
+    fn shipped_default_door_sounds_are_loadable() {
         let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
-        let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), "elevator/fast_platf_start.wav")
-            .expect("default door start sound");
-        assert!(wav.freq > 0 && wav.channels > 0 && !wav.pcm.is_empty());
+        for path in ["elevator/fast_platf_start.wav", "elevator/fast_platf_go.wav", "elevator/fast_platf_end.wav"] {
+            let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), path)
+                .expect("default door sound");
+            assert!(wav.freq > 0 && wav.channels > 0 && !wav.pcm.is_empty());
+        }
     }
 
     #[test]
