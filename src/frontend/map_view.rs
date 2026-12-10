@@ -108,6 +108,16 @@ struct LoadedSurface {
     decay_material: usize,
     decay_max_z: f32,
     center: [f32; 3],
+    overlay: Option<SurfaceOverlay>,
+}
+
+#[derive(Clone, Copy)]
+struct SurfaceOverlay {
+    texture_id: u32,
+    alpha: f32,
+    scale: [f32; 2],
+    additive: bool,
+    turbulence: bool,
 }
 
 struct WallAnimation {
@@ -1190,6 +1200,7 @@ where
     let mut materials: Vec<Option<(u32, SurfaceBlend)>> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut corona_colors = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut animations = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut overlays = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
         let corona = scripts.as_ref().and_then(|index| {
@@ -1230,6 +1241,25 @@ where
                 .then(|| std::sync::Arc::new(WallAnimation { frames: ids, frame_seconds }))
         });
         animations.push(animation);
+        let overlay = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            let tokens = index.get(name)?;
+            environment_wall_script(tokens)
+                .or_else(|| first_frame_environment_wall_sequence(tokens))
+        }).and_then(|(_, overlay)| {
+            let key = overlay.name.to_ascii_lowercase();
+            let texture_id = if let Some(&id) = texture_cache.get(&key) { id } else {
+                let id = upload_texture(&overlay.name).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                texture_cache.insert(key, id);
+                id
+            };
+            (texture_id != 0).then_some(SurfaceOverlay {
+                texture_id, alpha: overlay.alpha, scale: overlay.scale,
+                additive: overlay.additive, turbulence: overlay.lighting_n04_turbulence,
+            })
+        });
+        overlays.push(overlay);
     }
 
     let corona_texture = if corona_colors.iter().any(Option::is_some) {
@@ -1296,6 +1326,7 @@ where
             decay_material,
             decay_max_z: -99999.0,
             center,
+            overlay: overlays.get(mesh.texture_info).copied().flatten(),
             vertices: mesh.vertices,
             indices: mesh.indices,
             mover: parsed_lifts.iter().position(|(model, _)| {
@@ -2309,6 +2340,57 @@ impl LoadedMap {
             }
             glDepthFunc(GL_LEQUAL);
 
+            // Camera-dependent environment layers are drawn after the base
+            // lightmap. Equal depth keeps them on their opaque base surfaces.
+            glDepthFunc(GL_EQUAL);
+            for surf in &self.surfaces {
+                let Some(overlay) = surf.overlay else { continue };
+                let lift = surf.mover.and_then(|i| self.lifts.get(i));
+                let rot = surf.rotator.and_then(|i| self.rotators.get(i));
+                let mut eye = cam_pos;
+                if let Some(lift) = lift {
+                    for i in 0..3 {
+                        eye[i] -= lift.direction[i] * lift.offset;
+                    }
+                }
+                if let Some(rot) = rot {
+                    eye = rot.local_point(eye, time_sec);
+                }
+                glBlendFunc(if overlay.additive { GL_ONE } else { GL_SRC_ALPHA },
+                    if overlay.additive { GL_ONE } else { GL_ONE_MINUS_SRC_ALPHA });
+                glBindTexture(GL_TEXTURE_2D, overlay.texture_id);
+                glColor4f(1.0, 1.0, 1.0, overlay.alpha);
+                glPushMatrix();
+                if let Some(lift) = lift {
+                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                }
+                if let Some(rot) = rot {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                }
+                glBegin(GL_TRIANGLES);
+                for triangle in surf.indices.chunks_exact(3) {
+                    let vertices = [ &surf.vertices[triangle[0] as usize],
+                        &surf.vertices[triangle[1] as usize], &surf.vertices[triangle[2] as usize] ];
+                    let coords = vertices.map(|v| {
+                        let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
+                            v.position, v.normal, eye, overlay.scale)?;
+                        Some(if overlay.turbulence {
+                            crate::renderer::formats::slv_geometry::lighting_n04_turbulence(
+                                uv, v.position, time_sec).unwrap_or(uv)
+                        } else { uv })
+                    });
+                    if let [Some(a), Some(b), Some(c)] = coords {
+                        for (v, uv) in vertices.into_iter().zip([a, b, c]) {
+                            glTexCoord2f(uv[0], uv[1]);
+                            glVertex3f(v.position[0], v.position[1], v.position[2]);
+                        }
+                    }
+                }
+                glEnd();
+                glPopMatrix();
+            }
+            glDepthFunc(GL_LEQUAL);
             glDepthMask(1);
             glDisable(GL_BLEND);
 
@@ -3035,6 +3117,22 @@ mod tests {
         assert_eq!(blocked, original);
         assert_eq!(map.step_rotators(&mut blocked, 0.1), 0);
         assert_eq!(map.step_rotators(&mut blocked, 0.5), 7);
+    }
+
+    #[test]
+    fn enter_environment_overlays_load_and_missing_textures_are_omitted() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let mut next = 1;
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| {
+            let id = next;
+            next += 1;
+            Some(id)
+        }).unwrap();
+        assert!(map.surfaces.iter().any(|s| s.overlay.is_some_and(|o| o.additive && o.turbulence)));
+        assert!(map.surfaces.iter().any(|s| s.overlay.is_some_and(|o| !o.additive)));
+        let missing = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        assert!(missing.surfaces.iter().all(|s| s.overlay.is_none()));
     }
 
     #[test]
