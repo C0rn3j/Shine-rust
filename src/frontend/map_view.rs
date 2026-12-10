@@ -102,6 +102,7 @@ struct LoadedSurface {
     vertices: Vec<Vertex>,
     indices: Vec<u32>,
     mover: Option<usize>,
+    rotator: Option<usize>,
     flare: Option<SurfaceFlare>,
     decay_material: usize,
     decay_max_z: f32,
@@ -169,6 +170,31 @@ struct Lift {
     speed: f32,
     offset: f32,
     phase: LiftPhase,
+}
+
+// Visual preview only: triggering, collision and acceleration are not simulated.
+#[derive(Clone, Debug)]
+struct RotatingBrush {
+    origin: [f32; 3],
+    axis: [f32; 3],
+    speed: f32,
+    starts_on: bool,
+}
+
+impl RotatingBrush {
+    fn angle(&self, time: f32) -> f32 {
+        if self.starts_on && time.is_finite() {
+            ((time as f64 * self.speed as f64) % 360.0) as f32
+        } else { 0.0 }
+    }
+
+    fn transform_point(&self, p: [f32; 3], time: f32) -> [f32; 3] {
+        let (s, c) = self.angle(time).to_radians().sin_cos();
+        let [x, y, z] = self.axis;
+        let dot = x*p[0] + y*p[1] + z*p[2];
+        let cross = [y*p[2]-z*p[1], z*p[0]-x*p[2], x*p[1]-y*p[0]];
+        std::array::from_fn(|i| self.origin[i] + p[i]*c + cross[i]*s + self.axis[i]*dot*(1.0-c))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -344,6 +370,7 @@ pub struct LoadedMap {
     pub teleports: Vec<TeleportTrigger>,
     pub hurts: Vec<HurtTrigger>,
     lifts: Vec<Lift>,
+    rotators: Vec<RotatingBrush>,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
     hand_models: [Option<HeldWeaponModel>; 9],
@@ -565,6 +592,27 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
         }));
     }
     lifts
+}
+
+fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel])
+    -> Vec<(usize, RotatingBrush)>
+{
+    let text = String::from_utf8_lossy(objects);
+    parse_entities(&text).into_iter().filter_map(|ent| {
+        if !ent.get("classname")?.eq_ignore_ascii_case("func_rotating") { return None; }
+        let model = ent.get("model")?.trim().strip_prefix('*')?.parse::<usize>().ok()?;
+        if model == 0 || model >= submodels.len() { return None; }
+        let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
+        let flags = ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
+        // 0x10071620 selects roll (4), pitch (8), otherwise yaw; 2 reverses.
+        let direction = if flags & 2 != 0 { -1.0 } else { 1.0 };
+        let axis = if flags & 4 != 0 { [direction, 0.0, 0.0] }
+            else if flags & 8 != 0 { [0.0, -direction, 0.0] }
+            else { [0.0, 0.0, direction] };
+        let speed = ent.get("speed").and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|s| s.is_finite() && *s != 0.0).unwrap_or(100.0);
+        Some((model, RotatingBrush { origin, axis, speed, starts_on: flags & 1 != 0 }))
+    }).collect()
 }
 
 fn parse_map_triggers(
@@ -948,7 +996,7 @@ fn assign_decay_group_maxima(surfaces: &mut [LoadedSurface]) {
         if !matches!(surface.blend, SurfaceBlend::VertDecay(_)) { continue; }
         for vertex in &surface.vertices {
             let bits = vertex.position.map(|x| if x == 0.0 { 0 } else { x.to_bits() });
-            let key = (surface.decay_material, surface.mover, bits);
+            let key = (surface.decay_material, surface.mover, surface.rotator, bits);
             if let Some(&other) = positions.get(&key) {
                 let a = root(&mut parent, i);
                 let b = root(&mut parent, other);
@@ -1021,6 +1069,7 @@ where
     let lit = LitGeometry::parse(&bytes, 0, false)
         .map_err(|e| format!("SLV geometry error: {e:?}"))?;
     let parsed_lifts = parse_lifts(&metadata.objects, &metadata.submodels);
+    let parsed_rotators = parse_rotating_brushes(&metadata.objects, &metadata.submodels);
 
     let scripts = data_dir.and_then(|d| EffectorScriptIndex::scan_directory(d).ok());
     let mut owned_textures = Vec::new();
@@ -1113,6 +1162,12 @@ where
             vertices: mesh.vertices,
             indices: mesh.indices,
             mover: parsed_lifts.iter().position(|(model, _)| {
+                let words = metadata.submodels[*model].source_words;
+                let Ok(start) = usize::try_from(words[1]) else { return false };
+                let Ok(count) = usize::try_from(words[2]) else { return false };
+                start.checked_add(count).is_some_and(|end| idx >= start && idx < end)
+            }),
+            rotator: parsed_rotators.iter().position(|(model, _)| {
                 let words = metadata.submodels[*model].source_words;
                 let Ok(start) = usize::try_from(words[1]) else { return false };
                 let Ok(count) = usize::try_from(words[2]) else { return false };
@@ -1277,6 +1332,7 @@ where
         teleports: Vec::new(),
         hurts,
         lifts: parsed_lifts.into_iter().map(|(_, lift)| lift).collect(),
+        rotators: parsed_rotators.into_iter().map(|(_, rotator)| rotator).collect(),
         pickup_models,
         pickups,
         hand_models,
@@ -2003,6 +2059,10 @@ impl LoadedMap {
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
                     glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
                 }
+                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                }
                 draw_surface_base(surf);
                 glPopMatrix();
             }
@@ -2023,6 +2083,10 @@ impl LoadedMap {
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
                     glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                }
+                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
                 glBegin(GL_TRIANGLES);
                 for &idx in &surf.indices {
@@ -2130,6 +2194,10 @@ impl LoadedMap {
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
                     glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
                 }
+                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                }
                 if let SurfaceBlend::VertDecay(decay) = surf.blend {
                     glBegin(GL_TRIANGLES);
                     for &idx in &surf.indices {
@@ -2161,6 +2229,9 @@ impl LoadedMap {
                 let Some(flare) = surf.flare else { continue };
                 let lift = surf.mover.and_then(|i| self.lifts.get(i));
                 let mut center = flare.center;
+                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                    center = rot.transform_point(center, time_sec);
+                }
                 if let Some(lift) = lift {
                     for i in 0..3 { center[i] += lift.direction[i] * lift.offset; }
                 }
@@ -2608,6 +2679,24 @@ mod tests {
         assert_eq!(map.hurts.len(), 1);
         assert_eq!(map.hurts[0].damage, 101);
         assert!(map.pickups.len() >= 18, "expected pickups in enter.SLV, got {}", map.pickups.len());
+    }
+
+    #[test]
+    fn enter_rotating_brushes_are_positioned_and_assigned_to_surfaces() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        assert_eq!(map.rotators.len(), 2);
+        let mirror = &map.rotators[0];
+        assert_eq!(mirror.origin, [224.0, -1664.0, 64.0]);
+        assert_eq!(mirror.axis, [0.0, 0.0, 1.0]);
+        assert_eq!(mirror.speed, 35.0);
+        assert!(mirror.starts_on);
+        assert!(map.surfaces.iter().any(|s| s.rotator == Some(0)));
+        assert!(map.surfaces.iter().any(|s| s.rotator == Some(1)));
+        let p = mirror.transform_point([10.0, 0.0, 0.0], 90.0 / 35.0);
+        assert!((p[0] - 224.0).abs() < 0.001 && (p[1] + 1654.0).abs() < 0.001);
+        assert_eq!(map.rotators[1].axis, [0.0, 0.0, -1.0]);
     }
 
     #[test]
