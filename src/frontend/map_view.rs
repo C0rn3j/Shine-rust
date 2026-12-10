@@ -11,7 +11,7 @@ use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
     flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, normalize_archive_texture_name,
-    translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, VertDecay,
+    translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, wall_sequence_frame, VertDecay,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -97,6 +97,7 @@ enum SurfaceBlend {
 
 struct LoadedSurface {
     texture_id: u32,
+    animation: Option<std::sync::Arc<WallAnimation>>,
     lightmap_id: u32,
     blend: SurfaceBlend,
     vertices: Vec<Vertex>,
@@ -106,6 +107,19 @@ struct LoadedSurface {
     flare: Option<SurfaceFlare>,
     decay_material: usize,
     decay_max_z: f32,
+}
+
+struct WallAnimation {
+    frames: Vec<u32>,
+    frame_seconds: f32,
+}
+
+impl LoadedSurface {
+    fn texture_at(&self, time: f32) -> u32 {
+        self.animation.as_ref().and_then(|a|
+            wall_sequence_frame(time, a.frame_seconds, a.frames.len()).map(|i| a.frames[i]))
+            .filter(|&id| id != 0).unwrap_or(self.texture_id)
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1076,6 +1090,7 @@ where
     let mut texture_cache: HashMap<Vec<u8>, u32> = HashMap::new();
     let mut materials: Vec<Option<(u32, SurfaceBlend)>> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut corona_colors = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut animations = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
         let corona = scripts.as_ref().and_then(|index| {
@@ -1099,6 +1114,22 @@ where
             (tex_id, blend)
         });
         materials.push(resolved);
+        let animation = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            additive_wall_sequence(index.get(name)?)
+        }).and_then(|(frames, frame_seconds)| {
+            let ids: Vec<_> = frames.iter().map(|name| {
+                let key = name.to_ascii_lowercase();
+                if let Some(&id) = texture_cache.get(&key) { return id; }
+                let id = upload_texture(name).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                texture_cache.insert(key, id);
+                id
+            }).collect();
+            ids.iter().any(|&id| id != 0)
+                .then(|| std::sync::Arc::new(WallAnimation { frames: ids, frame_seconds }))
+        });
+        animations.push(animation);
     }
 
     let corona_texture = if corona_colors.iter().any(Option::is_some) {
@@ -1154,6 +1185,7 @@ where
         ).or_insert(next_material);
         surfaces.push(LoadedSurface {
             texture_id,
+            animation: animations.get(mesh.texture_info).cloned().flatten(),
             lightmap_id,
             blend,
             flare,
@@ -2183,9 +2215,10 @@ impl LoadedMap {
                         1.0
                     }
                 };
-                if surf.texture_id != 0 {
+                let texture_id = surf.texture_at(time_sec);
+                if texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
-                    glBindTexture(GL_TEXTURE_2D, surf.texture_id);
+                    glBindTexture(GL_TEXTURE_2D, texture_id);
                 } else {
                     glDisable(GL_TEXTURE_2D);
                 }
@@ -2697,6 +2730,25 @@ mod tests {
         let p = mirror.transform_point([10.0, 0.0, 0.0], 90.0 / 35.0);
         assert!((p[0] - 224.0).abs() < 0.001 && (p[1] + 1654.0).abs() < 0.001);
         assert_eq!(map.rotators[1].axis, [0.0, 0.0, -1.0]);
+    }
+
+    #[test]
+    fn enter_additive_sequences_advance_and_wrap() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let mut next = 1;
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| {
+            let id = next;
+            next += 1;
+            Some(id)
+        }).unwrap();
+        let surface = map.surfaces.iter().find(|s| s.animation.as_ref()
+            .is_some_and(|a| a.frames.len() > 1)).expect("animated additive surface");
+        let animation = surface.animation.as_ref().unwrap();
+        assert_ne!(surface.texture_at(0.0), surface.texture_at(animation.frame_seconds * 1.1));
+        assert_eq!(surface.texture_at(0.0),
+            surface.texture_at(animation.frame_seconds * (animation.frames.len() as f32 + 0.1)));
+        assert_eq!(surface.texture_at(f32::NAN), surface.texture_id);
     }
 
     #[test]
