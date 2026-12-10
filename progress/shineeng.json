@@ -2,6 +2,22 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x70330": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::step_lifts", "src/frontend/sdl3_window.rs::update_door_sounds"],
+      "evidence": ["README.md", "captures/shine-rust.log"],
+      "notes": "Approximate native door motion and audio based on two captured Enter cycles. Static server path and client dispatch differ; no complete DLL behavior equivalence is claimed."
+    },
+    "0x70500": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::step_lifts", "src/frontend/sdl3_window.rs::update_door_sounds"],
+      "evidence": ["README.md", "captures/shine-rust.log"],
+      "notes": "Approximate native door motion and audio based on two captured Enter cycles. Static server path and client dispatch differ; no complete DLL behavior equivalence is claimed."
+    },
     "0x482c0": {
       "implementation": "candidate",
       "verification": "installation_tested",

@@ -1319,9 +1319,12 @@ impl LoadedMap {
                 let was_moving = matches!(previous_phase, LiftPhase::Up | LiftPhase::Down);
                 let moving = matches!(lift.phase, LiftPhase::Up | LiftPhase::Down);
                 let moved = lift.offset != old;
-                sounds.started |= !was_moving && (moving || moved);
+                // Enter runtime capture: the start one-shot is dispatched at
+                // opening from closed, not when the door begins closing.
+                sounds.started |= previous_phase == LiftPhase::Bottom && (moving || moved);
                 sounds.moving |= moving;
-                sounds.stopped |= !moving && (was_moving || moved);
+                // Likewise the end one-shot is heard only at fully closed.
+                sounds.stopped |= lift.phase == LiftPhase::Bottom && (was_moving || moved);
             }
         }
         sounds
@@ -2146,14 +2149,14 @@ mod tests {
         let mut feet = [-288.0, -610.0, 0.0];
         let mut velocity = [0.0; 3];
         let sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
-        assert!(sound.started && sound.stopped && !sound.moving);
+        assert!(sound.started && !sound.stopped && !sound.moving);
         assert!(map.lifts[0].offset > 70.0 && map.lifts[1].offset > 70.0);
         assert!(!map.point_solid(closed));
         assert!(map.point_solid([-416.0, -568.0, 64.0]));
         assert_eq!(map.step_lifts(&mut feet, &mut velocity, 0.1), DoorSounds::default());
         feet = [0.0, 0.0, 0.0];
         let sound = map.step_lifts(&mut feet, &mut velocity, 3.1);
-        assert!(sound.started && sound.moving && !sound.stopped);
+        assert!(!sound.started && sound.moving && !sound.stopped);
         let sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
         assert!(!sound.started && !sound.moving && sound.stopped);
         assert!(map.point_solid(closed));

@@ -148,17 +148,21 @@ ShineNative approximates the Enter map's proximity-operated sliding doors and
 triggered lift, including their moving BSP collision. Door activation range,
 waiting time and obstruction behavior are preview approximations, not verified
 original game logic; other door types and triggers may not work. Automatic
-doors play the default start, looping movement, and stop WAVs during opening
-and closing. The preview coalesces door panels and does not provide positional
-audio or per-door sound configuration.
+doors play the default start WAV when opening begins, loop the movement WAV
+while opening and closing, and play the end WAV when closing finishes. The
+preview coalesces door panels and does not provide positional audio or per-door
+sound configuration.
 Static analysis of the selected `ShineEng.dll` finds the same start and run
 sound fields used for both directions (`0x10070330`, `0x10070500`) and the
 same stop sound field used at both endpoints (`0x100706e0`, `0x10070850`).
 The extracted Enter doors specify no sound overrides; with the default
 `g_usedefaultMGMsounds=1`, initialization (`0x1006f970`) selects
 `fast_platf_start.wav`, `fast_platf_go.wav`, and `fast_platf_end.wav`.
-This is static evidence, not an in-game audio comparison; console-variable
-overrides and positional mixing can change the audible result.
+In the original-game `captures/shine-rust.log` recording, two door cycles
+dispatched `start` only at opening and `end` only after closing, with `go`
+during each movement. This client-side observation is narrower than the
+server-side static call paths above; the cause of the difference is unresolved.
+Console-variable overrides and positional mixing can change the audible result.
 
 The experimental SLV geometry preview displays static lightmaps by default;
 set `SHINE_SLV_LIGHTMAP_PREVIEW=0` to disable them. It uses fixed shift zero
