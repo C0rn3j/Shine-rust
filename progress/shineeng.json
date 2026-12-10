@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0xe8c90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/bot_logic.rs::instruction_subscriptions"],
+      "evidence": ["src/engine/bot_logic.rs", "TODO_AI.md"],
+      "notes": "Static Ghidra analysis: instruction setup processes six event types and 16-byte subtype slots terminated by 0xff; FUN_100e8870 registers types 1..40. Native code extracts valid subscriptions safely but does not register events or execute the instruction graph. Runtime equivalence not established."
+    },
     "0x100050": {
       "implementation": "candidate",
       "verification": "unverified",

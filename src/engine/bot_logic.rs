@@ -17,6 +17,41 @@ impl LogicEntity {
     }
 }
 
+/// One subscription prepared by CIdeal_Instruction_Object setup.
+/// This represents registration only; objective selection and callback
+/// execution are separate parts of the original engine.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InstructionSubscription {
+    pub event_type: u8,
+    pub subtypes: Vec<u8>,
+}
+
+/// Read the six event slots used by ShineEng's instruction object.
+///
+/// The object initializes type and subtype bytes to 0xff; setup walks until
+/// that sentinel and registers only event types 1..=40. Each subtype slot
+/// occupies 16 bytes in the original object, including its terminating 0xff.
+/// We reject unsafe/ambiguous input instead of reproducing unchecked writes.
+pub fn instruction_subscriptions(entity: &LogicEntity) -> Option<Vec<InstructionSubscription>> {
+    if !entity.get(b"classname")?.eq_ignore_ascii_case(b"AI_Ideal_Instruction") { return None; }
+    fn bytes(input: &[u8], max: usize) -> Option<Vec<u8>> {
+        let values = std::str::from_utf8(input).ok()?.split_ascii_whitespace()
+            .map(str::parse::<u8>).collect::<Result<Vec<_>, _>>().ok()?;
+        if values.len() > max || values.contains(&255) { return None; }
+        Some(values)
+    }
+    let types = bytes(entity.get(b"eventtypes").unwrap_or(b""), 6)?;
+    let mut subscriptions = Vec::new();
+    for (index, event_type) in types.into_iter().enumerate() {
+        let key = format!("event{index}subtypes");
+        let subtypes = bytes(entity.get(key.as_bytes()).unwrap_or(b""), 15)?;
+        if (1..=40).contains(&event_type) && !subtypes.is_empty() {
+            subscriptions.push(InstructionSubscription { event_type, subtypes });
+        }
+    }
+    Some(subscriptions)
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LogicParseError {
     pub offset: usize,
@@ -215,12 +250,27 @@ mod tests {
     }
 
     #[test]
+    fn instruction_slots_are_registered_by_type_and_subtype() {
+        let records = parse(b"{ \"classname\" \"AI_Ideal_Instruction\" \"eventtypes\" \"6 8\" \
+            \"event0subtypes\" \"0 1\" \"event1subtypes\" \"3\" }").unwrap();
+        assert_eq!(instruction_subscriptions(&records[0]).unwrap(), vec![
+            InstructionSubscription { event_type: 6, subtypes: vec![0, 1] },
+            InstructionSubscription { event_type: 8, subtypes: vec![3] },
+        ]);
+        let bad = parse(b"{ \"classname\" \"AI_Ideal_Instruction\" \"eventtypes\" \"1 2 3 4 5 6 7\" }").unwrap();
+        assert!(instruction_subscriptions(&bad[0]).is_none());
+    }
+
+    #[test]
     fn parses_shipped_logic_when_assets_are_available() {
         let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
         for name in ["mario.map", "baster.map", "Gregor.map", "Lr300.map", "ron.map"] {
             let data = std::fs::read(std::path::Path::new(&dir).join("Scripts").join(name)).unwrap();
             let entities = parse(&data).unwrap_or_else(|e| panic!("{name}: {e:?}"));
             assert!(entities.iter().any(|e| e.get(b"classname") == Some(&b"AI_Ideal_Instruction"[..])), "{name}");
+            for entity in entities.iter().filter(|e| e.get(b"classname") == Some(&b"AI_Ideal_Instruction"[..])) {
+                assert!(instruction_subscriptions(entity).is_some(), "{name}: {entity:?}");
+            }
         }
     }
 }
