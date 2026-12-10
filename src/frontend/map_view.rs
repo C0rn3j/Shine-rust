@@ -22,6 +22,9 @@ const GL_TRIANGLES: u32 = 0x0004;
 const GL_TEXTURE_2D: u32 = 0x0DE1;
 const GL_DEPTH_TEST: u32 = 0x0B71;
 const GL_LEQUAL: u32 = 0x0203;
+const GL_EQUAL: u32 = 0x0202;
+const GL_GEQUAL: u32 = 0x0206;
+const GL_ALPHA_TEST: u32 = 0x0BC0;
 const GL_BLEND: u32 = 0x0BE2;
 const GL_ZERO: u32 = 0;
 const GL_ONE: u32 = 1;
@@ -64,6 +67,7 @@ unsafe extern "system" {
     fn glDisable(cap: u32);
     fn glDepthFunc(func: u32);
     fn glDepthMask(flag: u8);
+    fn glAlphaFunc(func: u32, reference: f32);
     fn glBlendFunc(sfactor: u32, dfactor: u32);
     fn glMatrixMode(mode: u32);
     fn glLoadIdentity();
@@ -79,9 +83,10 @@ unsafe extern "system" {
     fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32);
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum SurfaceBlend {
     Opaque,
+    Cutout,
     Alpha(f32),
     Additive,
 }
@@ -764,13 +769,13 @@ fn classify_material(
             return Some((tex.name, SurfaceBlend::Opaque));
         }
         if let Some(tex) = cutout_wall_script(tokens) {
-            return Some((tex.name, SurfaceBlend::Opaque));
+            return Some((tex.name, SurfaceBlend::Cutout));
         }
         if let Some((tex, alpha)) = translucent_glass_wall_script(tokens) {
             return Some((tex, SurfaceBlend::Alpha(alpha)));
         }
         if let Some(tex) = flare_wall_script_base(tokens) {
-            return Some((tex.name, SurfaceBlend::Additive));
+            return Some((tex.name, SurfaceBlend::Opaque));
         }
         if let Some(tex) = first_frame_wall_sequence(tokens) {
             return Some((tex.name, SurfaceBlend::Opaque));
@@ -1456,8 +1461,14 @@ impl LoadedMap {
 
             // Pass 1: Opaque surfaces (base texture)
             for surf in &self.surfaces {
-                if !matches!(surf.blend, SurfaceBlend::Opaque) {
+                if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
                     continue;
+                }
+                if matches!(surf.blend, SurfaceBlend::Cutout) && surf.texture_id != 0 {
+                    glEnable(GL_ALPHA_TEST);
+                    glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
+                } else {
+                    glDisable(GL_ALPHA_TEST);
                 }
                 if surf.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
@@ -1474,15 +1485,17 @@ impl LoadedMap {
                 draw_surface_base(surf);
                 glPopMatrix();
             }
+            glDisable(GL_ALPHA_TEST);
 
             // Pass 2: Static lightmaps modulated over opaque surfaces
             glEnable(GL_BLEND);
             glBlendFunc(GL_DST_COLOR, GL_ZERO);
             glDepthMask(0);
+            glDepthFunc(GL_EQUAL);
             glEnable(GL_TEXTURE_2D);
             glColor4f(1.0, 1.0, 1.0, 1.0);
             for surf in &self.surfaces {
-                if !matches!(surf.blend, SurfaceBlend::Opaque) || surf.lightmap_id == 0 {
+                if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) || surf.lightmap_id == 0 {
                     continue;
                 }
                 glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
@@ -1499,11 +1512,12 @@ impl LoadedMap {
                 glEnd();
                 glPopMatrix();
             }
+            glDepthFunc(GL_LEQUAL);
 
             // Pass 3: Translucent and additive surfaces
             for surf in &self.surfaces {
                 let alpha = match surf.blend {
-                    SurfaceBlend::Opaque => continue,
+                    SurfaceBlend::Opaque | SurfaceBlend::Cutout => continue,
                     SurfaceBlend::Alpha(a) => {
                         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         a
@@ -1718,6 +1732,29 @@ mod tests {
         assert!(classify_material(b"T00/TRIGGER", 0, Some(&scripts)).is_none());
         let (tex, _) = classify_material(b"FireCtfBlueN01", 0x200000, Some(&scripts)).expect("FireCtfBlueN01");
         assert_eq!(tex, b"test/bluegradient1");
+    }
+
+    #[test]
+    fn masked_and_flare_materials_keep_their_wall_rendering_modes() {
+        let mut scripts = EffectorScriptIndex::default();
+        scripts.add_script_bytes(br#"
+            .Effector 'grate' (
+              ShineMap ( TransHole LMRes = 16 LFType = alpha LFPerPixel )
+              Params ( )
+              Layer '0' ( Map = test/grate Blend 'ONE ZERO' AlphaFunc = GE128 DepthMask RgbGen = identity )
+              Layer '1' ( Map = $lightmap RgbGen = identity Blend 'DST_COLOR ZERO' DepthFunc = equal )
+            )
+            .Effector 'lamp' (
+              ShineMap ( SurfLight = 100 ) Params ( )
+              Flare ( Flare = lensflaren06 RgbStyle 'Fixed' ( .2 .2 1 1 ) ColorScale = 1 )
+              Layer '0' ( Map = $lightmap )
+              Layer '1' ( Map = probe/light_001 Blend 'DST_COLOR ZERO' )
+            )
+        "#).unwrap();
+        assert_eq!(classify_material(b"grate", 0, Some(&scripts)),
+            Some((b"test/grate".to_vec(), SurfaceBlend::Cutout)));
+        assert_eq!(classify_material(b"lamp", 0, Some(&scripts)),
+            Some((b"probe/light_001".to_vec(), SurfaceBlend::Opaque)));
     }
 
     #[test]
