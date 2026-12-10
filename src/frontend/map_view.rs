@@ -11,7 +11,8 @@ use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
     flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, normalize_archive_texture_name,
-    translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, wall_sequence_frame, VertDecay,
+    translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, wall_sequence_frame,
+    wall_texture_sequence, VertDecay,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -1195,7 +1196,8 @@ where
         materials.push(resolved);
         let animation = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
-            additive_wall_sequence(index.get(name)?)
+            let tokens = index.get(name)?;
+            additive_wall_sequence(tokens).or_else(|| wall_texture_sequence(tokens))
         }).and_then(|(frames, frame_seconds)| {
             let ids: Vec<_> = frames.iter().map(|name| {
                 let key = name.to_ascii_lowercase();
@@ -2224,15 +2226,16 @@ impl LoadedMap {
                 if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
                     continue;
                 }
-                if matches!(surf.blend, SurfaceBlend::Cutout) && surf.texture_id != 0 {
+                let texture_id = surf.texture_at(time_sec);
+                if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
                     glEnable(GL_ALPHA_TEST);
                     glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
                 } else {
                     glDisable(GL_ALPHA_TEST);
                 }
-                if surf.texture_id != 0 {
+                if texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
-                    glBindTexture(GL_TEXTURE_2D, surf.texture_id);
+                    glBindTexture(GL_TEXTURE_2D, texture_id);
                     glColor4f(1.0, 1.0, 1.0, 1.0);
                 } else {
                     glDisable(GL_TEXTURE_2D);
@@ -3009,8 +3012,29 @@ mod tests {
             next += 1;
             Some(id)
         }).unwrap();
-        let surface = map.surfaces.iter().find(|s| s.animation.as_ref()
-            .is_some_and(|a| a.frames.len() > 1)).expect("animated additive surface");
+        let surface = map.surfaces.iter().find(|s| matches!(s.blend, SurfaceBlend::Additive)
+            && s.animation.as_ref().is_some_and(|a| a.frames.len() > 1))
+            .expect("animated additive surface");
+        let animation = surface.animation.as_ref().unwrap();
+        assert_ne!(surface.texture_at(0.0), surface.texture_at(animation.frame_seconds * 1.1));
+        assert_eq!(surface.texture_at(0.0),
+            surface.texture_at(animation.frame_seconds * (animation.frames.len() as f32 + 0.1)));
+        assert_eq!(surface.texture_at(f32::NAN), surface.texture_id);
+    }
+
+    #[test]
+    fn enter_lightmapped_sequences_advance_and_wrap() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let mut next = 1;
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| {
+            let id = next;
+            next += 1;
+            Some(id)
+        }).unwrap();
+        let surface = map.surfaces.iter().find(|s| matches!(s.blend, SurfaceBlend::Opaque)
+            && s.animation.as_ref().is_some_and(|a| a.frames.len() > 1))
+            .expect("animated lightmapped surface");
         let animation = surface.animation.as_ref().unwrap();
         assert_ne!(surface.texture_at(0.0), surface.texture_at(animation.frame_seconds * 1.1));
         assert_eq!(surface.texture_at(0.0),
