@@ -51,7 +51,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
 
 - [ ] **World (`.slv`) rendering**:
   - [x] Render static level faces from `slv_geometry.rs` with world textures + lightmap multitexturing (`lightmap.rs`) (two-pass lightmapping in `map_view.rs`).
-  - [ ] Rotating brush visual preview positions and rotates initially active `func_rotating` models, including both Enter rotators. Triggered activation, rotating collision, mirror reflections, and original timing are not implemented or visually verified.
+  - [ ] Rotating brush visual preview positions and rotates initially active `func_rotating` models, including both Enter rotators. Point collision and conservative box collision follow the preview pose. Triggered activation, moving-brush pushing/damage, mirror reflections, and original timing are not implemented or visually verified.
   - [ ] Portal / visibility / frustum culling (`slv_runtime.rs`) so large maps run at full speed.
   - [ ] Animated/flickering lightmap styles and dynamic point lights (muzzle flashes, explosions, rockets, CTF flags).
   - [ ] Skybox / scrolling sky & cloud layers, water/alpha/additive transparent world surfaces, fog distance/color.

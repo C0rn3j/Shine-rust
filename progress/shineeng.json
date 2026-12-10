@@ -8,7 +8,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::parse_rotating_brushes"],
       "evidence": ["src/frontend/map_view.rs", "TODO_AI.md"],
-      "notes": "Static Ghidra analysis identifies spawnflags selecting axis, reversal and initial activation, plus the default speed. Native rendering previews initially active rotating brush geometry; trigger control, collision, original timing and runtime equivalence remain unimplemented."
+      "notes": "Static Ghidra analysis identifies spawnflags selecting axis, reversal and initial activation, plus the default speed. Native rendering previews initially active rotating brush geometry; point and conservative box collision follow the preview pose. Trigger control, moving-brush pushing and damage, original timing and runtime equivalence remain unimplemented."
     },
     "0xf7860": {
       "implementation": "candidate",

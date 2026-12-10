@@ -3404,11 +3404,12 @@ impl Sdl3Window {
         unsafe { self.set_game_viewport(); }
         let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
         self.last_frame_time = Instant::now();
+        let time_sec = self.start_time.elapsed().as_secs_f32();
+        if let Some(map) = self.active_map.as_mut() { map.set_rotator_time(time_sec); }
         self.update_player_movement(dt);
 
         let w = self.width as f32;
         let h = self.height as f32;
-        let time_sec = self.start_time.elapsed().as_secs_f32();
         if let Some(ref map) = self.active_map {
             let (widx, recoil, projs, imps) = if let Some(sess) = &self.game_session {
                 (sess.active_weapon, sess.recoil_kick, sess.projectiles.as_slice(), sess.impacts.as_slice())

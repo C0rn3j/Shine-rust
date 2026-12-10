@@ -185,13 +185,16 @@ struct Lift {
     phase: LiftPhase,
 }
 
-// Visual preview only: triggering, collision and acceleration are not simulated.
+// Preview: triggering, pushing, damage and acceleration are not simulated.
 #[derive(Clone, Debug)]
 struct RotatingBrush {
     origin: [f32; 3],
     axis: [f32; 3],
     speed: f32,
     starts_on: bool,
+    first_node: i32,
+    bounds_min: [f32; 3],
+    bounds_max: [f32; 3],
 }
 
 impl RotatingBrush {
@@ -202,11 +205,21 @@ impl RotatingBrush {
     }
 
     fn transform_point(&self, p: [f32; 3], time: f32) -> [f32; 3] {
-        let (s, c) = self.angle(time).to_radians().sin_cos();
+        let p = self.rotate_vector(p, time, false);
+        std::array::from_fn(|i| self.origin[i] + p[i])
+    }
+
+    fn rotate_vector(&self, p: [f32; 3], time: f32, inverse: bool) -> [f32; 3] {
+        let angle = self.angle(time) * if inverse { -1.0 } else { 1.0 };
+        let (s, c) = angle.to_radians().sin_cos();
         let [x, y, z] = self.axis;
         let dot = x*p[0] + y*p[1] + z*p[2];
         let cross = [y*p[2]-z*p[1], z*p[0]-x*p[2], x*p[1]-y*p[0]];
-        std::array::from_fn(|i| self.origin[i] + p[i]*c + cross[i]*s + self.axis[i]*dot*(1.0-c))
+        std::array::from_fn(|i| p[i]*c + cross[i]*s + self.axis[i]*dot*(1.0-c))
+    }
+
+    fn local_point(&self, p: [f32; 3], time: f32) -> [f32; 3] {
+        self.rotate_vector(std::array::from_fn(|i| p[i] - self.origin[i]), time, true)
     }
 }
 
@@ -384,6 +397,7 @@ pub struct LoadedMap {
     pub hurts: Vec<HurtTrigger>,
     lifts: Vec<Lift>,
     rotators: Vec<RotatingBrush>,
+    rotator_time: f32,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
     hand_models: [Option<HeldWeaponModel>; 9],
@@ -624,7 +638,9 @@ fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::renderer::formats:
             else { [0.0, 0.0, direction] };
         let speed = ent.get("speed").and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|s| s.is_finite() && *s != 0.0).unwrap_or(100.0);
-        Some((model, RotatingBrush { origin, axis, speed, starts_on: flags & 1 != 0 }))
+        let sub = &submodels[model];
+        Some((model, RotatingBrush { origin, axis, speed, starts_on: flags & 1 != 0,
+            first_node: sub.source_words[0], bounds_min: sub.bounds_min, bounds_max: sub.bounds_max }))
     }).collect()
 }
 
@@ -784,7 +800,7 @@ fn fallback_script_texture(tokens: &[String]) -> Option<(Vec<u8>, SurfaceBlend)>
         let tok = tokens[i].as_str();
         if tok.eq_ignore_ascii_case("map") && tokens.get(i + 1).is_some_and(|t| t == "=") {
             if let Some(name) = tokens.get(i + 2) {
-                if map_name.is_none() {
+                if map_name.is_none() && !name.starts_with('$') {
                     map_name = Some(name.as_str());
                 }
                 i += 3;
@@ -1364,6 +1380,7 @@ where
         hurts,
         lifts: parsed_lifts.into_iter().map(|(_, lift)| lift).collect(),
         rotators: parsed_rotators.into_iter().map(|(_, rotator)| rotator).collect(),
+        rotator_time: 0.0,
         pickup_models,
         pickups,
         hand_models,
@@ -1383,6 +1400,11 @@ where
 }
 
 impl LoadedMap {
+    /// Keep moving-brush collision in the same scene-clock pose as rendering.
+    pub fn set_rotator_time(&mut self, time: f32) {
+        if time.is_finite() && time >= 0.0 { self.rotator_time = time; }
+    }
+
     /// Load roster-selected models and logic. Behavior is approximate and does
     /// not implement the original bot instruction interpreter.
     pub fn spawn_bot_previews<F>(
@@ -1680,6 +1702,12 @@ impl LoadedMap {
                 contents |= contents_at(local, lift.first_node);
             }
         }
+        for rot in &self.rotators {
+            let local = rot.local_point(point, self.rotator_time);
+            if (0..3).all(|i| local[i] >= rot.bounds_min[i] && local[i] <= rot.bounds_max[i]) {
+                contents |= contents_at(local, rot.first_node);
+            }
+        }
         contents
     }
 
@@ -1823,6 +1851,23 @@ impl LoadedMap {
             let local_max = std::array::from_fn(|i| max[i] - lift.direction[i] * lift.offset);
             if (0..3).all(|i| local_max[i] > lift.bounds_min[i] && local_min[i] < lift.bounds_max[i]) {
                 contents |= self.collision.box_contents(local_min, local_max, lift.first_node).unwrap_or(0);
+            }
+        }
+        for rot in &self.rotators {
+            // Inverse-rotating all eight world-box corners and enclosing them
+            // is conservative: diagonal poses may block more than the real box.
+            let mut local_min = [f32::INFINITY; 3];
+            let mut local_max = [f32::NEG_INFINITY; 3];
+            for mask in 0..8 {
+                let corner = std::array::from_fn(|i| if mask & (1 << i) == 0 { min[i] } else { max[i] });
+                let local = rot.local_point(corner, self.rotator_time);
+                for i in 0..3 {
+                    local_min[i] = local_min[i].min(local[i]);
+                    local_max[i] = local_max[i].max(local[i]);
+                }
+            }
+            if (0..3).all(|i| local_max[i] > rot.bounds_min[i] && local_min[i] < rot.bounds_max[i]) {
+                contents |= self.collision.box_contents(local_min, local_max, rot.first_node).unwrap_or(0);
             }
         }
         contents
@@ -2728,6 +2773,54 @@ mod tests {
         let p = mirror.transform_point([10.0, 0.0, 0.0], 90.0 / 35.0);
         assert!((p[0] - 224.0).abs() < 0.001 && (p[1] + 1654.0).abs() < 0.001);
         assert_eq!(map.rotators[1].axis, [0.0, 0.0, -1.0]);
+    }
+
+    #[test]
+    fn enter_rotating_brush_collision_follows_visual_pose() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let rot = &map.rotators[0];
+        let mut point = None;
+        for x in (-48..=48).step_by(4) {
+            for y in (-8..=8).step_by(2) {
+                for z in (-52..=60).step_by(4) {
+                    let p = [x as f32, y as f32, z as f32];
+                    if map.collision.find_point_leaf(p, rot.first_node).ok()
+                        .and_then(|leaf| map.collision.point_contents_in_leaf(leaf, p).ok())
+                        .is_some_and(|c| c & CONTENTS_SOLID_MASK != 0) {
+                        point = Some(p);
+                        break;
+                    }
+                }
+                if point.is_some() { break; }
+            }
+            if point.is_some() { break; }
+        }
+        let local = point.expect("rotator has solid BSP");
+        let time = 90.0 / rot.speed;
+        let world = rot.transform_point(local, time);
+        map.set_rotator_time(time);
+        assert!(map.point_solid(world));
+        assert!(map.box_solid([world[0], world[1], world[2] - 2.0], 0.1, 4.0));
+        let round_trip = map.rotators[0].local_point(world, time);
+        assert!((0..3).all(|i| (round_trip[i] - local[i]).abs() < 0.001));
+    }
+
+    #[test]
+    fn enter_mirror_surface_has_a_texture_fallback() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let (texture, _) = classify_material(b"MirrorN03", 0x800, Some(&scripts))
+            .expect("portal mirror should have a visible fallback");
+        assert_eq!(texture.to_ascii_lowercase(), b"t07/glas02e0");
+        let source = crate::renderer::formats::resource::load_named_texture_source(
+            &data.join("Textures"), &texture, 32 * 1024 * 1024, 8 * 1024 * 1024,
+        );
+        assert!(source.is_ok());
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+        assert!(map.surfaces.iter().filter(|s| s.rotator == Some(0)).count() >= 18);
     }
 
     #[test]
