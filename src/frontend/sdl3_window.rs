@@ -172,6 +172,8 @@ unsafe extern "C" {
     fn SDL_DestroyWindow(window: *mut c_void);
     fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool;
     fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool;
+    fn SDL_GetWindowSize(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool;
+    fn SDL_GetWindowSizeInPixels(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool;
     fn SDL_SetWindowRelativeMouseMode(window: *mut c_void, enabled: bool) -> bool;
     fn SDL_GL_CreateContext(window: *mut c_void) -> *mut c_void;
     fn SDL_GL_DestroyContext(context: *mut c_void) -> bool;
@@ -240,6 +242,8 @@ mod win_sdl3 {
         pub destroy_window: unsafe extern "C" fn(*mut c_void),
         pub set_window_fullscreen: unsafe extern "C" fn(*mut c_void, bool) -> bool,
         pub set_window_size: unsafe extern "C" fn(*mut c_void, c_int, c_int) -> bool,
+        pub get_window_size: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> bool,
+        pub get_window_size_in_pixels: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> bool,
         pub set_window_relative_mouse_mode: unsafe extern "C" fn(*mut c_void, bool) -> bool,
         pub gl_create_context: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
         pub gl_destroy_context: unsafe extern "C" fn(*mut c_void) -> bool,
@@ -293,6 +297,8 @@ mod win_sdl3 {
                     destroy_window: sym(dll, b"SDL_DestroyWindow\0")?,
                     set_window_fullscreen: sym(dll, b"SDL_SetWindowFullscreen\0")?,
                     set_window_size: sym(dll, b"SDL_SetWindowSize\0")?,
+                    get_window_size: sym(dll, b"SDL_GetWindowSize\0")?,
+                    get_window_size_in_pixels: sym(dll, b"SDL_GetWindowSizeInPixels\0")?,
                     set_window_relative_mouse_mode: sym(dll, b"SDL_SetWindowRelativeMouseMode\0")?,
                     gl_create_context: sym(dll, b"SDL_GL_CreateContext\0")?,
                     gl_destroy_context: sym(dll, b"SDL_GL_DestroyContext\0")?,
@@ -356,6 +362,16 @@ unsafe fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool
 #[allow(non_snake_case)]
 unsafe fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool {
     win_sdl3::api().map(|a| (a.set_window_size)(window, w, h)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_GetWindowSize(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool {
+    win_sdl3::api().map(|a| (a.get_window_size)(window, w, h)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_GetWindowSizeInPixels(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool {
+    win_sdl3::api().map(|a| (a.get_window_size_in_pixels)(window, w, h)).unwrap_or(false)
 }
 #[cfg(target_os = "windows")]
 #[allow(non_snake_case)]
@@ -1506,7 +1522,6 @@ unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elaps
     let half_d = (bmax[2] - bmin[2]) * 0.5;
     let extent = half_w.max(half_h).max(half_d).max(1.0);
 
-    glViewport(0, 0, win_w.max(1), win_h.max(1));
 
     let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
     let near = 0.5f64;
@@ -1581,7 +1596,6 @@ unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elaps
     glDepthFunc(GL_LESS);
     glDisable(GL_TEXTURE_2D);
     glDisable(GL_DEPTH_TEST);
-    glViewport(0, 0, win_w, win_h);
 }
 
 #[cfg(not(target_os = "emscripten"))]
@@ -2152,6 +2166,16 @@ struct ActiveGameSession {
     jumppad_cooldown: f32,
 }
 
+// SDL mouse coordinates are window-relative, with the origin at the top left.
+// OpenGL viewport coordinates are framebuffer pixels, with the origin at the bottom left.
+fn game_viewport(game: (i32, i32), window: (i32, i32), pixels: (i32, i32)) -> (i32, i32, i32, i32) {
+    let scale_x = pixels.0 as f64 / window.0.max(1) as f64;
+    let scale_y = pixels.1 as f64 / window.1.max(1) as f64;
+    let width = (game.0.max(1) as f64 * scale_x).round() as i32;
+    let height = (game.1.max(1) as f64 * scale_y).round() as i32;
+    (0, pixels.1 - height, width, height)
+}
+
 /// Owned SDL3 window and OpenGL context on Linux.
 pub struct Sdl3Window {
     window: *mut c_void,
@@ -2194,6 +2218,19 @@ pub struct Sdl3Window {
 }
 
 impl Sdl3Window {
+    unsafe fn set_game_viewport(&self) {
+        let (mut w, mut h, mut pw, mut ph) = (0, 0, 0, 0);
+        if SDL_GetWindowSize(self.window, &mut w, &mut h)
+            && SDL_GetWindowSizeInPixels(self.window, &mut pw, &mut ph)
+            && w > 0 && h > 0 && pw > 0 && ph > 0
+        {
+            let (x, y, width, height) = game_viewport((self.width, self.height), (w, h), (pw, ph));
+            glViewport(x, y, width, height);
+        } else {
+            glViewport(0, 0, self.width, self.height);
+        }
+    }
+
     pub fn open(
         title: &str,
         width: i32,
@@ -3364,6 +3401,7 @@ impl Sdl3Window {
     }
 
     pub fn clear_and_swap(&mut self) {
+        unsafe { self.set_game_viewport(); }
         let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
         self.last_frame_time = Instant::now();
         self.update_player_movement(dt);
@@ -3940,7 +3978,7 @@ impl Sdl3Window {
             let y0 = (wh - dh) * 0.5;
 
             unsafe {
-                glViewport(0, 0, self.width, self.height);
+                self.set_game_viewport();
                 glClearColor(0.0, 0.0, 0.0, 1.0);
                 glClear(GL_COLOR_BUFFER_BIT);
                 glDisable(GL_DEPTH_TEST);
@@ -4087,7 +4125,7 @@ impl BrowserMovie {
         let x = (ww - dw) * 0.5;
         let y = (wh - dh) * 0.5;
         unsafe {
-            glViewport(0, 0, window.width, window.height);
+            window.set_game_viewport();
             glClearColor(0.0, 0.0, 0.0, 1.0);
             glClear(GL_COLOR_BUFFER_BIT);
             glDisable(GL_DEPTH_TEST);
@@ -4241,6 +4279,13 @@ pub fn run_browser_window() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn viewport_tracks_top_left_and_pixel_scaling() {
+        assert_eq!(super::game_viewport((800, 600), (1920, 1080), (1920, 1080)), (0, 480, 800, 600));
+        assert_eq!(super::game_viewport((800, 600), (1920, 1080), (3840, 2160)), (0, 960, 1600, 1200));
+        assert_eq!(super::game_viewport((800, 600), (800, 600), (800, 600)), (0, 0, 800, 600));
+    }
+
     #[test]
     fn shipped_mission_rosters_parse() {
         let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
