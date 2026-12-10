@@ -77,7 +77,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
   - [ ] Single Player mission rules from `SingleRules.scr` (target frag/score limits, scripted messages/instructor triggers, win/loss flow).
 - [ ] **Bot AI**:
   - [x] Parse entity records in `Scripts/*.map` and single-player roster arguments. Native single-player loads models and supplies basic approximate pursuit, hitscan combat, and respawning.
-  - [x] Decode the original instruction object's bounded event type/subtype subscription slots. This is parser groundwork only: events and instruction callbacks are not dispatched yet.
+  - [x] Decode the original instruction object's bounded event type/subtype subscription slots and provide a standalone exact-pair router. Gameplay does not yet feed it events or execute instruction callbacks; native delivery order and lifecycle remain unresolved.
   - [ ] Interpret the bot logic records, add animation and accurate combat. Patrol uses shipped BotMaps reference-point links as an approximation; bots use the native player's approximate teleport, jump-pad and hazard rules, but special navigation semantics are not implemented. Approximate team targeting currently assumes the player is team 1. Static ShineEng evidence shows Impossible uses the Hard roster and a 1.5 bot damage factor; gameplay parity is unverified.
   - [ ] Navigation/waypoint/item-seeking, obstacle avoidance, target acquisition, strafing/dodging, CTF flag offense/defense.
 

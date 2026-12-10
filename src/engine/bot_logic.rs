@@ -52,6 +52,41 @@ pub fn instruction_subscriptions(entity: &LogicEntity) -> Option<Vec<Instruction
     Some(subscriptions)
 }
 
+/// Routes an event to registered instruction records. This implements the
+/// type/subtype selection only: native objective gating, event lifetime,
+/// delivery order, and sentence callback execution are not modeled.
+#[derive(Clone, Debug, Default)]
+pub struct InstructionEventRouter {
+    routes: std::collections::HashMap<(u8, u8), Vec<usize>>,
+}
+
+impl InstructionEventRouter {
+    /// Build atomically: a malformed instruction rejects the whole router.
+    pub fn from_entities(entities: &[LogicEntity]) -> Result<Self, usize> {
+        let mut router = Self::default();
+        for (index, entity) in entities.iter().enumerate() {
+            if !entity.get(b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"AI_Ideal_Instruction")) {
+                continue;
+            }
+            let subscriptions = instruction_subscriptions(entity).ok_or(index)?;
+            for subscription in subscriptions {
+                for subtype in subscription.subtypes {
+                    router.routes.entry((subscription.event_type, subtype)).or_default().push(index);
+                }
+            }
+        }
+        Ok(router)
+    }
+
+    /// Deliver the matching record indices to a caller-provided handler.
+    /// This does not claim the native engine's ordering or lifecycle.
+    pub fn dispatch(&self, event_type: u8, subtype: u8, mut handler: impl FnMut(usize)) {
+        if let Some(matches) = self.routes.get(&(event_type, subtype)) {
+            for &index in matches { handler(index); }
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LogicParseError {
     pub offset: usize,
@@ -259,6 +294,34 @@ mod tests {
         ]);
         let bad = parse(b"{ \"classname\" \"AI_Ideal_Instruction\" \"eventtypes\" \"1 2 3 4 5 6 7\" }").unwrap();
         assert!(instruction_subscriptions(&bad[0]).is_none());
+    }
+
+    #[test]
+    fn event_router_delivers_only_exact_registered_pairs() {
+        let records = parse(b"{ \"classname\" \"AI_Ideal_Instruction\" \"eventtypes\" \"6 8\" \
+            \"event0subtypes\" \"0 1\" \"event1subtypes\" \"3\" } \
+            { \"classname\" \"AI_Ideal_Instruction\" \"eventtypes\" \"6\" \"event0subtypes\" \"0\" } \
+            { \"classname\" \"worldspawn\" }").unwrap();
+        let router = InstructionEventRouter::from_entities(&records).unwrap();
+        let mut hits = Vec::new();
+        router.dispatch(6, 0, |i| hits.push(i));
+        assert_eq!(hits, [0, 1]);
+        hits.clear();
+        router.dispatch(8, 0, |i| hits.push(i));
+        assert!(hits.is_empty());
+        router.dispatch(8, 3, |i| hits.push(i));
+        assert_eq!(hits, [0]);
+    }
+
+    #[test]
+    fn shipped_respawn_subscription_can_be_dispatched_when_available() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let bytes = std::fs::read(std::path::Path::new(&dir).join("Scripts/mario.map")).unwrap();
+        let entities = parse(&bytes).unwrap();
+        let router = InstructionEventRouter::from_entities(&entities).unwrap();
+        let mut hits = Vec::new();
+        router.dispatch(6, 0, |i| hits.push(i));
+        assert!(hits.iter().any(|&i| entities[i].get(b"name") == Some(&b"I_Respawn"[..])));
     }
 
     #[test]
