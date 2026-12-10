@@ -2,6 +2,22 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x100050": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/bot_logic.rs::patrol_graph"],
+      "evidence": ["src/engine/bot_logic.rs", "TODO_AI.md"],
+      "notes": "Static Ghidra analysis: reference map loader dispatches refpoint and refpointcluster records and runs fixups. Native parser only extracts a safe reference-point subset, and patrol traversal is approximate; clusters and native behavior are not implemented."
+    },
+    "0x109f90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/bot_logic.rs::patrol_graph"],
+      "evidence": ["src/engine/bot_logic.rs", "TODO_AI.md"],
+      "notes": "Static Ghidra analysis resolves reference-point neighbor IDs after clamping the count byte at +0xfd to 30. Native code models this subset safely and rejects inconsistent records; other fixup logic and runtime equivalence remain unimplemented."
+    },
     "0x501f0": {
       "implementation": "candidate",
       "verification": "unverified",

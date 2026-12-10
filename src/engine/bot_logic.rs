@@ -122,16 +122,22 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
     let entities = parse(input).ok()?;
     let mut ids = HashMap::new();
     let mut pending = Vec::new();
-    for entity in entities.iter().filter(|e| e.get(b"classname") == Some(&b"refpoint"[..])) {
+    for entity in entities.iter().filter(|e| e.get(b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"refpoint"))) {
         let text = |key: &[u8]| std::str::from_utf8(entity.get(key)?).ok();
         let id: u32 = text(b"num")?.parse().ok()?;
         let coords: Vec<f32> = text(b"origin")?.split_ascii_whitespace()
             .map(str::parse).collect::<Result<_, _>>().ok()?;
         if coords.len() != 3 || coords.iter().any(|v| !v.is_finite()) { return None; }
+        // ShineEng's reference-point field table stores nofneis as a byte at
+        // +0xfd; 0x10109f90 clamps it to 30 before resolving the ID array.
+        // Reject inconsistent data instead of emulating unsafe legacy reads.
+        let count: usize = text(b"nofneis")?.parse().ok()?;
+        if count > u8::MAX as usize { return None; }
         let neighbors: Vec<u32> = text(b"referenceneis").unwrap_or("").split_ascii_whitespace()
             .map(str::parse).collect::<Result<_, _>>().ok()?;
+        if neighbors.len() < count.min(30) { return None; }
         if ids.insert(id, pending.len()).is_some() { return None; }
-        pending.push(([coords[0], coords[1], coords[2]], neighbors));
+        pending.push(([coords[0], coords[1], coords[2]], neighbors.into_iter().take(count.min(30)).collect::<Vec<_>>()));
     }
     if pending.is_empty() { return None; }
     pending.into_iter().map(|(origin, neighbors)| {
@@ -161,12 +167,16 @@ mod tests {
 
     #[test]
     fn patrol_graph_resolves_ids_and_rejects_broken_links() {
-        let data = b"{ \"classname\" \"refpoint\" \"num\" \"9\" \"origin\" \"1 2 3\" \"referenceneis\" \"2\" }\
-                     { \"classname\" \"refpoint\" \"num\" \"2\" \"origin\" \"4 5 6\" \"referenceneis\" \"9\" }";
+        let data = b"{ \"classname\" \"refpoint\" \"num\" \"9\" \"origin\" \"1 2 3\" \"nofneis\" \"1\" \"referenceneis\" \"2 999\" }\
+                     { \"classname\" \"REFPOINT\" \"num\" \"2\" \"origin\" \"4 5 6\" \"nofneis\" \"1\" \"referenceneis\" \"9\" }";
         let graph = patrol_graph(data).unwrap();
         assert_eq!(graph[0].neighbors, [1]);
         assert_eq!(graph[1].neighbors, [0]);
-        assert!(patrol_graph(b"{ \"classname\" \"refpoint\" \"num\" \"1\" \"origin\" \"0 0 0\" \"referenceneis\" \"8\" }").is_none());
+        assert!(patrol_graph(b"{ \"classname\" \"refpoint\" \"num\" \"1\" \"origin\" \"0 0 0\" \"nofneis\" \"1\" \"referenceneis\" \"8\" }").is_none());
+        assert!(patrol_graph(b"{ \"classname\" \"refpoint\" \"num\" \"1\" \"origin\" \"0 0 0\" \"nofneis\" \"1\" }").is_none());
+        let links = format!("{} 999", "1 ".repeat(30));
+        let input = format!("{{ \"classname\" \"refpoint\" \"num\" \"1\" \"origin\" \"0 0 0\" \"nofneis\" \"31\" \"referenceneis\" \"{links}\" }}");
+        assert_eq!(patrol_graph(input.as_bytes()).unwrap()[0].neighbors.len(), 30);
     }
 
     #[test]
@@ -176,6 +186,20 @@ mod tests {
         let graph = patrol_graph(&bytes).unwrap();
         assert_eq!(graph.len(), 551);
         assert_eq!(graph[0].neighbors, [1, 13, 14]);
+    }
+
+    #[test]
+    fn reads_shipped_patrol_graphs_when_assets_are_available() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let mut count = 0;
+        for entry in std::fs::read_dir(std::path::Path::new(&dir).join("BotMaps")).unwrap() {
+            let path = entry.unwrap().path();
+            if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("map")) { continue; }
+            let bytes = std::fs::read(&path).unwrap();
+            assert!(patrol_graph(&bytes).is_some(), "invalid graph: {}", path.display());
+            count += 1;
+        }
+        assert!(count > 0);
     }
 
     #[test]
