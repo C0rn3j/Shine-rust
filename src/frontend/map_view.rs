@@ -19,6 +19,7 @@ use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
 const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
 const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
 const GL_TRIANGLES: u32 = 0x0004;
+const GL_QUADS: u32 = 0x0007;
 const GL_TEXTURE_2D: u32 = 0x0DE1;
 const GL_DEPTH_TEST: u32 = 0x0B71;
 const GL_LEQUAL: u32 = 0x0203;
@@ -40,6 +41,7 @@ const GL_TEXTURE_WRAP_T: u32 = 0x2803;
 const GL_CLAMP_TO_EDGE: i32 = 0x812F;
 const GL_LINEAR: i32 = 0x2601;
 const GL_MODELVIEW: u32 = 0x1700;
+const GL_MODELVIEW_MATRIX: u32 = 0x0BA6;
 const GL_PROJECTION: u32 = 0x1701;
 
 #[cfg_attr(target_os = "linux", link(name = "GL"))]
@@ -70,6 +72,7 @@ unsafe extern "system" {
     fn glAlphaFunc(func: u32, reference: f32);
     fn glBlendFunc(sfactor: u32, dfactor: u32);
     fn glMatrixMode(mode: u32);
+    fn glGetFloatv(pname: u32, params: *mut f32);
     fn glLoadIdentity();
     fn glFrustum(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
     fn glTranslatef(x: f32, y: f32, z: f32);
@@ -98,6 +101,15 @@ struct LoadedSurface {
     vertices: Vec<Vertex>,
     indices: Vec<u32>,
     mover: Option<usize>,
+    flare: Option<SurfaceFlare>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct SurfaceFlare {
+    texture_id: u32,
+    center: [f32; 3],
+    radius: f32,
+    color: [f32; 3],
 }
 
 pub const PLAYER_RADIUS: f32 = 16.0;
@@ -796,6 +808,48 @@ fn classify_material(
         .map(|tex| (tex, SurfaceBlend::Opaque))
 }
 
+// Approximate the shipped fixed-color N06/N07 coronas, not the general
+// PolyBlend evaluator or its line-of-sight trace.
+fn fixed_corona_color(tokens: &[String], scripts: &EffectorScriptIndex) -> Option<[f32; 3]> {
+    flare_wall_script_base(tokens)?;
+    let start = tokens.windows(3).position(|w| w == ["flare", "(", "flare"])?;
+    let flare = tokens.get(start..start + 17)?;
+    if !matches!(flare[4].as_str(), "lensflaren06" | "lensflaren07") { return None; }
+    let effect = scripts.get(&flare[4])?;
+    if !effect.windows(3).any(|w| w == ["map", "=", "lens/6"])
+        || !effect.windows(2).any(|w| w == ["clienteffect", "polyblend"]) {
+        return None;
+    }
+    let scale = flare[15].parse::<f32>().ok()?;
+    let alpha = flare[11].parse::<f32>().ok()?;
+    if !(0.0..=4.0).contains(&scale) || !(0.0..=1.0).contains(&alpha) { return None; }
+    let mut color = [0.0; 3];
+    for (out, token) in color.iter_mut().zip(&flare[8..11]) {
+        let value = token.parse::<f32>().ok()?;
+        if !(0.0..=1.0).contains(&value) { return None; }
+        *out = value * alpha * scale;
+    }
+    Some(color)
+}
+
+fn corona_geometry(vertices: &[Vertex]) -> Option<([f32; 3], f32)> {
+    if vertices.is_empty() { return None; }
+    let mut min = [f32::INFINITY; 3];
+    let mut max = [f32::NEG_INFINITY; 3];
+    for vertex in vertices {
+        for axis in 0..3 {
+            let value = vertex.position[axis];
+            if !value.is_finite() { return None; }
+            min[axis] = min[axis].min(value);
+            max[axis] = max[axis].max(value);
+        }
+    }
+    let center = std::array::from_fn(|i| (min[i] + max[i]) * 0.5);
+    let extent = (0..3).map(|i| max[i] - min[i]).fold(0.0f32, f32::max);
+    if !(1.0..=256.0).contains(&extent) || !center.iter().all(|v| v.is_finite()) { return None; }
+    Some((center, (extent * 0.75).clamp(8.0, 96.0)))
+}
+
 fn upload_lightmap_rgba(rgba: &[u8]) -> Option<u32> {
     if rgba.len() != lightmap::RGBA_BYTES {
         return None;
@@ -849,8 +903,14 @@ where
     let mut owned_textures = Vec::new();
     let mut texture_cache: HashMap<Vec<u8>, u32> = HashMap::new();
     let mut materials: Vec<Option<(u32, SurfaceBlend)>> = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut corona_colors = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
+        let corona = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            fixed_corona_color(index.get(name)?, index)
+        });
+        corona_colors.push(corona);
         let classified = classify_material(&info.name, info.flags, scripts.as_ref());
         let resolved = classified.map(|(tex_name, blend)| {
             let key = tex_name.to_ascii_lowercase();
@@ -868,6 +928,12 @@ where
         });
         materials.push(resolved);
     }
+
+    let corona_texture = if corona_colors.iter().any(Option::is_some) {
+        let id = upload_texture(b"lens/6").unwrap_or(0);
+        if id != 0 { owned_textures.push(id); }
+        id
+    } else { 0 };
 
     let mut lightmap_ids = Vec::new();
     if let Some(ref maps) = lit.static_lightmaps {
@@ -905,10 +971,15 @@ where
             .map(|lm_idx| lightmap_ids[lm_idx])
             .unwrap_or(0);
         triangle_count += mesh.indices.len() / 3;
+        let flare = corona_colors.get(mesh.texture_info).copied().flatten()
+            .filter(|_| corona_texture != 0)
+            .and_then(|color| corona_geometry(&mesh.vertices)
+                .map(|(center, radius)| SurfaceFlare { texture_id: corona_texture, center, radius, color }));
         surfaces.push(LoadedSurface {
             texture_id,
             lightmap_id,
             blend,
+            flare,
             vertices: mesh.vertices,
             indices: mesh.indices,
             mover: parsed_lifts.iter().position(|(model, _)| {
@@ -1579,6 +1650,42 @@ impl LoadedMap {
                 glPopMatrix();
             }
 
+            // Approximate coronas use the shipped texture. Keep depth testing
+            // enabled so intervening geometry occludes them; unlike the
+            // original trace this can partially clip a billboard.
+            let mut view = [0.0f32; 16];
+            glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());
+            let right = [view[0], view[4], view[8]];
+            let up = [view[1], view[5], view[9]];
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ONE, GL_ONE);
+            glDepthMask(0);
+            glEnable(GL_TEXTURE_2D);
+            for surf in &self.surfaces {
+                let Some(flare) = surf.flare else { continue };
+                let lift = surf.mover.and_then(|i| self.lifts.get(i)).map_or(0.0, |l| l.offset);
+                let mut center = flare.center;
+                center[2] += lift;
+                let to_camera = std::array::from_fn::<_, 3, _>(|i| cam_pos[i] - center[i]);
+                let distance = to_camera.iter().map(|v| v * v).sum::<f32>().sqrt();
+                if distance <= 1.0 || !distance.is_finite() { continue; }
+                for i in 0..3 { center[i] += to_camera[i] / distance; }
+                glBindTexture(GL_TEXTURE_2D, flare.texture_id);
+                glColor4f(flare.color[0], flare.color[1], flare.color[2], 1.0);
+                glBegin(GL_QUADS);
+                for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                    let x = (u * 2.0 - 1.0) * flare.radius;
+                    let y = (v * 2.0 - 1.0) * flare.radius;
+                    glTexCoord2f(u, v);
+                    glVertex3f(center[0] + right[0] * x + up[0] * y,
+                        center[1] + right[1] * x + up[1] * y,
+                        center[2] + right[2] * x + up[2] * y);
+                }
+                glEnd();
+            }
+            glDepthMask(1);
+            glDisable(GL_BLEND);
+
             // Pass 5: Projectiles and impact sparks
             glDisable(GL_TEXTURE_2D);
             for proj in projectiles {
@@ -1755,6 +1862,42 @@ mod tests {
             Some((b"test/grate".to_vec(), SurfaceBlend::Cutout)));
         assert_eq!(classify_material(b"lamp", 0, Some(&scripts)),
             Some((b"probe/light_001".to_vec(), SurfaceBlend::Opaque)));
+    }
+
+    #[test]
+    fn fixed_corona_preview_is_bounded_and_requires_the_expected_effect() {
+        let mut scripts = EffectorScriptIndex::default();
+        scripts.add_script_bytes(br#"
+          .Effector 'LensFlareN06' (
+            ClientEffect 'PolyBlend' ( Trace Scale = -1.5 Orients (0) )
+            Layer '0' ( Map = lens/6 Blend 'ONE ONE' )
+          )
+          .Effector 'lamp' (
+            ShineMap ( SurfLight = 100 ) Params ( )
+            Flare ( Flare = lensflaren06 RgbStyle 'Fixed' ( .2 .2 1 1 ) ColorScale = 1 )
+            Layer '0' ( Map = $lightmap )
+            Layer '1' ( Map = probe/light_001 Blend 'DST_COLOR ZERO' )
+          )
+        "#).unwrap();
+        let lamp = scripts.get("lamp").unwrap();
+        assert_eq!(fixed_corona_color(lamp, &scripts), Some([0.2, 0.2, 1.0]));
+        assert_eq!(fixed_corona_color(lamp, &EffectorScriptIndex::default()), None);
+        let mut invalid = lamp.to_vec();
+        let i = invalid.iter().position(|t| t == ".2").unwrap();
+        invalid[i] = "2".into();
+        assert_eq!(fixed_corona_color(&invalid, &scripts), None);
+        assert!(corona_geometry(&[]).is_none());
+    }
+
+    #[test]
+    fn shipped_blue_corona_is_recognized_when_available() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
+        assert_eq!(fixed_corona_color(scripts.get("flare22").unwrap(), &scripts), Some([0.2, 0.2, 1.0]));
+        let texture = crate::renderer::formats::resource::load_named_texture_source(
+            &Path::new(&data).join("Textures"), b"lens/6", 32 * 1024 * 1024, 8 * 1024 * 1024,
+        ).unwrap();
+        assert!(texture.width > 0 && texture.height > 0);
     }
 
     #[test]

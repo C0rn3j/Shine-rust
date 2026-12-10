@@ -164,6 +164,11 @@ effects and other transparent scripts remain unsupported. Scene models drawn
 after the wall preview are not correctly composited through the glass.
 For a limited fixed-flare script, the wall layers render without the flare;
 the omitted effect is logged.
+Separately, ShineNative approximates recognized fixed-color `LensFlareN06` and
+`LensFlareN07` wall flares with a depth-tested `lens/6` billboard. Its size is
+estimated from the surface, and it does not reproduce the original visibility
+trace, animation, or other flare types. This preview has not been visually
+validated against the original renderer.
 Some lightmapped numbered wall sequences animate using the scene clock when
 all frames load; otherwise they fall back to their first frame. Timing and
 the separate animated draw pass are experimental; unsupported layers still prevent
