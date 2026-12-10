@@ -8,7 +8,23 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::parse_rotating_brushes"],
       "evidence": ["src/frontend/map_view.rs", "TODO_AI.md"],
-      "notes": "Static Ghidra analysis identifies spawnflags selecting axis, reversal and initial activation, plus the default speed. Native rendering previews initially active rotating brush geometry; point and conservative box collision follow the preview pose. Trigger control, moving-brush pushing and damage, original timing and runtime equivalence remain unimplemented."
+      "notes": "Static Ghidra analysis identifies spawnflags selecting axis, reversal and initial activation, plus the default speed and damage. Native preview adds directly linked trigger_multiple entry toggles and approximate player pushing and blocked damage; collision boxes are conservative and bot interaction, original trigger timing, full swept pushing, and runtime equivalence remain unimplemented."
+    },
+    "0x717f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::step_rotators"],
+      "evidence": ["src/frontend/map_view.rs::rotator_trigger_toggles_once_per_entry_and_preserves_angle", "TODO_AI.md"],
+      "notes": "Original use callback toggles angular velocity and network and sound state. Native preview preserves orientation and toggles only on player entry to directly linked trigger_multiple volumes; trigger repeat timing, sound and full target dispatch are not implemented."
+    },
+    "0x71a20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::step_rotators"],
+      "evidence": ["src/frontend/map_view.rs::rotator_pushes_or_damages_when_blocked", "TODO_AI.md"],
+      "notes": "Static original blocked callback applies positive configured damage for most objects and has a special case for object type 0x37. Native player-only approximation attempts tangential displacement and applies damage on failed displacement with an assumed half-second cooldown; no original timing, damage routing or swept collision equivalence is established."
     },
     "0xf7860": {
       "implementation": "candidate",

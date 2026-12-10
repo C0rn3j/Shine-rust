@@ -185,13 +185,17 @@ struct Lift {
     phase: LiftPhase,
 }
 
-// Preview: triggering, pushing, damage and acceleration are not simulated.
+// Preview: timing, pushing and damage are approximate.
 #[derive(Clone, Debug)]
 struct RotatingBrush {
     origin: [f32; 3],
     axis: [f32; 3],
     speed: f32,
     starts_on: bool,
+    active: bool,
+    base_angle: f32,
+    changed_at: f32,
+    damage: i32,
     first_node: i32,
     bounds_min: [f32; 3],
     bounds_max: [f32; 3],
@@ -199,9 +203,14 @@ struct RotatingBrush {
 
 impl RotatingBrush {
     fn angle(&self, time: f32) -> f32 {
-        if self.starts_on && time.is_finite() {
-            ((time as f64 * self.speed as f64) % 360.0) as f32
-        } else { 0.0 }
+        let elapsed = if self.active && time.is_finite() { (time - self.changed_at).max(0.0) } else { 0.0 };
+        ((self.base_angle as f64 + elapsed as f64 * self.speed as f64) % 360.0) as f32
+    }
+
+    fn toggle(&mut self, time: f32) {
+        self.base_angle = self.angle(time);
+        self.changed_at = time;
+        self.active = !self.active;
     }
 
     fn transform_point(&self, p: [f32; 3], time: f32) -> [f32; 3] {
@@ -221,6 +230,33 @@ impl RotatingBrush {
     fn local_point(&self, p: [f32; 3], time: f32) -> [f32; 3] {
         self.rotate_vector(std::array::from_fn(|i| p[i] - self.origin[i]), time, true)
     }
+}
+
+#[derive(Clone, Debug)]
+struct RotatorTrigger {
+    bounds_min: [f32; 3],
+    bounds_max: [f32; 3],
+    targets: Vec<usize>,
+    inside: bool,
+}
+
+fn rotator_box_contents(collision: &CollisionData, rot: &RotatingBrush,
+    min: [f32; 3], max: [f32; 3], time: f32) -> u32
+{
+    // Conservative enclosure of the inverse-rotated player box.
+    let mut local_min = [f32::INFINITY; 3];
+    let mut local_max = [f32::NEG_INFINITY; 3];
+    for mask in 0..8 {
+        let corner = std::array::from_fn(|i| if mask & (1 << i) == 0 { min[i] } else { max[i] });
+        let local = rot.local_point(corner, time);
+        for i in 0..3 {
+            local_min[i] = local_min[i].min(local[i]);
+            local_max[i] = local_max[i].max(local[i]);
+        }
+    }
+    if (0..3).all(|i| local_max[i] > rot.bounds_min[i] && local_min[i] < rot.bounds_max[i]) {
+        collision.box_contents(local_min, local_max, rot.first_node).unwrap_or(0)
+    } else { 0 }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -398,6 +434,8 @@ pub struct LoadedMap {
     lifts: Vec<Lift>,
     rotators: Vec<RotatingBrush>,
     rotator_time: f32,
+    rotator_triggers: Vec<RotatorTrigger>,
+    rotator_damage_cooldown: f32,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
     hand_models: [Option<HeldWeaponModel>; 9],
@@ -638,9 +676,34 @@ fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::renderer::formats:
             else { [0.0, 0.0, direction] };
         let speed = ent.get("speed").and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|s| s.is_finite() && *s != 0.0).unwrap_or(100.0);
+        let damage = ent.get("dmg").and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite()).map(|v| if v == 0.0 { 2 } else { v.max(0.0).min(10000.0) as i32 })
+            .unwrap_or(2);
         let sub = &submodels[model];
-        Some((model, RotatingBrush { origin, axis, speed, starts_on: flags & 1 != 0,
+        let starts_on = flags & 1 != 0;
+        Some((model, RotatingBrush { origin, axis, speed, starts_on, active: starts_on,
+            base_angle: 0.0, changed_at: 0.0, damage,
             first_node: sub.source_words[0], bounds_min: sub.bounds_min, bounds_max: sub.bounds_max }))
+    }).collect()
+}
+
+fn parse_rotator_triggers(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel],
+    rotators: &[(usize, RotatingBrush)]) -> Vec<RotatorTrigger>
+{
+    let text = String::from_utf8_lossy(objects);
+    let entities = parse_entities(&text);
+    entities.iter().filter_map(|trigger| {
+        if !trigger.get("classname")?.eq_ignore_ascii_case("trigger_multiple") { return None; }
+        let target = trigger.get("target")?;
+        let targets: Vec<_> = rotators.iter().enumerate().filter_map(|(i, (model, _))| {
+            entities.iter().any(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("func_rotating"))
+                && e.get("targetname").is_some_and(|s| s.eq_ignore_ascii_case(target))
+                && e.get("model").and_then(|s| s.trim().strip_prefix('*'))
+                    .and_then(|s| s.parse::<usize>().ok()) == Some(*model)).then_some(i)
+        }).collect();
+        if targets.is_empty() { return None; }
+        let (bounds_min, bounds_max) = resolve_entity_bounds(trigger, submodels)?;
+        Some(RotatorTrigger { bounds_min, bounds_max, targets, inside: false })
     }).collect()
 }
 
@@ -1099,6 +1162,7 @@ where
         .map_err(|e| format!("SLV geometry error: {e:?}"))?;
     let parsed_lifts = parse_lifts(&metadata.objects, &metadata.submodels);
     let parsed_rotators = parse_rotating_brushes(&metadata.objects, &metadata.submodels);
+    let rotator_triggers = parse_rotator_triggers(&metadata.objects, &metadata.submodels, &parsed_rotators);
 
     let scripts = data_dir.and_then(|d| EffectorScriptIndex::scan_directory(d).ok());
     let mut owned_textures = Vec::new();
@@ -1381,6 +1445,8 @@ where
         lifts: parsed_lifts.into_iter().map(|(_, lift)| lift).collect(),
         rotators: parsed_rotators.into_iter().map(|(_, rotator)| rotator).collect(),
         rotator_time: 0.0,
+        rotator_triggers,
+        rotator_damage_cooldown: 0.0,
         pickup_models,
         pickups,
         hand_models,
@@ -1403,6 +1469,57 @@ impl LoadedMap {
     /// Keep moving-brush collision in the same scene-clock pose as rendering.
     pub fn set_rotator_time(&mut self, time: f32) {
         if time.is_finite() && time >= 0.0 { self.rotator_time = time; }
+    }
+
+    /// Approximate player touch dispatch and moving-brush contact. Returns
+    /// damage for an unresolved push, rate-limited independently of hazards.
+    pub fn step_rotators(&mut self, feet: &mut [f32; 3], dt: f32) -> i32 {
+        if !dt.is_finite() || dt <= 0.0 { return 0; }
+        self.rotator_damage_cooldown = (self.rotator_damage_cooldown - dt).max(0.0);
+        for trigger in &mut self.rotator_triggers {
+            let inside = (0..2).all(|i| feet[i] + PLAYER_RADIUS >= trigger.bounds_min[i]
+                && feet[i] - PLAYER_RADIUS <= trigger.bounds_max[i])
+                && feet[2] + PLAYER_HEIGHT >= trigger.bounds_min[2]
+                && feet[2] <= trigger.bounds_max[2];
+            if inside && !trigger.inside {
+                for &index in &trigger.targets {
+                    if let Some(rot) = self.rotators.get_mut(index) { rot.toggle(self.rotator_time); }
+                }
+            }
+            trigger.inside = inside;
+        }
+        let time = self.rotator_time;
+        for (rot_index, rot) in self.rotators.iter().enumerate() {
+            if !rot.active { continue; }
+            let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2] + 1.0];
+            let max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT - 1.0];
+            if rotator_box_contents(&self.collision, rot, min, max, time) & CONTENTS_SOLID_MASK == 0 { continue; }
+            let previous = (time - dt).max(rot.changed_at);
+            let center = [feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5];
+            let moved = rot.transform_point(rot.local_point(center, previous), time);
+            let delta: [f32; 3] = std::array::from_fn(|i| moved[i] - center[i]);
+            let length = delta.iter().map(|x| x*x).sum::<f32>().sqrt();
+            if length > 0.0001 {
+                let direction = delta.map(|v| v / length);
+                // Search along the direction of surface motion without moving
+                // through a wall; conservative brush boxes can require slack.
+                for step in 1..=64 {
+                    let distance = step as f32 * 0.5;
+                    let candidate = std::array::from_fn(|i| feet[i] + direction[i] * distance);
+                    if self.box_contents_except_rotator(candidate, PLAYER_RADIUS, PLAYER_HEIGHT, Some(rot_index))
+                        & CONTENTS_SOLID_MASK != 0 { break; }
+                    if !self.box_solid(candidate, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                        *feet = candidate;
+                        break;
+                    }
+                }
+            }
+            if self.box_solid(*feet, PLAYER_RADIUS, PLAYER_HEIGHT) && self.rotator_damage_cooldown <= 0.0 {
+                self.rotator_damage_cooldown = 0.5;
+                return rot.damage;
+            }
+        }
+        0
     }
 
     /// Load roster-selected models and logic. Behavior is approximate and does
@@ -1843,6 +1960,10 @@ impl LoadedMap {
     }
 
     pub fn box_contents(&self, feet: [f32; 3], radius: f32, height: f32) -> u32 {
+        self.box_contents_except_rotator(feet, radius, height, None)
+    }
+
+    fn box_contents_except_rotator(&self, feet: [f32; 3], radius: f32, height: f32, excluded: Option<usize>) -> u32 {
         let min = [feet[0] - radius, feet[1] - radius, feet[2] + 1.0];
         let max = [feet[0] + radius, feet[1] + radius, feet[2] + height - 1.0];
         let mut contents = self.collision.box_contents(min, max, self.first_node).unwrap_or(0);
@@ -1853,22 +1974,9 @@ impl LoadedMap {
                 contents |= self.collision.box_contents(local_min, local_max, lift.first_node).unwrap_or(0);
             }
         }
-        for rot in &self.rotators {
-            // Inverse-rotating all eight world-box corners and enclosing them
-            // is conservative: diagonal poses may block more than the real box.
-            let mut local_min = [f32::INFINITY; 3];
-            let mut local_max = [f32::NEG_INFINITY; 3];
-            for mask in 0..8 {
-                let corner = std::array::from_fn(|i| if mask & (1 << i) == 0 { min[i] } else { max[i] });
-                let local = rot.local_point(corner, self.rotator_time);
-                for i in 0..3 {
-                    local_min[i] = local_min[i].min(local[i]);
-                    local_max[i] = local_max[i].max(local[i]);
-                }
-            }
-            if (0..3).all(|i| local_max[i] > rot.bounds_min[i] && local_min[i] < rot.bounds_max[i]) {
-                contents |= self.collision.box_contents(local_min, local_max, rot.first_node).unwrap_or(0);
-            }
+        for (index, rot) in self.rotators.iter().enumerate() {
+            if excluded == Some(index) { continue; }
+            contents |= rotator_box_contents(&self.collision, rot, min, max, self.rotator_time);
         }
         contents
     }
@@ -2821,6 +2929,74 @@ mod tests {
         assert!(source.is_ok());
         let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
         assert!(map.surfaces.iter().filter(|s| s.rotator == Some(0)).count() >= 18);
+    }
+
+    #[test]
+    fn rotator_trigger_toggles_once_per_entry_and_preserves_angle() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let bytes = std::fs::read(data.join("Maps/enter.SLV")).unwrap();
+        let metadata = SlvMetadata::parse(&bytes).unwrap();
+        let objects = br#"
+          { "classname" "func_rotating" "model" "*1" "targetname" "Fan" "speed" "90" }
+          { "classname" "trigger_multiple" "target" "fan" "origin" "10000 10000 10000" }
+        "#;
+        let parsed = parse_rotating_brushes(objects, &metadata.submodels);
+        let triggers = parse_rotator_triggers(objects, &metadata.submodels, &parsed);
+        assert_eq!(triggers.len(), 1);
+        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        map.rotators = parsed.into_iter().map(|(_, r)| r).collect();
+        map.rotator_triggers = triggers;
+        let mut feet = [10000.0, 10000.0, 10000.0];
+        map.set_rotator_time(10.0);
+        map.step_rotators(&mut feet, 0.1);
+        assert!(map.rotators[0].active);
+        map.set_rotator_time(11.0);
+        map.step_rotators(&mut feet, 0.1);
+        assert_eq!(map.rotators[0].angle(11.0), 90.0);
+        feet[0] += 200.0;
+        map.step_rotators(&mut feet, 0.1);
+        feet[0] -= 200.0;
+        map.set_rotator_time(12.0);
+        map.step_rotators(&mut feet, 0.1);
+        assert!(!map.rotators[0].active);
+        assert_eq!(map.rotators[0].angle(20.0), 180.0);
+    }
+
+    #[test]
+    fn rotator_pushes_or_damages_when_blocked() {
+        use crate::renderer::formats::slv::{BrushSide, Leaf, Plane};
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let leaf = |cluster, first, count, contents| Leaf { cluster, area: 0,
+            bounds_min: [-1000; 3], bounds_max: [1000; 3], first_leaf_face: 0,
+            leaf_face_count: 0, source_28: first, source_2a: count, source_2c: contents };
+        let planes: Vec<_> = [
+            ([1., 0., 0.], 30.), ([-1., 0., 0.], 30.),
+            ([0., 1., 0.], 3.), ([0., -1., 0.], 3.),
+            ([0., 0., 1.], 40.), ([0., 0., -1.], 40.),
+        ].into_iter().map(|(normal, distance)| Plane { normal, distance, source_type: 3, sign_bits: 0 }).collect();
+        map.collision = CollisionData { planes, brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1 }).collect(),
+            brushes: vec![[0, 6, 1]], leaf_brushes: vec![0],
+            leaves: vec![leaf(0, 0, 0, 0), leaf(0, 0, 1, 0)], nodes: vec![] };
+        map.first_node = !0;
+        map.rotators = vec![RotatingBrush { origin: [0.; 3], axis: [0., 0., 1.], speed: 90.,
+            starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 7,
+            first_node: !1, bounds_min: [-31., -4., -41.], bounds_max: [31., 4., 41.] }];
+        map.rotator_triggers.clear();
+        map.set_rotator_time(0.1);
+        let mut feet = [25., 10., -32.];
+        let original = feet;
+        assert_eq!(map.step_rotators(&mut feet, 0.1), 0);
+        assert_ne!(feet, original);
+        assert!(!map.box_solid(feet, PLAYER_RADIUS, PLAYER_HEIGHT));
+        map.collision.leaves[0] = leaf(-1, 0, 0, 1);
+        let mut blocked = original;
+        assert_eq!(map.step_rotators(&mut blocked, 0.1), 7);
+        assert_eq!(blocked, original);
+        assert_eq!(map.step_rotators(&mut blocked, 0.1), 0);
+        assert_eq!(map.step_rotators(&mut blocked, 0.5), 7);
     }
 
     #[test]

@@ -3034,6 +3034,7 @@ impl Sdl3Window {
             }
             let jump = self.keys_held.contains(&SDLK_SPACE);
             let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
+            let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt);
             self.sfx.update_door_sounds(door_sounds);
             let was_on_ground = sess.on_ground;
             map.step_player(
@@ -3091,6 +3092,22 @@ impl Sdl3Window {
             }
 
             let mut death_msg: Option<&'static str> = None;
+            if rotator_damage > 0 {
+                sess.health -= rotator_damage;
+                if sess.health <= 0 {
+                    sess.feet_pos = map.spawn_pos;
+                    sess.velocity = [0.0; 3];
+                    sess.on_ground = false;
+                    sess.health = 100;
+                    sess.armor = 0;
+                    self.cam_yaw = map.spawn_yaw - 90.0;
+                    self.cam_pitch = 0.0;
+                    self.sfx.play("player/baster/death1.wav");
+                    death_msg = Some("Crushed by rotating machinery. Respawned at map start.");
+                } else {
+                    self.sfx.play("player/baster/pain_1.wav");
+                }
+            }
             let team_game = sess.task_type.eq_ignore_ascii_case("Team")
                 || sess.task_type.eq_ignore_ascii_case("CTF");
             let bot_damage = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt);
