@@ -1,6 +1,11 @@
-/target/
 *.log
-/ShineLog.txt
 *.dmp
 *.pyc
+/target/
+ShineLog.txt
 PII_*.pcapng
+captures/crash*
+captures/hosting*.pcapng.zst
+screenshots/*_OG*
+screenshots/*_Native*
+screenshots/WIP*
