@@ -269,6 +269,7 @@ pub struct BotActor {
     teleport_cooldown: f32,
     jumppad_cooldown: f32,
     hurt_cooldown: f32,
+    respawn_button_state: u8,
 }
 
 /// Intersect a normalized ray with a standing player's world-space bounds.
@@ -1363,7 +1364,8 @@ impl LoadedMap {
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5,
                 spawn_feet: feet, spawn_yaw: yaw, patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
-                teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0 });
+                teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
+                respawn_button_state: 0 });
         }
         warnings
     }
@@ -1458,8 +1460,13 @@ impl LoadedMap {
         let mut player_damage = 0;
         for (index, bot) in bots.iter_mut().enumerate() {
             if bot.health <= 0 {
+                // Fallback until objective/event execution is ported: treat the
+                // S_Respawn attack request as held while dead. Button encoding
+                // and the server deadline check are based on the original.
+                crate::engine::bot_logic::update_command_button(&mut bot.respawn_button_state, true);
+                let command = crate::engine::bot_logic::consume_attack_command(&mut bot.respawn_button_state);
                 bot.respawn_timer -= dt;
-                if bot.respawn_timer < 0.0 {
+                if bot.respawn_timer < 0.0 && command & 1 != 0 {
                     bot.feet = bot.spawn_feet;
                     bot.yaw = bot.spawn_yaw;
                     bot.health = 100;
@@ -1472,6 +1479,7 @@ impl LoadedMap {
                     bot.teleport_cooldown = 0.0;
                     bot.jumppad_cooldown = 0.0;
                     bot.hurt_cooldown = 0.0;
+                    bot.respawn_button_state = 0;
                 }
                 continue;
             }

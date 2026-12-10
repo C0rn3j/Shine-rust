@@ -60,6 +60,24 @@ pub struct InstructionEventRouter {
     routes: std::collections::HashMap<(u8, u8), Vec<usize>>,
 }
 
+/// Update the button state byte used by ShineEng 0x100f7ae0.
+/// Bits 0, 1 and 2 mean held, pressed and released, respectively.
+pub fn update_command_button(state: &mut u8, down: bool) {
+    if down {
+        if *state & 1 == 0 { *state |= 3; }
+    } else if *state & 1 != 0 {
+        *state = (*state & !1) | 4;
+    }
+}
+
+/// Encode the attack button as in ShineEng 0x100f7d50.
+/// The pressed edge is consumed, while held and released are preserved.
+pub fn consume_attack_command(state: &mut u8) -> u8 {
+    let command = u8::from(*state & 3 != 0);
+    *state &= !2;
+    command
+}
+
 impl InstructionEventRouter {
     /// Build atomically: a malformed instruction rejects the whole router.
     pub fn from_entities(entities: &[LogicEntity]) -> Result<Self, usize> {
@@ -311,6 +329,24 @@ mod tests {
         assert!(hits.is_empty());
         router.dispatch(8, 3, |i| hits.push(i));
         assert_eq!(hits, [0]);
+    }
+
+    #[test]
+    fn ai_attack_button_latches_press_and_release() {
+        let mut state = 0x80;
+        update_command_button(&mut state, true);
+        assert_eq!(state, 0x83);
+        assert_eq!(consume_attack_command(&mut state), 1);
+        assert_eq!(state, 0x81);
+        update_command_button(&mut state, true);
+        assert_eq!(consume_attack_command(&mut state), 1);
+        update_command_button(&mut state, false);
+        assert_eq!(state, 0x84);
+        assert_eq!(consume_attack_command(&mut state), 0);
+        update_command_button(&mut state, true);
+        assert_eq!(state, 0x87);
+        assert_eq!(consume_attack_command(&mut state), 1);
+        assert_eq!(state, 0x85);
     }
 
     #[test]
