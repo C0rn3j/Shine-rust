@@ -11,7 +11,7 @@ use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
     flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, normalize_archive_texture_name,
-    translucent_glass_wall_script, wall_script_texture,
+    translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, VertDecay,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -90,6 +90,7 @@ unsafe extern "system" {
 enum SurfaceBlend {
     Opaque,
     Cutout,
+    VertDecay(VertDecay),
     Alpha(f32),
     Additive,
 }
@@ -786,8 +787,8 @@ fn classify_material(
         if let Some((tex, alpha)) = translucent_glass_wall_script(tokens) {
             return Some((tex, SurfaceBlend::Alpha(alpha)));
         }
-        if let Some((tex, alpha)) = lightflow_wall_preview(tokens) {
-            return Some((tex, SurfaceBlend::Alpha(alpha)));
+        if let Some((tex, decay)) = lightflow_wall_preview(tokens) {
+            return Some((tex, SurfaceBlend::VertDecay(decay)));
         }
         if let Some(tex) = flare_wall_script_base(tokens) {
             return Some((tex.name, SurfaceBlend::Opaque));
@@ -1636,6 +1637,10 @@ impl LoadedMap {
                         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         a
                     }
+                    SurfaceBlend::VertDecay(_) => {
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        1.0
+                    }
                     SurfaceBlend::Additive => {
                         glBlendFunc(GL_SRC_ALPHA, GL_ONE);
                         1.0
@@ -1652,7 +1657,24 @@ impl LoadedMap {
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
                     glTranslatef(0.0, 0.0, lift.offset);
                 }
-                draw_surface_base(surf);
+                if let SurfaceBlend::VertDecay(decay) = surf.blend {
+                    // The original uses the highest Z in its current render
+                    // batch. Native batches are not yet reconstructed: use
+                    // the surface's maximum as a bounded approximation.
+                    let max_z = surf.vertices.iter().map(|v| v.position[2])
+                        .fold(-99999.0f32, f32::max);
+                    glBegin(GL_TRIANGLES);
+                    for &idx in &surf.indices {
+                        let v = &surf.vertices[idx as usize];
+                        let alpha = vert_decay_alpha(decay, max_z, v.position[2]).unwrap_or(0);
+                        glColor4f(1.0, 1.0, 1.0, f32::from(alpha) / 255.0);
+                        glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
+                        glVertex3f(v.position[0], v.position[1], v.position[2]);
+                    }
+                    glEnd();
+                } else {
+                    draw_surface_base(surf);
+                }
                 glPopMatrix();
             }
 
@@ -1910,15 +1932,15 @@ mod tests {
     fn shipped_lightflows_use_the_low_opacity_preview_when_available() {
         let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
-        for (name, texture, alpha) in [
-            ("lightflown01", b"t10/watr02c4".as_slice(), 0.1),
-            ("lightflown02", b"t10/watr02cf".as_slice(), 0.1),
-            ("lightflown03", b"t10/watr02c8".as_slice(), 0.1),
-            ("lightflown04", b"t22/fire02r0".as_slice(), 0.12),
-            ("lightflown05", b"t09/lite11e0".as_slice(), 0.12),
+        for (name, texture, top) in [
+            ("lightflown01", b"t10/watr02c4".as_slice(), 25),
+            ("lightflown02", b"t10/watr02cf".as_slice(), 25),
+            ("lightflown03", b"t10/watr02c8".as_slice(), 25),
+            ("lightflown04", b"t22/fire02r0".as_slice(), 30),
+            ("lightflown05", b"t09/lite11e0".as_slice(), 30),
         ] {
             assert_eq!(classify_material(name.as_bytes(), 0, Some(&scripts)),
-                Some((texture.to_vec(), SurfaceBlend::Alpha(alpha))));
+                Some((texture.to_vec(), SurfaceBlend::VertDecay(VertDecay { top, bottom: 0, height: 1 }))));
         }
     }
 
@@ -1928,10 +1950,22 @@ mod tests {
             Layer '0' ( Map = t10/watr02cf Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' \
             AlphaGen 'VertDecay' (0.1 0 1) )";
         let tokenize = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
-        assert_eq!(lightflow_wall_preview(&tokenize(script)), Some((b"t10/watr02cf".to_vec(), 0.1)));
-        assert!(lightflow_wall_preview(&tokenize(&script.replace("0.1 0 1", "0 0.1 1"))).is_none());
+        assert_eq!(lightflow_wall_preview(&tokenize(script)), Some((b"t10/watr02cf".to_vec(),
+            VertDecay { top: 25, bottom: 0, height: 1 })));
+        assert!(lightflow_wall_preview(&tokenize(&script.replace("0.1 0 1", "0.1 0 0"))).is_none());
         assert!(lightflow_wall_preview(&tokenize(&script.replace("Cull = None", "Cull = Front"))).is_none());
         assert!(lightflow_wall_preview(&tokenize(&format!("{script} Layer '1' ( Map = t00/x )"))).is_none());
+    }
+
+    #[test]
+    fn vert_decay_fades_from_batch_maximum_to_bottom_alpha() {
+        let decay = VertDecay { top: 200, bottom: 20, height: 10 };
+        assert_eq!(vert_decay_alpha(decay, 100.0, 100.0), Some(200));
+        assert_eq!(vert_decay_alpha(decay, 100.0, 95.0), Some(110));
+        assert_eq!(vert_decay_alpha(decay, 100.0, 90.0), Some(20));
+        assert_eq!(vert_decay_alpha(decay, 100.0, 80.0), Some(20));
+        assert_eq!(vert_decay_alpha(decay, 100.0, 101.0), Some(200));
+        assert_eq!(vert_decay_alpha(decay, f32::NAN, 1.0), None);
     }
 
     #[test]

@@ -300,22 +300,44 @@ pub fn cutout_wall_script(tokens: &[String]) -> Option<WallScriptTexture> {
     Some(WallScriptTexture { name: normalize_archive_texture_name(name.as_bytes())?, use_lightmap: true })
 }
 
-/// Approximate the shipped lightflow VertDecay form with its first opacity
-/// parameter. The original per-vertex decay evaluation is not modeled.
-pub fn lightflow_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, f32)> {
+/// The narrowly recognized shipped lightflow VertDecay material.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct VertDecay {
+    pub top: u8,
+    pub bottom: u8,
+    pub height: i16,
+}
+
+pub fn lightflow_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, VertDecay)> {
     let t: Vec<&str> = tokens.iter().map(String::as_str).collect();
     let ["shinemap", "(", "nolightmap", ")", "params", "(", "nospots",
         "cull", "=", "none", ")", "layer", "0", "(", "map", "=", name,
-        "blend", blend, "alphagen", "vertdecay", "(", opacity, "0", "1", ")", ")"] = t.as_slice()
+        "blend", blend, "alphagen", "vertdecay", "(", top, bottom, height, ")", ")"] = t.as_slice()
         else { return None };
     if blend.split_whitespace().collect::<Vec<_>>() != ["src_alpha", "one_minus_src_alpha"] {
         return None;
     }
-    // Restrict the approximation to the observed low-opacity lightflows;
-    // other parameter combinations may mean something quite different.
-    let alpha = opacity.parse::<f32>().ok()?;
-    if !alpha.is_finite() || !(0.01..=0.15).contains(&alpha) { return None; }
-    Some((normalize_archive_texture_name(name.as_bytes())?, alpha))
+    let top = top.parse::<f32>().ok()?;
+    let bottom = bottom.parse::<f32>().ok()?;
+    let height = height.parse::<i16>().ok()?;
+    if !top.is_finite() || !bottom.is_finite()
+        || !(0.0..=1.0).contains(&top) || !(0.0..=1.0).contains(&bottom) || height <= 0 {
+        return None;
+    }
+    Some((normalize_archive_texture_name(name.as_bytes())?, VertDecay {
+        top: (top * 255.0) as u8,
+        bottom: (bottom * 255.0) as u8,
+        height,
+    }))
+}
+
+/// Static model of the callback at 0x200430e0 for finite Z and positive
+/// height. Caller supplies the maximum Z of the original render batch.
+pub fn vert_decay_alpha(decay: VertDecay, max_z: f32, z: f32) -> Option<u8> {
+    if !max_z.is_finite() || !z.is_finite() || decay.height <= 0 { return None; }
+    let factor = (1.0 - (max_z - z) / f32::from(decay.height)).clamp(0.0, 1.0);
+    Some((factor * (f32::from(decay.top) - f32::from(decay.bottom))
+        + f32::from(decay.bottom)) as u8)
 }
 
 /// Render the wall layers of the common fixed-color light-flare script.

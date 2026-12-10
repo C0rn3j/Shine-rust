@@ -880,6 +880,18 @@ matrices, muzzle flash, or per-bone weapon materials.
 
 ### Terrain and flare
 
+The original `AlphaGen VertDecay` stage dispatch at `0x2004a8bd` calls
+the callback table entry initialized from `0x200ab3a4` (`0x200430e0`).
+Static x86 analysis shows the callback finding the maximum batch vertex
+position component at +8, then writing alpha as
+`bottom + (top - bottom) * clamp(1 - (maximum - z) / height, 0, 1)`.
+The layer compiler scales the first two script floats by 255 into bytes and
+stores the third value as a signed 16-bit integer. ShineNative uses the
+surface maximum rather than the original batch maximum; grouping, coordinate
+provenance, x87 rounding, zero-height behavior and runtime equivalence remain
+unverified. The game scripts supply `(0.1 0 1)` and `(0.12 0 1)` for
+`lightflowN01`–`N05`.
+
 `EffectorCompileScript` (`0x2003f230`) separately allocates a 0x40-byte
 light-flare render element at effector +0x110; `ParseLightFlareParameters`
 (`0x2002c180`) resolves its flare effector at +0x18 and writes style, scale,
