@@ -300,6 +300,24 @@ pub fn cutout_wall_script(tokens: &[String]) -> Option<WallScriptTexture> {
     Some(WallScriptTexture { name: normalize_archive_texture_name(name.as_bytes())?, use_lightmap: true })
 }
 
+/// Approximate the shipped lightflow VertDecay form with its first opacity
+/// parameter. The original per-vertex decay evaluation is not modeled.
+pub fn lightflow_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, f32)> {
+    let t: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let ["shinemap", "(", "nolightmap", ")", "params", "(", "nospots",
+        "cull", "=", "none", ")", "layer", "0", "(", "map", "=", name,
+        "blend", blend, "alphagen", "vertdecay", "(", opacity, "0", "1", ")", ")"] = t.as_slice()
+        else { return None };
+    if blend.split_whitespace().collect::<Vec<_>>() != ["src_alpha", "one_minus_src_alpha"] {
+        return None;
+    }
+    // Restrict the approximation to the observed low-opacity lightflows;
+    // other parameter combinations may mean something quite different.
+    let alpha = opacity.parse::<f32>().ok()?;
+    if !alpha.is_finite() || !(0.01..=0.15).contains(&alpha) { return None; }
+    Some((normalize_archive_texture_name(name.as_bytes())?, alpha))
+}
+
 /// Render the wall layers of the common fixed-color light-flare script.
 /// The flare itself and map-compiler surface lighting are not rendered.
 pub fn flare_wall_script_base(tokens: &[String]) -> Option<WallScriptTexture> {

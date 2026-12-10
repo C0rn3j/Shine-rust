@@ -169,6 +169,11 @@ Separately, ShineNative approximates recognized fixed-color `LensFlareN06` and
 estimated from the surface, and it does not reproduce the original visibility
 trace, animation, or other flare types. This preview has not been visually
 validated against the original renderer.
+ShineNative also previews the five shipped `lightflowN01`–`N05` VertDecay
+materials using their first opacity parameter instead of the generic 75%
+fallback. This constant-opacity approximation is not the original per-vertex
+decay. Translucent walls now draw after opaque pickups, but are still drawn in
+map order and may blend incorrectly when they overlap.
 Some lightmapped numbered wall sequences animate using the scene clock when
 all frames load; otherwise they fall back to their first frame. Timing and
 the separate animated draw pass are experimental; unsupported layers still prevent

@@ -10,7 +10,7 @@ use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
 use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
-    flare_wall_script_base, invisible_clip_wall_script, normalize_archive_texture_name,
+    flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, normalize_archive_texture_name,
     translucent_glass_wall_script, wall_script_texture,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
@@ -784,6 +784,9 @@ fn classify_material(
             return Some((tex.name, SurfaceBlend::Cutout));
         }
         if let Some((tex, alpha)) = translucent_glass_wall_script(tokens) {
+            return Some((tex, SurfaceBlend::Alpha(alpha)));
+        }
+        if let Some((tex, alpha)) = lightflow_wall_preview(tokens) {
             return Some((tex, SurfaceBlend::Alpha(alpha)));
         }
         if let Some(tex) = flare_wall_script_base(tokens) {
@@ -1585,38 +1588,10 @@ impl LoadedMap {
             }
             glDepthFunc(GL_LEQUAL);
 
-            // Pass 3: Translucent and additive surfaces
-            for surf in &self.surfaces {
-                let alpha = match surf.blend {
-                    SurfaceBlend::Opaque | SurfaceBlend::Cutout => continue,
-                    SurfaceBlend::Alpha(a) => {
-                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                        a
-                    }
-                    SurfaceBlend::Additive => {
-                        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-                        1.0
-                    }
-                };
-                if surf.texture_id != 0 {
-                    glEnable(GL_TEXTURE_2D);
-                    glBindTexture(GL_TEXTURE_2D, surf.texture_id);
-                } else {
-                    glDisable(GL_TEXTURE_2D);
-                }
-                glColor4f(1.0, 1.0, 1.0, alpha);
-                glPushMatrix();
-                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(0.0, 0.0, lift.offset);
-                }
-                draw_surface_base(surf);
-                glPopMatrix();
-            }
-
             glDepthMask(1);
             glDisable(GL_BLEND);
 
-            // Pass 4: Active pickup SMD models
+            // Pass 3: Active pickup SMD models write depth before translucent walls.
             for p in &self.pickups {
                 if p.respawn_timer > 0.0 {
                     continue;
@@ -1647,6 +1622,37 @@ impl LoadedMap {
                     }
                 }
                 glEnd();
+                glPopMatrix();
+            }
+
+            // Pass 4: Translucent and additive surfaces. These remain in map
+            // order; intersecting translucent surfaces are still approximate.
+            glEnable(GL_BLEND);
+            glDepthMask(0);
+            for surf in &self.surfaces {
+                let alpha = match surf.blend {
+                    SurfaceBlend::Opaque | SurfaceBlend::Cutout => continue,
+                    SurfaceBlend::Alpha(a) => {
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        a
+                    }
+                    SurfaceBlend::Additive => {
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                        1.0
+                    }
+                };
+                if surf.texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, surf.texture_id);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                }
+                glColor4f(1.0, 1.0, 1.0, alpha);
+                glPushMatrix();
+                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                    glTranslatef(0.0, 0.0, lift.offset);
+                }
+                draw_surface_base(surf);
                 glPopMatrix();
             }
 
@@ -1898,6 +1904,34 @@ mod tests {
             &Path::new(&data).join("Textures"), b"lens/6", 32 * 1024 * 1024, 8 * 1024 * 1024,
         ).unwrap();
         assert!(texture.width > 0 && texture.height > 0);
+    }
+
+    #[test]
+    fn shipped_lightflows_use_the_low_opacity_preview_when_available() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
+        for (name, texture, alpha) in [
+            ("lightflown01", b"t10/watr02c4".as_slice(), 0.1),
+            ("lightflown02", b"t10/watr02cf".as_slice(), 0.1),
+            ("lightflown03", b"t10/watr02c8".as_slice(), 0.1),
+            ("lightflown04", b"t22/fire02r0".as_slice(), 0.12),
+            ("lightflown05", b"t09/lite11e0".as_slice(), 0.12),
+        ] {
+            assert_eq!(classify_material(name.as_bytes(), 0, Some(&scripts)),
+                Some((texture.to_vec(), SurfaceBlend::Alpha(alpha))));
+        }
+    }
+
+    #[test]
+    fn lightflow_preview_rejects_unmodeled_decay_and_layers() {
+        let script = "ShineMap ( NoLightmap ) Params ( NoSpots Cull = None ) \
+            Layer '0' ( Map = t10/watr02cf Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' \
+            AlphaGen 'VertDecay' (0.1 0 1) )";
+        let tokenize = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        assert_eq!(lightflow_wall_preview(&tokenize(script)), Some((b"t10/watr02cf".to_vec(), 0.1)));
+        assert!(lightflow_wall_preview(&tokenize(&script.replace("0.1 0 1", "0 0.1 1"))).is_none());
+        assert!(lightflow_wall_preview(&tokenize(&script.replace("Cull = None", "Cull = Front"))).is_none());
+        assert!(lightflow_wall_preview(&tokenize(&format!("{script} Layer '1' ( Map = t00/x )"))).is_none());
     }
 
     #[test]
