@@ -306,6 +306,8 @@ struct GravityTrigger {
     bounds_min: [f32; 3],
     bounds_max: [f32; 3],
     gravity: f32,
+    active: bool,
+    targetname: Option<String>,
 }
 
 /// Preview of moving func_door brushes.
@@ -639,6 +641,7 @@ pub struct LoadedMap {
     pub teleports: Vec<TeleportTrigger>,
     pub hurts: Vec<HurtTrigger>,
     gravity_triggers: Vec<GravityTrigger>,
+    gravity_controls: Vec<RotatorTrigger>,
     lifts: Vec<Lift>,
     rotators: Vec<RotatingBrush>,
     rotator_time: f32,
@@ -1181,8 +1184,42 @@ fn parse_gravity_triggers(objects: &[u8], submodels: &[crate::renderer::formats:
         let (bounds_min, bounds_max) = resolve_entity_bounds(ent, submodels)?;
         let gravity = ent.get("gravity").and_then(|v| v.trim().parse::<f32>().ok())
             .filter(|v| v.is_finite() && *v != 0.0).unwrap_or(400.0);
-        Some(GravityTrigger { bounds_min, bounds_max, gravity })
+        let active = ent.get("run").and_then(|v| v.trim().parse::<i32>().ok()).unwrap_or(1) != 0;
+        let targetname = ent.get("targetname").map(|v| v.to_string());
+        Some(GravityTrigger { bounds_min, bounds_max, gravity, active, targetname })
     }).collect()
+}
+
+fn parse_gravity_controls(
+    objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel],
+    gravity_triggers: &[GravityTrigger],
+) -> Vec<RotatorTrigger> {
+    let text = String::from_utf8_lossy(objects);
+    parse_entities(&text).iter().filter_map(|ent| {
+        if !ent.get("classname")?.eq_ignore_ascii_case("trigger_multiple") { return None; }
+        let target = ent.get("target")?;
+        let targets: Vec<_> = gravity_triggers.iter().enumerate().filter_map(|(i, gravity)| {
+            gravity.targetname.as_ref().is_some_and(|name| name.eq_ignore_ascii_case(target)).then_some(i)
+        }).collect();
+        if targets.is_empty() { return None; }
+        let (bounds_min, bounds_max) = resolve_entity_bounds(ent, submodels)?;
+        Some(RotatorTrigger { bounds_min, bounds_max, targets, inside: false })
+    }).collect()
+}
+
+fn update_gravity_controls(controls: &mut [RotatorTrigger], triggers: &mut [GravityTrigger], feet: [f32; 3]) {
+    for control in controls {
+        let inside = (0..2).all(|i| feet[i] + PLAYER_RADIUS >= control.bounds_min[i]
+            && feet[i] - PLAYER_RADIUS <= control.bounds_max[i])
+            && feet[2] + PLAYER_HEIGHT >= control.bounds_min[2]
+            && feet[2] <= control.bounds_max[2];
+        if inside && !control.inside {
+            for &index in &control.targets {
+                if let Some(trigger) = triggers.get_mut(index) { trigger.active = !trigger.active; }
+            }
+        }
+        control.inside = inside;
+    }
 }
 
 fn gravity_trigger_velocity_delta(
@@ -1190,7 +1227,7 @@ fn gravity_trigger_velocity_delta(
 ) -> f32 {
     let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
     let max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT];
-    triggers.iter().filter(|t| (0..3).all(|i|
+    triggers.iter().filter(|t| t.active && (0..3).all(|i|
         min[i] <= t.bounds_max[i] && max[i] >= t.bounds_min[i]))
         .map(|t| (world_gravity - t.gravity) * dt).sum()
 }
@@ -2001,6 +2038,7 @@ where
         .map(|(blue, red)| [blue, red]);
     let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
     let gravity_triggers = parse_gravity_triggers(&metadata.objects, &metadata.submodels);
+    let gravity_controls = parse_gravity_controls(&metadata.objects, &metadata.submodels, &gravity_triggers);
 
     let mut pickup_models: Vec<LoadedPickupModel> = Vec::new();
     let mut pickup_model_cache: HashMap<&'static str, usize> = HashMap::new();
@@ -2145,6 +2183,7 @@ where
         teleports: Vec::new(),
         hurts,
         gravity_triggers,
+        gravity_controls,
         lifts: parsed_lifts.into_iter().map(|(_, lift)| lift).collect(),
         rotators: parsed_rotators.into_iter().map(|(_, rotator)| rotator).collect(),
         rotator_time: 0.0,
@@ -2225,6 +2264,7 @@ impl LoadedMap {
     /// damage for an unresolved push, rate-limited independently of hazards.
     pub fn step_rotators(&mut self, feet: &mut [f32; 3], dt: f32) -> i32 {
         if !dt.is_finite() || dt <= 0.0 { return 0; }
+        update_gravity_controls(&mut self.gravity_controls, &mut self.gravity_triggers, *feet);
         self.rotator_damage_cooldown = (self.rotator_damage_cooldown - dt).max(0.0);
         for trigger in &mut self.rotator_triggers {
             let inside = (0..2).all(|i| feet[i] + PLAYER_RADIUS >= trigger.bounds_min[i]
@@ -3629,10 +3669,30 @@ mod tests {
         map.step_player(&mut baseline_feet, &mut baseline_velocity, &mut baseline_grounded, [0.0; 2], false, false, 0.0, 0.01);
         map.gravity_triggers.push(super::GravityTrigger {
             bounds_min: [-100000.0; 3], bounds_max: [100000.0; 3], gravity: 170.0,
+            active: true, targetname: None,
         });
         map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, 0.01);
         assert_eq!(feet, baseline_feet);
         assert!((velocity[2] - baseline_velocity[2] - (map.gravity - 170.0) * 0.01).abs() < 0.001);
+    }
+
+    #[test]
+    fn gravity_controls_toggle_on_entry_and_respect_initial_run() {
+        let objects = br#"
+          { "classname" "trigger_gravity" "targetname" "lowgrav" "origin" "0 0 0" "gravity" "200" "run" "0" }
+          { "classname" "trigger_multiple" "target" "LOWGRAV" "origin" "0 0 0" }
+        "#;
+        let mut triggers = super::parse_gravity_triggers(objects, &[]);
+        let mut controls = super::parse_gravity_controls(objects, &[], &triggers);
+        assert_eq!(controls.len(), 1);
+        assert_eq!(super::gravity_trigger_velocity_delta(&triggers, [0.0; 3], 800.0, 0.1), 0.0);
+        super::update_gravity_controls(&mut controls, &mut triggers, [0.0; 3]);
+        assert!((super::gravity_trigger_velocity_delta(&triggers, [0.0; 3], 800.0, 0.1) - 60.0).abs() < 0.001);
+        super::update_gravity_controls(&mut controls, &mut triggers, [0.0; 3]);
+        assert!(triggers[0].active);
+        super::update_gravity_controls(&mut controls, &mut triggers, [1000.0, 0.0, 0.0]);
+        super::update_gravity_controls(&mut controls, &mut triggers, [0.0; 3]);
+        assert!(!triggers[0].active);
     }
 
     #[test]

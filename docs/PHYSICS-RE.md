@@ -77,7 +77,9 @@ The original executable has not been run as an oracle for these findings.
   the server frame duration to the touched object's vertical velocity.
   `ServerProcessClientMoveCommand` (`1004d940`) copies that velocity to and
   from player state and dispatches trigger touches after movement. Its toggle
-  callback is at `1014bbd0`. Exact tick ordering and entity filtering still
+  callback at `1014bbd0` toggles the `run` state; the constructor defaults it
+  to 1 (`1014b9d0`), and the field descriptor at `1019adec` names `run` at
+  offset `0x7a4`. Exact tick ordering and entity filtering still
   require runtime verification.
 * `PlayerAccelerateAirVelocity` (`10123a90`) limits wish speed by
   `pl_maxairspeed`, subtracts velocity projected onto the wish direction, and
@@ -127,6 +129,7 @@ traces and simple swept convex brushes. Live movement inherits the slide and
 trace limitations.
 Gravity triggers now apply the recovered additive velocity correction after
 the native movement step, using initial world gravity and AABB overlap. This
-is a preview: it assumes triggers are active, uses submodel bounds rather than
-the exact volume, does not support activation/toggling or dynamic cvars, and
+is a preview: it honors initial `run` and toggles on entry into a targeting
+`trigger_multiple`, using submodel bounds rather than exact volumes. Other
+activation sources, trigger timing, dynamic cvars and
 has not been compared against the original runtime.
