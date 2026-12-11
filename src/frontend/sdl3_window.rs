@@ -3710,6 +3710,7 @@ impl Sdl3Window {
                 time_sec,
                 widx,
                 recoil,
+                self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
                 projs,
                 imps,
                 self.game_session.as_ref().and_then(|s| s.ctf.as_ref()),

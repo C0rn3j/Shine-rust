@@ -57,7 +57,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
   - [ ] Skybox / scrolling sky & cloud layers, water/alpha/additive transparent world surfaces, fog distance/color.
 - [ ] **Models & animation (`.smd`, `.sma`, `.sms`, `skeleton.rs`)**:
   - [ ] Render third-person player models with skeletal/keyframe blending (`sms_animation.rs` / `sma.rs`), team/skin textures, and attached weapons.
-  - [ ] Render first-person weapon viewmodels (idle, fire, reload, switch animations + muzzle flash).
+  - [ ] Render first-person weapon viewmodels (idle, fire, reload, switch animations + muzzle flash). Native preview renders static hand models with procedural recoil and briefly draws their shipped flash geometry in an approximate additive weapon color; the WeapFlash effector, original timing and animations are not implemented or visually verified.
   - [ ] Render world pickups (weapons, ammo, health, armor, powerups, CTF flags) with rotation/bobbing.
 - [ ] **Effectors & particles (`.eff` / `effector.rs`)**:
   - [ ] Full runtime evaluator for `.eff` scripts (additive/alpha blending, UV scroll/anim, sprites, trails, beams, fire, smoke, sparks, blood/impact decals).

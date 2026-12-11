@@ -581,13 +581,14 @@ fn player_ray_distance(start: [f32; 3], dir: [f32; 3], feet: [f32; 3], max: f32)
 
 struct HeldWeaponModel {
     triangles: Vec<([f32; 3], [f32; 2])>,
+    flash_triangles: Vec<([f32; 3], [f32; 2])>,
     texture_id: u32,
 }
 
 fn held_weapon_triangles(
     mesh: &crate::renderer::formats::smd::SmdModelData,
     name: &str,
-) -> Option<Vec<([f32; 3], [f32; 2])>> {
+) -> Option<(Vec<([f32; 3], [f32; 2])>, Vec<([f32; 3], [f32; 2])>)> {
     let skeleton = mesh.skeleton.as_ref()?;
     let flash = skeleton.shipped_hand_flash_range(name.as_bytes())?;
     // The solid geometry of the shipped hands/ attachments belongs to
@@ -602,18 +603,24 @@ fn held_weapon_triangles(
     if length < 1e-5 { return None; }
     let (up_x, up_z) = (up_x / length, up_z / length);
     let mut triangles = Vec::new();
+    let mut flash_triangles = Vec::new();
     for &(vertices, uvs) in &mesh.faces {
         use crate::renderer::formats::smd::face_in_vertex_range;
-        if face_in_vertex_range(vertices, flash) { continue; }
-        if !face_in_vertex_range(vertices, body) { return None; }
+        let target = if face_in_vertex_range(vertices, flash) {
+            &mut flash_triangles
+        } else if face_in_vertex_range(vertices, body) {
+            &mut triangles
+        } else {
+            return None;
+        };
         for (&vertex, &uv) in vertices.iter().zip(&uvs) {
             let &[x, y, z] = mesh.vertices.get(vertex as usize)?;
             // Camera-relative (right, forward, up); right = forward × up.
             let point = [-up_z * x + up_x * z, -y, up_x * x + up_z * z];
-            triangles.push((point, *mesh.texcoords.get(uv as usize)?));
+            target.push((point, *mesh.texcoords.get(uv as usize)?));
         }
     }
-    Some(triangles)
+    Some((triangles, flash_triangles))
 }
 
 pub struct LoadedMap {
@@ -2144,7 +2151,7 @@ where
             let Ok(mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
                 continue;
             };
-            let Some(triangles) = held_weapon_triangles(&mesh, wdef.hand_smd) else {
+            let Some((triangles, flash_triangles)) = held_weapon_triangles(&mesh, wdef.hand_smd) else {
                 continue;
             };
             let tex_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
@@ -2164,6 +2171,7 @@ where
                 .unwrap_or(0);
             hand_models[idx] = Some(HeldWeaponModel {
                 triangles,
+                flash_triangles,
                 texture_id: tex_id,
             });
         }
@@ -3138,6 +3146,7 @@ impl LoadedMap {
         time_sec: f32,
         active_weapon: usize,
         recoil_kick: f32,
+        muzzle_flash: bool,
         projectiles: &[Projectile],
         impacts: &[ImpactEffect],
         ctf: Option<&crate::engine::ctf::CtfMatch>,
@@ -3544,6 +3553,22 @@ impl LoadedMap {
                     glVertex3f(v[0], v[1], v[2]);
                 }
                 glEnd();
+                if muzzle_flash && !hand.flash_triangles.is_empty() {
+                    // Preview only: the original WeapFlash effector is not evaluated here.
+                    glDisable(GL_TEXTURE_2D);
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                    glDepthMask(0);
+                    let color = WEAPONS[active_weapon].color;
+                    glColor4f(color[0], color[1], color[2], 0.8);
+                    glBegin(GL_TRIANGLES);
+                    for (v, _) in &hand.flash_triangles {
+                        glVertex3f(v[0], v[1], v[2]);
+                    }
+                    glEnd();
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                }
             }
         }
     }
@@ -4541,19 +4566,24 @@ mod tests {
     }
 
     #[test]
-    fn shipped_held_weapons_point_forward_and_omit_flash_faces() {
+    fn shipped_held_weapons_separate_body_and_flash_faces() {
         let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let models = Path::new(&data).join("models");
         for weapon in WEAPONS {
             let bytes = std::fs::read(models.join(weapon.hand_smd)).unwrap();
             let mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).unwrap();
-            let triangles = held_weapon_triangles(&mesh, weapon.hand_smd).unwrap();
+            let (triangles, flash_triangles) = held_weapon_triangles(&mesh, weapon.hand_smd).unwrap();
             let body = mesh.skeleton.as_ref().unwrap().vertex_ranges[0];
             let body_faces = mesh.faces.iter().filter(|(face, _)|
                 crate::renderer::formats::smd::face_in_vertex_range(*face, body)).count();
             assert!(body_faces > 0);
             assert_eq!(triangles.len(), body_faces * 3);
+            let flash = mesh.skeleton.as_ref().unwrap().shipped_hand_flash_range(weapon.hand_smd.as_bytes()).unwrap();
+            let flash_faces = mesh.faces.iter().filter(|(face, _)|
+                crate::renderer::formats::smd::face_in_vertex_range(*face, flash)).count();
+            assert_eq!(flash_triangles.len(), flash_faces * 3);
             if weapon.hand_smd == "hands/pistol.smd" {
+                assert!(flash_faces > 0);
                 assert!(body_faces < mesh.faces.len());
                 // In the shipped pistol, vertex 47 is the muzzle lip and
                 // vertex 0 is the heel of the grip. Both must survive.
