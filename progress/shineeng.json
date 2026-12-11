@@ -184,8 +184,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::box_contents", "src/frontend/map_view.rs::step_player"],
-      "evidence": ["src/frontend/map_view.rs"],
-      "notes": "Uses the original default standing dimensions, 32 by 32 by 64. Native preview adds approximate static world patch collision based on leaf references, adaptive collision grids and plane-classified triangular facets. It excludes movers and special material elements, omits original facet bevels and swept traces, and is not DLL-oracle verified. Crouching and movement-bound overrides are not implemented."
+      "evidence": ["src/frontend/map_view.rs::sampled_step_cannot_pass_through_ceiling", "src/frontend/map_view.rs::sampled_step_climbs_obstacle_and_stops_above_it"],
+      "notes": "Uses the original default standing dimensions, 32 by 32 by 64. Native preview uses approximate overlap collision and samples the step-up ascent in two-unit increments; thin obstacles may still be missed. Original facet bevels, swept movement and material rules are missing, and this is not DLL-oracle verified. Crouching and movement-bound overrides are not implemented."
     },
     "0x1298c0": {
       "implementation": "candidate",

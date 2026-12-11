@@ -92,6 +92,10 @@ The `ShineNative` preview reads initial worldspawn gravity and movement
 variables, uses flat-ground friction, directional air acceleration and a
 jump latch. Its live collision path still uses axis-separated sampled box
 overlaps, not the original swept multi-plane slide and step algorithm.
+The approximate step-up now samples the vertical ascent before moving across
+and down, preventing teleportation through obstructions encountered at those
+sample positions. Two-unit vertical sampling can still miss thinner geometry;
+this is a native robustness fix, not a reconstruction of the original step.
 Standalone swept world-brush and approximate patch traces are combined with
 translated lifts and conservative rotated-brush bounds in `trace_player_box`,
 but this combined preview trace is **not wired into movement**. Patch facet

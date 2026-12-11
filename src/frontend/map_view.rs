@@ -888,6 +888,29 @@ fn accelerate_horizontal(velocity: &mut [f32; 3], wish: [f32; 2], speed: f32, ac
     }
 }
 
+// Sample the entire up/across/down path rather than teleporting upward.
+// This remains an approximation until swept traces are complete.
+fn try_sampled_step(
+    start: [f32; 3], axis: usize, delta: f32, height: f32,
+    mut solid: impl FnMut([f32; 3]) -> bool,
+) -> Option<[f32; 3]> {
+    let steps = (height / 2.0).ceil().max(1.0) as usize;
+    let mut raised = start;
+    for i in 1..=steps {
+        raised[2] = start[2] + height * i as f32 / steps as f32;
+        if solid(raised) { return None; }
+    }
+    raised[axis] += delta;
+    if solid(raised) { return None; }
+    for i in (0..steps).rev() {
+        let mut probe = raised;
+        probe[2] = start[2] + height * i as f32 / steps as f32;
+        if solid(probe) { break; }
+        raised = probe;
+    }
+    Some(raised)
+}
+
 fn resolve_entity_bounds(
     ent: &ParsedEntity<'_>,
     submodels: &[crate::renderer::formats::slv::Submodel],
@@ -2713,17 +2736,8 @@ impl LoadedMap {
                 if !self.box_solid(candidate, PLAYER_RADIUS, PLAYER_HEIGHT) {
                     *feet = candidate;
                 } else if *on_ground {
-                    let mut stepped = candidate;
-                    stepped[2] += STEP_HEIGHT;
-                    if !self.box_solid(stepped, PLAYER_RADIUS, PLAYER_HEIGHT) {
-                        while stepped[2] > candidate[2] + 1.0 {
-                            let next_z = (stepped[2] - 2.0).max(candidate[2]);
-                            let probe = [stepped[0], stepped[1], next_z];
-                            if self.box_solid(probe, PLAYER_RADIUS, PLAYER_HEIGHT) {
-                                break;
-                            }
-                            stepped[2] = next_z;
-                        }
+                    if let Some(stepped) = try_sampled_step(*feet, axis, delta / steps as f32, STEP_HEIGHT,
+                        |pos| self.box_solid(pos, PLAYER_RADIUS, PLAYER_HEIGHT)) {
                         *feet = stepped;
                     } else {
                         velocity[axis] = 0.0;
@@ -3389,6 +3403,20 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn sampled_step_cannot_pass_through_ceiling() {
+        let hit = super::try_sampled_step([0.0; 3], 0, 4.0, 18.0, |p|
+            (p[0] < 1.0 && p[2] >= 6.0 && p[2] <= 12.0) || (p[0] >= 1.0 && p[2] < 8.0));
+        assert_eq!(hit, None);
+    }
+
+    #[test]
+    fn sampled_step_climbs_obstacle_and_stops_above_it() {
+        let hit = super::try_sampled_step([0.0; 3], 0, 4.0, 18.0, |p|
+            p[0] >= 1.0 && p[2] < 8.0);
+        assert_eq!(hit, Some([4.0, 0.0, 8.0]));
+    }
+
     #[test]
     fn archaic_future_red_base_patches_stop_player() {
         let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
