@@ -2144,6 +2144,24 @@ const HUD_WEAPONS: [&str; 9] = [
     "Sonic",
 ];
 
+// Preview scoring: a player frag is credited on a bot's alive-to-dead
+// transition during player weapon processing; team kills subtract one.
+fn player_frag_delta(team_game: bool, victim_team: Option<&[u8]>) -> i32 {
+    if team_game && victim_team == Some(b"1") { -1 } else { 1 }
+}
+
+fn preview_team_scores(player_frags: i32, bots: &[(Option<&[u8]>, i32)]) -> (i32, i32) {
+    let mut scores = (player_frags, 0i32);
+    for (team, frags) in bots {
+        match *team {
+            Some(b"1") => scores.0 = scores.0.saturating_add(*frags),
+            Some(b"2") => scores.1 = scores.1.saturating_add(*frags),
+            _ => {}
+        }
+    }
+    scores
+}
+
 struct ActiveGameSession {
     mission_title: String,
     task_type: String,
@@ -2154,6 +2172,7 @@ struct ActiveGameSession {
     noclip: bool,
     health: i32,
     deaths: u32,
+    frags: i32,
     armor: i32,
     active_weapon: usize,
     owned_weapons: [bool; 9],
@@ -2460,6 +2479,7 @@ impl Sdl3Window {
                     noclip: false,
                     health: 100,
                     deaths: 0,
+                    frags: 0,
                     armor: 0,
                     active_weapon: 0,
                     owned_weapons: [true, false, false, false, false, false, false, false, false],
@@ -3114,8 +3134,8 @@ impl Sdl3Window {
             }
             let team_game = sess.task_type.eq_ignore_ascii_case("Team")
                 || sess.task_type.eq_ignore_ascii_case("CTF");
-            let bot_damage = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt);
-            if bot_damage > 0 {
+            let bot_attacks = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt);
+            for (attacker, bot_damage) in bot_attacks {
                 let absorbed = sess.armor.min(bot_damage / 2);
                 sess.armor -= absorbed;
                 sess.health -= bot_damage - absorbed;
@@ -3130,6 +3150,8 @@ impl Sdl3Window {
                     self.cam_pitch = 0.0;
                     self.sfx.play("player/baster/death1.wav");
                     death_msg = Some("Killed by a bot. Respawned at map start.");
+                    map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
+                    break;
                 } else {
                     self.sfx.play("player/baster/pain_1.wav");
                 }
@@ -3196,6 +3218,7 @@ impl Sdl3Window {
             }
 
             // Weapon cooldowns, firing, projectiles, and impact sparks
+            let alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
             sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
             sess.muzzle_flash_timer = (sess.muzzle_flash_timer - dt).max(0.0);
@@ -3390,6 +3413,12 @@ impl Sdl3Window {
                 }
             }
 
+            for (was_alive, bot) in alive_before_player_fire.into_iter().zip(&map.bots) {
+                if was_alive && bot.health <= 0 {
+                    sess.frags = sess.frags.saturating_add(player_frag_delta(team_game, bot.roster.option(b"t")));
+                }
+            }
+
             sess.impacts.retain_mut(|imp| {
                 imp.ttl -= dt;
                 imp.ttl > 0.0
@@ -3499,6 +3528,21 @@ impl Sdl3Window {
                     draw_bitmap_text(font, line1.as_bytes(), 16.0, 14.0, 1.0, 1.0);
                     draw_bitmap_text(font, line2.as_bytes(), 16.0, 32.0, 1.0, 1.0);
 
+                    if let Some(sess) = &self.game_session {
+                        let team_game = sess.task_type.eq_ignore_ascii_case("Team")
+                            || sess.task_type.eq_ignore_ascii_case("CTF");
+                        let score = if team_game {
+                            let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
+                            let (one, two) = preview_team_scores(sess.frags, &bots);
+                            format!("TEAM FRAGS  1: {one}  2: {two}")
+                        } else {
+                            format!("FRAGS: {}  DEATHS: {}", sess.frags, sess.deaths)
+                        };
+                        let x = (w - 260.0).max(0.0);
+                        draw_solid_rect(x, 58.0, w.min(252.0), 27.0, 0.03, 0.05, 0.09, 0.8);
+                        draw_bitmap_text(font, score.as_bytes(), x + 8.0, 65.0, 1.0, 1.0);
+                    }
+
                     // Bottom-left Health / Armor HUD
                     draw_solid_rect(12.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
                     let hp_text = format!("HP: {health:3}   ARMOR: {armor:3}");
@@ -3543,8 +3587,8 @@ impl Sdl3Window {
                             let width = w * 0.8;
                             let rows = ((h - y - 70.0).max(0.0) / 18.0) as usize;
                             draw_solid_rect(x, y, width, (h - y - 58.0).max(0.0), 0.03, 0.05, 0.09, 0.92);
-                            draw_bitmap_text(font, b"ROSTER (PREVIEW) - SCORES AND PING UNAVAILABLE", x + 10.0, y + 8.0, 1.0, 1.0);
-                            let player = format!("Player  |  {}  |  Deaths: {}", if team_game { "Team 1 (assumed)" } else { "Free" }, sess.deaths);
+                            draw_bitmap_text(font, b"ROSTER (PREVIEW) - PING / CTF SCORES UNAVAILABLE", x + 10.0, y + 8.0, 1.0, 1.0);
+                            let player = format!("Player  |  {}  |  Frags: {}  Deaths: {}", if team_game { "Team 1 (assumed)" } else { "Free" }, sess.frags, sess.deaths);
                             if rows > 1 {
                                 draw_bitmap_text(font, player.as_bytes(), x + 10.0, y + 26.0, 1.0, 1.0);
                             }
@@ -3553,7 +3597,7 @@ impl Sdl3Window {
                                 let team = if team_game {
                                     String::from_utf8_lossy(bot.roster.option(b"t").unwrap_or(b"?")).into_owned()
                                 } else { "-".to_string() };
-                                let line = format!("{}  |  Team {}  |  {}", name, team, if bot.health > 0 { "Alive" } else { "Respawning" });
+                                let line = format!("{}  |  Team {}  |  Frags: {}  Deaths: {}  |  {}", name, team, bot.frags, bot.deaths, if bot.health > 0 { "Alive" } else { "Respawning" });
                                 draw_bitmap_text(font, line.as_bytes(), x + 10.0, y + 44.0 + i as f32 * 18.0, 1.0, 1.0);
                             }
                         }
@@ -4327,6 +4371,13 @@ pub fn run_browser_window() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn preview_scores_distinguish_team_kills_and_unknown_teams() {
+        assert_eq!(super::player_frag_delta(true, Some(b"1")), -1);
+        assert_eq!(super::player_frag_delta(true, Some(b"2")), 1);
+        assert_eq!(super::player_frag_delta(false, Some(b"1")), 1);
+        assert_eq!(super::preview_team_scores(2, &[(Some(b"1"), 3), (Some(b"2"), 4), (None, 99)]), (5, 4));
+    }
     #[test]
     fn viewport_tracks_top_left_and_pixel_scaling() {
         assert_eq!(super::game_viewport((800, 600), (1920, 1080), (1920, 1080)), (0, 480, 800, 600));

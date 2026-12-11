@@ -42,7 +42,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
 - [ ] **In-game HUD**:
   - [ ] Health, armor, ammo/clip, weapon icons & selection bar.
   - [ ] Crosshair, damage indicators, hit/kill feed, pickup notifications.
-  - [ ] Scoreboard (`Tab`: frags, deaths, ping, team scores, CTF flag status). Native preview currently shows a hold-Tab roster, bot team assignments and alive/respawning state, plus local deaths; scores, ping, and flag state are unavailable. The local player's team 1 is an assumption, not profile selection.
+  - [ ] Scoreboard (`Tab`: frags, deaths, ping, team scores, CTF flag status). Native preview shows a hold-Tab roster and top-right frag totals, with approximate kill attribution and player team 1 assumed. Team totals are summed frags, not CTF capture scores; ping, flag state, original scoring rules and full UI parity remain unimplemented.
   - [ ] In-game chat input (`say` / `say_team`) and pause/escape menu.
 
 ---

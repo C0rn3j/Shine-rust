@@ -394,6 +394,8 @@ pub struct BotActor {
     pub feet: [f32; 3],
     pub yaw: f32,
     pub health: i32,
+    pub frags: i32,
+    pub deaths: u32,
     pub respawn_timer: f32,
     pub velocity: [f32; 3],
     pub on_ground: bool,
@@ -1779,7 +1781,7 @@ impl LoadedMap {
                 .and_then(|name| upload_texture(&name)).unwrap_or(0);
             if texture_id != 0 { self.owned_textures.push(texture_id); }
             self.bot_models.push(Some(LoadedPickupModel { mesh, texture_id }));
-            self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100,
+            self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, frags: 0, deaths: 0,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5,
                 spawn_feet: feet, spawn_yaw: yaw, patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
@@ -1803,7 +1805,7 @@ impl LoadedMap {
         let (index, distance) = hit?;
         let bot = &mut self.bots[index];
         bot.health = (bot.health - damage).max(0);
-        if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; }
+        if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
         Some(std::array::from_fn(|i| start[i] + dir[i] * distance))
     }
 
@@ -1822,7 +1824,7 @@ impl LoadedMap {
         for (index, amount) in hits {
             let bot = &mut self.bots[index];
             bot.health = (bot.health - amount).max(0);
-            if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; }
+            if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
         }
     }
 
@@ -1863,20 +1865,20 @@ impl LoadedMap {
             if let Some((damage, interval)) = self.check_hurt(bot.feet) {
                 bot.health = (bot.health - damage).max(0);
                 bot.hurt_cooldown = interval;
-                if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; }
+                if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
             }
         }
     }
 
     /// Basic fallback behavior, not an interpreter for the loaded AI records.
     /// Team mode currently assumes the local player belongs to team 1.
-    pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32) -> i32 {
-        if !dt.is_finite() || dt <= 0.0 { return 0; }
+    pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32) -> Vec<(usize, i32)> {
+        if !dt.is_finite() || dt <= 0.0 { return Vec::new(); }
         let mut bots = std::mem::take(&mut self.bots);
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
         let snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
-        let mut bot_damage = vec![0; bots.len()];
-        let mut player_damage = 0;
+        let mut bot_damage = Vec::new();
+        let mut player_damage = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
             if bot.health <= 0 {
                 // Fallback until objective/event execution is ported: treat the
@@ -1935,8 +1937,8 @@ impl LoadedMap {
                         .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
                     let base_damage = 6 + i32::from(skill) / 3;
                     let damage = if impossible { base_damage * 3 / 2 } else { base_damage };
-                    if let Some(target) = target_id { bot_damage[target] += damage; }
-                    else { player_damage += damage; }
+                    if let Some(target) = target_id { bot_damage.push((index, target, damage)); }
+                    else { player_damage.push((index, damage)); }
                     bot.fire_cooldown = 1.5 - f32::from(skill) * 0.08;
                 }
             } else if !self.bot_patrol_graph.is_empty() {
@@ -1992,10 +1994,15 @@ impl LoadedMap {
                 }
             } else { bot.stuck_time = 0.0; }
         }
-        for (bot, damage) in bots.iter_mut().zip(bot_damage) {
+        for (attacker, target, damage) in bot_damage {
+            let bot = &mut bots[target];
             if bot.health > 0 && damage > 0 {
                 bot.health = (bot.health - damage).max(0);
-                if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; }
+                if bot.health == 0 {
+                    bot.respawn_timer = BOT_RESPAWN_DELAY;
+                    bot.deaths = bot.deaths.saturating_add(1);
+                    bots[attacker].frags = bots[attacker].frags.saturating_add(1);
+                }
             }
         }
         self.bots = bots;
@@ -2893,15 +2900,25 @@ mod tests {
         map.bots[1].feet = second;
         map.bots[0].fire_cooldown = 0.0;
         map.bots[1].fire_cooldown = 0.0;
-        let damage = map.step_bots(origin, true, false, 0.01);
+        let damage: i32 = map.step_bots(origin, true, false, 0.01).iter().map(|(_, damage)| damage).sum();
         assert!(damage > 0, "enemy bot should attack the player");
         assert!(map.bots[1].health < 100, "friendly bot should attack the enemy");
         map.bots[0].feet = origin;
         map.bots[1].feet = second;
         map.bots[0].fire_cooldown = 0.0;
         map.bots[1].fire_cooldown = 0.0;
-        let impossible_damage = map.step_bots(origin, true, true, 0.01);
+        let impossible_damage: i32 = map.step_bots(origin, true, true, 0.01).iter().map(|(_, damage)| damage).sum();
         assert_eq!(impossible_damage, damage * 3 / 2);
+        map.bots[0].feet = origin;
+        map.bots[1].feet = second;
+        map.bots[0].fire_cooldown = 0.0;
+        map.bots[1].health = 1;
+        let deaths = map.bots[1].deaths;
+        let frags = map.bots[0].frags;
+        map.step_bots(origin, true, false, 0.01);
+        assert_eq!(map.bots[1].deaths, deaths + 1);
+        assert_eq!(map.bots[0].frags, frags + 1);
+        map.bots[1].health = 100;
         let before = map.bots[1].health;
         let center = [map.bots[1].feet[0], map.bots[1].feet[1], map.bots[1].feet[2] + PLAYER_HEIGHT * 0.5];
         map.damage_bots_splash(center, 100.0, 10);
