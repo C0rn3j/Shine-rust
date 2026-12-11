@@ -10,6 +10,9 @@
 
 Hired Team: Trial Gold (2001) is a game from my childhood - I didn't want it to be lost to the ether.
 
+Subsystem notes, research and handoffs are in [docs/](docs/README.md), including
+the current [movement and collision findings](docs/PHYSICS-RE.md).
+
 This repo does two separate things:
  * It completely rebuilds the game in 64-bit via SDL3, OpenGL and Rust, for Windows and Linux
    * This is very WIP at this point and currently far from the authentic experience
@@ -356,7 +359,7 @@ set `SHINE_REPLACE_NETWORK_HELPERS=0` to retain the original calls. They
 cover reliable-channel decisions and the client-port base, not the handshake
 or NAT traversal. DLL comparisons and Wine installation/opt-out tests passed;
 interactive multiplayer has not yet been tested with these replacements.
-See `NETWORK-RE.md` for exact sites and limitations.
+See `docs/NETWORK-RE.md` for exact sites and limitations.
 
 The Winsock per-peer port scanner is also replaced by default at its driver
 vtable slot. Use `SHINE_REPLACE_NETWORK_PORT_SCAN=0` to keep that slot original.

@@ -18,7 +18,7 @@ Always build the project when you make a change.
 - Preserve the game, original binaries, tools, Ghidra project, and other user
   files. Test native execution in a separate staged copy, not the original
   installation. Avoid executing unknown binaries casually.
-- The previous chronological handoff is in `RESEARCH-HISTORY.md`. It records
+- The previous chronological handoff is in `docs/RESEARCH-HISTORY.md`. It records
   historical observations and hypotheses, not current status; prefer the code,
   current documentation, and verified evidence when they disagree.
 
@@ -104,13 +104,13 @@ current changes; portable long-list tests alone do not validate the bridge.
 
 ## Further references
 
-- `shine-rust/TODO_AI.md`: live `ShineNative` runtime parity checklist.
+- `shine-rust/docs/TODO_AI.md`: live `ShineNative` runtime parity checklist.
 - `shine-rust/README.md`: launcher behavior, current switches and testing.
-- `shine-rust/STARTUP-RE.md`, `AVI-RE.md`, `NETWORK-RE.md`: subsystem findings
+- `shine-rust/docs/STARTUP-RE.md`, `docs/AVI-RE.md`, `docs/NETWORK-RE.md`: subsystem findings
   and limitations; paths are relative to `shine-rust/`.
-- `shine-rust/MASTER-PROTOCOL.md` and `MASTER-SERVER.md`: network protocol and
+- `shine-rust/docs/MASTER-PROTOCOL.md` and `docs/MASTER-SERVER.md`: network protocol and
   server implementation.
-- `RESEARCH-HISTORY.md`: original research and chronological handoff, including
+- `docs/RESEARCH-HISTORY.md`: original research and chronological handoff, including
   older source-search leads. Do not treat old build status as current.
 
 The user requested commits between work runs. Preserve unrelated changes.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Experimental Hired Team: Trial Gold UDP master server; see MASTER-SERVER.md."""
+"""Experimental Hired Team: Trial Gold UDP master server; see docs/MASTER-SERVER.md."""
 
 import argparse
 import logging

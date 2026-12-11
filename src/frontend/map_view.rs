@@ -2601,6 +2601,56 @@ impl LoadedMap {
         (self.box_contents(feet, radius, height) & CONTENTS_SOLID_MASK) != 0
     }
 
+    /// Combined preview trace; rotating boxes are conservatively enclosed in
+    /// local space and generated patch facets omit the original bevels.
+    fn trace_player_box(&self, start: [f32; 3], end: [f32; 3])
+        -> Result<crate::renderer::formats::slv::BrushTrace, crate::renderer::formats::slv::SlvError>
+    {
+        let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 1.0];
+        let max = [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT - 1.0];
+        let mut result = self.collision.trace_world_brushes(start, end, min, max, self.first_node, CONTENTS_SOLID_MASK)?;
+        let mut merge = |hit: crate::renderer::formats::slv::BrushTrace| {
+            result.start_solid |= hit.start_solid;
+            result.all_solid |= hit.all_solid;
+            if hit.fraction < result.fraction {
+                result.fraction = hit.fraction;
+                result.normal = hit.normal;
+            }
+        };
+        for patch in &self.patch_collision {
+            if let Some(hit) = patch.trace_box(start, end, min, max) {
+                merge(crate::renderer::formats::slv::BrushTrace {
+                    fraction: hit.fraction, normal: hit.normal, start_solid: false, all_solid: false,
+                });
+            }
+        }
+        for lift in &self.lifts {
+            let shift: [f32; 3] = std::array::from_fn(|i| lift.direction[i] * lift.offset);
+            let local_start = std::array::from_fn(|i| start[i] - shift[i]);
+            let local_end = std::array::from_fn(|i| end[i] - shift[i]);
+            merge(self.collision.trace_world_brushes(local_start, local_end, min, max, lift.first_node, CONTENTS_SOLID_MASK)?);
+        }
+        for rot in &self.rotators {
+            let mut local_min = [f32::INFINITY; 3];
+            let mut local_max = [f32::NEG_INFINITY; 3];
+            for corner in 0..8 {
+                let offset = std::array::from_fn(|i| if corner & (1 << i) == 0 { min[i] } else { max[i] });
+                let rotated = rot.rotate_vector(offset, self.rotator_time, true);
+                for i in 0..3 {
+                    local_min[i] = local_min[i].min(rotated[i]);
+                    local_max[i] = local_max[i].max(rotated[i]);
+                }
+            }
+            let local_start = rot.local_point(start, self.rotator_time);
+            let local_end = rot.local_point(end, self.rotator_time);
+            let mut hit = self.collision.trace_world_brushes(local_start, local_end, local_min, local_max,
+                rot.first_node, CONTENTS_SOLID_MASK)?;
+            hit.normal = rot.rotate_vector(hit.normal, self.rotator_time, false);
+            merge(hit);
+        }
+        Ok(result)
+    }
+
     /// Step player physics with gravity, jumping, ladder climbing, step-up, and BSP collision (SLV Z-up).
     pub fn step_player(
         &self,
@@ -3638,6 +3688,9 @@ mod tests {
             map.first_node, CONTENTS_SOLID_MASK).unwrap();
         assert!(hit.fraction >= 0.0 && hit.fraction < 1.0, "{hit:?}");
         assert!(hit.normal[2] >= 0.7, "{hit:?}");
+        let combined = map.trace_player_box(start, end).unwrap();
+        assert!(combined.fraction <= hit.fraction, "{combined:?}");
+        assert!(combined.normal.iter().all(|v| v.is_finite()));
     }
 
     #[test]

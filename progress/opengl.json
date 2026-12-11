@@ -23,7 +23,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/patch_collision.rs::box_overlaps_facets"],
-      "evidence": ["src/renderer/formats/patch_collision.rs::box_facet_test_uses_surface_straddle_and_oriented_borders", "PATCH-COLLISION-RE.md"],
+      "evidence": ["src/renderer/formats/patch_collision.rs::box_facet_test_uses_surface_straddle_and_oriented_borders", "docs/PATCH-COLLISION-RE.md"],
       "notes": "Native preview uses stationary box plane classifications on approximate triangular grid facets. Omits original bevels and optional contact-plane selection; invalid indices are ignored. Synthetic tests only; no DLL-oracle comparison."
     },
     "0x27be0": {
@@ -31,7 +31,7 @@
       "verification": "unverified",
       "deployment": "test_only",
       "rust": ["src/renderer/formats/patch_collision.rs::clip_trace_plane"],
-      "evidence": ["src/renderer/formats/patch_collision.rs::trace_plane_clips_with_original_epsilon_and_rejects_outside", "PATCH-COLLISION-RE.md"],
+      "evidence": ["src/renderer/formats/patch_collision.rs::trace_plane_clips_with_original_epsilon_and_rejects_outside", "docs/PATCH-COLLISION-RE.md"],
       "notes": "Portable model of the finite-input plane interval helper with 0.125 epsilon; synthetic tests only, not DLL-oracle tested or integrated into facet tracing. Nonfinite inputs and x87 rounding are unverified."
     },
     "0x32d10": {
@@ -39,7 +39,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/patch_collision.rs::prepare_grid"],
-      "evidence": ["src/renderer/formats/patch_collision.rs::flat_grid_collapses_to_corners", "src/renderer/formats/patch_collision.rs::curved_grid_subdivides_and_invalid_inputs_fail", "PATCH-COLLISION-RE.md"],
+      "evidence": ["src/renderer/formats/patch_collision.rs::flat_grid_collapses_to_corners", "src/renderer/formats/patch_collision.rs::curved_grid_subdivides_and_invalid_inputs_fail", "docs/PATCH-COLLISION-RE.md"],
       "notes": "Native static world collision uses midpoint subdivision at 16 units and coincident-row removal. Fixed buffer overflow is replaced with an error; wrap detection and transposed indexing need DLL comparison. Facet construction and traces are approximations."
     },
     "0x430e0": {
@@ -47,7 +47,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/resource.rs::vert_decay_alpha", "src/renderer/formats/resource.rs::lightflow_wall_preview", "src/frontend/map_view.rs::render"],
-      "evidence": ["src/frontend/map_view.rs::vert_decay_fades_from_batch_maximum_to_bottom_alpha", "src/frontend/map_view.rs::enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides", "src/frontend/map_view.rs::archaic_future_purple_lightflow_bottom_fades", "src/frontend/map_view.rs::shipped_map_vert_decay_materials_are_recognized", "src/frontend/map_view.rs::shipped_lightflows_use_the_low_opacity_preview_when_available", "OPENGL-STRUCT-RE.md"],
+      "evidence": ["src/frontend/map_view.rs::vert_decay_fades_from_batch_maximum_to_bottom_alpha", "src/frontend/map_view.rs::enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides", "src/frontend/map_view.rs::archaic_future_purple_lightflow_bottom_fades", "src/frontend/map_view.rs::shipped_map_vert_decay_materials_are_recognized", "src/frontend/map_view.rs::shipped_lightflows_use_the_low_opacity_preview_when_available", "docs/OPENGL-STRUCT-RE.md"],
       "notes": "Static callback analysis models the positive-height finite-input alpha interpolation and compiler's two byte parameters. Native rendering estimates the batch maximum Z from connected surfaces sharing an effector and mover; render grouping, coordinate provenance, x87 rounding, zero or negative height, runtime and visual equivalence remain unverified."
     },
     "0x1ac40": {
@@ -55,7 +55,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::load_slv_map", "src/frontend/map_view.rs::held_weapon_triangles", "src/renderer/formats/skeleton.rs::rigid_vertices"],
-      "evidence": ["src/frontend/map_view.rs::enter_slv_pickups_use_their_model_bind_orientation", "src/frontend/map_view.rs::shipped_held_weapons_point_forward_and_omit_flash_faces", "OPENGL-STRUCT-RE.md"],
+      "evidence": ["src/frontend/map_view.rs::enter_slv_pickups_use_their_model_bind_orientation", "src/frontend/map_view.rs::shipped_held_weapons_point_forward_and_omit_flash_faces", "docs/OPENGL-STRUCT-RE.md"],
       "notes": "ShineNative uses the rigid bind pose for world pickups and displays the solid hands/ attachment mesh in camera space with the flash group omitted. All nine held meshes rendered in an offscreen Enter scene. This is a static preview, not first-person animation or verified equivalence to the original render queue."
     },
     "0x12600": {
@@ -63,7 +63,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/resource.rs::direct_wall_texture_name", "src/renderer/formats/resource.rs::invisible_clip_wall_script", "src/renderer/formats/resource.rs::translucent_glass_wall_script", "src/renderer/formats/resource.rs::wall_texture_sequence", "src/renderer/formats/resource.rs::wall_sequence_frame", "src/renderer/formats/resource.rs::first_frame_wall_sequence", "src/renderer/formats/resource.rs::first_frame_environment_wall_sequence", "src/renderer/formats/resource.rs::simple_wall_script_texture", "src/renderer/formats/resource.rs::wall_script_texture", "src/renderer/formats/slv_geometry.rs::base_texture_uv", "src/renderer/formats/slv_geometry.rs::preview_wall_color", "src/win32_bridge/mod.rs::rust_renderer_render_world_frame", "src/win32_bridge/wgl_window.rs::draw_slv_preview"],
-      "evidence": ["src/renderer/formats/resource.rs::wall_script_handles_lightmap_multiply_and_unlit", "src/renderer/formats/resource.rs::invisible_clip_requires_exact_zero_alpha_script", "src/renderer/formats/resource.rs::translucent_glass_requires_unlit_fixed_alpha", "src/renderer/formats/resource.rs::sequence_wall_preview_is_bounded_and_requires_lightmap", "src/renderer/formats/resource.rs::sequence_wall_environment_preserves_overlay_and_rejects_extra_effects", "src/renderer/formats/resource.rs::shipped_monitor_sequence_overlay_when_available", "src/renderer/formats/resource.rs::shipped_teleporter_sequence_first_frame_when_available", "src/renderer/formats/resource.rs::shipped_portal_cutout_when_available", "src/renderer/formats/slv_geometry.rs::shipped_wall_material_coverage_when_available", "src/renderer/formats/slv_geometry.rs::base_uvs_scale_only_faces_and_patches", "src/renderer/formats/slv_geometry.rs::scripted_identity_color_does_not_tint_or_weaken_mask", "src/renderer/formats/slv_geometry.rs::animated_wall_pass_requires_material_and_frames", "src/frontend/map_view.rs::masked_and_flare_materials_keep_their_wall_rendering_modes", "src/frontend/map_view.rs::shipped_lightflows_use_the_low_opacity_preview_when_available", "src/frontend/map_view.rs::lightflow_preview_rejects_unmodeled_decay_and_layers", "src/frontend/map_view.rs::enter_lava_preview_uses_script_color_and_texture_alpha", "src/frontend/map_view.rs::animated_wall_uses_available_texture_when_first_frame_is_missing", "src/frontend/map_view.rs::recognized_opaque_materials_respect_no_lightmap", "src/frontend/map_view.rs::additive_fallback_preserves_source_blend_factor", "src/frontend/map_view.rs::enter_lightmapped_sequences_advance_and_wrap", "src/frontend/map_view.rs::enter_environment_overlays_load_and_missing_textures_are_omitted", "src/frontend/map_view.rs::translucent_depth_uses_view_and_moving_brush_transforms", "OPENGL-STRUCT-RE.md"],
+      "evidence": ["src/renderer/formats/resource.rs::wall_script_handles_lightmap_multiply_and_unlit", "src/renderer/formats/resource.rs::invisible_clip_requires_exact_zero_alpha_script", "src/renderer/formats/resource.rs::translucent_glass_requires_unlit_fixed_alpha", "src/renderer/formats/resource.rs::sequence_wall_preview_is_bounded_and_requires_lightmap", "src/renderer/formats/resource.rs::sequence_wall_environment_preserves_overlay_and_rejects_extra_effects", "src/renderer/formats/resource.rs::shipped_monitor_sequence_overlay_when_available", "src/renderer/formats/resource.rs::shipped_teleporter_sequence_first_frame_when_available", "src/renderer/formats/resource.rs::shipped_portal_cutout_when_available", "src/renderer/formats/slv_geometry.rs::shipped_wall_material_coverage_when_available", "src/renderer/formats/slv_geometry.rs::base_uvs_scale_only_faces_and_patches", "src/renderer/formats/slv_geometry.rs::scripted_identity_color_does_not_tint_or_weaken_mask", "src/renderer/formats/slv_geometry.rs::animated_wall_pass_requires_material_and_frames", "src/frontend/map_view.rs::masked_and_flare_materials_keep_their_wall_rendering_modes", "src/frontend/map_view.rs::shipped_lightflows_use_the_low_opacity_preview_when_available", "src/frontend/map_view.rs::lightflow_preview_rejects_unmodeled_decay_and_layers", "src/frontend/map_view.rs::enter_lava_preview_uses_script_color_and_texture_alpha", "src/frontend/map_view.rs::animated_wall_uses_available_texture_when_first_frame_is_missing", "src/frontend/map_view.rs::recognized_opaque_materials_respect_no_lightmap", "src/frontend/map_view.rs::additive_fallback_preserves_source_blend_factor", "src/frontend/map_view.rs::enter_lightmapped_sequences_advance_and_wrap", "src/frontend/map_view.rs::enter_environment_overlays_load_and_missing_textures_are_omitted", "src/frontend/map_view.rs::translucent_depth_uses_view_and_moving_brush_transforms", "docs/OPENGL-STRUCT-RE.md"],
       "notes": "Experimental preview supports direct textures, limited opaque scripts, lightmap/diffuse multiplication, NoLightmap, bounded environment overlays, TransHole alpha-tested walls and one fixed-alpha glass form with approximate surface sorting. Narrow lightmapped and unlit additive numbered sequences use approximate scene-clock timing when all frames load, otherwise the first frame; these surfaces are drawn outside the static display list. Additive pass ordering relative to glass and models is approximate. Number padding and suffixes follow static loader analysis but have only synthetic tests. Exact zero-alpha T00/CLIP is omitted; portal and depth behavior are not implemented. Accepted script base layers use identity color; direct-image fallback retains approximate vertex tint. Fixed-flare scripts can render wall layers with the flare omitted and logged. ShineNative respects NoLightmap on recognized wall scripts, applies GE128 cutouts and equal-depth lightmaps, renders fixed-flare wall bases as opaque, and previews fixed-color N06/N07 coronas with a depth-tested lens/6 billboard of estimated size. Original flare tracing and other flare types remain unsupported. Native lightflows use the observed per-vertex VertDecay formula with a connected-surface group maximum as an approximation of the original batch maximum; transparent walls follow opaque pickups and use an approximate back-to-front sort by transformed surface center; intersecting surfaces remain incorrectly ordered. Native additive sequences use ONE/ONE blending, while SRC_ALPHA/ONE fallback materials retain their source-alpha factor. Native additive and recognized lightmapped numbered sequences advance on the approximate scene clock, with first-frame fallback for missing frames, or the first available frame if the base is unavailable. Native preview renders recognized alpha and additive environment overlays using camera-dependent coordinates and approximate LightingN04 turbulence, including on moving brushes; their appearance and original timing are unverified. Other numbered wall forms remain static. Enter Hell05_purple floor strips repeat a 25 Hz procedural preview per UV tile using the shipped palette and emitters. Based on user feedback, motion is approximated toward each tile center rather than using the recovered Blaze velocities; its PRNG and heat filter are also approximate and visual similarity is unverified. Enter LavaRed01 uses its fixed orange tint and source texture alpha, with script-gated approximate animated UV turbulence and stretch; the palette procedure, original waveform and timing remain unsupported, and its appearance is unverified. Native script fallback skips special $ maps, so Enter's MirrorN03 surfaces use their glass texture rather than being dropped; this is not reflected-scene rendering. Native GL behavior is not visually verified. Culling, mipmaps, dynamic settings and composition approximated. Other animated and general multilayer materials unsupported; GL changes unverified."
     },
     "0x10490": {
@@ -71,7 +71,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/lightmap.rs::convert_static_lightmaps", "src/renderer/formats/lightmap.rs::load_static_lightmaps", "src/win32_bridge/mod.rs::inspect_slv_for_renderer", "src/win32_bridge/wgl_window.rs::draw_slv_preview"],
-      "evidence": ["src/renderer/formats/lightmap.rs::static_lightmaps_scale_and_swap", "src/renderer/formats/lightmap.rs::shipped_map_lighting_when_available", "OPENGL-STRUCT-RE.md"],
+      "evidence": ["src/renderer/formats/lightmap.rs::static_lightmaps_scale_and_swap", "src/renderer/formats/lightmap.rs::shipped_map_lighting_when_available", "docs/OPENGL-STRUCT-RE.md"],
       "notes": "Default-on experimental SLV preview uploads normal-color SLighting with assumed shift 0 and RGB order; opt out via SHINE_SLV_LIGHTMAP_PREVIEW=0. Partial base textures only; no dynamic styles, debug mode or runtime oracle."
     },
     "0x10c90": {
@@ -79,7 +79,7 @@
       "verification": "unverified",
       "deployment": "test_only",
       "rust": ["src/renderer/formats/lightmap.rs::allocate"],
-      "evidence": ["src/renderer/formats/lightmap.rs::skyline_chooses_leftmost_lowest_and_preserves_state_on_failure", "OPENGL-STRUCT-RE.md"],
+      "evidence": ["src/renderer/formats/lightmap.rs::skyline_chooses_leftmost_lowest_and_preserves_state_on_failure", "docs/OPENGL-STRUCT-RE.md"],
       "notes": "Owned 128-column skyline, rejects invalid dimensions; no DLL hook or runtime oracle."
     },
     "0x10890": {
@@ -87,7 +87,7 @@
       "verification": "unverified",
       "deployment": "test_only",
       "rust": ["src/renderer/formats/lightmap.rs::copy_style_rectangle", "src/renderer/formats/lightmap.rs::build_style_atlases", "src/renderer/formats/lightmap.rs::load_style_atlases"],
-      "evidence": ["src/renderer/formats/lightmap.rs::style_atlas_packing_and_shared_source_swaps", "src/renderer/formats/lightmap.rs::shipped_map_lighting_when_available", "OPENGL-STRUCT-RE.md"],
+      "evidence": ["src/renderer/formats/lightmap.rs::style_atlas_packing_and_shared_source_swaps", "src/renderer/formats/lightmap.rs::shipped_map_lighting_when_available", "docs/OPENGL-STRUCT-RE.md"],
       "notes": "Bounded disk style parsing and owned atlas packing, including shared-buffer channel swaps. Initial unused pixels zeroed; conversion callback, uploads and runtime equivalence unverified."
     },
     "0x45990": {
@@ -202,7 +202,7 @@
       "deployment": "vtable_slots",
       "vtable_slots": ["0x95124"],
       "rust": ["src/win32_bridge/mod.rs::rust_renderer_windows_gl_initialized"],
-      "evidence": ["scripts/test-rust-renderer-trap.py", "OPENGL-STRUCT-RE.md"],
+      "evidence": ["scripts/test-rust-renderer-trap.py", "docs/OPENGL-STRUCT-RE.md"],
       "notes": "Experimental Rust renderer slot +0x54 reads object +0x4398. Flag stays zero because full initialization, including fonts, is not implemented. Synthetic ABI test does not verify game engine behavior or full initialization."
     },
     "0x295c0": {
@@ -218,7 +218,7 @@
       "verification": "unverified",
       "deployment": "test_only",
       "rust": ["src/renderer/formats/font.rs::parse"],
-      "evidence": ["src/renderer/formats/font.rs::reads_records_and_signed_first_word", "src/renderer/formats/font.rs::validates_count_and_length", "OPENGL-STRUCT-RE.md"],
+      "evidence": ["src/renderer/formats/font.rs::reads_records_and_signed_first_word", "src/renderer/formats/font.rs::validates_count_and_length", "docs/OPENGL-STRUCT-RE.md"],
       "notes": "Models .ofs metric framing only, safely rejecting negative counts and short reads instead of duplicating DLL behavior. Does not implement renderer font lookup, effector resolution, scaling, file IO, or glyph rendering."
     },
     "0x7d1d0": {

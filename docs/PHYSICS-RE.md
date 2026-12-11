@@ -8,7 +8,7 @@ rotated when a transformed trace hits; `ClientReflectObjectTrajectoryOnCollision
 `ServerTraceBoxWorldAndObjects` (`10059a80`) copies 15 words, supporting the
 0x3c-byte extent of this trace result.
 
-`FUN_10129c00` copies five words from a collision plane to +0x18, writes
+`WorldClipBoxTraceToBrush` (`10129c00`) copies five words from a collision plane to +0x18, writes
 the selected brush-side surface pointer at +0x2c and brush contents at +0x30.
 The first two words behave as all-solid and start-solid flags: the routine
 sets start-solid when the start is inside a brush, and additionally sets
@@ -28,7 +28,7 @@ in `ServerClipBoxTraceToAreaObjects`.
 ## Surface and contents follow-up
 
 The trace's +0x2c pointer now uses `ShineCollisionSurfacePartial` in Ghidra.
-`FUN_10129c00` (`10129c00`) tests surface flags at +0x24, and when bit
+`WorldClipBoxTraceToBrush` (`10129c00`) tests surface flags at +0x24, and when bit
 `0x00800000` is set follows a pointer at +0x2c through further resource data
 while evaluating a possible hit. `EntityMoveTrajectoryWithCollision`
 (`1004bb30`) tests surface flag `0x4` and marks its moving object for removal.
@@ -61,3 +61,40 @@ Plane +0x13 is not otherwise written by this loader and is modeled as a likely
 reserved byte; its original declaration and other producers are unverified.
 This closes the observed trace representation, not the complete surface-object
 layout or every semantic detail of the model index.
+
+## Player movement and gravity (static analysis)
+
+The selected `Bin/ShineEng.dll` has SHA-256
+`0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`.
+The original executable has not been run as an oracle for these findings.
+
+* `ServerSpawnMap` (`10055f00`) resets `sv_gravity` to 800 before loading
+  entities. The playable maps' `SObjects` worldspawn specifies 170 for
+  `leonova.slv` and 800 for `enter.SLV`.
+* `PlayerAccelerateAirVelocity` (`10123a90`) limits wish speed by
+  `pl_maxairspeed`, subtracts velocity projected onto the wish direction, and
+  adds at most `pl_AirAccelerate * frame_time * wish_speed` along it. This
+  caps the directional component, not total horizontal speed.
+* `PlayerApplyMovementFriction` (`1011f9f0`) applies speed-dependent friction,
+  using `pl_StopSpeed` at low speed. The original additionally accounts for
+  ground planes, water and flight.
+* `PlayerTryGroundJump` (`101204d0`) adds `pl_jump_speed` to vertical velocity
+  and latches the jump until the input is released. The default is 300.
+* `PlayerSlideMoveWithGravity` (`1011eb00`) integrates airborne displacement
+  using average vertical velocity and clips against multiple collision planes.
+  `PlayerCategorizeGroundTrace` (`10121e00`) uses a short downward trace and
+  considers a surface walkable at normal Z >= 0.7.
+* `WorldClipBoxTraceToBrush` (`10129c00`) clips against convex brush planes
+  with a 0.0125 interval tolerance; it also applies surface-specific rules
+  not modeled by the native preview.
+
+The `ShineNative` preview reads initial worldspawn gravity and movement
+variables, uses flat-ground friction, directional air acceleration and a
+jump latch. Its live collision path still uses axis-separated sampled box
+overlaps, not the original swept multi-plane slide and step algorithm.
+Standalone swept world-brush and approximate patch traces are combined with
+translated lifts and conservative rotated-brush bounds in `trace_player_box`,
+but this combined preview trace is **not wired into movement**. Patch facet
+bevels, exact rotating-box traces, gravity triggers, dynamic cvars, water,
+ladders and full input processing remain incomplete. The unit tests verify
+individual preview paths and shipped map data, not original runtime parity.

@@ -1,7 +1,7 @@
 # Ghidra and Rust progress tracking
 
 `startup-first-use.txt` and `startup-observed.csv` preserve the incomplete
-startup trace and its conservative review ledger; see `../STARTUP-RE.md` for
+startup trace and its conservative review ledger; see `../docs/STARTUP-RE.md` for
 coverage limitations. This is separate from implementation status below.
 
 Ghidra remains authoritative for analysis, names, function comments and
