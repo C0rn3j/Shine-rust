@@ -1865,7 +1865,11 @@ impl LoadedMap {
             if let Some((damage, interval)) = self.check_hurt(bot.feet) {
                 bot.health = (bot.health - damage).max(0);
                 bot.hurt_cooldown = interval;
-                if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
+                if bot.health == 0 {
+                    bot.respawn_timer = BOT_RESPAWN_DELAY;
+                    bot.deaths = bot.deaths.saturating_add(1);
+                    bot.frags = bot.frags.saturating_sub(1);
+                }
             }
         }
     }
@@ -2861,6 +2865,8 @@ mod tests {
         map.step_bot_triggers(&mut bot, 0.5);
         assert_eq!(bot.health, 0);
         assert_eq!(bot.respawn_timer, BOT_RESPAWN_DELAY);
+        assert_eq!(bot.deaths, 1);
+        assert_eq!(bot.frags, -1);
     }
 
     #[test]

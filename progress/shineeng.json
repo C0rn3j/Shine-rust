@@ -32,7 +32,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::step_bots", "src/engine/bot_logic.rs::update_command_button", "src/engine/bot_logic.rs::consume_attack_command"],
       "evidence": ["TODO_AI.md", "src/frontend/map_view.rs"],
-      "notes": "Static trace: AI flag 0x1000 maps through a button-state record into user-command bit 0 at 0x100f7d50; the server's dead-player branch checks that bit strictly after a death deadline set to host time + 2.0f at 0x10116dc1. Native scaffold models the attack-button state and deadline but assumes the request is held while dead; it does not implement AI event scheduling, force respawn, or original spawn selection. Its sequential bot damage and frag attribution are preview approximations, not original scoring rules. Runtime equivalence is unverified."
+      "notes": "Static trace: AI flag 0x1000 maps through a button-state record into user-command bit 0 at 0x100f7d50; the server's dead-player branch checks that bit strictly after a death deadline set to host time + 2.0f at 0x10116dc1. Native scaffold models the attack-button state and deadline but assumes the request is held while dead; it does not implement AI event scheduling, force respawn, or original spawn selection. Its sequential bot damage, frag attribution, and environmental death penalties are preview approximations, not original scoring rules. Runtime equivalence is unverified."
     },
     "0xe8c90": {
       "implementation": "candidate",

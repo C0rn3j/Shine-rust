@@ -611,6 +611,8 @@ struct SingleMission {
     map: Vec<u8>,
     desc_map: Vec<u8>,
     task_type: Vec<u8>,
+    profile: Vec<u8>,
+    score_limit: Option<i32>,
     description: Vec<u8>,
     bots: [Vec<Vec<u8>>; 4],
 }
@@ -770,6 +772,8 @@ fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
                 map: map.clone(),
                 desc_map: map,
                 task_type: b"Deathmatch".to_vec(),
+                profile: Vec::new(),
+                score_limit: None,
                 description: Vec::new(),
                 bots: Default::default(),
             });
@@ -851,6 +855,7 @@ fn strip_comment_bytes(line: &[u8]) -> &[u8] {
 fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
     let Some(dir) = scripts_dir else { return Vec::new() };
     let Some(bytes) = read_script_file_ci(dir, "SingleRules.scr") else { return Vec::new() };
+    let profiles = parse_mission_limits(&bytes);
     let mut missions = Vec::new();
     let mut current: Option<SingleMission> = None;
 
@@ -864,6 +869,8 @@ fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
                 map: Vec::new(),
                 desc_map: Vec::new(),
                 task_type: b"Deathmatch".to_vec(),
+                profile: Vec::new(),
+                score_limit: None,
                 description: Vec::new(),
                 bots: Default::default(),
             });
@@ -875,6 +882,10 @@ fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
                     if m.desc_map.is_empty() {
                         m.desc_map = m.map.clone();
                     }
+                    let limits = profiles.iter().find(|(name, _, _)| name.eq_ignore_ascii_case(&m.profile));
+                    m.score_limit = limits.and_then(|(_, frag, capture)| {
+                        if m.task_type.eq_ignore_ascii_case(b"CTF") { *capture } else { *frag }
+                    });
                     missions.push(current.take().unwrap());
                 } else {
                     current = None;
@@ -892,6 +903,10 @@ fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
             } else if let Some(rest) = line.strip_prefix(b"TaskType") {
                 if let Some(tt) = extract_quoted_or_eq_bytes(rest) {
                     m.task_type = tt.to_vec();
+                }
+            } else if let Some(rest) = line.strip_prefix(b"Profile") {
+                if let Some(profile) = extract_quoted_or_eq_bytes(rest) {
+                    m.profile = profile.to_vec();
                 }
             } else if let Some(rest) = line.strip_prefix(b"Map") {
                 if let Some(map) = extract_quoted_or_eq_bytes(rest) {
@@ -921,6 +936,32 @@ fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
         }
     }
     missions
+}
+
+// Profile sections use both inline and multiline Vars (...) forms.
+fn parse_mission_limits(bytes: &[u8]) -> Vec<(Vec<u8>, Option<i32>, Option<i32>)> {
+    let mut profiles: Vec<(Vec<u8>, Option<i32>, Option<i32>)> = Vec::new();
+    let mut current: Option<usize> = None;
+    for raw in bytes.split(|&b| b == b'\n') {
+        let line = strip_comment_bytes(raw);
+        if let Some(rest) = line.strip_prefix(b".Profile") {
+            current = extract_quoted_or_eq_bytes(rest).map(|name| {
+                profiles.push((name.to_vec(), None, None));
+                profiles.len() - 1
+            });
+        } else if line.starts_with(b".Task") {
+            current = None;
+        } else if let Some(index) = current {
+            let words: Vec<_> = line.split(|b: &u8| b.is_ascii_whitespace() || matches!(b, b'(' | b')' | b'='))
+                .filter(|s| !s.is_empty()).collect();
+            for pair in words.windows(2) {
+                let value = std::str::from_utf8(pair[1]).ok().and_then(|s| s.parse::<i32>().ok()).filter(|v| *v > 0);
+                if pair[0].eq_ignore_ascii_case(b"FragLimit") { profiles[index].1 = value; }
+                if pair[0].eq_ignore_ascii_case(b"CaptureLimit") { profiles[index].2 = value; }
+            }
+        }
+    }
+    profiles
 }
 
 fn wrap_text_lines(text: &[u8], max_chars: usize) -> Vec<Vec<u8>> {
@@ -2179,6 +2220,7 @@ fn visible_standings(total: usize, capacity: usize) -> (usize, usize) {
 struct ActiveGameSession {
     mission_title: String,
     task_type: String,
+    score_limit: Option<i32>,
     bot_skill: usize,
     feet_pos: [f32; 3],
     velocity: [f32; 3],
@@ -2437,7 +2479,7 @@ impl Sdl3Window {
             Ok(mut loaded) => {
                 let matched_mission = mission_index.and_then(|i| self.sub_menu.missions.get(i));
                 let skill = self.sub_menu.bot_skill.min(3);
-                let (mission_title, task_type, bots) = if let Some(m) = matched_mission {
+                let (mission_title, task_type, score_limit, bots) = if let Some(m) = matched_mission {
                     let title = if m.desc_map.is_empty() {
                         loaded.name.clone()
                     } else {
@@ -2448,9 +2490,9 @@ impl Sdl3Window {
                         .iter()
                         .map(|b| String::from_utf8_lossy(b).into_owned())
                         .collect();
-                    (title, task, bot_list)
+                    (title, task, m.score_limit, bot_list)
                 } else {
-                    (loaded.name.clone(), "Deathmatch".to_string(), Vec::new())
+                    (loaded.name.clone(), "Deathmatch".to_string(), None, Vec::new())
                 };
                 let roster: Vec<_> = bots.iter().filter_map(|s| crate::engine::bot_logic::BotRosterEntry::parse(s.as_bytes())).collect();
                 if roster.len() != bots.len() {
@@ -2486,6 +2528,7 @@ impl Sdl3Window {
                 self.game_session = Some(ActiveGameSession {
                     mission_title,
                     task_type,
+                    score_limit,
                     bot_skill: skill,
                     feet_pos: feet,
                     velocity: [0.0; 3],
@@ -3133,6 +3176,7 @@ impl Sdl3Window {
                 sess.health -= rotator_damage;
                 if sess.health <= 0 {
                     sess.deaths = sess.deaths.saturating_add(1);
+                    sess.frags = sess.frags.saturating_sub(1);
                     sess.feet_pos = map.spawn_pos;
                     sess.velocity = [0.0; 3];
                     sess.on_ground = false;
@@ -3176,6 +3220,7 @@ impl Sdl3Window {
                     sess.hurt_cooldown = interval;
                     if sess.health <= 0 {
                         sess.deaths = sess.deaths.saturating_add(1);
+                        sess.frags = sess.frags.saturating_sub(1);
                         sess.feet_pos = map.spawn_pos;
                         sess.velocity = [0.0; 3];
                         sess.on_ground = false;
@@ -3421,7 +3466,20 @@ impl Sdl3Window {
                         sess.on_ground = false;
                         let splash_dmg = (35.0 * falloff).round() as i32;
                         if splash_dmg > 0 {
-                            sess.health = (sess.health - splash_dmg).max(1);
+                            sess.health -= splash_dmg;
+                            if sess.health <= 0 {
+                                sess.deaths = sess.deaths.saturating_add(1);
+                                sess.frags = sess.frags.saturating_sub(1);
+                                sess.feet_pos = map.spawn_pos;
+                                sess.velocity = [0.0; 3];
+                                sess.on_ground = false;
+                                sess.health = 100;
+                                sess.armor = 0;
+                                self.cam_yaw = map.spawn_yaw - 90.0;
+                                self.cam_pitch = 0.0;
+                                self.sfx.play("player/baster/death1.wav");
+                                death_msg = Some("Killed by own explosion. Respawned at map start.");
+                            }
                         }
                     }
                 }
@@ -3545,19 +3603,26 @@ impl Sdl3Window {
                     if let Some(sess) = &self.game_session {
                         let team_game = sess.task_type.eq_ignore_ascii_case("Team")
                             || sess.task_type.eq_ignore_ascii_case("CTF");
-                        let score = if team_game {
+                        let ctf = sess.task_type.eq_ignore_ascii_case("CTF");
+                        let (red, blue) = if team_game && !ctf {
                             let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
                             let (one, two) = preview_team_scores(sess.frags, &bots);
-                            let unknown = bots.iter().filter(|(team, _)| !matches!(team, Some(b"1" | b"2"))).count();
-                            if unknown == 0 { format!("TEAM FRAGS  1: {one}  2: {two}") }
-                            else { format!("TEAM FRAGS  1:{one}  2:{two}  ?:{unknown}") }
+                            (two.to_string(), one.to_string())
                         } else {
-                            let leader = map.bots.iter().map(|b| b.frags).max().unwrap_or(sess.frags).max(sess.frags);
-                            format!("YOU: {}  LEAD: {leader}", sess.frags)
+                            ("--".to_string(), "--".to_string())
                         };
-                        let x = (w - 260.0).max(0.0);
-                        draw_solid_rect(x, 58.0, w.min(252.0), 27.0, 0.03, 0.05, 0.09, 0.8);
-                        draw_bitmap_text(font, score.as_bytes(), x + 8.0, 65.0, 1.0, 1.0);
+                        let target = sess.score_limit.map(|n| n.to_string()).unwrap_or_else(|| "--".to_string());
+                        let personal = sess.frags.to_string();
+                        let x = (w - 220.0).max(0.0);
+                        draw_solid_rect(x, 58.0, w.min(212.0), 27.0, 0.03, 0.05, 0.09, 0.8);
+                        for (index, (text, color)) in [
+                            (target, [0.30, 0.95, 0.35, 1.0]),
+                            (red, [1.0, 0.25, 0.25, 1.0]),
+                            (blue, [0.30, 0.55, 1.0, 1.0]),
+                            (personal, [0.30, 0.55, 1.0, 1.0]),
+                        ].into_iter().enumerate() {
+                            draw_bitmap_text_colored(font, text.as_bytes(), x + 8.0 + index as f32 * 50.0, 65.0, 1.0, 1.0, color);
+                        }
                     }
 
                     // Bottom-left Health / Armor HUD
@@ -4403,6 +4468,11 @@ pub fn run_browser_window() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn mission_limits_parse_inline_and_multiline_profiles() {
+        let limits = super::parse_mission_limits(b".Profile 'One'\n(\n Vars (FragLimit = 10)\n)\n.Task 'One'\n{}\n.Profile 'Two'\n(\n Vars\n (\n CaptureLimit = 5\n )\n)\n");
+        assert_eq!(limits, vec![(b"One".to_vec(), Some(10), None), (b"Two".to_vec(), None, Some(5))]);
+    }
+    #[test]
     fn preview_standings_sort_stably_and_reserve_overflow_row() {
         assert_eq!(super::preview_standings(&[(2, 4), (5, 2), (5, 1), (5, 1)]), [2, 3, 1, 0]);
         assert_eq!(super::visible_standings(4, 4), (4, 0));
@@ -4429,6 +4499,9 @@ mod tests {
         let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
         let missions = super::parse_single_missions(Some(&std::path::Path::new(&dir).join("Scripts")));
         assert!(!missions.is_empty());
+        assert_eq!(missions[0].score_limit, Some(10));
+        assert_eq!(missions[3].score_limit, Some(5));
+        assert_eq!(missions[5].score_limit, Some(5));
         for mission in missions {
             assert_eq!(super::mission_bot_roster(&mission, 3), super::mission_bot_roster(&mission, 2));
             for entry in mission.bots.iter().flatten() {
