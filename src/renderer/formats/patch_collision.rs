@@ -45,6 +45,12 @@ pub struct PatchCollision {
     pub facets: Vec<Facet>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PatchTrace {
+    pub fraction: f32,
+    pub normal: [f32; 3],
+}
+
 impl PatchCollision {
     pub fn from_grid(grid: &CollisionGrid) -> Option<Self> {
         let height = grid.points.len();
@@ -91,6 +97,55 @@ impl PatchCollision {
     pub fn overlaps(&self, min: [f32; 3], max: [f32; 3]) -> bool {
         (0..3).all(|i| max[i] >= self.min[i] && min[i] <= self.max[i])
             && box_overlaps_facets(&self.planes, &self.facets, min, max)
+    }
+
+    /// Sweep against the preview's generated facets. The source facets omit
+    /// the DLL's bevel planes and merging, so this is not an exact DLL trace.
+    pub fn trace_box(&self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3])
+        -> Option<PatchTrace>
+    {
+        if (0..3).any(|i| !start[i].is_finite() || !end[i].is_finite()
+            || !min[i].is_finite() || !max[i].is_finite() || min[i] > max[i]) {
+            return None;
+        }
+        if (0..3).any(|i| start[i].max(end[i]) + max[i] < self.min[i] - 0.125
+            || start[i].min(end[i]) + min[i] > self.max[i] + 0.125) {
+            return None;
+        }
+        let mut best: Option<PatchTrace> = None;
+        for facet in &self.facets {
+            let Some(surface) = self.planes.get(facet.surface).copied() else { continue };
+            let mut enter = -1.0;
+            let mut exit = 1.0;
+            let mut normal = surface.normal;
+            let expand = |mut p: ClipPlane| {
+                let offset: f32 = (0..3).map(|i|
+                    p.normal[i] * if p.normal[i] < 0.0 { max[i] } else { min[i] }).sum();
+                p.distance -= offset;
+                p
+            };
+            let Some(updated) = clip_trace_plane(expand(surface), start, end, &mut enter, &mut exit)
+                else { continue };
+            if updated { normal = surface.normal; }
+            let mut valid = true;
+            for &(index, inward) in &facet.borders {
+                let Some(mut plane) = self.planes.get(index).copied() else { valid = false; break };
+                if inward {
+                    plane.normal = plane.normal.map(|v| -v);
+                    plane.distance = -plane.distance;
+                }
+                match clip_trace_plane(expand(plane), start, end, &mut enter, &mut exit) {
+                    None => { valid = false; break; }
+                    Some(true) => normal = plane.normal,
+                    Some(false) => {}
+                }
+            }
+            if valid && enter >= 0.0 && enter < exit
+                && best.is_none_or(|hit| enter < hit.fraction) {
+                best = Some(PatchTrace { fraction: enter, normal });
+            }
+        }
+        best
     }
 }
 
@@ -209,6 +264,19 @@ pub fn prepare_grid(width: usize, height: usize, control: &[[f32; 3]]) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preview_patch_trace_clips_a_box_against_front_surface() {
+        let patch = PatchCollision {
+            min: [-10., -10., 0.], max: [10., 10., 0.],
+            planes: vec![ClipPlane { normal: [0., 0., 1.], distance: 0. }],
+            facets: vec![Facet { surface: 0, borders: vec![] }],
+        };
+        let hit = patch.trace_box([0., 0., 10.], [0., 0., -10.], [-1., -1., 0.], [1., 1., 2.]).unwrap();
+        assert!((hit.fraction - 0.49375).abs() < 0.00001);
+        assert_eq!(hit.normal, [0., 0., 1.]);
+        assert_eq!(patch.trace_box([0., 0., -10.], [0., 0., 10.], [-1., -1., 0.], [1., 1., 2.]), None);
+    }
 
     #[test]
     fn flat_grid_collapses_to_corners() {

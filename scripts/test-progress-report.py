@@ -106,6 +106,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "70250", "address": "20070250", "name": "DrawSkyAndCloudLayers"},
                           {"rva": "32d10", "address": "20032d10", "name": "SubdividePatchCollisionGridRows"},
                           {"rva": "27be0", "address": "20027be0", "name": "ClipTraceIntervalAgainstPlane"},
+                          {"rva": "35260", "address": "20035260", "name": "TracePatchCollisionFacets"},
                           {"rva": "35520", "address": "20035520", "name": "TestBoxAgainstPatchCollision"}],
             "structs": [],
         }

@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x35260": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/renderer/formats/patch_collision.rs::trace_box"],
+      "evidence": ["src/renderer/formats/patch_collision.rs::preview_patch_trace_clips_a_box_against_front_surface"],
+      "notes": "Preview traces generated triangle facets against an expanded box using the recovered plane clip helper. The preview facet generator does not reproduce original merging or bevels; cached tracing, exact flags, moving objects, and runtime parity remain unverified."
+    },
     "0x70250": {
       "implementation": "candidate",
       "verification": "unverified",
