@@ -21,6 +21,12 @@ Static observations against the selected `Bin/` DLLs (SHA-256 identities in
   winding validation and bevels. `20035260` clips a moving box against facet
   planes; `20035520` tests a stationary box. The facet generator's large
   decompiler stack and shared globals require assembly-level verification.
+- The stationary box test classifies each plane as negative, positive, or
+  straddling by comparing the center's signed distance with the box projected
+  radius. A facet hits when its surface plane is straddled and each border is
+  straddled or on that border's stored interior side. It also optionally
+  selects a contact plane; the test-only Rust model omits that output and the
+  broad-phase mesh bounds check.
 - `ShineEng.dll:1012a360` and `1012a490` iterate leaf brushes and separate
   leaf collision objects, filtering each by the trace contents mask and
   invoking vtable offsets `0x40` and `0x44`.
