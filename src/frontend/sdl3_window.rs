@@ -2162,6 +2162,20 @@ fn preview_team_scores(player_frags: i32, bots: &[(Option<&[u8]>, i32)]) -> (i32
     scores
 }
 
+// Stable ties retain roster order (local player first); this is a preview
+// ordering, not a claim about the original game's tie-break rules.
+fn preview_standings(scores: &[(i32, u32)]) -> Vec<usize> {
+    let mut order: Vec<_> = (0..scores.len()).collect();
+    order.sort_by(|&a, &b| scores[b].0.cmp(&scores[a].0).then(scores[a].1.cmp(&scores[b].1)));
+    order
+}
+
+fn visible_standings(total: usize, capacity: usize) -> (usize, usize) {
+    if total <= capacity { (total, 0) }
+    else if capacity == 0 { (0, total) }
+    else { (capacity - 1, total - (capacity - 1)) }
+}
+
 struct ActiveGameSession {
     mission_title: String,
     task_type: String,
@@ -3534,9 +3548,12 @@ impl Sdl3Window {
                         let score = if team_game {
                             let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
                             let (one, two) = preview_team_scores(sess.frags, &bots);
-                            format!("TEAM FRAGS  1: {one}  2: {two}")
+                            let unknown = bots.iter().filter(|(team, _)| !matches!(team, Some(b"1" | b"2"))).count();
+                            if unknown == 0 { format!("TEAM FRAGS  1: {one}  2: {two}") }
+                            else { format!("TEAM FRAGS  1:{one}  2:{two}  ?:{unknown}") }
                         } else {
-                            format!("FRAGS: {}  DEATHS: {}", sess.frags, sess.deaths)
+                            let leader = map.bots.iter().map(|b| b.frags).max().unwrap_or(sess.frags).max(sess.frags);
+                            format!("YOU: {}  LEAD: {leader}", sess.frags)
                         };
                         let x = (w - 260.0).max(0.0);
                         draw_solid_rect(x, 58.0, w.min(252.0), 27.0, 0.03, 0.05, 0.09, 0.8);
@@ -3587,18 +3604,32 @@ impl Sdl3Window {
                             let width = w * 0.8;
                             let rows = ((h - y - 70.0).max(0.0) / 18.0) as usize;
                             draw_solid_rect(x, y, width, (h - y - 58.0).max(0.0), 0.03, 0.05, 0.09, 0.92);
-                            draw_bitmap_text(font, b"ROSTER (PREVIEW) - PING / CTF SCORES UNAVAILABLE", x + 10.0, y + 8.0, 1.0, 1.0);
-                            let player = format!("Player  |  {}  |  Frags: {}  Deaths: {}", if team_game { "Team 1 (assumed)" } else { "Free" }, sess.frags, sess.deaths);
-                            if rows > 1 {
-                                draw_bitmap_text(font, player.as_bytes(), x + 10.0, y + 26.0, 1.0, 1.0);
+                            draw_bitmap_text(font, b"STANDINGS: FRAGS / DEATHS (PREVIEW)", x + 10.0, y + 8.0, 1.0, 1.0);
+                            let mut scores = vec![(sess.frags, sess.deaths)];
+                            scores.extend(map.bots.iter().map(|bot| (bot.frags, bot.deaths)));
+                            let order = preview_standings(&scores);
+                            let (shown, omitted) = visible_standings(order.len(), rows.saturating_sub(1));
+                            for (row, &index) in order.iter().take(shown).enumerate() {
+                                let mut line = format!("{} ", row + 1).into_bytes();
+                                if index == 0 {
+                                    line.extend_from_slice(b"Player");
+                                    line.extend_from_slice(if team_game { b" | Team 1 (assumed)" } else { b" | Free" });
+                                    line.extend_from_slice(format!(" | {} / {}", sess.frags, sess.deaths).as_bytes());
+                                } else {
+                                    let bot = &map.bots[index - 1];
+                                    // Bitmap font consumes the original game encoding, not UTF-8.
+                                    line.extend_from_slice(bot.roster.option(b"n").unwrap_or(&bot.roster.logic));
+                                    if team_game {
+                                        line.extend_from_slice(b" | Team ");
+                                        line.extend_from_slice(bot.roster.option(b"t").unwrap_or(b"?"));
+                                    }
+                                    line.extend_from_slice(format!(" | {} / {} | {}", bot.frags, bot.deaths, if bot.health > 0 { "Alive" } else { "Respawning" }).as_bytes());
+                                }
+                                draw_bitmap_text(font, &line, x + 10.0, y + 26.0 + row as f32 * 18.0, 1.0, 1.0);
                             }
-                            for (i, bot) in map.bots.iter().take(rows.saturating_sub(2)).enumerate() {
-                                let name = String::from_utf8_lossy(bot.roster.option(b"n").unwrap_or(&bot.roster.logic));
-                                let team = if team_game {
-                                    String::from_utf8_lossy(bot.roster.option(b"t").unwrap_or(b"?")).into_owned()
-                                } else { "-".to_string() };
-                                let line = format!("{}  |  Team {}  |  Frags: {}  Deaths: {}  |  {}", name, team, bot.frags, bot.deaths, if bot.health > 0 { "Alive" } else { "Respawning" });
-                                draw_bitmap_text(font, line.as_bytes(), x + 10.0, y + 44.0 + i as f32 * 18.0, 1.0, 1.0);
+                            if omitted > 0 && rows > 1 {
+                                let line = format!("... {omitted} more");
+                                draw_bitmap_text(font, line.as_bytes(), x + 10.0, y + 26.0 + shown as f32 * 18.0, 1.0, 1.0);
                             }
                         }
                     }
@@ -4371,6 +4402,14 @@ pub fn run_browser_window() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn preview_standings_sort_stably_and_reserve_overflow_row() {
+        assert_eq!(super::preview_standings(&[(2, 4), (5, 2), (5, 1), (5, 1)]), [2, 3, 1, 0]);
+        assert_eq!(super::visible_standings(4, 4), (4, 0));
+        assert_eq!(super::visible_standings(5, 4), (3, 2));
+        assert_eq!(super::visible_standings(5, 1), (0, 5));
+        assert_eq!(super::visible_standings(5, 0), (0, 5));
+    }
     #[test]
     fn preview_scores_distinguish_team_kills_and_unknown_teams() {
         assert_eq!(super::player_frag_delta(true, Some(b"1")), -1);
