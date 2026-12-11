@@ -8,7 +8,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::sky_script", "src/frontend/map_view.rs::draw_sky_preview", "src/frontend/map_view.rs::render"],
       "evidence": ["src/frontend/map_view.rs::cloud_plane_uses_original_extent_and_script_parameters", "src/frontend/map_view.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"],
-      "notes": "Native preview draws script-selected camera-centered skybox faces and a single scrolling, fixed-color cloud plane masked by sky surface depth. Static analysis of DrawSkyAndCloudLayers and TransformSkyLocalPointToWorld gives the cloud-plane extent, depth scaling and UV scroll. This is not a port of the original multi-layer tessellation, color gradients, lightning, visibility, or skybox mapping. Face orientation and runtime appearance are unverified."
+      "notes": "Native preview draws script-selected camera-centered skybox faces and a single scrolling cloud plane with an approximate radial interpolation of script color zones, masked by sky surface depth. Static analysis of DrawSkyAndCloudLayers and TransformSkyLocalPointToWorld gives the cloud-plane extent, depth scaling and UV scroll; BuildSkyboxFaceVertex gives skybox extents. This is not a port of the original multi-layer tessellation, color gradients, lightning, visibility, or skybox mapping. Face orientation and runtime appearance are unverified."
     },
     "0x35520": {
       "implementation": "candidate",

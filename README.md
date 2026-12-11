@@ -191,9 +191,9 @@ estimated from the surface, and it does not reproduce the original visibility
 trace, animation, or other flare types. This preview has not been visually
 validated against the original renderer.
 Sky materials use their script-selected skybox textures and a scrolling,
-single-color cloud ceiling, behind depth-masked map sky surfaces. This is an
+color-graded cloud ceiling, behind depth-masked map sky surfaces. This is an
 approximation: face orientation, cloud projection and visual appearance have
-not been verified in-game; additional cloud layers, gradients and lightning
+not been verified in-game; the gradient is approximate and additional cloud layers and lightning
 are not implemented.
 ShineNative evaluates the observed `VertDecay` lightflow materials per vertex
 using the original callback's Z-based fade and script parameters. Connected
