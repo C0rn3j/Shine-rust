@@ -84,6 +84,10 @@ The original executable has not been run as an oracle for these findings.
   using average vertical velocity and clips against multiple collision planes.
   `PlayerCategorizeGroundTrace` (`10121e00`) uses a short downward trace and
   considers a surface walkable at normal Z >= 0.7.
+* `PlayerStepSlideMove` (`1011f300`, inferred name) tries the slide first. If
+  blocked, it checks below the starting point and tests a position 18 units
+  above it, retries from there, and traces down. Its all-solid recovery and
+  fallback behavior require further study; it is not the axis-separated step.
 * `WorldClipBoxTraceToBrush` (`10129c00`) clips against convex brush planes
   with a 0.0125 interval tolerance; it also applies surface-specific rules
   not modeled by the native preview.
@@ -102,3 +106,7 @@ but this combined preview trace is **not wired into movement**. Patch facet
 bevels, exact rotating-box traces, gravity triggers, dynamic cvars, water,
 ladders and full input processing remain incomplete. The unit tests verify
 individual preview paths and shipped map data, not original runtime parity.
+`slide_move_candidate` implements a trace-callback-based multi-plane candidate
+with gravity and synthetic wall/corner tests. It is not connected to gameplay,
+does not implement the original stuck recovery or collision callbacks, and has
+not been compared against the original runtime.

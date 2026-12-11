@@ -888,6 +888,87 @@ fn accelerate_horizontal(velocity: &mut [f32; 3], wish: [f32; 2], speed: f32, ac
     }
 }
 
+// Candidate for PlayerSlideMoveWithGravity (1011eb00). Kept separate from
+// live movement until the trace callback supplies the original collision rules.
+#[allow(dead_code)]
+fn slide_move_candidate(
+    position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
+    ground_plane: Option<[f32; 3]>,
+    mut trace: impl FnMut([f32; 3], [f32; 3]) -> crate::renderer::formats::slv::BrushTrace,
+) -> bool {
+    fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+        (0..3).map(|i| a[i] * b[i]).sum()
+    }
+    fn clip(v: [f32; 3], n: [f32; 3]) -> [f32; 3] {
+        let d = dot(v, n);
+        if d < 0.0 { std::array::from_fn(|i| v[i] - d * 1.001 * n[i]) } else { v }
+    }
+    let mut end_velocity = *velocity;
+    end_velocity[2] -= gravity * dt;
+    velocity[2] = (velocity[2] + end_velocity[2]) * 0.5;
+    if let Some(n) = ground_plane { *velocity = clip(*velocity, n); }
+    let length = dot(*velocity, *velocity).sqrt();
+    let mut planes = Vec::with_capacity(5);
+    if let Some(n) = ground_plane { planes.push(n); }
+    planes.push(if length > 0.0 { velocity.map(|v| v / length) } else { [0.0; 3] });
+    let mut remaining = dt;
+    let mut blocked = false;
+    for _ in 0..6 {
+        let end = std::array::from_fn(|i| position[i] + remaining * velocity[i]);
+        let hit = trace(*position, end);
+        if hit.all_solid {
+            velocity[2] = 0.0;
+            return true;
+        }
+        if hit.fraction > 0.001024 {
+            *position = std::array::from_fn(|i| position[i] + hit.fraction * (end[i] - position[i]));
+            planes.clear();
+        }
+        if hit.fraction >= 1.0 { break; }
+        blocked = true;
+        remaining *= 1.0 - hit.fraction;
+        if planes.len() >= 5 {
+            *velocity = [0.0; 3];
+            return true;
+        }
+        if planes.iter().any(|&p| dot(p, hit.normal) > 0.99) {
+            for i in 0..3 { velocity[i] += hit.normal[i]; }
+            continue;
+        }
+        planes.push(hit.normal);
+        for i in 0..planes.len() {
+            if dot(*velocity, planes[i]) >= 0.1 { continue; }
+            let mut next = clip(*velocity, planes[i]);
+            let mut end_next = clip(end_velocity, planes[i]);
+            for j in 0..planes.len() {
+                if i == j || dot(next, planes[j]) >= 0.1 { continue; }
+                next = clip(next, planes[j]);
+                end_next = clip(end_next, planes[j]);
+                if dot(next, planes[i]) < 0.0 {
+                    let a = planes[i];
+                    let b = planes[j];
+                    let mut crease = [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+                    let len = dot(crease, crease).sqrt();
+                    if len != 0.0 { crease = crease.map(|v| v / len); }
+                    let d = dot(*velocity, crease);
+                    let e = dot(end_velocity, crease);
+                    next = crease.map(|v| v * d);
+                    end_next = crease.map(|v| v * e);
+                    if (0..planes.len()).any(|k| k != i && k != j && dot(next, planes[k]) < 0.01) {
+                        *velocity = [0.0; 3];
+                        return true;
+                    }
+                }
+            }
+            *velocity = next;
+            end_velocity = end_next;
+            break;
+        }
+    }
+    *velocity = end_velocity;
+    blocked
+}
+
 // Sample the entire up/across/down path rather than teleporting upward.
 // This remains an approximation until swept traces are complete.
 fn try_sampled_step(
@@ -3403,6 +3484,58 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn slide_candidate_integrates_gravity_without_collision() {
+        use crate::renderer::formats::slv::BrushTrace;
+        let mut p = [0.0; 3];
+        let mut v = [10.0, 0.0, 20.0];
+        let blocked = super::slide_move_candidate(&mut p, &mut v, 0.5, 40.0, None,
+            |_, _| BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false });
+        assert!(!blocked);
+        assert_eq!(p, [5.0, 0.0, 5.0]);
+        assert_eq!(v, [10.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn slide_candidate_preserves_motion_along_wall() {
+        use crate::renderer::formats::slv::BrushTrace;
+        let mut p = [0.0; 3];
+        let mut v = [10.0, 4.0, 0.0];
+        let blocked = super::slide_move_candidate(&mut p, &mut v, 1.0, 0.0, None, |start, end| {
+            let fraction = if end[0] > 5.0 { (5.0 - start[0]) / (end[0] - start[0]) } else { 1.0 };
+            BrushTrace { fraction, normal: [-1.0, 0.0, 0.0], start_solid: false, all_solid: false }
+        });
+        assert!(blocked);
+        assert!(p[0] <= 5.0 && p[0] > 4.9);
+        assert!((p[1] - 4.0).abs() < 0.001);
+        assert!(v[0].abs() < 0.02);
+        assert_eq!(v[1], 4.0);
+    }
+
+    #[test]
+    fn slide_candidate_stops_at_two_wall_corner() {
+        use crate::renderer::formats::slv::BrushTrace;
+        let mut p = [0.0; 3];
+        let mut v = [10.0, 10.0, 2.0];
+        let blocked = super::slide_move_candidate(&mut p, &mut v, 1.0, 0.0, None, |start, end| {
+            let mut hit = BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false };
+            for axis in 0..2 {
+                if end[axis] > 5.0 {
+                    let fraction = ((5.0 - start[axis]) / (end[axis] - start[axis])).max(0.0);
+                    if fraction < hit.fraction {
+                        hit.fraction = fraction;
+                        hit.normal = if axis == 0 { [-1.0, 0.0, 0.0] } else { [0.0, -1.0, 0.0] };
+                    }
+                }
+            }
+            hit
+        });
+        assert!(blocked);
+        assert!(p[0] <= 5.0 && p[1] <= 5.0);
+        assert!((p[2] - 2.0).abs() < 0.01);
+        assert!(v[0].abs() < 0.02 && v[1].abs() < 0.02);
+    }
+
     #[test]
     fn sampled_step_cannot_pass_through_ceiling() {
         let hit = super::try_sampled_step([0.0; 3], 0, 4.0, 18.0, |p|

@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x11eb00": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::slide_move_candidate"],
+      "evidence": ["src/frontend/map_view.rs::slide_candidate_integrates_gravity_without_collision", "src/frontend/map_view.rs::slide_candidate_preserves_motion_along_wall", "src/frontend/map_view.rs::slide_candidate_stops_at_two_wall_corner"],
+      "notes": "Standalone candidate for gravity integration and multi-plane sliding, driven by synthetic trace callbacks. Does not implement stuck recovery, special movement state or collision callbacks and is not connected to gameplay; no original-runtime comparison."
+    },
     "0x59a80": {
       "implementation": "candidate",
       "verification": "unverified",
