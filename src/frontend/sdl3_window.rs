@@ -2311,6 +2311,17 @@ struct ActiveGameSession {
     jumppad_cooldown: f32,
 }
 
+impl ActiveGameSession {
+    fn reset_death_loadout(&mut self) {
+        self.active_weapon = 0;
+        self.owned_weapons = [true, false, false, false, false, false, false, false, false];
+        self.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];
+        self.fire_cooldown = 0.0;
+        self.recoil_kick = 0.0;
+        self.muzzle_flash_timer = 0.0;
+    }
+}
+
 // SDL mouse coordinates are window-relative, with the origin at the top left.
 // OpenGL viewport coordinates are framebuffer pixels, with the origin at the bottom left.
 fn game_viewport(game: (i32, i32), window: (i32, i32), pixels: (i32, i32)) -> (i32, i32, i32, i32) {
@@ -3274,6 +3285,7 @@ impl Sdl3Window {
                     sess.on_ground = false;
                     sess.health = 100;
                     sess.armor = 0;
+                    sess.reset_death_loadout();
                     self.cam_yaw = map.spawn_yaw - 90.0;
                     self.cam_pitch = 0.0;
                     self.sfx.play("player/baster/death1.wav");
@@ -3296,6 +3308,7 @@ impl Sdl3Window {
                     sess.on_ground = false;
                     sess.health = 100;
                     sess.armor = 0;
+                    sess.reset_death_loadout();
                     self.cam_yaw = map.spawn_yaw - 90.0;
                     self.cam_pitch = 0.0;
                     self.sfx.play("player/baster/death1.wav");
@@ -3318,6 +3331,7 @@ impl Sdl3Window {
                         sess.on_ground = false;
                         sess.health = 100;
                         sess.armor = 0;
+                        sess.reset_death_loadout();
                         sess.hurt_cooldown = 0.5;
                         self.cam_yaw = map.spawn_yaw - 90.0;
                         self.cam_pitch = 0.0;
@@ -3567,6 +3581,7 @@ impl Sdl3Window {
                                 sess.on_ground = false;
                                 sess.health = 100;
                                 sess.armor = 0;
+                                sess.reset_death_loadout();
                                 self.cam_yaw = map.spawn_yaw - 90.0;
                                 self.cam_pitch = 0.0;
                                 self.sfx.play("player/baster/death1.wav");
