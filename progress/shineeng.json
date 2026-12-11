@@ -129,7 +129,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::box_contents", "src/frontend/map_view.rs::step_player"],
       "evidence": ["src/frontend/map_view.rs"],
-      "notes": "Uses the original default standing dimensions, 32 by 32 by 64. Crouching, movement-bound overrides, the original trace and runtime equivalence are not implemented."
+      "notes": "Uses the original default standing dimensions, 32 by 32 by 64. The native preview adds triangle-box collision for three bounds-validated Archaic Future red-base patches; this is a targeted workaround, not general patch collision or DLL parity. Crouching, movement-bound overrides, the original trace and runtime equivalence are not implemented."
     },
     "0x1298c0": {
       "implementation": "candidate",
