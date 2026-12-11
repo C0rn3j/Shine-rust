@@ -2,8 +2,9 @@
 //! The random generator and heat filter are not yet DLL-oracle verified.
 use super::formats::effector::tokenize_effector_script;
 
-/// HellFire05 preview: recovered Blaze spawning and particle motion, with an
-/// approximate heat filter and independent PRNG. Not an oracle-verified port.
+/// HellFire05 preview using the shipped emitters and palette. Motion toward
+/// the tile center is a visual approximation based on user observation; it
+/// does not reproduce the recovered Blaze velocity calculation.
 pub struct PurpleFloorFire {
     emitters: Vec<[u8; 3]>,
     particles: Vec<BlazeParticle>,
@@ -20,6 +21,16 @@ struct BlazeParticle {
     y: u8,
     heat: u8,
     dx: i8,
+    dy: i8,
+}
+
+fn inward_velocity(x: u8, y: u8, jitter: i8) -> (i8, i8) {
+    let dx = 64 - i16::from(x);
+    let dy = 64 - i16::from(y);
+    let scale = dx.abs().max(dy.abs()).max(1);
+    let vx = (dx * 110 / scale + i16::from(jitter)).clamp(-127, 127) as i8;
+    let vy = (dy * 110 / scale - i16::from(jitter)).clamp(-127, 127) as i8;
+    (vx, vy)
 }
 
 impl PurpleFloorFire {
@@ -64,13 +75,15 @@ impl PurpleFloorFire {
     }
 
     fn step(&mut self) {
-        // Type 5 emits type 0x21 at probability 128/256 while below limit.
+        // Spawn rate and heat decay follow the recovered type 5/0x21 cases.
+        // Direction deliberately approximates the observed inward effect.
         for i in 0..self.emitters.len() {
             if self.emitters.len() + self.particles.len() >= 1024 { break; }
             if self.random() < 128 {
                 let [x, y, heat] = self.emitters[i];
-                let dx = ((self.random() & 127) as i16 - 63) as i8;
-                self.particles.push(BlazeParticle { x, y, heat, dx });
+                let jitter = (self.random() % 31) as i8 - 15;
+                let (dx, dy) = inward_velocity(x, y, jitter);
+                self.particles.push(BlazeParticle { x, y, heat, dx, dy });
             }
         }
         let mut particles = std::mem::take(&mut self.particles);
@@ -78,10 +91,17 @@ impl PurpleFloorFire {
             p.heat = p.heat.wrapping_sub(2);
             if p.heat <= 2 { return false; }
             self.heat[p.y as usize * 128 + p.x as usize] = p.heat;
-            if (self.random() & 127) < p.dx.unsigned_abs() {
+            if (i16::from(64 - p.x as i16) * i16::from(p.dx)) > 0
+                && (self.random() & 127) < p.dx.unsigned_abs() {
                 p.x = p.x.wrapping_add_signed(p.dx.signum()) & 127;
             }
-            if (self.random() & 127) < 127 { p.y = p.y.wrapping_sub(1) & 127; }
+            if (i16::from(64 - p.y as i16) * i16::from(p.dy)) > 0
+                && (self.random() & 127) < p.dy.unsigned_abs() {
+                p.y = p.y.wrapping_add_signed(p.dy.signum()) & 127;
+            }
+            if (i16::from(p.x) - 64).abs() <= 2 && (i16::from(p.y) - 64).abs() <= 2 {
+                return false;
+            }
             true
         });
         self.particles = particles;
@@ -247,6 +267,16 @@ impl DeskFire {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn purple_preview_moves_from_each_edge_toward_tile_center() {
+        for (x, y) in [(0, 64), (127, 64), (64, 0), (64, 127), (0, 0), (127, 127)] {
+            let (dx, dy) = inward_velocity(x, y, 0);
+            assert!((64 - i16::from(x)) * i16::from(dx) >= 0);
+            assert!((64 - i16::from(y)) * i16::from(dy) >= 0);
+            assert!(dx != 0 || dy != 0);
+        }
+    }
+
     #[test]
     fn shipped_hellfire05_blaze_preview_when_available() {
         let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };

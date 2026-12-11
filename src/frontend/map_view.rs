@@ -3338,6 +3338,12 @@ mod tests {
                 && geometry.vertices[surface.vertex_range.clone()].iter().all(|v| v.position[2] == -16.0)
         }).count();
         assert_eq!(floors, 3);
+        assert!(geometry.surfaces.iter().filter_map(|surface| {
+            let info = usize::try_from(surface.texture_info).ok().and_then(|i| geometry.texture_info.get(i))?;
+            if !info.name.eq_ignore_ascii_case(b"Hell05_purple") { return None; }
+            Some(geometry.vertices[surface.vertex_range.clone()].iter()
+                .map(|v| v.texture_uv[1]).fold(f32::NEG_INFINITY, f32::max))
+        }).any(|max_v| max_v > 16.0));
         let texture = crate::renderer::formats::resource::load_named_texture_source(
             &data.join("Textures"), b"test/purplegradient05", 64 * 1024 * 1024, 4 * 1024 * 1024).unwrap();
         assert!(texture.indexed.is_some());
