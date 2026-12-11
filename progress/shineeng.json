@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x129c00": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/renderer/formats/slv.rs::trace_convex_brush"],
+      "evidence": ["src/renderer/formats/slv.rs::swept_box_brush_clips_entry_and_reports_inside"],
+      "notes": "Ports convex brush interval clipping with box offsets and entry epsilon only. Surface flags, material-dependent rejection, trace aggregation, BSP traversal, and runtime equivalence remain unimplemented; movement does not yet use this helper."
+    },
     "0x11f9f0": {
       "implementation": "candidate",
       "verification": "unverified",

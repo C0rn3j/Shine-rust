@@ -143,6 +143,64 @@ pub struct Node {
     pub bounds_max: [i32; 3],
 }
 
+/// Result of clipping a moving box against one convex brush. A start-solid
+/// result does not itself block leaving the brush.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BrushTrace {
+    pub fraction: f32,
+    pub normal: [f32; 3],
+    pub start_solid: bool,
+    pub all_solid: bool,
+}
+
+/// Static convex-brush portion of ShineEng 0x10129c00. `min` and `max`
+/// are box offsets relative to the moving origin. This excludes the original
+/// material-dependent filtering and does not traverse the BSP or trace patches.
+pub fn trace_convex_brush(
+    planes: &[Plane], start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3],
+) -> Option<BrushTrace> {
+    if planes.is_empty() || (0..3).any(|i| !start[i].is_finite() || !end[i].is_finite()
+        || !min[i].is_finite() || !max[i].is_finite() || min[i] > max[i]) {
+        return None;
+    }
+    let mut enter = -1.0f64;
+    let mut exit = 1.0f64;
+    let mut start_out = false;
+    let mut end_out = false;
+    let mut normal = [0.0; 3];
+    for plane in planes {
+        let n = plane.normal;
+        if !n.iter().all(|v| v.is_finite()) || !plane.distance.is_finite() { return None; }
+        let offset: f64 = (0..3).map(|i|
+            f64::from(n[i]) * f64::from(if n[i] < 0.0 { max[i] } else { min[i] })).sum();
+        let distance = f64::from(plane.distance) - offset;
+        let d1 = (0..3).map(|i| f64::from(n[i]) * f64::from(start[i])).sum::<f64>() - distance;
+        let d2 = (0..3).map(|i| f64::from(n[i]) * f64::from(end[i])).sum::<f64>() - distance;
+        start_out |= d1 > 0.0;
+        end_out |= d2 > 0.0;
+        if d1 > 0.0 && d1 <= d2 { return None; }
+        if d1 > d2 {
+            let fraction = (d1 - 0.0125) / (d1 - d2);
+            if d1 > 0.0 && fraction > enter {
+                enter = fraction;
+                normal = n;
+            }
+        } else if d1 <= 0.0 && d2 > 0.0 {
+            exit = exit.min((d1 + 0.0125) / (d1 - d2));
+        }
+    }
+    if !start_out {
+        return Some(BrushTrace { fraction: 1.0, normal, start_solid: true, all_solid: !end_out });
+    }
+    if exit <= enter || enter <= -1.0 || enter >= 1.0 { return None; }
+    Some(BrushTrace {
+        fraction: if enter < 0.0 { 0.00093 } else { enter as f32 },
+        normal,
+        start_solid: false,
+        all_solid: false,
+    })
+}
+
 fn signed(data: &[u8], offset: usize) -> i32 { word(&data[offset..]) as i32 }
 fn three(data: &[u8], offset: usize) -> [i32; 3] {
     [signed(data, offset), signed(data, offset + 4), signed(data, offset + 8)]
@@ -347,6 +405,28 @@ fn box_plane_range(min: [f32; 3], max: [f32; 3], normal: [f32; 3]) -> (f32, f32)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn swept_box_brush_clips_entry_and_reports_inside() {
+        let planes: Vec<_> = [
+            ([1., 0., 0.], 10.), ([-1., 0., 0.], 0.),
+            ([0., 1., 0.], 10.), ([0., -1., 0.], 0.),
+            ([0., 0., 1.], 10.), ([0., 0., -1.], 0.),
+        ].into_iter().map(|(normal, distance)| Plane {
+            normal, distance, source_type: 0, sign_bits: 0,
+        }).collect();
+        let mins = [-1.; 3];
+        let maxs = [1.; 3];
+        let hit = trace_convex_brush(&planes, [-5., 5., 5.], [5., 5., 5.], mins, maxs).unwrap();
+        assert!((hit.fraction - 0.39875).abs() < 0.00001);
+        assert_eq!(hit.normal, [-1., 0., 0.]);
+        assert!(!hit.start_solid);
+        assert_eq!(trace_convex_brush(&planes, [-5., 20., 5.], [5., 20., 5.], mins, maxs), None);
+        let leaving = trace_convex_brush(&planes, [5., 5., 5.], [20., 5., 5.], mins, maxs).unwrap();
+        assert!(leaving.start_solid && !leaving.all_solid);
+        let trapped = trace_convex_brush(&planes, [5., 5., 5.], [6., 5., 5.], mins, maxs).unwrap();
+        assert!(trapped.start_solid && trapped.all_solid);
+    }
 
     #[test]
     fn rejects_bad_submodels() {
