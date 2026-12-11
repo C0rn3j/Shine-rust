@@ -40,6 +40,7 @@ const SDL_EVENT_MOUSE_WHEEL: u32 = 0x403;
 
 const SDLK_BACKSPACE: u32 = 0x08;
 const SDLK_RETURN: u32 = 0x0d;
+const SDLK_TAB: u32 = 0x09;
 const SDLK_ESCAPE: u32 = 0x1b;
 const SDLK_SPACE: u32 = 0x20;
 const SDLK_GRAVE: u32 = 0x60;
@@ -2152,6 +2153,7 @@ struct ActiveGameSession {
     on_ground: bool,
     noclip: bool,
     health: i32,
+    deaths: u32,
     armor: i32,
     active_weapon: usize,
     owned_weapons: [bool; 9],
@@ -2457,6 +2459,7 @@ impl Sdl3Window {
                     on_ground: false,
                     noclip: false,
                     health: 100,
+                    deaths: 0,
                     armor: 0,
                     active_weapon: 0,
                     owned_weapons: [true, false, false, false, false, false, false, false, false],
@@ -3095,6 +3098,7 @@ impl Sdl3Window {
             if rotator_damage > 0 {
                 sess.health -= rotator_damage;
                 if sess.health <= 0 {
+                    sess.deaths = sess.deaths.saturating_add(1);
                     sess.feet_pos = map.spawn_pos;
                     sess.velocity = [0.0; 3];
                     sess.on_ground = false;
@@ -3116,6 +3120,7 @@ impl Sdl3Window {
                 sess.armor -= absorbed;
                 sess.health -= bot_damage - absorbed;
                 if sess.health <= 0 {
+                    sess.deaths = sess.deaths.saturating_add(1);
                     sess.feet_pos = map.spawn_pos;
                     sess.velocity = [0.0; 3];
                     sess.on_ground = false;
@@ -3134,6 +3139,7 @@ impl Sdl3Window {
                     sess.health -= dmg;
                     sess.hurt_cooldown = interval;
                     if sess.health <= 0 {
+                        sess.deaths = sess.deaths.saturating_add(1);
                         sess.feet_pos = map.spawn_pos;
                         sess.velocity = [0.0; 3];
                         sess.on_ground = false;
@@ -3489,7 +3495,7 @@ impl Sdl3Window {
                         if noclip { "NOCLIP" } else { "WALK" },
                         self.cam_pos[0], self.cam_pos[1], self.cam_pos[2]
                     );
-                    let line2 = "WASD + Space: Move/Jump  |  LMB: Fire  |  1-9/Wheel: Weapon  |  ~/F1: Console  |  ESC: Menu";
+                    let line2 = "WASD + Space: Move/Jump  |  LMB: Fire  |  Tab: Roster  |  ~/F1: Console  |  ESC: Menu";
                     draw_bitmap_text(font, line1.as_bytes(), 16.0, 14.0, 1.0, 1.0);
                     draw_bitmap_text(font, line2.as_bytes(), 16.0, 32.0, 1.0, 1.0);
 
@@ -3526,6 +3532,30 @@ impl Sdl3Window {
                             draw_solid_rect(sx, bar_y, slot_w, 26.0, bg[0], bg[1], bg[2], bg[3]);
                             let num = format!("{}", idx + 1);
                             draw_bitmap_text_colored(font, num.as_bytes(), sx + 7.0, bar_y + 6.0, 1.0, 1.0, fg);
+                        }
+                    }
+                    if self.keys_held.contains(&SDLK_TAB) && !self.console_open {
+                        if let Some(sess) = &self.game_session {
+                            let team_game = sess.task_type.eq_ignore_ascii_case("Team")
+                                || sess.task_type.eq_ignore_ascii_case("CTF");
+                            let x = (w * 0.1).max(0.0);
+                            let y = 64.0;
+                            let width = w * 0.8;
+                            let rows = ((h - y - 70.0).max(0.0) / 18.0) as usize;
+                            draw_solid_rect(x, y, width, (h - y - 58.0).max(0.0), 0.03, 0.05, 0.09, 0.92);
+                            draw_bitmap_text(font, b"ROSTER (PREVIEW) - SCORES AND PING UNAVAILABLE", x + 10.0, y + 8.0, 1.0, 1.0);
+                            let player = format!("Player  |  {}  |  Deaths: {}", if team_game { "Team 1 (assumed)" } else { "Free" }, sess.deaths);
+                            if rows > 1 {
+                                draw_bitmap_text(font, player.as_bytes(), x + 10.0, y + 26.0, 1.0, 1.0);
+                            }
+                            for (i, bot) in map.bots.iter().take(rows.saturating_sub(2)).enumerate() {
+                                let name = String::from_utf8_lossy(bot.roster.option(b"n").unwrap_or(&bot.roster.logic));
+                                let team = if team_game {
+                                    String::from_utf8_lossy(bot.roster.option(b"t").unwrap_or(b"?")).into_owned()
+                                } else { "-".to_string() };
+                                let line = format!("{}  |  Team {}  |  {}", name, team, if bot.health > 0 { "Alive" } else { "Respawning" });
+                                draw_bitmap_text(font, line.as_bytes(), x + 10.0, y + 44.0 + i as f32 * 18.0, 1.0, 1.0);
+                            }
                         }
                     }
                 }
