@@ -3438,6 +3438,7 @@ mod tests {
         let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
         for (name, texture, top) in [
+            ("flown01", b"t22/fire01v0".as_slice(), 25),
             ("lightflown01", b"t10/watr02c4".as_slice(), 25),
             ("lightflown02", b"t10/watr02cf".as_slice(), 25),
             ("lightflown03", b"t10/watr02c8".as_slice(), 25),
@@ -3457,6 +3458,7 @@ mod tests {
         let tokenize = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         assert_eq!(lightflow_wall_preview(&tokenize(script)), Some((b"t10/watr02cf".to_vec(),
             VertDecay { top: 25, bottom: 0, height: 1 })));
+        assert!(lightflow_wall_preview(&tokenize(&script.replace("NoSpots ", ""))).is_some());
         assert!(lightflow_wall_preview(&tokenize(&script.replace("0.1 0 1", "0.1 0 0"))).is_none());
         assert!(lightflow_wall_preview(&tokenize(&script.replace("Cull = None", "Cull = Front"))).is_none());
         assert!(lightflow_wall_preview(&tokenize(&format!("{script} Layer '1' ( Map = t00/x )"))).is_none());
@@ -3474,6 +3476,35 @@ mod tests {
     }
 
     #[test]
+    fn shipped_map_vert_decay_materials_are_recognized() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let mut found = std::collections::BTreeSet::new();
+        let mut unsupported = std::collections::BTreeSet::new();
+        for entry in std::fs::read_dir(data.join("Maps")).unwrap().flatten() {
+            let path = entry.path();
+            if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("slv")) { continue; }
+            let name = path.file_stem().unwrap().to_string_lossy();
+            let bytes = std::fs::read(&path).unwrap();
+            let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
+            for info in &lit.geometry.texture_info {
+                let material = String::from_utf8_lossy(&info.name);
+                if let Some(tokens) = scripts.get(&material) {
+                    if tokens.iter().any(|token| token == "vertdecay") {
+                        found.insert(material.to_ascii_lowercase());
+                        if lightflow_wall_preview(tokens).is_none() {
+                            unsupported.insert(format!("{name}: {material}"));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(found.contains("flown01"));
+        assert!(unsupported.is_empty(), "unsupported map VertDecay scripts: {unsupported:?}");
+    }
+
+    #[test]
     fn enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides() {
         let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let data = Path::new(&data);
@@ -3486,6 +3517,23 @@ mod tests {
         assert_eq!(bottom.decay_max_z, 156.0);
         let SurfaceBlend::VertDecay(decay) = bottom.blend else { unreachable!() };
         assert!(bottom.vertices.iter().all(|v| vert_decay_alpha(decay, bottom.decay_max_z, v.position[2]) == Some(0)));
+    }
+
+    #[test]
+    fn archaic_future_purple_lightflow_bottom_fades() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let bottoms: Vec<_> = map.surfaces.iter().filter(|s|
+            matches!(s.blend, SurfaceBlend::VertDecay(_))
+                && s.vertices.iter().all(|v| v.position[2] == 0.0)).collect();
+        assert_eq!(bottoms.len(), 2);
+        for surface in bottoms {
+            assert_eq!(surface.decay_max_z, 304.0);
+            let SurfaceBlend::VertDecay(decay) = surface.blend else { unreachable!() };
+            assert!(surface.vertices.iter().all(|v|
+                vert_decay_alpha(decay, surface.decay_max_z, v.position[2]) == Some(0)));
+        }
     }
 
     #[test]

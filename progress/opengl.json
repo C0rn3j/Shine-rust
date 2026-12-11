@@ -31,7 +31,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/resource.rs::vert_decay_alpha", "src/renderer/formats/resource.rs::lightflow_wall_preview", "src/frontend/map_view.rs::render"],
-      "evidence": ["src/frontend/map_view.rs::vert_decay_fades_from_batch_maximum_to_bottom_alpha", "src/frontend/map_view.rs::enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides", "src/frontend/map_view.rs::shipped_lightflows_use_the_low_opacity_preview_when_available", "OPENGL-STRUCT-RE.md"],
+      "evidence": ["src/frontend/map_view.rs::vert_decay_fades_from_batch_maximum_to_bottom_alpha", "src/frontend/map_view.rs::enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides", "src/frontend/map_view.rs::archaic_future_purple_lightflow_bottom_fades", "src/frontend/map_view.rs::shipped_map_vert_decay_materials_are_recognized", "src/frontend/map_view.rs::shipped_lightflows_use_the_low_opacity_preview_when_available", "OPENGL-STRUCT-RE.md"],
       "notes": "Static callback analysis models the positive-height finite-input alpha interpolation and compiler's two byte parameters. Native rendering estimates the batch maximum Z from connected surfaces sharing an effector and mover; render grouping, coordinate provenance, x87 rounding, zero or negative height, runtime and visual equivalence remain unverified."
     },
     "0x1ac40": {

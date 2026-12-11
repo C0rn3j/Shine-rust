@@ -310,9 +310,11 @@ pub struct VertDecay {
 
 pub fn lightflow_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, VertDecay)> {
     let t: Vec<&str> = tokens.iter().map(String::as_str).collect();
-    let ["shinemap", "(", "nolightmap", ")", "params", "(", "nospots",
-        "cull", "=", "none", ")", "layer", "0", "(", "map", "=", name,
-        "blend", blend, "alphagen", "vertdecay", "(", top, bottom, height, ")", ")"] = t.as_slice()
+    let ["shinemap", "(", "nolightmap", ")", "params", "(", rest @ ..] = t.as_slice()
+        else { return None };
+    let rest = rest.strip_prefix(&["nospots"]).unwrap_or(rest);
+    let ["cull", "=", "none", ")", "layer", "0", "(", "map", "=", name,
+        "blend", blend, "alphagen", "vertdecay", "(", top, bottom, height, ")", ")"] = rest
         else { return None };
     if blend.split_whitespace().collect::<Vec<_>>() != ["src_alpha", "one_minus_src_alpha"] {
         return None;
