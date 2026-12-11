@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x27be0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["src/renderer/formats/patch_collision.rs::clip_trace_plane"],
+      "evidence": ["src/renderer/formats/patch_collision.rs::trace_plane_clips_with_original_epsilon_and_rejects_outside", "PATCH-COLLISION-RE.md"],
+      "notes": "Portable model of the finite-input plane interval helper with 0.125 epsilon; synthetic tests only, not DLL-oracle tested or integrated into facet tracing. Nonfinite inputs and x87 rounding are unverified."
+    },
     "0x32d10": {
       "implementation": "candidate",
       "verification": "unverified",

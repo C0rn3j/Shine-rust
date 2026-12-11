@@ -21,6 +21,36 @@ pub struct CollisionGrid {
     pub wraps: [bool; 2],
 }
 
+/// One plane of the facet clipping path; the inside half-space is n·p <= d.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ClipPlane {
+    pub normal: [f32; 3],
+    pub distance: f32,
+}
+
+/// Clip an interval as in RendOGL 0x20027be0. `None` rejects the segment;
+/// the boolean reports whether this plane updated the entering fraction.
+/// The caller supplies the original initial interval (-1, 1).
+pub fn clip_trace_plane(
+    plane: ClipPlane, start: [f32; 3], end: [f32; 3], enter: &mut f32, exit: &mut f32,
+) -> Option<bool> {
+    let distance = |p: [f32; 3]| (0..3).map(|i| plane.normal[i] * p[i]).sum::<f32>() - plane.distance;
+    let start_distance = distance(start);
+    let end_distance = distance(end);
+    if start_distance > 0.0 {
+        if end_distance >= 0.125 || start_distance <= end_distance { return None; }
+        let fraction = ((start_distance - 0.125) / (start_distance - end_distance)).max(0.0);
+        if fraction > *enter {
+            *enter = fraction;
+            return Some(true);
+        }
+    } else if end_distance > 0.0 {
+        let fraction = ((start_distance + 0.125) / (start_distance - end_distance)).min(1.0);
+        if fraction < *exit { *exit = fraction; }
+    }
+    Some(false)
+}
+
 fn midpoint(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     std::array::from_fn(|i| (a[i] + b[i]) * 0.5)
 }
@@ -104,5 +134,19 @@ mod tests {
         let grid = prepare_grid(3, 3, &control).unwrap();
         assert!(grid.points[0].len() > 2);
         assert_eq!(prepare_grid(2, 3, &control), Err(GridError::InvalidDimensions));
+    }
+
+    #[test]
+    fn trace_plane_clips_with_original_epsilon_and_rejects_outside() {
+        let plane = ClipPlane { normal: [1., 0., 0.], distance: 0. };
+        let (mut enter, mut exit) = (-1., 1.);
+        assert_eq!(clip_trace_plane(plane, [2., 0., 0.], [-2., 0., 0.], &mut enter, &mut exit), Some(true));
+        assert_eq!(enter, 1.875 / 4.);
+        assert_eq!(exit, 1.);
+        assert_eq!(clip_trace_plane(plane, [2., 0., 0.], [1., 0., 0.], &mut enter, &mut exit), None);
+        let (mut enter, mut exit) = (-1., 1.);
+        assert_eq!(clip_trace_plane(plane, [-2., 0., 0.], [2., 0., 0.], &mut enter, &mut exit), Some(false));
+        assert_eq!(exit, 1.875 / 4.);
+        assert_eq!(enter, -1.);
     }
 }

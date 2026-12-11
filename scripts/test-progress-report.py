@@ -103,7 +103,8 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "1ac40", "address": "2001ac40", "name": "UpdateAndQueueSmdModel"},
                           {"rva": "12600", "address": "20012600", "name": "resolve_bsp_materials"},
                           {"rva": "430e0", "address": "200430e0", "name": "GenerateVertDecayAlpha"},
-                          {"rva": "32d10", "address": "20032d10", "name": "SubdividePatchCollisionGridRows"}],
+                          {"rva": "32d10", "address": "20032d10", "name": "SubdividePatchCollisionGridRows"},
+                          {"rva": "27be0", "address": "20027be0", "name": "ClipTraceIntervalAgainstPlane"}],
             "structs": [],
         }
         result = report.generate(inventory, renderer, root.parent / "Bin/RendOGL.dll")

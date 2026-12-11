@@ -23,12 +23,23 @@ Static observations against the selected `Bin/` DLLs (SHA-256 identities in
   decompiler stack and shared globals require assembly-level verification.
 - `ShineEng.dll:1012a360` and `1012a490` iterate leaf brushes and separate
   leaf collision objects, filtering each by the trace contents mask and
-  invoking vtable offsets `0x40` and `0x44`. How the objects and contents
-  masks are assigned to leaves and moving submodels is not yet established.
+  invoking vtable offsets `0x40` and `0x44`.
+- `RendOGL.dll:20012600` traverses each leaf's `SLeafFaces`-derived surface
+  pointers after material resolution. For each non-null element with bit 2 of
+  its capability word at offset `+8`, it inserts the element into the leaf's
+  collision-object list and sets element offsets `+0x18` and `+0x1c` to -1.
+  The engine reads these as the visit marker and mask respectively. Curve
+  elements are created with capability word 3 at `2004d0d0`; material
+  resolution can delete an element before registration, so the exact material
+  conditions still need recovery. Moving-submodel behavior remains unknown.
+- `20027be0` clips a trace interval against a plane, using a 0.125-unit bias
+  at entry and exit. It rejects a segment starting outside if its endpoint is
+  at least 0.125 outside or is no closer to the plane. The native pure helper
+  models this finite-input logic but has only synthetic tests.
 
 The current native AF-specific triangle workaround is not a port of this
 algorithm. Grid preparation is test-only; no general patch collision or DLL
-equivalence is claimed. Next work: recover leaf registration and material
-contents, facet construction including bevels, one-sided swept trace and
+equivalence is claimed. Next work: recover material-based element deletion,
+facet construction including bevels, one-sided swept trace and
 stationary overlap, then compare against a DLL oracle and test multiple maps
 and moving submodels before replacing the workaround.
