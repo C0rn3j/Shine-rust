@@ -107,14 +107,16 @@ struct SkyPreview {
     cloud: u32,
     color: [f32; 3],
     speed: f32,
+    depth: f32,
+    size: f32,
 }
 
 // Script-driven preview, not the original sky tessellation or lighting model.
-fn sky_script(tokens: &[String]) -> Option<(Vec<u8>, Vec<u8>, [f32; 3], f32)> {
+fn sky_script(tokens: &[String]) -> Option<(Vec<u8>, Vec<u8>, [f32; 3], f32, f32, f32)> {
     let sky = tokens.windows(3).find(|w| w[0] == "skybox" && w[1] == "=")?;
     let sky = normalize_archive_texture_name(sky[2].as_bytes())?;
     let Some(layer) = tokens.windows(3).position(|w| w == ["layer", "0", "("]) else {
-        return Some((sky, Vec::new(), [1.0; 3], 0.0));
+        return Some((sky, Vec::new(), [1.0; 3], 0.0, 2048.0, 4.0));
     };
     let rest = &tokens[layer + 3..];
     let map = rest.windows(3).find(|w| w[0] == "map" && w[1] == "=")?;
@@ -129,7 +131,23 @@ fn sky_script(tokens: &[String]) -> Option<(Vec<u8>, Vec<u8>, [f32; 3], f32)> {
     }
     let speed = rest.windows(3).find(|w| w[0] == "cloudsspeed" && w[1] == "=")
         .and_then(|w| w[2].parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(0.0);
-    Some((sky, cloud, color, speed))
+    let number = |name: &str| rest.windows(3).find(|w| w[0] == name && w[1] == "=")
+        .and_then(|w| w[2].parse::<f32>().ok()).filter(|v| v.is_finite() && *v > 0.0);
+    Some((sky, cloud, color, speed, number("cloudsdepth")?, number("cloudssize")?))
+}
+
+// DrawSkyAndCloudLayers uses +/-16384 local XY and the scripted depth;
+// TransformSkyLocalPointToWorld scales these coordinates by 1/16.
+fn cloud_preview_quad(depth: f32, size: f32, speed: f32, time: f32) -> [([f32; 3], [f32; 2]); 4] {
+    let d = 1024.0;
+    let z = depth / 16.0;
+    let shift = if time.is_finite() { (time * 0.05 * speed).fract() } else { 0.0 };
+    [
+        ([-d, -d, z], [shift, -shift]),
+        ([-d, d, z], [shift, size * 2.0 - shift]),
+        ([d, d, z], [size * 2.0 + shift, size * 2.0 - shift]),
+        ([d, -d, z], [size * 2.0 + shift, -shift]),
+    ]
 }
 
 fn additive_blend_factors(blend: SurfaceBlend) -> Option<(u32, u32)> {
@@ -1474,7 +1492,7 @@ where
         });
         sky_materials.push(sky_definition.is_some());
         if sky.is_none() {
-            if let Some((base, cloud, color, speed)) = sky_definition {
+            if let Some((base, cloud, color, speed, depth, size)) = sky_definition {
                 let mut faces = [0; 6];
                 for (id, suffix) in faces.iter_mut().zip(["_ft", "_bk", "_lf", "_rt", "_dn", "_up"]) {
                     let mut name = base.clone();
@@ -1484,7 +1502,7 @@ where
                 }
                 let cloud = if cloud.is_empty() { 0 } else { upload_texture(&cloud).unwrap_or(0) };
                 if cloud != 0 { owned_textures.push(cloud); }
-                sky = Some(SkyPreview { faces, cloud, color, speed });
+                sky = Some(SkyPreview { faces, cloud, color, speed, depth, size });
             }
         }
         let is_purple = scripts.as_ref().and_then(|index| {
@@ -3137,11 +3155,9 @@ unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, sky.cloud);
             glColor4f(sky.color[0], sky.color[1], sky.color[2], 1.0);
-            let shift = if time.is_finite() { time * sky.speed * 0.01 } else { 0.0 };
             glBegin(GL_QUADS);
-            for (p, uv) in [[-d,-d,d], [d,-d,d], [d,d,d], [-d,d,d]].iter()
-                .zip([[0.0,0.0], [4.0,0.0], [4.0,4.0], [0.0,4.0]]) {
-                glTexCoord2f(uv[0] + shift, uv[1]);
+            for (p, uv) in cloud_preview_quad(sky.depth, sky.size, sky.speed, time) {
+                glTexCoord2f(uv[0], uv[1]);
                 glVertex3f(p[0], p[1], p[2]);
             }
             glEnd();
@@ -3608,10 +3624,20 @@ mod tests {
     fn sky_script_recognizes_cloudless_and_colored_sky() {
         let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
         let bare = tokens("Params ( SkyBox = t99/sky50 )");
-        assert_eq!(sky_script(&bare), Some((b"t99/sky50".to_vec(), vec![], [1.0; 3], 0.0)));
-        let cloud = tokens("Params ( SkyBox = t99/sky01 ) Layer '0' ( Map = t99/cloud_up CloudsSpeed = 0.25 SkyPointColor ( 0.9 0.5 0.2 ) )");
-        assert_eq!(sky_script(&cloud), Some((b"t99/sky01".to_vec(), b"t99/cloud_up".to_vec(), [0.9, 0.5, 0.2], 0.25)));
+        assert_eq!(sky_script(&bare), Some((b"t99/sky50".to_vec(), vec![], [1.0; 3], 0.0, 2048.0, 4.0)));
+        let cloud = tokens("Params ( SkyBox = t99/sky01 ) Layer '0' ( Map = t99/cloud_up CloudsDepth = 2048 CloudsSize = 4 CloudsSpeed = 0.25 SkyPointColor ( 0.9 0.5 0.2 ) )");
+        assert_eq!(sky_script(&cloud), Some((b"t99/sky01".to_vec(), b"t99/cloud_up".to_vec(), [0.9, 0.5, 0.2], 0.25, 2048.0, 4.0)));
         assert!(sky_script(&tokens("Params ( SkyBox = ../invalid )")).is_none());
+    }
+
+    #[test]
+    fn cloud_plane_uses_original_extent_and_script_parameters() {
+        let quad = cloud_preview_quad(2048.0, 4.0, 0.25, 0.0);
+        assert_eq!(quad[0], ([-1024.0, -1024.0, 128.0], [0.0, 0.0]));
+        assert_eq!(quad[2], ([1024.0, 1024.0, 128.0], [8.0, 8.0]));
+        let animated = cloud_preview_quad(2100.0, 2.0, 0.25, 20.0);
+        assert_eq!(animated[0], ([-1024.0, -1024.0, 131.25], [0.25, -0.25]));
+        assert_eq!(animated[2].1, [4.25, 3.75]);
     }
 
     #[test]
@@ -3619,11 +3645,12 @@ mod tests {
         let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let data = Path::new(&data);
         let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
-        let (base, cloud, color, speed) = sky_script(scripts.get("EveYellowGal").unwrap()).unwrap();
+        let (base, cloud, color, speed, depth, size) = sky_script(scripts.get("EveYellowGal").unwrap()).unwrap();
         assert_eq!(base, b"t99/sky01");
         assert_eq!(cloud, b"t99/cloud_up");
         assert_eq!(color, [0.98, 0.54, 0.20]);
         assert_eq!(speed, 0.25);
+        assert_eq!((depth, size), (2048.0, 4.0));
         for suffix in ["_ft", "_bk", "_lf", "_rt", "_dn"] {
             let name = format!("t99/sky01{suffix}");
             crate::renderer::formats::resource::load_named_texture_source(
