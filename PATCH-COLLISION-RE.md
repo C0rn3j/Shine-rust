@@ -43,9 +43,12 @@ Static observations against the selected `Bin/` DLLs (SHA-256 identities in
   at least 0.125 outside or is no closer to the plane. The native pure helper
   models this finite-input logic but has only synthetic tests.
 
-The current native AF-specific triangle workaround is not a port of this
-algorithm. Grid preparation is test-only; no general patch collision or DLL
-equivalence is claimed. Next work: recover material-based element deletion,
-facet construction including bevels, one-sided swept trace and
-stationary overlap, then compare against a DLL oracle and test multiple maps
-and moving submodels before replacing the workaround.
+ShineNative uses the grid preparation and stationary overlap classifier for
+static world patches referenced by reachable BSP leaves. It constructs simple
+triangular facets, not the original merged facets and bevels. Special
+material-flag-4 elements and submodel surfaces are excluded pending recovery;
+movement uses existing discrete substeps, not the recovered swept trace helper.
+The map-specific workaround has been removed. No DLL or interactive equivalence
+is claimed. Further work: material-based element deletion, original facet
+construction including bevels, one-sided swept traces, DLL-oracle comparison
+and moving-submodel collision.

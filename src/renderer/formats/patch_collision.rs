@@ -36,6 +36,64 @@ pub struct Facet {
     pub borders: Vec<(usize, bool)>,
 }
 
+/// Approximate facets built from the recovered collision grid. The original
+/// merges coplanar quads and adds bevel planes; this preview does neither.
+pub struct PatchCollision {
+    pub min: [f32; 3],
+    pub max: [f32; 3],
+    pub planes: Vec<ClipPlane>,
+    pub facets: Vec<Facet>,
+}
+
+impl PatchCollision {
+    pub fn from_grid(grid: &CollisionGrid) -> Option<Self> {
+        let height = grid.points.len();
+        let width = grid.points.first()?.len();
+        if height < 2 || width < 2 || grid.points.iter().any(|r| r.len() != width) { return None; }
+        let mut min = [f32::INFINITY; 3];
+        let mut max = [f32::NEG_INFINITY; 3];
+        for p in grid.points.iter().flatten() {
+            for i in 0..3 { min[i] = min[i].min(p[i]); max[i] = max[i].max(p[i]); }
+        }
+        let mut result = Self { min, max, planes: Vec::new(), facets: Vec::new() };
+        let sub = |a: [f32; 3], b: [f32; 3]| std::array::from_fn::<_, 3, _>(|i| a[i] - b[i]);
+        let cross = |a: [f32; 3], b: [f32; 3]| [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+        let dot = |a: [f32; 3], b: [f32; 3]| (0..3).map(|i| a[i]*b[i]).sum::<f32>();
+        for y in 0..height - 1 {
+            for x in 0..width - 1 {
+                let a = grid.points[y][x];
+                let b = grid.points[y + 1][x];
+                let c = grid.points[y + 1][x + 1];
+                let d = grid.points[y][x + 1];
+                for triangle in [[a, b, c], [c, d, a]] {
+                    let n = cross(sub(triangle[2], triangle[0]), sub(triangle[1], triangle[0]));
+                    let len = dot(n, n).sqrt();
+                    if len <= 1e-6 || !len.is_finite() { continue; }
+                    let n = n.map(|v| v / len);
+                    let surface = result.planes.len();
+                    result.planes.push(ClipPlane { normal: n, distance: dot(n, triangle[0]) });
+                    let mut borders = Vec::new();
+                    for (i, j, opposite) in [(0, 1, 2), (1, 2, 0), (2, 0, 1)] {
+                        let edge_normal = cross(sub(triangle[j], triangle[i]), n);
+                        let distance = dot(edge_normal, triangle[i]);
+                        let interior = dot(edge_normal, triangle[opposite]) > distance;
+                        let index = result.planes.len();
+                        result.planes.push(ClipPlane { normal: edge_normal, distance });
+                        borders.push((index, interior));
+                    }
+                    result.facets.push(Facet { surface, borders });
+                }
+            }
+        }
+        (!result.facets.is_empty()).then_some(result)
+    }
+
+    pub fn overlaps(&self, min: [f32; 3], max: [f32; 3]) -> bool {
+        (0..3).all(|i| max[i] >= self.min[i] && min[i] <= self.max[i])
+            && box_overlaps_facets(&self.planes, &self.facets, min, max)
+    }
+}
+
 /// Stationary AABB overlap primitive from RendOGL 0x20035520, excluding its
 /// optional best-contact-plane output. Facets with invalid indices are ignored.
 pub fn box_overlaps_facets(planes: &[ClipPlane], facets: &[Facet], min: [f32; 3], max: [f32; 3]) -> bool {
@@ -196,5 +254,14 @@ mod tests {
         assert!(!box_overlaps_facets(&planes, &facets, [2., 2., 1.], [3., 3., 2.]));
         assert!(box_overlaps_facets(&planes, &facets, [10., 2., 0.], [11., 3., 1.]));
         assert!(!box_overlaps_facets(&planes, &[Facet { surface: 99, borders: vec![] }], [0.; 3], [1.; 3]));
+    }
+
+    #[test]
+    fn generated_grid_facets_collide_only_at_the_patch() {
+        let control: Vec<_> = (0..3).flat_map(|y| (0..3).map(move |x| [x as f32 * 8., y as f32 * 8., 0.])).collect();
+        let patch = PatchCollision::from_grid(&prepare_grid(3, 3, &control).unwrap()).unwrap();
+        assert!(patch.overlaps([4., 4., -1.], [6., 6., 1.]));
+        assert!(!patch.overlaps([4., 4., 2.], [6., 6., 3.]));
+        assert!(!patch.overlaps([20., 4., -1.], [22., 6., 1.]));
     }
 }

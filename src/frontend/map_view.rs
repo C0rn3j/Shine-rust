@@ -531,7 +531,7 @@ pub struct LoadedMap {
     owned_textures: Vec<u32>,
     purple_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::PurpleFloorFire)>>,
     collision: CollisionData,
-    patch_collision: Vec<[[f32; 3]; 3]>,
+    patch_collision: Vec<crate::renderer::formats::patch_collision::PatchCollision>,
     first_node: i32,
     pub spawn_pos: [f32; 3],
     pub spawn_yaw: f32,
@@ -557,45 +557,42 @@ pub struct LoadedMap {
     pub bots: Vec<BotActor>,
 }
 
-// Triangle/AABB separating-axis test, including the nine edge cross axes.
-fn triangle_box_overlap(triangle: &[[f32; 3]; 3], min: [f32; 3], max: [f32; 3]) -> bool {
-    let center = std::array::from_fn::<_, 3, _>(|i| (min[i] + max[i]) * 0.5);
-    let half = std::array::from_fn::<_, 3, _>(|i| (max[i] - min[i]) * 0.5);
-    let v = triangle.map(|p| std::array::from_fn::<_, 3, _>(|i| p[i] - center[i]));
-    let edges = [[0, 1], [1, 2], [2, 0]].map(|[a, b]| std::array::from_fn::<_, 3, _>(|i| v[b][i] - v[a][i]));
-    let cross = |a: [f32; 3], b: [f32; 3]| [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
-    let axes = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
-    let separated = |axis: [f32; 3]| {
-        let projections = v.map(|p| (0..3).map(|i| p[i] * axis[i]).sum::<f32>());
-        let radius = (0..3).map(|i| half[i] * axis[i].abs()).sum::<f32>();
-        projections.iter().copied().fold(f32::INFINITY, f32::min) > radius
-            || projections.iter().copied().fold(f32::NEG_INFINITY, f32::max) < -radius
-    };
-    if axes.into_iter().any(separated) || separated(cross(edges[0], edges[1])) { return false; }
-    !edges.into_iter().any(|edge| axes.into_iter().any(|axis| separated(cross(edge, axis))))
-}
-
-// Target only the identified static AF patches until SLV patch contents and
-// mover collision semantics are recovered. Validate bounds to avoid applying
-// surface indices to a different map revision.
-fn af_patch_collision(name: &str, geometry: &crate::renderer::formats::slv_geometry::Geometry) -> Vec<[[f32; 3]; 3]> {
-    if !name.eq_ignore_ascii_case("af") { return Vec::new(); }
-    let mut triangles = Vec::new();
-    for (index, expected_min, expected_max) in [
-        (120, [1888., -64., 256.], [2032., 80., 256.]),
-        (197, [2032., -384., 256.], [2176., -64., 256.]),
-        (198, [2032., -384., 256.], [2176., -64., 512.]),
-    ] {
-        let Ok(Some(mesh)) = geometry.surface_mesh(index, 4) else { continue };
-        if mesh.kind != 2 || mesh.vertices.is_empty() { continue; }
-        let min = std::array::from_fn::<_, 3, _>(|a| mesh.vertices.iter().map(|v| v.position[a]).fold(f32::INFINITY, f32::min));
-        let max = std::array::from_fn::<_, 3, _>(|a| mesh.vertices.iter().map(|v| v.position[a]).fold(f32::NEG_INFINITY, f32::max));
-        if min != expected_min || max != expected_max { continue; }
-        for indices in mesh.indices.chunks_exact(3) {
-            triangles.push(std::array::from_fn(|i| mesh.vertices[indices[i] as usize].position));
+// Approximate the original leaf-linked curve objects for static world geometry.
+// Movers and special material elements are excluded pending their own semantics.
+fn world_patch_collision(geometry: &crate::renderer::formats::slv_geometry::Geometry,
+    collision: &CollisionData, first_node: i32, submodels: &[crate::renderer::formats::slv::Submodel])
+    -> Vec<crate::renderer::formats::patch_collision::PatchCollision>
+{
+    use crate::renderer::formats::patch_collision::{prepare_grid, PatchCollision};
+    let mut surface_indices = std::collections::BTreeSet::new();
+    let mut visited = vec![false; collision.nodes.len()];
+    let mut pending = vec![first_node];
+    while let Some(node) = pending.pop() {
+        if node >= 0 {
+            let Some(seen) = visited.get_mut(node as usize) else { continue };
+            if *seen { continue; }
+            *seen = true;
+            pending.extend(collision.nodes[node as usize].children);
+        } else if let Some(leaf) = collision.leaves.get((!node) as usize) {
+            let (Ok(first), Ok(count)) = (usize::try_from(leaf.first_leaf_face), usize::try_from(leaf.leaf_face_count)) else { continue };
+            if let Some(end) = first.checked_add(count) {
+                if let Some(faces) = geometry.leaf_faces.get(first..end) { surface_indices.extend(faces.iter().copied()); }
+            }
         }
     }
-    triangles
+    surface_indices.into_iter().filter_map(|index| {
+        let surface = geometry.surfaces.get(index)?;
+        if surface.kind != 2 || submodels.iter().skip(1).any(|model| {
+            let [_, start, count] = model.source_words;
+            start >= 0 && count > 0 && (index as i64) >= i64::from(start) && (index as i64) < i64::from(start) + i64::from(count)
+        }) { return None; }
+        let info = geometry.texture_info.get(usize::try_from(surface.texture_info).ok()?)?;
+        if info.flags & 4 != 0 { return None; }
+        let width = u32::from_le_bytes(surface.disk_record[128..132].try_into().ok()?) as usize;
+        let height = u32::from_le_bytes(surface.disk_record[132..136].try_into().ok()?) as usize;
+        let points: Vec<_> = geometry.vertices.get(surface.vertex_range.clone())?.iter().map(|v| v.position).collect();
+        PatchCollision::from_grid(&prepare_grid(width, height, &points).ok()?)
+    }).collect()
 }
 
 impl Drop for LoadedMap {
@@ -1761,7 +1758,7 @@ where
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| map_name.to_string());
 
-    let patch_collision = af_patch_collision(&display_name, &lit.geometry);
+    let patch_collision = world_patch_collision(&lit.geometry, &collision, first_node, &metadata.submodels);
     let mut map = LoadedMap {
         name: display_name,
         surface_count: surfaces.len(),
@@ -2404,7 +2401,7 @@ impl LoadedMap {
         let min = [feet[0] - radius, feet[1] - radius, feet[2] + 1.0];
         let max = [feet[0] + radius, feet[1] + radius, feet[2] + height - 1.0];
         let mut contents = self.collision.box_contents(min, max, self.first_node).unwrap_or(0);
-        if self.patch_collision.iter().any(|triangle| triangle_box_overlap(triangle, min, max)) {
+        if self.patch_collision.iter().any(|patch| patch.overlaps(min, max)) {
             contents |= 1;
         }
         for lift in &self.lifts {
@@ -3086,19 +3083,11 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 #[cfg(test)]
 mod tests {
     #[test]
-    fn patch_triangle_box_overlap_respects_triangle_edges() {
-        let triangle = [[0., 0., 0.], [10., 0., 0.], [0., 10., 0.]];
-        assert!(triangle_box_overlap(&triangle, [1., 1., -1.], [2., 2., 1.]));
-        assert!(!triangle_box_overlap(&triangle, [8., 8., -1.], [9., 9., 1.]));
-        assert!(!triangle_box_overlap(&triangle, [1., 1., 2.], [2., 2., 3.]));
-    }
-
-    #[test]
     fn archaic_future_red_base_patches_stop_player() {
         let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
         let data = Path::new(&dir);
         let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
-        assert_eq!(map.patch_collision.len(), 96);
+        assert!(!map.patch_collision.is_empty());
         for xy in [[2000., 31.], [2090., -111.]] {
             let mut feet = [xy[0], xy[1], 303.];
             let mut velocity = [0.; 3];
@@ -3108,8 +3097,17 @@ mod tests {
             }
             assert!(ground && feet[2] >= 254., "fell through at {xy:?}: {feet:?}");
         }
-        assert!(map.patch_collision.iter().any(|t| triangle_box_overlap(t, [2080., -145., 280.], [2100., -120., 340.])));
-        assert!(!map.patch_collision.iter().any(|t| triangle_box_overlap(t, [1900., 300., 280.], [1920., 320., 340.])));
+        assert!(map.patch_collision.iter().any(|p| p.overlaps([2080., -145., 280.], [2100., -120., 340.])));
+    }
+
+    #[test]
+    fn static_world_patch_collision_is_not_map_specific() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        for name in ["af", "enter"] {
+            let map = load_slv_map(name, &data.join("Maps"), Some(data), |_| None).unwrap();
+            assert!(!map.patch_collision.is_empty(), "{name} has no static patch collision");
+        }
     }
     #[test]
     fn bots_collect_pickups_and_armor_absorbs_combat_damage() {

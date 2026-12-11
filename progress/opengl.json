@@ -5,10 +5,10 @@
     "0x35520": {
       "implementation": "candidate",
       "verification": "unverified",
-      "deployment": "test_only",
+      "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/patch_collision.rs::box_overlaps_facets"],
       "evidence": ["src/renderer/formats/patch_collision.rs::box_facet_test_uses_surface_straddle_and_oriented_borders", "PATCH-COLLISION-RE.md"],
-      "notes": "Models stationary box plane classifications and oriented facet borders on finite inputs. Omits broad-phase bounds and optional contact-plane selection; invalid indices are ignored. Synthetic tests only; facet construction and runtime integration remain unimplemented."
+      "notes": "Native preview uses stationary box plane classifications on approximate triangular grid facets. Omits original bevels and optional contact-plane selection; invalid indices are ignored. Synthetic tests only; no DLL-oracle comparison."
     },
     "0x27be0": {
       "implementation": "candidate",
@@ -21,10 +21,10 @@
     "0x32d10": {
       "implementation": "candidate",
       "verification": "unverified",
-      "deployment": "test_only",
+      "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/patch_collision.rs::prepare_grid"],
       "evidence": ["src/renderer/formats/patch_collision.rs::flat_grid_collapses_to_corners", "src/renderer/formats/patch_collision.rs::curved_grid_subdivides_and_invalid_inputs_fail", "PATCH-COLLISION-RE.md"],
-      "notes": "Partial collision-grid preparation only: midpoint subdivision at 16 units and coincident-row removal. Fixed buffer overflow is replaced with an error; wrap detection and transposed indexing need DLL comparison. Not integrated into gameplay; facets, leaf linking and tracing remain unimplemented."
+      "notes": "Native static world collision uses midpoint subdivision at 16 units and coincident-row removal. Fixed buffer overflow is replaced with an error; wrap detection and transposed indexing need DLL comparison. Facet construction and traces are approximations."
     },
     "0x430e0": {
       "implementation": "candidate",
