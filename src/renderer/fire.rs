@@ -2,6 +2,120 @@
 //! The random generator and heat filter are not yet DLL-oracle verified.
 use super::formats::effector::tokenize_effector_script;
 
+/// HellFire05 preview: recovered Blaze spawning and particle motion, with an
+/// approximate heat filter and independent PRNG. Not an oracle-verified port.
+pub struct PurpleFloorFire {
+    emitters: Vec<[u8; 3]>,
+    particles: Vec<BlazeParticle>,
+    heat: Vec<u8>,
+    scratch: Vec<u8>,
+    rgba: Vec<u8>,
+    palette: [[u8; 4]; 256],
+    random: u32,
+    last_frame: Option<u64>,
+}
+
+struct BlazeParticle {
+    x: u8,
+    y: u8,
+    heat: u8,
+    dx: i8,
+}
+
+impl PurpleFloorFire {
+    pub fn from_script(script: &[u8], palette: [[u8; 4]; 256]) -> Option<Self> {
+        let tokens = tokenize_effector_script(script).ok()?;
+        let start = tokens.windows(2).position(|w| w[0] == "texprocedure" && w[1] == "sparks::hellfire05")?;
+        let mut i = start + 2;
+        let header = ["(", "usize", "=", "128", "vsize", "=", "128", "framerate", "=", "25",
+            "heat", "=", "149", "limitsparks", "=", "1024"];
+        if !tokens.get(i..i + header.len())?.iter().map(String::as_str).eq(header) { return None; }
+        i += header.len();
+        let mut emitters = Vec::new();
+        while tokens.get(i)?.as_str() == "spark" {
+            if tokens.get(i + 1)?.as_str() != "blaze" || tokens.get(i + 2)?.as_str() != "(" { return None; }
+            i += 3;
+            let mut fields = [None; 7];
+            while tokens.get(i)?.as_str() != ")" {
+                let field = match tokens.get(i)?.as_str() {
+                    "x" => 0, "y" => 1, "heat" => 2, "a" => 3, "b" => 4, "c" => 5, "d" => 6,
+                    _ => return None,
+                };
+                if fields[field].is_some() || tokens.get(i + 1)?.as_str() != "=" { return None; }
+                fields[field] = Some(tokens.get(i + 2)?.parse::<u8>().ok()?);
+                i += 3;
+            }
+            let [Some(x), Some(y), Some(heat), Some(_), Some(_), Some(_), Some(_)] = fields else { return None };
+            if x >= 128 || y >= 128 || emitters.len() >= 1024 { return None; }
+            emitters.push([x, y, heat]);
+            i += 1;
+        }
+        if tokens.get(i)?.as_str() != ")" || emitters.is_empty() { return None; }
+        Some(Self { emitters, particles: Vec::with_capacity(1024), heat: vec![0; 128 * 128],
+            scratch: vec![0; 128 * 128], rgba: vec![0; 128 * 128 * 4], palette,
+            random: 0x1234abcd, last_frame: None })
+    }
+
+    fn random(&mut self) -> u8 {
+        self.random ^= self.random << 13;
+        self.random ^= self.random >> 17;
+        self.random ^= self.random << 5;
+        self.random as u8
+    }
+
+    fn step(&mut self) {
+        // Type 5 emits type 0x21 at probability 128/256 while below limit.
+        for i in 0..self.emitters.len() {
+            if self.emitters.len() + self.particles.len() >= 1024 { break; }
+            if self.random() < 128 {
+                let [x, y, heat] = self.emitters[i];
+                let dx = ((self.random() & 127) as i16 - 63) as i8;
+                self.particles.push(BlazeParticle { x, y, heat, dx });
+            }
+        }
+        let mut particles = std::mem::take(&mut self.particles);
+        particles.retain_mut(|p| {
+            p.heat = p.heat.wrapping_sub(2);
+            if p.heat <= 2 { return false; }
+            self.heat[p.y as usize * 128 + p.x as usize] = p.heat;
+            if (self.random() & 127) < p.dx.unsigned_abs() {
+                p.x = p.x.wrapping_add_signed(p.dx.signum()) & 127;
+            }
+            if (self.random() & 127) < 127 { p.y = p.y.wrapping_sub(1) & 127; }
+            true
+        });
+        self.particles = particles;
+        // Four-neighbor lookup is a conservative approximation of the original
+        // self-modifying filter, whose precise in-place edge behavior is unknown.
+        for y in 0..128usize {
+            for x in 0..128usize {
+                let sum = u32::from(self.heat[y * 128 + ((x + 127) & 127)])
+                    + u32::from(self.heat[y * 128 + ((x + 1) & 127)])
+                    + u32::from(self.heat[((y + 127) & 127) * 128 + x])
+                    + u32::from(self.heat[((y + 1) & 127) * 128 + x]);
+                self.scratch[y * 128 + x] = ((sum * 4).saturating_sub(90) / 16).min(255) as u8;
+            }
+        }
+        std::mem::swap(&mut self.heat, &mut self.scratch);
+    }
+
+    pub fn advance(&mut self, time: f32) -> Option<&[u8]> {
+        if !time.is_finite() || time < 0.0 { return None; }
+        let frame = (time as f64 * 25.0).floor() as u64;
+        let steps = match self.last_frame {
+            None => 1,
+            Some(last) if frame <= last => return None,
+            Some(last) => (frame - last).min(5),
+        };
+        for _ in 0..steps { self.step(); }
+        self.last_frame = Some(frame);
+        for (dst, &heat) in self.rgba.chunks_exact_mut(4).zip(&self.heat) {
+            dst.copy_from_slice(&self.palette[heat as usize]);
+        }
+        Some(&self.rgba)
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Spark {
     x: u8,
@@ -133,6 +247,22 @@ impl DeskFire {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shipped_hellfire05_blaze_preview_when_available() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let script = std::fs::read(std::path::Path::new(&dir).join("Effectors/basic/spark_procedures.ses")).unwrap();
+        let palette = std::array::from_fn(|i| [i as u8, 0, i as u8, 255]);
+        let mut fire = PurpleFloorFire::from_script(&script, palette).unwrap();
+        assert_eq!(fire.emitters.len(), 65);
+        let first = fire.advance(0.0).unwrap().to_vec();
+        assert!(fire.advance(0.01).is_none());
+        let next = fire.advance(0.041).unwrap();
+        assert_ne!(first, next);
+        assert!(next.chunks_exact(4).any(|p| p[0] > 0));
+        assert!(fire.particles.len() <= 1024 - fire.emitters.len());
+        assert!(fire.advance(f32::NAN).is_none());
+    }
+
     #[test]
     fn parses_and_updates_fire3() {
         let script = b"TexProcedure 'Sparks::Fire3' ( Spark 'Gametes' ( X=21 Y=32 Heat=255 A=128 B=129 C=255 D=255 ) )";
