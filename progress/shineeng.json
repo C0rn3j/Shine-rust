@@ -2,6 +2,30 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x11f9f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::apply_ground_friction"],
+      "evidence": ["src/frontend/map_view.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
+      "notes": "Implements flat dry ground friction only; original also handles slopes, water and flight."
+    },
+    "0x123a90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::accelerate_horizontal"],
+      "evidence": ["src/frontend/map_view.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
+      "notes": "Models the original directional air speed cap and acceleration on horizontal wishes. Input conversion, collision, variable updates and full player movement are not equivalent or runtime verified."
+    },
+    "0x11fc40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::accelerate_horizontal"],
+      "evidence": ["src/frontend/map_view.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
+      "notes": "Models normal-mode horizontal acceleration only; VirtuSphere mode and slope movement are not implemented."
+    },
     "0x55f00": {
       "implementation": "candidate",
       "verification": "unverified",

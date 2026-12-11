@@ -2293,6 +2293,7 @@ struct ActiveGameSession {
     feet_pos: [f32; 3],
     velocity: [f32; 3],
     on_ground: bool,
+    jump_latched: bool,
     noclip: bool,
     health: i32,
     deaths: u32,
@@ -2625,6 +2626,7 @@ impl Sdl3Window {
                     feet_pos: feet,
                     velocity: [0.0; 3],
                     on_ground: false,
+                    jump_latched: false,
                     noclip: false,
                     health: 100,
                     deaths: 0,
@@ -3217,7 +3219,9 @@ impl Sdl3Window {
                 wish[0] /= len;
                 wish[1] /= len;
             }
-            let jump = self.keys_held.contains(&SDLK_SPACE);
+            let jump_held = self.keys_held.contains(&SDLK_SPACE);
+            if !jump_held { sess.jump_latched = false; }
+            let jump = jump_held && !sess.jump_latched;
             let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
             let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt);
             self.sfx.update_door_sounds(door_sounds);
@@ -3233,6 +3237,7 @@ impl Sdl3Window {
                 dt,
             );
             if jump && was_on_ground && !sess.on_ground {
+                sess.jump_latched = true;
                 self.sfx.play("player/baster/jump.wav");
             }
 

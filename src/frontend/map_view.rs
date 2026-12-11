@@ -611,6 +611,7 @@ pub struct LoadedMap {
     pub name: String,
     /// Worldspawn's initial sv_gravity; dynamic cvar and gravity triggers are not yet modeled.
     pub gravity: f32,
+    movement: MovementSettings,
     surfaces: Vec<LoadedSurface>,
     sky: Option<SkyPreview>,
     owned_textures: Vec<u32>,
@@ -829,6 +830,62 @@ fn worldspawn_gravity(entities: &[ParsedEntity<'_>]) -> f32 {
         .and_then(|s| s.trim().parse::<f32>().ok())
         .filter(|value| value.is_finite())
         .unwrap_or(800.0)
+}
+
+#[derive(Clone, Copy, Debug)]
+struct MovementSettings {
+    player_speed: f32,
+    max_speed: f32,
+    max_air_speed: f32,
+    acceleration: f32,
+    air_acceleration: f32,
+    friction: f32,
+    stop_speed: f32,
+    jump_speed: f32,
+}
+
+impl MovementSettings {
+    fn from_worldspawn(entities: &[ParsedEntity<'_>]) -> Self {
+        let world = entities.iter().find(|e|
+            e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("worldspawn")));
+        let value = |key: &str, default| world.and_then(|e| e.get(key))
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite())
+            .unwrap_or(default);
+        Self {
+            player_speed: value("sv_speed", 320.0),
+            max_speed: value("pl_maxspeed", 320.0),
+            max_air_speed: value("pl_maxairspeed", 320.0),
+            acceleration: value("pl_accelerate", 10.0),
+            air_acceleration: value("pl_airaccelerate", 2.0),
+            friction: value("pl_friction", 6.0),
+            stop_speed: value("pl_stopspeed", 100.0),
+            jump_speed: value("pl_jump_speed", 300.0),
+        }
+    }
+}
+
+// Flat, dry-ground subset of PlayerApplyMovementFriction (0x1011f9f0).
+fn apply_ground_friction(velocity: &mut [f32; 3], settings: MovementSettings, dt: f32) {
+    let speed = velocity[0].hypot(velocity[1]);
+    if speed < 1.0 {
+        velocity[0] = 0.0;
+        velocity[1] = 0.0;
+        return;
+    }
+    let scale = (speed - speed.max(settings.stop_speed) * dt * settings.friction).max(0.0) / speed;
+    velocity[0] *= scale;
+    velocity[1] *= scale;
+}
+
+// The original caps the component along the wish direction, not total speed.
+fn accelerate_horizontal(velocity: &mut [f32; 3], wish: [f32; 2], speed: f32, acceleration: f32, dt: f32) {
+    let remaining = speed - (velocity[0] * wish[0] + velocity[1] * wish[1]);
+    if remaining > 0.0 {
+        let amount = (speed * dt * acceleration).min(remaining);
+        velocity[0] += amount * wish[0];
+        velocity[1] += amount * wish[1];
+    }
 }
 
 fn resolve_entity_bounds(
@@ -1881,6 +1938,7 @@ where
     let mut map = LoadedMap {
         name: display_name,
         gravity: worldspawn_gravity(&entities),
+        movement: MovementSettings::from_worldspawn(&entities),
         surface_count: surfaces.len(),
         surfaces,
         sky,
@@ -2551,29 +2609,29 @@ impl LoadedMap {
         on_ground: &mut bool,
         wish_xy: [f32; 2],
         jump: bool,
-        sprint: bool,
+        _sprint: bool,
         pitch_deg: f32,
         dt: f32,
     ) {
         let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, PLAYER_HEIGHT) & CONTENTS_LADDER) != 0;
-        let speed = if on_ladder {
-            200.0
-        } else if sprint {
-            360.0
+        if on_ladder {
+            velocity[0] = wish_xy[0] * 200.0;
+            velocity[1] = wish_xy[1] * 200.0;
         } else {
-            220.0
-        };
-        if *on_ground || on_ladder {
-            velocity[0] = wish_xy[0] * speed;
-            velocity[1] = wish_xy[1] * speed;
-        } else {
-            // Preserve jump-pad / teleport horizontal momentum while allowing Quake-style air steering.
-            let cur_speed = velocity[0] * wish_xy[0] + velocity[1] * wish_xy[1];
-            let add_speed = speed - cur_speed;
-            if add_speed > 0.0 {
-                let accel_speed = (2.0 * speed * dt).min(add_speed);
-                velocity[0] += accel_speed * wish_xy[0];
-                velocity[1] += accel_speed * wish_xy[1];
+            if jump && *on_ground {
+                velocity[2] += self.movement.jump_speed;
+                *on_ground = false;
+            }
+            if *on_ground {
+                apply_ground_friction(velocity, self.movement, dt);
+            }
+            let (speed, acceleration) = if *on_ground {
+                (self.movement.player_speed.min(self.movement.max_speed), self.movement.acceleration)
+            } else {
+                (self.movement.player_speed.min(self.movement.max_air_speed), self.movement.air_acceleration)
+            };
+            if wish_xy[0] != 0.0 || wish_xy[1] != 0.0 {
+                accelerate_horizontal(velocity, wish_xy, speed, acceleration, dt);
             }
         }
 
@@ -2587,12 +2645,6 @@ impl LoadedMap {
                 velocity[2] = 0.0;
             }
             *on_ground = false;
-        } else {
-            if jump && *on_ground {
-                velocity[2] = 280.0;
-                *on_ground = false;
-            }
-            velocity[2] = (velocity[2] - self.gravity * dt).max(-1200.0);
         }
 
         const STEP_HEIGHT: f32 = 18.0;
@@ -2635,7 +2687,10 @@ impl LoadedMap {
         }
 
         // Vertical Z movement (sub-stepped so fast falls cannot tunnel or half-sink into thin bridges)
-        let dz = velocity[2] * dt;
+        // The airborne slide path uses average vertical velocity for displacement.
+        let end_z_velocity = if on_ladder || *on_ground { velocity[2] } else { velocity[2] - self.gravity * dt };
+        let dz = (velocity[2] + end_z_velocity) * 0.5 * dt;
+        velocity[2] = end_z_velocity;
         let steps = (dz.abs() / 4.0).ceil().max(1.0) as usize;
         let step_dz = dz / (steps as f32);
         let mut hit_vertical = false;
@@ -3521,6 +3576,30 @@ mod tests {
     }
 
     #[test]
+    fn movement_friction_and_acceleration_preserve_strafe_momentum() {
+        let settings = MovementSettings::from_worldspawn(&[]);
+        let mut velocity = [320.0, 0.0, 0.0];
+        apply_ground_friction(&mut velocity, settings, 0.1);
+        assert!((velocity[0] - 128.0).abs() < 0.001);
+        accelerate_horizontal(&mut velocity, [0.0, 1.0], 320.0, 2.0, 0.1);
+        assert!((velocity[1] - 64.0).abs() < 0.001);
+        let mut airborne = [320.0, 0.0, 0.0];
+        accelerate_horizontal(&mut airborne, [0.0, 1.0], 320.0, 2.0, 0.1);
+        assert!(airborne[0].hypot(airborne[1]) > 320.0);
+        accelerate_horizontal(&mut airborne, [1.0, 0.0], 320.0, 2.0, 0.1);
+        assert_eq!(airborne[0], 320.0);
+    }
+
+    #[test]
+    fn worldspawn_movement_settings_override_defaults_case_insensitively() {
+        let entities = parse_entities(r#"{ "classname" "worldspawn" "pl_AirAccelerate" "4" "pl_maxairspeed" "100" }"#);
+        let settings = MovementSettings::from_worldspawn(&entities);
+        assert_eq!(settings.air_acceleration, 4.0);
+        assert_eq!(settings.max_air_speed, 100.0);
+        assert_eq!(settings.jump_speed, 300.0);
+    }
+
+    #[test]
     fn shipped_worldspawn_gravity_values() {
         let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
         let maps = Path::new(&dir).join("Maps");
@@ -3530,6 +3609,21 @@ mod tests {
             let text = String::from_utf8_lossy(&metadata.objects);
             assert_eq!(worldspawn_gravity(&parse_entities(&text)), expected);
         }
+    }
+
+    #[test]
+    fn airborne_acceleration_and_gravity_are_applied_to_player() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let mut feet = map.spawn_pos;
+        let mut velocity = [320.0, 0.0, 0.0];
+        let mut grounded = true;
+        map.step_player(&mut feet, &mut velocity, &mut grounded,
+                        [0.0, 1.0], true, false, 0.0, 0.01);
+        assert!(!grounded);
+        assert!((velocity[2] - 292.0).abs() < 0.001);
+        assert!((velocity[1] - 6.4).abs() < 0.001);
     }
 
     #[test]
