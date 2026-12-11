@@ -3,6 +3,7 @@
 pub mod effector;
 pub mod font;
 pub mod lightmap;
+pub mod patch_collision;
 pub mod resource;
 pub mod skeleton;
 pub mod slv;

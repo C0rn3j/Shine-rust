@@ -102,7 +102,8 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "10c90", "address": "20010c90", "name": "allocate_lightmap_atlas"},
                           {"rva": "1ac40", "address": "2001ac40", "name": "UpdateAndQueueSmdModel"},
                           {"rva": "12600", "address": "20012600", "name": "resolve_bsp_materials"},
-                          {"rva": "430e0", "address": "200430e0", "name": "GenerateVertDecayAlpha"}],
+                          {"rva": "430e0", "address": "200430e0", "name": "GenerateVertDecayAlpha"},
+                          {"rva": "32d10", "address": "20032d10", "name": "SubdividePatchCollisionGridRows"}],
             "structs": [],
         }
         result = report.generate(inventory, renderer, root.parent / "Bin/RendOGL.dll")
