@@ -329,6 +329,14 @@ pub enum PickupKind {
     Powerup,
 }
 
+fn pickup_visual_yaw(kind: PickupKind, yaw: f32, time_sec: f32) -> f32 {
+    if matches!(kind, PickupKind::Armor { .. } | PickupKind::Weapon { .. }) {
+        (yaw + time_sec * 90.0) % 360.0
+    } else {
+        yaw
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct PickupItem {
     pub origin: [f32; 3],
@@ -2678,13 +2686,8 @@ impl LoadedMap {
                     glDisable(GL_TEXTURE_2D);
                     glColor4f(0.85, 0.85, 0.35, 1.0);
                 }
-                // Approximation of the observed rotating armor model; its
-                // original animation timing and other animated assets are unknown.
-                let spin = if matches!(p.kind, PickupKind::Armor { .. }) {
-                    (p.yaw + time_sec * 90.0) % 360.0
-                } else {
-                    p.yaw
-                };
+                // Approximate rotation; original timing remains unknown.
+                let spin = pickup_visual_yaw(p.kind, p.yaw, time_sec);
                 glPushMatrix();
                 glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
                 glRotatef(spin, 0.0, 0.0, 1.0);
@@ -3271,6 +3274,18 @@ mod tests {
                 assert!(muzzle[1] > grip[1] + 10.0 && muzzle[2] > grip[2]);
             }
         }
+    }
+
+    #[test]
+    fn pickup_visual_rotation_distinguishes_weapons_and_ammo() {
+        let weapon = PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 };
+        let armor = PickupKind::Armor { amount: 25, max_armor: 100 };
+        let ammo = PickupKind::Ammo { weapon_idx: 2, amount: 10 };
+        let health = PickupKind::Health { amount: 25, overheal: false };
+        assert_eq!(pickup_visual_yaw(weapon, 30.0, 1.0), 120.0);
+        assert_eq!(pickup_visual_yaw(armor, 30.0, 1.0), 120.0);
+        assert_eq!(pickup_visual_yaw(ammo, 30.0, 1.0), 30.0);
+        assert_eq!(pickup_visual_yaw(health, 30.0, 1.0), 30.0);
     }
 
     #[test]

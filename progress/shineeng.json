@@ -8,7 +8,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::drop_pickup_to_world"],
       "evidence": ["src/frontend/map_view.rs::pickup_drop_uses_box_extent_and_keeps_start_solid_or_missing_floor"],
-      "notes": "Original traces the item's bounds downward 2000 units with mask 0x103, preserving the origin on start-solid or no hit; the post-spawn callback skips this when spawnflags include 0x1000. Native uses conservative swept world-brush AABB overlap and posed mesh bounds rather than the original continuous trace and model bounds; moving objects and curved patches are omitted. Armor rotation is an approximation based on observed behavior, not a recovered animation evaluator. No original runtime comparison has been performed."
+      "notes": "Original traces the item's bounds downward 2000 units with mask 0x103, preserving the origin on start-solid or no hit; the post-spawn callback skips this when spawnflags include 0x1000. Native uses conservative swept world-brush AABB overlap and posed mesh bounds rather than the original continuous trace and model bounds; moving objects and curved patches are omitted. Armor and weapon rotation are approximations based on reported behavior, not a recovered animation evaluator; ammo and health remain stationary. No original runtime comparison has been performed."
     },
     "0x5ef0": {
       "implementation": "candidate",
