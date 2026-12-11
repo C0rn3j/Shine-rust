@@ -876,17 +876,20 @@ impl MovementSettings {
     }
 }
 
-// Flat, dry-ground subset of PlayerApplyMovementFriction (0x1011f9f0).
-fn apply_ground_friction(velocity: &mut [f32; 3], settings: MovementSettings, dt: f32) {
-    let speed = velocity[0].hypot(velocity[1]);
+// Dry, ordinary-ground subset of PlayerApplyMovementFriction (0x1011f9f0).
+fn apply_ground_friction(velocity: &mut [f32; 3], normal: [f32; 3], settings: MovementSettings, dt: f32) {
+    let normal_speed = (0..3).map(|i| velocity[i] * normal[i]).sum::<f32>();
+    let normal_velocity = normal.map(|v| v * normal_speed);
+    let tangent: [f32; 3] = std::array::from_fn(|i| velocity[i] - normal_velocity[i]);
+    let speed = tangent.iter().map(|v| v * v).sum::<f32>().sqrt();
     if speed < 1.0 {
-        velocity[0] = 0.0;
-        velocity[1] = 0.0;
+        *velocity = normal_velocity;
         return;
     }
-    let scale = (speed - speed.max(settings.stop_speed) * dt * settings.friction).max(0.0) / speed;
-    velocity[0] *= scale;
-    velocity[1] *= scale;
+    let total_speed = velocity.iter().map(|v| v * v).sum::<f32>().sqrt();
+    let control = if speed < settings.stop_speed { settings.stop_speed } else { total_speed };
+    let scale = (speed - control * dt * settings.friction).max(0.0) / speed;
+    *velocity = std::array::from_fn(|i| normal_velocity[i] + tangent[i] * scale);
 }
 
 // The original caps the component along the wish direction, not total speed.
@@ -2913,7 +2916,11 @@ impl LoadedMap {
                 *on_ground = false;
             }
             if *on_ground {
-                apply_ground_friction(velocity, self.movement, dt);
+                let below = [feet[0], feet[1], feet[2] - 0.25];
+                let normal = self.trace_player_box(*feet, below).ok()
+                    .filter(|hit| !hit.all_solid && hit.fraction < 1.0 && hit.normal[2] >= 0.7)
+                    .map_or([0.0, 0.0, 1.0], |hit| hit.normal);
+                apply_ground_friction(velocity, normal, self.movement, dt);
             }
             let (speed, acceleration) = if *on_ground {
                 (self.movement.player_speed.min(self.movement.max_speed), self.movement.acceleration)
@@ -4107,7 +4114,7 @@ mod tests {
     fn movement_friction_and_acceleration_preserve_strafe_momentum() {
         let settings = MovementSettings::from_worldspawn(&[]);
         let mut velocity = [320.0, 0.0, 0.0];
-        apply_ground_friction(&mut velocity, settings, 0.1);
+        apply_ground_friction(&mut velocity, [0.0, 0.0, 1.0], settings, 0.1);
         assert!((velocity[0] - 128.0).abs() < 0.001);
         accelerate_horizontal(&mut velocity, [0.0, 1.0], 320.0, 2.0, 0.1);
         assert!((velocity[1] - 64.0).abs() < 0.001);
@@ -4116,6 +4123,23 @@ mod tests {
         assert!(airborne[0].hypot(airborne[1]) > 320.0);
         accelerate_horizontal(&mut airborne, [1.0, 0.0], 320.0, 2.0, 0.1);
         assert_eq!(airborne[0], 320.0);
+    }
+
+    #[test]
+    fn ground_friction_scales_slope_tangent_but_preserves_normal_velocity() {
+        let settings = MovementSettings::from_worldspawn(&[]);
+        let normal = [-0.6, 0.0, 0.8];
+        let mut velocity = [68.0, 0.0, 76.0]; // tangent [80, 0, 60] plus 20 along normal
+        let total_speed = (68.0_f32.powi(2) + 76.0_f32.powi(2)).sqrt();
+        let expected_tangent = 100.0 - total_speed * 0.1 * settings.friction;
+        apply_ground_friction(&mut velocity, normal, settings, 0.1);
+        let along_normal = velocity[0] * normal[0] + velocity[2] * normal[2];
+        assert!((along_normal - 20.0).abs() < 0.001, "{velocity:?}");
+        assert!((velocity[0] - (-12.0 + expected_tangent * 0.8)).abs() < 0.001);
+        assert!((velocity[2] - (16.0 + expected_tangent * 0.6)).abs() < 0.001);
+        let mut slow = [-11.6, 0.0, 16.3];
+        apply_ground_friction(&mut slow, normal, settings, 0.1);
+        assert!((slow[0] + 12.0).abs() < 0.001 && (slow[2] - 16.0).abs() < 0.001);
     }
 
     #[test]

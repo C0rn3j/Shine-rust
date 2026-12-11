@@ -85,9 +85,10 @@ The original executable has not been run as an oracle for these findings.
   `pl_maxairspeed`, subtracts velocity projected onto the wish direction, and
   adds at most `pl_AirAccelerate * frame_time * wish_speed` along it. This
   caps the directional component, not total horizontal speed.
-* `PlayerApplyMovementFriction` (`1011f9f0`) applies speed-dependent friction,
-  using `pl_StopSpeed` at low speed. The original additionally accounts for
-  ground planes, water and flight.
+* `PlayerApplyMovementFriction` (`1011f9f0`) separates ground-normal and
+  tangent velocity, applying speed-dependent friction to the tangent while
+  preserving the normal component. It uses `pl_StopSpeed` at low tangent
+  speed and also accounts for water, flight and surface flags.
 * `PlayerTryGroundJump` (`101204d0`) adds `pl_jump_speed` to vertical velocity
   and latches the jump until the input is released. The default is 300.
 * `PlayerSlideMoveWithGravity` (`1011eb00`) integrates airborne displacement
@@ -107,7 +108,7 @@ The original executable has not been run as an oracle for these findings.
   not modeled by the native preview.
 
 The `ShineNative` preview reads initial worldspawn gravity and movement
-variables, uses flat-ground friction, directional air acceleration and
+variables, uses dry-ground tangent friction, directional air acceleration and
 held-space repeat jumping (a deliberate native usability choice, not a claim
 of original input parity). Live collision now uses the candidate swept multi-plane slide and
 step path, with a sampled axis-separated fallback when traces fail or the
@@ -130,7 +131,9 @@ against the original runtime.
 traces and simple swept convex brushes. Live movement inherits the slide and
 trace limitations.
 Walkable-ground velocity now receives the speed-preserving slope projection
-before the native sweep. Ground-relative wish direction, slope friction and
+before the native sweep. Dry-ground friction uses a short trace for its slope
+normal, falling back to flat ground on a failed or unsuitable trace.
+Ground-relative wish direction, water and surface friction and
 the original ground-state transitions remain incomplete.
 Gravity triggers now apply the recovered additive velocity correction after
 the native movement step, using initial world gravity and AABB overlap. This

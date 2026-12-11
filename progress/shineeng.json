@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x11f9f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::apply_ground_friction", "src/frontend/map_view.rs::step_player"],
+      "evidence": ["src/frontend/map_view.rs::ground_friction_scales_slope_tangent_but_preserves_normal_velocity", "src/frontend/map_view.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
+      "notes": "Dry-ground candidate separates ground-normal and tangent velocity and scales the tangent. Native ground normals come from approximate traces; surface flags, water, flight and runtime parity remain unverified."
+    },
     "0x121200": {
       "implementation": "candidate",
       "verification": "unverified",
