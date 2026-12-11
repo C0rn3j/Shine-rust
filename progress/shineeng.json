@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x55f00": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::load_slv_map", "src/frontend/map_view.rs::worldspawn_gravity"],
+      "evidence": ["src/frontend/map_view.rs::worldspawn_gravity_uses_map_value_and_default", "src/frontend/map_view.rs::shipped_worldspawn_gravity_values"],
+      "notes": "ServerSpawnMap resets sv_gravity to 800 before loading entities. The native preview reads the initial worldspawn value, including Leonova 170 and Enter 800, but does not implement full server initialization, cvar changes or gravity triggers. Movement integration remains approximate and has not been compared against the original runtime."
+    },
     "0x646a0": {
       "implementation": "candidate",
       "verification": "unverified",

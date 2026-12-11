@@ -609,6 +609,8 @@ fn held_weapon_triangles(
 
 pub struct LoadedMap {
     pub name: String,
+    /// Worldspawn's initial sv_gravity; dynamic cvar and gravity triggers are not yet modeled.
+    pub gravity: f32,
     surfaces: Vec<LoadedSurface>,
     sky: Option<SkyPreview>,
     owned_textures: Vec<u32>,
@@ -818,6 +820,15 @@ fn parse_entities(text: &str) -> Vec<ParsedEntity<'_>> {
         }
     }
     out
+}
+
+fn worldspawn_gravity(entities: &[ParsedEntity<'_>]) -> f32 {
+    entities.iter()
+        .find(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("worldspawn")))
+        .and_then(|e| e.get("sv_gravity"))
+        .and_then(|s| s.trim().parse::<f32>().ok())
+        .filter(|value| value.is_finite())
+        .unwrap_or(800.0)
 }
 
 fn resolve_entity_bounds(
@@ -1869,6 +1880,7 @@ where
     let patch_collision = world_patch_collision(&lit.geometry, &collision, first_node, &metadata.submodels);
     let mut map = LoadedMap {
         name: display_name,
+        gravity: worldspawn_gravity(&entities),
         surface_count: surfaces.len(),
         surfaces,
         sky,
@@ -2580,7 +2592,7 @@ impl LoadedMap {
                 velocity[2] = 280.0;
                 *on_ground = false;
             }
-            velocity[2] = (velocity[2] - 800.0 * dt).max(-1200.0);
+            velocity[2] = (velocity[2] - self.gravity * dt).max(-1200.0);
         }
 
         const STEP_HEIGHT: f32 = 18.0;
@@ -3497,6 +3509,27 @@ mod tests {
         assert_eq!(map.choose_spawn(true, Some(b"1"), &[]), point(400.0));
         assert_eq!(map.choose_spawn(true, Some(b"2"), &[[500.0, 0.0, 0.0]]), point(600.0));
         assert_eq!(map.choose_spawn(true, Some(b"2"), &[[500.0, 0.0, 0.0], [600.0, 0.0, 0.0]]), point(500.0));
+    }
+
+    #[test]
+    fn worldspawn_gravity_uses_map_value_and_default() {
+        let text = r#"{ "classname" "trigger_gravity" "sv_gravity" "12" }
+                      { "SV_GRAVITY" "170" "classname" "WorldSpawn" }"#;
+        assert_eq!(worldspawn_gravity(&parse_entities(text)), 170.0);
+        assert_eq!(worldspawn_gravity(&parse_entities(r#"{ "classname" "worldspawn" }"#)), 800.0);
+        assert_eq!(worldspawn_gravity(&parse_entities(r#"{ "classname" "worldspawn" "sv_gravity" "NaN" }"#)), 800.0);
+    }
+
+    #[test]
+    fn shipped_worldspawn_gravity_values() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let maps = Path::new(&dir).join("Maps");
+        for (name, expected) in [("leonova", 170.0), ("enter", 800.0)] {
+            let path = find_map_file_ci(&maps, name).unwrap();
+            let metadata = SlvMetadata::parse(&std::fs::read(path).unwrap()).unwrap();
+            let text = String::from_utf8_lossy(&metadata.objects);
+            assert_eq!(worldspawn_gravity(&parse_entities(&text)), expected);
+        }
     }
 
     #[test]
