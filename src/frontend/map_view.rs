@@ -479,6 +479,7 @@ pub struct LoadedMap {
     pub spawn_pos: [f32; 3],
     pub spawn_yaw: f32,
     pub bot_spawns: Vec<([f32; 3], f32)>,
+    team_spawns: [Vec<([f32; 3], f32)>; 2],
     bot_patrol_graph: Vec<crate::engine::bot_logic::PatrolPoint>,
     pub surface_count: usize,
     pub triangle_count: usize,
@@ -1494,7 +1495,8 @@ where
     let (raw_spawn, spawn_yaw) = parse_spawn_point(&metadata.objects)
         .unwrap_or((fallback_pos, 0.0));
     let object_text = String::from_utf8_lossy(&metadata.objects);
-    let bot_spawns = parse_entities(&object_text).into_iter().filter_map(|ent| {
+    let entities = parse_entities(&object_text);
+    let bot_spawns = entities.iter().filter_map(|ent| {
         let classname = ent.get("classname")?;
         if !classname.eq_ignore_ascii_case("info_player_deathmatch")
             && !classname.eq_ignore_ascii_case("info_player_start") { return None; }
@@ -1503,6 +1505,16 @@ where
             .filter(|a| a.is_finite()).unwrap_or(0.0);
         Some((position, angle))
     }).collect();
+    let team_spawns: [Vec<([f32; 3], f32)>; 2] = std::array::from_fn(|team| {
+        let wanted = format!("info_player_team{}", team + 1);
+        entities.iter().filter_map(|ent| {
+            if !ent.get("classname")?.eq_ignore_ascii_case(&wanted) { return None; }
+            let position = ent.get("origin").and_then(parse_vec3)?;
+            let yaw = ent.get("angle").and_then(|a| a.parse::<f32>().ok())
+                .filter(|a| a.is_finite()).unwrap_or(0.0);
+            Some((position, yaw))
+        }).collect()
+    });
     let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
 
     let mut pickup_models: Vec<LoadedPickupModel> = Vec::new();
@@ -1632,6 +1644,7 @@ where
         spawn_pos: raw_spawn,
         spawn_yaw,
         bot_spawns,
+        team_spawns,
         bot_patrol_graph: Vec::new(),
         triangle_count,
         jumppads,
@@ -1650,6 +1663,8 @@ where
     };
     map.spawn_pos = map.resolve_spawn_feet(raw_spawn);
     map.bot_spawns = map.bot_spawns.iter().map(|&(p, yaw)| (map.resolve_spawn_feet(p), yaw)).collect();
+    map.team_spawns = std::array::from_fn(|team| map.team_spawns[team].iter()
+        .map(|&(p, yaw)| (map.resolve_spawn_feet(p), yaw)).collect());
     map.teleports = teleports
         .into_iter()
         .map(|mut tp| {
@@ -1661,6 +1676,13 @@ where
 }
 
 impl LoadedMap {
+    /// Native preview assumes the local player is blue (team 1).
+    pub fn select_blue_team_spawn(&mut self) {
+        if let Some(&(position, yaw)) = self.team_spawns[0].first() {
+            self.spawn_pos = position;
+            self.spawn_yaw = yaw;
+        }
+    }
     /// Keep moving-brush collision in the same scene-clock pose as rendering.
     pub fn set_rotator_time(&mut self, time: f32) {
         if time.is_finite() && time >= 0.0 { self.rotator_time = time; }
@@ -1723,6 +1745,7 @@ impl LoadedMap {
         &mut self,
         data: &Path,
         roster: &[crate::engine::bot_logic::BotRosterEntry],
+        team_game: bool,
         mut upload_texture: F,
     ) -> Vec<String>
     where F: FnMut(&[u8]) -> Option<u32> {
@@ -1735,6 +1758,9 @@ impl LoadedMap {
             .unwrap_or_default();
         let scripts = EffectorScriptIndex::scan_directory(data).ok();
         let mut spawns = self.bot_spawns.clone();
+        if team_game {
+            spawns.extend(self.team_spawns.iter().flatten().copied());
+        }
         spawns.retain(|(p, _)| (0..3).map(|i| (p[i] - self.spawn_pos[i]).powi(2)).sum::<f32>() > 32.0 * 32.0);
         spawns.sort_by(|a, b| {
             let distance = |p: [f32; 3]| (0..3).map(|i| (p[i] - self.spawn_pos[i]).powi(2)).sum::<f32>();
@@ -1747,8 +1773,17 @@ impl LoadedMap {
             }
         }
         let mut warnings = Vec::new();
+        let mut used = Vec::new();
         for (index, entry) in roster.iter().enumerate() {
-            let Some(&(feet, yaw)) = distinct.get(index) else {
+            let preferred = if team_game {
+                match entry.option(b"t") { Some(b"1") => Some(0), Some(b"2") => Some(1), _ => None }
+            } else { None };
+            let available = |p: &[f32; 3]| used.iter().all(|other: &[f32; 3]|
+                (0..3).map(|i| (p[i] - other[i]).powi(2)).sum::<f32>() > 32.0 * 32.0);
+            let spawn = preferred.and_then(|team| self.team_spawns[team].iter()
+                .find(|(p, _)| available(p) && (0..3).map(|i| (p[i] - self.spawn_pos[i]).powi(2)).sum::<f32>() > 32.0 * 32.0))
+                .or_else(|| distinct.iter().find(|(p, _)| available(p)));
+            let Some(&(feet, yaw)) = spawn else {
                 warnings.push(format!("No distinct spawn for bot {}", String::from_utf8_lossy(&entry.logic)));
                 continue;
             };
@@ -1787,6 +1822,7 @@ impl LoadedMap {
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
                 respawn_button_state: 0 });
+            used.push(feet);
         }
         warnings
     }
@@ -2821,6 +2857,20 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn ctf_maps_provide_team_spawns_and_create_bots() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+        assert!(!map.team_spawns[0].is_empty() && !map.team_spawns[1].is_empty());
+        map.select_blue_team_spawn();
+        let bots = [
+            crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
+            crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Ron n=Ron").unwrap(),
+        ];
+        let warnings = map.spawn_bot_previews(data, &bots, true, |_| None);
+        assert_eq!(map.bots.len(), 2, "{warnings:?}");
+    }
     use super::*;
 
     #[test]
@@ -2837,7 +2887,7 @@ mod tests {
         let data = Path::new(&dir);
         let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
         let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
-        map.spawn_bot_previews(data, &entries, |_| None);
+        map.spawn_bot_previews(data, &entries, false, |_| None);
         let mut bot = map.bots.pop().expect("shipped bot");
         let origin = bot.feet;
         let bounds_min = origin.map(|x| x - 100.0);
@@ -2878,7 +2928,7 @@ mod tests {
             b"Mario t=1 s=9 m=lr300 n=Instructor c=1".as_slice(),
             b"Baster t=2 s=0 m=Fatman n=Fatman c=2".as_slice(),
         ].map(|s| crate::engine::bot_logic::BotRosterEntry::parse(s).unwrap());
-        let warnings = map.spawn_bot_previews(data, &entries, |_| None);
+        let warnings = map.spawn_bot_previews(data, &entries, true, |_| None);
         assert_eq!(map.bots.len(), 2, "{warnings:?}; spawns: {:?}", map.bot_spawns);
         assert_eq!(map.bot_patrol_graph.len(), 551);
         assert_ne!(map.bots[0].feet, map.bots[1].feet);

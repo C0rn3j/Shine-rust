@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x48aa0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::load_slv_map", "src/frontend/map_view.rs::select_blue_team_spawn", "src/frontend/map_view.rs::spawn_bot_previews"],
+      "evidence": ["src/frontend/map_view.rs::ctf_maps_provide_team_spawns_and_create_bots"],
+      "notes": "Native preview parses team 1 and team 2 spawn entities and prefers team-matching distinct positions. It assumes the player is team 1; original spawn selection and fallback behavior are not modeled."
+    },
     "0x71620": {
       "implementation": "candidate",
       "verification": "unverified",

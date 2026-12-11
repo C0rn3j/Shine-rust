@@ -2566,7 +2566,9 @@ impl Sdl3Window {
                     self.push_console_line("Some mission bot entries could not be parsed".to_string());
                 }
                 if let Some(data) = data_dir.as_deref() {
-                    let warnings = loaded.spawn_bot_previews(data, &roster, |tex_name| {
+                    let team_game = task_type.eq_ignore_ascii_case("Team") || task_type.eq_ignore_ascii_case("CTF");
+                    if team_game { loaded.select_blue_team_spawn(); }
+                    let warnings = loaded.spawn_bot_previews(data, &roster, team_game, |tex_name| {
                         tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id)
                     });
                     for warning in warnings { self.push_console_line(warning); }
