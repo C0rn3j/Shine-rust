@@ -1,7 +1,7 @@
 //! Collision-grid subdivision recovered from RendOGL 0x20034c20/0x20032d10.
 //!
-//! This is only the grid preparation stage, not facet generation or tracing.
-//! The caller must not treat this as a complete patch collision implementation.
+//! Includes approximate triangle facets, bevel candidates and tracing. The
+//! caller must not treat this as a complete patch collision implementation.
 
 const MAX_GRID: usize = 129;
 const FLATNESS: f32 = 16.0;
@@ -37,7 +37,8 @@ pub struct Facet {
 }
 
 /// Approximate facets built from the recovered collision grid. The original
-/// merges coplanar quads and adds bevel planes; this preview does neither.
+/// merges coplanar quads and constructs bevels from clipped windings; this
+/// preview uses triangle windings and candidate bevels.
 pub struct PatchCollision {
     pub min: [f32; 3],
     pub max: [f32; 3],
@@ -92,6 +93,50 @@ impl PatchCollision {
                         result.planes.push(ClipPlane { normal: edge_normal, distance });
                         borders.push((index, interior));
                     }
+                    // Add the axial and edge/axis bevel candidates described
+                    // by AddPatchFacetBevelPlanes. Our winding is the input
+                    // triangle, not the original clipped/merged winding.
+                    let mut add_bevel = |plane: ClipPlane| {
+                        let same = |other: ClipPlane| {
+                            let d = dot(plane.normal, other.normal);
+                            (d > 0.9999 && (plane.distance - other.distance).abs() < 0.1)
+                                || (d < -0.9999 && (plane.distance + other.distance).abs() < 0.1)
+                        };
+                        if same(result.planes[surface]) || borders.iter().any(|&(i, _)| same(result.planes[i])) {
+                            return;
+                        }
+                        let index = result.planes.len();
+                        result.planes.push(plane);
+                        borders.push((index, false));
+                    };
+                    for axis in 0..3 {
+                        for sign in [-1.0, 1.0] {
+                            let mut normal = [0.0; 3];
+                            normal[axis] = sign;
+                            let distance = triangle.iter().map(|&p| dot(normal, p)).fold(f32::NEG_INFINITY, f32::max);
+                            add_bevel(ClipPlane { normal, distance });
+                        }
+                    }
+                    for (i, j) in [(0, 1), (1, 2), (2, 0)] {
+                        let edge = sub(triangle[i], triangle[j]);
+                        let len = dot(edge, edge).sqrt();
+                        if len < 0.5 { continue; }
+                        let edge = edge.map(|v| v / len);
+                        if edge.iter().any(|v| (v.abs() - 1.0).abs() < 0.0001) { continue; }
+                        for axis in 0..3 {
+                            for sign in [-1.0, 1.0] {
+                                let mut axial = [0.0; 3];
+                                axial[axis] = sign;
+                                let normal = cross(edge, axial);
+                                let length = dot(normal, normal).sqrt();
+                                if length < 0.5 { continue; }
+                                let normal = normal.map(|v| v / length);
+                                let distance = dot(normal, triangle[i]);
+                                if triangle.iter().any(|&p| dot(normal, p) - distance > 0.1) { continue; }
+                                add_bevel(ClipPlane { normal, distance });
+                            }
+                        }
+                    }
                     result.facets.push(Facet { surface, borders });
                 }
             }
@@ -104,8 +149,8 @@ impl PatchCollision {
             && box_overlaps_facets(&self.planes, &self.facets, min, max)
     }
 
-    /// Sweep against the preview's generated facets. The source facets omit
-    /// the DLL's bevel planes and merging, so this is not an exact DLL trace.
+    /// Sweep against preview facets. Their bevels and merging do not yet match
+    /// the DLL, so this is not an exact DLL trace.
     pub fn trace_box(&self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3])
         -> Option<PatchTrace>
     {
@@ -284,6 +329,32 @@ mod tests {
                 assert!((length - 1.0).abs() < 1e-5, "size={size}, normal={:?}", plane.normal);
             }
         }
+    }
+
+    #[test]
+    fn sloped_triangle_gets_axial_bevels_bounding_its_vertices() {
+        let grid = CollisionGrid {
+            points: vec![vec![[0., 0., 0.], [4., 0., 2.]],
+                         vec![[0., 4., 3.], [4., 4., 6.]]],
+            wraps: [false, false],
+        };
+        let patch = PatchCollision::from_grid(&grid).unwrap();
+        let facet = &patch.facets[0];
+        let triangle = [[0., 0., 0.], [0., 4., 3.], [4., 4., 6.]];
+        for axis in 0..3 {
+            for sign in [-1.0, 1.0] {
+                let expected = triangle.iter().map(|p| p[axis] * sign).fold(f32::NEG_INFINITY, f32::max);
+                assert!(facet.borders.iter().any(|&(i, inward)| {
+                    let plane = patch.planes[i];
+                    !inward && (plane.normal[axis] - sign).abs() < 1e-5
+                        && (0..3).filter(|&j| j != axis).all(|j| plane.normal[j].abs() < 1e-5)
+                        && (plane.distance - expected).abs() < 1e-5
+                }), "axis={axis}, sign={sign}");
+            }
+        }
+        assert!(facet.borders.iter().skip(3).any(|&(i, _)| {
+            patch.planes[i].normal.iter().filter(|v| v.abs() > 0.0001).count() >= 2
+        }), "expected a non-axial edge bevel");
     }
 
     #[test]

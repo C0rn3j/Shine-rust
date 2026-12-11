@@ -7,8 +7,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/patch_collision.rs::trace_box"],
-      "evidence": ["src/renderer/formats/patch_collision.rs::preview_patch_trace_clips_a_box_against_front_surface", "src/renderer/formats/patch_collision.rs::generated_facet_planes_have_unit_normals_at_different_scales"],
-      "notes": "Preview traces generated triangle facets against an expanded box using the recovered plane clip helper. Generated border normals are normalized so the fixed plane bias is independent of edge length. The generator does not reproduce original merging or bevels; cached tracing, exact flags, moving objects, and runtime parity remain unverified."
+      "evidence": ["src/renderer/formats/patch_collision.rs::preview_patch_trace_clips_a_box_against_front_surface", "src/renderer/formats/patch_collision.rs::generated_facet_planes_have_unit_normals_at_different_scales", "src/renderer/formats/patch_collision.rs::sloped_triangle_gets_axial_bevels_bounding_its_vertices"],
+      "notes": "Preview traces generated triangle facets against an expanded box using the recovered plane clip helper. Facets now have axial and edge/axis bevel candidates based on their triangle winding; the original merged/clipped windings, final back-plane, cached tracing, exact flags, moving objects, and runtime parity remain unverified."
     },
     "0x70250": {
       "implementation": "candidate",

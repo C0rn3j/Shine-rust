@@ -44,8 +44,11 @@ Static observations against the selected `Bin/` DLLs (SHA-256 identities in
   models this finite-input logic but has only synthetic tests.
 
 ShineNative uses the grid preparation and stationary overlap classifier for
-static world patches referenced by reachable BSP leaves. It constructs simple
-triangular facets, not the original merged facets and bevels. Special
+static world patches referenced by reachable BSP leaves. It constructs
+triangular facets, not the original merged facets. The preview adds axial
+bounding planes and edge/axis bevel candidates using the triangle itself as
+the winding; the original first clips a winding against facet borders, and
+its final back-plane and plane deduplication rules are not fully reproduced. Special
 material-flag-4 elements and submodel surfaces are excluded pending recovery;
 triangle border normals are normalized, consistent with the unit normals
 constructed by `FindOrAddPatchPlaneFromTriangle` (`200345f0`). This makes the
@@ -54,5 +57,5 @@ border selection or bevel generation.
 movement uses existing discrete substeps, not the recovered swept trace helper.
 The map-specific workaround has been removed. No DLL or interactive equivalence
 is claimed. Further work: material-based element deletion, original facet
-construction including bevels, one-sided swept traces, DLL-oracle comparison
+construction including exact bevel windings, one-sided swept traces, DLL-oracle comparison
 and moving-submodel collision.

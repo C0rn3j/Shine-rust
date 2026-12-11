@@ -24,7 +24,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::trace_player_box"],
       "evidence": ["src/frontend/map_view.rs::shipped_enter_world_brush_trace_runs_at_spawn"],
-      "notes": "Combines preview world-brush, patch, translated-lift and rotated-brush traces. Rotated boxes use a conservative local AABB; patch bevels, all entity types and original surface rules are absent. Not integrated into player movement or validated against the original runtime."
+      "notes": "Combines preview world-brush, patch, translated-lift and rotated-brush traces. Rotated boxes use a conservative local AABB; patch bevels are approximate and not all entity types or original surface rules are represented. Not integrated into player movement or validated against the original runtime."
     },
     "0x12a360": {
       "implementation": "candidate",

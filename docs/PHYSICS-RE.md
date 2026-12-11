@@ -110,7 +110,7 @@ sample positions. Two-unit vertical sampling can still miss thinner geometry;
 this is a native robustness fix, not a reconstruction of the original step.
 Standalone swept world-brush and approximate patch traces are combined with
 translated lifts and conservative rotated-brush bounds in `trace_player_box`,
-but this combined preview trace is **not wired into movement**. Patch facet
+but this combined preview trace is **not wired into movement**. Exact patch facet
 bevels, exact rotating-box traces, gravity triggers, dynamic cvars, water,
 ladders and full input processing remain incomplete. The unit tests verify
 individual preview paths and shipped map data, not original runtime parity.

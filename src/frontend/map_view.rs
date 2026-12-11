@@ -2758,7 +2758,7 @@ impl LoadedMap {
     }
 
     /// Combined preview trace; rotating boxes are conservatively enclosed in
-    /// local space and generated patch facets omit the original bevels.
+    /// local space and generated patch facet bevels are approximate.
     fn trace_player_box(&self, start: [f32; 3], end: [f32; 3])
         -> Result<crate::renderer::formats::slv::BrushTrace, crate::renderer::formats::slv::SlvError>
     {
