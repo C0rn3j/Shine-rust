@@ -119,6 +119,7 @@ struct LoadedSurface {
     center: [f32; 3],
     overlay: Option<SurfaceOverlay>,
     tint: [f32; 4],
+    lava_animation: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -937,8 +938,7 @@ fn fallback_script_texture(tokens: &[String]) -> Option<(Vec<u8>, SurfaceBlend)>
     normalize_archive_texture_name(name.as_bytes()).map(|tex| (tex, blend_mode))
 }
 
-// Enter's LavaRed01. The palette procedure and coordinate modifiers are not
-// implemented; this preserves only its explicit fixed color and blend mode.
+// Only this exact script receives the lava preview, not unknown modifiers.
 fn lava_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, [f32; 4])> {
     let words: Vec<&str> = tokens.iter().map(String::as_str).collect();
     let ["shinemap", "(", "nolightmap", ")", "params", "(", "sort", "=", "water",
@@ -951,6 +951,22 @@ fn lava_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, [f32; 4])> {
         words.as_slice() else { return None };
     if !blend.split_whitespace().eq(["src_alpha", "one_minus_src_alpha"]) { return None; }
     Some((b"liquids/lava01".to_vec(), [1.0, 0.66, 0.05, 1.0]))
+}
+
+// Visual approximation of the script's turbulence and stretch. The original
+// waveform, phase and time units are not known; the palette procedure is absent.
+// Work on the existing UVs without changing their normalization.
+fn lava_preview_uv(uv: [f32; 2], position: [f32; 3], time: f32) -> [f32; 2] {
+    if !time.is_finite() || !uv.iter().chain(position.iter()).all(|v| v.is_finite()) {
+        return uv;
+    }
+    let phase = time.rem_euclid(1000.0) * std::f32::consts::TAU;
+    let stretch = 1.0 + 0.1 * (phase * 0.05).sin();
+    let wave = phase * 0.02;
+    [
+        (uv[0] - 0.5) * stretch + 0.5 + 0.2 * (position[1] / 128.0 + wave).sin(),
+        (uv[1] - 0.5) * stretch + 0.5 + 0.2 * (position[0] / 128.0 + wave).sin(),
+    ]
 }
 
 fn is_editor_utility_texture(name: &[u8]) -> bool {
@@ -1253,12 +1269,15 @@ where
     let mut overlays = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut tints = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut lava_animations = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
-        tints.push(scripts.as_ref().and_then(|index| {
+        let lava = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
-            lava_wall_preview(index.get(name)?).map(|(_, tint)| tint)
-        }).unwrap_or([1.0; 4]));
+            lava_wall_preview(index.get(name)?)
+        });
+        lava_animations.push(lava.is_some());
+        tints.push(lava.map(|(_, tint)| tint).unwrap_or([1.0; 4]));
         use_lightmaps.push(scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             recognized_wall_uses_lightmap(index.get(name)?)
@@ -1390,6 +1409,7 @@ where
             center,
             overlay: overlays.get(mesh.texture_info).copied().flatten(),
             tint: tints.get(mesh.texture_info).copied().unwrap_or([1.0; 4]),
+            lava_animation: lava_animations.get(mesh.texture_info).copied().unwrap_or(false),
             vertices: mesh.vertices,
             indices: mesh.indices,
             mover: parsed_lifts.iter().position(|(model, _)| {
@@ -2579,7 +2599,7 @@ impl LoadedMap {
                     }
                     glEnd();
                 } else {
-                    draw_surface_base(surf);
+                    draw_surface_animated_base(surf, time_sec);
                 }
                 glPopMatrix();
             }
@@ -2675,6 +2695,23 @@ unsafe fn draw_surface_base(surf: &LoadedSurface) {
         glVertex3f(v.position[0], v.position[1], v.position[2]);
     }
     glEnd();
+}
+
+unsafe fn draw_surface_animated_base(surf: &LoadedSurface, time: f32) {
+    if !surf.lava_animation {
+        unsafe { draw_surface_base(surf) };
+        return;
+    }
+    unsafe {
+        glBegin(GL_TRIANGLES);
+        for &idx in &surf.indices {
+            let v = &surf.vertices[idx as usize];
+            let uv = lava_preview_uv(v.texture_uv, v.position, time);
+            glTexCoord2f(uv[0], uv[1]);
+            glVertex3f(v.position[0], v.position[1], v.position[2]);
+        }
+        glEnd();
+    }
 }
 
 unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32) {
@@ -3199,6 +3236,18 @@ mod tests {
         let blend = changed.iter_mut().find(|t| t.as_str() == "src_alpha one_minus_src_alpha").unwrap();
         *blend = "one one".into();
         assert!(lava_wall_preview(&changed).is_none());
+    }
+
+    #[test]
+    fn lava_preview_uv_animates_and_handles_invalid_inputs() {
+        let uv = [0.25, 0.75];
+        let position = [128.0, 256.0, 0.0];
+        let first = lava_preview_uv(uv, position, 0.0);
+        assert_ne!(first, lava_preview_uv(uv, position, 5.0));
+        assert_ne!(first, lava_preview_uv(uv, [0.0; 3], 0.0));
+        assert_eq!(first, lava_preview_uv(uv, position, 1000.0));
+        assert_eq!(uv, lava_preview_uv(uv, position, f32::NAN));
+        assert_eq!(uv, lava_preview_uv(uv, [f32::INFINITY, 0.0, 0.0], 0.0));
     }
 
     #[test]
