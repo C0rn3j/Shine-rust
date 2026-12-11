@@ -425,6 +425,9 @@ pub struct BotActor {
     pub feet: [f32; 3],
     pub yaw: f32,
     pub health: i32,
+    pub armor: i32,
+    pub owned_weapons: [bool; 9],
+    pub ammo: [i32; 9],
     pub frags: i32,
     pub deaths: u32,
     pub respawn_timer: f32,
@@ -440,6 +443,30 @@ pub struct BotActor {
     jumppad_cooldown: f32,
     hurt_cooldown: f32,
     respawn_button_state: u8,
+}
+
+impl BotActor {
+    fn apply_combat_damage(&mut self, damage: i32) {
+        let absorbed = self.armor.min(damage / 2);
+        self.armor -= absorbed;
+        self.health = (self.health - (damage - absorbed)).max(0);
+    }
+
+    fn take_pickup(&mut self, kind: PickupKind) {
+        match kind {
+            PickupKind::Health { amount, overheal } =>
+                self.health = (self.health + amount).min(if overheal { 200 } else { 100 }),
+            PickupKind::Armor { amount, max_armor } =>
+                self.armor = (self.armor + amount).min(max_armor),
+            PickupKind::Weapon { weapon_idx, ammo_amount } if weapon_idx < 9 => {
+                self.owned_weapons[weapon_idx] = true;
+                self.ammo[weapon_idx] = self.ammo[weapon_idx].saturating_add(ammo_amount);
+            }
+            PickupKind::Ammo { weapon_idx, amount } if weapon_idx < 9 =>
+                self.ammo[weapon_idx] = self.ammo[weapon_idx].saturating_add(amount),
+            _ => {}
+        }
+    }
 }
 
 /// Intersect a normalized ray with a standing player's world-space bounds.
@@ -1918,7 +1945,9 @@ impl LoadedMap {
                     .and_then(|name| upload_texture(&name))).unwrap_or(0);
             if texture_id != 0 { self.owned_textures.push(texture_id); }
             self.bot_models.push(Some(LoadedPickupModel { mesh, texture_id }));
-            self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, frags: 0, deaths: 0,
+            self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, armor: 0,
+                owned_weapons: [true, false, false, false, false, false, false, false, false],
+                ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
@@ -1942,7 +1971,7 @@ impl LoadedMap {
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let (index, distance) = hit?;
         let bot = &mut self.bots[index];
-        bot.health = (bot.health - damage).max(0);
+        bot.apply_combat_damage(damage);
         if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
         Some(std::array::from_fn(|i| start[i] + dir[i] * distance))
     }
@@ -1961,7 +1990,7 @@ impl LoadedMap {
             }).collect();
         for (index, amount) in hits {
             let bot = &mut self.bots[index];
-            bot.health = (bot.health - amount).max(0);
+            bot.apply_combat_damage(amount);
             if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
         }
     }
@@ -2036,6 +2065,9 @@ impl LoadedMap {
                     snapshot[index].0 = bot.feet;
                     snapshot[index].1 = true;
                     bot.health = 100;
+                    bot.armor = 0;
+                    bot.owned_weapons = [true, false, false, false, false, false, false, false, false];
+                    bot.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];
                     bot.velocity = [0.0; 3];
                     bot.on_ground = false;
                     bot.fire_cooldown = 1.0;
@@ -2152,7 +2184,7 @@ impl LoadedMap {
         for (attacker, target, damage) in bot_damage {
             let bot = &mut bots[target];
             if bot.health > 0 && damage > 0 {
-                bot.health = (bot.health - damage).max(0);
+                bot.apply_combat_damage(damage);
                 if bot.health == 0 {
                     bot.respawn_timer = BOT_RESPAWN_DELAY;
                     bot.deaths = bot.deaths.saturating_add(1);
@@ -2471,18 +2503,20 @@ impl LoadedMap {
         dt: f32,
     ) -> Vec<PickupKind> {
         let mut collected = Vec::new();
+        let (mut player_health, mut player_armor) = (health, armor);
         for p in &mut self.pickups {
             if p.respawn_timer > 0.0 {
                 p.respawn_timer = (p.respawn_timer - dt).max(0.0);
                 continue;
             }
-            let dx = p.origin[0] - feet[0];
-            let dy = p.origin[1] - feet[1];
-            if dx * dx + dy * dy <= 34.0 * 34.0
-                && p.origin[2] >= feet[2] - 16.0
-                && p.origin[2] <= feet[2] + PLAYER_HEIGHT + 16.0
-            {
-                let can_take = match p.kind {
+            let overlaps = |feet: [f32; 3]| {
+                let dx = p.origin[0] - feet[0];
+                let dy = p.origin[1] - feet[1];
+                dx * dx + dy * dy <= 34.0 * 34.0
+                    && p.origin[2] >= feet[2] - 16.0
+                    && p.origin[2] <= feet[2] + PLAYER_HEIGHT + 16.0
+            };
+            let can_take = |health: i32, armor: i32| match p.kind {
                     PickupKind::Health { overheal, .. } => {
                         let cap = if overheal { 200 } else { 100 };
                         health < cap
@@ -2490,10 +2524,18 @@ impl LoadedMap {
                     PickupKind::Armor { max_armor, .. } => armor < max_armor,
                     PickupKind::Weapon { .. } | PickupKind::Ammo { .. } | PickupKind::Powerup => true,
                 };
-                if can_take {
-                    p.respawn_timer = 20.0;
-                    collected.push(p.kind);
+            if overlaps(feet) && can_take(player_health, player_armor) {
+                match p.kind {
+                    PickupKind::Health { amount, overheal } => player_health = (player_health + amount).min(if overheal { 200 } else { 100 }),
+                    PickupKind::Armor { amount, max_armor } => player_armor = (player_armor + amount).min(max_armor),
+                    _ => {}
                 }
+                p.respawn_timer = 20.0;
+                collected.push(p.kind);
+            } else if let Some(bot) = self.bots.iter_mut().find(|bot|
+                bot.health > 0 && overlaps(bot.feet) && can_take(bot.health, bot.armor)) {
+                bot.take_pickup(p.kind);
+                p.respawn_timer = 20.0;
             }
         }
         collected
@@ -2996,6 +3038,35 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn bots_collect_pickups_and_armor_absorbs_combat_damage() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+        map.spawn_bot_previews(data, &entries, false, |_| None);
+        let bot = &mut map.bots[0];
+        bot.feet = [100.0, 100.0, 0.0];
+        bot.health = 60;
+        let make = |kind| PickupItem { origin: [100.0, 100.0, 0.0], yaw: 0.0, kind,
+            model_index: 0, respawn_timer: 0.0, drop_to_floor: false };
+        map.pickups = vec![make(PickupKind::Health { amount: 25, overheal: false }),
+            make(PickupKind::Armor { amount: 50, max_armor: 100 }),
+            make(PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 }),
+            make(PickupKind::Ammo { weapon_idx: 2, amount: 5 })];
+        assert!(map.step_pickups([0.0; 3], 100, 0, 0.1).is_empty());
+        assert_eq!((map.bots[0].health, map.bots[0].armor), (85, 50));
+        assert!(map.bots[0].owned_weapons[2]);
+        assert_eq!(map.bots[0].ammo[2], 15);
+        assert!(map.pickups.iter().all(|p| p.respawn_timer == 20.0));
+        map.bots[0].apply_combat_damage(20);
+        assert_eq!((map.bots[0].health, map.bots[0].armor), (75, 40));
+        map.bots[0].health = 0;
+        map.pickups[0].respawn_timer = 0.0;
+        map.step_pickups([0.0; 3], 100, 0, 0.1);
+        assert_eq!(map.pickups[0].respawn_timer, 0.0);
+    }
+
     #[test]
     fn player_team_materials_preserve_default_outside_team_games() {
         let mut scripts = EffectorScriptIndex::default();
