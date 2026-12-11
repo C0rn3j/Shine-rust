@@ -301,6 +301,13 @@ pub struct HurtTrigger {
     pub interval: f32,
 }
 
+#[derive(Clone, Debug)]
+struct GravityTrigger {
+    bounds_min: [f32; 3],
+    bounds_max: [f32; 3],
+    gravity: f32,
+}
+
 /// Preview of moving func_door brushes.
 /// Timing and obstruction handling are approximations, not an engine port.
 #[derive(Clone, Debug)]
@@ -609,7 +616,7 @@ fn held_weapon_triangles(
 
 pub struct LoadedMap {
     pub name: String,
-    /// Worldspawn's initial sv_gravity; dynamic cvar and gravity triggers are not yet modeled.
+    /// Worldspawn's initial sv_gravity; dynamic cvar changes are not yet modeled.
     pub gravity: f32,
     movement: MovementSettings,
     surfaces: Vec<LoadedSurface>,
@@ -631,6 +638,7 @@ pub struct LoadedMap {
     pub jumppads: Vec<JumpPadTrigger>,
     pub teleports: Vec<TeleportTrigger>,
     pub hurts: Vec<HurtTrigger>,
+    gravity_triggers: Vec<GravityTrigger>,
     lifts: Vec<Lift>,
     rotators: Vec<RotatingBrush>,
     rotator_time: f32,
@@ -1162,6 +1170,29 @@ fn parse_rotator_triggers(objects: &[u8], submodels: &[crate::renderer::formats:
         let (bounds_min, bounds_max) = resolve_entity_bounds(trigger, submodels)?;
         Some(RotatorTrigger { bounds_min, bounds_max, targets, inside: false })
     }).collect()
+}
+
+fn parse_gravity_triggers(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel]) -> Vec<GravityTrigger> {
+    let text = String::from_utf8_lossy(objects);
+    parse_entities(&text).iter().filter_map(|ent| {
+        if !ent.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_gravity")) {
+            return None;
+        }
+        let (bounds_min, bounds_max) = resolve_entity_bounds(ent, submodels)?;
+        let gravity = ent.get("gravity").and_then(|v| v.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v != 0.0).unwrap_or(400.0);
+        Some(GravityTrigger { bounds_min, bounds_max, gravity })
+    }).collect()
+}
+
+fn gravity_trigger_velocity_delta(
+    triggers: &[GravityTrigger], feet: [f32; 3], world_gravity: f32, dt: f32,
+) -> f32 {
+    let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
+    let max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT];
+    triggers.iter().filter(|t| (0..3).all(|i|
+        min[i] <= t.bounds_max[i] && max[i] >= t.bounds_min[i]))
+        .map(|t| (world_gravity - t.gravity) * dt).sum()
 }
 
 fn parse_map_triggers(
@@ -1969,6 +2000,7 @@ where
     let ctf_bases = flag_origin("team_CTF_blueflag").zip(flag_origin("team_CTF_redflag"))
         .map(|(blue, red)| [blue, red]);
     let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
+    let gravity_triggers = parse_gravity_triggers(&metadata.objects, &metadata.submodels);
 
     let mut pickup_models: Vec<LoadedPickupModel> = Vec::new();
     let mut pickup_model_cache: HashMap<&'static str, usize> = HashMap::new();
@@ -2112,6 +2144,7 @@ where
         jumppads,
         teleports: Vec::new(),
         hurts,
+        gravity_triggers,
         lifts: parsed_lifts.into_iter().map(|(_, lift)| lift).collect(),
         rotators: parsed_rotators.into_iter().map(|(_, rotator)| rotator).collect(),
         rotator_time: 0.0,
@@ -2879,6 +2912,7 @@ impl LoadedMap {
             let separating = swept_velocity[2] > 0.0 &&
                 (0..3).map(|i| swept_velocity[i] * ground.normal[i]).sum::<f32>() > 10.0;
             *on_ground = !on_ladder && ground.fraction < 1.0 && ground.normal[2] >= 0.7 && !separating;
+            velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
             return;
         }
 
@@ -2939,6 +2973,7 @@ impl LoadedMap {
         } else {
             velocity[2] = 0.0;
         }
+        velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
     }
 
     pub fn step_pickups(
@@ -3565,6 +3600,41 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn gravity_trigger_uses_original_default_and_additive_touch_correction() {
+        let objects = br#"
+          { "classname" "trigger_gravity" "origin" "0 0 0" "gravity" "170" }
+          { "classname" "trigger_gravity" "origin" "0 0 0" "gravity" "0" }
+          { "classname" "trigger_gravity" "origin" "1000 0 0" "gravity" "300" }
+        "#;
+        let triggers = super::parse_gravity_triggers(objects, &[]);
+        assert_eq!(triggers.len(), 3);
+        assert_eq!(triggers[1].gravity, 400.0);
+        let delta = super::gravity_trigger_velocity_delta(&triggers, [0.0; 3], 800.0, 0.1);
+        assert!((delta - 103.0).abs() < 0.001);
+        assert_eq!(super::gravity_trigger_velocity_delta(&triggers, [500.0, 0.0, 0.0], 800.0, 0.1), 0.0);
+    }
+
+    #[test]
+    fn gravity_trigger_modifies_live_player_velocity_after_movement() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() { return; }
+        let mut map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+        let mut feet = map.spawn_pos;
+        let mut velocity = [0.0; 3];
+        let mut grounded = false;
+        let mut baseline_feet = feet;
+        let mut baseline_velocity = velocity;
+        let mut baseline_grounded = grounded;
+        map.step_player(&mut baseline_feet, &mut baseline_velocity, &mut baseline_grounded, [0.0; 2], false, false, 0.0, 0.01);
+        map.gravity_triggers.push(super::GravityTrigger {
+            bounds_min: [-100000.0; 3], bounds_max: [100000.0; 3], gravity: 170.0,
+        });
+        map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, 0.01);
+        assert_eq!(feet, baseline_feet);
+        assert!((velocity[2] - baseline_velocity[2] - (map.gravity - 170.0) * 0.01).abs() < 0.001);
+    }
+
     #[test]
     fn step_slide_candidate_climbs_swept_brush() {
         use crate::renderer::formats::slv::{BrushTrace, Plane, trace_convex_brush};

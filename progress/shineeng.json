@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x14bb70": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::parse_gravity_triggers", "src/frontend/map_view.rs::gravity_trigger_velocity_delta", "src/frontend/map_view.rs::step_player"],
+      "evidence": ["src/frontend/map_view.rs::gravity_trigger_uses_original_default_and_additive_touch_correction", "src/frontend/map_view.rs::gravity_trigger_modifies_live_player_velocity_after_movement"],
+      "notes": "Native player preview applies the recovered post-movement velocity correction for overlapping gravity trigger bounding boxes, defaulting zero or missing gravity to 400. Assumes triggers active; exact volume shape, activation, entity filtering, dynamic cvars, timing and original runtime parity remain unverified."
+    },
     "0x11f300": {
       "implementation": "candidate",
       "verification": "unverified",

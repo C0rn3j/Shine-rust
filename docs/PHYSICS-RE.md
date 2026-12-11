@@ -73,10 +73,12 @@ The original executable has not been run as an oracle for these findings.
   `leonova.slv` and 800 for `enter.SLV`.
 * A separate `trigger_gravity` has a `gravity` field, defaulting to 400
   when zero (`1014bb10`). Its inferred touch callback (`1014bb70`) filters
-  entity types, sets a flag, and adds a time-scaled term based on the trigger
-  value to a touched object's field at +0x30; it is not established to simply
-  replace `sv_gravity`. Its toggle callback is at `1014bbd0`. The touched
-  field, global scale, timing, and player interaction need further recovery.
+  entity types, sets a flag, and adds `(sv_gravity - trigger_gravity)` times
+  the server frame duration to the touched object's vertical velocity.
+  `ServerProcessClientMoveCommand` (`1004d940`) copies that velocity to and
+  from player state and dispatches trigger touches after movement. Its toggle
+  callback is at `1014bbd0`. Exact tick ordering and entity filtering still
+  require runtime verification.
 * `PlayerAccelerateAirVelocity` (`10123a90`) limits wish speed by
   `pl_maxairspeed`, subtracts velocity projected onto the wish direction, and
   adds at most `pl_AirAccelerate * frame_time * wish_speed` along it. This
@@ -112,7 +114,7 @@ this is a native robustness fix, not a reconstruction of the original step.
 Standalone swept world-brush and approximate patch traces are combined with
 translated lifts and conservative rotated-brush bounds in `trace_player_box`,
 which is now used by live movement. Exact patch facet
-bevels, exact rotating-box traces, gravity triggers, dynamic cvars, water,
+bevels, exact rotating-box traces, dynamic cvars, water,
 ladders and full input processing remain incomplete. The unit tests verify
 individual preview paths and shipped map data, not original runtime parity.
 `slide_move_candidate` implements a trace-callback-based multi-plane candidate
@@ -122,3 +124,8 @@ against the original runtime.
 `step_slide_candidate` adds the slide-first step retry, tested with scripted
 traces and simple swept convex brushes. Live movement inherits the slide and
 trace limitations.
+Gravity triggers now apply the recovered additive velocity correction after
+the native movement step, using initial world gravity and AABB overlap. This
+is a preview: it assumes triggers are active, uses submodel bounds rather than
+the exact volume, does not support activation/toggling or dynamic cvars, and
+has not been compared against the original runtime.
