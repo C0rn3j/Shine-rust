@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x11f300": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::step_slide_candidate"],
+      "evidence": ["src/frontend/map_view.rs::step_slide_candidate_retries_from_raised_origin", "src/frontend/map_view.rs::step_slide_candidate_does_not_step_upward_without_ground", "src/frontend/map_view.rs::step_slide_candidate_climbs_swept_brush"],
+      "notes": "Standalone candidate for the original slide-first, raised-position and downward-trace retry, including all-solid fallback. Synthetic scripted and convex-brush tests only; uses incomplete slide and trace candidates, is not wired into gameplay, and is not DLL-oracle verified."
+    },
     "0x11eb00": {
       "implementation": "candidate",
       "verification": "unverified",

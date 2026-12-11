@@ -969,6 +969,58 @@ fn slide_move_candidate(
     blocked
 }
 
+// Candidate transcription of PlayerStepSlideMove (1011f300), including its
+// point-at-raised-position test and all-solid fallback. Trace validity and
+// collision callbacks remain the caller's responsibility.
+#[allow(dead_code)]
+fn step_slide_candidate(
+    position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
+    ground_plane: Option<[f32; 3]>,
+    mut trace: impl FnMut([f32; 3], [f32; 3]) -> crate::renderer::formats::slv::BrushTrace,
+) {
+    let start = *position;
+    let original_velocity = *velocity;
+    if !slide_move_candidate(position, velocity, dt, gravity, ground_plane, &mut trace) {
+        return;
+    }
+    let down = [start[0], start[1], start[2] - 18.0];
+    let ground = trace(start, down);
+    if velocity[2] > 0.0 && (ground.fraction == 1.0 || ground.normal[2] < 0.7) {
+        return;
+    }
+    let raised = [start[0], start[1], start[2] + 18.0];
+    if trace(raised, raised).all_solid { return; }
+    let unstepped = *position;
+    *position = raised;
+    *velocity = original_velocity;
+    slide_move_candidate(position, velocity, dt, gravity, ground_plane, &mut trace);
+    let down = [position[0], position[1], position[2] - 18.0];
+    let mut hit = trace(*position, down);
+    if hit.all_solid {
+        let distance = (0..3).map(|i| (position[i] - raised[i]).powi(2)).sum::<f32>().sqrt();
+        if distance < 1.0 {
+            *position = unstepped;
+        } else {
+            *position = std::array::from_fn(|i| (raised[i] + position[i]) * 0.5);
+            let down = [position[0], position[1], position[2] - 18.0];
+            hit = trace(*position, down);
+            if hit.all_solid {
+                *position = unstepped;
+            } else {
+                *position = std::array::from_fn(|i| position[i] + hit.fraction * (down[i] - position[i]));
+            }
+        }
+    } else {
+        *position = std::array::from_fn(|i| position[i] + hit.fraction * (down[i] - position[i]));
+    }
+    if hit.fraction < 1.0 {
+        let dot = (0..3).map(|i| velocity[i] * hit.normal[i]).sum::<f32>();
+        if dot < 0.0 {
+            for i in 0..3 { velocity[i] -= dot * 1.001 * hit.normal[i]; }
+        }
+    }
+}
+
 // Sample the entire up/across/down path rather than teleporting upward.
 // This remains an approximation until swept traces are complete.
 fn try_sampled_step(
@@ -3484,6 +3536,73 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn step_slide_candidate_climbs_swept_brush() {
+        use crate::renderer::formats::slv::{BrushTrace, Plane, trace_convex_brush};
+        fn box_planes(min: [f32; 3], max: [f32; 3]) -> Vec<Plane> {
+            (0..3).flat_map(|axis| {
+                let mut n = [0.0; 3];
+                n[axis] = 1.0;
+                let mut neg = [0.0; 3];
+                neg[axis] = -1.0;
+                [Plane { normal: n, distance: max[axis], source_type: 0, sign_bits: 0 },
+                 Plane { normal: neg, distance: -min[axis], source_type: 0, sign_bits: 0 }]
+            }).collect()
+        }
+        let floor = box_planes([-100.0, -100.0, -100.0], [100.0, 100.0, 0.0]);
+        let step = box_planes([5.0, -100.0, 0.0], [20.0, 100.0, 8.0]);
+        let mut p = [0.0, 0.0, 1.0];
+        let mut v = [10.0, 0.0, 0.0];
+        super::step_slide_candidate(&mut p, &mut v, 1.0, 0.0, None, |start, end| {
+            let mut out = BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false };
+            for planes in [&floor, &step] {
+                if let Some(hit) = trace_convex_brush(planes, start, end, [0.0; 3], [0.0; 3]) {
+                    out.all_solid |= hit.all_solid;
+                    out.start_solid |= hit.start_solid;
+                    if hit.fraction < out.fraction { out.fraction = hit.fraction; out.normal = hit.normal; }
+                }
+            }
+            out
+        });
+        assert!((p[0] - 10.0).abs() < 0.01, "{p:?}");
+        assert!((p[2] - 8.0125).abs() < 0.01, "{p:?}");
+    }
+
+    #[test]
+    fn step_slide_candidate_retries_from_raised_origin() {
+        use crate::renderer::formats::slv::BrushTrace;
+        let clear = BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false };
+        let wall = BrushTrace { fraction: 0.5, normal: [-1.0, 0.0, 0.0], ..clear };
+        let floor = BrushTrace { fraction: 0.5, normal: [0.0, 0.0, 1.0], ..clear };
+        let mut calls = Vec::new();
+        let mut p = [0.0; 3];
+        let mut v = [10.0, 0.0, 0.0];
+        super::step_slide_candidate(&mut p, &mut v, 1.0, 0.0, None, |start, end| {
+            calls.push((start, end));
+            match calls.len() { 1 => wall, 2 => clear, 3 => floor, 4 => clear, 5 => clear, 6 => floor, _ => panic!("unexpected trace") }
+        });
+        assert_eq!(calls.len(), 6);
+        assert_eq!(calls[3], ([0.0, 0.0, 18.0], [0.0, 0.0, 18.0]));
+        assert_eq!(calls[4].0, [0.0, 0.0, 18.0]);
+        assert_eq!(p, [10.0, 0.0, 9.0]);
+    }
+
+    #[test]
+    fn step_slide_candidate_does_not_step_upward_without_ground() {
+        use crate::renderer::formats::slv::BrushTrace;
+        let clear = BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false };
+        let mut count = 0;
+        let mut p = [0.0; 3];
+        let mut v = [10.0, 0.0, 10.0];
+        super::step_slide_candidate(&mut p, &mut v, 1.0, 0.0, None, |_, _| {
+            count += 1;
+            if count == 1 { BrushTrace { fraction: 0.5, normal: [-1.0, 0.0, 0.0], ..clear } } else { clear }
+        });
+        assert_eq!(count, 3);
+        assert!((p[0] - 5.0).abs() < 0.01);
+        assert_eq!(p[2], 10.0);
+    }
+
     #[test]
     fn slide_candidate_integrates_gravity_without_collision() {
         use crate::renderer::formats::slv::BrushTrace;

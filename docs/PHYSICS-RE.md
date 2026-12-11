@@ -86,8 +86,10 @@ The original executable has not been run as an oracle for these findings.
   considers a surface walkable at normal Z >= 0.7.
 * `PlayerStepSlideMove` (`1011f300`, inferred name) tries the slide first. If
   blocked, it checks below the starting point and tests a position 18 units
-  above it, retries from there, and traces down. Its all-solid recovery and
-  fallback behavior require further study; it is not the axis-separated step.
+  above it, retries from there, and traces down. If the down-trace is all-solid,
+  it can retry at the midpoint or restore the original slide position. The
+  raised test is a stationary trace, not an upward sweep; this is not the
+  axis-separated native step.
 * `WorldClipBoxTraceToBrush` (`10129c00`) clips against convex brush planes
   with a 0.0125 interval tolerance; it also applies surface-specific rules
   not modeled by the native preview.
@@ -110,3 +112,6 @@ individual preview paths and shipped map data, not original runtime parity.
 with gravity and synthetic wall/corner tests. It is not connected to gameplay,
 does not implement the original stuck recovery or collision callbacks, and has
 not been compared against the original runtime.
+`step_slide_candidate` adds the slide-first step retry, tested with scripted
+traces and simple swept convex brushes. It remains separate from live movement
+and inherits the slide and trace limitations.
