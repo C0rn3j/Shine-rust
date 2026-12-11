@@ -1085,9 +1085,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::update_match_state_and_limits"],
-      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll"],
-      "notes": "Models GameRulesUpdateMatchStateAndLimits 10s intermission delay, Deathmatch/TeamDM/CTF/Hold score aggregation, frag/capture limits, and timelimit * 60.0."
+      "rust": ["src/engine/runtime.rs::update_match_state_and_limits", "src/frontend/sdl3_window.rs::team_match_result", "src/frontend/sdl3_window.rs::deathmatch_result"],
+      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll", "src/frontend/sdl3_window.rs::team_limit_ends_match_without_unlocking_a_tie", "src/frontend/sdl3_window.rs::deathmatch_limit_requires_a_unique_player_lead_to_win"],
+      "notes": "Models GameRulesUpdateMatchStateAndLimits 10s intermission delay, Deathmatch/TeamDM/CTF/Hold score aggregation, frag/capture limits, and timelimit * 60.0. Native frontend immediately ends single-player Team and Deathmatch previews on frag limit using approximate scores; ties draw, and wins unlock the next mission. The original intermission timing, winner and progression behavior are not established by this preview."
     },
     "0x5ccc0": {
       "implementation": "candidate",

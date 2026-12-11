@@ -617,6 +617,35 @@ struct SingleMission {
     bots: [Vec<Vec<u8>>; 4],
 }
 
+fn mission_progress_key(mission: &SingleMission) -> &[u8] {
+    if mission.profile.is_empty() { &mission.map } else { &mission.profile }
+}
+
+fn native_progress_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    #[cfg(not(target_os = "windows"))]
+    let base = std::env::var_os("XDG_DATA_HOME").filter(|p| Path::new(p).is_absolute())
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share")));
+    base.map(|p| p.join("ShineNative").join("mission-unlocks"))
+}
+
+fn mission_unlock_path(dir: &Path, key: &[u8]) -> PathBuf {
+    let hex: String = key.iter().map(|b| format!("{b:02x}")).collect();
+    dir.join(format!("{hex}.unlocked"))
+}
+
+fn persist_mission_unlock(dir: &Path, key: &[u8]) -> std::io::Result<()> {
+    use std::io::ErrorKind;
+    std::fs::create_dir_all(dir)?;
+    match std::fs::OpenOptions::new().write(true).create_new(true).open(mission_unlock_path(dir, key)) {
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
 // ShineEng 0x1002c9c4 dispatches index 3 to the Hard roster and sets
 // bot_damage_factor to 1.5. See RuleTaskParse for the three source lists.
 fn mission_bot_roster(mission: &SingleMission, skill: usize) -> &[Vec<u8>] {
@@ -691,6 +720,7 @@ struct SubMenuData {
     maps: Vec<String>,
     missions: Vec<SingleMission>,
     selected_mission: usize,
+    unlocked_missions: std::collections::HashSet<Vec<u8>>,
     bot_skill: usize,
     bot_names: Vec<String>,
     demos: Vec<String>,
@@ -780,10 +810,21 @@ fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         }
     }
 
+    let mut unlocked_missions = std::collections::HashSet::new();
+    if let Some(first) = missions.first() { unlocked_missions.insert(mission_progress_key(first).to_vec()); }
+    if let Some(dir) = native_progress_dir() {
+        for mission in &missions {
+            if mission_unlock_path(&dir, mission_progress_key(mission)).is_file() {
+                unlocked_missions.insert(mission_progress_key(mission).to_vec());
+            }
+        }
+    }
+
     SubMenuData {
         maps,
         missions,
         selected_mission: 0,
+        unlocked_missions,
         bot_skill: 1,
         bot_names,
         demos,
@@ -2217,10 +2258,36 @@ fn visible_standings(total: usize, capacity: usize) -> (usize, usize) {
     else { (capacity - 1, total - (capacity - 1)) }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MatchResult { Win, Loss, Draw }
+
+fn team_match_result(limit: Option<i32>, blue: i32, red: i32) -> Option<MatchResult> {
+    let limit = limit.filter(|&n| n > 0)?;
+    if blue < limit && red < limit { return None; }
+    Some(match blue.cmp(&red) {
+        std::cmp::Ordering::Greater => MatchResult::Win,
+        std::cmp::Ordering::Less => MatchResult::Loss,
+        std::cmp::Ordering::Equal => MatchResult::Draw,
+    })
+}
+
+fn deathmatch_result(limit: Option<i32>, player: i32, bots: impl Iterator<Item = i32>) -> Option<MatchResult> {
+    let limit = limit.filter(|&n| n > 0)?;
+    let best_bot = bots.max();
+    if player < limit && best_bot.is_none_or(|score| score < limit) { return None; }
+    Some(match best_bot {
+        Some(score) if score > player => MatchResult::Loss,
+        Some(score) if score == player => MatchResult::Draw,
+        _ => MatchResult::Win,
+    })
+}
+
 struct ActiveGameSession {
     mission_title: String,
     task_type: String,
     score_limit: Option<i32>,
+    mission_index: Option<usize>,
+    match_result: Option<MatchResult>,
     bot_skill: usize,
     feet_pos: [f32; 3],
     velocity: [f32; 3],
@@ -2529,6 +2596,8 @@ impl Sdl3Window {
                     mission_title,
                     task_type,
                     score_limit,
+                    mission_index,
+                    match_result: None,
                     bot_skill: skill,
                     feet_pos: feet,
                     velocity: [0.0; 3],
@@ -2697,6 +2766,17 @@ impl Sdl3Window {
         let mut raw = RawSdlEvent { padding: [0; 128] };
         unsafe {
             while SDL_PollEvent(&mut raw) {
+                if self.game_session.as_ref().is_some_and(|s| s.match_result.is_some())
+                    && matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP | SDL_EVENT_MOUSE_MOTION | SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP | SDL_EVENT_MOUSE_WHEEL)
+                {
+                    if raw.r#type == SDL_EVENT_KEY_DOWN && matches!(raw.key.key, SDLK_RETURN | SDLK_ESCAPE) {
+                        self.exit_to_menu();
+                        engine_state.server_active = false;
+                        self.selected_button = Some(0);
+                        self.refresh_mission_preview();
+                    }
+                    continue;
+                }
                 if raw.r#type == SDL_EVENT_MOUSE_MOTION {
                     if self.active_map.is_some() && !self.console_open {
                         let (dx, dy) = if self.relative_mouse {
@@ -3530,7 +3610,43 @@ impl Sdl3Window {
         self.last_frame_time = Instant::now();
         let time_sec = self.start_time.elapsed().as_secs_f32();
         if let Some(map) = self.active_map.as_mut() { map.set_rotator_time(time_sec); }
-        self.update_player_movement(dt);
+        if !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some()) {
+            self.update_player_movement(dt);
+        }
+        let finished = if let (Some(sess), Some(map)) = (&self.game_session, &self.active_map) {
+            if sess.match_result.is_none() && sess.mission_index.is_some() {
+                let result = if sess.task_type.eq_ignore_ascii_case("Team") {
+                    let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
+                    let (blue, red) = preview_team_scores(sess.frags, &bots);
+                    team_match_result(sess.score_limit, blue, red)
+                } else if sess.task_type.eq_ignore_ascii_case("Deathmatch") || sess.task_type.eq_ignore_ascii_case("DM") {
+                    deathmatch_result(sess.score_limit, sess.frags, map.bots.iter().map(|bot| bot.frags))
+                } else { None };
+                result.map(|result| (result, sess.mission_index.unwrap()))
+            } else { None }
+        } else { None };
+        if let Some((result, mission)) = finished {
+            self.game_session.as_mut().unwrap().match_result = Some(result);
+            self.keys_held.clear();
+            self.mouse_left_held = false;
+            self.mouse_look_dragging = false;
+            self.console_open = false;
+            self.set_relative_mouse(false);
+            self.sfx.stop_door_loop();
+            if result == MatchResult::Win {
+                if let Some(next) = self.sub_menu.missions.get(mission + 1) {
+                    let key = mission_progress_key(next).to_vec();
+                    self.sub_menu.unlocked_missions.insert(key.clone());
+                    self.sub_menu.selected_mission = mission + 1;
+                    let saved = native_progress_dir().ok_or_else(|| std::io::Error::other("no user data directory"))
+                        .and_then(|dir| persist_mission_unlock(&dir, &key));
+                    self.sub_menu.status_line = match saved {
+                        Ok(()) => "Next mission unlocked.".to_string(),
+                        Err(e) => format!("Next mission unlocked for this session; saving failed: {e}"),
+                    };
+                }
+            }
+        }
 
         let w = self.width as f32;
         let h = self.height as f32;
@@ -3699,6 +3815,23 @@ impl Sdl3Window {
                         }
                     }
                 }
+                if let Some(result) = self.game_session.as_ref().and_then(|s| s.match_result) {
+                    let x = w * 0.2;
+                    let y = h * 0.3;
+                    draw_solid_rect(x, y, w * 0.6, 125.0, 0.03, 0.05, 0.09, 0.96);
+                    if let Some(font) = &self.font {
+                        let (label, color): (&[u8], [f32; 4]) = match result {
+                            MatchResult::Win => (b"VICTORY", [0.3, 0.95, 0.45, 1.0]),
+                            MatchResult::Loss => (b"DEFEAT", [1.0, 0.3, 0.3, 1.0]),
+                            MatchResult::Draw => (b"DRAW", [1.0, 0.9, 0.4, 1.0]),
+                        };
+                        draw_bitmap_text_colored(font, label, x + 20.0, y + 20.0, 1.0, 1.0, color);
+                        if result == MatchResult::Win && !self.sub_menu.status_line.is_empty() {
+                            draw_bitmap_text(font, self.sub_menu.status_line.as_bytes(), x + 20.0, y + 48.0, 1.0, 1.0);
+                        }
+                        draw_bitmap_text(font, b"ENTER / ESC: SINGLE PLAYER MENU", x + 20.0, y + 78.0, 1.0, 1.0);
+                    }
+                }
                 self.draw_console_overlay(w);
                 glDisable(GL_BLEND);
                 SDL_GL_SwapWindow(self.window);
@@ -3791,6 +3924,11 @@ impl Sdl3Window {
                                     )
                                     .as_bytes(),
                                 );
+                                header.extend_from_slice(if self.sub_menu.unlocked_missions.contains(mission_progress_key(m)) {
+                                    b" [UNLOCKED]"
+                                } else {
+                                    b" [TEST ACCESS]"
+                                });
                                 draw_bitmap_text_colored(font, &header, sp.name_x, sp.name_y, 1.0, 1.0, black);
                                 let mut sub = b"Map: ".to_vec();
                                 sub.extend_from_slice(&m.map);
@@ -4468,6 +4606,32 @@ pub fn run_browser_window() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn team_limit_ends_match_without_unlocking_a_tie() {
+        use super::MatchResult::*;
+        assert_eq!(super::team_match_result(None, 100, 0), None);
+        assert_eq!(super::team_match_result(Some(0), 0, 0), None);
+        assert_eq!(super::team_match_result(Some(10), 9, 9), None);
+        assert_eq!(super::team_match_result(Some(10), 10, 9), Some(Win));
+        assert_eq!(super::team_match_result(Some(10), 9, 10), Some(Loss));
+        assert_eq!(super::team_match_result(Some(10), 10, 10), Some(Draw));
+    }
+
+    #[test]
+    fn deathmatch_limit_requires_a_unique_player_lead_to_win() {
+        use super::MatchResult::*;
+        assert_eq!(super::deathmatch_result(Some(10), 9, [8, 9].into_iter()), None);
+        assert_eq!(super::deathmatch_result(Some(10), 10, [8, 9].into_iter()), Some(Win));
+        assert_eq!(super::deathmatch_result(Some(10), 9, [10, 4].into_iter()), Some(Loss));
+        assert_eq!(super::deathmatch_result(Some(10), 10, [10].into_iter()), Some(Draw));
+    }
+
+    #[test]
+    fn mission_unlock_paths_are_safe_and_distinct() {
+        let dir = std::path::Path::new("/progress");
+        assert_eq!(super::mission_unlock_path(dir, b"../x"), dir.join("2e2e2f78.unlocked"));
+        assert_ne!(super::mission_unlock_path(dir, b"Mission1"), super::mission_unlock_path(dir, b"Mission2"));
+    }
+    #[test]
     fn mission_limits_parse_inline_and_multiline_profiles() {
         let limits = super::parse_mission_limits(b".Profile 'One'\n(\n Vars (FragLimit = 10)\n)\n.Task 'One'\n{}\n.Profile 'Two'\n(\n Vars\n (\n CaptureLimit = 5\n )\n)\n");
         assert_eq!(limits, vec![(b"One".to_vec(), Some(10), None), (b"Two".to_vec(), None, Some(5))]);
@@ -4492,6 +4656,18 @@ mod tests {
         assert_eq!(super::game_viewport((800, 600), (1920, 1080), (1920, 1080)), (0, 480, 800, 600));
         assert_eq!(super::game_viewport((800, 600), (1920, 1080), (3840, 2160)), (0, 960, 1600, 1200));
         assert_eq!(super::game_viewport((800, 600), (800, 600), (800, 600)), (0, 0, 800, 600));
+    }
+
+    #[test]
+    fn mission_unlock_marker_is_persistent_and_idempotent() {
+        let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let dir = std::env::temp_dir().join(format!("shine-unlock-{}-{unique}", std::process::id()));
+        super::persist_mission_unlock(&dir, b"Mission2").unwrap();
+        super::persist_mission_unlock(&dir, b"Mission2").unwrap();
+        assert!(super::mission_unlock_path(&dir, b"Mission2").is_file());
+        assert!(!super::mission_unlock_path(&dir, b"Mission3").exists());
+        std::fs::remove_file(super::mission_unlock_path(&dir, b"Mission2")).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 
     #[test]
