@@ -136,10 +136,17 @@ struct WallAnimation {
 
 impl LoadedSurface {
     fn texture_at(&self, time: f32) -> u32 {
-        self.animation.as_ref().and_then(|a|
-            wall_sequence_frame(time, a.frame_seconds, a.frames.len()).map(|i| a.frames[i]))
-            .filter(|&id| id != 0).unwrap_or(self.texture_id)
+        animated_wall_texture(self.texture_id, self.animation.as_deref(), time)
     }
+}
+
+fn animated_wall_texture(base: u32, animation: Option<&WallAnimation>, time: f32) -> u32 {
+    let Some(animation) = animation else { return base };
+    let frame = wall_sequence_frame(time, animation.frame_seconds, animation.frames.len())
+        .and_then(|i| animation.frames.get(i)).copied().unwrap_or(0);
+    if frame != 0 { return frame; }
+    if base != 0 { return base; }
+    animation.frames.iter().copied().find(|&id| id != 0).unwrap_or(0)
 }
 
 // Eye-space Z becomes more negative with distance. This is only a
@@ -3148,6 +3155,20 @@ mod tests {
         assert_eq!(blocked, original);
         assert_eq!(map.step_rotators(&mut blocked, 0.1), 0);
         assert_eq!(map.step_rotators(&mut blocked, 0.5), 7);
+    }
+
+    #[test]
+    fn animated_wall_uses_available_texture_when_first_frame_is_missing() {
+        let animation = WallAnimation { frames: vec![0, 7, 0, 9], frame_seconds: 1.0 };
+        assert_eq!(animated_wall_texture(0, Some(&animation), 0.0), 7);
+        assert_eq!(animated_wall_texture(0, Some(&animation), 1.0), 7);
+        assert_eq!(animated_wall_texture(0, Some(&animation), 2.0), 7);
+        assert_eq!(animated_wall_texture(0, Some(&animation), 3.0), 9);
+        assert_eq!(animated_wall_texture(5, Some(&animation), 2.0), 5);
+        assert_eq!(animated_wall_texture(0, Some(&animation), f32::NAN), 7);
+        let missing = WallAnimation { frames: vec![0, 0], frame_seconds: 1.0 };
+        assert_eq!(animated_wall_texture(0, Some(&missing), 0.0), 0);
+        assert_eq!(animated_wall_texture(5, None, 0.0), 5);
     }
 
     #[test]
