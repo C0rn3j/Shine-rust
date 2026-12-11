@@ -40,6 +40,7 @@ const GL_TEXTURE_MAG_FILTER: u32 = 0x2800;
 const GL_TEXTURE_WRAP_S: u32 = 0x2802;
 const GL_TEXTURE_WRAP_T: u32 = 0x2803;
 const GL_CLAMP_TO_EDGE: i32 = 0x812F;
+const GL_REPEAT: i32 = 0x2901;
 const GL_LINEAR: i32 = 0x2601;
 const GL_MODELVIEW: u32 = 0x1700;
 const GL_MODELVIEW_MATRIX: u32 = 0x0BA6;
@@ -120,6 +121,7 @@ struct LoadedSurface {
     overlay: Option<SurfaceOverlay>,
     tint: [f32; 4],
     lava_animation: bool,
+    purple_fire_animation: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -969,6 +971,53 @@ fn lava_preview_uv(uv: [f32; 2], position: [f32; 3], time: f32) -> [f32; 2] {
     ]
 }
 
+// HellFire05 is a 128x128, 25 Hz spark simulation. This is only a tiled
+// approximation, using the shipped indexed palette rather than treating the
+// palette image itself as the output of the procedure.
+fn purple_floor_script(tokens: &[String]) -> bool {
+    let words: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    matches!(words.as_slice(), ["shinemap", "(", "nolightmap", ")", "params", "(",
+        "cull", "=", "twosided", "nospots", ")", "layer", "0", "(", "map", "=",
+        "test/purplegradient05", "procedure", "=", "hellfire05", ")"])
+}
+
+fn purple_floor_pixels(palette: &[[u8; 4]; 256]) -> Vec<u8> {
+    let mut pixels = Vec::with_capacity(128 * 128 * 4);
+    for y in 0..128 {
+        for x in 0..128 {
+            let a = (x as f32 * std::f32::consts::TAU / 32.0).sin().abs();
+            let b = (y as f32 * std::f32::consts::TAU / 32.0).sin().abs();
+            let wave = ((x + y * 3) as f32 * std::f32::consts::TAU / 128.0).sin() * 0.5 + 0.5;
+            let heat = ((1.0 - a.min(b)).powi(5) * (0.45 + 0.55 * wave) * 255.0) as usize;
+            pixels.extend_from_slice(&palette[heat]);
+        }
+    }
+    pixels
+}
+
+fn upload_purple_floor(data_dir: &Path) -> Option<u32> {
+    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
+        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
+            .then(|| entry.path())
+    })?;
+    let source = crate::renderer::formats::resource::load_named_texture_source(
+        &textures, b"test/purplegradient05", 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
+    let pixels = purple_floor_pixels(&source.indexed?.palette);
+    let mut id = 0;
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 { return None; }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA as c_int, 128, 128, 0,
+            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+    }
+    Some(id)
+}
+
 fn is_editor_utility_texture(name: &[u8]) -> bool {
     let Ok(s) = std::str::from_utf8(name) else {
         return false;
@@ -1270,15 +1319,22 @@ where
     let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut tints = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut lava_animations = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut purple_animations = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut purple_texture = None;
+    let mut purple_attempted = false;
 
     for info in &lit.geometry.texture_info {
+        let is_purple = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            Some(purple_floor_script(index.get(name)?))
+        }).unwrap_or(false);
         let lava = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             lava_wall_preview(index.get(name)?)
         });
         lava_animations.push(lava.is_some());
         tints.push(lava.map(|(_, tint)| tint).unwrap_or([1.0; 4]));
-        use_lightmaps.push(scripts.as_ref().and_then(|index| {
+        use_lightmaps.push(!is_purple && scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             recognized_wall_uses_lightmap(index.get(name)?)
         }).unwrap_or(true));
@@ -1289,6 +1345,14 @@ where
         corona_colors.push(corona);
         let classified = classify_material(&info.name, info.flags, scripts.as_ref());
         let resolved = classified.map(|(tex_name, blend)| {
+            if is_purple {
+                if !purple_attempted {
+                    purple_attempted = true;
+                    purple_texture = data_dir.and_then(upload_purple_floor);
+                    if let Some(id) = purple_texture { owned_textures.push(id); }
+                }
+                if let Some(id) = purple_texture { return (id, SurfaceBlend::Opaque); }
+            }
             let key = tex_name.to_ascii_lowercase();
             let tex_id = if let Some(&cached) = texture_cache.get(&key) {
                 cached
@@ -1302,6 +1366,7 @@ where
             };
             (tex_id, blend)
         });
+        purple_animations.push(is_purple && purple_texture.is_some());
         materials.push(resolved);
         let animation = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
@@ -1410,6 +1475,7 @@ where
             overlay: overlays.get(mesh.texture_info).copied().flatten(),
             tint: tints.get(mesh.texture_info).copied().unwrap_or([1.0; 4]),
             lava_animation: lava_animations.get(mesh.texture_info).copied().unwrap_or(false),
+            purple_fire_animation: purple_animations.get(mesh.texture_info).copied().unwrap_or(false),
             vertices: mesh.vertices,
             indices: mesh.indices,
             mover: parsed_lifts.iter().position(|(model, _)| {
@@ -2387,7 +2453,7 @@ impl LoadedMap {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
-                draw_surface_base(surf);
+                draw_surface_animated_base(surf, time_sec);
                 glPopMatrix();
             }
             glDisable(GL_ALPHA_TEST);
@@ -2698,7 +2764,7 @@ unsafe fn draw_surface_base(surf: &LoadedSurface) {
 }
 
 unsafe fn draw_surface_animated_base(surf: &LoadedSurface, time: f32) {
-    if !surf.lava_animation {
+    if !surf.lava_animation && !surf.purple_fire_animation {
         unsafe { draw_surface_base(surf) };
         return;
     }
@@ -2706,7 +2772,13 @@ unsafe fn draw_surface_animated_base(surf: &LoadedSurface, time: f32) {
         glBegin(GL_TRIANGLES);
         for &idx in &surf.indices {
             let v = &surf.vertices[idx as usize];
-            let uv = lava_preview_uv(v.texture_uv, v.position, time);
+            let uv = if surf.lava_animation {
+                lava_preview_uv(v.texture_uv, v.position, time)
+            } else if time.is_finite() {
+                [v.texture_uv[0], v.texture_uv[1] + time.rem_euclid(20.0) * 0.05]
+            } else {
+                v.texture_uv
+            };
             glTexCoord2f(uv[0], uv[1]);
             glVertex3f(v.position[0], v.position[1], v.position[2]);
         }
@@ -3248,6 +3320,42 @@ mod tests {
         assert_eq!(first, lava_preview_uv(uv, position, 1000.0));
         assert_eq!(uv, lava_preview_uv(uv, position, f32::NAN));
         assert_eq!(uv, lava_preview_uv(uv, [f32::INFINITY, 0.0, 0.0], 0.0));
+    }
+
+    #[test]
+    fn purple_floor_preview_is_script_gated_and_uses_palette() {
+        use crate::renderer::formats::effector::tokenize_effector_script;
+        let script = b"ShineMap ( NoLightMap ) Params ( Cull = TwoSided NoSpots ) Layer '0' ( Map = test/purplegradient05 Procedure = HellFire05 )";
+        let tokens = tokenize_effector_script(script).unwrap();
+        assert!(purple_floor_script(&tokens));
+        let mut changed = tokens.clone();
+        changed.push("unknown".into());
+        assert!(!purple_floor_script(&changed));
+        let palette = std::array::from_fn(|i| [i as u8, 0, i as u8, 255]);
+        let pixels = purple_floor_pixels(&palette);
+        assert_eq!(pixels.len(), 128 * 128 * 4);
+        assert!(pixels.chunks_exact(4).any(|p| p[0] > 100));
+        assert!(pixels.chunks_exact(4).any(|p| p[0] == 0));
+    }
+
+    #[test]
+    fn enter_purple_floor_uses_the_recognized_procedural_script() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        assert!(purple_floor_script(scripts.get("Hell05_purple").unwrap()));
+        let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(
+            &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
+        let floors = geometry.surfaces.iter().filter(|surface| {
+            usize::try_from(surface.texture_info).ok().and_then(|i| geometry.texture_info.get(i))
+                .is_some_and(|info| info.name.eq_ignore_ascii_case(b"Hell05_purple"))
+                && surface.kind == 1
+                && geometry.vertices[surface.vertex_range.clone()].iter().all(|v| v.position[2] == -16.0)
+        }).count();
+        assert_eq!(floors, 3);
+        let texture = crate::renderer::formats::resource::load_named_texture_source(
+            &data.join("Textures"), b"test/purplegradient05", 64 * 1024 * 1024, 4 * 1024 * 1024).unwrap();
+        assert!(texture.indexed.is_some());
     }
 
     #[test]
