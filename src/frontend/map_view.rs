@@ -899,6 +899,19 @@ fn accelerate_horizontal(velocity: &mut [f32; 3], wish: [f32; 2], speed: f32, ac
     }
 }
 
+// Ground-move velocity projection in FUN_10121200; preserve the pre-clip speed.
+fn project_ground_velocity(velocity: &mut [f32; 3], normal: [f32; 3]) {
+    let speed = velocity.iter().map(|v| v * v).sum::<f32>().sqrt();
+    let dot = (0..3).map(|i| velocity[i] * normal[i]).sum::<f32>();
+    if dot < 0.0 {
+        for i in 0..3 { velocity[i] -= dot * 1.001 * normal[i]; }
+    }
+    let clipped_speed = velocity.iter().map(|v| v * v).sum::<f32>().sqrt();
+    if clipped_speed > 0.0 {
+        for v in velocity { *v *= speed / clipped_speed; }
+    }
+}
+
 // Candidate for PlayerSlideMoveWithGravity (1011eb00). Live movement uses
 // approximate traces; the original collision rules are not complete yet.
 fn slide_move_candidate(
@@ -2942,6 +2955,11 @@ impl LoadedMap {
         let probe = [feet[0], feet[1], feet[2] - 0.25];
         let ground = trace(*feet, probe);
         let ground_plane = (ground.fraction < 1.0 && !ground.all_solid).then_some(ground.normal);
+        if *on_ground && !on_ladder {
+            if let Some(normal) = ground_plane.filter(|n| n[2] >= 0.7) {
+                project_ground_velocity(&mut swept_velocity, normal);
+            }
+        }
         let gravity = if on_ladder || *on_ground { 0.0 } else { self.gravity };
         step_slide_candidate(&mut swept_feet, &mut swept_velocity, dt, gravity, ground_plane, &mut trace);
         let probe = [swept_feet[0], swept_feet[1], swept_feet[2] - 0.25];
@@ -3640,6 +3658,27 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn ground_slope_projection_preserves_speed_through_slide() {
+        let normal = [-0.6, 0.0, 0.8];
+        let mut velocity = [200.0, 0.0, 0.0];
+        super::project_ground_velocity(&mut velocity, normal);
+        assert!(velocity[2] > 100.0, "{velocity:?}");
+        assert!((velocity.iter().map(|v| v * v).sum::<f32>().sqrt() - 200.0).abs() < 0.001);
+        let projected = velocity;
+        let mut position = [0.0; 3];
+        super::slide_move_candidate(&mut position, &mut velocity, 0.1, 0.0, Some(normal), |_, _| {
+            crate::renderer::formats::slv::BrushTrace {
+                fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false,
+            }
+        });
+        assert!(position[2] > 0.0);
+        assert_eq!(velocity, projected);
+        let mut separating = [-100.0, 0.0, 0.0];
+        super::project_ground_velocity(&mut separating, normal);
+        assert_eq!(separating, [-100.0, 0.0, 0.0]);
+    }
+
     #[test]
     fn gravity_trigger_uses_original_default_and_additive_touch_correction() {
         let objects = br#"

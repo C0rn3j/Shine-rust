@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x121200": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::project_ground_velocity", "src/frontend/map_view.rs::step_player"],
+      "evidence": ["src/frontend/map_view.rs::ground_slope_projection_preserves_speed_through_slide"],
+      "notes": "Native ground movement projects velocity into walkable ground and restores its speed before sweeping. Ground-relative wish directions, friction, state transitions and runtime equivalence remain incomplete."
+    },
     "0x1204d0": {
       "implementation": "candidate",
       "verification": "unverified",

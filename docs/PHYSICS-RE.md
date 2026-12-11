@@ -94,6 +94,8 @@ The original executable has not been run as an oracle for these findings.
   using average vertical velocity and clips against multiple collision planes.
   `PlayerCategorizeGroundTrace` (`10121e00`) uses a short downward trace and
   considers a surface walkable at normal Z >= 0.7.
+  The ground movement path (`10121200`) clips velocity into the ground plane,
+  then normalizes it back to its pre-clip speed before step-slide.
 * `PlayerStepSlideMove` (`1011f300`, inferred name) tries the slide first. If
   blocked, it checks below the starting point and tests a position 18 units
   above it, retries from there, and traces down. If the down-trace is all-solid,
@@ -105,7 +107,7 @@ The original executable has not been run as an oracle for these findings.
   not modeled by the native preview.
 
 The `ShineNative` preview reads initial worldspawn gravity and movement
-variables, uses flat-ground friction, directional air acceleration and a
+variables, uses flat-ground friction, directional air acceleration and
 held-space repeat jumping (a deliberate native usability choice, not a claim
 of original input parity). Live collision now uses the candidate swept multi-plane slide and
 step path, with a sampled axis-separated fallback when traces fail or the
@@ -127,9 +129,12 @@ against the original runtime.
 `step_slide_candidate` adds the slide-first step retry, tested with scripted
 traces and simple swept convex brushes. Live movement inherits the slide and
 trace limitations.
+Walkable-ground velocity now receives the speed-preserving slope projection
+before the native sweep. Ground-relative wish direction, slope friction and
+the original ground-state transitions remain incomplete.
 Gravity triggers now apply the recovered additive velocity correction after
 the native movement step, using initial world gravity and AABB overlap. This
 is a preview: it honors initial `run` and toggles on entry into a targeting
 `trigger_multiple`, using submodel bounds rather than exact volumes. Other
-activation sources, trigger timing, dynamic cvars and
-has not been compared against the original runtime.
+activation sources, trigger timing and dynamic cvars remain incomplete; it has
+not been compared against the original runtime.
