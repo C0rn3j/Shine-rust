@@ -42,7 +42,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
 - [ ] **In-game HUD**:
   - [ ] Health, armor, ammo/clip, weapon icons & selection bar.
   - [ ] Crosshair, damage indicators, hit/kill feed, pickup notifications.
-  - [ ] Scoreboard (`Tab`: frags, deaths, ping, team scores, CTF flag status). Native preview shows sorted hold-Tab standings and a top-right target / red / blue / personal HUD. Mission profile frag or capture limits supply the target; CTF team scores remain unavailable. Team and Deathmatch frag-limit matches end with a preview win/loss/draw screen; wins record the next mission under the user's ShineNative data directory while all missions remain selectable for testing. Kill attribution and suicide penalties are approximations, and player team 1 is assumed. Overflow is counted but not scrollable; ping, flag state, original scoring rules and full UI parity remain unimplemented.
+  - [ ] Scoreboard (`Tab`: frags, deaths, ping, team scores, CTF flag status). Native preview shows sorted hold-Tab frag standings and a top-right target / red / blue / personal HUD. CTF displays preview capture totals and flag states. Team, Deathmatch and CTF matches end at the target; wins record the next mission under the user's ShineNative data directory while all missions remain selectable for testing. Kill attribution and suicide penalties are approximations, and player team 1 is assumed. Overflow is counted but not scrollable; ping, original scoring rules and full UI parity remain unimplemented.
   - [ ] In-game chat input (`say` / `say_team`) and pause/escape menu.
 
 ---
@@ -74,7 +74,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
   - [ ] All weapons (rate of fire, reload, spread/recoil, hitscan vs projectile, splash damage, knockback, ammo consumption).
   - [ ] Damage, armor absorption, death/ragdoll or death animation, respawn timers, gibs/effects.
 - [ ] **Game rules & modes**:
-  - [ ] Deathmatch, Team Deathmatch, Capture The Flag (flag pickup, drop, return, capture scoring).
+  - [ ] Deathmatch, Team Deathmatch, Capture The Flag. Native CTF has approximate proximity pickup, drop on death, teammate return, a 30-second automatic return, capture scoring and basic bot objective movement; original rules, timing, flag models, full bot navigation and gameplay parity remain unverified.
   - [ ] Single Player mission rules from `SingleRules.scr` (target frag/score limits, scripted messages/instructor triggers, win/loss flow).
 - [ ] **Bot AI**:
   - [x] Parse entity records in `Scripts/*.map` and single-player roster arguments. Native single-player loads models and supplies basic approximate pursuit, hitscan combat, and respawning.

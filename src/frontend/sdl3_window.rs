@@ -2288,6 +2288,7 @@ struct ActiveGameSession {
     score_limit: Option<i32>,
     mission_index: Option<usize>,
     match_result: Option<MatchResult>,
+    ctf: Option<crate::engine::ctf::CtfMatch>,
     bot_skill: usize,
     feet_pos: [f32; 3],
     velocity: [f32; 3],
@@ -2577,6 +2578,14 @@ impl Sdl3Window {
                     "Loaded '{}' [{}] ({} surfaces, {} tris, {} approximate bots, skill {})",
                     mission_title, task_type, loaded.surface_count, loaded.triangle_count, loaded.bots.len(), skill
                 );
+                let ctf = if task_type.eq_ignore_ascii_case("CTF") {
+                    if let Some([blue, red]) = loaded.ctf_bases {
+                        Some(crate::engine::ctf::CtfMatch::new(blue, red))
+                    } else {
+                        self.push_console_line("CTF flag bases missing; capture mode unavailable".to_string());
+                        None
+                    }
+                } else { None };
                 let feet = loaded.spawn_pos;
                 self.cam_pos = [
                     feet[0],
@@ -2600,6 +2609,7 @@ impl Sdl3Window {
                     score_limit,
                     mission_index,
                     match_result: None,
+                    ctf,
                     bot_skill: skill,
                     feet_pos: feet,
                     velocity: [0.0; 3],
@@ -3274,7 +3284,7 @@ impl Sdl3Window {
             }
             let team_game = sess.task_type.eq_ignore_ascii_case("Team")
                 || sess.task_type.eq_ignore_ascii_case("CTF");
-            let bot_attacks = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt);
+            let bot_attacks = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt, sess.ctf.as_ref());
             for (attacker, bot_damage) in bot_attacks {
                 let absorbed = sess.armor.min(bot_damage / 2);
                 sess.armor -= absorbed;
@@ -3573,6 +3583,16 @@ impl Sdl3Window {
                 }
             }
 
+            if let Some(ctf) = &mut sess.ctf {
+                use crate::engine::ctf::{Actor, Team};
+                let mut actors = vec![Actor { id: 0, team: Team::Blue, position: sess.feet_pos, alive: true, deaths: sess.deaths }];
+                actors.extend(map.bots.iter().enumerate().filter_map(|(index, bot)| {
+                    let team = match bot.roster.option(b"t") { Some(b"1") => Team::Blue, Some(b"2") => Team::Red, _ => return None };
+                    Some(Actor { id: index + 1, team, position: bot.feet, alive: bot.health > 0, deaths: bot.deaths })
+                }));
+                ctf.step(&actors, dt);
+            }
+
             sess.impacts.retain_mut(|imp| {
                 imp.ttl -= dt;
                 imp.ttl > 0.0
@@ -3623,6 +3643,8 @@ impl Sdl3Window {
                     team_match_result(sess.score_limit, blue, red)
                 } else if sess.task_type.eq_ignore_ascii_case("Deathmatch") || sess.task_type.eq_ignore_ascii_case("DM") {
                     deathmatch_result(sess.score_limit, sess.frags, map.bots.iter().map(|bot| bot.frags))
+                } else if sess.task_type.eq_ignore_ascii_case("CTF") {
+                    sess.ctf.as_ref().and_then(|ctf| team_match_result(sess.score_limit, ctf.captures[0], ctf.captures[1]))
                 } else { None };
                 result.map(|result| (result, sess.mission_index.unwrap()))
             } else { None }
@@ -3669,6 +3691,7 @@ impl Sdl3Window {
                 recoil,
                 projs,
                 imps,
+                self.game_session.as_ref().and_then(|s| s.ctf.as_ref()),
             );
             unsafe {
                 glDisable(GL_DEPTH_TEST);
@@ -3722,7 +3745,10 @@ impl Sdl3Window {
                         let team_game = sess.task_type.eq_ignore_ascii_case("Team")
                             || sess.task_type.eq_ignore_ascii_case("CTF");
                         let ctf = sess.task_type.eq_ignore_ascii_case("CTF");
-                        let (red, blue) = if team_game && !ctf {
+                        let (red, blue) = if ctf {
+                            sess.ctf.as_ref().map(|c| (c.captures[1].to_string(), c.captures[0].to_string()))
+                                .unwrap_or_else(|| ("--".to_string(), "--".to_string()))
+                        } else if team_game {
                             let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
                             let (one, two) = preview_team_scores(sess.frags, &bots);
                             (two.to_string(), one.to_string())
@@ -3730,9 +3756,12 @@ impl Sdl3Window {
                             ("--".to_string(), "--".to_string())
                         };
                         let target = sess.score_limit.map(|n| n.to_string()).unwrap_or_else(|| "--".to_string());
-                        let personal = sess.frags.to_string();
+                        let personal = if ctf {
+                            sess.ctf.as_ref().map(|c| c.personal_captures.get(&0).copied().unwrap_or(0).to_string())
+                                .unwrap_or_else(|| "--".to_string())
+                        } else { sess.frags.to_string() };
                         let x = (w - 220.0).max(0.0);
-                        draw_solid_rect(x, 58.0, w.min(212.0), 27.0, 0.03, 0.05, 0.09, 0.8);
+                        draw_solid_rect(x, 58.0, w.min(212.0), if ctf { 45.0 } else { 27.0 }, 0.03, 0.05, 0.09, 0.8);
                         for (index, (text, color)) in [
                             (target, [0.30, 0.95, 0.35, 1.0]),
                             (red, [1.0, 0.25, 0.25, 1.0]),
@@ -3740,6 +3769,15 @@ impl Sdl3Window {
                             (personal, [0.30, 0.55, 1.0, 1.0]),
                         ].into_iter().enumerate() {
                             draw_bitmap_text_colored(font, text.as_bytes(), x + 8.0 + index as f32 * 50.0, 65.0, 1.0, 1.0, color);
+                        }
+                        if let Some(game) = sess.ctf.as_ref() {
+                            let status = |flag| match flag {
+                                crate::engine::ctf::FlagState::Home => "HOME",
+                                crate::engine::ctf::FlagState::Carried { .. } => "TAKEN",
+                                crate::engine::ctf::FlagState::Dropped { .. } => "DROPPED",
+                            };
+                            let line = format!("BLUE {} RED {}", status(game.flags[0]), status(game.flags[1]));
+                            draw_bitmap_text(font, line.as_bytes(), x + 8.0, 83.0, 1.0, 1.0);
                         }
                     }
 

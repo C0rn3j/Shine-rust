@@ -2,6 +2,22 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x5ef0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/ctf.rs::step"],
+      "evidence": ["src/engine/ctf.rs::pickup_capture_drop_return_and_timeout", "src/engine/ctf.rs::cannot_capture_when_own_flag_is_away"],
+      "notes": "Static original callback handles flag pickup and capture, updates player and team state, and emits events. Native preview uses proximity-based pickup and capture, assumes a flag must be home to capture, and counts captures separately; exact original scoring, collision, events, and runtime equivalence are unverified."
+    },
+    "0x7600": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/ctf.rs::step"],
+      "evidence": ["src/engine/ctf.rs::pickup_capture_drop_return_and_timeout"],
+      "notes": "Static original callback restores dropped flag entities and broadcasts a return event. Native preview returns on teammate touch or an assumed 30-second timeout; event and timer equivalence is unverified."
+    },
     "0x48aa0": {
       "implementation": "candidate",
       "verification": "unverified",

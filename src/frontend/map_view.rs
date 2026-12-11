@@ -480,6 +480,7 @@ pub struct LoadedMap {
     pub spawn_yaw: f32,
     pub bot_spawns: Vec<([f32; 3], f32)>,
     team_spawns: [Vec<([f32; 3], f32)>; 2],
+    pub ctf_bases: Option<[[f32; 3]; 2]>,
     bot_patrol_graph: Vec<crate::engine::bot_logic::PatrolPoint>,
     pub surface_count: usize,
     pub triangle_count: usize,
@@ -1515,6 +1516,12 @@ where
             Some((position, yaw))
         }).collect()
     });
+    let flag_origin = |name: &str| entities.iter().find_map(|ent| {
+        if !ent.get("classname")?.eq_ignore_ascii_case(name) { return None; }
+        ent.get("origin").and_then(parse_vec3)
+    });
+    let ctf_bases = flag_origin("team_CTF_blueflag").zip(flag_origin("team_CTF_redflag"))
+        .map(|(blue, red)| [blue, red]);
     let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
 
     let mut pickup_models: Vec<LoadedPickupModel> = Vec::new();
@@ -1645,6 +1652,7 @@ where
         spawn_yaw,
         bot_spawns,
         team_spawns,
+        ctf_bases,
         bot_patrol_graph: Vec::new(),
         triangle_count,
         jumppads,
@@ -1912,7 +1920,7 @@ impl LoadedMap {
 
     /// Basic fallback behavior, not an interpreter for the loaded AI records.
     /// Team mode currently assumes the local player belongs to team 1.
-    pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32) -> Vec<(usize, i32)> {
+    pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32, ctf: Option<&crate::engine::ctf::CtfMatch>) -> Vec<(usize, i32)> {
         if !dt.is_finite() || dt <= 0.0 { return Vec::new(); }
         let mut bots = std::mem::take(&mut self.bots);
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
@@ -1980,6 +1988,16 @@ impl LoadedMap {
                     if let Some(target) = target_id { bot_damage.push((index, target, damage)); }
                     else { player_damage.push((index, damage)); }
                     bot.fire_cooldown = 1.5 - f32::from(skill) * 0.08;
+                }
+            } else if let Some(goal) = ctf.and_then(|ctf| {
+                let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
+                Some(ctf.goal(crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths }))
+            }) {
+                let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
+                let distance = delta[0].hypot(delta[1]);
+                if distance > 20.0 {
+                    wish = [delta[0] / distance, delta[1] / distance];
+                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
                 }
             } else if !self.bot_patrol_graph.is_empty() {
                 let graph = &self.bot_patrol_graph;
@@ -2431,6 +2449,7 @@ impl LoadedMap {
         recoil_kick: f32,
         projectiles: &[Projectile],
         impacts: &[ImpactEffect],
+        ctf: Option<&crate::engine::ctf::CtfMatch>,
     ) {
         let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
         let near = 2.0f64;
@@ -2586,6 +2605,23 @@ impl LoadedMap {
             glDepthMask(1);
             glDisable(GL_BLEND);
 
+            // Simple colored markers are used until the native flag models and
+            // their carried animation are implemented.
+            if let Some(ctf) = ctf {
+                glDisable(GL_TEXTURE_2D);
+                for (team, color) in [
+                    (crate::engine::ctf::Team::Blue, [0.2, 0.4, 1.0]),
+                    (crate::engine::ctf::Team::Red, [1.0, 0.2, 0.2]),
+                ] {
+                    let p = ctf.position(team);
+                    glColor4f(color[0], color[1], color[2], 1.0);
+                    glBegin(GL_TRIANGLES);
+                    glVertex3f(p[0], p[1], p[2]);
+                    glVertex3f(p[0], p[1], p[2] + 70.0);
+                    glVertex3f(p[0] + 28.0, p[1], p[2] + 55.0);
+                    glEnd();
+                }
+            }
             // Pass 3: Active pickup SMD models write depth before translucent walls.
             for p in &self.pickups {
                 if p.respawn_timer > 0.0 {
@@ -2863,13 +2899,17 @@ mod tests {
         let data = Path::new(&dir);
         let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
         assert!(!map.team_spawns[0].is_empty() && !map.team_spawns[1].is_empty());
+        assert!(map.ctf_bases.is_some(), "CTF flag bases are missing");
         map.select_blue_team_spawn();
         let bots = [
             crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
+            crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
             crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Ron n=Ron").unwrap(),
+            crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Cat n=Cat").unwrap(),
+            crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=2 s=0 m=Paul n=Paul").unwrap(),
         ];
         let warnings = map.spawn_bot_previews(data, &bots, true, |_| None);
-        assert_eq!(map.bots.len(), 2, "{warnings:?}");
+        assert_eq!(map.bots.len(), 5, "{warnings:?}");
     }
     use super::*;
 
@@ -2937,9 +2977,9 @@ mod tests {
         let eye = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + PLAYER_EYE_HEIGHT];
         assert!(map.damage_bot_ray(eye, [1.0, 0.0, 0.0], 100.0, 100).is_some());
         assert_eq!(map.bots[0].health, 0);
-        map.step_bots(map.spawn_pos, true, false, 2.0);
+        map.step_bots(map.spawn_pos, true, false, 2.0, None);
         assert_eq!(map.bots[0].health, 0, "deadline is strictly after death + 2 seconds");
-        map.step_bots(map.spawn_pos, true, false, 0.01);
+        map.step_bots(map.spawn_pos, true, false, 0.01, None);
         assert_eq!(map.bots[0].health, 100);
         assert_eq!(map.bots[0].feet, map.bots[0].spawn_feet);
         // Put both teams within unobstructed view near the real player spawn.
@@ -2956,14 +2996,14 @@ mod tests {
         map.bots[1].feet = second;
         map.bots[0].fire_cooldown = 0.0;
         map.bots[1].fire_cooldown = 0.0;
-        let damage: i32 = map.step_bots(origin, true, false, 0.01).iter().map(|(_, damage)| damage).sum();
+        let damage: i32 = map.step_bots(origin, true, false, 0.01, None).iter().map(|(_, damage)| damage).sum();
         assert!(damage > 0, "enemy bot should attack the player");
         assert!(map.bots[1].health < 100, "friendly bot should attack the enemy");
         map.bots[0].feet = origin;
         map.bots[1].feet = second;
         map.bots[0].fire_cooldown = 0.0;
         map.bots[1].fire_cooldown = 0.0;
-        let impossible_damage: i32 = map.step_bots(origin, true, true, 0.01).iter().map(|(_, damage)| damage).sum();
+        let impossible_damage: i32 = map.step_bots(origin, true, true, 0.01, None).iter().map(|(_, damage)| damage).sum();
         assert_eq!(impossible_damage, damage * 3 / 2);
         map.bots[0].feet = origin;
         map.bots[1].feet = second;
@@ -2971,7 +3011,7 @@ mod tests {
         map.bots[1].health = 1;
         let deaths = map.bots[1].deaths;
         let frags = map.bots[0].frags;
-        map.step_bots(origin, true, false, 0.01);
+        map.step_bots(origin, true, false, 0.01, None);
         assert_eq!(map.bots[1].deaths, deaths + 1);
         assert_eq!(map.bots[0].frags, frags + 1);
         map.bots[1].health = 100;
