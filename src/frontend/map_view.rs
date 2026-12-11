@@ -4145,6 +4145,31 @@ mod tests {
     }
 
     #[test]
+    fn enter_held_jump_repeats_after_landing_and_stops_on_release() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() { return; }
+        let map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+        let mut feet = map.spawn_pos;
+        let mut velocity = [0.0; 3];
+        let mut grounded = false;
+        for _ in 0..120 {
+            map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, 1.0 / 60.0);
+        }
+        assert!(grounded);
+        let mut jumps = 0;
+        for _ in 0..360 {
+            let was_grounded = grounded;
+            map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], true, false, 0.0, 1.0 / 60.0);
+            if was_grounded && !grounded && velocity[2] > 0.0 { jumps += 1; }
+        }
+        assert!(jumps >= 2, "held jump should repeat, got {jumps}");
+        for _ in 0..180 {
+            map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, 1.0 / 60.0);
+        }
+        assert!(grounded, "released jump should leave player grounded");
+    }
+
+    #[test]
     fn skips_nodraw_clgauge_and_resolves_scripted_textures() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
         if !data.is_dir() {

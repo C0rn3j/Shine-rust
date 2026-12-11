@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x1204d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::step_player"],
+      "evidence": ["src/frontend/map_view.rs::enter_held_jump_repeats_after_landing_and_stops_on_release"],
+      "notes": "Native movement adds the configured jump impulse on ground. The frontend deliberately repeats jumps while space is held, unlike the inferred original input latch; exact original movement parity is not claimed."
+    },
     "0x14bb70": {
       "implementation": "candidate",
       "verification": "unverified",

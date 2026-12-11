@@ -104,7 +104,8 @@ The original executable has not been run as an oracle for these findings.
 
 The `ShineNative` preview reads initial worldspawn gravity and movement
 variables, uses flat-ground friction, directional air acceleration and a
-jump latch. Live collision now uses the candidate swept multi-plane slide and
+held-space repeat jumping (a deliberate native usability choice, not a claim
+of original input parity). Live collision now uses the candidate swept multi-plane slide and
 step path, with a sampled axis-separated fallback when traces fail or the
 final ground probe is all-solid.
 The sampled fallback's approximate step-up samples the vertical ascent before moving across
