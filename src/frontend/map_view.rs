@@ -2183,26 +2183,23 @@ impl LoadedMap {
         contents
     }
 
-    /// Coalesce automatic door panel transitions for the preview audio.
+    /// Advance each lift once, triggered by and carrying all living actors.
     pub fn step_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> DoorSounds {
         if !dt.is_finite() || dt <= 0.0 { return DoorSounds::default(); }
         let collision = &self.collision;
         let first_node = self.first_node;
+        let mut actors: Vec<(&mut [f32; 3], &mut [f32; 3])> = vec![(feet, velocity)];
+        actors.extend(self.bots.iter_mut().filter(|bot| bot.health > 0)
+            .map(|bot| (&mut bot.feet, &mut bot.velocity)));
         let mut sounds = DoorSounds::default();
         for lift in &mut self.lifts {
-            let overlaps_xy = feet[0] + PLAYER_RADIUS >= lift.bounds_min[0]
-                && feet[0] - PLAYER_RADIUS <= lift.bounds_max[0]
-                && feet[1] + PLAYER_RADIUS >= lift.bounds_min[1]
-                && feet[1] - PLAYER_RADIUS <= lift.bounds_max[1];
             let top = lift.bounds_max[2] - 1.0 + lift.offset;
-            let riding = lift.direction == [0.0, 0.0, 1.0] && overlaps_xy && velocity[2] <= 0.0
-                && feet[2] >= top - 2.0 && feet[2] <= top + 5.0;
-            let trigger = feet[0] + PLAYER_RADIUS >= lift.trigger_min[0]
+            let trigger = actors.iter().any(|(feet, _)| feet[0] + PLAYER_RADIUS >= lift.trigger_min[0]
                 && feet[0] - PLAYER_RADIUS <= lift.trigger_max[0]
                 && feet[1] + PLAYER_RADIUS >= lift.trigger_min[1]
                 && feet[1] - PLAYER_RADIUS <= lift.trigger_max[1]
                 && feet[2] <= lift.trigger_max[2]
-                && feet[2] + PLAYER_HEIGHT >= lift.trigger_min[2];
+                && feet[2] + PLAYER_HEIGHT >= lift.trigger_min[2]);
             let waiting = matches!(lift.phase, LiftPhase::Waiting(_));
             let previous_phase = lift.phase;
             match lift.phase {
@@ -2225,34 +2222,43 @@ impl LoadedMap {
                 }
                 _ => {}
             }
-            // A rising platform can catch a jumping player between frames,
-            // even while their upward velocity is still positive.
-            let caught = lift.direction == [0.0, 0.0, 1.0] && overlaps_xy && lift.offset > old
-                && feet[2] >= top - 2.0
-                && feet[2] <= top + (lift.offset - old);
-            let carried_z = if riding {
-                feet[2] + lift.offset - old
-            } else {
-                feet[2].max(top + lift.offset - old)
+            let (bounds_min, bounds_max, direction) = (lift.bounds_min, lift.bounds_max, lift.direction);
+            let motion = |feet: &[f32; 3], velocity: &[f32; 3], offset: f32| {
+                let overlaps = feet[0] + PLAYER_RADIUS >= bounds_min[0]
+                    && feet[0] - PLAYER_RADIUS <= bounds_max[0]
+                    && feet[1] + PLAYER_RADIUS >= bounds_min[1]
+                    && feet[1] - PLAYER_RADIUS <= bounds_max[1];
+                let riding = direction == [0.0, 0.0, 1.0] && overlaps && velocity[2] <= 0.0
+                    && feet[2] >= top - 2.0 && feet[2] <= top + 5.0;
+                let caught = direction == [0.0, 0.0, 1.0] && overlaps && offset > old
+                    && feet[2] >= top - 2.0 && feet[2] <= top + offset - old;
+                let z = if riding { feet[2] + offset - old } else { feet[2].max(top + offset - old) };
+                (riding || caught, z)
             };
             // Do not carry a rider into static world geometry. The preview
             // reverses instead of modeling the original crush/damage behavior.
-            if (riding || caught) && lift.offset > old {
-                let blocked = [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS].into_iter().any(|dx|
+            if lift.offset > old {
+                let blocked = actors.iter().any(|(feet, velocity)| {
+                    let (carried, carried_z) = motion(feet, velocity, lift.offset);
+                    carried && [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS].into_iter().any(|dx|
                     [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS].into_iter().any(|dy| {
                         let point = [feet[0] + dx, feet[1] + dy, carried_z + PLAYER_HEIGHT - 1.0];
                         collision.find_point_leaf(point, first_node).ok()
                             .and_then(|leaf| collision.point_contents_in_leaf(leaf, point).ok())
                             .is_some_and(|contents| contents & CONTENTS_SOLID_MASK != 0)
-                    }));
+                    }))
+                });
                 if blocked {
                     lift.offset = old;
                     lift.phase = LiftPhase::Down;
                 }
             }
-            if (riding || caught) && (lift.offset != old || riding) {
-                feet[2] = if lift.offset == old { feet[2] } else { carried_z };
-                velocity[2] = 0.0;
+            for (feet, velocity) in &mut actors {
+                let (carried, carried_z) = motion(feet, velocity, lift.offset);
+                if carried {
+                    feet[2] = carried_z;
+                    velocity[2] = 0.0;
+                }
             }
             if lift.automatic {
                 let was_moving = matches!(previous_phase, LiftPhase::Up | LiftPhase::Down);
@@ -3802,6 +3808,30 @@ mod tests {
         map.step_lifts(&mut feet, &mut velocity, 3.0);
         map.step_lifts(&mut feet, &mut velocity, 1.0);
         assert!((feet[2] + 247.0).abs() < 0.1);
+    }
+
+    #[test]
+    fn bots_trigger_and_ride_lifts_without_advancing_them_multiple_times() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+        map.spawn_bot_previews(data, &entries, false, |_| None);
+        assert_eq!(map.bots.len(), 1);
+        map.bots[0].feet = [1376.0, 928.0, -247.0];
+        map.bots[0].velocity = [0.0; 3];
+        let mut player = [0.0, 0.0, 0.0];
+        let mut velocity = [0.0; 3];
+        map.step_lifts(&mut player, &mut velocity, 0.5);
+        assert!((map.bots[0].feet[2] + 147.0).abs() < 0.1);
+        assert!((map.lifts[2].offset - 100.0).abs() < 0.1);
+        map.step_lifts(&mut player, &mut velocity, 0.5);
+        map.step_lifts(&mut player, &mut velocity, 3.0);
+        map.step_lifts(&mut player, &mut velocity, 1.0);
+        assert!((map.bots[0].feet[2] + 247.0).abs() < 0.1);
+        map.bots[0].health = 0;
+        map.step_lifts(&mut player, &mut velocity, 0.5);
+        assert_eq!(map.lifts[2].offset, 0.0);
     }
 
     #[test]
