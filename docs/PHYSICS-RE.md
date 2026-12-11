@@ -102,22 +102,23 @@ The original executable has not been run as an oracle for these findings.
 
 The `ShineNative` preview reads initial worldspawn gravity and movement
 variables, uses flat-ground friction, directional air acceleration and a
-jump latch. Its live collision path still uses axis-separated sampled box
-overlaps, not the original swept multi-plane slide and step algorithm.
-The approximate step-up now samples the vertical ascent before moving across
+jump latch. Live collision now uses the candidate swept multi-plane slide and
+step path, with a sampled axis-separated fallback when traces fail or the
+final ground probe is all-solid.
+The sampled fallback's approximate step-up samples the vertical ascent before moving across
 and down, preventing teleportation through obstructions encountered at those
 sample positions. Two-unit vertical sampling can still miss thinner geometry;
 this is a native robustness fix, not a reconstruction of the original step.
 Standalone swept world-brush and approximate patch traces are combined with
 translated lifts and conservative rotated-brush bounds in `trace_player_box`,
-but this combined preview trace is **not wired into movement**. Exact patch facet
+which is now used by live movement. Exact patch facet
 bevels, exact rotating-box traces, gravity triggers, dynamic cvars, water,
 ladders and full input processing remain incomplete. The unit tests verify
 individual preview paths and shipped map data, not original runtime parity.
 `slide_move_candidate` implements a trace-callback-based multi-plane candidate
-with gravity and synthetic wall/corner tests. It is not connected to gameplay,
-does not implement the original stuck recovery or collision callbacks, and has
-not been compared against the original runtime.
+with gravity and synthetic wall/corner tests. It does not implement the
+original stuck recovery or collision callbacks, and has not been compared
+against the original runtime.
 `step_slide_candidate` adds the slide-first step retry, tested with scripted
-traces and simple swept convex brushes. It remains separate from live movement
-and inherits the slide and trace limitations.
+traces and simple swept convex brushes. Live movement inherits the slide and
+trace limitations.

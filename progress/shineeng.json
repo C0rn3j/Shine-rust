@@ -7,8 +7,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::step_slide_candidate"],
-      "evidence": ["src/frontend/map_view.rs::step_slide_candidate_retries_from_raised_origin", "src/frontend/map_view.rs::step_slide_candidate_does_not_step_upward_without_ground", "src/frontend/map_view.rs::step_slide_candidate_climbs_swept_brush"],
-      "notes": "Standalone candidate for the original slide-first, raised-position and downward-trace retry, including all-solid fallback. Synthetic scripted and convex-brush tests only; uses incomplete slide and trace candidates, is not wired into gameplay, and is not DLL-oracle verified."
+      "evidence": ["src/frontend/map_view.rs::step_slide_candidate_retries_from_raised_origin", "src/frontend/map_view.rs::step_slide_candidate_does_not_step_upward_without_ground", "src/frontend/map_view.rs::step_slide_candidate_climbs_swept_brush", "src/frontend/map_view.rs::enter_live_swept_movement_walks_and_stays_grounded"],
+      "notes": "Live native candidate for the original slide-first, raised-position and downward-trace retry, including all-solid fallback. Synthetic scripted and convex-brush tests plus shipped map movement tests; uses incomplete slide and trace candidates and is not DLL-oracle verified."
     },
     "0x11eb00": {
       "implementation": "candidate",
@@ -16,7 +16,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::slide_move_candidate"],
       "evidence": ["src/frontend/map_view.rs::slide_candidate_integrates_gravity_without_collision", "src/frontend/map_view.rs::slide_candidate_preserves_motion_along_wall", "src/frontend/map_view.rs::slide_candidate_stops_at_two_wall_corner"],
-      "notes": "Standalone candidate for gravity integration and multi-plane sliding, driven by synthetic trace callbacks. Does not implement stuck recovery, special movement state or collision callbacks and is not connected to gameplay; no original-runtime comparison."
+      "notes": "Live native candidate for gravity integration and multi-plane sliding, driven by approximate world and object traces. Does not implement original stuck recovery, special movement state or collision callbacks; no original-runtime comparison."
     },
     "0x59a80": {
       "implementation": "candidate",
@@ -24,7 +24,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::trace_player_box"],
       "evidence": ["src/frontend/map_view.rs::shipped_enter_world_brush_trace_runs_at_spawn"],
-      "notes": "Combines preview world-brush, patch, translated-lift and rotated-brush traces. Rotated boxes use a conservative local AABB; patch bevels are approximate and not all entity types or original surface rules are represented. Not integrated into player movement or validated against the original runtime."
+      "notes": "Combines world-brush, patch, translated-lift and rotated-brush traces for native player movement. Rotated boxes use a conservative local AABB; patch bevels are approximate and not all entity types or original surface rules are represented. Not validated against the original runtime."
     },
     "0x12a360": {
       "implementation": "candidate",
@@ -32,7 +32,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/slv.rs::trace_world_brushes"],
       "evidence": ["src/renderer/formats/slv.rs::bsp_brush_trace_uses_mask_and_deduplicates", "src/frontend/map_view.rs::shipped_enter_world_brush_trace_runs_at_spawn"],
-      "notes": "Conservative swept-bounds BSP traversal gathers and deduplicates masked brushes and aggregates the earliest trace. Original recursive traversal ordering, material filters, collision objects and moving entities are not modeled; not wired into player movement."
+      "notes": "Conservative swept-bounds BSP traversal gathers and deduplicates masked brushes and aggregates the earliest trace. Used by native player movement via the combined trace; original recursive traversal ordering and material filters are not modeled."
     },
     "0x129c00": {
       "implementation": "candidate",

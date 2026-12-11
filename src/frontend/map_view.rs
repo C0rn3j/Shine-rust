@@ -888,9 +888,8 @@ fn accelerate_horizontal(velocity: &mut [f32; 3], wish: [f32; 2], speed: f32, ac
     }
 }
 
-// Candidate for PlayerSlideMoveWithGravity (1011eb00). Kept separate from
-// live movement until the trace callback supplies the original collision rules.
-#[allow(dead_code)]
+// Candidate for PlayerSlideMoveWithGravity (1011eb00). Live movement uses
+// approximate traces; the original collision rules are not complete yet.
 fn slide_move_candidate(
     position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
     ground_plane: Option<[f32; 3]>,
@@ -972,7 +971,6 @@ fn slide_move_candidate(
 // Candidate transcription of PlayerStepSlideMove (1011f300), including its
 // point-at-raised-position test and all-solid fallback. Trace validity and
 // collision callbacks remain the caller's responsibility.
-#[allow(dead_code)]
 fn step_slide_candidate(
     position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
     ground_plane: Option<[f32; 3]>,
@@ -2853,6 +2851,37 @@ impl LoadedMap {
             *on_ground = false;
         }
 
+        // Sweep as a single vector, allowing the candidate slide solver to
+        // preserve tangential velocity rather than blocking each axis in turn.
+        // Keep the sampled fallback for invalid/unavailable collision data.
+        let mut swept_feet = *feet;
+        let mut swept_velocity = *velocity;
+        let mut trace_failed = false;
+        let mut trace = |start, end| match self.trace_player_box(start, end) {
+            Ok(hit) => hit,
+            Err(_) => {
+                trace_failed = true;
+                crate::renderer::formats::slv::BrushTrace {
+                    fraction: 0.0, normal: [0.0; 3], start_solid: true, all_solid: true,
+                }
+            }
+        };
+        let probe = [feet[0], feet[1], feet[2] - 0.25];
+        let ground = trace(*feet, probe);
+        let ground_plane = (ground.fraction < 1.0 && !ground.all_solid).then_some(ground.normal);
+        let gravity = if on_ladder || *on_ground { 0.0 } else { self.gravity };
+        step_slide_candidate(&mut swept_feet, &mut swept_velocity, dt, gravity, ground_plane, &mut trace);
+        let probe = [swept_feet[0], swept_feet[1], swept_feet[2] - 0.25];
+        let ground = trace(swept_feet, probe);
+        if !trace_failed && !ground.all_solid {
+            *feet = swept_feet;
+            *velocity = swept_velocity;
+            let separating = swept_velocity[2] > 0.0 &&
+                (0..3).map(|i| swept_velocity[i] * ground.normal[i]).sum::<f32>() > 10.0;
+            *on_ground = !on_ladder && ground.fraction < 1.0 && ground.normal[2] >= 0.7 && !separating;
+            return;
+        }
+
         const STEP_HEIGHT: f32 = 18.0;
         // Horizontal X/Y movement with step-up for stairs/ramps
         for axis in [0usize, 1usize] {
@@ -4022,6 +4051,27 @@ mod tests {
         }
         assert!(on_ground, "player should land on solid floor, feet={feet:?}");
         assert!(feet[2] >= -4.0 && feet[2] <= 40.0, "unexpected floor height feet={feet:?}");
+    }
+
+    #[test]
+    fn enter_live_swept_movement_walks_and_stays_grounded() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() { return; }
+        let map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+        let mut feet = map.spawn_pos;
+        let mut velocity = [0.0; 3];
+        let mut grounded = false;
+        for _ in 0..120 {
+            map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, 1.0 / 60.0);
+        }
+        assert!(grounded, "{feet:?}");
+        let start = feet;
+        for _ in 0..12 {
+            map.step_player(&mut feet, &mut velocity, &mut grounded, [1.0, 0.0], false, false, 0.0, 1.0 / 60.0);
+        }
+        assert!(feet.iter().all(|v| v.is_finite()));
+        assert!((feet[0] - start[0]).abs() > 0.1, "start={start:?}, end={feet:?}");
+        assert!(grounded, "start={start:?}, end={feet:?}");
     }
 
     #[test]

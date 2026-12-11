@@ -54,7 +54,8 @@ triangle border normals are normalized, consistent with the unit normals
 constructed by `FindOrAddPatchPlaneFromTriangle` (`200345f0`). This makes the
 fixed sweep bias independent of edge length, but does not reproduce original
 border selection or bevel generation.
-movement uses existing discrete substeps, not the recovered swept trace helper.
+movement uses the approximate swept trace helper, with discrete substeps as a
+fallback on trace failures.
 The map-specific workaround has been removed. No DLL or interactive equivalence
 is claimed. Further work: material-based element deletion, original facet
 construction including exact bevel windings, one-sided swept traces, DLL-oracle comparison
