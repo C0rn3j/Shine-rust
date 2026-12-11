@@ -12,8 +12,8 @@ service, NAT traversal, or a relay.
   damage, inventory, or scores. All traffic for a session is multiplexed
   over one UDP socket per endpoint, not one socket or port per player.
 * A joining player needs **no inbound port forwarding**. A public dedicated
-  server normally exposes one configurable UDP port (proposed default
-  `27960`); the operating system firewall must also permit it. This default
+  server normally exposes one configurable UDP port (default
+  `29199`); the operating system firewall must also permit it. This default
   is a native proposal, not the original game's port.
 * A residential host can use a manually forwarded single UDP port for direct
   access, or connect outward to a relay for hosting without forwarding.
