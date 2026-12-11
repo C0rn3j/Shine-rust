@@ -1131,6 +1131,26 @@ fn resolve_smd_texture_name(
     normalize_archive_texture_name(effector_name)
 }
 
+// Player materials are named <model>_<skin>0; model names can contain underscores.
+// Only select an actual scripted team material, so custom models keep their default.
+fn player_team_texture_name(
+    default_effector: &[u8],
+    team_game: bool,
+    team: Option<&[u8]>,
+    scripts: Option<&EffectorScriptIndex>,
+) -> Option<Vec<u8>> {
+    let color = match (team_game, team) {
+        (true, Some(b"1")) => "blue",
+        (true, Some(b"2")) => "red",
+        _ => return None,
+    };
+    let default = std::str::from_utf8(default_effector).ok()?;
+    let (model, _) = default.rsplit_once('_')?;
+    let candidate = format!("{model}_{color}0");
+    let tokens = scripts?.get(&candidate)?;
+    fallback_script_texture(tokens).map(|(texture, _)| texture)
+}
+
 fn classify_material(
     name: &[u8],
     flags: u32,
@@ -1868,8 +1888,11 @@ impl LoadedMap {
                 continue;
             };
             mesh.prepare_rigid_player_preview();
-            let texture_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
-                .and_then(|name| upload_texture(&name)).unwrap_or(0);
+            let texture_id = player_team_texture_name(&mesh.default_effector, team_game, entry.option(b"t"), scripts.as_ref())
+                .and_then(|name| upload_texture(&name))
+                .filter(|&id| id != 0)
+                .or_else(|| resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
+                    .and_then(|name| upload_texture(&name))).unwrap_or(0);
             if texture_id != 0 { self.owned_textures.push(texture_id); }
             self.bot_models.push(Some(LoadedPickupModel { mesh, texture_id }));
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, frags: 0, deaths: 0,
@@ -2941,6 +2964,31 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn player_team_materials_preserve_default_outside_team_games() {
+        let mut scripts = EffectorScriptIndex::default();
+        scripts.add_script_bytes(b".Effector 'kc_301f_blue0' ( Layer '0' ( Map = player/blue ) ) .Effector 'kc_301f_red0' ( Layer '0' ( Map = player/red ) )").unwrap();
+        let select = |mode, team| player_team_texture_name(b"kc_301f_default0", mode, team, Some(&scripts));
+        assert_eq!(select(true, Some(b"1")), Some(b"player/blue".to_vec()));
+        assert_eq!(select(true, Some(b"2")), Some(b"player/red".to_vec()));
+        assert_eq!(select(false, Some(b"1")), None);
+        assert_eq!(select(true, None), None);
+        assert_eq!(select(true, Some(b"3")), None);
+        assert_eq!(player_team_texture_name(b"unknown_default0", true, Some(b"1"), Some(&scripts)), None);
+    }
+
+    #[test]
+    fn shipped_player_team_materials_resolve() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let scripts = EffectorScriptIndex::scan_directory(Path::new(&dir)).unwrap();
+        for model in ["ron", "cat", "baster", "robot", "fatman", "kc_301f", "paul", "rock_ray", "rd_600m"] {
+            let default = format!("{model}_default0");
+            for team in [b"1".as_slice(), b"2".as_slice()] {
+                assert!(player_team_texture_name(default.as_bytes(), true, Some(team), Some(&scripts)).is_some(), "{model}");
+            }
+        }
+    }
+
     #[test]
     fn ctf_maps_provide_team_spawns_and_create_bots() {
         let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
