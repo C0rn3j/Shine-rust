@@ -71,6 +71,12 @@ The original executable has not been run as an oracle for these findings.
 * `ServerSpawnMap` (`10055f00`) resets `sv_gravity` to 800 before loading
   entities. The playable maps' `SObjects` worldspawn specifies 170 for
   `leonova.slv` and 800 for `enter.SLV`.
+* A separate `trigger_gravity` has a `gravity` field, defaulting to 400
+  when zero (`1014bb10`). Its inferred touch callback (`1014bb70`) filters
+  entity types, sets a flag, and adds a time-scaled term based on the trigger
+  value to a touched object's field at +0x30; it is not established to simply
+  replace `sv_gravity`. Its toggle callback is at `1014bbd0`. The touched
+  field, global scale, timing, and player interaction need further recovery.
 * `PlayerAccelerateAirVelocity` (`10123a90`) limits wish speed by
   `pl_maxairspeed`, subtracts velocity projected onto the wish direction, and
   adds at most `pl_AirAccelerate * frame_time * wish_speed` along it. This

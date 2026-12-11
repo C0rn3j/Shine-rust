@@ -81,6 +81,11 @@ impl PatchCollision {
                     let mut borders = Vec::new();
                     for (i, j, opposite) in [(0, 1, 2), (1, 2, 0), (2, 0, 1)] {
                         let edge_normal = cross(sub(triangle[j], triangle[i]), n);
+                        let edge_length = dot(edge_normal, edge_normal).sqrt();
+                        // The renderer's plane constructor normalizes normals;
+                        // otherwise the trace's fixed 0.125 bias changes with
+                        // the length of the edge used to build the plane.
+                        let edge_normal = edge_normal.map(|v| v / edge_length);
                         let distance = dot(edge_normal, triangle[i]);
                         let interior = dot(edge_normal, triangle[opposite]) > distance;
                         let index = result.planes.len();
@@ -264,6 +269,22 @@ pub fn prepare_grid(width: usize, height: usize, control: &[[f32; 3]]) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn generated_facet_planes_have_unit_normals_at_different_scales() {
+        for size in [0.1, 1.0, 1000.0] {
+            let grid = CollisionGrid {
+                points: vec![vec![[0.0, 0.0, 0.0], [size, 0.0, 0.0]],
+                             vec![[0.0, size, 0.0], [size, size, 0.0]]],
+                wraps: [false, false],
+            };
+            let patch = PatchCollision::from_grid(&grid).unwrap();
+            for plane in patch.planes {
+                let length = plane.normal.iter().map(|x| x * x).sum::<f32>().sqrt();
+                assert!((length - 1.0).abs() < 1e-5, "size={size}, normal={:?}", plane.normal);
+            }
+        }
+    }
 
     #[test]
     fn preview_patch_trace_clips_a_box_against_front_surface() {
