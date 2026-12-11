@@ -2731,7 +2731,9 @@ impl Sdl3Window {
             }
         } else if lower == "respawn" || lower == "spawn" {
             if let (Some(map), Some(sess)) = (&self.active_map, &mut self.game_session) {
-                sess.feet_pos = map.spawn_pos;
+                let team_game = sess.task_type.eq_ignore_ascii_case("Team") || sess.task_type.eq_ignore_ascii_case("CTF");
+                let (feet, yaw) = map.select_player_respawn(team_game);
+                sess.feet_pos = feet;
                 sess.velocity = [0.0; 3];
                 sess.on_ground = false;
                 self.cam_pos = [
@@ -2739,9 +2741,9 @@ impl Sdl3Window {
                     sess.feet_pos[1],
                     sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
                 ];
-                self.cam_yaw = map.spawn_yaw - 90.0;
+                self.cam_yaw = yaw - 90.0;
                 self.cam_pitch = 0.0;
-                self.push_console_line("Respawned at map start.".to_string());
+                self.push_console_line("Respawned.".to_string());
             } else {
                 self.push_console_line("Not in a map.".to_string());
             }
@@ -3274,28 +3276,29 @@ impl Sdl3Window {
                 }
             }
 
+            let team_game = sess.task_type.eq_ignore_ascii_case("Team")
+                || sess.task_type.eq_ignore_ascii_case("CTF");
             let mut death_msg: Option<&'static str> = None;
             if rotator_damage > 0 {
                 sess.health -= rotator_damage;
                 if sess.health <= 0 {
                     sess.deaths = sess.deaths.saturating_add(1);
                     sess.frags = sess.frags.saturating_sub(1);
-                    sess.feet_pos = map.spawn_pos;
+                    let (feet, yaw) = map.select_player_respawn(team_game);
+                    sess.feet_pos = feet;
                     sess.velocity = [0.0; 3];
                     sess.on_ground = false;
                     sess.health = 100;
                     sess.armor = 0;
                     sess.reset_death_loadout();
-                    self.cam_yaw = map.spawn_yaw - 90.0;
+                    self.cam_yaw = yaw - 90.0;
                     self.cam_pitch = 0.0;
                     self.sfx.play("player/baster/death1.wav");
-                    death_msg = Some("Crushed by rotating machinery. Respawned at map start.");
+                    death_msg = Some("Crushed by rotating machinery. Respawned.");
                 } else {
                     self.sfx.play("player/baster/pain_1.wav");
                 }
             }
-            let team_game = sess.task_type.eq_ignore_ascii_case("Team")
-                || sess.task_type.eq_ignore_ascii_case("CTF");
             let bot_attacks = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt, sess.ctf.as_ref());
             for (attacker, bot_damage) in bot_attacks {
                 let absorbed = sess.armor.min(bot_damage / 2);
@@ -3303,16 +3306,17 @@ impl Sdl3Window {
                 sess.health -= bot_damage - absorbed;
                 if sess.health <= 0 {
                     sess.deaths = sess.deaths.saturating_add(1);
-                    sess.feet_pos = map.spawn_pos;
+                    let (feet, yaw) = map.select_player_respawn(team_game);
+                    sess.feet_pos = feet;
                     sess.velocity = [0.0; 3];
                     sess.on_ground = false;
                     sess.health = 100;
                     sess.armor = 0;
                     sess.reset_death_loadout();
-                    self.cam_yaw = map.spawn_yaw - 90.0;
+                    self.cam_yaw = yaw - 90.0;
                     self.cam_pitch = 0.0;
                     self.sfx.play("player/baster/death1.wav");
-                    death_msg = Some("Killed by a bot. Respawned at map start.");
+                    death_msg = Some("Killed by a bot. Respawned.");
                     map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
                     break;
                 } else {
@@ -3326,17 +3330,18 @@ impl Sdl3Window {
                     if sess.health <= 0 {
                         sess.deaths = sess.deaths.saturating_add(1);
                         sess.frags = sess.frags.saturating_sub(1);
-                        sess.feet_pos = map.spawn_pos;
+                        let (feet, yaw) = map.select_player_respawn(team_game);
+                        sess.feet_pos = feet;
                         sess.velocity = [0.0; 3];
                         sess.on_ground = false;
                         sess.health = 100;
                         sess.armor = 0;
                         sess.reset_death_loadout();
                         sess.hurt_cooldown = 0.5;
-                        self.cam_yaw = map.spawn_yaw - 90.0;
+                        self.cam_yaw = yaw - 90.0;
                         self.cam_pitch = 0.0;
                         self.sfx.play("player/baster/death1.wav");
-                        death_msg = Some("Died in hazard. Respawned at map start.");
+                        death_msg = Some("Died in hazard. Respawned.");
                     } else {
                         self.sfx.play("player/baster/pain_1.wav");
                     }
@@ -3576,16 +3581,17 @@ impl Sdl3Window {
                             if sess.health <= 0 {
                                 sess.deaths = sess.deaths.saturating_add(1);
                                 sess.frags = sess.frags.saturating_sub(1);
-                                sess.feet_pos = map.spawn_pos;
+                                let (feet, yaw) = map.select_player_respawn(team_game);
+                                sess.feet_pos = feet;
                                 sess.velocity = [0.0; 3];
                                 sess.on_ground = false;
                                 sess.health = 100;
                                 sess.armor = 0;
                                 sess.reset_death_loadout();
-                                self.cam_yaw = map.spawn_yaw - 90.0;
+                                self.cam_yaw = yaw - 90.0;
                                 self.cam_pitch = 0.0;
                                 self.sfx.play("player/baster/death1.wav");
-                                death_msg = Some("Killed by own explosion. Respawned at map start.");
+                                death_msg = Some("Killed by own explosion. Respawned.");
                             }
                         }
                     }

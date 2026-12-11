@@ -431,8 +431,6 @@ pub struct BotActor {
     pub velocity: [f32; 3],
     pub on_ground: bool,
     pub fire_cooldown: f32,
-    spawn_feet: [f32; 3],
-    spawn_yaw: f32,
     patrol_index: usize,
     stuck_time: f32,
     patrol_target: Option<usize>,
@@ -511,6 +509,7 @@ pub struct LoadedMap {
     pub spawn_yaw: f32,
     pub bot_spawns: Vec<([f32; 3], f32)>,
     team_spawns: [Vec<([f32; 3], f32)>; 2],
+    spawn_cursors: [std::cell::Cell<usize>; 3],
     pub ctf_bases: Option<[[f32; 3]; 2]>,
     bot_patrol_graph: Vec<crate::engine::bot_logic::PatrolPoint>,
     pub surface_count: usize,
@@ -1705,6 +1704,7 @@ where
         spawn_yaw,
         bot_spawns,
         team_spawns,
+        spawn_cursors: std::array::from_fn(|_| std::cell::Cell::new(0)),
         ctf_bases,
         bot_patrol_graph: Vec::new(),
         triangle_count,
@@ -1758,6 +1758,29 @@ impl LoadedMap {
             self.spawn_pos = position;
             self.spawn_yaw = yaw;
         }
+    }
+
+    fn choose_spawn(&self, team_game: bool, team: Option<&[u8]>, occupied: &[[f32; 3]]) -> ([f32; 3], f32) {
+        let team_index = if team_game {
+            match team { Some(b"1") => Some(0), Some(b"2") => Some(1), _ => None }
+        } else { None };
+        let (points, cursor) = match team_index {
+            Some(i) if !self.team_spawns[i].is_empty() => (&self.team_spawns[i], &self.spawn_cursors[i + 1]),
+            _ => (&self.bot_spawns, &self.spawn_cursors[0]),
+        };
+        if points.is_empty() { return (self.spawn_pos, self.spawn_yaw); }
+        let start = cursor.get() % points.len();
+        let index = (0..points.len()).map(|offset| (start + offset) % points.len())
+            .find(|&i| occupied.iter().all(|other| {
+                (0..3).map(|axis| (points[i].0[axis] - other[axis]).powi(2)).sum::<f32>() > 32.0 * 32.0
+            })).unwrap_or(start);
+        cursor.set((index + 1) % points.len());
+        points[index]
+    }
+
+    pub fn select_player_respawn(&self, team_game: bool) -> ([f32; 3], f32) {
+        let occupied: Vec<_> = self.bots.iter().filter(|bot| bot.health > 0).map(|bot| bot.feet).collect();
+        self.choose_spawn(team_game, Some(b"1"), &occupied)
     }
     /// Keep moving-brush collision in the same scene-clock pose as rendering.
     pub fn set_rotator_time(&mut self, time: f32) {
@@ -1897,7 +1920,7 @@ impl LoadedMap {
             self.bot_models.push(Some(LoadedPickupModel { mesh, texture_id }));
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, frags: 0, deaths: 0,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5,
-                spawn_feet: feet, spawn_yaw: yaw, patrol_index: index, stuck_time: 0.0,
+                patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
                 respawn_button_state: 0 });
@@ -1995,7 +2018,7 @@ impl LoadedMap {
         if !dt.is_finite() || dt <= 0.0 { return Vec::new(); }
         let mut bots = std::mem::take(&mut self.bots);
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
-        let snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
+        let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
         let mut bot_damage = Vec::new();
         let mut player_damage = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
@@ -2007,8 +2030,11 @@ impl LoadedMap {
                 let command = crate::engine::bot_logic::consume_attack_command(&mut bot.respawn_button_state);
                 bot.respawn_timer -= dt;
                 if bot.respawn_timer < 0.0 && command & 1 != 0 {
-                    bot.feet = bot.spawn_feet;
-                    bot.yaw = bot.spawn_yaw;
+                    let mut occupied = vec![player_feet];
+                    occupied.extend(snapshot.iter().filter(|(_, alive, _)| *alive).map(|(feet, _, _)| *feet));
+                    (bot.feet, bot.yaw) = self.choose_spawn(team_game, bot.roster.option(b"t"), &occupied);
+                    snapshot[index].0 = bot.feet;
+                    snapshot[index].1 = true;
                     bot.health = 100;
                     bot.velocity = [0.0; 3];
                     bot.on_ground = false;
@@ -3077,7 +3103,8 @@ mod tests {
         assert_eq!(map.bots[0].health, 0, "deadline is strictly after death + 2 seconds");
         map.step_bots(map.spawn_pos, true, false, 0.01, None);
         assert_eq!(map.bots[0].health, 100);
-        assert_eq!(map.bots[0].feet, map.bots[0].spawn_feet);
+        assert!(map.bot_spawns.iter().any(|spawn| spawn.0 == map.bots[0].feet)
+            || map.team_spawns[0].iter().any(|spawn| spawn.0 == map.bots[0].feet));
         // Put both teams within unobstructed view near the real player spawn.
         let origin = map.spawn_pos;
         let eye = [origin[0], origin[1], origin[2] + PLAYER_EYE_HEIGHT];
@@ -3115,6 +3142,23 @@ mod tests {
         let center = [map.bots[1].feet[0], map.bots[1].feet[1], map.bots[1].feet[2] + PLAYER_HEIGHT * 0.5];
         map.damage_bots_splash(center, 100.0, 10);
         assert_eq!(map.bots[1].health, before - 10);
+    }
+
+    #[test]
+    fn respawns_rotate_avoid_occupants_and_respect_teams() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let point = |x| ([x, 0.0, 0.0], x);
+        map.bot_spawns = vec![point(0.0), point(100.0), point(200.0)];
+        map.team_spawns = [vec![point(300.0), point(400.0)], vec![point(500.0), point(600.0)]];
+        assert_eq!(map.choose_spawn(false, Some(b"2"), &[]), point(0.0));
+        assert_eq!(map.choose_spawn(false, None, &[[100.0, 0.0, 0.0]]), point(200.0));
+        assert_eq!(map.choose_spawn(false, None, &[]), point(0.0));
+        assert_eq!(map.choose_spawn(true, Some(b"1"), &[]), point(300.0));
+        assert_eq!(map.choose_spawn(true, Some(b"1"), &[]), point(400.0));
+        assert_eq!(map.choose_spawn(true, Some(b"2"), &[[500.0, 0.0, 0.0]]), point(600.0));
+        assert_eq!(map.choose_spawn(true, Some(b"2"), &[[500.0, 0.0, 0.0], [600.0, 0.0, 0.0]]), point(500.0));
     }
 
     #[test]
