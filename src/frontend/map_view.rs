@@ -3627,6 +3627,20 @@ mod tests {
     }
 
     #[test]
+    fn shipped_enter_world_brush_trace_runs_at_spawn() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let start = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + 8.0];
+        let end = [start[0], start[1], start[2] - 256.0];
+        let hit = map.collision.trace_world_brushes(start, end,
+            [-PLAYER_RADIUS, -PLAYER_RADIUS, 1.0], [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT - 1.0],
+            map.first_node, CONTENTS_SOLID_MASK).unwrap();
+        assert!(hit.fraction >= 0.0 && hit.fraction < 1.0, "{hit:?}");
+        assert!(hit.normal[2] >= 0.7, "{hit:?}");
+    }
+
+    #[test]
     fn parses_info_player_start_from_sobjects() {
         let objects = br#"
         {

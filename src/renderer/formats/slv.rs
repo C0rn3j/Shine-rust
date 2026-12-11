@@ -110,7 +110,7 @@ pub struct CollisionData {
     pub nodes: Vec<Node>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct Plane {
     pub normal: [f32; 3],
     pub distance: f32,
@@ -216,6 +216,67 @@ fn index(value: i32, count: usize, name: &'static str) -> Result<usize, SlvError
 }
 
 impl CollisionData {
+    /// Conservative swept-AABB BSP traversal and convex-brush trace. This
+    /// intentionally excludes patch collision, inline entities and per-surface
+    /// flags; it is not a replacement for the complete engine trace.
+    pub fn trace_world_brushes(
+        &self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3],
+        first_node: i32, mask: u32,
+    ) -> Result<BrushTrace, SlvError> {
+        if (0..3).any(|i| !start[i].is_finite() || !end[i].is_finite()
+            || !min[i].is_finite() || !max[i].is_finite() || min[i] > max[i]) {
+            return Err(SlvError::InvalidReference("trace box"));
+        }
+        let sweep_min = std::array::from_fn(|i| start[i].min(end[i]) + min[i] - 0.125);
+        let sweep_max = std::array::from_fn(|i| start[i].max(end[i]) + max[i] + 0.125);
+        let mut pending = vec![first_node];
+        let mut nodes_seen = vec![false; self.nodes.len()];
+        let mut brushes_seen = vec![false; self.brushes.len()];
+        let mut result = BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false };
+        while let Some(current) = pending.pop() {
+            if current >= 0 {
+                let i = index(current, self.nodes.len(), "node")?;
+                if nodes_seen[i] { continue; }
+                nodes_seen[i] = true;
+                let node = &self.nodes[i];
+                let plane = self.planes.get(node.plane).ok_or(SlvError::InvalidReference("node plane"))?;
+                let (lo, hi) = box_plane_range(sweep_min, sweep_max, plane.normal);
+                if hi >= plane.distance { pending.push(node.children[0]); }
+                if lo <= plane.distance { pending.push(node.children[1]); }
+                continue;
+            }
+            let leaf = self.leaves.get(index(!current, self.leaves.len(), "node leaf")?)
+                .ok_or(SlvError::InvalidReference("leaf"))?;
+            let count = usize::try_from(leaf.source_2a).map_err(|_| SlvError::InvalidReference("leaf brush count"))?;
+            if count == 0 { continue; }
+            let first = usize::try_from(leaf.source_28).map_err(|_| SlvError::InvalidReference("leaf brush start"))?;
+            let end_index = first.checked_add(count).filter(|&n| n <= self.leaf_brushes.len())
+                .ok_or(SlvError::InvalidReference("leaf brush range"))?;
+            for &brush_index in &self.leaf_brushes[first..end_index] {
+                let i = index(brush_index, self.brushes.len(), "leaf brush")?;
+                if brushes_seen[i] { continue; }
+                brushes_seen[i] = true;
+                let brush = self.brushes[i];
+                if brush[2] as u32 & mask == 0 { continue; }
+                let first = usize::try_from(brush[0]).map_err(|_| SlvError::InvalidReference("brush side start"))?;
+                let end_index = first.checked_add(brush[1] as u8 as usize)
+                    .filter(|&n| n <= self.brush_sides.len()).ok_or(SlvError::InvalidReference("brush sides"))?;
+                let planes = self.brush_sides[first..end_index].iter()
+                    .map(|side| self.planes.get(side.plane).copied().ok_or(SlvError::InvalidReference("brush side plane")))
+                    .collect::<Result<Vec<_>, _>>()?;
+                if let Some(hit) = trace_convex_brush(&planes, start, end, min, max) {
+                    result.start_solid |= hit.start_solid;
+                    result.all_solid |= hit.all_solid;
+                    if hit.fraction < result.fraction {
+                        result.fraction = hit.fraction;
+                        result.normal = hit.normal;
+                    }
+                }
+            }
+        }
+        Ok(result)
+    }
+
     /// Conservative AABB/brush overlap through the BSP. Unlike a grid of point
     /// samples, this cannot miss a thin brush between the sample locations.
     /// Plane-only brush rejection can overestimate overlap at bevelled corners.
@@ -426,6 +487,30 @@ mod tests {
         assert!(leaving.start_solid && !leaving.all_solid);
         let trapped = trace_convex_brush(&planes, [5., 5., 5.], [6., 5., 5.], mins, maxs).unwrap();
         assert!(trapped.start_solid && trapped.all_solid);
+    }
+
+    #[test]
+    fn bsp_brush_trace_uses_mask_and_deduplicates() {
+        let planes: Vec<_> = [
+            ([1., 0., 0.], 10.), ([-1., 0., 0.], 0.),
+            ([0., 1., 0.], 10.), ([0., -1., 0.], 0.),
+            ([0., 0., 1.], 10.), ([0., 0., -1.], 0.),
+        ].into_iter().map(|(normal, distance)| Plane {
+            normal, distance, source_type: 0, sign_bits: 0,
+        }).collect();
+        let data = CollisionData {
+            planes,
+            brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1 }).collect(),
+            brushes: vec![[0, 6, 1]], leaf_brushes: vec![0, 0],
+            leaves: vec![Leaf { cluster: 0, area: 0, bounds_min: [0; 3], bounds_max: [0; 3],
+                first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 2, source_2c: 0 }],
+            nodes: vec![],
+        };
+        let trace = |mask| data.trace_world_brushes(
+            [-5., 5., 5.], [5., 5., 5.], [-1.; 3], [1.; 3], -1, mask).unwrap();
+        assert!((trace(1).fraction - 0.39875).abs() < 0.00001);
+        assert_eq!(trace(1).normal, [-1., 0., 0.]);
+        assert_eq!(trace(2).fraction, 1.0);
     }
 
     #[test]

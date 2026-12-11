@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x12a360": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/renderer/formats/slv.rs::trace_world_brushes"],
+      "evidence": ["src/renderer/formats/slv.rs::bsp_brush_trace_uses_mask_and_deduplicates", "src/frontend/map_view.rs::shipped_enter_world_brush_trace_runs_at_spawn"],
+      "notes": "Conservative swept-bounds BSP traversal gathers and deduplicates masked brushes and aggregates the earliest trace. Original recursive traversal ordering, material filters, collision objects and moving entities are not modeled; not wired into player movement."
+    },
     "0x129c00": {
       "implementation": "candidate",
       "verification": "unverified",
