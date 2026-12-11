@@ -118,6 +118,7 @@ struct LoadedSurface {
     decay_max_z: f32,
     center: [f32; 3],
     overlay: Option<SurfaceOverlay>,
+    tint: [f32; 4],
 }
 
 #[derive(Clone, Copy)]
@@ -936,6 +937,22 @@ fn fallback_script_texture(tokens: &[String]) -> Option<(Vec<u8>, SurfaceBlend)>
     normalize_archive_texture_name(name.as_bytes()).map(|tex| (tex, blend_mode))
 }
 
+// Enter's LavaRed01. The palette procedure and coordinate modifiers are not
+// implemented; this preserves only its explicit fixed color and blend mode.
+fn lava_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, [f32; 4])> {
+    let words: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let ["shinemap", "(", "nolightmap", ")", "params", "(", "sort", "=", "water",
+        "cull", "=", "twosided", ")", "layer", "0", "(", "map", "=", "liquids/lava01",
+        "procedure", "=", "lava01", "blend", blend, "rgbgen", "fixed", "(",
+        "1", "0.66", "0.05", "1", ")", "texcoordmod", "(", "turbulence", "(",
+        "const", "=", "0", "scale", "=", "0.2", "start", "=", "0", "freq", "=",
+        "0.02", ")", "stretch", "(", "form", "=", "7", "const", "=", "1",
+        "scale", "=", "0.1", "start", "=", "64", "freq", "=", "0.05", ")", ")", ")"] =
+        words.as_slice() else { return None };
+    if !blend.split_whitespace().eq(["src_alpha", "one_minus_src_alpha"]) { return None; }
+    Some((b"liquids/lava01".to_vec(), [1.0, 0.66, 0.05, 1.0]))
+}
+
 fn is_editor_utility_texture(name: &[u8]) -> bool {
     let Ok(s) = std::str::from_utf8(name) else {
         return false;
@@ -1054,6 +1071,9 @@ fn classify_material(
         }
         if let Some((tex, decay)) = lightflow_wall_preview(tokens) {
             return Some((tex, SurfaceBlend::VertDecay(decay)));
+        }
+        if let Some((tex, tint)) = lava_wall_preview(tokens) {
+            return Some((tex, SurfaceBlend::Alpha(tint[3])));
         }
         if let Some(tex) = flare_wall_script_base(tokens) {
             return Some((tex.name, SurfaceBlend::Opaque));
@@ -1232,8 +1252,13 @@ where
     let mut animations = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut overlays = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut tints = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
+        tints.push(scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            lava_wall_preview(index.get(name)?).map(|(_, tint)| tint)
+        }).unwrap_or([1.0; 4]));
         use_lightmaps.push(scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             recognized_wall_uses_lightmap(index.get(name)?)
@@ -1364,6 +1389,7 @@ where
             decay_max_z: -99999.0,
             center,
             overlay: overlays.get(mesh.texture_info).copied().flatten(),
+            tint: tints.get(mesh.texture_info).copied().unwrap_or([1.0; 4]),
             vertices: mesh.vertices,
             indices: mesh.indices,
             mover: parsed_lifts.iter().position(|(model, _)| {
@@ -2533,7 +2559,7 @@ impl LoadedMap {
                 } else {
                     glDisable(GL_TEXTURE_2D);
                 }
-                glColor4f(1.0, 1.0, 1.0, alpha);
+                glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], alpha);
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
                     glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
@@ -3155,6 +3181,24 @@ mod tests {
         assert_eq!(blocked, original);
         assert_eq!(map.step_rotators(&mut blocked, 0.1), 0);
         assert_eq!(map.step_rotators(&mut blocked, 0.5), 7);
+    }
+
+    #[test]
+    fn enter_lava_preview_uses_script_color_and_texture_alpha() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let tokens = scripts.get("LavaRed01").expect("shipped lava script");
+        assert_eq!(lava_wall_preview(tokens), Some((b"liquids/lava01".to_vec(), [1.0, 0.66, 0.05, 1.0])));
+        assert_eq!(classify_material(b"LavaRed01", 0, Some(&scripts)),
+            Some((b"liquids/lava01".to_vec(), SurfaceBlend::Alpha(1.0))));
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        assert!(map.surfaces.iter().any(|surface|
+            surface.tint == [1.0, 0.66, 0.05, 1.0] && surface.blend == SurfaceBlend::Alpha(1.0)));
+        let mut changed = tokens.to_vec();
+        let blend = changed.iter_mut().find(|t| t.as_str() == "src_alpha one_minus_src_alpha").unwrap();
+        *blend = "one one".into();
+        assert!(lava_wall_preview(&changed).is_none());
     }
 
     #[test]
