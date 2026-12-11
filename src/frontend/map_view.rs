@@ -336,6 +336,29 @@ pub struct PickupItem {
     pub kind: PickupKind,
     pub model_index: usize,
     pub respawn_timer: f32,
+    drop_to_floor: bool,
+}
+
+// Approximate the original 0x100646a0 downward box trace with conservative
+// world-brush overlap. Moving objects and curved patches are not traced yet.
+fn drop_pickup_to_world(collision: &CollisionData, first_node: i32, origin: [f32; 3],
+                        mins: [f32; 3], maxs: [f32; 3]) -> [f32; 3] {
+    let intersects = |distance: f32| {
+        let min = [origin[0] + mins[0], origin[1] + mins[1], origin[2] + mins[2] - distance];
+        let max = [origin[0] + maxs[0], origin[1] + maxs[1], origin[2] + maxs[2]];
+        collision.box_contents(min, max, first_node).ok().map(|c| c & 0x103 != 0)
+    };
+    if intersects(0.0) != Some(false) || intersects(2000.0) != Some(true) { return origin; }
+    let (mut clear, mut blocked) = (0.0, 2000.0);
+    for _ in 0..18 {
+        let middle = (clear + blocked) * 0.5;
+        match intersects(middle) {
+            Some(false) => clear = middle,
+            Some(true) => blocked = middle,
+            None => return origin,
+        }
+    }
+    [origin[0], origin[1], origin[2] - clear]
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1591,6 +1614,8 @@ where
                 kind,
                 model_index,
                 respawn_timer: 0.0,
+                drop_to_floor: ent.get("spawnflags").and_then(|v| v.parse::<u32>().ok())
+                    .is_none_or(|flags| flags & 0x1000 == 0),
             });
         }
     }
@@ -1669,6 +1694,21 @@ where
         bot_models: Vec::new(),
         bots: Vec::new(),
     };
+    for pickup in &mut map.pickups {
+        if !pickup.drop_to_floor { continue; }
+        let mesh = &map.pickup_models[pickup.model_index].mesh;
+        let (mut min, mut max) = mesh.render_bounds();
+        let padding = match pickup.kind {
+            PickupKind::Health { .. } | PickupKind::Ammo { .. } => [10.0, 10.0, 0.0],
+            _ => [16.0; 3],
+        };
+        for axis in 0..3 {
+            min[axis] -= padding[axis];
+            max[axis] += padding[axis];
+        }
+        if matches!(pickup.kind, PickupKind::Ammo { .. }) { max[2] = 16.0; }
+        pickup.origin = drop_pickup_to_world(&map.collision, map.first_node, pickup.origin, min, max);
+    }
     map.spawn_pos = map.resolve_spawn_feet(raw_spawn);
     map.bot_spawns = map.bot_spawns.iter().map(|&(p, yaw)| (map.resolve_spawn_feet(p), yaw)).collect();
     map.team_spawns = std::array::from_fn(|team| map.team_spawns[team].iter()
@@ -2638,10 +2678,15 @@ impl LoadedMap {
                     glDisable(GL_TEXTURE_2D);
                     glColor4f(0.85, 0.85, 0.35, 1.0);
                 }
-                let bob = (time_sec * 3.0 + p.origin[0] * 0.05).sin() * 3.0;
-                let spin = (p.yaw + time_sec * 90.0) % 360.0;
+                // Approximation of the observed rotating armor model; its
+                // original animation timing and other animated assets are unknown.
+                let spin = if matches!(p.kind, PickupKind::Armor { .. }) {
+                    (p.yaw + time_sec * 90.0) % 360.0
+                } else {
+                    p.yaw
+                };
                 glPushMatrix();
-                glTranslatef(p.origin[0], p.origin[1], p.origin[2] + bob);
+                glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
                 glRotatef(spin, 0.0, 0.0, 1.0);
                 glBegin(GL_TRIANGLES);
                 for (verts, uvs) in &model.mesh.faces {
@@ -3226,6 +3271,26 @@ mod tests {
                 assert!(muzzle[1] > grip[1] + 10.0 && muzzle[2] > grip[2]);
             }
         }
+    }
+
+    #[test]
+    fn pickup_drop_uses_box_extent_and_keeps_start_solid_or_missing_floor() {
+        use crate::renderer::formats::slv::{BrushSide, Leaf, Plane};
+        let planes: Vec<_> = [
+            ([1., 0., 0.], 100.), ([-1., 0., 0.], 100.),
+            ([0., 1., 0.], 100.), ([0., -1., 0.], 100.),
+            ([0., 0., 1.], 0.), ([0., 0., -1.], 10.),
+        ].into_iter().map(|(normal, distance)| Plane { normal, distance, source_type: 3, sign_bits: 0 }).collect();
+        let leaf = Leaf { cluster: 0, area: 0, bounds_min: [-1000; 3], bounds_max: [1000; 3],
+            first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 1, source_2c: 0 };
+        let collision = CollisionData { planes, brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1 }).collect(),
+            brushes: vec![[0, 6, 1]], leaf_brushes: vec![0], leaves: vec![leaf], nodes: vec![] };
+        let min = [-2., -2., -5.];
+        let max = [2., 2., 5.];
+        let dropped = drop_pickup_to_world(&collision, !0, [0., 0., 100.], min, max);
+        assert!((dropped[2] - 5.).abs() < 0.02, "{dropped:?}");
+        assert_eq!(drop_pickup_to_world(&collision, !0, [0., 0., 2.], min, max), [0., 0., 2.]);
+        assert_eq!(drop_pickup_to_world(&collision, !0, [300., 0., 100.], min, max), [300., 0., 100.]);
     }
 
     #[test]
