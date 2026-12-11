@@ -72,6 +72,7 @@ unsafe extern "system" {
     fn glDisable(cap: u32);
     fn glDepthFunc(func: u32);
     fn glDepthMask(flag: u8);
+    fn glColorMask(red: u8, green: u8, blue: u8, alpha: u8);
     fn glAlphaFunc(func: u32, reference: f32);
     fn glBlendFunc(sfactor: u32, dfactor: u32);
     fn glMatrixMode(mode: u32);
@@ -97,6 +98,38 @@ enum SurfaceBlend {
     Alpha(f32),
     Additive,
     AdditiveAlpha,
+    Sky,
+}
+
+#[derive(Debug)]
+struct SkyPreview {
+    faces: [u32; 6],
+    cloud: u32,
+    color: [f32; 3],
+    speed: f32,
+}
+
+// Script-driven preview, not the original sky tessellation or lighting model.
+fn sky_script(tokens: &[String]) -> Option<(Vec<u8>, Vec<u8>, [f32; 3], f32)> {
+    let sky = tokens.windows(3).find(|w| w[0] == "skybox" && w[1] == "=")?;
+    let sky = normalize_archive_texture_name(sky[2].as_bytes())?;
+    let Some(layer) = tokens.windows(3).position(|w| w == ["layer", "0", "("]) else {
+        return Some((sky, Vec::new(), [1.0; 3], 0.0));
+    };
+    let rest = &tokens[layer + 3..];
+    let map = rest.windows(3).find(|w| w[0] == "map" && w[1] == "=")?;
+    let cloud = normalize_archive_texture_name(map[2].as_bytes())?;
+    let color_at = rest.iter().position(|v| v == "skypointcolor")?;
+    let values = rest.get(color_at + 1..color_at + 6)?;
+    if values[0] != "(" || values[4] != ")" { return None; }
+    let mut color = [0.0; 3];
+    for (out, token) in color.iter_mut().zip(&values[1..4]) {
+        *out = token.parse::<f32>().ok()?;
+        if !out.is_finite() || !(0.0..=1.0).contains(out) { return None; }
+    }
+    let speed = rest.windows(3).find(|w| w[0] == "cloudsspeed" && w[1] == "=")
+        .and_then(|w| w[2].parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(0.0);
+    Some((sky, cloud, color, speed))
 }
 
 fn additive_blend_factors(blend: SurfaceBlend) -> Option<(u32, u32)> {
@@ -528,6 +561,7 @@ fn held_weapon_triangles(
 pub struct LoadedMap {
     pub name: String,
     surfaces: Vec<LoadedSurface>,
+    sky: Option<SkyPreview>,
     owned_textures: Vec<u32>,
     purple_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::PurpleFloorFire)>>,
     collision: CollisionData,
@@ -1430,8 +1464,29 @@ where
     let mut lava_animations = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut purple_fire = None;
     let mut purple_attempted = false;
+    let mut sky = None;
+    let mut sky_materials = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
+        let sky_definition = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            sky_script(index.get(name)?)
+        });
+        sky_materials.push(sky_definition.is_some());
+        if sky.is_none() {
+            if let Some((base, cloud, color, speed)) = sky_definition {
+                let mut faces = [0; 6];
+                for (id, suffix) in faces.iter_mut().zip(["_ft", "_bk", "_lf", "_rt", "_dn", "_up"]) {
+                    let mut name = base.clone();
+                    name.extend_from_slice(suffix.as_bytes());
+                    *id = upload_texture(&name).unwrap_or(0);
+                    if *id != 0 { owned_textures.push(*id); }
+                }
+                let cloud = if cloud.is_empty() { 0 } else { upload_texture(&cloud).unwrap_or(0) };
+                if cloud != 0 { owned_textures.push(cloud); }
+                sky = Some(SkyPreview { faces, cloud, color, speed });
+            }
+        }
         let is_purple = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             Some(purple_floor_script(index.get(name)?))
@@ -1451,7 +1506,8 @@ where
             fixed_corona_color(index.get(name)?, index)
         });
         corona_colors.push(corona);
-        let classified = classify_material(&info.name, info.flags, scripts.as_ref());
+        let classified = if *sky_materials.last().unwrap() { None }
+            else { classify_material(&info.name, info.flags, scripts.as_ref()) };
         let resolved = classified.map(|(tex_name, blend)| {
             if is_purple {
                 if !purple_attempted {
@@ -1543,7 +1599,10 @@ where
         if mesh.indices.is_empty() || mesh.vertices.is_empty() {
             continue;
         }
-        let Some(&(texture_id, blend)) = materials.get(mesh.texture_info).and_then(|m| m.as_ref()) else {
+        let material = if sky_materials.get(mesh.texture_info).copied().unwrap_or(false) {
+            Some((0, SurfaceBlend::Sky))
+        } else { materials.get(mesh.texture_info).copied().flatten() };
+        let Some((texture_id, blend)) = material else {
             continue;
         };
         for v in &mesh.vertices {
@@ -1763,6 +1822,7 @@ where
         name: display_name,
         surface_count: surfaces.len(),
         surfaces,
+        sky,
         owned_textures,
         purple_fire: purple_fire.map(std::cell::RefCell::new),
         collision,
@@ -2676,6 +2736,32 @@ impl LoadedMap {
             glDepthMask(1);
             glDisable(GL_BLEND);
 
+            if let Some(sky) = self.sky.as_ref().filter(|_|
+                self.surfaces.iter().any(|s| s.blend == SurfaceBlend::Sky)) {
+                glDisable(GL_DEPTH_TEST);
+                glDepthMask(0);
+                glPushMatrix();
+                glTranslatef(cam_pos[0], cam_pos[1], cam_pos[2]);
+                draw_sky_preview(sky, time_sec);
+                glPopMatrix();
+                glEnable(GL_DEPTH_TEST);
+                glDepthMask(1);
+                // Sky polygons occlude geometry behind them while preserving
+                // the camera-centered background already drawn in color.
+                glColorMask(0, 0, 0, 0);
+                glDisable(GL_TEXTURE_2D);
+                for surf in &self.surfaces {
+                    if surf.blend != SurfaceBlend::Sky { continue; }
+                    glBegin(GL_TRIANGLES);
+                    for &index in &surf.indices {
+                        let p = surf.vertices[index as usize].position;
+                        glVertex3f(p[0], p[1], p[2]);
+                    }
+                    glEnd();
+                }
+                glColorMask(1, 1, 1, 1);
+            }
+
             // Pass 1: Opaque surfaces (base texture)
             for surf in &self.surfaces {
                 if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
@@ -2878,7 +2964,7 @@ impl LoadedMap {
             glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());
             let mut translucent = Vec::new();
             for surf in &self.surfaces {
-                if matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
+                if matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky) {
                     continue;
                 }
                 let depth = surface_eye_depth(surf.center,
@@ -2891,7 +2977,7 @@ impl LoadedMap {
             glDepthMask(0);
             for (_, surf) in translucent {
                 let alpha = match surf.blend {
-                    SurfaceBlend::Opaque | SurfaceBlend::Cutout => continue,
+                    SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky => continue,
                     SurfaceBlend::Alpha(a) => {
                         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         a
@@ -3018,6 +3104,49 @@ impl LoadedMap {
                 glEnd();
             }
         }
+    }
+}
+
+unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
+    // Archive faces and a scrolling cloud ceiling. Face orientation and
+    // cloud projection are approximations pending renderer parity.
+    let d = 2048.0;
+    let faces = [
+        [[-d,-d,-d], [d,-d,-d], [d,-d,d], [-d,-d,d]],
+        [[d,d,-d], [-d,d,-d], [-d,d,d], [d,d,d]],
+        [[-d,d,-d], [-d,-d,-d], [-d,-d,d], [-d,d,d]],
+        [[d,-d,-d], [d,d,-d], [d,d,d], [d,-d,d]],
+        [[-d,d,-d], [d,d,-d], [d,-d,-d], [-d,-d,-d]],
+        [[-d,-d,d], [d,-d,d], [d,d,d], [-d,d,d]],
+    ];
+    unsafe {
+        glDisable(GL_BLEND);
+        for (texture, vertices) in sky.faces.iter().zip(faces) {
+            if *texture == 0 { continue; }
+            glEnable(GL_TEXTURE_2D);
+            glBindTexture(GL_TEXTURE_2D, *texture);
+            glColor4f(1.0, 1.0, 1.0, 1.0);
+            glBegin(GL_QUADS);
+            for (p, uv) in vertices.iter().zip([[0.0,1.0], [1.0,1.0], [1.0,0.0], [0.0,0.0]]) {
+                glTexCoord2f(uv[0], uv[1]);
+                glVertex3f(p[0], p[1], p[2]);
+            }
+            glEnd();
+        }
+        if sky.cloud != 0 {
+            glEnable(GL_TEXTURE_2D);
+            glBindTexture(GL_TEXTURE_2D, sky.cloud);
+            glColor4f(sky.color[0], sky.color[1], sky.color[2], 1.0);
+            let shift = if time.is_finite() { time * sky.speed * 0.01 } else { 0.0 };
+            glBegin(GL_QUADS);
+            for (p, uv) in [[-d,-d,d], [d,-d,d], [d,d,d], [-d,d,d]].iter()
+                .zip([[0.0,0.0], [4.0,0.0], [4.0,4.0], [0.0,4.0]]) {
+                glTexCoord2f(uv[0] + shift, uv[1]);
+                glVertex3f(p[0], p[1], p[2]);
+            }
+            glEnd();
+        }
+        glColor4f(1.0, 1.0, 1.0, 1.0);
     }
 }
 
@@ -3473,6 +3602,59 @@ mod tests {
         assert_eq!(vert_decay_alpha(decay, 100.0, 80.0), Some(20));
         assert_eq!(vert_decay_alpha(decay, 100.0, 101.0), Some(200));
         assert_eq!(vert_decay_alpha(decay, f32::NAN, 1.0), None);
+    }
+
+    #[test]
+    fn sky_script_recognizes_cloudless_and_colored_sky() {
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let bare = tokens("Params ( SkyBox = t99/sky50 )");
+        assert_eq!(sky_script(&bare), Some((b"t99/sky50".to_vec(), vec![], [1.0; 3], 0.0)));
+        let cloud = tokens("Params ( SkyBox = t99/sky01 ) Layer '0' ( Map = t99/cloud_up CloudsSpeed = 0.25 SkyPointColor ( 0.9 0.5 0.2 ) )");
+        assert_eq!(sky_script(&cloud), Some((b"t99/sky01".to_vec(), b"t99/cloud_up".to_vec(), [0.9, 0.5, 0.2], 0.25)));
+        assert!(sky_script(&tokens("Params ( SkyBox = ../invalid )")).is_none());
+    }
+
+    #[test]
+    fn shipped_sky_materials_and_archaic_future_surfaces_are_detected() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let (base, cloud, color, speed) = sky_script(scripts.get("EveYellowGal").unwrap()).unwrap();
+        assert_eq!(base, b"t99/sky01");
+        assert_eq!(cloud, b"t99/cloud_up");
+        assert_eq!(color, [0.98, 0.54, 0.20]);
+        assert_eq!(speed, 0.25);
+        for suffix in ["_ft", "_bk", "_lf", "_rt", "_dn"] {
+            let name = format!("t99/sky01{suffix}");
+            crate::renderer::formats::resource::load_named_texture_source(
+                &data.join("Textures"), name.as_bytes(), 32 * 1024 * 1024, 8 * 1024 * 1024,
+            ).unwrap();
+        }
+        let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+        assert!(map.sky.is_some());
+        assert!(map.surfaces.iter().any(|s| s.blend == SurfaceBlend::Sky));
+
+        let mut sky_maps = 0;
+        let mut unsupported = std::collections::BTreeSet::new();
+        for entry in std::fs::read_dir(data.join("Maps")).unwrap().flatten() {
+            let path = entry.path();
+            if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("slv")) { continue; }
+            let bytes = std::fs::read(&path).unwrap();
+            let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
+            for info in &lit.geometry.texture_info {
+                let name = String::from_utf8_lossy(&info.name);
+                if let Some(tokens) = scripts.get(&name) {
+                    if tokens.iter().any(|t| t == "skybox") {
+                        sky_maps += 1;
+                        if sky_script(tokens).is_none() {
+                            unsupported.insert(name.to_string());
+                        }
+                    }
+                }
+            }
+        }
+        assert!(sky_maps > 1);
+        assert!(unsupported.is_empty(), "unsupported sky scripts: {unsupported:?}");
     }
 
     #[test]

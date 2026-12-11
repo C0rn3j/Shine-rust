@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x70250": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::sky_script", "src/frontend/map_view.rs::draw_sky_preview", "src/frontend/map_view.rs::render"],
+      "evidence": ["src/frontend/map_view.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"],
+      "notes": "Native preview draws script-selected camera-centered skybox faces and a single scrolling, fixed-color cloud ceiling, masked by sky surface depth. This is not a port of the original multi-layer tessellation, color gradients, lightning, visibility, or skybox mapping. Face orientation and runtime appearance are unverified."
+    },
     "0x35520": {
       "implementation": "candidate",
       "verification": "unverified",

@@ -103,6 +103,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "1ac40", "address": "2001ac40", "name": "UpdateAndQueueSmdModel"},
                           {"rva": "12600", "address": "20012600", "name": "resolve_bsp_materials"},
                           {"rva": "430e0", "address": "200430e0", "name": "GenerateVertDecayAlpha"},
+                          {"rva": "70250", "address": "20070250", "name": "DrawSkyAndCloudLayers"},
                           {"rva": "32d10", "address": "20032d10", "name": "SubdividePatchCollisionGridRows"},
                           {"rva": "27be0", "address": "20027be0", "name": "ClipTraceIntervalAgainstPlane"},
                           {"rva": "35520", "address": "20035520", "name": "TestBoxAgainstPatchCollision"}],
