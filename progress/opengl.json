@@ -2,6 +2,24 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x1b5d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x8fbf4"],
+      "rust": ["src/win32_bridge/mod.rs::rust_model_update_actions_without_event_timing", "src/win32_bridge/mod.rs::update_model_actions"],
+      "evidence": ["src/renderer/formats/sma.rs::event_timing_depends_on_update_slot", "docs/OPENGL-STRUCT-RE.md"],
+      "notes": "Experimental Rust-owned model vtable slot +0x14 suppresses owner event-timing writes while continuing callback dispatch. Only bounded action shapes are supported; movement callbacks, original global-mode reentrancy, ABI and runtime equivalence are unverified."
+    },
+    "0x1b560": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x8fbf8"],
+      "rust": ["src/win32_bridge/mod.rs::rust_model_update_actions", "src/win32_bridge/mod.rs::update_model_actions"],
+      "evidence": ["src/renderer/formats/sma.rs::event_timing_depends_on_update_slot", "docs/OPENGL-STRUCT-RE.md"],
+      "notes": "Experimental Rust-owned model vtable slot +0x18 writes elapsed owner event time before callbacks. The action clock and supported callback subset remain approximate; ABI and in-game behavior are unverified."
+    },
     "0x57d00": {
       "implementation": "candidate",
       "verification": "unverified",

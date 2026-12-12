@@ -1,6 +1,19 @@
 //! Bounded SMA action metadata. This does not execute animation or callbacks.
 use super::resource::ResourceArchive;
 
+/// Slot +0x18 publishes elapsed time before an event callback; +0x14 does not.
+/// The callback itself is dispatched in either mode.
+pub fn event_callback_elapsed(write_timing: bool, now: f32, start: f32) -> Option<f32> {
+    write_timing.then(|| now - start)
+}
+
+#[cfg(test)]
+#[test]
+fn event_timing_depends_on_update_slot() {
+    assert_eq!(event_callback_elapsed(true, 12.5, 10.0), Some(2.5));
+    assert_eq!(event_callback_elapsed(false, 12.5, 10.0), None);
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Action {
     pub name: Vec<u8>,

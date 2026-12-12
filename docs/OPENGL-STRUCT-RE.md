@@ -840,6 +840,14 @@ exact looping/timing remain unsupported or approximated. It has not been
 runtime-verified; shooting and switching must not be reported as fixed until
 tested in game.
 
+Static inspection of the selected renderer's SMD vtable at `0x2008fbf4` and
+`0x2008fbf8` distinguishes update slots `+0x14` and `+0x18`: both dispatch
+events, but only `+0x18` enables writing elapsed action time to owner `+0x390`
+before the event callback. The Rust-owned vtable now preserves this distinction.
+The portable test checks the timing policy, not the Windows ABI, callback
+reentrancy, or in-game behavior; the original uses a global mode, whereas the
+bridge keeps the mode local to each update.
+
 The subsequent action trace showed a firing action tracked at frame 50, then
 the same state updated with zero tracked actions on the next frame. The Rust
 render-queue reset erroneously cleared the weapon-action map every frame.

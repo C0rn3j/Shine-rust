@@ -2261,6 +2261,18 @@ unsafe extern "thiscall" fn rust_model_start_action(
 unsafe extern "thiscall" fn rust_model_update_actions(
     this: *mut c_void, a1: u32, a2: u32, a3: u32,
 ) -> u32 {
+    update_model_actions(this, a1, a2, a3, true)
+}
+
+unsafe extern "thiscall" fn rust_model_update_actions_without_event_timing(
+    this: *mut c_void, a1: u32, a2: u32, a3: u32,
+) -> u32 {
+    update_model_actions(this, a1, a2, a3, false)
+}
+
+unsafe fn update_model_actions(
+    this: *mut c_void, a1: u32, a2: u32, a3: u32, write_timing: bool,
+) -> u32 {
     if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
         static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 32 {
@@ -2306,7 +2318,9 @@ unsafe extern "thiscall" fn rust_model_update_actions(
                     log(&format!("Rust renderer: weapon action event state={a1:#x} slot={} callback={callback:#x}", index + 1));
                 }
                 let start_time = ptr::read_unaligned(base.add(36).cast::<f32>());
-                ptr::write_unaligned((a2 as *mut u8).add(0x390).cast::<f32>(), now - start_time);
+                if let Some(elapsed) = shine_launcher::renderer::formats::sma::event_callback_elapsed(write_timing, now, start_time) {
+                    ptr::write_unaligned((a2 as *mut u8).add(0x390).cast::<f32>(), elapsed);
+                }
                 let f: unsafe extern "C" fn(*mut c_void) = std::mem::transmute(callback as usize);
                 f(a2 as *mut c_void);
             }
@@ -2425,7 +2439,7 @@ unsafe fn model_vtable_ptr() -> u32 {
         table.add(0x08 / 4).write(rust_model_noop_0 as *const () as usize);
         table.add(0x0c / 4).write(rust_model_noop_1 as *const () as usize);
         table.add(0x10 / 4).write(rust_model_start_action as *const () as usize);
-        table.add(0x14 / 4).write(rust_model_update_actions as *const () as usize);
+        table.add(0x14 / 4).write(rust_model_update_actions_without_event_timing as *const () as usize);
         table.add(0x18 / 4).write(rust_model_update_actions as *const () as usize);
         table.add(0x1c / 4).write(rust_model_clear_actions as *const () as usize);
         table.add(0x20 / 4).write(rust_model_noop_4 as *const () as usize);

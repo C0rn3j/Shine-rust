@@ -103,6 +103,8 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "10890", "address": "20010890", "name": "load_light_styles"},
                           {"rva": "10c90", "address": "20010c90", "name": "allocate_lightmap_atlas"},
                           {"rva": "1ac40", "address": "2001ac40", "name": "UpdateAndQueueSmdModel"},
+                          {"rva": "1b560", "address": "2001b560", "name": "UpdateSmdActionsWithEventTiming"},
+                          {"rva": "1b5d0", "address": "2001b5d0", "name": "UpdateSmdActionsWithoutEventTimingWrite"},
                           {"rva": "12600", "address": "20012600", "name": "resolve_bsp_materials"},
                           {"rva": "430e0", "address": "200430e0", "name": "GenerateVertDecayAlpha"},
                           {"rva": "70250", "address": "20070250", "name": "DrawSkyAndCloudLayers"},
