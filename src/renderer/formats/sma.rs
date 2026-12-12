@@ -271,10 +271,22 @@ pub fn player_preview_slot<'a>(slots: &'a [PoseSlot], actions: &[Action]) -> Res
     Err("multiple action slots")
 }
 
-/// OpenSmdAnimationAction rejects an active action of the same name when the
-/// incoming flags contain bit 1, without replacing the existing slot.
-pub fn rejects_active_duplicate(flags: u32, requested_name: &[u8], active_name: &[u8]) -> bool {
-    flags & 1 != 0 && requested_name.eq_ignore_ascii_case(active_name)
+/// Reject an active matching published action ID when incoming bit 0 is set.
+pub fn rejects_active_duplicate(flags: u32, action_id: u32, slots: [(u32, u32); 4]) -> bool {
+    action_id != 0 && flags & 1 != 0
+        && slots.iter().any(|&(id, slot_flags)| id == action_id && slot_flags & 8 != 0)
+}
+
+#[cfg(test)]
+#[test]
+fn duplicate_rejection_uses_published_id_and_active_bit() {
+    let slots = [(3, 0), (4, 8), (3, 8), (0, 8)];
+    assert!(rejects_active_duplicate(1, 3, slots));
+    assert!(rejects_active_duplicate(3, 4, slots));
+    assert!(!rejects_active_duplicate(2, 3, slots));
+    assert!(!rejects_active_duplicate(1, 5, slots));
+    assert!(!rejects_active_duplicate(1, 0, slots));
+    assert!(!rejects_active_duplicate(1, 3, [(3, 0); 4]));
 }
 
 #[cfg(test)]
@@ -293,9 +305,6 @@ fn player_loop_gate_rejects_unmodeled_action_semantics() {
     assert!(!supported_player_transition(0x21, 0, 10, u32::MAX, u32::MAX, 0, 2));
     assert!(supported_player_transition(0x241, 0, 10, u32::MAX, u32::MAX, 0, 3));
     assert!(!supported_player_transition(0x241, 0, 10, u32::MAX, u32::MAX, 0, 2));
-    assert!(rejects_active_duplicate(0x41, b"staying_legs", b"STAYING_LEGS"));
-    assert!(!rejects_active_duplicate(0x40, b"staying_legs", b"staying_legs"));
-    assert!(!rejects_active_duplicate(0x41, b"walking_legs", b"staying_legs"));
 }
 
 #[cfg(test)]

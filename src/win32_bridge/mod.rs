@@ -2085,8 +2085,6 @@ struct OwnedRendererModel {
 }
 
 struct WeaponAction {
-    action_id: u32,
-    name: Vec<u8>,
     clock: shine_launcher::renderer::formats::sma::ForwardClock,
     events: Vec<shine_launcher::renderer::formats::sma::FrameEvent>,
     completion: u32,
@@ -2155,11 +2153,18 @@ unsafe fn start_weapon_action(
                     (index, time, limit)
                 })))
     });
-    if player_experiment && action_info.is_some_and(|(index, _, _)| RUST_WEAPON_ACTIONS.with(|actions|
-        actions.borrow().iter().any(|(&(state, _), action)|
-            state == a1 && action.action_id as usize == index + 1
-                && shine_launcher::renderer::formats::sma::rejects_active_duplicate(a3, &name, &action.name)))) {
-        return 0;
+    if a3 & 1 != 0 {
+        if let Some((index, _, _)) = action_info {
+            if let Ok(id) = u32::try_from(index + 1) {
+                let slots = std::array::from_fn(|i| {
+                    let base = (a1 as *const u8).add(0x14 + i * 0x40);
+                    (ptr::read_unaligned(base.cast::<u32>()), ptr::read_unaligned(base.add(12).cast::<u32>()))
+                });
+                if shine_launcher::renderer::formats::sma::rejects_active_duplicate(a3, id, slots) {
+                    return 0;
+                }
+            }
+        }
     }
     if player_experiment && !shine_launcher::renderer::formats::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
         && !(shine_launcher::renderer::formats::sma::supported_player_transition(a3, a4, a5, a6, a7, a8, a11)
@@ -2185,7 +2190,7 @@ unsafe fn start_weapon_action(
     RUST_WEAPON_ACTIONS.with(|actions| {
         let mut actions = actions.borrow_mut();
         if actions.len() < 4096 || actions.contains_key(&key) {
-            actions.insert(key, WeaponAction { action_id, name: name.clone(), clock, events, completion: a9, loop_range, frame_time, generation });
+            actions.insert(key, WeaponAction { clock, events, completion: a9, loop_range, frame_time, generation });
         }
     });
     if !RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation)) { return 0; }

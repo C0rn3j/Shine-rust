@@ -37,6 +37,10 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   When a loop starts, its range is also published as the new primary range.
 * Starting a slot clears the completion bit and sets the direction bit for
   descending primary ranges, comparing clamped frames where available.
+* For supported weapon and player actions, incoming flag bit 0 rejects a
+  matching active action ID in any published slot. The DLL resets action
+  parameters and clears an action flag before this check; the bridge does not
+  model those side effects.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -44,7 +48,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 337 library tests, the native launch test, and 11 progress-report
+Latest run: 338 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. The added tests are synthetic and do
@@ -52,7 +56,7 @@ not exercise the Windows vtable, a DLL oracle, or an in-game scene. No new
 runtime behavior or visual parity is claimed.
 
 The action clock and loop timing remain approximate. Complete action frame
-clamping, general automatic slot selection, duplicate handling, blended
+clamping, general automatic slot selection, other duplicate handling, blended
 multi-slot poses, movement callbacks, weighted joints, per-bone visibility,
 and callback/reentrant equivalence remain incomplete. Slot-state saving does
 not serialize original track state.
