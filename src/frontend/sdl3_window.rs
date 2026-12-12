@@ -3465,23 +3465,27 @@ impl Sdl3Window {
                                 dir[1] + right[1] * sx + up[1] * sy,
                                 dir[2] + right[2] * sx + up[2] * sy,
                             ];
-                            if let Some(hit) = map.damage_bot_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1))
-                                .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0)) {
+                            if let Some((hit, blood)) = map.damage_bot_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1))
+                                .map(|hit| (hit, true))
+                                .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false))) {
                                 sess.impacts.push(super::map_view::ImpactEffect {
                                     pos: hit,
                                     color: wdef.color,
-                                    ttl: 0.35,
-                                    size: 3.0,
+                                    ttl: if blood { 0.5 } else { 0.35 },
+                                    size: if blood { 1.5 } else { 3.0 },
+                                    blood,
                                 });
                             }
                         }
-                    } else if let Some(hit) = map.damage_bot_ray(eye_pos, dir, 4096.0, wdef.damage)
-                        .or_else(|| map.trace_ray(eye_pos, dir, 4096.0)) {
+                    } else if let Some((hit, blood)) = map.damage_bot_ray(eye_pos, dir, 4096.0, wdef.damage)
+                        .map(|hit| (hit, true))
+                        .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false))) {
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos: hit,
                             color: wdef.color,
-                            ttl: 0.35,
-                            size: 3.5,
+                            ttl: if blood { 0.5 } else { 0.35 },
+                            size: if blood { 1.5 } else { 3.5 },
+                            blood,
                         });
                     }
                 } else {
@@ -3511,6 +3515,9 @@ impl Sdl3Window {
                 let direct_damage = if matches!(proj.weapon_idx, 3 | 5 | 8) { 1 }
                     else { super::map_view::WEAPONS[proj.weapon_idx].damage };
                 if let Some(hit) = map.damage_bot_ray(proj.pos, delta, distance, direct_damage) {
+                    sess.impacts.push(super::map_view::ImpactEffect {
+                        pos: hit, color: [0.55, 0.015, 0.01], ttl: 0.5, size: 1.5, blood: true,
+                    });
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if map.point_solid(next_pos) {
                     if proj.bounce {
@@ -3546,6 +3553,7 @@ impl Sdl3Window {
                     color,
                     ttl: 0.45,
                     size: if widx == 6 { 5.5 } else { 12.0 },
+                    blood: false,
                 });
                 let expl_sfx = match widx {
                     3 => "weapon/gl/expl.wav",

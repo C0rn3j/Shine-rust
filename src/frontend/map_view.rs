@@ -502,6 +502,24 @@ pub struct ImpactEffect {
     pub color: [f32; 3],
     pub ttl: f32,
     pub size: f32,
+    pub blood: bool,
+}
+
+/// Approximate, deterministic hit particles; these are not original blood decals.
+fn blood_preview_particles(origin: [f32; 3], ttl: f32) -> Vec<[f32; 3]> {
+    if !ttl.is_finite() || ttl <= 0.0 || origin.iter().any(|v| !v.is_finite()) {
+        return Vec::new();
+    }
+    let age = (0.5 - ttl).clamp(0.0, 0.5);
+    const VELOCITIES: [[f32; 3]; 5] = [
+        [-18.0, -8.0, 32.0], [15.0, -12.0, 44.0], [8.0, 16.0, 37.0],
+        [-12.0, 14.0, 25.0], [1.0, 2.0, 50.0],
+    ];
+    VELOCITIES.iter().map(|v| [
+        origin[0] + v[0] * age,
+        origin[1] + v[1] * age,
+        origin[2] + v[2] * age - 80.0 * age * age,
+    ]).collect()
 }
 
 struct LoadedPickupModel {
@@ -3523,8 +3541,15 @@ impl LoadedMap {
             glBlendFunc(GL_SRC_ALPHA, GL_ONE);
             glDepthMask(0);
             for imp in impacts {
+                if imp.blood { continue; }
                 let alpha = (imp.ttl * 3.0).clamp(0.0, 1.0);
                 draw_glow_box(imp.pos, imp.size, imp.color[0], imp.color[1], imp.color[2], alpha);
+            }
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            for imp in impacts.iter().filter(|imp| imp.blood) {
+                for pos in blood_preview_particles(imp.pos, imp.ttl) {
+                    draw_glow_box(pos, imp.size, 0.55, 0.015, 0.01, (imp.ttl * 3.0).clamp(0.0, 1.0));
+                }
             }
             glDepthMask(1);
             glDisable(GL_BLEND);
@@ -4563,6 +4588,19 @@ mod tests {
             assert!(surface.vertices.iter().all(|v|
                 vert_decay_alpha(decay, surface.decay_max_z, v.position[2]) == Some(0)));
         }
+    }
+
+    #[test]
+    fn blood_preview_is_bounded_and_expires() {
+        let origin = [10.0, 20.0, 30.0];
+        assert_eq!(blood_preview_particles(origin, 0.5), vec![origin; 5]);
+        let later = blood_preview_particles(origin, 0.25);
+        assert_eq!(later.len(), 5);
+        assert_ne!(later[0], origin);
+        assert_eq!(later, blood_preview_particles(origin, 0.25));
+        assert!(blood_preview_particles(origin, 0.0).is_empty());
+        assert!(blood_preview_particles(origin, f32::NAN).is_empty());
+        assert!(blood_preview_particles([f32::INFINITY, 0.0, 0.0], 0.5).is_empty());
     }
 
     #[test]

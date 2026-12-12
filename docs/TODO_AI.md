@@ -60,7 +60,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
   - [ ] Render first-person weapon viewmodels (idle, fire, reload, switch animations + muzzle flash). Native preview renders static hand models with procedural recoil and briefly draws their shipped flash geometry in an approximate additive weapon color; the WeapFlash effector, original timing and animations are not implemented or visually verified.
   - [ ] Render world pickups (weapons, ammo, health, armor, powerups, CTF flags) with rotation/bobbing.
 - [ ] **Effectors & particles (`.eff` / `effector.rs`)**:
-  - [ ] Full runtime evaluator for `.eff` scripts (additive/alpha blending, UV scroll/anim, sprites, trails, beams, fire, smoke, sparks, blood/impact decals).
+  - [ ] Full runtime evaluator for `.eff` scripts (additive/alpha blending, UV scroll/anim, sprites, trails, beams, fire, smoke, sparks, blood/impact decals). Native direct hits on bots use brief deterministic red particle previews; no blood decals, original effects, splash-hit blood, or visual parity are implemented.
 - [ ] **Screenshots & gamma**: `screenshot` command saving TGA/PNG and hardware/shader gamma ramp support.
 
 ---
