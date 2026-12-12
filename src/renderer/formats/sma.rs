@@ -44,6 +44,32 @@ pub fn completion_callback_slot_flags(before: &[u8; 0x40], after: &[u8; 0x40], f
     if before != after { flags | 0x8000_0000 } else { flags }
 }
 
+/// Return (current flags, stop dispatch, discard old clock). A callback can
+/// replace a slot through the bridge or edit published bytes directly. A
+/// changed slot is marked as in the DLL; direct edits cannot currently be
+/// reconciled with the bridge's private clock, so that clock is discarded.
+pub fn event_callback_outcome(before: &[u8; 0x40], after: &[u8; 0x40],
+    current_flags: u32, same_generation: bool) -> (u32, bool, bool)
+{
+    let changed = before != after;
+    (completion_callback_slot_flags(before, after, current_flags),
+        changed || !same_generation, changed && same_generation)
+}
+
+#[cfg(test)]
+#[test]
+fn event_callback_mutation_stops_stale_dispatch_without_dropping_replacements() {
+    let before = [0u8; 0x40];
+    assert_eq!(event_callback_outcome(&before, &before, 8, true), (8, false, false));
+    assert_eq!(event_callback_outcome(&before, &before, 8, false), (8, true, false));
+    for offset in 0..0x40 {
+        let mut after = before;
+        after[offset] = 1;
+        assert_eq!(event_callback_outcome(&before, &after, 8, true), (0x8000_0008, true, true));
+        assert_eq!(event_callback_outcome(&before, &after, 8, false), (0x8000_0008, true, false));
+    }
+}
+
 /// The DLL dispatches completions after stepping all slots, only while the
 /// slot remains occupied and has no active, already-completed or mutation bit.
 pub fn completion_callback_eligible(id: u32, flags: u32) -> bool {

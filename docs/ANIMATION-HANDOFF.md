@@ -49,7 +49,7 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   invocation and mark changed slots with `0x80000000`. The bridge now defers
   completion dispatch until after stepping slots and rechecks the ID, active,
   completed, and mutation flags; it also avoids dispatching for a replacement
-  tracked by the bridge. Full DLL eligibility, event-callback mutation,
+  tracked by the bridge. Full DLL eligibility, event-callback timing,
   callback ABI and reentrant behavior are not verified.
 * The observed two-slot `running_legs` transition now uses a bounded mode-7
   layered rigid pose instead of replacing the whole base pose. Zero current
@@ -74,7 +74,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   `HandleClientFiringFrameEvent` (`ShineEng.dll` `0x10010fa0`); it may call
   `ClientSelectWeaponAnimationForMovement`, which can replace the active slot.
   The original `DispatchSmdActionFrameEvents` snapshots the slot and stops
-  when a callback changes it. The bridge does not yet reproduce that behavior.
+  when a callback changes it. The bridge now snapshots and marks the slot,
+  stops stale dispatch and preserves any replacement bridge clock. If the
+  callback edits the slot without replacing its bridge clock, the old clock is
+  discarded rather than risk overwriting the edit; this may freeze that action.
+  The bridge still advances across all crossed frames before dispatching their
+  events, unlike the DLL, so frame-exact reentrancy is not implemented.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -82,7 +87,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 345 library tests, the native launch test, and 11 progress-report
+Latest run: 346 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

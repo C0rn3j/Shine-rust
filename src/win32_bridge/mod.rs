@@ -2341,9 +2341,10 @@ unsafe fn update_model_actions(
             }
         }
         publish_weapon_pose(base, pose);
+        let mut event_stopped = false;
         for (_, event_index) in matches {
             let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
-            if !still_current { break; }
+            if !still_current { event_stopped = true; break; }
             let callback = events[event_index].event_callback;
             if callback != 0 {
                 if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
@@ -2353,10 +2354,26 @@ unsafe fn update_model_actions(
                 if let Some(elapsed) = shine_launcher::renderer::formats::sma::event_callback_elapsed(write_timing, now, start_time) {
                     ptr::write_unaligned((a2 as *mut u8).add(0x390).cast::<f32>(), elapsed);
                 }
+                let before = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
                 let f: unsafe extern "C" fn(*mut c_void) = std::mem::transmute(callback as usize);
                 f(a2 as *mut c_void);
+                let after = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
+                let current_flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+                let same_generation = RUST_WEAPON_ACTIONS.with(|actions|
+                    actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
+                let (marked, stop, discard_clock) =
+                    shine_launcher::renderer::formats::sma::event_callback_outcome(&before, &after, current_flags, same_generation);
+                if marked != current_flags { ptr::write_unaligned(base.add(12).cast::<u32>(), marked); }
+                if discard_clock {
+                    RUST_WEAPON_ACTIONS.with(|actions| {
+                        let mut actions = actions.borrow_mut();
+                        if actions.get(&key).is_some_and(|a| a.generation == generation) { actions.remove(&key); }
+                    });
+                }
+                if stop { event_stopped = true; break; }
             }
         }
+        if event_stopped { continue; }
         let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
         if !still_current { continue; }
         if completed {
