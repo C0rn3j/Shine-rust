@@ -650,6 +650,7 @@ pub struct LoadedMap {
     sky: Option<SkyPreview>,
     owned_textures: Vec<u32>,
     purple_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::PurpleFloorFire)>>,
+    lava: Option<std::cell::RefCell<(u32, crate::renderer::lava::LavaPreview)>>,
     collision: CollisionData,
     patch_collision: Vec<crate::renderer::formats::patch_collision::PatchCollision>,
     first_node: i32,
@@ -1521,6 +1522,32 @@ fn upload_purple_floor(data_dir: &Path) -> Option<(u32, crate::renderer::fire::P
     Some((id, fire))
 }
 
+fn upload_lava(data_dir: &Path) -> Option<(u32, crate::renderer::lava::LavaPreview)> {
+    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
+        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
+            .then(|| entry.path())
+    })?;
+    let source = crate::renderer::formats::resource::load_named_texture_source(
+        &textures, b"liquids/lava01", 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
+    let script = std::fs::read(find_relative_file_ci(data_dir, &["Effectors", "basic", "liquid_procedures.ses"])?).ok()?;
+    let mut lava = crate::renderer::lava::LavaPreview::from_script(
+        &script, source.width, source.height, &source.pixels)?;
+    let pixels = lava.advance(0.0)?;
+    let mut id = 0;
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 { return None; }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA as c_int, 128, 128, 0,
+            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+    }
+    Some((id, lava))
+}
+
 fn is_editor_utility_texture(name: &[u8]) -> bool {
     let Ok(s) = std::str::from_utf8(name) else {
         return false;
@@ -1844,6 +1871,8 @@ where
     let mut lava_animations = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut purple_fire = None;
     let mut purple_attempted = false;
+    let mut lava_procedure = None;
+    let mut lava_attempted = false;
     let mut sky = None;
     let mut sky_materials = Vec::with_capacity(lit.geometry.texture_info.len());
 
@@ -1876,7 +1905,7 @@ where
             lava_wall_preview(index.get(name)?)
         });
         lava_animations.push(lava.is_some());
-        tints.push(lava.map(|(_, tint)| tint).unwrap_or([1.0; 4]));
+        tints.push(lava.as_ref().map(|(_, tint)| *tint).unwrap_or([1.0; 4]));
         use_lightmaps.push(!is_purple && scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             recognized_wall_uses_lightmap(index.get(name)?)
@@ -1889,6 +1918,14 @@ where
         let classified = if *sky_materials.last().unwrap() { None }
             else { classify_material(&info.name, info.flags, scripts.as_ref()) };
         let resolved = classified.map(|(tex_name, blend)| {
+            if lava.is_some() {
+                if !lava_attempted {
+                    lava_attempted = true;
+                    lava_procedure = data_dir.and_then(upload_lava);
+                    if let Some((id, _)) = &lava_procedure { owned_textures.push(*id); }
+                }
+                if let Some((id, _)) = &lava_procedure { return (*id, blend); }
+            }
             if is_purple {
                 if !purple_attempted {
                     purple_attempted = true;
@@ -2210,6 +2247,7 @@ where
         sky,
         owned_textures,
         purple_fire: purple_fire.map(std::cell::RefCell::new),
+        lava: lava_procedure.map(std::cell::RefCell::new),
         collision,
         patch_collision,
         first_node,
@@ -3176,6 +3214,15 @@ impl LoadedMap {
         let right = top * aspect;
 
         unsafe {
+            if let Some(lava) = &self.lava {
+                let mut lava = lava.borrow_mut();
+                let (id, procedure) = &mut *lava;
+                if let Some(pixels) = procedure.advance(time_sec) {
+                    glBindTexture(GL_TEXTURE_2D, *id);
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                        GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                }
+            }
             if let Some(fire) = &self.purple_fire {
                 let mut fire = fire.borrow_mut();
                 let (id, procedure) = &mut *fire;

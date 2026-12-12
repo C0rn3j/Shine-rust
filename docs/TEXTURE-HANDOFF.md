@@ -75,8 +75,10 @@ generic preview or otherwise not fully implemented. This is a list of
 - `MonitorN01`: `monitornoise` procedural texture.
 - `Hell05_purple`, `Hell11`, `Hell13`, `FireCtfBlueN01`: procedural fire
   effects; generic image fallback does not implement their procedures.
-- `LavaRed01`: fixed color and alpha preview only; procedural palette,
-  turbulence and stretch remain.
+- `LavaRed01`: the native preview now includes approximate animated UVs and a
+  30 Hz procedural texture based on the shipped lava drop locations. The radial
+  distortion is not the original water simulation and is not visually verified.
+  Other lava materials and general water procedures remain unsupported.
 - `FogN52`, `FogN02`: fog-only materials, including animated fog parameters.
 - `MirrorN03`: glass fallback only, **not reflected-scene rendering**.
 

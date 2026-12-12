@@ -9,6 +9,7 @@ pub mod fog;
 pub mod formats;
 pub mod frame;
 pub mod gl_extensions;
+pub mod lava;
 
 /// Default-on experimental switch: unset or exactly "1" enables it.
 /// Other explicit values, including "0", disable it.
