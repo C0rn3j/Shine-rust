@@ -9,7 +9,7 @@ pub trait QuadGl {
 }
 
 /// Emits the GL_QUADS geometry at 0x20057d00. The caller must set projection,
-/// state and texture before calling; this does not implement its vtable slot.
+/// state and texture before calling; it does not itself implement the slot.
 pub fn draw_bound_quad_geometry(gl: &mut impl QuadGl, x: i32, y: i32, width: i32, height: i32) {
     let right = x.wrapping_add(width);
     let bottom = y.wrapping_add(height);

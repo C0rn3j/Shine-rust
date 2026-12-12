@@ -253,6 +253,13 @@ impl shine_launcher::renderer::formats::effector::UiQuadGl for GlUiQuad {
     fn end(&mut self) { unsafe { (self.end)() } }
 }
 
+impl shine_launcher::rendogl_abi::quad::QuadGl for GlUiQuad {
+    fn begin(&mut self, mode: u32) { unsafe { (self.begin)(mode) } }
+    fn tex_coord(&mut self, s: i32, t: i32) { unsafe { (self.tex_coord_f32)(s as f32, t as f32) } }
+    fn vertex(&mut self, x: i32, y: i32) { unsafe { (self.vertex_i32)(x, y) } }
+    fn end(&mut self) { unsafe { (self.end)() } }
+}
+
 struct GlPackedState<'a> {
     gl: &'a mut GlFns,
     parameter: unsafe extern "system" fn(u32, u32, f32),
@@ -993,6 +1000,36 @@ impl WindowContext {
         if err != 0 {
             return Err(format!("draw_smd_3d GL error {err:#x}"));
         }
+        Ok(())
+    }
+
+    /// Draw using the already bound texture, leaving color untouched.
+    pub unsafe fn draw_bound_texture_quad_2d(
+        &mut self, x: i32, y: i32, width: i32, height: i32, flags: u32,
+    ) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("bound 2D quad requires the owning WGL context and DC".into());
+        }
+        let gl = self.ensure_2d_gl()?;
+        (gl.ui.disable)(0x0b44);
+        (gl.ui.disable)(0x0b71);
+        (gl.ui.disable)(0x0bc0);
+        (gl.ui.disable)(0x0b50);
+        (gl.ui.disable)(0x0b60);
+        (gl.ui.enable)(0x0de1);
+        if flags & 1 != 0 {
+            (gl.ui.enable)(0x0be2);
+            (gl.ui.blend_func)(0x0302, 0x0303);
+        } else {
+            (gl.ui.disable)(0x0be2);
+        }
+        (gl.depth_mask)(0);
+        let mut ui = gl.ui;
+        shine_launcher::rendogl_abi::quad::draw_bound_quad_geometry(&mut ui, x, y, width, height);
+        (gl.ui.bind)(0x0de1, 0);
+        let error = (gl.get_error)();
+        if error != 0 { return Err(format!("bound 2D quad GL error {error:#x}")); }
         Ok(())
     }
 

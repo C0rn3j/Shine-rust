@@ -4616,6 +4616,22 @@ unsafe extern "thiscall" fn rust_renderer_draw_texture_quad_by_registry_index(
     rust_renderer_draw_texture_quad_2d(this, texture, x, y, width, height, flags);
 }
 
+// Slot +0x78 uses the caller's current texture and preserves current color.
+unsafe extern "thiscall" fn rust_renderer_draw_bound_texture_quad_2d(
+    _this: *mut c_void, x: i32, y: i32, width: i32, height: i32, flags: u32,
+) -> u32 {
+    let result = RUST_ENGINE_CONTEXT.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        slot.as_mut().ok_or_else(|| "no context on bound quad draw thread".to_string())
+            .and_then(|context| context.draw_bound_texture_quad_2d(x, y, width, height, flags))
+    });
+    if let Err(error) = result {
+        log(&format!("Rust renderer: +0x078 bound quad failed: {error}; aborting"));
+        std::process::abort();
+    }
+    1
+}
+
 unsafe extern "thiscall" fn rust_renderer_draw_texture_subrect_2d(
     _this: *mut c_void,
     texture: *const c_void,
@@ -5528,6 +5544,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x6c / 4).write(rust_renderer_draw_texture_quad_by_name as *const () as usize);
             table.add(0x70 / 4).write(rust_renderer_draw_texture_quad_by_registry_index as *const () as usize);
             table.add(0x74 / 4).write(rust_renderer_draw_texture_quad_2d as *const () as usize);
+            table.add(0x78 / 4).write(rust_renderer_draw_bound_texture_quad_2d as *const () as usize);
             table.add(0x7c / 4).write(rust_renderer_draw_texture_subrect_2d as *const () as usize);
             table.add(0x80 / 4).write(rust_renderer_draw_texture_subrect_2d_by_index as *const () as usize);
             table.add(0x84 / 4).write(rust_renderer_draw_effector_quad_by_name as *const () as usize);

@@ -89,6 +89,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "58d90", "address": "20058d90", "name": "get_factory_value"},
                           {"rva": "580b0", "address": "200580b0", "name": "load_texture_index"},
                           {"rva": "582e0", "address": "200582e0", "name": "LoadAndDrawTextureQuadByName"},
+                          {"rva": "57d00", "address": "20057d00", "name": "DrawBoundTextureQuad2D"},
                           {"rva": "7e450", "address": "2007e450", "name": "load_texture_source"},
                           {"rva": "49e50", "address": "20049e50", "name": "find_effector"},
                           {"rva": "49ea0", "address": "20049ea0", "name": "delete_effector"},

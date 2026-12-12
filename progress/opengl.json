@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x57d00": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x95148"],
+      "rust": ["src/win32_bridge/mod.rs::rust_renderer_draw_bound_texture_quad_2d", "src/win32_bridge/wgl_window.rs::draw_bound_texture_quad_2d", "src/win32_bridge/rendogl_abi/quad.rs::draw_bound_quad_geometry"],
+      "evidence": ["src/win32_bridge/rendogl_abi/quad.rs::dll_quad_order_and_x86_wrapping"],
+      "notes": "Experimental unsafe-return slot +0x78 uses the current texture and color, emits a quad and binds texture zero afterwards. Geometry ordering and wrapping are portable-tested; ABI, installation and rendering are not runtime verified. State handling approximates bit 0 only, not the original packed-state transition and cache; context/GL errors abort rather than matching the DLL error path."
+    },
     "0x582e0": {
       "implementation": "candidate",
       "verification": "unverified",
