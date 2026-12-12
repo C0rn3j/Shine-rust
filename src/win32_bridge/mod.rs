@@ -2210,7 +2210,10 @@ unsafe fn start_weapon_action(
     ptr::write_unaligned(base.add(28).cast::<u32>(), secondary_last);
     ptr::write_unaligned(base.add(32).cast::<f32>(), frame_time);
     ptr::write_unaligned(base.add(36).cast::<f32>(), now);
-    if player_experiment { ptr::write_unaligned(base.add(0x3c).cast::<u32>(), 0); }
+    if player_experiment {
+        let blend = if a3 & 0xf0 == 0x40 { 7 } else { 0 };
+        ptr::write_unaligned(base.add(0x3c).cast::<u32>(), blend);
+    }
     ptr::write_unaligned((a1 as *mut u8).add(4).cast::<u32>(), a3 | 8);
     if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
         log(&format!("Rust renderer: {} action accepted name={:?} state={a1:#x} slot={} frames={a4}..{a5} events={} completion={a9:#x}", if player_experiment { "player" } else { "weapon" }, String::from_utf8_lossy(&name), index + 1,
@@ -5180,7 +5183,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     model.smd_player_materials.get(smd.preview_effector(*entity.add(0x97)))
                                         .copied().unwrap_or((0, 0))
                                 } else { (model.smd_texture_gl, model.smd_layer1_gl) };
-                                // Only the unblended single-slot path is currently supported.
+                                // Player preview also supports the observed running transition.
                                 let animated_model = (pass == 1
                                     && shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&model.name))
                                     || (pass == 0 && shine_launcher::renderer::formats::skeleton::is_player_model(&model.name)
@@ -5191,6 +5194,15 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let state = std::slice::from_raw_parts(entity.add(0x19c), 0x114);
                                     let result = shine_launcher::renderer::formats::sma::parse_pose_slots_at(state, model.sma_actions.len(), Some(render_time))
                                         .and_then(|slots| {
+                                            if pass == 0 && slots.len() == 2 && slots[1].blend_mode == 7
+                                                && slots[1].flags & 8 != 0
+                                                && model.sma_actions.get(slots[1].action_index)
+                                                    .is_some_and(|a| a.name.eq_ignore_ascii_case(b"running_legs"))
+                                            {
+                                                let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
+                                                let vertices = smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?;
+                                                return skeleton.layered_rigid_vertices(vertices, &model.sma_actions, &slots, ent_flags & 0x800 == 0);
+                                            }
                                             let slot = if pass == 0 {
                                                 *shine_launcher::renderer::formats::sma::player_preview_slot(&slots, &model.sma_actions)?
                                             } else {

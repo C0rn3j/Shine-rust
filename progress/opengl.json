@@ -29,6 +29,15 @@
       "evidence": ["src/renderer/formats/sma.rs::completion_callback_marks_any_slot_mutation", "docs/ANIMATION-HANDOFF.md"],
       "notes": "Completion callback slot snapshots and mutation marker are modeled for the bridge's supported action subset. DLL defers completion callbacks until all slots have stepped and applies eligibility checks; bridge does neither. Callback ABI, mutation safety, exact timing and runtime equivalence are unverified."
     },
+    "0x1ddf0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x9511c"],
+      "rust": ["src/renderer/formats/sma.rs::sample_track", "src/renderer/formats/skeleton.rs::layered_rigid_vertices"],
+      "evidence": ["src/renderer/formats/skeleton.rs::layered_running_transition_blends_only_nonzero_tracks", "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available", "docs/ANIMATION-HANDOFF.md"],
+      "notes": "Experimental rigid preview implements default sampling and bounded mode-7 layering for observed running_legs transition. Interpolation timing, root handling, other blend modes, weighted joints, visual and DLL-runtime equivalence remain unverified."
+    },
     "0x1fd00": {
       "implementation": "candidate",
       "verification": "unverified",

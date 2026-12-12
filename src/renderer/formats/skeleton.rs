@@ -226,12 +226,50 @@ impl Skeleton {
         action: &super::sma::Action, frame: u16, next_frame: u16, fraction: f32, world: bool)
         -> Result<Vec<[f32; 3]>, &'static str>
     {
+        let slot = super::sma::PoseSlot { action_index: 0, frame, next_frame, fraction,
+            flags: 8, blend_mode: 0, first: 0, last: 0 };
+        self.layered_rigid_vertices(vertices, std::slice::from_ref(action), &[slot], world)
+    }
+
+    /// Ordered action slots, restricted to base replacement and mode-7
+    /// transitions. Unrepresented blend modes fail rather than guess.
+    pub fn layered_rigid_vertices(&self, vertices: &[[f32; 3]],
+        actions: &[super::sma::Action], slots: &[super::sma::PoseSlot], world: bool)
+        -> Result<Vec<[f32; 3]>, &'static str>
+    {
         let bones = self.pose_bones.as_ref().ok_or("unsupported bind components")?;
-        let mapping = super::sma::bind_tracks(action, &self.bone_names)?;
+        if slots.is_empty() { return Err("no action slots"); }
         let mut animated = vec![([0.;3], [0.;3]); bones.len()];
-        for (track, index) in action.tracks.iter().zip(mapping) {
-            animated[index] = super::sma::sample_track(track, frame, next_frame, fraction, self.scale)
-                .ok_or("unsupported animation track")?;
+        for (ordinal, slot) in slots.iter().enumerate() {
+            let action = actions.get(slot.action_index).ok_or("invalid action index")?;
+            let mode = if ordinal == 0 { 0 } else { slot.blend_mode };
+            if mode != 0 && mode != 7 { return Err("unsupported player blend"); }
+            let progress = if mode == 7 {
+                let span = slot.last as i64 - slot.first as i64;
+                if span == 0 { return Err("zero transition range"); }
+                (slot.frame as i64 - slot.first as i64) as f32 / span as f32
+            } else { 1. };
+            for (track, index) in action.tracks.iter().zip(super::sma::bind_tracks(action, &self.bone_names)?) {
+                let sample = super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, self.scale)
+                    .ok_or("unsupported animation track")?;
+                if mode == 7 {
+                    let current = super::sma::sample_track(track, slot.frame, slot.frame, 0., 1.)
+                        .ok_or("unsupported animation track")?;
+                    if current == ([0.; 3], [0.; 3]) { continue; }
+                    if progress < 1. {
+                        for axis in 0..3 {
+                            let old = animated[index].0[axis];
+                            let mut target = sample.0[axis];
+                            if target - old > 120. { target -= 360.; }
+                            if target - old < -120. { target += 360.; }
+                            animated[index].0[axis] = old + (target - old) * progress;
+                            animated[index].1[axis] += (sample.1[axis] - animated[index].1[axis]) * progress;
+                        }
+                        continue;
+                    }
+                }
+                animated[index] = sample;
+            }
         }
         if world {
             let root = animated.first_mut().ok_or("missing root bone")?;
@@ -444,6 +482,52 @@ impl Skeleton {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn layered_running_transition_blends_only_nonzero_tracks() {
+        use super::super::sma::{Action, BoneTrack, KeyFrame, PoseSlot};
+        let bone = || super::PoseBone { parent: None, flags: 8, base_translation: [0.; 3], base_rotation: [0.; 3] };
+        let skeleton = super::Skeleton { positions: vec![], edges: vec![], matrices: vec![],
+            vertex_ranges: vec![(0, 1), (1, 1)], bone_names: vec![b"root".to_vec(), b"leg".to_vec()],
+            first_material: None, common_materials: vec![], scale: 1., pose_bones: Some(vec![bone(), bone()]) };
+        let track = |name: &[u8], x: f32| BoneTrack { bone_name: name.to_vec(), keys: vec![
+            KeyFrame { frame: 0, flags: 0, rotation: [0.; 3], translation: [0., 0., -x] }] };
+        let action = |tracks: Vec<BoneTrack>| Action { name: vec![], track_count: tracks.len(), frame_time: None, tracks };
+        let actions = vec![action(vec![track(b"root", 2.), track(b"leg", 1.)]),
+            action(vec![track(b"root", 0.), track(b"leg", 5.)])];
+        let slot = |action_index, frame, blend_mode| PoseSlot { action_index, frame, next_frame: frame,
+            flags: 8, blend_mode, fraction: 0., first: 0, last: 10 };
+        let mut slots = [slot(0, 0, 0), slot(1, 5, 7)];
+        let vertices = [[0.; 3]; 2];
+        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false).unwrap(),
+            vec![[2., 0., 0.], [3., 0., 0.]]);
+        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, true).unwrap()[0], [0.; 3]);
+        slots[1].frame = 10;
+        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false).unwrap()[1], [5., 0., 0.]);
+        slots[1].blend_mode = 1;
+        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false), Err("unsupported player blend"));
+        slots[1].blend_mode = 7;
+        slots[1].last = 0;
+        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false), Err("zero transition range"));
+    }
+
+    #[test]
+    fn shared_player_running_layer_samples_when_available() {
+        use super::super::{sma::PoseSlot, sms_animation::parse_player_actions, smd::SmdModelData};
+        let root = std::path::Path::new("../NMG/HTT/Data/models/players");
+        let (model_path, anim_path) = (root.join("kc_301f.smd"), root.join("PlayerAnim.sms"));
+        if !model_path.exists() || !anim_path.exists() { return; }
+        let model = SmdModelData::parse(&std::fs::read(model_path).unwrap()).unwrap();
+        let actions = parse_player_actions(&std::fs::read_to_string(anim_path).unwrap()).unwrap();
+        let find = |name: &[u8]| actions.iter().position(|a| a.name.eq_ignore_ascii_case(name)).unwrap();
+        let slot = |action_index, frame, blend_mode| PoseSlot { action_index, frame, next_frame: frame + 1,
+            flags: 8, blend_mode, fraction: 0.5, first: 0, last: 10 };
+        let slots = [slot(find(b"staying_legs"), 5, 0), slot(find(b"running_legs"), 5, 7)];
+        let vertices = model.skeleton.as_ref().unwrap()
+            .layered_rigid_vertices(&model.vertices, &actions, &slots, true).unwrap();
+        assert_eq!(vertices.len(), model.vertices.len());
+        assert!(vertices.iter().flatten().all(|v| v.is_finite()));
+    }
+
     #[test]
     fn rigid_bind_decomposition_rejects_unsupported_matrices() {
         let mut m = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 3.,4.,5.,1.];

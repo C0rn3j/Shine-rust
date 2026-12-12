@@ -49,6 +49,10 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   invocation and mark changed slots with `0x80000000`. The DLL defers completion
   callbacks until all slots have stepped and applies eligibility checks; the
   bridge still invokes them inline and does not model those checks.
+* The observed two-slot `running_legs` transition now uses a bounded mode-7
+  layered rigid pose instead of replacing the whole base pose. Zero current
+  keys leave the underlying bone pose intact. This is based on static DLL
+  analysis, not a visual or runtime comparison; other layers are unsupported.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -56,16 +60,17 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 340 library tests, the native launch test, and 11 progress-report
+Latest run: 342 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
-Rust 2024 unsafe-operation warnings. The added tests are synthetic and do
-not exercise the Windows vtable, a DLL oracle, or an in-game scene. No new
+Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and
+the shipped `kc_301f.smd` / `PlayerAnim.sms` assets; they do not exercise the
+Windows vtable, a DLL oracle, or an in-game scene. No new
 runtime behavior or visual parity is claimed.
 
 The action clock and loop timing remain approximate. Complete action frame
 clamping, general automatic slot selection, other duplicate handling, blended
-multi-slot poses, movement callbacks, weighted joints, per-bone visibility,
+general multi-slot poses, upper-body actions, movement callbacks, weighted joints, per-bone visibility,
 and callback/reentrant equivalence remain incomplete. Slot-state saving does
 not serialize original track state.
 The experimental player path accepts only narrow action shapes, and animation

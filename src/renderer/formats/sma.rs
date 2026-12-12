@@ -250,6 +250,8 @@ pub struct PoseSlot {
     pub flags: u32,
     pub blend_mode: u32,
     pub fraction: f32,
+    pub first: i32,
+    pub last: i32,
 }
 
 /// Narrow opt-in player action shape observed in the captured engine calls.
@@ -352,7 +354,7 @@ fn player_loop_gate_rejects_unmodeled_action_semantics() {
 fn player_preview_prefers_only_supported_running_transition() {
     let action = |name: &[u8]| Action { name: name.to_vec(), track_count: 0, frame_time: None, tracks: vec![] };
     let actions = vec![action(b"staying_legs"), action(b"running_legs"), action(b"firing_pistol")];
-    let slot = |action_index, flags| PoseSlot { action_index, flags, frame: 2, next_frame: 3, blend_mode: 0, fraction: 0.5 };
+    let slot = |action_index, flags| PoseSlot { action_index, flags, frame: 2, next_frame: 3, blend_mode: 0, fraction: 0.5, first: 0, last: 10 };
     let mut slots = vec![slot(0, 8), slot(1, 0x249)];
     assert_eq!(player_preview_slot(&slots, &actions).unwrap().action_index, 1);
     slots[1].flags &= !8;
@@ -390,7 +392,7 @@ pub fn parse_pose_slots_at(state: &[u8], action_count: usize, render_time: Optio
         if index >= action_count || frame > u16::MAX as u32 || next > u16::MAX as u32 {
             return Err("invalid animation slot");
         }
-        slots.push(PoseSlot { action_index: index, frame: frame as u16,
+        slots.push(PoseSlot { action_index: index, frame: frame as u16, first: word(0x10) as i32, last: word(0x14) as i32,
             next_frame: next as u16, flags: word(12), blend_mode: word(0x3c),
             fraction: pose_fraction(f32::from_bits(word(0x28)), f32::from_bits(word(0x2c)),
                 render_time.filter(|v| v.is_finite()).unwrap_or_else(|| f32::from_bits(word(0x30)))) });
@@ -491,7 +493,7 @@ fn pose_slots_are_bounded_and_keep_action_identity() {
     put(&mut state, 0x18, 50);
     put(&mut state, 0x1c, 49);
     assert_eq!(parse_pose_slots(&state, 2).unwrap(), vec![PoseSlot {
-        action_index: 1, frame: 50, next_frame: 49, flags: 0, blend_mode: 0, fraction: 0.
+        action_index: 1, frame: 50, next_frame: 49, flags: 0, blend_mode: 0, fraction: 0., first: 0, last: 0
     }]);
     assert!(parse_pose_slots(&state, 1).is_err());
     assert!(parse_pose_slots(&state[..0x113], 2).is_err());
