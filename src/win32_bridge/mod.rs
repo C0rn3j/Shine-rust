@@ -2148,10 +2148,14 @@ unsafe fn start_weapon_action(
         slot.borrow().iter().find(|m| m.published_address == this as u32)
             .filter(|m| shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&m.name)
                 || player_experiment)
-            .and_then(|m| m.sma_actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(&name)))
-            .and_then(|(index, a)| a.frame_time.map(|time| (index, time)))
+            .and_then(|m| m.sma_actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(&name))
+                .and_then(|(index, a)| a.frame_time.map(|time| {
+                    let limit = m.smd.as_ref().and_then(|s| s.skeleton.as_ref())
+                        .and_then(|s| shine_launcher::renderer::formats::sma::root_track_frame_limit(a, &s.bone_names));
+                    (index, time, limit)
+                })))
     });
-    if player_experiment && action_info.is_some_and(|(index, _)| RUST_WEAPON_ACTIONS.with(|actions|
+    if player_experiment && action_info.is_some_and(|(index, _, _)| RUST_WEAPON_ACTIONS.with(|actions|
         actions.borrow().iter().any(|(&(state, _), action)|
             state == a1 && action.action_id as usize == index + 1
                 && shine_launcher::renderer::formats::sma::rejects_active_duplicate(a3, &name, &action.name)))) {
@@ -2165,7 +2169,9 @@ unsafe fn start_weapon_action(
         if a11 == 1 || a11 == 3 { rust_model_clear_actions(this, a1, a11 as i32); }
         return 0;
     }
-    let Some((action_index, frame_time)) = action_info else { return 0; };
+    let Some((action_index, frame_time, frame_limit)) = action_info else { return 0; };
+    let clamp = |frame| frame_limit.map_or(frame, |limit| shine_launcher::renderer::formats::sma::clamp_action_frame(frame, limit));
+    let (a4, a5, a6, a7) = (clamp(a4), clamp(a5), clamp(a6), clamp(a7));
     let Ok(action_id) = u32::try_from(action_index + 1) else { return 0; };
     let Some(events) = read_action_events(a8) else { return 0; };
     let now = f32::from_bits(a10);

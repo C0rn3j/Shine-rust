@@ -860,22 +860,30 @@ reentrant callback equivalence remain unverified.
 secondary start as absent, but uses the primary frame range as the loop range
 when flag `4` is set. The Rust action bridge now supports this behavior for
 the conventional `-1` sentinel and bounded 16-bit frame numbers, including
-descending ranges. Other negative values remain rejected, and frame-limit
-clamping and exact loop timing are not implemented. Synthetic tests only.
+descending ranges. Other negative values remain rejected and exact loop
+timing is not implemented. Synthetic tests only.
 
 The open routine (`0x2001f4d0`) clears slot flag `0x10000000` before
 starting, and `0x2001b4eb`–`0x2001b4ef` sets `0x20000000` when the
 clamped primary start exceeds its end. The bridge now publishes these flag
-semantics for its accepted 16-bit ranges, but compares the unclamped inputs
-because the original frame limit has not yet been recovered in the parser.
+semantics for its accepted 16-bit ranges, comparing clamped inputs when the
+root-track limit can be recovered.
 An incoming direction bit is preserved even for an ascending range, as in
 the inspected instructions. Runtime equivalence remains unverified.
 
 The start routine also writes secondary frame values to slot `+0x18` and
 `+0x1c` (`0x2001b4fd`, `0x2001b50b`), even when the loop is disabled.
 The bridge publishes the resolved implicit range or the supplied secondary
-values. Unlike the DLL it does not clamp these fields against the action's
-frame limit; portable tests exercise range resolution, not the Windows writes.
+values. These fields are clamped when the root-track limit is available;
+portable tests exercise range resolution, not the Windows writes.
+
+The start routine reads the key count of the runtime track bound to bone index
+zero as its signed upper limit. The track loader expands through its highest
+key frame and appends one terminal record, giving `max_frame + 2` for a
+nonempty track. The bridge applies that limit only when all track bindings are
+unambiguous and the root track is nonempty; otherwise it leaves values
+unclamped. Synthetic tests cover this derivation and negative sentinels, not
+DLL execution or the missing/ambiguous-track cases in the original.
 
 Both `AdvanceSmdActionForward` (`0x2001eb20`) and
 `AdvanceSmdActionReverse` (`0x2001ef10`) copy the secondary range into the

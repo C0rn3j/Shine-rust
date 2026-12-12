@@ -67,7 +67,7 @@ pub fn action_loop_range(flags: u32, first: u32, last: u32, loop_first: u32, loo
 
 /// Slot +0x18/+0x1c retain the supplied secondary values when looping is
 /// disabled; an implicit loop instead publishes the resolved primary range.
-/// The original clamps upper bounds, which this bounded bridge does not yet do.
+/// The caller is responsible for any applicable upper clamping.
 pub fn published_secondary_range(loop_range: Option<(u32, u32)>, first: u32, last: u32) -> (u32, u32) {
     loop_range.unwrap_or((first, last))
 }
@@ -108,7 +108,7 @@ fn published_secondary_range_tracks_explicit_implicit_and_disabled_loops() {
 }
 
 /// Flags after opening and starting an action in the supported 16-bit range.
-/// The caller supplies the resolved loop range; frame clamping is not modeled.
+/// The caller supplies the resolved loop range and any clamped frame values.
 pub fn started_action_flags(flags: u32, first: u32, last: u32, has_loop: bool) -> u32 {
     let mut result = flags & !(0x1000_0000 | 8 | 4);
     if has_loop { result |= 4; }
@@ -184,6 +184,41 @@ pub fn bind_tracks(action: &Action, bone_names: &[Vec<u8>]) -> Result<Vec<usize>
         result.push(index);
     }
     Ok(result)
+}
+
+/// Runtime root-track key count, including the loader's appended terminal
+/// record. Refuse ambiguous bindings and empty root tracks rather than guess.
+pub fn root_track_frame_limit(action: &Action, bone_names: &[Vec<u8>]) -> Option<u32> {
+    let binding = bind_tracks(action, bone_names).ok()?;
+    let root = binding.iter().position(|&index| index == 0)?;
+    let max = action.tracks[root].keys.iter().map(|key| u32::from(key.frame)).max()?;
+    Some(max + 2)
+}
+
+/// The DLL compares signed frame fields to the nonnegative root-track count.
+/// Negative sentinels must not be changed by this upper clamp.
+pub fn clamp_action_frame(value: u32, limit: u32) -> u32 {
+    if (value as i32) >= 0 { value.min(limit) } else { value }
+}
+
+#[cfg(test)]
+#[test]
+fn root_track_limit_uses_bound_bone_zero_and_terminal_record() {
+    let key = |frame| KeyFrame { frame, flags: 0, rotation: [0.; 3], translation: [0.; 3] };
+    let track = |name: &[u8], frames: &[u16]| BoneTrack {
+        bone_name: name.to_vec(), keys: frames.iter().copied().map(key).collect(),
+    };
+    let mut action = Action { name: b"test".to_vec(), track_count: 2, frame_time: None,
+        tracks: vec![track(b"arm", &[50]), track(b"root", &[7, 2, 4])] };
+    let names = vec![b"root+mesh".to_vec(), b"arm".to_vec()];
+    assert_eq!(root_track_frame_limit(&action, &names), Some(9));
+    assert_eq!(clamp_action_frame(15, 9), 9);
+    assert_eq!(clamp_action_frame(8, 9), 8);
+    assert_eq!(clamp_action_frame(u32::MAX, 9), u32::MAX);
+    action.tracks[1].keys.clear();
+    assert_eq!(root_track_frame_limit(&action, &names), None);
+    action.tracks[1] = track(b"root", &[0]);
+    assert_eq!(root_track_frame_limit(&action, &[b"root+a".to_vec(), b"root-b".to_vec(), b"arm".to_vec()]), None);
 }
 
 /// Read a submitted entity's four 0x40-byte animation slots from its embedded

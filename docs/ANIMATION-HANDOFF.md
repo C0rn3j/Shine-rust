@@ -29,13 +29,14 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   They do not implement the original track-state serialization.
 * Flag `4` with secondary start `-1` now uses the primary range for looping.
   The bridge accepts bounded 16-bit frames and rejects other negative values;
-  the original handles signed values and clamps upper bounds. It also publishes
+  the original handles signed values. The bridge applies the upper clamp when
+  bone-zero binding is unambiguous and its track is nonempty; otherwise it
+  retains the prior unclamped behavior. It also publishes
   the resolved secondary values at slot offsets `+0x18` and `+0x1c`; disabled
-  loops retain the supplied secondary values, without original upper clamping.
+  loops retain the supplied secondary values subject to that bounded clamp.
   When a loop starts, its range is also published as the new primary range.
 * Starting a slot clears the completion bit and sets the direction bit for
-  descending primary ranges. The comparison uses unclamped input frames,
-  unlike the DLL, because action frame-limit recovery remains incomplete.
+  descending primary ranges, comparing clamped frames where available.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -43,14 +44,14 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 336 library tests, the native launch test, and 11 progress-report
+Latest run: 337 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. The added tests are synthetic and do
 not exercise the Windows vtable, a DLL oracle, or an in-game scene. No new
 runtime behavior or visual parity is claimed.
 
-The action clock and loop timing remain approximate. Original action frame
+The action clock and loop timing remain approximate. Complete action frame
 clamping, general automatic slot selection, duplicate handling, blended
 multi-slot poses, movement callbacks, weighted joints, per-bone visibility,
 and callback/reentrant equivalence remain incomplete. Slot-state saving does
@@ -65,8 +66,8 @@ switching, or player animation is fully fixed from these changes.
    selected DLL in a disposable staged copy; record exact inputs and results.
 2. Verify callback ABI, owner timing and reentrant slot replacement before
    extending callback support. Do not call unvalidated pointers from tests.
-3. Implement and independently test original slot selection, frame clamping,
-   and track-state save, including error paths. The clamp limit is the runtime
+3. Implement and independently test original slot selection, remaining frame
+   clamping cases, and track-state save, including error paths. The clamp limit is the runtime
    track at bone index zero's key count at `+0x1c`, including the loader's
    terminal record; it is not necessarily the maximum frame across tracks.
 4. Recover and test multi-action blend modes and weighted skinning before
