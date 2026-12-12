@@ -323,6 +323,21 @@ pub fn cleared_action_slot(mask: i32, index: usize, id: u32, flags: u32) -> Opti
     else { None }
 }
 
+/// Before advancing, the DLL removes inactive nonzero-blend slots.
+pub fn remove_inactive_blended_slot(id: u32, flags: u32, blend_mode: u32) -> bool {
+    id != 0 && flags & 8 == 0 && blend_mode != 0
+}
+
+#[cfg(test)]
+#[test]
+fn inactive_blended_slots_are_removed_but_base_slots_remain() {
+    assert!(remove_inactive_blended_slot(1, 0x1000_0000, 1));
+    assert!(remove_inactive_blended_slot(1, 0, 7));
+    assert!(!remove_inactive_blended_slot(1, 8, 7));
+    assert!(!remove_inactive_blended_slot(1, 0, 0));
+    assert!(!remove_inactive_blended_slot(0, 0, 1));
+}
+
 #[cfg(test)]
 #[test]
 fn clear_action_mask_distinguishes_all_and_selected_slots() {
@@ -558,6 +573,7 @@ pub struct ForwardClock {
     frame: u32,
     last: u32,
     next_time: f32,
+    current_time: f32,
     frame_time: f32,
     first_pending: bool,
     finished: bool,
@@ -615,9 +631,7 @@ impl ForwardClock {
         if !now.is_finite() { return None; }
         let next = if self.frame < self.last { self.frame + 1 }
             else if self.frame > self.last { self.frame - 1 } else { self.frame };
-        let current_time = self.next_time - self.frame_time;
-        if !current_time.is_finite() { return None; }
-        Some((self.frame, next, current_time, self.next_time, now))
+        Some((self.frame, next, self.current_time, self.next_time, now))
     }
 
     pub fn new(first: u32, last: u32, start_time: f32, frame_time: f32) -> Result<Self, &'static str> {
@@ -627,7 +641,15 @@ impl ForwardClock {
         }
         let next_time = start_time + frame_time;
         if !next_time.is_finite() || next_time <= start_time { return Err("invalid next frame time"); }
-        Ok(Self { frame: first, last, next_time, frame_time, first_pending: true, finished: false })
+        Ok(Self { frame: first, last, next_time, current_time: start_time, frame_time, first_pending: true, finished: false })
+    }
+
+    /// External writes change future increments, not the already scheduled
+    /// current/next key times. Reject invalid writes without altering state.
+    pub fn set_frame_time(&mut self, frame_time: f32) -> Result<(), &'static str> {
+        if !frame_time.is_finite() || frame_time <= 0.0 { return Err("invalid action timing"); }
+        self.frame_time = frame_time;
+        Ok(())
     }
 
     /// Returns every newly crossed frame, including the initial frame once.
@@ -646,6 +668,7 @@ impl ForwardClock {
             if frames.len() > limit { return Err("action frame limit exceeded"); }
             let t = next.next_time + next.frame_time;
             if !t.is_finite() || t <= next.next_time { return Err("invalid next frame time"); }
+            next.current_time = next.next_time;
             next.next_time = t;
         }
         if frames.len() > limit { return Err("action frame limit exceeded"); }
@@ -656,6 +679,22 @@ impl ForwardClock {
         *self = next;
         Ok(Advance { frames, completed })
     }
+}
+
+#[cfg(test)]
+#[test]
+fn published_frame_duration_changes_only_future_intervals() {
+    let mut clock = ForwardClock::new(0, 5, 10.0, 1.0).unwrap();
+    clock.set_frame_time(0.8).unwrap();
+    assert_eq!(clock.pose_state(10.5), Some((0, 1, 10.0, 11.0, 10.5)));
+    assert_eq!(clock.advance(11.0, 10).unwrap().frames, vec![0, 1]);
+    let pose = clock.pose_state(11.2).unwrap();
+    assert_eq!((pose.0, pose.1, pose.2), (1, 2, 11.0));
+    assert!((pose.3 - 11.8).abs() < 0.0001);
+    let before = clock.clone();
+    assert!(clock.set_frame_time(f32::NAN).is_err());
+    assert!(clock.set_frame_time(0.0).is_err());
+    assert_eq!(clock, before);
 }
 
 fn short(b: &[u8], off: usize) -> i16 {

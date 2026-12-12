@@ -61,6 +61,13 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   now accepts the eight standing weapon action names with this bounded shape
   and renders that layer alongside the base and supported running transition.
   Callback ordering, timing, visibility and visual results remain unverified.
+* Slot updates now clear IDs of inactive nonzero-blend slots before stepping,
+  as in `UpdateSmdAnimationActionSlots` (`0x2001f2f0`), and read the published
+  frame duration for subsequent clock increments without rewriting an already
+  scheduled interval. Static `ClientStartWeaponFireAnimation` (`0x10010dc0`)
+  multiplies that duration by 0.8 after starting the firing action. Its
+  second phase uses an event callback and remains gated: supporting only the
+  first phase would break the sequence. Timing and callbacks remain approximate.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -68,7 +75,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 342 library tests, the native launch test, and 11 progress-report
+Latest run: 344 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

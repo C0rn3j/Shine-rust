@@ -25,9 +25,9 @@
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x8fbf4", "0x8fbf8"],
-      "rust": ["src/win32_bridge/mod.rs::update_model_actions", "src/renderer/formats/sma.rs::completion_callback_slot_flags"],
-      "evidence": ["src/renderer/formats/sma.rs::completion_callback_marks_any_slot_mutation", "docs/ANIMATION-HANDOFF.md"],
-      "notes": "Completion callback slot snapshots and mutation marker are modeled for the bridge's supported action subset. DLL defers completion callbacks until all slots have stepped and applies eligibility checks; bridge does neither. Callback ABI, mutation safety, exact timing and runtime equivalence are unverified."
+      "rust": ["src/win32_bridge/mod.rs::update_model_actions", "src/renderer/formats/sma.rs::completion_callback_slot_flags", "src/renderer/formats/sma.rs::remove_inactive_blended_slot", "src/renderer/formats/sma.rs::set_frame_time"],
+      "evidence": ["src/renderer/formats/sma.rs::completion_callback_marks_any_slot_mutation", "src/renderer/formats/sma.rs::inactive_blended_slots_are_removed_but_base_slots_remain", "src/renderer/formats/sma.rs::published_frame_duration_changes_only_future_intervals", "docs/ANIMATION-HANDOFF.md"],
+      "notes": "Inactive blended slots are removed and published frame duration affects future clock increments. Completion callback slot snapshots and mutation marker are modeled for the bridge's supported subset. DLL defers completion callbacks until all slots have stepped and applies eligibility checks; bridge does neither. Callback ABI, mutation safety, exact timing and runtime equivalence are unverified."
     },
     "0x1ddf0": {
       "implementation": "candidate",

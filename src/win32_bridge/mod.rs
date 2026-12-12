@@ -2313,9 +2313,21 @@ unsafe fn update_model_actions(
     }
     for index in 0..4usize {
         let key = (a1, index);
+        let base = (a1 as *mut u8).add(0x14 + index * 0x40);
+        let id = ptr::read_unaligned(base.cast::<u32>());
+        let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+        let blend = ptr::read_unaligned(base.add(0x3c).cast::<u32>());
+        if shine_launcher::renderer::formats::sma::remove_inactive_blended_slot(id, flags, blend) {
+            ptr::write_unaligned(base.cast::<u32>(), 0);
+            RUST_WEAPON_ACTIONS.with(|actions| { actions.borrow_mut().remove(&key); });
+            continue;
+        }
+        let published_frame_time = ptr::read_unaligned(base.add(32).cast::<f32>());
         let update = RUST_WEAPON_ACTIONS.with(|actions| {
             let mut actions = actions.borrow_mut();
             let action = actions.get_mut(&key)?;
+            action.clock.set_frame_time(published_frame_time).ok()?;
+            action.frame_time = published_frame_time;
             let step = action.clock.advance(now, 1024).ok()?;
             let matches = shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events);
             Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), action.clock.pose_state(now)?))
@@ -2327,7 +2339,6 @@ unsafe fn update_model_actions(
                 log(&format!("Rust renderer: weapon event action update state={a1:#x} slot={} now={now} frame={last_frame:?} frame_time={frame_time} completed={completed} matches={}", index + 1, matches.len()));
             }
         }
-        let base = (a1 as *mut u8).add(0x14 + index * 0x40);
         publish_weapon_pose(base, pose);
         for (_, event_index) in matches {
             let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
