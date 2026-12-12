@@ -25,7 +25,8 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
 * Slot `+0x14` does not write owner event timing; `+0x18` does. The original
   mode is global; the bridge passes it locally, so reentrant behavior differs.
 * Updates recompute the aggregate slot flags and active count from the four
-  published slots. They do not implement the rest of the original save routine.
+  published slots, then clear transient flag `0x80000000` in occupied slots.
+  They do not implement the original track-state serialization.
 * Flag `4` with secondary start `-1` now uses the primary range for looping.
   The bridge accepts bounded 16-bit frames and rejects other negative values;
   the original handles signed values and clamps upper bounds.
@@ -36,7 +37,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 332 library tests, the native launch test, and 11 progress-report
+Latest run: 333 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. The added tests are synthetic and do
@@ -47,7 +48,7 @@ The action clock and loop timing remain approximate. Original action frame
 clamping, general automatic slot selection, duplicate handling, blended
 multi-slot poses, movement callbacks, weighted joints, per-bone visibility,
 and callback/reentrant equivalence remain incomplete. Slot-state saving does
-not serialize original track state or clear its transient high flag.
+not serialize original track state.
 The experimental player path accepts only narrow action shapes, and animation
 rendering falls back when unsupported. Do not infer that shooting, weapon
 switching, or player animation is fully fixed from these changes.

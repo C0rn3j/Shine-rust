@@ -2354,6 +2354,13 @@ unsafe fn update_model_actions(
     });
     let (flags, active) = shine_launcher::renderer::formats::sma::aggregate_action_slots(slots);
     ptr::write_unaligned((a1 as *mut u8).add(4).cast::<u32>(), flags);
+    for (index, (id, slot_flags)) in slots.into_iter().enumerate() {
+        let saved = shine_launcher::renderer::formats::sma::saved_action_slot_flags(id, slot_flags);
+        if saved != slot_flags {
+            let flags_ptr = (a1 as *mut u8).add(0x20 + index * 0x40).cast::<u32>();
+            ptr::write_unaligned(flags_ptr, saved);
+        }
+    }
     active
 }
 

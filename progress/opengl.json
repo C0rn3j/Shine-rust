@@ -16,9 +16,9 @@
       "verification": "unverified",
       "deployment": "vtable_slots",
       "vtable_slots": ["0x8fbf4", "0x8fbf8"],
-      "rust": ["src/renderer/formats/sma.rs::aggregate_action_slots", "src/win32_bridge/mod.rs::update_model_actions"],
-      "evidence": ["src/renderer/formats/sma.rs::action_slot_aggregation_preserves_layers_and_counts_live_ids", "docs/OPENGL-STRUCT-RE.md"],
-      "notes": "Only the flag aggregation and active-slot count are modeled after callback dispatch through Rust-owned model vtables. Original track serialization, high-bit clearing, concurrent/reentrant behavior and DLL-oracle equivalence remain unverified."
+      "rust": ["src/renderer/formats/sma.rs::aggregate_action_slots", "src/renderer/formats/sma.rs::saved_action_slot_flags", "src/win32_bridge/mod.rs::update_model_actions"],
+      "evidence": ["src/renderer/formats/sma.rs::action_slot_aggregation_preserves_layers_and_counts_live_ids", "src/renderer/formats/sma.rs::transient_flag_is_aggregated_before_occupied_slots_clear_it", "docs/OPENGL-STRUCT-RE.md"],
+      "notes": "Flag aggregation, active-slot count, and subsequent occupied-slot high-bit clearing are modeled after callback dispatch through Rust-owned model vtables. Original track serialization is not implemented; concurrent/reentrant behavior and DLL-oracle equivalence remain unverified."
     },
     "0x1b5d0": {
       "implementation": "candidate",

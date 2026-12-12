@@ -16,7 +16,7 @@ fn event_timing_depends_on_update_slot() {
 
 /// Aggregate the four published action IDs and flag words as in the
 /// flag/count portion of SaveSmdActionSlotState (RendOGL RVA 0x1fd00).
-/// This does not save tracks or clear the original's transient high bit.
+/// This does not save tracks or modify the input slot flags.
 pub fn aggregate_action_slots(slots: [(u32, u32); 4]) -> (u32, u32) {
     let mut flags = 0;
     let mut active = 0;
@@ -30,6 +30,25 @@ pub fn aggregate_action_slots(slots: [(u32, u32); 4]) -> (u32, u32) {
         }
     }
     (flags, active)
+}
+
+/// SaveSmdActionSlotState clears this bit only on occupied slots, after
+/// including the original flags in the aggregate state word.
+pub fn saved_action_slot_flags(id: u32, flags: u32) -> u32 {
+    if id != 0 { flags & !0x8000_0000 } else { flags }
+}
+
+#[cfg(test)]
+#[test]
+fn transient_flag_is_aggregated_before_occupied_slots_clear_it() {
+    let slots = [(1, 0x8000_0008), (0, 0x8000_0208), (2, 0x8000_0000), (3, 0x1234)];
+    let (flags, active) = aggregate_action_slots(slots);
+    assert_eq!(flags & 0x8000_0000, 0x8000_0000);
+    assert_eq!(active, 1);
+    assert_eq!(slots.map(|(id, flags)| saved_action_slot_flags(id, flags)),
+        [0x8, 0x8000_0208, 0, 0x1234]);
+    let saved = slots.map(|(id, flags)| (id, saved_action_slot_flags(id, flags)));
+    assert_eq!(aggregate_action_slots(saved).0 & 0x8000_0000, 0);
 }
 
 /// Resolve the bounded frame ranges supported by the bridge. The DLL treats

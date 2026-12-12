@@ -852,8 +852,8 @@ bridge keeps the mode local to each update.
 four slot IDs and flags, supplies default flag `0x08000000` where no layer
 bits are set, and returns the count of occupied, active slots. The bridge now
 performs this portion after callbacks, using the then-published slots.
-Synthetic tests cover the aggregation only. Track serialization and clearing
-the original transient high bit are not implemented; DLL-oracle and
+Synthetic tests cover aggregation and subsequent transient high-bit clearing
+for occupied slots. Track serialization is not implemented; DLL-oracle and
 reentrant callback equivalence remain unverified.
 
 `StartSmdAnimationActionWithFrameRanges` (`0x2001b430`) treats a negative
