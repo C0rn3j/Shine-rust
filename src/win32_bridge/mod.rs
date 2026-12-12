@@ -2186,7 +2186,8 @@ unsafe fn start_weapon_action(
     let base = (a1 as *mut u8).add(0x14 + index * 0x40);
     ptr::write_unaligned(base.cast::<u32>(), action_id);
     publish_weapon_pose(base, initial_pose);
-    ptr::write_unaligned(base.add(12).cast::<u32>(), (a3 & !4) | 8 | if loop_range.is_some() { 4 } else { 0 });
+    let flags = shine_launcher::renderer::formats::sma::started_action_flags(a3, a4, a5, loop_range.is_some());
+    ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
     ptr::write_unaligned(base.add(16).cast::<u32>(), a4);
     ptr::write_unaligned(base.add(20).cast::<u32>(), a5);
     ptr::write_unaligned(base.add(32).cast::<f32>(), frame_time);

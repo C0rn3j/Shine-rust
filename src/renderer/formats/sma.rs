@@ -65,6 +65,24 @@ pub fn action_loop_range(flags: u32, first: u32, last: u32, loop_first: u32, loo
     Ok(Some((loop_first, loop_last)))
 }
 
+/// Flags after opening and starting an action in the supported 16-bit range.
+/// The caller supplies the resolved loop range; frame clamping is not modeled.
+pub fn started_action_flags(flags: u32, first: u32, last: u32, has_loop: bool) -> u32 {
+    let mut result = flags & !(0x1000_0000 | 8 | 4);
+    if has_loop { result |= 4; }
+    if last < first { result |= 0x2000_0000; }
+    result | 8
+}
+
+#[cfg(test)]
+#[test]
+fn started_flags_match_open_and_direction_for_bounded_frames() {
+    assert_eq!(started_action_flags(0x1000_0004, 8, 2, false), 0x2000_0008);
+    assert_eq!(started_action_flags(0, 2, 8, true), 12);
+    assert_eq!(started_action_flags(0x2000_0108, 2, 8, false), 0x2000_0108);
+    assert_eq!(started_action_flags(0, 2, 2, false), 8);
+}
+
 #[cfg(test)]
 #[test]
 fn implicit_loop_uses_primary_range_only_when_flagged() {

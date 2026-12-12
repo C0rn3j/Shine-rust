@@ -863,6 +863,14 @@ the conventional `-1` sentinel and bounded 16-bit frame numbers, including
 descending ranges. Other negative values remain rejected, and frame-limit
 clamping and exact loop timing are not implemented. Synthetic tests only.
 
+The open routine (`0x2001f4d0`) clears slot flag `0x10000000` before
+starting, and `0x2001b4eb`–`0x2001b4ef` sets `0x20000000` when the
+clamped primary start exceeds its end. The bridge now publishes these flag
+semantics for its accepted 16-bit ranges, but compares the unclamped inputs
+because the original frame limit has not yet been recovered in the parser.
+An incoming direction bit is preserved even for an ascending range, as in
+the inspected instructions. Runtime equivalence remains unverified.
+
 The subsequent action trace showed a firing action tracked at frame 50, then
 the same state updated with zero tracked actions on the next frame. The Rust
 render-queue reset erroneously cleared the weapon-action map every frame.

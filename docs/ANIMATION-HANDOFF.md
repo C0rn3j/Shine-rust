@@ -30,6 +30,9 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
 * Flag `4` with secondary start `-1` now uses the primary range for looping.
   The bridge accepts bounded 16-bit frames and rejects other negative values;
   the original handles signed values and clamps upper bounds.
+* Starting a slot clears the completion bit and sets the direction bit for
+  descending primary ranges. The comparison uses unclamped input frames,
+  unlike the DLL, because action frame-limit recovery remains incomplete.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -37,7 +40,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 333 library tests, the native launch test, and 11 progress-report
+Latest run: 334 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. The added tests are synthetic and do
