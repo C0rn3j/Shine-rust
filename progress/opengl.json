@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x582e0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x9513c"],
+      "rust": ["src/win32_bridge/mod.rs::rust_renderer_draw_texture_quad_by_name", "src/win32_bridge/rendogl_abi/texture.rs::published_texture"],
+      "evidence": ["src/win32_bridge/rendogl_abi/texture.rs::resolves_zero_and_rejects_missing_records"],
+      "notes": "Experimental unsafe-return slot +0x6c loads through the existing partial bridge texture loader, resolves its registry index including zero, and draws through the existing quad implementation. Original directly loads a record with flags 0x4003 and skips a null result; bridge loader uses transparent fallback for missing assets and aborts on unsupported inputs or unavailable context. Does not dispatch through the object's +0x74 vtable entry. Synthetic registry tests only; ABI, installation, and rendering are not runtime verified."
+    },
     "0x35260": {
       "implementation": "candidate",
       "verification": "unverified",

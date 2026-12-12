@@ -4577,6 +4577,23 @@ unsafe extern "thiscall" fn rust_renderer_draw_texture_quad_2d(
     1
 }
 
+// Slot +0x6c: thiscall(name, x, y, width, height, flags), RET 0x18.
+// The original loads a record directly; our existing loader publishes an index.
+unsafe extern "thiscall" fn rust_renderer_draw_texture_quad_by_name(
+    this: *mut c_void, name: *const u8, x: i32, y: i32,
+    width: i32, height: i32, flags: u32,
+) {
+    let index = rust_renderer_texture_load(this, name, 0);
+    let registry = ptr::addr_of!(RUST_TEXTURE_REGISTRY);
+    let Some(address) = shine_launcher::rendogl_abi::texture::published_texture(
+        &(*registry).items, index,
+    ) else {
+        log(&format!("Rust renderer: +0x06c missing published texture index={index}; aborting"));
+        std::process::abort();
+    };
+    rust_renderer_draw_texture_quad_2d(this, address as *const c_void, x, y, width, height, flags);
+}
+
 unsafe extern "thiscall" fn rust_renderer_draw_texture_quad_by_registry_index(
     this: *mut c_void,
     index: i32,
@@ -5508,6 +5525,7 @@ unsafe extern "thiscall" fn rust_render_load(
             table.add(0x4c / 4).write(rust_renderer_render_world_frame as *const () as usize);
             table.add(0x50 / 4).write(rust_renderer_load_model_by_name as *const () as usize);
             table.add(0x58 / 4).write(rust_renderer_clear_buffers as *const () as usize);
+            table.add(0x6c / 4).write(rust_renderer_draw_texture_quad_by_name as *const () as usize);
             table.add(0x70 / 4).write(rust_renderer_draw_texture_quad_by_registry_index as *const () as usize);
             table.add(0x74 / 4).write(rust_renderer_draw_texture_quad_2d as *const () as usize);
             table.add(0x7c / 4).write(rust_renderer_draw_texture_subrect_2d as *const () as usize);

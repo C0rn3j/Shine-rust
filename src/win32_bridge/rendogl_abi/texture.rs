@@ -1,5 +1,26 @@
 //! Portable texture preparation, based on the selected 32-bit RendOGL DLL.
-//! These helpers are not connected to the renderer scaffold yet.
+//! Some helpers are also used by the experimental renderer scaffold.
+
+/// Resolve the index returned by the bridge's texture loader to its published
+/// record. Index zero is valid; a null record or out-of-range index is not.
+pub fn published_texture(items: &[u32], index: u32) -> Option<u32> {
+    items.get(index as usize).copied().filter(|&address| address != 0)
+}
+
+#[cfg(test)]
+mod published_texture_tests {
+    use super::published_texture;
+
+    #[test]
+    fn resolves_zero_and_rejects_missing_records() {
+        let items = [0x1234, 0, 0x5678];
+        assert_eq!(published_texture(&items, 0), Some(0x1234));
+        assert_eq!(published_texture(&items, 1), None);
+        assert_eq!(published_texture(&items, 2), Some(0x5678));
+        assert_eq!(published_texture(&items, 3), None);
+        assert_eq!(published_texture(&items, u32::MAX), None);
+    }
+}
 
 /// Models `RoundTextureDimensionToPowerOfTwo` (RVA 0x7d1d0).
 ///
