@@ -871,6 +871,12 @@ because the original frame limit has not yet been recovered in the parser.
 An incoming direction bit is preserved even for an ascending range, as in
 the inspected instructions. Runtime equivalence remains unverified.
 
+The start routine also writes secondary frame values to slot `+0x18` and
+`+0x1c` (`0x2001b4fd`, `0x2001b50b`), even when the loop is disabled.
+The bridge publishes the resolved implicit range or the supplied secondary
+values. Unlike the DLL it does not clamp these fields against the action's
+frame limit; portable tests exercise range resolution, not the Windows writes.
+
 The subsequent action trace showed a firing action tracked at frame 50, then
 the same state updated with zero tracked actions on the next frame. The Rust
 render-queue reset erroneously cleared the weapon-action map every frame.

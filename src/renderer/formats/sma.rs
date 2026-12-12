@@ -65,6 +65,26 @@ pub fn action_loop_range(flags: u32, first: u32, last: u32, loop_first: u32, loo
     Ok(Some((loop_first, loop_last)))
 }
 
+/// Slot +0x18/+0x1c retain the supplied secondary values when looping is
+/// disabled; an implicit loop instead publishes the resolved primary range.
+/// The original clamps upper bounds, which this bounded bridge does not yet do.
+pub fn published_secondary_range(loop_range: Option<(u32, u32)>, first: u32, last: u32) -> (u32, u32) {
+    loop_range.unwrap_or((first, last))
+}
+
+#[cfg(test)]
+#[test]
+fn published_secondary_range_tracks_explicit_implicit_and_disabled_loops() {
+    for (flags, first, last, secondary, expected) in [
+        (0, 1, 3, (5, 7), (5, 7)),
+        (4, 88, 58, (u32::MAX, u32::MAX), (88, 58)),
+        (0, 1, 3, (u32::MAX, 42), (u32::MAX, 42)),
+    ] {
+        let resolved = action_loop_range(flags, first, last, secondary.0, secondary.1).unwrap();
+        assert_eq!(published_secondary_range(resolved, secondary.0, secondary.1), expected);
+    }
+}
+
 /// Flags after opening and starting an action in the supported 16-bit range.
 /// The caller supplies the resolved loop range; frame clamping is not modeled.
 pub fn started_action_flags(flags: u32, first: u32, last: u32, has_loop: bool) -> u32 {

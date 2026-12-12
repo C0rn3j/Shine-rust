@@ -29,7 +29,9 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   They do not implement the original track-state serialization.
 * Flag `4` with secondary start `-1` now uses the primary range for looping.
   The bridge accepts bounded 16-bit frames and rejects other negative values;
-  the original handles signed values and clamps upper bounds.
+  the original handles signed values and clamps upper bounds. It also publishes
+  the resolved secondary values at slot offsets `+0x18` and `+0x1c`; disabled
+  loops retain the supplied secondary values, without original upper clamping.
 * Starting a slot clears the completion bit and sets the direction bit for
   descending primary ranges. The comparison uses unclamped input frames,
   unlike the DLL, because action frame-limit recovery remains incomplete.
@@ -40,7 +42,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 334 library tests, the native launch test, and 11 progress-report
+Latest run: 335 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. The added tests are synthetic and do

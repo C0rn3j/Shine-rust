@@ -2190,6 +2190,10 @@ unsafe fn start_weapon_action(
     ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
     ptr::write_unaligned(base.add(16).cast::<u32>(), a4);
     ptr::write_unaligned(base.add(20).cast::<u32>(), a5);
+    let (secondary_first, secondary_last) =
+        shine_launcher::renderer::formats::sma::published_secondary_range(loop_range, a6, a7);
+    ptr::write_unaligned(base.add(24).cast::<u32>(), secondary_first);
+    ptr::write_unaligned(base.add(28).cast::<u32>(), secondary_last);
     ptr::write_unaligned(base.add(32).cast::<f32>(), frame_time);
     ptr::write_unaligned(base.add(36).cast::<f32>(), now);
     if player_experiment { ptr::write_unaligned(base.add(0x3c).cast::<u32>(), 0); }
