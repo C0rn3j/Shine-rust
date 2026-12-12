@@ -44,6 +44,22 @@ pub fn completion_callback_slot_flags(before: &[u8; 0x40], after: &[u8; 0x40], f
     if before != after { flags | 0x8000_0000 } else { flags }
 }
 
+/// The DLL dispatches completions after stepping all slots, only while the
+/// slot remains occupied and has no active, already-completed or mutation bit.
+pub fn completion_callback_eligible(id: u32, flags: u32) -> bool {
+    id != 0 && flags & 0x9000_0008 == 0
+}
+
+#[cfg(test)]
+#[test]
+fn completion_eligibility_rechecks_the_current_slot() {
+    assert!(completion_callback_eligible(3, 0x40041));
+    for bit in [8, 0x1000_0000, 0x8000_0000] {
+        assert!(!completion_callback_eligible(3, 0x40041 | bit));
+    }
+    assert!(!completion_callback_eligible(0, 0));
+}
+
 #[cfg(test)]
 #[test]
 fn completion_callback_marks_any_slot_mutation() {

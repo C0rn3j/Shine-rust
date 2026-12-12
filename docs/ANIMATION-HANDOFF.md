@@ -46,9 +46,11 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   all flags only for selected nonempty slots. The bridge drops matching clocks.
   The DLL's model availability checks and internal pointer writes are absent.
 * Completion callbacks compare all 64 published slot bytes before and after
-  invocation and mark changed slots with `0x80000000`. The DLL defers completion
-  callbacks until all slots have stepped and applies eligibility checks; the
-  bridge still invokes them inline and does not model those checks.
+  invocation and mark changed slots with `0x80000000`. The bridge now defers
+  completion dispatch until after stepping slots and rechecks the ID, active,
+  completed, and mutation flags; it also avoids dispatching for a replacement
+  tracked by the bridge. Full DLL eligibility, event-callback mutation,
+  callback ABI and reentrant behavior are not verified.
 * The observed two-slot `running_legs` transition now uses a bounded mode-7
   layered rigid pose instead of replacing the whole base pose. Zero current
   keys leave the underlying bone pose intact. This is based on static DLL
@@ -68,6 +70,11 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   multiplies that duration by 0.8 after starting the firing action. Its
   second phase uses an event callback and remains gated: supporting only the
   first phase would break the sequence. Timing and callbacks remain approximate.
+  The event table points to the newly recovered cdecl function
+  `HandleClientFiringFrameEvent` (`ShineEng.dll` `0x10010fa0`); it may call
+  `ClientSelectWeaponAnimationForMovement`, which can replace the active slot.
+  The original `DispatchSmdActionFrameEvents` snapshots the slot and stops
+  when a callback changes it. The bridge does not yet reproduce that behavior.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -75,7 +82,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 344 library tests, the native launch test, and 11 progress-report
+Latest run: 345 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

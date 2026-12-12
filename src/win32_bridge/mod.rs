@@ -2311,6 +2311,7 @@ unsafe fn update_model_actions(
             log(&format!("Rust renderer: weapon update state={a1:#x} owner={a2:#x} now={now} tracked={tracked}"));
         }
     }
+    let mut pending_completions = Vec::new();
     for index in 0..4usize {
         let key = (a1, index);
         let base = (a1 as *mut u8).add(0x14 + index * 0x40);
@@ -2372,21 +2373,32 @@ unsafe fn update_model_actions(
             } else {
                 RUST_WEAPON_ACTIONS.with(|actions| { actions.borrow_mut().remove(&key); });
                 let flags = ptr::read_unaligned(base.add(12).cast::<u32>()) & !8;
-                ptr::write_unaligned(base.add(12).cast::<u32>(), flags | 0x10000000);
-                if completion != 0 {
-                    if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
-                        log(&format!("Rust renderer: weapon action completion state={a1:#x} slot={} callback={completion:#x}", index + 1));
-                    }
-                    let before = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
-                    let f: unsafe extern "C" fn(*mut c_void) = std::mem::transmute(completion as usize);
-                    f(a2 as *mut c_void);
-                    let after = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
-                    let current_flags = ptr::read_unaligned(base.add(12).cast::<u32>());
-                    let marked = shine_launcher::renderer::formats::sma::completion_callback_slot_flags(&before, &after, current_flags);
-                    if marked != current_flags {
-                        ptr::write_unaligned(base.add(12).cast::<u32>(), marked);
-                    }
-                }
+                ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
+                pending_completions.push((index, id, completion));
+            }
+        }
+    }
+    for (index, original_id, completion) in pending_completions {
+        let base = (a1 as *mut u8).add(0x14 + index * 0x40);
+        let id = ptr::read_unaligned(base.cast::<u32>());
+        let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+        let replaced = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().contains_key(&(a1, index)));
+        if id != original_id || replaced || !shine_launcher::renderer::formats::sma::completion_callback_eligible(id, flags) {
+            continue;
+        }
+        ptr::write_unaligned(base.add(12).cast::<u32>(), flags | 0x1000_0000);
+        if completion != 0 {
+            if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+                log(&format!("Rust renderer: weapon action completion state={a1:#x} slot={} callback={completion:#x}", index + 1));
+            }
+            let before = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
+            let f: unsafe extern "C" fn(*mut c_void) = std::mem::transmute(completion as usize);
+            f(a2 as *mut c_void);
+            let after = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
+            let current_flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+            let marked = shine_launcher::renderer::formats::sma::completion_callback_slot_flags(&before, &after, current_flags);
+            if marked != current_flags {
+                ptr::write_unaligned(base.add(12).cast::<u32>(), marked);
             }
         }
     }
