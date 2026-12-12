@@ -14,6 +14,34 @@ fn event_timing_depends_on_update_slot() {
     assert_eq!(event_callback_elapsed(false, 12.5, 10.0), None);
 }
 
+/// Aggregate the four published action IDs and flag words as in the
+/// flag/count portion of SaveSmdActionSlotState (RendOGL RVA 0x1fd00).
+/// This does not save tracks or clear the original's transient high bit.
+pub fn aggregate_action_slots(slots: [(u32, u32); 4]) -> (u32, u32) {
+    let mut flags = 0;
+    let mut active = 0;
+    for (id, mut slot_flags) in slots {
+        if slot_flags & 0x0fff_ff00 == 0 { slot_flags |= 0x0800_0000; }
+        if id == 0 {
+            flags |= slot_flags & 0x0fff_ff00;
+        } else {
+            flags |= slot_flags;
+            if slot_flags & 8 != 0 { active += 1; }
+        }
+    }
+    (flags, active)
+}
+
+#[cfg(test)]
+#[test]
+fn action_slot_aggregation_preserves_layers_and_counts_live_ids() {
+    assert_eq!(aggregate_action_slots([(0, 0); 4]), (0x0800_0000, 0));
+    assert_eq!(aggregate_action_slots([
+        (1, 0x1009), (0, 0x208), (2, 0x1000_0000), (3, 0x8000_0008),
+    ]), (0x9800_1209, 2));
+    assert_eq!(aggregate_action_slots([(0, 0x0080_0008); 4]), (0x0080_0000, 0));
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Action {
     pub name: Vec<u8>,

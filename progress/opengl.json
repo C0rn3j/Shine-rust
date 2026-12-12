@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x1fd00": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x8fbf4", "0x8fbf8"],
+      "rust": ["src/renderer/formats/sma.rs::aggregate_action_slots", "src/win32_bridge/mod.rs::update_model_actions"],
+      "evidence": ["src/renderer/formats/sma.rs::action_slot_aggregation_preserves_layers_and_counts_live_ids", "docs/OPENGL-STRUCT-RE.md"],
+      "notes": "Only the flag aggregation and active-slot count are modeled after callback dispatch through Rust-owned model vtables. Original track serialization, high-bit clearing, concurrent/reentrant behavior and DLL-oracle equivalence remain unverified."
+    },
     "0x1b5d0": {
       "implementation": "candidate",
       "verification": "unverified",

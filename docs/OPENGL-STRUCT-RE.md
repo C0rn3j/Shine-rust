@@ -848,6 +848,14 @@ The portable test checks the timing policy, not the Windows ABI, callback
 reentrancy, or in-game behavior; the original uses a global mode, whereas the
 bridge keeps the mode local to each update.
 
+`SaveSmdActionSlotState` (`0x2001fd00`) also recomputes state `+4` from all
+four slot IDs and flags, supplies default flag `0x08000000` where no layer
+bits are set, and returns the count of occupied, active slots. The bridge now
+performs this portion after callbacks, using the then-published slots.
+Synthetic tests cover the aggregation only. Track serialization and clearing
+the original transient high bit are not implemented; DLL-oracle and
+reentrant callback equivalence remain unverified.
+
 The subsequent action trace showed a firing action tracked at frame 50, then
 the same state updated with zero tracked actions on the next frame. The Rust
 render-queue reset erroneously cleared the weapon-action map every frame.

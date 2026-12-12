@@ -2290,7 +2290,6 @@ unsafe fn update_model_actions(
             log(&format!("Rust renderer: weapon update state={a1:#x} owner={a2:#x} now={now} tracked={tracked}"));
         }
     }
-    let mut active = 0u32;
     for index in 0..4usize {
         let key = (a1, index);
         let update = RUST_WEAPON_ACTIONS.with(|actions| {
@@ -2335,7 +2334,6 @@ unsafe fn update_model_actions(
                         if let Some(a) = actions.borrow_mut().get_mut(&key) { a.clock = clock; }
                     });
                     ptr::write_unaligned(base.add(36).cast::<f32>(), now);
-                    active += 1;
                 }
             } else {
                 RUST_WEAPON_ACTIONS.with(|actions| { actions.borrow_mut().remove(&key); });
@@ -2349,8 +2347,15 @@ unsafe fn update_model_actions(
                     f(a2 as *mut c_void);
                 }
             }
-        } else { active += 1; }
+        }
     }
+    // Callbacks can replace slots, so read the published state after dispatch.
+    let slots = std::array::from_fn(|index| {
+        let base = (a1 as *const u8).add(0x14 + index * 0x40);
+        (ptr::read_unaligned(base.cast::<u32>()), ptr::read_unaligned(base.add(12).cast::<u32>()))
+    });
+    let (flags, active) = shine_launcher::renderer::formats::sma::aggregate_action_slots(slots);
+    ptr::write_unaligned((a1 as *mut u8).add(4).cast::<u32>(), flags);
     active
 }
 
