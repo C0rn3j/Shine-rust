@@ -107,6 +107,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "1b560", "address": "2001b560", "name": "UpdateSmdActionsWithEventTiming"},
                           {"rva": "1b5d0", "address": "2001b5d0", "name": "UpdateSmdActionsWithoutEventTimingWrite"},
                           {"rva": "1b640", "address": "2001b640", "name": "ClearSmdActionSlotsByMask"},
+                          {"rva": "1f2f0", "address": "2001f2f0", "name": "UpdateSmdAnimationActionSlots"},
                           {"rva": "1fd00", "address": "2001fd00", "name": "SaveSmdActionSlotState"},
                           {"rva": "12600", "address": "20012600", "name": "resolve_bsp_materials"},
                           {"rva": "430e0", "address": "200430e0", "name": "GenerateVertDecayAlpha"},

@@ -2362,8 +2362,15 @@ unsafe fn update_model_actions(
                     if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
                         log(&format!("Rust renderer: weapon action completion state={a1:#x} slot={} callback={completion:#x}", index + 1));
                     }
+                    let before = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
                     let f: unsafe extern "C" fn(*mut c_void) = std::mem::transmute(completion as usize);
                     f(a2 as *mut c_void);
+                    let after = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
+                    let current_flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+                    let marked = shine_launcher::renderer::formats::sma::completion_callback_slot_flags(&before, &after, current_flags);
+                    if marked != current_flags {
+                        ptr::write_unaligned(base.add(12).cast::<u32>(), marked);
+                    }
                 }
             }
         }

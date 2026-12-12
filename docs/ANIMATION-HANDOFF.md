@@ -45,6 +45,10 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   clears every ID and only the active flag; otherwise it clears both ID and
   all flags only for selected nonempty slots. The bridge drops matching clocks.
   The DLL's model availability checks and internal pointer writes are absent.
+* Completion callbacks compare all 64 published slot bytes before and after
+  invocation and mark changed slots with `0x80000000`. The DLL defers completion
+  callbacks until all slots have stepped and applies eligibility checks; the
+  bridge still invokes them inline and does not model those checks.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -52,7 +56,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 339 library tests, the native launch test, and 11 progress-report
+Latest run: 340 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. The added tests are synthetic and do

@@ -38,6 +38,25 @@ pub fn saved_action_slot_flags(id: u32, flags: u32) -> u32 {
     if id != 0 { flags & !0x8000_0000 } else { flags }
 }
 
+/// UpdateSmdAnimationActionSlots compares all 64 published bytes after a
+/// completion callback and marks the current slot if any of them changed.
+pub fn completion_callback_slot_flags(before: &[u8; 0x40], after: &[u8; 0x40], flags: u32) -> u32 {
+    if before != after { flags | 0x8000_0000 } else { flags }
+}
+
+#[cfg(test)]
+#[test]
+fn completion_callback_marks_any_slot_mutation() {
+    let before = [0u8; 0x40];
+    assert_eq!(completion_callback_slot_flags(&before, &before, 0x108), 0x108);
+    for offset in 0..0x40 {
+        let mut after = before;
+        after[offset] = 1;
+        assert_eq!(completion_callback_slot_flags(&before, &after, 0x108), 0x8000_0108);
+    }
+    assert_eq!(completion_callback_slot_flags(&before, &before, 0x8000_0108), 0x8000_0108);
+}
+
 #[cfg(test)]
 #[test]
 fn transient_flag_is_aggregated_before_occupied_slots_clear_it() {
