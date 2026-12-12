@@ -856,6 +856,13 @@ Synthetic tests cover the aggregation only. Track serialization and clearing
 the original transient high bit are not implemented; DLL-oracle and
 reentrant callback equivalence remain unverified.
 
+`StartSmdAnimationActionWithFrameRanges` (`0x2001b430`) treats a negative
+secondary start as absent, but uses the primary frame range as the loop range
+when flag `4` is set. The Rust action bridge now supports this behavior for
+the conventional `-1` sentinel and bounded 16-bit frame numbers, including
+descending ranges. Other negative values remain rejected, and frame-limit
+clamping and exact loop timing are not implemented. Synthetic tests only.
+
 The subsequent action trace showed a firing action tracked at frame 50, then
 the same state updated with zero tracked actions on the next frame. The Rust
 render-queue reset erroneously cleared the weapon-action map every frame.

@@ -1,0 +1,66 @@
+# SMD animation handoff
+
+## Scope and evidence
+
+This handoff covers the experimental Rust-owned SMD model and animation
+bridge, not a complete replacement for the renderer. The Ghidra program
+`/RendOGL.dll` identifies `Bin/RendOGL.dll` with SHA-256
+`24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`;
+the file hash matched. Ghidra remains authoritative for static analysis.
+Relevant functions include `StartSmdAnimationActionWithFrameRanges`
+(`0x2001b430`), `UpdateSmdActionsWithoutEventTimingWrite` (`0x2001b5d0`),
+`UpdateSmdActionsWithEventTiming` (`0x2001b560`),
+`OpenSmdAnimationAction` (`0x2001f4d0`), and
+`SaveSmdActionSlotState` (`0x2001fd00`).
+
+## Current implementation
+
+* `src/renderer/formats/sma.rs` parses bounded action tracks and events,
+  samples poses, and supplies an approximate bounded forward/reverse clock.
+  `src/renderer/formats/skeleton.rs` provides rigid pose previews.
+* `src/win32_bridge/mod.rs` contains the experimental Rust-owned model vtable
+  and bounded weapon/player action handling. The normal renderer is not
+  replaced by these vtable functions. See `README.md` for renderer selection
+  and environment switches.
+* Slot `+0x14` does not write owner event timing; `+0x18` does. The original
+  mode is global; the bridge passes it locally, so reentrant behavior differs.
+* Updates recompute the aggregate slot flags and active count from the four
+  published slots. They do not implement the rest of the original save routine.
+* Flag `4` with secondary start `-1` now uses the primary range for looping.
+  The bridge accepts bounded 16-bit frames and rejects other negative values;
+  the original handles signed values and clamps upper bounds.
+
+The two earlier milestones are commits `bd60760` and `1b921d0`. See
+`docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
+deployment, and limits.
+
+## Verification and limitations
+
+Latest run: 332 library tests, the native launch test, and 11 progress-report
+tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
+`Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
+Rust 2024 unsafe-operation warnings. The added tests are synthetic and do
+not exercise the Windows vtable, a DLL oracle, or an in-game scene. No new
+runtime behavior or visual parity is claimed.
+
+The action clock and loop timing remain approximate. Original action frame
+clamping, general automatic slot selection, duplicate handling, blended
+multi-slot poses, movement callbacks, weighted joints, per-bone visibility,
+and callback/reentrant equivalence remain incomplete. Slot-state saving does
+not serialize original track state or clear its transient high flag.
+The experimental player path accepts only narrow action shapes, and animation
+rendering falls back when unsupported. Do not infer that shooting, weapon
+switching, or player animation is fully fixed from these changes.
+
+## Suggested next steps
+
+1. Compare action start, frame boundaries, loops, and completion against the
+   selected DLL in a disposable staged copy; record exact inputs and results.
+2. Verify callback ABI, owner timing and reentrant slot replacement before
+   extending callback support. Do not call unvalidated pointers from tests.
+3. Implement and independently test original slot selection, frame clamping,
+   and track-state save, including error paths and the transient flag.
+4. Recover and test multi-action blend modes and weighted skinning before
+   claiming character or first-person weapon rendering parity.
+5. Update Ghidra annotations and `progress/opengl.json` alongside each bounded
+   implementation; preserve the selected baseline and original binaries.

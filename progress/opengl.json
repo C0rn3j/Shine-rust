@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x1b430": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x8fbf0"],
+      "rust": ["src/win32_bridge/mod.rs::rust_model_start_action", "src/win32_bridge/mod.rs::start_weapon_action", "src/renderer/formats/sma.rs::action_loop_range"],
+      "evidence": ["src/renderer/formats/sma.rs::implicit_loop_uses_primary_range_only_when_flagged", "docs/OPENGL-STRUCT-RE.md"],
+      "notes": "Rust-owned model vtable implements a bounded action subset and resolves the original implicit primary-range loop for flag 4. Other negative values, frame clamping, automatic slot selection, blending, callbacks and exact loop timing are incomplete or approximate; no DLL-oracle or runtime verification."
+    },
     "0x1fd00": {
       "implementation": "candidate",
       "verification": "unverified",

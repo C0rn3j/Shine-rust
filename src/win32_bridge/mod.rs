@@ -2171,9 +2171,7 @@ unsafe fn start_weapon_action(
     let now = f32::from_bits(a10);
     let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(a4, a5, now, frame_time) else { return 0; };
     let Some(initial_pose) = clock.pose_state(now) else { return 0; };
-    let loop_range = if a6 == u32::MAX { None }
-        else if a6 <= 65535 && a7 <= 65535 { Some((a6, a7)) }
-        else { return 0; };
+    let Ok(loop_range) = shine_launcher::renderer::formats::sma::action_loop_range(a3, a4, a5, a6, a7) else { return 0; };
     let index = if a11 == 0 { 0 } else { (a11 - 1) as usize };
     let key = (a1, index);
     static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -2188,7 +2186,7 @@ unsafe fn start_weapon_action(
     let base = (a1 as *mut u8).add(0x14 + index * 0x40);
     ptr::write_unaligned(base.cast::<u32>(), action_id);
     publish_weapon_pose(base, initial_pose);
-    ptr::write_unaligned(base.add(12).cast::<u32>(), a3 | 8 | if loop_range.is_some() { 4 } else { 0 });
+    ptr::write_unaligned(base.add(12).cast::<u32>(), (a3 & !4) | 8 | if loop_range.is_some() { 4 } else { 0 });
     ptr::write_unaligned(base.add(16).cast::<u32>(), a4);
     ptr::write_unaligned(base.add(20).cast::<u32>(), a5);
     ptr::write_unaligned(base.add(32).cast::<f32>(), frame_time);

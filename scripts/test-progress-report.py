@@ -103,6 +103,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "10890", "address": "20010890", "name": "load_light_styles"},
                           {"rva": "10c90", "address": "20010c90", "name": "allocate_lightmap_atlas"},
                           {"rva": "1ac40", "address": "2001ac40", "name": "UpdateAndQueueSmdModel"},
+                          {"rva": "1b430", "address": "2001b430", "name": "StartSmdAnimationActionWithFrameRanges"},
                           {"rva": "1b560", "address": "2001b560", "name": "UpdateSmdActionsWithEventTiming"},
                           {"rva": "1b5d0", "address": "2001b5d0", "name": "UpdateSmdActionsWithoutEventTimingWrite"},
                           {"rva": "1fd00", "address": "2001fd00", "name": "SaveSmdActionSlotState"},

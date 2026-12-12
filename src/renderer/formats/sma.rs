@@ -32,6 +32,30 @@ pub fn aggregate_action_slots(slots: [(u32, u32); 4]) -> (u32, u32) {
     (flags, active)
 }
 
+/// Resolve the bounded frame ranges supported by the bridge. The DLL treats
+/// a negative secondary start as absent and falls back to the primary range
+/// when flag 4 is set. Only the conventional -1 sentinel is accepted here.
+pub fn action_loop_range(flags: u32, first: u32, last: u32, loop_first: u32, loop_last: u32)
+    -> Result<Option<(u32, u32)>, &'static str>
+{
+    if first > 65535 || last > 65535 { return Err("unsupported primary range"); }
+    if loop_first == u32::MAX {
+        return Ok(if flags & 4 != 0 { Some((first, last)) } else { None });
+    }
+    if loop_first > 65535 || loop_last > 65535 { return Err("unsupported loop range"); }
+    Ok(Some((loop_first, loop_last)))
+}
+
+#[cfg(test)]
+#[test]
+fn implicit_loop_uses_primary_range_only_when_flagged() {
+    assert_eq!(action_loop_range(4, 88, 58, u32::MAX, u32::MAX), Ok(Some((88, 58))));
+    assert_eq!(action_loop_range(0, 1, 3, u32::MAX, 42), Ok(None));
+    assert_eq!(action_loop_range(0, 1, 3, 5, 7), Ok(Some((5, 7))));
+    assert!(action_loop_range(4, 0, 2, 0xffff_fffe, 2).is_err());
+    assert!(action_loop_range(4, 0, 2, 1, 65536).is_err());
+}
+
 #[cfg(test)]
 #[test]
 fn action_slot_aggregation_preserves_layers_and_counts_live_ids() {
