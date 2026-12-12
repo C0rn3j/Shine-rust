@@ -2188,8 +2188,8 @@ unsafe fn start_weapon_action(
     publish_weapon_pose(base, initial_pose);
     let flags = shine_launcher::renderer::formats::sma::started_action_flags(a3, a4, a5, loop_range.is_some());
     ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
-    ptr::write_unaligned(base.add(16).cast::<u32>(), a4);
-    ptr::write_unaligned(base.add(20).cast::<u32>(), a5);
+    let slot = std::slice::from_raw_parts_mut(base, 0x40);
+    shine_launcher::renderer::formats::sma::write_primary_range(slot, a4, a5).unwrap();
     let (secondary_first, secondary_last) =
         shine_launcher::renderer::formats::sma::published_secondary_range(loop_range, a6, a7);
     ptr::write_unaligned(base.add(24).cast::<u32>(), secondary_first);
@@ -2332,6 +2332,8 @@ unsafe fn update_model_actions(
         if completed {
             if let Some((first, last)) = loop_range {
                 if let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(first, last, now, frame_time) {
+                    let slot = std::slice::from_raw_parts_mut(base, 0x40);
+                    shine_launcher::renderer::formats::sma::write_primary_range(slot, first, last).unwrap();
                     if let Some(pose) = clock.pose_state(now) { publish_weapon_pose(base, pose); }
                     RUST_WEAPON_ACTIONS.with(|actions| {
                         if let Some(a) = actions.borrow_mut().get_mut(&key) { a.clock = clock; }

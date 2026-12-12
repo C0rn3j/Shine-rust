@@ -877,6 +877,12 @@ The bridge publishes the resolved implicit range or the supplied secondary
 values. Unlike the DLL it does not clamp these fields against the action's
 frame limit; portable tests exercise range resolution, not the Windows writes.
 
+Both `AdvanceSmdActionForward` (`0x2001eb20`) and
+`AdvanceSmdActionReverse` (`0x2001ef10`) copy the secondary range into the
+primary range when looping. The bridge now publishes that change when its
+approximate clock rolls over. Its timing, callback ordering, blend-specific
+branches and runtime behavior are not established by this change.
+
 The subsequent action trace showed a firing action tracked at frame 50, then
 the same state updated with zero tracked actions on the next frame. The Rust
 render-queue reset erroneously cleared the weapon-action map every frame.

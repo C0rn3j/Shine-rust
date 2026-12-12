@@ -32,6 +32,7 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   the original handles signed values and clamps upper bounds. It also publishes
   the resolved secondary values at slot offsets `+0x18` and `+0x1c`; disabled
   loops retain the supplied secondary values, without original upper clamping.
+  When a loop starts, its range is also published as the new primary range.
 * Starting a slot clears the completion bit and sets the direction bit for
   descending primary ranges. The comparison uses unclamped input frames,
   unlike the DLL, because action frame-limit recovery remains incomplete.
@@ -42,7 +43,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 335 library tests, the native launch test, and 11 progress-report
+Latest run: 336 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. The added tests are synthetic and do
@@ -65,7 +66,9 @@ switching, or player animation is fully fixed from these changes.
 2. Verify callback ABI, owner timing and reentrant slot replacement before
    extending callback support. Do not call unvalidated pointers from tests.
 3. Implement and independently test original slot selection, frame clamping,
-   and track-state save, including error paths and the transient flag.
+   and track-state save, including error paths. The clamp limit is the runtime
+   track at bone index zero's key count at `+0x1c`, including the loader's
+   terminal record; it is not necessarily the maximum frame across tracks.
 4. Recover and test multi-action blend modes and weighted skinning before
    claiming character or first-person weapon rendering parity.
 5. Update Ghidra annotations and `progress/opengl.json` alongside each bounded

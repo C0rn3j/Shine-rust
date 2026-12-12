@@ -72,6 +72,28 @@ pub fn published_secondary_range(loop_range: Option<(u32, u32)>, first: u32, las
     loop_range.unwrap_or((first, last))
 }
 
+/// Write the primary range in a little-endian 0x40-byte published slot.
+/// The caller remains responsible for ensuring the slot is writable.
+pub fn write_primary_range(slot: &mut [u8], first: u32, last: u32) -> Result<(), &'static str> {
+    let fields = slot.get_mut(0x10..0x18).ok_or("short action slot")?;
+    fields[..4].copy_from_slice(&first.to_le_bytes());
+    fields[4..].copy_from_slice(&last.to_le_bytes());
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn primary_range_publication_replaces_only_the_range_fields() {
+    let mut slot = [0xaa; 0x40];
+    write_primary_range(&mut slot, 4, 9).unwrap();
+    write_primary_range(&mut slot, 88, 58).unwrap();
+    assert_eq!(&slot[0x10..0x18], &[88, 0, 0, 0, 58, 0, 0, 0]);
+    assert!(slot[..0x10].iter().chain(&slot[0x18..]).all(|&b| b == 0xaa));
+    let mut short = [0xaa; 0x17];
+    assert!(write_primary_range(&mut short, 1, 2).is_err());
+    assert_eq!(short, [0xaa; 0x17]);
+}
+
 #[cfg(test)]
 #[test]
 fn published_secondary_range_tracks_explicit_implicit_and_disabled_loops() {
