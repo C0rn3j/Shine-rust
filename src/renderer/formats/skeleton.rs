@@ -231,8 +231,8 @@ impl Skeleton {
         self.layered_rigid_vertices(vertices, std::slice::from_ref(action), &[slot], world)
     }
 
-    /// Ordered action slots, restricted to base replacement and mode-7
-    /// transitions. Unrepresented blend modes fail rather than guess.
+    /// Ordered action slots: base replacement, mode-1 additive layers, and
+    /// mode-7 transitions. Other blend modes fail rather than guess.
     pub fn layered_rigid_vertices(&self, vertices: &[[f32; 3]],
         actions: &[super::sma::Action], slots: &[super::sma::PoseSlot], world: bool)
         -> Result<Vec<[f32; 3]>, &'static str>
@@ -243,7 +243,7 @@ impl Skeleton {
         for (ordinal, slot) in slots.iter().enumerate() {
             let action = actions.get(slot.action_index).ok_or("invalid action index")?;
             let mode = if ordinal == 0 { 0 } else { slot.blend_mode };
-            if mode != 0 && mode != 7 { return Err("unsupported player blend"); }
+            if mode != 0 && mode != 1 && mode != 7 { return Err("unsupported player blend"); }
             let progress = if mode == 7 {
                 let span = slot.last as i64 - slot.first as i64;
                 if span == 0 { return Err("zero transition range"); }
@@ -252,6 +252,13 @@ impl Skeleton {
             for (track, index) in action.tracks.iter().zip(super::sma::bind_tracks(action, &self.bone_names)?) {
                 let sample = super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, self.scale)
                     .ok_or("unsupported animation track")?;
+                if mode == 1 {
+                    for axis in 0..3 {
+                        animated[index].0[axis] += sample.0[axis];
+                        if index != 0 { animated[index].1[axis] += sample.1[axis]; }
+                    }
+                    continue;
+                }
                 if mode == 7 {
                     let current = super::sma::sample_track(track, slot.frame, slot.frame, 0., 1.)
                         .ok_or("unsupported animation track")?;
@@ -498,12 +505,19 @@ mod tests {
             flags: 8, blend_mode, fraction: 0., first: 0, last: 10 };
         let mut slots = [slot(0, 0, 0), slot(1, 5, 7)];
         let vertices = [[0.; 3]; 2];
+        slots[1].blend_mode = 1;
+        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false).unwrap(),
+            vec![[2., 0., 0.], [6., 0., 0.]]);
+        let mut root_layer = actions.clone();
+        root_layer[1].tracks[0].keys[0].translation = [0., 0., -9.];
+        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &root_layer, &slots, false).unwrap()[0], [2., 0., 0.]);
+        slots[1].blend_mode = 7;
         assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false).unwrap(),
             vec![[2., 0., 0.], [3., 0., 0.]]);
         assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, true).unwrap()[0], [0.; 3]);
         slots[1].frame = 10;
         assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false).unwrap()[1], [5., 0., 0.]);
-        slots[1].blend_mode = 1;
+        slots[1].blend_mode = 5;
         assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false), Err("unsupported player blend"));
         slots[1].blend_mode = 7;
         slots[1].last = 0;
@@ -526,6 +540,12 @@ mod tests {
             .layered_rigid_vertices(&model.vertices, &actions, &slots, true).unwrap();
         assert_eq!(vertices.len(), model.vertices.len());
         assert!(vertices.iter().flatten().all(|v| v.is_finite()));
+        let standing = [slot(find(b"staying_legs"), 5, 0), slot(find(b"staying_pistol"), 2, 1)];
+        let layered = model.skeleton.as_ref().unwrap()
+            .layered_rigid_vertices(&model.vertices, &actions, &standing, true).unwrap();
+        let base = model.skeleton.as_ref().unwrap()
+            .layered_rigid_vertices(&model.vertices, &actions, &standing[..1], true).unwrap();
+        assert!(layered.iter().zip(&base).any(|(a, b)| a.iter().zip(b).any(|(x, y)| (x - y).abs() > 0.001)));
     }
 
     #[test]

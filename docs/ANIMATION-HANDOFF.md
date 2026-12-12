@@ -52,7 +52,15 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
 * The observed two-slot `running_legs` transition now uses a bounded mode-7
   layered rigid pose instead of replacing the whole base pose. Zero current
   keys leave the underlying bone pose intact. This is based on static DLL
-  analysis, not a visual or runtime comparison; other layers are unsupported.
+  analysis, not a visual or runtime comparison; other layers remain limited.
+* Static `ShineEng.dll` analysis links `ClientStartStandingWeaponAnimation`
+  (`0x10010a20`) to the table at `0x1016cea0`: the pistol entry starts
+  `staying_pistol` at 0..5 with flags `0x21`, slot 2, no events and a
+  completion callback. `OpenSmdAnimationAction` maps `0x20` to mode 1;
+  `BlendSmdBoneKeyFrames` adds rotations and non-root translations. The bridge
+  now accepts the eight standing weapon action names with this bounded shape
+  and renders that layer alongside the base and supported running transition.
+  Callback ordering, timing, visibility and visual results remain unverified.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -70,7 +78,7 @@ runtime behavior or visual parity is claimed.
 
 The action clock and loop timing remain approximate. Complete action frame
 clamping, general automatic slot selection, other duplicate handling, blended
-general multi-slot poses, upper-body actions, movement callbacks, weighted joints, per-bone visibility,
+general multi-slot poses, firing and other upper-body actions, movement callbacks, weighted joints, per-bone visibility,
 and callback/reentrant equivalence remain incomplete. Slot-state saving does
 not serialize original track state.
 The experimental player path accepts only narrow action shapes, and animation

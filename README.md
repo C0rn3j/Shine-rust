@@ -238,8 +238,9 @@ yet implemented.
 The experimental player rigid-pose path is enabled by default; set
 `SHINE_SMD_PLAYER_ANIMATION=0` to disable it. It accepts narrow looping and callback-driven transition shapes seen
 in a prior trace, including a `running_legs` transition in slot 3. That
-transition now uses a bounded mode-7 blend over the base pose. Other upper-body
-starts and blend modes remain unsupported and may leave the player static.
+transition now uses a bounded mode-7 blend over the base pose. The observed
+standing-weapon actions can also use an additive upper-body layer. Firing and
+other upper-body starts and blend modes remain unsupported and may leave the player static.
 This blend is not yet verified in-game. Models without a same-named SMA can load the
 bounded action-only shared SMS named by their `FileAnim` descriptor. The experiment
 changes action-start responses and has not been

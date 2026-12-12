@@ -2168,10 +2168,11 @@ unsafe fn start_weapon_action(
     }
     if player_experiment && !shine_launcher::renderer::formats::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
         && !(shine_launcher::renderer::formats::sma::supported_player_transition(a3, a4, a5, a6, a7, a8, a11)
-            && (a3 != 0x241 || name.eq_ignore_ascii_case(b"running_legs"))) {
+            && (a3 != 0x241 || name.eq_ignore_ascii_case(b"running_legs")))
+        && !shine_launcher::renderer::formats::sma::supported_player_standing_layer(&name, a3, a4, a5, a6, a7, a8, a11) {
         // A replacement in the same slot must not leave the old experimental
         // player loop visible indefinitely. Clear only a slot owned by us.
-        if (a11 == 1 || a11 == 3) && RUST_WEAPON_ACTIONS.with(|actions|
+        if (1..=4).contains(&a11) && RUST_WEAPON_ACTIONS.with(|actions|
             actions.borrow().contains_key(&(a1, (a11 - 1) as usize))) {
             rust_model_clear_actions(this, a1, 1 << (a11 - 1));
         }
@@ -2211,7 +2212,7 @@ unsafe fn start_weapon_action(
     ptr::write_unaligned(base.add(32).cast::<f32>(), frame_time);
     ptr::write_unaligned(base.add(36).cast::<f32>(), now);
     if player_experiment {
-        let blend = if a3 & 0xf0 == 0x40 { 7 } else { 0 };
+        let blend = match a3 & 0xf0 { 0x20 => 1, 0x40 => 7, _ => 0 };
         ptr::write_unaligned(base.add(0x3c).cast::<u32>(), blend);
     }
     ptr::write_unaligned((a1 as *mut u8).add(4).cast::<u32>(), a3 | 8);
@@ -5194,10 +5195,12 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let state = std::slice::from_raw_parts(entity.add(0x19c), 0x114);
                                     let result = shine_launcher::renderer::formats::sma::parse_pose_slots_at(state, model.sma_actions.len(), Some(render_time))
                                         .and_then(|slots| {
-                                            if pass == 0 && slots.len() == 2 && slots[1].blend_mode == 7
-                                                && slots[1].flags & 8 != 0
-                                                && model.sma_actions.get(slots[1].action_index)
-                                                    .is_some_and(|a| a.name.eq_ignore_ascii_case(b"running_legs"))
+                                            if pass == 0 && slots.len() >= 2 && slots.iter().skip(1).all(|slot| {
+                                                model.sma_actions.get(slot.action_index).is_some_and(|a|
+                                                    (slot.blend_mode == 1 && shine_launcher::renderer::formats::sma::is_player_standing_weapon_action(&a.name))
+                                                    || (slot.blend_mode == 7 && slot.flags & 8 != 0
+                                                        && a.name.eq_ignore_ascii_case(b"running_legs")))
+                                            })
                                             {
                                                 let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
                                                 let vertices = smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?;

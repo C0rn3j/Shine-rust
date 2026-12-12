@@ -275,6 +275,22 @@ pub fn supported_player_transition(flags: u32, first: u32, last: u32, loop_first
         && events == 0
 }
 
+/// Client standing-weapon table uses an additive second slot and a completion
+/// callback to restart or replace the action. Other slot-2 actions are gated.
+pub fn supported_player_standing_layer(name: &[u8], flags: u32, first: u32, last: u32,
+    loop_first: u32, loop_last: u32, events: u32, slot: u32) -> bool
+{
+    is_player_standing_weapon_action(name) && flags == 0x21 && slot == 2
+        && first <= 65535 && last <= 65535 && loop_first == u32::MAX
+        && loop_last == u32::MAX && events == 0
+}
+
+pub fn is_player_standing_weapon_action(name: &[u8]) -> bool {
+    const NAMES: &[&[u8]] = &[b"staying_pistol", b"staying_machinegun3", b"staying_shotgun2",
+        b"staying_glauncher", b"staying_rifle", b"staying_rlauncher", b"staying_blaster", b"staying_sonic"];
+    NAMES.iter().any(|n| name.eq_ignore_ascii_case(n))
+}
+
 /// Approximate player layering: prefer an active running-legs transition over
 /// the base slot. No arbitrary multi-slot or additive blending is attempted.
 pub fn player_preview_slot<'a>(slots: &'a [PoseSlot], actions: &[Action]) -> Result<&'a PoseSlot, &'static str> {
@@ -347,6 +363,9 @@ fn player_loop_gate_rejects_unmodeled_action_semantics() {
     assert!(!supported_player_transition(0x21, 0, 10, u32::MAX, u32::MAX, 0, 2));
     assert!(supported_player_transition(0x241, 0, 10, u32::MAX, u32::MAX, 0, 3));
     assert!(!supported_player_transition(0x241, 0, 10, u32::MAX, u32::MAX, 0, 2));
+    assert!(supported_player_standing_layer(b"staying_pistol", 0x21, 0, 5, u32::MAX, u32::MAX, 0, 2));
+    assert!(!supported_player_standing_layer(b"firing_pistol", 0x21, 0, 5, u32::MAX, u32::MAX, 0, 2));
+    assert!(!supported_player_standing_layer(b"staying_pistol", 0x21, 0, 5, u32::MAX, u32::MAX, 1, 2));
 }
 
 #[cfg(test)]
