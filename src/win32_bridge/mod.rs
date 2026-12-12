@@ -2171,7 +2171,10 @@ unsafe fn start_weapon_action(
             && (a3 != 0x241 || name.eq_ignore_ascii_case(b"running_legs"))) {
         // A replacement in the same slot must not leave the old experimental
         // player loop visible indefinitely. Clear only a slot owned by us.
-        if a11 == 1 || a11 == 3 { rust_model_clear_actions(this, a1, a11 as i32); }
+        if (a11 == 1 || a11 == 3) && RUST_WEAPON_ACTIONS.with(|actions|
+            actions.borrow().contains_key(&(a1, (a11 - 1) as usize))) {
+            rust_model_clear_actions(this, a1, 1 << (a11 - 1));
+        }
         return 0;
     }
     let Some((action_index, frame_time, frame_limit)) = action_info else { return 0; };
@@ -2382,26 +2385,25 @@ unsafe fn update_model_actions(
     active
 }
 
-unsafe extern "thiscall" fn rust_model_clear_actions(_this: *mut c_void, state: u32, slot: i32) -> u32 {
+unsafe extern "thiscall" fn rust_model_clear_actions(_this: *mut c_void, state: u32, mask: i32) -> u32 {
     if state == 0 { return 0; }
-    let indices: Vec<usize> = if slot == -1 { (0..4).collect() }
-        else if (1..=4).contains(&slot) { vec![(slot - 1) as usize] }
-        else { return 0 };
     RUST_WEAPON_ACTIONS.with(|actions| {
         let mut actions = actions.borrow_mut();
-        for index in indices {
-            if actions.remove(&(state, index)).is_some() {
+        for index in 0..4 {
+            let base = (state as *mut u8).add(0x14 + index * 0x40);
+            let id = ptr::read_unaligned(base.cast::<u32>());
+            let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+            if let Some((new_id, new_flags)) = shine_launcher::renderer::formats::sma::cleared_action_slot(mask, index, id, flags) {
+                actions.remove(&(state, index));
                 if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
-                    log(&format!("Rust renderer: weapon action cleared state={state:#x} slot={} request={slot}", index + 1));
+                    log(&format!("Rust renderer: weapon action cleared state={state:#x} slot={} mask={mask:#x}", index + 1));
                 }
-                let base = (state as *mut u8).add(0x14 + index * 0x40);
-                ptr::write_unaligned(base.cast::<u32>(), 0);
-                let flags = ptr::read_unaligned(base.add(12).cast::<u32>()) & !8;
-                ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
+                ptr::write_unaligned(base.cast::<u32>(), new_id);
+                ptr::write_unaligned(base.add(12).cast::<u32>(), new_flags);
             }
         }
     });
-    0
+    1
 }
 
 /// Walks the BSP node tree at `this + 0x16c` to locate the leaf containing `point`.

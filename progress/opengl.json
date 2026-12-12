@@ -11,6 +11,15 @@
       "evidence": ["src/renderer/formats/sma.rs::implicit_loop_uses_primary_range_only_when_flagged", "src/renderer/formats/sma.rs::root_track_limit_uses_bound_bone_zero_and_terminal_record", "src/renderer/formats/sma.rs::published_secondary_range_tracks_explicit_implicit_and_disabled_loops", "src/renderer/formats/sma.rs::primary_range_publication_replaces_only_the_range_fields", "src/renderer/formats/sma.rs::started_flags_match_open_and_direction_for_bounded_frames", "src/renderer/formats/sma.rs::duplicate_rejection_uses_published_id_and_active_bit", "docs/OPENGL-STRUCT-RE.md"],
       "notes": "Rust-owned model vtable implements a bounded action subset, rejects flag-1 active duplicates by published ID, and upper-clamps ranges when bone-zero binding is unambiguous and nonempty. DLL parameter resets before duplicate rejection are not modeled. Missing or ambiguous root bindings remain unclamped. Other duplicate cases, negative values, automatic slot selection, blending, callbacks and exact loop timing are incomplete or approximate; no DLL-oracle or runtime verification."
     },
+    "0x1b640": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x8fbfc"],
+      "rust": ["src/win32_bridge/mod.rs::rust_model_clear_actions", "src/renderer/formats/sma.rs::cleared_action_slot"],
+      "evidence": ["src/renderer/formats/sma.rs::clear_action_mask_distinguishes_all_and_selected_slots", "docs/ANIMATION-HANDOFF.md"],
+      "notes": "Experimental bridge clears published slots using the recovered mask and differentiates selective clear from -1 clear-all. Removes corresponding bridge clocks. Original model/animation availability checks and internal pointer publication are not modeled; portable tests do not verify ABI, DLL execution or game behavior."
+    },
     "0x1fd00": {
       "implementation": "candidate",
       "verification": "unverified",

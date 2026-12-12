@@ -277,6 +277,27 @@ pub fn rejects_active_duplicate(flags: u32, action_id: u32, slots: [(u32, u32); 
         && slots.iter().any(|&(id, slot_flags)| id == action_id && slot_flags & 8 != 0)
 }
 
+/// Slot fields written by the DLL's clear-all and selective-mask paths.
+/// None means the selective path leaves this slot untouched.
+pub fn cleared_action_slot(mask: i32, index: usize, id: u32, flags: u32) -> Option<(u32, u32)> {
+    if index >= 4 { return None; }
+    if mask == -1 { Some((0, flags & !8)) }
+    else if (mask as u32 & (1 << index)) != 0 && id != 0 { Some((0, 0)) }
+    else { None }
+}
+
+#[cfg(test)]
+#[test]
+fn clear_action_mask_distinguishes_all_and_selected_slots() {
+    assert_eq!(cleared_action_slot(-1, 0, 0, 0x8000_0108), Some((0, 0x8000_0100)));
+    assert_eq!(cleared_action_slot(-1, 3, 5, 0xff), Some((0, 0xf7)));
+    assert_eq!(cleared_action_slot(0b1010, 1, 5, 0xff), Some((0, 0)));
+    assert_eq!(cleared_action_slot(0b1010, 3, 0, 0xff), None);
+    assert_eq!(cleared_action_slot(0b1010, 0, 5, 0xff), None);
+    assert_eq!(cleared_action_slot(0, 0, 5, 0xff), None);
+    assert_eq!(cleared_action_slot(-1, 4, 5, 0xff), None);
+}
+
 #[cfg(test)]
 #[test]
 fn duplicate_rejection_uses_published_id_and_active_bit() {
