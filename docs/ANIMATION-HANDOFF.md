@@ -154,6 +154,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   completed, and mutation flags; it also avoids dispatching for a replacement
   tracked by the bridge. Full DLL eligibility, event-callback timing,
   callback ABI and reentrant behavior are not verified.
+  As a conservative bridge policy, deferred pose saves also compare the
+  queued slot bytes against the current slot, ignoring only the completion bit
+  set by the updater. This prevents a callback editing another slot from
+  having those edits immediately overwritten, even if its ID and generation
+  are unchanged. This is not established DLL behavior and does not reconcile
+  a directly edited slot with its existing bridge clock on later updates.
 * The observed two-slot `running_legs` transition now uses a bounded mode-7
   layered rigid pose instead of replacing the whole base pose. Zero current
   keys leave the underlying bone pose intact. This is based on static DLL
@@ -236,7 +242,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 387 library tests, the native launch test, and 11 progress-report
+Latest run: 388 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

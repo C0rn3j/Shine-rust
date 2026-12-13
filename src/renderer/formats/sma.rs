@@ -334,6 +334,29 @@ pub fn deferred_pose_save_allowed(
         && expected_generation == current_generation
 }
 
+/// Bridge safety policy: another slot's callback can edit a queued slot
+/// without changing its ID or clock generation. Ignore the completion bit,
+/// which the updater itself sets after queuing the pose.
+pub fn deferred_pose_slot_unchanged(queued: &[u8; 0x40], current: &[u8; 0x40]) -> bool {
+    let flags = |slot: &[u8; 0x40]| u32::from_le_bytes(slot[12..16].try_into().unwrap());
+    queued[..12] == current[..12] && queued[16..] == current[16..]
+        && (flags(queued) ^ flags(current)) & !0x1000_0000 == 0
+}
+
+#[cfg(test)]
+#[test]
+fn deferred_pose_detects_cross_slot_callback_edits() {
+    let queued = [0u8; 0x40];
+    let mut current = queued;
+    current[15] = 0x10;
+    assert!(deferred_pose_slot_unchanged(&queued, &current));
+    for offset in [0, 4, 8, 12, 16, 0x20, 0x28, 0x30, 0x38, 0x3c, 0x3f] {
+        let mut changed = queued;
+        changed[offset] = 1;
+        assert!(!deferred_pose_slot_unchanged(&queued, &changed), "offset {offset:#x}");
+    }
+}
+
 #[cfg(test)]
 #[test]
 fn deferred_pose_save_rejects_replaced_mutated_and_empty_slots() {

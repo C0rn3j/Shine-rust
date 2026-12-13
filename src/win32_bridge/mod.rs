@@ -2547,7 +2547,8 @@ unsafe fn update_model_actions(
             if single || last_frame.is_none() { break; }
         }
         if let Some((id, generation, pose)) = slot_save {
-            pending_poses.push((index, id, generation, pose));
+            let snapshot = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
+            pending_poses.push((index, id, generation, pose, snapshot));
         }
     }
     for (index, original_id, completion) in pending_completions {
@@ -2576,14 +2577,16 @@ unsafe fn update_model_actions(
     }
     // The DLL serializes root-track state after all completion callbacks.
     // Do not write a stale pose over a replacement or a callback-mutated slot.
-    for (index, original_id, expected_generation, pose) in pending_poses {
+    for (index, original_id, expected_generation, pose, snapshot) in pending_poses {
         let key = (a1, index);
         let base = (a1 as *mut u8).add(0x14 + index * 0x40);
         let id = ptr::read_unaligned(base.cast::<u32>());
         let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+        let current = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
         let generation = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).map(|a| a.generation));
         if shine_launcher::renderer::formats::sma::deferred_pose_save_allowed(
             original_id, id, flags, expected_generation, generation)
+            && shine_launcher::renderer::formats::sma::deferred_pose_slot_unchanged(&snapshot, &current)
         {
             publish_weapon_pose(base, pose);
         }
