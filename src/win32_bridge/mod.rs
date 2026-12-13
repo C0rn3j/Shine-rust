@@ -2371,6 +2371,7 @@ unsafe fn update_model_actions(
         });
         if !valid { continue; }
         let mut slot_save = None;
+        let mut checked_initial_dispatch = false;
         for _ in 0..=1024 {
             let published_frame_time = ptr::read_unaligned(base.add(32).cast::<f32>());
             let update = RUST_WEAPON_ACTIONS.with(|actions| {
@@ -2391,7 +2392,9 @@ unsafe fn update_model_actions(
                 let step = action.clock.advance_one_holding_single(now, hold).ok()?;
                 action.initial_step = false;
                 let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
-                let needs_initial_event = initial_step && shine_launcher::renderer::formats::sma::initial_event_needed(flags);
+                let needs_initial_event = !checked_initial_dispatch
+                    && shine_launcher::renderer::formats::sma::initial_event_needed(flags);
+                checked_initial_dispatch = true;
                 let restart = if index == 0 && first == last && step.completed {
                     loop_range.and_then(|range|
                         shine_launcher::renderer::formats::sma::prepare_single_frame_loop_clock(
@@ -2402,38 +2405,40 @@ unsafe fn update_model_actions(
                 let mut batches = if single {
                     shine_launcher::renderer::formats::sma::single_frame_event_batches(first, needs_initial_event, &action.events)
                 } else {
-                    vec![if initial_step && !needs_initial_event { Vec::new() } else {
-                        shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events)
-                    }]
+                    shine_launcher::renderer::formats::sma::multi_frame_event_batches(
+                        before_pose.0, initial_step, needs_initial_event, &step.frames, &action.events)
                 };
                 if let Some(((loop_first, _), _)) = &restart {
                     batches.push(shine_launcher::renderer::formats::sma::matching_events(&[*loop_first], &action.events));
                 }
                 let pose = shine_launcher::renderer::formats::sma::terminal_pose_state(
                     before_pose, action.clock.pose_state(now)?, step.completed, loop_range.is_some());
-                Some((action.generation, step.completed, batches, action.events.clone(), action.completion, loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event, single, restart))
+                Some((action.generation, step.completed, batches, action.events.clone(), action.completion, loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event, single, restart, initial_step))
             });
-            let Some((generation, completed, batches, events, completion, loop_range, frame_time, last_frame, mut pose, needs_initial_event, single, mut restart)) = update else { break; };
+            let Some((generation, completed, batches, events, completion, loop_range, frame_time, last_frame, mut pose, needs_initial_event, single, mut restart, initial_step)) = update else { break; };
             if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
                 static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                 if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 128 {
                     log(&format!("Rust renderer: weapon event action update state={a1:#x} slot={} now={now} frame={last_frame:?} frame_time={frame_time} completed={completed} matches={}", index + 1, batches.iter().map(Vec::len).sum::<usize>()));
                 }
             }
-            let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
             let first = ptr::read_unaligned(base.add(0x10).cast::<u32>());
             let last = ptr::read_unaligned(base.add(0x14).cast::<u32>());
-            let event_flags = shine_launcher::renderer::formats::sma::terminal_event_flags(
-                flags, first, last, completed, loop_range.is_some());
-            if completed && loop_range.is_none() && first != last {
-                ptr::write_unaligned(base.add(4).cast::<u32>(), pose.0);
-                ptr::write_unaligned(base.add(8).cast::<u32>(), pose.1);
-            }
-            if event_flags != flags { ptr::write_unaligned(base.add(12).cast::<u32>(), event_flags); }
+            let terminal_batch = usize::from(needs_initial_event && !initial_step && !single);
             let mut event_stopped = false;
             let restart_batch = restart.as_ref().map(|_| batches.len() - 1);
             let mut reentered = false;
             for (batch_index, matches) in batches.into_iter().enumerate() {
+              if batch_index == terminal_batch {
+                  if completed && loop_range.is_none() && first != last {
+                      ptr::write_unaligned(base.add(4).cast::<u32>(), pose.0);
+                      ptr::write_unaligned(base.add(8).cast::<u32>(), pose.1);
+                  }
+                  let current_flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+                  let event_flags = shine_launcher::renderer::formats::sma::terminal_event_flags(
+                      current_flags, first, last, completed, loop_range.is_some());
+                  if event_flags != current_flags { ptr::write_unaligned(base.add(12).cast::<u32>(), event_flags); }
+              }
               if restart_batch == Some(batch_index) {
                   let Some(((first, last), clock)) = restart.take() else { break; };
                   let Some(restart_pose) = clock.pose_state(now) else { event_stopped = true; break; };

@@ -164,11 +164,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   established DLL behavior. Full original track serialization and reentrant
   behavior remain unverified. Single-frame looping and root-track side effects
   remain incomplete.
-* On a newly started bridge action, the first update now respects the
-  `0x40000000` initial-dispatch flag and sets it only after successful event
-  dispatch, as in `AdvanceSmdActionForward` / `Reverse`. A callback replacement
-  is not marked by the old action. Clearing the flag externally during a later
-  update and exact loop re-entry dispatch are not modeled.
+* Each bridge update checks the `0x40000000` initial-dispatch flag and sets it
+  only after successful current-frame event dispatch, as in
+  `AdvanceSmdActionForward` / `Reverse`. If it is cleared after the initial
+  update, the current-frame batch precedes crossed-frame events, including
+  the terminal event. A callback replacement is not marked by the old action.
+  Exact loop re-entry dispatch and root-track side effects remain incomplete.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -176,7 +177,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 371 library tests, the native launch test, and 11 progress-report
+Latest run: 372 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

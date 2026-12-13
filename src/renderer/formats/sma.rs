@@ -1074,6 +1074,32 @@ pub fn single_frame_event_batches(frame: u32, needs_initial: bool, events: &[Fra
     if needs_initial { vec![matches.clone(), matches] } else { vec![matches] }
 }
 
+/// Plan the initial current-frame dispatch separately from crossed-frame
+/// events. The clock's first step already represents the initial frame.
+pub fn multi_frame_event_batches(current: u32, initial_step: bool, needs_initial: bool,
+    stepped_frames: &[u32], events: &[FrameEvent]) -> Vec<Vec<(u32, usize)>>
+{
+    if initial_step {
+        return vec![if needs_initial { matching_events(&[current], events) } else { Vec::new() }];
+    }
+    let stepped = matching_events(stepped_frames, events);
+    if needs_initial { vec![matching_events(&[current], events), stepped] } else { vec![stepped] }
+}
+
+#[cfg(test)]
+#[test]
+fn cleared_initial_marker_dispatches_current_before_crossed_frame() {
+    let events = [
+        FrameEvent { first: 3, last: 3, movement_callback: 0, event_callback: 1 },
+        FrameEvent { first: 4, last: 4, movement_callback: 0, event_callback: 2 },
+    ];
+    assert_eq!(multi_frame_event_batches(3, false, true, &[4], &events), vec![vec![(3, 0)], vec![(4, 1)]]);
+    assert_eq!(multi_frame_event_batches(3, false, true, &[], &events), vec![vec![(3, 0)], vec![]]);
+    assert_eq!(multi_frame_event_batches(3, false, false, &[4], &events), vec![vec![(4, 1)]]);
+    assert_eq!(multi_frame_event_batches(3, true, true, &[3], &events), vec![vec![(3, 0)]]);
+    assert_eq!(multi_frame_event_batches(3, true, false, &[3], &events), vec![vec![]]);
+}
+
 /// Prepare the root layer's single-frame loop re-entry. The DLL keeps the
 /// published direction flag, so only accept ranges consistent with it.
 /// Zero duration remains unsupported because a newly scheduled bridge clock
