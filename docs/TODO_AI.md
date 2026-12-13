@@ -32,7 +32,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
   - [ ] Host Server sub-panel (map, game mode DM/TDM/CTF, frag/time/capture limits, max players, port, dedicated/listen).
   - [ ] Server browser (LAN UDP broadcast + Master Server query, ping, player count, map/mode columns, `Join` / `Connect`).
 - [ ] **Settings (`[SetWnd]`)**:
-  - [ ] Video tab: native Display provides session-only fullscreen, a fixed windowed resolution cycle, VSync (when supported), map-owned texture filtering, static lightmaps and vertical FOV. Resolution/FOV use the left and right halves of their rows. Brightness/gamma, texture quality, enumerated display modes, persistence and original UI parity remain unimplemented; filtering does not cover every model texture.
+  - [ ] Video tab: native Display provides session-only fullscreen and a fixed windowed resolution cycle, plus saved VSync (when supported), map-owned texture filtering, static lightmaps, vertical FOV and approximate scene brightness. Resolution/FOV/brightness use the left and right halves of their rows. Brightness is an overlay, not gamma; texture quality, enumerated display modes, fullscreen/resolution persistence and original UI parity remain unimplemented; filtering does not cover every model texture.
   - [ ] Audio tab (device selection, SFX volume, Music volume, mute).
   - [ ] Controls tab (mouse sensitivity, invert Y, raw/mouselook, interactive key/mouse rebinding from `Shine.ini` `[Input]`).
   - [ ] Player / Profile tab (player name, model/skin preview, team/color, create/switch/delete profile).

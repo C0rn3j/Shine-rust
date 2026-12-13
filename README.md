@@ -96,6 +96,17 @@ Linux needs the SDL3 shared library installed separately.
 Building without `--bin` builds both binaries for the selected target. On
 Linux, `Shine` is also an alias for the same native scaffold.
 
+In the native Settings → Display panel, click either half of the resolution,
+FOV or brightness row to decrease or increase it. VSync, map texture filtering,
+static lightmaps, vertical FOV and approximate scene brightness are saved in
+`$XDG_DATA_HOME/ShineNative/display.ini` (falling back to
+`~/.local/share/ShineNative/display.ini`) or
+`%LOCALAPPDATA%/ShineNative/display.ini` on Windows. The game installation and
+original profile INIs are not modified. Fullscreen and the fixed windowed
+resolution cycle remain session-only. Brightness is a blended scene overlay,
+not gamma correction, and the texture filter covers map-owned textures rather
+than every model texture. VSync changes depend on driver support.
+
 The DLL-backed launcher still loads the original game DLLs and patches
 selected calls; it is not a standalone engine. The Windows native scaffold
 does not require game DLLs, but does import Windows system/runtime DLLs. It is

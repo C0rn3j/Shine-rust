@@ -738,19 +738,60 @@ struct DisplaySettings {
     linear_filter: bool,
     lightmaps: bool,
     fov: i32,
+    brightness: i32,
 }
 
 impl Default for DisplaySettings {
     fn default() -> Self {
-        Self { vsync: false, linear_filter: true, lightmaps: true, fov: 75 }
+        Self { vsync: true, linear_filter: true, lightmaps: true, fov: 75, brightness: 100 }
     }
 }
 
-// The display panel has six 24-pixel rows, each with a small gap.
+impl DisplaySettings {
+    fn parse(bytes: &[u8]) -> Self {
+        let mut settings = Self::default();
+        let Ok(cfg) = Config::parse_text(bytes) else { return settings };
+        let bool_value = |key: &[u8], default| match cfg.get(b"Display", key) {
+            Some(b"0") => false,
+            Some(b"1") => true,
+            _ => default,
+        };
+        let bounded = |key: &[u8], default, min, max| {
+            cfg.get(b"Display", key)
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|v| v.parse::<i32>().ok())
+                .filter(|&v| (min..=max).contains(&v))
+                .unwrap_or(default)
+        };
+        settings.vsync = bool_value(b"VSync", settings.vsync);
+        settings.linear_filter = bool_value(b"LinearFilter", settings.linear_filter);
+        settings.lightmaps = bool_value(b"Lightmaps", settings.lightmaps);
+        settings.fov = bounded(b"FOV", settings.fov, 50, 120);
+        settings.brightness = bounded(b"Brightness", settings.brightness, 50, 150);
+        settings
+    }
+
+    fn serialize(self) -> String {
+        format!("[Display]\nVSync={}\nLinearFilter={}\nLightmaps={}\nFOV={}\nBrightness={}\n",
+            u8::from(self.vsync), u8::from(self.linear_filter), u8::from(self.lightmaps),
+            self.fov, self.brightness)
+    }
+}
+
+fn native_display_settings_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("display.ini"))
+}
+
+fn save_display_settings(path: &Path, settings: DisplaySettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
+// The display panel has seven 24-pixel rows, each with a small gap.
 fn display_row(x: f32, y: f32) -> Option<(usize, bool)> {
     if !(12.0..=248.0).contains(&x) || y < 32.0 { return None; }
     let row = ((y - 32.0) / 28.0) as usize;
-    if row >= 6 || (y - 32.0) % 28.0 > 24.0 { return None; }
+    if row >= 7 || (y - 32.0) % 28.0 > 24.0 { return None; }
     Some((row, x >= 130.0))
 }
 
@@ -2452,7 +2493,13 @@ impl Sdl3Window {
                 unsafe extern "C" { fn shine_web_init_legacy_gl(); }
                 shine_web_init_legacy_gl();
             }
-            let vsync = SDL_GL_SetSwapInterval(1);
+            let display_settings = native_display_settings_path()
+                .and_then(|path| std::fs::read(path).ok())
+                .map(|bytes| DisplaySettings::parse(&bytes))
+                .unwrap_or_default();
+            if !SDL_GL_SetSwapInterval(i32::from(display_settings.vsync)) {
+                eprintln!("ShineNative: requested VSync setting is not supported");
+            }
             glViewport(0, 0, width, height);
             let tex_dir = find_data_subdir("Textures");
             let sys_dir = find_data_subdir("System");
@@ -2498,7 +2545,7 @@ impl Sdl3Window {
                 sub_menu: load_sub_menu_data(fullscreen),
                 selected_button: None,
                 settings_sub: None,
-                display_settings: DisplaySettings { vsync, ..Default::default() },
+                display_settings,
                 welcome_open: welcome_show_next,
                 welcome_show_next,
                 console_open: false,
@@ -3103,7 +3150,7 @@ impl Sdl3Window {
             2 => {
                 // Settings ([SetWnd]): 7 OG category buttons or active category panel
                 if let Some(cat) = self.settings_sub {
-                    let panel_h = if cat == 2 { 260.0 } else { win.h };
+                    let panel_h = if cat == 2 { 288.0 } else { win.h };
                     if cat == 2 && let Some((row, next)) = display_row(vx - px, vy - py) {
                         self.sub_menu.status_line.clear();
                         match row {
@@ -3147,7 +3194,16 @@ impl Sdl3Window {
                             }
                             4 => self.display_settings.lightmaps = !self.display_settings.lightmaps,
                             5 => self.display_settings.fov = (self.display_settings.fov + if next { 5 } else { -5 }).clamp(50, 120),
+                            6 => self.display_settings.brightness = (self.display_settings.brightness + if next { 10 } else { -10 }).clamp(50, 150),
                             _ => unreachable!(),
+                        }
+                        if row >= 2 && self.sub_menu.status_line.is_empty() {
+                            let result = native_display_settings_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_display_settings(&path, self.display_settings));
+                            if result.is_err() {
+                                self.sub_menu.status_line = "Could not save display settings".into();
+                            }
                         }
                     } else if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + panel_h - 32.0 && vy <= py + panel_h - 10.0 {
                         self.settings_sub = None;
@@ -3772,6 +3828,7 @@ impl Sdl3Window {
             );
             unsafe {
                 glDisable(GL_DEPTH_TEST);
+                glDisable(GL_TEXTURE_2D);
                 glMatrixMode(GL_PROJECTION);
                 glLoadIdentity();
                 glOrtho(0.0, f64::from(w), f64::from(h), 0.0, -1.0, 1.0);
@@ -3779,6 +3836,13 @@ impl Sdl3Window {
                 glLoadIdentity();
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+                // A framebuffer overlay is an approximation, not hardware gamma.
+                let brightness = (self.display_settings.brightness - 100) as f32 / 100.0;
+                if brightness != 0.0 {
+                    let color = if brightness > 0.0 { 1.0 } else { 0.0 };
+                    draw_solid_rect(0.0, 0.0, w, h, color, color, color, brightness.abs());
+                }
 
                 // Crosshair
                 let cx = w * 0.5;
@@ -4013,7 +4077,7 @@ impl Sdl3Window {
                 let px = win.x;
                 let py = win.y;
                 let pw = win.w;
-                let ph = if idx == 2 && self.settings_sub == Some(2) { 260.0 } else { win.h };
+                let ph = if idx == 2 && self.settings_sub == Some(2) { 288.0 } else { win.h };
                 draw_og_window(px, py, pw, ph, &win.title, self.font.as_ref());
                 draw_og_button(px + pw - 20.0, py + 3.0, 16.0, 16.0, b"X", false, self.font.as_ref());
                 if let Some(font) = &self.font {
@@ -4125,6 +4189,7 @@ impl Sdl3Window {
                                             format!("Map filter: {}", if self.display_settings.linear_filter { "Linear" } else { "Nearest" }),
                                             format!("Lightmaps: {}", on_off(self.display_settings.lightmaps)),
                                             format!("FOV: <  {}  >", self.display_settings.fov),
+                                            format!("Brightness: <  {}%  >", self.display_settings.brightness),
                                         ];
                                         for (i, label) in rows.iter().enumerate() {
                                             let y = py + 32.0 + i as f32 * 28.0;
@@ -4733,7 +4798,7 @@ pub fn run_browser_window() -> Result<(), String> {
 mod tests {
     #[test]
     fn display_rows_match_visible_controls_and_exclude_gaps() {
-        for row in 0..6 {
+        for row in 0..7 {
             let y = 32.0 + row as f32 * 28.0;
             assert_eq!(super::display_row(12.0, y), Some((row, false)));
             assert_eq!(super::display_row(248.0, y + 24.0), Some((row, true)));
@@ -4741,7 +4806,38 @@ mod tests {
         }
         assert_eq!(super::display_row(11.0, 32.0), None);
         assert_eq!(super::display_row(249.0, 32.0), None);
-        assert_eq!(super::display_row(20.0, 200.0), None);
+        assert_eq!(super::display_row(20.0, 228.0), None);
+    }
+
+    #[test]
+    fn display_settings_round_trip_and_reject_invalid_values() {
+        let settings = super::DisplaySettings {
+            vsync: false, linear_filter: false, lightmaps: false, fov: 110, brightness: 130,
+        };
+        let restored = super::DisplaySettings::parse(settings.serialize().as_bytes());
+        assert!(!restored.vsync);
+        assert!(!restored.linear_filter);
+        assert!(!restored.lightmaps);
+        assert_eq!(restored.fov, 110);
+        assert_eq!(restored.brightness, 130);
+        let invalid = super::DisplaySettings::parse(b"[Display]\nVSync=2\nLinearFilter=no\nFOV=900\nBrightness=-1\n");
+        assert!(invalid.vsync);
+        assert!(invalid.linear_filter);
+        assert_eq!(invalid.fov, 75);
+        assert_eq!(invalid.brightness, 100);
+    }
+
+    #[test]
+    fn display_settings_are_written_to_the_requested_file() {
+        let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let dir = std::env::temp_dir().join(format!("shine-display-{}-{unique}", std::process::id()));
+        let path = dir.join("display.ini");
+        let settings = super::DisplaySettings { brightness: 70, ..Default::default() };
+        super::save_display_settings(&path, settings).unwrap();
+        let restored = super::DisplaySettings::parse(&std::fs::read(&path).unwrap());
+        assert_eq!(restored.brightness, 70);
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 
     #[test]
