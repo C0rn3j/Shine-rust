@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x1c380": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x8fc28"],
+      "rust": ["src/win32_bridge/mod.rs::rust_model_bone_group", "src/renderer/formats/sms_animation.rs::parse_bone_groups"],
+      "evidence": ["src/renderer/formats/sms_animation.rs::shipped_ron_groups_bind_waist_and_hips_when_available", "src/renderer/formats/sms_animation.rs::shipped_player_group_files_bind_when_available", "src/renderer/formats/sms_animation.rs::bone_group_parser_bounds_and_last_group_wins", "docs/ANIMATION-HANDOFF.md"],
+      "notes": "Returns the last group containing a bone, or -1. Only a bounded multiline FileAlias SMS subset and up to eleven groups are supported. Original script parsing, Win32 ABI, error paths and in-game behavior remain unverified."
+    },
     "0x1b8c0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -144,9 +153,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::load_slv_map", "src/frontend/map_view.rs::held_weapon_triangles", "src/renderer/formats/skeleton.rs::rigid_vertices", "src/renderer/formats/skeleton.rs::layered_pose_matrices", "src/renderer/formats/skeleton.rs::static_preview_matrices", "src/renderer/formats/skeleton.rs::attachment_matrix", "src/renderer/formats/skeleton.rs::hidden_attachment_flash_range", "src/win32_bridge/wgl_window.rs::draw_smd_3d"],
+      "rust": ["src/frontend/map_view.rs::load_slv_map", "src/frontend/map_view.rs::held_weapon_triangles", "src/renderer/formats/skeleton.rs::rigid_vertices", "src/renderer/formats/skeleton.rs::layered_pose_matrices_with_rotations", "src/renderer/formats/skeleton.rs::parse_bone_rotations", "src/renderer/formats/skeleton.rs::static_preview_matrices", "src/renderer/formats/skeleton.rs::attachment_matrix", "src/renderer/formats/skeleton.rs::hidden_attachment_flash_range", "src/win32_bridge/wgl_window.rs::draw_smd_3d"],
       "evidence": ["src/frontend/map_view.rs::enter_slv_pickups_use_their_model_bind_orientation", "src/frontend/map_view.rs::shipped_held_weapons_separate_body_and_flash_faces", "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available", "src/renderer/formats/skeleton.rs::attachment_selection_rejects_missing_or_invalid_inputs", "src/renderer/formats/skeleton.rs::shipped_attachment_meshes_prepare_when_available", "src/renderer/formats/skeleton.rs::static_attachment_matrices_match_shipped_player_bind_vertices", "docs/OPENGL-STRUCT-RE.md"],
-      "notes": "ShineNative displays a static hands mesh and approximate flash. The Win32 preview draws a loaded rigid hands model on a valid animated or rigid static player bone when flag 0x1000 is set. Known flash-bone faces are omitted when flag 0x4000 is clear, but the original flash effect and per-bone materials are not implemented. Attachment coordinates and visual results remain unverified; neither preview reproduces the original render queue."
+      "notes": "Win32 preview applies bounded entity bone rotation records after supported animation layers, then draws a loaded rigid hands model on a valid animated or static player bone. Invalid records are ignored as a batch; static fallback does not apply rotations. Known flash-bone faces are omitted when flag 0x4000 is clear, but the original flash effect and per-bone materials are not implemented. Attachment coordinates and visual results remain unverified; neither preview reproduces the original render queue."
     },
     "0x12600": {
       "implementation": "candidate",

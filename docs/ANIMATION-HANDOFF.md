@@ -24,6 +24,20 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   and environment switches.
 * Slot `+0x14` does not write owner event timing; `+0x18` does. The original
   mode is global; the bridge passes it locally, so reentrant behavior differs.
+* Static `GetSmdBoneGroupIndex` (`0x2001c380`, vtable `+0x48`) returns a
+  signed group index from bone `+0x146`; finalization assigns groups in order
+  so later membership wins. `ClientInitializeObjectModelBoneSlots` and
+  `ClientUpdateWaistAndTorsoAim` use this lookup to fill 20-byte entity records
+  beginning at `+0x2b0`. `UpdateAndQueueSmdModel` adds the three floats in
+  each record to the selected positive bone's animated Euler rotation before
+  building the hierarchy. The bridge now parses bounded multiline FileAlias
+  groups (at most eleven), exposes the group lookup, and applies finite,
+  in-range rotation records after supported animation layers. An invalid
+  record causes the bridge to ignore the whole rotation batch; the original
+  does not have this safety policy. Static-pose fallback still does not apply
+  rotations, and the SMS subset, ABI, runtime input and appearance are not
+  verified. Portable tests bind all ten extracted player descriptors and show a
+  waist rotation changing the wrist matrix; they do not prove in-game aim.
 * The SMD model vtable `+0x5c` no longer always returns -1: player model
   descriptors can load bounded simple named aliases from their `FileAlias` SMS
   and resolve them to unambiguous bone indices. Static inspection of
@@ -195,7 +209,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 377 library tests, the native launch test, and 11 progress-report
+Latest run: 381 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

@@ -87,6 +87,29 @@ pub fn attachment_matrix(flags: u32, bone: u8, model: u8,
     Some((model as usize, matrix))
 }
 
+/// Parse the model-group-count records beginning at entity +0x2b0.
+/// The first word is unused by this renderer path; the second is a signed
+/// bone index and the last three are renderer-order Euler offsets.
+pub fn parse_bone_rotations(bytes: &[u8], count: usize, bone_count: usize)
+    -> Result<Vec<(usize, [f32; 3])>, &'static str>
+{
+    if count > 11 || bytes.len() < count * 20 { return Err("invalid bone rotation records"); }
+    let mut result = Vec::new();
+    for record in bytes[..count * 20].chunks_exact(20) {
+        let bone = i32::from_le_bytes(record[4..8].try_into().unwrap());
+        if bone <= 0 { continue; }
+        let bone = bone as usize;
+        if bone >= bone_count { return Err("invalid rotation bone"); }
+        let mut angles = [0.; 3];
+        for (i, angle) in angles.iter_mut().enumerate() {
+            *angle = f32::from_le_bytes(record[8+i*4..12+i*4].try_into().unwrap());
+            if !angle.is_finite() { return Err("invalid bone rotation"); }
+        }
+        result.push((bone, angles));
+    }
+    Ok(result)
+}
+
 #[cfg(test)]
 #[test]
 fn pose_hierarchy_inherits_rotation_and_translation_and_rejects_cycles() {
@@ -258,6 +281,13 @@ impl Skeleton {
         slots: &[super::sma::PoseSlot], world: bool)
         -> Result<Vec<[f32; 16]>, &'static str>
     {
+        self.layered_pose_matrices_with_rotations(actions, slots, world, &[])
+    }
+
+    pub fn layered_pose_matrices_with_rotations(&self, actions: &[super::sma::Action],
+        slots: &[super::sma::PoseSlot], world: bool, rotations: &[(usize, [f32; 3])])
+        -> Result<Vec<[f32; 16]>, &'static str>
+    {
         let bones = self.pose_bones.as_ref().ok_or("unsupported bind components")?;
         if slots.is_empty() { return Err("no action slots"); }
         let mut animated = vec![([0.;3], [0.;3]); bones.len()];
@@ -309,6 +339,13 @@ impl Skeleton {
                     }
                 }
                 animated[index] = sample;
+            }
+        }
+        for &(index, rotation) in rotations {
+            let target = animated.get_mut(index).filter(|_| index != 0).ok_or("invalid rotation bone")?;
+            for axis in 0..3 {
+                if !rotation[axis].is_finite() { return Err("invalid bone rotation"); }
+                target.0[axis] += rotation[axis];
             }
         }
         if world {
@@ -619,6 +656,23 @@ fn mode_five_uses_slot_ordinal_and_preserves_root_translation() {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn submitted_bone_rotation_records_are_bounded_and_additive() {
+        let mut bytes = vec![0u8; 60];
+        bytes[4..8].copy_from_slice(&2i32.to_le_bytes());
+        bytes[8..12].copy_from_slice(&15f32.to_le_bytes());
+        bytes[24..28].copy_from_slice(&2i32.to_le_bytes());
+        bytes[28..32].copy_from_slice(&(-5f32).to_le_bytes());
+        bytes[44..48].copy_from_slice(&(-1i32).to_le_bytes());
+        let rotations = super::parse_bone_rotations(&bytes, 3, 3).unwrap();
+        assert_eq!(rotations, vec![(2, [15., 0., 0.]), (2, [-5., 0., 0.])]);
+        assert!(super::parse_bone_rotations(&bytes, 4, 3).is_err());
+        assert!(super::parse_bone_rotations(&bytes, 12, 3).is_err());
+        assert!(super::parse_bone_rotations(&bytes, 3, 2).is_err());
+        bytes[8..12].copy_from_slice(&f32::NAN.to_le_bytes());
+        assert!(super::parse_bone_rotations(&bytes, 3, 3).is_err());
+    }
+
+    #[test]
     fn layered_running_transition_blends_only_nonzero_tracks() {
         use super::super::sma::{Action, BoneTrack, KeyFrame, PoseSlot};
         let bone = || super::PoseBone { parent: None, flags: 8, base_translation: [0.; 3], base_rotation: [0.; 3] };
@@ -680,6 +734,13 @@ mod tests {
         let matrices = skeleton.layered_pose_matrices(&actions, &standing, true).unwrap();
         assert_eq!(layered, skeleton.rigid_vertices_from_matrices(&model.vertices, &matrices).unwrap());
         let wrist = skeleton.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"R_wrist")).unwrap();
+        let waist = skeleton.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Waist")).unwrap();
+        let aimed = skeleton.layered_pose_matrices_with_rotations(&actions, &standing, true,
+            &[(waist, [20., 0., 0.]), (waist, [10., 0., 0.])]).unwrap();
+        let aimed_once = skeleton.layered_pose_matrices_with_rotations(&actions, &standing, true,
+            &[(waist, [30., 0., 0.])]).unwrap();
+        assert_ne!(aimed[wrist], matrices[wrist]);
+        assert_eq!(aimed, aimed_once);
         let base_matrices = skeleton.layered_pose_matrices(&actions, &standing[..1], true).unwrap();
         assert_ne!(matrices[wrist], base_matrices[wrist]);
         assert_eq!(attachment_matrix(0x1000, wrist as u8, 2, 3, &matrices), Some((2, matrices[wrist])));

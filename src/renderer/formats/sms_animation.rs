@@ -64,6 +64,51 @@ pub fn resolve_bone_alias(aliases: &[(Vec<u8>, Vec<u8>)], bones: &[Vec<u8>], nam
     if matches.next().is_some() { None } else { Some(index) }
 }
 
+/// Bind the simple multiline Group/Bone declarations from player FileAlias
+/// scripts. The last group containing a bone wins, as in model finalization.
+/// Eleven groups fit the entity's group-selection bytes at +0x8c..+0x96.
+pub fn parse_bone_groups(text: &str, bones: &[Vec<u8>]) -> Result<(usize, Vec<Option<usize>>), &'static str> {
+    if text.len() > 8 * 1024 * 1024 || !text.is_ascii() { return Err("invalid alias SMS size or encoding"); }
+    let mut groups = 0usize;
+    let mut waiting = false;
+    let mut inside = false;
+    let mut mapping = vec![None; bones.len()];
+    for line in text.lines() {
+        let line = line.split(';').next().unwrap_or("").trim();
+        if line.eq_ignore_ascii_case("Group") {
+            if waiting || inside || groups == 11 { return Err("unsupported bone groups"); }
+            waiting = true;
+        } else if line == "{" && waiting {
+            waiting = false;
+            inside = true;
+            groups += 1;
+        } else if line == "}" && inside {
+            inside = false;
+        } else if inside {
+            if let Some((key, value)) = line.split_once('=') {
+                if key.trim().eq_ignore_ascii_case("Bone") {
+                    let name = value.trim().as_bytes();
+                    if name.is_empty() || name.len() > 63
+                        || !name.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_') {
+                        return Err("invalid group bone");
+                    }
+                    let mut matches = bones.iter().enumerate().filter(|(_, bone)| {
+                        let end = bone.iter().position(|&b| b == b'+' || b == b'-').unwrap_or(bone.len());
+                        bone[..end].eq_ignore_ascii_case(name)
+                    });
+                    let index = matches.next().ok_or("group bone not found")?.0;
+                    if matches.next().is_some() { return Err("ambiguous group bone"); }
+                    mapping[index] = Some(groups - 1);
+                }
+            }
+        } else if waiting && !line.is_empty() {
+            return Err("invalid group opening");
+        }
+    }
+    if waiting || inside { return Err("unterminated group"); }
+    Ok((groups, mapping))
+}
+
 /// Restrict the weapon fallback to a descriptor naming its own sibling SMS.
 pub fn uses_sibling_animation(text: &str, model_stem: &str) -> bool {
     animation_basename(text).is_some_and(|name| name.eq_ignore_ascii_case(model_stem))
@@ -206,6 +251,51 @@ pub fn parse_player_actions(text: &str) -> Result<Vec<Action>, &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shipped_ron_groups_bind_waist_and_hips_when_available() {
+        let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let directory = std::path::Path::new(&data).join("models/players");
+        let model = super::super::smd::SmdModelData::parse(&std::fs::read(directory.join("ron.smd")).unwrap()).unwrap();
+        let bones = model.skeleton.unwrap().bone_names;
+        let text = std::fs::read_to_string(directory.join("RonAlias.sms")).unwrap();
+        let (count, mapping) = parse_bone_groups(&text, &bones).unwrap();
+        let index = |name: &[u8]| bones.iter().position(|b| b.eq_ignore_ascii_case(name)).unwrap();
+        assert_eq!(count, 7);
+        assert_eq!(mapping[index(b"Waist")], Some(3));
+        assert_eq!(mapping[index(b"R_hip")], Some(0));
+        assert_eq!(mapping[index(b"L_hip")], Some(1));
+    }
+
+    #[test]
+    fn shipped_player_group_files_bind_when_available() {
+        let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let dir = std::path::Path::new(&data).join("models/players");
+        let files: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).collect();
+        for stem in ["ron", "kc_301f", "baster", "cat", "lr300", "paul", "rd_600m", "rock_ray", "soldier", "fatMan"] {
+            let find = |name: &str| files.iter().find(|p| p.file_name().unwrap().to_string_lossy().eq_ignore_ascii_case(name)).unwrap();
+            let descriptor = std::fs::read_to_string(find(&format!("{stem}.txt"))).unwrap();
+            let alias = alias_basename(&descriptor).unwrap();
+            let text = std::fs::read_to_string(find(&format!("{alias}.sms"))).unwrap();
+            let model = super::super::smd::SmdModelData::parse(&std::fs::read(find(&format!("{stem}.smd"))).unwrap()).unwrap();
+            let skeleton = model.skeleton.unwrap();
+            let (count, mapping) = parse_bone_groups(&text, &skeleton.bone_names)
+                .unwrap_or_else(|e| panic!("{stem}: {e}"));
+            assert!(count > 0 && count <= 11, "{stem}");
+            let waist = resolve_bone_alias(&parse_named_bone_aliases(&text).unwrap(), &skeleton.bone_names, b"Waist").unwrap();
+            assert!(mapping[waist].is_some(), "{stem}");
+        }
+    }
+
+    #[test]
+    fn bone_group_parser_bounds_and_last_group_wins() {
+        let bones = vec![b"root".to_vec(), b"Arm+mesh".to_vec()];
+        let text = "Group\n{\nBone = Arm\n}\nGroup\n{\nBone = Arm\n}\n";
+        assert_eq!(parse_bone_groups(text, &bones).unwrap(), (2, vec![None, Some(1)]));
+        assert!(parse_bone_groups("Group\n{\nBone = missing\n}", &bones).is_err());
+        assert!(parse_bone_groups("Group\n{\n", &bones).is_err());
+        assert!(parse_bone_groups(&"Group\n{\n}\n".repeat(12), &bones).is_err());
+    }
 
     #[test]
     fn named_bone_aliases_are_bounded_and_resolve_unambiguously() {

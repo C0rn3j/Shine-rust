@@ -2069,6 +2069,8 @@ struct OwnedRendererModel {
     smd: Option<shine_launcher::renderer::formats::smd::SmdModelData>,
     sma_actions: Vec<shine_launcher::renderer::formats::sma::Action>,
     bone_aliases: Vec<(Vec<u8>, Vec<u8>)>,
+    bone_groups: Vec<Option<usize>>,
+    bone_group_count: usize,
     smd_texture_gl: u32,
     smd_layer1_gl: u32,
     smd_player_materials: std::collections::HashMap<Vec<u8>, (u32, u32)>,
@@ -2294,6 +2296,13 @@ unsafe extern "thiscall" fn rust_model_ret1_f32_1(_this: *mut c_void, _a: i32) -
     1.0
 }
 unsafe extern "thiscall" fn rust_model_find_neg1(_this: *mut c_void, _a1: u32) -> i32 { -1 }
+unsafe extern "thiscall" fn rust_model_bone_group(this: *mut c_void, bone: i32) -> i32 {
+    let Ok(bone) = usize::try_from(bone) else { return -1; };
+    RUST_OWNED_MODELS.with(|models| models.borrow().iter()
+        .find(|m| m.published_address == this as u32)
+        .and_then(|m| m.bone_groups.get(bone).copied().flatten())
+        .and_then(|group| i32::try_from(group).ok()).unwrap_or(-1))
+}
 unsafe extern "thiscall" fn rust_model_find_bone_alias(this: *mut c_void, name: u32) -> i32 {
     let Some(name) = read_action_name(name) else { return -1; };
     RUST_OWNED_MODELS.with(|models| {
@@ -2684,7 +2693,7 @@ unsafe fn model_vtable_ptr() -> u32 {
         table.add(0x34 / 4).write(rust_model_ret1_4 as *const () as usize);
         table.add(0x38 / 4).write(rust_model_ret1_4 as *const () as usize);
         table.add(0x3c / 4).write(rust_model_ret1_f32_1 as *const () as usize);
-        table.add(0x48 / 4).write(rust_model_find_neg1 as *const () as usize);
+        table.add(0x48 / 4).write(rust_model_bone_group as *const () as usize);
         // The original returns -1 when the indexed bone/group is unavailable.
         // Group data is not yet exposed by our model, so report it absent.
         table.add(0x4c / 4).write(rust_model_find_neg1 as *const () as usize);
@@ -4315,6 +4324,8 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 smd: None,
                 sma_actions: Vec::new(),
                 bone_aliases: Vec::new(),
+                bone_groups: Vec::new(),
+                bone_group_count: 0,
                 smd_texture_gl: 0,
                 smd_layer1_gl: 0,
                 smd_player_materials: std::collections::HashMap::new(),
@@ -4352,6 +4363,9 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         let mut smd = None;
         let mut sma_actions = Vec::new();
         let mut bone_aliases = Vec::new();
+        let mut alias_script = None;
+        let mut bone_groups = Vec::new();
+        let mut bone_group_count = 0;
         let mut slv = None;
         let mut slv_preview = Vec::new();
         let mut slv_lightmaps = Vec::new();
@@ -4412,6 +4426,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                                                 Ok(aliases) => bone_aliases = aliases,
                                                 Err(error) => log(&format!("Rust renderer: player aliases {basename} unavailable: {error}")),
                                             }
+                                            alias_script = Some(text);
                                         }
                                     }
                                 }
@@ -4470,6 +4485,12 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                     if let Ok(file_bytes) = std::fs::read(&path) {
                         match shine_launcher::renderer::formats::smd::SmdModelData::parse(&file_bytes) {
                             Ok(mut parsed) => {
+                                if let (Some(text), Some(skeleton)) = (alias_script.as_deref(), parsed.skeleton.as_ref()) {
+                                    match shine_launcher::renderer::formats::sms_animation::parse_bone_groups(text, &skeleton.bone_names) {
+                                        Ok((count, groups)) => { bone_group_count = count; bone_groups = groups; }
+                                        Err(error) => log(&format!("Rust renderer: SMD {rel} bone groups unavailable: {error}")),
+                                    }
+                                }
                                 if shine_launcher::renderer::formats::skeleton::is_player_model(&bytes)
                                     || shine_launcher::renderer::formats::skeleton::is_hand_model(&bytes)
                                     || shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&bytes) {
@@ -4527,7 +4548,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, sma_actions, bone_aliases, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, sma_actions, bone_aliases, bone_groups, bone_group_count, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
             slv_lightmap_handles: Vec::new(), slv_lightmap_upload_attempted: false,
             slv_material_handles: Vec::new(), slv_invisible_materials: Vec::new(), slv_sequences: Vec::new(), slv_additive: Vec::new(), slv_material_upload_attempted: false,
             published_address: addr, _inline_storage: inline_storage });
@@ -5423,6 +5444,13 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     && shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&model.name))
                                     || (pass == 0 && shine_launcher::renderer::formats::skeleton::is_player_model(&model.name)
                                         && player_animation_enabled());
+                                let rotations = if pass == 0 && model.bone_group_count > 0 {
+                                    smd.skeleton.as_ref().and_then(|s| {
+                                        let records = std::slice::from_raw_parts(entity.add(0x2b0), model.bone_group_count * 20);
+                                        shine_launcher::renderer::formats::skeleton::parse_bone_rotations(
+                                            records, model.bone_group_count, s.bone_names.len()).ok()
+                                    }).unwrap_or_default()
+                                } else { Vec::new() };
                                 let posed_vertices = if animated_model
                                     && !model.sma_actions.is_empty()
                                 {
@@ -5432,7 +5460,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             if pass == 1 && slots.len() >= 2 {
                                                 shine_launcher::renderer::formats::sma::validate_weapon_preview_slots(&slots)?;
                                                 let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
-                                                return skeleton.layered_pose_matrices(&model.sma_actions, &slots, false);
+                                                return skeleton.layered_pose_matrices_with_rotations(&model.sma_actions, &slots, false, &rotations);
                                             }
                                             if pass == 0 && slots.len() >= 2 && slots.iter().skip(1).all(|slot| {
                                                 model.sma_actions.get(slot.action_index).is_some_and(|a|
@@ -5442,7 +5470,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             })
                                             {
                                                 let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
-                                                return skeleton.layered_pose_matrices(&model.sma_actions, &slots, ent_flags & 0x800 == 0);
+                                                return skeleton.layered_pose_matrices_with_rotations(&model.sma_actions, &slots, ent_flags & 0x800 == 0, &rotations);
                                             }
                                              let slot = if pass == 0 {
                                                  *shine_launcher::renderer::formats::sma::player_preview_slot(&slots, &model.sma_actions)?
@@ -5458,7 +5486,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                 }
                                             }
                                             let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
-                                             skeleton.layered_pose_matrices(&model.sma_actions, &[slot], ent_flags & 0x800 == 0)
+                                             skeleton.layered_pose_matrices_with_rotations(&model.sma_actions, &[slot], ent_flags & 0x800 == 0, &rotations)
                                          })
                                          .and_then(|matrices| {
                                              let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;

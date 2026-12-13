@@ -108,6 +108,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "1b5d0", "address": "2001b5d0", "name": "UpdateSmdActionsWithoutEventTimingWrite"},
                           {"rva": "1b640", "address": "2001b640", "name": "ClearSmdActionSlotsByMask"},
                           {"rva": "1b8c0", "address": "2001b8c0", "name": "LookupSmdNamedBoneAliasIndex"},
+                          {"rva": "1c380", "address": "2001c380", "name": "GetSmdBoneGroupIndex"},
                           {"rva": "1f2f0", "address": "2001f2f0", "name": "UpdateSmdAnimationActionSlots"},
                           {"rva": "1ddf0", "address": "2001ddf0", "name": "BlendSmdBoneKeyFrames"},
                           {"rva": "1fd00", "address": "2001fd00", "name": "SaveSmdActionSlotState"},
