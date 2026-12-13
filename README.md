@@ -249,6 +249,9 @@ The experimental player path includes the selected running-weapon transition
 and repeat layers. Set `SHINE_EXPERIMENT_PLAYER_FIRE=1` to also try the bounded
 two-phase firing layers; callback timing and in-game appearance are unverified,
 and this opt-in may leave incorrect poses.
+Set `SHINE_EXPERIMENT_PLAYER_DEATH=1` to try the six table-driven player
+death animations and their final-frame corpse poses. Death callbacks, camera
+effects, respawn transitions and in-game appearance remain unverified.
 
 The experimental player rigid-pose path is enabled by default; set
 `SHINE_SMD_PLAYER_ANIMATION=0` to disable it. It accepts narrow looping and callback-driven transition shapes seen

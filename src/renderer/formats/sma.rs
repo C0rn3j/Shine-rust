@@ -817,6 +817,40 @@ pub fn is_player_fire_action(name: &[u8]) -> bool {
         .iter().any(|n| name.eq_ignore_ascii_case(n))
 }
 
+/// Six selected ShineEng death and already-dead table entries. Callback
+/// addresses relocate, so validate the event-table shape rather than its VA.
+pub fn supported_player_death_action(name: &[u8], flags: u32, first: u32, last: u32,
+    loop_first: u32, loop_last: u32, completion: u32, slot: u32, events: &[FrameEvent]) -> bool
+{
+    let Some((_, end)) = [
+        (b"death_head_hit".as_slice(), 61), (b"death_abdomen_hit", 61),
+        (b"back_death1", 41), (b"blow_jump_back", 41),
+        (b"blow_jump_front2", 41), (b"twist_death4", 34),
+    ].into_iter().find(|(candidate, _)| name.eq_ignore_ascii_case(candidate)) else { return false; };
+    flags == 0x4001 && (first == 0 || first == end) && last == end
+        && loop_first == u32::MAX && loop_last == u32::MAX && completion != 0 && slot == 1
+        && matches!(events, [FrameEvent { first: 0, last: 20, movement_callback: 0, event_callback }] if *event_callback != 0)
+}
+
+#[cfg(test)]
+#[test]
+fn death_gate_accepts_only_shipped_death_and_corpse_shapes() {
+    let event = FrameEvent { first: 0, last: 20, movement_callback: 0, event_callback: 1 };
+    for (name, end) in [(b"death_head_hit".as_slice(), 61), (b"death_abdomen_hit", 61),
+        (b"back_death1", 41), (b"blow_jump_back", 41),
+        (b"blow_jump_front2", 41), (b"twist_death4", 34)] {
+        let accepts = |first, last, flags, completion, slot, events: &[FrameEvent]|
+            supported_player_death_action(name, flags, first, last, u32::MAX, u32::MAX, completion, slot, events);
+        assert!(accepts(0, end, 0x4001, 1, 1, &[event]));
+        assert!(accepts(end, end, 0x4001, 1, 1, &[event]));
+        assert!(!accepts(1, end, 0x4001, 1, 1, &[event]));
+        assert!(!accepts(0, end + 1, 0x4001, 1, 1, &[event]));
+        assert!(!accepts(0, end, 0x4001, 1, 2, &[event]));
+        assert!(!accepts(0, end, 0x4001, 0, 1, &[event]));
+        assert!(!accepts(0, end, 0x4001, 1, 1, &[]));
+    }
+}
+
 /// Bridge preview whitelist, not a restriction imposed by the original DLL.
 /// A completed slot still contributes until the updater clears its ID.
 pub fn supported_player_preview_layer(slot: &PoseSlot, action: &Action, fire_enabled: bool) -> bool {

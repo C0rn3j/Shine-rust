@@ -208,6 +208,17 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   the next update clears its ID, including alongside a firing layer. This
   preserves a transient terminal layer; it does not establish whether the
   original game actually renders between those updates or prove callback order.
+* `ClientStartPlayerDeathAnimation` (`ShineEng.dll` `0x10011540`) clears
+  the animation slots, then selects one of six slot-1 actions from table
+  `0x1016d528` with flags `0x4001`: `death_head_hit` and
+  `death_abdomen_hit` end at 61, `back_death1`, `blow_jump_back` and
+  `blow_jump_front2` at 41, and `twist_death4` at 34. The object-death
+  table at `0x1016d600` starts those same actions at their final frame.
+  Both use a shared 0..20 event callback and a completion callback. The
+  bridge accepts those exact shapes only with `SHINE_EXPERIMENT_PLAYER_DEATH=1`;
+  portable tests sample beginning, middle and final poses on Ron. Original
+  callback timing, camera effects, corpse lifecycle, respawn and appearance
+  remain unverified; this is not complete death-animation parity.
   The event table points to the newly recovered cdecl function
   `HandleClientFiringFrameEvent` (`ShineEng.dll` `0x10010fa0`); it may call
   `ClientSelectWeaponAnimationForMovement`, which can replace the active slot.
@@ -249,7 +260,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 389 library tests, the native launch test, and 11 progress-report
+Latest run: 391 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

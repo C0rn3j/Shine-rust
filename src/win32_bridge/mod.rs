@@ -2177,7 +2177,12 @@ unsafe fn start_weapon_action(
         && read_action_events(a8).is_some_and(|events|
             shine_launcher::renderer::formats::sma::supported_player_fire_layer(
                 &name, a3, a4, a5, a6, a7, a9, a11, &events));
-    if player_experiment && !player_fire && !shine_launcher::renderer::formats::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
+    let player_death = player_experiment
+        && std::env::var_os("SHINE_EXPERIMENT_PLAYER_DEATH").is_some_and(|v| v == "1")
+        && read_action_events(a8).is_some_and(|events|
+            shine_launcher::renderer::formats::sma::supported_player_death_action(
+                &name, a3, a4, a5, a6, a7, a9, a11, &events));
+    if player_experiment && !player_fire && !player_death && !shine_launcher::renderer::formats::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
         && !(shine_launcher::renderer::formats::sma::supported_player_transition(a3, a4, a5, a6, a7, a8, a11)
             && (a3 != 0x241 || name.eq_ignore_ascii_case(b"running_legs")))
         && !shine_launcher::renderer::formats::sma::supported_player_standing_layer(&name, a3, a4, a5, a6, a7, a8, a11)

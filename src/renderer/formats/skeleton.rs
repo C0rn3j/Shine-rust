@@ -852,6 +852,33 @@ mod tests {
     }
 
     #[test]
+    fn shipped_death_actions_sample_motion_and_corpse_poses_when_available() {
+        use super::super::{sma::PoseSlot, sms_animation::parse_player_actions, smd::SmdModelData};
+        let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let dir = std::path::Path::new(&data).join("models/players");
+        let model = SmdModelData::parse(&std::fs::read(dir.join("ron.smd")).unwrap()).unwrap();
+        let skeleton = model.skeleton.unwrap();
+        let actions = parse_player_actions(&std::fs::read_to_string(dir.join("PlayerAnim.sms")).unwrap()).unwrap();
+        for (name, end) in [(b"death_head_hit".as_slice(), 61), (b"death_abdomen_hit", 61),
+            (b"back_death1", 41), (b"blow_jump_back", 41), (b"blow_jump_front2", 41), (b"twist_death4", 34)] {
+            let index = actions.iter().position(|a| a.name.eq_ignore_ascii_case(name)).unwrap();
+            let mut first_pose = None;
+            for frame in [0, end / 2, end] {
+                let slot = PoseSlot { action_index: index, frame, next_frame: (frame + 1).min(end),
+                    flags: 8, blend_mode: 0, fraction: 0.5, first: 0, last: end as i32, mode6_progress: None };
+                let matrices = skeleton.layered_pose_matrices(&actions, &[slot], true).unwrap();
+                let vertices = skeleton.rigid_vertices_from_matrices(&model.vertices, &matrices).unwrap();
+                assert!(vertices.iter().flatten().all(|v| v.is_finite()));
+                if frame == 0 { first_pose = Some(vertices); }
+                else if frame == end {
+                    assert!(vertices.iter().zip(first_pose.as_ref().unwrap()).any(|(a, b)|
+                        a.iter().zip(b).any(|(x, y)| (x - y).abs() > 0.001)));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn attachment_selection_rejects_missing_or_invalid_inputs() {
         let identity = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.];
         assert_eq!(attachment_matrix(0, 0, 1, 2, &[identity]), None);
