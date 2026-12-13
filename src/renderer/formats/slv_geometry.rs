@@ -137,6 +137,51 @@ pub struct SurfaceMesh {
     pub indices: Vec<u32>,
 }
 
+/// Approximate lightflow batch maxima with connected surfaces sharing an
+/// effector name. Win32 preview has no mover identity, so separate moving
+/// brushes touching at identical positions may be grouped incorrectly.
+pub fn lightflow_mesh_maxima(meshes: &[SurfaceMesh], infos: &[TextureInfo],
+    decays: &[Option<super::resource::VertDecay>]) -> Vec<Option<f32>>
+{
+    fn root(parent: &mut [usize], mut i: usize) -> usize {
+        while parent[i] != i { parent[i] = parent[parent[i]]; i = parent[i]; }
+        i
+    }
+    let mut parent: Vec<_> = (0..meshes.len()).collect();
+    let mut positions = std::collections::HashMap::new();
+    for (i, mesh) in meshes.iter().enumerate() {
+        if decays.get(mesh.texture_info).copied().flatten().is_none() { continue; }
+        let Some(info) = infos.get(mesh.texture_info) else { continue; };
+        let name = info.name.to_ascii_lowercase();
+        for vertex in &mesh.vertices {
+            if !vertex.position.iter().all(|v| v.is_finite()) { continue; }
+            let bits = vertex.position.map(|x| if x == 0.0 { 0 } else { x.to_bits() });
+            if let Some(&other) = positions.get(&(name.clone(), bits)) {
+                let a = root(&mut parent, i);
+                let b = root(&mut parent, other);
+                parent[a] = b;
+            } else {
+                positions.insert((name.clone(), bits), i);
+            }
+        }
+    }
+    let mut maxima = vec![None::<f32>; meshes.len()];
+    for (i, mesh) in meshes.iter().enumerate() {
+        if decays.get(mesh.texture_info).copied().flatten().is_none() || infos.get(mesh.texture_info).is_none() { continue; }
+        let group = root(&mut parent, i);
+        for vertex in &mesh.vertices {
+            let z = vertex.position[2];
+            if z.is_finite() {
+                maxima[group] = Some(maxima[group].map_or(z, |old| old.max(z)));
+            }
+        }
+    }
+    (0..meshes.len()).map(|i| {
+        if decays.get(meshes[i].texture_info).copied().flatten().is_none() { None }
+        else { maxima[root(&mut parent, i)] }
+    }).collect()
+}
+
 /// UV normalization in ResolveBspSurfaceMaterials for face and patch elements.
 /// Triangle-soup elements are not adjusted by the recovered block.
 pub fn base_texture_uv(kind: i32, uv: [f32; 2], width: u32, height: u32) -> Option<[f32; 2]> {
@@ -421,6 +466,43 @@ mod tests {
     fn scripted_identity_color_does_not_tint_or_weaken_mask() {
         assert_eq!(preview_wall_color([17, 40, 80, 3], true), [255; 4]);
         assert_eq!(preview_wall_color([17, 40, 80, 3], false), [17, 40, 80, 3]);
+    }
+
+    #[test]
+    fn lightflow_maxima_follow_connected_matching_effectors() {
+        let info = |name: &[u8]| TextureInfo { vectors: [[0.0; 4]; 2], flags: 0, source_word_24: 0, name: name.to_vec() };
+        let mesh = |texture_info, zs: &[f32]| SurfaceMesh {
+            texture_info, kind: 1, lightmap: -1,
+            vertices: zs.iter().map(|&z| Vertex { position: [0.0, 0.0, z], texture_uv: [0.0; 2],
+                lightmap_uv: [0.0; 2], normal: [0.0; 3], color: [255; 4] }).collect(),
+            indices: vec![],
+        };
+        let meshes = vec![mesh(0, &[0.0, 5.0]), mesh(1, &[5.0, 10.0]), mesh(0, &[20.0]),
+            mesh(2, &[5.0, 30.0]), mesh(3, &[5.0, 40.0])];
+        let infos = vec![info(b"Flow"), info(b"FLOW"), info(b"Other"), info(b"Flow")];
+        let decay = Some(super::super::resource::VertDecay { top: 200, bottom: 0, height: 10 });
+        assert_eq!(lightflow_mesh_maxima(&meshes, &infos, &[decay, decay, decay, None]),
+            vec![Some(10.0), Some(10.0), Some(20.0), Some(30.0), None]);
+    }
+
+    #[test]
+    fn enter_lightflow_meshes_have_connected_fade_maxima_when_available() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = std::path::Path::new(&data);
+        let geometry = Geometry::parse(&std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
+        let scripts = super::super::effector::EffectorScriptIndex::scan_directory(data).unwrap();
+        let decays: Vec<_> = geometry.texture_info.iter().map(|info| {
+            std::str::from_utf8(&info.name).ok().and_then(|name| scripts.get(name))
+                .and_then(super::super::resource::lightflow_wall_preview).map(|(_, decay)| decay)
+        }).collect();
+        let meshes: Vec<_> = (0..geometry.surfaces.len()).filter_map(|i| geometry.surface_mesh(i, 2).unwrap()).collect();
+        let maxima = lightflow_mesh_maxima(&meshes, &geometry.texture_info, &decays);
+        let faded = meshes.iter().zip(maxima).filter(|(mesh, max)| {
+            let Some(decay) = decays.get(mesh.texture_info).copied().flatten() else { return false; };
+            let Some(max) = *max else { return false; };
+            mesh.vertices.iter().any(|v| super::super::resource::vert_decay_alpha(decay, max, v.position[2]) == Some(decay.bottom))
+        }).count();
+        assert!(faded > 0);
     }
 
     #[test]

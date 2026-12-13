@@ -538,7 +538,8 @@ impl WindowContext {
     pub unsafe fn draw_slv_preview(&mut self, screen_h: i32, vp: [i32; 4],
         fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3], render_time: f32,
         meshes: &[shine_launcher::renderer::formats::slv_geometry::SurfaceMesh],
-        materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool, bool)>, bool, bool, Option<f32>)>], invisible: &[bool], animated: &[bool], additive: &[Option<shine_launcher::renderer::formats::resource::FallbackWallBlend>], lightmaps: &[u32]) -> Result<(), String>
+        materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool, bool)>, bool, bool, Option<f32>)>], invisible: &[bool], animated: &[bool], additive: &[Option<shine_launcher::renderer::formats::resource::FallbackWallBlend>],
+        lightflow: &[Option<shine_launcher::renderer::formats::resource::VertDecay>], lightflow_maxima: &[Option<f32>], lightmaps: &[u32]) -> Result<(), String>
     {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -796,7 +797,7 @@ impl WindowContext {
         (gl.ui.blend_func)(0x0302, 0x0303); // restore alpha blending for glass
         // Approximate back-to-front ordering by surface center. Intersecting
         // or very large translucent surfaces still require proper sorting.
-        let mut transparent = meshes.iter().filter_map(|mesh| {
+        let mut transparent = meshes.iter().enumerate().filter_map(|(mesh_index, mesh)| {
             if invisible.get(mesh.texture_info).copied().unwrap_or(false) { return None; }
             let (texture, w, h, _, _, _, _, Some(alpha)) = materials.get(mesh.texture_info).copied().flatten()? else { return None; };
             if mesh.vertices.is_empty() { return None; }
@@ -809,17 +810,23 @@ impl WindowContext {
                 delta * delta
             }).sum::<f64>();
             if !distance.is_finite() { return None; }
-            Some((distance, mesh, texture, w, h, alpha))
+            let decay = lightflow.get(mesh.texture_info).copied().flatten()
+                .zip(lightflow_maxima.get(mesh_index).copied().flatten());
+            Some((distance, mesh, texture, w, h, alpha, decay))
         }).collect::<Vec<_>>();
         transparent.sort_by(|a, b| b.0.total_cmp(&a.0));
         depth_func(0x0203); // LEQUAL against opaque depth
-        for (_, mesh, texture, w, h, alpha) in transparent {
+        for (_, mesh, texture, w, h, alpha, decay) in transparent {
             (gl.ui.enable)(0x0de1);
             (gl.ui.bind)(0x0de1, texture);
             (gl.ui.color)(255, 255, 255, (alpha * 255.0).round() as u8);
             (gl.ui.begin)(4);
             for &i in &mesh.indices {
                 let v = &mesh.vertices[i as usize];
+                if let Some((decay, max_z)) = decay {
+                    let alpha = shine_launcher::renderer::formats::resource::vert_decay_alpha(decay, max_z, v.position[2]).unwrap_or(0);
+                    (gl.ui.color)(255, 255, 255, alpha);
+                }
                 let uv = shine_launcher::renderer::formats::slv_geometry::base_texture_uv(
                     mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                 texcoord(uv[0], uv[1]);

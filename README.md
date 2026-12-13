@@ -184,6 +184,9 @@ texture and coarse blend fallback as ShineNative, skipping special `$` maps.
 Missing environment overlays are omitted instead of hiding the base texture.
 This does not implement reflections or general script evaluation; fallback
 blending, lighting, and Win32 appearance remain unverified in-game.
+Recognized light-flow walls also use a vertical alpha fade in Win32. Connected
+surfaces with the same effector share an estimated maximum height; unlike the
+native approximation, this grouping does not distinguish moving brushes.
 The exact zero-alpha `T00/CLIP` script is omitted from the preview instead of
 being drawn as an opaque fallback; portal and original depth behavior remain
 unimplemented.
