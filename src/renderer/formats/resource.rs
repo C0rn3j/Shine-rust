@@ -53,6 +53,47 @@ pub fn direct_wall_texture_name(name: &[u8], flags: u32, has_script: bool) -> Op
     normalize_archive_texture_name(name)
 }
 
+/// Approximate unknown scripts using their first ordinary map and a coarse blend.
+/// This does not evaluate layers, modifiers, reflections, or procedural effects.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum FallbackWallBlend {
+    Opaque,
+    Alpha(f32),
+    Additive,
+    AdditiveAlpha,
+}
+
+pub fn fallback_wall_script_texture(tokens: &[String]) -> Option<(Vec<u8>, FallbackWallBlend)> {
+    let mut name = None;
+    let mut blend = FallbackWallBlend::Opaque;
+    let mut i = 0;
+    while i < tokens.len() {
+        if tokens[i].eq_ignore_ascii_case("map") && tokens.get(i + 1).is_some_and(|t| t == "=") {
+            if let Some(value) = tokens.get(i + 2) {
+                if name.is_none() && !value.starts_with('$') { name = Some(value.as_str()); }
+                i += 3;
+                continue;
+            }
+        }
+        if tokens[i].eq_ignore_ascii_case("blend") {
+            if let Some(spec) = tokens.get(i + 1) {
+                let lower = spec.to_ascii_lowercase();
+                if lower.split_whitespace().eq(["one", "one"]) {
+                    blend = FallbackWallBlend::Additive;
+                } else if lower.split_whitespace().eq(["src_alpha", "one"]) {
+                    blend = FallbackWallBlend::AdditiveAlpha;
+                } else if lower.contains("one_minus_src_alpha") {
+                    blend = FallbackWallBlend::Alpha(0.75);
+                }
+                i += 2;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    Some((normalize_archive_texture_name(name?.as_bytes())?, blend))
+}
+
 /// Exact invisible clip effect observed in the extracted enter map. The
 /// preview omits its geometry rather than drawing a solid fallback. This does
 /// not implement portal-specific blending or claim original depth behavior.
@@ -838,6 +879,18 @@ mod tests {
         assert_eq!(direct_wall_texture_name(b"T00/wall", 4, false), None);
         assert_eq!(direct_wall_texture_name(b"T00/wall", 0, true), None);
         assert_eq!(direct_wall_texture_name(b"../wall", 0, false), None);
+    }
+
+    #[test]
+    fn fallback_wall_skips_special_maps_and_preserves_coarse_blends() {
+        let tokens = |blend: &str| ["map", "=", "$reflection", "map", "=", "T07\\glass.tga", "blend", blend]
+            .into_iter().map(str::to_string).collect::<Vec<_>>();
+        assert_eq!(fallback_wall_script_texture(&tokens("SRC_ALPHA ONE_MINUS_SRC_ALPHA")),
+            Some((b"T07/glass".to_vec(), FallbackWallBlend::Alpha(0.75))));
+        assert_eq!(fallback_wall_script_texture(&tokens("ONE ONE")).unwrap().1, FallbackWallBlend::Additive);
+        assert_eq!(fallback_wall_script_texture(&tokens("SRC_ALPHA ONE")).unwrap().1, FallbackWallBlend::AdditiveAlpha);
+        assert_eq!(fallback_wall_script_texture(&["map".into(), "=".into(), "$reflection".into()]), None);
+        assert_eq!(fallback_wall_script_texture(&["map".into(), "=".into(), "../bad".into()]), None);
     }
 
     #[test]

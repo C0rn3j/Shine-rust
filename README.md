@@ -179,6 +179,11 @@ actual portal rendering is still unsupported.
 Accepted scripted base layers use white identity color instead of tinting their
 diffuse textures by SLV vertex colors; direct-image fallback color remains an
 approximation.
+Unrecognized Win32 wall scripts now use the same approximate first ordinary
+texture and coarse blend fallback as ShineNative, skipping special `$` maps.
+Missing environment overlays are omitted instead of hiding the base texture.
+This does not implement reflections or general script evaluation; fallback
+blending, lighting, and Win32 appearance remain unverified in-game.
 The exact zero-alpha `T00/CLIP` script is omitted from the preview instead of
 being drawn as an opaque fallback; portal and original depth behavior remain
 unimplemented.

@@ -2083,7 +2083,7 @@ struct OwnedRendererModel {
     slv_material_handles: Vec<Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool, bool)>, bool, bool, Option<f32>)>>,
     slv_invisible_materials: Vec<bool>,
     slv_sequences: Vec<Option<(Vec<(u32, i32, i32)>, f32)>>,
-    slv_additive: Vec<bool>,
+    slv_additive: Vec<Option<shine_launcher::renderer::formats::resource::FallbackWallBlend>>,
     slv_material_upload_attempted: bool,
     published_address: u32,
     _inline_storage: Option<Box<[u32; 0x13c / 4]>>,
@@ -5128,16 +5128,19 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let mut resolved = std::collections::HashMap::<Vec<u8>, Option<(u32, i32, i32)>>::new();
                                     let mut omitted_flares = 0usize;
                                     let mut frozen_sequences = 0usize;
+                                    let mut fallback_scripts = 0usize;
+                                    let mut missing_overlays = 0usize;
                                     for info in &geometry.texture_info {
                                         let script = std::str::from_utf8(&info.name).ok().and_then(|name| scripts.get(name));
                                         let additive_sequence = if info.flags & 4 == 0 {
                                             script.and_then(shine_launcher::renderer::formats::resource::additive_wall_sequence)
                                         } else { None };
-                                        additive.push(additive_sequence.is_some());
+                                        let mut additive_blend = additive_sequence.as_ref().map(|_| shine_launcher::renderer::formats::resource::FallbackWallBlend::Additive);
                                         let is_invisible = info.flags & 4 == 0 && script.is_some_and(
                                             shine_launcher::renderer::formats::resource::invisible_clip_wall_script);
                                         invisible.push(is_invisible);
                                         if is_invisible {
+                                            additive.push(None);
                                             handles.push(None);
                                             sequences.push(None);
                                             continue;
@@ -5161,10 +5164,26 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                     .or_else(|| additive_sequence.as_ref().map(|(frames, _)| {
                                                         (shine_launcher::renderer::formats::resource::WallScriptTexture { name: frames[0].clone(), use_lightmap: false }, None, false, None)
                                                     }))
+                                                    .or_else(|| shine_launcher::renderer::formats::resource::fallback_wall_script_texture(script)
+                                                        .map(|(name, blend)| {
+                                                            fallback_scripts += 1;
+                                                            use shine_launcher::renderer::formats::resource::FallbackWallBlend;
+                                                            let alpha = match blend {
+                                                                FallbackWallBlend::Alpha(alpha) => Some(alpha),
+                                                                FallbackWallBlend::Additive | FallbackWallBlend::AdditiveAlpha => {
+                                                                    additive_blend = Some(blend);
+                                                                    None
+                                                                }
+                                                                FallbackWallBlend::Opaque => None,
+                                                            };
+                                                            let use_lightmap = blend == FallbackWallBlend::Opaque;
+                                                            (shine_launcher::renderer::formats::resource::WallScriptTexture { name, use_lightmap }, None, false, alpha)
+                                                        }))
                                             } else {
                                                 shine_launcher::renderer::formats::resource::direct_wall_texture_name(&info.name, info.flags, false)
                                                     .map(|name| (shine_launcher::renderer::formats::resource::WallScriptTexture { name, use_lightmap: true }, None, false, None))
                                             };
+                                        additive.push(additive_blend);
                                         let Some((material, overlay, cutout, alpha)) = material else {
                                             handles.push(None);
                                             sequences.push(None);
@@ -5193,16 +5212,16 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         let extra = match overlay {
                                             Some(overlay) => match load(&overlay.name) {
                                                 Some((id, _, _)) => Some(Some((id, overlay.alpha, overlay.scale, overlay.additive, overlay.lighting_n04_turbulence))),
-                                                None => None,
+                                                None => { missing_overlays += 1; Some(None) },
                                             },
                                             None => Some(None),
                                         };
                                         handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout, script.is_some(), alpha)));
                                     }
-                                    Ok::<_, String>((handles, invisible, sequences, additive, omitted_flares, frozen_sequences))
+                                    Ok::<_, String>((handles, invisible, sequences, additive, omitted_flares, frozen_sequences, fallback_scripts, missing_overlays))
                                 });
                                 match result {
-                                    Ok((handles, invisible, sequences, additive, omitted_flares, frozen_sequences)) => {
+                                    Ok((handles, invisible, sequences, additive, omitted_flares, frozen_sequences, fallback_scripts, missing_overlays)) => {
                                         log(&format!("Rust renderer: SLV wall textures {}/{} resolved; {} invisible clip records omitted; complex materials skipped",
                                             handles.iter().flatten().count(), handles.len(), invisible.iter().filter(|&&value| value).count()));
                                         if omitted_flares != 0 {
@@ -5210,6 +5229,9 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         }
                                         if frozen_sequences != 0 {
                                             log(&format!("Rust renderer: {frozen_sequences} sequence wall records recognized; {} have all frames loaded", sequences.iter().flatten().count()));
+                                        }
+                                        if fallback_scripts != 0 || missing_overlays != 0 {
+                                            log(&format!("Rust renderer: {fallback_scripts} wall scripts use approximate base-texture fallback; {missing_overlays} missing overlays omitted"));
                                         }
                                         model.slv_material_handles = handles;
                                         model.slv_invisible_materials = invisible;

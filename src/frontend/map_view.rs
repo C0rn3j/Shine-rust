@@ -12,7 +12,7 @@ use crate::renderer::formats::resource::{
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
     flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, normalize_archive_texture_name,
     translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, wall_sequence_frame,
-    wall_texture_sequence, VertDecay,
+    wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend, VertDecay,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -1423,38 +1423,13 @@ fn parse_map_triggers(
 }
 
 fn fallback_script_texture(tokens: &[String]) -> Option<(Vec<u8>, SurfaceBlend)> {
-    let mut map_name: Option<&str> = None;
-    let mut blend_mode = SurfaceBlend::Opaque;
-    let mut i = 0;
-    while i < tokens.len() {
-        let tok = tokens[i].as_str();
-        if tok.eq_ignore_ascii_case("map") && tokens.get(i + 1).is_some_and(|t| t == "=") {
-            if let Some(name) = tokens.get(i + 2) {
-                if map_name.is_none() && !name.starts_with('$') {
-                    map_name = Some(name.as_str());
-                }
-                i += 3;
-                continue;
-            }
-        }
-        if tok.eq_ignore_ascii_case("blend") {
-            if let Some(spec) = tokens.get(i + 1) {
-                let lower = spec.to_ascii_lowercase();
-                if lower.split_whitespace().eq(["one", "one"]) {
-                    blend_mode = SurfaceBlend::Additive;
-                } else if lower.split_whitespace().eq(["src_alpha", "one"]) {
-                    blend_mode = SurfaceBlend::AdditiveAlpha;
-                } else if lower.contains("one_minus_src_alpha") {
-                    blend_mode = SurfaceBlend::Alpha(0.75);
-                }
-                i += 2;
-                continue;
-            }
-        }
-        i += 1;
-    }
-    let name = map_name?;
-    normalize_archive_texture_name(name.as_bytes()).map(|tex| (tex, blend_mode))
+    let (name, blend) = fallback_wall_script_texture(tokens)?;
+    Some((name, match blend {
+        FallbackWallBlend::Opaque => SurfaceBlend::Opaque,
+        FallbackWallBlend::Alpha(alpha) => SurfaceBlend::Alpha(alpha),
+        FallbackWallBlend::Additive => SurfaceBlend::Additive,
+        FallbackWallBlend::AdditiveAlpha => SurfaceBlend::AdditiveAlpha,
+    }))
 }
 
 // Only this exact script receives the lava preview, not unknown modifiers.
