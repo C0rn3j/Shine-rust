@@ -514,6 +514,32 @@ pub fn single_weapon_preview_slot(slots: &[PoseSlot]) -> Result<&PoseSlot, &'sta
     }
 }
 
+/// Supported ordered rigid layers; the first occupied slot is always base.
+pub fn validate_weapon_preview_slots(slots: &[PoseSlot]) -> Result<(), &'static str> {
+    if slots.is_empty() { return Err("no action slots"); }
+    if slots.len() > 4 { return Err("too many action slots"); }
+    if slots.iter().skip(1).any(|s| !matches!(s.blend_mode, 0 | 1 | 7)) {
+        return Err("unsupported weapon blend");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn weapon_preview_accepts_only_supported_later_layers() {
+    let slot = PoseSlot { action_index: 0, frame: 1, next_frame: 2, flags: 8,
+        blend_mode: 99, fraction: 0.5, first: 0, last: 2 };
+    assert_eq!(validate_weapon_preview_slots(&[]), Err("no action slots"));
+    assert!(validate_weapon_preview_slots(&[slot]).is_ok());
+    for mode in [0, 1, 7] {
+        assert!(validate_weapon_preview_slots(&[slot, PoseSlot { blend_mode: mode, ..slot }]).is_ok());
+    }
+    for mode in [5, 6, 99] {
+        assert_eq!(validate_weapon_preview_slots(&[slot, PoseSlot { blend_mode: mode, ..slot }]), Err("unsupported weapon blend"));
+    }
+    assert_eq!(validate_weapon_preview_slots(&[slot; 5]), Err("too many action slots"));
+}
+
 #[cfg(test)]
 #[test]
 fn single_weapon_slot_uses_base_pose_regardless_of_blend_flags() {

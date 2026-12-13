@@ -55,8 +55,7 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   also mutates earlier slots. For these three blend flags and no duplicate-reuse
   bit, an automatic weapon start selects the first inactive slot, uses base
   mode for slot 1, and fails if all four are active. Other automatic selection
-  cases retain prior bridge behavior. Multiple gun slots still fall back to a
-  static pose.
+  cases retain prior bridge behavior.
 * The extracted `models/elektra/elektra.txt` names `Elektra`, and that folder
   has `elektra.sms` but no `.sma`. The bridge now falls back to a same-basename
   sibling SMS for first-person weapons when SMA actions are unavailable. A
@@ -73,8 +72,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   in order, and `BlendSmdBoneKeyFrames` (`0x2001ddf0`) forces the first
   applied slot to base mode. The gun preview therefore no longer rejects a
   single slot merely because its blend mode or blend flags are nonzero.
-  Multiple weapon slots remain unsupported; slot selection, clock behavior,
-  per-bone visibility and in-game appearance are not verified.
+  Multiple weapon slots now use the existing bounded rigid layer evaluator for
+  later modes 0, 1 and 7, in slot order; other modes and zero-length mode-7
+  ranges still fall back to the static pose. Portable tests exercise those
+  modes with extracted gun assets, but no observed game call sequence is
+  claimed. Slot selection, clock behavior, per-bone visibility and in-game
+  appearance are not verified.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
   completion dispatch until after stepping slots and rechecks the ID, active,
@@ -141,7 +144,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 360 library tests, the native launch test, and 11 progress-report
+Latest run: 361 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

@@ -721,6 +721,16 @@ mod tests {
                 let slot = super::super::sma::single_weapon_preview_slot(&slots).unwrap();
                 assert_eq!(render(slot.frame, slot.next_frame, slot.fraction), middle, "{weapon}");
             }
+            let base = slots[0];
+            let layer = super::super::sma::PoseSlot { frame: 10, next_frame: 11,
+                first: 0, last: 20, blend_mode: 1, ..base };
+            let layered = skeleton.layered_rigid_vertices(source, &actions, &[base, layer], false)
+                .unwrap_or_else(|e| panic!("{weapon}: layered mode 1: {e}"));
+            assert_ne!(layered, middle, "{weapon}: additive layer made no difference");
+            let transition = super::super::sma::PoseSlot { blend_mode: 7, ..layer };
+            let blended = skeleton.layered_rigid_vertices(source, &actions, &[base, transition], false)
+                .unwrap_or_else(|e| panic!("{weapon}: layered mode 7: {e}"));
+            assert!(layered.iter().chain(&blended).flatten().all(|v| v.is_finite()), "{weapon}");
             assert_eq!(first.len(), source.len(), "{weapon}");
             assert!(first.iter().chain(&middle).flatten().all(|v| v.is_finite()), "{weapon}");
             assert_ne!(first, middle, "{weapon}: unchanged sampled poses");

@@ -5340,6 +5340,12 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let state = std::slice::from_raw_parts(entity.add(0x19c), 0x114);
                                     let result = shine_launcher::renderer::formats::sma::parse_pose_slots_at(state, model.sma_actions.len(), Some(render_time))
                                         .and_then(|slots| {
+                                            if pass == 1 && slots.len() >= 2 {
+                                                shine_launcher::renderer::formats::sma::validate_weapon_preview_slots(&slots)?;
+                                                let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
+                                                let vertices = smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?;
+                                                return skeleton.layered_rigid_vertices(vertices, &model.sma_actions, &slots, false);
+                                            }
                                             if pass == 0 && slots.len() >= 2 && slots.iter().skip(1).all(|slot| {
                                                 model.sma_actions.get(slot.action_index).is_some_and(|a|
                                                     (slot.blend_mode == 1 && shine_launcher::renderer::formats::sma::is_player_standing_weapon_action(&a.name))
