@@ -2057,6 +2057,8 @@ thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
     static RUST_WEAPON_ACTIONS: std::cell::RefCell<std::collections::HashMap<(u32, usize), WeaponAction>> =
         std::cell::RefCell::new(std::collections::HashMap::new());
+    static RUST_ACTION_UPDATE_GATE: shine_launcher::renderer::formats::sma::ActionUpdateGate =
+        shine_launcher::renderer::formats::sma::ActionUpdateGate::default();
 }
 
 static mut RUST_MODEL_TABLE: [u32; 1024] = [0; 1024];
@@ -2303,6 +2305,15 @@ unsafe fn update_model_actions(
     }
     let now = f32::from_bits(a3);
     if a1 == 0 || a2 == 0 || !now.is_finite() { return 0; }
+    let Some(_permit) = RUST_ACTION_UPDATE_GATE.with(|gate| gate.enter(a1)) else {
+        // A callback reentered this state. Do not advance it or publish a pose;
+        // report the currently published active count without mutating slots.
+        let slots = std::array::from_fn(|index| {
+            let base = (a1 as *const u8).add(0x14 + index * 0x40);
+            (ptr::read_unaligned(base.cast::<u32>()), ptr::read_unaligned(base.add(12).cast::<u32>()))
+        });
+        return shine_launcher::renderer::formats::sma::aggregate_action_slots(slots).1;
+    };
     if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
         static WEAPON_UPDATES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let is_weapon = RUST_OWNED_MODELS.with(|models| models.borrow().iter().any(|m|

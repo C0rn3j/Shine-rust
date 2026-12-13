@@ -90,9 +90,13 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   the final pose. Intermediate clock steps are now kept private and published
   after completion callbacks; terminal frame indices are written before the
   terminal callback, as in the DLL. The deferred save checks slot ID, mutation
-  flag, and bridge generation to avoid overwriting replacements. A nested
-  update of the same generation can still make a deferred pose stale; full
-  original track serialization and reentrant behavior remain unverified. It
+  flag, and bridge generation to avoid overwriting replacements. A conservative
+  per-thread guard rejects a nested update of the same state and returns its
+  published active count, preventing that update from invalidating pending
+  saves. It does not defer the nested request; updates to other states and
+  callback replacements remain allowed. This is a bridge safety policy, not
+  established DLL behavior. Full original track serialization and reentrant
+  behavior remain unverified. It
   does not model single-frame duplicate dispatch or the mode-6/7 single-frame
   hold.
 * On a newly started bridge action, the first update now respects the
@@ -107,7 +111,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 352 library tests, the native launch test, and 11 progress-report
+Latest run: 353 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

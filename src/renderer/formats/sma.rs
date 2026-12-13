@@ -82,6 +82,43 @@ pub fn initial_event_needed(flags: u32) -> bool { flags & 0x4000_0000 == 0 }
 
 pub fn initial_event_dispatched_flags(flags: u32) -> u32 { flags | 0x4000_0000 }
 
+/// Conservative bridge-only guard: a nested update of the same state is
+/// rejected while updates of other states remain possible.
+#[derive(Clone, Default)]
+pub struct ActionUpdateGate(std::rc::Rc<std::cell::RefCell<std::collections::HashSet<u32>>>);
+
+pub struct ActionUpdatePermit {
+    gate: ActionUpdateGate,
+    state: u32,
+}
+
+impl ActionUpdateGate {
+    pub fn enter(&self, state: u32) -> Option<ActionUpdatePermit> {
+        if !self.0.borrow_mut().insert(state) { return None; }
+        Some(ActionUpdatePermit { gate: self.clone(), state })
+    }
+}
+
+impl Drop for ActionUpdatePermit {
+    fn drop(&mut self) {
+        self.gate.0.borrow_mut().remove(&self.state);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn action_update_gate_rejects_same_state_and_releases_permit() {
+    let gate = ActionUpdateGate::default();
+    let outer = gate.enter(1).unwrap();
+    assert!(gate.enter(1).is_none());
+    let other = gate.enter(2).unwrap();
+    assert!(gate.enter(2).is_none());
+    drop(other);
+    assert!(gate.enter(2).is_some());
+    drop(outer);
+    assert!(gate.enter(1).is_some());
+}
+
 /// A deferred bridge pose must not overwrite a callback-mutated or replaced
 /// slot. `expected_generation == None` represents an already-finished clock.
 pub fn deferred_pose_save_allowed(
