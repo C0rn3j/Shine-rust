@@ -10,6 +10,7 @@ pub mod formats;
 pub mod frame;
 pub mod gl_extensions;
 pub mod lava;
+pub mod projection;
 
 /// Default-on experimental switch: unset or exactly "1" enables it.
 /// Other explicit values, including "0", disable it.

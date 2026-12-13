@@ -260,7 +260,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 391 library tests, the native launch test, and 11 progress-report
+Latest run: 393 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

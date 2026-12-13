@@ -574,15 +574,12 @@ impl WindowContext {
         let call_list: unsafe extern "system" fn(u32) = std::mem::transmute(symbol(b"glCallList\0")?);
         let delete_lists: unsafe extern "system" fn(u32, i32) = std::mem::transmute(symbol(b"glDeleteLists\0")?);
         let get_error: unsafe extern "system" fn() -> u32 = std::mem::transmute(symbol(b"glGetError\0")?);
-        let fy = if fov_y > 1.0 && fov_y < 179.0 { fov_y as f64 } else { 60.0 };
-        let fx = if fov_x > 1.0 && fov_x < 179.0 { fov_x as f64 } else { 60.0 };
-        let x = (fx.to_radians() * 0.5).tan();
-        let y = (fy.to_radians() * 0.5).tan();
+        let [left, right, bottom, top, near, far] = shine_launcher::renderer::projection::world_frustum(fov_x, fov_y);
         (gl.viewport)(vp[0], (screen_h - vp[1] - vp[3]).max(0), vp[2], vp[3]);
         (gl.scissor)(vp[0], (screen_h - vp[1] - vp[3]).max(0), vp[2], vp[3]);
         (gl.matrix_mode)(0x1701);
         (gl.load_identity)();
-        frustum(-x, x, -y, y, 1.0, 16384.0);
+        frustum(left, right, bottom, top, near, far);
         (gl.matrix_mode)(0x1700);
         (gl.load_identity)();
         rotate(-90.0, 1.0, 0.0, 0.0);
@@ -889,13 +886,8 @@ impl WindowContext {
         (gl.scissor)(vp[0], vp_y, vp[2], vp[3]);
         (gl.matrix_mode)(0x1701); // GL_PROJECTION
         (gl.load_identity)();
-        let z_near = 1.0f64;
-        let z_far = 4096.0f64;
-        let fx = if fov_x > 1.0 && fov_x < 179.0 { fov_x as f64 } else { 60.0 };
-        let fy = if fov_y > 1.0 && fov_y < 179.0 { fov_y as f64 } else { fx * (vp[3] as f64 / vp[2].max(1) as f64) };
-        let half_w = z_near * (fx.to_radians() * 0.5).tan();
-        let half_h = z_near * (fy.to_radians() * 0.5).tan();
-        frustum(-half_w, half_w, -half_h, half_h, z_near, z_far);
+        let [left, right, bottom, top, near, far] = shine_launcher::renderer::projection::world_frustum(fov_x, fov_y);
+        frustum(left, right, bottom, top, near, far);
 
         (gl.matrix_mode)(0x1700); // GL_MODELVIEW
         (gl.load_identity)();
