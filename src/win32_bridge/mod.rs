@@ -2387,14 +2387,15 @@ unsafe fn update_model_actions(
                 let last = ptr::read_unaligned(base.add(0x14).cast::<u32>());
                 let mode = ptr::read_unaligned(base.add(0x3c).cast::<u32>());
                 let start = ptr::read_unaligned(base.add(0x24).cast::<f32>());
-                let hold = action.loop_range.is_none()
-                    && shine_launcher::renderer::formats::sma::single_frame_transition_hold(
-                        first, last, mode, published_frame_time, start, now);
+                let loop_range = shine_launcher::renderer::formats::sma::effective_single_frame_loop(
+                    first, last, mode, action.loop_range);
+                let hold = shine_launcher::renderer::formats::sma::single_frame_transition_hold(
+                    first, last, mode, published_frame_time, start, now);
                 let step = action.clock.advance_one_holding_single(now, hold).ok()?;
                 action.initial_step = false;
                 let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
                 let needs_initial_event = initial_step && shine_launcher::renderer::formats::sma::initial_event_needed(flags);
-                let single = first == last && action.loop_range.is_none();
+                let single = first == last && loop_range.is_none();
                 let batches = if single {
                     shine_launcher::renderer::formats::sma::single_frame_event_batches(first, needs_initial_event, &action.events)
                 } else {
@@ -2403,8 +2404,8 @@ unsafe fn update_model_actions(
                     }]
                 };
                 let pose = shine_launcher::renderer::formats::sma::terminal_pose_state(
-                    before_pose, action.clock.pose_state(now)?, step.completed, action.loop_range.is_some());
-                Some((action.generation, step.completed, batches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event, single))
+                    before_pose, action.clock.pose_state(now)?, step.completed, loop_range.is_some());
+                Some((action.generation, step.completed, batches, action.events.clone(), action.completion, loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event, single))
             });
             let Some((generation, completed, batches, events, completion, loop_range, frame_time, last_frame, pose, needs_initial_event, single)) = update else { break; };
             if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {

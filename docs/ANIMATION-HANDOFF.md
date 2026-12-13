@@ -94,12 +94,13 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   after initial dispatch it holds at an intermediate key, but still completes
   when the next key is the non-looping terminal key. This follows the static
   forward/reverse branches; zero-duration loops and callback behavior remain
-  unverified. For non-looping single-frame modes 6/7, the clock now holds
-  completion until the DLL's transition factor reaches 1. Non-looping
-  single-frame actions now dispatch their frame events on each update, including
+  unverified. Single-frame modes 6/7 hold completion until the DLL's transition
+  factor reaches 1, then finish without re-entering the loop range even if the
+  loop flag is set. Those transitions and non-looping single-frame actions
+  dispatch their frame events on each update, including
   the initial duplicate when the initial marker is clear; the marker is set
   between those batches. Each callback uses the existing replacement and slot
-  mutation guards. Looping single-frame cases remain incomplete.
+  mutation guards. Other looping single-frame cases remain incomplete.
   Callback-triggered starts, original loop timing and runtime
   equivalence remain unverified.
 * Completion callbacks compare all 64 published slot bytes before and after
@@ -167,7 +168,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 368 library tests, the native launch test, and 11 progress-report
+Latest run: 369 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

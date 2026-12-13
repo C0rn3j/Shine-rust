@@ -82,7 +82,7 @@ pub fn initial_event_needed(flags: u32) -> bool { flags & 0x4000_0000 == 0 }
 
 pub fn initial_event_dispatched_flags(flags: u32) -> u32 { flags | 0x4000_0000 }
 
-/// Non-looping single-frame modes 6/7 remain active until their transition
+/// Single-frame modes 6/7 remain active until their transition
 /// factor reaches one. Invalid timing is held conservatively.
 pub fn single_frame_transition_hold(first: u32, last: u32, mode: u32,
     duration: f32, start: f32, now: f32) -> bool
@@ -90,6 +90,31 @@ pub fn single_frame_transition_hold(first: u32, last: u32, mode: u32,
     if first != last || !matches!(mode, 6 | 7) { return false; }
     let factor = duration * 30.30303 * (now - start);
     !factor.is_finite() || factor < 1.0
+}
+
+/// Single-frame modes 6/7 finish the transition instead of entering the
+/// secondary range, even when the action has a loop flag.
+pub fn effective_single_frame_loop(first: u32, last: u32, mode: u32, range: Option<(u32, u32)>)
+    -> Option<(u32, u32)>
+{
+    if first == last && matches!(mode, 6 | 7) { None } else { range }
+}
+
+#[cfg(test)]
+#[test]
+fn single_frame_transition_finishes_even_with_loop_range() {
+    for mode in [6, 7] {
+        assert_eq!(effective_single_frame_loop(4, 4, mode, Some((1, 5))), None);
+        assert_eq!(effective_single_frame_loop(4, 5, mode, Some((1, 5))), Some((1, 5)));
+        let mut clock = ForwardClock::new(4, 4, 1., 0.033).unwrap();
+        for (now, complete) in [(1., false), (1.5, false), (2.1, true)] {
+            let hold = single_frame_transition_hold(4, 4, mode, 0.033, 1., now);
+            assert_eq!(clock.advance_one_holding_single(now, hold).unwrap().completed, complete);
+            assert_eq!(effective_single_frame_loop(4, 4, mode, Some((1, 5))), None);
+        }
+    }
+    assert_eq!(effective_single_frame_loop(4, 4, 1, Some((1, 5))), Some((1, 5)));
+    assert_eq!(effective_single_frame_loop(4, 4, 6, None), None);
 }
 
 #[cfg(test)]
