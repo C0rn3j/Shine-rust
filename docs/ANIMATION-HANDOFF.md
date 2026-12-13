@@ -100,7 +100,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   dispatch their frame events on each update, including
   the initial duplicate when the initial marker is clear; the marker is set
   between those batches. Each callback uses the existing replacement and slot
-  mutation guards. Other looping single-frame cases remain incomplete.
+  mutation guards. For slot 1, an ordinary single-frame loop with positive
+  duration and a secondary range consistent with the direction flag now
+  dispatches the current frame before reinitializing the range, then dispatches
+  the loop-entry frame after publishing the new range and start time. Re-entry
+  uses the same callback mutation guards. Other looping single-frame cases,
+  root movement callbacks and original track-state effects remain incomplete.
   Callback-triggered starts, original loop timing and runtime
   equivalence remain unverified.
 * Completion callbacks compare all 64 published slot bytes before and after
@@ -168,7 +173,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 369 library tests, the native launch test, and 11 progress-report
+Latest run: 370 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

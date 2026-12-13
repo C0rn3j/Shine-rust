@@ -2395,19 +2395,28 @@ unsafe fn update_model_actions(
                 action.initial_step = false;
                 let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
                 let needs_initial_event = initial_step && shine_launcher::renderer::formats::sma::initial_event_needed(flags);
-                let single = first == last && loop_range.is_none();
-                let batches = if single {
+                let restart = if index == 0 && first == last && step.completed {
+                    loop_range.and_then(|range|
+                        shine_launcher::renderer::formats::sma::prepare_single_frame_loop_clock(
+                            range, flags & 0x2000_0000 != 0, now, published_frame_time).ok()
+                            .map(|clock| (range, clock)))
+                } else { None };
+                let single = first == last && (loop_range.is_none() || restart.is_some());
+                let mut batches = if single {
                     shine_launcher::renderer::formats::sma::single_frame_event_batches(first, needs_initial_event, &action.events)
                 } else {
                     vec![if initial_step && !needs_initial_event { Vec::new() } else {
                         shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events)
                     }]
                 };
+                if let Some(((loop_first, _), _)) = &restart {
+                    batches.push(shine_launcher::renderer::formats::sma::matching_events(&[*loop_first], &action.events));
+                }
                 let pose = shine_launcher::renderer::formats::sma::terminal_pose_state(
                     before_pose, action.clock.pose_state(now)?, step.completed, loop_range.is_some());
-                Some((action.generation, step.completed, batches, action.events.clone(), action.completion, loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event, single))
+                Some((action.generation, step.completed, batches, action.events.clone(), action.completion, loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event, single, restart))
             });
-            let Some((generation, completed, batches, events, completion, loop_range, frame_time, last_frame, pose, needs_initial_event, single)) = update else { break; };
+            let Some((generation, completed, batches, events, completion, loop_range, frame_time, last_frame, mut pose, needs_initial_event, single, mut restart)) = update else { break; };
             if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
                 static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                 if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 128 {
@@ -2425,7 +2434,23 @@ unsafe fn update_model_actions(
             }
             if event_flags != flags { ptr::write_unaligned(base.add(12).cast::<u32>(), event_flags); }
             let mut event_stopped = false;
+            let restart_batch = restart.as_ref().map(|_| batches.len() - 1);
+            let mut reentered = false;
             for (batch_index, matches) in batches.into_iter().enumerate() {
+              if restart_batch == Some(batch_index) {
+                  let Some(((first, last), clock)) = restart.take() else { break; };
+                  let Some(restart_pose) = clock.pose_state(now) else { event_stopped = true; break; };
+                  let slot = std::slice::from_raw_parts_mut(base, 0x40);
+                  shine_launcher::renderer::formats::sma::write_primary_range(slot, first, last).unwrap();
+                  ptr::write_unaligned(base.add(4).cast::<u32>(), restart_pose.0);
+                  ptr::write_unaligned(base.add(8).cast::<u32>(), restart_pose.1);
+                  ptr::write_unaligned(base.add(36).cast::<f32>(), now);
+                  RUST_WEAPON_ACTIONS.with(|actions| {
+                      if let Some(action) = actions.borrow_mut().get_mut(&key) { action.clock = clock; }
+                  });
+                  pose = restart_pose;
+                  reentered = true;
+              }
               for (_, event_index) in matches {
                 let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
                 if !still_current { event_stopped = true; break; }
@@ -2468,6 +2493,7 @@ unsafe fn update_model_actions(
             let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
             if !still_current { slot_save = None; break; }
             slot_save = Some((id, Some(generation), pose));
+            if reentered { break; }
             if completed {
                 if let Some((first, last)) = loop_range {
                     if let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(first, last, now, frame_time) {

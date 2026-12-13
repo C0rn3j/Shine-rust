@@ -1045,6 +1045,37 @@ pub fn single_frame_event_batches(frame: u32, needs_initial: bool, events: &[Fra
     if needs_initial { vec![matches.clone(), matches] } else { vec![matches] }
 }
 
+/// Prepare the root layer's single-frame loop re-entry. The DLL keeps the
+/// published direction flag, so only accept ranges consistent with it.
+/// Zero duration remains unsupported because a newly scheduled bridge clock
+/// requires a strictly increasing time.
+pub fn prepare_single_frame_loop_clock(
+    range: (u32, u32), reverse: bool, now: f32, duration: f32,
+) -> Result<ForwardClock, &'static str> {
+    let (first, last) = range;
+    if (reverse && first < last) || (!reverse && first > last) {
+        return Err("loop direction mismatch");
+    }
+    let mut clock = ForwardClock::new(first, last, now, duration)?;
+    clock.advance_one_holding_single(now, first == last)?;
+    Ok(clock)
+}
+
+#[cfg(test)]
+#[test]
+fn single_frame_loop_reentry_clock_consumes_entry_without_redelivery() {
+    for (range, reverse) in [((2, 4), false), ((4, 2), true), ((2, 2), false), ((2, 2), true)] {
+        let mut clock = prepare_single_frame_loop_clock(range, reverse, 10., 1.).unwrap();
+        assert_eq!(clock.pose_state(10.).unwrap().0, range.0);
+        let step = clock.advance_one(10.).unwrap();
+        assert!(step.frames.is_empty());
+        assert_eq!(step.completed, range.0 == range.1);
+    }
+    assert!(prepare_single_frame_loop_clock((4, 2), false, 10., 1.).is_err());
+    assert!(prepare_single_frame_loop_clock((2, 4), true, 10., 1.).is_err());
+    assert!(prepare_single_frame_loop_clock((2, 4), false, 10., 0.).is_err());
+}
+
 #[cfg(test)]
 #[test]
 fn single_frame_dispatch_batches_preserve_initial_and_event_order() {
