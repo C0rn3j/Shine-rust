@@ -750,6 +750,38 @@ mod tests {
     }
 
     #[test]
+    fn shipped_running_weapon_layers_sample_on_player_when_available() {
+        use super::super::{sma::PoseSlot, sms_animation::parse_player_actions, smd::SmdModelData};
+        let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let dir = std::path::Path::new(&data).join("models/players");
+        let model = SmdModelData::parse(&std::fs::read(dir.join("ron.smd")).unwrap()).unwrap();
+        let skeleton = model.skeleton.unwrap();
+        let actions = parse_player_actions(&std::fs::read_to_string(dir.join("PlayerAnim.sms")).unwrap()).unwrap();
+        let find = |name: &[u8]| actions.iter().position(|a| a.name.eq_ignore_ascii_case(name)).unwrap();
+        let slot = |action_index, frame, last, blend_mode| PoseSlot { action_index, frame,
+            next_frame: frame + 1, flags: 8, blend_mode, fraction: 0.5,
+            first: 0, last, mode6_progress: None };
+        let base = slot(find(b"running_legs"), 5, 20, 0);
+        for name in [b"running_pistol2".as_slice(), b"running_machinegun", b"running_shotgun2",
+                     b"running_glauncher", b"running_rifle", b"running_rlauncher", b"running_blaster", b"running_sonic"] {
+            let action = find(name);
+            let mut layer = slot(action, 5, 20, 1);
+            let first = skeleton.layered_rigid_vertices(&model.vertices, &actions, &[base, layer], true).unwrap();
+            layer.frame = 10;
+            layer.next_frame = 11;
+            let second = skeleton.layered_rigid_vertices(&model.vertices, &actions, &[base, layer], true).unwrap();
+            assert!(first.iter().chain(&second).flatten().all(|v| v.is_finite()));
+            assert_ne!(first, second, "{:?}", String::from_utf8_lossy(name));
+            layer.blend_mode = 7;
+            layer.first = if name.eq_ignore_ascii_case(b"running_pistol2") { 0 } else { 20 };
+            layer.last = if layer.first == 0 { 20 } else { 30 };
+            layer.frame = (layer.first + 1) as u16;
+            layer.next_frame = layer.frame + 1;
+            assert!(skeleton.layered_pose_matrices(&actions, &[base, layer], true).is_ok());
+        }
+    }
+
+    #[test]
     fn attachment_selection_rejects_missing_or_invalid_inputs() {
         let identity = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.];
         assert_eq!(attachment_matrix(0, 0, 1, 2, &[identity]), None);

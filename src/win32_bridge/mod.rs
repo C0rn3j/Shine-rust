@@ -2175,7 +2175,8 @@ unsafe fn start_weapon_action(
     if player_experiment && !shine_launcher::renderer::formats::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
         && !(shine_launcher::renderer::formats::sma::supported_player_transition(a3, a4, a5, a6, a7, a8, a11)
             && (a3 != 0x241 || name.eq_ignore_ascii_case(b"running_legs")))
-        && !shine_launcher::renderer::formats::sma::supported_player_standing_layer(&name, a3, a4, a5, a6, a7, a8, a11) {
+        && !shine_launcher::renderer::formats::sma::supported_player_standing_layer(&name, a3, a4, a5, a6, a7, a8, a11)
+        && !shine_launcher::renderer::formats::sma::supported_player_running_weapon_layer(&name, a3, a4, a5, a6, a7, a8, a11) {
         // A replacement in the same slot must not leave the old experimental
         // player loop visible indefinitely. Clear only a slot owned by us.
         if (1..=4).contains(&a11) && RUST_WEAPON_ACTIONS.with(|actions|
@@ -5464,7 +5465,9 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             }
                                             if pass == 0 && slots.len() >= 2 && slots.iter().skip(1).all(|slot| {
                                                 model.sma_actions.get(slot.action_index).is_some_and(|a|
-                                                    (slot.blend_mode == 1 && shine_launcher::renderer::formats::sma::is_player_standing_weapon_action(&a.name))
+                                                    (slot.blend_mode == 1 && (shine_launcher::renderer::formats::sma::is_player_standing_weapon_action(&a.name)
+                                                        || shine_launcher::renderer::formats::sma::is_player_running_weapon_action(&a.name)))
+                                                    || (slot.blend_mode == 7 && shine_launcher::renderer::formats::sma::is_player_running_weapon_action(&a.name))
                                                     || (slot.blend_mode == 7 && slot.flags & 8 != 0
                                                         && a.name.eq_ignore_ascii_case(b"running_legs")))
                                             })

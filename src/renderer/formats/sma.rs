@@ -722,6 +722,42 @@ pub fn is_player_standing_weapon_action(name: &[u8]) -> bool {
     NAMES.iter().any(|n| name.eq_ignore_ascii_case(n))
 }
 
+/// Exact running-weapon transition and repeat shapes in the selected
+/// ShineEng tables at 0x1016cfe0 and 0x1016d120.
+pub fn supported_player_running_weapon_layer(name: &[u8], flags: u32, first: u32, last: u32,
+    loop_first: u32, loop_last: u32, events: u32, slot: u32) -> bool
+{
+    if !is_player_running_weapon_action(name) || slot != 2 || events != 0
+        || loop_first != u32::MAX || loop_last != u32::MAX { return false; }
+    if name.eq_ignore_ascii_case(b"running_pistol2") {
+        return (flags == 0x41 || flags == 0x21) && first == 0 && last == 20;
+    }
+    (flags == 0x41 && first == 20 && last == 30)
+        || (flags == 0x21 && first == 0 && last == 30)
+}
+
+pub fn is_player_running_weapon_action(name: &[u8]) -> bool {
+    const NAMES: &[&[u8]] = &[b"running_pistol2", b"running_machinegun", b"running_shotgun2",
+        b"running_glauncher", b"running_rifle", b"running_rlauncher", b"running_blaster", b"running_sonic"];
+    NAMES.iter().any(|n| name.eq_ignore_ascii_case(n))
+}
+
+#[cfg(test)]
+#[test]
+fn running_weapon_gate_accepts_only_shipped_transition_and_repeat_shapes() {
+    let names = [b"running_pistol2".as_slice(), b"running_machinegun", b"running_shotgun2",
+        b"running_glauncher", b"running_rifle", b"running_rlauncher", b"running_blaster", b"running_sonic"];
+    for (i, name) in names.into_iter().enumerate() {
+        let (first, last) = if i == 0 { (0, 20) } else { (20, 30) };
+        assert!(supported_player_running_weapon_layer(name, 0x41, first, last, u32::MAX, u32::MAX, 0, 2));
+        assert!(supported_player_running_weapon_layer(name, 0x21, 0, last, u32::MAX, u32::MAX, 0, 2));
+        assert!(!supported_player_running_weapon_layer(name, 0x41, first, last, u32::MAX, u32::MAX, 1, 2));
+        assert!(!supported_player_running_weapon_layer(name, 0x41, first, last, u32::MAX, u32::MAX, 0, 3));
+        assert!(!supported_player_running_weapon_layer(name, 0x41, first, last + 1, u32::MAX, u32::MAX, 0, 2));
+    }
+    assert!(!supported_player_running_weapon_layer(b"firing_pistol", 0x21, 0, 20, u32::MAX, u32::MAX, 0, 2));
+}
+
 /// Approximate player layering: prefer an active running-legs transition over
 /// the base slot. No arbitrary multi-slot or additive blending is attempted.
 pub fn player_preview_slot<'a>(slots: &'a [PoseSlot], actions: &[Action]) -> Result<&'a PoseSlot, &'static str> {

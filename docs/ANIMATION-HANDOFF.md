@@ -161,6 +161,16 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   now accepts the eight standing weapon action names with this bounded shape
   and renders that layer alongside the base and supported running transition.
   Callback ordering, timing, visibility and visual results remain unverified.
+* The selected ShineEng running-weapon tables at `0x1016cfe0` and `0x1016d120`
+  describe eight slot-2 upper-body actions with no frame events. The transition
+  uses flags `0x41`, frames 0..20 for the pistol and 20..30 for the others;
+  its completion callback `ClientStartRunningWeaponAnimationReset` clears the
+  slot and starts flags `0x21`, frames 0..20 or 0..30 respectively. The engine
+  scales transition duration by 0.5 and repeat duration by 0.75. The bridge
+  now accepts these exact shapes and renders their mode-7 and mode-1 layers.
+  Portable tests sample all eight actions with the extracted Ron model.
+  Callback replacement, actual engine calls, timing and appearance have not
+  been verified in game; firing remains gated.
 * Slot updates now clear IDs of inactive nonzero-blend slots before stepping,
   as in `UpdateSmdAnimationActionSlots` (`0x2001f2f0`), and read the published
   frame duration for subsequent clock increments without rewriting an already
@@ -209,7 +219,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 381 library tests, the native launch test, and 11 progress-report
+Latest run: 383 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

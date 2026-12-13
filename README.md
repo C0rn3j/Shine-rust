@@ -243,6 +243,8 @@ unverified preview draws loaded `hands/` weapons on supported animated or
 rigid static player poses; material selection and flash effects are approximate.
 For supported animated player poses it also applies bounded per-bone aim
 rotations from the submitted entity; this has not been verified in game.
+The experimental player path includes the selected running-weapon transition
+and repeat layers, but firing and callback timing remain unverified.
 
 The experimental player rigid-pose path is enabled by default; set
 `SHINE_SMD_PLAYER_ANIMATION=0` to disable it. It accepts narrow looping and callback-driven transition shapes seen
