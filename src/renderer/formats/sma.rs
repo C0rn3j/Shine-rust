@@ -82,6 +82,33 @@ pub fn initial_event_needed(flags: u32) -> bool { flags & 0x4000_0000 == 0 }
 
 pub fn initial_event_dispatched_flags(flags: u32) -> u32 { flags | 0x4000_0000 }
 
+/// Non-looping single-frame modes 6/7 remain active until their transition
+/// factor reaches one. Invalid timing is held conservatively.
+pub fn single_frame_transition_hold(first: u32, last: u32, mode: u32,
+    duration: f32, start: f32, now: f32) -> bool
+{
+    if first != last || !matches!(mode, 6 | 7) { return false; }
+    let factor = duration * 30.30303 * (now - start);
+    !factor.is_finite() || factor < 1.0
+}
+
+#[cfg(test)]
+#[test]
+fn single_frame_transition_waits_for_factor_and_completes_once() {
+    for mode in [6, 7] {
+        let mut clock = ForwardClock::new(4, 4, 1.0, 0.033).unwrap();
+        let hold = |now| single_frame_transition_hold(4, 4, mode, 0.033, 1.0, now);
+        assert_eq!(clock.advance_one_holding_single(1.0, hold(1.0)).unwrap(), Advance { frames: vec![4], completed: false });
+        assert_eq!(clock.advance_one_holding_single(1.5, hold(1.5)).unwrap(), Advance { frames: vec![], completed: false });
+        assert_eq!(clock.advance_one_holding_single(2.1, hold(2.1)).unwrap(), Advance { frames: vec![], completed: true });
+        assert_eq!(clock.advance_one_holding_single(3.0, hold(3.0)).unwrap(), Advance { frames: vec![], completed: false });
+        assert!(single_frame_transition_hold(4, 4, mode, 0.0, 1.0, 100.0));
+        assert!(single_frame_transition_hold(4, 4, mode, f32::NAN, 1.0, 2.0));
+    }
+    assert!(!single_frame_transition_hold(4, 5, 6, 0.033, 1.0, 1.0));
+    assert!(!single_frame_transition_hold(4, 4, 1, 0.033, 1.0, 1.0));
+}
+
 /// OpenSmdAnimationAction clears the selected slot's blend mode when no
 /// blend flags are requested. Other modes require separate slot handling.
 pub fn reset_unblended_action_mode(flags: u32, previous_mode: u32) -> u32 {
@@ -936,6 +963,17 @@ pub fn matching_events(frames: &[u32], events: &[FrameEvent]) -> Vec<(u32, usize
 }
 
 impl ForwardClock {
+    /// Delay completion of a single-frame action without replaying its initial
+    /// event; the original's repeated single-frame events are not modeled.
+    pub fn advance_one_holding_single(&mut self, now: f32, hold: bool) -> Result<Advance, &'static str> {
+        let mut step = self.advance_one(now)?;
+        if hold && step.completed {
+            self.finished = false;
+            step.completed = false;
+        }
+        Ok(step)
+    }
+
     /// State to publish into an engine-compatible pose slot after advancing.
     pub fn pose_state(&self, now: f32) -> Option<(u32, u32, f32, f32, f32)> {
         if !now.is_finite() { return None; }

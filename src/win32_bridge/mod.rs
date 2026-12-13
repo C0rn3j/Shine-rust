@@ -2372,7 +2372,14 @@ unsafe fn update_model_actions(
                 action.frame_time = published_frame_time;
                 let before_pose = action.clock.pose_state(now)?;
                 let initial_step = action.initial_step;
-                let step = action.clock.advance_one(now).ok()?;
+                let first = ptr::read_unaligned(base.add(0x10).cast::<u32>());
+                let last = ptr::read_unaligned(base.add(0x14).cast::<u32>());
+                let mode = ptr::read_unaligned(base.add(0x3c).cast::<u32>());
+                let start = ptr::read_unaligned(base.add(0x24).cast::<f32>());
+                let hold = action.loop_range.is_none()
+                    && shine_launcher::renderer::formats::sma::single_frame_transition_hold(
+                        first, last, mode, published_frame_time, start, now);
+                let step = action.clock.advance_one_holding_single(now, hold).ok()?;
                 action.initial_step = false;
                 let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
                 let needs_initial_event = initial_step && shine_launcher::renderer::formats::sma::initial_event_needed(flags);

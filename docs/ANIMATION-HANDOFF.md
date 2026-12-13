@@ -91,8 +91,11 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   slots' durations. The bounded clock now accepts a zero published duration:
   after initial dispatch it holds at an intermediate key, but still completes
   when the next key is the non-looping terminal key. This follows the static
-  forward/reverse branches; zero-duration loops, single-frame holds and callback
-  behavior remain unverified, so mode-6 starts are not enabled by this change.
+  forward/reverse branches; zero-duration loops and callback behavior remain
+  unverified. For non-looping single-frame modes 6/7, the clock now holds
+  completion until the DLL's transition factor reaches 1. It does not repeat
+  the DLL's per-update single-frame event dispatch, and looping mode-6/7 cases
+  remain incomplete. Mode-6 start side effects are still not enabled.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
   completion dispatch until after stepping slots and rechecks the ID, active,
@@ -145,8 +148,7 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   callback replacements remain allowed. This is a bridge safety policy, not
   established DLL behavior. Full original track serialization and reentrant
   behavior remain unverified. It
-  does not model single-frame duplicate dispatch or the mode-6/7 single-frame
-  hold.
+  does not model single-frame duplicate or repeated dispatch.
 * On a newly started bridge action, the first update now respects the
   `0x40000000` initial-dispatch flag and sets it only after successful event
   dispatch, as in `AdvanceSmdActionForward` / `Reverse`. A callback replacement
@@ -159,7 +161,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 364 library tests, the native launch test, and 11 progress-report
+Latest run: 365 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and
