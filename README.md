@@ -251,6 +251,9 @@ death animations with final-frame corpse poses are enabled by default. Set
 `SHINE_EXPERIMENT_PLAYER_FIRE=0` or `SHINE_EXPERIMENT_PLAYER_DEATH=0` to disable
 the respective preview. Callback timing and some poses remain approximate. Death callbacks, camera
 effects, respawn transitions and in-game appearance remain unverified.
+Animation completion dispatch skips and logs a callback if its published
+pointer no longer matches the one registered at action start. This avoids an
+observed invalid-pointer crash but can omit legitimate callback replacements.
 The experimental Win32 world and model passes share a 16,384-unit far plane
 and depth projection; the previous model-only 4,096-unit cutoff is removed.
 In-game distance and depth behavior still need verification.

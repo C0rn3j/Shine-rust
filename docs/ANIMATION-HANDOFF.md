@@ -163,8 +163,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   The selected DLL stores the event-table and completion pointers at slot
   offsets `0x34` and `0x38`, and reads the completion pointer during the
   completion pass. The bridge now publishes both pointers and reads the
-  current completion pointer at dispatch, so an earlier callback can replace
-  or clear a later completion callback. Event entries are still parsed and
+  current completion pointer at dispatch. A crash capture showed a slot
+  registered with `0x10010fd0` later containing `0x40400000`, which the
+  bridge tried to call. As a safety policy, dispatch now requires the current
+  nonzero pointer to match the action's registered pointer; changed pointers
+  are skipped and logged. Slot reuse or the writer has not been identified.
+  This intentionally does not model callback replacement. Event entries are still parsed and
   cached at action start; changing the published event pointer is not modeled.
   The bridge's ID and generation checks remain more conservative than the DLL.
 * The observed two-slot `running_legs` transition now uses a bounded mode-7
@@ -260,7 +264,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 393 library tests, the native launch test, and 11 progress-report
+Latest run: 394 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

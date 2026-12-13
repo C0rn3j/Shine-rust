@@ -88,6 +88,21 @@ pub fn published_action_completion(slot: &[u8]) -> Option<u32> {
     Some(u32::from_le_bytes(slot.get(0x38..0x3c)?.try_into().ok()?))
 }
 
+/// Bridge safety policy: a completed action may only call the callback it
+/// registered at start. Engine writes can reuse or corrupt published slots.
+pub fn guarded_action_completion(registered: u32, published: u32) -> Option<u32> {
+    (registered != 0 && registered == published).then_some(registered)
+}
+
+#[cfg(test)]
+#[test]
+fn completion_guard_rejects_reused_slot_callback_words() {
+    assert_eq!(guarded_action_completion(0x10010fd0, 0x10010fd0), Some(0x10010fd0));
+    assert_eq!(guarded_action_completion(0x10010fd0, 0x40400000), None);
+    assert_eq!(guarded_action_completion(0x10010fd0, 0), None);
+    assert_eq!(guarded_action_completion(0, 0x10010fd0), None);
+}
+
 #[cfg(test)]
 #[test]
 fn completion_pointer_is_read_from_current_published_slot() {
