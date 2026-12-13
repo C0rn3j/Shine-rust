@@ -2190,6 +2190,13 @@ unsafe fn start_weapon_action(
     let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(a4, a5, now, frame_time) else { return 0; };
     let Some(initial_pose) = clock.pose_state(now) else { return 0; };
     let Ok(loop_range) = shine_launcher::renderer::formats::sma::action_loop_range(a3, a4, a5, a6, a7) else { return 0; };
+    if !player_experiment && a3 & 0xf0 == 0x80 {
+        // A callback may be dispatching one of the slots whose duration would
+        // change. Do not invalidate its in-flight clock or deferred pose.
+        if RUST_ACTION_UPDATE_GATE.with(|gate| gate.contains(a1)) || (a11 == 0 && a3 & 2 != 0) {
+            return 0;
+        }
+    }
     let automatic = if !player_experiment && a11 == 0 {
         let flags = std::array::from_fn(|i| {
             let base = (a1 as *const u8).add(0x14 + i * 0x40);
@@ -2211,6 +2218,10 @@ unsafe fn start_weapon_action(
         }
     });
     if !RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation)) { return 0; }
+    if !player_experiment && a3 & 0xf0 == 0x80 && (a11 != 0 || index != 0) {
+        let slots = std::slice::from_raw_parts_mut((a1 as *mut u8).add(0x14), 4 * 0x40);
+        shine_launcher::renderer::formats::sma::clear_mode6_earlier_durations(slots, index).unwrap();
+    }
     let base = (a1 as *mut u8).add(0x14 + index * 0x40);
     ptr::write_unaligned(base.cast::<u32>(), action_id);
     publish_weapon_pose(base, initial_pose);

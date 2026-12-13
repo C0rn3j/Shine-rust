@@ -49,10 +49,9 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   clears a reused slot's blend mode, matching the unblended branch of
   `OpenSmdAnimationAction` (`0x2001f4d0`). Otherwise a stale mode could cause
   the single-slot gun renderer to reject an otherwise supported pose. Blended
-  weapon selection remains incomplete. For explicit weapon slots, flags
-  `0x10`, `0x20`, and `0x40` now publish modes 5, 1, and 7 respectively,
-  matching `OpenSmdAnimationAction`. Mode 6 (`0x80`) is unchanged because it
-  also mutates earlier slots. For these three blend flags and no duplicate-reuse
+   weapon selection remains incomplete. For explicit weapon slots, flags
+   `0x10`, `0x20`, `0x40`, and `0x80` publish modes 5, 1, 7, and 6 respectively,
+   matching `OpenSmdAnimationAction`. For these blend flags and no duplicate-reuse
   bit, an automatic weapon start selects the first inactive slot, uses base
   mode for slot 1, and fails if all four are active. Other automatic selection
   cases retain prior bridge behavior.
@@ -87,15 +86,19 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   `frame_duration * 30.30303 * (scene_time - start_time)`. Below 1 it
   preserves root translation; at or above 1 it copies the target, including
   root translation. Nonfinite timing and out-of-range first frames fall back.
-  Starting mode-6 actions remains incomplete: the original also clears earlier
-  slots' durations. The bounded clock now accepts a zero published duration:
+  Bounded weapon mode-6 starts now clear every earlier slot's published duration.
+  Automatic slot 1 uses base mode and does not clear anything; explicit slot 1
+  publishes mode 6. Starts during a same-state update and automatic starts with
+  duplicate-reuse flag 2 are rejected as conservative bridge restrictions.
+  The bounded clock accepts a zero published duration:
   after initial dispatch it holds at an intermediate key, but still completes
   when the next key is the non-looping terminal key. This follows the static
   forward/reverse branches; zero-duration loops and callback behavior remain
   unverified. For non-looping single-frame modes 6/7, the clock now holds
   completion until the DLL's transition factor reaches 1. It does not repeat
   the DLL's per-update single-frame event dispatch, and looping mode-6/7 cases
-  remain incomplete. Mode-6 start side effects are still not enabled.
+  remain incomplete. Callback-triggered starts, original loop timing and runtime
+  equivalence remain unverified.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
   completion dispatch until after stepping slots and rechecks the ID, active,
@@ -161,7 +164,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 365 library tests, the native launch test, and 11 progress-report
+Latest run: 367 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

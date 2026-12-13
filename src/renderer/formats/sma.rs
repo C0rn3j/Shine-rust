@@ -115,8 +115,8 @@ pub fn reset_unblended_action_mode(flags: u32, previous_mode: u32) -> u32 {
     if flags & 0xf0 == 0 { 0 } else { previous_mode }
 }
 
-/// OpenSmdAnimationAction's explicit-slot blend mapping, excluding mode 6,
-/// which also changes earlier slots and therefore cannot be applied alone.
+/// OpenSmdAnimationAction's explicit-slot blend mapping. Mode 6 also requires
+/// clearing earlier durations, handled separately by the caller.
 pub fn explicit_weapon_action_mode(flags: u32, explicit_slot: u32, previous_mode: u32) -> u32 {
     if flags & 0xf0 == 0 { return reset_unblended_action_mode(flags, previous_mode); }
     if !(1..=4).contains(&explicit_slot) { return previous_mode; }
@@ -124,11 +124,12 @@ pub fn explicit_weapon_action_mode(flags: u32, explicit_slot: u32, previous_mode
         0x10 => 5,
         0x20 => 1,
         0x40 => 7,
+        0x80 => 6,
         _ => previous_mode,
     }
 }
 
-/// Bounded automatic selection for three blend requests. `Ok(None)` leaves
+/// Bounded automatic selection for blend requests. `Ok(None)` leaves
 /// other requests to the existing bridge behavior; full supported slots fail.
 pub fn automatic_weapon_blend_slot(flags: u32, slot_flags: [u32; 4])
     -> Result<Option<(usize, u32)>, &'static str>
@@ -137,6 +138,7 @@ pub fn automatic_weapon_blend_slot(flags: u32, slot_flags: [u32; 4])
         0x10 => 5,
         0x20 => 1,
         0x40 => 7,
+        0x80 => 6,
         _ => return Ok(None),
     };
     if flags & 2 != 0 { return Ok(None); }
@@ -144,10 +146,52 @@ pub fn automatic_weapon_blend_slot(flags: u32, slot_flags: [u32; 4])
     Ok(Some((index, if index == 0 { 0 } else { mode })))
 }
 
+/// Mode 6 clears duration on every preceding published slot, occupied or not.
+/// The slice starts at the first 0x40-byte slot, not the state header.
+pub fn clear_mode6_earlier_durations(slots: &mut [u8], index: usize) -> Result<(), &'static str> {
+    if index >= 4 || slots.len() < 4 * 0x40 { return Err("invalid action slots"); }
+    for earlier in 0..index {
+        slots[earlier * 0x40 + 0x20..earlier * 0x40 + 0x24].fill(0);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn mode6_clears_only_prior_slot_durations() {
+    for index in 0..4 {
+        let mut slots = [0xa5; 4 * 0x40];
+        clear_mode6_earlier_durations(&mut slots, index).unwrap();
+        for (offset, value) in slots.iter().enumerate() {
+            let cleared = offset / 0x40 < index && (0x20..0x24).contains(&(offset % 0x40));
+            assert_eq!(*value, if cleared { 0 } else { 0xa5 });
+        }
+    }
+    let mut slots = [0xa5; 4 * 0x40];
+    assert!(clear_mode6_earlier_durations(&mut slots, 4).is_err());
+    assert!(clear_mode6_earlier_durations(&mut slots[..100], 1).is_err());
+    assert!(slots.iter().all(|v| *v == 0xa5));
+}
+
+#[cfg(test)]
+#[test]
+fn mode6_duration_clear_holds_existing_clock_until_restored() {
+    let mut slots = [0u8; 4 * 0x40];
+    slots[0x20..0x24].copy_from_slice(&1f32.to_le_bytes());
+    let mut clock = ForwardClock::new(0, 3, 0., 1.).unwrap();
+    assert_eq!(clock.advance_one(0.).unwrap().frames, vec![0]);
+    clear_mode6_earlier_durations(&mut slots, 1).unwrap();
+    let duration = f32::from_le_bytes(slots[0x20..0x24].try_into().unwrap());
+    clock.set_frame_time(duration).unwrap();
+    assert_eq!(clock.advance_one(3.).unwrap(), Advance { frames: vec![], completed: false });
+    clock.set_frame_time(1.).unwrap();
+    assert_eq!(clock.advance_one(3.).unwrap().frames, vec![1]);
+}
+
 #[cfg(test)]
 #[test]
 fn automatic_weapon_blend_uses_first_inactive_slot_and_base_mode() {
-    for (flags, mode) in [(0x10, 5), (0x20, 1), (0x40, 7)] {
+    for (flags, mode) in [(0x10, 5), (0x20, 1), (0x40, 7), (0x80, 6)] {
         for index in 0..4 {
             let mut slots = [8; 4];
             slots[index] = 0x1000_0000;
@@ -157,7 +201,6 @@ fn automatic_weapon_blend_uses_first_inactive_slot_and_base_mode() {
         assert_eq!(automatic_weapon_blend_slot(flags, [8; 4]), Err("no inactive action slot"));
         assert_eq!(automatic_weapon_blend_slot(flags | 2, [0; 4]), Ok(None));
     }
-    assert_eq!(automatic_weapon_blend_slot(0x80, [0; 4]), Ok(None));
     assert_eq!(automatic_weapon_blend_slot(0, [0; 4]), Ok(None));
 }
 
@@ -165,10 +208,9 @@ fn automatic_weapon_blend_uses_first_inactive_slot_and_base_mode() {
 #[test]
 fn explicit_weapon_slot_blend_modes_match_supported_dll_cases() {
     for slot in 1..=4 {
-        for (flags, mode) in [(0, 0), (0x10, 5), (0x20, 1), (0x40, 7)] {
+        for (flags, mode) in [(0, 0), (0x10, 5), (0x20, 1), (0x40, 7), (0x80, 6)] {
             assert_eq!(explicit_weapon_action_mode(flags | 0x40001, slot, 99), mode);
         }
-        assert_eq!(explicit_weapon_action_mode(0x80, slot, 99), 99);
         assert_eq!(explicit_weapon_action_mode(0x30, slot, 99), 99);
     }
     assert_eq!(explicit_weapon_action_mode(0x20, 0, 99), 99);
@@ -195,6 +237,10 @@ pub struct ActionUpdatePermit {
 }
 
 impl ActionUpdateGate {
+    pub fn contains(&self, state: u32) -> bool {
+        self.0.borrow().contains(&state)
+    }
+
     pub fn enter(&self, state: u32) -> Option<ActionUpdatePermit> {
         if !self.0.borrow_mut().insert(state) { return None; }
         Some(ActionUpdatePermit { gate: self.clone(), state })
@@ -212,12 +258,15 @@ impl Drop for ActionUpdatePermit {
 fn action_update_gate_rejects_same_state_and_releases_permit() {
     let gate = ActionUpdateGate::default();
     let outer = gate.enter(1).unwrap();
+    assert!(gate.contains(1));
+    assert!(!gate.contains(2));
     assert!(gate.enter(1).is_none());
     let other = gate.enter(2).unwrap();
     assert!(gate.enter(2).is_none());
     drop(other);
     assert!(gate.enter(2).is_some());
     drop(outer);
+    assert!(!gate.contains(1));
     assert!(gate.enter(1).is_some());
 }
 
