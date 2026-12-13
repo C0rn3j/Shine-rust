@@ -5471,14 +5471,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             }
                                             if pass == 0 && slots.len() >= 2 && slots.iter().skip(1).all(|slot| {
                                                 model.sma_actions.get(slot.action_index).is_some_and(|a|
-                                                    (slot.blend_mode == 1 && (shine_launcher::renderer::formats::sma::is_player_standing_weapon_action(&a.name)
-                                                        || shine_launcher::renderer::formats::sma::is_player_running_weapon_action(&a.name)))
-                                                    || (slot.blend_mode == 7 && shine_launcher::renderer::formats::sma::is_player_running_weapon_action(&a.name))
-                                                    || (std::env::var_os("SHINE_EXPERIMENT_PLAYER_FIRE").is_some_and(|v| v == "1")
-                                                        && matches!(slot.blend_mode, 1 | 7)
-                                                        && shine_launcher::renderer::formats::sma::is_player_fire_action(&a.name))
-                                                    || (slot.blend_mode == 7 && slot.flags & 8 != 0
-                                                        && a.name.eq_ignore_ascii_case(b"running_legs")))
+                                                    shine_launcher::renderer::formats::sma::supported_player_preview_layer(
+                                                        slot, a, std::env::var_os("SHINE_EXPERIMENT_PLAYER_FIRE").is_some_and(|v| v == "1")))
                                             })
                                             {
                                                 let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;

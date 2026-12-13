@@ -766,6 +766,43 @@ pub fn is_player_fire_action(name: &[u8]) -> bool {
         .iter().any(|n| name.eq_ignore_ascii_case(n))
 }
 
+/// Bridge preview whitelist, not a restriction imposed by the original DLL.
+/// A completed slot still contributes until the updater clears its ID.
+pub fn supported_player_preview_layer(slot: &PoseSlot, action: &Action, fire_enabled: bool) -> bool {
+    let name = &action.name;
+    (slot.blend_mode == 1 && (is_player_standing_weapon_action(name) || is_player_running_weapon_action(name)))
+        || (slot.blend_mode == 7 && (is_player_running_weapon_action(name) || name.eq_ignore_ascii_case(b"running_legs")))
+        || (fire_enabled && matches!(slot.blend_mode, 1 | 7) && is_player_fire_action(name))
+}
+
+#[cfg(test)]
+#[test]
+fn completed_running_layer_remains_visible_until_slot_is_cleared() {
+    let mut state = [0u8; 0x114];
+    let write = |state: &mut [u8], slot: usize, offset: usize, value: u32| {
+        let start = 0x14 + slot * 0x40 + offset;
+        state[start..start + 4].copy_from_slice(&value.to_le_bytes());
+    };
+    write(&mut state, 0, 0, 1);
+    write(&mut state, 0, 12, 8);
+    write(&mut state, 1, 0, 2);
+    write(&mut state, 1, 0x3c, 7);
+    write(&mut state, 2, 0, 3);
+    write(&mut state, 2, 12, 8);
+    write(&mut state, 2, 0x3c, 1);
+    let action = |name: &[u8]| Action { name: name.to_vec(), track_count: 0, frame_time: None, tracks: vec![] };
+    let actions = [action(b"staying_legs"), action(b"running_legs"), action(b"firing_pistol")];
+    let slots = parse_pose_slots(&state, actions.len()).unwrap();
+    assert_eq!(slots.iter().map(|s| s.action_index).collect::<Vec<_>>(), vec![0, 1, 2]);
+    assert_eq!(slots[1].flags & 8, 0);
+    assert!(supported_player_preview_layer(&slots[1], &actions[1], false));
+    assert!(!supported_player_preview_layer(&slots[2], &actions[2], false));
+    assert!(supported_player_preview_layer(&slots[2], &actions[2], true));
+    write(&mut state, 1, 0, 0);
+    let slots = parse_pose_slots(&state, actions.len()).unwrap();
+    assert_eq!(slots.iter().map(|s| s.action_index).collect::<Vec<_>>(), vec![0, 2]);
+}
+
 #[cfg(test)]
 #[test]
 fn firing_gate_requires_both_exact_table_shapes() {

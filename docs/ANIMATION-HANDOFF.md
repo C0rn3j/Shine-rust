@@ -189,6 +189,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   and reset switches select sonic using different case values (7 and 8).
   Timing, callback ABI, actual slot replacement and appearance remain
   unverified; this opt-in can still produce broken poses.
+* Static `BindSmdActionSlotsAndApplyPose` (`0x2001fe30`) applies valid nonzero
+  slots in index order without checking the active bit. Consequently the
+  player preview now accepts an inactive mode-7 `running_legs` layer until
+  the next update clears its ID, including alongside a firing layer. This
+  preserves a transient terminal layer; it does not establish whether the
+  original game actually renders between those updates or prove callback order.
   The event table points to the newly recovered cdecl function
   `HandleClientFiringFrameEvent` (`ShineEng.dll` `0x10010fa0`); it may call
   `ClientSelectWeaponAnimationForMovement`, which can replace the active slot.
@@ -230,7 +236,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 386 library tests, the native launch test, and 11 progress-report
+Latest run: 387 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and
