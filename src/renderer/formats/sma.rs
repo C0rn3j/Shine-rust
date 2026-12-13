@@ -83,6 +83,46 @@ pub fn terminal_event_flags(flags: u32, first: u32, last: u32, completed: bool, 
     if completed && !looping && first != last { flags & !8 } else { flags }
 }
 
+/// Bounded terminal save for a non-looping multi-frame action. The original
+/// retains the root track's penultimate/current and terminal/next keys and
+/// their interval; it does not advance the root track into the final key.
+pub fn terminal_pose_state(
+    before: (u32, u32, f32, f32, f32),
+    after: (u32, u32, f32, f32, f32),
+    completed: bool,
+    looping: bool,
+) -> (u32, u32, f32, f32, f32) {
+    if completed && !looping && before.0 != before.1 && before.1 == after.0 {
+        before
+    } else {
+        after
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn terminal_pose_retains_penultimate_interval_for_both_directions() {
+    for (first, last) in [(0, 3), (3, 0)] {
+        let mut clock = ForwardClock::new(first, last, 10.0, 1.0).unwrap();
+        loop {
+            let before = clock.pose_state(13.5).unwrap();
+            let step = clock.advance_one(13.5).unwrap();
+            let after = clock.pose_state(13.5).unwrap();
+            let published = terminal_pose_state(before, after, step.completed, false);
+            if step.completed {
+                assert_eq!((published.0, published.1), (if first < last { last - 1 } else { last + 1 }, last));
+                assert_eq!((published.2, published.3, published.4), (12.0, 13.0, 13.5));
+                assert_eq!(pose_fraction(published.2, published.3, published.4), 1.0);
+                assert_eq!(terminal_pose_state(before, after, true, true), after);
+                break;
+            }
+            assert_eq!(published, after);
+        }
+    }
+    let pose = (4, 4, 1.0, 2.0, 1.0);
+    assert_eq!(terminal_pose_state(pose, pose, true, false), pose);
+}
+
 #[cfg(test)]
 #[test]
 fn terminal_event_clears_active_only_for_completed_nonlooping_multiframe() {

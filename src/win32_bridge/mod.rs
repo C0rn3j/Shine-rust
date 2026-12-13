@@ -2340,9 +2340,12 @@ unsafe fn update_model_actions(
                 let action = actions.get_mut(&key)?;
                 action.clock.set_frame_time(published_frame_time).ok()?;
                 action.frame_time = published_frame_time;
+                let before_pose = action.clock.pose_state(now)?;
                 let step = action.clock.advance_one(now).ok()?;
                 let matches = shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events);
-                Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), action.clock.pose_state(now)?))
+                let pose = shine_launcher::renderer::formats::sma::terminal_pose_state(
+                    before_pose, action.clock.pose_state(now)?, step.completed, action.loop_range.is_some());
+                Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), pose))
             });
             let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame, pose)) = update else { break; };
             if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
