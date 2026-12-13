@@ -82,6 +82,21 @@ pub fn initial_event_needed(flags: u32) -> bool { flags & 0x4000_0000 == 0 }
 
 pub fn initial_event_dispatched_flags(flags: u32) -> u32 { flags | 0x4000_0000 }
 
+/// OpenSmdAnimationAction clears the selected slot's blend mode when no
+/// blend flags are requested. Other modes require separate slot handling.
+pub fn reset_unblended_action_mode(flags: u32, previous_mode: u32) -> u32 {
+    if flags & 0xf0 == 0 { 0 } else { previous_mode }
+}
+
+#[cfg(test)]
+#[test]
+fn unblended_action_clears_a_reused_slot_blend_mode() {
+    for previous in [0, 1, 5, 6, 7] {
+        assert_eq!(reset_unblended_action_mode(0x40005, previous), 0);
+        assert_eq!(reset_unblended_action_mode(0x40025, previous), previous);
+    }
+}
+
 /// Conservative bridge-only guard: a nested update of the same state is
 /// rejected while updates of other states remain possible.
 #[derive(Clone, Default)]

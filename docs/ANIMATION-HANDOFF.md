@@ -45,6 +45,11 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   clears every ID and only the active flag; otherwise it clears both ID and
   all flags only for selected nonempty slots. The bridge drops matching clocks.
   The DLL's model availability checks and internal pointer writes are absent.
+* For first-person weapon actions without blend flags, starting an action now
+  clears a reused slot's blend mode, matching the unblended branch of
+  `OpenSmdAnimationAction` (`0x2001f4d0`). Otherwise a stale mode could cause
+  the single-slot gun renderer to reject an otherwise supported pose. Blended
+  weapon selection remains unsupported and retains its prior bridge behavior.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
   completion dispatch until after stepping slots and rechecks the ID, active,
@@ -111,7 +116,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 353 library tests, the native launch test, and 11 progress-report
+Latest run: 354 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

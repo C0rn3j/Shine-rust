@@ -2217,6 +2217,10 @@ unsafe fn start_weapon_action(
     if player_experiment {
         let blend = match a3 & 0xf0 { 0x20 => 1, 0x40 => 7, _ => 0 };
         ptr::write_unaligned(base.add(0x3c).cast::<u32>(), blend);
+    } else {
+        let previous = ptr::read_unaligned(base.add(0x3c).cast::<u32>());
+        let blend = shine_launcher::renderer::formats::sma::reset_unblended_action_mode(a3, previous);
+        ptr::write_unaligned(base.add(0x3c).cast::<u32>(), blend);
     }
     ptr::write_unaligned((a1 as *mut u8).add(4).cast::<u32>(), a3 | 8);
     if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
