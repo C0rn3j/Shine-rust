@@ -839,11 +839,24 @@ struct ControlsSettings {
     sensitivity: u16,
     invert_y: bool,
     capture_mouse: bool,
+    keys: [u32; 6],
+}
+
+const BIND_NAMES: [&str; 6] = ["Forward", "Backward", "Left", "Right", "Jump", "Fly down"];
+const BIND_KEYS: [&[u8]; 6] = [b"Forward", b"Backward", b"Left", b"Right", b"Jump", b"FlyDown"];
+const DEFAULT_BINDINGS: [u32; 6] = [SDLK_W, SDLK_S, SDLK_A, SDLK_D, SDLK_SPACE, SDLK_C];
+
+fn bindable_key(key: u32) -> bool {
+    (u32::from(b'a')..=u32::from(b'z')).contains(&key) || key == SDLK_SPACE
+}
+
+fn binding_label(key: u32) -> String {
+    if key == SDLK_SPACE { "Space".into() } else { (key as u8 as char).to_ascii_uppercase().to_string() }
 }
 
 impl Default for ControlsSettings {
     fn default() -> Self {
-        Self { sensitivity: 100, invert_y: false, capture_mouse: true }
+        Self { sensitivity: 100, invert_y: false, capture_mouse: true, keys: DEFAULT_BINDINGS }
     }
 }
 
@@ -861,16 +874,39 @@ impl ControlsSettings {
             Some(b"1") => true,
             _ => default,
         };
+        let mut keys = defaults.keys;
+        for (i, key) in BIND_KEYS.iter().enumerate() {
+            if let Some(value) = cfg.get(b"Controls", key) {
+                keys[i] = std::str::from_utf8(value).ok()
+                    .and_then(|v| v.parse::<u32>().ok())
+                    .filter(|&v| bindable_key(v))
+                    .unwrap_or(defaults.keys[i]);
+            }
+        }
+        if keys.iter().enumerate().any(|(i, key)| keys[..i].contains(key)) { keys = defaults.keys; }
         Self {
             sensitivity,
             invert_y: boolean(b"InvertY", defaults.invert_y),
             capture_mouse: boolean(b"CaptureMouse", defaults.capture_mouse),
+            keys,
         }
     }
 
     fn serialize(self) -> String {
-        format!("[Controls]\nSensitivity={}\nInvertY={}\nCaptureMouse={}\n",
-            self.sensitivity, u8::from(self.invert_y), u8::from(self.capture_mouse))
+        let mut text = format!("[Controls]\nSensitivity={}\nInvertY={}\nCaptureMouse={}\n",
+            self.sensitivity, u8::from(self.invert_y), u8::from(self.capture_mouse));
+        for (name, key) in BIND_KEYS.iter().zip(self.keys) {
+            text.push_str(&format!("{}={key}\n", std::str::from_utf8(name).unwrap()));
+        }
+        text
+    }
+
+    fn rebind(&mut self, action: usize, key: u32) {
+        if let Some(other) = self.keys.iter().position(|&old| old == key) {
+            self.keys.swap(action, other);
+        } else {
+            self.keys[action] = key;
+        }
     }
 
     fn look(self, yaw: f32, pitch: f32, dx: f32, dy: f32) -> (f32, f32) {
@@ -2524,6 +2560,8 @@ pub struct Sdl3Window {
     display_settings: DisplaySettings,
     audio_settings: AudioSettings,
     controls_settings: ControlsSettings,
+    bindings_open: bool,
+    binding_wait: Option<usize>,
     welcome_open: bool,
     welcome_show_next: bool,
     console_open: bool,
@@ -2668,6 +2706,8 @@ impl Sdl3Window {
                 display_settings,
                 audio_settings,
                 controls_settings,
+                bindings_open: false,
+                binding_wait: None,
                 welcome_open: welcome_show_next,
                 welcome_show_next,
                 console_open: false,
@@ -3025,6 +3065,22 @@ impl Sdl3Window {
                     self.keys_held.remove(&raw.key.key);
                 } else if raw.r#type == SDL_EVENT_KEY_DOWN {
                     let key = raw.key.key;
+                    if let Some(action) = self.binding_wait {
+                        if key == SDLK_ESCAPE {
+                            self.binding_wait = None;
+                            self.sub_menu.status_line.clear();
+                        } else if bindable_key(key) {
+                            self.controls_settings.rebind(action, key);
+                            self.binding_wait = None;
+                            let result = native_controls_settings_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_controls_settings(&path, self.controls_settings));
+                            self.sub_menu.status_line = if result.is_err() { "Could not save controls".into() } else { String::new() };
+                        } else {
+                            self.sub_menu.status_line = "Use A-Z or Space; Esc cancels".into();
+                        }
+                        continue;
+                    }
                     if key == SDLK_GRAVE || key == SDLK_F1 {
                         self.console_open = !self.console_open;
                         self.keys_held.clear();
@@ -3052,7 +3108,11 @@ impl Sdl3Window {
                             continue;
                         }
                         if self.settings_sub.is_some() {
-                            self.settings_sub = None;
+                            if self.bindings_open {
+                                self.bindings_open = false;
+                            } else {
+                                self.settings_sub = None;
+                            }
                             self.sub_menu.status_line.clear();
                             continue;
                         }
@@ -3142,6 +3202,8 @@ impl Sdl3Window {
                     let vy = raw.button.y;
                     let cb = &self.layout.console_button;
                     if vx >= cb.x && vx <= cb.x + cb.w && vy >= cb.y && vy <= cb.y + cb.h {
+                        self.binding_wait = None;
+                        self.sub_menu.status_line.clear();
                         self.console_open = !self.console_open;
                         continue;
                     }
@@ -3226,7 +3288,12 @@ impl Sdl3Window {
         // Close [X] button in top-right of sub-menu title bar
         if vx >= px + pw - 22.0 && vx <= px + pw - 2.0 && vy >= py + 2.0 && vy <= py + 18.0 {
             if active == 2 && self.settings_sub.is_some() {
-                self.settings_sub = None;
+                if self.bindings_open {
+                    self.bindings_open = false;
+                    self.binding_wait = None;
+                } else {
+                    self.settings_sub = None;
+                }
             } else {
                 self.selected_button = None;
             }
@@ -3279,7 +3346,9 @@ impl Sdl3Window {
             2 => {
                 // Settings ([SetWnd]): 7 OG category buttons or active category panel
                 if let Some(cat) = self.settings_sub {
-                    let panel_h = if cat == 2 { 288.0 } else { win.h };
+                    let panel_h = if cat == 2 { 288.0 }
+                        else if cat == 0 { if self.bindings_open { 260.0 } else { 240.0 } }
+                        else { win.h };
                     if cat == 2 && let Some((row, next)) = display_row(vx - px, vy - py) {
                         self.sub_menu.status_line.clear();
                         match row {
@@ -3334,7 +3403,14 @@ impl Sdl3Window {
                                 self.sub_menu.status_line = "Could not save display settings".into();
                             }
                         }
-                    } else if cat == 0 && let Some((row, next)) = audio_row(vx - px, vy - py) {
+                    } else if cat == 0 && self.bindings_open && let Some((row, _)) = display_row(vx - px, vy - py) && row < 6 {
+                        self.binding_wait = Some(row);
+                        self.sub_menu.status_line = "Press A-Z or Space; Esc cancels".into();
+                    } else if cat == 0 && !self.bindings_open && vx >= px + 12.0 && vx <= px + 248.0
+                        && vy >= py + 144.0 && vy <= py + 168.0 {
+                        self.bindings_open = true;
+                        self.sub_menu.status_line.clear();
+                    } else if cat == 0 && !self.bindings_open && let Some((row, next)) = audio_row(vx - px, vy - py) {
                         match row {
                             0 => self.controls_settings.sensitivity = if next {
                                 self.controls_settings.sensitivity.saturating_add(25).min(300)
@@ -3367,7 +3443,12 @@ impl Sdl3Window {
                             .and_then(|path| save_audio_settings(&path, self.audio_settings));
                         if result.is_err() { self.sub_menu.status_line = "Could not save audio settings".into(); }
                     } else if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + panel_h - 32.0 && vy <= py + panel_h - 10.0 {
-                        self.settings_sub = None;
+                        if cat == 0 && self.bindings_open {
+                            self.bindings_open = false;
+                            self.binding_wait = None;
+                        } else {
+                            self.settings_sub = None;
+                        }
                         self.sub_menu.status_line.clear();
                     }
                 } else if let Some((cat_idx, _)) = self
@@ -3429,22 +3510,22 @@ impl Sdl3Window {
                     pitch_rad.sin(),
                 ];
                 let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
-                if self.keys_held.contains(&SDLK_W) {
+                if self.keys_held.contains(&self.controls_settings.keys[0]) {
                     for i in 0..3 { self.cam_pos[i] += fwd[i] * speed; }
                 }
-                if self.keys_held.contains(&SDLK_S) {
+                if self.keys_held.contains(&self.controls_settings.keys[1]) {
                     for i in 0..3 { self.cam_pos[i] -= fwd[i] * speed; }
                 }
-                if self.keys_held.contains(&SDLK_D) {
+                if self.keys_held.contains(&self.controls_settings.keys[3]) {
                     for i in 0..3 { self.cam_pos[i] += right[i] * speed; }
                 }
-                if self.keys_held.contains(&SDLK_A) {
+                if self.keys_held.contains(&self.controls_settings.keys[2]) {
                     for i in 0..3 { self.cam_pos[i] -= right[i] * speed; }
                 }
-                if self.keys_held.contains(&SDLK_SPACE) {
+                if self.keys_held.contains(&self.controls_settings.keys[4]) {
                     self.cam_pos[2] += speed;
                 }
-                if self.keys_held.contains(&SDLK_C) {
+                if self.keys_held.contains(&self.controls_settings.keys[5]) {
                     self.cam_pos[2] -= speed;
                 }
                 sess.feet_pos = [
@@ -3458,19 +3539,19 @@ impl Sdl3Window {
             let fwd_xy = [-yaw_rad.sin(), yaw_rad.cos()];
             let right_xy = [yaw_rad.cos(), yaw_rad.sin()];
             let mut wish = [0.0f32, 0.0f32];
-            if self.keys_held.contains(&SDLK_W) {
+            if self.keys_held.contains(&self.controls_settings.keys[0]) {
                 wish[0] += fwd_xy[0];
                 wish[1] += fwd_xy[1];
             }
-            if self.keys_held.contains(&SDLK_S) {
+            if self.keys_held.contains(&self.controls_settings.keys[1]) {
                 wish[0] -= fwd_xy[0];
                 wish[1] -= fwd_xy[1];
             }
-            if self.keys_held.contains(&SDLK_D) {
+            if self.keys_held.contains(&self.controls_settings.keys[3]) {
                 wish[0] += right_xy[0];
                 wish[1] += right_xy[1];
             }
-            if self.keys_held.contains(&SDLK_A) {
+            if self.keys_held.contains(&self.controls_settings.keys[2]) {
                 wish[0] -= right_xy[0];
                 wish[1] -= right_xy[1];
             }
@@ -3479,7 +3560,7 @@ impl Sdl3Window {
                 wish[0] /= len;
                 wish[1] /= len;
             }
-            let jump = self.keys_held.contains(&SDLK_SPACE);
+            let jump = self.keys_held.contains(&self.controls_settings.keys[4]);
             let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
             let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt);
             self.sfx.update_door_sounds(door_sounds);
@@ -4238,7 +4319,9 @@ impl Sdl3Window {
                 let px = win.x;
                 let py = win.y;
                 let pw = win.w;
-                let ph = if idx == 2 && self.settings_sub == Some(2) { 288.0 } else { win.h };
+                let ph = if idx == 2 && self.settings_sub == Some(2) { 288.0 }
+                    else if idx == 2 && self.settings_sub == Some(0) { if self.bindings_open { 260.0 } else { 240.0 } }
+                    else { win.h };
                 draw_og_window(px, py, pw, ph, &win.title, self.font.as_ref());
                 draw_og_button(px + pw - 20.0, py + 3.0, 16.0, 16.0, b"X", false, self.font.as_ref());
                 if let Some(font) = &self.font {
@@ -4333,20 +4416,30 @@ impl Sdl3Window {
                             // Settings ([SetWnd]): 7 OG category buttons or active category
                             if let Some(cat) = self.settings_sub {
                                 let cat_name = self.layout.settings_buttons.get(cat).map(|b| b.label.as_slice()).unwrap_or(b"Settings");
-                                if cat != 1 && cat != 2 {
+                                if cat != 1 && cat != 2 && !(cat == 0 && self.bindings_open) {
                                     draw_bitmap_text_colored(font, cat_name, px + 14.0, py + 32.0, 1.0, 1.0, black);
                                 }
                                 match cat {
                                     0 => {
-                                        let rows = [
-                                            format!("Sensitivity: <  {}%  >", self.controls_settings.sensitivity),
-                                            format!("Invert Y: {}", if self.controls_settings.invert_y { "On" } else { "Off" }),
-                                            format!("Mouse: {}", if self.controls_settings.capture_mouse { "Captured" } else { "Drag to look" }),
-                                        ];
-                                        for (i, label) in rows.iter().enumerate() {
-                                            let y = py + 60.0 + i as f32 * 28.0;
-                                            let hovered = !self.console_open && audio_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
-                                            draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                        if self.bindings_open {
+                                            for (i, name) in BIND_NAMES.iter().enumerate() {
+                                                let label = format!("{name}: {}", binding_label(self.controls_settings.keys[i]));
+                                                let y = py + 32.0 + i as f32 * 28.0;
+                                                let hovered = !self.console_open && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                            }
+                                        } else {
+                                            let rows = [
+                                                format!("Sensitivity: <  {}%  >", self.controls_settings.sensitivity),
+                                                format!("Invert Y: {}", if self.controls_settings.invert_y { "On" } else { "Off" }),
+                                                format!("Mouse: {}", if self.controls_settings.capture_mouse { "Captured" } else { "Drag to look" }),
+                                            ];
+                                            for (i, label) in rows.iter().enumerate() {
+                                                let y = py + 60.0 + i as f32 * 28.0;
+                                                let hovered = !self.console_open && audio_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                            }
+                                            draw_og_button(px + 12.0, py + 144.0, 236.0, 24.0, b"Movement keys", false, Some(font));
                                         }
                                     }
                                     1 => {
@@ -4434,7 +4527,7 @@ impl Sdl3Window {
                             font,
                             self.sub_menu.status_line.as_bytes(),
                             px + 14.0,
-                            py + ph - if idx == 2 && self.settings_sub == Some(2) { 50.0 }
+                            py + ph - if idx == 2 && (self.settings_sub == Some(2) || self.bindings_open) { 50.0 }
                                 else if idx == 2 && matches!(self.settings_sub, Some(0 | 1)) { 52.0 } else { 18.0 },
                             1.0,
                             1.0,
@@ -4982,7 +5075,7 @@ pub fn run_browser_window() -> Result<(), String> {
 mod tests {
     #[test]
     fn mouse_controls_round_trip_and_transform_both_axes() {
-        let settings = super::ControlsSettings { sensitivity: 200, invert_y: true, capture_mouse: false };
+        let settings = super::ControlsSettings { sensitivity: 200, invert_y: true, capture_mouse: false, ..Default::default() };
         let loaded = super::ControlsSettings::parse(settings.serialize().as_bytes());
         assert_eq!((loaded.sensitivity, loaded.invert_y, loaded.capture_mouse), (200, true, false));
         let (yaw, pitch) = loaded.look(0.0, 0.0, 10.0, 10.0);
@@ -4991,6 +5084,23 @@ mod tests {
         assert_eq!(loaded.look(0.0, 88.0, 0.0, 100.0).1, 89.0);
         let defaults = super::ControlsSettings::parse(b"[Controls]\nSensitivity=0\nInvertY=2\nCaptureMouse=no\n");
         assert_eq!((defaults.sensitivity, defaults.invert_y, defaults.capture_mouse), (100, false, true));
+    }
+
+    #[test]
+    fn movement_bindings_swap_conflicts_and_reject_invalid_saved_layouts() {
+        let mut settings = super::ControlsSettings::default();
+        settings.rebind(0, super::SDLK_S);
+        assert_eq!(settings.keys[0], super::SDLK_S);
+        assert_eq!(settings.keys[1], super::SDLK_W);
+        settings.rebind(4, b'q' as u32);
+        let restored = super::ControlsSettings::parse(settings.serialize().as_bytes());
+        assert_eq!(restored.keys, settings.keys);
+        let duplicate = super::ControlsSettings::parse(b"[Controls]\nForward=115\n");
+        assert_eq!(duplicate.keys, super::DEFAULT_BINDINGS);
+        assert!(!super::bindable_key(super::SDLK_ESCAPE));
+        assert!(!super::bindable_key(super::SDLK_TAB));
+        assert!(!super::bindable_key(b'1' as u32));
+        assert!(super::bindable_key(super::SDLK_SPACE));
     }
 
     #[test]

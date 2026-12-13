@@ -34,7 +34,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
 - [ ] **Settings (`[SetWnd]`)**:
   - [ ] Video tab: native Display provides session-only fullscreen and a fixed windowed resolution cycle, plus saved VSync (when supported), map-owned texture filtering, static lightmaps, vertical FOV and approximate scene brightness. Resolution/FOV/brightness use the left and right halves of their rows. Brightness is an overlay, not gamma; texture quality, enumerated display modes, fullscreen/resolution persistence and original UI parity remain unimplemented; filtering does not cover every model texture.
   - [ ] Audio tab: native Sound provides saved music and effects volume and mute, including active SDL streams; left/right halves adjust volume. Music disabled by startup switches remains disabled. Device selection, original UI parity, and a complete sound engine remain unimplemented.
-  - [ ] Controls tab: native Controls saves mouse sensitivity, invert Y and captured/drag-to-look mode; sensitivity uses the left/right halves of its row. Interactive key/mouse rebinding, raw-input selection and original UI parity remain unimplemented.
+  - [ ] Controls tab: native Controls saves mouse sensitivity, invert Y, captured/drag-to-look mode and movement/jump/fly-down bindings. Bindings accept A-Z or Space and swap conflicts; other actions, mouse buttons, raw-input selection and original UI parity remain unimplemented.
   - [ ] Player / Profile tab (player name, model/skin preview, team/color, create/switch/delete profile).
 - [ ] **Demo (`[DMWnd]`) & About (`[AboutWnd]`)**:
   - [ ] Launch `.dem` playback from Demo list (`Data/Demos/`).

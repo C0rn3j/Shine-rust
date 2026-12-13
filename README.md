@@ -112,9 +112,12 @@ right halves of each volume row decrease and increase it. Settings are saved in
 `audio.ini` alongside `display.ini`. Music disabled by startup options remains
 disabled, and audio device selection is not implemented.
 
-The native Controls panel saves mouse sensitivity, vertical inversion and
-captured versus drag-to-look mouse mode in `controls.ini` alongside the display
-preferences. Key rebinding and raw-input selection are not implemented.
+The native Controls panel saves mouse sensitivity, vertical inversion,
+captured versus drag-to-look mouse mode and movement/jump/fly-down keys in
+`controls.ini` alongside the display preferences. Select **Movement keys**,
+click an action, then press a letter or Space (Escape cancels); assigning an
+already-bound key swaps the two actions. Other key bindings, mouse buttons and
+raw-input selection are not implemented.
 
 The DLL-backed launcher still loads the original game DLLs and patches
 selected calls; it is not a standalone engine. The Windows native scaffold
