@@ -1282,6 +1282,30 @@ impl WindowContext {
         Ok(())
     }
 
+    /// Checked update for renderer-owned procedural textures. Keep a failed
+    /// update from silently replacing a texture outside this context's registry.
+    pub unsafe fn update_procedural_texture(&mut self, handle: u32, width: u32, height: u32, rgba: &[u8]) -> Result<(), String> {
+        if self.get_current_context.map_or(true, |get| get() != self.context)
+            || self.get_current_dc.map_or(true, |get| get() != self.dc) {
+            return Err("procedural texture update requires the owning WGL context and DC".into());
+        }
+        if !self.registry_textures.contains(&handle) {
+            return Err("procedural texture is not owned by this context".into());
+        }
+        let expected = (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(4))
+            .ok_or("procedural texture size overflow")?;
+        if width == 0 || height == 0 || width > i32::MAX as u32 || height > i32::MAX as u32 || rgba.len() != expected {
+            return Err("invalid procedural texture dimensions".into());
+        }
+        let get_error = self.texture_error.ok_or("missing texture error function")?;
+        let prior = get_error();
+        if prior != 0 { return Err(format!("preexisting GL error {prior:#x}")); }
+        self.update_registry_texture(handle, width, height, rgba)?;
+        let error = get_error();
+        if error != 0 { return Err(format!("procedural texture update GL error {error:#x}")); }
+        Ok(())
+    }
+
     pub unsafe fn delete_registry_texture(&mut self, handle: u32) {
         if handle != 0 {
             if let Some(delete) = self.delete_texture {

@@ -2085,6 +2085,7 @@ struct OwnedRendererModel {
     slv_lightflow: Vec<Option<shine_launcher::renderer::formats::resource::VertDecay>>,
     slv_lightflow_maxima: Vec<Option<f32>>,
     slv_lava: Vec<Option<[f32; 4]>>,
+    slv_lava_procedure: Option<(u32, shine_launcher::renderer::lava::LavaPreview)>,
     slv_sequences: Vec<Option<(Vec<Option<(u32, i32, i32)>>, f32, Option<(u32, i32, i32)>)>>,
     slv_additive: Vec<Option<shine_launcher::renderer::formats::resource::FallbackWallBlend>>,
     slv_material_upload_attempted: bool,
@@ -4364,6 +4365,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 slv_lightflow: Vec::new(),
                 slv_lightflow_maxima: Vec::new(),
                 slv_lava: Vec::new(),
+                slv_lava_procedure: None,
                 slv_sequences: Vec::new(),
                 slv_additive: Vec::new(),
                 slv_material_upload_attempted: false,
@@ -4577,7 +4579,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_COUNT = (index + 1) as u32;
         storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, sma_actions, bone_aliases, bone_groups, bone_group_count, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
             slv_lightmap_handles: Vec::new(), slv_lightmap_upload_attempted: false,
-            slv_material_handles: Vec::new(), slv_invisible_materials: Vec::new(), slv_lightflow: Vec::new(), slv_lightflow_maxima: Vec::new(), slv_lava: Vec::new(), slv_sequences: Vec::new(), slv_additive: Vec::new(), slv_material_upload_attempted: false,
+            slv_material_handles: Vec::new(), slv_invisible_materials: Vec::new(), slv_lightflow: Vec::new(), slv_lightflow_maxima: Vec::new(), slv_lava: Vec::new(), slv_lava_procedure: None, slv_sequences: Vec::new(), slv_additive: Vec::new(), slv_material_upload_attempted: false,
             published_address: addr, _inline_storage: inline_storage });
         log(&format!("Rust renderer: registered stub model +0x050 name=\"{}\" flag={} index={}",
             String::from_utf8_lossy(&bytes), flag, index));
@@ -5262,10 +5264,49 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             &model.slv_preview, &model.slv.as_ref().unwrap().prepared().geometry.texture_info, &lightflow);
                                         model.slv_lightflow = lightflow;
                                         model.slv_lava = lava;
+                                        if model.slv_lava.iter().any(Option::is_some) {
+                                            let procedure = (|| -> Result<_, String> {
+                                                let directory = renderer_texture_directory(RUST_TEXTURE_DIRECTORY)?;
+                                                let data = directory.parent().ok_or("texture directory has no parent")?;
+                                                let source = shine_launcher::renderer::formats::resource::load_named_texture_source(
+                                                    &directory, b"liquids/lava01", 64 * 1024 * 1024, 4 * 1024 * 1024)?;
+                                                let script = std::fs::read(data.join("Effectors").join("basic").join("liquid_procedures.ses"))
+                                                    .map_err(|error| format!("read lava procedure: {error}"))?;
+                                                let mut lava = shine_launcher::renderer::lava::LavaPreview::from_script(
+                                                    &script, source.width, source.height, &source.pixels).ok_or("unsupported lava procedure")?;
+                                                let pixels = lava.advance(0.0).ok_or("lava initial frame unavailable")?.to_vec();
+                                                let texture = shine_launcher::renderer::formats::resource::ArchivedTexture {
+                                                    width: 128, height: 128, payload_format: 0, pixels, indexed: None,
+                                                };
+                                                let handle = context.upload_registry_texture(&texture)?;
+                                                Ok((handle, lava))
+                                            })();
+                                            match procedure {
+                                                Ok((handle, lava)) => {
+                                                    for (material, is_lava) in model.slv_material_handles.iter_mut().zip(&model.slv_lava) {
+                                                        if is_lava.is_some() {
+                                                            if let Some(material) = material {
+                                                                (material.0, material.1, material.2) = (handle, 128, 128);
+                                                            }
+                                                        }
+                                                    }
+                                                    model.slv_lava_procedure = Some((handle, lava));
+                                                }
+                                                Err(error) => log(&format!("Rust renderer: lava procedure unavailable; using static texture: {error}")),
+                                            }
+                                        }
                                         model.slv_sequences = sequences;
                                         model.slv_additive = additive;
                                     }
                                     Err(error) => log(&format!("Rust renderer: wall material preparation failed: {error}")),
+                                }
+                            }
+                            if let Some((handle, lava)) = model.slv_lava_procedure.as_mut() {
+                                if let Some(pixels) = lava.advance(render_time) {
+                                    let rgba: Vec<u8> = pixels.iter().flat_map(|pixel| pixel.iter().copied()).collect();
+                                    if let Err(error) = context.update_procedural_texture(*handle, 128, 128, &rgba) {
+                                        log(&format!("Rust renderer: lava texture update failed: {error}"));
+                                    }
                                 }
                             }
                             if !model.slv_lightmap_upload_attempted {

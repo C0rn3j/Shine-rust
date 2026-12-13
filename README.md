@@ -188,9 +188,10 @@ Recognized light-flow walls also use a vertical alpha fade in Win32. Connected
 surfaces with the same effector share an estimated maximum height; unlike the
 native approximation, this grouping does not distinguish moving brushes.
 The recognized Enter lava script uses its orange tint and approximate animated
-texture-coordinate distortion in Win32. Its texture itself remains static there;
-the native procedural lava preview is not yet ported. Timing and visual results
-remain unverified in-game.
+texture-coordinate distortion in Win32. It also uses the native 30 Hz procedural
+lava approximation in a separate texture when its source and procedure assets
+load; otherwise it falls back to the static texture. This is not the original
+water simulation, and timing and appearance remain unverified in-game.
 The exact zero-alpha `T00/CLIP` script is omitted from the preview instead of
 being drawn as an opaque fallback; portal and original depth behavior remain
 unimplemented.
