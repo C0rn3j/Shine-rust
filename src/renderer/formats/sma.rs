@@ -742,6 +742,65 @@ pub fn is_player_running_weapon_action(name: &[u8]) -> bool {
     NAMES.iter().any(|n| name.eq_ignore_ascii_case(n))
 }
 
+/// Table shapes from the selected ShineEng firing transition/reset tables.
+/// The event callback address is relocatable; validate its shape, not its VA.
+pub fn supported_player_fire_layer(name: &[u8], flags: u32, first: u32, last: u32,
+    loop_first: u32, loop_last: u32, completion: u32, slot: u32, events: &[FrameEvent]) -> bool
+{
+    const SHAPES: &[(&[u8], u32, u32)] = &[
+        (b"firing_pistol", 1, 5), (b"firing_machinegun", 5, 26),
+        (b"firing_shotgun2", 1, 10), (b"firing_glauncher", 5, 41),
+        (b"firing_rifle", 5, 16), (b"firing_rlauncher", 4, 15),
+        (b"firing_blaster", 5, 4), (b"firing_sonic", 5, 21),
+    ];
+    let Some((_, transition, repeat)) = SHAPES.iter().find(|(n, _, _)| name.eq_ignore_ascii_case(n)) else { return false; };
+    if first != 0 || loop_first != u32::MAX || loop_last != u32::MAX || completion == 0 { return false; }
+    if flags == 0x40041 && slot == 4 { return last == *transition && events.is_empty(); }
+    flags == 0x40021 && slot == 2 && last == *repeat && matches!(events,
+        [FrameEvent { first: 0, last: 26, movement_callback: 0, event_callback }] if *event_callback != 0)
+}
+
+pub fn is_player_fire_action(name: &[u8]) -> bool {
+    [b"firing_pistol".as_slice(), b"firing_machinegun", b"firing_shotgun2", b"firing_glauncher",
+        b"firing_rifle", b"firing_rlauncher", b"firing_blaster", b"firing_sonic"]
+        .iter().any(|n| name.eq_ignore_ascii_case(n))
+}
+
+#[cfg(test)]
+#[test]
+fn firing_gate_requires_both_exact_table_shapes() {
+    let shapes = [(b"firing_pistol".as_slice(), 1, 5), (b"firing_machinegun", 5, 26),
+        (b"firing_shotgun2", 1, 10), (b"firing_glauncher", 5, 41),
+        (b"firing_rifle", 5, 16), (b"firing_rlauncher", 4, 15),
+        (b"firing_blaster", 5, 4), (b"firing_sonic", 5, 21)];
+    let event = FrameEvent { first: 0, last: 26, movement_callback: 0, event_callback: 1 };
+    for (name, transition, repeat) in shapes {
+        assert!(is_player_fire_action(name));
+        assert!(supported_player_fire_layer(name, 0x40041, 0, transition, u32::MAX, u32::MAX, 1, 4, &[]));
+        assert!(supported_player_fire_layer(name, 0x40021, 0, repeat, u32::MAX, u32::MAX, 1, 2, &[event]));
+        assert!(!supported_player_fire_layer(name, 0x40021, 0, repeat, u32::MAX, u32::MAX, 1, 2, &[]));
+        assert!(!supported_player_fire_layer(name, 0x40021, 0, repeat, u32::MAX, u32::MAX, 0, 2, &[event]));
+        assert!(!supported_player_fire_layer(name, 0x40041, 0, transition + 1, u32::MAX, u32::MAX, 1, 4, &[]));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn firing_frame_replacement_preserves_new_generation_even_with_same_action_id() {
+    let event = FrameEvent { first: 0, last: 26, movement_callback: 0, event_callback: 1 };
+    assert_eq!(matching_events(&[0, 1, 26, 27], &[event]), vec![(0, 0), (1, 0), (26, 0)]);
+    let before = [0u8; 0x40];
+    let mut after = before;
+    after[0x20] = 1;
+    let (flags, stop, discard) = event_callback_outcome(&before, &after, 8, false);
+    assert!(stop && !discard);
+    assert!(!deferred_pose_save_allowed(7, 7, flags, Some(10), Some(11)));
+    let (flags, stop, discard) = event_callback_outcome(&before, &before, 8, false);
+    assert!(stop && !discard);
+    assert!(!deferred_pose_save_allowed(7, 7, flags, Some(10), Some(11)));
+    assert!(deferred_pose_save_allowed(7, 7, 8, Some(11), Some(11)));
+}
+
 #[cfg(test)]
 #[test]
 fn running_weapon_gate_accepts_only_shipped_transition_and_repeat_shapes() {

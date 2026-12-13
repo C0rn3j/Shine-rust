@@ -246,7 +246,9 @@ rotations from the submitted entity; this has not been verified in game.
 An approximate bind-pose fallback applies those rotations to the body and
 attached weapon when animation evaluation is unavailable.
 The experimental player path includes the selected running-weapon transition
-and repeat layers, but firing and callback timing remain unverified.
+and repeat layers. Set `SHINE_EXPERIMENT_PLAYER_FIRE=1` to also try the bounded
+two-phase firing layers; callback timing and in-game appearance are unverified,
+and this opt-in may leave incorrect poses.
 
 The experimental player rigid-pose path is enabled by default; set
 `SHINE_SMD_PLAYER_ANIMATION=0` to disable it. It accepts narrow looping and callback-driven transition shapes seen

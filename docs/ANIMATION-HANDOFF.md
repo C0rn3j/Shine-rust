@@ -175,14 +175,20 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   now accepts these exact shapes and renders their mode-7 and mode-1 layers.
   Portable tests sample all eight actions with the extracted Ron model.
   Callback replacement, actual engine calls, timing and appearance have not
-  been verified in game; firing remains gated.
+  been verified in game; firing remains opt-in.
 * Slot updates now clear IDs of inactive nonzero-blend slots before stepping,
   as in `UpdateSmdAnimationActionSlots` (`0x2001f2f0`), and read the published
   frame duration for subsequent clock increments without rewriting an already
   scheduled interval. Static `ClientStartWeaponFireAnimation` (`0x10010dc0`)
   multiplies that duration by 0.8 after starting the firing action. Its
-  second phase uses an event callback and remains gated: supporting only the
-  first phase would break the sequence. Timing and callbacks remain approximate.
+  two phases are now separately gated by `SHINE_EXPERIMENT_PLAYER_FIRE=1`.
+  The selected tables at `0x1016d260` and `0x1016d3c8` use slot 4 mode 7
+  for transition and slot 2 mode 1 for reset; eight exact name/frame shapes
+  are accepted. The shared reset event covers frames 0 through 26, with no
+  movement callback. Both phases require a completion callback. The entry
+  and reset switches select sonic using different case values (7 and 8).
+  Timing, callback ABI, actual slot replacement and appearance remain
+  unverified; this opt-in can still produce broken poses.
   The event table points to the newly recovered cdecl function
   `HandleClientFiringFrameEvent` (`ShineEng.dll` `0x10010fa0`); it may call
   `ClientSelectWeaponAnimationForMovement`, which can replace the active slot.
@@ -224,7 +230,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 383 library tests, the native launch test, and 11 progress-report
+Latest run: 386 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and
@@ -234,7 +240,7 @@ runtime behavior or visual parity is claimed.
 
 The action clock and loop timing remain approximate. Complete action frame
 clamping, general automatic slot selection, other duplicate handling, blended
-general multi-slot poses, firing and other upper-body actions, movement callbacks, weighted joints, per-bone visibility,
+general multi-slot poses, default-on firing and other upper-body actions, movement callbacks, weighted joints, per-bone visibility,
 and callback/reentrant equivalence remain incomplete. Slot-state saving does
 not serialize original track state.
 The experimental player path accepts only narrow action shapes, and animation

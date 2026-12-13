@@ -2172,7 +2172,13 @@ unsafe fn start_weapon_action(
             }
         }
     }
-    if player_experiment && !shine_launcher::renderer::formats::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
+    let player_fire = player_experiment
+        && std::env::var_os("SHINE_EXPERIMENT_PLAYER_FIRE").is_some_and(|v| v == "1")
+        && shine_launcher::renderer::formats::sma::is_player_fire_action(&name)
+        && read_action_events(a8).is_some_and(|events|
+            shine_launcher::renderer::formats::sma::supported_player_fire_layer(
+                &name, a3, a4, a5, a6, a7, a9, a11, &events));
+    if player_experiment && !player_fire && !shine_launcher::renderer::formats::sma::supported_player_loop(a3, a4, a5, a6, a7, a8, a9, a11)
         && !(shine_launcher::renderer::formats::sma::supported_player_transition(a3, a4, a5, a6, a7, a8, a11)
             && (a3 != 0x241 || name.eq_ignore_ascii_case(b"running_legs")))
         && !shine_launcher::renderer::formats::sma::supported_player_standing_layer(&name, a3, a4, a5, a6, a7, a8, a11)
@@ -5468,6 +5474,9 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                     (slot.blend_mode == 1 && (shine_launcher::renderer::formats::sma::is_player_standing_weapon_action(&a.name)
                                                         || shine_launcher::renderer::formats::sma::is_player_running_weapon_action(&a.name)))
                                                     || (slot.blend_mode == 7 && shine_launcher::renderer::formats::sma::is_player_running_weapon_action(&a.name))
+                                                    || (std::env::var_os("SHINE_EXPERIMENT_PLAYER_FIRE").is_some_and(|v| v == "1")
+                                                        && matches!(slot.blend_mode, 1 | 7)
+                                                        && shine_launcher::renderer::formats::sma::is_player_fire_action(&a.name))
                                                     || (slot.blend_mode == 7 && slot.flags & 8 != 0
                                                         && a.name.eq_ignore_ascii_case(b"running_legs")))
                                             })

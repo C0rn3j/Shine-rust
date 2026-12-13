@@ -825,6 +825,33 @@ mod tests {
     }
 
     #[test]
+    fn shipped_firing_transition_and_reset_layers_sample_when_available() {
+        use super::super::{sma::PoseSlot, sms_animation::parse_player_actions, smd::SmdModelData};
+        let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let dir = std::path::Path::new(&data).join("models/players");
+        let model = SmdModelData::parse(&std::fs::read(dir.join("ron.smd")).unwrap()).unwrap();
+        let skeleton = model.skeleton.unwrap();
+        let actions = parse_player_actions(&std::fs::read_to_string(dir.join("PlayerAnim.sms")).unwrap()).unwrap();
+        let find = |name: &[u8]| actions.iter().position(|a| a.name.eq_ignore_ascii_case(name)).unwrap();
+        let base = PoseSlot { action_index: find(b"staying_legs"), frame: 0, next_frame: 1,
+            flags: 8, blend_mode: 0, fraction: 0.5, first: 0, last: 20, mode6_progress: None };
+        for (name, transition, repeat) in [
+            (b"firing_pistol".as_slice(), 1, 5), (b"firing_machinegun", 5, 26),
+            (b"firing_shotgun2", 1, 10), (b"firing_glauncher", 5, 41),
+            (b"firing_rifle", 5, 16), (b"firing_rlauncher", 4, 15),
+            (b"firing_blaster", 5, 4), (b"firing_sonic", 5, 21)] {
+            let action_index = find(name);
+            for (last, blend_mode) in [(transition, 7), (repeat, 1)] {
+                let layer = PoseSlot { action_index, frame: 0, next_frame: 1, flags: 8,
+                    blend_mode, fraction: 0.5, first: 0, last, mode6_progress: None };
+                let matrices = skeleton.layered_pose_matrices(&actions, &[base, layer], true).unwrap();
+                let vertices = skeleton.rigid_vertices_from_matrices(&model.vertices, &matrices).unwrap();
+                assert!(vertices.iter().flatten().all(|v| v.is_finite()));
+            }
+        }
+    }
+
+    #[test]
     fn attachment_selection_rejects_missing_or_invalid_inputs() {
         let identity = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.];
         assert_eq!(attachment_matrix(0, 0, 1, 2, &[identity]), None);
