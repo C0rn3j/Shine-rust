@@ -817,6 +817,19 @@ pub fn is_player_fire_action(name: &[u8]) -> bool {
         .iter().any(|n| name.eq_ignore_ascii_case(n))
 }
 
+/// Experimental player actions are enabled unless explicitly disabled.
+pub fn player_action_enabled(value: Option<&std::ffi::OsStr>) -> bool {
+    value != Some(std::ffi::OsStr::new("0"))
+}
+
+#[cfg(test)]
+#[test]
+fn player_action_defaults_on_and_can_be_disabled() {
+    assert!(player_action_enabled(None));
+    assert!(player_action_enabled(Some(std::ffi::OsStr::new("1"))));
+    assert!(!player_action_enabled(Some(std::ffi::OsStr::new("0"))));
+}
+
 /// Six selected ShineEng death and already-dead table entries. Callback
 /// addresses relocate, so validate the event-table shape rather than its VA.
 pub fn supported_player_death_action(name: &[u8], flags: u32, first: u32, last: u32,

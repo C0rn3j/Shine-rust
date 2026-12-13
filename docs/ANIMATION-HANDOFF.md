@@ -194,7 +194,7 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   frame duration for subsequent clock increments without rewriting an already
   scheduled interval. Static `ClientStartWeaponFireAnimation` (`0x10010dc0`)
   multiplies that duration by 0.8 after starting the firing action. Its
-  two phases are now separately gated by `SHINE_EXPERIMENT_PLAYER_FIRE=1`.
+  two phases are enabled by default; `SHINE_EXPERIMENT_PLAYER_FIRE=0` disables them.
   The selected tables at `0x1016d260` and `0x1016d3c8` use slot 4 mode 7
   for transition and slot 2 mode 1 for reset; eight exact name/frame shapes
   are accepted. The shared reset event covers frames 0 through 26, with no
@@ -215,7 +215,7 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   `blow_jump_front2` at 41, and `twist_death4` at 34. The object-death
   table at `0x1016d600` starts those same actions at their final frame.
   Both use a shared 0..20 event callback and a completion callback. The
-  bridge accepts those exact shapes only with `SHINE_EXPERIMENT_PLAYER_DEATH=1`;
+  bridge accepts those exact shapes by default; `SHINE_EXPERIMENT_PLAYER_DEATH=0` disables them;
   portable tests sample beginning, middle and final poses on Ron. Original
   callback timing, camera effects, corpse lifecycle, respawn and appearance
   remain unverified; this is not complete death-animation parity.

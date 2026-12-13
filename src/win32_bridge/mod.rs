@@ -2172,13 +2172,13 @@ unsafe fn start_weapon_action(
         }
     }
     let player_fire = player_experiment
-        && std::env::var_os("SHINE_EXPERIMENT_PLAYER_FIRE").is_some_and(|v| v == "1")
+        && shine_launcher::renderer::formats::sma::player_action_enabled(std::env::var_os("SHINE_EXPERIMENT_PLAYER_FIRE").as_deref())
         && shine_launcher::renderer::formats::sma::is_player_fire_action(&name)
         && read_action_events(a8).is_some_and(|events|
             shine_launcher::renderer::formats::sma::supported_player_fire_layer(
                 &name, a3, a4, a5, a6, a7, a9, a11, &events));
     let player_death = player_experiment
-        && std::env::var_os("SHINE_EXPERIMENT_PLAYER_DEATH").is_some_and(|v| v == "1")
+        && shine_launcher::renderer::formats::sma::player_action_enabled(std::env::var_os("SHINE_EXPERIMENT_PLAYER_DEATH").as_deref())
         && read_action_events(a8).is_some_and(|events|
             shine_launcher::renderer::formats::sma::supported_player_death_action(
                 &name, a3, a4, a5, a6, a7, a9, a11, &events));
@@ -5482,7 +5482,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             if pass == 0 && slots.len() >= 2 && slots.iter().skip(1).all(|slot| {
                                                 model.sma_actions.get(slot.action_index).is_some_and(|a|
                                                     shine_launcher::renderer::formats::sma::supported_player_preview_layer(
-                                                        slot, a, std::env::var_os("SHINE_EXPERIMENT_PLAYER_FIRE").is_some_and(|v| v == "1")))
+                                                        slot, a, shine_launcher::renderer::formats::sma::player_action_enabled(std::env::var_os("SHINE_EXPERIMENT_PLAYER_FIRE").as_deref())))
                                             })
                                             {
                                                 let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;

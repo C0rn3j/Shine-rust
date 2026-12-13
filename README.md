@@ -246,11 +246,10 @@ rotations from the submitted entity; this has not been verified in game.
 An approximate bind-pose fallback applies those rotations to the body and
 attached weapon when animation evaluation is unavailable.
 The experimental player path includes the selected running-weapon transition
-and repeat layers. Set `SHINE_EXPERIMENT_PLAYER_FIRE=1` to also try the bounded
-two-phase firing layers; callback timing and in-game appearance are unverified,
-and this opt-in may leave incorrect poses.
-Set `SHINE_EXPERIMENT_PLAYER_DEATH=1` to try the six table-driven player
-death animations and their final-frame corpse poses. Death callbacks, camera
+and repeat layers. The bounded two-phase firing layers and six table-driven
+death animations with final-frame corpse poses are enabled by default. Set
+`SHINE_EXPERIMENT_PLAYER_FIRE=0` or `SHINE_EXPERIMENT_PLAYER_DEATH=0` to disable
+the respective preview. Callback timing and some poses remain approximate. Death callbacks, camera
 effects, respawn transitions and in-game appearance remain unverified.
 
 The experimental player rigid-pose path is enabled by default; set
