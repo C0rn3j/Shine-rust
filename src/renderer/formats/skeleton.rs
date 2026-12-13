@@ -680,6 +680,48 @@ mod tests {
     }
 
     #[test]
+    fn shipped_gun_actions_sample_interpolated_rigid_vertices_when_available() {
+        let root = std::path::Path::new("../NMG/HTT/Data/models");
+        if !root.exists() { return; }
+        for (weapon, expected_action) in [("pistol", "pistol"), ("machinegun", "machineGun"),
+            ("shotgun", "shotgun"), ("glauncher", "GrenadeLauncher"), ("rifle", "Rifle"),
+            ("rlauncher", "rlauncher"), ("hyperblaster", "hyperblaster"), ("supersonic", "supersonic")] {
+            let dir = root.join(weapon);
+            let smd = dir.join(format!("{weapon}.smd"));
+            let sma = dir.join(format!("{weapon}.sma"));
+            if !smd.exists() || !sma.exists() { continue; }
+            let mut model = super::super::smd::SmdModelData::parse(&std::fs::read(&smd).unwrap())
+                .unwrap_or_else(|e| panic!("{weapon}: {e}"));
+            assert!(model.prepare_rigid_player_preview(), "{weapon}");
+            let actions = super::super::sma::parse_actions(&std::fs::read(&sma).unwrap())
+                .unwrap_or_else(|e| panic!("{weapon}: {e}"));
+            assert_eq!(actions.len(), 1, "{weapon}: unexpected action inventory");
+            let action = &actions[0];
+            assert_eq!(action.name, expected_action.as_bytes(), "{weapon}");
+            assert!(action.frame_time.is_some(), "{weapon}");
+            let skeleton = model.skeleton.as_ref().unwrap();
+            let source = model.rigid_source_vertices.as_deref().unwrap();
+            let render = |frame, next, fraction| skeleton.animated_rigid_vertices(source, action, frame, next, fraction)
+                .unwrap_or_else(|e| panic!("{weapon}: {e}"));
+            let first = render(0, 1, 0.0);
+            let middle = render(10, 11, 0.5);
+            let mut state = [0u8; 0x114];
+            for (offset, value) in [(0, 1u32), (4, 10), (8, 11), (12, 8),
+                (0x28, 1.0f32.to_bits()), (0x2c, 2.0f32.to_bits())] {
+                state[0x14 + offset..0x18 + offset].copy_from_slice(&value.to_le_bytes());
+            }
+            let slots = super::super::sma::parse_pose_slots_at(&state, actions.len(), Some(1.5)).unwrap();
+            assert_eq!(slots.len(), 1, "{weapon}");
+            let slot = slots[0];
+            assert_eq!(slot.blend_mode, 0, "{weapon}");
+            assert_eq!(render(slot.frame, slot.next_frame, slot.fraction), middle, "{weapon}");
+            assert_eq!(first.len(), source.len(), "{weapon}");
+            assert!(first.iter().chain(&middle).flatten().all(|v| v.is_finite()), "{weapon}");
+            assert_ne!(first, middle, "{weapon}: unchanged sampled poses");
+        }
+    }
+
+    #[test]
     fn shipped_player_actions_bind_and_sample_when_available() {
         let root = std::path::Path::new("../NMG/HTT/Data/models/players");
         for name in ["ron", "baster", "cat", "lr300", "robo", "soldier"] {

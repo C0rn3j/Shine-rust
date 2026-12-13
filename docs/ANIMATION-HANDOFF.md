@@ -56,6 +56,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   shipped-asset test parses and samples changing Elektra rigid poses. Loading
   through the Windows bridge and in-game appearance are not verified; other
   descriptor paths and unsupported SMS constructs remain rejected.
+* A portable asset-to-pose regression now covers all eight extracted
+  SMA-backed first-person guns using their actual single action names,
+  synthesized published slots, interpolated timing and rigid source vertices.
+  Their sampled poses are finite and change, including the grenade launcher
+  action named `GrenadeLauncher` rather than its `glauncher` model basename.
+  This does not execute engine submission, callbacks or the renderer.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
   completion dispatch until after stepping slots and rechecks the ID, active,
@@ -122,7 +128,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 356 library tests, the native launch test, and 11 progress-report
+Latest run: 357 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

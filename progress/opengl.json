@@ -35,8 +35,8 @@
       "deployment": "vtable_slots",
       "vtable_slots": ["0x9511c"],
       "rust": ["src/renderer/formats/sma.rs::sample_track", "src/renderer/formats/skeleton.rs::layered_rigid_vertices"],
-      "evidence": ["src/renderer/formats/skeleton.rs::layered_running_transition_blends_only_nonzero_tracks", "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available", "docs/ANIMATION-HANDOFF.md"],
-      "notes": "Experimental rigid preview implements default sampling, mode-1 additive standing-weapon layers, and bounded mode-7 running_legs transitions. Interpolation timing, visibility, other blend modes, weighted joints, visual and DLL-runtime equivalence remain unverified."
+      "evidence": ["src/renderer/formats/skeleton.rs::shipped_gun_actions_sample_interpolated_rigid_vertices_when_available", "src/renderer/formats/skeleton.rs::layered_running_transition_blends_only_nonzero_tracks", "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available", "docs/ANIMATION-HANDOFF.md"],
+      "notes": "Experimental rigid preview implements default sampling, mode-1 additive standing-weapon layers, and bounded mode-7 running_legs transitions. Eight extracted SMA-backed guns have portable asset-to-published-slot pose coverage; engine submission, interpolation timing, visibility, other blend modes, weighted joints, visual and DLL-runtime equivalence remain unverified."
     },
     "0x1fd00": {
       "implementation": "candidate",
