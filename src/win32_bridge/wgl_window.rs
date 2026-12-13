@@ -857,6 +857,7 @@ impl WindowContext {
         omitted_vertex_range: Option<(usize, usize)>,
         preview_offset: [f32; 3],
         posed_vertices: Option<&[[f32; 3]]>,
+        attachment_matrix: Option<&[f32; 16]>,
     ) -> Result<(), String> {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -910,6 +911,10 @@ impl WindowContext {
         rotatef(ent_angles[1], 0.0, 0.0, 1.0);
         rotatef(ent_angles[0], 0.0, 1.0, 0.0);
         rotatef(ent_angles[2], 1.0, 0.0, 0.0);
+        if let Some(matrix) = attachment_matrix {
+            let mult_matrix: unsafe extern "system" fn(*const f32) = std::mem::transmute(symbol(b"glMultMatrixf\0")?);
+            mult_matrix(matrix.as_ptr());
+        }
         translatef(preview_offset[0], preview_offset[1], preview_offset[2]);
         let show_skeleton = player_skeleton && smd.skeleton.is_some()
             && std::env::var_os("SHINE_SMD_SKELETON").is_some_and(|v| v == "1");

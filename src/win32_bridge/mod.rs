@@ -5239,11 +5239,12 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                 if shine_launcher::renderer::formats::skeleton::preview_entity_pass(ent_flags, draw_self).is_none() {
                     continue;
                 }
-                let model_index = *entity.add(0x94) as usize;
+                let entity_model = *entity.add(0x94) as usize;
+                for model_index in [entity_model, if ent_flags & 0x1000 != 0 { *entity.add(0x3b3) as usize } else { 0 }] {
                 if model_index == 0 {
                     continue;
                 }
-                let selection = *entity.add(0x97);
+                let selection = if model_index == entity_model { *entity.add(0x97) } else { 0 };
                 let pending_eff: Option<(Vec<u8>, bool)> = RUST_OWNED_MODELS.with(|models_slot| {
                     let models = models_slot.borrow();
                     models.get(model_index).and_then(|m| {
@@ -5354,6 +5355,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                         });
                     }
                 }
+                }
             }
             let _ = RUST_ENGINE_CONTEXT.with(|slot| {
                 let mut slot = slot.borrow_mut();
@@ -5375,6 +5377,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                         if model_index == 0 {
                             continue;
                         }
+                        let mut attachment_pose = None;
                         if let Some(model) = models.get_mut(model_index) {
                             if let Some(smd) = model.smd.as_ref() {
                                 // Raw skeletal weapon vertices are bone-local and can surround
@@ -5429,8 +5432,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             if pass == 1 && slots.len() >= 2 {
                                                 shine_launcher::renderer::formats::sma::validate_weapon_preview_slots(&slots)?;
                                                 let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
-                                                let vertices = smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?;
-                                                return skeleton.layered_rigid_vertices(vertices, &model.sma_actions, &slots, false);
+                                                return skeleton.layered_pose_matrices(&model.sma_actions, &slots, false);
                                             }
                                             if pass == 0 && slots.len() >= 2 && slots.iter().skip(1).all(|slot| {
                                                 model.sma_actions.get(slot.action_index).is_some_and(|a|
@@ -5440,8 +5442,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             })
                                             {
                                                 let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
-                                                let vertices = smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?;
-                                                return skeleton.layered_rigid_vertices(vertices, &model.sma_actions, &slots, ent_flags & 0x800 == 0);
+                                                return skeleton.layered_pose_matrices(&model.sma_actions, &slots, ent_flags & 0x800 == 0);
                                             }
                                              let slot = if pass == 0 {
                                                  *shine_launcher::renderer::formats::sma::player_preview_slot(&slots, &model.sma_actions)?
@@ -5457,14 +5458,17 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                 }
                                             }
                                             let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
-                                            let vertices = smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?;
-                                            let action = &model.sma_actions[slot.action_index];
-                                            if ent_flags & 0x800 == 0 {
-                                                skeleton.animated_world_rigid_vertices(vertices, action, slot.frame, slot.next_frame, slot.fraction)
-                                            } else {
-                                                skeleton.animated_rigid_vertices(vertices, action, slot.frame, slot.next_frame, slot.fraction)
-                                            }
-                                        });
+                                             skeleton.layered_pose_matrices(&model.sma_actions, &[slot], ent_flags & 0x800 == 0)
+                                         })
+                                         .and_then(|matrices| {
+                                             let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
+                                             let vertices = smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?;
+                                             let posed = skeleton.rigid_vertices_from_matrices(vertices, &matrices)?;
+                                             if pass == 0 && shine_launcher::renderer::formats::skeleton::is_player_model(&model.name) {
+                                                 attachment_pose = Some(matrices);
+                                             }
+                                             Ok(posed)
+                                         });
                                     if pass == 0 && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
                                         if let Err(reason) = result.as_ref() {
                                             thread_local! {
@@ -5531,6 +5535,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         shine_launcher::renderer::formats::skeleton::first_person_preview_offset(&model.name, smd.bounds_max)
                                     } else { [0.0; 3] },
                                     posed_vertices.as_deref(),
+                                    None,
                                 );
                                 static FRAME_CTR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                                 let fnum = FRAME_CTR.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -5541,6 +5546,31 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         model.smd_layer1_gl,
                                         smd.scale
                                     ));
+                                }
+                            }
+                        }
+                        if let Some(matrices) = attachment_pose.as_deref() {
+                            if let Some((attached_index, matrix)) =
+                                shine_launcher::renderer::formats::skeleton::attachment_matrix(
+                                    ent_flags, *entity.add(0x3b2), *entity.add(0x3b3), models.len(), matrices)
+                            {
+                                if let Some(attached) = models.get_mut(attached_index) {
+                                    if shine_launcher::renderer::formats::skeleton::is_hand_model(&attached.name) {
+                                        if let Some(smd) = attached.smd.as_ref().filter(|s| s.rigid_player_preview) {
+                                            let (texture, layer1) = attached.smd_player_materials
+                                                .get(smd.preview_effector(0)).copied().unwrap_or((0, 0));
+                                            let origin = ptr::read_unaligned(entity.add(0x160).cast::<[f32; 3]>());
+                                            let angles = [
+                                                ptr::read_unaligned(entity.add(0x190).cast::<f32>()),
+                                                ptr::read_unaligned(entity.add(0x194).cast::<f32>()),
+                                                ptr::read_unaligned(entity.add(0x198).cast::<f32>()),
+                                            ];
+                                            let _ = context.draw_smd_3d(height, [vp_x, vp_y, vp_w, vp_h],
+                                                fov_x, fov_y, cam_origin, cam_angles, origin, angles, smd,
+                                                texture, layer1, attached.smd_fire.as_mut(), false, false,
+                                                None, [0.; 3], None, Some(&matrix));
+                                        }
+                                    }
                                 }
                             }
                         }

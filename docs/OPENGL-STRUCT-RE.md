@@ -926,15 +926,19 @@ recovered animation transform; world instances and model bounds are unchanged.
 entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3
 selects the attached model registry entry. It uses that bone's runtime matrix
 as the attached model transform; a `WeapFlash` group is adjusted based on
-flag 0x4000. The Rust renderer does not implement that attachment draw path,
-muzzle flash, or per-bone weapon materials. The SMD vtable `+0x5c` entry
+flag 0x4000. The Rust renderer has a bounded preview attachment path for loaded
+rigid `models/hands/` meshes on supported animated player poses, using the
+same bone matrices as the body; unsupported and static poses skip it. The
+coordinate conversion and whole-mesh material approximation have not been
+visually verified. Muzzle flash visibility and per-bone weapon materials remain
+unimplemented. The SMD vtable `+0x5c` entry
 (`0x2001b8c0`) looks up named bone aliases, and ShineEng
 `ClientUpdateWeaponAttachmentState` (`0x1000fde0`) requests `Weapon`.
 Rust now loads bounded `FileAlias` SMS mappings for player models and resolves
 the requested name against their skeleton; group aliases and malformed or
 ambiguous mappings remain unsupported. The extracted Ron model's `Weapon` ->
 `R_wrist` mapping is covered by a portable asset test. This lookup alone does
-not draw a weapon and has not been verified through the Win32 vtable in-game.
+does not itself draw a weapon and has not been verified through the Win32 vtable in-game.
 
 ### Terrain and flare
 

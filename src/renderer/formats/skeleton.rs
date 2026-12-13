@@ -76,6 +76,17 @@ pub fn pose_matrices(bones: &[PoseBone], animated: &[([f32; 3], [f32; 3])])
     Ok(result)
 }
 
+/// Select an attachment only when the submitted entity requests one and both
+/// registry and pose indices are valid. Index zero is the null model.
+pub fn attachment_matrix(flags: u32, bone: u8, model: u8,
+    model_count: usize, matrices: &[[f32; 16]]) -> Option<(usize, [f32; 16])>
+{
+    if flags & 0x1000 == 0 || model == 0 || model as usize >= model_count { return None; }
+    let matrix = *matrices.get(bone as usize)?;
+    if matrix.iter().any(|v| !v.is_finite()) { return None; }
+    Some((model as usize, matrix))
+}
+
 #[cfg(test)]
 #[test]
 fn pose_hierarchy_inherits_rotation_and_translation_and_rejects_cycles() {
@@ -237,6 +248,16 @@ impl Skeleton {
         actions: &[super::sma::Action], slots: &[super::sma::PoseSlot], world: bool)
         -> Result<Vec<[f32; 3]>, &'static str>
     {
+        let matrices = self.layered_pose_matrices(actions, slots, world)?;
+        self.rigid_vertices_from_matrices(vertices, &matrices)
+    }
+
+    /// Evaluate the same bounded pose used for rigid vertices, retaining the
+    /// per-bone transforms for attachment placement.
+    pub fn layered_pose_matrices(&self, actions: &[super::sma::Action],
+        slots: &[super::sma::PoseSlot], world: bool)
+        -> Result<Vec<[f32; 16]>, &'static str>
+    {
         let bones = self.pose_bones.as_ref().ok_or("unsupported bind components")?;
         if slots.is_empty() { return Err("no action slots"); }
         let mut animated = vec![([0.;3], [0.;3]); bones.len()];
@@ -295,7 +316,12 @@ impl Skeleton {
             root.1[0] = 0.;
             root.1[1] = 0.;
         }
-        let matrices = pose_matrices(bones, &animated)?;
+        pose_matrices(bones, &animated)
+    }
+
+    pub fn rigid_vertices_from_matrices(&self, vertices: &[[f32; 3]], matrices: &[[f32; 16]])
+        -> Result<Vec<[f32; 3]>, &'static str>
+    {
         if matrices.len() != self.vertex_ranges.len() { return Err("bone count mismatch"); }
         let mut output = vertices.to_vec();
         let mut assigned = vec![false; vertices.len()];
@@ -620,9 +646,42 @@ mod tests {
         let standing = [slot(find(b"staying_legs"), 5, 0), slot(find(b"staying_pistol"), 2, 1)];
         let layered = model.skeleton.as_ref().unwrap()
             .layered_rigid_vertices(&model.vertices, &actions, &standing, true).unwrap();
+        let skeleton = model.skeleton.as_ref().unwrap();
+        let matrices = skeleton.layered_pose_matrices(&actions, &standing, true).unwrap();
+        assert_eq!(layered, skeleton.rigid_vertices_from_matrices(&model.vertices, &matrices).unwrap());
+        let wrist = skeleton.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"R_wrist")).unwrap();
+        let base_matrices = skeleton.layered_pose_matrices(&actions, &standing[..1], true).unwrap();
+        assert_ne!(matrices[wrist], base_matrices[wrist]);
+        assert_eq!(attachment_matrix(0x1000, wrist as u8, 2, 3, &matrices), Some((2, matrices[wrist])));
         let base = model.skeleton.as_ref().unwrap()
             .layered_rigid_vertices(&model.vertices, &actions, &standing[..1], true).unwrap();
         assert!(layered.iter().zip(&base).any(|(a, b)| a.iter().zip(b).any(|(x, y)| (x - y).abs() > 0.001)));
+    }
+
+    #[test]
+    fn attachment_selection_rejects_missing_or_invalid_inputs() {
+        let identity = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.];
+        assert_eq!(attachment_matrix(0, 0, 1, 2, &[identity]), None);
+        assert_eq!(attachment_matrix(0x1000, 0, 0, 2, &[identity]), None);
+        assert_eq!(attachment_matrix(0x1000, 0, 2, 2, &[identity]), None);
+        assert_eq!(attachment_matrix(0x1000, 1, 1, 2, &[identity]), None);
+        let mut bad = identity;
+        bad[12] = f32::NAN;
+        assert_eq!(attachment_matrix(0x1000, 0, 1, 2, &[bad]), None);
+        assert_eq!(attachment_matrix(0x1000, 0, 1, 2, &[identity]), Some((1, identity)));
+    }
+
+    #[test]
+    fn shipped_attachment_meshes_prepare_when_available() {
+        let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let directory = std::path::Path::new(&data).join("models/hands");
+        for name in ["pistol", "shotgun", "supersonic", "hyperblaster", "elektra",
+                     "glauncher", "machinegun", "rifle", "rlauncher"] {
+            let path = directory.join(format!("{name}.smd"));
+            let mut model = super::super::smd::SmdModelData::parse(&std::fs::read(&path).unwrap()).unwrap();
+            assert!(model.prepare_rigid_player_preview(), "{}", path.display());
+            assert!(model.vertices.iter().flatten().all(|v| v.is_finite()));
+        }
     }
 
     #[test]
