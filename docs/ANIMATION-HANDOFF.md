@@ -78,8 +78,8 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   stops stale dispatch and preserves any replacement bridge clock. If the
   callback edits the slot without replacing its bridge clock, the old clock is
   discarded rather than risk overwriting the edit; this may freeze that action.
-  The bridge now publishes and dispatches each crossed frame before advancing
-  the next, with a preflight catch-up bound. Its clock, interpolation, callback
+  The bridge now dispatches each crossed frame before advancing the next, with
+  a preflight catch-up bound. Its clock, interpolation, callback
   ABI and direct-edit handling remain approximate; frame-exact DLL equivalence
   and firing reentrancy are not established.
   Static inspection of forward and reverse terminal branches (`0x2001ee92`
@@ -87,10 +87,14 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   multi-frame action clears active flag 8 before its terminal event. The bridge
   now follows that ordering for its bounded clock. For this path it also retains
   the penultimate/terminal pair and pre-terminal track times when publishing
-  the final pose. The bridge still publishes intermediate frames before their
-  events, unlike the DLL's private track updates and later save; callback-visible
-  times and slot state can therefore differ. It does not model single-frame
-  duplicate dispatch or the mode-6/7 single-frame hold.
+  the final pose. Intermediate clock steps are now kept private and published
+  after completion callbacks; terminal frame indices are written before the
+  terminal callback, as in the DLL. The deferred save checks slot ID, mutation
+  flag, and bridge generation to avoid overwriting replacements. A nested
+  update of the same generation can still make a deferred pose stale; full
+  original track serialization and reentrant behavior remain unverified. It
+  does not model single-frame duplicate dispatch or the mode-6/7 single-frame
+  hold.
 * On a newly started bridge action, the first update now respects the
   `0x40000000` initial-dispatch flag and sets it only after successful event
   dispatch, as in `AdvanceSmdActionForward` / `Reverse`. A callback replacement
@@ -103,7 +107,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 351 library tests, the native launch test, and 11 progress-report
+Latest run: 352 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

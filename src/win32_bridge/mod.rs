@@ -2313,6 +2313,7 @@ unsafe fn update_model_actions(
         }
     }
     let mut pending_completions = Vec::new();
+    let mut pending_poses = Vec::new();
     for index in 0..4usize {
         let key = (a1, index);
         let base = (a1 as *mut u8).add(0x14 + index * 0x40);
@@ -2334,6 +2335,7 @@ unsafe fn update_model_actions(
             clock.set_frame_time(frame_time).is_ok() && clock.advance(now, 1024).is_ok()
         });
         if !valid { continue; }
+        let mut slot_save = None;
         for _ in 0..=1024 {
             let published_frame_time = ptr::read_unaligned(base.add(32).cast::<f32>());
             let update = RUST_WEAPON_ACTIONS.with(|actions| {
@@ -2361,12 +2363,15 @@ unsafe fn update_model_actions(
                     log(&format!("Rust renderer: weapon event action update state={a1:#x} slot={} now={now} frame={last_frame:?} frame_time={frame_time} completed={completed} matches={}", index + 1, matches.len()));
                 }
             }
-            publish_weapon_pose(base, pose);
             let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
             let first = ptr::read_unaligned(base.add(0x10).cast::<u32>());
             let last = ptr::read_unaligned(base.add(0x14).cast::<u32>());
             let event_flags = shine_launcher::renderer::formats::sma::terminal_event_flags(
                 flags, first, last, completed, loop_range.is_some());
+            if completed && loop_range.is_none() && first != last {
+                ptr::write_unaligned(base.add(4).cast::<u32>(), pose.0);
+                ptr::write_unaligned(base.add(8).cast::<u32>(), pose.1);
+            }
             if event_flags != flags { ptr::write_unaligned(base.add(12).cast::<u32>(), event_flags); }
             let mut event_stopped = false;
             for (_, event_index) in matches {
@@ -2400,20 +2405,21 @@ unsafe fn update_model_actions(
                     if stop { event_stopped = true; break; }
                 }
             }
-            if event_stopped { break; }
+            if event_stopped { slot_save = None; break; }
             let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
-            if !still_current { break; }
+            if !still_current { slot_save = None; break; }
             if needs_initial_event {
                 let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
                 ptr::write_unaligned(base.add(12).cast::<u32>(),
                     shine_launcher::renderer::formats::sma::initial_event_dispatched_flags(flags));
             }
+            slot_save = Some((id, Some(generation), pose));
             if completed {
                 if let Some((first, last)) = loop_range {
                     if let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(first, last, now, frame_time) {
                         let slot = std::slice::from_raw_parts_mut(base, 0x40);
                         shine_launcher::renderer::formats::sma::write_primary_range(slot, first, last).unwrap();
-                        if let Some(pose) = clock.pose_state(now) { publish_weapon_pose(base, pose); }
+                        if let Some(pose) = clock.pose_state(now) { slot_save = Some((id, Some(generation), pose)); }
                         RUST_WEAPON_ACTIONS.with(|actions| {
                             if let Some(a) = actions.borrow_mut().get_mut(&key) { a.clock = clock; }
                         });
@@ -2424,10 +2430,14 @@ unsafe fn update_model_actions(
                     let flags = ptr::read_unaligned(base.add(12).cast::<u32>()) & !8;
                     ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
                     pending_completions.push((index, id, completion));
+                    slot_save = Some((id, None, pose));
                 }
                 break;
             }
             if last_frame.is_none() { break; }
+        }
+        if let Some((id, generation, pose)) = slot_save {
+            pending_poses.push((index, id, generation, pose));
         }
     }
     for (index, original_id, completion) in pending_completions {
@@ -2452,6 +2462,20 @@ unsafe fn update_model_actions(
             if marked != current_flags {
                 ptr::write_unaligned(base.add(12).cast::<u32>(), marked);
             }
+        }
+    }
+    // The DLL serializes root-track state after all completion callbacks.
+    // Do not write a stale pose over a replacement or a callback-mutated slot.
+    for (index, original_id, expected_generation, pose) in pending_poses {
+        let key = (a1, index);
+        let base = (a1 as *mut u8).add(0x14 + index * 0x40);
+        let id = ptr::read_unaligned(base.cast::<u32>());
+        let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+        let generation = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).map(|a| a.generation));
+        if shine_launcher::renderer::formats::sma::deferred_pose_save_allowed(
+            original_id, id, flags, expected_generation, generation)
+        {
+            publish_weapon_pose(base, pose);
         }
     }
     // Callbacks can replace slots, so read the published state after dispatch.

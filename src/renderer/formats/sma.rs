@@ -82,6 +82,28 @@ pub fn initial_event_needed(flags: u32) -> bool { flags & 0x4000_0000 == 0 }
 
 pub fn initial_event_dispatched_flags(flags: u32) -> u32 { flags | 0x4000_0000 }
 
+/// A deferred bridge pose must not overwrite a callback-mutated or replaced
+/// slot. `expected_generation == None` represents an already-finished clock.
+pub fn deferred_pose_save_allowed(
+    original_id: u32, current_id: u32, flags: u32,
+    expected_generation: Option<u64>, current_generation: Option<u64>,
+) -> bool {
+    original_id != 0 && current_id == original_id && flags & 0x8000_0000 == 0
+        && expected_generation == current_generation
+}
+
+#[cfg(test)]
+#[test]
+fn deferred_pose_save_rejects_replaced_mutated_and_empty_slots() {
+    assert!(deferred_pose_save_allowed(4, 4, 8, Some(12), Some(12)));
+    assert!(deferred_pose_save_allowed(4, 4, 0, None, None));
+    assert!(!deferred_pose_save_allowed(4, 4, 0x8000_0008, Some(12), Some(12)));
+    assert!(!deferred_pose_save_allowed(4, 4, 8, Some(12), Some(13)));
+    assert!(!deferred_pose_save_allowed(4, 4, 0, None, Some(13)));
+    assert!(!deferred_pose_save_allowed(4, 0, 0, Some(12), Some(12)));
+    assert!(!deferred_pose_save_allowed(0, 0, 0, None, None));
+}
+
 #[cfg(test)]
 #[test]
 fn initial_event_marker_is_set_after_successful_dispatch() {
