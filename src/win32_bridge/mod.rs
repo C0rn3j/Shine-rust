@@ -2352,6 +2352,12 @@ unsafe fn update_model_actions(
                 }
             }
             publish_weapon_pose(base, pose);
+            let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+            let first = ptr::read_unaligned(base.add(0x10).cast::<u32>());
+            let last = ptr::read_unaligned(base.add(0x14).cast::<u32>());
+            let event_flags = shine_launcher::renderer::formats::sma::terminal_event_flags(
+                flags, first, last, completed, loop_range.is_some());
+            if event_flags != flags { ptr::write_unaligned(base.add(12).cast::<u32>(), event_flags); }
             let mut event_stopped = false;
             for (_, event_index) in matches {
                 let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));

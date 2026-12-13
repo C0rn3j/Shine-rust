@@ -76,6 +76,23 @@ pub fn completion_callback_eligible(id: u32, flags: u32) -> bool {
     id != 0 && flags & 0x9000_0008 == 0
 }
 
+/// For a multi-frame, non-looping range, the DLL clears the active bit before
+/// dispatching the terminal frame event. Single-frame and looping paths have
+/// different ordering and are deliberately left unchanged here.
+pub fn terminal_event_flags(flags: u32, first: u32, last: u32, completed: bool, looping: bool) -> u32 {
+    if completed && !looping && first != last { flags & !8 } else { flags }
+}
+
+#[cfg(test)]
+#[test]
+fn terminal_event_clears_active_only_for_completed_nonlooping_multiframe() {
+    assert_eq!(terminal_event_flags(0x40049, 0, 5, true, false), 0x40041);
+    assert_eq!(terminal_event_flags(0x40049, 5, 0, true, false), 0x40041);
+    assert_eq!(terminal_event_flags(0x40049, 0, 5, false, false), 0x40049);
+    assert_eq!(terminal_event_flags(0x40049, 0, 5, true, true), 0x40049);
+    assert_eq!(terminal_event_flags(0x40049, 5, 5, true, false), 0x40049);
+}
+
 #[cfg(test)]
 #[test]
 fn completion_eligibility_rechecks_the_current_slot() {

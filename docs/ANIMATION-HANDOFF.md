@@ -82,6 +82,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   the next, with a preflight catch-up bound. Its clock, interpolation, callback
   ABI and direct-edit handling remain approximate; frame-exact DLL equivalence
   and firing reentrancy are not established.
+  Static inspection of forward and reverse terminal branches (`0x2001ee92`
+  and the corresponding reverse path) also shows that a non-looping,
+  multi-frame action clears active flag 8 before its terminal event. The bridge
+  now follows that ordering for its bounded clock; it still publishes its
+  terminal pose differently and does not model the single-frame duplicate
+  dispatch or mode-6/7 single-frame hold.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -89,7 +95,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 348 library tests, the native launch test, and 11 progress-report
+Latest run: 349 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and
