@@ -107,6 +107,11 @@ resolution cycle remain session-only. Brightness is a blended scene overlay,
 not gamma correction, and the texture filter covers map-owned textures rather
 than every model texture. VSync changes depend on driver support.
 
+The native Sound panel controls music and effects volume and mute; the left and
+right halves of each volume row decrease and increase it. Settings are saved in
+`audio.ini` alongside `display.ini`. Music disabled by startup options remains
+disabled, and audio device selection is not implemented.
+
 The DLL-backed launcher still loads the original game DLLs and patches
 selected calls; it is not a standalone engine. The Windows native scaffold
 does not require game DLLs, but does import Windows system/runtime DLLs. It is

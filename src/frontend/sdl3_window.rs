@@ -726,7 +726,6 @@ struct SubMenuData {
     demos: Vec<String>,
     profiles: Vec<String>,
     active_profile: String,
-    audio_device: String,
     language: String,
     fullscreen: bool,
     status_line: String,
@@ -787,6 +786,54 @@ fn save_display_settings(path: &Path, settings: DisplaySettings) -> std::io::Res
     std::fs::write(path, settings.serialize())
 }
 
+#[derive(Clone, Copy, Debug)]
+struct AudioSettings {
+    music: u8,
+    effects: u8,
+    muted: bool,
+}
+
+impl AudioSettings {
+    fn parse(bytes: &[u8], defaults: Self) -> Self {
+        let Ok(cfg) = Config::parse_text(bytes) else { return defaults };
+        let volume = |key: &[u8], default| cfg.get(b"Audio", key)
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.parse::<u8>().ok())
+            .filter(|&v| v <= 100)
+            .unwrap_or(default);
+        let muted = match cfg.get(b"Audio", b"Mute") {
+            Some(b"0") => false,
+            Some(b"1") => true,
+            _ => defaults.muted,
+        };
+        Self { music: volume(b"Music", defaults.music), effects: volume(b"Effects", defaults.effects), muted }
+    }
+
+    fn serialize(self) -> String {
+        format!("[Audio]\nMusic={}\nEffects={}\nMute={}\n", self.music, self.effects, u8::from(self.muted))
+    }
+
+    fn effective(self, volume: u8) -> f32 {
+        if self.muted { 0.0 } else { f32::from(volume) / 100.0 }
+    }
+}
+
+fn native_audio_settings_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("audio.ini"))
+}
+
+fn save_audio_settings(path: &Path, settings: AudioSettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
+fn audio_row(x: f32, y: f32) -> Option<(usize, bool)> {
+    if !(12.0..=248.0).contains(&x) || y < 60.0 { return None; }
+    let row = ((y - 60.0) / 28.0) as usize;
+    if row >= 3 || (y - 60.0) % 28.0 > 24.0 { return None; }
+    Some((row, x >= 130.0))
+}
+
 // The display panel has seven 24-pixel rows, each with a small gap.
 fn display_row(x: f32, y: f32) -> Option<(usize, bool)> {
     if !(12.0..=248.0).contains(&x) || y < 32.0 { return None; }
@@ -842,10 +889,6 @@ fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         .or_else(|_| std::fs::read("Shine.ini"))
         .unwrap_or_default();
     let shine_cfg = Config::parse_text(&shine_bytes).unwrap_or_else(|_| Config::parse_text(b"").unwrap());
-    let audio_device = shine_cfg
-        .get(b"Engine", b"AudioDevice")
-        .map(|v| String::from_utf8_lossy(v).into_owned())
-        .unwrap_or_else(|| "auto".to_string());
     let language = shine_cfg
         .get(b"Engine", b"Language")
         .map(|v| String::from_utf8_lossy(v).into_owned())
@@ -893,7 +936,6 @@ fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         demos,
         profiles,
         active_profile,
-        audio_device,
         language,
         fullscreen,
         status_line: String::new(),
@@ -2118,6 +2160,18 @@ impl SfxPlayer {
         }
     }
 
+    fn set_volume(&mut self, volume: f32) {
+        self.volume = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 0.0 };
+        unsafe {
+            for &stream in &self.streams {
+                SDL_SetAudioStreamGain(stream, self.volume);
+            }
+            if !self.door_loop.is_null() {
+                SDL_SetAudioStreamGain(self.door_loop, self.volume);
+            }
+        }
+    }
+
     fn load_wav(sounds_dir: &Path, rel: &str) -> Option<CachedWav> {
         let mut cur = sounds_dir.to_path_buf();
         for part in rel.split('/') {
@@ -2413,6 +2467,7 @@ pub struct Sdl3Window {
     selected_button: Option<usize>,
     settings_sub: Option<usize>,
     display_settings: DisplaySettings,
+    audio_settings: AudioSettings,
     welcome_open: bool,
     welcome_show_next: bool,
     console_open: bool,
@@ -2524,10 +2579,15 @@ impl Sdl3Window {
             });
             let no_sound_ini = parse_ini_i32(&shine_ini, b"Sound", b"NoSound", 0) != 0;
             let cd_volume = parse_ini_f32(&shine_ini, b"Sound", b"cdvolume", 1.0);
+            let default_music = if cd_volume.is_finite() { (cd_volume.clamp(0.0, 1.0) * 100.0).round() as u8 } else { 100 };
+            let audio_settings = native_audio_settings_path()
+                .and_then(|path| std::fs::read(path).ok())
+                .map(|bytes| AudioSettings::parse(&bytes, AudioSettings { music: default_music, effects: 65, muted: false }))
+                .unwrap_or(AudioSettings { music: default_music, effects: 65, muted: false });
             let music = MenuMusicPlayer::new(
                 find_data_subdir("Music"),
                 !no_cd_arg && !no_sound_ini,
-                cd_volume,
+                audio_settings.effective(audio_settings.music),
             );
             Ok(Self {
                 window,
@@ -2546,6 +2606,7 @@ impl Sdl3Window {
                 selected_button: None,
                 settings_sub: None,
                 display_settings,
+                audio_settings,
                 welcome_open: welcome_show_next,
                 welcome_show_next,
                 console_open: false,
@@ -2559,7 +2620,7 @@ impl Sdl3Window {
                 start_time: Instant::now(),
                 last_frame_time: Instant::now(),
                 music,
-                sfx: SfxPlayer::new(find_data_subdir("Sounds"), 0.65),
+                sfx: SfxPlayer::new(find_data_subdir("Sounds"), audio_settings.effective(audio_settings.effects)),
                 active_map: None,
                 game_session: None,
                 relative_mouse: false,
@@ -2843,8 +2904,14 @@ impl Sdl3Window {
             }
         } else if let Some(arg) = lower.strip_prefix("cd volume ") {
             if let Ok(vol) = arg.trim().parse::<f32>() {
-                self.music.set_volume(vol);
-                self.push_console_line(format!("CD volume set to {:.2}.", self.music.volume));
+                let vol = if vol.is_finite() { vol.clamp(0.0, 1.0) } else { 0.0 };
+                self.audio_settings.music = (vol * 100.0).round() as u8;
+                self.music.set_volume(self.audio_settings.effective(self.audio_settings.music));
+                let saved = native_audio_settings_path()
+                    .ok_or_else(|| std::io::Error::other("no user data directory"))
+                    .and_then(|path| save_audio_settings(&path, self.audio_settings));
+                self.push_console_line(format!("CD volume set to {:.2}.{}", vol,
+                    if saved.is_err() { " Could not save audio settings." } else { "" }));
             } else {
                 self.push_console_line("Usage: cd volume <0.0-1.0>".to_string());
             }
@@ -3205,6 +3272,24 @@ impl Sdl3Window {
                                 self.sub_menu.status_line = "Could not save display settings".into();
                             }
                         }
+                    } else if cat == 1 && let Some((row, next)) = audio_row(vx - px, vy - py) {
+                        match row {
+                            0 => self.audio_settings.music = if next {
+                                self.audio_settings.music.saturating_add(10).min(100)
+                            } else { self.audio_settings.music.saturating_sub(10) },
+                            1 => self.audio_settings.effects = if next {
+                                self.audio_settings.effects.saturating_add(10).min(100)
+                            } else { self.audio_settings.effects.saturating_sub(10) },
+                            2 => self.audio_settings.muted = !self.audio_settings.muted,
+                            _ => unreachable!(),
+                        }
+                        self.music.set_volume(self.audio_settings.effective(self.audio_settings.music));
+                        self.sfx.set_volume(self.audio_settings.effective(self.audio_settings.effects));
+                        self.sub_menu.status_line.clear();
+                        let result = native_audio_settings_path()
+                            .ok_or_else(|| std::io::Error::other("no user data directory"))
+                            .and_then(|path| save_audio_settings(&path, self.audio_settings));
+                        if result.is_err() { self.sub_menu.status_line = "Could not save audio settings".into(); }
                     } else if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + panel_h - 32.0 && vy <= py + panel_h - 10.0 {
                         self.settings_sub = None;
                         self.sub_menu.status_line.clear();
@@ -4172,13 +4257,23 @@ impl Sdl3Window {
                             // Settings ([SetWnd]): 7 OG category buttons or active category
                             if let Some(cat) = self.settings_sub {
                                 let cat_name = self.layout.settings_buttons.get(cat).map(|b| b.label.as_slice()).unwrap_or(b"Settings");
-                                if cat != 2 {
+                                if cat != 1 && cat != 2 {
                                     draw_bitmap_text_colored(font, cat_name, px + 14.0, py + 32.0, 1.0, 1.0, black);
                                 }
                                 match cat {
                                     1 => {
-                                        let aud = format!("Audio: {}", self.sub_menu.audio_device);
-                                        draw_bitmap_text_colored(font, aud.as_bytes(), px + 14.0, py + 60.0, 1.0, 1.0, black);
+                                        let aud: &[u8] = if self.music.enabled { b"System default output" } else { b"Music disabled by startup" };
+                                        draw_bitmap_text_colored(font, aud, px + 14.0, py + 32.0, 1.0, 1.0, black);
+                                        let rows = [
+                                            format!("Music: <  {}%  >", self.audio_settings.music),
+                                            format!("Effects: <  {}%  >", self.audio_settings.effects),
+                                            format!("Mute: {}", if self.audio_settings.muted { "On" } else { "Off" }),
+                                        ];
+                                        for (i, label) in rows.iter().enumerate() {
+                                            let y = py + 60.0 + i as f32 * 28.0;
+                                            let hovered = !self.console_open && audio_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                            draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                        }
                                     }
                                     2 => {
                                         let on_off = |value| if value { "On" } else { "Off" };
@@ -4251,7 +4346,8 @@ impl Sdl3Window {
                             font,
                             self.sub_menu.status_line.as_bytes(),
                             px + 14.0,
-                            py + ph - if idx == 2 && self.settings_sub == Some(2) { 50.0 } else { 18.0 },
+                            py + ph - if idx == 2 && self.settings_sub == Some(2) { 50.0 }
+                                else if idx == 2 && self.settings_sub == Some(1) { 52.0 } else { 18.0 },
                             1.0,
                             1.0,
                             black,
@@ -4796,6 +4892,31 @@ pub fn run_browser_window() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn audio_settings_validate_values_and_mute_without_losing_volumes() {
+        let defaults = super::AudioSettings { music: 75, effects: 65, muted: false };
+        let settings = super::AudioSettings::parse(b"[Audio]\nMusic=20\nEffects=90\nMute=1\n", defaults);
+        assert_eq!((settings.music, settings.effects, settings.muted), (20, 90, true));
+        assert_eq!(settings.effective(settings.music), 0.0);
+        let restored = super::AudioSettings::parse(settings.serialize().as_bytes(), defaults);
+        assert_eq!((restored.music, restored.effects, restored.muted), (20, 90, true));
+        let invalid = super::AudioSettings::parse(b"[Audio]\nMusic=101\nEffects=-1\nMute=maybe\n", defaults);
+        assert_eq!((invalid.music, invalid.effects, invalid.muted), (75, 65, false));
+        assert!((invalid.effective(invalid.effects) - 0.65).abs() < 0.001);
+    }
+
+    #[test]
+    fn sound_rows_match_controls_and_exclude_gaps() {
+        for row in 0..3 {
+            let y = 60.0 + row as f32 * 28.0;
+            assert_eq!(super::audio_row(12.0, y), Some((row, false)));
+            assert_eq!(super::audio_row(248.0, y + 24.0), Some((row, true)));
+            assert_eq!(super::audio_row(20.0, y + 26.0), None);
+        }
+        assert_eq!(super::audio_row(20.0, 144.0), None);
+        assert_eq!(super::audio_row(11.0, 60.0), None);
+    }
+
     #[test]
     fn display_rows_match_visible_controls_and_exclude_gaps() {
         for row in 0..7 {
