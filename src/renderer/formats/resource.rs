@@ -386,6 +386,34 @@ pub fn lightflow_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, VertDecay)>
     }))
 }
 
+/// Exact shipped lava script gate. The returned tint does not implement the
+/// palette procedure or establish the original timing of texture modifiers.
+pub fn lava_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, [f32; 4])> {
+    let words: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let ["shinemap", "(", "nolightmap", ")", "params", "(", "sort", "=", "water",
+        "cull", "=", "twosided", ")", "layer", "0", "(", "map", "=", "liquids/lava01",
+        "procedure", "=", "lava01", "blend", blend, "rgbgen", "fixed", "(",
+        "1", "0.66", "0.05", "1", ")", "texcoordmod", "(", "turbulence", "(",
+        "const", "=", "0", "scale", "=", "0.2", "start", "=", "0", "freq", "=",
+        "0.02", ")", "stretch", "(", "form", "=", "7", "const", "=", "1",
+        "scale", "=", "0.1", "start", "=", "64", "freq", "=", "0.05", ")", ")", ")"] =
+        words.as_slice() else { return None };
+    if !blend.split_whitespace().eq(["src_alpha", "one_minus_src_alpha"]) { return None; }
+    Some((b"liquids/lava01".to_vec(), [1.0, 0.66, 0.05, 1.0]))
+}
+
+/// Visual approximation of turbulence and stretch on already-normalized UVs.
+pub fn lava_preview_uv(uv: [f32; 2], position: [f32; 3], time: f32) -> [f32; 2] {
+    if !time.is_finite() || !uv.iter().chain(position.iter()).all(|v| v.is_finite()) { return uv; }
+    let phase = time.rem_euclid(1000.0) * std::f32::consts::TAU;
+    let stretch = 1.0 + 0.1 * (phase * 0.05).sin();
+    let wave = phase * 0.02;
+    [
+        (uv[0] - 0.5) * stretch + 0.5 + 0.2 * (position[1] / 128.0 + wave).sin(),
+        (uv[1] - 0.5) * stretch + 0.5 + 0.2 * (position[0] / 128.0 + wave).sin(),
+    ]
+}
+
 /// Static model of the callback at 0x200430e0 for finite Z and positive
 /// height. Caller supplies the maximum Z of the original render batch.
 pub fn vert_decay_alpha(decay: VertDecay, max_z: f32, z: f32) -> Option<u8> {

@@ -10,7 +10,7 @@ use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
 use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
-    flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, normalize_archive_texture_name,
+    flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, lava_wall_preview, lava_preview_uv, normalize_archive_texture_name,
     translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, wall_sequence_frame,
     wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend, VertDecay,
 };
@@ -1430,37 +1430,6 @@ fn fallback_script_texture(tokens: &[String]) -> Option<(Vec<u8>, SurfaceBlend)>
         FallbackWallBlend::Additive => SurfaceBlend::Additive,
         FallbackWallBlend::AdditiveAlpha => SurfaceBlend::AdditiveAlpha,
     }))
-}
-
-// Only this exact script receives the lava preview, not unknown modifiers.
-fn lava_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, [f32; 4])> {
-    let words: Vec<&str> = tokens.iter().map(String::as_str).collect();
-    let ["shinemap", "(", "nolightmap", ")", "params", "(", "sort", "=", "water",
-        "cull", "=", "twosided", ")", "layer", "0", "(", "map", "=", "liquids/lava01",
-        "procedure", "=", "lava01", "blend", blend, "rgbgen", "fixed", "(",
-        "1", "0.66", "0.05", "1", ")", "texcoordmod", "(", "turbulence", "(",
-        "const", "=", "0", "scale", "=", "0.2", "start", "=", "0", "freq", "=",
-        "0.02", ")", "stretch", "(", "form", "=", "7", "const", "=", "1",
-        "scale", "=", "0.1", "start", "=", "64", "freq", "=", "0.05", ")", ")", ")"] =
-        words.as_slice() else { return None };
-    if !blend.split_whitespace().eq(["src_alpha", "one_minus_src_alpha"]) { return None; }
-    Some((b"liquids/lava01".to_vec(), [1.0, 0.66, 0.05, 1.0]))
-}
-
-// Visual approximation of the script's turbulence and stretch. The original
-// waveform, phase and time units are not known; the palette procedure is absent.
-// Work on the existing UVs without changing their normalization.
-fn lava_preview_uv(uv: [f32; 2], position: [f32; 3], time: f32) -> [f32; 2] {
-    if !time.is_finite() || !uv.iter().chain(position.iter()).all(|v| v.is_finite()) {
-        return uv;
-    }
-    let phase = time.rem_euclid(1000.0) * std::f32::consts::TAU;
-    let stretch = 1.0 + 0.1 * (phase * 0.05).sin();
-    let wave = phase * 0.02;
-    [
-        (uv[0] - 0.5) * stretch + 0.5 + 0.2 * (position[1] / 128.0 + wave).sin(),
-        (uv[1] - 0.5) * stretch + 0.5 + 0.2 * (position[0] / 128.0 + wave).sin(),
-    ]
 }
 
 // The material gate is deliberately exact: unknown modifiers use fallback.

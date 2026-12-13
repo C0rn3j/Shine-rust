@@ -539,7 +539,7 @@ impl WindowContext {
         fov_x: f32, fov_y: f32, cam_origin: [f32; 3], cam_angles: [f32; 3], render_time: f32,
         meshes: &[shine_launcher::renderer::formats::slv_geometry::SurfaceMesh],
         materials: &[Option<(u32, i32, i32, bool, Option<(u32, f32, [f32; 2], bool, bool)>, bool, bool, Option<f32>)>], invisible: &[bool], animated: &[bool], additive: &[Option<shine_launcher::renderer::formats::resource::FallbackWallBlend>],
-        lightflow: &[Option<shine_launcher::renderer::formats::resource::VertDecay>], lightflow_maxima: &[Option<f32>], lightmaps: &[u32]) -> Result<(), String>
+        lightflow: &[Option<shine_launcher::renderer::formats::resource::VertDecay>], lightflow_maxima: &[Option<f32>], lava: &[Option<[f32; 4]>], lightmaps: &[u32]) -> Result<(), String>
     {
         if self.get_current_context.map_or(true, |get| get() != self.context)
             || self.get_current_dc.map_or(true, |get| get() != self.dc) {
@@ -812,14 +812,17 @@ impl WindowContext {
             if !distance.is_finite() { return None; }
             let decay = lightflow.get(mesh.texture_info).copied().flatten()
                 .zip(lightflow_maxima.get(mesh_index).copied().flatten());
-            Some((distance, mesh, texture, w, h, alpha, decay))
+            let tint = lava.get(mesh.texture_info).copied().flatten();
+            Some((distance, mesh, texture, w, h, alpha, decay, tint))
         }).collect::<Vec<_>>();
         transparent.sort_by(|a, b| b.0.total_cmp(&a.0));
         depth_func(0x0203); // LEQUAL against opaque depth
-        for (_, mesh, texture, w, h, alpha, decay) in transparent {
+        for (_, mesh, texture, w, h, alpha, decay, tint) in transparent {
             (gl.ui.enable)(0x0de1);
             (gl.ui.bind)(0x0de1, texture);
-            (gl.ui.color)(255, 255, 255, (alpha * 255.0).round() as u8);
+            let tint = tint.unwrap_or([1.0, 1.0, 1.0, alpha]);
+            (gl.ui.color)((tint[0] * 255.0).round() as u8, (tint[1] * 255.0).round() as u8,
+                (tint[2] * 255.0).round() as u8, (tint[3] * 255.0).round() as u8);
             (gl.ui.begin)(4);
             for &i in &mesh.indices {
                 let v = &mesh.vertices[i as usize];
@@ -829,6 +832,9 @@ impl WindowContext {
                 }
                 let uv = shine_launcher::renderer::formats::slv_geometry::base_texture_uv(
                     mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
+                let uv = if lava.get(mesh.texture_info).copied().flatten().is_some() {
+                    shine_launcher::renderer::formats::resource::lava_preview_uv(uv, v.position, render_time)
+                } else { uv };
                 texcoord(uv[0], uv[1]);
                 vertex(v.position[0], v.position[1], v.position[2]);
             }
