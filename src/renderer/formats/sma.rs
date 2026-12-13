@@ -694,6 +694,29 @@ impl ForwardClock {
         Ok(())
     }
 
+    /// Advance at most one event-bearing frame, allowing the caller to publish
+    /// and dispatch it before progressing. Errors leave the clock unchanged.
+    pub fn advance_one(&mut self, now: f32) -> Result<Advance, &'static str> {
+        if !now.is_finite() { return Err("invalid update time"); }
+        let mut next = self.clone();
+        let mut frames = Vec::new();
+        if !next.finished && next.first_pending {
+            next.first_pending = false;
+            frames.push(next.frame);
+        } else if !next.finished && next.frame != next.last && now >= next.next_time {
+            let t = next.next_time + next.frame_time;
+            if !t.is_finite() || t <= next.next_time { return Err("invalid next frame time"); }
+            if next.frame < next.last { next.frame += 1; } else { next.frame -= 1; }
+            next.current_time = next.next_time;
+            next.next_time = t;
+            frames.push(next.frame);
+        }
+        let completed = !next.finished && next.frame == next.last && !next.first_pending;
+        if completed { next.finished = true; }
+        *self = next;
+        Ok(Advance { frames, completed })
+    }
+
     /// Returns every newly crossed frame, including the initial frame once.
     /// Large jumps are bounded and rejected without mutating the clock.
     pub fn advance(&mut self, now: f32, limit: usize) -> Result<Advance, &'static str> {
@@ -721,6 +744,60 @@ impl ForwardClock {
         *self = next;
         Ok(Advance { frames, completed })
     }
+}
+
+#[cfg(test)]
+#[test]
+fn incremental_clock_dispatches_each_frame_before_advancing_again() {
+    for (first, last, expected) in [(0, 3, vec![0, 1, 2, 3]), (3, 0, vec![3, 2, 1, 0])] {
+        let mut clock = ForwardClock::new(first, last, 0.0, 1.0).unwrap();
+        let mut observed = Vec::new();
+        loop {
+            let step = clock.advance_one(10.0).unwrap();
+            if let Some(&frame) = step.frames.first() {
+                assert_eq!(clock.pose_state(10.0).unwrap().0, frame);
+                observed.push(frame);
+            }
+            if step.completed { break; }
+        }
+        assert_eq!(observed, expected);
+        assert!(clock.advance_one(10.0).unwrap().frames.is_empty());
+    }
+    let mut clock = ForwardClock::new(0, 3, 0.0, 1.0).unwrap();
+    assert_eq!(clock.advance_one(0.0).unwrap().frames, vec![0]);
+    assert!(clock.advance_one(0.5).unwrap().frames.is_empty());
+    let before = clock.clone();
+    assert!(clock.advance_one(f32::NAN).is_err());
+    assert_eq!(clock, before);
+}
+
+#[cfg(test)]
+#[test]
+fn incremental_clock_matches_batch_and_can_stop_on_callback() {
+    for (first, last) in [(0, 4), (4, 0), (2, 2)] {
+        for now in [0.0, 0.5, 1.0, 3.5, 10.0] {
+            let original = ForwardClock::new(first, last, 0.0, 1.0).unwrap();
+            let mut batch = original.clone();
+            let expected = batch.advance(now, 1024).unwrap();
+            let mut incremental = original;
+            let mut frames = Vec::new();
+            let mut completed = false;
+            loop {
+                let step = incremental.advance_one(now).unwrap();
+                let empty = step.frames.is_empty();
+                frames.extend(step.frames);
+                completed |= step.completed;
+                if empty || step.completed { break; }
+            }
+            assert_eq!(Advance { frames, completed }, expected);
+            assert_eq!(incremental, batch);
+        }
+    }
+    let mut clock = ForwardClock::new(0, 4, 0.0, 1.0).unwrap();
+    assert_eq!(clock.advance_one(10.0).unwrap().frames, vec![0]);
+    assert_eq!(clock.advance_one(10.0).unwrap().frames, vec![1]);
+    // A callback that stops dispatch leaves later frames unconsumed.
+    assert_eq!(clock.pose_state(10.0).unwrap().0, 1);
 }
 
 #[cfg(test)]

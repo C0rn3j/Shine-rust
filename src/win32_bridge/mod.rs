@@ -2323,76 +2323,90 @@ unsafe fn update_model_actions(
             RUST_WEAPON_ACTIONS.with(|actions| { actions.borrow_mut().remove(&key); });
             continue;
         }
-        let published_frame_time = ptr::read_unaligned(base.add(32).cast::<f32>());
-        let update = RUST_WEAPON_ACTIONS.with(|actions| {
-            let mut actions = actions.borrow_mut();
-            let action = actions.get_mut(&key)?;
-            action.clock.set_frame_time(published_frame_time).ok()?;
-            action.frame_time = published_frame_time;
-            let step = action.clock.advance(now, 1024).ok()?;
-            let matches = shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events);
-            Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), action.clock.pose_state(now)?))
+        // Preflight the existing catch-up bound before publishing any partial
+        // progress. Callbacks may subsequently replace or modify the slot.
+        let valid = RUST_WEAPON_ACTIONS.with(|actions| {
+            let actions = actions.borrow();
+            let Some(action) = actions.get(&key) else { return false; };
+            let mut clock = action.clock.clone();
+            let frame_time = ptr::read_unaligned(base.add(32).cast::<f32>());
+            clock.set_frame_time(frame_time).is_ok() && clock.advance(now, 1024).is_ok()
         });
-        let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame, pose)) = update else { continue; };
-        if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
-            static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-            if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 128 {
-                log(&format!("Rust renderer: weapon event action update state={a1:#x} slot={} now={now} frame={last_frame:?} frame_time={frame_time} completed={completed} matches={}", index + 1, matches.len()));
+        if !valid { continue; }
+        for _ in 0..=1024 {
+            let published_frame_time = ptr::read_unaligned(base.add(32).cast::<f32>());
+            let update = RUST_WEAPON_ACTIONS.with(|actions| {
+                let mut actions = actions.borrow_mut();
+                let action = actions.get_mut(&key)?;
+                action.clock.set_frame_time(published_frame_time).ok()?;
+                action.frame_time = published_frame_time;
+                let step = action.clock.advance_one(now).ok()?;
+                let matches = shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events);
+                Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), action.clock.pose_state(now)?))
+            });
+            let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame, pose)) = update else { break; };
+            if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+                static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+                if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 128 {
+                    log(&format!("Rust renderer: weapon event action update state={a1:#x} slot={} now={now} frame={last_frame:?} frame_time={frame_time} completed={completed} matches={}", index + 1, matches.len()));
+                }
             }
-        }
-        publish_weapon_pose(base, pose);
-        let mut event_stopped = false;
-        for (_, event_index) in matches {
+            publish_weapon_pose(base, pose);
+            let mut event_stopped = false;
+            for (_, event_index) in matches {
+                let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
+                if !still_current { event_stopped = true; break; }
+                let callback = events[event_index].event_callback;
+                if callback != 0 {
+                    if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
+                        log(&format!("Rust renderer: weapon action event state={a1:#x} slot={} callback={callback:#x}", index + 1));
+                    }
+                    let start_time = ptr::read_unaligned(base.add(36).cast::<f32>());
+                    if let Some(elapsed) = shine_launcher::renderer::formats::sma::event_callback_elapsed(write_timing, now, start_time) {
+                        ptr::write_unaligned((a2 as *mut u8).add(0x390).cast::<f32>(), elapsed);
+                    }
+                    let before = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
+                    let f: unsafe extern "C" fn(*mut c_void) = std::mem::transmute(callback as usize);
+                    f(a2 as *mut c_void);
+                    let after = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
+                    let current_flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+                    let same_generation = RUST_WEAPON_ACTIONS.with(|actions|
+                        actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
+                    let (marked, stop, discard_clock) =
+                        shine_launcher::renderer::formats::sma::event_callback_outcome(&before, &after, current_flags, same_generation);
+                    if marked != current_flags { ptr::write_unaligned(base.add(12).cast::<u32>(), marked); }
+                    if discard_clock {
+                        RUST_WEAPON_ACTIONS.with(|actions| {
+                            let mut actions = actions.borrow_mut();
+                            if actions.get(&key).is_some_and(|a| a.generation == generation) { actions.remove(&key); }
+                        });
+                    }
+                    if stop { event_stopped = true; break; }
+                }
+            }
+            if event_stopped { break; }
             let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
-            if !still_current { event_stopped = true; break; }
-            let callback = events[event_index].event_callback;
-            if callback != 0 {
-                if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
-                    log(&format!("Rust renderer: weapon action event state={a1:#x} slot={} callback={callback:#x}", index + 1));
+            if !still_current { break; }
+            if completed {
+                if let Some((first, last)) = loop_range {
+                    if let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(first, last, now, frame_time) {
+                        let slot = std::slice::from_raw_parts_mut(base, 0x40);
+                        shine_launcher::renderer::formats::sma::write_primary_range(slot, first, last).unwrap();
+                        if let Some(pose) = clock.pose_state(now) { publish_weapon_pose(base, pose); }
+                        RUST_WEAPON_ACTIONS.with(|actions| {
+                            if let Some(a) = actions.borrow_mut().get_mut(&key) { a.clock = clock; }
+                        });
+                        ptr::write_unaligned(base.add(36).cast::<f32>(), now);
+                    }
+                } else {
+                    RUST_WEAPON_ACTIONS.with(|actions| { actions.borrow_mut().remove(&key); });
+                    let flags = ptr::read_unaligned(base.add(12).cast::<u32>()) & !8;
+                    ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
+                    pending_completions.push((index, id, completion));
                 }
-                let start_time = ptr::read_unaligned(base.add(36).cast::<f32>());
-                if let Some(elapsed) = shine_launcher::renderer::formats::sma::event_callback_elapsed(write_timing, now, start_time) {
-                    ptr::write_unaligned((a2 as *mut u8).add(0x390).cast::<f32>(), elapsed);
-                }
-                let before = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
-                let f: unsafe extern "C" fn(*mut c_void) = std::mem::transmute(callback as usize);
-                f(a2 as *mut c_void);
-                let after = ptr::read_unaligned(base.cast::<[u8; 0x40]>());
-                let current_flags = ptr::read_unaligned(base.add(12).cast::<u32>());
-                let same_generation = RUST_WEAPON_ACTIONS.with(|actions|
-                    actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
-                let (marked, stop, discard_clock) =
-                    shine_launcher::renderer::formats::sma::event_callback_outcome(&before, &after, current_flags, same_generation);
-                if marked != current_flags { ptr::write_unaligned(base.add(12).cast::<u32>(), marked); }
-                if discard_clock {
-                    RUST_WEAPON_ACTIONS.with(|actions| {
-                        let mut actions = actions.borrow_mut();
-                        if actions.get(&key).is_some_and(|a| a.generation == generation) { actions.remove(&key); }
-                    });
-                }
-                if stop { event_stopped = true; break; }
+                break;
             }
-        }
-        if event_stopped { continue; }
-        let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
-        if !still_current { continue; }
-        if completed {
-            if let Some((first, last)) = loop_range {
-                if let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(first, last, now, frame_time) {
-                    let slot = std::slice::from_raw_parts_mut(base, 0x40);
-                    shine_launcher::renderer::formats::sma::write_primary_range(slot, first, last).unwrap();
-                    if let Some(pose) = clock.pose_state(now) { publish_weapon_pose(base, pose); }
-                    RUST_WEAPON_ACTIONS.with(|actions| {
-                        if let Some(a) = actions.borrow_mut().get_mut(&key) { a.clock = clock; }
-                    });
-                    ptr::write_unaligned(base.add(36).cast::<f32>(), now);
-                }
-            } else {
-                RUST_WEAPON_ACTIONS.with(|actions| { actions.borrow_mut().remove(&key); });
-                let flags = ptr::read_unaligned(base.add(12).cast::<u32>()) & !8;
-                ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
-                pending_completions.push((index, id, completion));
-            }
+            if last_frame.is_none() { break; }
         }
     }
     for (index, original_id, completion) in pending_completions {
