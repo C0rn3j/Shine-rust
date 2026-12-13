@@ -88,7 +88,11 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   preserves root translation; at or above 1 it copies the target, including
   root translation. Nonfinite timing and out-of-range first frames fall back.
   Starting mode-6 actions remains incomplete: the original also clears earlier
-  slots' durations, which the bridge clock cannot yet safely handle.
+  slots' durations. The bounded clock now accepts a zero published duration:
+  after initial dispatch it holds at an intermediate key, but still completes
+  when the next key is the non-looping terminal key. This follows the static
+  forward/reverse branches; zero-duration loops, single-frame holds and callback
+  behavior remain unverified, so mode-6 starts are not enabled by this change.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
   completion dispatch until after stepping slots and rechecks the ID, active,
@@ -155,7 +159,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 363 library tests, the native launch test, and 11 progress-report
+Latest run: 364 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

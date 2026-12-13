@@ -957,7 +957,7 @@ impl ForwardClock {
     /// External writes change future increments, not the already scheduled
     /// current/next key times. Reject invalid writes without altering state.
     pub fn set_frame_time(&mut self, frame_time: f32) -> Result<(), &'static str> {
-        if !frame_time.is_finite() || frame_time <= 0.0 { return Err("invalid action timing"); }
+        if !frame_time.is_finite() || frame_time < 0.0 { return Err("invalid action timing"); }
         self.frame_time = frame_time;
         Ok(())
     }
@@ -972,8 +972,12 @@ impl ForwardClock {
             next.first_pending = false;
             frames.push(next.frame);
         } else if !next.finished && next.frame != next.last && now >= next.next_time {
+            if next.frame_time == 0.0 && next.frame.abs_diff(next.last) > 1 {
+                *self = next;
+                return Ok(Advance { frames, completed: false });
+            }
             let t = next.next_time + next.frame_time;
-            if !t.is_finite() || t <= next.next_time { return Err("invalid next frame time"); }
+            if !t.is_finite() || (next.frame_time != 0.0 && t <= next.next_time) { return Err("invalid next frame time"); }
             if next.frame < next.last { next.frame += 1; } else { next.frame -= 1; }
             next.current_time = next.next_time;
             next.next_time = t;
@@ -996,11 +1000,12 @@ impl ForwardClock {
             frames.push(next.frame);
         }
         while !next.finished && next.frame != next.last && now >= next.next_time {
+            if next.frame_time == 0.0 && next.frame.abs_diff(next.last) > 1 { break; }
             if next.frame < next.last { next.frame += 1; } else { next.frame -= 1; }
             frames.push(next.frame);
             if frames.len() > limit { return Err("action frame limit exceeded"); }
             let t = next.next_time + next.frame_time;
-            if !t.is_finite() || t <= next.next_time { return Err("invalid next frame time"); }
+            if !t.is_finite() || (next.frame_time != 0.0 && t <= next.next_time) { return Err("invalid next frame time"); }
             next.current_time = next.next_time;
             next.next_time = t;
         }
@@ -1080,8 +1085,26 @@ fn published_frame_duration_changes_only_future_intervals() {
     assert!((pose.3 - 11.8).abs() < 0.0001);
     let before = clock.clone();
     assert!(clock.set_frame_time(f32::NAN).is_err());
-    assert!(clock.set_frame_time(0.0).is_err());
+    assert!(clock.set_frame_time(-1.0).is_err());
     assert_eq!(clock, before);
+}
+
+#[cfg(test)]
+#[test]
+fn zero_duration_holds_intermediate_keys_but_allows_terminal_key() {
+    for (first, last) in [(0, 3), (3, 0)] {
+        let mut clock = ForwardClock::new(first, last, 0.0, 1.0).unwrap();
+        clock.set_frame_time(0.0).unwrap();
+        assert_eq!(clock.advance(10.0, 10).unwrap().frames, vec![first]);
+        let frozen = clock.clone();
+        assert_eq!(clock.advance_one(10.0).unwrap(), Advance { frames: vec![], completed: false });
+        assert_eq!(clock, frozen);
+        clock.set_frame_time(1.0).unwrap();
+        assert_eq!(clock.advance_one(1.0).unwrap().frames, vec![if first < last { first + 1 } else { first - 1 }]);
+        assert_eq!(clock.advance_one(2.0).unwrap().frames, vec![if first < last { last - 1 } else { last + 1 }]);
+        clock.set_frame_time(0.0).unwrap();
+        assert_eq!(clock.advance_one(3.0).unwrap(), Advance { frames: vec![last], completed: true });
+    }
 }
 
 fn short(b: &[u8], off: usize) -> i16 {
