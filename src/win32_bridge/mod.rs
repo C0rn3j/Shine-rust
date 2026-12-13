@@ -2092,7 +2092,6 @@ struct OwnedRendererModel {
 struct WeaponAction {
     clock: shine_launcher::renderer::formats::sma::ForwardClock,
     events: Vec<shine_launcher::renderer::formats::sma::FrameEvent>,
-    completion: u32,
     loop_range: Option<(u32, u32)>,
     frame_time: f32,
     generation: u64,
@@ -2221,7 +2220,7 @@ unsafe fn start_weapon_action(
     RUST_WEAPON_ACTIONS.with(|actions| {
         let mut actions = actions.borrow_mut();
         if actions.len() < 4096 || actions.contains_key(&key) {
-            actions.insert(key, WeaponAction { clock, events, completion: a9, loop_range, frame_time, generation, initial_step: true });
+            actions.insert(key, WeaponAction { clock, events, loop_range, frame_time, generation, initial_step: true });
         }
     });
     if !RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation)) { return 0; }
@@ -2236,6 +2235,7 @@ unsafe fn start_weapon_action(
     ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
     let slot = std::slice::from_raw_parts_mut(base, 0x40);
     shine_launcher::renderer::formats::sma::write_primary_range(slot, a4, a5).unwrap();
+    shine_launcher::renderer::formats::sma::write_action_callbacks(slot, a8, a9).unwrap();
     let (secondary_first, secondary_last) =
         shine_launcher::renderer::formats::sma::published_secondary_range(loop_range, a6, a7);
     ptr::write_unaligned(base.add(24).cast::<u32>(), secondary_first);
@@ -2441,9 +2441,9 @@ unsafe fn update_model_actions(
                 }
                 let pose = shine_launcher::renderer::formats::sma::terminal_pose_state(
                     before_pose, action.clock.pose_state(now)?, step.completed, loop_range.is_some());
-                Some((action.generation, step.completed, batches, action.events.clone(), action.completion, loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event, single, restart, initial_step))
+                Some((action.generation, step.completed, batches, action.events.clone(), loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event, single, restart, initial_step))
             });
-            let Some((generation, completed, batches, events, completion, loop_range, frame_time, last_frame, mut pose, needs_initial_event, single, mut restart, initial_step)) = update else { break; };
+            let Some((generation, completed, batches, events, loop_range, frame_time, last_frame, mut pose, needs_initial_event, single, mut restart, initial_step)) = update else { break; };
             if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
                 static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                 if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 128 {
@@ -2539,7 +2539,7 @@ unsafe fn update_model_actions(
                     RUST_WEAPON_ACTIONS.with(|actions| { actions.borrow_mut().remove(&key); });
                     let flags = ptr::read_unaligned(base.add(12).cast::<u32>()) & !8;
                     ptr::write_unaligned(base.add(12).cast::<u32>(), flags);
-                    pending_completions.push((index, id, completion));
+                    pending_completions.push((index, id));
                     slot_save = Some((id, None, pose));
                 }
                 break;
@@ -2551,7 +2551,7 @@ unsafe fn update_model_actions(
             pending_poses.push((index, id, generation, pose, snapshot));
         }
     }
-    for (index, original_id, completion) in pending_completions {
+    for (index, original_id) in pending_completions {
         let base = (a1 as *mut u8).add(0x14 + index * 0x40);
         let id = ptr::read_unaligned(base.cast::<u32>());
         let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
@@ -2560,6 +2560,8 @@ unsafe fn update_model_actions(
             continue;
         }
         ptr::write_unaligned(base.add(12).cast::<u32>(), flags | 0x1000_0000);
+        let completion = shine_launcher::renderer::formats::sma::published_action_completion(
+            std::slice::from_raw_parts(base, 0x40)).unwrap();
         if completion != 0 {
             if std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
                 log(&format!("Rust renderer: weapon action completion state={a1:#x} slot={} callback={completion:#x}", index + 1));

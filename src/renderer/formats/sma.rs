@@ -76,6 +76,34 @@ pub fn completion_callback_eligible(id: u32, flags: u32) -> bool {
     id != 0 && flags & 0x9000_0008 == 0
 }
 
+/// Published frame-event table and completion callback words in a 0x40-byte slot.
+pub fn write_action_callbacks(slot: &mut [u8], events: u32, completion: u32) -> Result<(), &'static str> {
+    if slot.len() < 0x40 { return Err("short animation slot"); }
+    slot[0x34..0x38].copy_from_slice(&events.to_le_bytes());
+    slot[0x38..0x3c].copy_from_slice(&completion.to_le_bytes());
+    Ok(())
+}
+
+pub fn published_action_completion(slot: &[u8]) -> Option<u32> {
+    Some(u32::from_le_bytes(slot.get(0x38..0x3c)?.try_into().ok()?))
+}
+
+#[cfg(test)]
+#[test]
+fn completion_pointer_is_read_from_current_published_slot() {
+    let mut slots = [[0u8; 0x40]; 2];
+    write_action_callbacks(&mut slots[0], 0x1234, 0x1111).unwrap();
+    write_action_callbacks(&mut slots[1], 0x5678, 0x2222).unwrap();
+    assert_eq!(&slots[1][0x34..0x38], &0x5678u32.to_le_bytes());
+    // Simulate the first completion changing the second slot before dispatch.
+    slots[1][0x38..0x3c].copy_from_slice(&0x3333u32.to_le_bytes());
+    assert_eq!(published_action_completion(&slots[1]), Some(0x3333));
+    slots[1][0x38..0x3c].fill(0);
+    assert_eq!(published_action_completion(&slots[1]), Some(0));
+    assert_eq!(published_action_completion(&slots[1][..0x3b]), None);
+    assert!(write_action_callbacks(&mut slots[1][..0x3f], 0, 0).is_err());
+}
+
 /// The first update's initial event is skipped when the published dispatch
 /// bit is already set. Set it only after dispatch returns without mutation.
 pub fn initial_event_needed(flags: u32) -> bool { flags & 0x4000_0000 == 0 }

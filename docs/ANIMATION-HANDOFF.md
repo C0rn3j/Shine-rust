@@ -160,6 +160,13 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   having those edits immediately overwritten, even if its ID and generation
   are unchanged. This is not established DLL behavior and does not reconcile
   a directly edited slot with its existing bridge clock on later updates.
+  The selected DLL stores the event-table and completion pointers at slot
+  offsets `0x34` and `0x38`, and reads the completion pointer during the
+  completion pass. The bridge now publishes both pointers and reads the
+  current completion pointer at dispatch, so an earlier callback can replace
+  or clear a later completion callback. Event entries are still parsed and
+  cached at action start; changing the published event pointer is not modeled.
+  The bridge's ID and generation checks remain more conservative than the DLL.
 * The observed two-slot `running_legs` transition now uses a bounded mode-7
   layered rigid pose instead of replacing the whole base pose. Zero current
   keys leave the underlying bone pose intact. This is based on static DLL
@@ -242,7 +249,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 388 library tests, the native launch test, and 11 progress-report
+Latest run: 389 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and
