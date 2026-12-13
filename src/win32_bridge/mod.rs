@@ -5452,7 +5452,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             records, model.bone_group_count, s.bone_names.len()).ok()
                                     }).unwrap_or_default()
                                 } else { Vec::new() };
-                                let posed_vertices = if animated_model
+                                let mut posed_vertices = if animated_model
                                     && !model.sma_actions.is_empty()
                                 {
                                     let state = std::slice::from_raw_parts(entity.add(0x19c), 0x114);
@@ -5533,6 +5533,19 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     }
                                     None
                                 };
+                                if posed_vertices.is_none() && animated_model && pass == 0 && !rotations.is_empty()
+                                    && smd.rigid_player_preview
+                                    && shine_launcher::renderer::formats::skeleton::is_player_model(&model.name)
+                                {
+                                    if let (Some(skeleton), Some(vertices)) = (smd.skeleton.as_ref(), smd.rigid_source_vertices.as_deref()) {
+                                        if let Ok(matrices) = skeleton.static_preview_matrices_with_rotations(&rotations) {
+                                            if let Ok(posed) = skeleton.rigid_vertices_from_matrices(vertices, &matrices) {
+                                                posed_vertices = Some(posed);
+                                                attachment_pose = Some(matrices);
+                                            }
+                                        }
+                                    }
+                                }
                                 if attachment_pose.is_none() && pass == 0 && ent_flags & 0x1000 != 0
                                     && smd.rigid_player_preview
                                     && shine_launcher::renderer::formats::skeleton::is_player_model(&model.name)

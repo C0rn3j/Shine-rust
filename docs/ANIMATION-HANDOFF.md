@@ -34,10 +34,15 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   groups (at most eleven), exposes the group lookup, and applies finite,
   in-range rotation records after supported animation layers. An invalid
   record causes the bridge to ignore the whole rotation batch; the original
-  does not have this safety policy. Static-pose fallback still does not apply
-  rotations, and the SMS subset, ABI, runtime input and appearance are not
-  verified. Portable tests bind all ten extracted player descriptors and show a
-  waist rotation changing the wrist matrix; they do not prove in-game aim.
+  does not have this safety policy. When animation evaluation fails, the
+  experimental player path now applies the animated-bind hierarchy delta to
+  the static preview matrices and uses the result for both body and attachment.
+  This is a bridge approximation, not an established DLL fallback; unsupported
+  bind components or invalid matrices retain the prior static preview. The SMS
+  subset, ABI, runtime input and appearance are not verified. Portable tests
+  bind all ten extracted player descriptors and show waist rotation changing
+  the wrist matrix, including static fallback for Ron and KC-301F; they do not
+  prove in-game aim.
 * The SMD model vtable `+0x5c` no longer always returns -1: player model
   descriptors can load bounded simple named aliases from their `FileAlias` SMS
   and resolve them to unambiguous bone indices. Static inspection of

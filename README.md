@@ -243,6 +243,8 @@ unverified preview draws loaded `hands/` weapons on supported animated or
 rigid static player poses; material selection and flash effects are approximate.
 For supported animated player poses it also applies bounded per-bone aim
 rotations from the submitted entity; this has not been verified in game.
+An approximate bind-pose fallback applies those rotations to the body and
+attached weapon when animation evaluation is unavailable.
 The experimental player path includes the selected running-weapon transition
 and repeat layers, but firing and callback timing remain unverified.
 

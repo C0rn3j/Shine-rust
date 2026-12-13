@@ -565,6 +565,49 @@ impl Skeleton {
         }).collect()
     }
 
+    /// Apply renderer-order offsets to the fallback while retaining its bind
+    /// matrices. This is a preview approximation, not the DLL's static path.
+    pub fn static_preview_matrices_with_rotations(&self, rotations: &[(usize, [f32; 3])])
+        -> Result<Vec<[f32; 16]>, &'static str>
+    {
+        let static_matrices = self.static_preview_matrices()?;
+        if rotations.is_empty() { return Ok(static_matrices); }
+        let bones = self.pose_bones.as_ref().ok_or("unsupported bind components")?;
+        if bones.len() != static_matrices.len() { return Err("bone count mismatch"); }
+        let zero = vec![([0.; 3], [0.; 3]); bones.len()];
+        let mut offsets = zero.clone();
+        for &(index, rotation) in rotations {
+            let target = offsets.get_mut(index).filter(|_| index != 0).ok_or("invalid rotation bone")?;
+            for axis in 0..3 {
+                if !rotation[axis].is_finite() { return Err("invalid bone rotation"); }
+                target.0[axis] += rotation[axis];
+            }
+        }
+        if offsets.iter().all(|(rotation, _)| *rotation == [0.; 3]) { return Ok(static_matrices); }
+        let bind = pose_matrices(bones, &zero)?;
+        let aimed = pose_matrices(bones, &offsets)?;
+        fn multiply(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
+            let mut out = [0.; 16];
+            for c in 0..4 { for r in 0..4 {
+                out[c*4+r] = (0..4).map(|k| a[k*4+r] * b[c*4+k]).sum();
+            }}
+            out
+        }
+        bind.iter().zip(&aimed).zip(&static_matrices).map(|((base, rotated), static_m)| {
+            // pose_matrices produces rigid orthonormal transforms, so its
+            // inverse is the transposed rotation and negative translated origin.
+            let mut inverse = [0.; 16];
+            for c in 0..3 { for r in 0..3 { inverse[c*4+r] = base[r*4+c]; }}
+            for r in 0..3 {
+                inverse[12+r] = -(0..3).map(|k| inverse[k*4+r] * base[12+k]).sum::<f32>();
+            }
+            inverse[15] = 1.;
+            let result = multiply(&multiply(rotated, &inverse), static_m);
+            if result.iter().any(|v| !v.is_finite()) { return Err("invalid static matrix"); }
+            Ok(result)
+        }).collect()
+    }
+
     /// Apply each bone's approximate static transform to its local vertices.
     /// Joint weights and dependencies are intentionally not applied.
     pub fn rigid_vertices(&self, vertices: &[[f32; 3]]) -> Result<Vec<[f32; 3]>, &'static str> {
@@ -831,6 +874,19 @@ mod tests {
             }
             let wrist = skeleton.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"R_wrist")).unwrap();
             assert!(attachment_matrix(0x1000, wrist as u8, 1, 2, &matrices).is_some());
+            let waist = skeleton.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Waist")).unwrap();
+            assert_eq!(skeleton.static_preview_matrices_with_rotations(&[]).unwrap(), matrices);
+            let zero = skeleton.static_preview_matrices_with_rotations(&[(waist, [0.; 3])]).unwrap();
+            for (a, b) in matrices.iter().zip(&zero) {
+                for (x, y) in a.iter().zip(b) { assert!((x - y).abs() < 0.0001); }
+            }
+            let aimed = skeleton.static_preview_matrices_with_rotations(&[(waist, [30., 0., 0.])]).unwrap();
+            let twice = skeleton.static_preview_matrices_with_rotations(&[(waist, [10., 0., 0.]), (waist, [20., 0., 0.])]).unwrap();
+            assert_eq!(aimed, twice);
+            assert_ne!(aimed[wrist], matrices[wrist]);
+            assert_ne!(skeleton.rigid_vertices_from_matrices(&model.vertices, &aimed).unwrap(), from_matrices);
+            assert!(skeleton.static_preview_matrices_with_rotations(&[(0, [1.; 3])]).is_err());
+            assert!(skeleton.static_preview_matrices_with_rotations(&[(waist, [f32::NAN, 0., 0.])]).is_err());
             let mut invalid = skeleton.clone();
             invalid.matrices[wrist][0] = f32::NAN;
             assert!(invalid.static_preview_matrices().is_err());
