@@ -171,6 +171,35 @@ pub fn automatic_weapon_blend_slot(flags: u32, slot_flags: [u32; 4])
     Ok(Some((index, if index == 0 { 0 } else { mode })))
 }
 
+/// Bridge safety restriction, not a DLL rule: permit in-update mode-6 starts
+/// only when they cannot change any earlier slot's duration.
+pub fn mode6_weapon_start_allowed(flags: u32, explicit_slot: u32, index: usize, updating: bool) -> bool {
+    if index >= 4 { return false; }
+    if flags & 0xf0 != 0x80 { return true; }
+    if explicit_slot == 0 && flags & 2 != 0 { return false; }
+    !updating || index == 0
+}
+
+#[cfg(test)]
+#[test]
+fn mode6_callback_start_only_permits_first_slot_without_duplicate_reuse() {
+    for index in 0..4 {
+        assert_eq!(mode6_weapon_start_allowed(0x80, index as u32 + 1, index, true), index == 0);
+        assert!(mode6_weapon_start_allowed(0x80, index as u32 + 1, index, false));
+        assert_eq!(mode6_weapon_start_allowed(0x80, 0, index, true), index == 0);
+        assert!(!mode6_weapon_start_allowed(0x82, 0, index, false));
+    }
+    assert!(mode6_weapon_start_allowed(0x82, 1, 0, true));
+    assert!(mode6_weapon_start_allowed(0x20, 2, 1, true));
+    assert!(!mode6_weapon_start_allowed(0x80, 0, 4, false));
+    let before = [0; 0x40];
+    let mut after = before;
+    after[0] = 2;
+    let (flags, stop, discard) = event_callback_outcome(&before, &after, 8, false);
+    assert!(stop && !discard);
+    assert!(!deferred_pose_save_allowed(1, 2, flags, Some(1), Some(2)));
+}
+
 /// Mode 6 clears duration on every preceding published slot, occupied or not.
 /// The slice starts at the first 0x40-byte slot, not the state header.
 pub fn clear_mode6_earlier_durations(slots: &mut [u8], index: usize) -> Result<(), &'static str> {

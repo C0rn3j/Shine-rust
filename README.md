@@ -231,8 +231,8 @@ First-person hand/weapon entities are drawn in a separate depth pass. Supported
 weapon models can use experimental interpolated rigid animation from submitted
 entity action slots. The first is treated as the base pose; later modes 0, 1,
 5, 6 and 7 use bounded rigid layering. Mode-6 weapon starts support bounded
-slot selection and earlier-duration clearing; callback-triggered starts remain
-unsupported.
+slot selection and earlier-duration clearing; callback-triggered starts are
+restricted to slot 1.
 Other cases use an approximate
 static pose. Elektra can load its same-basename SMS animation when its SMA is
 absent; this fallback has not been tested in-game. The earlier discrete version worked on several weapons in-game;

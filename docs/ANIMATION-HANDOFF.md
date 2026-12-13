@@ -88,8 +88,11 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   root translation. Nonfinite timing and out-of-range first frames fall back.
   Bounded weapon mode-6 starts now clear every earlier slot's published duration.
   Automatic slot 1 uses base mode and does not clear anything; explicit slot 1
-  publishes mode 6. Starts during a same-state update and automatic starts with
-  duplicate-reuse flag 2 are rejected as conservative bridge restrictions.
+  publishes mode 6. During a same-state update, mode-6 starts are allowed only
+  for slot 1, which has no earlier durations to clear; slot replacement uses
+  the existing generation and mutation guards. Automatic starts with
+  duplicate-reuse flag 2 remain rejected. These are bridge restrictions, not
+  established DLL behavior.
   The bounded clock accepts a zero published duration:
   after initial dispatch it holds at an intermediate key, but still completes
   when the next key is the non-looping terminal key. This follows the static
@@ -106,7 +109,7 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   the loop-entry frame after publishing the new range and start time. Re-entry
   uses the same callback mutation guards. Other looping single-frame cases,
   root movement callbacks and original track-state effects remain incomplete.
-  Callback-triggered starts, original loop timing and runtime
+  Other callback-triggered mode-6 starts, original loop timing and runtime
   equivalence remain unverified.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
@@ -173,7 +176,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 370 library tests, the native launch test, and 11 progress-report
+Latest run: 371 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and
