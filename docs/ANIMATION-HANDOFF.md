@@ -30,13 +30,16 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   `ClientUpdateWeaponAttachmentState` (`ShineEng.dll` `0x1000fde0`) shows it
   requests `Weapon`; the extracted Ron alias maps that to `R_wrist`, verified
   against the extracted SMD in a portable test. This fixes a missing lookup,
-  now has a bounded attachment preview: for a supported animated player pose,
+  now has a bounded attachment preview: for a supported player pose,
   entity flag `0x1000` selects the model at `+0x3b3` and bone at `+0x3b2`.
   The bridge draws a loaded rigid `models/hands/` mesh using the same parent
   bone matrix used for the body, and preloads its selected preview material.
-  Invalid indices, unsupported meshes, and static or unsupported parent poses
-  skip the attachment. Whole-mesh materials and attachment coordinates are
-  approximate; `WeapFlash` visibility and flag `0x4000` are not implemented.
+  When animation falls back to the supported rigid bind pose, the attachment
+  uses a matrix converted from the same static hierarchy as the body's vertices.
+  Invalid indices and unsupported meshes skip the attachment. Known shipped
+  flash-bone faces are omitted when `0x4000` is clear and included when set;
+  their materials and effect are not reproduced. Whole-mesh materials and
+  attachment coordinates are approximate.
   Player firing and other upper-body actions remain incomplete; the attachment
   and Win32 rendering have not been verified in game.
 * Updates recompute the aggregate slot flags and active count from the four
@@ -192,7 +195,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 376 library tests, the native launch test, and 11 progress-report
+Latest run: 377 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

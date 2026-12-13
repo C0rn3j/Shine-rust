@@ -239,9 +239,8 @@ absent; this fallback has not been tested in-game. The earlier discrete version 
 the interpolated version has not yet been verified. Per-bone materials,
 weighted joints and accurate muzzle flashes are not yet implemented. Player
 models resolve simple `FileAlias` bone names such as `Weapon`. A bounded,
-unverified preview draws loaded `hands/` weapons on supported animated player
-poses; static or unsupported poses skip attachments and material selection is
-approximate.
+unverified preview draws loaded `hands/` weapons on supported animated or
+rigid static player poses; material selection and flash effects are approximate.
 
 The experimental player rigid-pose path is enabled by default; set
 `SHINE_SMD_PLAYER_ANIMATION=0` to disable it. It accepts narrow looping and callback-driven transition shapes seen

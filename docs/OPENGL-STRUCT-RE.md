@@ -927,11 +927,13 @@ entity flags include 0x1000: entity +0x3b2 indexes the parent bone and +0x3b3
 selects the attached model registry entry. It uses that bone's runtime matrix
 as the attached model transform; a `WeapFlash` group is adjusted based on
 flag 0x4000. The Rust renderer has a bounded preview attachment path for loaded
-rigid `models/hands/` meshes on supported animated player poses, using the
-same bone matrices as the body; unsupported and static poses skip it. The
-coordinate conversion and whole-mesh material approximation have not been
-visually verified. Muzzle flash visibility and per-bone weapon materials remain
-unimplemented. The SMD vtable `+0x5c` entry
+rigid `models/hands/` meshes on supported animated or rigid static player poses,
+using the same bone transforms as the body. The static matrix conversion is
+tested against shipped body vertices, not against the original renderer.
+Known shipped flash-bone faces are omitted when `0x4000` is clear, and included
+when set, but the original flash effect and per-bone materials are not modeled.
+Attachment orientation and whole-mesh materials have not been visually verified.
+The SMD vtable `+0x5c` entry
 (`0x2001b8c0`) looks up named bone aliases, and ShineEng
 `ClientUpdateWeaponAttachmentState` (`0x1000fde0`) requests `Weapon`.
 Rust now loads bounded `FileAlias` SMS mappings for player models and resolves

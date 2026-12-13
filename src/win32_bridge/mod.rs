@@ -5502,6 +5502,13 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     }
                                     None
                                 };
+                                if attachment_pose.is_none() && pass == 0 && ent_flags & 0x1000 != 0
+                                    && smd.rigid_player_preview
+                                    && shine_launcher::renderer::formats::skeleton::is_player_model(&model.name)
+                                {
+                                    attachment_pose = smd.skeleton.as_ref()
+                                        .and_then(|s| s.static_preview_matrices().ok());
+                                }
                                 if posed_vertices.is_some() {
                                     thread_local! {
                                         static LOGGED_ANIMATED_MODELS: std::cell::RefCell<Vec<usize>> =
@@ -5568,7 +5575,9 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             let _ = context.draw_smd_3d(height, [vp_x, vp_y, vp_w, vp_h],
                                                 fov_x, fov_y, cam_origin, cam_angles, origin, angles, smd,
                                                 texture, layer1, attached.smd_fire.as_mut(), false, false,
-                                                None, [0.; 3], None, Some(&matrix));
+                                                smd.skeleton.as_ref().and_then(|s|
+                                                    s.hidden_attachment_flash_range(&attached.name, ent_flags)),
+                                                [0.; 3], None, Some(&matrix));
                                         }
                                     }
                                 }

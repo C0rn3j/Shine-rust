@@ -498,6 +498,36 @@ impl Skeleton {
         self.vertex_ranges.get(i).copied()
     }
 
+    /// Omit the known flash bone when the submitted attachment-flash bit is
+    /// clear. The visible branch still uses the preview's whole-mesh material.
+    pub fn hidden_attachment_flash_range(&self, name: &[u8], flags: u32) -> Option<(usize, usize)> {
+        if flags & 0x4000 != 0 { None } else { self.shipped_hand_flash_range(name) }
+    }
+
+    /// Convert the static preview's source-space bone matrices to the same
+    /// renderer-space coordinates as its rigid vertices.
+    pub fn static_preview_matrices(&self) -> Result<Vec<[f32; 16]>, &'static str> {
+        if self.matrices.len() != self.vertex_ranges.len() || !self.scale.is_finite() {
+            return Err("invalid static pose");
+        }
+        self.matrices.iter().map(|m| {
+            if m.iter().any(|v| !v.is_finite()) { return Err("invalid static matrix"); }
+            let mut out = [0.; 16];
+            // Source conversion: p = [-y, z, -x]; output = [-qz, -qx, qy].
+            for (column, (source, sign)) in [(2, -1.), (0, -1.), (1, 1.)].into_iter().enumerate() {
+                out[column * 4] = -sign * m[source * 4 + 2];
+                out[column * 4 + 1] = -sign * m[source * 4];
+                out[column * 4 + 2] = sign * m[source * 4 + 1];
+            }
+            out[12] = -m[14] * self.scale;
+            out[13] = -m[12] * self.scale;
+            out[14] = m[13] * self.scale;
+            out[15] = 1.;
+            if out.iter().any(|v| !v.is_finite()) { return Err("invalid static matrix"); }
+            Ok(out)
+        }).collect()
+    }
+
     /// Apply each bone's approximate static transform to its local vertices.
     /// Joint weights and dependencies are intentionally not applied.
     pub fn rigid_vertices(&self, vertices: &[[f32; 3]]) -> Result<Vec<[f32; 3]>, &'static str> {
@@ -681,6 +711,36 @@ mod tests {
             let mut model = super::super::smd::SmdModelData::parse(&std::fs::read(&path).unwrap()).unwrap();
             assert!(model.prepare_rigid_player_preview(), "{}", path.display());
             assert!(model.vertices.iter().flatten().all(|v| v.is_finite()));
+            let skeleton = model.skeleton.as_ref().unwrap();
+            let relative = format!("models/hands/{name}.smd");
+            let range = skeleton.shipped_hand_flash_range(relative.as_bytes());
+            assert!(range.is_some(), "missing shipped flash bone in {name}");
+            assert_eq!(skeleton.hidden_attachment_flash_range(relative.as_bytes(), 0), range);
+            assert_eq!(skeleton.hidden_attachment_flash_range(relative.as_bytes(), 0x4000), None);
+        }
+    }
+
+    #[test]
+    fn static_attachment_matrices_match_shipped_player_bind_vertices() {
+        let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let directory = std::path::Path::new(&data).join("models/players");
+        for name in ["ron", "kc_301f"] {
+            let model = super::super::smd::SmdModelData::parse(
+                &std::fs::read(directory.join(format!("{name}.smd"))).unwrap()).unwrap();
+            let skeleton = model.skeleton.unwrap();
+            let static_vertices = skeleton.rigid_vertices(&model.vertices).unwrap();
+            let matrices = skeleton.static_preview_matrices().unwrap();
+            let from_matrices = skeleton.rigid_vertices_from_matrices(&model.vertices, &matrices).unwrap();
+            for (a, b) in static_vertices.iter().zip(&from_matrices) {
+                for (x, y) in a.iter().zip(b) {
+                    assert!((x - y).abs() < 0.0001, "{name}: {a:?} != {b:?}");
+                }
+            }
+            let wrist = skeleton.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"R_wrist")).unwrap();
+            assert!(attachment_matrix(0x1000, wrist as u8, 1, 2, &matrices).is_some());
+            let mut invalid = skeleton.clone();
+            invalid.matrices[wrist][0] = f32::NAN;
+            assert!(invalid.static_preview_matrices().is_err());
         }
     }
 
