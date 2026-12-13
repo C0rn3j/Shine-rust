@@ -72,12 +72,17 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   in order, and `BlendSmdBoneKeyFrames` (`0x2001ddf0`) forces the first
   applied slot to base mode. The gun preview therefore no longer rejects a
   single slot merely because its blend mode or blend flags are nonzero.
-  Multiple weapon slots now use the existing bounded rigid layer evaluator for
-  later modes 0, 1 and 7, in slot order; other modes and zero-length mode-7
+  Multiple weapon slots now use the bounded rigid layer evaluator for
+  later modes 0, 1, 5 and 7, in slot order; other modes and zero-length mode-7
   ranges still fall back to the static pose. Portable tests exercise those
   modes with extracted gun assets, but no observed game call sequence is
   claimed. Slot selection, clock behavior, per-bone visibility and in-game
   appearance are not verified.
+  Mode 5 uses the number of earlier occupied slots as its divisor: rotation
+  moves toward the wrapped sampled rotation, non-root translation divides the
+  sum of old and sampled translation, and root translation is unchanged.
+  These formulas follow static `BlendSmdBoneKeyFrames` analysis; floating-point
+  and original runtime equivalence are unverified.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
   completion dispatch until after stepping slots and rechecks the ID, active,
@@ -144,7 +149,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 361 library tests, the native launch test, and 11 progress-report
+Latest run: 362 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

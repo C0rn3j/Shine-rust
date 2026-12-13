@@ -231,8 +231,8 @@ impl Skeleton {
         self.layered_rigid_vertices(vertices, std::slice::from_ref(action), &[slot], world)
     }
 
-    /// Ordered action slots: base replacement, mode-1 additive layers, and
-    /// mode-7 transitions. Other blend modes fail rather than guess.
+    /// Ordered action slots: base replacement, modes 1 and 5, and mode-7
+    /// transitions. Other blend modes fail rather than guess.
     pub fn layered_rigid_vertices(&self, vertices: &[[f32; 3]],
         actions: &[super::sma::Action], slots: &[super::sma::PoseSlot], world: bool)
         -> Result<Vec<[f32; 3]>, &'static str>
@@ -243,7 +243,7 @@ impl Skeleton {
         for (ordinal, slot) in slots.iter().enumerate() {
             let action = actions.get(slot.action_index).ok_or("invalid action index")?;
             let mode = if ordinal == 0 { 0 } else { slot.blend_mode };
-            if mode != 0 && mode != 1 && mode != 7 { return Err("unsupported player blend"); }
+            if mode != 0 && mode != 1 && mode != 5 && mode != 7 { return Err("unsupported player blend"); }
             let progress = if mode == 7 {
                 let span = slot.last as i64 - slot.first as i64;
                 if span == 0 { return Err("zero transition range"); }
@@ -252,6 +252,10 @@ impl Skeleton {
             for (track, index) in action.tracks.iter().zip(super::sma::bind_tracks(action, &self.bone_names)?) {
                 let sample = super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, self.scale)
                     .ok_or("unsupported animation track")?;
+                if mode == 5 {
+                    blend_mode_five(&mut animated[index], sample, ordinal, index == 0);
+                    continue;
+                }
                 if mode == 1 {
                     for axis in 0..3 {
                         animated[index].0[axis] += sample.0[axis];
@@ -487,6 +491,36 @@ impl Skeleton {
     }
 }
 
+/// Mode 5 uses the number of already-applied slots as its divisor. Root
+/// translation is not modified; non-root translation divides the sum.
+fn blend_mode_five(current: &mut ([f32; 3], [f32; 3]),
+    sample: ([f32; 3], [f32; 3]), ordinal: usize, root: bool)
+{
+    debug_assert!(ordinal > 0);
+    let factor = 1.0 / ordinal as f32;
+    for axis in 0..3 {
+        let old = current.0[axis];
+        let mut target = sample.0[axis];
+        if target - old > 120.0 { target -= 360.0; }
+        if target - old < -120.0 { target += 360.0; }
+        current.0[axis] = old + (target - old) * factor;
+        if !root { current.1[axis] = (current.1[axis] + sample.1[axis]) * factor; }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn mode_five_uses_slot_ordinal_and_preserves_root_translation() {
+    let sample = ([80.0, -170.0, 40.0], [8.0, 6.0, 4.0]);
+    let mut bone = ([20.0, 170.0, 0.0], [2.0, 4.0, 6.0]);
+    blend_mode_five(&mut bone, sample, 2, false);
+    assert_eq!(bone, ([50.0, 180.0, 20.0], [5.0, 5.0, 5.0]));
+    let mut root = ([20.0, 170.0, 0.0], [2.0, 4.0, 6.0]);
+    blend_mode_five(&mut root, sample, 1, true);
+    assert_eq!(root.0, [80.0, 190.0, 40.0]);
+    assert_eq!(root.1, [2.0, 4.0, 6.0]);
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -517,7 +551,7 @@ mod tests {
         assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, true).unwrap()[0], [0.; 3]);
         slots[1].frame = 10;
         assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false).unwrap()[1], [5., 0., 0.]);
-        slots[1].blend_mode = 5;
+        slots[1].blend_mode = 6;
         assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false), Err("unsupported player blend"));
         slots[1].blend_mode = 7;
         slots[1].last = 0;
@@ -730,7 +764,10 @@ mod tests {
             let transition = super::super::sma::PoseSlot { blend_mode: 7, ..layer };
             let blended = skeleton.layered_rigid_vertices(source, &actions, &[base, transition], false)
                 .unwrap_or_else(|e| panic!("{weapon}: layered mode 7: {e}"));
-            assert!(layered.iter().chain(&blended).flatten().all(|v| v.is_finite()), "{weapon}");
+            let mode5 = super::super::sma::PoseSlot { blend_mode: 5, ..layer };
+            let averaged = skeleton.layered_rigid_vertices(source, &actions, &[base, layer, mode5], false)
+                .unwrap_or_else(|e| panic!("{weapon}: layered mode 5: {e}"));
+            assert!(layered.iter().chain(&blended).chain(&averaged).flatten().all(|v| v.is_finite()), "{weapon}");
             assert_eq!(first.len(), source.len(), "{weapon}");
             assert!(first.iter().chain(&middle).flatten().all(|v| v.is_finite()), "{weapon}");
             assert_ne!(first, middle, "{weapon}: unchanged sampled poses");
