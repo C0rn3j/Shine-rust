@@ -76,6 +76,23 @@ pub fn completion_callback_eligible(id: u32, flags: u32) -> bool {
     id != 0 && flags & 0x9000_0008 == 0
 }
 
+/// The first update's initial event is skipped when the published dispatch
+/// bit is already set. Set it only after dispatch returns without mutation.
+pub fn initial_event_needed(flags: u32) -> bool { flags & 0x4000_0000 == 0 }
+
+pub fn initial_event_dispatched_flags(flags: u32) -> u32 { flags | 0x4000_0000 }
+
+#[cfg(test)]
+#[test]
+fn initial_event_marker_is_set_after_successful_dispatch() {
+    let flags = 0x40049;
+    assert!(initial_event_needed(flags));
+    let marked = initial_event_dispatched_flags(flags);
+    assert_eq!(marked, 0x4004_0049);
+    assert!(!initial_event_needed(marked));
+    assert_eq!(initial_event_dispatched_flags(marked), marked);
+}
+
 /// For a multi-frame, non-looping range, the DLL clears the active bit before
 /// dispatching the terminal frame event. Single-frame and looping paths have
 /// different ordering and are deliberately left unchanged here.

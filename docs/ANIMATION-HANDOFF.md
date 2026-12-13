@@ -91,6 +91,11 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   events, unlike the DLL's private track updates and later save; callback-visible
   times and slot state can therefore differ. It does not model single-frame
   duplicate dispatch or the mode-6/7 single-frame hold.
+* On a newly started bridge action, the first update now respects the
+  `0x40000000` initial-dispatch flag and sets it only after successful event
+  dispatch, as in `AdvanceSmdActionForward` / `Reverse`. A callback replacement
+  is not marked by the old action. Clearing the flag externally during a later
+  update and exact loop re-entry dispatch are not modeled.
 
 The two earlier milestones are commits `bd60760` and `1b921d0`. See
 `docs/OPENGL-STRUCT-RE.md` and `progress/opengl.json` for detailed findings,
@@ -98,7 +103,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 350 library tests, the native launch test, and 11 progress-report
+Latest run: 351 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

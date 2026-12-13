@@ -2091,6 +2091,7 @@ struct WeaponAction {
     loop_range: Option<(u32, u32)>,
     frame_time: f32,
     generation: u64,
+    initial_step: bool,
 }
 
 unsafe fn publish_weapon_pose(base: *mut u8, pose: (u32, u32, f32, f32, f32)) {
@@ -2194,7 +2195,7 @@ unsafe fn start_weapon_action(
     RUST_WEAPON_ACTIONS.with(|actions| {
         let mut actions = actions.borrow_mut();
         if actions.len() < 4096 || actions.contains_key(&key) {
-            actions.insert(key, WeaponAction { clock, events, completion: a9, loop_range, frame_time, generation });
+            actions.insert(key, WeaponAction { clock, events, completion: a9, loop_range, frame_time, generation, initial_step: true });
         }
     });
     if !RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation)) { return 0; }
@@ -2341,13 +2342,19 @@ unsafe fn update_model_actions(
                 action.clock.set_frame_time(published_frame_time).ok()?;
                 action.frame_time = published_frame_time;
                 let before_pose = action.clock.pose_state(now)?;
+                let initial_step = action.initial_step;
                 let step = action.clock.advance_one(now).ok()?;
-                let matches = shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events);
+                action.initial_step = false;
+                let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+                let needs_initial_event = initial_step && shine_launcher::renderer::formats::sma::initial_event_needed(flags);
+                let matches = if initial_step && !needs_initial_event { Vec::new() } else {
+                    shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events)
+                };
                 let pose = shine_launcher::renderer::formats::sma::terminal_pose_state(
                     before_pose, action.clock.pose_state(now)?, step.completed, action.loop_range.is_some());
-                Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), pose))
+                Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event))
             });
-            let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame, pose)) = update else { break; };
+            let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame, pose, needs_initial_event)) = update else { break; };
             if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
                 static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                 if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 128 {
@@ -2396,6 +2403,11 @@ unsafe fn update_model_actions(
             if event_stopped { break; }
             let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
             if !still_current { break; }
+            if needs_initial_event {
+                let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+                ptr::write_unaligned(base.add(12).cast::<u32>(),
+                    shine_launcher::renderer::formats::sma::initial_event_dispatched_flags(flags));
+            }
             if completed {
                 if let Some((first, last)) = loop_range {
                     if let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(first, last, now, frame_time) {
