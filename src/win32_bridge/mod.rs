@@ -2219,7 +2219,7 @@ unsafe fn start_weapon_action(
         ptr::write_unaligned(base.add(0x3c).cast::<u32>(), blend);
     } else {
         let previous = ptr::read_unaligned(base.add(0x3c).cast::<u32>());
-        let blend = shine_launcher::renderer::formats::sma::reset_unblended_action_mode(a3, previous);
+        let blend = shine_launcher::renderer::formats::sma::explicit_weapon_action_mode(a3, a11, previous);
         ptr::write_unaligned(base.add(0x3c).cast::<u32>(), blend);
     }
     ptr::write_unaligned((a1 as *mut u8).add(4).cast::<u32>(), a3 | 8);

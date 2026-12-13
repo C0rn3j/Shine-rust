@@ -88,6 +88,33 @@ pub fn reset_unblended_action_mode(flags: u32, previous_mode: u32) -> u32 {
     if flags & 0xf0 == 0 { 0 } else { previous_mode }
 }
 
+/// OpenSmdAnimationAction's explicit-slot blend mapping, excluding mode 6,
+/// which also changes earlier slots and therefore cannot be applied alone.
+pub fn explicit_weapon_action_mode(flags: u32, explicit_slot: u32, previous_mode: u32) -> u32 {
+    if flags & 0xf0 == 0 { return reset_unblended_action_mode(flags, previous_mode); }
+    if !(1..=4).contains(&explicit_slot) { return previous_mode; }
+    match flags & 0xf0 {
+        0x10 => 5,
+        0x20 => 1,
+        0x40 => 7,
+        _ => previous_mode,
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn explicit_weapon_slot_blend_modes_match_supported_dll_cases() {
+    for slot in 1..=4 {
+        for (flags, mode) in [(0, 0), (0x10, 5), (0x20, 1), (0x40, 7)] {
+            assert_eq!(explicit_weapon_action_mode(flags | 0x40001, slot, 99), mode);
+        }
+        assert_eq!(explicit_weapon_action_mode(0x80, slot, 99), 99);
+        assert_eq!(explicit_weapon_action_mode(0x30, slot, 99), 99);
+    }
+    assert_eq!(explicit_weapon_action_mode(0x20, 0, 99), 99);
+    assert_eq!(explicit_weapon_action_mode(0x20, 5, 99), 99);
+}
+
 #[cfg(test)]
 #[test]
 fn unblended_action_clears_a_reused_slot_blend_mode() {
