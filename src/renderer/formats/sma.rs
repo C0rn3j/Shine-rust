@@ -1011,9 +1011,32 @@ pub fn matching_events(frames: &[u32], events: &[FrameEvent]) -> Vec<(u32, usize
     result
 }
 
+/// Separate initial dispatch from per-update dispatch so the initial marker
+/// can be published between the two callback batches.
+pub fn single_frame_event_batches(frame: u32, needs_initial: bool, events: &[FrameEvent])
+    -> Vec<Vec<(u32, usize)>>
+{
+    let matches = matching_events(&[frame], events);
+    if needs_initial { vec![matches.clone(), matches] } else { vec![matches] }
+}
+
+#[cfg(test)]
+#[test]
+fn single_frame_dispatch_batches_preserve_initial_and_event_order() {
+    let events = [
+        FrameEvent { first: 3, last: 5, movement_callback: 0, event_callback: 1 },
+        FrameEvent { first: 4, last: 4, movement_callback: 0, event_callback: 2 },
+        FrameEvent { first: 6, last: 7, movement_callback: 0, event_callback: 3 },
+    ];
+    let one = vec![(4, 0), (4, 1)];
+    assert_eq!(single_frame_event_batches(4, true, &events), vec![one.clone(), one.clone()]);
+    assert_eq!(single_frame_event_batches(4, false, &events), vec![one]);
+    assert_eq!(single_frame_event_batches(4, true, &[]), vec![vec![], vec![]]);
+}
+
 impl ForwardClock {
-    /// Delay completion of a single-frame action without replaying its initial
-    /// event; the original's repeated single-frame events are not modeled.
+    /// Delay completion of a single-frame action. Per-update dispatch is
+    /// handled separately by the bridge, not by the clock.
     pub fn advance_one_holding_single(&mut self, now: f32, hold: bool) -> Result<Advance, &'static str> {
         let mut step = self.advance_one(now)?;
         if hold && step.completed {

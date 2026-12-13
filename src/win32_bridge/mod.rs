@@ -2394,18 +2394,23 @@ unsafe fn update_model_actions(
                 action.initial_step = false;
                 let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
                 let needs_initial_event = initial_step && shine_launcher::renderer::formats::sma::initial_event_needed(flags);
-                let matches = if initial_step && !needs_initial_event { Vec::new() } else {
-                    shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events)
+                let single = first == last && action.loop_range.is_none();
+                let batches = if single {
+                    shine_launcher::renderer::formats::sma::single_frame_event_batches(first, needs_initial_event, &action.events)
+                } else {
+                    vec![if initial_step && !needs_initial_event { Vec::new() } else {
+                        shine_launcher::renderer::formats::sma::matching_events(&step.frames, &action.events)
+                    }]
                 };
                 let pose = shine_launcher::renderer::formats::sma::terminal_pose_state(
                     before_pose, action.clock.pose_state(now)?, step.completed, action.loop_range.is_some());
-                Some((action.generation, step.completed, matches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event))
+                Some((action.generation, step.completed, batches, action.events.clone(), action.completion, action.loop_range, action.frame_time, step.frames.last().copied(), pose, needs_initial_event, single))
             });
-            let Some((generation, completed, matches, events, completion, loop_range, frame_time, last_frame, pose, needs_initial_event)) = update else { break; };
+            let Some((generation, completed, batches, events, completion, loop_range, frame_time, last_frame, pose, needs_initial_event, single)) = update else { break; };
             if !events.is_empty() && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
                 static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
                 if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 128 {
-                    log(&format!("Rust renderer: weapon event action update state={a1:#x} slot={} now={now} frame={last_frame:?} frame_time={frame_time} completed={completed} matches={}", index + 1, matches.len()));
+                    log(&format!("Rust renderer: weapon event action update state={a1:#x} slot={} now={now} frame={last_frame:?} frame_time={frame_time} completed={completed} matches={}", index + 1, batches.iter().map(Vec::len).sum::<usize>()));
                 }
             }
             let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
@@ -2419,7 +2424,8 @@ unsafe fn update_model_actions(
             }
             if event_flags != flags { ptr::write_unaligned(base.add(12).cast::<u32>(), event_flags); }
             let mut event_stopped = false;
-            for (_, event_index) in matches {
+            for (batch_index, matches) in batches.into_iter().enumerate() {
+              for (_, event_index) in matches {
                 let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
                 if !still_current { event_stopped = true; break; }
                 let callback = events[event_index].event_callback;
@@ -2449,15 +2455,17 @@ unsafe fn update_model_actions(
                     }
                     if stop { event_stopped = true; break; }
                 }
+              }
+              if event_stopped { break; }
+              if needs_initial_event && batch_index == 0 {
+                  let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
+                  ptr::write_unaligned(base.add(12).cast::<u32>(),
+                      shine_launcher::renderer::formats::sma::initial_event_dispatched_flags(flags));
+              }
             }
             if event_stopped { slot_save = None; break; }
             let still_current = RUST_WEAPON_ACTIONS.with(|actions| actions.borrow().get(&key).is_some_and(|a| a.generation == generation));
             if !still_current { slot_save = None; break; }
-            if needs_initial_event {
-                let flags = ptr::read_unaligned(base.add(12).cast::<u32>());
-                ptr::write_unaligned(base.add(12).cast::<u32>(),
-                    shine_launcher::renderer::formats::sma::initial_event_dispatched_flags(flags));
-            }
             slot_save = Some((id, Some(generation), pose));
             if completed {
                 if let Some((first, last)) = loop_range {
@@ -2479,7 +2487,7 @@ unsafe fn update_model_actions(
                 }
                 break;
             }
-            if last_frame.is_none() { break; }
+            if single || last_frame.is_none() { break; }
         }
         if let Some((id, generation, pose)) = slot_save {
             pending_poses.push((index, id, generation, pose));

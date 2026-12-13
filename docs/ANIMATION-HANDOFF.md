@@ -95,9 +95,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   when the next key is the non-looping terminal key. This follows the static
   forward/reverse branches; zero-duration loops and callback behavior remain
   unverified. For non-looping single-frame modes 6/7, the clock now holds
-  completion until the DLL's transition factor reaches 1. It does not repeat
-  the DLL's per-update single-frame event dispatch, and looping mode-6/7 cases
-  remain incomplete. Callback-triggered starts, original loop timing and runtime
+  completion until the DLL's transition factor reaches 1. Non-looping
+  single-frame actions now dispatch their frame events on each update, including
+  the initial duplicate when the initial marker is clear; the marker is set
+  between those batches. Each callback uses the existing replacement and slot
+  mutation guards. Looping single-frame cases remain incomplete.
+  Callback-triggered starts, original loop timing and runtime
   equivalence remain unverified.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
@@ -150,8 +153,8 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   saves. It does not defer the nested request; updates to other states and
   callback replacements remain allowed. This is a bridge safety policy, not
   established DLL behavior. Full original track serialization and reentrant
-  behavior remain unverified. It
-  does not model single-frame duplicate or repeated dispatch.
+  behavior remain unverified. Single-frame looping and root-track side effects
+  remain incomplete.
 * On a newly started bridge action, the first update now respects the
   `0x40000000` initial-dispatch flag and sets it only after successful event
   dispatch, as in `AdvanceSmdActionForward` / `Reverse`. A callback replacement
@@ -164,7 +167,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 367 library tests, the native launch test, and 11 progress-report
+Latest run: 368 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and
