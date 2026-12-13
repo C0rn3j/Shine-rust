@@ -659,6 +659,27 @@ mod tests {
     }
 
     #[test]
+    fn shipped_elektra_sms_samples_rigid_action_when_available() {
+        let root = std::path::Path::new("../NMG/HTT/Data/models/elektra");
+        if !root.join("elektra.smd").exists() { return; }
+        let descriptor = std::fs::read_to_string(root.join("elektra.txt")).unwrap();
+        let basename = super::super::sms_animation::animation_basename(&descriptor).unwrap();
+        assert!(basename.eq_ignore_ascii_case("elektra"));
+        let text = std::fs::read_to_string(root.join("elektra.sms")).unwrap();
+        let actions = super::super::sms_animation::parse_player_actions(&text).unwrap();
+        let action = actions.iter().find(|a| a.name.eq_ignore_ascii_case(b"elektra")).unwrap();
+        let mut model = super::super::smd::SmdModelData::parse(&std::fs::read(root.join("elektra.smd")).unwrap()).unwrap();
+        assert!(model.prepare_rigid_player_preview());
+        let skeleton = model.skeleton.as_ref().unwrap();
+        let source = model.rigid_source_vertices.as_deref().unwrap();
+        let first = skeleton.animated_rigid_vertices(source, action, 0, 1, 0.0).unwrap();
+        let later = skeleton.animated_rigid_vertices(source, action, 10, 11, 0.5).unwrap();
+        assert_eq!(first.len(), source.len());
+        assert_ne!(first, later);
+        assert!(first.iter().chain(&later).flatten().all(|v| v.is_finite()));
+    }
+
+    #[test]
     fn shipped_player_actions_bind_and_sample_when_available() {
         let root = std::path::Path::new("../NMG/HTT/Data/models/players");
         for name in ["ron", "baster", "cat", "lr300", "robo", "soldier"] {

@@ -4329,6 +4329,25 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                                 Err(error) => log(&format!("Rust renderer: SMA {rel} unavailable: {error}")),
                             }
                         }
+                        if sma_actions.is_empty() && shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&bytes) {
+                            if let Ok(descriptor) = std::fs::read_to_string(path.with_extension("txt")) {
+                                let stem = path.file_stem().and_then(|s| s.to_str());
+                                if stem.is_some_and(|s| shine_launcher::renderer::formats::sms_animation::uses_sibling_animation(&descriptor, s)) {
+                                    let script = path.with_extension("sms");
+                                    if std::fs::metadata(&script).is_ok_and(|m| m.is_file() && m.len() <= 8 * 1024 * 1024) {
+                                        if let Ok(text) = std::fs::read_to_string(&script) {
+                                            match shine_launcher::renderer::formats::sms_animation::parse_player_actions(&text) {
+                                                Ok(actions) => {
+                                                    log(&format!("Rust renderer: weapon SMD {rel} loaded sibling SMS ({} actions)", actions.len()));
+                                                    sma_actions = actions;
+                                                }
+                                                Err(error) => log(&format!("Rust renderer: weapon SMS {rel} unavailable: {error}")),
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         if sma_actions.is_empty() && shine_launcher::renderer::formats::skeleton::is_player_model(&bytes) {
                             if let Ok(descriptor) = std::fs::read_to_string(path.with_extension("txt")) {
                                 if let Some(basename) = shine_launcher::renderer::formats::sms_animation::animation_basename(&descriptor) {

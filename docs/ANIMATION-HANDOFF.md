@@ -50,6 +50,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   `OpenSmdAnimationAction` (`0x2001f4d0`). Otherwise a stale mode could cause
   the single-slot gun renderer to reject an otherwise supported pose. Blended
   weapon selection remains unsupported and retains its prior bridge behavior.
+* The extracted `models/elektra/elektra.txt` names `Elektra`, and that folder
+  has `elektra.sms` but no `.sma`. The bridge now falls back to a same-basename
+  sibling SMS for first-person weapons when SMA actions are unavailable. A
+  shipped-asset test parses and samples changing Elektra rigid poses. Loading
+  through the Windows bridge and in-game appearance are not verified; other
+  descriptor paths and unsupported SMS constructs remain rejected.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
   completion dispatch until after stepping slots and rechecks the ID, active,
@@ -116,7 +122,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 354 library tests, the native launch test, and 11 progress-report
+Latest run: 356 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

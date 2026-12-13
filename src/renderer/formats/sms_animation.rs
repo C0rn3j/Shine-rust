@@ -1,4 +1,4 @@
-//! Bounded parser for the simple action-only SMS animation files shipped with players.
+//! Bounded parser for simple action-only SMS animation files shipped with models.
 //! Other SMS constructs are deliberately rejected.
 use super::sma::{Action, BoneTrack, KeyFrame};
 
@@ -18,6 +18,20 @@ pub fn animation_basename(text: &str) -> Option<&str> {
         found = Some(value);
     }
     found
+}
+
+/// Restrict the weapon fallback to a descriptor naming its own sibling SMS.
+pub fn uses_sibling_animation(text: &str, model_stem: &str) -> bool {
+    animation_basename(text).is_some_and(|name| name.eq_ignore_ascii_case(model_stem))
+}
+
+#[cfg(test)]
+#[test]
+fn weapon_sibling_animation_requires_matching_safe_basename() {
+    assert!(uses_sibling_animation("FileAnim = Elektra", "elektra"));
+    assert!(!uses_sibling_animation("FileAnim = Other", "elektra"));
+    assert!(!uses_sibling_animation("FileAnim = ../elektra", "elektra"));
+    assert!(!uses_sibling_animation("FileAnim = elektra\nFileAnim = elektra", "elektra"));
 }
 
 struct Tokens<'a> {

@@ -230,7 +230,8 @@ has not been visually verified.
 First-person hand/weapon entities are drawn in a separate depth pass. Supported
 weapon models can use experimental interpolated rigid animation from one
 unblended submitted entity action slot; unsupported cases use an approximate
-static pose. The earlier discrete version worked on several weapons in-game;
+static pose. Elektra can load its same-basename SMS animation when its SMA is
+absent; this fallback has not been tested in-game. The earlier discrete version worked on several weapons in-game;
 the interpolated version has not yet been verified. Per-bone materials,
 weighted joints, muzzle flashes, and weapons attached to other players are not
 yet implemented.
