@@ -444,6 +444,30 @@ pub struct PoseSlot {
     pub last: i32,
 }
 
+/// One occupied slot is the first applied action, for which the original
+/// renderer forces base mode regardless of the stored blend mode.
+pub fn single_weapon_preview_slot(slots: &[PoseSlot]) -> Result<&PoseSlot, &'static str> {
+    match slots {
+        [] => Err("no action slots"),
+        [slot] => Ok(slot),
+        _ => Err("multiple action slots"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn single_weapon_slot_uses_base_pose_regardless_of_blend_flags() {
+    let mut slot = PoseSlot { action_index: 0, frame: 1, next_frame: 2, flags: 8,
+        blend_mode: 0, fraction: 0.5, first: 1, last: 2 };
+    assert_eq!(single_weapon_preview_slot(&[]), Err("no action slots"));
+    for mode in [0, 1, 5, 6, 7] {
+        slot.blend_mode = mode;
+        slot.flags = 8 | 0xf0;
+        assert_eq!(single_weapon_preview_slot(&[slot]), Ok(&slot));
+        assert_eq!(single_weapon_preview_slot(&[slot, slot]), Err("multiple action slots"));
+    }
+}
+
 /// Narrow opt-in player action shape observed in the captured engine calls.
 /// Do not claim callback, movement-event, or other player action semantics.
 pub fn supported_player_loop(flags: u32, first: u32, last: u32, loop_first: u32,

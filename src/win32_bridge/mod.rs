@@ -5339,12 +5339,10 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                 let vertices = smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?;
                                                 return skeleton.layered_rigid_vertices(vertices, &model.sma_actions, &slots, ent_flags & 0x800 == 0);
                                             }
-                                            let slot = if pass == 0 {
-                                                *shine_launcher::renderer::formats::sma::player_preview_slot(&slots, &model.sma_actions)?
-                                            } else {
-                                                if slots.is_empty() { return Err("no action slots"); }
-                                                if slots.len() != 1 { return Err("multiple action slots"); }
-                                                slots[0]
+                                             let slot = if pass == 0 {
+                                                 *shine_launcher::renderer::formats::sma::player_preview_slot(&slots, &model.sma_actions)?
+                                             } else {
+                                                 *shine_launcher::renderer::formats::sma::single_weapon_preview_slot(&slots)?
                                             };
                                             if pass == 0 && std::env::var_os("SHINE_TRACE_SMD_ACTIONS").is_some_and(|v| v == "1") {
                                                 static POSE_SAMPLES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
@@ -5353,9 +5351,6 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                     log(&format!("Rust renderer: player pose sample model={:?} entity={entity:p} action={} frame={} next={} fraction={} render_time={render_time}",
                                                         String::from_utf8_lossy(&model.name), slot.action_index + 1, slot.frame, slot.next_frame, slot.fraction));
                                                 }
-                                            }
-                                            if pass == 1 && (slot.blend_mode != 0 || slot.flags & 0xf0 != 0) {
-                                                return Err("unsupported weapon blend");
                                             }
                                             let skeleton = smd.skeleton.as_ref().ok_or("missing skeleton")?;
                                             let vertices = smd.rigid_source_vertices.as_deref().ok_or("missing rigid vertices")?;

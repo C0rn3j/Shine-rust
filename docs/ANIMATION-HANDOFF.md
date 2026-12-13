@@ -62,6 +62,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   Their sampled poses are finite and change, including the grenade launcher
   action named `GrenadeLauncher` rather than its `glauncher` model basename.
   This does not execute engine submission, callbacks or the renderer.
+* `BindSmdActionSlotsAndApplyTracks` (`0x2001fdd0`) applies occupied slots
+  in order, and `BlendSmdBoneKeyFrames` (`0x2001ddf0`) forces the first
+  applied slot to base mode. The gun preview therefore no longer rejects a
+  single slot merely because its blend mode or blend flags are nonzero.
+  Multiple weapon slots remain unsupported; slot selection, clock behavior,
+  per-bone visibility and in-game appearance are not verified.
 * Completion callbacks compare all 64 published slot bytes before and after
   invocation and mark changed slots with `0x80000000`. The bridge now defers
   completion dispatch until after stepping slots and rechecks the ID, active,
@@ -128,7 +134,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 357 library tests, the native launch test, and 11 progress-report
+Latest run: 358 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

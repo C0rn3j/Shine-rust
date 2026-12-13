@@ -715,6 +715,12 @@ mod tests {
             let slot = slots[0];
             assert_eq!(slot.blend_mode, 0, "{weapon}");
             assert_eq!(render(slot.frame, slot.next_frame, slot.fraction), middle, "{weapon}");
+            for mode in [1u32, 5, 6, 7] {
+                state[0x50..0x54].copy_from_slice(&mode.to_le_bytes());
+                let slots = super::super::sma::parse_pose_slots_at(&state, actions.len(), Some(1.5)).unwrap();
+                let slot = super::super::sma::single_weapon_preview_slot(&slots).unwrap();
+                assert_eq!(render(slot.frame, slot.next_frame, slot.fraction), middle, "{weapon}");
+            }
             assert_eq!(first.len(), source.len(), "{weapon}");
             assert!(first.iter().chain(&middle).flatten().all(|v| v.is_finite()), "{weapon}");
             assert_ne!(first, middle, "{weapon}: unchanged sampled poses");
