@@ -732,6 +732,28 @@ struct SubMenuData {
     status_line: String,
 }
 
+#[derive(Clone, Copy, Debug)]
+struct DisplaySettings {
+    vsync: bool,
+    linear_filter: bool,
+    lightmaps: bool,
+    fov: i32,
+}
+
+impl Default for DisplaySettings {
+    fn default() -> Self {
+        Self { vsync: false, linear_filter: true, lightmaps: true, fov: 75 }
+    }
+}
+
+// The display panel has six 24-pixel rows, each with a small gap.
+fn display_row(x: f32, y: f32) -> Option<(usize, bool)> {
+    if !(12.0..=248.0).contains(&x) || y < 32.0 { return None; }
+    let row = ((y - 32.0) / 28.0) as usize;
+    if row >= 6 || (y - 32.0) % 28.0 > 24.0 { return None; }
+    Some((row, x >= 130.0))
+}
+
 fn scan_extension(dir: Option<PathBuf>, ext: &str) -> Vec<String> {
     let Some(dir) = dir else { return Vec::new() };
     let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
@@ -2349,6 +2371,7 @@ pub struct Sdl3Window {
     sub_menu: SubMenuData,
     selected_button: Option<usize>,
     settings_sub: Option<usize>,
+    display_settings: DisplaySettings,
     welcome_open: bool,
     welcome_show_next: bool,
     console_open: bool,
@@ -2429,7 +2452,7 @@ impl Sdl3Window {
                 unsafe extern "C" { fn shine_web_init_legacy_gl(); }
                 shine_web_init_legacy_gl();
             }
-            SDL_GL_SetSwapInterval(1);
+            let vsync = SDL_GL_SetSwapInterval(1);
             glViewport(0, 0, width, height);
             let tex_dir = find_data_subdir("Textures");
             let sys_dir = find_data_subdir("System");
@@ -2475,6 +2498,7 @@ impl Sdl3Window {
                 sub_menu: load_sub_menu_data(fullscreen),
                 selected_button: None,
                 settings_sub: None,
+                display_settings: DisplaySettings { vsync, ..Default::default() },
                 welcome_open: welcome_show_next,
                 welcome_show_next,
                 console_open: false,
@@ -2642,6 +2666,7 @@ impl Sdl3Window {
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
                 });
+                loaded.set_texture_filter(self.display_settings.linear_filter);
                 self.active_map = Some(loaded);
                 self.set_relative_mouse(true);
                 if find_data_subdir("Music").is_some_and(|d| crate::engine::music::track_path_in_dir(&d, 3).is_some_and(|p| p.is_file())) {
@@ -3078,33 +3103,53 @@ impl Sdl3Window {
             2 => {
                 // Settings ([SetWnd]): 7 OG category buttons or active category panel
                 if let Some(cat) = self.settings_sub {
-                    if cat == 2 && vx >= px + 12.0 && vx <= px + 200.0 && vy >= py + 120.0 && vy <= py + 144.0 {
-                        let fullscreen = !self.sub_menu.fullscreen;
-                        if unsafe { SDL_SetWindowFullscreen(self.window, fullscreen) } {
-                            self.sub_menu.fullscreen = fullscreen;
-                            engine_state.display_mode.fullscreen = fullscreen;
-                            self.sub_menu.status_line = format!("Fullscreen: {}", if fullscreen { "On" } else { "Off" });
-                        } else {
-                            self.sub_menu.status_line = "Could not change fullscreen".to_string();
-                        }
-                    } else if cat == 2 && vy >= py + 152.0 && vy <= py + 176.0
-                        && ((vx >= px + 12.0 && vx <= px + 100.0)
-                            || (vx >= px + 106.0 && vx <= px + 200.0)) {
-                        if self.sub_menu.fullscreen {
-                            self.sub_menu.status_line = "Change resolution in windowed mode".to_string();
-                        } else {
-                            let (width, height) = next_window_resolution(self.width, self.height, vx >= px + 106.0);
-                            if unsafe { SDL_SetWindowSize(self.window, width, height) } {
-                                self.width = width;
-                                self.height = height;
-                                engine_state.display_mode.width = width;
-                                engine_state.display_mode.height = height;
-                                self.sub_menu.status_line = "Resolution changed for this session".to_string();
-                            } else {
-                                self.sub_menu.status_line = "Could not change resolution".to_string();
+                    let panel_h = if cat == 2 { 260.0 } else { win.h };
+                    if cat == 2 && let Some((row, next)) = display_row(vx - px, vy - py) {
+                        self.sub_menu.status_line.clear();
+                        match row {
+                            0 => {
+                                let fullscreen = !self.sub_menu.fullscreen;
+                                if unsafe { SDL_SetWindowFullscreen(self.window, fullscreen) } {
+                                    self.sub_menu.fullscreen = fullscreen;
+                                    engine_state.display_mode.fullscreen = fullscreen;
+                                } else {
+                                    self.sub_menu.status_line = "Could not change fullscreen".into();
+                                }
                             }
+                            1 => {
+                                if self.sub_menu.fullscreen {
+                                    self.sub_menu.status_line = "Use windowed mode first".into();
+                                } else {
+                                    let (width, height) = next_window_resolution(self.width, self.height, next);
+                                    if unsafe { SDL_SetWindowSize(self.window, width, height) } {
+                                        self.width = width;
+                                        self.height = height;
+                                        engine_state.display_mode.width = width;
+                                        engine_state.display_mode.height = height;
+                                    } else {
+                                        self.sub_menu.status_line = "Could not change resolution".into();
+                                    }
+                                }
+                            }
+                            2 => {
+                                let enabled = !self.display_settings.vsync;
+                                if unsafe { SDL_GL_SetSwapInterval(i32::from(enabled)) } {
+                                    self.display_settings.vsync = enabled;
+                                } else {
+                                    self.sub_menu.status_line = "VSync change not supported".into();
+                                }
+                            }
+                            3 => {
+                                self.display_settings.linear_filter = !self.display_settings.linear_filter;
+                                if let Some(map) = &self.active_map {
+                                    map.set_texture_filter(self.display_settings.linear_filter);
+                                }
+                            }
+                            4 => self.display_settings.lightmaps = !self.display_settings.lightmaps,
+                            5 => self.display_settings.fov = (self.display_settings.fov + if next { 5 } else { -5 }).clamp(50, 120),
+                            _ => unreachable!(),
                         }
-                    } else if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + win.h - 32.0 && vy <= py + win.h - 10.0 {
+                    } else if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + panel_h - 32.0 && vy <= py + panel_h - 10.0 {
                         self.settings_sub = None;
                         self.sub_menu.status_line.clear();
                     }
@@ -3722,6 +3767,8 @@ impl Sdl3Window {
                 projs,
                 imps,
                 self.game_session.as_ref().and_then(|s| s.ctf.as_ref()),
+                self.display_settings.fov as f32,
+                self.display_settings.lightmaps,
             );
             unsafe {
                 glDisable(GL_DEPTH_TEST);
@@ -3966,7 +4013,7 @@ impl Sdl3Window {
                 let px = win.x;
                 let py = win.y;
                 let pw = win.w;
-                let ph = win.h;
+                let ph = if idx == 2 && self.settings_sub == Some(2) { 260.0 } else { win.h };
                 draw_og_window(px, py, pw, ph, &win.title, self.font.as_ref());
                 draw_og_button(px + pw - 20.0, py + 3.0, 16.0, 16.0, b"X", false, self.font.as_ref());
                 if let Some(font) = &self.font {
@@ -4061,20 +4108,29 @@ impl Sdl3Window {
                             // Settings ([SetWnd]): 7 OG category buttons or active category
                             if let Some(cat) = self.settings_sub {
                                 let cat_name = self.layout.settings_buttons.get(cat).map(|b| b.label.as_slice()).unwrap_or(b"Settings");
-                                draw_bitmap_text_colored(font, cat_name, px + 14.0, py + 32.0, 1.0, 1.0, black);
+                                if cat != 2 {
+                                    draw_bitmap_text_colored(font, cat_name, px + 14.0, py + 32.0, 1.0, 1.0, black);
+                                }
                                 match cat {
                                     1 => {
                                         let aud = format!("Audio: {}", self.sub_menu.audio_device);
                                         draw_bitmap_text_colored(font, aud.as_bytes(), px + 14.0, py + 60.0, 1.0, 1.0, black);
                                     }
                                     2 => {
-                                        let res = format!("Resolution: {}x{}", self.width, self.height);
-                                        let fs = format!("Fullscreen: {}", if self.sub_menu.fullscreen { "On" } else { "Off" });
-                                        draw_bitmap_text_colored(font, res.as_bytes(), px + 14.0, py + 60.0, 1.0, 1.0, black);
-                                        draw_bitmap_text_colored(font, fs.as_bytes(), px + 14.0, py + 84.0, 1.0, 1.0, black);
-                                        draw_og_button(px + 12.0, py + 120.0, 188.0, 24.0, b"Toggle Fullscreen", false, Some(font));
-                                        draw_og_button(px + 12.0, py + 152.0, 88.0, 24.0, b"< Previous", false, Some(font));
-                                        draw_og_button(px + 106.0, py + 152.0, 94.0, 24.0, b"Next >", false, Some(font));
+                                        let on_off = |value| if value { "On" } else { "Off" };
+                                        let rows = [
+                                            format!("Fullscreen: {}", on_off(self.sub_menu.fullscreen)),
+                                            format!("<  {}x{}  >", self.width, self.height),
+                                            format!("VSync: {}", on_off(self.display_settings.vsync)),
+                                            format!("Map filter: {}", if self.display_settings.linear_filter { "Linear" } else { "Nearest" }),
+                                            format!("Lightmaps: {}", on_off(self.display_settings.lightmaps)),
+                                            format!("FOV: <  {}  >", self.display_settings.fov),
+                                        ];
+                                        for (i, label) in rows.iter().enumerate() {
+                                            let y = py + 32.0 + i as f32 * 28.0;
+                                            let hovered = !self.console_open && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                            draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                        }
                                     }
                                     4 => {
                                         let prof = format!("Profile: {}", self.sub_menu.active_profile);
@@ -4083,7 +4139,7 @@ impl Sdl3Window {
                                         draw_bitmap_text_colored(font, lang.as_bytes(), px + 14.0, py + 84.0, 1.0, 1.0, black);
                                     }
                                     _ => {
-                                        draw_bitmap_text_colored(font, b"Configured via Shine.ini", px + 14.0, py + 60.0, 1.0, 1.0, black);
+                                        draw_bitmap_text_colored(font, b"Not implemented yet", px + 14.0, py + 60.0, 1.0, 1.0, black);
                                     }
                                 }
                                 draw_og_button(px + 12.0, py + ph - 32.0, 100.0, 22.0, b"Back", false, Some(font));
@@ -4130,7 +4186,7 @@ impl Sdl3Window {
                             font,
                             self.sub_menu.status_line.as_bytes(),
                             px + 14.0,
-                            py + ph - 18.0,
+                            py + ph - if idx == 2 && self.settings_sub == Some(2) { 50.0 } else { 18.0 },
                             1.0,
                             1.0,
                             black,
@@ -4675,6 +4731,19 @@ pub fn run_browser_window() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn display_rows_match_visible_controls_and_exclude_gaps() {
+        for row in 0..6 {
+            let y = 32.0 + row as f32 * 28.0;
+            assert_eq!(super::display_row(12.0, y), Some((row, false)));
+            assert_eq!(super::display_row(248.0, y + 24.0), Some((row, true)));
+            assert_eq!(super::display_row(20.0, y + 26.0), None);
+        }
+        assert_eq!(super::display_row(11.0, 32.0), None);
+        assert_eq!(super::display_row(249.0, 32.0), None);
+        assert_eq!(super::display_row(20.0, 200.0), None);
+    }
+
     #[test]
     fn team_limit_ends_match_without_unlocking_a_tie() {
         use super::MatchResult::*;

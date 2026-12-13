@@ -2249,6 +2249,18 @@ where
 }
 
 impl LoadedMap {
+    /// Change the filtering of textures owned by this map, without affecting UI textures.
+    pub fn set_texture_filter(&self, linear: bool) {
+        let filter = if linear { GL_LINEAR } else { 0x2600 }; // GL_NEAREST
+        unsafe {
+            for &id in &self.owned_textures {
+                glBindTexture(GL_TEXTURE_2D, id);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+            }
+        }
+    }
+
     /// Native preview assumes the local player is blue (team 1).
     pub fn select_blue_team_spawn(&mut self) {
         if let Some(&(position, yaw)) = self.team_spawns[0].first() {
@@ -3150,11 +3162,13 @@ impl LoadedMap {
         projectiles: &[Projectile],
         impacts: &[ImpactEffect],
         ctf: Option<&crate::engine::ctf::CtfMatch>,
+        fov: f32,
+        lightmaps: bool,
     ) {
         let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
         let near = 2.0f64;
         let far = 8192.0f64;
-        let top = near * (37.5f64.to_radians()).tan();
+        let top = near * (f64::from(fov.clamp(50.0, 120.0)) * 0.5).to_radians().tan();
         let right = top * aspect;
 
         unsafe {
@@ -3263,7 +3277,7 @@ impl LoadedMap {
             glEnable(GL_TEXTURE_2D);
             glColor4f(1.0, 1.0, 1.0, 1.0);
             for surf in &self.surfaces {
-                if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) || surf.lightmap_id == 0 {
+                if !lightmaps || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) || surf.lightmap_id == 0 {
                     continue;
                 }
                 glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
