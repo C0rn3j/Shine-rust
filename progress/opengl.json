@@ -2,6 +2,15 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x1b8c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "vtable_slots",
+      "vtable_slots": ["0x8fc3c"],
+      "rust": ["src/win32_bridge/mod.rs::rust_model_find_bone_alias", "src/renderer/formats/sms_animation.rs::alias_basename", "src/renderer/formats/sms_animation.rs::parse_named_bone_aliases", "src/renderer/formats/sms_animation.rs::resolve_bone_alias"],
+      "evidence": ["src/renderer/formats/sms_animation.rs::named_bone_aliases_are_bounded_and_resolve_unambiguously", "src/renderer/formats/sms_animation.rs::shipped_ron_weapon_alias_resolves_when_assets_are_available", "docs/ANIMATION-HANDOFF.md", "docs/OPENGL-STRUCT-RE.md"],
+      "notes": "Player FileAlias SMS named bone aliases resolve through unambiguous base-name bindings; unknown names return -1. Only a bounded simple SMS subset is parsed, group aliases are not supported, and the original binary alias table and missing/duplicate behavior differ. Win32 ABI and in-game behavior are unverified. This lookup does not render attached weapons."
+    },
     "0x1b430": {
       "implementation": "candidate",
       "verification": "unverified",

@@ -238,7 +238,8 @@ static pose. Elektra can load its same-basename SMS animation when its SMA is
 absent; this fallback has not been tested in-game. The earlier discrete version worked on several weapons in-game;
 the interpolated version has not yet been verified. Per-bone materials,
 weighted joints, muzzle flashes, and weapons attached to other players are not
-yet implemented.
+yet implemented. Player models now resolve simple `FileAlias` bone names
+such as `Weapon`, but the attachment drawing path is still missing.
 
 The experimental player rigid-pose path is enabled by default; set
 `SHINE_SMD_PLAYER_ANIMATION=0` to disable it. It accepts narrow looping and callback-driven transition shapes seen

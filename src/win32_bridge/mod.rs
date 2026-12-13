@@ -2068,6 +2068,7 @@ struct OwnedRendererModel {
     record: Box<shine_launcher::rendogl_abi::registry::ModelRecord32>,
     smd: Option<shine_launcher::renderer::formats::smd::SmdModelData>,
     sma_actions: Vec<shine_launcher::renderer::formats::sma::Action>,
+    bone_aliases: Vec<(Vec<u8>, Vec<u8>)>,
     smd_texture_gl: u32,
     smd_layer1_gl: u32,
     smd_player_materials: std::collections::HashMap<Vec<u8>, (u32, u32)>,
@@ -2293,6 +2294,17 @@ unsafe extern "thiscall" fn rust_model_ret1_f32_1(_this: *mut c_void, _a: i32) -
     1.0
 }
 unsafe extern "thiscall" fn rust_model_find_neg1(_this: *mut c_void, _a1: u32) -> i32 { -1 }
+unsafe extern "thiscall" fn rust_model_find_bone_alias(this: *mut c_void, name: u32) -> i32 {
+    let Some(name) = read_action_name(name) else { return -1; };
+    RUST_OWNED_MODELS.with(|models| {
+        let models = models.borrow();
+        let Some(model) = models.iter().find(|m| m.published_address == this as u32) else { return -1; };
+        let Some(skeleton) = model.smd.as_ref().and_then(|s| s.skeleton.as_ref()) else { return -1; };
+        shine_launcher::renderer::formats::sms_animation::resolve_bone_alias(
+            &model.bone_aliases, &skeleton.bone_names, &name)
+            .and_then(|index| i32::try_from(index).ok()).unwrap_or(-1)
+    })
+}
 unsafe extern "thiscall" fn rust_model_start_action(
     this: *mut c_void,
     a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32,
@@ -2676,7 +2688,7 @@ unsafe fn model_vtable_ptr() -> u32 {
         // The original returns -1 when the indexed bone/group is unavailable.
         // Group data is not yet exposed by our model, so report it absent.
         table.add(0x4c / 4).write(rust_model_find_neg1 as *const () as usize);
-        table.add(0x5c / 4).write(rust_model_find_neg1 as *const () as usize);
+        table.add(0x5c / 4).write(rust_model_find_bone_alias as *const () as usize);
         table.add(0x64 / 4).write(rust_model_noop_1 as *const () as usize);
         table.add(0x6c / 4).write(rust_model_point_in_leaf as *const () as usize);
         table.add(0x70 / 4).write(rust_model_cluster_pvs as *const () as usize);
@@ -4302,6 +4314,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                 record: null_record,
                 smd: None,
                 sma_actions: Vec::new(),
+                bone_aliases: Vec::new(),
                 smd_texture_gl: 0,
                 smd_layer1_gl: 0,
                 smd_player_materials: std::collections::HashMap::new(),
@@ -4338,6 +4351,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         };
         let mut smd = None;
         let mut sma_actions = Vec::new();
+        let mut bone_aliases = Vec::new();
         let mut slv = None;
         let mut slv_preview = Vec::new();
         let mut slv_lightmaps = Vec::new();
@@ -4387,6 +4401,23 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
                     tex_dir.parent().unwrap_or(&tex_dir).join("Models").join(&rel),
                 ];
                 if let Some(path) = candidates.into_iter().find(|p| p.is_file()) {
+                    if shine_launcher::renderer::formats::skeleton::is_player_model(&bytes) {
+                        if let Ok(descriptor) = std::fs::read_to_string(path.with_extension("txt")) {
+                            if let Some(basename) = shine_launcher::renderer::formats::sms_animation::alias_basename(&descriptor) {
+                                if let Some(parent) = path.parent() {
+                                    let script = parent.join(format!("{basename}.sms"));
+                                    if std::fs::metadata(&script).is_ok_and(|m| m.is_file() && m.len() <= 8 * 1024 * 1024) {
+                                        if let Ok(text) = std::fs::read_to_string(&script) {
+                                            match shine_launcher::renderer::formats::sms_animation::parse_named_bone_aliases(&text) {
+                                                Ok(aliases) => bone_aliases = aliases,
+                                                Err(error) => log(&format!("Rust renderer: player aliases {basename} unavailable: {error}")),
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if shine_launcher::renderer::formats::skeleton::is_first_person_weapon_model(&bytes)
                         || (shine_launcher::renderer::formats::skeleton::is_player_model(&bytes)
                             && player_animation_enabled()) {
@@ -4496,7 +4527,7 @@ unsafe extern "thiscall" fn rust_renderer_load_model_by_name(
         RUST_MODEL_TABLE[index] = addr;
         RUST_MODEL_ITEMS = ptr::addr_of_mut!(RUST_MODEL_TABLE) as u32;
         RUST_MODEL_COUNT = (index + 1) as u32;
-        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, sma_actions, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
+        storage.push(OwnedRendererModel { name: bytes.clone(), record, smd, sma_actions, bone_aliases, smd_texture_gl: 0, smd_layer1_gl: 0, smd_player_materials: std::collections::HashMap::new(), smd_fire: None, slv, slv_preview, slv_lightmaps,
             slv_lightmap_handles: Vec::new(), slv_lightmap_upload_attempted: false,
             slv_material_handles: Vec::new(), slv_invisible_materials: Vec::new(), slv_sequences: Vec::new(), slv_additive: Vec::new(), slv_material_upload_attempted: false,
             published_address: addr, _inline_storage: inline_storage });

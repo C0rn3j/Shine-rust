@@ -24,6 +24,15 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   and environment switches.
 * Slot `+0x14` does not write owner event timing; `+0x18` does. The original
   mode is global; the bridge passes it locally, so reentrant behavior differs.
+* The SMD model vtable `+0x5c` no longer always returns -1: player model
+  descriptors can load bounded simple named aliases from their `FileAlias` SMS
+  and resolve them to unambiguous bone indices. Static inspection of
+  `ClientUpdateWeaponAttachmentState` (`ShineEng.dll` `0x1000fde0`) shows it
+  requests `Weapon`; the extracted Ron alias maps that to `R_wrist`, verified
+  against the extracted SMD in a portable test. This fixes a missing lookup,
+  **not** attached-weapon rendering: the renderer still does not draw the
+  model referenced by entity `+0x3b3` on bone `+0x3b2`. Player firing and
+  other upper-body actions remain incomplete; visual behavior is unverified.
 * Updates recompute the aggregate slot flags and active count from the four
   published slots, then clear transient flag `0x80000000` in occupied slots.
   They do not implement the original track-state serialization.
@@ -177,7 +186,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 372 library tests, the native launch test, and 11 progress-report
+Latest run: 374 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and

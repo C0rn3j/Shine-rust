@@ -4,12 +4,21 @@ use super::sma::{Action, BoneTrack, KeyFrame};
 
 /// Extract a single simple FileAnim basename from a model's text descriptor.
 pub fn animation_basename(text: &str) -> Option<&str> {
+    descriptor_basename(text, "FileAnim")
+}
+
+/// Extract a bounded sibling alias-script name without permitting paths.
+pub fn alias_basename(text: &str) -> Option<&str> {
+    descriptor_basename(text, "FileAlias")
+}
+
+fn descriptor_basename<'a>(text: &'a str, wanted: &str) -> Option<&'a str> {
     if text.len() > 4096 || !text.is_ascii() { return None; }
     let mut found = None;
     for line in text.lines() {
         let line = line.split(';').next()?.trim();
         let Some((key, value)) = line.split_once('=') else { continue; };
-        if !key.trim().eq_ignore_ascii_case("FileAnim") { continue; }
+        if !key.trim().eq_ignore_ascii_case(wanted) { continue; }
         let value = value.trim();
         if value.is_empty() || value.len() > 64
             || !value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') || found.is_some() {
@@ -18,6 +27,41 @@ pub fn animation_basename(text: &str) -> Option<&str> {
         found = Some(value);
     }
     found
+}
+
+/// Read the simple `Alias 'name' = bone` declarations used in shipped player
+/// SMS files. Group declarations are deliberately not interpreted.
+pub fn parse_named_bone_aliases(text: &str) -> Result<Vec<(Vec<u8>, Vec<u8>)>, &'static str> {
+    if text.len() > 8 * 1024 * 1024 || !text.is_ascii() { return Err("invalid alias SMS size or encoding"); }
+    let mut aliases: Vec<(Vec<u8>, Vec<u8>)> = Vec::new();
+    for line in text.lines() {
+        let line = line.split(';').next().unwrap_or("").trim();
+        let Some((head, bone)) = line.split_once('=') else { continue; };
+        let head = head.trim();
+        let Some((keyword, quoted)) = head.split_once(char::is_whitespace) else { continue; };
+        if !keyword.eq_ignore_ascii_case("Alias") { continue; }
+        let quoted = quoted.trim();
+        let name = quoted.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')).ok_or("invalid alias name")?;
+        let bone = bone.trim();
+        if name.is_empty() || name.len() > 63 || bone.is_empty() || bone.len() > 63
+            || !name.bytes().chain(bone.bytes()).all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            || aliases.len() >= 128 || aliases.iter().any(|(old, _)| old.eq_ignore_ascii_case(name.as_bytes()))
+        { return Err("invalid or duplicate bone alias"); }
+        aliases.push((name.as_bytes().to_vec(), bone.as_bytes().to_vec()));
+    }
+    Ok(aliases)
+}
+
+/// Resolve an alias to an unambiguous model bone using the loader's base-name
+/// convention. Unknown or ambiguous names must not manufacture a bone index.
+pub fn resolve_bone_alias(aliases: &[(Vec<u8>, Vec<u8>)], bones: &[Vec<u8>], name: &[u8]) -> Option<usize> {
+    let target = &aliases.iter().find(|(alias, _)| alias.eq_ignore_ascii_case(name))?.1;
+    let mut matches = bones.iter().enumerate().filter(|(_, bone)| {
+        let end = bone.iter().position(|&b| b == b'+' || b == b'-').unwrap_or(bone.len());
+        bone[..end].eq_ignore_ascii_case(target)
+    });
+    let index = matches.next()?.0;
+    if matches.next().is_some() { None } else { Some(index) }
 }
 
 /// Restrict the weapon fallback to a descriptor naming its own sibling SMS.
@@ -162,6 +206,32 @@ pub fn parse_player_actions(text: &str) -> Result<Vec<Action>, &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn named_bone_aliases_are_bounded_and_resolve_unambiguously() {
+        let aliases = parse_named_bone_aliases("Aliases (\nAlias 'Weapon' = R_wrist\nGroup\n{\nAlias = RHand\n}\n)").unwrap();
+        let bones = vec![b"root".to_vec(), b"r_WRIST+mesh".to_vec()];
+        assert_eq!(resolve_bone_alias(&aliases, &bones, b"weapon"), Some(1));
+        assert_eq!(resolve_bone_alias(&aliases, &bones, b"missing"), None);
+        assert_eq!(resolve_bone_alias(&aliases, &[bones[1].clone(), bones[1].clone()], b"Weapon"), None);
+        assert!(parse_named_bone_aliases("Alias 'Weapon' = R_wrist\nAlias 'weapon' = Other").is_err());
+        assert_eq!(alias_basename("FileAlias = RonAlias"), Some("RonAlias"));
+        assert_eq!(alias_basename("FileAlias = ../bad"), None);
+    }
+
+    #[test]
+    fn shipped_ron_weapon_alias_resolves_when_assets_are_available() {
+        let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let directory = std::path::Path::new(&data).join("models/players");
+        let descriptor = std::fs::read_to_string(directory.join("ron.txt")).unwrap();
+        let alias_file = directory.join(format!("{}.sms", alias_basename(&descriptor).unwrap()));
+        let aliases = parse_named_bone_aliases(&std::fs::read_to_string(alias_file).unwrap()).unwrap();
+        let model = super::super::smd::SmdModelData::parse(&std::fs::read(directory.join("ron.smd")).unwrap()).unwrap();
+        let bones = &model.skeleton.unwrap().bone_names;
+        let index = resolve_bone_alias(&aliases, bones, b"Weapon").unwrap();
+        assert!(index > 0 && index < bones.len());
+        assert!(bones[index].split(|b| *b == b'+' || *b == b'-').next().unwrap().eq_ignore_ascii_case(b"R_wrist"));
+    }
 
     #[test]
     fn rejects_bad_or_unsupported_script() {
