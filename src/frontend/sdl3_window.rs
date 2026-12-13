@@ -834,6 +834,61 @@ fn audio_row(x: f32, y: f32) -> Option<(usize, bool)> {
     Some((row, x >= 130.0))
 }
 
+#[derive(Clone, Copy, Debug)]
+struct ControlsSettings {
+    sensitivity: u16,
+    invert_y: bool,
+    capture_mouse: bool,
+}
+
+impl Default for ControlsSettings {
+    fn default() -> Self {
+        Self { sensitivity: 100, invert_y: false, capture_mouse: true }
+    }
+}
+
+impl ControlsSettings {
+    fn parse(bytes: &[u8]) -> Self {
+        let defaults = Self::default();
+        let Ok(cfg) = Config::parse_text(bytes) else { return defaults };
+        let sensitivity = cfg.get(b"Controls", b"Sensitivity")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.parse::<u16>().ok())
+            .filter(|&v| (25..=300).contains(&v))
+            .unwrap_or(defaults.sensitivity);
+        let boolean = |key: &[u8], default| match cfg.get(b"Controls", key) {
+            Some(b"0") => false,
+            Some(b"1") => true,
+            _ => default,
+        };
+        Self {
+            sensitivity,
+            invert_y: boolean(b"InvertY", defaults.invert_y),
+            capture_mouse: boolean(b"CaptureMouse", defaults.capture_mouse),
+        }
+    }
+
+    fn serialize(self) -> String {
+        format!("[Controls]\nSensitivity={}\nInvertY={}\nCaptureMouse={}\n",
+            self.sensitivity, u8::from(self.invert_y), u8::from(self.capture_mouse))
+    }
+
+    fn look(self, yaw: f32, pitch: f32, dx: f32, dy: f32) -> (f32, f32) {
+        let scale = 0.22 * f32::from(self.sensitivity) / 100.0;
+        let vertical = if self.invert_y { -dy } else { dy };
+        ((yaw - dx * scale) % 360.0, (pitch - vertical * scale).clamp(-89.0, 89.0))
+    }
+}
+
+fn native_controls_settings_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("controls.ini"))
+}
+
+fn save_controls_settings(path: &Path, settings: ControlsSettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
 // The display panel has seven 24-pixel rows, each with a small gap.
 fn display_row(x: f32, y: f32) -> Option<(usize, bool)> {
     if !(12.0..=248.0).contains(&x) || y < 32.0 { return None; }
@@ -2468,6 +2523,7 @@ pub struct Sdl3Window {
     settings_sub: Option<usize>,
     display_settings: DisplaySettings,
     audio_settings: AudioSettings,
+    controls_settings: ControlsSettings,
     welcome_open: bool,
     welcome_show_next: bool,
     console_open: bool,
@@ -2552,6 +2608,10 @@ impl Sdl3Window {
                 .and_then(|path| std::fs::read(path).ok())
                 .map(|bytes| DisplaySettings::parse(&bytes))
                 .unwrap_or_default();
+            let controls_settings = native_controls_settings_path()
+                .and_then(|path| std::fs::read(path).ok())
+                .map(|bytes| ControlsSettings::parse(&bytes))
+                .unwrap_or_default();
             if !SDL_GL_SetSwapInterval(i32::from(display_settings.vsync)) {
                 eprintln!("ShineNative: requested VSync setting is not supported");
             }
@@ -2607,6 +2667,7 @@ impl Sdl3Window {
                 settings_sub: None,
                 display_settings,
                 audio_settings,
+                controls_settings,
                 welcome_open: welcome_show_next,
                 welcome_show_next,
                 console_open: false,
@@ -2645,10 +2706,12 @@ impl Sdl3Window {
     }
 
     fn set_relative_mouse(&mut self, enabled: bool) {
+        let enabled = enabled && self.controls_settings.capture_mouse;
         if self.relative_mouse != enabled {
-            self.relative_mouse = enabled;
-            unsafe {
-                SDL_SetWindowRelativeMouseMode(self.window, enabled);
+            if unsafe { SDL_SetWindowRelativeMouseMode(self.window, enabled) } {
+                self.relative_mouse = enabled;
+            } else {
+                eprintln!("ShineNative: could not change mouse capture");
             }
         }
     }
@@ -2951,8 +3014,7 @@ impl Sdl3Window {
                             (0.0, 0.0)
                         };
                         if dx != 0.0 || dy != 0.0 {
-                            self.cam_yaw = (self.cam_yaw - dx * 0.22) % 360.0;
-                            self.cam_pitch = (self.cam_pitch - dy * 0.22).clamp(-89.0, 89.0);
+                            (self.cam_yaw, self.cam_pitch) = self.controls_settings.look(self.cam_yaw, self.cam_pitch, dx, dy);
                         }
                     }
                     self.last_mouse_x = raw.motion.x;
@@ -3272,6 +3334,20 @@ impl Sdl3Window {
                                 self.sub_menu.status_line = "Could not save display settings".into();
                             }
                         }
+                    } else if cat == 0 && let Some((row, next)) = audio_row(vx - px, vy - py) {
+                        match row {
+                            0 => self.controls_settings.sensitivity = if next {
+                                self.controls_settings.sensitivity.saturating_add(25).min(300)
+                            } else { self.controls_settings.sensitivity.saturating_sub(25).max(25) },
+                            1 => self.controls_settings.invert_y = !self.controls_settings.invert_y,
+                            2 => self.controls_settings.capture_mouse = !self.controls_settings.capture_mouse,
+                            _ => unreachable!(),
+                        }
+                        self.sub_menu.status_line.clear();
+                        let result = native_controls_settings_path()
+                            .ok_or_else(|| std::io::Error::other("no user data directory"))
+                            .and_then(|path| save_controls_settings(&path, self.controls_settings));
+                        if result.is_err() { self.sub_menu.status_line = "Could not save controls".into(); }
                     } else if cat == 1 && let Some((row, next)) = audio_row(vx - px, vy - py) {
                         match row {
                             0 => self.audio_settings.music = if next {
@@ -4261,6 +4337,18 @@ impl Sdl3Window {
                                     draw_bitmap_text_colored(font, cat_name, px + 14.0, py + 32.0, 1.0, 1.0, black);
                                 }
                                 match cat {
+                                    0 => {
+                                        let rows = [
+                                            format!("Sensitivity: <  {}%  >", self.controls_settings.sensitivity),
+                                            format!("Invert Y: {}", if self.controls_settings.invert_y { "On" } else { "Off" }),
+                                            format!("Mouse: {}", if self.controls_settings.capture_mouse { "Captured" } else { "Drag to look" }),
+                                        ];
+                                        for (i, label) in rows.iter().enumerate() {
+                                            let y = py + 60.0 + i as f32 * 28.0;
+                                            let hovered = !self.console_open && audio_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                            draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                        }
+                                    }
                                     1 => {
                                         let aud: &[u8] = if self.music.enabled { b"System default output" } else { b"Music disabled by startup" };
                                         draw_bitmap_text_colored(font, aud, px + 14.0, py + 32.0, 1.0, 1.0, black);
@@ -4347,7 +4435,7 @@ impl Sdl3Window {
                             self.sub_menu.status_line.as_bytes(),
                             px + 14.0,
                             py + ph - if idx == 2 && self.settings_sub == Some(2) { 50.0 }
-                                else if idx == 2 && self.settings_sub == Some(1) { 52.0 } else { 18.0 },
+                                else if idx == 2 && matches!(self.settings_sub, Some(0 | 1)) { 52.0 } else { 18.0 },
                             1.0,
                             1.0,
                             black,
@@ -4892,6 +4980,19 @@ pub fn run_browser_window() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn mouse_controls_round_trip_and_transform_both_axes() {
+        let settings = super::ControlsSettings { sensitivity: 200, invert_y: true, capture_mouse: false };
+        let loaded = super::ControlsSettings::parse(settings.serialize().as_bytes());
+        assert_eq!((loaded.sensitivity, loaded.invert_y, loaded.capture_mouse), (200, true, false));
+        let (yaw, pitch) = loaded.look(0.0, 0.0, 10.0, 10.0);
+        assert!((yaw + 4.4).abs() < 0.0001);
+        assert!((pitch - 4.4).abs() < 0.0001);
+        assert_eq!(loaded.look(0.0, 88.0, 0.0, 100.0).1, 89.0);
+        let defaults = super::ControlsSettings::parse(b"[Controls]\nSensitivity=0\nInvertY=2\nCaptureMouse=no\n");
+        assert_eq!((defaults.sensitivity, defaults.invert_y, defaults.capture_mouse), (100, false, true));
+    }
+
     #[test]
     fn audio_settings_validate_values_and_mute_without_losing_volumes() {
         let defaults = super::AudioSettings { music: 75, effects: 65, muted: false };
