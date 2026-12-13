@@ -213,9 +213,10 @@ original visibility-dependent render batches; grouping is not yet equivalent.
 Translucent walls
 draw after opaque pickups, but remain in map order and may blend incorrectly
 when they overlap. This behavior has not been visually verified in-game.
-Some lightmapped numbered wall sequences animate using the scene clock when
-all frames load; otherwise they fall back to their first frame. Timing and
-the separate animated draw pass are experimental; unsupported layers still prevent
+Some lightmapped numbered wall sequences animate using the scene clock. Missing
+frames fall back to the original base texture or the first available frame;
+their time slots remain in the sequence. Timing and the separate animated draw
+pass are experimental; unsupported layers still prevent
 recognition. The monitor form retains its approximate environment overlay.
 The observed unlit additive jump-arrow sequence also uses a separate preview
 pass; its ordering relative to glass and models is approximate and unverified.

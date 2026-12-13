@@ -211,6 +211,18 @@ pub fn wall_sequence_frame(time: f32, frame_seconds: f32, count: usize) -> Optio
     Some((frame % count as f64) as usize)
 }
 
+/// Match the native wall preview: use the current frame when loaded, then the
+/// base texture, then the first available sequence frame. Missing frames keep
+/// their time slots instead of shortening or speeding up the sequence.
+pub fn available_wall_sequence_frame<T: Copy>(base: Option<T>, frames: &[Option<T>],
+    time: f32, frame_seconds: f32) -> Option<T>
+{
+    wall_sequence_frame(time, frame_seconds, frames.len())
+        .and_then(|i| frames[i])
+        .or(base)
+        .or_else(|| frames.iter().flatten().copied().next())
+}
+
 /// Conservative preview of one opaque static map. A small subset of Params
 /// affects unsupported rendering features, so accepting it is an approximation.
 pub fn simple_wall_script_texture(tokens: &[String]) -> Option<Vec<u8>> {
@@ -891,6 +903,19 @@ mod tests {
         assert_eq!(fallback_wall_script_texture(&tokens("SRC_ALPHA ONE")).unwrap().1, FallbackWallBlend::AdditiveAlpha);
         assert_eq!(fallback_wall_script_texture(&["map".into(), "=".into(), "$reflection".into()]), None);
         assert_eq!(fallback_wall_script_texture(&["map".into(), "=".into(), "../bad".into()]), None);
+    }
+
+    #[test]
+    fn sequence_frame_fallback_keeps_missing_slots_and_original_base() {
+        let frames = [None, Some(11), None, Some(33)];
+        assert_eq!(available_wall_sequence_frame(None, &frames, 0.0, 1.0), Some(11));
+        assert_eq!(available_wall_sequence_frame(Some(7), &frames, 0.0, 1.0), Some(7));
+        assert_eq!(available_wall_sequence_frame(Some(7), &frames, 1.0, 1.0), Some(11));
+        assert_eq!(available_wall_sequence_frame(Some(7), &frames, 2.0, 1.0), Some(7));
+        assert_eq!(available_wall_sequence_frame(None, &frames, 3.0, 1.0), Some(33));
+        assert_eq!(available_wall_sequence_frame(None, &frames, 4.0, 1.0), Some(11));
+        assert_eq!(available_wall_sequence_frame(None, &frames, f32::NAN, 1.0), Some(11));
+        assert_eq!(available_wall_sequence_frame::<u32>(None, &[None], 0.0, 1.0), None);
     }
 
     #[test]

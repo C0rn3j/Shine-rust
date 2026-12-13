@@ -2084,7 +2084,7 @@ struct OwnedRendererModel {
     slv_invisible_materials: Vec<bool>,
     slv_lightflow: Vec<Option<shine_launcher::renderer::formats::resource::VertDecay>>,
     slv_lightflow_maxima: Vec<Option<f32>>,
-    slv_sequences: Vec<Option<(Vec<(u32, i32, i32)>, f32)>>,
+    slv_sequences: Vec<Option<(Vec<Option<(u32, i32, i32)>>, f32, Option<(u32, i32, i32)>)>>,
     slv_additive: Vec<Option<shine_launcher::renderer::formats::resource::FallbackWallBlend>>,
     slv_material_upload_attempted: bool,
     published_address: u32,
@@ -5135,6 +5135,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                     let mut frozen_sequences = 0usize;
                                     let mut fallback_scripts = 0usize;
                                     let mut missing_overlays = 0usize;
+                                    let mut incomplete_sequences = 0usize;
                                     for info in &geometry.texture_info {
                                         let script = std::str::from_utf8(&info.name).ok().and_then(|name| scripts.get(name));
                                         let decay = if info.flags & 4 == 0 {
@@ -5213,12 +5214,14 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                             }).ok()
                                             })
                                         };
-                                        let handle = load(&material.name);
+                                        let base_handle = load(&material.name);
                                         let sequence = script.and_then(shine_launcher::renderer::formats::resource::wall_texture_sequence).or(additive_sequence)
                                             .and_then(|(names, seconds)| {
-                                                let frames = names.iter().map(|name| load(name)).collect::<Option<Vec<_>>>()?;
-                                                Some((frames, seconds))
+                                                let frames = names.iter().map(|name| load(name)).collect::<Vec<_>>();
+                                                if frames.iter().any(Option::is_none) { incomplete_sequences += 1; }
+                                                frames.iter().any(Option::is_some).then_some((frames, seconds, base_handle))
                                             });
+                                        let handle = base_handle.or_else(|| sequence.as_ref().and_then(|(frames, _, _)| frames.iter().flatten().copied().next()));
                                         sequences.push(sequence);
                                         let extra = match overlay {
                                             Some(overlay) => match load(&overlay.name) {
@@ -5229,17 +5232,17 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         };
                                         handles.push(handle.zip(extra).map(|((id, w, h), extra)| (id, w, h, material.use_lightmap, extra, cutout, script.is_some(), alpha)));
                                     }
-                                    Ok::<_, String>((handles, invisible, sequences, additive, lightflow, omitted_flares, frozen_sequences, fallback_scripts, missing_overlays))
+                                    Ok::<_, String>((handles, invisible, sequences, additive, lightflow, omitted_flares, frozen_sequences, fallback_scripts, missing_overlays, incomplete_sequences))
                                 });
                                 match result {
-                                    Ok((handles, invisible, sequences, additive, lightflow, omitted_flares, frozen_sequences, fallback_scripts, missing_overlays)) => {
+                                    Ok((handles, invisible, sequences, additive, lightflow, omitted_flares, frozen_sequences, fallback_scripts, missing_overlays, incomplete_sequences)) => {
                                         log(&format!("Rust renderer: SLV wall textures {}/{} resolved; {} invisible clip records omitted; complex materials skipped",
                                             handles.iter().flatten().count(), handles.len(), invisible.iter().filter(|&&value| value).count()));
                                         if omitted_flares != 0 {
                                             log(&format!("Rust renderer: {omitted_flares} wall material records omit unsupported flare effects"));
                                         }
                                         if frozen_sequences != 0 {
-                                            log(&format!("Rust renderer: {frozen_sequences} sequence wall records recognized; {} have all frames loaded", sequences.iter().flatten().count()));
+                                            log(&format!("Rust renderer: {frozen_sequences} sequence wall records recognized; {} have available frames, {incomplete_sequences} are incomplete", sequences.iter().flatten().count()));
                                         }
                                         if fallback_scripts != 0 || missing_overlays != 0 {
                                             log(&format!("Rust renderer: {fallback_scripts} wall scripts use approximate base-texture fallback; {missing_overlays} missing overlays omitted"));
@@ -5278,9 +5281,8 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                 model.slv_lightmaps.clear();
                             }
                             for (material, sequence) in model.slv_material_handles.iter_mut().zip(&model.slv_sequences) {
-                                if let (Some(material), Some((frames, seconds))) = (material, sequence) {
-                                    if let Some(frame) = shine_launcher::renderer::formats::resource::wall_sequence_frame(render_time, *seconds, frames.len()) {
-                                        let (id, w, h) = frames[frame];
+                                if let (Some(material), Some((frames, seconds, base))) = (material, sequence) {
+                                    if let Some((id, w, h)) = shine_launcher::renderer::formats::resource::available_wall_sequence_frame(*base, frames, render_time, *seconds) {
                                         if (material.0, material.1, material.2) != (id, w, h) {
                                             (material.0, material.1, material.2) = (id, w, h);
                                         }
