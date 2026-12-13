@@ -502,6 +502,7 @@ pub struct PoseSlot {
     pub fraction: f32,
     pub first: i32,
     pub last: i32,
+    pub mode6_progress: Option<f32>,
 }
 
 /// One occupied slot is the first applied action, for which the original
@@ -518,7 +519,7 @@ pub fn single_weapon_preview_slot(slots: &[PoseSlot]) -> Result<&PoseSlot, &'sta
 pub fn validate_weapon_preview_slots(slots: &[PoseSlot]) -> Result<(), &'static str> {
     if slots.is_empty() { return Err("no action slots"); }
     if slots.len() > 4 { return Err("too many action slots"); }
-    if slots.iter().skip(1).any(|s| !matches!(s.blend_mode, 0 | 1 | 5 | 7)) {
+    if slots.iter().skip(1).any(|s| !matches!(s.blend_mode, 0 | 1 | 5 | 6 | 7)) {
         return Err("unsupported weapon blend");
     }
     Ok(())
@@ -528,13 +529,13 @@ pub fn validate_weapon_preview_slots(slots: &[PoseSlot]) -> Result<(), &'static 
 #[test]
 fn weapon_preview_accepts_only_supported_later_layers() {
     let slot = PoseSlot { action_index: 0, frame: 1, next_frame: 2, flags: 8,
-        blend_mode: 99, fraction: 0.5, first: 0, last: 2 };
+        blend_mode: 99, fraction: 0.5, first: 0, last: 2, mode6_progress: None };
     assert_eq!(validate_weapon_preview_slots(&[]), Err("no action slots"));
     assert!(validate_weapon_preview_slots(&[slot]).is_ok());
-    for mode in [0, 1, 5, 7] {
+    for mode in [0, 1, 5, 6, 7] {
         assert!(validate_weapon_preview_slots(&[slot, PoseSlot { blend_mode: mode, ..slot }]).is_ok());
     }
-    for mode in [6, 99] {
+    for mode in [99] {
         assert_eq!(validate_weapon_preview_slots(&[slot, PoseSlot { blend_mode: mode, ..slot }]), Err("unsupported weapon blend"));
     }
     assert_eq!(validate_weapon_preview_slots(&[slot; 5]), Err("too many action slots"));
@@ -544,7 +545,7 @@ fn weapon_preview_accepts_only_supported_later_layers() {
 #[test]
 fn single_weapon_slot_uses_base_pose_regardless_of_blend_flags() {
     let mut slot = PoseSlot { action_index: 0, frame: 1, next_frame: 2, flags: 8,
-        blend_mode: 0, fraction: 0.5, first: 1, last: 2 };
+        blend_mode: 0, fraction: 0.5, first: 1, last: 2, mode6_progress: None };
     assert_eq!(single_weapon_preview_slot(&[]), Err("no action slots"));
     for mode in [0, 1, 5, 6, 7] {
         slot.blend_mode = mode;
@@ -688,7 +689,7 @@ fn player_loop_gate_rejects_unmodeled_action_semantics() {
 fn player_preview_prefers_only_supported_running_transition() {
     let action = |name: &[u8]| Action { name: name.to_vec(), track_count: 0, frame_time: None, tracks: vec![] };
     let actions = vec![action(b"staying_legs"), action(b"running_legs"), action(b"firing_pistol")];
-    let slot = |action_index, flags| PoseSlot { action_index, flags, frame: 2, next_frame: 3, blend_mode: 0, fraction: 0.5, first: 0, last: 10 };
+    let slot = |action_index, flags| PoseSlot { action_index, flags, frame: 2, next_frame: 3, blend_mode: 0, fraction: 0.5, first: 0, last: 10, mode6_progress: None };
     let mut slots = vec![slot(0, 8), slot(1, 0x249)];
     assert_eq!(player_preview_slot(&slots, &actions).unwrap().action_index, 1);
     slots[1].flags &= !8;
@@ -726,8 +727,11 @@ pub fn parse_pose_slots_at(state: &[u8], action_count: usize, render_time: Optio
         if index >= action_count || frame > u16::MAX as u32 || next > u16::MAX as u32 {
             return Err("invalid animation slot");
         }
+        let scene_time = render_time.filter(|v| v.is_finite()).unwrap_or_else(|| f32::from_bits(word(0x30)));
+        let progress = f32::from_bits(word(0x20)) * 30.30303 * (scene_time - f32::from_bits(word(0x24)));
         slots.push(PoseSlot { action_index: index, frame: frame as u16, first: word(0x10) as i32, last: word(0x14) as i32,
             next_frame: next as u16, flags: word(12), blend_mode: word(0x3c),
+            mode6_progress: progress.is_finite().then_some(progress),
             fraction: pose_fraction(f32::from_bits(word(0x28)), f32::from_bits(word(0x2c)),
                 render_time.filter(|v| v.is_finite()).unwrap_or_else(|| f32::from_bits(word(0x30)))) });
     }
@@ -827,7 +831,7 @@ fn pose_slots_are_bounded_and_keep_action_identity() {
     put(&mut state, 0x18, 50);
     put(&mut state, 0x1c, 49);
     assert_eq!(parse_pose_slots(&state, 2).unwrap(), vec![PoseSlot {
-        action_index: 1, frame: 50, next_frame: 49, flags: 0, blend_mode: 0, fraction: 0., first: 0, last: 0
+        action_index: 1, frame: 50, next_frame: 49, flags: 0, blend_mode: 0, fraction: 0., first: 0, last: 0, mode6_progress: Some(0.)
     }]);
     assert!(parse_pose_slots(&state, 1).is_err());
     assert!(parse_pose_slots(&state[..0x113], 2).is_err());
@@ -837,6 +841,12 @@ fn pose_slots_are_bounded_and_keep_action_identity() {
     assert_eq!(parse_pose_slots(&state, 2).unwrap()[0].fraction, 0.25);
     assert_eq!(parse_pose_slots_at(&state, 2, Some(1.75)).unwrap()[0].fraction, 0.75);
     assert_eq!(parse_pose_slots_at(&state, 2, Some(f32::NAN)).unwrap()[0].fraction, 0.25);
+    put(&mut state, 0x14 + 0x20, 0.033f32.to_bits());
+    put(&mut state, 0x14 + 0x24, 1f32.to_bits());
+    let progress = parse_pose_slots_at(&state, 2, Some(1.5)).unwrap()[0].mode6_progress.unwrap();
+    assert!((progress - 0.5).abs() < 0.0001);
+    put(&mut state, 0x14 + 0x20, f32::NAN.to_bits());
+    assert_eq!(parse_pose_slots_at(&state, 2, Some(1.5)).unwrap()[0].mode6_progress, None);
 }
 
 #[cfg(test)]

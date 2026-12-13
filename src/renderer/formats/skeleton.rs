@@ -227,7 +227,7 @@ impl Skeleton {
         -> Result<Vec<[f32; 3]>, &'static str>
     {
         let slot = super::sma::PoseSlot { action_index: 0, frame, next_frame, fraction,
-            flags: 8, blend_mode: 0, first: 0, last: 0 };
+            flags: 8, blend_mode: 0, first: 0, last: 0, mode6_progress: None };
         self.layered_rigid_vertices(vertices, std::slice::from_ref(action), &[slot], world)
     }
 
@@ -243,13 +243,21 @@ impl Skeleton {
         for (ordinal, slot) in slots.iter().enumerate() {
             let action = actions.get(slot.action_index).ok_or("invalid action index")?;
             let mode = if ordinal == 0 { 0 } else { slot.blend_mode };
-            if mode != 0 && mode != 1 && mode != 5 && mode != 7 { return Err("unsupported player blend"); }
+            if mode != 0 && mode != 1 && mode != 5 && mode != 6 && mode != 7 { return Err("unsupported player blend"); }
             let progress = if mode == 7 {
                 let span = slot.last as i64 - slot.first as i64;
                 if span == 0 { return Err("zero transition range"); }
                 (slot.frame as i64 - slot.first as i64) as f32 / span as f32
             } else { 1. };
             for (track, index) in action.tracks.iter().zip(super::sma::bind_tracks(action, &self.bone_names)?) {
+                if mode == 6 {
+                    let first = u16::try_from(slot.first).map_err(|_| "invalid mode 6 first frame")?;
+                    let progress = slot.mode6_progress.ok_or("invalid mode 6 timing")?;
+                    let target = super::sma::sample_track(track, first, first, 0., self.scale)
+                        .ok_or("unsupported animation track")?;
+                    blend_mode_six(&mut animated[index], target, progress, index == 0);
+                    continue;
+                }
                 let sample = super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, self.scale)
                     .ok_or("unsupported animation track")?;
                 if mode == 5 {
@@ -508,6 +516,37 @@ fn blend_mode_five(current: &mut ([f32; 3], [f32; 3]),
     }
 }
 
+fn blend_mode_six(current: &mut ([f32; 3], [f32; 3]),
+    target: ([f32; 3], [f32; 3]), progress: f32, root: bool)
+{
+    if progress >= 1.0 {
+        *current = target;
+        return;
+    }
+    for axis in 0..3 {
+        let old = current.0[axis];
+        let mut next = target.0[axis];
+        if next - old > 120.0 { next -= 360.0; }
+        if next - old < -120.0 { next += 360.0; }
+        current.0[axis] = old + (next - old) * progress;
+        if !root { current.1[axis] += (target.1[axis] - current.1[axis]) * progress; }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn mode_six_blends_toward_first_frame_and_copies_root_at_completion() {
+    let target = ([80., -170., 40.], [8., 6., 4.]);
+    let mut bone = ([20., 170., 0.], [2., 4., 6.]);
+    blend_mode_six(&mut bone, target, 0.5, false);
+    assert_eq!(bone, ([50., 180., 20.], [5., 5., 5.]));
+    let mut root = ([20., 170., 0.], [2., 4., 6.]);
+    blend_mode_six(&mut root, target, 0.5, true);
+    assert_eq!(root.1, [2., 4., 6.]);
+    blend_mode_six(&mut root, target, 1., true);
+    assert_eq!(root, target);
+}
+
 #[cfg(test)]
 #[test]
 fn mode_five_uses_slot_ordinal_and_preserves_root_translation() {
@@ -536,7 +575,7 @@ mod tests {
         let actions = vec![action(vec![track(b"root", 2.), track(b"leg", 1.)]),
             action(vec![track(b"root", 0.), track(b"leg", 5.)])];
         let slot = |action_index, frame, blend_mode| PoseSlot { action_index, frame, next_frame: frame,
-            flags: 8, blend_mode, fraction: 0., first: 0, last: 10 };
+            flags: 8, blend_mode, fraction: 0., first: 0, last: 10, mode6_progress: None };
         let mut slots = [slot(0, 0, 0), slot(1, 5, 7)];
         let vertices = [[0.; 3]; 2];
         slots[1].blend_mode = 1;
@@ -552,7 +591,11 @@ mod tests {
         slots[1].frame = 10;
         assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false).unwrap()[1], [5., 0., 0.]);
         slots[1].blend_mode = 6;
-        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false), Err("unsupported player blend"));
+        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false), Err("invalid mode 6 timing"));
+        slots[1].mode6_progress = Some(0.5);
+        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false).unwrap(), vec![[2., 0., 0.], [3., 0., 0.]]);
+        slots[1].mode6_progress = Some(1.0);
+        assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false).unwrap(), vec![[0., 0., 0.], [5., 0., 0.]]);
         slots[1].blend_mode = 7;
         slots[1].last = 0;
         assert_eq!(skeleton.layered_rigid_vertices(&vertices, &actions, &slots, false), Err("zero transition range"));
@@ -568,7 +611,7 @@ mod tests {
         let actions = parse_player_actions(&std::fs::read_to_string(anim_path).unwrap()).unwrap();
         let find = |name: &[u8]| actions.iter().position(|a| a.name.eq_ignore_ascii_case(name)).unwrap();
         let slot = |action_index, frame, blend_mode| PoseSlot { action_index, frame, next_frame: frame + 1,
-            flags: 8, blend_mode, fraction: 0.5, first: 0, last: 10 };
+            flags: 8, blend_mode, fraction: 0.5, first: 0, last: 10, mode6_progress: None };
         let slots = [slot(find(b"staying_legs"), 5, 0), slot(find(b"running_legs"), 5, 7)];
         let vertices = model.skeleton.as_ref().unwrap()
             .layered_rigid_vertices(&model.vertices, &actions, &slots, true).unwrap();
