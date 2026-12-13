@@ -2190,7 +2190,17 @@ unsafe fn start_weapon_action(
     let Ok(clock) = shine_launcher::renderer::formats::sma::ForwardClock::new(a4, a5, now, frame_time) else { return 0; };
     let Some(initial_pose) = clock.pose_state(now) else { return 0; };
     let Ok(loop_range) = shine_launcher::renderer::formats::sma::action_loop_range(a3, a4, a5, a6, a7) else { return 0; };
-    let index = if a11 == 0 { 0 } else { (a11 - 1) as usize };
+    let automatic = if !player_experiment && a11 == 0 {
+        let flags = std::array::from_fn(|i| {
+            let base = (a1 as *const u8).add(0x14 + i * 0x40);
+            ptr::read_unaligned(base.add(12).cast::<u32>())
+        });
+        match shine_launcher::renderer::formats::sma::automatic_weapon_blend_slot(a3, flags) {
+            Ok(choice) => choice,
+            Err(_) => return 0,
+        }
+    } else { None };
+    let index = automatic.map_or_else(|| if a11 == 0 { 0 } else { (a11 - 1) as usize }, |(i, _)| i);
     let key = (a1, index);
     static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let generation = GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -2219,7 +2229,9 @@ unsafe fn start_weapon_action(
         ptr::write_unaligned(base.add(0x3c).cast::<u32>(), blend);
     } else {
         let previous = ptr::read_unaligned(base.add(0x3c).cast::<u32>());
-        let blend = shine_launcher::renderer::formats::sma::explicit_weapon_action_mode(a3, a11, previous);
+        let blend = automatic.map_or_else(
+            || shine_launcher::renderer::formats::sma::explicit_weapon_action_mode(a3, a11, previous),
+            |(_, mode)| mode);
         ptr::write_unaligned(base.add(0x3c).cast::<u32>(), blend);
     }
     ptr::write_unaligned((a1 as *mut u8).add(4).cast::<u32>(), a3 | 8);

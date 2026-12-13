@@ -101,6 +101,39 @@ pub fn explicit_weapon_action_mode(flags: u32, explicit_slot: u32, previous_mode
     }
 }
 
+/// Bounded automatic selection for three blend requests. `Ok(None)` leaves
+/// other requests to the existing bridge behavior; full supported slots fail.
+pub fn automatic_weapon_blend_slot(flags: u32, slot_flags: [u32; 4])
+    -> Result<Option<(usize, u32)>, &'static str>
+{
+    let mode = match flags & 0xf0 {
+        0x10 => 5,
+        0x20 => 1,
+        0x40 => 7,
+        _ => return Ok(None),
+    };
+    if flags & 2 != 0 { return Ok(None); }
+    let index = slot_flags.iter().position(|f| f & 8 == 0).ok_or("no inactive action slot")?;
+    Ok(Some((index, if index == 0 { 0 } else { mode })))
+}
+
+#[cfg(test)]
+#[test]
+fn automatic_weapon_blend_uses_first_inactive_slot_and_base_mode() {
+    for (flags, mode) in [(0x10, 5), (0x20, 1), (0x40, 7)] {
+        for index in 0..4 {
+            let mut slots = [8; 4];
+            slots[index] = 0x1000_0000;
+            assert_eq!(automatic_weapon_blend_slot(flags, slots), Ok(Some((index, if index == 0 { 0 } else { mode }))));
+        }
+        assert_eq!(automatic_weapon_blend_slot(flags, [0; 4]), Ok(Some((0, 0))));
+        assert_eq!(automatic_weapon_blend_slot(flags, [8; 4]), Err("no inactive action slot"));
+        assert_eq!(automatic_weapon_blend_slot(flags | 2, [0; 4]), Ok(None));
+    }
+    assert_eq!(automatic_weapon_blend_slot(0x80, [0; 4]), Ok(None));
+    assert_eq!(automatic_weapon_blend_slot(0, [0; 4]), Ok(None));
+}
+
 #[cfg(test)]
 #[test]
 fn explicit_weapon_slot_blend_modes_match_supported_dll_cases() {

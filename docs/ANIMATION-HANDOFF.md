@@ -52,7 +52,11 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   weapon selection remains incomplete. For explicit weapon slots, flags
   `0x10`, `0x20`, and `0x40` now publish modes 5, 1, and 7 respectively,
   matching `OpenSmdAnimationAction`. Mode 6 (`0x80`) is unchanged because it
-  also mutates earlier slots. Automatic slot selection is not implemented.
+  also mutates earlier slots. For these three blend flags and no duplicate-reuse
+  bit, an automatic weapon start selects the first inactive slot, uses base
+  mode for slot 1, and fails if all four are active. Other automatic selection
+  cases retain prior bridge behavior. Multiple gun slots still fall back to a
+  static pose.
 * The extracted `models/elektra/elektra.txt` names `Elektra`, and that folder
   has `elektra.sms` but no `.sma`. The bridge now falls back to a same-basename
   sibling SMS for first-person weapons when SMA actions are unavailable. A
@@ -137,7 +141,7 @@ deployment, and limits.
 
 ## Verification and limitations
 
-Latest run: 359 library tests, the native launch test, and 11 progress-report
+Latest run: 360 library tests, the native launch test, and 11 progress-report
 tests passed. Release builds succeeded for Linux `ShineNative`, 32-bit Windows
 `Shine`, and 64-bit Windows `ShineNative`. These builds produce existing
 Rust 2024 unsafe-operation warnings. Layer tests include synthetic poses and
