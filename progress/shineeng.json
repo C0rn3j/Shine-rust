@@ -215,6 +215,14 @@
       "evidence": ["src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"],
       "notes": "Models ClientRunFrameAndPollServer time advance, 5-strike server timeout disconnect, demo timestamp advance, and frame counter; raw packet parsing remains unmodeled."
     },
+    "0x1b090": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo.rs::next_record"],
+      "evidence": ["docs/DEMOS-HANDOFF.md"],
+      "notes": "SDM framing only; no client network message or snapshot decoding, no playback. Rejects negative and oversized messages rather than reproducing DLL error behavior."
+    },
     "0x1bd50": {
       "implementation": "candidate",
       "verification": "oracle_sampled",

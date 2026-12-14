@@ -3,6 +3,7 @@
 pub mod avi;
 pub mod bot_logic;
 pub mod ctf;
+pub mod demo;
 pub mod input_tokens;
 pub mod music;
 pub mod network;
