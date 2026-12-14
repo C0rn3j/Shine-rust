@@ -141,3 +141,20 @@ is a preview: it honors initial `run` and toggles on entry into a targeting
 `trigger_multiple`, using submodel bounds rather than exact volumes. Other
 activation sources, trigger timing and dynamic cvars remain incomplete; it has
 not been compared against the original runtime.
+
+## Player versus player box traces
+
+Static inspection of the selected engine shows `ServerTraceBoxWorldAndObjects`
+(`10059a80`) traces the world first, then `ServerClipBoxTraceToAreaObjects`
+(`10059840`) tests eligible solid objects, excluding the moving object and
+owner relationships. `ServerObjectGetCollisionModel` (`100594d0`) constructs a
+six-plane box hull from non-BSP object bounds; `WorldClipBoxTraceToBrush`
+applies the 0.0125 entry tolerance. Player movement uses the `0x2010103`
+mask. These are static observations, not an original runtime comparison.
+
+The native preview now includes living bots in local-player sweeps and the
+local player and other living bots in bot sweeps. Bot positions are updated
+sequentially; no reciprocal impulse is applied. It reuses the native standing
+box and its existing one-unit moving-box vertical inset. Dead-player solidity,
+crouching, original entity filtering, collision touch callbacks, dynamic actor
+updates and multiplayer networking are not established or fully implemented.

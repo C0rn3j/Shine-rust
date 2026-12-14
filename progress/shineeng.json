@@ -55,8 +55,16 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view.rs::trace_player_box"],
-      "evidence": ["src/frontend/map_view.rs::shipped_enter_world_brush_trace_runs_at_spawn"],
-      "notes": "Combines world-brush, patch, translated-lift and rotated-brush traces for native player movement. Rotated boxes use a conservative local AABB; patch bevels are approximate and not all entity types or original surface rules are represented. Not validated against the original runtime."
+      "evidence": ["src/frontend/map_view.rs::shipped_enter_world_brush_trace_runs_at_spawn", "src/frontend/map_view.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact"],
+      "notes": "Combines world-brush, patch, translated-lift, rotated-brush and living actor box traces for native movement. Rotated boxes use a conservative local AABB; actor lifecycle, patch bevels, other entity types and original surface rules are incomplete. Not validated against the original runtime."
+    },
+    "0x59840": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::trace_player_box", "src/frontend/map_view.rs::trace_actor_box", "src/frontend/map_view.rs::step_bots"],
+      "evidence": ["src/frontend/map_view.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact", "src/frontend/map_view.rs::live_player_movement_collides_with_living_bot_but_not_dead_bot", "docs/PHYSICS-RE.md"],
+      "notes": "Native preview traces living actors as standing box hulls, excludes the moving bot and updates other bot positions sequentially. Original object filtering, lifecycle, touches, model collision and runtime equivalence remain incomplete."
     },
     "0x12a360": {
       "implementation": "candidate",

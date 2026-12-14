@@ -277,6 +277,28 @@ const CONTENTS_SLIME: u32 = 0x10;
 const CONTENTS_LADDER: u32 = 0x2000_0000;
 const SURF_NODRAW: u32 = 0x80;
 
+// ServerObjectGetCollisionModel builds a six-plane hull for non-BSP
+// objects. Keep the native player's existing one-unit vertical inset for the
+// moving box; the target uses its full standing bounds.
+fn trace_actor_box(start: [f32; 3], end: [f32; 3], feet: [f32; 3])
+    -> Option<crate::renderer::formats::slv::BrushTrace>
+{
+    use crate::renderer::formats::slv::{Plane, trace_convex_brush};
+    let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
+    let max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT];
+    let planes: [Plane; 6] = std::array::from_fn(|i| {
+        let axis = i / 2;
+        let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
+        let mut normal = [0.0; 3];
+        normal[axis] = sign;
+        Plane { normal, distance: if sign > 0.0 { max[axis] } else { -min[axis] },
+            source_type: axis as i32, sign_bits: 0 }
+    });
+    trace_convex_brush(&planes, start, end,
+        [-PLAYER_RADIUS, -PLAYER_RADIUS, 1.0],
+        [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT - 1.0])
+}
+
 #[derive(Clone, Debug)]
 pub struct JumpPadTrigger {
     pub bounds_min: [f32; 3],
@@ -2926,8 +2948,15 @@ impl LoadedMap {
                 }
             }
             let previous = bot.feet;
-            self.step_player(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground, wish, false, false, 0.0, dt);
+            let mut solid_actors = vec![player_feet];
+            solid_actors.extend(snapshot.iter().enumerate()
+                .filter(|(other, (_, alive, _))| *other != index && *alive)
+                .map(|(_, (feet, _, _))| *feet));
+            self.step_player_with_actors(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground,
+                wish, false, false, 0.0, dt, &solid_actors);
             self.step_bot_triggers(bot, dt);
+            snapshot[index].0 = bot.feet;
+            snapshot[index].1 = bot.health > 0;
             let moved = (bot.feet[0] - previous[0]).hypot(bot.feet[1] - previous[1]);
             if wish != [0.0, 0.0] && moved < dt * 5.0 {
                 bot.stuck_time += dt;
@@ -3143,7 +3172,7 @@ impl LoadedMap {
 
     /// Combined preview trace; rotating boxes are conservatively enclosed in
     /// local space and generated patch facet bevels are approximate.
-    fn trace_player_box(&self, start: [f32; 3], end: [f32; 3])
+    fn trace_player_box(&self, start: [f32; 3], end: [f32; 3], actors: &[[f32; 3]])
         -> Result<crate::renderer::formats::slv::BrushTrace, crate::renderer::formats::slv::SlvError>
     {
         let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 1.0];
@@ -3188,6 +3217,11 @@ impl LoadedMap {
             hit.normal = rot.rotate_vector(hit.normal, self.rotator_time, false);
             merge(hit);
         }
+        for &feet in actors {
+            if let Some(hit) = trace_actor_box(start, end, feet) {
+                merge(hit);
+            }
+        }
         Ok(result)
     }
 
@@ -3203,6 +3237,22 @@ impl LoadedMap {
         pitch_deg: f32,
         dt: f32,
     ) {
+        let actors: Vec<_> = self.bots.iter().filter(|bot| bot.health > 0).map(|bot| bot.feet).collect();
+        self.step_player_with_actors(feet, velocity, on_ground, wish_xy, jump, _sprint, pitch_deg, dt, &actors);
+    }
+
+    fn step_player_with_actors(
+        &self,
+        feet: &mut [f32; 3],
+        velocity: &mut [f32; 3],
+        on_ground: &mut bool,
+        wish_xy: [f32; 2],
+        jump: bool,
+        _sprint: bool,
+        pitch_deg: f32,
+        dt: f32,
+        actors: &[[f32; 3]],
+    ) {
         let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, PLAYER_HEIGHT) & CONTENTS_LADDER) != 0;
         if on_ladder {
             velocity[0] = wish_xy[0] * 200.0;
@@ -3214,7 +3264,7 @@ impl LoadedMap {
             }
             if *on_ground {
                 let below = [feet[0], feet[1], feet[2] - 0.25];
-                let normal = self.trace_player_box(*feet, below).ok()
+                let normal = self.trace_player_box(*feet, below, actors).ok()
                     .filter(|hit| !hit.all_solid && hit.fraction < 1.0 && hit.normal[2] >= 0.7)
                     .map_or([0.0, 0.0, 1.0], |hit| hit.normal);
                 apply_ground_friction(velocity, normal, self.movement, dt);
@@ -3247,7 +3297,7 @@ impl LoadedMap {
         let mut swept_feet = *feet;
         let mut swept_velocity = *velocity;
         let mut trace_failed = false;
-        let mut trace = |start, end| match self.trace_player_box(start, end) {
+        let mut trace = |start, end| match self.trace_player_box(start, end, actors) {
             Ok(hit) => hit,
             Err(_) => {
                 trace_failed = true;
@@ -3286,6 +3336,8 @@ impl LoadedMap {
         }
 
         const STEP_HEIGHT: f32 = 18.0;
+        let solid = |pos| self.box_solid(pos, PLAYER_RADIUS, PLAYER_HEIGHT)
+            || actors.iter().any(|&actor| trace_actor_box(pos, pos, actor).is_some_and(|hit| hit.all_solid));
         // Horizontal X/Y movement with step-up for stairs/ramps
         for axis in [0usize, 1usize] {
             let delta = velocity[axis] * dt;
@@ -3298,11 +3350,11 @@ impl LoadedMap {
             for _ in 0..steps {
                 let mut candidate = *feet;
                 candidate[axis] += delta / steps as f32;
-                if !self.box_solid(candidate, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                if !solid(candidate) {
                     *feet = candidate;
                 } else if *on_ground {
                     if let Some(stepped) = try_sampled_step(*feet, axis, delta / steps as f32, STEP_HEIGHT,
-                        |pos| self.box_solid(pos, PLAYER_RADIUS, PLAYER_HEIGHT)) {
+                        solid) {
                         *feet = stepped;
                     } else {
                         velocity[axis] = 0.0;
@@ -3326,7 +3378,7 @@ impl LoadedMap {
         for _ in 0..steps {
             let mut vert = *feet;
             vert[2] += step_dz;
-            if !self.box_solid(vert, PLAYER_RADIUS, PLAYER_HEIGHT) {
+            if !solid(vert) {
                 *feet = vert;
             } else {
                 hit_vertical = true;
@@ -3335,7 +3387,7 @@ impl LoadedMap {
         }
         if !hit_vertical {
             let ground_probe = [feet[0], feet[1], feet[2] - 2.0];
-            *on_ground = velocity[2] <= 0.0 && self.box_solid(ground_probe, PLAYER_RADIUS, PLAYER_HEIGHT);
+            *on_ground = velocity[2] <= 0.0 && solid(ground_probe);
         } else if velocity[2] < 0.0 {
             *on_ground = true;
             velocity[2] = 0.0;
@@ -4062,6 +4114,69 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 #[cfg(test)]
 mod tests {
     #[test]
+    fn actor_box_sweep_blocks_slides_and_supports_vertical_contact() {
+        use super::{slide_move_candidate, trace_actor_box};
+        use crate::renderer::formats::slv::BrushTrace;
+        let target = [100.0, 0.0, 0.0];
+        let hit = trace_actor_box([0.0, 0.0, 0.0], [200.0, 0.0, 0.0], target).unwrap();
+        assert_eq!(hit.normal, [-1.0, 0.0, 0.0]);
+        assert!((hit.fraction - (68.0 - 0.0125) / 200.0).abs() < 0.00001);
+        assert!(trace_actor_box([0.0, 0.0, 100.0], [200.0, 0.0, 100.0], target).is_none());
+        let landing = trace_actor_box([100.0, 0.0, 100.0], [100.0, 0.0, 0.0], target).unwrap();
+        assert_eq!(landing.normal, [0.0, 0.0, 1.0]);
+        assert!(trace_actor_box(target, target, target).unwrap().all_solid);
+        let escaping = trace_actor_box(target, [200.0, 0.0, 0.0], target).unwrap();
+        assert!(escaping.start_solid && !escaping.all_solid);
+        let mut position = [0.0, 0.0, 0.0];
+        let mut velocity = [200.0, 50.0, 0.0];
+        slide_move_candidate(&mut position, &mut velocity, 0.5, 0.0, None, |start, end| {
+            trace_actor_box(start, end, target).unwrap_or(BrushTrace {
+                fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false,
+            })
+        });
+        assert!(position[0] < 68.0 && position[0] > 67.0, "{position:?}");
+        assert!(position[1] > 20.0, "{position:?}");
+    }
+
+    #[test]
+    fn live_player_movement_collides_with_living_bot_but_not_dead_bot() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = std::path::Path::new(&dir);
+        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+        map.spawn_bot_previews(data, &entries, false, |_| None);
+        map.gravity = 0.0;
+        let start = map.spawn_pos;
+        let direction = [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0]]
+            .into_iter().find(|dir| {
+                let end = [start[0] + dir[0] * 120.0, start[1] + dir[1] * 120.0, start[2]];
+                map.trace_player_box(start, end, &[]).is_ok_and(|hit| hit.fraction == 1.0 && !hit.start_solid)
+            }).expect("spawn needs an unobstructed direction for this test");
+        map.bots[0].feet = [start[0] + direction[0] * 80.0, start[1] + direction[1] * 80.0, start[2]];
+        let run = |map: &LoadedMap| {
+            let mut feet = start;
+            let mut velocity = [direction[0] * 320.0, direction[1] * 320.0, 0.0];
+            let mut ground = false;
+            map.step_player(&mut feet, &mut velocity, &mut ground, [0.0; 2], false, false, 0.0, 0.25);
+            (feet[0] - start[0]) * direction[0] + (feet[1] - start[1]) * direction[1]
+        };
+        let blocked = run(&map);
+        map.bots[0].health = 0;
+        let unblocked = run(&map);
+        assert!(blocked < 49.0 && blocked > 47.0, "blocked={blocked}");
+        assert!(unblocked > 79.0, "unblocked={unblocked}");
+        let player = [start[0] + direction[0] * 80.0, start[1] + direction[1] * 80.0, start[2]];
+        map.bots[0].feet = start;
+        map.bots[0].velocity = [direction[0] * 320.0, direction[1] * 320.0, 0.0];
+        map.bots[0].on_ground = false;
+        map.bots[0].health = 100;
+        map.step_bots(player, false, false, 0.25, None);
+        let feet = map.bots[0].feet;
+        let bot_travel = (feet[0] - start[0]) * direction[0] + (feet[1] - start[1]) * direction[1];
+        assert!(bot_travel < 49.0 && bot_travel > 47.0, "bot travel={bot_travel}");
+    }
+
+    #[test]
     fn ground_slope_projection_preserves_speed_through_slide() {
         let normal = [-0.6, 0.0, 0.8];
         let mut velocity = [200.0, 0.0, 0.0];
@@ -4605,7 +4720,7 @@ mod tests {
             map.first_node, CONTENTS_SOLID_MASK).unwrap();
         assert!(hit.fraction >= 0.0 && hit.fraction < 1.0, "{hit:?}");
         assert!(hit.normal[2] >= 0.7, "{hit:?}");
-        let combined = map.trace_player_box(start, end).unwrap();
+        let combined = map.trace_player_box(start, end, &[]).unwrap();
         assert!(combined.fraction <= hit.fraction, "{combined:?}");
         assert!(combined.normal.iter().all(|v| v.is_finite()));
     }
