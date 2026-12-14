@@ -11,6 +11,7 @@ Always build the project when you make a change.
 - `shine-rust/` is the Git repository. It contains:
   - `Shine` (`src/bin/shine.rs`, `src/win32_bridge/`): a 32-bit Windows Rust replacement for `Shine.exe` with incremental `ShineEng.dll` / `RendOGL.dll` hooks and `thiscall` vtable bridges.
   - `ShineNative` (`src/bin/shine_native.rs`, `src/engine/`, `src/renderer/`, `src/frontend/`): an experimental cross-platform SDL3 + OpenGL native runtime (64-bit Linux `ShineNative`, 64-bit Windows `ShineNative.exe` loading `SDL3.dll` at runtime) with no game DLLs.
+  It should render and play like the original does - it should not reproduce exact code with its bugs however.
   - Tests, progress manifests (`progress/`), and Python master-server tools. It is not yet a full gameplay engine or renderer port.
 - `Bin/` holds the selected game binaries; `NMG/HTT/` is an extracted game
   installation. Their DLLs differ: do not assume the extract is pristine or
