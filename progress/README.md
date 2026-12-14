@@ -13,6 +13,22 @@ Entries are keyed by executable SHA-256 and function RVA, not the current name.
 
 ## Export the open program
 
+Run `scripts/update_progress.sh` from any directory to export both DLLs and
+regenerate the reports. It prefers the running Ghidra MCP server at
+`http://127.0.0.1:8089` (override with `GHIDRA_MCP_URL`), and requires that
+server to permit script execution via `GHIDRA_MCP_ALLOW_SCRIPTS=1`. It verifies
+the project programs' recorded paths and hashes before exporting; the report
+also checks the selected DLLs' hashes. It reads the server's open program state,
+including unsaved changes. The MCP server may copy the Java script into its
+Ghidra script directory when executing an absolute path.
+
+If the MCP connection is refused, the script falls back to the read-only
+`analyzeHeadless` commands below; the Ghidra project must not be locked by
+another process. Other MCP errors stop the script rather than silently falling
+back against a potentially locked project. CSV files are overwritten in
+`progress/` by default; `PROGRESS_OUTPUT_DIR` and `PROGRESS_JSON_DIR` can
+redirect CSV and JSON reports to existing directories.
+
 In Ghidra CodeBrowser, open the annotated `ShineEng.dll` or `RendOGL.dll`.
 In **Window → Script
 Manager**, add the `shine-rust/scripts` directory to the script directories,
@@ -129,3 +145,4 @@ hash mismatches fail the report rather than silently dropping data. The report
 does not check whether every possible hook or struct mapping has been recorded.
 
 Run tracker tests with `python3 scripts/test-progress-report.py`.
+Run MCP export selection tests with `python3 scripts/test-export-progress-mcp.py`.

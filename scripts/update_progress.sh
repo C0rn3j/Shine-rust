@@ -1,27 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-rm -f /tmp/ShineEng-inventory.json
-/opt/ghidra/support/analyzeHeadless '/home/c0rn3j/_MOUNT_AI/HTT' \
-  'Hired team trial gold' -process ShineEng.dll -noanalysis -readOnly \
-  -scriptPath "/home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts" \
-  -postScript ExportProgressInventory.java /tmp/ShineEng-inventory.json
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPTS="$ROOT/shine-rust/scripts"
+OUTPUT_DIR="${PROGRESS_OUTPUT_DIR:-$ROOT/shine-rust/progress}"
+JSON_DIR="${PROGRESS_JSON_DIR:-/tmp}"
+TMP_BASE="${TMPDIR:-/tmp}"
+WORK_DIR="$(mktemp -d "$TMP_BASE/shine-progress.XXXXXXXX")"
+trap 'rm -rf -- "$WORK_DIR"' EXIT
 
-rm -f /tmp/RendOGL-inventory.json
-/opt/ghidra/support/analyzeHeadless '/home/c0rn3j/_MOUNT_AI/HTT' \
-  'Hired team trial gold' -process RendOGL.dll -noanalysis -readOnly \
-  -scriptPath "/home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts" \
-  -postScript ExportProgressInventory.java /tmp/RendOGL-inventory.json
+if python3 "$SCRIPTS/export_progress_mcp.py" \
+  "${GHIDRA_MCP_URL:-http://127.0.0.1:8089}" "$WORK_DIR"; then
+  :
+else
+  status=$?
+  if [[ $status -ne 75 ]]; then
+    exit "$status"
+  fi
+  for name in ShineEng RendOGL; do
+    /opt/ghidra/support/analyzeHeadless "$ROOT" \
+      'Hired team trial gold' -process "$name.dll" -noanalysis -readOnly \
+      -scriptPath "$SCRIPTS" \
+      -postScript ExportProgressInventory.java "$WORK_DIR/$name-inventory.json"
+  done
+fi
 
+python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/ShineEng-inventory.json" \
+  --dll "$ROOT/Bin/ShineEng.dll" \
+  --json "$JSON_DIR/ShineEng-progress.json" \
+  --csv "$OUTPUT_DIR/ShineEng.csv" \
+  --structs-csv "$OUTPUT_DIR/ShineEng-structs.csv"
 
-python /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts/progress-report.py /tmp/ShineEng-inventory.json \
-  --dll /home/c0rn3j/_MOUNT_AI/HTT/Bin/ShineEng.dll \
-  --json /tmp/ShineEng-progress.json \
-  --csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/ShineEng.csv \
-  --structs-csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/ShineEng-structs.csv
-
-python /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts/progress-report.py /tmp/RendOGL-inventory.json \
-  --dll /home/c0rn3j/_MOUNT_AI/HTT/Bin/RendOGL.dll \
-  --json /tmp/RendOGL-progress.json \
-  --csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/RendOGL.csv \
-  --structs-csv /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/progress/RendOGL-structs.csv
+python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/RendOGL-inventory.json" \
+  --dll "$ROOT/Bin/RendOGL.dll" \
+  --json "$JSON_DIR/RendOGL-progress.json" \
+  --csv "$OUTPUT_DIR/RendOGL.csv" \
+  --structs-csv "$OUTPUT_DIR/RendOGL-structs.csv"
