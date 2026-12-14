@@ -15,6 +15,11 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
 
 ## Current implementation
 
+* Native bots prefer each player's compiled SMA and fall back to the bounded
+  `FileAnim` SMS named by the player's descriptor when no usable SMA exists.
+  The extracted Fatman has no Fatman SMA and names `PlayerAnim.sms`; portable
+  tests now evaluate idle, running and death poses for Fatman and four other
+  SMS-only players as well as SMA-backed LR 300. In-game poses remain unverified.
 * Native bots attach the prepared `models/hands/pistol.smd` mesh to the
   animated `Weapon` alias from each player's descriptor and alias SMS. Body and
   attachment use the same pose matrices; unknown aliases or unsupported meshes

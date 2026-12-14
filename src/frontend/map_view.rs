@@ -543,6 +543,33 @@ fn player_weapon_bone(data: &Path, model: &[u8], bones: &[Vec<u8>]) -> Option<us
     resolve_bone_alias(&parse_named_bone_aliases(&text).ok()?, bones, b"Weapon")
 }
 
+// Prefer the model's compiled actions; some shipped players only have the
+// FileAnim text script named by their descriptor.
+fn player_animation_actions(data: &Path, model: &[u8]) -> Vec<crate::renderer::formats::sma::Action> {
+    use crate::renderer::formats::{sma::parse_actions, sms_animation::{animation_basename, parse_player_actions}};
+    let Ok(name) = std::str::from_utf8(model) else { return Vec::new() };
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        return Vec::new();
+    }
+    let compiled = format!("{name}.sma");
+    if let Some(actions) = find_relative_file_ci(data, &["models", "players", &compiled])
+        .and_then(|path| std::fs::read(path).ok())
+        .and_then(|bytes| parse_actions(&bytes).ok())
+        .filter(|actions| !actions.is_empty())
+    {
+        return actions;
+    }
+    let descriptor = format!("{name}.txt");
+    let Some(text) = find_relative_file_ci(data, &["models", "players", &descriptor])
+        .and_then(|path| std::fs::read_to_string(path).ok()) else { return Vec::new() };
+    let Some(basename) = animation_basename(&text) else { return Vec::new() };
+    let script = format!("{basename}.sms");
+    find_relative_file_ci(data, &["models", "players", &script])
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|text| parse_player_actions(&text).ok())
+        .unwrap_or_default()
+}
+
 #[cfg(test)]
 #[test]
 fn bot_locomotion_samples_shipped_player_actions() {
@@ -609,6 +636,36 @@ fn bot_pistol_attachment_follows_shipped_weapon_alias() {
         &std::fs::read(data.join("models/hands/pistol.smd")).unwrap()).unwrap();
     assert!(pistol.prepare_rigid_player_preview());
     assert!(pistol.skeleton.as_ref().unwrap().shipped_hand_flash_range(b"hands/pistol.smd").is_some());
+}
+
+#[cfg(test)]
+#[test]
+fn shipped_players_load_actions_and_animate_without_compiled_sma() {
+    let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    for name in ["fatman", "kc_301f", "paul", "rd_600m", "rock_ray", "lr300"] {
+        let filename = format!("{name}.smd");
+        let path = find_relative_file_ci(data, &["models", "players", &filename]).unwrap();
+        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&std::fs::read(path).unwrap()).unwrap();
+        assert!(mesh.prepare_rigid_player_preview(), "{name}");
+        let actions = player_animation_actions(data, name.as_bytes());
+        assert!(!actions.is_empty(), "{name}");
+        let skeleton = mesh.skeleton.as_ref().unwrap();
+        let source = mesh.rigid_source_vertices.as_deref().unwrap();
+        let idle = bot_animation_slots(&actions, [0.0; 3], 0.35, None).unwrap();
+        let running = bot_animation_slots(&actions, [250.0, 0.0, 0.0], 0.35, None).unwrap();
+        let pose = |slots: &[crate::renderer::formats::sma::PoseSlot]| {
+            skeleton.layered_rigid_vertices(source, &actions, slots, true).unwrap()
+        };
+        let idle = pose(&idle);
+        let running = pose(&running);
+        assert_ne!(idle, running, "{name}");
+        assert!(running.iter().flatten().all(|v| v.is_finite()), "{name}");
+        let death = bot_death_slot(&actions, 0.5).unwrap();
+        assert!(pose(&[death]).iter().flatten().all(|v| v.is_finite()), "{name}");
+        assert!(player_weapon_bone(data, name.as_bytes(), &skeleton.bone_names).is_some(), "{name}");
+    }
+    assert!(player_animation_actions(data, b"../fatman").is_empty());
 }
 
 // Native preview: choose a leg action from horizontal velocity, looping over
@@ -2601,11 +2658,7 @@ impl LoadedMap {
             mesh.prepare_rigid_player_preview();
             let weapon_bone = mesh.skeleton.as_ref()
                 .and_then(|s| player_weapon_bone(data, model, &s.bone_names));
-            let animation_filename = format!("{}.sma", String::from_utf8_lossy(model));
-            let actions = find_relative_file_ci(data, &["models", "players", &animation_filename])
-                .and_then(|path| std::fs::read(path).ok())
-                .and_then(|bytes| crate::renderer::formats::sma::parse_actions(&bytes).ok())
-                .unwrap_or_default();
+            let actions = player_animation_actions(data, model);
             let texture_id = player_team_texture_name(&mesh.default_effector, team_game, entry.option(b"t"), scripts.as_ref())
                 .and_then(|name| upload_texture(&name))
                 .filter(|&id| id != 0)
