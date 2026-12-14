@@ -504,16 +504,20 @@ pub struct WeaponDef {
     pub color: [f32; 3],
 }
 
+// Cadences are estimates derived from the selected engine's descriptor frames
+// and the shipped 0.033s action time, not measured shot-to-shot runtime data.
+// MachineGun and HyperBlaster use steady-state loop events; Elektra invokes
+// its beam event on every action frame. Rifle uses the default w_rifle_delay.
 pub const WEAPONS: [WeaponDef; 9] = [
-    WeaponDef { name: "Pistol", hand_smd: "hands/pistol.smd", fire_interval: 0.28, damage: 18, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 0, color: [1.0, 0.85, 0.35] },
-    WeaponDef { name: "MachineGun", hand_smd: "hands/machinegun.smd", fire_interval: 0.10, damage: 12, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.75, 0.25] },
-    WeaponDef { name: "Shotgun", hand_smd: "hands/shotgun.smd", fire_interval: 0.75, damage: 64, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.55, 0.20] },
-    WeaponDef { name: "Grenade Launcher", hand_smd: "hands/glauncher.smd", fire_interval: 0.80, damage: 90, is_projectile: true, projectile_speed: 720.0, projectile_gravity: 800.0, ammo_per_shot: 1, color: [0.35, 0.95, 0.35] },
-    WeaponDef { name: "Rifle", hand_smd: "hands/rifle.smd", fire_interval: 1.05, damage: 100, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.35, 0.85, 1.0] },
-    WeaponDef { name: "Rocket Launcher", hand_smd: "hands/rlauncher.smd", fire_interval: 0.80, damage: 110, is_projectile: true, projectile_speed: 1050.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.35, 0.15] },
-    WeaponDef { name: "HyperBlaster", hand_smd: "hands/hyperblaster.smd", fire_interval: 0.11, damage: 22, is_projectile: true, projectile_speed: 1500.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.25, 0.65, 1.0] },
-    WeaponDef { name: "Elektra", hand_smd: "hands/elektra.smd", fire_interval: 0.14, damage: 26, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.65, 0.85, 1.0] },
-    WeaponDef { name: "Sonic", hand_smd: "hands/supersonic.smd", fire_interval: 1.00, damage: 140, is_projectile: true, projectile_speed: 900.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.95, 0.35, 1.0] },
+    WeaponDef { name: "Pistol", hand_smd: "hands/pistol.smd", fire_interval: 0.330, damage: 18, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 0, color: [1.0, 0.85, 0.35] },
+    WeaponDef { name: "MachineGun", hand_smd: "hands/machinegun.smd", fire_interval: 0.1485, damage: 12, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.75, 0.25] },
+    WeaponDef { name: "Shotgun", hand_smd: "hands/shotgun.smd", fire_interval: 0.495, damage: 64, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.55, 0.20] },
+    WeaponDef { name: "Grenade Launcher", hand_smd: "hands/glauncher.smd", fire_interval: 0.891, damage: 90, is_projectile: true, projectile_speed: 720.0, projectile_gravity: 800.0, ammo_per_shot: 1, color: [0.35, 0.95, 0.35] },
+    WeaponDef { name: "Rifle", hand_smd: "hands/rifle.smd", fire_interval: 2.2968, damage: 100, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.35, 0.85, 1.0] },
+    WeaponDef { name: "Rocket Launcher", hand_smd: "hands/rlauncher.smd", fire_interval: 0.660, damage: 110, is_projectile: true, projectile_speed: 1050.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.35, 0.15] },
+    WeaponDef { name: "HyperBlaster", hand_smd: "hands/hyperblaster.smd", fire_interval: 0.099, damage: 22, is_projectile: true, projectile_speed: 1500.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.25, 0.65, 1.0] },
+    WeaponDef { name: "Elektra", hand_smd: "hands/elektra.smd", fire_interval: 0.033, damage: 26, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.65, 0.85, 1.0] },
+    WeaponDef { name: "Sonic", hand_smd: "hands/supersonic.smd", fire_interval: 1.320, damage: 140, is_projectile: true, projectile_speed: 900.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.95, 0.35, 1.0] },
 ];
 
 #[derive(Clone, Debug)]
@@ -934,7 +938,9 @@ fn view_weapon_fov_drop(vertical_fov: f32, aspect: f32) -> f32 {
 pub(crate) fn shotgun_cycle_times(frame_time: f32) -> (f32, f32) {
     let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
     let fire_end = 15.0 * frame_time;
-    (fire_end, fire_end + 45.0 * frame_time * 0.8)
+    // The timing field is changed after dispatch, so the first already
+    // scheduled frame retains its original duration.
+    (fire_end, fire_end + frame_time + 44.0 * frame_time * 0.8)
 }
 
 fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, shotgun_reload: bool) -> Option<(u16, u16, f32)> {
@@ -946,7 +952,12 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
                 let frame = if elapsed < fire_end {
                     20.0 + elapsed / frame_time
                 } else if shotgun_reload && elapsed < reload_end {
-                    70.0 + (elapsed - fire_end) / (frame_time * 0.8)
+                    let reload_elapsed = elapsed - fire_end;
+                    if reload_elapsed < frame_time {
+                        70.0 + reload_elapsed / frame_time
+                    } else {
+                        71.0 + (reload_elapsed - frame_time) / (frame_time * 0.8)
+                    }
                 } else {
                     return Some((idle, idle, 0.0));
                 };
@@ -1008,10 +1019,45 @@ fn rapid_fire_tracks_advance_before_the_next_shot() {
 fn shotgun_cycle_transitions_to_reload_only_with_ammo() {
     let (fire_end, reload_end) = shotgun_cycle_times(0.033);
     assert_eq!(view_weapon_frame(2, Some(fire_end), 0.033, true), Some((70, 71, 0.0)));
-    let (frame, _, _) = view_weapon_frame(2, Some(fire_end + 10.5 * 0.033 * 0.8), 0.033, true).unwrap();
+    let (frame, _, _) = view_weapon_frame(2, Some(fire_end + 0.033 + 9.5 * 0.033 * 0.8), 0.033, true).unwrap();
     assert_eq!(frame, 80);
     assert_eq!(view_weapon_frame(2, Some(fire_end), 0.033, false), Some((150, 150, 0.0)));
     assert_eq!(view_weapon_frame(2, Some(reload_end + 0.001), 0.033, true), Some((150, 150, 0.0)));
+}
+
+#[cfg(test)]
+#[test]
+fn weapon_cadences_follow_descriptor_event_estimates() {
+    let frame = 0.033_f32;
+    let expected = [
+        10.0 * frame, 3.0 * frame * 1.5, 15.0 * frame,
+        (10.0 + 17.0) * frame, (5.0 + 1.0) * frame + frame * 30.0 * 2.12,
+        20.0 * frame, 3.0 * frame, frame, 40.0 * frame,
+    ];
+    for (weapon, expected) in WEAPONS.iter().zip(expected) {
+        assert!((weapon.fire_interval - expected).abs() < 0.0001, "{}: {}", weapon.name, weapon.fire_interval);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn weapon_cadence_events_match_selected_engine_when_available() {
+    let Ok(dll) = std::fs::read("../Bin/ShineEng.dll") else { return };
+    let word = |offset: usize| u32::from_le_bytes(dll[offset..offset + 4].try_into().unwrap());
+    // MachineGun and HyperBlaster steady-state shot events.
+    for (base, frames, callback) in [
+        (0x1908a0, [31, 34, 37, 40, 43], 0x1011ae80),
+        (0x190ed8, [34, 37, 40, 43, 46], 0x1011d460),
+    ] {
+        let stride = if base == 0x1908a0 { 32 } else { 16 };
+        for (i, frame) in frames.into_iter().enumerate() {
+            assert_eq!(word(base + i * stride), frame);
+            assert_eq!(word(base + i * stride + 12), callback);
+        }
+    }
+    assert_eq!((word(0x190a88 + 4), word(0x190a88 + 8)), (70, 87));
+    assert_eq!((word(0x190c58 + 4), word(0x190c58 + 8)), (59, 61));
+    assert_eq!((word(0x1910f8), word(0x1910fc), word(0x191104)), (30, 50, 0x1011dd10));
 }
 
 #[cfg(test)]
