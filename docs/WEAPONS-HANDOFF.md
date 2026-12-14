@@ -106,6 +106,18 @@ unverified. The asset `weapon/rifle/reload.wav` exists, but no sound trigger
 was established in the inspected completion callbacks, so native does not
 play it speculatively.
 
+## HyperBlaster projectile
+
+The original shot event spawns a `CS_Blaster_Sell_Object`. Its initialization
+normalizes its direction and scales it by `w_blaster_speed`, whose DLL default
+is 1400 units/second; native now uses that default. The touch handler reads
+`w_hyperblaster_damage`: the DLL default is 8, while the shipped Single, DM,
+Team and CTF Arcade profiles set 17 and their Tactical profiles set 75.
+Native now uses the shipped Arcade value 17 for projectile hits. Native does
+not yet select or apply those rule profiles or configuration overrides, nor
+does it implement the original knockback and damage modifiers. Projectile
+origin, visuals, collision volume, lifetime and runtime parity remain unverified.
+
 ## Known gaps and next steps
 
 1. Compare the original and native in a staged game copy, with display and
