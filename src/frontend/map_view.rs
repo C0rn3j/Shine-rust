@@ -948,6 +948,15 @@ pub(crate) fn grenade_cycle_times(frame_time: f32) -> (f32, f32) {
     (10.0 * frame_time, 27.0 * frame_time)
 }
 
+// Approximate the original 59..61 post-fire action: the callback scales the
+// frame duration after dispatch, leaving the first scheduled frame unchanged.
+pub(crate) fn rifle_cycle_times(frame_time: f32) -> (f32, f32, f32) {
+    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    let fire_end = 5.0 * frame_time;
+    let slow_frame_start = fire_end + frame_time;
+    (fire_end, slow_frame_start, slow_frame_start + frame_time * 30.0 * 2.12)
+}
+
 fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, shotgun_reload: bool) -> Option<(u16, u16, f32)> {
     let &(idle, first, last) = VIEW_WEAPON_FRAMES.get(weapon)?;
     if let Some(elapsed) = fire_elapsed.filter(|v| v.is_finite() && *v >= 0.0) {
@@ -981,6 +990,20 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
                 let current = frame.floor() as u16;
                 return Some((current, current + 1, frame - current as f32));
             }
+            if weapon == 4 {
+                let (fire_end, slow_start, cycle_end) = rifle_cycle_times(frame_time);
+                let frame = if elapsed < fire_end {
+                    20.0 + elapsed / frame_time
+                } else if elapsed < slow_start {
+                    59.0 + (elapsed - fire_end) / frame_time
+                } else if elapsed < cycle_end {
+                    60.0 + (elapsed - slow_start) / (cycle_end - slow_start)
+                } else {
+                    return Some((idle, idle, 0.0));
+                };
+                let current = frame.floor() as u16;
+                return Some((current, current + 1, frame - current as f32));
+            }
             // Shots restart this clock. Fit tracks that are longer than the
             // native shot interval into that interval so automatic weapons can
             // progress through the whole track instead of freezing near its
@@ -1001,6 +1024,20 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
         }
     }
     Some((idle, idle, 0.0))
+}
+
+#[cfg(test)]
+#[test]
+fn rifle_fire_transitions_to_slow_post_fire_frames() {
+    let (fire_end, slow_start, cycle_end) = rifle_cycle_times(0.033);
+    assert_eq!(view_weapon_frame(4, Some(0.0), 0.033, false), Some((20, 21, 0.0)));
+    assert_eq!(view_weapon_frame(4, Some(fire_end), 0.033, false), Some((59, 60, 0.0)));
+    assert_eq!(view_weapon_frame(4, Some(slow_start), 0.033, false), Some((60, 61, 0.0)));
+    let (frame, next, fraction) = view_weapon_frame(4, Some((slow_start + cycle_end) * 0.5), 0.033, false).unwrap();
+    assert_eq!((frame, next), (60, 61));
+    assert!((fraction - 0.5).abs() < 0.0001);
+    assert_eq!(view_weapon_frame(4, Some(cycle_end + 0.001), 0.033, false), Some((60, 60, 0.0)));
+    assert!((cycle_end - WEAPONS[4].fire_interval).abs() < 0.0001);
 }
 
 #[cfg(test)]

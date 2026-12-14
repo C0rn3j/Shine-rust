@@ -3870,6 +3870,10 @@ impl Sdl3Window {
                         sess.fire_cooldown = sess.fire_cooldown.max(
                             super::map_view::grenade_cycle_times(map.view_weapon_frame_time(3)).1);
                     }
+                    if widx == 4 {
+                        sess.fire_cooldown = sess.fire_cooldown.max(
+                            super::map_view::rifle_cycle_times(map.view_weapon_frame_time(4)).2);
+                    }
                     sess.recoil_kick = 1.0;
                     sess.weapon_fire_animation = Some((widx, 0.0));
                     sess.muzzle_flash_timer = 0.06;

@@ -57,7 +57,7 @@ only one shot is emitted per update and cooldown overshoot is discarded.
 | MachineGun | 0.1485 | 20 | 20–23 | Held-fire loop 31–45 has shot events 31, 34, 37, 40, 43; a callback conditionally multiplies an action timing field by 1.5. Startup and loop are not modeled. |
 | Shotgun | 0.495 minimum | 150 | 20–35 | With remaining ammunition, native waits for its additional pump cycle before firing again. |
 | Grenade Launcher | 0.891 minimum | 100 | 20–30 | Native follows with frames 70–87, and plays reload sound only if ammo remains; timing is approximate. |
-| Rifle | 2.2968 | 60 | 20–25 | Original post-fire descriptor is 59–61; timing uses default `w_rifle_delay` 2.12 and a multiplier. Native does not implement its full action. |
+| Rifle | 2.2968 | 60 | 20–25 | Native approximates post-fire 59–61 using default `w_rifle_delay` 2.12; timing and sound remain unverified. |
 | Rocket Launcher | 0.660 | 75 | 20–75 | Frame 40 callback writes the ready-like weapon state; permitting a new shot there is an inference. |
 | HyperBlaster | 0.099 | 20 | 34–46 | Loop shot events occur at 34, 37, 40, 43 and 46; wrap and startup timing remain unverified. |
 | Elektra | 0.033 | 101 | 30–50 | The event range invokes a beam callback over the loop. Continuous beam, damage and ammo behavior are not faithfully modeled; this short interval can significantly affect native damage and sound. |
@@ -95,6 +95,17 @@ the shot sound still happen immediately, not at the original frame-21 event.
 Frame-boundary and asset-loading tests and a rendered-vertex test do not verify
 in-game timing, animation visibility or audible playback.
 
+## Rifle status
+
+The original completion callback at `0x1011cb70` dispatches frames 59–61 and
+multiplies an action timing field by `30 * w_rifle_delay`. Native approximates
+the first post-fire frame at normal speed and the second at the scaled speed,
+with the default delay 2.12. This is not a full descriptor state machine:
+configurable delay, original fire-event timing and runtime behavior remain
+unverified. The asset `weapon/rifle/reload.wav` exists, but no sound trigger
+was established in the inspected completion callbacks, so native does not
+play it speculatively.
+
 ## Known gaps and next steps
 
 1. Compare the original and native in a staged game copy, with display and
@@ -108,8 +119,8 @@ in-game timing, animation visibility or audible playback.
    Native currently compresses long non-shotgun tracks to fit its estimated
    firing interval; this is explicitly not original behavior. Preserve
    frame-event ordering and handle large frame deltas without losing events.
-3. Implement original automatic-weapon startup/loop/release, rifle
-   post-fire actions and sounds, and switch animations. Investigate the rocket
+3. Implement original automatic-weapon startup/loop/release, rifle event
+   timing and any confirmed reload sound, and switch animations. Investigate the rocket
    frame-40 state and HyperBlaster loop boundary with runtime evidence.
 4. Model Elektra as a continuous beam with verified damage/ammo/sound semantics,
    not simply repeated 26-damage hits and repeated loop sound playback. Audit
