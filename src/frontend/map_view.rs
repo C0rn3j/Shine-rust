@@ -81,6 +81,7 @@ unsafe extern "system" {
     fn glFrustum(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
     fn glTranslatef(x: f32, y: f32, z: f32);
     fn glRotatef(angle: f32, x: f32, y: f32, z: f32);
+    fn glMultMatrixf(matrix: *const f32);
     fn glPushMatrix();
     fn glPopMatrix();
     fn glBegin(mode: u32);
@@ -530,6 +531,16 @@ struct LoadedPickupModel {
 struct LoadedBotModel {
     model: LoadedPickupModel,
     actions: Vec<crate::renderer::formats::sma::Action>,
+    weapon_bone: Option<usize>,
+}
+
+fn player_weapon_bone(data: &Path, model: &[u8], bones: &[Vec<u8>]) -> Option<usize> {
+    use crate::renderer::formats::sms_animation::{alias_basename, parse_named_bone_aliases, resolve_bone_alias};
+    let descriptor = format!("{}.txt", std::str::from_utf8(model).ok()?);
+    let text = std::fs::read_to_string(find_relative_file_ci(data, &["models", "players", &descriptor])?).ok()?;
+    let alias = format!("{}.sms", alias_basename(&text)?);
+    let text = std::fs::read_to_string(find_relative_file_ci(data, &["models", "players", &alias])?).ok()?;
+    resolve_bone_alias(&parse_named_bone_aliases(&text).ok()?, bones, b"Weapon")
 }
 
 #[cfg(test)]
@@ -572,6 +583,32 @@ fn bot_locomotion_samples_shipped_player_actions() {
         assert!(bot_death_slot(&actions, -1.0).is_none());
         assert!(bot_animation_sample(&actions, [0.0; 3], f32::NAN).is_none());
     }
+}
+
+#[cfg(test)]
+#[test]
+fn bot_pistol_attachment_follows_shipped_weapon_alias() {
+    let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let player_dir = data.join("models/players");
+    let mesh = crate::renderer::formats::smd::SmdModelData::parse(
+        &std::fs::read(player_dir.join("ron.smd")).unwrap()).unwrap();
+    let skeleton = mesh.skeleton.as_ref().unwrap();
+    let bone = player_weapon_bone(data, b"ron", &skeleton.bone_names).unwrap();
+    assert!(skeleton.bone_names[bone].eq_ignore_ascii_case(b"R_wrist"));
+    let actions = crate::renderer::formats::sma::parse_actions(
+        &std::fs::read(player_dir.join("ron.sma")).unwrap()).unwrap();
+    let first = bot_animation_slots(&actions, [0.0; 3], 0.0, None).unwrap();
+    let firing = bot_animation_slots(&actions, [0.0; 3], 0.0, Some(0.06)).unwrap();
+    let idle = skeleton.layered_pose_matrices(&actions, &first, true).unwrap()[bone];
+    let firing = skeleton.layered_pose_matrices(&actions, &firing, true).unwrap()[bone];
+    assert_ne!(idle, firing);
+    assert!(firing.iter().all(|v| v.is_finite()));
+    assert!(player_weapon_bone(data, b"missing", &skeleton.bone_names).is_none());
+    let mut pistol = crate::renderer::formats::smd::SmdModelData::parse(
+        &std::fs::read(data.join("models/hands/pistol.smd")).unwrap()).unwrap();
+    assert!(pistol.prepare_rigid_player_preview());
+    assert!(pistol.skeleton.as_ref().unwrap().shipped_hand_flash_range(b"hands/pistol.smd").is_some());
 }
 
 // Native preview: choose a leg action from horizontal velocity, looping over
@@ -720,6 +757,7 @@ fn player_ray_distance(start: [f32; 3], dir: [f32; 3], feet: [f32; 3], max: f32)
 struct HeldWeaponModel {
     triangles: Vec<([f32; 3], [f32; 2])>,
     flash_triangles: Vec<([f32; 3], [f32; 2])>,
+    attachment: Option<crate::renderer::formats::smd::SmdModelData>,
     texture_id: u32,
 }
 
@@ -2286,7 +2324,7 @@ where
             let Ok(smd_bytes) = std::fs::read(&smd_path) else {
                 continue;
             };
-            let Ok(mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
+            let Ok(mut mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
                 continue;
             };
             let Some((triangles, flash_triangles)) = held_weapon_triangles(&mesh, wdef.hand_smd) else {
@@ -2310,6 +2348,7 @@ where
             hand_models[idx] = Some(HeldWeaponModel {
                 triangles,
                 flash_triangles,
+                attachment: if mesh.prepare_rigid_player_preview() { Some(mesh) } else { None },
                 texture_id: tex_id,
             });
         }
@@ -2560,6 +2599,8 @@ impl LoadedMap {
                 continue;
             };
             mesh.prepare_rigid_player_preview();
+            let weapon_bone = mesh.skeleton.as_ref()
+                .and_then(|s| player_weapon_bone(data, model, &s.bone_names));
             let animation_filename = format!("{}.sma", String::from_utf8_lossy(model));
             let actions = find_relative_file_ci(data, &["models", "players", &animation_filename])
                 .and_then(|path| std::fs::read(path).ok())
@@ -2572,7 +2613,7 @@ impl LoadedMap {
                     .and_then(|name| upload_texture(&name))).unwrap_or(0);
             if texture_id != 0 { self.owned_textures.push(texture_id); }
             self.bot_models.push(Some(LoadedBotModel {
-                model: LoadedPickupModel { mesh, texture_id }, actions,
+                model: LoadedPickupModel { mesh, texture_id }, actions, weapon_bone,
             }));
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
@@ -3576,16 +3617,21 @@ impl LoadedMap {
                 };
                 // Avoid showing an upright static corpse when no death action exists.
                 if bot.health <= 0 && slots.is_none() { continue; }
-                let posed = slots
+                let pose = slots
                     .and_then(|slots| {
                         let skeleton = model.model.mesh.skeleton.as_ref()?;
                         let source = model.model.mesh.rigid_source_vertices.as_deref()?;
-                        skeleton.layered_rigid_vertices(source, &model.actions, &slots, true).ok()
-                            .or_else(|| skeleton.layered_rigid_vertices(source, &model.actions, &slots[..1], true).ok())
+                        let matrices = skeleton.layered_pose_matrices(&model.actions, &slots, true).ok()
+                            .or_else(|| skeleton.layered_pose_matrices(&model.actions, &slots[..1], true).ok())?;
+                        let vertices = skeleton.rigid_vertices_from_matrices(source, &matrices).ok()?;
+                        Some((vertices, matrices))
                     });
-                if bot.health <= 0 && posed.is_none() { continue; }
+                if bot.health <= 0 && pose.is_none() { continue; }
+                let weapon_matrix = if bot.health > 0 {
+                    pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)))
+                } else { None };
                 let model = &model.model;
-                let vertices = posed.as_deref().unwrap_or(&model.mesh.vertices);
+                let vertices = pose.as_ref().map(|(vertices, _)| vertices.as_slice()).unwrap_or(&model.mesh.vertices);
                 if model.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, model.texture_id);
@@ -3607,6 +3653,37 @@ impl LoadedMap {
                     }
                 }
                 glEnd();
+                if let (Some(matrix), Some(weapon)) = (weapon_matrix, self.hand_models[0].as_ref()) {
+                    if let Some((mesh, hidden)) = weapon.attachment.as_ref().and_then(|mesh|
+                        mesh.skeleton.as_ref()
+                            .and_then(|s| s.shipped_hand_flash_range(WEAPONS[0].hand_smd.as_bytes()))
+                            .map(|hidden| (mesh, hidden))) {
+                        if weapon.texture_id != 0 {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, weapon.texture_id);
+                            glColor4f(1.0, 1.0, 1.0, 1.0);
+                        } else {
+                            glDisable(GL_TEXTURE_2D);
+                            glColor4f(0.75, 0.75, 0.75, 1.0);
+                        }
+                        glPushMatrix();
+                        glMultMatrixf(matrix.as_ptr());
+                        glBegin(GL_TRIANGLES);
+                        for (verts, uvs) in &mesh.faces {
+                            if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
+                                continue;
+                            }
+                            for k in 0..3 {
+                                let v = mesh.vertices[verts[k] as usize];
+                                let uv = mesh.texcoords[uvs[k] as usize];
+                                glTexCoord2f(uv[0], uv[1]);
+                                glVertex3f(v[0], v[1], v[2]);
+                            }
+                        }
+                        glEnd();
+                        glPopMatrix();
+                    }
+                }
                 glPopMatrix();
             }
 

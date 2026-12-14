@@ -15,6 +15,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
 
 ## Current implementation
 
+* Native bots attach the prepared `models/hands/pistol.smd` mesh to the
+  animated `Weapon` alias from each player's descriptor and alias SMS. Body and
+  attachment use the same pose matrices; unknown aliases or unsupported meshes
+  omit the weapon. Known muzzle-flash faces remain hidden. Only pistol bots are
+  supported, material selection is approximate, and placement and rendering
+  have not been verified in game.
 * Native bots now use `death_abdomen_hit` frames 0–61 as an approximate
   death animation and hold the final pose until respawn. Static
   `ClientStartPlayerDeathAnimation` (`ShineEng.dll` `0x10011540`) indexes the
