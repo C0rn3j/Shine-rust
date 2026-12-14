@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x14a80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view.rs::load_slv_map", "src/frontend/map_view.rs::render"],
+      "evidence": ["src/frontend/map_view.rs::shipped_first_person_weapons_have_arm_and_weapon_materials", "src/frontend/map_view.rs::loaded_map_uses_dedicated_first_person_weapon_meshes"],
+      "notes": "Native uses dedicated first-person meshes with per-bone texture selection and a camera-relative bind pose, not the third-person hand attachment. Pose, animation, lighting, material effects, muzzle flashes, high-FOV offset and visual parity are not verified; original computes view-relative origin and orientation using v_Gun_X/Y/Z."
+    },
     "0x11f9f0": {
       "implementation": "candidate",
       "verification": "unverified",

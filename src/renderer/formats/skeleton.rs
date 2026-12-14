@@ -136,6 +136,8 @@ pub struct Skeleton {
     pub first_material: Option<Vec<u8>>,
     /// Common material at each low-five-bit selection, if all populated bones agree.
     pub common_materials: Vec<Option<Vec<u8>>>,
+    /// Selection-zero effector for each bone, when present in the archive.
+    pub bone_materials: Vec<Option<Vec<u8>>>,
     pub scale: f32,
     /// Converted bind components when all disk matrices are supported rigid transforms.
     pub pose_bones: Option<Vec<PoseBone>>,
@@ -489,6 +491,19 @@ impl Skeleton {
             for &(parent, child) in &edges { bones[child].parent = Some(parent); }
             bones
         });
+        let bone_materials = if stride != 0x11c {
+            let selections = archive.read(b"MBoneEffectors", 1024 * 1024).ok().flatten();
+            let names = archive.read(b"MNameEffectors", 1024 * 1024).ok().flatten();
+            selections.zip(names).map(|(selections, names)| records.chunks_exact(stride).map(|record| {
+                let count = u32_at(record, stride - 8) as usize;
+                let first = u32_at(record, stride - 4) as usize;
+                if count == 0 { return None; }
+                let index = *selections.get(first)? as usize;
+                let name = names.get(index.checked_mul(64)?..index.checked_mul(64)?.checked_add(64)?)?;
+                let end = name.iter().position(|&b| b == 0)?;
+                (end != 0).then(|| name[..end].to_vec())
+            }).collect()).unwrap_or_default()
+        } else { Vec::new() };
         let common_materials = if stride != 0x11c {
             let selections = archive.read(b"MBoneEffectors", 1024 * 1024).ok().flatten();
             let names = archive.read(b"MNameEffectors", 1024 * 1024).ok().flatten();
@@ -518,7 +533,7 @@ impl Skeleton {
             }).unwrap_or_default()
         } else { Vec::new() };
         let first_material = common_materials.first().cloned().flatten();
-        Ok(Self { positions, edges, matrices, vertex_ranges, bone_names, first_material, common_materials, scale, pose_bones })
+        Ok(Self { positions, edges, matrices, vertex_ranges, bone_names, first_material, common_materials, bone_materials, scale, pose_bones })
     }
 
     /// The shipped hand scripts assign WeapFlash to Joint2, except the
@@ -721,7 +736,7 @@ mod tests {
         let bone = || super::PoseBone { parent: None, flags: 8, base_translation: [0.; 3], base_rotation: [0.; 3] };
         let skeleton = super::Skeleton { positions: vec![], edges: vec![], matrices: vec![],
             vertex_ranges: vec![(0, 1), (1, 1)], bone_names: vec![b"root".to_vec(), b"leg".to_vec()],
-            first_material: None, common_materials: vec![], scale: 1., pose_bones: Some(vec![bone(), bone()]) };
+            first_material: None, common_materials: vec![], bone_materials: vec![], scale: 1., pose_bones: Some(vec![bone(), bone()]) };
         let track = |name: &[u8], x: f32| BoneTrack { bone_name: name.to_vec(), keys: vec![
             KeyFrame { frame: 0, flags: 0, rotation: [0.; 3], translation: [0., 0., -x] }] };
         let action = |tracks: Vec<BoneTrack>| Action { name: vec![], track_count: tracks.len(), frame_time: None, tracks };

@@ -864,6 +864,7 @@ fn player_ray_distance(start: [f32; 3], dir: [f32; 3], feet: [f32; 3], max: f32)
 struct HeldWeaponModel {
     triangles: Vec<([f32; 3], [f32; 2])>,
     flash_triangles: Vec<([f32; 3], [f32; 2])>,
+    view_groups: Vec<(u32, Vec<([f32; 3], [f32; 2])>)>,
     attachment: Option<crate::renderer::formats::smd::SmdModelData>,
     texture_id: u32,
 }
@@ -2452,9 +2453,47 @@ where
                     }
                 })
                 .unwrap_or(0);
+            // The hands/ meshes are player attachments. The camera has a
+            // separate, articulated model under models/<weapon>/<weapon>.smd.
+            let basename = wdef.hand_smd.rsplit('/').next().unwrap_or("").trim_end_matches(".smd");
+            let filename = format!("{basename}.smd");
+            let mut view_groups: Vec<(u32, Vec<([f32; 3], [f32; 2])>)> = Vec::new();
+            if let Some(mut view) = find_relative_file_ci(d, &["models", basename, &filename])
+                .and_then(|path| std::fs::read(path).ok())
+                .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())
+                .filter(|model| model.skeleton.is_some())
+            {
+                if view.prepare_rigid_player_preview() {
+                    let skeleton = view.skeleton.as_ref().unwrap();
+                    for (bone, &range) in skeleton.vertex_ranges.iter().enumerate() {
+                        if range.1 == 0 { continue; }
+                        let material = skeleton.bone_materials.get(bone).and_then(Option::as_deref)
+                            .unwrap_or(&view.default_effector);
+                        let texture = resolve_smd_texture_name(material, scripts.as_ref()).map(|name| {
+                            let key = name.to_ascii_lowercase();
+                            if let Some(&id) = texture_cache.get(&key) { return id; }
+                            let id = upload_texture(&name).unwrap_or(0);
+                            if id != 0 { owned_textures.push(id); }
+                            texture_cache.insert(key, id);
+                            id
+                        }).unwrap_or(0);
+                        let mut vertices = Vec::new();
+                        for &(face, uvs) in &view.faces {
+                            if !crate::renderer::formats::smd::face_in_vertex_range(face, range) { continue; }
+                            for (&index, &uv) in face.iter().zip(&uvs) {
+                                if let (Some(&[x, y, z]), Some(&uv)) = (view.vertices.get(index as usize), view.texcoords.get(uv as usize)) {
+                                    vertices.push(([-y, x, z], uv));
+                                }
+                            }
+                        }
+                        if !vertices.is_empty() { view_groups.push((texture, vertices)); }
+                    }
+                }
+            }
             hand_models[idx] = Some(HeldWeaponModel {
                 triangles,
                 flash_triangles,
+                view_groups,
                 attachment: if mesh.prepare_rigid_player_preview() { Some(mesh) } else { None },
                 texture_id: tex_id,
             });
@@ -3960,8 +3999,31 @@ impl LoadedMap {
                 glLoadIdentity();
                 glRotatef(-90.0, 1.0, 0.0, 0.0);
                 let (bob_x, bob_z) = viewmodel_bob(time_sec, horizontal_speed, on_ground);
-                glTranslatef(2.5 + bob_x, 16.0 - recoil_kick * 3.5, -7.5 + bob_z);
+                let dedicated_view = !hand.view_groups.is_empty();
+                if dedicated_view {
+                    glTranslatef(bob_x, -recoil_kick * 3.5, bob_z);
+                } else {
+                    glTranslatef(2.5 + bob_x, 16.0 - recoil_kick * 3.5, -7.5 + bob_z);
+                }
                 glRotatef(recoil_kick * 10.0, 1.0, 0.0, 0.0);
+                if dedicated_view {
+                    for (texture, triangles) in &hand.view_groups {
+                        if *texture != 0 {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, *texture);
+                            glColor4f(1.0, 1.0, 1.0, 1.0);
+                        } else {
+                            glDisable(GL_TEXTURE_2D);
+                            glColor4f(0.65, 0.68, 0.72, 1.0);
+                        }
+                        glBegin(GL_TRIANGLES);
+                        for (v, uv) in triangles {
+                            glTexCoord2f(uv[0], uv[1]);
+                            glVertex3f(v[0], v[1], v[2]);
+                        }
+                        glEnd();
+                    }
+                } else {
                 if hand.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, hand.texture_id);
@@ -3991,6 +4053,7 @@ impl LoadedMap {
                     glEnd();
                     glDepthMask(1);
                     glDisable(GL_BLEND);
+                }
                 }
             }
         }
@@ -4113,6 +4176,34 @@ unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f32, ca: f32)
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shipped_first_person_weapons_have_arm_and_weapon_materials() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        for w in WEAPONS {
+            let name = w.hand_smd.trim_start_matches("hands/").trim_end_matches(".smd");
+            let root = Path::new(&data).join("models").join(name);
+            let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&std::fs::read(root.join(format!("{name}.smd"))).unwrap()).unwrap();
+            assert!(mesh.prepare_rigid_player_preview(), "{name}");
+            let s = mesh.skeleton.as_ref().unwrap();
+            assert_eq!(s.bone_materials.len(), s.vertex_ranges.len(), "{name}");
+            assert!(s.vertex_ranges.iter().zip(&s.bone_materials).any(|(r,m)| r.1 > 0 && m.is_some()), "{name}");
+            assert!(s.vertex_ranges.iter().zip(&s.bone_materials).any(|(r,m)| r.1 > 0 && m.is_none()), "{name}");
+            assert!(mesh.faces.iter().all(|(face, _)| s.vertex_ranges.iter().any(|&range|
+                crate::renderer::formats::smd::face_in_vertex_range(*face, range))), "{name}");
+        }
+    }
+
+    #[test]
+    fn loaded_map_uses_dedicated_first_person_weapon_meshes() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+        for (index, weapon) in WEAPONS.iter().enumerate() {
+            let model = map.hand_models[index].as_ref().unwrap();
+            assert!(!model.view_groups.is_empty(), "{}", weapon.name);
+            assert!(model.view_groups.iter().all(|(texture, vertices)| *texture != 0 && !vertices.is_empty()), "{}", weapon.name);
+        }
+    }
     #[test]
     fn actor_box_sweep_blocks_slides_and_supports_vertical_contact() {
         use super::{slide_move_candidate, trace_actor_box};
