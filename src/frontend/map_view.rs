@@ -22,6 +22,12 @@ const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
 const GL_TRIANGLES: u32 = 0x0004;
 const GL_QUADS: u32 = 0x0007;
 const GL_TEXTURE_2D: u32 = 0x0DE1;
+const GL_TEXTURE_GEN_S: u32 = 0x0C60;
+const GL_TEXTURE_GEN_T: u32 = 0x0C61;
+const GL_S: u32 = 0x2000;
+const GL_T: u32 = 0x2001;
+const GL_TEXTURE_GEN_MODE: u32 = 0x2500;
+const GL_SPHERE_MAP: i32 = 0x2402;
 const GL_DEPTH_TEST: u32 = 0x0B71;
 const GL_LEQUAL: u32 = 0x0203;
 const GL_EQUAL: u32 = 0x0202;
@@ -55,6 +61,7 @@ unsafe extern "system" {
     fn glDeleteTextures(n: c_int, textures: *const u32);
     fn glBindTexture(target: u32, texture: u32);
     fn glTexParameteri(target: u32, pname: u32, param: c_int);
+    fn glTexGeni(coord: u32, pname: u32, param: c_int);
     fn glTexImage2D(
         target: u32,
         level: c_int,
@@ -88,6 +95,7 @@ unsafe extern "system" {
     fn glEnd();
     fn glTexCoord2f(s: f32, t: f32);
     fn glVertex3f(x: f32, y: f32, z: f32);
+    fn glNormal3f(x: f32, y: f32, z: f32);
     fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32);
 }
 
@@ -872,7 +880,37 @@ struct HeldWeaponModel {
 struct ViewWeaponModel {
     mesh: crate::renderer::formats::smd::SmdModelData,
     action: Option<crate::renderer::formats::sma::Action>,
-    groups: Vec<(u32, Vec<(u16, u16)>)>,
+    groups: Vec<ViewWeaponGroup>,
+}
+
+struct ViewWeaponGroup {
+    texture: u32,
+    chrome_texture: u32,
+    corners: Vec<(u16, u16)>,
+}
+
+// Recognize only the shipped chrome pass; unsupported effectors remain
+// base-texture-only rather than being treated as arbitrary environment maps.
+fn view_weapon_chrome_layer(tokens: &[String]) -> bool {
+    let expected = ["layer", "1", "(", "map", "=", "env/chrome", "texgen", "=",
+        "spheremapenvironment", "blend", "src_alpha one_minus_src_alpha",
+        "alphagen", "fixed", "(", "0.2", ")", ")"];
+    tokens.windows(expected.len()).any(|window|
+        window.iter().map(String::as_str).eq(expected))
+}
+
+#[cfg(test)]
+#[test]
+fn shipped_weapon_chrome_layers_are_recognized_without_false_base_matches() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
+    for name in ["shotgunEnv", "RLauncherEnv", "HyperblasterEnv"] {
+        assert!(view_weapon_chrome_layer(scripts.get(name).unwrap()), "{name}");
+    }
+    for name in ["Hand", "shotgun", "RLauncher"] {
+        assert!(!view_weapon_chrome_layer(scripts.get(name).unwrap()), "{name}");
+    }
+    assert!(!view_weapon_chrome_layer(&[]));
 }
 
 // Standing and firing ranges from the selected ShineEng weapon descriptors.
@@ -2567,6 +2605,17 @@ where
                             texture_cache.insert(key, id);
                             id
                         }).unwrap_or(0);
+                        let chrome_texture = std::str::from_utf8(material).ok()
+                            .and_then(|name| scripts.as_ref()?.get(name))
+                            .filter(|tokens| view_weapon_chrome_layer(tokens))
+                            .map(|_| {
+                                let key = b"env/chrome".to_vec();
+                                if let Some(&id) = texture_cache.get(&key) { return id; }
+                                let id = upload_texture(&key).unwrap_or(0);
+                                if id != 0 { owned_textures.push(id); }
+                                texture_cache.insert(key, id);
+                                id
+                            }).unwrap_or(0);
                         let mut vertices = Vec::new();
                         for &(face, uvs) in &view.faces {
                             if !crate::renderer::formats::smd::face_in_vertex_range(face, range) { continue; }
@@ -2576,7 +2625,7 @@ where
                                 }
                             }
                         }
-                        if !vertices.is_empty() { groups.push((texture, vertices)); }
+                        if !vertices.is_empty() { groups.push(ViewWeaponGroup { texture, chrome_texture, corners: vertices }); }
                     }
                     let animation_file = format!("{basename}.sma");
                     let script_file = format!("{basename}.sms");
@@ -4110,23 +4159,56 @@ impl LoadedMap {
                 if let Some(view) = &hand.view {
                     let posed = view_weapon_pose(view, active_weapon, weapon_fire_elapsed);
                     let vertices = posed.as_deref().unwrap_or(&view.mesh.vertices);
-                    for (texture, triangles) in &view.groups {
-                        if *texture != 0 {
+                    for group in &view.groups {
+                        if group.texture != 0 {
                             glEnable(GL_TEXTURE_2D);
-                            glBindTexture(GL_TEXTURE_2D, *texture);
+                            glBindTexture(GL_TEXTURE_2D, group.texture);
                             glColor4f(1.0, 1.0, 1.0, 1.0);
                         } else {
                             glDisable(GL_TEXTURE_2D);
                             glColor4f(0.65, 0.68, 0.72, 1.0);
                         }
                         glBegin(GL_TRIANGLES);
-                        for &(index, uv_index) in triangles {
+                        for &(index, uv_index) in &group.corners {
                             let [x, y, z] = vertices[index as usize];
                             let uv = view.mesh.texcoords[uv_index as usize];
                             glTexCoord2f(uv[0], uv[1]);
                             glVertex3f(-y, x, z);
                         }
                         glEnd();
+                        if group.chrome_texture != 0 {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, group.chrome_texture);
+                            glEnable(GL_BLEND);
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                            glDepthMask(0);
+                            glDepthFunc(GL_EQUAL);
+                            glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
+                            glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
+                            glEnable(GL_TEXTURE_GEN_S);
+                            glEnable(GL_TEXTURE_GEN_T);
+                            glColor4f(1.0, 1.0, 1.0, 0.2);
+                            glBegin(GL_TRIANGLES);
+                            for triangle in group.corners.chunks_exact(3) {
+                                let point = |corner: (u16, u16)| {
+                                    let [x, y, z] = vertices[corner.0 as usize];
+                                    [-y, x, z]
+                                };
+                                let [a, b, c] = [point(triangle[0]), point(triangle[1]), point(triangle[2])];
+                                let u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]];
+                                let v = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+                                let n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+                                let length = (n[0]*n[0] + n[1]*n[1] + n[2]*n[2]).sqrt();
+                                if length > 1e-8 { glNormal3f(n[0]/length, n[1]/length, n[2]/length); }
+                                for p in [a, b, c] { glVertex3f(p[0], p[1], p[2]); }
+                            }
+                            glEnd();
+                            glDisable(GL_TEXTURE_GEN_S);
+                            glDisable(GL_TEXTURE_GEN_T);
+                            glDepthFunc(GL_LEQUAL);
+                            glDepthMask(1);
+                            glDisable(GL_BLEND);
+                        }
                     }
                 } else {
                 if hand.texture_id != 0 {
@@ -4307,7 +4389,10 @@ mod tests {
             let model = map.hand_models[index].as_ref().unwrap();
             let view = model.view.as_ref().unwrap();
             assert!(!view.groups.is_empty(), "{}", weapon.name);
-            assert!(view.groups.iter().all(|(texture, vertices)| *texture != 0 && !vertices.is_empty()), "{}", weapon.name);
+            assert!(view.groups.iter().all(|group| group.texture != 0 && !group.corners.is_empty()), "{}", weapon.name);
+            if [2, 5, 6].contains(&index) {
+                assert!(view.groups.iter().any(|group| group.chrome_texture != 0), "{}", weapon.name);
+            }
             let idle = view_weapon_pose(view, index, None).expect("shipped idle pose");
             let (_, first, last) = VIEW_WEAPON_FRAMES[index];
             let time = (last - first) as f32 * view.action.as_ref().unwrap().frame_time.unwrap() * 0.5;
