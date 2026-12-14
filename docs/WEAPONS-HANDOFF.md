@@ -1,0 +1,133 @@
+# Native weapons handoff
+
+## Scope and evidence
+
+`ShineNative` has a playable approximation of nine weapons, but weapon behavior
+and first-person presentation have **not** been established as matching the
+original game. In particular, the latest cadence changes are estimates from
+static analysis, not measured shot-to-shot timing. The user reported that the
+native pistol fired too quickly and that the shotgun lacked its pump animation
+and reload sound; the current changes address those reports but have not yet
+been confirmed by an in-game comparison.
+
+The selected original is `../Bin/ShineEng.dll`, SHA-256
+`0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`,
+loaded in Ghidra as `/ShineEng.dll` at image base `0x10000000`. The extracted
+installation in `../NMG/HTT/` is not assumed to be the same binary build.
+Confirm the executable path and SHA-256 before extending Ghidra analysis. The
+Ghidra project is the canonical store for engine findings; annotations include
+the viewmodel transform, the nine standing/fire descriptors, and selected
+weapon event tables and callbacks.
+
+## Implementation map
+
+- `src/frontend/map_view.rs`: `WEAPONS` gameplay defaults,
+  `VIEW_WEAPON_FRAMES`, `view_weapon_frame`, first-person mesh loading, skeletal
+  sampling, weapon placement and the approximate chrome pass.
+- `src/frontend/sdl3_window.rs`: player ammunition, input, cooldown, firing,
+  sound playback, projectiles, and the shotgun pump sound transition.
+- `src/renderer/formats/sma.rs` and `skeleton.rs`: action parsing, clocks and
+  rigid skeletal pose sampling. Weighted joints and bone visibility are not
+  fully implemented.
+- `progress/shineeng.json`: implementation status and verification limits;
+  update it when porting original behavior.
+- `../NMG/HTT/Data/models/<weapon>/`: dedicated viewmodel `.smd`, `.sma` and
+  `.sms` assets. The separate `models/hands/` meshes are player attachments.
+  Shipped weapon scripts specify a nominal `FrameTime` of `0.033` seconds.
+- `../NMG/HTT/Data/Effectors/EQU.ses`: weapon material definitions.
+
+Native uses dedicated first-person meshes with per-bone base materials and
+samples standing and firing frames. The chrome effect is an approximate
+20%-alpha sphere-map pass with flat triangle normals. Placement uses a
+horizontal-FOV-derived drop, but original `v_Gun_X/Y/Z`, lighting, additional
+material effects, muzzle flashes and overall visual parity are not fully
+implemented or verified. The renderer falls back to the attachment mesh when a
+dedicated viewmodel cannot be loaded.
+
+## Cadence and descriptors
+
+The following are **current native intervals**, in seconds, not measured
+original rates. They use the static descriptor/event observations and nominal
+asset frame time. Actual cadence is also affected by the native update loop:
+only one shot is emitted per update and cooldown overshoot is discarded.
+
+| Weapon | Native interval | Standing frame | Firing frames | Static basis / caveat |
+|---|---:|---:|---:|---|
+| Pistol | 0.330 | 50 | 50–60 | Fire event frame 51; completion restores standing. |
+| MachineGun | 0.1485 | 20 | 20–23 | Held-fire loop 31–45 has shot events 31, 34, 37, 40, 43; a callback conditionally multiplies an action timing field by 1.5. Startup and loop are not modeled. |
+| Shotgun | 0.495 minimum | 150 | 20–35 | With remaining ammunition, native waits for its additional pump cycle before firing again. |
+| Grenade Launcher | 0.891 | 100 | 20–30 | Original callback selects post-fire frames 70–87 and plays a reload sound when ammo remains; native does not yet reproduce that cycle. |
+| Rifle | 2.2968 | 60 | 20–25 | Original post-fire descriptor is 59–61; timing uses default `w_rifle_delay` 2.12 and a multiplier. Native does not implement its full action. |
+| Rocket Launcher | 0.660 | 75 | 20–75 | Frame 40 callback writes the ready-like weapon state; permitting a new shot there is an inference. |
+| HyperBlaster | 0.099 | 20 | 34–46 | Loop shot events occur at 34, 37, 40, 43 and 46; wrap and startup timing remain unverified. |
+| Elektra | 0.033 | 101 | 30–50 | The event range invokes a beam callback over the loop. Continuous beam, damage and ammo behavior are not faithfully modeled; this short interval can significantly affect native damage and sound. |
+| Sonic | 1.320 | 101 | 20–60 | Fire event at frame 32; frame 35 invokes a sound callback; completion restores standing. |
+
+Important Ghidra data addresses: pistol fire `0x10190de8`, machine-gun loop
+`0x10190978`, shotgun fire `0x10190b48` and pump `0x10190b70`, grenade
+post-fire `0x10190a88`, rifle post-fire `0x10190c58`, rocket ready-like event
+callback `0x1011cea0`, HyperBlaster event table `0x10190ed8`, Elektra event
+table `0x101910f8`, and Sonic fire `0x10191008`. These are static findings;
+descriptor ranges alone do not prove exact wall-clock intervals.
+
+## Shotgun status
+
+The original firing descriptor has frames 20–35; its completion callback at
+`0x1011c8f0` checks ammunition. If ammunition remains, it plays
+`weapon/shotgun/shotgun_reload.wav` and selects frames 70–115, multiplying an
+action timing field by 0.8. Otherwise it selects standing. Native approximates
+this transition, including the already-scheduled first reload frame, and plays
+the reload sound when its animation clock crosses the boundary. Switching
+weapons clears the animation. Native applies damage and the firing sound
+immediately on input rather than at the original frame-22 event.
+
+`shotgun_reload_moves_rendered_mesh_vertices_when_available` verifies actual
+submitted mesh vertices move in the pump pose. The sound test checks boundary
+crossing and that the WAV loads; it does **not** verify audible playback.
+
+## Known gaps and next steps
+
+1. Compare the original and native in a staged game copy, with display and
+   audio available. Record first-shot latency and shot timestamps while holding
+   and tapping fire, release/repress behavior, empty-ammo behavior, switching
+   mid-cycle, shotgun pump visibility and audio, and each weapon's full cycle.
+   Compare the supplied `screenshots/Enter_1_Native.jpg` and
+   `screenshots/Archaic_Skybox_OG.jpg` as visual context, not proof of parity.
+2. Replace the single generic cooldown and restarted fire-animation clock with
+   per-weapon state machines driven by the original descriptors and events.
+   Native currently compresses long non-shotgun tracks to fit its estimated
+   firing interval; this is explicitly not original behavior. Preserve
+   frame-event ordering and handle large frame deltas without losing events.
+3. Implement original automatic-weapon startup/loop/release, grenade and rifle
+   post-fire actions and sounds, and switch animations. Investigate the rocket
+   frame-40 state and HyperBlaster loop boundary with runtime evidence.
+4. Model Elektra as a continuous beam with verified damage/ammo/sound semantics,
+   not simply repeated 26-damage hits and repeated loop sound playback. Audit
+   all other damage, spread, projectile and ammunition values separately; their
+   current native defaults are not validated by cadence work.
+5. Improve first-person lighting, muzzle flash and material handling; verify
+   model orientation, placement, FOV, pose interpolation and textures in-game.
+   Save newly supported findings in Ghidra and update the progress manifest.
+
+## Validation and milestones
+
+As of commit `a02a19e`, 426 library tests, the native launch test, 11
+progress-report tests, Linux `ShineNative` and both Windows release builds
+passed. These tests are not visual, audio or original-runtime parity tests.
+Several asset/binary tests skip when their input is absent. Run from
+`shine-rust/`:
+
+```sh
+SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib
+cargo test --test native_launch
+python3 scripts/test-progress-report.py
+cargo build --release --bin ShineNative
+cargo build --release --bin Shine --target i686-pc-windows-gnu
+cargo build --release --bin ShineNative --target x86_64-pc-windows-gnu
+```
+
+Relevant milestones: `76bf3b9` dedicated viewmodels, `ba0f1f7` standing/fire
+pose sampling, `77bf510` chrome approximation, `b032b2f` compressed
+rapid-fire tracks, `3c52163` shotgun pump and reload sound, and `a02a19e`
+descriptor-derived cadence estimates. Preserve unrelated work and use a
+separate staged copy rather than modifying the original installation.
