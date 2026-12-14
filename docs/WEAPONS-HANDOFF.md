@@ -59,7 +59,7 @@ only one shot is emitted per update and cooldown overshoot is discarded.
 | Grenade Launcher | 0.891 minimum | 100 | 20–30 | Native follows with frames 70–87, and plays reload sound only if ammo remains; timing is approximate. |
 | Rifle | 2.2968 | 60 | 20–25 | Native approximates post-fire 59–61 using default `w_rifle_delay` 2.12; timing and sound remain unverified. |
 | Rocket Launcher | 0.660 | 75 | 20–75 | Frame 40 callback writes the ready-like weapon state; permitting a new shot there is an inference. |
-| HyperBlaster | 0.099 | 20 | 34–46 | Loop shot events occur at 34, 37, 40, 43 and 46; wrap and startup timing remain unverified. |
+| HyperBlaster | 0.099 | 20 | 34–46 | Native loops the pose while held, independent of shot ticks. Original shot events occur at 34, 37, 40, 43 and 46; native shot timing, wrap, startup and release remain unverified. |
 | Elektra | 0.033 | 101 | 20–30 startup, 30–50 loop | Native approximates startup and looping pose independently of repeated damage ticks. Damage and ammo behavior are not faithfully modeled; sound is an approximate single loop. |
 | Sonic | 1.320 | 101 | 20–60 | Fire event at frame 32; frame 35 invokes a sound callback; completion restores standing. |
 
@@ -117,7 +117,7 @@ play it speculatively.
 2. Replace the single generic cooldown and restarted fire-animation clock with
    per-weapon state machines driven by the original descriptors and events.
    Native currently compresses long non-shotgun tracks to fit its estimated
-   firing interval; this is explicitly not original behavior. Preserve
+   firing interval for other tracks; this is explicitly not original behavior. Preserve
    frame-event ordering and handle large frame deltas without losing events.
 3. Implement original automatic-weapon startup/loop/release, rifle event
    timing and any confirmed reload sound, and switch animations. Investigate the rocket

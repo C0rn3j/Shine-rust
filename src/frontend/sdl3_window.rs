@@ -2517,7 +2517,7 @@ fn elektra_loop_should_play(in_game: bool, held: bool, console_open: bool,
 }
 
 fn start_weapon_fire_animation(current: Option<(usize, f32)>, weapon: usize) -> Option<(usize, f32)> {
-    if weapon == 7 && current.is_some_and(|(active, _)| active == 7) {
+    if matches!(weapon, 6 | 7) && current.is_some_and(|(active, _)| active == weapon) {
         current
     } else {
         Some((weapon, 0.0))
@@ -2560,7 +2560,28 @@ fn elektra_ticks_preserve_animation_clock_but_new_firing_restarts() {
     assert_eq!(start_weapon_fire_animation(None, 7), Some((7, 0.0)));
     assert_eq!(start_weapon_fire_animation(Some((7, 0.4)), 7), Some((7, 0.4)));
     assert_eq!(start_weapon_fire_animation(Some((6, 0.4)), 7), Some((7, 0.0)));
-    assert_eq!(start_weapon_fire_animation(Some((6, 0.4)), 6), Some((6, 0.0)));
+    assert_eq!(start_weapon_fire_animation(Some((6, 0.4)), 6), Some((6, 0.4)));
+    assert_eq!(start_weapon_fire_animation(Some((0, 0.4)), 0), Some((0, 0.0)));
+}
+
+fn stop_hyperblaster_animation(fire: &mut Option<(usize, f32)>, active: usize, held: bool, ammo: i32) {
+    if fire.is_some_and(|(weapon, _)| weapon == 6) && (active != 6 || !held || ammo <= 0) {
+        *fire = None;
+    }
+}
+
+#[test]
+fn hyperblaster_animation_stops_on_release_empty_or_switch() {
+    for (active, held, ammo) in [(6, false, 1), (6, true, 0), (1, true, 1)] {
+        let mut fire = Some((6, 0.4));
+        stop_hyperblaster_animation(&mut fire, active, held, ammo);
+        assert_eq!(fire, None);
+    }
+    let mut fire = Some((6, 0.4));
+    stop_hyperblaster_animation(&mut fire, 6, true, 1);
+    assert_eq!(fire, Some((6, 0.4)));
+    stop_hyperblaster_animation(&mut fire, 6, false, 1);
+    assert_eq!(start_weapon_fire_animation(fire, 6), Some((6, 0.0)));
 }
 
 #[test]
@@ -3692,7 +3713,7 @@ impl Sdl3Window {
         if self.active_map.is_none() || self.console_open {
             self.sfx.stop_door_loop();
             if let Some(sess) = &mut self.game_session {
-                if sess.weapon_fire_animation.is_some_and(|(weapon, _)| weapon == 7) {
+                if sess.weapon_fire_animation.is_some_and(|(weapon, _)| matches!(weapon, 6 | 7)) {
                     sess.weapon_fire_animation = None;
                 }
                 sess.elektra_release_elapsed = None;
@@ -3961,6 +3982,8 @@ impl Sdl3Window {
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
             advance_elektra_release(&mut sess.weapon_fire_animation, &mut sess.elektra_release_elapsed,
                 sess.active_weapon, self.mouse_left_held, sess.ammo[7], dt, map.view_weapon_frame_time(7));
+            stop_hyperblaster_animation(&mut sess.weapon_fire_animation,
+                sess.active_weapon, self.mouse_left_held, sess.ammo[6]);
             if let Some((weapon, elapsed)) = &mut sess.weapon_fire_animation {
                 let previous = *elapsed;
                 *elapsed += dt;
