@@ -60,7 +60,7 @@ only one shot is emitted per update and cooldown overshoot is discarded.
 | Rifle | 2.2968 | 60 | 20–25 | Native approximates post-fire 59–61 using default `w_rifle_delay` 2.12; timing and sound remain unverified. |
 | Rocket Launcher | 0.660 | 75 | 20–75 | Frame 40 callback writes the ready-like weapon state; permitting a new shot there is an inference. |
 | HyperBlaster | 0.099 | 20 | 34–46 | Loop shot events occur at 34, 37, 40, 43 and 46; wrap and startup timing remain unverified. |
-| Elektra | 0.033 | 101 | 30–50 | The event range invokes a beam callback over the loop. Continuous beam, damage and ammo behavior are not faithfully modeled; this short interval can significantly affect native damage and sound. |
+| Elektra | 0.033 | 101 | 30–50 | The event range invokes a beam callback over the loop. Damage and ammo behavior are not faithfully modeled; the sound is an approximate single loop. |
 | Sonic | 1.320 | 101 | 20–60 | Fire event at frame 32; frame 35 invokes a sound callback; completion restores standing. |
 
 Important Ghidra data addresses: pistol fire `0x10190de8`, machine-gun loop
@@ -123,7 +123,9 @@ play it speculatively.
    timing and any confirmed reload sound, and switch animations. Investigate the rocket
    frame-40 state and HyperBlaster loop boundary with runtime evidence.
 4. Model Elektra as a continuous beam with verified damage/ammo/sound semantics,
-   not simply repeated 26-damage hits and repeated loop sound playback. Audit
+   not simply repeated 26-damage hits. Native uses one looping audio stream
+   during held fire and stops it on release, empty ammo, switching, pause or
+   match end; original loop timing and audible playback remain unverified. Audit
    all other damage, spread, projectile and ammunition values separately; their
    current native defaults are not validated by cadence work.
 5. Improve first-person lighting, muzzle flash and material handling; verify

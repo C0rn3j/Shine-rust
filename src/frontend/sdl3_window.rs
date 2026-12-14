@@ -2237,6 +2237,7 @@ struct SfxPlayer {
     cache: std::collections::HashMap<String, Option<CachedWav>>,
     streams: Vec<(*mut c_void, f32)>,
     door_loop: *mut c_void,
+    elektra_loop: *mut c_void,
     volume: f32,
 }
 
@@ -2269,6 +2270,7 @@ impl SfxPlayer {
             cache: std::collections::HashMap::new(),
             streams: Vec::new(),
             door_loop: std::ptr::null_mut(),
+            elektra_loop: std::ptr::null_mut(),
             volume: volume.clamp(0.0, 1.0),
         }
     }
@@ -2281,6 +2283,9 @@ impl SfxPlayer {
             }
             if !self.door_loop.is_null() {
                 SDL_SetAudioStreamGain(self.door_loop, self.volume);
+            }
+            if !self.elektra_loop.is_null() {
+                SDL_SetAudioStreamGain(self.elektra_loop, self.volume);
             }
         }
     }
@@ -2423,6 +2428,45 @@ impl SfxPlayer {
         }
     }
 
+    fn stop_elektra_loop(&mut self) {
+        if !self.elektra_loop.is_null() {
+            unsafe { SDL_DestroyAudioStream(self.elektra_loop); }
+            self.elektra_loop = std::ptr::null_mut();
+        }
+    }
+
+    // Approximation: a single looping stream rather than overlapping one-shot
+    // copies for every damage tick. Original stream scheduling is unverified.
+    fn update_elektra_loop(&mut self, firing: bool) {
+        if !firing || self.volume <= 0.0 {
+            self.stop_elektra_loop();
+            return;
+        }
+        const PATH: &str = "weapon/elektra/elektra_fire_loop.wav";
+        if !self.cache.contains_key(PATH) {
+            let wav = self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, PATH));
+            self.cache.insert(PATH.to_string(), wav);
+        }
+        if let Some(Some(wav)) = self.cache.get(PATH) {
+            if wav.pcm.is_empty() { return; }
+            unsafe {
+                if self.elektra_loop.is_null() {
+                    let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels: wav.channels, freq: wav.freq };
+                    self.elektra_loop = SDL_OpenAudioDeviceStream(
+                        SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, std::ptr::null(), std::ptr::null_mut());
+                    if !self.elektra_loop.is_null() {
+                        SDL_SetAudioStreamGain(self.elektra_loop, self.volume);
+                        SDL_ResumeAudioStreamDevice(self.elektra_loop);
+                    }
+                }
+                if !self.elektra_loop.is_null()
+                    && SDL_GetAudioStreamQueued(self.elektra_loop) < wav.pcm.len() as c_int {
+                    SDL_PutAudioStreamData(self.elektra_loop, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
+                }
+            }
+        }
+    }
+
     fn update_door_sounds(&mut self, sounds: super::map_view::DoorSounds) {
         if sounds.started { self.play("elevator/fast_platf_start.wav"); }
         if sounds.moving && self.volume > 0.0 {
@@ -2460,9 +2504,34 @@ impl SfxPlayer {
 impl Drop for SfxPlayer {
     fn drop(&mut self) {
         self.stop_door_loop();
+        self.stop_elektra_loop();
         for (s, _) in self.streams.drain(..) {
             unsafe { SDL_DestroyAudioStream(s); }
         }
+    }
+}
+
+fn elektra_loop_should_play(in_game: bool, held: bool, console_open: bool,
+                            finished: bool, noclip: bool, weapon: usize, ammo: i32) -> bool {
+    in_game && held && !console_open && !finished && !noclip && weapon == 7 && ammo > 0
+}
+
+#[test]
+fn elektra_loop_requires_active_firing_and_ammunition() {
+    let active = |in_game, held, console, finished, noclip, weapon, ammo| {
+        elektra_loop_should_play(in_game, held, console, finished, noclip, weapon, ammo)
+    };
+    assert!(active(true, true, false, false, false, 7, 1));
+    assert!(!active(false, true, false, false, false, 7, 1));
+    assert!(!active(true, false, false, false, false, 7, 1));
+    assert!(!active(true, true, true, false, false, 7, 1));
+    assert!(!active(true, true, false, true, false, 7, 1));
+    assert!(!active(true, true, false, false, true, 7, 1));
+    assert!(!active(true, true, false, false, false, 6, 1));
+    assert!(!active(true, true, false, false, false, 7, 0));
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), "weapon/elektra/elektra_fire_loop.wav").unwrap();
+        assert!(!wav.pcm.is_empty());
     }
 }
 
@@ -2846,6 +2915,7 @@ impl Sdl3Window {
 
     fn exit_to_menu(&mut self) {
         self.sfx.stop_door_loop();
+        self.sfx.stop_elektra_loop();
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
         self.game_session = None;
@@ -3889,7 +3959,7 @@ impl Sdl3Window {
                         7 => "weapon/elektra/elektra_fire_loop.wav",
                         _ => "weapon/supersonic/shot.wav",
                     };
-                    self.sfx.play(fire_sfx);
+                    if widx != 7 { self.sfx.play(fire_sfx); }
 
                     let pitch_rad = self.cam_pitch.to_radians();
                     let dir = [
@@ -4139,6 +4209,10 @@ impl Sdl3Window {
         let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
         self.last_frame_time = Instant::now();
         let time_sec = self.start_time.elapsed().as_secs_f32();
+        let elektra_firing = self.game_session.as_ref().is_some_and(|s| {
+            elektra_loop_should_play(self.active_map.is_some(), self.mouse_left_held,
+                self.console_open, s.match_result.is_some(), s.noclip, s.active_weapon, s.ammo[7])
+        });
         if let Some(map) = self.active_map.as_mut() { map.set_rotator_time(time_sec); }
         if !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some()) {
             self.update_player_movement(dt);
@@ -4165,6 +4239,7 @@ impl Sdl3Window {
             self.console_open = false;
             self.set_relative_mouse(false);
             self.sfx.stop_door_loop();
+            self.sfx.stop_elektra_loop();
             if result == MatchResult::Win {
                 if let Some(next) = self.sub_menu.missions.get(mission + 1) {
                     let key = mission_progress_key(next).to_vec();
@@ -4179,6 +4254,8 @@ impl Sdl3Window {
                 }
             }
         }
+        self.sfx.update_elektra_loop(elektra_firing && self.game_session.as_ref()
+            .is_some_and(|s| s.match_result.is_none() && s.active_weapon == 7));
 
         let w = self.width as f32;
         let h = self.height as f32;
