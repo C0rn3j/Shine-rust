@@ -3,6 +3,7 @@
 use std::io::{self, Read};
 
 pub mod player_state;
+pub mod object_state;
 
 const MAX_MESSAGE: usize = 0x2000;
 const MAX_ASSEMBLED: usize = 0x2000;
@@ -154,6 +155,12 @@ pub enum ServerEvent<'a> {
     ServerVariables(&'a [u8]),
     ModelName(&'a [u8]),
     SoundName(&'a [u8]),
+    Baseline(object_state::ObjectDelta),
+    ColorTable { index: u8, value: &'a [u8] },
+    PlayerName { index: u8, name: &'a [u8] },
+    PlayerTime { index: u8, time: f32 },
+    PlayerScore { client: i16, index: u8, score: i16, ping: f32 },
+    PlayerTeam { index: u8, team: u8, client: i16 },
     Pause(u8),
     Signon(u8),
 }
@@ -180,12 +187,13 @@ impl ServerMessageDecoder {
         }
         let mut bytes = payload.to_vec();
         let mut position = 0;
-        while position < bytes.len() {
-            let mut reader = BitReader::new(&bytes[position..]);
+        while position < bytes.len() * 8 {
+            let mut reader = BitReader { data: &bytes, bit: position };
             let opcode = reader.read_bits(8)? as u8;
             let mut completed = None;
             match opcode {
-                1 | 0x1b => {},
+                1 => {},
+                0x1b => reader.bit = reader.bit.div_ceil(8) * 8,
                 2 => emit(ServerEvent::Disconnect),
                 3 => emit(ServerEvent::ProtocolVersion(reader.read_bits(32)?)),
                 4 => {
@@ -195,13 +203,42 @@ impl ServerMessageDecoder {
                 }
                 5 => emit(ServerEvent::Command(reader.read_string()?)),
                 6 => emit(ServerEvent::Context(parse_game_context(&mut reader)?)),
+                7 => {
+                    let index = reader.read_bits(8)? as u8;
+                    emit(ServerEvent::ColorTable { index, value: reader.read_string()? });
+                }
+                8 => {
+                    let index = reader.read_bits(8)? as u8;
+                    emit(ServerEvent::PlayerName { index, name: reader.read_string()? });
+                }
+                9 => {
+                    let index = reader.read_bits(8)? as u8;
+                    emit(ServerEvent::PlayerTime { index, time: f32::from_bits(reader.read_bits(32)?) });
+                }
+                10 => {
+                    let client = reader.read_bits(16)? as u16 as i16;
+                    let index = reader.read_bits(8)? as u8;
+                    let score = reader.read_bits(16)? as u16 as i16;
+                    let ping = f32::from_bits(reader.read_bits(32)?);
+                    emit(ServerEvent::PlayerScore { client, index, score, ping });
+                }
                 0x0d => {
                     let flags = reader.read_bits(8)? as u8;
                     let name = reader.read_string()?;
                     let volume = if flags & 0x20 != 0 { reader.read_bits(8)? as u8 } else { 255 };
                     emit(ServerEvent::NamedSound { flags, name, volume });
                 }
+                0x0f => {
+                    let index = reader.read_bits(8)? as u8;
+                    let team = reader.read_bits(8)? as u8;
+                    let client = reader.read_bits(16)? as u16 as i16;
+                    emit(ServerEvent::PlayerTeam { index, team, client });
+                }
                 0x10 => emit(ServerEvent::ServerVariables(reader.read_string()?)),
+                0x11 => {
+                    let number = reader.read_bits(10)? as u16;
+                    emit(ServerEvent::Baseline(object_state::read_delta(&mut reader, number, None)?));
+                }
                 0x12 => emit(ServerEvent::Pause(reader.read_bits(8)? as u8)),
                 0x13 => emit(ServerEvent::Signon(reader.read_bits(8)? as u8)),
                 0x1c => emit(ServerEvent::ModelName(reader.read_string()?)),
@@ -211,6 +248,9 @@ impl ServerMessageDecoder {
                     if length < 0 {
                         return Err(io::Error::new(io::ErrorKind::InvalidData, "negative fragment length"));
                     }
+                    if reader.bit % 8 != 0 {
+                        return Err(io::Error::new(io::ErrorKind::Unsupported, "unaligned fragment"));
+                    }
                     let start = reader.bit / 8;
                     let end = start.checked_add(length as usize)
                         .filter(|&end| end <= reader.data.len())
@@ -219,9 +259,9 @@ impl ServerMessageDecoder {
                     reader.bit = end * 8;
                 }
                 _ => return Err(io::Error::new(io::ErrorKind::Unsupported,
-                    format!("unsupported server opcode 0x{opcode:02x} at byte {position}"))),
+                    format!("unsupported server opcode 0x{opcode:02x} at bit {position}"))),
             }
-            position += reader.bit.div_ceil(8);
+            position = reader.bit;
             if let Some(assembled) = completed {
                 if assembled.len() > MAX_MESSAGE.saturating_sub(bytes.len()) {
                     return Err(io::Error::new(io::ErrorKind::InvalidData, "expanded server message too large"));
@@ -417,6 +457,24 @@ mod tests {
     }
 
     #[test]
+    fn dispatcher_preserves_unaligned_baseline_commands() {
+        let mut bytes = vec![0u8; 4];
+        let mut bit = 0;
+        for (value, width) in [(0x11u32, 8), (17, 10), (1, 1), (0x1b, 8)] {
+            for i in 0..width {
+                bytes[bit / 8] |= (((value >> i) & 1) as u8) << (bit % 8);
+                bit += 1;
+            }
+        }
+        let mut count = 0;
+        ServerMessageDecoder::default().decode(&bytes, |event| {
+            assert_eq!(event, ServerEvent::Baseline(object_state::ObjectDelta::Removed { number: 17 }));
+            count += 1;
+        }).unwrap();
+        assert_eq!(count, 1);
+    }
+
+    #[test]
     fn dispatcher_reaches_supplied_demo_context_when_available() {
         let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
         let mut reader = DemoReader::new(std::io::BufReader::new(file)).unwrap();
@@ -434,6 +492,28 @@ mod tests {
             });
             result.unwrap();
         }
+    }
+
+    #[test]
+    fn dispatcher_reaches_supplied_demo_baseline_when_available() {
+        let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
+        let mut reader = DemoReader::new(std::io::BufReader::new(file)).unwrap();
+        let mut decoder = ServerMessageDecoder::default();
+        let mut found = false;
+        let mut baselines = Vec::new();
+        while !found {
+            let record = reader.next_record().unwrap().expect("missing object baseline");
+            let DemoRecord::Message(message) = record else { continue };
+            if message.len() <= 10 { continue }
+            let result = decoder.decode(&message[10..], |event| {
+                if let ServerEvent::Baseline(object_state::ObjectDelta::State(value)) = event {
+                    found = true;
+                    baselines.push(value.number);
+                }
+            });
+            if !found { result.unwrap(); }
+        }
+        assert!(baselines.contains(&17));
     }
 
     #[test]

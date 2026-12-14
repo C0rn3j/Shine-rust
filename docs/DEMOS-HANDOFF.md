@@ -85,12 +85,20 @@ meanings remain unverified. It rejects negative or impossible counts rather
 than reproducing original error behavior. The decoder does not precache assets
 and is not connected to the native frontend.
 
-`ServerMessageDecoder` now dispatches a limited byte-aligned command subset,
+`ServerMessageDecoder` now dispatches a limited command subset,
 including the named-sound, fragment, text, context, server-variable, and
 signon commands needed to parse the initial supplied recording's reassembled
   context packet. Final fragments are appended after remaining packet commands;
-a synthetic test verifies that ordering. Unsupported commands (including
-baselines and snapshots) return an error instead of being skipped. Events
+a synthetic test verifies that ordering. The dispatcher preserves bit position
+between commands and emits object baselines using `demo::object_state`, which
+models the 54-field table, predefined and explicit masks, and removal/inheritance.
+It retains resource indices, not original runtime handles. Synthetic tests cover
+both mask forms and unaligned command continuation. On the supplied demo it
+emits dozens of plausible baseline records (including object 17) but later
+reports unsupported opcode `0x70` at bit 7296 of that assembled message. This
+may indicate decoder desynchronization or a missing protocol rule; the emitted
+values and complete packet parsing are **not verified** against the original.
+Unsupported commands (including snapshots) return an error instead of being skipped. Events
 already emitted before an error are not rolled back; discard the decoder after
 an error. It does not interpret empty records, own a playback clock, or connect
   events to the frontend. The player-state helper is not yet wired into it.
