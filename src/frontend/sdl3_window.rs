@@ -2626,7 +2626,9 @@ fn advance_hyperblaster_release(fire: &mut Option<(usize, f32)>, release: &mut O
         *elapsed += dt;
         if *elapsed >= 30.0 * frame_time { *release = None; }
     }
-    if fire.is_some_and(|(weapon, _)| weapon == 6) && (active != 6 || !held || ammo <= 0) {
+    let _ = ammo;
+    if fire.is_some_and(|(weapon, elapsed)| weapon == 6 &&
+        (active != 6 || (!held && elapsed >= super::map_view::hyperblaster_startup_duration(frame_time)))) {
         *fire = None;
         if active == 6 {
             *release = Some(0.0);
@@ -2634,6 +2636,57 @@ fn advance_hyperblaster_release(fire: &mut Option<(usize, f32)>, release: &mut O
         }
     }
     false
+}
+
+#[derive(Debug, Default)]
+struct HyperblasterEvents {
+    loop_start: Option<f32>,
+    next_event: usize,
+}
+
+impl HyperblasterEvents {
+    // Completion installs a new action; its first-frame event is delivered by
+    // a later action update. Loop completion similarly re-enters at that update's
+    // time instead of carrying the previous loop's overshoot forward.
+    fn advance(&mut self, elapsed: f32, frame_time: f32) -> usize {
+        let frame_time = super::map_view::hyperblaster_startup_duration(frame_time) / 10.0;
+        if self.loop_start.is_none() {
+            if elapsed >= 10.0 * frame_time { self.loop_start = Some(elapsed); }
+            return 0;
+        }
+        let start = self.loop_start.unwrap();
+        let offsets = [0.0, 3.0, 6.0, 9.0, 12.0];
+        let mut shots = 0;
+        while self.next_event < offsets.len()
+            && elapsed >= start + offsets[self.next_event] * frame_time {
+            shots += 1;
+            self.next_event += 1;
+        }
+        if self.next_event == offsets.len() {
+            self.loop_start = Some(elapsed);
+            self.next_event = 0;
+        }
+        shots
+    }
+
+    fn pose_elapsed(&self, elapsed: f32, frame_time: f32) -> f32 {
+        self.loop_start.map_or(elapsed, |start|
+            super::map_view::hyperblaster_startup_duration(frame_time) + (elapsed - start).max(0.0))
+    }
+}
+
+#[test]
+fn hyperblaster_events_follow_descriptor_frames_and_loop_reentry() {
+    let mut events = HyperblasterEvents::default();
+    assert_eq!(events.advance(0.49, 0.05), 0);
+    assert_eq!(events.advance(0.50, 0.05), 0);
+    assert_eq!(events.advance(0.51, 0.05), 1);
+    assert_eq!(events.advance(0.64, 0.05), 0);
+    assert_eq!(events.advance(0.66, 0.05), 1);
+    assert_eq!(events.advance(1.11, 0.05), 3);
+    assert!((events.pose_elapsed(1.11, 0.05) - 0.5).abs() < 0.0001);
+    assert_eq!(events.advance(1.12, 0.05), 1);
+    assert_eq!(events.advance(1.12, 0.05), 0);
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -2650,10 +2703,10 @@ fn hyperblaster_fire_gate(current: Option<(usize, f32)>, frame_time: f32) -> Hyp
 
 #[test]
 fn hyperblaster_release_starts_once_finishes_and_is_cleared_on_switch() {
-    let mut fire = Some((6, 0.4));
+    let mut fire = Some((6, 0.6));
     let mut release = None;
     assert!(!advance_hyperblaster_release(&mut fire, &mut release, 6, true, 1, 0.1, 0.05));
-    assert_eq!((fire, release), (Some((6, 0.4)), None));
+    assert_eq!((fire, release), (Some((6, 0.6)), None));
     assert!(advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 0.1, 0.05));
     assert_eq!((fire, release), (None, Some(0.0)));
     assert!(!advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 0.1, 0.05));
@@ -2661,8 +2714,8 @@ fn hyperblaster_release_starts_once_finishes_and_is_cleared_on_switch() {
     advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 1.5, 0.05);
     assert_eq!(release, None);
     fire = Some((6, 0.4));
-    assert!(advance_hyperblaster_release(&mut fire, &mut release, 6, true, 0, 0.1, 0.05));
-    assert_eq!((fire, release), (None, Some(0.0)));
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 6, true, 0, 0.1, 0.05));
+    assert_eq!((fire, release), (Some((6, 0.4)), None));
     assert!(!advance_hyperblaster_release(&mut fire, &mut release, 2, false, 0, 0.1, 0.05));
     assert_eq!(release, None);
     if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
@@ -2682,6 +2735,8 @@ fn hyperblaster_firing_waits_for_startup_and_restarts_after_interruption() {
     assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Start);
     fire = start_weapon_fire_animation(fire, 6);
     assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Wait);
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 6, false, ammo, 0.01, frame_time));
+    assert_eq!(fire, Some((6, 0.0)));
     fire = Some((6, 0.499));
     assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Wait);
     assert_eq!(ammo, 3);
@@ -2822,6 +2877,7 @@ struct ActiveGameSession {
     elektra_release_elapsed: Option<f32>,
     machinegun_release_elapsed: Option<f32>,
     hyperblaster_release_elapsed: Option<f32>,
+    hyperblaster_events: Option<HyperblasterEvents>,
     muzzle_flash_timer: f32,
     projectiles: Vec<super::map_view::Projectile>,
     impacts: Vec<super::map_view::ImpactEffect>,
@@ -2876,6 +2932,7 @@ impl ActiveGameSession {
         self.elektra_release_elapsed = None;
         self.machinegun_release_elapsed = None;
         self.hyperblaster_release_elapsed = None;
+        self.hyperblaster_events = None;
         self.muzzle_flash_timer = 0.0;
     }
 }
@@ -3233,6 +3290,7 @@ impl Sdl3Window {
                     elektra_release_elapsed: None,
                     machinegun_release_elapsed: None,
                     hyperblaster_release_elapsed: None,
+                    hyperblaster_events: None,
                     muzzle_flash_timer: 0.0,
                     projectiles: Vec::new(),
                     impacts: Vec::new(),
@@ -3942,6 +4000,7 @@ impl Sdl3Window {
                 sess.elektra_release_elapsed = None;
                 sess.machinegun_release_elapsed = None;
                 sess.hyperblaster_release_elapsed = None;
+                sess.hyperblaster_events = None;
             }
             return;
         }
@@ -4213,6 +4272,9 @@ impl Sdl3Window {
                 sess.active_weapon, self.mouse_left_held, sess.ammo[6], dt, map.view_weapon_frame_time(6)) {
                 self.sfx.play("weapon/hyperblaster/stop.wav");
             }
+            if !sess.weapon_fire_animation.is_some_and(|(weapon, _)| weapon == 6) {
+                sess.hyperblaster_events = None;
+            }
             if let Some((weapon, elapsed)) = &mut sess.weapon_fire_animation {
                 let previous = *elapsed;
                 *elapsed += dt;
@@ -4240,19 +4302,26 @@ impl Sdl3Window {
                     == HyperblasterFireGate::Start
             {
                 sess.weapon_fire_animation = Some((6, 0.0));
+                sess.hyperblaster_events = Some(HyperblasterEvents::default());
                 sess.hyperblaster_release_elapsed = None;
                 self.sfx.play("weapon/hyperblaster/start_1.wav");
             }
-            if self.mouse_left_held && !self.console_open && sess.fire_cooldown <= 0.0 {
+            let hyperblaster_shots = if sess.active_weapon == 6 {
+                match (sess.weapon_fire_animation, &mut sess.hyperblaster_events) {
+                    (Some((6, elapsed)), Some(events)) => events.advance(elapsed, map.view_weapon_frame_time(6)),
+                    _ => 0,
+                }
+            } else { 0 };
+            let shot_attempts = if sess.active_weapon == 6 { hyperblaster_shots }
+                else if self.mouse_left_held && sess.fire_cooldown <= 0.0 { 1 } else { 0 };
+            for _ in 0..shot_attempts {
                 let widx = sess.active_weapon.min(super::map_view::WEAPONS.len() - 1);
                 let wdef = super::map_view::WEAPONS[widx];
-                let startup_complete = widx != 6 || hyperblaster_fire_gate(
-                    sess.weapon_fire_animation, map.view_weapon_frame_time(6)) == HyperblasterFireGate::Ready;
-                if startup_complete && (wdef.ammo_per_shot == 0 || sess.ammo[widx] >= wdef.ammo_per_shot) {
+                if wdef.ammo_per_shot == 0 || sess.ammo[widx] >= wdef.ammo_per_shot {
                     if wdef.ammo_per_shot > 0 {
                         sess.ammo[widx] -= wdef.ammo_per_shot;
                     }
-                    sess.fire_cooldown = wdef.fire_interval;
+                    if widx != 6 { sess.fire_cooldown = wdef.fire_interval; }
                     if widx == 2 && sess.ammo[widx] > 0 {
                         sess.fire_cooldown = sess.fire_cooldown.max(
                             super::map_view::shotgun_cycle_times(map.view_weapon_frame_time(2)).1);
@@ -4352,9 +4421,23 @@ impl Sdl3Window {
                         });
                     }
                 } else if wdef.ammo_per_shot > 0 && sess.ammo[widx] < wdef.ammo_per_shot {
-                    sess.fire_cooldown = 0.25;
-                    self.sfx.play("weapon/noammo.wav");
+                    if widx == 6 {
+                        sess.weapon_fire_animation = None;
+                        sess.hyperblaster_events = None;
+                        sess.hyperblaster_release_elapsed = Some(0.0);
+                        self.sfx.play("weapon/hyperblaster/stop.wav");
+                    } else {
+                        sess.fire_cooldown = 0.25;
+                        self.sfx.play("weapon/noammo.wav");
+                    }
+                    break;
                 }
+            }
+            if self.mouse_left_held && sess.active_weapon == 6 && sess.weapon_fire_animation.is_none()
+                && sess.ammo[6] < super::map_view::WEAPONS[6].ammo_per_shot && sess.fire_cooldown <= 0.0
+                && hyperblaster_shots == 0 {
+                sess.fire_cooldown = 0.25;
+                self.sfx.play("weapon/noammo.wav");
             }
 
             let mut next_projectiles = Vec::with_capacity(sess.projectiles.len());
@@ -4619,7 +4702,12 @@ impl Sdl3Window {
                 widx,
                 recoil,
                 self.game_session.as_ref().and_then(|s| s.weapon_fire_animation)
-                    .and_then(|(weapon, elapsed)| (weapon == widx).then_some(elapsed)),
+                    .and_then(|(weapon, elapsed)| (weapon == widx).then(|| {
+                        if weapon == 6 {
+                            self.game_session.as_ref().and_then(|s| s.hyperblaster_events.as_ref())
+                                .map_or(elapsed, |events| events.pose_elapsed(elapsed, map.view_weapon_frame_time(6)))
+                        } else { elapsed }
+                    })),
                 self.game_session.as_ref().and_then(|s| match widx {
                     1 => s.machinegun_release_elapsed,
                     6 => s.hyperblaster_release_elapsed,
