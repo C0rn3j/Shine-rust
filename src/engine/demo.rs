@@ -408,6 +408,63 @@ pub struct DemoSession<R> {
     finished: bool,
 }
 
+/// Approximate real-time playback driven by recorded snapshot timestamps.
+/// Other server events are currently discarded, except for map changes.
+pub struct DemoPlayer<R> {
+    session: DemoSession<R>,
+    queued: std::collections::VecDeque<PlaybackEvent>,
+    finished: bool,
+    clock: Option<f64>,
+}
+
+#[derive(Debug)]
+pub enum PlaybackEvent {
+    Map(String),
+    Snapshot(snapshot::Snapshot),
+}
+
+impl<R: Read> DemoPlayer<R> {
+    pub fn new(input: R) -> io::Result<Self> {
+        Ok(Self { session: DemoSession::new(input)?, queued: Default::default(), finished: false, clock: None })
+    }
+
+    /// Returns due events and whether the recording has ended. A bounded scan
+    /// prevents a recording with only empty polls from monopolizing a frame.
+    pub fn advance(&mut self, dt: f64) -> io::Result<(Vec<PlaybackEvent>, bool)> {
+        if let Some(clock) = &mut self.clock {
+            if dt.is_finite() && dt > 0.0 { *clock += dt; }
+        }
+        let mut output = Vec::new();
+        let mut polls = 0;
+        loop {
+            if let Some(PlaybackEvent::Snapshot(snapshot)) = self.queued.front() {
+                if !snapshot.server_time.is_finite() {
+                    return Err(io::Error::new(io::ErrorKind::InvalidData, "non-finite demo snapshot time"));
+                }
+                let clock = self.clock.get_or_insert(snapshot.server_time as f64);
+                if snapshot.server_time as f64 > *clock { break; }
+            }
+            if let Some(event) = self.queued.pop_front() {
+                output.push(event);
+                continue;
+            }
+            if self.finished || polls == 4096 { break; }
+            polls += 1;
+            let result = self.session.poll(|event| match event {
+                ServerEvent::Context(context) => {
+                    if let Some(map) = context.prefix.models.iter().find(|name| name.to_ascii_lowercase().ends_with(b".slv")) {
+                        self.queued.push_back(PlaybackEvent::Map(String::from_utf8_lossy(map).into_owned()));
+                    }
+                }
+                ServerEvent::Snapshot(snapshot) => self.queued.push_back(PlaybackEvent::Snapshot(snapshot)),
+                _ => {}
+            })?;
+            if result == DemoPoll::Finished { self.finished = true; }
+        }
+        Ok((output, self.finished && self.queued.is_empty()))
+    }
+}
+
 impl<R: Read> DemoSession<R> {
     pub fn new(input: R) -> io::Result<Self> {
         Ok(Self { reader: DemoReader::new(input)?, decoder: ServerMessageDecoder::default(), finished: false })
@@ -705,6 +762,47 @@ mod tests {
         }
         assert_eq!(polls, 27569);
         assert_eq!(snapshots, 27533);
+    }
+
+    #[test]
+    fn player_paces_supplied_snapshots_when_available() {
+        let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
+        let mut player = DemoPlayer::new(std::io::BufReader::new(file)).unwrap();
+        let (first, done) = player.advance(0.0).unwrap();
+        assert!(!done);
+        assert!(first.iter().any(|e| matches!(e, PlaybackEvent::Map(name) if name.eq_ignore_ascii_case("enter.slv"))));
+        let times: Vec<_> = first.iter().filter_map(|e| match e {
+            PlaybackEvent::Snapshot(s) => Some(s.server_time),
+            _ => None,
+        }).collect();
+        assert!(!times.is_empty());
+        let (later, _) = player.advance(1.0).unwrap();
+        let later_times: Vec<_> = later.iter().filter_map(|e| match e {
+            PlaybackEvent::Snapshot(s) => Some(s.server_time),
+            _ => None,
+        }).collect();
+        assert!(!later_times.is_empty());
+        assert!(later_times.iter().all(|time| *time <= times[0] + 1.001));
+    }
+
+    #[test]
+    fn player_holds_future_snapshots_until_their_recorded_time() {
+        let session = DemoSession::new(&[0xff, 0xff, 0xff, 0xff][..]).unwrap();
+        let snapshot = |time| snapshot::Snapshot {
+            sequence: 1, server_time: time, delta_base: None, flags: 0,
+            player: Default::default(), objects: Default::default(), areas: vec![],
+        };
+        let mut player = DemoPlayer {
+            session, queued: [PlaybackEvent::Snapshot(snapshot(10.0)), PlaybackEvent::Snapshot(snapshot(10.5))].into(),
+            finished: true, clock: None,
+        };
+        let (events, done) = player.advance(0.0).unwrap();
+        assert_eq!(events.len(), 1);
+        assert!(!done);
+        assert!(player.advance(0.25).unwrap().0.is_empty());
+        let (events, done) = player.advance(0.25).unwrap();
+        assert_eq!(events.len(), 1);
+        assert!(done);
     }
 
     #[test]

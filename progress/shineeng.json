@@ -327,7 +327,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/engine/demo/snapshot.rs::read"],
       "evidence": ["src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available", "docs/DEMOS-HANDOFF.md"],
-      "notes": "Partial bounded snapshots and 32-slot history; rejects missing bases, does not drive native frontend or emulate stale-object-ring behavior."
+      "notes": "Partial bounded snapshots and 32-slot history; the native frontend uses player pose for experimental camera playback, but does not render snapshot entities or emulate stale-object-ring behavior."
     },
     "0x1ebe0": {
       "implementation": "candidate",

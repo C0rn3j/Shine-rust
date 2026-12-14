@@ -2,9 +2,15 @@
 
 ## Status
 
-**Playback is not implemented.** The native game partially decodes the original
-client protocol but does not yet drive its renderer from network snapshots. The
-SDM reader and decoder in `src/engine/demo.rs` are not a player.
+**Experimental camera-only playback is implemented; full playback is not.**
+Place `.sdm` files in `Data/Demos` and click a filename in the Demos menu, or
+enter `playdemo <path>` in the native console. Escape returns to the menu.
+The map and camera follow decoded snapshots, paced by snapshot server time.
+This pacing and the raw camera conversion are approximations, not verified
+against the original. Recorded entities, events, HUD, weapon and audio are not
+replayed; the map's static previews may therefore be misleading. The frontend
+does not run local gameplay or AI during playback. Playback errors return to
+the menu. Only the first ten menu entries are currently accessible.
 
 Inspect an SDM without starting SDL or the game:
 
@@ -85,7 +91,7 @@ string, vector of three floats, and float. Their wire order follows static
 analysis of `ClientParseGameContextAndPrecache` (`1001d390`); the final fields'
 meanings remain unverified. It rejects negative or impossible counts rather
 than reproducing original error behavior. The decoder does not precache assets
-and is not connected to the native frontend.
+and does not precache recorded assets in the native frontend.
 
 `ServerMessageDecoder` now dispatches a limited command subset,
 including the named-sound, fragment, text, context, server-variable, and
@@ -111,11 +117,13 @@ separate object-ring expiration rules, or resolve asset indices. Unsupported
 commands return an error instead of being skipped. Positional sound and sound
 control messages are decoded but not played. Events
 already emitted before an error are not rolled back; discard the decoder after
-an error. It does not interpret empty records, own a playback clock, or connect
-events to the frontend. `DemoSession` streams batches bounded by empty records;
+an error. `DemoSession` streams batches bounded by empty records;
 it deliberately does not equate an empty record to a fixed time interval or
 pace playback. It treats the recorder's one-byte `02` stop record as termination
 as a native design choice, not verified original playback behavior.
+`DemoPlayer` uses a lookahead snapshot and a wall-clock accumulator; it does not
+assign a duration to empty records. This is a working approximation, not an
+original-client timing verification.
 
 The original player-field table names origin (indices 6–8), view angles
 (24–26), and viewheight (27); `PlayerState::pose` exposes these raw values.
@@ -131,9 +139,8 @@ prediction and smoothing, so this is not yet a final camera implementation.
    server time and malformed-input tests. Capture expected decoded states from
    the original in a disposable staged installation; compare multiple demos,
    not only this file.
-3. Build a native playback session that loads the recorded map and assets and
-   feeds reconstructed player camera, entity poses, events and audio into the
-   existing frontend without running local AI or accepting gameplay input.
+3. Extend the native playback session to load recorded assets and feed
+   entity poses, events and audio into the existing frontend.
    Handle EOF, errors, stop, and return to menu; verify playback rate and visual
    output against the original. Integrate `.sdm` discovery and selection in
    the demos menu (currently it scans `.dem`), only when playback is real.

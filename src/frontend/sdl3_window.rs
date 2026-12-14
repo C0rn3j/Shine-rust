@@ -953,7 +953,7 @@ fn scan_extension(dir: Option<PathBuf>, ext: &str) -> Vec<String> {
 
 fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
     let maps = scan_extension(find_data_subdir("Maps"), ".slv");
-    let demos = scan_extension(find_data_subdir("Demos"), ".dem");
+    let demos = scan_extension(find_data_subdir("Demos"), ".sdm");
     let bots_bytes = std::fs::read("bots.ini").ok();
     let (_, bots) = load_bot_definitions(bots_bytes.as_deref());
     let bot_names = bots
@@ -2811,6 +2811,7 @@ pub struct Sdl3Window {
     music: MenuMusicPlayer,
     sfx: SfxPlayer,
     active_map: Option<super::map_view::LoadedMap>,
+    demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
     game_session: Option<ActiveGameSession>,
     relative_mouse: bool,
     cam_pos: [f32; 3],
@@ -2960,6 +2961,7 @@ impl Sdl3Window {
                 music,
                 sfx: SfxPlayer::new(find_data_subdir("Sounds"), audio_settings.effective(audio_settings.effects)),
                 active_map: None,
+                demo_player: None,
                 game_session: None,
                 relative_mouse: false,
                 cam_pos: [0.0, 64.0, 0.0],
@@ -2998,6 +3000,7 @@ impl Sdl3Window {
         self.sfx.stop_elektra_loop();
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
+        self.demo_player = None;
         self.game_session = None;
         self.keys_held.clear();
         self.mouse_look_dragging = false;
@@ -3134,6 +3137,73 @@ impl Sdl3Window {
         }
     }
 
+    fn start_demo(&mut self, path: &Path) {
+        let result = std::fs::File::open(path)
+            .and_then(|file| crate::engine::demo::DemoPlayer::new(std::io::BufReader::new(file)));
+        match result {
+            Ok(player) => {
+                self.exit_to_menu();
+                self.demo_player = Some(player);
+                self.console_open = false;
+                self.push_console_line(format!("Playing demo: {}", path.display()));
+            }
+            Err(error) => {
+                let message = format!("Cannot play demo: {error}");
+                self.sub_menu.status_line = message.clone();
+                self.push_console_line(message);
+            }
+        }
+    }
+
+    fn update_demo(&mut self, dt: f32, engine_state: &mut EngineFrameState) {
+        use crate::engine::demo::PlaybackEvent;
+        let Some(player) = self.demo_player.as_mut() else { return };
+        let (events, finished) = match player.advance(dt as f64) {
+            Ok(result) => result,
+            Err(error) => {
+                self.exit_to_menu();
+                engine_state.server_active = false;
+                let message = format!("Demo playback failed: {error}");
+                self.sub_menu.status_line = message.clone();
+                self.push_console_line(message);
+                return;
+            }
+        };
+        for event in events {
+            match event {
+                PlaybackEvent::Map(name) => {
+                    // Recorded paths are never used as filesystem paths.
+                    let name = name.rsplit(['/', '\\']).next().unwrap_or("");
+                    self.load_map(name, None, engine_state);
+                    self.game_session = None;
+                    self.set_relative_mouse(false);
+                    engine_state.server_active = false;
+                    self.music.stop();
+                    // Asset loading time is not recorded playback time.
+                    self.last_frame_time = Instant::now();
+                    if self.active_map.is_none() {
+                        self.demo_player = None;
+                        return;
+                    }
+                }
+                PlaybackEvent::Snapshot(snapshot) => {
+                    let pose = snapshot.player.pose();
+                    if pose.origin.iter().chain(pose.view_angles.iter()).all(|v| v.is_finite()) {
+                        self.cam_pos = pose.origin;
+                        self.cam_pos[2] += pose.view_height as f32;
+                        self.cam_yaw = pose.view_angles[1] - 90.0;
+                        self.cam_pitch = pose.view_angles[0];
+                    }
+                }
+            }
+        }
+        if finished {
+            self.exit_to_menu();
+            engine_state.server_active = false;
+            self.sub_menu.status_line = "Demo finished".into();
+        }
+    }
+
     fn push_console_line(&mut self, line: String) {
         self.console_lines.push(line);
         if self.console_lines.len() > 64 {
@@ -3157,7 +3227,7 @@ impl Sdl3Window {
         if lower == "clear" {
             self.console_lines.clear();
         } else if lower == "help" {
-            self.push_console_line("Commands: help, clear, status, version, echo <t>, map <slv>, quit".to_string());
+            self.push_console_line("Commands: help, clear, status, version, echo <t>, map <slv>, playdemo <path>, quit".to_string());
         } else if lower == "version" {
             self.push_console_line("Hired Team OS v1.0g (ShineNative SDL3/OpenGL)".to_string());
         } else if lower == "status" {
@@ -3173,6 +3243,8 @@ impl Sdl3Window {
             loop_state.quit_requested = true;
         } else if let Some(rest) = cmd.strip_prefix("echo ") {
             self.push_console_line(rest.to_string());
+        } else if lower.starts_with("playdemo ") {
+            self.start_demo(Path::new(cmd[9..].trim()));
         } else if lower.starts_with("map ") {
             let map_name = cmd[4..].trim().to_string();
             if map_name.is_empty() {
@@ -3275,6 +3347,13 @@ impl Sdl3Window {
         let mut raw = RawSdlEvent { padding: [0; 128] };
         unsafe {
             while SDL_PollEvent(&mut raw) {
+                if self.demo_player.is_some() && matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP | SDL_EVENT_MOUSE_MOTION | SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP | SDL_EVENT_MOUSE_WHEEL) {
+                    if raw.r#type == SDL_EVENT_KEY_DOWN && raw.key.key == SDLK_ESCAPE {
+                        self.exit_to_menu();
+                        engine_state.server_active = false;
+                    }
+                    continue;
+                }
                 if self.game_session.as_ref().is_some_and(|s| s.match_result.is_some())
                     && matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP | SDL_EVENT_MOUSE_MOTION | SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP | SDL_EVENT_MOUSE_WHEEL)
                 {
@@ -3585,6 +3664,16 @@ impl Sdl3Window {
                     self.sub_menu.status_line = "Queued: listen 1 (Host)".to_string();
                 } else if vx >= px + 196.0 && vx <= px + 364.0 && vy >= py + 100.0 && vy <= py + 124.0 {
                     self.sub_menu.status_line = "LAN/Master browser ready".to_string();
+                }
+            }
+            3 => {
+                if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= py + 38.0 {
+                    let index = ((vy - py - 38.0) / 22.0) as usize;
+                    if index < 10 {
+                        if let (Some(dir), Some(name)) = (find_data_subdir("Demos"), self.sub_menu.demos.get(index)) {
+                            self.start_demo(&dir.join(name));
+                        }
+                    }
                 }
             }
             2 => {
@@ -4831,7 +4920,7 @@ impl Sdl3Window {
                         3 => {
                             // Demos ([DMWnd])
                             if self.sub_menu.demos.is_empty() {
-                                draw_bitmap_text_colored(font, b"No .dem files in Data/Demos", px + 14.0, py + 38.0, 1.0, 1.0, black);
+                                draw_bitmap_text_colored(font, b"No .sdm files in Data/Demos", px + 14.0, py + 38.0, 1.0, 1.0, black);
                             } else {
                                 for (i, d) in self.sub_menu.demos.iter().enumerate().take(10) {
                                     draw_bitmap_text_colored(font, d.as_bytes(), px + 14.0, py + 38.0 + i as f32 * 22.0, 1.0, 1.0, black);
@@ -5183,6 +5272,8 @@ pub fn run_native_sdl3_window(
         None,
         |st, eng| {
             window.poll_events(st, eng);
+            let dt = window.last_frame_time.elapsed().as_secs_f32();
+            window.update_demo(dt, eng);
             window.update_music();
             window.clear_and_swap();
         },
