@@ -99,17 +99,28 @@ both mask forms and unaligned command continuation. A prior unexpected `0x70`
 at bit 7296 was a padding byte: applying the original extra-byte alignment for
 opcode `0x1b` allows the packet to complete. A conditional test now decodes the
 first 100 supplied-demo snapshots, starting with sequence numbers 0, 0, 1, 2.
-This tests parsing progress, not correctness against the original.
+Another conditional test streams the entire supplied file through the current
+decoder, yielding 27,533 snapshot events and 27,569 empty-record poll
+boundaries. This tests parsing progress, not correctness against the original.
 
 The snapshot decoder stores baseline objects and a 32-slot snapshot history,
 applies player and object deltas, and reads up to 63 area bytes. It rejects
 missing history rather than continuing against a stale slot as the original
 appears to do. It does not derive the original area-change flag, reproduce the
 separate object-ring expiration rules, or resolve asset indices. Unsupported
-commands return an error instead of being skipped. Events
+commands return an error instead of being skipped. Positional sound and sound
+control messages are decoded but not played. Events
 already emitted before an error are not rolled back; discard the decoder after
 an error. It does not interpret empty records, own a playback clock, or connect
-events to the frontend.
+events to the frontend. `DemoSession` streams batches bounded by empty records;
+it deliberately does not equate an empty record to a fixed time interval or
+pace playback. It treats the recorder's one-byte `02` stop record as termination
+as a native design choice, not verified original playback behavior.
+
+The original player-field table names origin (indices 6–8), view angles
+(24–26), and viewheight (27); `PlayerState::pose` exposes these raw values.
+`ClientBuildCameraView` (`10015ae0`) applies further first/third-person offsets,
+prediction and smoothing, so this is not yet a final camera implementation.
 
 ## Next steps
 

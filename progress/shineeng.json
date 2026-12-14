@@ -10,6 +10,22 @@
       "evidence": ["src/engine/demo.rs::bit_reader_crosses_bytes_and_aligns_strings", "docs/DEMOS-HANDOFF.md"],
       "notes": "Bounded unsigned LSB-first reads only; intentionally does not emulate negative bit count or original out-of-bounds behavior."
     },
+    "0x1570": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo.rs::read_sound_vector"],
+      "evidence": ["src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Bounded fixed24 sound vector reads; not compared with original runtime."
+    },
+    "0x15b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo.rs::read_sound_vector"],
+      "evidence": ["src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Bounded signed16/64 sound vector reads; not compared with original runtime."
+    },
     "0x1600": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -281,6 +297,14 @@
       "evidence": ["src/engine/demo.rs::dispatcher_reaches_supplied_demo_baseline_when_available", "docs/DEMOS-HANDOFF.md"],
       "notes": "Decodes and stores baseline deltas for snapshot reconstruction; does not drive playback or provide runtime-oracle verification."
     },
+    "0x1e1e0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo.rs::decode"],
+      "evidence": ["src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Parses positional sound event fields, without resolving assets or dispatching audio."
+    },
     "0x1e380": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -304,6 +328,14 @@
       "rust": ["src/engine/demo/snapshot.rs::read"],
       "evidence": ["src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available", "docs/DEMOS-HANDOFF.md"],
       "notes": "Partial bounded snapshots and 32-slot history; rejects missing bases, does not drive native frontend or emulate stale-object-ring behavior."
+    },
+    "0x1ebe0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo.rs::decode"],
+      "evidence": ["src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Parses sound control wire data; control action and native audio integration remain unresolved."
     },
     "0x1edd0": {
       "implementation": "guard_only",

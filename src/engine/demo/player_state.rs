@@ -41,6 +41,25 @@ impl Default for PlayerState {
     }
 }
 
+/// Direct wire-state pose, before interpolation, camera shake, or view offsets.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlayerPose {
+    pub origin: [f32; 3],
+    pub view_angles: [f32; 3],
+    /// Preserves the DLL reader's non-sign-extended 8-bit result.
+    pub view_height: i32,
+}
+
+impl PlayerState {
+    pub fn pose(&self) -> PlayerPose {
+        PlayerPose {
+            origin: std::array::from_fn(|i| f32::from_bits(self.fields[6 + i])),
+            view_angles: std::array::from_fn(|i| f32::from_bits(self.fields[24 + i])),
+            view_height: self.fields[27] as i32,
+        }
+    }
+}
+
 /// Read a delta against `base`, or against the all-zero initial state.
 /// A failed read does not modify the supplied base.
 pub fn read_delta(reader: &mut BitReader<'_>, base: Option<&PlayerState>) -> io::Result<PlayerState> {
@@ -128,5 +147,18 @@ mod tests {
         assert_eq!(state.ammo[15], 23);
         assert_eq!(state.powerups[1], -12.0);
         assert!(read_delta(&mut BitReader::new(&writer.bytes[..writer.bytes.len() - 1]), None).is_err());
+    }
+
+    #[test]
+    fn exposes_pose_from_named_field_table_positions() {
+        let mut state = PlayerState::default();
+        for (i, value) in [10.0f32, 20.0, 30.0].into_iter().enumerate() {
+            state.fields[6 + i] = value.to_bits();
+            state.fields[24 + i] = (value * 2.0).to_bits();
+        }
+        state.fields[27] = 24;
+        assert_eq!(state.pose(), PlayerPose {
+            origin: [10.0, 20.0, 30.0], view_angles: [20.0, 40.0, 60.0], view_height: 24,
+        });
     }
 }

@@ -154,6 +154,8 @@ pub enum ServerEvent<'a> {
     Command(&'a [u8]),
     Context(GameContext<'a>),
     NamedSound { flags: u8, name: &'a [u8], volume: u8 },
+    PositionalSound(PositionalSound),
+    SoundControl { flags: u8, object: Option<i16>, parameter: Option<u8> },
     ServerVariables(&'a [u8]),
     ModelName(&'a [u8]),
     SoundName(&'a [u8]),
@@ -167,6 +169,33 @@ pub enum ServerEvent<'a> {
     MissionResult { text: &'a [u8], result: i16 },
     Pause(u8),
     Signon(u8),
+}
+
+#[derive(Debug, PartialEq)]
+pub struct PositionalSound {
+    pub flags: u8,
+    pub sound_index: i16,
+    pub object: Option<i16>,
+    /// Vector meanings and additional parameter names remain unverified.
+    pub vector_a: Option<[f32; 3]>,
+    pub vector_b: Option<[f32; 3]>,
+    pub vector_c: Option<[f32; 3]>,
+    pub parameter_08: Option<u8>,
+    pub parameter_20: Option<u8>,
+    pub parameter_40: Option<u8>,
+}
+
+fn read_sound_vector(reader: &mut BitReader<'_>, fixed24: bool) -> io::Result<[f32; 3]> {
+    let mut vector = [0.0; 3];
+    for value in &mut vector {
+        let integer = reader.read_bits(16)? as u16 as i16;
+        *value = if fixed24 {
+            integer as f32 + reader.read_bits(8)? as f32 / 256.0
+        } else {
+            integer as f32 / 64.0
+        };
+    }
+    Ok(vector)
 }
 
 /// Incremental decoder for the byte-aligned subset of server commands.
@@ -234,6 +263,27 @@ impl ServerMessageDecoder {
                     let score = reader.read_bits(16)? as u16 as i16;
                     let ping = f32::from_bits(reader.read_bits(32)?);
                     emit(ServerEvent::PlayerScore { client, index, score, ping });
+                }
+                0x0b => {
+                    let flags = reader.read_bits(8)? as u8;
+                    let sound_index = reader.read_bits(16)? as u16 as i16;
+                    let object = if flags & 0x80 != 0 { Some(reader.read_bits(16)? as u16 as i16) } else { None };
+                    let vector_a = if flags & 1 != 0 { Some(read_sound_vector(&mut reader, true)?) } else { None };
+                    let vector_b = if flags & 2 != 0 { Some(read_sound_vector(&mut reader, true)?) } else { None };
+                    let vector_c = if flags & 4 != 0 { Some(read_sound_vector(&mut reader, false)?) } else { None };
+                    let parameter_08 = if flags & 8 != 0 { Some(reader.read_bits(8)? as u8) } else { None };
+                    let parameter_20 = if flags & 0x20 != 0 { Some(reader.read_bits(8)? as u8) } else { None };
+                    let parameter_40 = if flags & 0x40 != 0 { Some(reader.read_bits(8)? as u8) } else { None };
+                    emit(ServerEvent::PositionalSound(PositionalSound {
+                        flags, sound_index, object, vector_a, vector_b, vector_c,
+                        parameter_08, parameter_20, parameter_40,
+                    }));
+                }
+                0x0c => {
+                    let flags = reader.read_bits(8)? as u8;
+                    let object = if flags & 0x80 != 0 { Some(reader.read_bits(16)? as u16 as i16) } else { None };
+                    let parameter = if flags & 0x40 != 0 { Some(reader.read_bits(8)? as u8) } else { None };
+                    emit(ServerEvent::SoundControl { flags, object, parameter });
                 }
                 0x0d => {
                     let flags = reader.read_bits(8)? as u8;
@@ -343,6 +393,55 @@ impl<R: Read> DemoReader<R> {
         let mut message = vec![0; length];
         self.input.read_exact(&mut message)?;
         Ok(Some(DemoRecord::Message(message)))
+    }
+}
+
+/// One receive-poll batch ended by an empty record, or playback termination.
+#[derive(Debug, PartialEq, Eq)]
+pub enum DemoPoll { FrameBoundary, Finished }
+
+/// Streaming demo session. Empty records delimit receive-poll batches, not
+/// fixed-duration frames. The caller supplies real-time pacing and rendering.
+pub struct DemoSession<R> {
+    reader: DemoReader<R>,
+    decoder: ServerMessageDecoder,
+    finished: bool,
+}
+
+impl<R: Read> DemoSession<R> {
+    pub fn new(input: R) -> io::Result<Self> {
+        Ok(Self { reader: DemoReader::new(input)?, decoder: ServerMessageDecoder::default(), finished: false })
+    }
+
+    /// Deliver commands until an empty record or the end of the recording.
+    /// An error permanently stops this session: previously delivered events
+    /// cannot safely be replayed and decoder state may already have changed.
+    pub fn poll(&mut self, mut emit: impl for<'a> FnMut(ServerEvent<'a>)) -> io::Result<DemoPoll> {
+        if self.finished { return Ok(DemoPoll::Finished); }
+        let result = self.poll_inner(&mut emit);
+        if !matches!(result, Ok(DemoPoll::FrameBoundary)) { self.finished = true; }
+        result
+    }
+
+    fn poll_inner(&mut self, emit: &mut impl for<'a> FnMut(ServerEvent<'a>)) -> io::Result<DemoPoll> {
+        // Avoid unbounded work for files containing no empty records.
+        for _ in 0..4096 {
+            match self.reader.next_record()? {
+                None => return Ok(DemoPoll::Finished),
+                Some(DemoRecord::Empty) => return Ok(DemoPoll::FrameBoundary),
+                Some(DemoRecord::Message(message)) if message == [2] => {
+                    // This is the recorder's explicit stop record, not a
+                    // normal transport packet; original playback is unverified.
+                    emit(ServerEvent::Disconnect);
+                    return Ok(DemoPoll::Finished);
+                }
+                Some(DemoRecord::Message(message)) if message.len() < 10 => {
+                    return Err(io::Error::new(io::ErrorKind::InvalidData, "short demo transport message"));
+                }
+                Some(DemoRecord::Message(message)) => self.decoder.decode(&message[10..], &mut *emit)?,
+            }
+        }
+        Err(io::Error::new(io::ErrorKind::InvalidData, "too many messages without a poll boundary"))
     }
 }
 
@@ -484,6 +583,37 @@ mod tests {
     }
 
     #[test]
+    fn dispatcher_reads_positional_sound_and_control_fields() {
+        let payload = [
+            0x0b, 0xef, 0xfe, 0xff, 5, 0,
+            0xff, 0xff, 128, 2, 0, 0, 3, 0, 64,
+            4, 0, 0, 5, 0, 0, 6, 0, 0,
+            64, 0, 128, 0, 0xc0, 0xff,
+            7, 8, 9,
+            0x0c, 0xc0, 0xfd, 0xff, 11,
+        ];
+        let mut count = 0;
+        ServerMessageDecoder::default().decode(&payload, |event| {
+            match event {
+                ServerEvent::PositionalSound(sound) => {
+                    assert_eq!(sound.sound_index, -2);
+                    assert_eq!(sound.object, Some(5));
+                    assert_eq!(sound.vector_a, Some([-0.5, 2.0, 3.25]));
+                    assert_eq!(sound.vector_b, Some([4.0, 5.0, 6.0]));
+                    assert_eq!(sound.vector_c, Some([1.0, 2.0, -1.0]));
+                    assert_eq!((sound.parameter_08, sound.parameter_20, sound.parameter_40), (Some(7), Some(8), Some(9)));
+                }
+                ServerEvent::SoundControl { flags, object, parameter } => {
+                    assert_eq!((flags, object, parameter), (0xc0, Some(-3), Some(11)));
+                }
+                _ => panic!("unexpected event"),
+            }
+            count += 1;
+        }).unwrap();
+        assert_eq!(count, 2);
+    }
+
+    #[test]
     fn dispatcher_preserves_unaligned_baseline_commands() {
         let mut bytes = vec![0u8; 5];
         let mut bit = 0;
@@ -558,6 +688,43 @@ mod tests {
             }).unwrap();
         }
         assert_eq!(&sequences[..4], &[0, 0, 1, 2]);
+    }
+
+    #[test]
+    fn scan_supplied_demo_protocol() {
+        let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
+        let mut session = DemoSession::new(std::io::BufReader::new(file)).unwrap();
+        let mut polls = 0;
+        let mut snapshots = 0;
+        loop {
+            let result = session.poll(|event| {
+                if matches!(event, ServerEvent::Snapshot(_)) { snapshots += 1; }
+            }).unwrap();
+            if result == DemoPoll::Finished { break; }
+            polls += 1;
+        }
+        assert_eq!(polls, 27569);
+        assert_eq!(snapshots, 27533);
+    }
+
+    #[test]
+    fn session_preserves_poll_boundaries_and_stops_on_bad_input() {
+        let mut bytes = vec![0xff; 4];
+        bytes.extend_from_slice(&11u32.to_le_bytes());
+        bytes.extend_from_slice(&[0; 10]);
+        bytes.push(1);
+        bytes.extend_from_slice(&0u32.to_le_bytes());
+        bytes.extend_from_slice(&1u32.to_le_bytes());
+        bytes.push(2);
+        let mut session = DemoSession::new(&bytes[..]).unwrap();
+        assert_eq!(session.poll(|_| panic!("unexpected event")).unwrap(), DemoPoll::FrameBoundary);
+        let mut stopped = false;
+        assert_eq!(session.poll(|event| stopped = matches!(event, ServerEvent::Disconnect)).unwrap(), DemoPoll::Finished);
+        assert!(stopped);
+        assert_eq!(session.poll(|_| panic!("already finished")).unwrap(), DemoPoll::Finished);
+        let mut invalid = DemoSession::new(&[0,0,0,0,2,0,0,0,1,2][..]).unwrap();
+        assert!(invalid.poll(|_| {}).is_err());
+        assert_eq!(invalid.poll(|_| {}).unwrap(), DemoPoll::Finished);
     }
 
     #[test]
