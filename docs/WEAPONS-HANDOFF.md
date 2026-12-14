@@ -54,7 +54,7 @@ only one shot is emitted per update and cooldown overshoot is discarded.
 | Weapon | Native interval | Standing frame | Firing frames | Static basis / caveat |
 |---|---:|---:|---:|---|
 | Pistol | 0.330 | 50 | 50–60 | Fire event frame 51; completion restores standing. |
-| MachineGun | 0.1485 | 20 | 20–23 | Held-fire loop 31–45 has shot events 31, 34, 37, 40, 43; a callback conditionally multiplies an action timing field by 1.5. Startup and loop are not modeled. |
+| MachineGun | 0.1485 | 20 | 20–23 startup, 31–45 loop | Native approximates both poses and the loop timing multiplier independently of shots. Original events include 21, 31, 34, 37, 40, 43; the 24–30 release and exact event timing remain unmodeled. |
 | Shotgun | 0.495 minimum | 150 | 20–35 | With remaining ammunition, native waits for its additional pump cycle before firing again. |
 | Grenade Launcher | 0.891 minimum | 100 | 20–30 | Native follows with frames 70–87, and plays reload sound only if ammo remains; timing is approximate. |
 | Rifle | 2.2968 | 60 | 20–25 | Native approximates post-fire 59–61 using default `w_rifle_delay` 2.12; timing and sound remain unverified. |

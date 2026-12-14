@@ -1004,6 +1004,21 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
                 let current = frame.floor() as u16;
                 return Some((current, current + 1, frame - current as f32));
             }
+            if weapon == 1 {
+                // The startup descriptor dispatches the held loop, whose
+                // timing field is multiplied by 1.5 when dispatch succeeds.
+                // Scheduling, inclusive wrap and transitions are approximate.
+                let startup = 3.0 * frame_time;
+                if elapsed < startup {
+                    let frame = 20.0 + elapsed / frame_time;
+                    let current = frame.floor() as u16;
+                    return Some((current, current + 1, frame - current as f32));
+                }
+                let position = ((elapsed - startup) / (frame_time * 1.5)).rem_euclid(15.0);
+                let current = 31 + position.floor() as u16;
+                let next = if current == 45 { 31 } else { current + 1 };
+                return Some((current, next, position.fract()));
+            }
             if weapon == 6 {
                 // Approximate the 34..46 held-fire descriptor as an inclusive
                 // loop. Shot timing and wrap behavior are not yet verified.
@@ -1046,6 +1061,21 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
         }
     }
     Some((idle, idle, 0.0))
+}
+
+#[test]
+fn machinegun_view_animation_starts_then_loops() {
+    let frame_time = 0.1;
+    assert_eq!(view_weapon_frame(1, None, frame_time, false), Some((20, 20, 0.0)));
+    assert_eq!(view_weapon_frame(1, Some(0.0), frame_time, false), Some((20, 21, 0.0)));
+    let (frame, next, _) = view_weapon_frame(1, Some(0.31), frame_time, false).unwrap();
+    assert_eq!((frame, next), (31, 32));
+    let (frame, next, fraction) = view_weapon_frame(1, Some(2.475), frame_time, false).unwrap();
+    assert_eq!((frame, next), (45, 31));
+    assert!((fraction - 0.5).abs() < 0.0001);
+    let (frame, next, fraction) = view_weapon_frame(1, Some(2.775), frame_time, false).unwrap();
+    assert_eq!((frame, next), (32, 33));
+    assert!((fraction - 0.5).abs() < 0.0001);
 }
 
 #[test]
