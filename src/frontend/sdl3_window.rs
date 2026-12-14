@@ -2516,6 +2516,22 @@ fn elektra_loop_should_play(in_game: bool, held: bool, console_open: bool,
     in_game && held && !console_open && !finished && !noclip && weapon == 7 && ammo > 0
 }
 
+fn start_weapon_fire_animation(current: Option<(usize, f32)>, weapon: usize) -> Option<(usize, f32)> {
+    if weapon == 7 && current.is_some_and(|(active, _)| active == 7) {
+        current
+    } else {
+        Some((weapon, 0.0))
+    }
+}
+
+#[test]
+fn elektra_ticks_preserve_animation_clock_but_new_firing_restarts() {
+    assert_eq!(start_weapon_fire_animation(None, 7), Some((7, 0.0)));
+    assert_eq!(start_weapon_fire_animation(Some((7, 0.4)), 7), Some((7, 0.4)));
+    assert_eq!(start_weapon_fire_animation(Some((6, 0.4)), 7), Some((7, 0.0)));
+    assert_eq!(start_weapon_fire_animation(Some((6, 0.4)), 6), Some((6, 0.0)));
+}
+
 #[test]
 fn elektra_loop_requires_active_firing_and_ammunition() {
     let active = |in_game, held, console, finished, noclip, weapon, ammo| {
@@ -3641,6 +3657,11 @@ impl Sdl3Window {
     fn update_player_movement(&mut self, dt: f32) {
         if self.active_map.is_none() || self.console_open {
             self.sfx.stop_door_loop();
+            if let Some(sess) = &mut self.game_session {
+                if sess.weapon_fire_animation.is_some_and(|(weapon, _)| weapon == 7) {
+                    sess.weapon_fire_animation = None;
+                }
+            }
             return;
         }
         let turn_speed = 90.0f32 * dt;
@@ -3903,6 +3924,11 @@ impl Sdl3Window {
             let alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
             sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
+            if sess.weapon_fire_animation.is_some_and(|(weapon, _)| weapon == 7)
+                && (!self.mouse_left_held || sess.active_weapon != 7 || sess.ammo[7] <= 0)
+            {
+                sess.weapon_fire_animation = None;
+            }
             if let Some((weapon, elapsed)) = &mut sess.weapon_fire_animation {
                 let previous = *elapsed;
                 *elapsed += dt;
@@ -3945,7 +3971,7 @@ impl Sdl3Window {
                             super::map_view::rifle_cycle_times(map.view_weapon_frame_time(4)).2);
                     }
                     sess.recoil_kick = 1.0;
-                    sess.weapon_fire_animation = Some((widx, 0.0));
+                    sess.weapon_fire_animation = start_weapon_fire_animation(sess.weapon_fire_animation, widx);
                     sess.muzzle_flash_timer = 0.06;
 
                     let fire_sfx = match widx {

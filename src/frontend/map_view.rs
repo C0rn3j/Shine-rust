@@ -1004,6 +1004,20 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
                 let current = frame.floor() as u16;
                 return Some((current, current + 1, frame - current as f32));
             }
+            if weapon == 7 {
+                // Descriptor 20..30 enters the 30..50 looping descriptor.
+                // Wrap interpolation and wall-clock timing are approximations.
+                let position = elapsed / frame_time;
+                if position < 10.0 {
+                    let frame = 20.0 + position;
+                    let current = frame.floor() as u16;
+                    return Some((current, current + 1, frame - current as f32));
+                }
+                let loop_pos = (position - 10.0).rem_euclid(21.0);
+                let current = 30 + loop_pos.floor() as u16;
+                let next = if current == 50 { 30 } else { current + 1 };
+                return Some((current, next, loop_pos.fract()));
+            }
             // Shots restart this clock. Fit tracks that are longer than the
             // native shot interval into that interval so automatic weapons can
             // progress through the whole track instead of freezing near its
@@ -1024,6 +1038,21 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
         }
     }
     Some((idle, idle, 0.0))
+}
+
+#[cfg(test)]
+#[test]
+fn elektra_view_animation_starts_then_loops_without_resetting() {
+    let frame_time = 0.05;
+    assert_eq!(view_weapon_frame(7, None, frame_time, false), Some((101, 101, 0.0)));
+    assert_eq!(view_weapon_frame(7, Some(0.0), frame_time, false), Some((20, 21, 0.0)));
+    assert_eq!(view_weapon_frame(7, Some(0.5), frame_time, false), Some((30, 31, 0.0)));
+    let (frame, next, fraction) = view_weapon_frame(7, Some(1.525), frame_time, false).unwrap();
+    assert_eq!((frame, next), (50, 30));
+    assert!((fraction - 0.5).abs() < 0.0001);
+    let (frame, next, fraction) = view_weapon_frame(7, Some(1.6), frame_time, false).unwrap();
+    assert_eq!((frame, next), (31, 32));
+    assert!(fraction.abs() < 0.0001);
 }
 
 #[cfg(test)]
