@@ -2636,8 +2636,16 @@ fn advance_hyperblaster_release(fire: &mut Option<(usize, f32)>, release: &mut O
     false
 }
 
-fn hyperblaster_starting(current: Option<(usize, f32)>, weapon: usize) -> bool {
-    weapon == 6 && !current.is_some_and(|(active, _)| active == 6)
+#[derive(Debug, PartialEq, Eq)]
+enum HyperblasterFireGate { Start, Wait, Ready }
+
+fn hyperblaster_fire_gate(current: Option<(usize, f32)>, frame_time: f32) -> HyperblasterFireGate {
+    match current {
+        Some((6, elapsed)) if elapsed >= super::map_view::hyperblaster_startup_duration(frame_time) =>
+            HyperblasterFireGate::Ready,
+        Some((6, _)) => HyperblasterFireGate::Wait,
+        _ => HyperblasterFireGate::Start,
+    }
 }
 
 #[test]
@@ -2657,16 +2665,40 @@ fn hyperblaster_release_starts_once_finishes_and_is_cleared_on_switch() {
     assert_eq!((fire, release), (None, Some(0.0)));
     assert!(!advance_hyperblaster_release(&mut fire, &mut release, 2, false, 0, 0.1, 0.05));
     assert_eq!(release, None);
-    assert!(hyperblaster_starting(None, 6));
-    assert!(hyperblaster_starting(Some((1, 0.4)), 6));
-    assert!(!hyperblaster_starting(Some((6, 0.4)), 6));
-    assert!(!hyperblaster_starting(None, 1));
     if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
         let sounds = Path::new(&data).join("Sounds");
         for path in ["weapon/hyperblaster/start_1.wav", "weapon/hyperblaster/stop.wav"] {
             assert!(!SfxPlayer::load_wav(&sounds, path).unwrap().pcm.is_empty(), "{path}");
         }
     }
+}
+
+#[test]
+fn hyperblaster_firing_waits_for_startup_and_restarts_after_interruption() {
+    let frame_time = 0.05;
+    let mut fire = None;
+    let mut release = None;
+    let mut ammo = 3;
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Start);
+    fire = start_weapon_fire_animation(fire, 6);
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Wait);
+    fire = Some((6, 0.499));
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Wait);
+    assert_eq!(ammo, 3);
+    fire = Some((6, 0.5));
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Ready);
+    ammo -= 1;
+    assert_eq!(ammo, 2);
+    assert_eq!(hyperblaster_fire_gate(Some((6, 0.75)), frame_time), HyperblasterFireGate::Ready);
+    assert!(advance_hyperblaster_release(&mut fire, &mut release, 6, false, ammo, 0.01, frame_time));
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Start);
+    fire = start_weapon_fire_animation(fire, 6);
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Wait);
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 2, true, ammo, 0.01, frame_time));
+    assert_eq!(fire, None);
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Start);
+    assert_eq!(hyperblaster_fire_gate(Some((6, 0.329)), f32::NAN), HyperblasterFireGate::Wait);
+    assert_eq!(hyperblaster_fire_gate(Some((6, 0.34)), f32::NAN), HyperblasterFireGate::Ready);
 }
 
 #[test]
@@ -4202,10 +4234,21 @@ impl Sdl3Window {
                 sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
             ];
+            if self.mouse_left_held && sess.active_weapon == 6 && sess.fire_cooldown <= 0.0
+                && sess.ammo[6] >= super::map_view::WEAPONS[6].ammo_per_shot
+                && hyperblaster_fire_gate(sess.weapon_fire_animation, map.view_weapon_frame_time(6))
+                    == HyperblasterFireGate::Start
+            {
+                sess.weapon_fire_animation = Some((6, 0.0));
+                sess.hyperblaster_release_elapsed = None;
+                self.sfx.play("weapon/hyperblaster/start_1.wav");
+            }
             if self.mouse_left_held && !self.console_open && sess.fire_cooldown <= 0.0 {
                 let widx = sess.active_weapon.min(super::map_view::WEAPONS.len() - 1);
                 let wdef = super::map_view::WEAPONS[widx];
-                if wdef.ammo_per_shot == 0 || sess.ammo[widx] >= wdef.ammo_per_shot {
+                let startup_complete = widx != 6 || hyperblaster_fire_gate(
+                    sess.weapon_fire_animation, map.view_weapon_frame_time(6)) == HyperblasterFireGate::Ready;
+                if startup_complete && (wdef.ammo_per_shot == 0 || sess.ammo[widx] >= wdef.ammo_per_shot) {
                     if wdef.ammo_per_shot > 0 {
                         sess.ammo[widx] -= wdef.ammo_per_shot;
                     }
@@ -4223,9 +4266,6 @@ impl Sdl3Window {
                             super::map_view::rifle_cycle_times(map.view_weapon_frame_time(4)).2);
                     }
                     sess.recoil_kick = 1.0;
-                    if hyperblaster_starting(sess.weapon_fire_animation, widx) {
-                        self.sfx.play("weapon/hyperblaster/start_1.wav");
-                    }
                     sess.weapon_fire_animation = start_weapon_fire_animation(sess.weapon_fire_animation, widx);
                     if widx == 7 { sess.elektra_release_elapsed = None; }
                     if widx == 1 { sess.machinegun_release_elapsed = None; }
@@ -4311,7 +4351,7 @@ impl Sdl3Window {
                             blood,
                         });
                     }
-                } else {
+                } else if wdef.ammo_per_shot > 0 && sess.ammo[widx] < wdef.ammo_per_shot {
                     sess.fire_cooldown = 0.25;
                     self.sfx.play("weapon/noammo.wav");
                 }

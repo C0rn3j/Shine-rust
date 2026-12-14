@@ -126,6 +126,10 @@ play it speculatively.
    trigger release or empty ammo; a new shot interrupts it. The original
    dispatches that action when a fire flag clears in state 2. Rapid taps,
    empty-ammo behavior and release interruption still require runtime comparison.
+   HyperBlaster starts its 23–33 opening action before firing; the first native
+   shot waits for its nominal ten-frame duration, without consuming ammunition
+   during startup. Release or switching cancels the pending shot. Subsequent
+   shots still use the estimated cooldown, not the original frame events.
    HyperBlaster similarly approximates its 170–200 stop action on release or
    empty ammo, interruptible by a new shot. Native plays `start_1.wav` and
    `stop.wav` once at those approximate transitions, following static original

@@ -948,6 +948,11 @@ pub(crate) fn grenade_cycle_times(frame_time: f32) -> (f32, f32) {
     (10.0 * frame_time, 27.0 * frame_time)
 }
 
+pub(crate) fn hyperblaster_startup_duration(frame_time: f32) -> f32 {
+    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    10.0 * frame_time
+}
+
 // Approximate the original 59..61 post-fire action: the callback scales the
 // frame duration after dispatch, leaving the first scheduled frame unchanged.
 pub(crate) fn rifle_cycle_times(frame_time: f32) -> (f32, f32, f32) {
@@ -1022,7 +1027,7 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
             if weapon == 6 {
                 // 23..33 startup dispatches the 34..46 held-fire descriptor.
                 // Scheduling, inclusive wrap and shot timing remain approximate.
-                let startup = 10.0 * frame_time;
+                let startup = hyperblaster_startup_duration(frame_time);
                 if elapsed < startup {
                     let frame = 23.0 + elapsed / frame_time;
                     let current = frame.floor() as u16;
