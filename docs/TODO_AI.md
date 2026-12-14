@@ -97,7 +97,7 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
 ## 6. Audio & Music (`Bass.dll` Parity)
 
 - [x] **Music playback (`music.rs`)**: wire `rodio` / SDL3 audio stream to play OGG menu & map music tracks with looping, track switching, and `Shine.ini` volume control.
-- [ ] **3D / 2D SFX engine**: load `.wav` sound effects from `Data/Sounds/`, mix multiple concurrent channels via SDL3 audio with 3D distance attenuation and stereo panning. Native bot pistol shots emit distance-attenuated effects for both player and bot targets; attenuation is approximate, unpanned, and not verified in-game.
+- [ ] **3D / 2D SFX engine**: load `.wav` sound effects from `Data/Sounds/`, mix multiple concurrent channels via SDL3 audio with 3D distance attenuation and stereo panning. Native bot pistol shots and pain/death voices use approximate distance attenuation; voice selection uses the model's sound directory with a default fallback. Attenuation is unpanned and not verified in-game.
 - [ ] **Menu & UI sounds**: button hover/click, console open/close, chat beep.
 
 ---

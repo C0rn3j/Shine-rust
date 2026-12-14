@@ -2332,6 +2332,28 @@ impl SfxPlayer {
         self.play_with_gain(rel, 1.0);
     }
 
+    fn play_bot_voice(&mut self, model: &[u8], voice: super::map_view::BotVoice, gain: f32) {
+        if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 { return; }
+        let filename = match voice {
+            super::map_view::BotVoice::Pain => "pain_1.wav",
+            super::map_view::BotVoice::Death => "death1.wav",
+        };
+        let model = std::str::from_utf8(model).ok()
+            .filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
+            .unwrap_or("default");
+        let path = format!("player/{model}/{filename}");
+        let key = path.to_ascii_lowercase();
+        if !self.cache.contains_key(&key) {
+            let loaded = self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, &path));
+            self.cache.insert(key.clone(), loaded);
+        }
+        if self.cache.get(&key).is_some_and(Option::is_some) {
+            self.play_with_gain(&path, gain);
+        } else {
+            self.play_with_gain(&format!("player/default/{filename}"), gain);
+        }
+    }
+
     fn play_with_gain(&mut self, rel: &str, gain: f32) {
         if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 {
             return;
@@ -3987,6 +4009,16 @@ impl Sdl3Window {
                 imp.ttl > 0.0
             });
 
+            let listener = [sess.feet_pos[0], sess.feet_pos[1],
+                sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
+            for bot in &mut map.bots {
+                if let Some(voice) = bot.take_voice() {
+                    let source = [bot.feet[0], bot.feet[1], bot.feet[2] + super::map_view::PLAYER_EYE_HEIGHT];
+                    let model = bot.roster.option(b"m").unwrap_or(&bot.roster.logic);
+                    self.sfx.play_bot_voice(model, voice, bot_shot_gain(source, listener));
+                }
+            }
+
             self.cam_pos = [
                 sess.feet_pos[0],
                 sess.feet_pos[1],
@@ -5104,6 +5136,10 @@ mod tests {
             let sounds = std::path::Path::new(&data).join("Sounds");
             let wav = super::SfxPlayer::load_wav(&sounds, "weapon/pistol/shot_2.wav").unwrap();
             assert!(!wav.pcm.is_empty());
+            for path in ["player/lr300/pain_1.wav", "player/lr300/death1.wav",
+                "player/default/pain_1.wav", "player/default/death1.wav"] {
+                assert!(!super::SfxPlayer::load_wav(&sounds, path).unwrap().pcm.is_empty(), "{path}");
+            }
         }
     }
 
