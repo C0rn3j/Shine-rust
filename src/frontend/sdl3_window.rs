@@ -2562,6 +2562,7 @@ struct ActiveGameSession {
     ammo: [i32; 9],
     fire_cooldown: f32,
     recoil_kick: f32,
+    weapon_fire_animation: Option<(usize, f32)>,
     muzzle_flash_timer: f32,
     projectiles: Vec<super::map_view::Projectile>,
     impacts: Vec<super::map_view::ImpactEffect>,
@@ -2577,6 +2578,7 @@ impl ActiveGameSession {
         self.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];
         self.fire_cooldown = 0.0;
         self.recoil_kick = 0.0;
+        self.weapon_fire_animation = None;
         self.muzzle_flash_timer = 0.0;
     }
 }
@@ -2921,6 +2923,7 @@ impl Sdl3Window {
                     ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0],
                     fire_cooldown: 0.0,
                     recoil_kick: 0.0,
+                    weapon_fire_animation: None,
                     muzzle_flash_timer: 0.0,
                     projectiles: Vec::new(),
                     impacts: Vec::new(),
@@ -3179,6 +3182,7 @@ impl Sdl3Window {
                                 let idx = (key - b'1' as u32) as usize;
                                 if sess.owned_weapons[idx] && sess.active_weapon != idx {
                                     sess.active_weapon = idx;
+                                    sess.weapon_fire_animation = None;
                                     self.sfx.play("weapon/change.wav");
                                 }
                             }
@@ -3219,6 +3223,7 @@ impl Sdl3Window {
                                 if sess.owned_weapons[cand] {
                                     if sess.active_weapon != cand {
                                         sess.active_weapon = cand;
+                                        sess.weapon_fire_animation = None;
                                         self.sfx.play("weapon/change.wav");
                                     }
                                     break;
@@ -3770,7 +3775,10 @@ impl Sdl3Window {
                         if weapon_idx < 9 {
                             sess.owned_weapons[weapon_idx] = true;
                             sess.ammo[weapon_idx] += ammo_amount;
-                            sess.active_weapon = weapon_idx;
+                            if sess.active_weapon != weapon_idx {
+                                sess.active_weapon = weapon_idx;
+                                sess.weapon_fire_animation = None;
+                            }
                             self.sfx.play("weapon/w_pickup.wav");
                         }
                     }
@@ -3790,6 +3798,7 @@ impl Sdl3Window {
             let alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
             sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
+            if let Some((_, elapsed)) = &mut sess.weapon_fire_animation { *elapsed += dt; }
             sess.muzzle_flash_timer = (sess.muzzle_flash_timer - dt).max(0.0);
 
             let eye_pos = [
@@ -3806,6 +3815,7 @@ impl Sdl3Window {
                     }
                     sess.fire_cooldown = wdef.fire_interval;
                     sess.recoil_kick = 1.0;
+                    sess.weapon_fire_animation = Some((widx, 0.0));
                     sess.muzzle_flash_timer = 0.06;
 
                     let fire_sfx = match widx {
@@ -4127,6 +4137,8 @@ impl Sdl3Window {
                 time_sec,
                 widx,
                 recoil,
+                self.game_session.as_ref().and_then(|s| s.weapon_fire_animation)
+                    .and_then(|(weapon, elapsed)| (weapon == widx).then_some(elapsed)),
                 self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
                 self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
                 self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),

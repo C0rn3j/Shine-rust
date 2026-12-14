@@ -864,9 +864,98 @@ fn player_ray_distance(start: [f32; 3], dir: [f32; 3], feet: [f32; 3], max: f32)
 struct HeldWeaponModel {
     triangles: Vec<([f32; 3], [f32; 2])>,
     flash_triangles: Vec<([f32; 3], [f32; 2])>,
-    view_groups: Vec<(u32, Vec<([f32; 3], [f32; 2])>)>,
+    view: Option<ViewWeaponModel>,
     attachment: Option<crate::renderer::formats::smd::SmdModelData>,
     texture_id: u32,
+}
+
+struct ViewWeaponModel {
+    mesh: crate::renderer::formats::smd::SmdModelData,
+    action: Option<crate::renderer::formats::sma::Action>,
+    groups: Vec<(u32, Vec<(u16, u16)>)>,
+}
+
+// Standing and firing ranges from the selected ShineEng weapon descriptors.
+// The native firing clock is approximate; transitions and looping weapons are
+// not yet driven by the original action state machine.
+const VIEW_WEAPON_FRAMES: [(u16, u16, u16); 9] = [
+    (50, 50, 60), (20, 20, 23), (150, 20, 35), (100, 20, 30),
+    (60, 20, 25), (75, 20, 75), (20, 34, 46), (101, 30, 50), (101, 20, 60),
+];
+
+// ClientQueueFirstPersonWeaponModel adds this to the configured vertical gun
+// offset when the (horizontal) v_fov is above 90 degrees. Native's FOV is
+// currently vertical, so convert it to the equivalent horizontal angle.
+fn view_weapon_fov_drop(vertical_fov: f32, aspect: f32) -> f32 {
+    if !vertical_fov.is_finite() || !aspect.is_finite() || aspect <= 0.0 { return 0.0; }
+    let vertical = vertical_fov.clamp(50.0, 120.0).to_radians();
+    let horizontal = (2.0 * ((vertical * 0.5).tan() * aspect).atan()).to_degrees();
+    -(horizontal - 90.0).max(0.0) * 0.2
+}
+
+fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32) -> Option<(u16, u16, f32)> {
+    let &(idle, first, last) = VIEW_WEAPON_FRAMES.get(weapon)?;
+    if let Some(elapsed) = fire_elapsed.filter(|v| v.is_finite() && *v >= 0.0) {
+        if frame_time.is_finite() && frame_time > 0.0 {
+            let frame = first as f32 + elapsed / frame_time;
+            if frame < last as f32 {
+                let current = frame.floor() as u16;
+                return Some((current, current + 1, frame - current as f32));
+            }
+        }
+    }
+    Some((idle, idle, 0.0))
+}
+
+#[cfg(test)]
+#[test]
+fn view_weapon_animation_clock_uses_idle_and_bounded_fire_ranges() {
+    assert_eq!(view_weapon_frame(2, None, 0.05), Some((150, 150, 0.0)));
+    assert_eq!(view_weapon_frame(2, Some(0.0), 0.05), Some((20, 21, 0.0)));
+    let (a, b, fraction) = view_weapon_frame(2, Some(0.125), 0.05).unwrap();
+    assert_eq!((a, b), (22, 23));
+    assert!((fraction - 0.5).abs() < 0.001);
+    assert_eq!(view_weapon_frame(2, Some(1.0), 0.05), Some((150, 150, 0.0)));
+    assert_eq!(view_weapon_frame(2, Some(f32::NAN), 0.05), Some((150, 150, 0.0)));
+    assert_eq!(view_weapon_frame(2, Some(0.1), 0.0), Some((150, 150, 0.0)));
+    assert_eq!(view_weapon_frame(9, None, 0.05), None);
+}
+
+#[cfg(test)]
+#[test]
+fn view_weapon_high_fov_adjustment_uses_horizontal_angle() {
+    let vertical_4_3 = (2.0 * (0.75f32).atan()).to_degrees();
+    assert!(view_weapon_fov_drop(vertical_4_3, 4.0 / 3.0).abs() < 0.001);
+    assert!((view_weapon_fov_drop(90.0, 1.0) - 0.0).abs() < 0.001);
+    assert!(view_weapon_fov_drop(90.0, 16.0 / 9.0) < -3.0);
+    assert_eq!(view_weapon_fov_drop(f32::NAN, 1.0), 0.0);
+}
+
+#[cfg(test)]
+#[test]
+fn view_weapon_ranges_match_selected_engine_descriptors_when_available() {
+    let Ok(dll) = std::fs::read("../Bin/ShineEng.dll") else { return };
+    // Baseline PE's .data section has matching RVA/file offsets.
+    let descriptors = [
+        (0x190da0, 0x190de8), (0x190858, 0x190950),
+        (0x190b00, 0x190b48), (0x190a18, 0x190a60),
+        (0x190be8, 0x190c30), (0x190cd0, 0x190d28),
+        (0x190e60, 0x190f38), (0x191080, 0x191118),
+        (0x190fb0, 0x191008),
+    ];
+    let word = |offset: usize| u32::from_le_bytes(dll[offset..offset + 4].try_into().unwrap());
+    for (index, (idle, fire)) in descriptors.into_iter().enumerate() {
+        let expected = VIEW_WEAPON_FRAMES[index];
+        assert_eq!((word(idle + 4), word(fire + 4), word(fire + 8)),
+            (expected.0.into(), expected.1.into(), expected.2.into()), "weapon {index}");
+    }
+}
+
+fn view_weapon_pose(model: &ViewWeaponModel, weapon: usize, fire_elapsed: Option<f32>) -> Option<Vec<[f32; 3]>> {
+    let action = model.action.as_ref()?;
+    let (frame, next, fraction) = view_weapon_frame(weapon, fire_elapsed, action.frame_time?)?;
+    model.mesh.skeleton.as_ref()?.animated_rigid_vertices(
+        model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
 }
 
 fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -> (f32, f32) {
@@ -2457,7 +2546,7 @@ where
             // separate, articulated model under models/<weapon>/<weapon>.smd.
             let basename = wdef.hand_smd.rsplit('/').next().unwrap_or("").trim_end_matches(".smd");
             let filename = format!("{basename}.smd");
-            let mut view_groups: Vec<(u32, Vec<([f32; 3], [f32; 2])>)> = Vec::new();
+            let mut view_model = None;
             if let Some(mut view) = find_relative_file_ci(d, &["models", basename, &filename])
                 .and_then(|path| std::fs::read(path).ok())
                 .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())
@@ -2465,6 +2554,7 @@ where
             {
                 if view.prepare_rigid_player_preview() {
                     let skeleton = view.skeleton.as_ref().unwrap();
+                    let mut groups = Vec::new();
                     for (bone, &range) in skeleton.vertex_ranges.iter().enumerate() {
                         if range.1 == 0 { continue; }
                         let material = skeleton.bone_materials.get(bone).and_then(Option::as_deref)
@@ -2481,19 +2571,29 @@ where
                         for &(face, uvs) in &view.faces {
                             if !crate::renderer::formats::smd::face_in_vertex_range(face, range) { continue; }
                             for (&index, &uv) in face.iter().zip(&uvs) {
-                                if let (Some(&[x, y, z]), Some(&uv)) = (view.vertices.get(index as usize), view.texcoords.get(uv as usize)) {
-                                    vertices.push(([-y, x, z], uv));
+                                if view.vertices.get(index as usize).is_some() && view.texcoords.get(uv as usize).is_some() {
+                                    vertices.push((index, uv));
                                 }
                             }
                         }
-                        if !vertices.is_empty() { view_groups.push((texture, vertices)); }
+                        if !vertices.is_empty() { groups.push((texture, vertices)); }
                     }
+                    let animation_file = format!("{basename}.sma");
+                    let script_file = format!("{basename}.sms");
+                    let action = find_relative_file_ci(d, &["models", basename, &animation_file])
+                        .and_then(|path| std::fs::read(path).ok())
+                        .and_then(|bytes| crate::renderer::formats::sma::parse_actions(&bytes).ok())
+                        .or_else(|| find_relative_file_ci(d, &["models", basename, &script_file])
+                            .and_then(|path| std::fs::read_to_string(path).ok())
+                            .and_then(|text| crate::renderer::formats::sms_animation::parse_player_actions(&text).ok()))
+                        .and_then(|actions| actions.into_iter().next());
+                    if !groups.is_empty() { view_model = Some(ViewWeaponModel { mesh: view, action, groups }); }
                 }
             }
             hand_models[idx] = Some(HeldWeaponModel {
                 triangles,
                 flash_triangles,
-                view_groups,
+                view: view_model,
                 attachment: if mesh.prepare_rigid_player_preview() { Some(mesh) } else { None },
                 texture_id: tex_id,
             });
@@ -3533,6 +3633,7 @@ impl LoadedMap {
         time_sec: f32,
         active_weapon: usize,
         recoil_kick: f32,
+        weapon_fire_elapsed: Option<f32>,
         horizontal_speed: f32,
         on_ground: bool,
         muzzle_flash: bool,
@@ -3999,15 +4100,17 @@ impl LoadedMap {
                 glLoadIdentity();
                 glRotatef(-90.0, 1.0, 0.0, 0.0);
                 let (bob_x, bob_z) = viewmodel_bob(time_sec, horizontal_speed, on_ground);
-                let dedicated_view = !hand.view_groups.is_empty();
+                let dedicated_view = hand.view.is_some();
                 if dedicated_view {
-                    glTranslatef(bob_x, -recoil_kick * 3.5, bob_z);
+                    glTranslatef(bob_x, 0.0, bob_z + view_weapon_fov_drop(fov, aspect as f32));
                 } else {
                     glTranslatef(2.5 + bob_x, 16.0 - recoil_kick * 3.5, -7.5 + bob_z);
                 }
-                glRotatef(recoil_kick * 10.0, 1.0, 0.0, 0.0);
-                if dedicated_view {
-                    for (texture, triangles) in &hand.view_groups {
+                if !dedicated_view { glRotatef(recoil_kick * 10.0, 1.0, 0.0, 0.0); }
+                if let Some(view) = &hand.view {
+                    let posed = view_weapon_pose(view, active_weapon, weapon_fire_elapsed);
+                    let vertices = posed.as_deref().unwrap_or(&view.mesh.vertices);
+                    for (texture, triangles) in &view.groups {
                         if *texture != 0 {
                             glEnable(GL_TEXTURE_2D);
                             glBindTexture(GL_TEXTURE_2D, *texture);
@@ -4017,9 +4120,11 @@ impl LoadedMap {
                             glColor4f(0.65, 0.68, 0.72, 1.0);
                         }
                         glBegin(GL_TRIANGLES);
-                        for (v, uv) in triangles {
+                        for &(index, uv_index) in triangles {
+                            let [x, y, z] = vertices[index as usize];
+                            let uv = view.mesh.texcoords[uv_index as usize];
                             glTexCoord2f(uv[0], uv[1]);
-                            glVertex3f(v[0], v[1], v[2]);
+                            glVertex3f(-y, x, z);
                         }
                         glEnd();
                     }
@@ -4200,8 +4305,15 @@ mod tests {
         let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
         for (index, weapon) in WEAPONS.iter().enumerate() {
             let model = map.hand_models[index].as_ref().unwrap();
-            assert!(!model.view_groups.is_empty(), "{}", weapon.name);
-            assert!(model.view_groups.iter().all(|(texture, vertices)| *texture != 0 && !vertices.is_empty()), "{}", weapon.name);
+            let view = model.view.as_ref().unwrap();
+            assert!(!view.groups.is_empty(), "{}", weapon.name);
+            assert!(view.groups.iter().all(|(texture, vertices)| *texture != 0 && !vertices.is_empty()), "{}", weapon.name);
+            let idle = view_weapon_pose(view, index, None).expect("shipped idle pose");
+            let (_, first, last) = VIEW_WEAPON_FRAMES[index];
+            let time = (last - first) as f32 * view.action.as_ref().unwrap().frame_time.unwrap() * 0.5;
+            let firing = view_weapon_pose(view, index, Some(time)).expect("shipped firing pose");
+            assert_eq!(idle.len(), view.mesh.vertices.len());
+            assert!(idle.iter().zip(&firing).any(|(a, b)| a != b), "{}", weapon.name);
         }
     }
     #[test]
