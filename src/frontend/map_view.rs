@@ -934,8 +934,20 @@ fn view_weapon_fov_drop(vertical_fov: f32, aspect: f32) -> f32 {
 fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32) -> Option<(u16, u16, f32)> {
     let &(idle, first, last) = VIEW_WEAPON_FRAMES.get(weapon)?;
     if let Some(elapsed) = fire_elapsed.filter(|v| v.is_finite() && *v >= 0.0) {
-        if frame_time.is_finite() && frame_time > 0.0 {
-            let frame = first as f32 + elapsed / frame_time;
+        if frame_time.is_finite() && frame_time > 0.0 && last > first {
+            // Shots restart this clock. Fit tracks that are longer than the
+            // native shot interval into that interval so automatic weapons can
+            // progress through the whole track instead of freezing near its
+            // beginning. This is a cadence approximation, not the original
+            // engine's weapon-specific action state machine.
+            let duration = (last - first) as f32 * frame_time;
+            let cadence = WEAPONS[weapon].fire_interval;
+            let effective_duration = if cadence.is_finite() && cadence > 0.0 {
+                duration.min(cadence)
+            } else {
+                duration
+            };
+            let frame = first as f32 + elapsed * (last - first) as f32 / effective_duration;
             if frame < last as f32 {
                 let current = frame.floor() as u16;
                 return Some((current, current + 1, frame - current as f32));
@@ -957,6 +969,20 @@ fn view_weapon_animation_clock_uses_idle_and_bounded_fire_ranges() {
     assert_eq!(view_weapon_frame(2, Some(f32::NAN), 0.05), Some((150, 150, 0.0)));
     assert_eq!(view_weapon_frame(2, Some(0.1), 0.0), Some((150, 150, 0.0)));
     assert_eq!(view_weapon_frame(9, None, 0.05), None);
+}
+
+#[cfg(test)]
+#[test]
+fn rapid_fire_tracks_advance_before_the_next_shot() {
+    // HyperBlaster's 12-frame track at 50ms/frame exceeds its 110ms
+    // native fire interval; each shot must still traverse the track.
+    let interval = WEAPONS[6].fire_interval;
+    let (frame, next, fraction) = view_weapon_frame(6, Some(interval * 0.5), 0.05).unwrap();
+    assert_eq!((frame, next), (40, 41));
+    assert!(fraction.abs() < 0.001);
+    assert_eq!(view_weapon_frame(6, Some(interval), 0.05), Some((20, 20, 0.0)));
+    // A track shorter than the interval retains its asset frame timing.
+    assert_eq!(view_weapon_frame(2, Some(0.125), 0.05), Some((22, 23, 0.5)));
 }
 
 #[cfg(test)]
@@ -4395,7 +4421,8 @@ mod tests {
             }
             let idle = view_weapon_pose(view, index, None).expect("shipped idle pose");
             let (_, first, last) = VIEW_WEAPON_FRAMES[index];
-            let time = (last - first) as f32 * view.action.as_ref().unwrap().frame_time.unwrap() * 0.5;
+            let duration = (last - first) as f32 * view.action.as_ref().unwrap().frame_time.unwrap();
+            let time = duration.min(weapon.fire_interval) * 0.5;
             let firing = view_weapon_pose(view, index, Some(time)).expect("shipped firing pose");
             assert_eq!(idle.len(), view.mesh.vertices.len());
             assert!(idle.iter().zip(&firing).any(|(a, b)| a != b), "{}", weapon.name);
