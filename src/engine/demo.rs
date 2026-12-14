@@ -409,23 +409,50 @@ pub struct DemoSession<R> {
 }
 
 /// Approximate real-time playback driven by recorded snapshot timestamps.
-/// Other server events are currently discarded, except for map changes.
+/// Other server events are currently discarded, except map and sound events.
 pub struct DemoPlayer<R> {
     session: DemoSession<R>,
     queued: std::collections::VecDeque<PlaybackEvent>,
     finished: bool,
     clock: Option<f64>,
+    sounds: DemoSoundCatalog,
+}
+
+#[derive(Default)]
+struct DemoSoundCatalog {
+    names: Vec<String>,
+    pending: Vec<String>,
+}
+
+impl DemoSoundCatalog {
+    fn context(&mut self, names: &[&[u8]]) {
+        self.names = names.iter().map(|name| String::from_utf8_lossy(name).into_owned()).collect();
+        self.names.append(&mut self.pending);
+    }
+
+    fn add(&mut self, name: &[u8]) {
+        if name.is_empty() { return; }
+        let name = String::from_utf8_lossy(name).into_owned();
+        if self.names.is_empty() { self.pending.push(name); } else { self.names.push(name); }
+    }
+
+    fn get(&self, index: i16) -> Option<&str> {
+        // The original explicitly clears handle zero after context precaching.
+        if index <= 0 { return None; }
+        self.names.get(index as usize).map(String::as_str)
+    }
 }
 
 #[derive(Debug)]
 pub enum PlaybackEvent {
     Map(String),
     Snapshot(snapshot::Snapshot),
+    Sound { name: String, volume: u8 },
 }
 
 impl<R: Read> DemoPlayer<R> {
     pub fn new(input: R) -> io::Result<Self> {
-        Ok(Self { session: DemoSession::new(input)?, queued: Default::default(), finished: false, clock: None })
+        Ok(Self { session: DemoSession::new(input)?, queued: Default::default(), finished: false, clock: None, sounds: Default::default() })
     }
 
     /// Returns due events and whether the recording has ended. A bounded scan
@@ -452,8 +479,20 @@ impl<R: Read> DemoPlayer<R> {
             polls += 1;
             let result = self.session.poll(|event| match event {
                 ServerEvent::Context(context) => {
+                    self.sounds.context(&context.sounds);
                     if let Some(map) = context.prefix.models.iter().find(|name| name.to_ascii_lowercase().ends_with(b".slv")) {
                         self.queued.push_back(PlaybackEvent::Map(String::from_utf8_lossy(map).into_owned()));
+                    }
+                }
+                ServerEvent::SoundName(name) => self.sounds.add(name),
+                ServerEvent::NamedSound { name, volume, .. } => self.queued.push_back(PlaybackEvent::Sound {
+                    name: String::from_utf8_lossy(name).into_owned(), volume,
+                }),
+                ServerEvent::PositionalSound(sound) => {
+                    if let Some(name) = self.sounds.get(sound.sound_index) {
+                        self.queued.push_back(PlaybackEvent::Sound {
+                            name: name.to_owned(), volume: sound.parameter_20.unwrap_or(255),
+                        });
                     }
                 }
                 ServerEvent::Snapshot(snapshot) => self.queued.push_back(PlaybackEvent::Snapshot(snapshot)),
@@ -793,16 +832,53 @@ mod tests {
             player: Default::default(), objects: Default::default(), areas: vec![],
         };
         let mut player = DemoPlayer {
-            session, queued: [PlaybackEvent::Snapshot(snapshot(10.0)), PlaybackEvent::Snapshot(snapshot(10.5))].into(),
-            finished: true, clock: None,
+            session, queued: [
+                PlaybackEvent::Snapshot(snapshot(10.0)),
+                PlaybackEvent::Snapshot(snapshot(10.5)),
+                PlaybackEvent::Sound { name: "test.wav".into(), volume: 255 },
+            ].into(),
+            finished: true, clock: None, sounds: Default::default(),
         };
         let (events, done) = player.advance(0.0).unwrap();
         assert_eq!(events.len(), 1);
         assert!(!done);
         assert!(player.advance(0.25).unwrap().0.is_empty());
         let (events, done) = player.advance(0.25).unwrap();
-        assert_eq!(events.len(), 1);
+        assert_eq!(events.len(), 2);
+        assert!(matches!(&events[1], PlaybackEvent::Sound { name, .. } if name == "test.wav"));
         assert!(done);
+    }
+
+    #[test]
+    fn sound_catalog_handles_context_and_incremental_registration() {
+        let mut sounds = DemoSoundCatalog::default();
+        sounds.add(b"late.wav");
+        sounds.context(&[b"dummy.wav", b"first.wav"]);
+        assert_eq!(sounds.get(0), None);
+        assert_eq!(sounds.get(1), Some("first.wav"));
+        assert_eq!(sounds.get(2), Some("late.wav"));
+        sounds.add(b"later.wav");
+        assert_eq!(sounds.get(3), Some("later.wav"));
+        assert_eq!(sounds.get(-1), None);
+        assert_eq!(sounds.get(42), None);
+    }
+
+    #[test]
+    fn supplied_demo_emits_sound_events_when_available() {
+        let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
+        let mut player = DemoPlayer::new(std::io::BufReader::new(file)).unwrap();
+        let mut count = 0;
+        for _ in 0..300 {
+            let (events, done) = player.advance(1.0).unwrap();
+            for event in events {
+                if let PlaybackEvent::Sound { name, .. } = event {
+                    if count < 10 { eprintln!("demo sound: {name}"); }
+                    count += 1;
+                }
+            }
+            if done { break; }
+        }
+        assert!(count > 0, "demo should produce sound events");
     }
 
     #[test]

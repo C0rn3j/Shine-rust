@@ -303,7 +303,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/engine/demo.rs::decode"],
       "evidence": ["src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields", "docs/DEMOS-HANDOFF.md"],
-      "notes": "Parses positional sound event fields, without resolving assets or dispatching audio."
+      "notes": "Demo playback resolves context sound indices and plays PCM WAV effects as non-spatial one-shots. Position, looping and backend fidelity are not implemented or runtime-verified."
     },
     "0x1e380": {
       "implementation": "candidate",
@@ -337,6 +337,14 @@
       "evidence": ["src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields", "docs/DEMOS-HANDOFF.md"],
       "notes": "Parses sound control wire data; control action and native audio integration remain unresolved."
     },
+    "0x1ec40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo.rs::decode", "src/engine/demo.rs::advance"],
+      "evidence": ["src/engine/demo.rs::supplied_demo_emits_sound_events_when_available", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Named demo WAV sounds are dispatched as one-shots with approximate gain; missing files and backend behavior are not verified."
+    },
     "0x1edd0": {
       "implementation": "guard_only",
       "verification": "guard_tested",
@@ -344,7 +352,7 @@
       "rust": ["src/win32_bridge/mod.rs::install_format_string_fix", "src/win32_bridge/mod.rs::test_client_message_parser", "src/engine/demo.rs::push", "src/engine/demo.rs::decode"],
       "evidence": ["scripts/test-format-fix.py"],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
-      "notes": "At RVA 0x1f153, type-4 server-message output uses a literal format. Real DLL parser tested with a synthetic message buffer and mocked driver; unbounded $name$ expansion and unchecked message reading are separate, unaddressed issues. Native scaffold dispatches a bounded subset including 0x18/0x19 fragments and context; unsupported opcodes fail explicitly, and playback is not implemented."
+      "notes": "At RVA 0x1f153, type-4 server-message output uses a literal format. Real DLL parser tested with a synthetic message buffer and mocked driver; unbounded $name$ expansion and unchecked message reading are separate, unaddressed issues. Native scaffold dispatches a bounded subset for experimental camera and audio playback; unsupported opcodes fail explicitly."
     },
     "0x1fa20": {
       "implementation": "candidate",

@@ -2263,6 +2263,22 @@ fn bot_voice_filename(voice: super::map_view::BotVoice) -> &'static str {
     }
 }
 
+/// Recorded names are untrusted; keep lookup below Data/Sounds.
+fn demo_sound_path(name: &str) -> Option<String> {
+    let normalized = name.replace('\\', "/");
+    let mut parts = normalized.split('/').collect::<Vec<_>>();
+    if parts.first().is_some_and(|part| part.eq_ignore_ascii_case("sounds")) {
+        parts.remove(0);
+    }
+    if parts.is_empty() || parts.iter().any(|part| part.is_empty() || *part == "." || *part == ".." || part.contains(':')) {
+        return None;
+    }
+    let mut path = parts.join("/");
+    if !parts.last()?.contains('.') { path.push_str(".wav"); }
+    if !path.to_ascii_lowercase().ends_with(".wav") { return None; }
+    Some(path)
+}
+
 impl SfxPlayer {
     fn new(sounds_dir: Option<PathBuf>, volume: f32) -> Self {
         Self {
@@ -2357,6 +2373,12 @@ impl SfxPlayer {
 
     fn play(&mut self, rel: &str) {
         self.play_with_gain(rel, 1.0);
+    }
+
+    fn stop_one_shots(&mut self) {
+        for (stream, _) in self.streams.drain(..) {
+            unsafe { SDL_DestroyAudioStream(stream); }
+        }
     }
 
     fn play_bot_voice(&mut self, model: &[u8], voice: super::map_view::BotVoice, gain: f32) {
@@ -2996,6 +3018,9 @@ impl Sdl3Window {
     }
 
     fn exit_to_menu(&mut self) {
+        if self.demo_player.is_some() {
+            self.sfx.stop_one_shots();
+        }
         self.sfx.stop_door_loop();
         self.sfx.stop_elektra_loop();
         let was_in_game = self.active_map.is_some();
@@ -3178,7 +3203,6 @@ impl Sdl3Window {
                     self.game_session = None;
                     self.set_relative_mouse(false);
                     engine_state.server_active = false;
-                    self.music.stop();
                     // Asset loading time is not recorded playback time.
                     self.last_frame_time = Instant::now();
                     if self.active_map.is_none() {
@@ -3193,6 +3217,11 @@ impl Sdl3Window {
                         self.cam_pos[2] += pose.view_height as f32;
                         self.cam_yaw = pose.view_angles[1] - 90.0;
                         self.cam_pitch = pose.view_angles[0];
+                    }
+                }
+                PlaybackEvent::Sound { name, volume } => {
+                    if let Some(path) = demo_sound_path(&name) {
+                        self.sfx.play_with_gain(&path, f32::from(volume) / 255.0);
                     }
                 }
             }
@@ -5497,6 +5526,35 @@ pub fn run_browser_window() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn demo_sound_paths_stay_under_sounds_directory() {
+        assert_eq!(super::demo_sound_path("Sounds\\Weapon\\shot.wav").as_deref(), Some("Weapon/shot.wav"));
+        assert_eq!(super::demo_sound_path("weapon/shot").as_deref(), Some("weapon/shot.wav"));
+        for path in ["../secret.wav", "/tmp/file.wav", "x/../../file.wav", "C:\\file.wav", "x.ogg"] {
+            assert!(super::demo_sound_path(path).is_none(), "{path}");
+        }
+    }
+
+    #[test]
+    fn supplied_demo_sound_resolves_to_decodable_asset_when_available() {
+        let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let sounds = std::path::Path::new(&data).join("Sounds");
+        let mut player = crate::engine::demo::DemoPlayer::new(std::io::BufReader::new(file)).unwrap();
+        let mut found = false;
+        for _ in 0..300 {
+            let (events, done) = player.advance(1.0).unwrap();
+            for event in events {
+                if let crate::engine::demo::PlaybackEvent::Sound { name, .. } = event {
+                    if let Some(path) = super::demo_sound_path(&name) {
+                        if super::SfxPlayer::load_wav(&sounds, &path).is_some() { found = true; break; }
+                    }
+                }
+            }
+            if found || done { break; }
+        }
+        assert!(found, "recorded sound must resolve to a decodable asset");
+    }
     #[test]
     fn bot_voice_selection_uses_original_model_groups_and_thresholds() {
         use super::super::map_view::BotVoice;

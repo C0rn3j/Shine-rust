@@ -2,13 +2,17 @@
 
 ## Status
 
-**Experimental camera-only playback is implemented; full playback is not.**
+**Experimental camera and partial audio playback is implemented; full playback is not.**
 Place `.sdm` files in `Data/Demos` and click a filename in the Demos menu, or
 enter `playdemo <path>` in the native console. Escape returns to the menu.
 The map and camera follow decoded snapshots, paced by snapshot server time.
 This pacing and the raw camera conversion are approximations, not verified
-against the original. Recorded entities, events, HUD, weapon and audio are not
-replayed; the map's static previews may therefore be misleading. The frontend
+against the original. Recorded entities, HUD, weapon and most gameplay events
+are not replayed; the map's static previews may therefore be misleading. Named
+and indexed recorded sound commands play through SDL as non-spatial PCM WAV
+one-shots with approximate volume. Sound controls, looping and spatialization
+are not reproduced. Missing WAVs are silent; the supplied recording references
+`Music/MyMus.wav`, absent from the extracted game assets. The frontend
 does not run local gameplay or AI during playback. Playback errors return to
 the menu. Only the first ten menu entries are currently accessible.
 
@@ -114,8 +118,8 @@ applies player and object deltas, and reads up to 63 area bytes. It rejects
 missing history rather than continuing against a stale slot as the original
 appears to do. It does not derive the original area-change flag, reproduce the
 separate object-ring expiration rules, or resolve asset indices. Unsupported
-commands return an error instead of being skipped. Positional sound and sound
-control messages are decoded but not played. Events
+commands return an error instead of being skipped. Positional sound messages
+are played without spatialization; sound control messages are not applied. Events
 already emitted before an error are not rolled back; discard the decoder after
 an error. `DemoSession` streams batches bounded by empty records;
 it deliberately does not equate an empty record to a fixed time interval or
