@@ -2256,7 +2256,7 @@ fn bot_voice_filename(voice: super::map_view::BotVoice) -> &'static str {
     match voice {
         super::map_view::BotVoice::Pain(value) if value < 25 => "pain25.wav",
         super::map_view::BotVoice::Pain(value) if value < 50 => "pain50.wav",
-        super::map_view::BotVoice::Pain(value) if value <= 75 => "pain75.wav",
+        super::map_view::BotVoice::Pain(value) if value < 75 => "pain75.wav",
         super::map_view::BotVoice::Pain(_) => "pain100.wav",
         super::map_view::BotVoice::Death => "death1.wav",
     }
@@ -5150,7 +5150,7 @@ mod tests {
             assert_eq!(super::player_voice_directory(model), expected);
         }
         for (value, file) in [(24, "pain25.wav"), (25, "pain50.wav"),
-            (49, "pain50.wav"), (50, "pain75.wav"), (75, "pain75.wav"),
+            (49, "pain50.wav"), (50, "pain75.wav"), (74, "pain75.wav"), (75, "pain100.wav"),
             (76, "pain100.wav")] {
             assert_eq!(super::bot_voice_filename(BotVoice::Pain(value)), file);
         }
