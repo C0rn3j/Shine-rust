@@ -550,6 +550,11 @@ fn bot_locomotion_samples_shipped_player_actions() {
             let pose = skeleton.animated_world_rigid_vertices(&mesh.vertices, action, frame, next, fraction).unwrap();
             assert_eq!(pose.len(), mesh.vertices.len());
             assert!(pose.iter().flatten().all(|v| v.is_finite()));
+            let slots = bot_animation_slots(&actions, [speed, 0.0, 0.0], 0.35).unwrap();
+            assert_eq!(slots.len(), 2, "{name}");
+            let layered = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &slots, true).unwrap();
+            assert_eq!(layered.len(), pose.len());
+            assert_ne!(layered, pose, "{name}");
         }
         assert!(bot_animation_sample(&actions, [0.0; 3], f32::NAN).is_none());
     }
@@ -572,6 +577,35 @@ fn bot_animation_sample(actions: &[crate::renderer::formats::sma::Action],
     let frame = (f64::from(time.max(0.0)) / f64::from(frame_time)).rem_euclid(f64::from(last));
     let current = frame.floor() as u16;
     Some((action, current, current + 1, frame.fract() as f32))
+}
+
+// Bots currently use approximate pistol combat. Layer the shipped pistol
+// upper-body action over locomotion; movement transitions and firing layers
+// are not yet simulated.
+fn bot_animation_slots(actions: &[crate::renderer::formats::sma::Action],
+    velocity: [f32; 3], time: f32) -> Option<Vec<crate::renderer::formats::sma::PoseSlot>>
+{
+    use crate::renderer::formats::sma::PoseSlot;
+    let (base, frame, next_frame, fraction) = bot_animation_sample(actions, velocity, time)?;
+    let base_index = actions.iter().position(|a| std::ptr::eq(a, base))?;
+    let mut slots = vec![PoseSlot { action_index: base_index, frame, next_frame, fraction,
+        flags: 8, blend_mode: 0, first: 0, last: 0, mode6_progress: None }];
+    let moving = velocity[0].hypot(velocity[1]) >= 10.0;
+    let name: &[u8] = if moving { b"running_pistol2" } else { b"staying_pistol" };
+    if let Some((action_index, action)) = actions.iter().enumerate()
+        .find(|(_, action)| action.name.eq_ignore_ascii_case(name))
+    {
+        let last = if moving { 20u16 } else { 5u16 };
+        if let Some(frame_time) = action.frame_time.filter(|v| v.is_finite() && *v > 0.0) {
+            let frame = (f64::from(time.max(0.0)) / f64::from(frame_time))
+                .rem_euclid(f64::from(last));
+            let current = frame.floor() as u16;
+            slots.push(PoseSlot { action_index, frame: current, next_frame: current + 1,
+                fraction: frame.fract() as f32, flags: 8, blend_mode: 1,
+                first: 0, last: i32::from(last), mode6_progress: None });
+        }
+    }
+    Some(slots)
 }
 
 /// Approximate native actor; the original instruction graph is not executed.
@@ -3463,11 +3497,12 @@ impl LoadedMap {
             for (bot, model) in self.bots.iter().zip(&self.bot_models) {
                 if bot.health <= 0 { continue; }
                 let Some(model) = model else { continue };
-                let posed = bot_animation_sample(&model.actions, bot.velocity, time_sec)
-                    .and_then(|(action, frame, next, fraction)| {
+                let posed = bot_animation_slots(&model.actions, bot.velocity, time_sec)
+                    .and_then(|slots| {
                         let skeleton = model.model.mesh.skeleton.as_ref()?;
                         let source = model.model.mesh.rigid_source_vertices.as_deref()?;
-                        skeleton.animated_world_rigid_vertices(source, action, frame, next, fraction).ok()
+                        skeleton.layered_rigid_vertices(source, &model.actions, &slots, true).ok()
+                            .or_else(|| skeleton.layered_rigid_vertices(source, &model.actions, &slots[..1], true).ok())
                     });
                 let model = &model.model;
                 let vertices = posed.as_deref().unwrap_or(&model.mesh.vertices);
