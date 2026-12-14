@@ -420,8 +420,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/engine/runtime.rs::update_match_state_and_limits", "src/frontend/sdl3_window.rs::team_match_result", "src/frontend/sdl3_window.rs::deathmatch_result", "src/engine/ctf.rs::step"],
-      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll", "src/frontend/sdl3_window.rs::team_limit_ends_match_without_unlocking_a_tie", "src/frontend/sdl3_window.rs::deathmatch_limit_requires_a_unique_player_lead_to_win", "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions", "src/engine/ctf.rs::team_score_audio_leads_and_limit_warnings"],
-      "notes": "Native CTF preview approximates delayed lead/tie audio; Team Deathmatch uses immediate transitions. Both approximate delayed once-per-team one-from-limit warnings. Frontend ends single-player previews immediately on score limit using approximate scores. Original audio and intermission timing and progression remain runtime unverified."
+      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll", "src/frontend/sdl3_window.rs::team_limit_ends_match_without_unlocking_a_tie", "src/frontend/sdl3_window.rs::deathmatch_limit_requires_a_unique_player_lead_to_win", "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions", "src/engine/ctf.rs::team_score_audio_leads_and_limit_warnings", "src/engine/ctf.rs::deathmatch_warning_distinguishes_player_and_bots"],
+      "notes": "Native CTF preview approximates delayed lead/tie audio; Team Deathmatch uses immediate transitions. Both approximate delayed once-per-team one-from-limit warnings. Deathmatch approximates the separate delayed client and immediate bot one-frag warnings for one local player. Frontend ends single-player previews immediately on score limit using approximate scores. Original audio and intermission timing and progression remain runtime unverified."
     },
     "0x530f0": {
       "implementation": "candidate",

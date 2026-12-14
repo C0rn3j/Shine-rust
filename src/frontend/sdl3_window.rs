@@ -2694,6 +2694,7 @@ struct ActiveGameSession {
     match_result: Option<MatchResult>,
     ctf: Option<crate::engine::ctf::CtfMatch>,
     team_score_audio: crate::engine::ctf::TeamScoreAudio,
+    deathmatch_score_audio: crate::engine::ctf::DeathmatchScoreAudio,
     bot_skill: usize,
     feet_pos: [f32; 3],
     velocity: [f32; 3],
@@ -3094,6 +3095,7 @@ impl Sdl3Window {
                     match_result: None,
                     ctf,
                     team_score_audio: Default::default(),
+                    deathmatch_score_audio: Default::default(),
                     bot_skill: skill,
                     feet_pos: feet,
                     velocity: [0.0; 3],
@@ -4263,6 +4265,12 @@ impl Sdl3Window {
                 }
             } else if let Some(ctf) = &sess.ctf {
                 for sound in sess.team_score_audio.step(ctf.captures, sess.score_limit, true, dt) {
+                    self.sfx.play(sound);
+                }
+            } else if sess.task_type.eq_ignore_ascii_case("Deathmatch") || sess.task_type.eq_ignore_ascii_case("DM") {
+                for sound in sess.deathmatch_score_audio.step(
+                    sess.frags, map.bots.iter().map(|bot| bot.frags), sess.score_limit, dt,
+                ) {
                     self.sfx.play(sound);
                 }
             }

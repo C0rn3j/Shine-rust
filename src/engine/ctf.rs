@@ -96,6 +96,46 @@ impl TeamScoreAudio {
     }
 }
 
+/// Deathmatch preview's single local player and bot score announcements.
+/// The original keeps separate once-only flags for clients and bots.
+#[derive(Clone, Debug, Default)]
+pub struct DeathmatchScoreAudio {
+    player_warned: bool,
+    bot_warned: bool,
+    player_delay: Option<f32>,
+}
+
+impl DeathmatchScoreAudio {
+    pub fn step(&mut self, player: i32, bots: impl Iterator<Item = i32>,
+                limit: Option<i32>, dt: f32) -> Vec<&'static str> {
+        let mut sounds = Vec::new();
+        if !dt.is_finite() || dt <= 0.0 { return sounds; }
+        let Some(limit) = limit.filter(|limit| *limit > 0) else {
+            self.player_delay = None;
+            return sounds;
+        };
+        let near = |score| i64::from(limit) - i64::from(score) < 2;
+        if !self.player_warned && near(player) {
+            match self.player_delay {
+                None => self.player_delay = Some(2.0),
+                Some(remaining) if remaining < dt => {
+                    self.player_delay = None;
+                    self.player_warned = true;
+                    sounds.push("coment/1frag.wav");
+                }
+                Some(remaining) => self.player_delay = Some(remaining - dt),
+            }
+        } else {
+            self.player_delay = None;
+        }
+        if !self.bot_warned && bots.into_iter().any(near) {
+            self.bot_warned = true;
+            sounds.push("coment/1frag.wav");
+        }
+        sounds
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct CtfMatch {
     pub bases: [[f32; 3]; 2],
@@ -211,6 +251,22 @@ mod tests {
     use super::*;
     fn actor(id: usize, team: Team, x: f32) -> Actor {
         Actor { id, team, position: [x, 0.0, 0.0], alive: true, deaths: 0 }
+    }
+
+    #[test]
+    fn deathmatch_warning_distinguishes_player_and_bots() {
+        let mut audio = DeathmatchScoreAudio::default();
+        assert!(audio.step(9, [0].into_iter(), Some(10), 0.1).is_empty());
+        assert!(audio.step(8, [0].into_iter(), Some(10), 5.0).is_empty());
+        assert!(audio.step(9, [0].into_iter(), Some(10), 0.1).is_empty());
+        assert_eq!(audio.step(9, [9, 9].into_iter(), Some(10), 2.0), vec!["coment/1frag.wav"]);
+        assert_eq!(audio.step(9, [9].into_iter(), Some(10), 0.01), vec!["coment/1frag.wav"]);
+        assert!(audio.step(9, [10].into_iter(), Some(10), 3.0).is_empty());
+
+        let mut fresh = DeathmatchScoreAudio::default();
+        assert!(fresh.step(9, [9].into_iter(), None, 1.0).is_empty());
+        assert!(fresh.step(9, [9].into_iter(), Some(10), f32::NAN).is_empty());
+        assert_eq!(fresh.step(0, [10].into_iter(), Some(10), 0.1), vec!["coment/1frag.wav"]);
     }
     #[test]
     fn pickup_capture_drop_return_and_timeout() {

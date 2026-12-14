@@ -17,8 +17,9 @@ original game-type-3 logic, not a runtime-verified timing reproduction.
 Team Deathmatch now announces lead/tie transitions immediately. CTF and Team
 Deathmatch also play a two-second-delayed, once-per-team one-from-limit
 warning if a positive score limit is configured. A pending warning is cancelled
-if the score leaves the threshold. Neither general Deathmatch nor other modes
-are covered. Preview scores and match-end timing remain approximate.
+if the score leaves the threshold. Deathmatch has a separate delayed local
+player warning and an immediate, once-only bot warning. Other modes are not
+covered. Preview scores and match-end timing remain approximate.
 
 ## Static evidence
 
@@ -41,6 +42,11 @@ No original runtime observation was performed.
   transitions. Game type 3 uses two-second timers; game type 4 uses
   immediate transitions. It also references `coment/1flag.wav` near the
   capture limit. Ghidra comments record these observations.
+  Its Deathmatch branch uses separate once-only flags for clients and bots:
+  the client branch starts a two-second deadline and the bot branch plays
+  immediately when the frag limit minus score is less than two. The deadline
+  is compared strictly against a separate global clock; their relationship
+  has not been runtime verified. The native preview models one local client.
 * `CtfSpawnDroppedFlag` at `0x10007820` assigns `CtfReturnDroppedFlag`
   (`0x10007600`) as a timed callback, normally after 30 seconds; that callback
   emits event `0x54`. There is a special one-second case when owner health
@@ -55,9 +61,10 @@ No original runtime observation was performed.
 ## Verification and next steps
 
 Unit tests exercise simultaneous pickups, capture, touch and timed return, cue
-selection, lead/tie transitions, warning timers, and interrupted score changes. With
+selection, lead/tie transitions, warning timers, and interrupted score changes.
+The Deathmatch warning test covers bot/client timing and once-only state. With
 `SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data`, `cargo test --lib` passed
-443 tests; `cargo test --test native_launch` passed its one test;
+444 tests; `cargo test --test native_launch` passed its one test;
 `python3 scripts/test-progress-report.py` passed 13 tests. Release builds
 passed for Linux `ShineNative`, Windows i686 `Shine`, and Windows x86_64
 `ShineNative`. Existing Rust 2024 unsafe-operation warnings remain.
