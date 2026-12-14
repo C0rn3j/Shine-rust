@@ -15,6 +15,30 @@ report = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(report)
 
 
+def reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+class ManifestFormatTests(unittest.TestCase):
+    def test_duplicate_key_detection_including_nested_objects(self):
+        for text in ('{"key": 1, "key": 2}', '{"outer": {"key": 1, "key": 2}}'):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "duplicate JSON key: key"):
+                json.loads(text, object_pairs_hook=reject_duplicate_keys)
+
+    def test_manifests_have_unique_keys_and_sorted_rvas(self):
+        for name in ("shineeng.json", "opengl.json"):
+            with self.subTest(manifest=name):
+                manifest = json.loads((root / "progress" / name).read_text(encoding="utf-8"),
+                                      object_pairs_hook=reject_duplicate_keys)
+                rvas = list(manifest["functions"])
+                self.assertEqual(rvas, sorted(rvas, key=lambda rva: int(rva, 16)))
+
+
 class ProgressTests(unittest.TestCase):
     def setUp(self):
         self.manifest = report.load(root / "progress/shineeng.json")

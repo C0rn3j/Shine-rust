@@ -112,7 +112,9 @@ In the GUI export the renderer to a new `/tmp/opengl-inventory.json`, or use
 the headless example above with `-process RendOGL.dll` and a new output path
 after saving and closing the project.
 
-Use a lowercase hexadecimal RVA relative to the selected image base.
+Use a lowercase hexadecimal RVA relative to the selected image base. Keep
+function entries sorted by numeric RVA and JSON object keys unique at every
+level; the tracker tests check both manifests.
 Each mapped function records independent axes:
 
 * `implementation`: `candidate`, `fully_implemented`, `guard_only`, or
