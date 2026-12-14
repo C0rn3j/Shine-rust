@@ -4,6 +4,7 @@ use std::io::{self, Read};
 
 pub mod player_state;
 pub mod object_state;
+pub mod snapshot;
 
 const MAX_MESSAGE: usize = 0x2000;
 const MAX_ASSEMBLED: usize = 0x2000;
@@ -31,9 +32,10 @@ impl<'a> BitReader<'a> {
         Ok(value)
     }
 
-    /// String reads in the original discard remaining bits in the current byte.
+    /// String reads skip the partial byte and one additional byte, matching
+    /// the original's already-advanced byte position when bit_offset != 0.
     pub fn read_string(&mut self) -> io::Result<&'a [u8]> {
-        let start = self.bit.div_ceil(8);
+        let start = self.bit.div_ceil(8) + usize::from(self.bit % 8 != 0);
         let tail = self.data.get(start..)
             .ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "truncated string"))?;
         let length = tail.iter().position(|&b| b == 0)
@@ -156,11 +158,13 @@ pub enum ServerEvent<'a> {
     ModelName(&'a [u8]),
     SoundName(&'a [u8]),
     Baseline(object_state::ObjectDelta),
+    Snapshot(snapshot::Snapshot),
     ColorTable { index: u8, value: &'a [u8] },
     PlayerName { index: u8, name: &'a [u8] },
     PlayerTime { index: u8, time: f32 },
     PlayerScore { client: i16, index: u8, score: i16, ping: f32 },
     PlayerTeam { index: u8, team: u8, client: i16 },
+    MissionResult { text: &'a [u8], result: i16 },
     Pause(u8),
     Signon(u8),
 }
@@ -170,6 +174,7 @@ pub enum ServerEvent<'a> {
 #[derive(Default)]
 pub struct ServerMessageDecoder {
     fragments: FragmentAssembler,
+    snapshots: snapshot::SnapshotDecoder,
 }
 
 impl ServerMessageDecoder {
@@ -193,7 +198,11 @@ impl ServerMessageDecoder {
             let mut completed = None;
             match opcode {
                 1 => {},
-                0x1b => reader.bit = reader.bit.div_ceil(8) * 8,
+                0x1b => {
+                    if reader.bit % 8 != 0 {
+                        reader.bit = (reader.bit.div_ceil(8) + 1) * 8;
+                    }
+                },
                 2 => emit(ServerEvent::Disconnect),
                 3 => emit(ServerEvent::ProtocolVersion(reader.read_bits(32)?)),
                 4 => {
@@ -202,7 +211,11 @@ impl ServerMessageDecoder {
                     emit(ServerEvent::Text { channel, level, text: reader.read_string()? });
                 }
                 5 => emit(ServerEvent::Command(reader.read_string()?)),
-                6 => emit(ServerEvent::Context(parse_game_context(&mut reader)?)),
+                6 => {
+                    let context = parse_game_context(&mut reader)?;
+                    self.snapshots = snapshot::SnapshotDecoder::default();
+                    emit(ServerEvent::Context(context));
+                }
                 7 => {
                     let index = reader.read_bits(8)? as u8;
                     emit(ServerEvent::ColorTable { index, value: reader.read_string()? });
@@ -237,12 +250,26 @@ impl ServerMessageDecoder {
                 0x10 => emit(ServerEvent::ServerVariables(reader.read_string()?)),
                 0x11 => {
                     let number = reader.read_bits(10)? as u16;
-                    emit(ServerEvent::Baseline(object_state::read_delta(&mut reader, number, None)?));
+                    let delta = object_state::read_delta(&mut reader, number, None)?;
+                    self.snapshots.install_baseline(&delta);
+                    emit(ServerEvent::Baseline(delta));
                 }
                 0x12 => emit(ServerEvent::Pause(reader.read_bits(8)? as u8)),
                 0x13 => emit(ServerEvent::Signon(reader.read_bits(8)? as u8)),
+                0x16 => {
+                    let text = reader.read_string()?;
+                    let result = reader.read_bits(16)? as u16 as i16;
+                    emit(ServerEvent::MissionResult { text, result });
+                }
                 0x1c => emit(ServerEvent::ModelName(reader.read_string()?)),
                 0x1d => emit(ServerEvent::SoundName(reader.read_string()?)),
+                0x1a => {
+                    let snapshot = self.snapshots.read(&mut reader)?;
+                    emit(ServerEvent::Snapshot(snapshot));
+                    if reader.bit % 8 != 0 {
+                        reader.bit = (reader.bit.div_ceil(8) + 1) * 8;
+                    }
+                }
                 0x18 | 0x19 => {
                     let length = reader.read_bits(16)? as u16 as i16;
                     if length < 0 {
@@ -351,7 +378,7 @@ mod tests {
 
     #[test]
     fn bit_reader_crosses_bytes_and_aligns_strings() {
-        let mut reader = BitReader::new(&[0b1010_1101, 0b0000_0011, b'o', b'k', 0]);
+        let mut reader = BitReader::new(&[0b1010_1101, 0b0000_0011, 0xff, b'o', b'k', 0]);
         assert_eq!(reader.read_bits(3).unwrap(), 5);
         assert_eq!(reader.read_bits(7).unwrap(), 0b1110101);
         assert_eq!(reader.read_string().unwrap(), b"ok");
@@ -458,7 +485,7 @@ mod tests {
 
     #[test]
     fn dispatcher_preserves_unaligned_baseline_commands() {
-        let mut bytes = vec![0u8; 4];
+        let mut bytes = vec![0u8; 5];
         let mut bit = 0;
         for (value, width) in [(0x11u32, 8), (17, 10), (1, 1), (0x1b, 8)] {
             for i in 0..width {
@@ -511,9 +538,26 @@ mod tests {
                     baselines.push(value.number);
                 }
             });
-            if !found { result.unwrap(); }
+            result.unwrap();
         }
         assert!(baselines.contains(&17));
+    }
+
+    #[test]
+    fn dispatcher_reaches_supplied_demo_snapshots_when_available() {
+        let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
+        let mut reader = DemoReader::new(std::io::BufReader::new(file)).unwrap();
+        let mut decoder = ServerMessageDecoder::default();
+        let mut sequences = Vec::new();
+        while sequences.len() < 100 {
+            let record = reader.next_record().unwrap().expect("missing snapshots");
+            let DemoRecord::Message(message) = record else { continue };
+            if message.len() <= 10 { continue }
+            decoder.decode(&message[10..], |event| {
+                if let ServerEvent::Snapshot(state) = event { sequences.push(state.sequence); }
+            }).unwrap();
+        }
+        assert_eq!(&sequences[..4], &[0, 0, 1, 2]);
     }
 
     #[test]

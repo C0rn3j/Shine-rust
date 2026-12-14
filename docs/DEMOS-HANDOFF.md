@@ -2,9 +2,9 @@
 
 ## Status
 
-**Playback is not implemented.** The native game does not yet decode the
-original client protocol or drive its renderer from network snapshots. The SDM
-framing reader in `src/engine/demo.rs` is a first step, not a player.
+**Playback is not implemented.** The native game partially decodes the original
+client protocol but does not yet drive its renderer from network snapshots. The
+SDM reader and decoder in `src/engine/demo.rs` are not a player.
 
 Inspect an SDM without starting SDL or the game:
 
@@ -49,7 +49,9 @@ other versions:
   commands. The native `FragmentAssembler` bounds assembled data to 8192
   bytes as a conservative implementation limit, not a verified format limit.
 * `NetworkMessageReadBits` (`10001340`) reads least-significant bit first
-  across byte boundaries; `NetworkMessageReadString` aligns before reading.
+  across byte boundaries. When unaligned, `NetworkMessageReadString` and
+  opcode `0x1b` skip the remainder of the current byte **and one more byte**:
+  the original byte position was already incremented when that byte began.
   `BitReader` implements bounded unsigned reads; it does not duplicate the
   DLL's anomalous negative-bit-count behavior.
 * Opcode 0x1a begins a snapshot with a 32-bit sequence, then a float server
@@ -58,9 +60,9 @@ other versions:
   change bits, and four masked arrays. Object deltas follow, then area bytes.
   The standalone `demo::player_state::read_delta` now decodes that player-state
   segment against a provided base, retaining field-table order and wire indices
-  rather than resolving model/sound pointers. It has synthetic bitstream tests,
-  but has not yet been reached through the actual demo's snapshot dispatcher or
-  compared against an original-client runtime oracle.
+  rather than resolving model/sound pointers. Snapshot reconstruction is now
+  connected to the dispatcher, but has not been compared against an original
+  client runtime oracle.
 * `src/engine/runtime.rs` models some original client timing, including a
   `demo_frame * 0.05 + demo_base_time` timedemo path; this alone does not
   establish the normal playback schedule.
@@ -93,15 +95,21 @@ a synthetic test verifies that ordering. The dispatcher preserves bit position
 between commands and emits object baselines using `demo::object_state`, which
 models the 54-field table, predefined and explicit masks, and removal/inheritance.
 It retains resource indices, not original runtime handles. Synthetic tests cover
-both mask forms and unaligned command continuation. On the supplied demo it
-emits dozens of plausible baseline records (including object 17) but later
-reports unsupported opcode `0x70` at bit 7296 of that assembled message. This
-may indicate decoder desynchronization or a missing protocol rule; the emitted
-values and complete packet parsing are **not verified** against the original.
-Unsupported commands (including snapshots) return an error instead of being skipped. Events
+both mask forms and unaligned command continuation. A prior unexpected `0x70`
+at bit 7296 was a padding byte: applying the original extra-byte alignment for
+opcode `0x1b` allows the packet to complete. A conditional test now decodes the
+first 100 supplied-demo snapshots, starting with sequence numbers 0, 0, 1, 2.
+This tests parsing progress, not correctness against the original.
+
+The snapshot decoder stores baseline objects and a 32-slot snapshot history,
+applies player and object deltas, and reads up to 63 area bytes. It rejects
+missing history rather than continuing against a stale slot as the original
+appears to do. It does not derive the original area-change flag, reproduce the
+separate object-ring expiration rules, or resolve asset indices. Unsupported
+commands return an error instead of being skipped. Events
 already emitted before an error are not rolled back; discard the decoder after
 an error. It does not interpret empty records, own a playback clock, or connect
-  events to the frontend. The player-state helper is not yet wired into it.
+events to the frontend.
 
 ## Next steps
 

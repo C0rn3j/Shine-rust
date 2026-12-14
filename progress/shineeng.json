@@ -16,7 +16,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/engine/demo/object_state.rs::read_delta"],
       "evidence": ["src/engine/demo/object_state.rs::explicit_mask_decodes_floats_and_preserves_base", "docs/DEMOS-HANDOFF.md"],
-      "notes": "Wire field values and masks only; resource handles stay as indices. Baseline stream reaches an unexpected opcode later in the same packet, so alignment and fidelity need investigation."
+      "notes": "Wire field values and masks only; resource handles stay as indices. Synthetic tests and supplied-demo snapshot decoding exercise the path; original-client comparison remains outstanding."
     },
     "0x20d0": {
       "implementation": "candidate",
@@ -24,7 +24,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/engine/demo/player_state.rs::read_delta"],
       "evidence": ["src/engine/demo/player_state.rs::decodes_field_changes_and_masked_arrays", "docs/DEMOS-HANDOFF.md"],
-      "notes": "Standalone bounded player-state wire decoder with synthetic tests. Resource handles remain wire indices; not connected to snapshot history or verified against DLL runtime."
+      "notes": "Bounded player-state wire decoder exercised by snapshot reconstruction. Resource handles remain wire indices; not verified against DLL runtime."
     },
     "0x2d20": {
       "implementation": "candidate",
@@ -279,7 +279,31 @@
       "deployment": "native_scaffold",
       "rust": ["src/engine/demo.rs::decode", "src/engine/demo/object_state.rs::read_delta"],
       "evidence": ["src/engine/demo.rs::dispatcher_reaches_supplied_demo_baseline_when_available", "docs/DEMOS-HANDOFF.md"],
-      "notes": "Emits individual baseline deltas, but does not store baseline history or drive playback; end-to-end parsing remains incomplete."
+      "notes": "Decodes and stores baseline deltas for snapshot reconstruction; does not drive playback or provide runtime-oracle verification."
+    },
+    "0x1e380": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo/snapshot.rs::read"],
+      "evidence": ["src/engine/demo/snapshot.rs::reconstructs_baseline_and_removal_across_snapshots", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Reads bounded area bytes, but does not derive original area-change flag."
+    },
+    "0x1e410": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo/snapshot.rs::read"],
+      "evidence": ["src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Reconstructs ordered object deltas against snapshot or baseline; runtime comparison and original stale-object-ring semantics remain unverified."
+    },
+    "0x1e900": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo/snapshot.rs::read"],
+      "evidence": ["src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Partial bounded snapshots and 32-slot history; rejects missing bases, does not drive native frontend or emulate stale-object-ring behavior."
     },
     "0x1edd0": {
       "implementation": "guard_only",
