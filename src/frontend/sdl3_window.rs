@@ -2619,7 +2619,7 @@ fn elektra_ticks_preserve_animation_clock_but_new_firing_restarts() {
 }
 
 fn advance_hyperblaster_release(fire: &mut Option<(usize, f32)>, release: &mut Option<f32>,
-                               active: usize, held: bool, ammo: i32, dt: f32, frame_time: f32) {
+                               active: usize, held: bool, ammo: i32, dt: f32, frame_time: f32) -> bool {
     if active != 6 {
         *release = None;
     } else if let Some(elapsed) = release {
@@ -2628,27 +2628,45 @@ fn advance_hyperblaster_release(fire: &mut Option<(usize, f32)>, release: &mut O
     }
     if fire.is_some_and(|(weapon, _)| weapon == 6) && (active != 6 || !held || ammo <= 0) {
         *fire = None;
-        if active == 6 { *release = Some(0.0); }
+        if active == 6 {
+            *release = Some(0.0);
+            return true;
+        }
     }
+    false
+}
+
+fn hyperblaster_starting(current: Option<(usize, f32)>, weapon: usize) -> bool {
+    weapon == 6 && !current.is_some_and(|(active, _)| active == 6)
 }
 
 #[test]
 fn hyperblaster_release_starts_once_finishes_and_is_cleared_on_switch() {
     let mut fire = Some((6, 0.4));
     let mut release = None;
-    advance_hyperblaster_release(&mut fire, &mut release, 6, true, 1, 0.1, 0.05);
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 6, true, 1, 0.1, 0.05));
     assert_eq!((fire, release), (Some((6, 0.4)), None));
-    advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 0.1, 0.05);
+    assert!(advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 0.1, 0.05));
     assert_eq!((fire, release), (None, Some(0.0)));
-    advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 0.1, 0.05);
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 0.1, 0.05));
     assert_eq!(release, Some(0.1));
     advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 1.5, 0.05);
     assert_eq!(release, None);
     fire = Some((6, 0.4));
-    advance_hyperblaster_release(&mut fire, &mut release, 6, true, 0, 0.1, 0.05);
+    assert!(advance_hyperblaster_release(&mut fire, &mut release, 6, true, 0, 0.1, 0.05));
     assert_eq!((fire, release), (None, Some(0.0)));
-    advance_hyperblaster_release(&mut fire, &mut release, 2, false, 0, 0.1, 0.05);
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 2, false, 0, 0.1, 0.05));
     assert_eq!(release, None);
+    assert!(hyperblaster_starting(None, 6));
+    assert!(hyperblaster_starting(Some((1, 0.4)), 6));
+    assert!(!hyperblaster_starting(Some((6, 0.4)), 6));
+    assert!(!hyperblaster_starting(None, 1));
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let sounds = Path::new(&data).join("Sounds");
+        for path in ["weapon/hyperblaster/start_1.wav", "weapon/hyperblaster/stop.wav"] {
+            assert!(!SfxPlayer::load_wav(&sounds, path).unwrap().pcm.is_empty(), "{path}");
+        }
+    }
 }
 
 #[test]
@@ -4159,8 +4177,10 @@ impl Sdl3Window {
                 sess.active_weapon, self.mouse_left_held, sess.ammo[7], dt, map.view_weapon_frame_time(7));
             advance_machinegun_release(&mut sess.weapon_fire_animation, &mut sess.machinegun_release_elapsed,
                 sess.active_weapon, self.mouse_left_held, sess.ammo[1], dt, map.view_weapon_frame_time(1));
-            advance_hyperblaster_release(&mut sess.weapon_fire_animation, &mut sess.hyperblaster_release_elapsed,
-                sess.active_weapon, self.mouse_left_held, sess.ammo[6], dt, map.view_weapon_frame_time(6));
+            if advance_hyperblaster_release(&mut sess.weapon_fire_animation, &mut sess.hyperblaster_release_elapsed,
+                sess.active_weapon, self.mouse_left_held, sess.ammo[6], dt, map.view_weapon_frame_time(6)) {
+                self.sfx.play("weapon/hyperblaster/stop.wav");
+            }
             if let Some((weapon, elapsed)) = &mut sess.weapon_fire_animation {
                 let previous = *elapsed;
                 *elapsed += dt;
@@ -4203,6 +4223,9 @@ impl Sdl3Window {
                             super::map_view::rifle_cycle_times(map.view_weapon_frame_time(4)).2);
                     }
                     sess.recoil_kick = 1.0;
+                    if hyperblaster_starting(sess.weapon_fire_animation, widx) {
+                        self.sfx.play("weapon/hyperblaster/start_1.wav");
+                    }
                     sess.weapon_fire_animation = start_weapon_fire_animation(sess.weapon_fire_animation, widx);
                     if widx == 7 { sess.elektra_release_elapsed = None; }
                     if widx == 1 { sess.machinegun_release_elapsed = None; }

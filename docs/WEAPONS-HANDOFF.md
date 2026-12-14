@@ -127,8 +127,11 @@ play it speculatively.
    dispatches that action when a fire flag clears in state 2. Rapid taps,
    empty-ammo behavior and release interruption still require runtime comparison.
    HyperBlaster similarly approximates its 170–200 stop action on release or
-   empty ammo, interruptible by a new shot. Original stop audio and the timing
-   of startup, shot events, stop and interruption remain unverified.
+   empty ammo, interruptible by a new shot. Native plays `start_1.wav` and
+   `stop.wav` once at those approximate transitions, following static original
+   sound calls. Native also still plays its existing shot sound per shot; the
+   original's rotation sound and the timing, overlap and audible playback of
+   these sounds remain unverified.
 4. Model Elektra as a continuous beam with verified damage/ammo/sound semantics,
    not simply repeated 26-damage hits. Native uses one looping audio stream
    during held fire and stops it on release, empty ammo, switching, pause or
