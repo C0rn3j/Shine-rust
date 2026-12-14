@@ -53,6 +53,8 @@ public class ExportProgressInventory extends GhidraScript {
             row.addProperty("thunk", f.isThunk());
             row.addProperty("external", f.isExternal());
             string(row, "comment", f.getComment());
+            string(row, "entry_pre_comment", currentProgram.getListing().getComment(
+                CodeUnit.PRE_COMMENT, address));
             functions.add(row);
         }
         root.add("functions", functions);

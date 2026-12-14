@@ -134,7 +134,7 @@ def main():
         if args.csv:
             with args.csv.open("w", encoding="utf-8", newline="") as file:
                 writer = csv.DictWriter(file, lineterminator="\n", fieldnames=[
-                    "address", "rva", "name", "return", "params",
+                    "address", "rva", "name", "return", "params", "comment",
                     "implementation", "verification", "deployment",
                     "rust", "call_sites", "switch"
                 ])
@@ -150,6 +150,10 @@ def main():
                             f"{param['type']} {param['name']}"
                             for param in row.get("parameters", [])
                         ),
+                        "comment": "\n\n".join(dict.fromkeys(
+                            text for text in (row.get("comment"), row.get("entry_pre_comment"))
+                            if text
+                        )),
                         **{k: p.get(k, "") for k in (
                             "implementation", "verification", "deployment", "switch"
                         )},

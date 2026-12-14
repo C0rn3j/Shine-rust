@@ -38,8 +38,9 @@ currently open program, including unsaved edits; it does not change it. It
 refuses to overwrite a file. The export includes all functions returned by
 Ghidra's program function iterator (not the separate external-functions
 inventory), plus all structure types, defined fields and bit-field metadata.
-Function-level comments are included; instruction/decompiler comments,
-other data types, and decompiled bodies are not included.
+Function-level comments and pre-comments at function entry points are included;
+other instruction/decompiler comments, other data types, and decompiled bodies
+are not included.
 
 Alternatively, after saving and closing the Ghidra project, run a read-only
 headless export of the **existing** project (do not import a new DLL, which
@@ -82,7 +83,8 @@ python /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts/progress-report.py /tmp/Ren
 ```
 
 The summary is printed to the terminal. JSON includes the exported structs and
-fields as well as per-function details; `--csv` writes a compact function table,
+fields as well as per-function details; `--csv` writes a compact function table
+with a `comment` column combining the function and entry pre-comments,
 and `--structs-csv` writes one row per struct with fields encoded as JSON.
 Report output files are overwritten if they exist; the Ghidra inventory export
 requires a new path. The DLL argument verifies its actual SHA-256; the
