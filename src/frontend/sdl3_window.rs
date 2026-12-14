@@ -2235,7 +2235,7 @@ struct CachedWav {
 struct SfxPlayer {
     sounds_dir: Option<PathBuf>,
     cache: std::collections::HashMap<String, Option<CachedWav>>,
-    streams: Vec<*mut c_void>,
+    streams: Vec<(*mut c_void, f32)>,
     door_loop: *mut c_void,
     volume: f32,
 }
@@ -2254,8 +2254,8 @@ impl SfxPlayer {
     fn set_volume(&mut self, volume: f32) {
         self.volume = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 0.0 };
         unsafe {
-            for &stream in &self.streams {
-                SDL_SetAudioStreamGain(stream, self.volume);
+            for &(stream, gain) in &self.streams {
+                SDL_SetAudioStreamGain(stream, self.volume * gain);
             }
             if !self.door_loop.is_null() {
                 SDL_SetAudioStreamGain(self.door_loop, self.volume);
@@ -2329,9 +2329,14 @@ impl SfxPlayer {
     }
 
     fn play(&mut self, rel: &str) {
-        if self.volume <= 0.0 {
+        self.play_with_gain(rel, 1.0);
+    }
+
+    fn play_with_gain(&mut self, rel: &str, gain: f32) {
+        if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 {
             return;
         }
+        let gain = gain.min(1.0);
         let Some(ref dir) = self.sounds_dir else {
             return;
         };
@@ -2344,12 +2349,12 @@ impl SfxPlayer {
             return;
         };
         unsafe {
-            self.streams.retain(|&s| SDL_GetAudioStreamQueued(s) > 0 || {
+            self.streams.retain(|&(s, _)| SDL_GetAudioStreamQueued(s) > 0 || {
                 SDL_DestroyAudioStream(s);
                 false
             });
             if self.streams.len() >= 12 {
-                let oldest = self.streams.remove(0);
+                let (oldest, _) = self.streams.remove(0);
                 SDL_DestroyAudioStream(oldest);
             }
             let spec = SdlAudioSpec {
@@ -2364,10 +2369,10 @@ impl SfxPlayer {
                 std::ptr::null_mut(),
             );
             if !stream.is_null() {
-                SDL_SetAudioStreamGain(stream, self.volume);
+                SDL_SetAudioStreamGain(stream, self.volume * gain);
                 SDL_PutAudioStreamData(stream, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
                 SDL_ResumeAudioStreamDevice(stream);
-                self.streams.push(stream);
+                self.streams.push((stream, gain));
             }
         }
     }
@@ -2416,10 +2421,17 @@ impl SfxPlayer {
 impl Drop for SfxPlayer {
     fn drop(&mut self) {
         self.stop_door_loop();
-        for s in self.streams.drain(..) {
+        for (s, _) in self.streams.drain(..) {
             unsafe { SDL_DestroyAudioStream(s); }
         }
     }
+}
+
+// Approximate distance-only attenuation; native SFX are not spatially panned.
+fn bot_shot_gain(source: [f32; 3], listener: [f32; 3]) -> f32 {
+    let distance = source.iter().zip(listener).map(|(a, b)| (a - b).powi(2)).sum::<f32>().sqrt();
+    if !distance.is_finite() { return 0.0; }
+    (1.0 - (distance - 128.0).max(0.0) / 1920.0).clamp(0.0, 1.0)
 }
 
 const HUD_WEAPONS: [&str; 9] = [
@@ -3643,7 +3655,12 @@ impl Sdl3Window {
                 }
             }
             let bot_attacks = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt, sess.ctf.as_ref());
-            for (attacker, bot_damage) in bot_attacks {
+            let listener = [sess.feet_pos[0], sess.feet_pos[1],
+                sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
+            for source in bot_attacks.shots {
+                self.sfx.play_with_gain("weapon/pistol/shot_2.wav", bot_shot_gain(source, listener));
+            }
+            for (attacker, bot_damage) in bot_attacks.player_damage {
                 let absorbed = sess.armor.min(bot_damage / 2);
                 sess.armor -= absorbed;
                 sess.health -= bot_damage - absorbed;
@@ -5075,6 +5092,21 @@ pub fn run_browser_window() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn bot_shot_attenuation_is_bounded_and_distance_based() {
+        let listener = [0.0; 3];
+        assert_eq!(super::bot_shot_gain([0.0; 3], listener), 1.0);
+        assert_eq!(super::bot_shot_gain([128.0, 0.0, 0.0], listener), 1.0);
+        assert_eq!(super::bot_shot_gain([1088.0, 0.0, 0.0], listener), 0.5);
+        assert_eq!(super::bot_shot_gain([2048.0, 0.0, 0.0], listener), 0.0);
+        assert_eq!(super::bot_shot_gain([f32::NAN, 0.0, 0.0], listener), 0.0);
+        if let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") {
+            let sounds = std::path::Path::new(&data).join("Sounds");
+            let wav = super::SfxPlayer::load_wav(&sounds, "weapon/pistol/shot_2.wav").unwrap();
+            assert!(!wav.pcm.is_empty());
+        }
+    }
+
     #[test]
     fn mouse_controls_round_trip_and_transform_both_axes() {
         let settings = super::ControlsSettings { sensitivity: 200, invert_y: true, capture_mouse: false, ..Default::default() };

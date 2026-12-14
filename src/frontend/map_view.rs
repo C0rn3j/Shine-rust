@@ -768,6 +768,12 @@ pub struct BotActor {
     respawn_button_state: u8,
 }
 
+#[derive(Default)]
+pub struct BotStepResult {
+    pub player_damage: Vec<(usize, i32)>,
+    pub shots: Vec<[f32; 3]>,
+}
+
 impl BotActor {
     fn apply_combat_damage(&mut self, damage: i32) {
         let absorbed = self.armor.min(damage / 2);
@@ -2766,13 +2772,14 @@ impl LoadedMap {
 
     /// Basic fallback behavior, not an interpreter for the loaded AI records.
     /// Team mode currently assumes the local player belongs to team 1.
-    pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32, ctf: Option<&crate::engine::ctf::CtfMatch>) -> Vec<(usize, i32)> {
-        if !dt.is_finite() || dt <= 0.0 { return Vec::new(); }
+    pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32, ctf: Option<&crate::engine::ctf::CtfMatch>) -> BotStepResult {
+        if !dt.is_finite() || dt <= 0.0 { return BotStepResult::default(); }
         let mut bots = std::mem::take(&mut self.bots);
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
         let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
         let mut bot_damage = Vec::new();
         let mut player_damage = Vec::new();
+        let mut shots = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
             if bot.health <= 0 {
                 // Fallback until objective/event execution is ported: treat the
@@ -2841,6 +2848,7 @@ impl LoadedMap {
                     let damage = if impossible { base_damage * 3 / 2 } else { base_damage };
                     if let Some(target) = target_id { bot_damage.push((index, target, damage)); }
                     else { player_damage.push((index, damage)); }
+                    shots.push(start);
                     bot.fire_cooldown = 1.5 - f32::from(skill) * 0.08;
                     bot.fire_animation_remaining = 0.132;
                 }
@@ -2919,7 +2927,7 @@ impl LoadedMap {
             }
         }
         self.bots = bots;
-        player_damage
+        BotStepResult { player_damage, shots }
     }
 
     pub fn point_contents(&self, point: [f32; 3]) -> u32 {
@@ -4421,14 +4429,19 @@ mod tests {
         map.bots[1].feet = second;
         map.bots[0].fire_cooldown = 0.0;
         map.bots[1].fire_cooldown = 0.0;
-        let damage: i32 = map.step_bots(origin, true, false, 0.01, None).iter().map(|(_, damage)| damage).sum();
+        let result = map.step_bots(origin, true, false, 0.01, None);
+        assert_eq!(result.shots.len(), 2, "both attacks, including bot-on-bot fire, emit a sound event");
+        assert!(result.shots.iter().all(|pos| pos[2].is_finite()));
+        let quiet = map.step_bots(origin, true, false, 0.01, None);
+        assert!(quiet.shots.is_empty(), "cooldown must not repeat sound events");
+        let damage: i32 = result.player_damage.iter().map(|(_, damage)| damage).sum();
         assert!(damage > 0, "enemy bot should attack the player");
         assert!(map.bots[1].health < 100, "friendly bot should attack the enemy");
         map.bots[0].feet = origin;
         map.bots[1].feet = second;
         map.bots[0].fire_cooldown = 0.0;
         map.bots[1].fire_cooldown = 0.0;
-        let impossible_damage: i32 = map.step_bots(origin, true, true, 0.01, None).iter().map(|(_, damage)| damage).sum();
+        let impossible_damage: i32 = map.step_bots(origin, true, true, 0.01, None).player_damage.iter().map(|(_, damage)| damage).sum();
         assert_eq!(impossible_damage, damage * 3 / 2);
         map.bots[0].feet = origin;
         map.bots[1].feet = second;
