@@ -71,8 +71,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/engine/ctf.rs::step"],
-      "evidence": ["src/engine/ctf.rs::pickup_capture_drop_return_and_timeout", "src/engine/ctf.rs::cannot_capture_when_own_flag_is_away"],
-      "notes": "Static original callback handles flag pickup and capture, updates player and team state, and emits events. Native preview uses proximity-based pickup and capture, assumes a flag must be home to capture, and counts captures separately; exact original scoring, collision, events, and runtime equivalence are unverified."
+      "evidence": ["src/engine/ctf.rs::pickup_capture_drop_return_and_timeout", "src/engine/ctf.rs::cannot_capture_when_own_flag_is_away", "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions"],
+      "notes": "Static original callback handles flag pickup and capture and emits sound/events. Native preview uses proximity-based pickup and capture, assumes a flag must be home to capture, and counts captures separately; audio mapping and exact original scoring, collision, and runtime equivalence are unverified."
     },
     "0x7600": {
       "implementation": "candidate",
@@ -89,6 +89,14 @@
       "rust": ["src/engine/runtime.rs::allocate_wrapper", "src/engine/runtime.rs::attempt"],
       "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
       "notes": "Native startup models zero-size and callback dispatch only; Rust-owned zero-filled storage is not the engine allocator. No DLL oracle, label, ABI, failure or lifetime equivalence. SHINE_RUST_ENGINE=1 selects this scaffold before DLL loading; it is not an engine hook or a playable engine."
+    },
+    "0x8e40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/ctf.rs::sound"],
+      "evidence": ["src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions", "src/engine/ctf.rs::audio_preserves_multiple_pickups_and_touch_return"],
+      "notes": "Only snapshot event 0x54/0x55 team-relative return/capture media selection is approximated; all other snapshot events remain outside this mapping. Missing source assets remain silent."
     },
     "0xc460": {
       "implementation": "candidate",
@@ -403,9 +411,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::update_match_state_and_limits", "src/frontend/sdl3_window.rs::team_match_result", "src/frontend/sdl3_window.rs::deathmatch_result"],
-      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll", "src/frontend/sdl3_window.rs::team_limit_ends_match_without_unlocking_a_tie", "src/frontend/sdl3_window.rs::deathmatch_limit_requires_a_unique_player_lead_to_win"],
-      "notes": "Models GameRulesUpdateMatchStateAndLimits 10s intermission delay, Deathmatch/TeamDM/CTF/Hold score aggregation, frag/capture limits, and timelimit * 60.0. Native frontend immediately ends single-player Team and Deathmatch previews on frag limit using approximate scores; ties draw, and wins unlock the next mission. The original intermission timing, winner and progression behavior are not established by this preview."
+      "rust": ["src/engine/runtime.rs::update_match_state_and_limits", "src/frontend/sdl3_window.rs::team_match_result", "src/frontend/sdl3_window.rs::deathmatch_result", "src/engine/ctf.rs::step"],
+      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll", "src/frontend/sdl3_window.rs::team_limit_ends_match_without_unlocking_a_tie", "src/frontend/sdl3_window.rs::deathmatch_limit_requires_a_unique_player_lead_to_win", "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions"],
+      "notes": "Native CTF preview approximates delayed team lead/tie audio. Other preview modes do not implement these cues. Native frontend immediately ends single-player Team and Deathmatch previews on frag limit using approximate scores; ties draw, and wins unlock the next mission. Original audio and intermission timing and progression remain runtime unverified."
     },
     "0x530f0": {
       "implementation": "candidate",

@@ -4248,7 +4248,10 @@ impl Sdl3Window {
                     let team = match bot.roster.option(b"t") { Some(b"1") => Team::Blue, Some(b"2") => Team::Red, _ => return None };
                     Some(Actor { id: index + 1, team, position: bot.feet, alive: bot.health > 0, deaths: bot.deaths })
                 }));
-                ctf.step(&actors, dt);
+                for event in ctf.step(&actors, dt) {
+                    let gain = if matches!(event, crate::engine::ctf::CtfAudioEvent::FlagTaken) { 0.8 } else { 1.0 };
+                    self.sfx.play_with_gain(event.sound(Team::Blue), gain);
+                }
             }
 
             sess.impacts.retain_mut(|imp| {
