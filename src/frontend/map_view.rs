@@ -1235,29 +1235,42 @@ fn view_weapon_pose(model: &ViewWeaponModel, weapon: usize, fire_elapsed: Option
         model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
 }
 
-fn elektra_release_frame(elapsed: f32, frame_time: f32) -> Option<(u16, u16, f32)> {
+fn release_weapon_frame(weapon: usize, elapsed: f32, frame_time: f32) -> Option<(u16, u16, f32)> {
     if !elapsed.is_finite() || elapsed < 0.0 || !frame_time.is_finite() || frame_time <= 0.0 {
         return None;
     }
-    let frame = 50.0 + elapsed / frame_time;
-    if frame >= 60.0 { return Some((101, 101, 0.0)); }
+    let (first, last, idle) = match weapon {
+        1 => (24.0, 30.0, 20),
+        7 => (50.0, 60.0, 101),
+        _ => return None,
+    };
+    let frame = first + elapsed / frame_time;
+    if frame >= last { return Some((idle, idle, 0.0)); }
     let current = frame.floor() as u16;
     Some((current, current + 1, frame - current as f32))
 }
 
-fn elektra_release_pose(model: &ViewWeaponModel, elapsed: f32) -> Option<Vec<[f32; 3]>> {
+fn release_weapon_pose(model: &ViewWeaponModel, weapon: usize, elapsed: f32) -> Option<Vec<[f32; 3]>> {
     let action = model.action.as_ref()?;
-    let (frame, next, fraction) = elektra_release_frame(elapsed, action.frame_time?)?;
+    let (frame, next, fraction) = release_weapon_frame(weapon, elapsed, action.frame_time?)?;
     model.mesh.skeleton.as_ref()?.animated_rigid_vertices(
         model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
 }
 
 #[test]
 fn elektra_release_samples_post_fire_then_idle() {
-    assert_eq!(elektra_release_frame(0.0, 0.05), Some((50, 51, 0.0)));
-    assert_eq!(elektra_release_frame(0.125, 0.05), Some((52, 53, 0.5)));
-    assert_eq!(elektra_release_frame(0.5, 0.05), Some((101, 101, 0.0)));
-    assert_eq!(elektra_release_frame(f32::NAN, 0.05), None);
+    assert_eq!(release_weapon_frame(7, 0.0, 0.05), Some((50, 51, 0.0)));
+    assert_eq!(release_weapon_frame(7, 0.125, 0.05), Some((52, 53, 0.5)));
+    assert_eq!(release_weapon_frame(7, 0.5, 0.05), Some((101, 101, 0.0)));
+    assert_eq!(release_weapon_frame(7, f32::NAN, 0.05), None);
+}
+
+#[test]
+fn machinegun_release_samples_post_fire_then_idle() {
+    assert_eq!(release_weapon_frame(1, 0.0, 0.05), Some((24, 25, 0.0)));
+    assert_eq!(release_weapon_frame(1, 0.125, 0.05), Some((26, 27, 0.5)));
+    assert_eq!(release_weapon_frame(1, 0.31, 0.05), Some((20, 20, 0.0)));
+    assert_eq!(release_weapon_frame(6, 0.0, 0.05), None);
 }
 
 fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -> (f32, f32) {
@@ -3955,7 +3968,7 @@ impl LoadedMap {
         active_weapon: usize,
         recoil_kick: f32,
         weapon_fire_elapsed: Option<f32>,
-        elektra_release_elapsed: Option<f32>,
+        weapon_release_elapsed: Option<f32>,
         shotgun_reload: bool,
         horizontal_speed: f32,
         on_ground: bool,
@@ -4431,8 +4444,8 @@ impl LoadedMap {
                 }
                 if !dedicated_view { glRotatef(recoil_kick * 10.0, 1.0, 0.0, 0.0); }
                 if let Some(view) = &hand.view {
-                    let posed = if active_weapon == 7 {
-                        elektra_release_elapsed.and_then(|elapsed| elektra_release_pose(view, elapsed))
+                    let posed = if matches!(active_weapon, 1 | 7) {
+                        weapon_release_elapsed.and_then(|elapsed| release_weapon_pose(view, active_weapon, elapsed))
                             .or_else(|| view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload))
                     } else {
                         view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload)
@@ -4721,8 +4734,8 @@ mod tests {
         let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
         let view = map.hand_models[7].as_ref().unwrap().view.as_ref().unwrap();
         let frame_time = map.view_weapon_frame_time(7);
-        let start = elektra_release_pose(view, 0.0).unwrap();
-        let later = elektra_release_pose(view, 5.0 * frame_time).unwrap();
+        let start = release_weapon_pose(view, 7, 0.0).unwrap();
+        let later = release_weapon_pose(view, 7, 5.0 * frame_time).unwrap();
         let max_movement = view.groups.iter().flat_map(|group| &group.corners)
             .map(|&(index, _)| {
                 let i = index as usize;

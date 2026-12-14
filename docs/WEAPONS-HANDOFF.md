@@ -54,7 +54,7 @@ only one shot is emitted per update and cooldown overshoot is discarded.
 | Weapon | Native interval | Standing frame | Firing frames | Static basis / caveat |
 |---|---:|---:|---:|---|
 | Pistol | 0.330 | 50 | 50–60 | Fire event frame 51; completion restores standing. |
-| MachineGun | 0.1485 | 20 | 20–23 startup, 31–45 loop | Native approximates both poses and the loop timing multiplier independently of shots. Original events include 21, 31, 34, 37, 40, 43; the 24–30 release and exact event timing remain unmodeled. |
+| MachineGun | 0.1485 | 20 | 20–23 startup, 31–45 loop, 24–30 release | Native approximates these poses independently of shots, including a loop timing multiplier. Original events include 21, 31, 34, 37, 40, 43; exact event and release timing remain unmodeled. |
 | Shotgun | 0.495 minimum | 150 | 20–35 | With remaining ammunition, native waits for its additional pump cycle before firing again. |
 | Grenade Launcher | 0.891 minimum | 100 | 20–30 | Native follows with frames 70–87, and plays reload sound only if ammo remains; timing is approximate. |
 | Rifle | 2.2968 | 60 | 20–25 | Native approximates post-fire 59–61 using default `w_rifle_delay` 2.12; timing and sound remain unverified. |
@@ -120,8 +120,12 @@ play it speculatively.
    firing interval for other tracks; this is explicitly not original behavior. Preserve
    frame-event ordering and handle large frame deltas without losing events.
 3. Implement original automatic-weapon startup/loop/release, rifle event
-   timing and any confirmed reload sound, and switch animations. Investigate the rocket
-   frame-40 state and HyperBlaster loop boundary with runtime evidence.
+    timing and any confirmed reload sound, and switch animations. Investigate the rocket
+    frame-40 state and HyperBlaster loop boundary with runtime evidence.
+   MachineGun currently starts an approximate 24–30 release immediately on
+   trigger release or empty ammo; a new shot interrupts it. The original
+   dispatches that action when a fire flag clears in state 2. Rapid taps,
+   empty-ammo behavior and release interruption still require runtime comparison.
 4. Model Elektra as a continuous beam with verified damage/ammo/sound semantics,
    not simply repeated 26-damage hits. Native uses one looping audio stream
    during held fire and stops it on release, empty ammo, switching, pause or

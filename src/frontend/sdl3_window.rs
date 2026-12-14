@@ -2560,6 +2560,37 @@ fn advance_elektra_release(fire: &mut Option<(usize, f32)>, release: &mut Option
     }
 }
 
+fn advance_machinegun_release(fire: &mut Option<(usize, f32)>, release: &mut Option<f32>,
+                              active: usize, held: bool, ammo: i32, dt: f32, frame_time: f32) {
+    if active != 1 {
+        *release = None;
+    } else if let Some(elapsed) = release {
+        *elapsed += dt;
+        if *elapsed >= 6.0 * frame_time { *release = None; }
+    }
+    if fire.is_some_and(|(weapon, _)| weapon == 1) && (!held || active != 1 || ammo <= 0) {
+        *fire = None;
+        if active == 1 { *release = Some(0.0); }
+    }
+}
+
+#[test]
+fn machinegun_release_starts_once_finishes_and_is_cleared_on_switch() {
+    let mut fire = Some((1, 0.6));
+    let mut release = None;
+    advance_machinegun_release(&mut fire, &mut release, 1, false, 4, 0.1, 0.05);
+    assert_eq!((fire, release), (None, Some(0.0)));
+    advance_machinegun_release(&mut fire, &mut release, 1, false, 4, 0.1, 0.05);
+    assert_eq!(release, Some(0.1));
+    advance_machinegun_release(&mut fire, &mut release, 1, false, 4, 0.3, 0.05);
+    assert_eq!(release, None);
+    fire = Some((1, 0.6));
+    advance_machinegun_release(&mut fire, &mut release, 1, true, 0, 0.1, 0.05);
+    assert_eq!((fire, release), (None, Some(0.0)));
+    advance_machinegun_release(&mut fire, &mut release, 2, false, 0, 0.1, 0.05);
+    assert_eq!(release, None);
+}
+
 #[test]
 fn elektra_release_starts_once_finishes_and_is_cleared_on_switch() {
     let mut fire = Some((7, 0.6));
@@ -2588,7 +2619,7 @@ fn elektra_ticks_preserve_animation_clock_but_new_firing_restarts() {
 }
 
 fn stop_automatic_animation(fire: &mut Option<(usize, f32)>, active: usize, held: bool, ammo: &[i32; 9]) {
-    if fire.is_some_and(|(weapon, _)| matches!(weapon, 1 | 6)
+    if fire.is_some_and(|(weapon, _)| weapon == 6
         && (active != weapon || !held || ammo[weapon] <= 0)) {
         *fire = None;
     }
@@ -2596,7 +2627,7 @@ fn stop_automatic_animation(fire: &mut Option<(usize, f32)>, active: usize, held
 
 #[test]
 fn automatic_animation_stops_on_release_empty_or_switch() {
-    for weapon in [1, 6] {
+    for weapon in [6] {
         for (active, held, remaining) in [(weapon, false, 1), (weapon, true, 0), (0, true, 1)] {
             let mut ammo = [0; 9];
             ammo[weapon] = remaining;
@@ -2733,6 +2764,7 @@ struct ActiveGameSession {
     recoil_kick: f32,
     weapon_fire_animation: Option<(usize, f32)>,
     elektra_release_elapsed: Option<f32>,
+    machinegun_release_elapsed: Option<f32>,
     muzzle_flash_timer: f32,
     projectiles: Vec<super::map_view::Projectile>,
     impacts: Vec<super::map_view::ImpactEffect>,
@@ -2785,6 +2817,7 @@ impl ActiveGameSession {
         self.recoil_kick = 0.0;
         self.weapon_fire_animation = None;
         self.elektra_release_elapsed = None;
+        self.machinegun_release_elapsed = None;
         self.muzzle_flash_timer = 0.0;
     }
 }
@@ -3140,6 +3173,7 @@ impl Sdl3Window {
                     recoil_kick: 0.0,
                     weapon_fire_animation: None,
                     elektra_release_elapsed: None,
+                    machinegun_release_elapsed: None,
                     muzzle_flash_timer: 0.0,
                     projectiles: Vec::new(),
                     impacts: Vec::new(),
@@ -3847,6 +3881,7 @@ impl Sdl3Window {
                     sess.weapon_fire_animation = None;
                 }
                 sess.elektra_release_elapsed = None;
+                sess.machinegun_release_elapsed = None;
             }
             return;
         }
@@ -4112,6 +4147,8 @@ impl Sdl3Window {
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
             advance_elektra_release(&mut sess.weapon_fire_animation, &mut sess.elektra_release_elapsed,
                 sess.active_weapon, self.mouse_left_held, sess.ammo[7], dt, map.view_weapon_frame_time(7));
+            advance_machinegun_release(&mut sess.weapon_fire_animation, &mut sess.machinegun_release_elapsed,
+                sess.active_weapon, self.mouse_left_held, sess.ammo[1], dt, map.view_weapon_frame_time(1));
             stop_automatic_animation(&mut sess.weapon_fire_animation,
                 sess.active_weapon, self.mouse_left_held, &sess.ammo);
             if let Some((weapon, elapsed)) = &mut sess.weapon_fire_animation {
@@ -4158,6 +4195,7 @@ impl Sdl3Window {
                     sess.recoil_kick = 1.0;
                     sess.weapon_fire_animation = start_weapon_fire_animation(sess.weapon_fire_animation, widx);
                     if widx == 7 { sess.elektra_release_elapsed = None; }
+                    if widx == 1 { sess.machinegun_release_elapsed = None; }
                     sess.muzzle_flash_timer = 0.06;
 
                     let fire_sfx = match widx {
@@ -4508,7 +4546,11 @@ impl Sdl3Window {
                 recoil,
                 self.game_session.as_ref().and_then(|s| s.weapon_fire_animation)
                     .and_then(|(weapon, elapsed)| (weapon == widx).then_some(elapsed)),
-                self.game_session.as_ref().and_then(|s| s.elektra_release_elapsed),
+                self.game_session.as_ref().and_then(|s| match widx {
+                    1 => s.machinegun_release_elapsed,
+                    7 => s.elektra_release_elapsed,
+                    _ => None,
+                }),
                 self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0),
                 self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
                 self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
