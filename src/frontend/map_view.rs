@@ -550,11 +550,16 @@ fn bot_locomotion_samples_shipped_player_actions() {
             let pose = skeleton.animated_world_rigid_vertices(&mesh.vertices, action, frame, next, fraction).unwrap();
             assert_eq!(pose.len(), mesh.vertices.len());
             assert!(pose.iter().flatten().all(|v| v.is_finite()));
-            let slots = bot_animation_slots(&actions, [speed, 0.0, 0.0], 0.35).unwrap();
+            let slots = bot_animation_slots(&actions, [speed, 0.0, 0.0], 0.35, None).unwrap();
             assert_eq!(slots.len(), 2, "{name}");
             let layered = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &slots, true).unwrap();
             assert_eq!(layered.len(), pose.len());
             assert_ne!(layered, pose, "{name}");
+            let firing = bot_animation_slots(&actions, [speed, 0.0, 0.0], 0.35, Some(0.06)).unwrap();
+            assert_eq!(firing.len(), 2);
+            assert!(actions[firing[1].action_index].name.eq_ignore_ascii_case(b"firing_pistol"));
+            let fired = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &firing, true).unwrap();
+            assert_ne!(fired, layered, "{name}");
         }
         assert!(bot_animation_sample(&actions, [0.0; 3], f32::NAN).is_none());
     }
@@ -580,10 +585,10 @@ fn bot_animation_sample(actions: &[crate::renderer::formats::sma::Action],
 }
 
 // Bots currently use approximate pistol combat. Layer the shipped pistol
-// upper-body action over locomotion; movement transitions and firing layers
-// are not yet simulated.
+// upper-body action over locomotion. Timing and transition handling are
+// approximations, not the original callback-driven action state machine.
 fn bot_animation_slots(actions: &[crate::renderer::formats::sma::Action],
-    velocity: [f32; 3], time: f32) -> Option<Vec<crate::renderer::formats::sma::PoseSlot>>
+    velocity: [f32; 3], time: f32, fire_age: Option<f32>) -> Option<Vec<crate::renderer::formats::sma::PoseSlot>>
 {
     use crate::renderer::formats::sma::PoseSlot;
     let (base, frame, next_frame, fraction) = bot_animation_sample(actions, velocity, time)?;
@@ -591,14 +596,20 @@ fn bot_animation_slots(actions: &[crate::renderer::formats::sma::Action],
     let mut slots = vec![PoseSlot { action_index: base_index, frame, next_frame, fraction,
         flags: 8, blend_mode: 0, first: 0, last: 0, mode6_progress: None }];
     let moving = velocity[0].hypot(velocity[1]) >= 10.0;
-    let name: &[u8] = if moving { b"running_pistol2" } else { b"staying_pistol" };
+    let firing = fire_age.is_some_and(|age| age.is_finite() && age >= 0.0);
+    let name: &[u8] = if firing { b"firing_pistol" }
+        else if moving { b"running_pistol2" } else { b"staying_pistol" };
     if let Some((action_index, action)) = actions.iter().enumerate()
         .find(|(_, action)| action.name.eq_ignore_ascii_case(name))
     {
-        let last = if moving { 20u16 } else { 5u16 };
+        let last = if moving && !firing { 20u16 } else { 5u16 };
         if let Some(frame_time) = action.frame_time.filter(|v| v.is_finite() && *v > 0.0) {
-            let frame = (f64::from(time.max(0.0)) / f64::from(frame_time))
-                .rem_euclid(f64::from(last));
+            let frame = if firing {
+                (f64::from(fire_age.unwrap()) / (f64::from(frame_time) * 0.8))
+                    .min(f64::from(last) - 0.000001)
+            } else {
+                (f64::from(time.max(0.0)) / f64::from(frame_time)).rem_euclid(f64::from(last))
+            };
             let current = frame.floor() as u16;
             slots.push(PoseSlot { action_index, frame: current, next_frame: current + 1,
                 fraction: frame.fract() as f32, flags: 8, blend_mode: 1,
@@ -624,6 +635,7 @@ pub struct BotActor {
     pub velocity: [f32; 3],
     pub on_ground: bool,
     pub fire_cooldown: f32,
+    fire_animation_remaining: f32,
     patrol_index: usize,
     stuck_time: f32,
     patrol_target: Option<usize>,
@@ -2519,7 +2531,7 @@ impl LoadedMap {
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
-                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5,
+                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
@@ -2642,6 +2654,7 @@ impl LoadedMap {
                     bot.velocity = [0.0; 3];
                     bot.on_ground = false;
                     bot.fire_cooldown = 1.0;
+                    bot.fire_animation_remaining = 0.0;
                     bot.stuck_time = 0.0;
                     bot.patrol_target = None;
                     bot.patrol_previous = None;
@@ -2653,6 +2666,7 @@ impl LoadedMap {
                 continue;
             }
             bot.fire_cooldown = (bot.fire_cooldown - dt).max(0.0);
+            bot.fire_animation_remaining = (bot.fire_animation_remaining - dt).max(0.0);
             let start = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT];
             let own_team = snapshot[index].2.as_deref();
             // None target means the player; Some(i) selects another bot.
@@ -2688,6 +2702,7 @@ impl LoadedMap {
                     if let Some(target) = target_id { bot_damage.push((index, target, damage)); }
                     else { player_damage.push((index, damage)); }
                     bot.fire_cooldown = 1.5 - f32::from(skill) * 0.08;
+                    bot.fire_animation_remaining = 0.132;
                 }
             } else if let Some(goal) = ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
@@ -3497,7 +3512,9 @@ impl LoadedMap {
             for (bot, model) in self.bots.iter().zip(&self.bot_models) {
                 if bot.health <= 0 { continue; }
                 let Some(model) = model else { continue };
-                let posed = bot_animation_slots(&model.actions, bot.velocity, time_sec)
+                let fire_age = (bot.fire_animation_remaining > 0.0)
+                    .then_some(0.132 - bot.fire_animation_remaining);
+                let posed = bot_animation_slots(&model.actions, bot.velocity, time_sec, fire_age)
                     .and_then(|slots| {
                         let skeleton = model.model.mesh.skeleton.as_ref()?;
                         let source = model.model.mesh.rigid_source_vertices.as_deref()?;
