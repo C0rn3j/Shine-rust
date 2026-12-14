@@ -527,6 +527,53 @@ struct LoadedPickupModel {
     texture_id: u32,
 }
 
+struct LoadedBotModel {
+    model: LoadedPickupModel,
+    actions: Vec<crate::renderer::formats::sma::Action>,
+}
+
+#[cfg(test)]
+#[test]
+fn bot_locomotion_samples_shipped_player_actions() {
+    let root = std::path::Path::new("../NMG/HTT/Data/models/players");
+    for name in ["ron", "baster", "cat", "lr300", "robo", "soldier"] {
+        let smd = root.join(format!("{name}.smd"));
+        let sma = root.join(format!("{name}.sma"));
+        if !smd.exists() || !sma.exists() { continue; }
+        let mesh = crate::renderer::formats::smd::SmdModelData::parse(&std::fs::read(smd).unwrap()).unwrap();
+        let actions = crate::renderer::formats::sma::parse_actions(&std::fs::read(sma).unwrap()).unwrap();
+        let skeleton = mesh.skeleton.as_ref().unwrap();
+        for (speed, expected) in [(0.0, b"staying_legs".as_slice()),
+            (100.0, b"walking_legs"), (250.0, b"running_legs")] {
+            let (action, frame, next, fraction) = bot_animation_sample(&actions, [speed, 0.0, 0.0], 0.35).unwrap();
+            assert!(action.name.eq_ignore_ascii_case(expected));
+            let pose = skeleton.animated_world_rigid_vertices(&mesh.vertices, action, frame, next, fraction).unwrap();
+            assert_eq!(pose.len(), mesh.vertices.len());
+            assert!(pose.iter().flatten().all(|v| v.is_finite()));
+        }
+        assert!(bot_animation_sample(&actions, [0.0; 3], f32::NAN).is_none());
+    }
+}
+
+// Native preview: choose a leg action from horizontal velocity, looping over
+// the keys actually present. This is not the original action state machine.
+fn bot_animation_sample(actions: &[crate::renderer::formats::sma::Action],
+    velocity: [f32; 3], time: f32) -> Option<(&crate::renderer::formats::sma::Action, u16, u16, f32)>
+{
+    if !time.is_finite() || velocity.iter().any(|v| !v.is_finite()) { return None; }
+    let speed = velocity[0].hypot(velocity[1]);
+    let name: &[u8] = if speed < 10.0 { b"staying_legs" }
+        else if speed < 160.0 { b"walking_legs" } else { b"running_legs" };
+    let action = actions.iter().find(|action| action.name.eq_ignore_ascii_case(name))?;
+    let frame_time = action.frame_time.filter(|v| v.is_finite() && *v > 0.0)?;
+    let last = action.tracks.iter().flat_map(|track| track.keys.iter())
+        .map(|key| key.frame).max()?;
+    if last == 0 { return Some((action, 0, 0, 0.0)); }
+    let frame = (f64::from(time.max(0.0)) / f64::from(frame_time)).rem_euclid(f64::from(last));
+    let current = frame.floor() as u16;
+    Some((action, current, current + 1, frame.fract() as f32))
+}
+
 /// Approximate native actor; the original instruction graph is not executed.
 pub struct BotActor {
     pub roster: crate::engine::bot_logic::BotRosterEntry,
@@ -676,7 +723,7 @@ pub struct LoadedMap {
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
     hand_models: [Option<HeldWeaponModel>; 9],
-    bot_models: Vec<Option<LoadedPickupModel>>,
+    bot_models: Vec<Option<LoadedBotModel>>,
     pub bots: Vec<BotActor>,
 }
 
@@ -2421,13 +2468,20 @@ impl LoadedMap {
                 continue;
             };
             mesh.prepare_rigid_player_preview();
+            let animation_filename = format!("{}.sma", String::from_utf8_lossy(model));
+            let actions = find_relative_file_ci(data, &["models", "players", &animation_filename])
+                .and_then(|path| std::fs::read(path).ok())
+                .and_then(|bytes| crate::renderer::formats::sma::parse_actions(&bytes).ok())
+                .unwrap_or_default();
             let texture_id = player_team_texture_name(&mesh.default_effector, team_game, entry.option(b"t"), scripts.as_ref())
                 .and_then(|name| upload_texture(&name))
                 .filter(|&id| id != 0)
                 .or_else(|| resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
                     .and_then(|name| upload_texture(&name))).unwrap_or(0);
             if texture_id != 0 { self.owned_textures.push(texture_id); }
-            self.bot_models.push(Some(LoadedPickupModel { mesh, texture_id }));
+            self.bot_models.push(Some(LoadedBotModel {
+                model: LoadedPickupModel { mesh, texture_id }, actions,
+            }));
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
@@ -3404,10 +3458,19 @@ impl LoadedMap {
                 glEnd();
                 glPopMatrix();
             }
-            // Roster models currently use a static bind pose, even while moving.
+            // Approximate locomotion; fall back to the static pose when the
+            // animation or skeleton is missing or unsupported.
             for (bot, model) in self.bots.iter().zip(&self.bot_models) {
                 if bot.health <= 0 { continue; }
                 let Some(model) = model else { continue };
+                let posed = bot_animation_sample(&model.actions, bot.velocity, time_sec)
+                    .and_then(|(action, frame, next, fraction)| {
+                        let skeleton = model.model.mesh.skeleton.as_ref()?;
+                        let source = model.model.mesh.rigid_source_vertices.as_deref()?;
+                        skeleton.animated_world_rigid_vertices(source, action, frame, next, fraction).ok()
+                    });
+                let model = &model.model;
+                let vertices = posed.as_deref().unwrap_or(&model.mesh.vertices);
                 if model.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, model.texture_id);
@@ -3422,7 +3485,7 @@ impl LoadedMap {
                 glBegin(GL_TRIANGLES);
                 for (verts, uvs) in &model.mesh.faces {
                     for k in 0..3 {
-                        let v = model.mesh.vertices[verts[k] as usize];
+                        let v = vertices[verts[k] as usize];
                         let uv = model.mesh.texcoords[uvs[k] as usize];
                         glTexCoord2f(uv[0], uv[1]);
                         glVertex3f(v[0], v[1], v[2]);
