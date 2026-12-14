@@ -56,7 +56,11 @@ other versions:
   time, an 8-bit backwards delta distance (zero means no base), and flags.
   `NetworkReadPlayerStateDelta` (`100020d0`) then uses a 52-entry field table,
   change bits, and four masked arrays. Object deltas follow, then area bytes.
-  None of these snapshot fields are decoded by the native runtime yet.
+  The standalone `demo::player_state::read_delta` now decodes that player-state
+  segment against a provided base, retaining field-table order and wire indices
+  rather than resolving model/sound pointers. It has synthetic bitstream tests,
+  but has not yet been reached through the actual demo's snapshot dispatcher or
+  compared against an original-client runtime oracle.
 * `src/engine/runtime.rs` models some original client timing, including a
   `demo_frame * 0.05 + demo_base_time` timedemo path; this alone does not
   establish the normal playback schedule.
@@ -84,12 +88,12 @@ and is not connected to the native frontend.
 `ServerMessageDecoder` now dispatches a limited byte-aligned command subset,
 including the named-sound, fragment, text, context, server-variable, and
 signon commands needed to parse the initial supplied recording's reassembled
-context packet. Final fragments are appended after remaining packet commands;
+  context packet. Final fragments are appended after remaining packet commands;
 a synthetic test verifies that ordering. Unsupported commands (including
 baselines and snapshots) return an error instead of being skipped. Events
 already emitted before an error are not rolled back; discard the decoder after
 an error. It does not interpret empty records, own a playback clock, or connect
-events to the frontend.
+  events to the frontend. The player-state helper is not yet wired into it.
 
 ## Next steps
 

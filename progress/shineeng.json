@@ -10,6 +10,14 @@
       "evidence": ["src/engine/demo.rs::bit_reader_crosses_bytes_and_aligns_strings", "docs/DEMOS-HANDOFF.md"],
       "notes": "Bounded unsigned LSB-first reads only; intentionally does not emulate negative bit count or original out-of-bounds behavior."
     },
+    "0x20d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo/player_state.rs::read_delta"],
+      "evidence": ["src/engine/demo/player_state.rs::decodes_field_changes_and_masked_arrays", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Standalone bounded player-state wire decoder with synthetic tests. Resource handles remain wire indices; not connected to snapshot history or verified against DLL runtime."
+    },
     "0x2d20": {
       "implementation": "candidate",
       "verification": "unverified",

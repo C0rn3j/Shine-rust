@@ -2,6 +2,8 @@
 
 use std::io::{self, Read};
 
+pub mod player_state;
+
 const MAX_MESSAGE: usize = 0x2000;
 const MAX_ASSEMBLED: usize = 0x2000;
 
