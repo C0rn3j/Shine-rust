@@ -81,6 +81,16 @@ meanings remain unverified. It rejects negative or impossible counts rather
 than reproducing original error behavior. The decoder does not precache assets
 and is not connected to the native frontend.
 
+`ServerMessageDecoder` now dispatches a limited byte-aligned command subset,
+including the named-sound, fragment, text, context, server-variable, and
+signon commands needed to parse the initial supplied recording's reassembled
+context packet. Final fragments are appended after remaining packet commands;
+a synthetic test verifies that ordering. Unsupported commands (including
+baselines and snapshots) return an error instead of being skipped. Events
+already emitted before an error are not rolled back; discard the decoder after
+an error. It does not interpret empty records, own a playback clock, or connect
+events to the frontend.
+
 ## Next steps
 
 1. Trace the caller of `ClientReceiveNetworkOrDemoMessage`, its message opcode

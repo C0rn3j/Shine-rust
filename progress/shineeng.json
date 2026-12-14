@@ -261,10 +261,10 @@
       "implementation": "guard_only",
       "verification": "guard_tested",
       "deployment": "in_function_guard",
-      "rust": ["src/win32_bridge/mod.rs::install_format_string_fix", "src/win32_bridge/mod.rs::test_client_message_parser", "src/engine/demo.rs::push"],
+      "rust": ["src/win32_bridge/mod.rs::install_format_string_fix", "src/win32_bridge/mod.rs::test_client_message_parser", "src/engine/demo.rs::push", "src/engine/demo.rs::decode"],
       "evidence": ["scripts/test-format-fix.py"],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
-      "notes": "At RVA 0x1f153, type-4 server-message output uses a literal format. Real DLL parser tested with a synthetic message buffer and mocked driver; unbounded $name$ expansion and unchecked message reading are separate, unaddressed issues. Native scaffold separately assembles 0x18/0x19 fragments but does not implement the dispatcher."
+      "notes": "At RVA 0x1f153, type-4 server-message output uses a literal format. Real DLL parser tested with a synthetic message buffer and mocked driver; unbounded $name$ expansion and unchecked message reading are separate, unaddressed issues. Native scaffold dispatches a bounded subset including 0x18/0x19 fragments and context; unsupported opcodes fail explicitly, and playback is not implemented."
     },
     "0x1fa20": {
       "implementation": "candidate",

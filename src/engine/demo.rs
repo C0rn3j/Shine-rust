@@ -139,6 +139,98 @@ impl FragmentAssembler {
     }
 }
 
+/// Decoded commands currently understood by the partial server dispatcher.
+/// Text and names retain their original byte encoding.
+#[derive(Debug, PartialEq)]
+pub enum ServerEvent<'a> {
+    Disconnect,
+    ProtocolVersion(u32),
+    Text { channel: u8, level: u8, text: &'a [u8] },
+    Command(&'a [u8]),
+    Context(GameContext<'a>),
+    NamedSound { flags: u8, name: &'a [u8], volume: u8 },
+    ServerVariables(&'a [u8]),
+    ModelName(&'a [u8]),
+    SoundName(&'a [u8]),
+    Pause(u8),
+    Signon(u8),
+}
+
+/// Incremental decoder for the byte-aligned subset of server commands.
+/// It deliberately refuses unsupported opcodes instead of losing alignment.
+#[derive(Default)]
+pub struct ServerMessageDecoder {
+    fragments: FragmentAssembler,
+}
+
+impl ServerMessageDecoder {
+    /// Decode one network payload (without its transport header). A completed
+    /// fragment assembly is appended after the payload's remaining commands.
+    /// Events already delivered before an error are not rolled back; discard
+    /// the decoder after an error rather than retrying the same payload.
+    pub fn decode(
+        &mut self,
+        payload: &[u8],
+        mut emit: impl for<'a> FnMut(ServerEvent<'a>),
+    ) -> io::Result<()> {
+        if payload.len() > MAX_MESSAGE {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "server message too large"));
+        }
+        let mut bytes = payload.to_vec();
+        let mut position = 0;
+        while position < bytes.len() {
+            let mut reader = BitReader::new(&bytes[position..]);
+            let opcode = reader.read_bits(8)? as u8;
+            let mut completed = None;
+            match opcode {
+                1 | 0x1b => {},
+                2 => emit(ServerEvent::Disconnect),
+                3 => emit(ServerEvent::ProtocolVersion(reader.read_bits(32)?)),
+                4 => {
+                    let channel = reader.read_bits(8)? as u8;
+                    let level = reader.read_bits(8)? as u8;
+                    emit(ServerEvent::Text { channel, level, text: reader.read_string()? });
+                }
+                5 => emit(ServerEvent::Command(reader.read_string()?)),
+                6 => emit(ServerEvent::Context(parse_game_context(&mut reader)?)),
+                0x0d => {
+                    let flags = reader.read_bits(8)? as u8;
+                    let name = reader.read_string()?;
+                    let volume = if flags & 0x20 != 0 { reader.read_bits(8)? as u8 } else { 255 };
+                    emit(ServerEvent::NamedSound { flags, name, volume });
+                }
+                0x10 => emit(ServerEvent::ServerVariables(reader.read_string()?)),
+                0x12 => emit(ServerEvent::Pause(reader.read_bits(8)? as u8)),
+                0x13 => emit(ServerEvent::Signon(reader.read_bits(8)? as u8)),
+                0x1c => emit(ServerEvent::ModelName(reader.read_string()?)),
+                0x1d => emit(ServerEvent::SoundName(reader.read_string()?)),
+                0x18 | 0x19 => {
+                    let length = reader.read_bits(16)? as u16 as i16;
+                    if length < 0 {
+                        return Err(io::Error::new(io::ErrorKind::InvalidData, "negative fragment length"));
+                    }
+                    let start = reader.bit / 8;
+                    let end = start.checked_add(length as usize)
+                        .filter(|&end| end <= reader.data.len())
+                        .ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "truncated fragment"))?;
+                    completed = self.fragments.push(opcode == 0x19, &reader.data[start..end])?;
+                    reader.bit = end * 8;
+                }
+                _ => return Err(io::Error::new(io::ErrorKind::Unsupported,
+                    format!("unsupported server opcode 0x{opcode:02x} at byte {position}"))),
+            }
+            position += reader.bit.div_ceil(8);
+            if let Some(assembled) = completed {
+                if assembled.len() > MAX_MESSAGE.saturating_sub(bytes.len()) {
+                    return Err(io::Error::new(io::ErrorKind::InvalidData, "expanded server message too large"));
+                }
+                bytes.extend_from_slice(&assembled);
+            }
+        }
+        Ok(())
+    }
+}
+
 /// One recorded receive attempt. Empty attempts are significant and must not
 /// be confused with the end of the file.
 #[derive(Debug, PartialEq, Eq)]
@@ -287,6 +379,59 @@ mod tests {
         assert!(assembler.push(false, &[0; MAX_ASSEMBLED]).is_err());
         assert_eq!(assembler.push(true, b"de").unwrap(), Some(b"abcde".to_vec()));
         assert_eq!(assembler.push(true, b"x").unwrap(), Some(b"x".to_vec()));
+    }
+
+    #[test]
+    fn dispatches_final_fragment_after_packet_commands() {
+        let mut decoder = ServerMessageDecoder::default();
+        let mut output = Vec::new();
+        decoder.decode(b"\x18\x03\x00\x05a\0", |event| {
+            if let ServerEvent::Command(text) = event { output.push(text.to_vec()); }
+        }).unwrap();
+        decoder.decode(b"\x19\x03\x00\x05b\0\x05c\0", |event| {
+            if let ServerEvent::Command(text) = event { output.push(text.to_vec()); }
+        }).unwrap();
+        assert_eq!(output, vec![b"c".to_vec(), b"a".to_vec(), b"b".to_vec()]);
+    }
+
+    #[test]
+    fn dispatcher_rejects_bad_fragments_and_unknown_commands() {
+        assert_eq!(ServerMessageDecoder::default().decode(b"\x18\xff\xff", |_| {}).unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert_eq!(ServerMessageDecoder::default().decode(b"\x18\x03\x00a", |_| {}).unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+        assert_eq!(ServerMessageDecoder::default().decode(b"\xff", |_| {}).unwrap_err().kind(), io::ErrorKind::Unsupported);
+    }
+
+    #[test]
+    fn dispatcher_reads_named_sound_volume_and_text() {
+        let mut events = Vec::new();
+        ServerMessageDecoder::default().decode(b"\x0d\x20tone\0\x7f\x04\x02\x03hi\0", |event| {
+            match event {
+                ServerEvent::NamedSound { flags, name, volume } => events.push((flags, volume, name.to_vec())),
+                ServerEvent::Text { channel, level, text } => events.push((channel, level, text.to_vec())),
+                _ => panic!("unexpected event"),
+            }
+        }).unwrap();
+        assert_eq!(events, vec![(0x20, 127, b"tone".to_vec()), (2, 3, b"hi".to_vec())]);
+    }
+
+    #[test]
+    fn dispatcher_reaches_supplied_demo_context_when_available() {
+        let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
+        let mut reader = DemoReader::new(std::io::BufReader::new(file)).unwrap();
+        let mut decoder = ServerMessageDecoder::default();
+        let mut found = false;
+        while !found {
+            let record = reader.next_record().unwrap().expect("missing game context");
+            let DemoRecord::Message(message) = record else { continue };
+            if message.len() <= 10 { continue }
+            let result = decoder.decode(&message[10..], |event| {
+                if let ServerEvent::Context(context) = event {
+                    assert_eq!(context.prefix.models[1], b"enter.slv");
+                    found = true;
+                }
+            });
+            result.unwrap();
+        }
     }
 
     #[test]
