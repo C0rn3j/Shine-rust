@@ -2571,6 +2571,24 @@ struct ActiveGameSession {
     jumppad_cooldown: f32,
 }
 
+fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
+    let (fire_end, _) = super::map_view::shotgun_cycle_times(frame_time);
+    previous < fire_end && current >= fire_end
+}
+
+#[test]
+fn shotgun_reload_sound_crosses_boundary_once_even_on_long_frames() {
+    let (fire_end, _) = super::map_view::shotgun_cycle_times(0.033);
+    assert!(!shotgun_reload_event_crossed(0.0, fire_end - 0.001, 0.033));
+    assert!(shotgun_reload_event_crossed(fire_end - 0.01, fire_end + 0.1, 0.033));
+    assert!(!shotgun_reload_event_crossed(fire_end, fire_end + 0.1, 0.033));
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let sounds = Path::new(&data).join("Sounds");
+        let wav = SfxPlayer::load_wav(&sounds, "weapon/shotgun/shotgun_reload.wav").unwrap();
+        assert!(!wav.pcm.is_empty());
+    }
+}
+
 impl ActiveGameSession {
     fn reset_death_loadout(&mut self) {
         self.active_weapon = 0;
@@ -3798,7 +3816,15 @@ impl Sdl3Window {
             let alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
             sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
-            if let Some((_, elapsed)) = &mut sess.weapon_fire_animation { *elapsed += dt; }
+            if let Some((weapon, elapsed)) = &mut sess.weapon_fire_animation {
+                let previous = *elapsed;
+                *elapsed += dt;
+                if *weapon == 2 && sess.active_weapon == 2 && sess.ammo[2] > 0
+                    && shotgun_reload_event_crossed(previous, *elapsed, map.view_weapon_frame_time(2))
+                {
+                    self.sfx.play("weapon/shotgun/shotgun_reload.wav");
+                }
+            }
             sess.muzzle_flash_timer = (sess.muzzle_flash_timer - dt).max(0.0);
 
             let eye_pos = [
@@ -3814,6 +3840,10 @@ impl Sdl3Window {
                         sess.ammo[widx] -= wdef.ammo_per_shot;
                     }
                     sess.fire_cooldown = wdef.fire_interval;
+                    if widx == 2 && sess.ammo[widx] > 0 {
+                        sess.fire_cooldown = sess.fire_cooldown.max(
+                            super::map_view::shotgun_cycle_times(map.view_weapon_frame_time(2)).1);
+                    }
                     sess.recoil_kick = 1.0;
                     sess.weapon_fire_animation = Some((widx, 0.0));
                     sess.muzzle_flash_timer = 0.06;
@@ -4139,6 +4169,7 @@ impl Sdl3Window {
                 recoil,
                 self.game_session.as_ref().and_then(|s| s.weapon_fire_animation)
                     .and_then(|(weapon, elapsed)| (weapon == widx).then_some(elapsed)),
+                self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0),
                 self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
                 self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
                 self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
