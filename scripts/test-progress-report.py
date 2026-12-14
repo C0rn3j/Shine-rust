@@ -143,7 +143,7 @@ class ProgressTests(unittest.TestCase):
                 report.select_manifest(self.inventory, [root / "progress/shineeng.json", duplicate])
 
     def test_structs_csv_and_json(self):
-        comment = 'A comment, with "quotes"\nand another line'
+        comment = 'A comment, with "quotes"\r\nand a \\n literal'
         self.inventory["functions"][0].update(comment=comment, entry_pre_comment="Entry note")
         self.inventory["functions"][1].update(comment=None, entry_pre_comment=None)
         fields = [{"offset": 0, "name": "a,b", "type": "/int", "bit_size": 3}]
@@ -173,8 +173,11 @@ class ProgressTests(unittest.TestCase):
             self.assertEqual(json.loads(output.read_text())["structs"][0]["fields"], fields)
             with functions.open(newline="", encoding="utf-8") as file:
                 function_rows = list(csv.DictReader(file))
-            self.assertEqual(function_rows[0]["comment"], comment + "\n\nEntry note")
+            self.assertEqual(function_rows[0]["comment"],
+                             'A comment, with "quotes"\\r\\nand a \\\\n literal\\n\\nEntry note')
             self.assertEqual(function_rows[1]["comment"], "")
+            self.assertEqual(len(functions.read_text().splitlines()), len(function_rows) + 1)
+            self.assertEqual(json.loads(output.read_text())["functions"][0]["comment"], comment)
             with structs.open(newline="", encoding="utf-8") as file:
                 rows = list(csv.DictReader(file))
             self.assertEqual([row["path"] for row in rows], ["/alpha", "/test/example"])

@@ -84,8 +84,11 @@ python /home/c0rn3j/_MOUNT_AI/HTT/shine-rust/scripts/progress-report.py /tmp/Ren
 
 The summary is printed to the terminal. JSON includes the exported structs and
 fields as well as per-function details; `--csv` writes a compact function table
-with a `comment` column combining the function and entry pre-comments,
-and `--structs-csv` writes one row per struct with fields encoded as JSON.
+with a `comment` column combining the function and entry pre-comments. In that
+column, backslashes, carriage returns and newlines are escaped as `\\`, `\r`
+and `\n`, respectively, to keep comments on one physical line; the JSON report
+retains the original text. `--structs-csv` writes one row per struct with
+fields encoded as JSON.
 Report output files are overwritten if they exist; the Ghidra inventory export
 requires a new path. The DLL argument verifies its actual SHA-256; the
 inventory hash must always match the manifest even without that argument.

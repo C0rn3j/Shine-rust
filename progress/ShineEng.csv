@@ -421,9 +421,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 1001edd0,1edd0,CClientParse_mfParseServerMessage,/undefined,,"CClientParse::mfParseServerMessage per engine error-history string. Dispatches incoming message opcodes; type 4 reads two bytes and a string, expands $name$ tokens and sends resulting text to system printf-style slot +0x3c. The unbounded local expansion and unchecked NetworkMessageReadString bounds are separate concerns.",guard_only,guard_tested,in_function_guard,src/win32_bridge/mod.rs::install_format_string_fix; src/win32_bridge/mod.rs::test_client_message_parser,,SHINE_FIX_FORMAT_STRINGS
 1001f860,1f860,Catch@1001f860,/undefined,,,unknown,unknown,unknown,,,
 1001f874,1f874,Catch@1001f874,/undefined,,,unknown,unknown,unknown,,,
-1001f910,1f910,ClientFindOrAllocateScoreboardEntry,/ghidra-mcp/ShineScoreboardEntryPartial *,/uint player_index,"Finds or allocates a 0x11c-byte ShineScoreboardEntryPartial. CClientParse_mfParseServerMessage populates: +0x00 name[256], +0x100 time (float), +0x10c score (int, low 16 bits copied to 0x101e78bc for local client), +0x110 team (int), +0x114 ping_ms (int, float*1000), +0x118 client_index (int).
-
-Finds a 0x11c-byte client scoreboard entry by player index or allocates an entry in the deferred queue. Opcode 8 writes a name; opcodes 9, 10 and 15 populate additional fields. Field meanings remain partly unknown.",unknown,unknown,unknown,,,
+1001f910,1f910,ClientFindOrAllocateScoreboardEntry,/ghidra-mcp/ShineScoreboardEntryPartial *,/uint player_index,"Finds or allocates a 0x11c-byte ShineScoreboardEntryPartial. CClientParse_mfParseServerMessage populates: +0x00 name[256], +0x100 time (float), +0x10c score (int, low 16 bits copied to 0x101e78bc for local client), +0x110 team (int), +0x114 ping_ms (int, float*1000), +0x118 client_index (int).\n\nFinds a 0x11c-byte client scoreboard entry by player index or allocates an entry in the deferred queue. Opcode 8 writes a name; opcodes 9, 10 and 15 populate additional fields. Field meanings remain partly unknown.",unknown,unknown,unknown,,,
 1001fa20,1fa20,ClientInitializeHudResources,/undefined,,,candidate,unverified,native_scaffold,src/engine/runtime.rs::plan_hud_resources,,
 1001fab0,1fab0,ClientInitializeHud,/undefined,,,candidate,unverified,native_scaffold,src/engine/runtime.rs::plan_hud_resources,,
 1001fad0,1fad0,FUN_1001fad0,/undefined,,Conditionally draws a global text string when game state and a flag match; exact text identity remains unresolved.,unknown,unknown,unknown,,,
@@ -917,9 +915,7 @@ Finds a 0x11c-byte client scoreboard entry by player index or allocates an entry
 100481a0,481a0,WaveFindNextChunk,/undefined,,"Iterates RIFF chunks using shared global cursor state. Checks the current chunk start against the end, but no complete-header or chunk-payload bounds validation is visible before reading the length and comparing the ID. Malformed-file reachability and consequences are unverified.",unknown,unknown,unknown,,,
 10048210,48210,WaveFindFirstChunk,/undefined,,,unknown,unknown,unknown,,,
 10048230,48230,SoundAdjust8BitSampleBiasForBackend,/undefined,,,unknown,unknown,unknown,,,
-100482c0,482c0,SoundDispatchLoadedEntryToBackend,/undefined,,"Algorithm: Checks backend enabled, backend pointer, suppression flag and sound entry +0x68, adjusts 8-bit sample bias, then dispatches the registry index and eight arguments to backend virtual slot +8. Registry entry names begin at offset 0; index resolves through the pointer array at 0x1029f458. This is a dispatch attempt, not proof of audible playback.
-Parameters: ECX is sound manager; nine stack arguments begin with registry index. Exact semantics of remaining arguments are unresolved.
-Returns: backend result or zero if dispatch is skipped.",candidate,installation_tested,in_function_guard,src/win32_bridge/mod.rs::install_sound_trace; src/win32_bridge/mod.rs::trace_sound_dispatch; src/win32_bridge/sound_trace.rs::bridge_code,,SHINE_TRACE_SOUND
+100482c0,482c0,SoundDispatchLoadedEntryToBackend,/undefined,,"Algorithm: Checks backend enabled, backend pointer, suppression flag and sound entry +0x68, adjusts 8-bit sample bias, then dispatches the registry index and eight arguments to backend virtual slot +8. Registry entry names begin at offset 0; index resolves through the pointer array at 0x1029f458. This is a dispatch attempt, not proof of audible playback.\nParameters: ECX is sound manager; nine stack arguments begin with registry index. Exact semantics of remaining arguments are unresolved.\nReturns: backend result or zero if dispatch is skipped.",candidate,installation_tested,in_function_guard,src/win32_bridge/mod.rs::install_sound_trace; src/win32_bridge/mod.rs::trace_sound_dispatch; src/win32_bridge/sound_trace.rs::bridge_code,,SHINE_TRACE_SOUND
 10048360,48360,Catch@10048360,/undefined,,,unknown,unknown,unknown,,,
 10048374,48374,Catch@10048374,/undefined,,,unknown,unknown,unknown,,,
 100483b0,483b0,SoundDispatchControlEvent,/undefined,,"If enabled and a backend exists, forwards four arguments to backend virtual slot +0x0c. Receiver at 0x1029f408 is also used by SoundDispatchLoadedEntryToBackend; exact control operation is unconfirmed.",unknown,unknown,unknown,,,
@@ -1846,14 +1842,9 @@ Returns: backend result or zero if dispatch is skipped.",candidate,installation_
 1006f970,6f970,FUN_1006f970,/undefined,,"Door initialization: when g_usedefaultMGMsounds is enabled and no entity override is present, object offsets 0x548, 0x54c, 0x550 select the configured default run, stop and start sounds respectively. Enter's two func_door entities contain no sound override. Static analysis only; runtime cvar overrides are possible.",unknown,unknown,unknown,,,
 1006ffd0,6ffd0,FUN_1006ffd0,/undefined,,,unknown,unknown,unknown,,,
 1006fff0,6fff0,FUN_1006fff0,/undefined,,,unknown,unknown,unknown,,,
-10070080,70080,FUN_10070080,/undefined,,"Algorithm: For a door without the 0x1000 object flag, combines this object's and linked objects' bounds, expands X/Y by 60 units, allocates a door_trigger object and assigns its touch callback. Inferred purpose is proximity activation; flag semantics and linked-object ownership remain unresolved.
-Parameters: ECX is the door object.
-Returns: void.",unknown,unknown,unknown,,,
-10070200,70200,FUN_10070200,/undefined,,"Algorithm: Checks the other object's health, client field and a five-second cooldown, then queues a formatted message if the door has a message pointer. Exact trigger and message semantics remain inferred.
-Parameters: ECX is the door object; stack parameter is the other object.
-Returns: void.",unknown,unknown,unknown,,,
-10070330,70330,FUN_10070330,/undefined,,"Door movement toward first endpoint: sets run sound from object +0x548 and emits start sound from +0x550. Static analysis; no direction-specific default identified.
-Runtime observation: captures/shine-rust.log, 2026-12-10 14:13:44-53, shows two Enter door cycles dispatching start at opening, run during both motions and stop only after closing. The discrepancy from apparent static server calls at both endpoints is unresolved; this log records client dispatch, not audibility.",candidate,unverified,native_scaffold,src/frontend/map_view.rs::step_lifts; src/frontend/sdl3_window.rs::update_door_sounds,,
+10070080,70080,FUN_10070080,/undefined,,"Algorithm: For a door without the 0x1000 object flag, combines this object's and linked objects' bounds, expands X/Y by 60 units, allocates a door_trigger object and assigns its touch callback. Inferred purpose is proximity activation; flag semantics and linked-object ownership remain unresolved.\nParameters: ECX is the door object.\nReturns: void.",unknown,unknown,unknown,,,
+10070200,70200,FUN_10070200,/undefined,,"Algorithm: Checks the other object's health, client field and a five-second cooldown, then queues a formatted message if the door has a message pointer. Exact trigger and message semantics remain inferred.\nParameters: ECX is the door object; stack parameter is the other object.\nReturns: void.",unknown,unknown,unknown,,,
+10070330,70330,FUN_10070330,/undefined,,"Door movement toward first endpoint: sets run sound from object +0x548 and emits start sound from +0x550. Static analysis; no direction-specific default identified.\nRuntime observation: captures/shine-rust.log, 2026-12-10 14:13:44-53, shows two Enter door cycles dispatching start at opening, run during both motions and stop only after closing. The discrepancy from apparent static server calls at both endpoints is unresolved; this log records client dispatch, not audibility.",candidate,unverified,native_scaffold,src/frontend/map_view.rs::step_lifts; src/frontend/sdl3_window.rs::update_door_sounds,,
 10070500,70500,FUN_10070500,/undefined,,"Door movement toward second endpoint: sets run sound from object +0x548 and emits start sound from +0x550, same fields as movement toward the other endpoint. Static analysis only.",candidate,unverified,native_scaffold,src/frontend/map_view.rs::step_lifts; src/frontend/sdl3_window.rs::update_door_sounds,,
 100706e0,706e0,FUN_100706e0,/undefined,,Door reaches one endpoint: clears run sound and emits stop sound from object +0x54c; may then set the idle sound. Other endpoint 10070850 uses the same stop field. Static analysis only.,unknown,unknown,unknown,,,
 10070850,70850,FUN_10070850,/undefined,,"Door reaches other endpoint: clears run sound and emits stop sound from object +0x54c, matching 100706e0. Static analysis only.",unknown,unknown,unknown,,,
@@ -1924,18 +1915,10 @@ Runtime observation: captures/shine-rust.log, 2026-12-10 14:13:44-53, shows two 
 10072e20,72e20,CSMovedGeomModelObjectConstruct,/undefined,,,unknown,unknown,unknown,,,
 10072f90,72f90,FUN_10072f90,/undefined,,,unknown,unknown,unknown,,,
 10072fb0,72fb0,CSMovedGeomModelObjectDestruct,/undefined,,,unknown,unknown,unknown,,,
-10073300,73300,FUN_10073300,/undefined,,"Algorithm: Computes displacement to a stored target, initializes speed when needed, sets velocity from a stored direction, and either schedules state 11 or calls vtable +0xc0. Inferred mover progression helper; target and state meanings remain unresolved.
-Parameters: ECX is a moving geometry object.
-Returns: void.",unknown,unknown,unknown,,,
-10073870,73870,FUN_10073870,/undefined,,"Algorithm: Computes displacement to a stored target and updates velocity and movement bookkeeping, scheduling state 8 or 10; calls vtable +0xc8 when stored distance is zero. Inferred mover progression helper; exact state and motion semantics remain unresolved.
-Parameters: ECX is a moving geometry object.
-Returns: void.",unknown,unknown,unknown,,,
-10073ed0,73ed0,FUN_10073ed0,/undefined,,"Algorithm: Selects one of two target positions according to object state, computes distance and velocity using speed, and schedules state 5; invokes vtable +0xb4 if calculated travel time is below 0.1. Inferred mover helper; exact state and coordinate-frame semantics remain unresolved.
-Parameters: ECX is a moving geometry object.
-Returns: void.",unknown,unknown,unknown,,,
-10074420,74420,FUN_10074420,/undefined,,"Algorithm: Copies object field +0x4f0 to state field +0x45c and dispatches virtual slot +0x84. Inferred mover state-dispatch helper; field meanings remain unresolved.
-Parameters: ECX is a moving geometry object.
-Returns: void.",unknown,unknown,unknown,,,
+10073300,73300,FUN_10073300,/undefined,,"Algorithm: Computes displacement to a stored target, initializes speed when needed, sets velocity from a stored direction, and either schedules state 11 or calls vtable +0xc0. Inferred mover progression helper; target and state meanings remain unresolved.\nParameters: ECX is a moving geometry object.\nReturns: void.",unknown,unknown,unknown,,,
+10073870,73870,FUN_10073870,/undefined,,"Algorithm: Computes displacement to a stored target and updates velocity and movement bookkeeping, scheduling state 8 or 10; calls vtable +0xc8 when stored distance is zero. Inferred mover progression helper; exact state and motion semantics remain unresolved.\nParameters: ECX is a moving geometry object.\nReturns: void.",unknown,unknown,unknown,,,
+10073ed0,73ed0,FUN_10073ed0,/undefined,,"Algorithm: Selects one of two target positions according to object state, computes distance and velocity using speed, and schedules state 5; invokes vtable +0xb4 if calculated travel time is below 0.1. Inferred mover helper; exact state and coordinate-frame semantics remain unresolved.\nParameters: ECX is a moving geometry object.\nReturns: void.",unknown,unknown,unknown,,,
+10074420,74420,FUN_10074420,/undefined,,Algorithm: Copies object field +0x4f0 to state field +0x45c and dispatches virtual slot +0x84. Inferred mover state-dispatch helper; field meanings remain unresolved.\nParameters: ECX is a moving geometry object.\nReturns: void.,unknown,unknown,unknown,,,
 10074440,74440,FUN_10074440,/undefined,,,unknown,unknown,unknown,,,
 10074ff0,74ff0,FUN_10074ff0,/undefined,,,unknown,unknown,unknown,,,
 10075120,75120,FUN_10075120,/undefined,,,unknown,unknown,unknown,,,
@@ -3673,8 +3656,7 @@ Returns: void.",unknown,unknown,unknown,,,
 1012df70,12df70,WinsockGetAddressPort,/undefined,,,unknown,unknown,unknown,,,
 1012df90,12df90,WinsockSetAddressPort,/undefined,,,unknown,unknown,unknown,,,
 1012dfb0,12dfb0,WindowSetPositionWithHorizontalOffset,/undefined,,,unknown,unknown,unknown,,,
-1012e0d0,12e0d0,lpfn_1012e0d0,/undefined,,"lpfn parameter of SetWindowsHookExA
-",unknown,unknown,unknown,,,
+1012e0d0,12e0d0,lpfn_1012e0d0,/undefined,,lpfn parameter of SetWindowsHookExA\n,unknown,unknown,unknown,,,
 1012e120,12e120,CreateShineLogWindow,/undefined,,Observed startup. Registers ShineWinLog window class and creates log window and child controls; dedicated-server mode adds input and keyboard hook.,unknown,unknown,unknown,,,
 1012e370,12e370,FUN_1012e370,/undefined,,,unknown,unknown,unknown,,,
 1012e3a0,12e3a0,FUN_1012e3a0,/undefined,,,unknown,unknown,unknown,,,
@@ -3985,9 +3967,7 @@ Returns: void.",unknown,unknown,unknown,,,
 10147820,147820,InputSkipToOptionToken,/char *,"/char * text, /int * end, /int delimiter","Pass 2 assembly: cdecl returns EAX pointer into original string; clears *end, skips literal spaces, sets *end for delimiter or initial NUL; then scans until signed char is '0'..'9' or >= '@'. After encountering other characters, scan has no NUL termination check and can overrun malformed input. Delimiter flag does not itself stop scan.",candidate,oracle_sampled,partial_call_sites,src/engine/input_tokens.rs::skip; src/win32_bridge/mod.rs::input_skip_to_token,0x1475a0; 0x1475f2; 0x14775b,SHINE_REPLACE_INPUT_TOKENS
 10147880,147880,LoadInputBindingsFromConfig,/undefined,,Observed startup. Enumerates Input configuration keys using callback at 10147310.,candidate,unverified,native_scaffold,src/engine/runtime.rs::initialize_input,,
 101478a0,1478a0,InitializeInputSubsystem,/undefined,,"Observed startup. Calls 101479f0, SPI_jnmInit, and LoadInputBindingsFromConfig; returns 1 regardless of the shown helper return values.",candidate,unverified,native_scaffold,src/engine/runtime.rs::initialize_input,,
-101478f0,1478f0,SystemInterfaceConstruct,/undefined,,"Constructs ShineSystemDriverPartial at 0x1046cbe0 with vtable 0x1015c958 (18 slots): +0x00 dtor, +0x04 InitializeSystemAndDevices, +0x0c ConstructInputObject, +0x10 LoadInputDeviceConfig, +0x14 ReturnTrueStub, +0x2c SystemStartupConfigCandidate, +0x30 SystemLogMessageCandidate, +0x3c SystemPrintFormatted (0x10148640), +0x40 SystemPrintWarningFormatted (0x10148600). Zeroes +0x04, +0x08, +0x0c.
-
-Observed startup. Constructs global interface at 1046cbe0, creates log window and initializes several fields; exact interface type uncertain.",unknown,unknown,unknown,,,
+101478f0,1478f0,SystemInterfaceConstruct,/undefined,,"Constructs ShineSystemDriverPartial at 0x1046cbe0 with vtable 0x1015c958 (18 slots): +0x00 dtor, +0x04 InitializeSystemAndDevices, +0x0c ConstructInputObject, +0x10 LoadInputDeviceConfig, +0x14 ReturnTrueStub, +0x2c SystemStartupConfigCandidate, +0x30 SystemLogMessageCandidate, +0x3c SystemPrintFormatted (0x10148640), +0x40 SystemPrintWarningFormatted (0x10148600). Zeroes +0x04, +0x08, +0x0c.\n\nObserved startup. Constructs global interface at 1046cbe0, creates log window and initializes several fields; exact interface type uncertain.",unknown,unknown,unknown,,,
 10147920,147920,FUN_10147920,/undefined,,,unknown,unknown,unknown,,,
 10147940,147940,FUN_10147940,/undefined,,,unknown,unknown,unknown,,,
 10147950,147950,InitializeSystemAndDevices,/undefined,,"Observed startup. Detects CPU, invokes receiver initialization hooks, processes arguments, loads Engine/RenderDevice string and invokes more device initialization hooks; exact interface type unresolved.",unknown,unknown,unknown,,,
@@ -4214,10 +4194,7 @@ Observed startup. Constructs global interface at 1046cbe0, creates log window an
 10150b17,150b17,CrtArrayDestructorUnwind,/undefined,,"Observed startup. Compiler exception-unwind helper, depends on caller frame EBP; not ordinary standalone engine method.",unknown,unknown,unknown,,,
 10150b2f,150b2f,FUN_10150b2f,/undefined,,,unknown,unknown,unknown,,,
 10150baa,150baa,MSVCRT.DLL::_CIpow,/undefined,,,unknown,unknown,unknown,,,
-10150bb0,150bb0,__allmul,/undefined,,"Library Function - Single Match
- __allmul
-
-Library: Visual Studio",unknown,unknown,unknown,,,
+10150bb0,150bb0,__allmul,/undefined,,Library Function - Single Match\n __allmul\n\nLibrary: Visual Studio,unknown,unknown,unknown,,,
 10150bea,150bea,MSVCRT.DLL::_CIacos,/undefined,,,unknown,unknown,unknown,,,
 10150bf0,150bf0,CrtDllInitializeAndTerminate,/undefined,,"Observed startup trace. Compiler CRT DLL attach/detach initialization: allocates exit callback table, runs initterm, executes registered callbacks and frees table. Not engine-specific.",unknown,unknown,unknown,,,
 10150c9b,150c9b,entry,/undefined,,,unknown,unknown,unknown,,,

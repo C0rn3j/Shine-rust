@@ -153,7 +153,7 @@ def main():
                         "comment": "\n\n".join(dict.fromkeys(
                             text for text in (row.get("comment"), row.get("entry_pre_comment"))
                             if text
-                        )),
+                        )).replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n"),
                         **{k: p.get(k, "") for k in (
                             "implementation", "verification", "deployment", "switch"
                         )},
