@@ -2238,6 +2238,7 @@ struct SfxPlayer {
     streams: Vec<(*mut c_void, f32)>,
     door_loop: *mut c_void,
     elektra_loop: *mut c_void,
+    hyperblaster_loop: *mut c_void,
     volume: f32,
 }
 
@@ -2287,6 +2288,7 @@ impl SfxPlayer {
             streams: Vec::new(),
             door_loop: std::ptr::null_mut(),
             elektra_loop: std::ptr::null_mut(),
+            hyperblaster_loop: std::ptr::null_mut(),
             volume: volume.clamp(0.0, 1.0),
         }
     }
@@ -2302,6 +2304,9 @@ impl SfxPlayer {
             }
             if !self.elektra_loop.is_null() {
                 SDL_SetAudioStreamGain(self.elektra_loop, self.volume);
+            }
+            if !self.hyperblaster_loop.is_null() {
+                SDL_SetAudioStreamGain(self.hyperblaster_loop, self.volume);
             }
         }
     }
@@ -2457,6 +2462,45 @@ impl SfxPlayer {
         }
     }
 
+    fn stop_hyperblaster_loop(&mut self) {
+        if !self.hyperblaster_loop.is_null() {
+            unsafe { SDL_DestroyAudioStream(self.hyperblaster_loop); }
+            self.hyperblaster_loop = std::ptr::null_mut();
+        }
+    }
+
+    // The original stores a sound id on entering the firing loop and clears it
+    // on stop. One managed SDL stream approximates the resulting playback.
+    fn update_hyperblaster_loop(&mut self, firing: bool) {
+        if !firing || self.volume <= 0.0 {
+            self.stop_hyperblaster_loop();
+            return;
+        }
+        const PATH: &str = "weapon/hyperblaster/rotate.wav";
+        if !self.cache.contains_key(PATH) {
+            let wav = self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, PATH));
+            self.cache.insert(PATH.to_string(), wav);
+        }
+        if let Some(Some(wav)) = self.cache.get(PATH) {
+            if wav.pcm.is_empty() { return; }
+            unsafe {
+                if self.hyperblaster_loop.is_null() {
+                    let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels: wav.channels, freq: wav.freq };
+                    self.hyperblaster_loop = SDL_OpenAudioDeviceStream(
+                        SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, std::ptr::null(), std::ptr::null_mut());
+                    if !self.hyperblaster_loop.is_null() {
+                        SDL_SetAudioStreamGain(self.hyperblaster_loop, self.volume);
+                        SDL_ResumeAudioStreamDevice(self.hyperblaster_loop);
+                    }
+                }
+                if !self.hyperblaster_loop.is_null()
+                    && SDL_GetAudioStreamQueued(self.hyperblaster_loop) < wav.pcm.len() as c_int {
+                    SDL_PutAudioStreamData(self.hyperblaster_loop, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
+                }
+            }
+        }
+    }
+
     // Approximation: a single looping stream rather than overlapping one-shot
     // copies for every damage tick. Original stream scheduling is unverified.
     fn update_elektra_loop(&mut self, firing: bool) {
@@ -2527,6 +2571,7 @@ impl Drop for SfxPlayer {
     fn drop(&mut self) {
         self.stop_door_loop();
         self.stop_elektra_loop();
+        self.stop_hyperblaster_loop();
         for (s, _) in self.streams.drain(..) {
             unsafe { SDL_DestroyAudioStream(s); }
         }
@@ -2536,6 +2581,35 @@ impl Drop for SfxPlayer {
 fn elektra_loop_should_play(in_game: bool, held: bool, console_open: bool,
                             finished: bool, noclip: bool, weapon: usize, ammo: i32) -> bool {
     in_game && held && !console_open && !finished && !noclip && weapon == 7 && ammo > 0
+}
+
+fn hyperblaster_loop_should_play(in_game: bool, console_open: bool, finished: bool, noclip: bool,
+                                weapon: usize, fire: Option<(usize, f32)>,
+                                events: Option<&HyperblasterEvents>) -> bool {
+    in_game && !console_open && !finished && !noclip && weapon == 6
+        && fire.is_some_and(|(active, _)| active == 6)
+        && events.is_some_and(|events| events.loop_start.is_some())
+}
+
+#[test]
+fn hyperblaster_rotation_loop_tracks_firing_state() {
+    let startup = HyperblasterEvents::default();
+    let looping = HyperblasterEvents { loop_start: Some(0.33), next_event: 0 };
+    let active = |in_game, console, finished, noclip, weapon, fire, events| {
+        hyperblaster_loop_should_play(in_game, console, finished, noclip, weapon, fire, events)
+    };
+    assert!(active(true, false, false, false, 6, Some((6, 0.4)), Some(&looping)));
+    assert!(!active(true, false, false, false, 6, Some((6, 0.2)), Some(&startup)));
+    assert!(!active(true, false, false, false, 6, None, Some(&looping)));
+    assert!(!active(true, false, false, false, 7, Some((6, 0.4)), Some(&looping)));
+    assert!(!active(false, false, false, false, 6, Some((6, 0.4)), Some(&looping)));
+    assert!(!active(true, true, false, false, 6, Some((6, 0.4)), Some(&looping)));
+    assert!(!active(true, false, true, false, 6, Some((6, 0.4)), Some(&looping)));
+    assert!(!active(true, false, false, true, 6, Some((6, 0.4)), Some(&looping)));
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), "weapon/hyperblaster/rotate.wav").unwrap();
+        assert!(!wav.pcm.is_empty());
+    }
 }
 
 fn start_weapon_fire_animation(current: Option<(usize, f32)>, weapon: usize) -> Option<(usize, f32)> {
@@ -3171,6 +3245,7 @@ impl Sdl3Window {
         }
         self.sfx.stop_door_loop();
         self.sfx.stop_elektra_loop();
+        self.sfx.stop_hyperblaster_loop();
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
         self.demo_player = None;
@@ -4667,6 +4742,7 @@ impl Sdl3Window {
             self.set_relative_mouse(false);
             self.sfx.stop_door_loop();
             self.sfx.stop_elektra_loop();
+            self.sfx.stop_hyperblaster_loop();
             if result == MatchResult::Win {
                 if let Some(next) = self.sub_menu.missions.get(mission + 1) {
                     let key = mission_progress_key(next).to_vec();
@@ -4683,6 +4759,12 @@ impl Sdl3Window {
         }
         self.sfx.update_elektra_loop(elektra_firing && self.game_session.as_ref()
             .is_some_and(|s| s.match_result.is_none() && s.active_weapon == 7));
+        let hyperblaster_firing = self.game_session.as_ref().is_some_and(|s| {
+            hyperblaster_loop_should_play(self.active_map.is_some(), self.console_open,
+                s.match_result.is_some(), s.noclip, s.active_weapon, s.weapon_fire_animation,
+                s.hyperblaster_events.as_ref())
+        });
+        self.sfx.update_hyperblaster_loop(hyperblaster_firing);
 
         let w = self.width as f32;
         let h = self.height as f32;
