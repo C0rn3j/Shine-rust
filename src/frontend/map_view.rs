@@ -561,6 +561,15 @@ fn bot_locomotion_samples_shipped_player_actions() {
             let fired = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &firing, true).unwrap();
             assert_ne!(fired, layered, "{name}");
         }
+        let start = bot_death_slot(&actions, 0.0).expect("shipped death action");
+        let end = bot_death_slot(&actions, 1000.0).unwrap();
+        assert_eq!((end.frame, end.next_frame, end.fraction), (61, 61, 0.0));
+        let initial = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &[start], true).unwrap();
+        let corpse = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &[end], true).unwrap();
+        assert_ne!(initial, corpse, "{name}");
+        assert!(corpse.iter().flatten().all(|v| v.is_finite()));
+        assert!(bot_death_slot(&actions, f32::NAN).is_none());
+        assert!(bot_death_slot(&actions, -1.0).is_none());
         assert!(bot_animation_sample(&actions, [0.0; 3], f32::NAN).is_none());
     }
 }
@@ -617,6 +626,24 @@ fn bot_animation_slots(actions: &[crate::renderer::formats::sma::Action],
         }
     }
     Some(slots)
+}
+
+// Approximate one of the original death table entries; native combat does not
+// yet report the hit location needed to select the original variant.
+fn bot_death_slot(actions: &[crate::renderer::formats::sma::Action], age: f32)
+    -> Option<crate::renderer::formats::sma::PoseSlot>
+{
+    use crate::renderer::formats::sma::PoseSlot;
+    if !age.is_finite() || age < 0.0 { return None; }
+    let (action_index, action) = actions.iter().enumerate()
+        .find(|(_, action)| action.name.eq_ignore_ascii_case(b"death_abdomen_hit"))?;
+    let frame_time = action.frame_time.filter(|v| v.is_finite() && *v > 0.0)?;
+    let last = 61u16;
+    let frame = (f64::from(age) / f64::from(frame_time)).min(f64::from(last));
+    let current = frame.floor() as u16;
+    Some(PoseSlot { action_index, frame: current, next_frame: (current + 1).min(last),
+        fraction: frame.fract() as f32, flags: 8, blend_mode: 0,
+        first: 0, last: i32::from(last), mode6_progress: None })
 }
 
 /// Approximate native actor; the original instruction graph is not executed.
@@ -3538,17 +3565,25 @@ impl LoadedMap {
             // Approximate locomotion; fall back to the static pose when the
             // animation or skeleton is missing or unsupported.
             for (bot, model) in self.bots.iter().zip(&self.bot_models) {
-                if bot.health <= 0 { continue; }
                 let Some(model) = model else { continue };
                 let fire_age = (bot.fire_animation_remaining > 0.0)
                     .then_some(0.132 - bot.fire_animation_remaining);
-                let posed = bot_animation_slots(&model.actions, bot.velocity, time_sec, fire_age)
+                let slots = if bot.health <= 0 {
+                    bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0))
+                        .map(|slot| vec![slot])
+                } else {
+                    bot_animation_slots(&model.actions, bot.velocity, time_sec, fire_age)
+                };
+                // Avoid showing an upright static corpse when no death action exists.
+                if bot.health <= 0 && slots.is_none() { continue; }
+                let posed = slots
                     .and_then(|slots| {
                         let skeleton = model.model.mesh.skeleton.as_ref()?;
                         let source = model.model.mesh.rigid_source_vertices.as_deref()?;
                         skeleton.layered_rigid_vertices(source, &model.actions, &slots, true).ok()
                             .or_else(|| skeleton.layered_rigid_vertices(source, &model.actions, &slots[..1], true).ok())
                     });
+                if bot.health <= 0 && posed.is_none() { continue; }
                 let model = &model.model;
                 let vertices = posed.as_deref().unwrap_or(&model.mesh.vertices);
                 if model.texture_id != 0 {

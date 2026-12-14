@@ -15,6 +15,12 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
 
 ## Current implementation
 
+* Native bots now use `death_abdomen_hit` frames 0–61 as an approximate
+  death animation and hold the final pose until respawn. Static
+  `ClientStartPlayerDeathAnimation` (`ShineEng.dll` `0x10011540`) indexes the
+  death table at `0x1016d528`; native combat does not reproduce that selection
+  or callback-driven timing. Missing or unsupported death poses hide the bot
+  instead of displaying an upright corpse. This has not been verified in game.
 * `src/renderer/formats/sma.rs` parses bounded action tracks and events,
   samples poses, and supplies an approximate bounded forward/reverse clock.
   `src/renderer/formats/skeleton.rs` provides rigid pose previews.
