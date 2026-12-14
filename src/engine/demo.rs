@@ -1,4 +1,4 @@
-//! Safe framing of original SDM recordings. Message contents are not decoded.
+//! Bounded framing and partial protocol decoding for original SDM recordings.
 
 use std::io::{self, Read};
 
@@ -68,6 +68,57 @@ pub fn parse_game_context_prefix<'a>(reader: &mut BitReader<'a>) -> io::Result<G
         models.push(name);
     }
     Ok(GameContextPrefix { version, client_number, max_clients, game_type, game_mode, level_description, models })
+}
+
+/// Remaining game-context data. Field meanings beyond their wire types are
+/// deliberately left neutral until verified against runtime behavior.
+#[derive(Debug, PartialEq)]
+pub struct GameContext<'a> {
+    pub prefix: GameContextPrefix<'a>,
+    pub sounds: Vec<&'a [u8]>,
+    pub effects: Vec<(&'a [u8], u32)>,
+    pub variables: Vec<(&'a [u8], &'a [u8])>,
+    pub final_name: &'a [u8],
+    pub final_vector: [f32; 3],
+    pub final_value: f32,
+}
+
+pub fn parse_game_context<'a>(reader: &mut BitReader<'a>) -> io::Result<GameContext<'a>> {
+    let prefix = parse_game_context_prefix(reader)?;
+    let mut sounds = Vec::new();
+    loop {
+        let name = reader.read_string()?;
+        if name.is_empty() { break }
+        sounds.push(name);
+    }
+
+    // Both counts are signed in the original. Reject negative values and
+    // impossible counts before allocating or iterating over untrusted input.
+    let effect_count = reader.read_bits(32)? as i32;
+    let remaining = reader.data.len().saturating_sub(reader.bit.div_ceil(8));
+    if effect_count < 0 || effect_count as usize > remaining / 5 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid effect count"));
+    }
+    let mut effects = Vec::with_capacity(effect_count as usize);
+    for _ in 0..effect_count {
+        effects.push((reader.read_string()?, reader.read_bits(32)?));
+    }
+    let variable_count = reader.read_bits(16)? as u16 as i16;
+    let remaining = reader.data.len().saturating_sub(reader.bit.div_ceil(8));
+    if variable_count < 0 || variable_count as usize > remaining / 2 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid variable count"));
+    }
+    let mut variables = Vec::with_capacity(variable_count as usize);
+    for _ in 0..variable_count {
+        variables.push((reader.read_string()?, reader.read_string()?));
+    }
+    let final_name = reader.read_string()?;
+    let mut final_vector = [0.0; 3];
+    for value in &mut final_vector {
+        *value = f32::from_bits(reader.read_bits(32)?);
+    }
+    let final_value = f32::from_bits(reader.read_bits(32)?);
+    Ok(GameContext { prefix, sounds, effects, variables, final_name, final_vector, final_value })
 }
 
 /// Opcode 0x18 accumulates a fragment; opcode 0x19 finishes it. The caller
@@ -197,6 +248,39 @@ mod tests {
     }
 
     #[test]
+    fn parses_complete_context_and_rejects_bad_counts() {
+        let mut bytes = 7f32.to_le_bytes().to_vec();
+        bytes.extend_from_slice(&[0; 8]);
+        bytes.extend_from_slice(b"level\0map.slv\0\0sound.wav\0\0");
+        let count_offset = bytes.len();
+        bytes.extend_from_slice(&1i32.to_le_bytes());
+        bytes.extend_from_slice(b"effect\0");
+        bytes.extend_from_slice(&42u32.to_le_bytes());
+        let variable_count_offset = bytes.len();
+        bytes.extend_from_slice(&1i16.to_le_bytes());
+        bytes.extend_from_slice(b"key\0value\0sky\0");
+        for value in [1.0f32, 2.0, 3.0, 4.0] {
+            bytes.extend_from_slice(&value.to_le_bytes());
+        }
+        let mut followed = bytes.clone();
+        followed.push(0x1b);
+        let mut reader = BitReader::new(&followed);
+        let context = parse_game_context(&mut reader).unwrap();
+        assert_eq!(context.sounds, vec![b"sound.wav".as_slice()]);
+        assert_eq!(context.effects, vec![(b"effect".as_slice(), 42)]);
+        assert_eq!(context.variables, vec![(b"key".as_slice(), b"value".as_slice())]);
+        assert_eq!(context.final_name, b"sky");
+        assert_eq!(context.final_vector, [1.0, 2.0, 3.0]);
+        assert_eq!(context.final_value, 4.0);
+        assert_eq!(reader.read_bits(8).unwrap(), 0x1b);
+        assert!(parse_game_context(&mut BitReader::new(&bytes[..bytes.len()-1])).is_err());
+        bytes[variable_count_offset..variable_count_offset + 2].copy_from_slice(&(-1i16).to_le_bytes());
+        assert_eq!(parse_game_context(&mut BitReader::new(&bytes)).unwrap_err().kind(), io::ErrorKind::InvalidData);
+        bytes[count_offset..count_offset + 4].copy_from_slice(&i32::MAX.to_le_bytes());
+        assert_eq!(parse_game_context(&mut BitReader::new(&bytes)).unwrap_err().kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
     fn assembles_fragments_without_losing_state_on_error() {
         let mut assembler = FragmentAssembler::default();
         assert_eq!(assembler.push(false, b"abc").unwrap(), None);
@@ -241,9 +325,10 @@ mod tests {
         assert_eq!(message.read_bits(8).unwrap(), 5);
         assert_eq!(message.read_string().unwrap(), b"\nVersion 7.00 Server\n");
         assert_eq!(message.read_bits(8).unwrap(), 6);
-        let context = parse_game_context_prefix(&mut message).unwrap();
-        assert_eq!(context.version, 7.0);
-        assert_eq!(context.game_type, 0x84);
-        assert_eq!(context.models[1], b"enter.slv");
+        let context = parse_game_context(&mut message).unwrap();
+        assert_eq!(context.prefix.version, 7.0);
+        assert_eq!(context.prefix.game_type, 0x84);
+        assert_eq!(context.prefix.models[1], b"enter.slv");
+        assert!(!context.sounds.is_empty());
     }
 }

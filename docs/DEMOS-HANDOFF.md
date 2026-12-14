@@ -73,9 +73,13 @@ fragments and a final 0x19 fragment, totaling 3588 bytes. The reassembled data
 begins with a text command and a game-context command, and contains
 `enter.slv`. A conditional unit test checks this sequence when the user-supplied
 file is present; synthetic tests run without it. The bounded
-`parse_game_context_prefix` helper reads the version, client number, client
-limit, game type/mode, description and model names; it stops before the sound
-list and is not connected to the native frontend.
+`parse_game_context` helper also reads the sound list, counted effect names
+and 32-bit arguments, counted server-variable name/value pairs, and the final
+string, vector of three floats, and float. Their wire order follows static
+analysis of `ClientParseGameContextAndPrecache` (`1001d390`); the final fields'
+meanings remain unverified. It rejects negative or impossible counts rather
+than reproducing original error behavior. The decoder does not precache assets
+and is not connected to the native frontend.
 
 ## Next steps
 
