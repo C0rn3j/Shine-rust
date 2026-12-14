@@ -696,6 +696,25 @@ struct HeldWeaponModel {
     texture_id: u32,
 }
 
+fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -> (f32, f32) {
+    if !on_ground || !time.is_finite() || !horizontal_speed.is_finite() || horizontal_speed < 10.0 {
+        return (0.0, 0.0);
+    }
+    let amplitude = (horizontal_speed / 200.0).clamp(0.0, 1.0) * 0.25;
+    ((time * 2.2).cos() * amplitude, (time * 4.4).sin() * amplitude)
+}
+
+#[cfg(test)]
+#[test]
+fn viewmodel_bob_requires_grounded_horizontal_movement() {
+    for time in [0.0, 0.5, 1.0, 12.0] {
+        assert_eq!(viewmodel_bob(time, 0.0, true), (0.0, 0.0));
+        assert_eq!(viewmodel_bob(time, 200.0, false), (0.0, 0.0));
+    }
+    assert_ne!(viewmodel_bob(0.5, 200.0, true), (0.0, 0.0));
+    assert_eq!(viewmodel_bob(f32::NAN, 200.0, true), (0.0, 0.0));
+}
+
 fn held_weapon_triangles(
     mesh: &crate::renderer::formats::smd::SmdModelData,
     name: &str,
@@ -3261,6 +3280,8 @@ impl LoadedMap {
         time_sec: f32,
         active_weapon: usize,
         recoil_kick: f32,
+        horizontal_speed: f32,
+        on_ground: bool,
         muzzle_flash: bool,
         projectiles: &[Projectile],
         impacts: &[ImpactEffect],
@@ -3680,8 +3701,7 @@ impl LoadedMap {
                 glMatrixMode(GL_MODELVIEW);
                 glLoadIdentity();
                 glRotatef(-90.0, 1.0, 0.0, 0.0);
-                let bob_x = (time_sec * 2.2).cos() * 0.25;
-                let bob_z = (time_sec * 4.4).sin() * 0.25;
+                let (bob_x, bob_z) = viewmodel_bob(time_sec, horizontal_speed, on_ground);
                 glTranslatef(2.5 + bob_x, 16.0 - recoil_kick * 3.5, -7.5 + bob_z);
                 glRotatef(recoil_kick * 10.0, 1.0, 0.0, 0.0);
                 if hand.texture_id != 0 {

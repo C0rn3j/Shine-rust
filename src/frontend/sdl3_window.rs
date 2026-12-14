@@ -4061,6 +4061,8 @@ impl Sdl3Window {
                 time_sec,
                 widx,
                 recoil,
+                self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
+                self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
                 self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
                 projs,
                 imps,
