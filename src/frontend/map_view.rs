@@ -3682,6 +3682,24 @@ impl LoadedMap {
     {
         let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 1.0];
         let max = [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT - 1.0];
+        let mut result = self.trace_world_box(start, end, min, max)?;
+        for &feet in actors {
+            if let Some(hit) = trace_actor_box(start, end, feet) {
+                result.start_solid |= hit.start_solid;
+                result.all_solid |= hit.all_solid;
+                if hit.fraction < result.fraction {
+                    result.fraction = hit.fraction;
+                    result.normal = hit.normal;
+                }
+            }
+        }
+        Ok(result)
+    }
+
+    /// Sweep an axis-aligned box through the same approximate world geometry as players.
+    pub fn trace_world_box(&self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3])
+        -> Result<crate::renderer::formats::slv::BrushTrace, crate::renderer::formats::slv::SlvError>
+    {
         let mut result = self.collision.trace_world_brushes(start, end, min, max, self.first_node, CONTENTS_SOLID_MASK)?;
         let mut merge = |hit: crate::renderer::formats::slv::BrushTrace| {
             result.start_solid |= hit.start_solid;
@@ -3721,11 +3739,6 @@ impl LoadedMap {
                 rot.first_node, CONTENTS_SOLID_MASK)?;
             hit.normal = rot.rotate_vector(hit.normal, self.rotator_time, false);
             merge(hit);
-        }
-        for &feet in actors {
-            if let Some(hit) = trace_actor_box(start, end, feet) {
-                merge(hit);
-            }
         }
         Ok(result)
     }
@@ -5401,6 +5414,20 @@ mod tests {
         let combined = map.trace_player_box(start, end, &[]).unwrap();
         assert!(combined.fraction <= hit.fraction, "{combined:?}");
         assert!(combined.normal.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn hyperblaster_swept_box_hits_enter_floor_before_its_center() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let start = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + 48.0];
+        let end = [start[0], start[1], start[2] - 256.0];
+        let point = map.trace_world_box(start, end, [0.0; 3], [0.0; 3]).unwrap();
+        let blaster = map.trace_world_box(start, end, [-4.0; 3], [4.0; 3]).unwrap();
+        assert!(!blaster.start_solid, "{blaster:?}");
+        assert!(blaster.fraction < point.fraction && point.fraction < 1.0, "{blaster:?} {point:?}");
+        assert!(((point.fraction - blaster.fraction) * 256.0 - 4.0).abs() < 0.1);
     }
 
     #[test]

@@ -116,7 +116,15 @@ Team and CTF Arcade profiles set 17 and their Tactical profiles set 75.
 Native now uses the shipped Arcade value 17 for projectile hits. Native does
 not yet select or apply those rule profiles or configuration overrides, nor
 does it implement the original knockback and damage modifiers. Projectile
-origin, visuals, collision volume, lifetime and runtime parity remain unverified.
+origin, visuals, lifetime and runtime parity remain unverified.
+
+At `0x1005e4b0` the original initializes its symmetric collision bounds to
+half `w_missile_size`: the DLL default is 4 and the shipped Arcade profiles
+set 8. Native now sweeps an 8-unit box against world geometry using the Arcade
+fallback, limiting bot ray hits to the first world impact. This prevents
+endpoint tunneling, but bot hits still use a center ray, moving/curved geometry
+uses the native approximate trace, trace failures fall back to a sampled ray,
+and rules/config overrides are not applied. None is runtime-verified.
 
 ## Known gaps and next steps
 

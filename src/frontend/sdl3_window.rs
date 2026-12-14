@@ -4533,12 +4533,29 @@ impl Sdl3Window {
                 ];
                 let delta = std::array::from_fn::<_, 3, _>(|i| next_pos[i] - proj.pos[i]);
                 let distance = delta.iter().map(|v| v * v).sum::<f32>().sqrt();
+                // Arcade w_missile_size is 8; the original blaster uses half
+                // that value as each extent. Rules overrides are not yet loaded.
+                let wall_hit = if proj.weapon_idx == 6 {
+                    match map.trace_world_box(proj.pos, next_pos, [-4.0; 3], [4.0; 3]) {
+                        Ok(hit) if hit.start_solid || hit.fraction < 1.0 => {
+                            let fraction = if hit.start_solid { 0.0 } else { hit.fraction.clamp(0.0, 1.0) };
+                            Some(std::array::from_fn(|i| proj.pos[i] + delta[i] * fraction))
+                        }
+                        Ok(_) => None,
+                        Err(_) => map.trace_ray(proj.pos, delta.map(|v| v / distance.max(1e-6)), distance),
+                    }
+                } else { None };
+                let bot_distance = wall_hit.map(|hit| {
+                    (0..3).map(|i| (hit[i] - proj.pos[i]).powi(2)).sum::<f32>().sqrt()
+                }).unwrap_or(distance);
                 let direct_damage = if matches!(proj.weapon_idx, 3 | 5 | 8) { 1 }
                     else { super::map_view::WEAPONS[proj.weapon_idx].damage };
-                if let Some(hit) = map.damage_bot_ray(proj.pos, delta, distance, direct_damage) {
+                if let Some(hit) = map.damage_bot_ray(proj.pos, delta, bot_distance, direct_damage) {
                     sess.impacts.push(super::map_view::ImpactEffect {
                         pos: hit, color: [0.55, 0.015, 0.01], ttl: 0.5, size: 1.5, blood: true,
                     });
+                    explosions.push((proj.weapon_idx, hit, proj.color));
+                } else if let Some(hit) = wall_hit {
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if map.point_solid(next_pos) {
                     if proj.bounce {
