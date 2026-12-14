@@ -56,7 +56,7 @@ only one shot is emitted per update and cooldown overshoot is discarded.
 | Pistol | 0.330 | 50 | 50–60 | Fire event frame 51; completion restores standing. |
 | MachineGun | 0.1485 | 20 | 20–23 | Held-fire loop 31–45 has shot events 31, 34, 37, 40, 43; a callback conditionally multiplies an action timing field by 1.5. Startup and loop are not modeled. |
 | Shotgun | 0.495 minimum | 150 | 20–35 | With remaining ammunition, native waits for its additional pump cycle before firing again. |
-| Grenade Launcher | 0.891 | 100 | 20–30 | Original callback selects post-fire frames 70–87 and plays a reload sound when ammo remains; native does not yet reproduce that cycle. |
+| Grenade Launcher | 0.891 minimum | 100 | 20–30 | Native follows with frames 70–87, and plays reload sound only if ammo remains; timing is approximate. |
 | Rifle | 2.2968 | 60 | 20–25 | Original post-fire descriptor is 59–61; timing uses default `w_rifle_delay` 2.12 and a multiplier. Native does not implement its full action. |
 | Rocket Launcher | 0.660 | 75 | 20–75 | Frame 40 callback writes the ready-like weapon state; permitting a new shot there is an inference. |
 | HyperBlaster | 0.099 | 20 | 34–46 | Loop shot events occur at 34, 37, 40, 43 and 46; wrap and startup timing remain unverified. |
@@ -85,6 +85,16 @@ immediately on input rather than at the original frame-22 event.
 submitted mesh vertices move in the pump pose. The sound test checks boundary
 crossing and that the WAV loads; it does **not** verify audible playback.
 
+## Grenade launcher status
+
+The original completion callback at `0x1011c520` always dispatches post-fire
+frames 70–87; it plays `weapon/gl/reload.wav` only when ammunition remains.
+Native approximates both transitions with the asset frame time and keeps the
+cycle from being interrupted by the next shot. Damage, projectile launch and
+the shot sound still happen immediately, not at the original frame-21 event.
+Frame-boundary and asset-loading tests and a rendered-vertex test do not verify
+in-game timing, animation visibility or audible playback.
+
 ## Known gaps and next steps
 
 1. Compare the original and native in a staged game copy, with display and
@@ -98,7 +108,7 @@ crossing and that the WAV loads; it does **not** verify audible playback.
    Native currently compresses long non-shotgun tracks to fit its estimated
    firing interval; this is explicitly not original behavior. Preserve
    frame-event ordering and handle large frame deltas without losing events.
-3. Implement original automatic-weapon startup/loop/release, grenade and rifle
+3. Implement original automatic-weapon startup/loop/release, rifle
    post-fire actions and sounds, and switch animations. Investigate the rocket
    frame-40 state and HyperBlaster loop boundary with runtime evidence.
 4. Model Elektra as a continuous beam with verified damage/ammo/sound semantics,

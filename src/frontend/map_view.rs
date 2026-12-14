@@ -943,6 +943,11 @@ pub(crate) fn shotgun_cycle_times(frame_time: f32) -> (f32, f32) {
     (fire_end, fire_end + frame_time + 44.0 * frame_time * 0.8)
 }
 
+pub(crate) fn grenade_cycle_times(frame_time: f32) -> (f32, f32) {
+    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    (10.0 * frame_time, 27.0 * frame_time)
+}
+
 fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, shotgun_reload: bool) -> Option<(u16, u16, f32)> {
     let &(idle, first, last) = VIEW_WEAPON_FRAMES.get(weapon)?;
     if let Some(elapsed) = fire_elapsed.filter(|v| v.is_finite() && *v >= 0.0) {
@@ -958,6 +963,18 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
                     } else {
                         71.0 + (reload_elapsed - frame_time) / (frame_time * 0.8)
                     }
+                } else {
+                    return Some((idle, idle, 0.0));
+                };
+                let current = frame.floor() as u16;
+                return Some((current, current + 1, frame - current as f32));
+            }
+            if weapon == 3 {
+                let (fire_end, reload_end) = grenade_cycle_times(frame_time);
+                let frame = if elapsed < fire_end {
+                    20.0 + elapsed / frame_time
+                } else if elapsed < reload_end {
+                    70.0 + (elapsed - fire_end) / frame_time
                 } else {
                     return Some((idle, idle, 0.0));
                 };
@@ -984,6 +1001,18 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
         }
     }
     Some((idle, idle, 0.0))
+}
+
+#[cfg(test)]
+#[test]
+fn grenade_fire_transitions_to_post_fire_even_without_ammo() {
+    let (fire_end, reload_end) = grenade_cycle_times(0.05);
+    assert_eq!(view_weapon_frame(3, Some(0.25), 0.05, false), Some((25, 26, 0.0)));
+    assert_eq!(view_weapon_frame(3, Some(fire_end), 0.05, false), Some((70, 71, 0.0)));
+    let (frame, next, fraction) = view_weapon_frame(3, Some(fire_end + 0.125), 0.05, false).unwrap();
+    assert_eq!((frame, next), (72, 73));
+    assert!((fraction - 0.5).abs() < 0.0001);
+    assert_eq!(view_weapon_frame(3, Some(reload_end + 0.001), 0.05, false), Some((100, 100, 0.0)));
 }
 
 #[cfg(test)]
@@ -4528,6 +4557,22 @@ mod tests {
                 (0..3).map(|axis| (idle[i][axis] - reload[i][axis]).powi(2)).sum::<f32>().sqrt()
             }).fold(0.0_f32, f32::max);
         assert!(max_movement > 1.0, "reload moved rendered vertices only {max_movement}");
+    }
+    #[test]
+    fn grenade_post_fire_moves_rendered_mesh_vertices_when_available() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+        let view = map.hand_models[3].as_ref().unwrap().view.as_ref().unwrap();
+        let frame_time = map.view_weapon_frame_time(3);
+        let idle = view_weapon_pose(view, 3, None, false).unwrap();
+        let reload = view_weapon_pose(view, 3, Some(grenade_cycle_times(frame_time).0 + 8.0 * frame_time), false).unwrap();
+        let max_movement = view.groups.iter().flat_map(|group| &group.corners)
+            .map(|&(index, _)| {
+                let i = index as usize;
+                (0..3).map(|axis| (idle[i][axis] - reload[i][axis]).powi(2)).sum::<f32>().sqrt()
+            }).fold(0.0_f32, f32::max);
+        assert!(max_movement > 1.0, "post-fire moved rendered vertices only {max_movement}");
     }
     #[test]
     fn actor_box_sweep_blocks_slides_and_supports_vertical_contact() {

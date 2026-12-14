@@ -2576,6 +2576,23 @@ fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) ->
     previous < fire_end && current >= fire_end
 }
 
+fn grenade_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
+    let (fire_end, _) = super::map_view::grenade_cycle_times(frame_time);
+    previous < fire_end && current >= fire_end
+}
+
+#[test]
+fn grenade_reload_sound_crosses_boundary_once_even_on_long_frames() {
+    let (fire_end, _) = super::map_view::grenade_cycle_times(0.033);
+    assert!(!grenade_reload_event_crossed(0.0, fire_end - 0.001, 0.033));
+    assert!(grenade_reload_event_crossed(fire_end - 0.01, fire_end + 0.5, 0.033));
+    assert!(!grenade_reload_event_crossed(fire_end, fire_end + 0.5, 0.033));
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), "weapon/gl/reload.wav").unwrap();
+        assert!(!wav.pcm.is_empty());
+    }
+}
+
 #[test]
 fn shotgun_reload_sound_crosses_boundary_once_even_on_long_frames() {
     let (fire_end, _) = super::map_view::shotgun_cycle_times(0.033);
@@ -3824,6 +3841,11 @@ impl Sdl3Window {
                 {
                     self.sfx.play("weapon/shotgun/shotgun_reload.wav");
                 }
+                if *weapon == 3 && sess.active_weapon == 3 && sess.ammo[3] > 0
+                    && grenade_reload_event_crossed(previous, *elapsed, map.view_weapon_frame_time(3))
+                {
+                    self.sfx.play("weapon/gl/reload.wav");
+                }
             }
             sess.muzzle_flash_timer = (sess.muzzle_flash_timer - dt).max(0.0);
 
@@ -3843,6 +3865,10 @@ impl Sdl3Window {
                     if widx == 2 && sess.ammo[widx] > 0 {
                         sess.fire_cooldown = sess.fire_cooldown.max(
                             super::map_view::shotgun_cycle_times(map.view_weapon_frame_time(2)).1);
+                    }
+                    if widx == 3 {
+                        sess.fire_cooldown = sess.fire_cooldown.max(
+                            super::map_view::grenade_cycle_times(map.view_weapon_frame_time(3)).1);
                     }
                     sess.recoil_kick = 1.0;
                     sess.weapon_fire_animation = Some((widx, 0.0));
