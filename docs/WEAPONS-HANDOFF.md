@@ -126,9 +126,9 @@ play it speculatively.
    not simply repeated 26-damage hits. Native uses one looping audio stream
    during held fire and stops it on release, empty ammo, switching, pause or
    match end. Its viewmodel plays approximate startup and held-loop poses;
-   firing still begins immediately, release returns directly to idle rather than
-   playing the original 50–60 release action, and original loop timing and
-   audible playback remain unverified. Audit
+   firing still begins immediately. Native approximates release frames 50–60
+   on trigger release or empty ammo; a new shot interrupts this action.
+   Original interruption behavior, timing and audible playback remain unverified. Audit
    all other damage, spread, projectile and ammunition values separately; their
    current native defaults are not validated by cadence work.
 5. Improve first-person lighting, muzzle flash and material handling; verify

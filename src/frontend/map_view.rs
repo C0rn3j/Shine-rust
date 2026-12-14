@@ -1192,6 +1192,31 @@ fn view_weapon_pose(model: &ViewWeaponModel, weapon: usize, fire_elapsed: Option
         model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
 }
 
+fn elektra_release_frame(elapsed: f32, frame_time: f32) -> Option<(u16, u16, f32)> {
+    if !elapsed.is_finite() || elapsed < 0.0 || !frame_time.is_finite() || frame_time <= 0.0 {
+        return None;
+    }
+    let frame = 50.0 + elapsed / frame_time;
+    if frame >= 60.0 { return Some((101, 101, 0.0)); }
+    let current = frame.floor() as u16;
+    Some((current, current + 1, frame - current as f32))
+}
+
+fn elektra_release_pose(model: &ViewWeaponModel, elapsed: f32) -> Option<Vec<[f32; 3]>> {
+    let action = model.action.as_ref()?;
+    let (frame, next, fraction) = elektra_release_frame(elapsed, action.frame_time?)?;
+    model.mesh.skeleton.as_ref()?.animated_rigid_vertices(
+        model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
+}
+
+#[test]
+fn elektra_release_samples_post_fire_then_idle() {
+    assert_eq!(elektra_release_frame(0.0, 0.05), Some((50, 51, 0.0)));
+    assert_eq!(elektra_release_frame(0.125, 0.05), Some((52, 53, 0.5)));
+    assert_eq!(elektra_release_frame(0.5, 0.05), Some((101, 101, 0.0)));
+    assert_eq!(elektra_release_frame(f32::NAN, 0.05), None);
+}
+
 fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -> (f32, f32) {
     if !on_ground || !time.is_finite() || !horizontal_speed.is_finite() || horizontal_speed < 10.0 {
         return (0.0, 0.0);
@@ -3887,6 +3912,7 @@ impl LoadedMap {
         active_weapon: usize,
         recoil_kick: f32,
         weapon_fire_elapsed: Option<f32>,
+        elektra_release_elapsed: Option<f32>,
         shotgun_reload: bool,
         horizontal_speed: f32,
         on_ground: bool,
@@ -4362,7 +4388,12 @@ impl LoadedMap {
                 }
                 if !dedicated_view { glRotatef(recoil_kick * 10.0, 1.0, 0.0, 0.0); }
                 if let Some(view) = &hand.view {
-                    let posed = view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload);
+                    let posed = if active_weapon == 7 {
+                        elektra_release_elapsed.and_then(|elapsed| elektra_release_pose(view, elapsed))
+                            .or_else(|| view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload))
+                    } else {
+                        view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload)
+                    };
                     let vertices = posed.as_deref().unwrap_or(&view.mesh.vertices);
                     for group in &view.groups {
                         if group.texture != 0 {
@@ -4639,6 +4670,22 @@ mod tests {
                 (0..3).map(|axis| (idle[i][axis] - reload[i][axis]).powi(2)).sum::<f32>().sqrt()
             }).fold(0.0_f32, f32::max);
         assert!(max_movement > 1.0, "post-fire moved rendered vertices only {max_movement}");
+    }
+    #[test]
+    fn elektra_release_moves_rendered_mesh_vertices_when_available() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+        let view = map.hand_models[7].as_ref().unwrap().view.as_ref().unwrap();
+        let frame_time = map.view_weapon_frame_time(7);
+        let start = elektra_release_pose(view, 0.0).unwrap();
+        let later = elektra_release_pose(view, 5.0 * frame_time).unwrap();
+        let max_movement = view.groups.iter().flat_map(|group| &group.corners)
+            .map(|&(index, _)| {
+                let i = index as usize;
+                (0..3).map(|axis| (start[i][axis] - later[i][axis]).powi(2)).sum::<f32>().sqrt()
+            }).fold(0.0_f32, f32::max);
+        assert!(max_movement > 0.01, "release moved rendered vertices only {max_movement}");
     }
     #[test]
     fn actor_box_sweep_blocks_slides_and_supports_vertical_contact() {

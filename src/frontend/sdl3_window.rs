@@ -2524,6 +2524,37 @@ fn start_weapon_fire_animation(current: Option<(usize, f32)>, weapon: usize) -> 
     }
 }
 
+fn advance_elektra_release(fire: &mut Option<(usize, f32)>, release: &mut Option<f32>,
+                           active: usize, held: bool, ammo: i32, dt: f32, frame_time: f32) {
+    if active != 7 {
+        *release = None;
+    } else if let Some(elapsed) = release {
+        *elapsed += dt;
+        if *elapsed >= 10.0 * frame_time { *release = None; }
+    }
+    if fire.is_some_and(|(weapon, _)| weapon == 7) && (!held || active != 7 || ammo <= 0) {
+        *fire = None;
+        if active == 7 { *release = Some(0.0); }
+    }
+}
+
+#[test]
+fn elektra_release_starts_once_finishes_and_is_cleared_on_switch() {
+    let mut fire = Some((7, 0.6));
+    let mut release = None;
+    advance_elektra_release(&mut fire, &mut release, 7, false, 4, 0.1, 0.05);
+    assert_eq!((fire, release), (None, Some(0.0)));
+    advance_elektra_release(&mut fire, &mut release, 7, false, 4, 0.1, 0.05);
+    assert_eq!(release, Some(0.1));
+    advance_elektra_release(&mut fire, &mut release, 7, true, 4, 0.5, 0.05);
+    assert_eq!(release, None);
+    fire = Some((7, 0.6));
+    advance_elektra_release(&mut fire, &mut release, 7, true, 0, 0.1, 0.05);
+    assert_eq!((fire, release), (None, Some(0.0)));
+    advance_elektra_release(&mut fire, &mut release, 2, false, 0, 0.1, 0.05);
+    assert_eq!(release, None);
+}
+
 #[test]
 fn elektra_ticks_preserve_animation_clock_but_new_firing_restarts() {
     assert_eq!(start_weapon_fire_animation(None, 7), Some((7, 0.0)));
@@ -2648,6 +2679,7 @@ struct ActiveGameSession {
     fire_cooldown: f32,
     recoil_kick: f32,
     weapon_fire_animation: Option<(usize, f32)>,
+    elektra_release_elapsed: Option<f32>,
     muzzle_flash_timer: f32,
     projectiles: Vec<super::map_view::Projectile>,
     impacts: Vec<super::map_view::ImpactEffect>,
@@ -2699,6 +2731,7 @@ impl ActiveGameSession {
         self.fire_cooldown = 0.0;
         self.recoil_kick = 0.0;
         self.weapon_fire_animation = None;
+        self.elektra_release_elapsed = None;
         self.muzzle_flash_timer = 0.0;
     }
 }
@@ -3045,6 +3078,7 @@ impl Sdl3Window {
                     fire_cooldown: 0.0,
                     recoil_kick: 0.0,
                     weapon_fire_animation: None,
+                    elektra_release_elapsed: None,
                     muzzle_flash_timer: 0.0,
                     projectiles: Vec::new(),
                     impacts: Vec::new(),
@@ -3661,6 +3695,7 @@ impl Sdl3Window {
                 if sess.weapon_fire_animation.is_some_and(|(weapon, _)| weapon == 7) {
                     sess.weapon_fire_animation = None;
                 }
+                sess.elektra_release_elapsed = None;
             }
             return;
         }
@@ -3924,11 +3959,8 @@ impl Sdl3Window {
             let alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
             sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
-            if sess.weapon_fire_animation.is_some_and(|(weapon, _)| weapon == 7)
-                && (!self.mouse_left_held || sess.active_weapon != 7 || sess.ammo[7] <= 0)
-            {
-                sess.weapon_fire_animation = None;
-            }
+            advance_elektra_release(&mut sess.weapon_fire_animation, &mut sess.elektra_release_elapsed,
+                sess.active_weapon, self.mouse_left_held, sess.ammo[7], dt, map.view_weapon_frame_time(7));
             if let Some((weapon, elapsed)) = &mut sess.weapon_fire_animation {
                 let previous = *elapsed;
                 *elapsed += dt;
@@ -3972,6 +4004,7 @@ impl Sdl3Window {
                     }
                     sess.recoil_kick = 1.0;
                     sess.weapon_fire_animation = start_weapon_fire_animation(sess.weapon_fire_animation, widx);
+                    if widx == 7 { sess.elektra_release_elapsed = None; }
                     sess.muzzle_flash_timer = 0.06;
 
                     let fire_sfx = match widx {
@@ -4302,6 +4335,7 @@ impl Sdl3Window {
                 recoil,
                 self.game_session.as_ref().and_then(|s| s.weapon_fire_animation)
                     .and_then(|(weapon, elapsed)| (weapon == widx).then_some(elapsed)),
+                self.game_session.as_ref().and_then(|s| s.elektra_release_elapsed),
                 self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0),
                 self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
                 self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
