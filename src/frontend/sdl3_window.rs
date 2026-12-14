@@ -2618,31 +2618,37 @@ fn elektra_ticks_preserve_animation_clock_but_new_firing_restarts() {
     assert_eq!(start_weapon_fire_animation(Some((0, 0.4)), 0), Some((0, 0.0)));
 }
 
-fn stop_automatic_animation(fire: &mut Option<(usize, f32)>, active: usize, held: bool, ammo: &[i32; 9]) {
-    if fire.is_some_and(|(weapon, _)| weapon == 6
-        && (active != weapon || !held || ammo[weapon] <= 0)) {
+fn advance_hyperblaster_release(fire: &mut Option<(usize, f32)>, release: &mut Option<f32>,
+                               active: usize, held: bool, ammo: i32, dt: f32, frame_time: f32) {
+    if active != 6 {
+        *release = None;
+    } else if let Some(elapsed) = release {
+        *elapsed += dt;
+        if *elapsed >= 30.0 * frame_time { *release = None; }
+    }
+    if fire.is_some_and(|(weapon, _)| weapon == 6) && (active != 6 || !held || ammo <= 0) {
         *fire = None;
+        if active == 6 { *release = Some(0.0); }
     }
 }
 
 #[test]
-fn automatic_animation_stops_on_release_empty_or_switch() {
-    for weapon in [6] {
-        for (active, held, remaining) in [(weapon, false, 1), (weapon, true, 0), (0, true, 1)] {
-            let mut ammo = [0; 9];
-            ammo[weapon] = remaining;
-            let mut fire = Some((weapon, 0.4));
-            stop_automatic_animation(&mut fire, active, held, &ammo);
-            assert_eq!(fire, None);
-        }
-        let mut ammo = [0; 9];
-        ammo[weapon] = 1;
-        let mut fire = Some((weapon, 0.4));
-        stop_automatic_animation(&mut fire, weapon, true, &ammo);
-        assert_eq!(fire, Some((weapon, 0.4)));
-        stop_automatic_animation(&mut fire, weapon, false, &ammo);
-        assert_eq!(start_weapon_fire_animation(fire, weapon), Some((weapon, 0.0)));
-    }
+fn hyperblaster_release_starts_once_finishes_and_is_cleared_on_switch() {
+    let mut fire = Some((6, 0.4));
+    let mut release = None;
+    advance_hyperblaster_release(&mut fire, &mut release, 6, true, 1, 0.1, 0.05);
+    assert_eq!((fire, release), (Some((6, 0.4)), None));
+    advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 0.1, 0.05);
+    assert_eq!((fire, release), (None, Some(0.0)));
+    advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 0.1, 0.05);
+    assert_eq!(release, Some(0.1));
+    advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 1.5, 0.05);
+    assert_eq!(release, None);
+    fire = Some((6, 0.4));
+    advance_hyperblaster_release(&mut fire, &mut release, 6, true, 0, 0.1, 0.05);
+    assert_eq!((fire, release), (None, Some(0.0)));
+    advance_hyperblaster_release(&mut fire, &mut release, 2, false, 0, 0.1, 0.05);
+    assert_eq!(release, None);
 }
 
 #[test]
@@ -2765,6 +2771,7 @@ struct ActiveGameSession {
     weapon_fire_animation: Option<(usize, f32)>,
     elektra_release_elapsed: Option<f32>,
     machinegun_release_elapsed: Option<f32>,
+    hyperblaster_release_elapsed: Option<f32>,
     muzzle_flash_timer: f32,
     projectiles: Vec<super::map_view::Projectile>,
     impacts: Vec<super::map_view::ImpactEffect>,
@@ -2818,6 +2825,7 @@ impl ActiveGameSession {
         self.weapon_fire_animation = None;
         self.elektra_release_elapsed = None;
         self.machinegun_release_elapsed = None;
+        self.hyperblaster_release_elapsed = None;
         self.muzzle_flash_timer = 0.0;
     }
 }
@@ -3174,6 +3182,7 @@ impl Sdl3Window {
                     weapon_fire_animation: None,
                     elektra_release_elapsed: None,
                     machinegun_release_elapsed: None,
+                    hyperblaster_release_elapsed: None,
                     muzzle_flash_timer: 0.0,
                     projectiles: Vec::new(),
                     impacts: Vec::new(),
@@ -3882,6 +3891,7 @@ impl Sdl3Window {
                 }
                 sess.elektra_release_elapsed = None;
                 sess.machinegun_release_elapsed = None;
+                sess.hyperblaster_release_elapsed = None;
             }
             return;
         }
@@ -4149,8 +4159,8 @@ impl Sdl3Window {
                 sess.active_weapon, self.mouse_left_held, sess.ammo[7], dt, map.view_weapon_frame_time(7));
             advance_machinegun_release(&mut sess.weapon_fire_animation, &mut sess.machinegun_release_elapsed,
                 sess.active_weapon, self.mouse_left_held, sess.ammo[1], dt, map.view_weapon_frame_time(1));
-            stop_automatic_animation(&mut sess.weapon_fire_animation,
-                sess.active_weapon, self.mouse_left_held, &sess.ammo);
+            advance_hyperblaster_release(&mut sess.weapon_fire_animation, &mut sess.hyperblaster_release_elapsed,
+                sess.active_weapon, self.mouse_left_held, sess.ammo[6], dt, map.view_weapon_frame_time(6));
             if let Some((weapon, elapsed)) = &mut sess.weapon_fire_animation {
                 let previous = *elapsed;
                 *elapsed += dt;
@@ -4196,6 +4206,7 @@ impl Sdl3Window {
                     sess.weapon_fire_animation = start_weapon_fire_animation(sess.weapon_fire_animation, widx);
                     if widx == 7 { sess.elektra_release_elapsed = None; }
                     if widx == 1 { sess.machinegun_release_elapsed = None; }
+                    if widx == 6 { sess.hyperblaster_release_elapsed = None; }
                     sess.muzzle_flash_timer = 0.06;
 
                     let fire_sfx = match widx {
@@ -4548,6 +4559,7 @@ impl Sdl3Window {
                     .and_then(|(weapon, elapsed)| (weapon == widx).then_some(elapsed)),
                 self.game_session.as_ref().and_then(|s| match widx {
                     1 => s.machinegun_release_elapsed,
+                    6 => s.hyperblaster_release_elapsed,
                     7 => s.elektra_release_elapsed,
                     _ => None,
                 }),

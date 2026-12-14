@@ -1020,9 +1020,15 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
                 return Some((current, next, position.fract()));
             }
             if weapon == 6 {
-                // Approximate the 34..46 held-fire descriptor as an inclusive
-                // loop. Shot timing and wrap behavior are not yet verified.
-                let position = (elapsed / frame_time).rem_euclid(13.0);
+                // 23..33 startup dispatches the 34..46 held-fire descriptor.
+                // Scheduling, inclusive wrap and shot timing remain approximate.
+                let startup = 10.0 * frame_time;
+                if elapsed < startup {
+                    let frame = 23.0 + elapsed / frame_time;
+                    let current = frame.floor() as u16;
+                    return Some((current, current + 1, frame - current as f32));
+                }
+                let position = ((elapsed - startup) / frame_time).rem_euclid(13.0);
                 let current = 34 + position.floor() as u16;
                 let next = if current == 46 { 34 } else { current + 1 };
                 return Some((current, next, position.fract()));
@@ -1082,13 +1088,14 @@ fn machinegun_view_animation_starts_then_loops() {
 fn hyperblaster_view_animation_loops_across_shots() {
     let frame_time = 0.05;
     assert_eq!(view_weapon_frame(6, None, frame_time, false), Some((20, 20, 0.0)));
-    assert_eq!(view_weapon_frame(6, Some(0.0), frame_time, false), Some((34, 35, 0.0)));
-    let (frame, next, fraction) = view_weapon_frame(6, Some(0.625), frame_time, false).unwrap();
+    assert_eq!(view_weapon_frame(6, Some(0.0), frame_time, false), Some((23, 24, 0.0)));
+    assert_eq!(view_weapon_frame(6, Some(0.5), frame_time, false), Some((34, 35, 0.0)));
+    let (frame, next, fraction) = view_weapon_frame(6, Some(1.125), frame_time, false).unwrap();
     assert_eq!((frame, next), (46, 34));
     assert!((fraction - 0.5).abs() < 0.0001);
-    let (frame, next, fraction) = view_weapon_frame(6, Some(0.7), frame_time, false).unwrap();
+    let (frame, next, fraction) = view_weapon_frame(6, Some(1.225), frame_time, false).unwrap();
     assert_eq!((frame, next), (35, 36));
-    assert!(fraction.abs() < 0.0001);
+    assert!((fraction - 0.5).abs() < 0.0001);
 }
 
 #[cfg(test)]
@@ -1241,6 +1248,7 @@ fn release_weapon_frame(weapon: usize, elapsed: f32, frame_time: f32) -> Option<
     }
     let (first, last, idle) = match weapon {
         1 => (24.0, 30.0, 20),
+        6 => (170.0, 200.0, 20),
         7 => (50.0, 60.0, 101),
         _ => return None,
     };
@@ -1270,7 +1278,14 @@ fn machinegun_release_samples_post_fire_then_idle() {
     assert_eq!(release_weapon_frame(1, 0.0, 0.05), Some((24, 25, 0.0)));
     assert_eq!(release_weapon_frame(1, 0.125, 0.05), Some((26, 27, 0.5)));
     assert_eq!(release_weapon_frame(1, 0.31, 0.05), Some((20, 20, 0.0)));
-    assert_eq!(release_weapon_frame(6, 0.0, 0.05), None);
+    assert_eq!(release_weapon_frame(0, 0.0, 0.05), None);
+}
+
+#[test]
+fn hyperblaster_release_samples_post_fire_then_idle() {
+    assert_eq!(release_weapon_frame(6, 0.0, 0.05), Some((170, 171, 0.0)));
+    assert_eq!(release_weapon_frame(6, 0.125, 0.05), Some((172, 173, 0.5)));
+    assert_eq!(release_weapon_frame(6, 1.51, 0.05), Some((20, 20, 0.0)));
 }
 
 fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -> (f32, f32) {
@@ -4444,7 +4459,7 @@ impl LoadedMap {
                 }
                 if !dedicated_view { glRotatef(recoil_kick * 10.0, 1.0, 0.0, 0.0); }
                 if let Some(view) = &hand.view {
-                    let posed = if matches!(active_weapon, 1 | 7) {
+                    let posed = if matches!(active_weapon, 1 | 6 | 7) {
                         weapon_release_elapsed.and_then(|elapsed| release_weapon_pose(view, active_weapon, elapsed))
                             .or_else(|| view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload))
                     } else {
@@ -4736,6 +4751,22 @@ mod tests {
         let frame_time = map.view_weapon_frame_time(7);
         let start = release_weapon_pose(view, 7, 0.0).unwrap();
         let later = release_weapon_pose(view, 7, 5.0 * frame_time).unwrap();
+        let max_movement = view.groups.iter().flat_map(|group| &group.corners)
+            .map(|&(index, _)| {
+                let i = index as usize;
+                (0..3).map(|axis| (start[i][axis] - later[i][axis]).powi(2)).sum::<f32>().sqrt()
+            }).fold(0.0_f32, f32::max);
+        assert!(max_movement > 0.01, "release moved rendered vertices only {max_movement}");
+    }
+    #[test]
+    fn hyperblaster_release_moves_rendered_mesh_vertices_when_available() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+        let view = map.hand_models[6].as_ref().unwrap().view.as_ref().unwrap();
+        let frame_time = map.view_weapon_frame_time(6);
+        let start = release_weapon_pose(view, 6, 0.0).unwrap();
+        let later = release_weapon_pose(view, 6, 15.0 * frame_time).unwrap();
         let max_movement = view.groups.iter().flat_map(|group| &group.corners)
             .map(|&(index, _)| {
                 let i = index as usize;

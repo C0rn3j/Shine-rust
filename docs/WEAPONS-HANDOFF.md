@@ -59,7 +59,7 @@ only one shot is emitted per update and cooldown overshoot is discarded.
 | Grenade Launcher | 0.891 minimum | 100 | 20–30 | Native follows with frames 70–87, and plays reload sound only if ammo remains; timing is approximate. |
 | Rifle | 2.2968 | 60 | 20–25 | Native approximates post-fire 59–61 using default `w_rifle_delay` 2.12; timing and sound remain unverified. |
 | Rocket Launcher | 0.660 | 75 | 20–75 | Frame 40 callback writes the ready-like weapon state; permitting a new shot there is an inference. |
-| HyperBlaster | 0.099 | 20 | 34–46 | Native loops the pose while held, independent of shot ticks. Original shot events occur at 34, 37, 40, 43 and 46; native shot timing, wrap, startup and release remain unverified. |
+| HyperBlaster | 0.099 | 20 | 23–33 startup, 34–46 loop, 170–200 stop | Native approximates startup and stop poses and loops the held pose independently of shot ticks. Original shot events occur at 34, 37, 40, 43 and 46; event, wrap and transition timing remain unverified. |
 | Elektra | 0.033 | 101 | 20–30 startup, 30–50 loop | Native approximates startup and looping pose independently of repeated damage ticks. Damage and ammo behavior are not faithfully modeled; sound is an approximate single loop. |
 | Sonic | 1.320 | 101 | 20–60 | Fire event at frame 32; frame 35 invokes a sound callback; completion restores standing. |
 
@@ -126,6 +126,9 @@ play it speculatively.
    trigger release or empty ammo; a new shot interrupts it. The original
    dispatches that action when a fire flag clears in state 2. Rapid taps,
    empty-ammo behavior and release interruption still require runtime comparison.
+   HyperBlaster similarly approximates its 170–200 stop action on release or
+   empty ammo, interruptible by a new shot. Original stop audio and the timing
+   of startup, shot events, stop and interruption remain unverified.
 4. Model Elektra as a continuous beam with verified damage/ammo/sound semantics,
    not simply repeated 26-damage hits. Native uses one looping audio stream
    during held fire and stops it on release, empty ammo, switching, pause or
