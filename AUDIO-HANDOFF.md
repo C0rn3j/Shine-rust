@@ -4,7 +4,7 @@
 
 `ShineNative`'s CTF preview now emits ordered audio events as flag actions
 occur, including bot actions: a shared flag-taken sound, local-team or
-opposing-team capture and touch-return announcements, and delayed blue lead,
+opposing-team capture and touch/timeout-return announcements, and delayed blue lead,
 red lead and tie announcements. The SDL effects player applies its existing
 effects volume/mute settings; the pickup cue uses gain 0.8. The local player
 is currently always blue in this preview. Audio is based on the preview's
@@ -14,9 +14,11 @@ The score transition timer starts when a different leader/tie is observed,
 is cancelled if the score returns to the last announced state, and waits
 approximately two seconds before playing. This is an approximation of the
 original game-type-3 logic, not a runtime-verified timing reproduction.
-Flag timeout currently does not generate an audio event. A capture-limit
-warning is not implemented. Lead announcements in Team Deathmatch and other
-game modes are not implemented by this change.
+Team Deathmatch now announces lead/tie transitions immediately. CTF and Team
+Deathmatch also play a two-second-delayed, once-per-team one-from-limit
+warning if a positive score limit is configured. A pending warning is cancelled
+if the score leaves the threshold. Neither general Deathmatch nor other modes
+are covered. Preview scores and match-end timing remain approximate.
 
 ## Static evidence
 
@@ -39,6 +41,11 @@ No original runtime observation was performed.
   transitions. Game type 3 uses two-second timers; game type 4 uses
   immediate transitions. It also references `coment/1flag.wav` near the
   capture limit. Ghidra comments record these observations.
+* `CtfSpawnDroppedFlag` at `0x10007820` assigns `CtfReturnDroppedFlag`
+  (`0x10007600`) as a timed callback, normally after 30 seconds; that callback
+  emits event `0x54`. There is a special one-second case when owner health
+  is nonpositive and `DAT_10348b48 == 0x17`. The native preview does not model
+  that special case.
 * The supplied `NMG/HTT/Data/Sounds/coment` contains neither
   `blueretflag.wav` nor `redretflag.wav`, although it contains
   `blueret.wav` and `redret.wav`. Whether the latter are appropriate
@@ -47,17 +54,18 @@ No original runtime observation was performed.
 
 ## Verification and next steps
 
-Unit tests exercise simultaneous pickups, capture, touch return, cue selection,
-lead/tie debounce, and interrupted score changes. With
+Unit tests exercise simultaneous pickups, capture, touch and timed return, cue
+selection, lead/tie transitions, warning timers, and interrupted score changes. With
 `SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data`, `cargo test --lib` passed
-441 tests; `cargo test --test native_launch` passed its one test;
+443 tests; `cargo test --test native_launch` passed its one test;
 `python3 scripts/test-progress-report.py` passed 13 tests. Release builds
 passed for Linux `ShineNative`, Windows i686 `Shine`, and Windows x86_64
 `ShineNative`. Existing Rust 2024 unsafe-operation warnings remain.
 
 No staged interactive listening or DLL-oracle comparison was performed.
 Next, validate audio and event ordering in a staged game copy, establish
-whether alternate return assets are legitimate, determine timeout return
-behavior and capture-limit warning timing, and extend lead cues to the other
-native team modes. CTF collision, scoring and match-end timing remain preview
-approximations.
+whether alternate return assets are legitimate, investigate the special
+one-second timeout case and exact score-warning clock behavior, and extend
+cues to other native modes. The preview immediately ends a limited match,
+which can prevent pending announcements from playing. CTF collision, scoring
+and match-end timing remain preview approximations.
