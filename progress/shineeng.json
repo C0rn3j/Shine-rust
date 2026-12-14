@@ -79,8 +79,16 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/engine/ctf.rs::step"],
-      "evidence": ["src/engine/ctf.rs::pickup_capture_drop_return_and_timeout"],
-      "notes": "Static original callback restores dropped flag entities and broadcasts a return event. Native preview returns on teammate touch or an assumed 30-second timeout; event and timer equivalence is unverified."
+      "evidence": ["src/engine/ctf.rs::pickup_capture_drop_return_and_timeout", "src/engine/ctf.rs::dropped_flag_timeout_emits_return_announcement"],
+      "notes": "Static callback restores flag entities and broadcasts a return event. Native preview returns on teammate touch or a 30-second timeout and emits return audio; collision, special one-second timeout case and runtime equivalence remain unverified."
+    },
+    "0x7820": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/ctf.rs::step"],
+      "evidence": ["src/engine/ctf.rs::dropped_flag_timeout_emits_return_announcement"],
+      "notes": "Native preview models a 30-second dropped flag return and event, not the original spawn callback's special one-second case or object logic."
     },
     "0x7b10": {
       "implementation": "candidate",
@@ -412,8 +420,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/engine/runtime.rs::update_match_state_and_limits", "src/frontend/sdl3_window.rs::team_match_result", "src/frontend/sdl3_window.rs::deathmatch_result", "src/engine/ctf.rs::step"],
-      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll", "src/frontend/sdl3_window.rs::team_limit_ends_match_without_unlocking_a_tie", "src/frontend/sdl3_window.rs::deathmatch_limit_requires_a_unique_player_lead_to_win", "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions"],
-      "notes": "Native CTF preview approximates delayed team lead/tie audio. Other preview modes do not implement these cues. Native frontend immediately ends single-player Team and Deathmatch previews on frag limit using approximate scores; ties draw, and wins unlock the next mission. Original audio and intermission timing and progression remain runtime unverified."
+      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll", "src/frontend/sdl3_window.rs::team_limit_ends_match_without_unlocking_a_tie", "src/frontend/sdl3_window.rs::deathmatch_limit_requires_a_unique_player_lead_to_win", "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions", "src/engine/ctf.rs::team_score_audio_leads_and_limit_warnings"],
+      "notes": "Native CTF preview approximates delayed lead/tie audio; Team Deathmatch uses immediate transitions. Both approximate delayed once-per-team one-from-limit warnings. Frontend ends single-player previews immediately on score limit using approximate scores. Original audio and intermission timing and progression remain runtime unverified."
     },
     "0x530f0": {
       "implementation": "candidate",

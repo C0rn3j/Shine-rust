@@ -50,6 +50,52 @@ impl CtfAudioEvent {
     }
 }
 
+/// Partial native model of team-score announcements in
+/// GameRulesUpdateMatchStateAndLimits. The surrounding scorekeeping remains a preview.
+#[derive(Clone, Debug, Default)]
+pub struct TeamScoreAudio {
+    leader: Option<Team>,
+    warned: [bool; 2],
+    warning_delay: [Option<f32>; 2],
+}
+
+impl TeamScoreAudio {
+    /// CTF lead transitions are handled separately by CtfMatch's delayed tracker.
+    /// Team Deathmatch announces lead transitions immediately.
+    pub fn step(&mut self, scores: [i32; 2], limit: Option<i32>, ctf: bool, dt: f32) -> Vec<&'static str> {
+        let mut sounds = Vec::new();
+        if !dt.is_finite() || dt <= 0.0 { return sounds; }
+        if !ctf {
+            let leader = match scores[0].cmp(&scores[1]) {
+                std::cmp::Ordering::Greater => Some(Team::Blue),
+                std::cmp::Ordering::Less => Some(Team::Red),
+                std::cmp::Ordering::Equal => None,
+            };
+            if leader != self.leader {
+                self.leader = leader;
+                sounds.push(CtfAudioEvent::Lead(leader).sound(Team::Blue));
+            }
+        }
+        for (i, score) in scores.into_iter().enumerate() {
+            let near_limit = limit.is_some_and(|limit| limit > 0 && i64::from(limit) - i64::from(score) == 1);
+            if !near_limit || self.warned[i] {
+                self.warning_delay[i] = None;
+            } else {
+                match self.warning_delay[i] {
+                    None => self.warning_delay[i] = Some(2.0),
+                    Some(remaining) if remaining <= dt => {
+                        self.warning_delay[i] = None;
+                        self.warned[i] = true;
+                        sounds.push(if ctf { "coment/1flag.wav" } else { "coment/1frag.wav" });
+                    }
+                    Some(remaining) => self.warning_delay[i] = Some(remaining - dt),
+                }
+            }
+        }
+        sounds
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct CtfMatch {
     pub bases: [[f32; 3]; 2],
@@ -105,7 +151,10 @@ impl CtfMatch {
                 }
                 FlagState::Dropped { position, remaining } if remaining > dt =>
                     FlagState::Dropped { position, remaining: remaining - dt },
-                FlagState::Dropped { .. } => FlagState::Home,
+                FlagState::Dropped { .. } => {
+                    events.push(CtfAudioEvent::FlagReturned(if i == 0 { Team::Blue } else { Team::Red }));
+                    FlagState::Home
+                }
                 state => state,
             };
         }
@@ -249,5 +298,33 @@ mod tests {
         assert_eq!(game.step(&[blue, red], 0.1), vec![FlagReturned(Team::Red)]);
         assert_eq!(FlagReturned(Team::Red).sound(Team::Blue), "coment/redretflag.wav");
         assert!(game.step(&[], f32::NAN).is_empty());
+    }
+
+    #[test]
+    fn team_score_audio_leads_and_limit_warnings() {
+        let mut audio = TeamScoreAudio::default();
+        assert!(audio.step([0, 0], Some(3), false, 0.1).is_empty());
+        assert_eq!(audio.step([1, 0], Some(3), false, 0.1), vec!["coment/blueleads.wav"]);
+        assert_eq!(audio.step([1, 1], Some(3), false, 0.1), vec!["coment/nowin.wav"]);
+        assert_eq!(audio.step([1, 2], Some(3), false, 0.1), vec!["coment/redleads.wav"]);
+        assert!(audio.step([1, 2], Some(3), false, 1.0).is_empty());
+        assert_eq!(audio.step([1, 2], Some(3), false, 1.0), vec!["coment/1frag.wav"]);
+        assert!(audio.step([1, 2], Some(3), false, 3.0).is_empty());
+        let mut ctf = TeamScoreAudio::default();
+        assert!(ctf.step([2, 0], Some(3), true, 0.1).is_empty());
+        assert!(ctf.step([1, 0], Some(3), true, 3.0).is_empty());
+        assert!(ctf.step([2, 0], Some(3), true, 0.1).is_empty());
+        assert_eq!(ctf.step([2, 0], Some(3), true, 2.0), vec!["coment/1flag.wav"]);
+        assert!(ctf.step([0, 0], None, true, 100.0).is_empty());
+    }
+
+    #[test]
+    fn dropped_flag_timeout_emits_return_announcement() {
+        let mut game = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
+        let blue = actor(0, Team::Blue, 300.0);
+        game.step(&[blue], 0.1);
+        game.step(&[], 0.1);
+        assert_eq!(game.step(&[], 30.0), vec![CtfAudioEvent::FlagReturned(Team::Red)]);
+        assert!(game.step(&[], 1.0).is_empty());
     }
 }
