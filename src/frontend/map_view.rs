@@ -3107,6 +3107,13 @@ impl LoadedMap {
         if *on_ground && !on_ladder {
             if let Some(normal) = ground_plane.filter(|n| n[2] >= 0.7) {
                 project_ground_velocity(&mut swept_velocity, normal);
+                // Collision overbounce can leave a tiny separating velocity.
+                // A grounded actor must not accumulate it into recurring hops.
+                // Real jumps cleared on_ground above and are not affected.
+                let separating = (0..3).map(|i| swept_velocity[i] * normal[i]).sum::<f32>();
+                if separating > 0.0 && separating <= 10.0 {
+                    for i in 0..3 { swept_velocity[i] -= separating * normal[i]; }
+                }
             }
         }
         let gravity = if on_ladder || *on_ground { 0.0 } else { self.gravity };
@@ -4434,6 +4441,27 @@ mod tests {
         }
         assert!(on_ground, "player should land on solid floor, feet={feet:?}");
         assert!(feet[2] >= -4.0 && feet[2] <= 40.0, "unexpected floor height feet={feet:?}");
+    }
+
+    #[test]
+    fn enter_stationary_player_remains_at_rest_after_landing() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() { return; }
+        let map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+        for dt in [1.0 / 30.0, 1.0 / 60.0, 1.0 / 144.0] {
+            let mut feet = map.spawn_pos;
+            let mut velocity = [0.0; 3];
+            let mut grounded = false;
+            for _ in 0..600 {
+                map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, dt);
+            }
+            let start = feet;
+            for frame in 0..300 {
+                map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, dt);
+                assert!((feet[2] - start[2]).abs() < 0.001,
+                    "dt={dt} frame={frame} start={start:?} feet={feet:?} velocity={velocity:?} grounded={grounded}");
+            }
+        }
     }
 
     #[test]
