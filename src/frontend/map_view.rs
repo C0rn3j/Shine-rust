@@ -758,6 +758,7 @@ pub struct BotActor {
     pub fire_cooldown: f32,
     fire_animation_remaining: f32,
     pending_voice: Option<BotVoice>,
+    pain_voice_cooldown: f32,
     patrol_index: usize,
     stuck_time: f32,
     patrol_target: Option<usize>,
@@ -776,7 +777,7 @@ pub struct BotStepResult {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BotVoice { Pain, Death }
+pub enum BotVoice { Pain(i32), Death }
 
 impl BotActor {
     fn apply_combat_damage(&mut self, damage: i32) {
@@ -790,7 +791,12 @@ impl BotActor {
     fn queue_damage_voice(&mut self, previous_health: i32) {
         if previous_health <= 0 || self.health >= previous_health { return; }
         if self.health <= 0 { self.pending_voice = Some(BotVoice::Death); }
-        else if self.pending_voice.is_none() { self.pending_voice = Some(BotVoice::Pain); }
+        else if self.pain_voice_cooldown <= 0.0 {
+            self.pending_voice = Some(BotVoice::Pain(self.health));
+            self.pain_voice_cooldown = 0.5;
+        } else if matches!(self.pending_voice, Some(BotVoice::Pain(_))) {
+            self.pending_voice = Some(BotVoice::Pain(self.health));
+        }
     }
 
     pub fn take_voice(&mut self) -> Option<BotVoice> {
@@ -2693,7 +2699,7 @@ impl LoadedMap {
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
-                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0, pending_voice: None,
+                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0, pending_voice: None, pain_voice_cooldown: 0.0,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
@@ -2799,6 +2805,7 @@ impl LoadedMap {
         let mut player_damage = Vec::new();
         let mut shots = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
+            bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
             if bot.health <= 0 {
                 // Fallback until objective/event execution is ported: treat the
                 // S_Respawn attack request as held while dead. Button encoding
@@ -2820,6 +2827,7 @@ impl LoadedMap {
                     bot.on_ground = false;
                     bot.fire_cooldown = 1.0;
                     bot.fire_animation_remaining = 0.0;
+                    bot.pain_voice_cooldown = 0.0;
                     bot.stuck_time = 0.0;
                     bot.patrol_target = None;
                     bot.patrol_previous = None;
@@ -4313,9 +4321,10 @@ mod tests {
         map.bots[0].apply_combat_damage(20);
         assert_eq!((map.bots[0].health, map.bots[0].armor), (75, 40));
         map.bots[0].apply_combat_damage(2);
-        assert_eq!(map.bots[0].take_voice(), Some(BotVoice::Pain));
+        assert_eq!(map.bots[0].take_voice(), Some(BotVoice::Pain(74)));
         assert_eq!(map.bots[0].take_voice(), None);
         map.bots[0].apply_combat_damage(2);
+        assert_eq!(map.bots[0].take_voice(), None, "pain sounds are rate-limited");
         map.bots[0].apply_combat_damage(999);
         assert_eq!(map.bots[0].take_voice(), Some(BotVoice::Death));
         map.bots[0].health = 0;
@@ -4406,7 +4415,7 @@ mod tests {
         map.step_bot_triggers(&mut bot, 0.01);
         assert_eq!(bot.velocity, [0.0, 0.0, 500.0]);
         assert_eq!(bot.health, 40);
-        assert_eq!(bot.take_voice(), Some(BotVoice::Pain));
+        assert_eq!(bot.take_voice(), Some(BotVoice::Pain(40)));
         map.step_bot_triggers(&mut bot, 0.01);
         assert_eq!(bot.health, 40, "hazard cooldown");
         assert_eq!(bot.take_voice(), None);
@@ -4464,7 +4473,7 @@ mod tests {
         let damage: i32 = result.player_damage.iter().map(|(_, damage)| damage).sum();
         assert!(damage > 0, "enemy bot should attack the player");
         assert!(map.bots[1].health < 100, "friendly bot should attack the enemy");
-        assert_eq!(map.bots[1].take_voice(), Some(BotVoice::Pain));
+        assert!(matches!(map.bots[1].take_voice(), Some(BotVoice::Pain(_))));
         map.bots[0].feet = origin;
         map.bots[1].feet = second;
         map.bots[0].fire_cooldown = 0.0;
@@ -4482,11 +4491,12 @@ mod tests {
         assert_eq!(map.bots[0].frags, frags + 1);
         assert_eq!(map.bots[1].take_voice(), Some(BotVoice::Death));
         map.bots[1].health = 100;
+        map.bots[1].pain_voice_cooldown = 0.0;
         let before = map.bots[1].health;
         let center = [map.bots[1].feet[0], map.bots[1].feet[1], map.bots[1].feet[2] + PLAYER_HEIGHT * 0.5];
         map.damage_bots_splash(center, 100.0, 10);
         assert_eq!(map.bots[1].health, before - 10);
-        assert_eq!(map.bots[1].take_voice(), Some(BotVoice::Pain));
+        assert!(matches!(map.bots[1].take_voice(), Some(BotVoice::Pain(_))));
     }
 
     #[test]

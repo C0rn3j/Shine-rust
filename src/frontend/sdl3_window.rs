@@ -2240,6 +2240,28 @@ struct SfxPlayer {
     volume: f32,
 }
 
+// ClientPlayPlayerModelSound in the selected ShineEng.dll maps model paths
+// explicitly; several characters share a voice set.
+fn player_voice_directory(model: &[u8]) -> &'static str {
+    if model.eq_ignore_ascii_case(b"ron") || model.eq_ignore_ascii_case(b"fatman") { "ron" }
+    else if model.eq_ignore_ascii_case(b"baster") || model.eq_ignore_ascii_case(b"rock_ray")
+        || model.eq_ignore_ascii_case(b"paul") { "baster" }
+    else if model.eq_ignore_ascii_case(b"lr300") || model.eq_ignore_ascii_case(b"rd_600m")
+        || model.eq_ignore_ascii_case(b"kc_301f") { "lr300" }
+    else if model.eq_ignore_ascii_case(b"cat") { "cat" }
+    else { "default" }
+}
+
+fn bot_voice_filename(voice: super::map_view::BotVoice) -> &'static str {
+    match voice {
+        super::map_view::BotVoice::Pain(value) if value < 25 => "pain25.wav",
+        super::map_view::BotVoice::Pain(value) if value < 50 => "pain50.wav",
+        super::map_view::BotVoice::Pain(value) if value <= 75 => "pain75.wav",
+        super::map_view::BotVoice::Pain(_) => "pain100.wav",
+        super::map_view::BotVoice::Death => "death1.wav",
+    }
+}
+
 impl SfxPlayer {
     fn new(sounds_dir: Option<PathBuf>, volume: f32) -> Self {
         Self {
@@ -2334,13 +2356,8 @@ impl SfxPlayer {
 
     fn play_bot_voice(&mut self, model: &[u8], voice: super::map_view::BotVoice, gain: f32) {
         if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 { return; }
-        let filename = match voice {
-            super::map_view::BotVoice::Pain => "pain_1.wav",
-            super::map_view::BotVoice::Death => "death1.wav",
-        };
-        let model = std::str::from_utf8(model).ok()
-            .filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
-            .unwrap_or("default");
+        let filename = bot_voice_filename(voice);
+        let model = player_voice_directory(model);
         let path = format!("player/{model}/{filename}");
         let key = path.to_ascii_lowercase();
         if !self.cache.contains_key(&key) {
@@ -5125,6 +5142,22 @@ pub fn run_browser_window() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn bot_voice_selection_uses_original_model_groups_and_thresholds() {
+        use super::super::map_view::BotVoice;
+        for (model, expected) in [(b"LR300".as_slice(), "lr300"), (b"rd_600m", "lr300"),
+            (b"kc_301f", "lr300"), (b"fatman", "ron"), (b"rock_ray", "baster"),
+            (b"paul", "baster"), (b"cat", "cat"), (b"../bad", "default")] {
+            assert_eq!(super::player_voice_directory(model), expected);
+        }
+        for (value, file) in [(24, "pain25.wav"), (25, "pain50.wav"),
+            (49, "pain50.wav"), (50, "pain75.wav"), (75, "pain75.wav"),
+            (76, "pain100.wav")] {
+            assert_eq!(super::bot_voice_filename(BotVoice::Pain(value)), file);
+        }
+        assert_eq!(super::bot_voice_filename(BotVoice::Death), "death1.wav");
+    }
+
+    #[test]
     fn bot_shot_attenuation_is_bounded_and_distance_based() {
         let listener = [0.0; 3];
         assert_eq!(super::bot_shot_gain([0.0; 3], listener), 1.0);
@@ -5136,8 +5169,9 @@ mod tests {
             let sounds = std::path::Path::new(&data).join("Sounds");
             let wav = super::SfxPlayer::load_wav(&sounds, "weapon/pistol/shot_2.wav").unwrap();
             assert!(!wav.pcm.is_empty());
-            for path in ["player/lr300/pain_1.wav", "player/lr300/death1.wav",
-                "player/default/pain_1.wav", "player/default/death1.wav"] {
+            for path in ["player/lr300/pain25.wav", "player/lr300/pain50.wav",
+                "player/lr300/pain75.wav", "player/lr300/pain100.wav", "player/lr300/death1.wav",
+                "player/default/pain25.wav", "player/default/death1.wav"] {
                 assert!(!super::SfxPlayer::load_wav(&sounds, path).unwrap().pcm.is_empty(), "{path}");
             }
         }
