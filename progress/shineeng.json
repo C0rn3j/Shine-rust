@@ -2,6 +2,14 @@
   "schema": 1,
   "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
   "functions": {
+    "0x1340": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo.rs::read_bits"],
+      "evidence": ["src/engine/demo.rs::bit_reader_crosses_bytes_and_aligns_strings", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Bounded unsigned LSB-first reads only; intentionally does not emulate negative bit count or original out-of-bounds behavior."
+    },
     "0x2d20": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -241,14 +249,22 @@
       "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
       "notes": "Models the 9 cl_* movement console variable defaults and flags."
     },
+    "0x1d390": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/engine/demo.rs::parse_game_context_prefix"],
+      "evidence": ["src/engine/demo.rs::parses_bounded_game_context_prefix", "docs/DEMOS-HANDOFF.md"],
+      "notes": "Parses game-context prefix through model list only; no precaching or playback."
+    },
     "0x1edd0": {
       "implementation": "guard_only",
       "verification": "guard_tested",
       "deployment": "in_function_guard",
-      "rust": ["src/win32_bridge/mod.rs::install_format_string_fix", "src/win32_bridge/mod.rs::test_client_message_parser"],
+      "rust": ["src/win32_bridge/mod.rs::install_format_string_fix", "src/win32_bridge/mod.rs::test_client_message_parser", "src/engine/demo.rs::push"],
       "evidence": ["scripts/test-format-fix.py"],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
-      "notes": "At RVA 0x1f153, type-4 server-message output uses a literal format. Real DLL parser tested with a synthetic message buffer and mocked driver; unbounded $name$ expansion and unchecked message reading are separate, unaddressed issues."
+      "notes": "At RVA 0x1f153, type-4 server-message output uses a literal format. Real DLL parser tested with a synthetic message buffer and mocked driver; unbounded $name$ expansion and unchecked message reading are separate, unaddressed issues. Native scaffold separately assembles 0x18/0x19 fragments but does not implement the dispatcher."
     },
     "0x1fa20": {
       "implementation": "candidate",

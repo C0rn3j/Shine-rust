@@ -3,6 +3,90 @@
 use std::io::{self, Read};
 
 const MAX_MESSAGE: usize = 0x2000;
+const MAX_ASSEMBLED: usize = 0x2000;
+
+/// Bounded, least-significant-bit-first message cursor. A failed read does not
+/// advance it. The original signed bit-count behavior is intentionally not
+/// emulated here; interpret signed fields according to their actual use.
+pub struct BitReader<'a> {
+    data: &'a [u8],
+    bit: usize,
+}
+
+impl<'a> BitReader<'a> {
+    pub fn new(data: &'a [u8]) -> Self { Self { data, bit: 0 } }
+
+    pub fn read_bits(&mut self, width: u8) -> io::Result<u32> {
+        let end = self.bit.checked_add(width as usize)
+            .filter(|&end| width <= 32 && end <= self.data.len().saturating_mul(8))
+            .ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "truncated message bits"))?;
+        let mut value = 0u32;
+        for i in 0..width as usize {
+            value |= (((self.data[(self.bit + i) / 8] >> ((self.bit + i) % 8)) & 1) as u32) << i;
+        }
+        self.bit = end;
+        Ok(value)
+    }
+
+    /// String reads in the original discard remaining bits in the current byte.
+    pub fn read_string(&mut self) -> io::Result<&'a [u8]> {
+        let start = self.bit.div_ceil(8);
+        let tail = self.data.get(start..)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "truncated string"))?;
+        let length = tail.iter().position(|&b| b == 0)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "unterminated string"))?;
+        self.bit = (start + length + 1) * 8;
+        Ok(&tail[..length])
+    }
+}
+
+/// Prefix of opcode 6's game context. Strings are kept as bytes because the
+/// original protocol does not guarantee UTF-8. Sound/effect tables and the
+/// remaining context fields are not decoded by this partial parser.
+#[derive(Debug, PartialEq)]
+pub struct GameContextPrefix<'a> {
+    pub version: f32,
+    pub client_number: i16,
+    pub max_clients: u8,
+    pub game_type: u8,
+    pub game_mode: u32,
+    pub level_description: &'a [u8],
+    pub models: Vec<&'a [u8]>,
+}
+
+pub fn parse_game_context_prefix<'a>(reader: &mut BitReader<'a>) -> io::Result<GameContextPrefix<'a>> {
+    let version = f32::from_bits(reader.read_bits(32)?);
+    let client_number = reader.read_bits(16)? as u16 as i16;
+    let max_clients = reader.read_bits(8)? as u8;
+    let game_type = reader.read_bits(8)? as u8;
+    let game_mode = reader.read_bits(32)?;
+    let level_description = reader.read_string()?;
+    let mut models = Vec::new();
+    loop {
+        let name = reader.read_string()?;
+        if name.is_empty() { break }
+        models.push(name);
+    }
+    Ok(GameContextPrefix { version, client_number, max_clients, game_type, game_mode, level_description, models })
+}
+
+/// Opcode 0x18 accumulates a fragment; opcode 0x19 finishes it. The caller
+/// must parse any remaining commands in the current packet before the returned
+/// assembled bytes, as the DLL appends them to the incoming message.
+#[derive(Default)]
+pub struct FragmentAssembler {
+    bytes: Vec<u8>,
+}
+
+impl FragmentAssembler {
+    pub fn push(&mut self, final_fragment: bool, fragment: &[u8]) -> io::Result<Option<Vec<u8>>> {
+        if fragment.len() > MAX_ASSEMBLED.saturating_sub(self.bytes.len()) {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "assembled message too large"));
+        }
+        self.bytes.extend_from_slice(fragment);
+        Ok(final_fragment.then(|| std::mem::take(&mut self.bytes)))
+    }
+}
 
 /// One recorded receive attempt. Empty attempts are significant and must not
 /// be confused with the end of the file.
@@ -78,5 +162,88 @@ mod tests {
         ] {
             assert!(DemoReader::new(&bytes[..]).unwrap().next_record().is_err());
         }
+    }
+
+    #[test]
+    fn bit_reader_crosses_bytes_and_aligns_strings() {
+        let mut reader = BitReader::new(&[0b1010_1101, 0b0000_0011, b'o', b'k', 0]);
+        assert_eq!(reader.read_bits(3).unwrap(), 5);
+        assert_eq!(reader.read_bits(7).unwrap(), 0b1110101);
+        assert_eq!(reader.read_string().unwrap(), b"ok");
+        assert!(reader.read_bits(1).is_err());
+    }
+
+    #[test]
+    fn failed_reads_do_not_advance() {
+        let mut reader = BitReader::new(&[0x5a]);
+        assert!(reader.read_bits(9).is_err());
+        assert_eq!(reader.read_bits(8).unwrap(), 0x5a);
+        let mut reader = BitReader::new(b"abc");
+        assert!(reader.read_string().is_err());
+        assert_eq!(reader.read_bits(8).unwrap(), b'a' as u32);
+    }
+
+    #[test]
+    fn parses_bounded_game_context_prefix() {
+        let mut bytes = 7f32.to_le_bytes().to_vec();
+        bytes.extend_from_slice(&(-2i16).to_le_bytes());
+        bytes.extend_from_slice(&[16, 0x84]);
+        bytes.extend_from_slice(&1u32.to_le_bytes());
+        bytes.extend_from_slice(b"Level\0<default>\0enter.slv\0\0");
+        let context = parse_game_context_prefix(&mut BitReader::new(&bytes)).unwrap();
+        assert_eq!((context.version, context.client_number, context.max_clients, context.game_type, context.game_mode), (7.0, -2, 16, 0x84, 1));
+        assert_eq!(context.models, vec![b"<default>".as_slice(), b"enter.slv".as_slice()]);
+        assert!(parse_game_context_prefix(&mut BitReader::new(&bytes[..bytes.len() - 1])).is_err());
+    }
+
+    #[test]
+    fn assembles_fragments_without_losing_state_on_error() {
+        let mut assembler = FragmentAssembler::default();
+        assert_eq!(assembler.push(false, b"abc").unwrap(), None);
+        assert!(assembler.push(false, &[0; MAX_ASSEMBLED]).is_err());
+        assert_eq!(assembler.push(true, b"de").unwrap(), Some(b"abcde".to_vec()));
+        assert_eq!(assembler.push(true, b"x").unwrap(), Some(b"x".to_vec()));
+    }
+
+    #[test]
+    fn supplied_demo_initial_fragment_sequence_when_available() {
+        let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
+        let mut reader = DemoReader::new(std::io::BufReader::new(file)).unwrap();
+        let mut assembler = FragmentAssembler::default();
+        let mut first = true;
+        let assembled = loop {
+            let record = reader.next_record().unwrap().expect("missing final fragment");
+            let DemoRecord::Message(message) = record else { continue };
+            if message.len() <= 10 { continue }
+            let payload = &message[10..];
+            // The first packet has the observed named-sound command before
+            // its fragment; later fragments begin at the message payload.
+            let fragment = if first {
+                first = false;
+                let mut sound = BitReader::new(payload);
+                assert_eq!(sound.read_bits(8).unwrap(), 0x0d);
+                assert_eq!(sound.read_bits(8).unwrap(), 0x10);
+                assert_eq!(sound.read_string().unwrap(), b"Music/MyMus.wav");
+                &payload[18..]
+            } else {
+                payload
+            };
+            if !matches!(fragment.first(), Some(0x18 | 0x19)) { continue }
+            let size = u16::from_le_bytes([fragment[1], fragment[2]]) as usize;
+            if let Some(result) = assembler.push(fragment[0] == 0x19, &fragment[3..3 + size]).unwrap() {
+                break result;
+            }
+        };
+        assert!(assembled.starts_with(b"\x04\x00\x05\nVersion 7.00 Server\n\0\x06"));
+        let mut message = BitReader::new(&assembled);
+        assert_eq!(message.read_bits(8).unwrap(), 4);
+        assert_eq!(message.read_bits(8).unwrap(), 0);
+        assert_eq!(message.read_bits(8).unwrap(), 5);
+        assert_eq!(message.read_string().unwrap(), b"\nVersion 7.00 Server\n");
+        assert_eq!(message.read_bits(8).unwrap(), 6);
+        let context = parse_game_context_prefix(&mut message).unwrap();
+        assert_eq!(context.version, 7.0);
+        assert_eq!(context.game_type, 0x84);
+        assert_eq!(context.models[1], b"enter.slv");
     }
 }

@@ -37,6 +37,26 @@ other versions:
 * `ClientWriteDemoMessage` (`1001b020`) writes a length and message bytes.
   The byte-order conversion is indirect in the DLL; little-endian lengths are
   directly corroborated by the supplied file, not yet by cross-version tests.
+* `ClientStopDemoRecording` (`1001b220`) writes a one-byte record containing
+  opcode 2 before closing. The playback reader's unconditional network-header
+  reads set overflow for this short record; how the original handles it at
+  runtime remains unverified. It is not safe to treat arbitrary short records
+  as ordinary network packets.
+* `CClientParse_mfParseServerMessage` (`1001edd0`) handles opcodes 0x18 and
+  0x19 by accumulating signed-16-bit-length fragments, with 0x19 appending the
+  completed data to the **end** of the current incoming message. Commands
+  already following the final fragment therefore precede the reassembled
+  commands. The native `FragmentAssembler` bounds assembled data to 8192
+  bytes as a conservative implementation limit, not a verified format limit.
+* `NetworkMessageReadBits` (`10001340`) reads least-significant bit first
+  across byte boundaries; `NetworkMessageReadString` aligns before reading.
+  `BitReader` implements bounded unsigned reads; it does not duplicate the
+  DLL's anomalous negative-bit-count behavior.
+* Opcode 0x1a begins a snapshot with a 32-bit sequence, then a float server
+  time, an 8-bit backwards delta distance (zero means no base), and flags.
+  `NetworkReadPlayerStateDelta` (`100020d0`) then uses a 52-entry field table,
+  change bits, and four masked arrays. Object deltas follow, then area bytes.
+  None of these snapshot fields are decoded by the native runtime yet.
 * `src/engine/runtime.rs` models some original client timing, including a
   `demo_frame * 0.05 + demo_base_time` timedemo path; this alone does not
   establish the normal playback schedule.
@@ -47,6 +67,15 @@ records, with maximum message length 634 and a final one-byte message `02`.
 These are file observations, not a
 validated gameplay replay. Do not treat empty records as EOF or silently discard
 them when investigating timing.
+
+The supplied demo's first named-sound command is followed by 16 opcode-0x18
+fragments and a final 0x19 fragment, totaling 3588 bytes. The reassembled data
+begins with a text command and a game-context command, and contains
+`enter.slv`. A conditional unit test checks this sequence when the user-supplied
+file is present; synthetic tests run without it. The bounded
+`parse_game_context_prefix` helper reads the version, client number, client
+limit, game type/mode, description and model names; it stops before the sound
+list and is not connected to the native frontend.
 
 ## Next steps
 
