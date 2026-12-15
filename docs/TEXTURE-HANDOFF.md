@@ -72,8 +72,12 @@ generic preview or otherwise not fully implemented. This is a list of
 - `tesla0`: Enter's purple-floor corridor ceiling uses this yellow lightning
   material. A script-gated native preview renders its two shipped additive
   electric textures with approximate brightness waves, turbulence, scroll and
-  rotation. Modifier ordering, wave phase, original clock and the lightmap
-  layer remain unverified; compare visually with the original game.
+  rotation. Its script's environment-mapped lightmap modulation layer is
+  also rendered; environment coordinates are approximate. Modifier ordering,
+  wave phase, original clock and visual equivalence remain unverified.
+  The user reported a grainy ceiling background in
+  `screenshots/Enter_YellowCeiling_Native.jpg`; the missing modulation was
+  identified as a possible cause, but this change needs visual confirmation.
 - `Tesla4`: multiple additive electric layers with waveform color,
   scale/turbulence/scroll/rotation and a grid layer remain unsupported.
 - `LightingN10`: four additive environment layers with rotations.

@@ -4636,6 +4636,36 @@ impl LoadedMap {
                 }
                 if let Some(layers) = surf.tesla_layers {
                     glEnable(GL_TEXTURE_2D);
+                    // tesla0's first layer modulates the scene behind this
+                    // additive plane using an environment-mapped lightmap.
+                    // The environment coordinate helper is an approximation.
+                    if lightmaps && surf.lightmap_id != 0 {
+                        let mut eye = cam_pos;
+                        if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                            for i in 0..3 { eye[i] -= lift.direction[i] * lift.offset; }
+                        }
+                        if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                            eye = rot.local_point(eye, time_sec);
+                        }
+                        glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
+                        glBlendFunc(GL_DST_COLOR, GL_ZERO);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                        glBegin(GL_TRIANGLES);
+                        for triangle in surf.indices.chunks_exact(3) {
+                            let vertices = [ &surf.vertices[triangle[0] as usize],
+                                &surf.vertices[triangle[1] as usize], &surf.vertices[triangle[2] as usize] ];
+                            let coords = vertices.map(|v|
+                                crate::renderer::formats::slv_geometry::environment_texture_uv(
+                                    v.position, v.normal, eye, [1.0, 1.0]));
+                            if let [Some(a), Some(b), Some(c)] = coords {
+                                for (v, uv) in vertices.into_iter().zip([a, b, c]) {
+                                    glTexCoord2f(uv[0], uv[1]);
+                                    glVertex3f(v.position[0], v.position[1], v.position[2]);
+                                }
+                            }
+                        }
+                        glEnd();
+                    }
                     glBlendFunc(GL_ONE, GL_ONE);
                     for (layer, texture) in layers.into_iter().enumerate() {
                         if texture == 0 { continue; }
@@ -6427,7 +6457,7 @@ mod tests {
             &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
         assert!(geometry.surfaces.iter().any(|s| {
             let Some(info) = usize::try_from(s.texture_info).ok().and_then(|i| geometry.texture_info.get(i)) else { return false };
-            info.name.eq_ignore_ascii_case(b"tesla0") && geometry.vertices[s.vertex_range.clone()].iter()
+            info.name.eq_ignore_ascii_case(b"tesla0") && s.lightmap == 8 && geometry.vertices[s.vertex_range.clone()].iter()
                 .any(|v| v.position[1] < -1000.0 && v.position[2] > 64.0)
         }));
         for name in [b"sfx/electric3".as_slice(), b"sfx/electric1".as_slice()] {
