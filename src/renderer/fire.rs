@@ -21,6 +21,7 @@ struct BlazeParticle {
     y: u8,
     heat: u8,
     dx: i8,
+    dy: i8,
 }
 
 // Variant A reads the current pixel, its horizontal neighbors, and the next
@@ -114,22 +115,23 @@ impl PurpleFloorFire {
     }
 
     fn step(&mut self) {
-        // Type 5 spawns type 0x21 with random horizontal velocity and -127
-        // vertical velocity; the low seven random bits determine each step.
+        // Blaze is type 4, spawning type 0x20 with two random signed
+        // velocities. Its script A/B/C/D are not used by this emitter.
         for i in 0..self.emitters.len() {
             if self.emitters.len() + self.particles.len() >= 1024 { break; }
             if self.random() < 128 {
                 let [x, y, heat] = self.emitters[i];
-                let dx = ((self.random() & 127) as i16 - 63) as i8;
-                self.particles.push(BlazeParticle { x, y, heat, dx });
+                let dx = self.random() as i8;
+                let dy = self.random() as i8;
+                self.particles.push(BlazeParticle { x, y, heat, dx, dy });
             }
         }
         let mut particles = std::mem::take(&mut self.particles);
         let mut i = 0;
         while i < particles.len() {
             let p = &mut particles[i];
-            p.heat = p.heat.wrapping_sub(2);
-            if p.heat <= 2 {
+            p.heat = p.heat.wrapping_sub(5);
+            if p.heat > 250 {
                 particles.swap_remove(i);
                 // The DLL advances past the record moved into this slot.
                 i += 1;
@@ -139,7 +141,9 @@ impl PurpleFloorFire {
             if (self.random() & 127) < p.dx.unsigned_abs() {
                 p.x = p.x.wrapping_add_signed(p.dx.signum()) & 127;
             }
-            if (self.random() & 127) < 127 { p.y = p.y.wrapping_sub(1) & 127; }
+            if (self.random() & 127) < p.dy.unsigned_abs() {
+                p.y = p.y.wrapping_add_signed(p.dy.signum()) & 127;
+            }
             i += 1;
         }
         self.particles = particles;
@@ -328,6 +332,20 @@ mod tests {
         assert_eq!(random.index, 1);
         assert_eq!(random.next_byte(), 33);
         assert_eq!(random.words[2], 35);
+    }
+
+    #[test]
+    fn blaze_spawns_type_20_with_two_random_velocities_and_decay_five() {
+        let script = b"TexProcedure 'Sparks::HellFire05' ( USize=128 VSize=128 FrameRate=25 Heat=149 LimitSparks=1024 Spark 'Blaze' ( X=10 Y=10 Heat=255 A=0 B=0 C=0 D=0 ) )";
+        let mut fire = PurpleFloorFire::from_script(script, [[0, 0, 0, 255]; 256]).unwrap();
+        fire.random.words = [0; 64];
+        fire.random.words[33] = 20;
+        fire.random.words[34] = 240;
+        fire.step();
+        assert_eq!(fire.particles.len(), 1);
+        let particle = &fire.particles[0];
+        assert_eq!((particle.x, particle.y, particle.heat, particle.dx, particle.dy),
+            (11, 9, 250, 20, -16));
     }
 
     #[test]

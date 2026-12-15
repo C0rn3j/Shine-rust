@@ -78,7 +78,9 @@ generic preview or otherwise not fully implemented. This is a list of
   the shipped palette and 65 Blaze emitters. Particle motion and the directional
   filter now follow recovered original paths. A private instance of the
   original random algorithm uses a guessed initial seed; the DLL shares its
-  state with other procedures. The user supplied
+  state with other procedures. User testing identified unwanted directional
+  drift in the prior type-5 implementation; this pass corrected the dispatch to
+  Blaze type 4, with randomized movement on both axes. The user supplied
   `screenshots/Enter_PurpleFloor_OG.jpg` as a reference; visual equivalence
   of the updated preview has not yet been checked.
 - `Hell11`, `Hell13`, `FireCtfBlueN01`: procedural fire effects; generic image
@@ -109,8 +111,12 @@ wrappers patch operands in writable code and call it in multiple passes. The
 variant A's interior uses current[x-1], current[x], current[x+1], and next[x],
 overwriting rows in order and preserving the original first row for the final
 row. The heat lookup built at `0x20007d30` applies the configured heat (149).
-The native preview implements this directional filter and the Blaze type
-5/0x21 motion. The original crosses row boundaries for the first column; on
+The native preview implements this directional filter and Blaze type
+4/0x20 motion. The previous identification of Blaze as type 5/0x21 was wrong:
+the name table at `0x2009ceb8` maps `Blaze` at `0x2009d244` to 4, while type 5
+points to `OzHasSpoken`. Type 4 spawns 0x20 particles with independent random
+signed X and Y velocities; they subtract 5 heat and disappear on underflow.
+The original crosses row boundaries for the first column; on
 the last row the byte before the saved first row is the high byte of the
 zero-extended first-pixel temporary and is zero. `NextProcedureRandomWord`
 (`0x2000c0a0`) uses a shared lagged XOR table initialized from C `rand` bytes.
@@ -118,7 +124,9 @@ The preview uses a private default-seeded MSVCRT sequence, not the unknown
 process-wide state. Expired records are replaced by the last record and skipped
 for the rest of that update. The 25 Hz scheduler runs at most one update per
 call and caps the remaining delay at one interval. Ghidra now has an
-`OGLBlazeParticle` variant struct describing the type 0x21 record.
+`OGLBlazeParticle` variant struct describing the type 0x20 record and a
+separate `OGLSparkType21Particle`. The previous incorrect type-21 name and
+description were corrected.
 These are static observations, not an in-game comparison. Initial source
 pixels, shared random seeding/consumption, texture upload and exact runtime
 timing remain unverified. Compare the updated preview to the supplied
