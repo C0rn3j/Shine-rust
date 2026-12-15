@@ -221,6 +221,47 @@ struct LoadedSurface {
     overlay: Option<SurfaceOverlay>,
     tint: [f32; 4],
     lava_animation: bool,
+    tesla_layers: Option<[u32; 2]>,
+}
+
+// Exact shipped tesla0 shape; unknown modifiers must not enter this preview.
+fn tesla_ceiling_script(tokens: &[String]) -> bool {
+    let expected = b"ShineMap {} Params { Cull = none Sort = Additive }
+        Layer '0' { map = $lightmap blend 'DST_COLOR ZERO' tcGen = Environment }
+        Layer '1' { map = sfx/electric3 blend 'ONE ONE'
+          rgbGen 'wave' { Type = SawTooth Level = 0 Amp = 1 Phase = 0 Freq = 5 }
+          tcMod { Scale {UScale = 1 VScale = 0.5}
+            Turbulence { Const = 0 Scale = 0.1 Start = 0 Freq = 1 }
+            Scroll {UScroll = 1 VScroll = 1} } }
+        Layer '2' { map = sfx/electric1 blend 'ONE ONE'
+          rgbGen 'wave' { Type = Sin Level = 0 Amp = 0.5 Phase = 0 Freq = 1 }
+          tcMod { Scale {UScale = 0.5 VScale = 0.5}
+            Turbulence { Const = 0 Scale = 0.1 Start = 0 Freq = 1 }
+            Rotate {Angle = 180} Scroll {UScroll = -1 VScroll = -1} } }";
+    crate::renderer::formats::effector::tokenize_effector_script(expected)
+        .is_ok_and(|expected| expected == tokens)
+}
+
+// Approximate the script's scroll, rotating second layer, and wave brightness.
+// Turbulence follows the existing positional approximation; the original's
+// waveform phase convention, modifier ordering and clock are unverified.
+fn tesla_uv(uv: [f32; 2], position: [f32; 3], layer: usize, time: f32) -> [f32; 2] {
+    let phase = time * std::f32::consts::TAU;
+    let u = uv[0] + (((position[0] + position[2]) / 1024.0) * std::f32::consts::TAU + phase).sin() * 0.1;
+    let v = uv[1] + ((position[1] / 1024.0) * std::f32::consts::TAU + phase).sin() * 0.1;
+    if layer == 0 { [u + time, v * 0.5 + time] }
+    else {
+        let a = time * std::f32::consts::PI;
+        let (s, c) = a.sin_cos();
+        let [u, v] = [u * 0.5 - 0.5, v * 0.5 - 0.5];
+        [u * c - v * s + 0.5 - time, u * s + v * c + 0.5 - time]
+    }
+}
+
+fn tesla_brightness(layer: usize, time: f32) -> f32 {
+    if !time.is_finite() { return 0.0; }
+    if layer == 0 { (time * 5.0).rem_euclid(1.0) }
+    else { (time * std::f32::consts::TAU).sin().mul_add(0.5, 0.0).clamp(0.0, 1.0) }
 }
 
 #[derive(Clone, Copy)]
@@ -2665,6 +2706,7 @@ where
     let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut tints = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut lava_animations = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut tesla_materials = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut purple_fire = None;
     let mut purple_attempted = false;
     let mut blue_fire = None;
@@ -2675,6 +2717,24 @@ where
     let mut sky_materials = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
+        let is_tesla = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            Some(tesla_ceiling_script(index.get(name)?))
+        }).unwrap_or(false) && info.flags & SURF_NODRAW == 0;
+        let tesla = if is_tesla {
+            let mut ids = [0; 2];
+            for (slot, name) in ids.iter_mut().zip([b"sfx/electric3".as_slice(), b"sfx/electric1".as_slice()]) {
+                let key = name.to_ascii_lowercase();
+                *slot = if let Some(&id) = texture_cache.get(&key) { id } else {
+                    let id = upload_texture(name).unwrap_or(0);
+                    if id != 0 { owned_textures.push(id); }
+                    texture_cache.insert(key, id);
+                    id
+                };
+            }
+            ids.iter().any(|&id| id != 0).then_some(ids)
+        } else { None };
+        tesla_materials.push(tesla);
         let sky_definition = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             sky_script(index.get(name)?)
@@ -2717,9 +2777,11 @@ where
             fixed_corona_color(index.get(name)?, index)
         });
         corona_colors.push(corona);
-        let classified = if *sky_materials.last().unwrap() { None }
+        let classified = if tesla.is_some() { Some((Vec::new(), SurfaceBlend::Additive)) }
+            else if *sky_materials.last().unwrap() { None }
             else { classify_material(&info.name, info.flags, scripts.as_ref()) };
         let resolved = classified.map(|(tex_name, blend)| {
+            if let Some(ids) = tesla { return (ids[0], blend); }
             if lava.is_some() {
                 if !lava_attempted {
                     lava_attempted = true;
@@ -2866,6 +2928,7 @@ where
             decay_max_z: -99999.0,
             center,
             overlay: overlays.get(mesh.texture_info).copied().flatten(),
+            tesla_layers: tesla_materials.get(mesh.texture_info).copied().flatten(),
             tint: tints.get(mesh.texture_info).copied().unwrap_or([1.0; 4]),
             lava_animation: lava_animations.get(mesh.texture_info).copied().unwrap_or(false),
             vertices: mesh.vertices,
@@ -4571,7 +4634,24 @@ impl LoadedMap {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
-                if let SurfaceBlend::VertDecay(decay) = surf.blend {
+                if let Some(layers) = surf.tesla_layers {
+                    glEnable(GL_TEXTURE_2D);
+                    glBlendFunc(GL_ONE, GL_ONE);
+                    for (layer, texture) in layers.into_iter().enumerate() {
+                        if texture == 0 { continue; }
+                        glBindTexture(GL_TEXTURE_2D, texture);
+                        let brightness = tesla_brightness(layer, time_sec);
+                        glColor4f(brightness, brightness, brightness, 1.0);
+                        glBegin(GL_TRIANGLES);
+                        for &idx in &surf.indices {
+                            let v = &surf.vertices[idx as usize];
+                            let uv = tesla_uv(v.texture_uv, v.position, layer, time_sec);
+                            glTexCoord2f(uv[0], uv[1]);
+                            glVertex3f(v.position[0], v.position[1], v.position[2]);
+                        }
+                        glEnd();
+                    }
+                } else if let SurfaceBlend::VertDecay(decay) = surf.blend {
                     glBegin(GL_TRIANGLES);
                     for &idx in &surf.indices {
                         let v = &surf.vertices[idx as usize];
@@ -6331,6 +6411,31 @@ mod tests {
         let texture = crate::renderer::formats::resource::load_named_texture_source(
             &data.join("Textures"), b"test/bluegradient1", 64 * 1024 * 1024, 4 * 1024 * 1024).unwrap();
         assert!(texture.indexed.is_some());
+    }
+
+    #[test]
+    fn enter_tesla_ceiling_script_and_assets() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let tokens = scripts.get("tesla0").unwrap();
+        assert!(tesla_ceiling_script(tokens));
+        let mut changed = tokens.to_vec();
+        changed.push("unknown".into());
+        assert!(!tesla_ceiling_script(&changed));
+        let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(
+            &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
+        assert!(geometry.surfaces.iter().any(|s| {
+            let Some(info) = usize::try_from(s.texture_info).ok().and_then(|i| geometry.texture_info.get(i)) else { return false };
+            info.name.eq_ignore_ascii_case(b"tesla0") && geometry.vertices[s.vertex_range.clone()].iter()
+                .any(|v| v.position[1] < -1000.0 && v.position[2] > 64.0)
+        }));
+        for name in [b"sfx/electric3".as_slice(), b"sfx/electric1".as_slice()] {
+            assert!(crate::renderer::formats::resource::load_named_texture_source(
+                &data.join("Textures"), name, 64 * 1024 * 1024, 4 * 1024 * 1024).is_ok());
+        }
+        assert_ne!(tesla_uv([0.2, 0.3], [0.0; 3], 0, 0.0), tesla_uv([0.2, 0.3], [0.0; 3], 0, 0.2));
+        assert!(tesla_brightness(0, 0.1) > 0.0);
     }
 
     #[test]

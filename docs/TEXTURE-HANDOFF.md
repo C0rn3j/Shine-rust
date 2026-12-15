@@ -69,8 +69,13 @@ An exploratory, read-only scan of Enter's SLV texture-info names against
 generic preview or otherwise not fully implemented. This is a list of
 **candidates**, not proof every material is visible in the current viewpoint:
 
-- `tesla0`, `Tesla4`: multiple additive electric layers with waveform color,
-  scale/turbulence/scroll/rotation; `Tesla4` also has a grid layer.
+- `tesla0`: Enter's purple-floor corridor ceiling uses this yellow lightning
+  material. A script-gated native preview renders its two shipped additive
+  electric textures with approximate brightness waves, turbulence, scroll and
+  rotation. Modifier ordering, wave phase, original clock and the lightmap
+  layer remain unverified; compare visually with the original game.
+- `Tesla4`: multiple additive electric layers with waveform color,
+  scale/turbulence/scroll/rotation and a grid layer remain unsupported.
 - `LightingN10`: four additive environment layers with rotations.
 - `LightingN11`: procedural/deformed base and additive environment overlay.
 - `MonitorN01`: `monitornoise` procedural texture.
@@ -135,7 +140,8 @@ description were corrected.
 These are static observations, not an in-game comparison. Initial source
 pixels, shared random seeding/consumption, texture upload and exact runtime
 timing remain unverified. Compare the updated preview to the supplied
-screenshot and, ideally, an original animation.
+  screenshot and, ideally, an original animation. The user subsequently
+  confirmed the purple floor and blue wall effects look good.
 
 ## Verification and workflow
 
