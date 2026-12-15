@@ -5,7 +5,7 @@
 Continue implementing missing **Enter level texture/effect rendering** in
 `ShineNative`, incrementally and without degrading the working view. The user
 has been testing the results and asked to preserve this context for a new
-session. Read `Agents.md` first: it governs builds, commits, Ghidra identity
+session. Read `AGENTS.md` first: it governs builds, commits, Ghidra identity
 verification, manifests, and protecting the original installation.
 
 The Git repository is `shine-rust/`; the workspace root is its parent.
@@ -57,6 +57,7 @@ Primary files:
   UV / LightingN04 turbulence approximations. The UV regression warning above
   applies to `base_texture_uv`.
 - `src/renderer/formats/effector.rs`: effector script index and tokenizer.
+- `src/renderer/fire.rs`: `Hell05_purple` procedural preview and its tests.
 - `OPENGL-STRUCT-RE.md`, `README.md`, `TODO_AI.md`, and
   `progress/opengl.json`: existing findings and limitations. Ghidra is the
   canonical source for new reverse-engineering annotations.
@@ -73,8 +74,14 @@ generic preview or otherwise not fully implemented. This is a list of
 - `LightingN10`: four additive environment layers with rotations.
 - `LightingN11`: procedural/deformed base and additive environment overlay.
 - `MonitorN01`: `monitornoise` procedural texture.
-- `Hell05_purple`, `Hell11`, `Hell13`, `FireCtfBlueN01`: procedural fire
-  effects; generic image fallback does not implement their procedures.
+- `Hell05_purple`: a script-gated 25 Hz procedural preview now exists, using
+  the shipped palette and 65 Blaze emitters. Its inward particle motion follows
+  earlier user feedback, not the original velocity calculation; its random
+  generator and heat filter are approximations. The user reports that the
+  purple lights still look wrong. Which visible surfaces and which aspect
+  (motion, color, shape, or placement) need correction is not yet established.
+- `Hell11`, `Hell13`, `FireCtfBlueN01`: procedural fire effects; generic image
+  fallback does not implement their procedures.
 - `LavaRed01`: the native preview now includes approximate animated UVs and a
   30 Hz procedural texture based on the shipped lava drop locations. The radial
   distortion is not the original water simulation and is not visually verified.
@@ -89,6 +96,23 @@ and separate static evidence, approximation, and visual observations. Existing
 be assumed to match these procedures. Effects can be expensive: avoid large
 per-frame allocations, unnecessary texture reuploads, and changing all
 materials to implement one.
+
+### Purple effect investigation
+
+The open Ghidra programs' executable paths and recorded SHA-256 values were
+checked against the `AGENTS.md` baselines on this pass; the on-disk files also
+matched. In `RendOGL.dll`, `SparksProcedureUpdateFrame` (`0x2000ae30`) calls
+`UpdateSparkRecordsAndPixels` (`0x20008290`), then one of two patched filter
+variants and `UpdateSparkType22PixelOverrides` (`0x2000adb0`). The filter
+wrappers patch operands in writable code and call it in multiple passes. The
+current preview's four-neighbor double-buffered filter is therefore not
+established as equivalent. `NextProcedureRandomWord` (`0x2000c0a0`) uses a
+shared lagged XOR table, unlike the preview's independent xorshift generator.
+These are static observations, not an in-game comparison. Recover the actual
+filter and relevant emitter behavior before replacing the approximation; do not
+assume the reported purple lights are necessarily `Hell05_purple` rather than
+the separate `LightingN04` environment overlay. A screenshot or exact location
+and a description of the discrepancy would help identify the target.
 
 ## Verification and workflow
 
