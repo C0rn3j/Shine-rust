@@ -69,6 +69,13 @@ Everything below this text is AI-generated information, so is any other document
 
 ---
 
+# Hidden Easter Egg
+
+Reverse-engineering `ShineEng.dll` uncovered a hidden developer Easter egg in the bot AI (`EvaluateBotEasterEggControl` at `0x100a1c00`):
+
+- Triggered when `sv_GameType` is set to `"sex"` (case-insensitive) **and** `Developer` is set to `3.1415927` ($\pi$, within `0.0001`), either in the in-game console (`Developer 3.1415927` / `sv_GameType sex`) or via launch arguments (`+set Developer 3.1415927 +set sv_GameType sex`).
+- Disables normal bot combat objectives, grants full weapons and ammo, and switches bots into `EE_OB_MAN_Control` or `EE_OB_WOMAN_Control` (based on whether the model is female) with objective names like `EE_OB_MAN_Bill`, `EE_OB_WOMAN_MONIKA`, `EE_OB_MAN_Deer`, `EE_OB_WOMAN_DrinkingDeer`, `EE_OB_MAN_Skheta`, and `EE_OB_WOMAN_SKHETA`.
+
 # Experimental Rust Shine.exe
 
 The Windows build is a **32-bit launcher**, not a rewrite of the engine or game.
