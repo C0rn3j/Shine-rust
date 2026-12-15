@@ -22,11 +22,17 @@ const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
 const GL_TRIANGLES: u32 = 0x0004;
 const GL_QUADS: u32 = 0x0007;
 const GL_TEXTURE_2D: u32 = 0x0DE1;
+#[cfg(not(target_os = "emscripten"))]
 const GL_TEXTURE_GEN_S: u32 = 0x0C60;
+#[cfg(not(target_os = "emscripten"))]
 const GL_TEXTURE_GEN_T: u32 = 0x0C61;
+#[cfg(not(target_os = "emscripten"))]
 const GL_S: u32 = 0x2000;
+#[cfg(not(target_os = "emscripten"))]
 const GL_T: u32 = 0x2001;
+#[cfg(not(target_os = "emscripten"))]
 const GL_TEXTURE_GEN_MODE: u32 = 0x2500;
+#[cfg(not(target_os = "emscripten"))]
 const GL_SPHERE_MAP: i32 = 0x2402;
 const GL_DEPTH_TEST: u32 = 0x0B71;
 const GL_LEQUAL: u32 = 0x0203;
@@ -61,6 +67,7 @@ unsafe extern "system" {
     fn glDeleteTextures(n: c_int, textures: *const u32);
     fn glBindTexture(target: u32, texture: u32);
     fn glTexParameteri(target: u32, pname: u32, param: c_int);
+    #[cfg(not(target_os = "emscripten"))]
     fn glTexGeni(coord: u32, pname: u32, param: c_int);
     fn glTexImage2D(
         target: u32,
@@ -1311,6 +1318,34 @@ fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -> (f32, f32
     }
     let amplitude = (horizontal_speed / 200.0).clamp(0.0, 1.0) * 0.25;
     ((time * 2.2).cos() * amplitude, (time * 4.4).sin() * amplitude)
+}
+
+#[cfg(any(target_os = "emscripten", test))]
+/// Emscripten `LEGACY_GL_EMULATION` workaround: computes `GL_SPHERE_MAP` texture
+/// coordinates on the CPU under the active `-90°` X-axis rotation and `offset` translation.
+fn viewmodel_sphere_map_uv(pos: [f32; 3], normal: [f32; 3], offset: [f32; 3]) -> [f32; 2] {
+    let p_eye = [pos[0] + offset[0], pos[2] + offset[2], -(pos[1] + offset[1])];
+    let n_eye = [normal[0], normal[2], -normal[1]];
+    let p_len = (p_eye[0] * p_eye[0] + p_eye[1] * p_eye[1] + p_eye[2] * p_eye[2]).sqrt();
+    if p_len <= 1e-8 {
+        return [0.5, 0.5];
+    }
+    let u = [p_eye[0] / p_len, p_eye[1] / p_len, p_eye[2] / p_len];
+    let dot = 2.0 * (n_eye[0] * u[0] + n_eye[1] * u[1] + n_eye[2] * u[2]);
+    let r = [u[0] - dot * n_eye[0], u[1] - dot * n_eye[1], u[2] - dot * n_eye[2]];
+    let m = 2.0 * (r[0] * r[0] + r[1] * r[1] + (r[2] + 1.0) * (r[2] + 1.0)).sqrt();
+    if m <= 1e-8 {
+        [0.5, 0.5]
+    } else {
+        [r[0] / m + 0.5, r[1] / m + 0.5]
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn viewmodel_sphere_map_uv_centers_camera_facing_normal() {
+    let uv = viewmodel_sphere_map_uv([0.0, 10.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 0.0]);
+    assert!((uv[0] - 0.5).abs() < 1e-6 && (uv[1] - 0.5).abs() < 1e-6);
 }
 
 #[cfg(test)]
@@ -4514,16 +4549,21 @@ impl LoadedMap {
                         }
                         glEnd();
                         if group.chrome_texture != 0 {
+                            #[cfg(target_os = "emscripten")]
+                            let view_offset = [bob_x, 0.0, bob_z + view_weapon_fov_drop(fov, aspect as f32)];
                             glEnable(GL_TEXTURE_2D);
                             glBindTexture(GL_TEXTURE_2D, group.chrome_texture);
                             glEnable(GL_BLEND);
                             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                             glDepthMask(0);
                             glDepthFunc(GL_EQUAL);
-                            glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
-                            glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
-                            glEnable(GL_TEXTURE_GEN_S);
-                            glEnable(GL_TEXTURE_GEN_T);
+                            #[cfg(not(target_os = "emscripten"))]
+                            {
+                                glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
+                                glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
+                                glEnable(GL_TEXTURE_GEN_S);
+                                glEnable(GL_TEXTURE_GEN_T);
+                            }
                             glColor4f(1.0, 1.0, 1.0, 0.2);
                             glBegin(GL_TRIANGLES);
                             for triangle in group.corners.chunks_exact(3) {
@@ -4536,12 +4576,23 @@ impl LoadedMap {
                                 let v = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
                                 let n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
                                 let length = (n[0]*n[0] + n[1]*n[1] + n[2]*n[2]).sqrt();
-                                if length > 1e-8 { glNormal3f(n[0]/length, n[1]/length, n[2]/length); }
-                                for p in [a, b, c] { glVertex3f(p[0], p[1], p[2]); }
+                                let normal = if length > 1e-8 { [n[0]/length, n[1]/length, n[2]/length] } else { [0.0, 0.0, 1.0] };
+                                if length > 1e-8 { glNormal3f(normal[0], normal[1], normal[2]); }
+                                for p in [a, b, c] {
+                                    #[cfg(target_os = "emscripten")]
+                                    {
+                                        let [s, t] = viewmodel_sphere_map_uv(p, normal, view_offset);
+                                        glTexCoord2f(s, t);
+                                    }
+                                    glVertex3f(p[0], p[1], p[2]);
+                                }
                             }
                             glEnd();
-                            glDisable(GL_TEXTURE_GEN_S);
-                            glDisable(GL_TEXTURE_GEN_T);
+                            #[cfg(not(target_os = "emscripten"))]
+                            {
+                                glDisable(GL_TEXTURE_GEN_S);
+                                glDisable(GL_TEXTURE_GEN_T);
+                            }
                             glDepthFunc(GL_LEQUAL);
                             glDepthMask(1);
                             glDisable(GL_BLEND);

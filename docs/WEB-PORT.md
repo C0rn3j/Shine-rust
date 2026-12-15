@@ -55,7 +55,9 @@ without Git metadata report `git-unavailable` instead.
 
 The JS shim initializes Emscripten's internal immediate-mode emulation after
 SDL3 creates the WebGL context. It relies on Emscripten internals and may need
-adjustment for other SDK versions. Legacy emulation itself is limited.
+adjustment for other SDK versions. Legacy emulation itself is limited:
+- `glTexGeni` / `GL_SPHERE_MAP` is unimplemented in Emscripten's `LEGACY_GL_EMULATION` (it aborts with `glTexGeni: TODO`), so on `target_os = "emscripten"` the viewmodel chrome pass computes sphere-map texture coordinates on the CPU instead.
+- `scripts/build-web.sh` links with `-sSTACK_SIZE=1048576` (1 MiB) because Emscripten's default 64 KiB WASM stack is exceeded by `Sdl3Window` / `BrowserState` startup.
 
 ## Verification and limitations
 
