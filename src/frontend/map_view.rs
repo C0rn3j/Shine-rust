@@ -298,6 +298,15 @@ const SURF_NODRAW: u32 = 0x80;
 fn trace_actor_box(start: [f32; 3], end: [f32; 3], feet: [f32; 3])
     -> Option<crate::renderer::formats::slv::BrushTrace>
 {
+    trace_box_against_actor(start, end, feet,
+        [-PLAYER_RADIUS, -PLAYER_RADIUS, 1.0],
+        [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT - 1.0])
+}
+
+fn trace_box_against_actor(start: [f32; 3], end: [f32; 3], feet: [f32; 3],
+    moving_min: [f32; 3], moving_max: [f32; 3])
+    -> Option<crate::renderer::formats::slv::BrushTrace>
+{
     use crate::renderer::formats::slv::{Plane, trace_convex_brush};
     let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
     let max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT];
@@ -309,9 +318,17 @@ fn trace_actor_box(start: [f32; 3], end: [f32; 3], feet: [f32; 3])
         Plane { normal, distance: if sign > 0.0 { max[axis] } else { -min[axis] },
             source_type: axis as i32, sign_bits: 0 }
     });
-    trace_convex_brush(&planes, start, end,
-        [-PLAYER_RADIUS, -PLAYER_RADIUS, 1.0],
-        [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT - 1.0])
+    trace_convex_brush(&planes, start, end, moving_min, moving_max)
+}
+
+fn nearest_projectile_actor(start: [f32; 3], end: [f32; 3], wall_fraction: f32,
+    actors: impl Iterator<Item = (usize, [f32; 3])>) -> Option<(usize, f32)>
+{
+    actors.filter_map(|(index, feet)| {
+        let hit = trace_box_against_actor(start, end, feet, [-4.0; 3], [4.0; 3])?;
+        let fraction = if hit.start_solid { 0.0 } else { hit.fraction };
+        (fraction < wall_fraction).then_some((index, fraction))
+    }).min_by(|a, b| a.1.total_cmp(&b.1))
 }
 
 #[derive(Clone, Debug)]
@@ -3289,6 +3306,20 @@ impl LoadedMap {
         Some(std::array::from_fn(|i| start[i] + dir[i] * distance))
     }
 
+    /// HyperBlaster's Arcade-sized box against approximate standing bot bounds.
+    /// The caller supplies the first world hit fraction; ties favor the world.
+    pub fn damage_bot_blaster(&mut self, start: [f32; 3], end: [f32; 3],
+        wall_fraction: f32, damage: i32) -> Option<[f32; 3]>
+    {
+        if damage <= 0 { return None; }
+        let (index, fraction) = nearest_projectile_actor(start, end, wall_fraction,
+            self.bots.iter().enumerate().filter(|(_, b)| b.health > 0).map(|(i, b)| (i, b.feet)))?;
+        let bot = &mut self.bots[index];
+        bot.apply_combat_damage(damage);
+        if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
+        Some(std::array::from_fn(|i| start[i] + (end[i] - start[i]) * fraction))
+    }
+
     /// Approximate explosive falloff; walls block damage to bot centers.
     pub fn damage_bots_splash(&mut self, origin: [f32; 3], radius: f32, damage: i32) {
         if !radius.is_finite() || radius <= 0.0 || damage <= 0 { return; }
@@ -4855,6 +4886,22 @@ mod tests {
             }).fold(0.0_f32, f32::max);
         assert!(max_movement > 0.01, "release moved rendered vertices only {max_movement}");
     }
+    #[test]
+    fn blaster_box_hits_nearest_bot_without_crossing_world_impact() {
+        let start = [0.0, 19.0, 32.0];
+        let end = [200.0, 19.0, 32.0];
+        let actors = [(0, [140.0, 0.0, 0.0]), (1, [80.0, 0.0, 0.0])];
+        // The center ray misses, but the four-unit projectile extent grazes.
+        assert!(player_ray_distance(start, [1.0, 0.0, 0.0], actors[1].1, 200.0).is_none());
+        let (index, fraction) = nearest_projectile_actor(start, end, 1.0, actors.into_iter()).unwrap();
+        assert_eq!(index, 1);
+        assert!((fraction - (60.0 - 0.0125) / 200.0).abs() < 0.00001);
+        assert!(nearest_projectile_actor(start, end, fraction, actors.into_iter()).is_none());
+        assert!(nearest_projectile_actor(start, end, 0.2, actors.into_iter()).is_none());
+        let overlap = nearest_projectile_actor([80.0, 0.0, 32.0], end, 1.0, actors.into_iter()).unwrap();
+        assert_eq!(overlap, (1, 0.0));
+    }
+
     #[test]
     fn actor_box_sweep_blocks_slides_and_supports_vertical_contact() {
         use super::{slide_move_candidate, trace_actor_box};

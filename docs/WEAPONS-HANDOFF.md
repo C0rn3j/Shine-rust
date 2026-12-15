@@ -120,11 +120,14 @@ origin, visuals, lifetime and runtime parity remain unverified.
 
 At `0x1005e4b0` the original initializes its symmetric collision bounds to
 half `w_missile_size`: the DLL default is 4 and the shipped Arcade profiles
-set 8. Native now sweeps an 8-unit box against world geometry using the Arcade
-fallback, limiting bot ray hits to the first world impact. This prevents
-endpoint tunneling, but bot hits still use a center ray, moving/curved geometry
-uses the native approximate trace, trace failures fall back to a sampled ray,
-and rules/config overrides are not applied. None is runtime-verified.
+set 8. The clearer entity typing also shows `bSolid_type = 2`, and the touch
+handler checks for a living damageable entity. Native sweeps an 8-unit box
+against both world geometry and approximate standing bot bounds, selecting the
+nearest bot only when it is strictly before the first world impact. This avoids
+endpoint tunneling and center-ray misses. Moving/curved geometry uses the native
+approximate trace, world trace failures fall back to a sampled center ray, and
+rules/config overrides are not applied. Exact actor collision and runtime parity
+remain unverified.
 
 ## Known gaps and next steps
 

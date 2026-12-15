@@ -4550,7 +4550,15 @@ impl Sdl3Window {
                 }).unwrap_or(distance);
                 let direct_damage = if matches!(proj.weapon_idx, 3 | 5 | 8) { 1 }
                     else { super::map_view::WEAPONS[proj.weapon_idx].damage };
-                if let Some(hit) = map.damage_bot_ray(proj.pos, delta, bot_distance, direct_damage) {
+                let bot_hit = if proj.weapon_idx == 6 {
+                    let wall_fraction = if wall_hit.is_some() && distance > 1e-6 {
+                        bot_distance / distance
+                    } else if wall_hit.is_some() { 0.0 } else { 1.0 };
+                    map.damage_bot_blaster(proj.pos, next_pos, wall_fraction, direct_damage)
+                } else {
+                    map.damage_bot_ray(proj.pos, delta, bot_distance, direct_damage)
+                };
+                if let Some(hit) = bot_hit {
                     sess.impacts.push(super::map_view::ImpactEffect {
                         pos: hit, color: [0.55, 0.015, 0.01], ttl: 0.5, size: 1.5, blood: true,
                     });
