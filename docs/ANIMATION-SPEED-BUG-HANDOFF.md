@@ -31,43 +31,43 @@ These are static findings, not measurements of the user's running game:
   - In the original, `InitializeRotatingBrushOnSpawn` (`0x10071620`) sets
     axis `aMove_dir` (`+0x46c`) and defaults `flSpeed` (`+0x88`) to `100.0` if
     zero; `ToggleRotatingBrushMotion` (`0x100717f0`) sets `aAvelocity = flSpeed * aMove_dir`,
-    sets `nRot_tr_type = 3` (`TR_LINEAR`), `nRot_tr_time = DAT_1029f908`,
+    sets `nRot_tr_type = 3` (`TR_LINEAR`), `flRot_tr_time = g_flServer_game_time`,
     `aNet_angles = aAngles`, and `aNet_avelocity = aAvelocity`.
   - On the client, `ClientEvaluateObjectRenderTransform` (`0x1000eb10`)
-    evaluates `ClientEvaluateTrajectory` (`0x1000d8b0`) against `DAT_101d0940`
-    (`client->flClient_time`): `base + (DAT_101d0940 - start_time) * delta`.
+    evaluates `ClientEvaluateTrajectory` (`0x1000d8b0`) against `g_flClient_game_time`
+    (`0x101d0940`, `CClientGame::flTime`): `base + (g_flClient_game_time - start_time) * delta`.
   - On the renderer side, `OccludeAndQueueSceneObjects` (`0x20047ca0`) and
     `RenderSortedSurfaceRange` (`0x200747d0`) apply `SmdEntityWeaponFields::aOrigin`
     and `aRender_axis` without modifying or scaling `render_angles` or time.
   - The map entity text has no fan-named trigger.
 - **Engine, server, and client clocks**:
   - `PumpWin32WindowMessagesAndFrame` (`0x10130fc0`) computes wall-time delta
-    from `rdtsc() * _DAT_103db838` and calls `RunEngineMainFrame` (`0x1013d710`).
+    from `rdtsc() * g_dRdtsc_seconds_per_tick` (`0x103db838`) and calls `RunEngineMainFrame` (`0x1013d710`).
   - `AdvanceEngineFrameClock` (`0x1013d430`) clamps `CRealShineApp::dFrame_delta_sec`
-    (`+0x20`) up to `0.01` (`10` ms) when `maxFPS == 0` (`DAT_1028ff9c == 0` and
-    `_DAT_101971cc == 0.0`) and `dFrame_delta_sec < 0.01`. However, setting
+    (`g_RealShineApp` at `0x10460ae0`, `+0x20`) up to `0.01` (`10` ms) when `maxFPS == 0` (`g_nDemo_fps_override` at `0x1028ff9c == 0` and
+    `g_flMax_fps` at `0x101971cc == 0.0`) and `dFrame_delta_sec < 0.01`. However, setting
     `maxFPS 24` (`1.0 / 24 = 0.0417s > 0.01s`) disables this clamp and still
     produces the same ultrafast fan speed, **ruling out `0.01s` min-step clamping
     as the cause**.
-  - `ServerRunFrame` (`0x10054430`) advances `DAT_10337a08` / `DAT_1029f908`
-    (`server_time`, used by the match timer in `GameRulesUpdateMatchStateAndLimits`
-    at `0x100516a0`) by `_DAT_1034d840` (`dFrame_delta_sec`).
+  - `ServerRunFrame` (`0x10054430`) advances `g_flServer_sim_time` (`0x10337a08`) / `g_flServer_game_time` (`0x1029f908`,
+    used by the match timer in `GameRulesUpdateMatchStateAndLimits`
+    at `0x100516a0`) by `g_dEngine_frame_delta_sec` (`0x1034d840`).
   - `ClientRunFrameAndPollServer` (`0x1001a8a0`) advances `client->flClient_realtime`
-    by the same `_DAT_1034d840`, and `ClientUpdateServerTimeFromSnapshots`
+    by the same `g_dEngine_frame_delta_sec`, and `ClientUpdateServerTimeFromSnapshots`
     (`0x1001a2a0`) / `ClientAdjustServerTimeDelta` (`0x1001a410`) lock
-    `DAT_101d0940` (`client->flClient_time`) to `snap.flServer_time` (`DAT_1029f908`).
-    Because the match timer is unaffected, `dFrame_delta_sec`, `DAT_1029f908`, and
-    `DAT_101d0940` are advancing at `1.0x` wall time.
+    `g_flClient_game_time` (`0x101d0940`, `client->flClient_time`) to `snap.flServer_time` (`g_flServer_game_time`).
+    Because the match timer is unaffected, `dFrame_delta_sec`, `g_flServer_game_time`, and
+    `g_flClient_game_time` are advancing at `1.0x` wall time.
 - **Spectator vs. active state & renderer/particle timing**:
   - `GameRulesUpdateMatchStateAndLimits` (`0x100516a0`) waits at `game_rules + 0x870 == 2`
     until a client presses attack (`+0x450 != 0`), then resets player state and
     plays `coment/fight.wav`.
-  - `ClientBuildCameraView` (`0x10015ae0`) skips writing `OGLRenderFrameInput::frame_delta`
-    (`0x101ea7ec` -> `0x204be36c`) and `scene_time` (`0x101ea7f0` -> `0x204be370`)
+  - `ClientBuildCameraView` (`0x10015ae0`) skips writing `g_OGLRenderFrameInput.flFrame_delta`
+    (`0x101ea7ec` -> `0x204be36c`) and `flScene_time` (`0x101ea7f0` -> `0x204be370`)
     when `(predicted_ps).nPm_type == 5`. `RenderWorldFrame` (`0x20058370`) copies
-    `OGLRenderFrameInput`, and `UpdateAndQueueSmdModel` (`0x2001ac40`) / sprite
-    occlusion consume `scene_time` (`0x204be370`). This does **not** explain
-    `func_rotating` (which uses `DAT_101d0940`).
+    `OGLRenderFrameInput` (`0x204be2f8`), and `UpdateAndQueueSmdModel` (`0x2001ac40`) / sprite
+    occlusion consume `g_OGLRenderFrameInput.flScene_time` (`0x204be370`). This does **not** explain
+    `func_rotating` (which uses `g_flClient_game_time`).
   - `UpdateParticleSprayOncePerFrame` (`0x2002dc90`) ticks `OGLParticle`
     instances once per `g_nRender_frame_counter` (`0x204bd5d4`) increment, and
     `AdvanceParticleMotion` (`0x2002d060`) decrements `life_remaining` by `1` per
@@ -86,8 +86,8 @@ relevant findings and uncertainty.
 1. Observe the actual SP pre-start and post-click states at runtime (in a
    **separate staged copy** under Wine/GDB, or by inspecting `demos/enter-sp-2bots.sdm`
    for `func_rotating` trajectory snapshots).
-2. Measure wall time, `DAT_1029f908` (`server_time`), `DAT_101d0940` (`client->flClient_time`),
-   `OGLRenderFrameInput::scene_time` (`0x101ea7f0`), `nPm_type`, and the fan's
+2. Measure wall time, `g_flServer_game_time` (`0x1029f908`), `g_flClient_game_time` (`0x101d0940`),
+   `g_OGLRenderFrameInput.flScene_time` (`0x101ea7f0`), `nPm_type`, and the fan's
    `current_angle_trajectory` (`kind`, `start_time`, `base`, `delta`) and evaluated
    `render_angles` on both sides of the left-click transition.
 3. Observe the Refinery grinder and identify its entity/effect type and the
