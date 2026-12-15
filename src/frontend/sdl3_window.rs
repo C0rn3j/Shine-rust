@@ -4452,7 +4452,7 @@ impl Sdl3Window {
                             gravity: wdef.projectile_gravity,
                             bounce: is_grenade,
                             color: wdef.color,
-                            ttl: if is_grenade { 2.0 } else { 4.0 },
+                            ttl: super::map_view::Projectile::initial_lifetime(widx),
                         });
                     } else if widx == 2 {
                         // Shotgun: 8-pellet spread
@@ -4518,18 +4518,23 @@ impl Sdl3Window {
             let mut next_projectiles = Vec::with_capacity(sess.projectiles.len());
             let mut explosions: Vec<(usize, [f32; 3], [f32; 3])> = Vec::new();
             for mut proj in sess.projectiles.drain(..) {
-                proj.ttl -= dt;
-                proj.vel[2] -= proj.gravity * dt;
-                if proj.ttl <= 0.0 {
+                let (step_dt, blaster_expired) = if proj.weapon_idx == 6 {
+                    proj.blaster_step_time(dt)
+                } else {
+                    proj.ttl -= dt;
+                    (dt, false)
+                };
+                proj.vel[2] -= proj.gravity * step_dt;
+                if proj.weapon_idx != 6 && proj.ttl <= 0.0 {
                     if proj.bounce {
                         explosions.push((proj.weapon_idx, proj.pos, proj.color));
                     }
                     continue;
                 }
                 let next_pos = [
-                    proj.pos[0] + proj.vel[0] * dt,
-                    proj.pos[1] + proj.vel[1] * dt,
-                    proj.pos[2] + proj.vel[2] * dt,
+                    proj.pos[0] + proj.vel[0] * step_dt,
+                    proj.pos[1] + proj.vel[1] * step_dt,
+                    proj.pos[2] + proj.vel[2] * step_dt,
                 ];
                 let delta = std::array::from_fn::<_, 3, _>(|i| next_pos[i] - proj.pos[i]);
                 let distance = delta.iter().map(|v| v * v).sum::<f32>().sqrt();
@@ -4583,6 +4588,8 @@ impl Sdl3Window {
                     } else {
                         explosions.push((proj.weapon_idx, proj.pos, proj.color));
                     }
+                } else if blaster_expired {
+                    explosions.push((proj.weapon_idx, next_pos, proj.color));
                 } else {
                     proj.pos = next_pos;
                     next_projectiles.push(proj);

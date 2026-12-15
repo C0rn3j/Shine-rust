@@ -567,6 +567,36 @@ pub struct Projectile {
     pub ttl: f32,
 }
 
+impl Projectile {
+    pub fn initial_lifetime(weapon_idx: usize) -> f32 {
+        match weapon_idx {
+            3 => 2.0,
+            // InitializeBlasterProjectile schedules detonation at server time + 60.
+            6 => 60.0,
+            _ => 4.0,
+        }
+    }
+
+    /// Advance the blaster only as far as its expiry, even for a long update.
+    pub fn blaster_step_time(&mut self, dt: f32) -> (f32, bool) {
+        let step = dt.max(0.0).min(self.ttl.max(0.0));
+        self.ttl = (self.ttl - step).max(0.0);
+        (step, self.ttl <= 0.0)
+    }
+}
+
+#[test]
+fn blaster_lifetime_limits_last_step_and_preserves_other_weapon_defaults() {
+    assert_eq!(Projectile::initial_lifetime(6), 60.0);
+    assert_eq!(Projectile::initial_lifetime(3), 2.0);
+    assert_eq!(Projectile::initial_lifetime(5), 4.0);
+    let mut projectile = Projectile { weapon_idx: 6, pos: [0.0; 3], vel: [0.0; 3],
+        gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0 };
+    assert_eq!(projectile.blaster_step_time(59.5), (59.5, false));
+    assert_eq!(projectile.blaster_step_time(1.0), (0.5, true));
+    assert_eq!(projectile.blaster_step_time(1.0), (0.0, true));
+}
+
 #[derive(Clone, Debug)]
 pub struct ImpactEffect {
     pub pos: [f32; 3],

@@ -116,7 +116,7 @@ Team and CTF Arcade profiles set 17 and their Tactical profiles set 75.
 Native now uses the shipped Arcade value 17 for projectile hits. Native does
 not yet select or apply those rule profiles or configuration overrides, nor
 does it implement the original knockback and damage modifiers. Projectile
-origin, visuals, lifetime and runtime parity remain unverified.
+origin, visuals and runtime parity remain unverified.
 
 At `0x1005e4b0` the original initializes its symmetric collision bounds to
 half `w_missile_size`: the DLL default is 4 and the shipped Arcade profiles
@@ -128,6 +128,15 @@ endpoint tunneling and center-ray misses. Moving/curved geometry uses the native
 approximate trace, world trace failures fall back to a sampled center ray, and
 rules/config overrides are not applied. Exact actor collision and runtime parity
 remain unverified.
+
+The initializer schedules a think for server time + 60 seconds. The blaster's
+vtable think slot at `0x10157998` points to a thunk at `0x1005e670`, which
+dispatches its detonation slot to `0x1005e770`. That routine emits temporary
+event `0x28`, marks the projectile removed and calls radius damage with a
+20-unit radius; the effective damage value is not established. Native now
+expires the shot at 60 seconds, tracing its last partial movement before
+displaying its generic impact effect. It does not implement the original
+event visuals or uncertain radius damage. Exact scheduler ordering is unverified.
 
 ## Known gaps and next steps
 
