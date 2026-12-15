@@ -47,6 +47,7 @@ Always build the project when you make a change.
   the versioned manifest tracks implementation and verification, not
   completeness of the game.
 - Add newly discovered relevant structs, function/parameter names/types and return types, or updates to existing ones via Ghidra MCP.
+- `ghidra-htt` `create_struct` / `recreate_struct` can place structs in `/` even when `category: "/ghidra-mcp"` is passed; always verify the resulting path and move newly created/recreated RE structs into `/ghidra-mcp` via `move_data_type_to_category` (`type_name`, `category_path: "/ghidra-mcp"`).
 - Ghidra MCP starts with only default tool groups (`function`, `listing`, `program`) loaded; call `connect_instance` (`Hired team trial gold`) and `load_tool_group` (e.g., `datatype`, `xref`, `comment`) as needed.
 - Save structs under `/ghidra-mcp/`, not in a bare root
 - Many `/ghidra-mcp/*` structs are packed: `add_struct_field` rejects explicit offsets on packed structs, and changing a field's byte size with `modify_struct_field` shifts later fields. Keep equal byte sizes when retyping, or remove and re-append trailing fields in order, then verify total size with `get_struct_layout`. Use `rename_data_type` to rename structs in place while preserving references, and `save_all_programs` after edits.
