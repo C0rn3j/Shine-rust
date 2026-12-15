@@ -75,11 +75,11 @@ generic preview or otherwise not fully implemented. This is a list of
 - `LightingN11`: procedural/deformed base and additive environment overlay.
 - `MonitorN01`: `monitornoise` procedural texture.
 - `Hell05_purple`: a script-gated 25 Hz procedural preview now exists, using
-  the shipped palette and 65 Blaze emitters. Its inward particle motion follows
-  earlier user feedback, not the original velocity calculation; its random
-  generator and heat filter are approximations. The user reports that the
-  purple lights still look wrong. Which visible surfaces and which aspect
-  (motion, color, shape, or placement) need correction is not yet established.
+  the shipped palette and 65 Blaze emitters. Particle motion and the directional
+  filter now follow recovered original paths, with the random stream and a
+  boundary case still approximate. The user supplied
+  `screenshots/Enter_PurpleFloor_OG.jpg` as a reference; visual equivalence
+  of the updated preview has not yet been checked.
 - `Hell11`, `Hell13`, `FireCtfBlueN01`: procedural fire effects; generic image
   fallback does not implement their procedures.
 - `LavaRed01`: the native preview now includes approximate animated UVs and a
@@ -105,14 +105,17 @@ matched. In `RendOGL.dll`, `SparksProcedureUpdateFrame` (`0x2000ae30`) calls
 `UpdateSparkRecordsAndPixels` (`0x20008290`), then one of two patched filter
 variants and `UpdateSparkType22PixelOverrides` (`0x2000adb0`). The filter
 wrappers patch operands in writable code and call it in multiple passes. The
-current preview's four-neighbor double-buffered filter is therefore not
-established as equivalent. `NextProcedureRandomWord` (`0x2000c0a0`) uses a
+variant A's interior uses current[x-1], current[x], current[x+1], and next[x],
+overwriting rows in order and preserving the original first row for the final
+row. The heat lookup built at `0x20007d30` applies the configured heat (149).
+The native preview implements this directional filter and the Blaze type
+5/0x21 motion. The original crosses row boundaries for the first column and
+reads before its saved row on the final row; the preview substitutes a wrapped
+neighbor for that last boundary case. `NextProcedureRandomWord` (`0x2000c0a0`) uses a
 shared lagged XOR table, unlike the preview's independent xorshift generator.
 These are static observations, not an in-game comparison. Recover the actual
-filter and relevant emitter behavior before replacing the approximation; do not
-assume the reported purple lights are necessarily `Hell05_purple` rather than
-the separate `LightingN04` environment overlay. A screenshot or exact location
-and a description of the discrepancy would help identify the target.
+remaining random initialization, ordering and timing, and compare the updated
+preview to the supplied screenshot and, ideally, an original animation.
 
 ## Verification and workflow
 

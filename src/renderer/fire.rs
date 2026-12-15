@@ -2,14 +2,14 @@
 //! The random generator and heat filter are not yet DLL-oracle verified.
 use super::formats::effector::tokenize_effector_script;
 
-/// HellFire05 preview using the shipped emitters and palette. Motion toward
-/// the tile center is a visual approximation based on user observation; it
-/// does not reproduce the recovered Blaze velocity calculation.
+/// HellFire05 preview using the shipped emitters and palette. Blaze particle
+/// motion and the directional heat filter follow RendOGL's scalar paths; the
+/// shared DLL random stream and the filter's first-column boundary are not
+/// reproduced exactly.
 pub struct PurpleFloorFire {
     emitters: Vec<[u8; 3]>,
     particles: Vec<BlazeParticle>,
     heat: Vec<u8>,
-    scratch: Vec<u8>,
     rgba: Vec<u8>,
     palette: [[u8; 4]; 256],
     random: u32,
@@ -21,16 +21,30 @@ struct BlazeParticle {
     y: u8,
     heat: u8,
     dx: i8,
-    dy: i8,
 }
 
-fn inward_velocity(x: u8, y: u8, jitter: i8) -> (i8, i8) {
-    let dx = 64 - i16::from(x);
-    let dy = 64 - i16::from(y);
-    let scale = dx.abs().max(dy.abs()).max(1);
-    let vx = (dx * 110 / scale + i16::from(jitter)).clamp(-127, 127) as i8;
-    let vy = (dy * 110 / scale - i16::from(jitter)).clamp(-127, 127) as i8;
-    (vx, vy)
+// Variant A reads the current pixel, its horizontal neighbors, and the next
+// row's current pixel. Rows are overwritten top-to-bottom, so the first row
+// must be saved for the last row. The last row's first-column read would
+// access memory preceding the DLL's saved row; use a wrapped neighbor instead.
+fn filter_purple_heat(heat: &mut [u8]) {
+    let mut first = [0u8; 128];
+    first.copy_from_slice(&heat[..128]);
+    for y in 0..128 {
+        let row_first = heat[y * 128];
+        let row_last = heat[y * 128 + 127];
+        let mut left = if y == 127 { first[127] } else { row_last };
+        for x in 0..128 {
+            let next = if y == 127 { &first[..] } else { &heat[(y + 1) * 128..(y + 2) * 128] };
+            let current = heat[y * 128 + x];
+            let sum = u32::from(current)
+                + u32::from(if x == 127 { row_first } else { heat[y * 128 + x + 1] })
+                + u32::from(next[x])
+                + u32::from(left);
+            heat[y * 128 + x] = ((sum * 4).saturating_sub(90) / 16).min(255) as u8;
+            left = current;
+        }
+    }
 }
 
 impl PurpleFloorFire {
@@ -63,7 +77,7 @@ impl PurpleFloorFire {
         }
         if tokens.get(i)?.as_str() != ")" || emitters.is_empty() { return None; }
         Some(Self { emitters, particles: Vec::with_capacity(1024), heat: vec![0; 128 * 128],
-            scratch: vec![0; 128 * 128], rgba: vec![0; 128 * 128 * 4], palette,
+            rgba: vec![0; 128 * 128 * 4], palette,
             random: 0x1234abcd, last_frame: None })
     }
 
@@ -75,15 +89,14 @@ impl PurpleFloorFire {
     }
 
     fn step(&mut self) {
-        // Spawn rate and heat decay follow the recovered type 5/0x21 cases.
-        // Direction deliberately approximates the observed inward effect.
+        // Type 5 spawns type 0x21 with random horizontal velocity and -127
+        // vertical velocity; the low seven random bits determine each step.
         for i in 0..self.emitters.len() {
             if self.emitters.len() + self.particles.len() >= 1024 { break; }
             if self.random() < 128 {
                 let [x, y, heat] = self.emitters[i];
-                let jitter = (self.random() % 31) as i8 - 15;
-                let (dx, dy) = inward_velocity(x, y, jitter);
-                self.particles.push(BlazeParticle { x, y, heat, dx, dy });
+                let dx = ((self.random() & 127) as i16 - 63) as i8;
+                self.particles.push(BlazeParticle { x, y, heat, dx });
             }
         }
         let mut particles = std::mem::take(&mut self.particles);
@@ -91,32 +104,14 @@ impl PurpleFloorFire {
             p.heat = p.heat.wrapping_sub(2);
             if p.heat <= 2 { return false; }
             self.heat[p.y as usize * 128 + p.x as usize] = p.heat;
-            if (i16::from(64 - p.x as i16) * i16::from(p.dx)) > 0
-                && (self.random() & 127) < p.dx.unsigned_abs() {
+            if (self.random() & 127) < p.dx.unsigned_abs() {
                 p.x = p.x.wrapping_add_signed(p.dx.signum()) & 127;
             }
-            if (i16::from(64 - p.y as i16) * i16::from(p.dy)) > 0
-                && (self.random() & 127) < p.dy.unsigned_abs() {
-                p.y = p.y.wrapping_add_signed(p.dy.signum()) & 127;
-            }
-            if (i16::from(p.x) - 64).abs() <= 2 && (i16::from(p.y) - 64).abs() <= 2 {
-                return false;
-            }
+            if (self.random() & 127) < 127 { p.y = p.y.wrapping_sub(1) & 127; }
             true
         });
         self.particles = particles;
-        // Four-neighbor lookup is a conservative approximation of the original
-        // self-modifying filter, whose precise in-place edge behavior is unknown.
-        for y in 0..128usize {
-            for x in 0..128usize {
-                let sum = u32::from(self.heat[y * 128 + ((x + 127) & 127)])
-                    + u32::from(self.heat[y * 128 + ((x + 1) & 127)])
-                    + u32::from(self.heat[((y + 127) & 127) * 128 + x])
-                    + u32::from(self.heat[((y + 1) & 127) * 128 + x]);
-                self.scratch[y * 128 + x] = ((sum * 4).saturating_sub(90) / 16).min(255) as u8;
-            }
-        }
-        std::mem::swap(&mut self.heat, &mut self.scratch);
+        filter_purple_heat(&mut self.heat);
     }
 
     pub fn advance(&mut self, time: f32) -> Option<&[u8]> {
@@ -268,13 +263,18 @@ impl DeskFire {
 mod tests {
     use super::*;
     #[test]
-    fn purple_preview_moves_from_each_edge_toward_tile_center() {
-        for (x, y) in [(0, 64), (127, 64), (64, 0), (64, 127), (0, 0), (127, 127)] {
-            let (dx, dy) = inward_velocity(x, y, 0);
-            assert!((64 - i16::from(x)) * i16::from(dx) >= 0);
-            assert!((64 - i16::from(y)) * i16::from(dy) >= 0);
-            assert!(dx != 0 || dy != 0);
-        }
+    fn purple_filter_uses_next_row_and_saved_first_row() {
+        let mut heat = vec![0; 128 * 128];
+        heat[128 + 10] = 200;
+        heat[20] = 200;
+        filter_purple_heat(&mut heat);
+        // Next-row pixels contribute to the current row, not the next one.
+        assert_eq!(heat[10], 44);
+        assert_eq!(heat[11], 0);
+        assert_eq!(heat[2 * 128 + 10], 0);
+        // The last row uses the first row as it was before filtering.
+        assert_eq!(heat[127 * 128 + 20], 44);
+        assert_eq!(heat[127 * 128 + 21], 0);
     }
 
     #[test]
