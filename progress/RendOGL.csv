@@ -879,7 +879,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 20056f20,56f20,RenderSecondaryViewWithSavedState,/undefined,,,unknown,unknown,unknown,,,
 20056fec,56fec,Catch@20056fec,/undefined,,,unknown,unknown,unknown,,,
 20057000,57000,Catch@20057000,/undefined,,,unknown,unknown,unknown,,,
-20057030,57030,RenderViewAndCollectVisibleScene,/undefined,/ghidra-mcp/OGLViewState * view,"Copies a 0x1a4-byte view state to globals, updates visibility stamps, configures projection and frustum, collects scene items, and draws queued geometry. The optional secondary view preserves/restores shared view state.",unknown,unknown,unknown,,,
+20057030,57030,RenderViewAndCollectVisibleScene,/void,/ghidra-mcp/OGLViewState * view,"Copies a 0x1a4-byte view state to globals, updates visibility stamps, configures projection and frustum, collects scene items, and draws queued geometry. The optional secondary view preserves/restores shared view state.",unknown,unknown,unknown,,,
 200571c3,571c3,Catch@200571c3,/undefined,,,unknown,unknown,unknown,,,
 200571d7,571d7,Catch@200571d7,/undefined,,,unknown,unknown,unknown,,,
 20057200,57200,BeginOpenGLFrame,/undefined,,"Vtable +0x3c, thiscall four stack words (ret 0x10). At 0x2005732b second stack argument is compared by x87 with zero and stored at renderer +0x4cb4: negative or unordered -> GL_BACK_LEFT, positive -> GL_BACK_RIGHT, zero -> GL_FRONT only for configured GL_FRONT, else GL_BACK. This is only one part of frame initialization; cvars, viewport and other state remain essential.",unknown,unknown,unknown,,,
