@@ -105,7 +105,9 @@ generic preview or otherwise not fully implemented. This is a list of
   Other lava materials and general water procedures remain unsupported.
 - `FogN52`: Enter's fan shaft is a white fog brush (bounds from `SFog`,
   `SBrushes`, `SBrushSides`, and `SPlanes`). The native preview overlays its
-  assigned static opaque geometry with a ray/box distance approximation.
+  assigned static opaque geometry with an approximate ray/plane fog distance.
+  The plane avoids view-dependent disappearance caused by clipping rays to
+  the brush's side faces; this adjustment still needs visual confirmation.
   Original projected fog coordinates, moving models, transparent geometry,
   and visual equivalence remain unverified. `FogN02` and animated fog
   parameters remain unsupported.

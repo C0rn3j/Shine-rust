@@ -228,24 +228,23 @@ struct LoadedSurface {
 #[derive(Clone, Copy, Debug)]
 struct FanFog { min: [f32; 3], max: [f32; 3] }
 
-// Approximate the original fog pass using the segment inside the brush.
-// The original uses a view-projected coordinate and a fog lookup texture.
+// The original fog pass uses the selected horizontal fog plane, not the
+// sides of the brush, to determine the visible portion of a ray. Clipping to
+// all six box sides makes boundary vertices go transparent from oblique views.
+// Distance and lookup remain approximations of the original projected UVs.
 fn fan_fog_alpha(fog: FanFog, eye: [f32; 3], point: [f32; 3]) -> f32 {
     let delta = std::array::from_fn::<_, 3, _>(|i| point[i] - eye[i]);
-    let mut enter = 0.0f32;
-    let mut exit = 1.0f32;
-    for i in 0..3 {
-        if delta[i].abs() < 1e-6 {
-            if eye[i] < fog.min[i] || eye[i] > fog.max[i] { return 0.0; }
-        } else {
-            let a = (fog.min[i] - eye[i]) / delta[i];
-            let b = (fog.max[i] - eye[i]) / delta[i];
-            enter = enter.max(a.min(b));
-            exit = exit.min(a.max(b));
-        }
-    }
+    let fraction = if eye[2] >= fog.min[2] {
+        if point[2] >= fog.min[2] { 1.0 }
+        else if delta[2] < 0.0 { ((fog.min[2] - eye[2]) / delta[2]).clamp(0.0, 1.0) }
+        else { 0.0 }
+    } else if point[2] <= fog.min[2] || delta[2] <= 0.0 {
+        0.0
+    } else {
+        ((point[2] - fog.min[2]) / delta[2]).clamp(0.0, 1.0)
+    };
     let length = delta.iter().map(|x| x*x).sum::<f32>().sqrt();
-    (((exit - enter).max(0.0) * length / 300.0).clamp(0.0, 1.0)).sqrt()
+    ((fraction * length / 300.0).clamp(0.0, 1.0)).sqrt()
 }
 
 fn fan_fog_volumes(bytes: &[u8], collision: &CollisionData,
@@ -6553,9 +6552,11 @@ mod tests {
     #[test]
     fn enter_fan_fog_volume_and_ray() {
         let fog = FanFog { min: [0.0; 3], max: [100.0; 3] };
-        assert_eq!(fan_fog_alpha(fog, [-10.0, -10.0, 50.0], [-10.0, 110.0, 50.0]), 0.0);
+        assert_eq!(fan_fog_alpha(fog, [-10.0, -10.0, -50.0], [50.0, 50.0, -1.0]), 0.0);
         assert!((fan_fog_alpha(fog, [50.0, 50.0, -100.0], [50.0, 50.0, 100.0])
             - (100.0f32 / 300.0).sqrt()).abs() < 1e-5);
+        // A corner on a side wall still has fog when viewed from outside it.
+        assert!(fan_fog_alpha(fog, [-100.0, 50.0, -100.0], [0.0, 0.0, 100.0]) > 0.0);
         let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let data = Path::new(&data);
         let bytes = std::fs::read(data.join("Maps/enter.SLV")).unwrap();
