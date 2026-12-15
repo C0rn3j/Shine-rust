@@ -567,6 +567,22 @@ pub struct Projectile {
     pub ttl: f32,
 }
 
+/// Default-view HyperBlaster spawn: six units right and eight below the eye.
+/// The original projectile initializer rounds each origin component.
+pub fn hyperblaster_spawn_position(eye: [f32; 3], yaw_radians: f32) -> [f32; 3] {
+    let right = [yaw_radians.cos(), yaw_radians.sin(), 0.0];
+    std::array::from_fn(|i| (eye[i] + right[i] * 6.0 - if i == 2 { 8.0 } else { 0.0 }).round())
+}
+
+#[test]
+fn blaster_spawn_uses_view_right_and_rounds_world_coordinates() {
+    assert_eq!(hyperblaster_spawn_position([10.4, -10.5, 48.5], 0.0), [16.0, -11.0, 41.0]);
+    let pos = hyperblaster_spawn_position([10.0, 20.0, 48.0], std::f32::consts::FRAC_PI_2);
+    assert_eq!(pos, [10.0, 26.0, 40.0]);
+    let pos = hyperblaster_spawn_position([0.0, 0.0, 48.0], std::f32::consts::PI);
+    assert_eq!(pos, [-6.0, 0.0, 40.0]);
+}
+
 impl Projectile {
     pub fn initial_lifetime(weapon_idx: usize) -> f32 {
         match weapon_idx {

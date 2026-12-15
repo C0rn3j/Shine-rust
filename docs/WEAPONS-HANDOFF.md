@@ -116,7 +116,15 @@ Team and CTF Arcade profiles set 17 and their Tactical profiles set 75.
 Native now uses the shipped Arcade value 17 for projectile hits. Native does
 not yet select or apply those rule profiles or configuration overrides, nor
 does it implement the original knockback and damage modifiers. Projectile
-origin, visuals and runtime parity remain unverified.
+visuals and runtime parity remain unverified.
+
+The fire callback at `0x1011d460` projects `(0, 0, viewheight - 8)` from
+the player origin, adds six units along the unadjusted view-right vector,
+and supplies the resulting point to the projectile factory. Its initializer
+rounds each coordinate to a whole unit. Native now follows this default-view
+placement instead of starting 16 units ahead of the eye. The original also has
+a conditional screen-position aiming adjustment; that mode, special player
+states, muzzle clearance and observed runtime placement are not verified.
 
 At `0x1005e4b0` the original initializes its symmetric collision bounds to
 half `w_missile_size`: the DLL default is 4 and the shipped Arcade profiles

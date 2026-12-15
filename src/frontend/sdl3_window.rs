@@ -4439,11 +4439,13 @@ impl Sdl3Window {
                         let is_grenade = widx == 3;
                         sess.projectiles.push(super::map_view::Projectile {
                             weapon_idx: widx,
-                            pos: [
+                            pos: if widx == 6 {
+                                super::map_view::hyperblaster_spawn_position(eye_pos, yaw_rad)
+                            } else { [
                                 eye_pos[0] + dir[0] * 16.0,
                                 eye_pos[1] + dir[1] * 16.0,
                                 eye_pos[2] + dir[2] * 16.0,
-                            ],
+                            ] },
                             vel: [
                                 dir[0] * wdef.projectile_speed,
                                 dir[1] * wdef.projectile_speed,
