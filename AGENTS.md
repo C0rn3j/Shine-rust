@@ -90,6 +90,27 @@ safe failure path, and test the behavior and installation separately. A hook at
 selected sites is not a full replacement. Do not silently overwrite binaries
 on disk. Document switches, prerequisites, coverage, and limitations.
 
+### Isolated headless game display
+
+- Use a staged `NMG/HTT` copy with the selected `Bin/` DLLs and built
+  `target/i686-pc-windows-gnu/release/Shine.exe` in `Bin/`. The replacement
+  launcher skips the CD check in memory. Use an isolated `WINEPREFIX`.
+- In the staged `Bin/Shine.ini`, use `width = 1024`, `height = 768`,
+  `fullscreen = 0`, `[Player] Intro_played = 1` and `WelcomeWin = 0`.
+- Run Wine on an isolated Xvfb display with `WAYLAND_DISPLAY` unset,
+  `LIBGL_ALWAYS_SOFTWARE=1` and `WINEDLLOVERRIDES='mscoree,mshtml='`. Xvfb is
+  available at `/tmp/opencode/htt-xvfb/usr/bin/Xvfb` while the temporary files
+  persist; the Arch package is `xorg-server-xvfb`. Disable TCP and use X
+  authentication to protect the display from other local users.
+- Use `xdotool search --name 'Shine-2'` to find and focus the window. Capture
+  with `xwd -silent -id WINDOW_ID -out /tmp/opencode/game.xwd` and convert with
+  `ffmpeg -i /tmp/opencode/game.xwd -frames:v 1 /tmp/opencode/game.png`.
+  Set `DISPLAY` to the Xvfb display for X11 commands.
+- The game cursor uses relative motion: inspect captures, move with
+  `xdotool mousemove_relative -- DX DY`, then `xdotool click 1`. A click
+  dismissed the welcome dialog; match navigation and gameplay inputs remain
+  unverified.
+
 ### `ShineNative` and asset conventions
 
 - `Cargo.toml` uses Rust `edition = "2024"`.
