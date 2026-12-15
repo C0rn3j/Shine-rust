@@ -4,16 +4,16 @@ use super::formats::effector::tokenize_effector_script;
 
 /// HellFire05 preview using the shipped emitters and palette. Blaze particle
 /// motion and the directional heat filter follow RendOGL's scalar paths; the
-/// shared DLL random stream and the filter's first-column boundary are not
-/// reproduced exactly.
+/// shared DLL random stream and its initial seed are not reproduced exactly.
 pub struct PurpleFloorFire {
     emitters: Vec<[u8; 3]>,
     particles: Vec<BlazeParticle>,
     heat: Vec<u8>,
     rgba: Vec<u8>,
     palette: [[u8; 4]; 256],
-    random: u32,
-    last_frame: Option<u64>,
+    random: ProcedureRandom,
+    last_time: Option<f32>,
+    accumulated: f32,
 }
 
 struct BlazeParticle {
@@ -25,15 +25,15 @@ struct BlazeParticle {
 
 // Variant A reads the current pixel, its horizontal neighbors, and the next
 // row's current pixel. Rows are overwritten top-to-bottom, so the first row
-// must be saved for the last row. The last row's first-column read would
-// access memory preceding the DLL's saved row; use a wrapped neighbor instead.
+// must be saved for the last row. The byte preceding the DLL's saved row is
+// the high byte of its zero-extended first-pixel temporary and is zero.
 fn filter_purple_heat(heat: &mut [u8]) {
     let mut first = [0u8; 128];
     first.copy_from_slice(&heat[..128]);
     for y in 0..128 {
         let row_first = heat[y * 128];
         let row_last = heat[y * 128 + 127];
-        let mut left = if y == 127 { first[127] } else { row_last };
+        let mut left = if y == 127 { 0 } else { row_last };
         for x in 0..128 {
             let next = if y == 127 { &first[..] } else { &heat[(y + 1) * 128..(y + 2) * 128] };
             let current = heat[y * 128 + x];
@@ -44,6 +44,34 @@ fn filter_purple_heat(heat: &mut [u8]) {
             heat[y * 128 + x] = ((sum * 4).saturating_sub(90) / 16).min(255) as u8;
             left = current;
         }
+    }
+}
+
+// RendOGL seeds a 64-word lagged XOR table from MSVCRT rand() bytes. Other
+// procedures share its state, so a private seed cannot match an unknown session.
+struct ProcedureRandom {
+    words: [u32; 64],
+    index: usize,
+}
+
+impl ProcedureRandom {
+    fn new() -> Self {
+        let mut seed = 1u32;
+        let mut bytes = [0u8; 256];
+        for byte in &mut bytes {
+            seed = seed.wrapping_mul(214013).wrapping_add(2531011);
+            *byte = ((seed >> 16) & 0x7fff) as u8;
+        }
+        let words = std::array::from_fn(|i| u32::from_le_bytes(
+            bytes[i * 4..i * 4 + 4].try_into().unwrap()));
+        Self { words, index: 0 }
+    }
+
+    fn next_byte(&mut self) -> u8 {
+        let value = self.words[(self.index + 32) & 63];
+        self.index = (self.index + 1) & 63;
+        self.words[self.index] ^= value;
+        value as u8
     }
 }
 
@@ -78,14 +106,11 @@ impl PurpleFloorFire {
         if tokens.get(i)?.as_str() != ")" || emitters.is_empty() { return None; }
         Some(Self { emitters, particles: Vec::with_capacity(1024), heat: vec![0; 128 * 128],
             rgba: vec![0; 128 * 128 * 4], palette,
-            random: 0x1234abcd, last_frame: None })
+            random: ProcedureRandom::new(), last_time: None, accumulated: 0.0 })
     }
 
     fn random(&mut self) -> u8 {
-        self.random ^= self.random << 13;
-        self.random ^= self.random >> 17;
-        self.random ^= self.random << 5;
-        self.random as u8
+        self.random.next_byte()
     }
 
     fn step(&mut self) {
@@ -100,30 +125,40 @@ impl PurpleFloorFire {
             }
         }
         let mut particles = std::mem::take(&mut self.particles);
-        particles.retain_mut(|p| {
+        let mut i = 0;
+        while i < particles.len() {
+            let p = &mut particles[i];
             p.heat = p.heat.wrapping_sub(2);
-            if p.heat <= 2 { return false; }
+            if p.heat <= 2 {
+                particles.swap_remove(i);
+                // The DLL advances past the record moved into this slot.
+                i += 1;
+                continue;
+            }
             self.heat[p.y as usize * 128 + p.x as usize] = p.heat;
             if (self.random() & 127) < p.dx.unsigned_abs() {
                 p.x = p.x.wrapping_add_signed(p.dx.signum()) & 127;
             }
             if (self.random() & 127) < 127 { p.y = p.y.wrapping_sub(1) & 127; }
-            true
-        });
+            i += 1;
+        }
         self.particles = particles;
         filter_purple_heat(&mut self.heat);
     }
 
     pub fn advance(&mut self, time: f32) -> Option<&[u8]> {
         if !time.is_finite() || time < 0.0 { return None; }
-        let frame = (time as f64 * 25.0).floor() as u64;
-        let steps = match self.last_frame {
-            None => 1,
-            Some(last) if frame <= last => return None,
-            Some(last) => (frame - last).min(5),
-        };
-        for _ in 0..steps { self.step(); }
-        self.last_frame = Some(frame);
+        match self.last_time.replace(time) {
+            None => {} // Supply the initial blank texture.
+            Some(last) => {
+                self.accumulated += (time - last).max(0.0);
+                if self.accumulated < 0.04 { return None; }
+                // The original executes at most one scheduled frame per call
+                // and retains at most one interval of accumulated delay.
+                self.accumulated = (self.accumulated - 0.04).min(0.04);
+                self.step();
+            }
+        }
         for (dst, &heat) in self.rgba.chunks_exact_mut(4).zip(&self.heat) {
             dst.copy_from_slice(&self.palette[heat as usize]);
         }
@@ -275,6 +310,35 @@ mod tests {
         // The last row uses the first row as it was before filtering.
         assert_eq!(heat[127 * 128 + 20], 44);
         assert_eq!(heat[127 * 128 + 21], 0);
+    }
+
+    #[test]
+    fn purple_filter_last_row_first_column_uses_zero_preceding_saved_row() {
+        let mut heat = vec![0; 128 * 128];
+        heat[127] = 200;
+        filter_purple_heat(&mut heat);
+        assert_eq!(heat[127 * 128], 0);
+    }
+
+    #[test]
+    fn procedure_random_uses_lagged_word_and_updates_next_slot() {
+        let mut random = ProcedureRandom { words: std::array::from_fn(|i| i as u32), index: 0 };
+        assert_eq!(random.next_byte(), 32);
+        assert_eq!(random.words[1], 33);
+        assert_eq!(random.index, 1);
+        assert_eq!(random.next_byte(), 33);
+        assert_eq!(random.words[2], 35);
+    }
+
+    #[test]
+    fn purple_schedule_runs_at_most_one_step_after_a_delay() {
+        let script = b"TexProcedure 'Sparks::HellFire05' ( USize=128 VSize=128 FrameRate=25 Heat=149 LimitSparks=1024 Spark 'Blaze' ( X=1 Y=1 Heat=255 A=0 B=0 C=0 D=0 ) )";
+        let mut fire = PurpleFloorFire::from_script(script, [[0, 0, 0, 255]; 256]).unwrap();
+        fire.advance(0.0).unwrap();
+        fire.advance(1.0).unwrap();
+        assert_eq!(fire.accumulated, 0.04);
+        assert!(fire.advance(1.001).is_some());
+        assert!(fire.advance(1.002).is_none());
     }
 
     #[test]
