@@ -103,7 +103,12 @@ generic preview or otherwise not fully implemented. This is a list of
   30 Hz procedural texture based on the shipped lava drop locations. The radial
   distortion is not the original water simulation and is not visually verified.
   Other lava materials and general water procedures remain unsupported.
-- `FogN52`, `FogN02`: fog-only materials, including animated fog parameters.
+- `FogN52`: Enter's fan shaft is a white fog brush (bounds from `SFog`,
+  `SBrushes`, `SBrushSides`, and `SPlanes`). The native preview overlays its
+  assigned static opaque geometry with a ray/box distance approximation.
+  Original projected fog coordinates, moving models, transparent geometry,
+  and visual equivalence remain unverified. `FogN02` and animated fog
+  parameters remain unsupported.
 - `MirrorN03`: glass fallback only, **not reflected-scene rendering**.
 
 Prioritize one bounded effect at a time. Parse exact supported script shapes,

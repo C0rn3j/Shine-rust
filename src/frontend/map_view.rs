@@ -222,6 +222,61 @@ struct LoadedSurface {
     tint: [f32; 4],
     lava_animation: bool,
     tesla_layers: Option<[u32; 2]>,
+    fog: Option<FanFog>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct FanFog { min: [f32; 3], max: [f32; 3] }
+
+// Approximate the original fog pass using the segment inside the brush.
+// The original uses a view-projected coordinate and a fog lookup texture.
+fn fan_fog_alpha(fog: FanFog, eye: [f32; 3], point: [f32; 3]) -> f32 {
+    let delta = std::array::from_fn::<_, 3, _>(|i| point[i] - eye[i]);
+    let mut enter = 0.0f32;
+    let mut exit = 1.0f32;
+    for i in 0..3 {
+        if delta[i].abs() < 1e-6 {
+            if eye[i] < fog.min[i] || eye[i] > fog.max[i] { return 0.0; }
+        } else {
+            let a = (fog.min[i] - eye[i]) / delta[i];
+            let b = (fog.max[i] - eye[i]) / delta[i];
+            enter = enter.max(a.min(b));
+            exit = exit.min(a.max(b));
+        }
+    }
+    let length = delta.iter().map(|x| x*x).sum::<f32>().sqrt();
+    (((exit - enter).max(0.0) * length / 300.0).clamp(0.0, 1.0)).sqrt()
+}
+
+fn fan_fog_volumes(bytes: &[u8], collision: &CollisionData,
+    scripts: Option<&EffectorScriptIndex>) -> Vec<Option<FanFog>>
+{
+    let expected = b"ShineMap ( NoLightmap ) Params ( FogOnly Cull = TwoSided FogParms ( Color ( 1 1 1 ) Density = 300 Axis = -1 ) )";
+    let Ok(expected) = crate::renderer::formats::effector::tokenize_effector_script(expected) else { return vec![] };
+    let Ok(archive) = crate::renderer::formats::resource::ResourceArchive::parse(bytes) else { return vec![] };
+    let Ok(Some(raw)) = archive.read(b"SFog", 32 * 1024 * 1024) else { return vec![] };
+    if raw.len() % 72 != 0 { return vec![]; }
+    raw.chunks_exact(72).map(|record| {
+        let name = std::str::from_utf8(&record[..record[..64].iter().position(|&b| b == 0)?]).ok()?;
+        if !name.eq_ignore_ascii_case("FogN52") || scripts?.get(name)? != expected { return None; }
+        let index = i32::from_le_bytes(record[64..68].try_into().ok()?);
+        let brush = collision.brushes.get(usize::try_from(index).ok()?)?;
+        let start = usize::try_from(brush[0]).ok()?;
+        let sides = collision.brush_sides.get(start..start.checked_add(6)?)?;
+        let mut min = [0.0; 3];
+        let mut max = [0.0; 3];
+        for axis in 0..3 {
+            let lo = collision.planes.get(sides[axis * 2].plane)?;
+            let hi = collision.planes.get(sides[axis * 2 + 1].plane)?;
+            let mut negative = [0.0; 3]; negative[axis] = -1.0;
+            let mut positive = [0.0; 3]; positive[axis] = 1.0;
+            if lo.normal != negative || hi.normal != positive { return None; }
+            min[axis] = -lo.distance;
+            max[axis] = hi.distance;
+            if !min[axis].is_finite() || !max[axis].is_finite() || min[axis] >= max[axis] { return None; }
+        }
+        Some(FanFog { min, max })
+    }).collect()
 }
 
 // Exact shipped tesla0 shape; unknown modifiers must not enter this preview.
@@ -2697,6 +2752,7 @@ where
     let rotator_triggers = parse_rotator_triggers(&metadata.objects, &metadata.submodels, &parsed_rotators);
 
     let scripts = data_dir.and_then(|d| EffectorScriptIndex::scan_directory(d).ok());
+    let fan_fogs = fan_fog_volumes(&bytes, &collision, scripts.as_ref());
     let mut owned_textures = Vec::new();
     let mut texture_cache: HashMap<Vec<u8>, u32> = HashMap::new();
     let mut materials: Vec<Option<(u32, SurfaceBlend)>> = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -2929,6 +2985,8 @@ where
             center,
             overlay: overlays.get(mesh.texture_info).copied().flatten(),
             tesla_layers: tesla_materials.get(mesh.texture_info).copied().flatten(),
+            fog: usize::try_from(lit.geometry.surfaces[idx].fog).ok()
+                .and_then(|i| fan_fogs.get(i).copied().flatten()),
             tint: tints.get(mesh.texture_info).copied().unwrap_or([1.0; 4]),
             lava_animation: lava_animations.get(mesh.texture_info).copied().unwrap_or(false),
             vertices: mesh.vertices,
@@ -4446,6 +4504,30 @@ impl LoadedMap {
                 glEnd();
                 glPopMatrix();
             }
+            glDepthFunc(GL_LEQUAL);
+            glDepthMask(1);
+            glDisable(GL_BLEND);
+
+            // FogN52's static world geometry receives a white fog overlay.
+            // Moving models and exact original fog coordinates remain separate.
+            glDisable(GL_TEXTURE_2D);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glDepthFunc(GL_EQUAL);
+            glDepthMask(0);
+            for surf in &self.surfaces {
+                let Some(fog) = surf.fog else { continue };
+                if surf.mover.is_some() || surf.rotator.is_some()
+                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) { continue; }
+                glBegin(GL_TRIANGLES);
+                for &idx in &surf.indices {
+                    let p = surf.vertices[idx as usize].position;
+                    glColor4f(1.0, 1.0, 1.0, fan_fog_alpha(fog, cam_pos, p));
+                    glVertex3f(p[0], p[1], p[2]);
+                }
+                glEnd();
+            }
+            glEnable(GL_TEXTURE_2D);
             glDepthFunc(GL_LEQUAL);
             glDepthMask(1);
             glDisable(GL_BLEND);
@@ -6466,6 +6548,29 @@ mod tests {
         }
         assert_ne!(tesla_uv([0.2, 0.3], [0.0; 3], 0, 0.0), tesla_uv([0.2, 0.3], [0.0; 3], 0, 0.2));
         assert!(tesla_brightness(0, 0.1) > 0.0);
+    }
+
+    #[test]
+    fn enter_fan_fog_volume_and_ray() {
+        let fog = FanFog { min: [0.0; 3], max: [100.0; 3] };
+        assert_eq!(fan_fog_alpha(fog, [-10.0, -10.0, 50.0], [-10.0, 110.0, 50.0]), 0.0);
+        assert!((fan_fog_alpha(fog, [50.0, 50.0, -100.0], [50.0, 50.0, 100.0])
+            - (100.0f32 / 300.0).sqrt()).abs() < 1e-5);
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let bytes = std::fs::read(data.join("Maps/enter.SLV")).unwrap();
+        let collision = CollisionData::parse(&bytes).unwrap();
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let fogs = fan_fog_volumes(&bytes, &collision, Some(&scripts));
+        assert_eq!(fogs.len(), 2);
+        assert!(fogs[0].is_none());
+        let fan = fogs[1].unwrap();
+        assert_eq!(fan.min, [-368.0, -448.0, 416.0]);
+        assert_eq!(fan.max, [-144.0, -224.0, 656.0]);
+        let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(&bytes).unwrap();
+        assert!(geometry.surfaces.iter().any(|s| s.fog == 1 && s.kind == 1
+            && geometry.vertices[s.vertex_range.clone()].iter().any(|v| v.position[2] == 656.0)));
+        assert!(fan_fog_volumes(&bytes, &collision, None).iter().all(Option::is_none));
     }
 
     #[test]
