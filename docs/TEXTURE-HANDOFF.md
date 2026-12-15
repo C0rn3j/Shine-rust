@@ -83,7 +83,12 @@ generic preview or otherwise not fully implemented. This is a list of
   Blaze type 4, with randomized movement on both axes. The user supplied
   `screenshots/Enter_PurpleFloor_OG.jpg` as a reference; visual equivalence
   of the updated preview has not yet been checked.
-- `Hell11`, `Hell13`, `FireCtfBlueN01`: procedural fire effects; generic image
+- `FireCtfBlueN01`: the blue wall panels near the purple floor use
+  `Sparks::ctf_base`. The native preview now loads its blue palette and
+  Gametes emitters and animates the texture at approximately 25 Hz. Its
+  particle simulation, random stream and timing remain approximate; compare
+  against the original reference in `screenshots/Enter_BlueWall_OG.jpg`.
+- `Hell11`, `Hell13`: procedural fire effects; generic image
   fallback does not implement their procedures.
 - `LavaRed01`: the native preview now includes approximate animated UVs and a
   30 Hz procedural texture based on the shipped lava drop locations. The radial

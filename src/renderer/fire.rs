@@ -187,13 +187,31 @@ pub struct DeskFire {
     particles: Vec<Spark>,
     random: u32,
     frame: u32,
+    ctf: bool,
 }
 
 impl DeskFire {
     pub fn from_script(script: &[u8], palette: [[u8; 4]; 256]) -> Result<Self, String> {
+        Self::from_named_script(script, palette, false)
+    }
+
+    pub fn from_ctf_script(script: &[u8], palette: [[u8; 4]; 256]) -> Result<Self, String> {
+        Self::from_named_script(script, palette, true)
+    }
+
+    fn from_named_script(script: &[u8], palette: [[u8; 4]; 256], ctf: bool) -> Result<Self, String> {
         let tokens = tokenize_effector_script(script).map_err(str::to_string)?;
-        let start = tokens.windows(2).position(|w| w[0] == "texprocedure" && w[1] == "sparks::fire3")
+        let name = if ctf { "sparks::ctf_base" } else { "sparks::fire3" };
+        let start = tokens.windows(2).position(|w| w[0] == "texprocedure" && w[1] == name)
             .ok_or("missing Sparks::Fire3")?;
+        if ctf {
+            let header = ["(", "usize", "=", "128", "vsize", "=", "128",
+                "framerate", "=", "25", "heat", "=", "149", "limitsparks", "=", "512"];
+            if !tokens.get(start + 2..start + 2 + header.len())
+                .is_some_and(|s| s.iter().map(String::as_str).eq(header)) {
+                return Err("unsupported ctf_base header".into());
+            }
+        }
         if tokens.get(start + 2).map(String::as_str) != Some("(") {
             return Err("missing Fire3 body".into());
         }
@@ -226,13 +244,16 @@ impl DeskFire {
                 i += 1;
                 continue;
             }
+            if ctf && depth == 1 && i >= start + 2 + 16 && tokens[i] != ")" {
+                return Err("unsupported ctf_base modifier".into());
+            }
             match tokens[i].as_str() { "(" => depth += 1, ")" => depth -= 1, _ => {} }
             i += 1;
         }
         if depth != 0 || emitters.is_empty() || emitters.len() > 1024 {
             return Err("invalid Fire3 emitters".into());
         }
-        Ok(Self { palette, pixels: vec![0; 128 * 128], emitters, particles: Vec::new(), random: 0x1234abcd, frame: 0 })
+        Ok(Self { palette, pixels: vec![0; 128 * 128], emitters, particles: Vec::new(), random: 0x1234abcd, frame: 0, ctf })
     }
 
     fn random(&mut self) -> u8 {
@@ -248,7 +269,7 @@ impl DeskFire {
         for _ in 0..count {
             for i in 0..self.emitters.len() {
                 let mut e = self.emitters[i];
-                if self.random() < 20 && self.particles.len() < 1024 {
+                if self.random() < 20 && self.particles.len() + self.emitters.len() < if self.ctf { 512 } else { 1024 } {
                     let particle = Spark { x: e.x.wrapping_add(self.random() & 31) & 127,
                         y: e.y.wrapping_add(self.random() & 31) & 127, heat: e.heat,
                         phase: self.random(), lifetime: e.lifetime, direction: self.random() };
@@ -280,6 +301,10 @@ impl DeskFire {
             }
             particles.retain(|p| p.lifetime != 255);
             self.particles = particles;
+            if self.ctf {
+                filter_purple_heat(&mut self.pixels);
+                continue;
+            }
             let old = self.pixels.clone();
             for y in 0..128usize {
                 for x in 0..128usize {
@@ -301,6 +326,16 @@ impl DeskFire {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shipped_ctf_base_preview_when_available() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let script = std::fs::read(std::path::Path::new(&dir).join("Effectors/basic/spark_procedures.ses")).unwrap();
+        let palette = std::array::from_fn(|i| [0, 0, i as u8, 255]);
+        let mut fire = DeskFire::from_ctf_script(&script, palette).unwrap();
+        assert!(!fire.emitters.is_empty());
+        assert!(fire.advance(100).iter().any(|pixel| pixel[2] > 0));
+    }
+
     #[test]
     fn purple_filter_uses_next_row_and_saved_first_row() {
         let mut heat = vec![0; 128 * 128];

@@ -1469,6 +1469,7 @@ pub struct LoadedMap {
     sky: Option<SkyPreview>,
     owned_textures: Vec<u32>,
     purple_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::PurpleFloorFire)>>,
+    blue_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::DeskFire, u32)>>,
     lava: Option<std::cell::RefCell<(u32, crate::renderer::lava::LavaPreview)>>,
     collision: CollisionData,
     patch_collision: Vec<crate::renderer::formats::patch_collision::PatchCollision>,
@@ -2259,6 +2260,38 @@ fn purple_floor_script(tokens: &[String]) -> bool {
         "test/purplegradient05", "procedure", "=", "hellfire05", ")"])
 }
 
+fn blue_ctf_script(tokens: &[String]) -> bool {
+    let words: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    matches!(words.as_slice(), ["shinemap", "(", "nolightmap", ")", "params", "(",
+        "cull", "=", "twosided", ")", "layer", "0", "(", "map", "=",
+        "test/bluegradient1", "procedure", "=", "ctf_base", ")"])
+}
+
+fn upload_blue_ctf(data_dir: &Path) -> Option<(u32, crate::renderer::fire::DeskFire, u32)> {
+    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
+        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
+            .then(|| entry.path())
+    })?;
+    let source = crate::renderer::formats::resource::load_named_texture_source(
+        &textures, b"test/bluegradient1", 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
+    let script = std::fs::read(find_relative_file_ci(data_dir, &["Effectors", "basic", "spark_procedures.ses"])?).ok()?;
+    let mut fire = crate::renderer::fire::DeskFire::from_ctf_script(&script, source.indexed?.palette).ok()?;
+    let pixels = fire.advance(0);
+    let mut id = 0;
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 { return None; }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA as c_int, 128, 128, 0,
+            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+    }
+    Some((id, fire, 0))
+}
+
 fn upload_purple_floor(data_dir: &Path) -> Option<(u32, crate::renderer::fire::PurpleFloorFire)> {
     let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
         (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
@@ -2634,6 +2667,8 @@ where
     let mut lava_animations = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut purple_fire = None;
     let mut purple_attempted = false;
+    let mut blue_fire = None;
+    let mut blue_attempted = false;
     let mut lava_procedure = None;
     let mut lava_attempted = false;
     let mut sky = None;
@@ -2663,13 +2698,17 @@ where
             let name = std::str::from_utf8(&info.name).ok()?;
             Some(purple_floor_script(index.get(name)?))
         }).unwrap_or(false);
+        let is_blue = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            Some(blue_ctf_script(index.get(name)?))
+        }).unwrap_or(false);
         let lava = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             lava_wall_preview(index.get(name)?)
         });
         lava_animations.push(lava.is_some());
         tints.push(lava.as_ref().map(|(_, tint)| *tint).unwrap_or([1.0; 4]));
-        use_lightmaps.push(!is_purple && scripts.as_ref().and_then(|index| {
+        use_lightmaps.push(!is_purple && !is_blue && scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             recognized_wall_uses_lightmap(index.get(name)?)
         }).unwrap_or(true));
@@ -2696,6 +2735,14 @@ where
                     if let Some((id, _)) = &purple_fire { owned_textures.push(*id); }
                 }
                 if let Some((id, _)) = &purple_fire { return (*id, SurfaceBlend::Opaque); }
+            }
+            if is_blue {
+                if !blue_attempted {
+                    blue_attempted = true;
+                    blue_fire = data_dir.and_then(upload_blue_ctf);
+                    if let Some((id, _, _)) = &blue_fire { owned_textures.push(*id); }
+                }
+                if let Some((id, _, _)) = &blue_fire { return (*id, SurfaceBlend::Opaque); }
             }
             let key = tex_name.to_ascii_lowercase();
             let tex_id = if let Some(&cached) = texture_cache.get(&key) {
@@ -3071,6 +3118,7 @@ where
         sky,
         owned_textures,
         purple_fire: purple_fire.map(std::cell::RefCell::new),
+        blue_fire: blue_fire.map(std::cell::RefCell::new),
         lava: lava_procedure.map(std::cell::RefCell::new),
         collision,
         patch_collision,
@@ -4159,6 +4207,20 @@ impl LoadedMap {
                     glBindTexture(GL_TEXTURE_2D, *id);
                     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
                         GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                }
+            }
+            if let Some(fire) = &self.blue_fire {
+                let mut fire = fire.borrow_mut();
+                let (id, procedure, last_frame) = &mut *fire;
+                if time_sec.is_finite() && time_sec >= 0.0 {
+                    let frame = (time_sec as f64 * 25.0).floor() as u32;
+                    if frame > *last_frame {
+                        let pixels = procedure.advance(frame);
+                        glBindTexture(GL_TEXTURE_2D, *id);
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                        *last_frame = frame;
+                    }
                 }
             }
             glClearColor(0.05, 0.07, 0.10, 1.0);
@@ -6249,6 +6311,25 @@ mod tests {
         }).any(|max_v| max_v > 16.0));
         let texture = crate::renderer::formats::resource::load_named_texture_source(
             &data.join("Textures"), b"test/purplegradient05", 64 * 1024 * 1024, 4 * 1024 * 1024).unwrap();
+        assert!(texture.indexed.is_some());
+    }
+
+    #[test]
+    fn enter_blue_ctf_panels_use_recognized_procedure() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let tokens = scripts.get("FireCtfBlueN01").unwrap();
+        assert!(blue_ctf_script(tokens));
+        assert!(classify_material(b"FireCtfBlueN01", 0, Some(&scripts)).is_some());
+        let mut changed = tokens.to_vec();
+        changed.push("unknown".into());
+        assert!(!blue_ctf_script(&changed));
+        let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(
+            &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
+        assert!(geometry.texture_info.iter().any(|info| info.name.eq_ignore_ascii_case(b"FireCtfBlueN01")));
+        let texture = crate::renderer::formats::resource::load_named_texture_source(
+            &data.join("Textures"), b"test/bluegradient1", 64 * 1024 * 1024, 4 * 1024 * 1024).unwrap();
         assert!(texture.indexed.is_some());
     }
 
