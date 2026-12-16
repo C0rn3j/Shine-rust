@@ -1,45 +1,34 @@
 # Effector & Procedural Texture Handoff
 
-## Completed & Committed (`main` @ `25b45cb`)
+## Completed & Committed (`main`)
 
-1. **`Water::Pattern01` (`LightingN11` pipe glow in `Enter`)** — commit `2824036`
-   - Added `src/renderer/water.rs` (`WaterProcedure`, `CWaterProcedure` 2D wave simulation + horizontal warp of `T50/WYell01`).
+1. **`Water::Pattern01` (`LightingN11`, `LightingN12`, `LightingN13`, `LightingN16`)**
+   - `src/renderer/water.rs` (`WaterProcedure`) + `src/renderer/formats/resource.rs` (`lighting_n11_script` generalized for `Wave`/`Squeeze` deform, `RgbGen 'Fixed'` tint, and `Layer '1'` overlay).
    - Wired into `LoadedMap::water_procedures` and per-frame `glTexSubImage2D` updates in `src/frontend/map_view.rs`.
 
-2. **Full `tesla0`..`tesla7` effector family** — commits `1589c7b`, `8a6e73f`
-   - Unified `tesla0`..`tesla7` in `src/frontend/map_view.rs` (`tesla_script_spec`, `TeslaSurfaceLayers`):
-     - `tesla0`, `tesla2`: environment-mapped `$lightmap` (`GL_DST_COLOR, GL_ZERO`) + 2 animated electric layers (`electric3`/`electric1` or `electric6`/`electric4`).
-     - `tesla1`, `tesla3`: `NoLightmap` + 2 animated electric layers (`tesla3` adds `sfx/grid1` with `GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA`).
-     - `tesla4`, `tesla5`, `tesla6`, `tesla7`: `NoLightmap`, opaque base layer (`t04/wall05c0`, `T09/LITE03V8`, or `T03/ceil02m1`, drawn with blending disabled and `glDepthMask(1)`) + 2 animated electric layers (`tesla4`/`tesla5` add `sfx/grid1`).
-   - Updated `tesla_uv` rotation sign to `-time * PI` to match `RotateVertexTexcoords` (`0x200440f0` `FCHS`).
+2. **Procedural Water & Bump Water (`Water::*` & `WaterPhong::*_bump`)**
+   - Added `HorizontalLine`, `RainDrops`, and `Whirly` drop types (`ApplyWaterDropsToSimulationBuffers` `0x20003f70`) to `WaterProcedure` in `src/renderer/water.rs`.
+   - `upload_water_procedure` now loads from `special_procedures.ses`, `liquid_procedures.ses`, and `liquid_procedures_bump.ses`; `water_proc_spec` wires `Water::Pacific01`, `Water::Pacific02`, `Water::LightRain01`, `Water::HeavyRain01`, `Water::ProForPool01`, `Water::Swamp01`, `Water::Noisy01`, `Water::Noisy02`, and `WaterPhong::*_bump`.
 
-3. **Sky Lightning & Procedural Sparks Lightning** — commits `3aea282`, `25b45cb`
+3. **Full `tesla0`..`tesla7` effector family & `LightingN22`**
+   - Unified `tesla0`..`tesla7` in `src/frontend/map_view.rs` (`tesla_script_spec`, `TeslaSurfaceLayers`) with `-time * PI` rotation sign matching `RotateVertexTexcoords` (`0x200440f0`).
+   - Generalized `lighting_n10_layers` in `src/renderer/formats/resource.rs` to parse `Turbulence`, enabling `LightingN22`.
+
+4. **Sky Lightning & Procedural Sparks (`HellFire`, `CTF`, `MonitorNoise`)**
    - **Ghidra (`/RendOGL.dll` & `/ShineEng.dll`)**:
-     - Created `/ghidra-mcp/OGLSkyLightning` (108 bytes, packed) in both `/RendOGL.dll` and `/ShineEng.dll`; applied at `0x2049dc0c` (`g_OGLSkyLightning`).
-     - Named/typed `g_flSky_lightning_dir` (`0x204ff3d8`, `float[3]`) and `g_flSky_lightning_distance` (`0x204ff3e4`, `float`); renamed `FUN_2004c380` → `GetRendererSkyParameterPtr`.
-     - Typed `OGLSparksProcedure *this` (`__thiscall`) on `DrawRandomizedSparkLine` (`0x20007fb0`), `UpdateSparkRecordsAndPixels` (`0x20008290`), and `SparksProcedureUpdateFrame` (`0x2000ae30`), and documented `LineLightning` (`0x17`), `RampLightning` (`0x18`), `SphereLightning` (`0x19`), and `ClientUpdateScheduledThunderSounds` (`0x10008860`).
+     - Created `/ghidra-mcp/OGLSkyLightning` (108 bytes, packed) in both `/RendOGL.dll` and `/ShineEng.dll`; applied at `0x2049dc0c`.
+     - Named/typed `g_flSky_lightning_dir` (`0x204ff3d8`) and `g_flSky_lightning_distance` (`0x204ff3e4`); renamed `FUN_2004c380` → `GetRendererSkyParameterPtr`.
+     - Typed `OGLSparksProcedure *this` (`__thiscall`) on `DrawRandomizedSparkLine` (`0x20007fb0`), `UpdateSparkRecordsAndPixels` (`0x20008290`), and `SparksProcedureUpdateFrame` (`0x2000ae30`).
    - **`ShineNative` (`src/renderer/fire.rs`, `src/frontend/map_view.rs`)**:
      - Extended `GenericSparkFire` for arbitrary power-of-two `USize`/`VSize` (`128x128`, `256x256`), `FrameRate`, `Heat`, `LimitSparks`, `LineLightning`, and `RampLightning` alongside `SphereLightning`, `Sparkle`, and `Sprinkler`.
-     - Wired `Sparks::HellFire10` (`Hell10`), `Sparks::HellLightning01` (`HellBlue01` / `HellRed01` with script `Map = ...` palette lookup), and `Sparks::LightningBlue256_01..02`.
+     - Wired `Sparks::MonitorNoise` (`MonitorN01`), `Sparks::HellFire04`, `Sparks::HellFire10`, `Sparks::HellFire11`, `Sparks::HellFire12`, `Sparks::HellFire13`, `Sparks::HellLightning01` (`HellBlue01` / `HellRed01`), and `Sparks::LightningBlue256_01..02`.
+     - Added `FireCtfRedN01` (`red_ctf_script` / `red_fire`) alongside `FireCtfBlueN01` (`DeskFire`).
      - Added `sky_lightning_script`, `sky_lightning_bolt_layer`, and `SkyLightningRuntime` for `Sky.ses` (`InfRedGalLi`, `NightBlueLi`, `StormBlueLi` → `Li01`..`Li04`), brightening clouds by `1.5x` and drawing the additive bolt quad during flashes (thunder audio scheduling not yet wired).
-
-4. **Ghidra Batch Helpers & Progress CSVs** — commits `6552756`, `3aea282`
-   - Saved `ApplyRgbGenWaveformToBatchColors` (`0x200431e0`), `ApplyAlphaGenWaveformToBatchColors` (`0x20043280`), `ApplyVertexWaveDeformPosition` (`0x20043800`), `DeformVerticesFromCenter` (`0x20043a70`), and lightning structs/functions.
-   - Refreshed `progress/*.csv` via `bash shine-rust/scripts/update_progress.sh` (zero `-BAD-` / deleted struct references).
 
 ## Remaining Similar Effects Not Yet Implemented in `ShineNative`
 
-All underlying Ghidra structs (`OGLEffector`, `OGLEffectorLayer`, `OGLTextureLayer`, `OGLVertexWaveDeform`, `OGLWaterProcedure`, `OGLWaterPhongProcedure`, `OGLSparksProcedure`, `OGLGlassProcedure`, `OGLSkyLightning`) are documented in `/RendOGL.dll`:
-
-1. **`Lighting.ses` (`NMG/HTT/Data/Effectors/Vicont/Lighting.ses`)**
-   - `LightingN12`, `LightingN13`, `LightingN16`, `LightingN17`, `LightingN22`: `Water::Pattern01` on `T50/WYell01` with `RgbGen 'Fixed'` and a `Layer '1'` overlay (`LightingN13` also uses `DeformVertexes 'Squeeze'`).
-   - `LightingN14`, `LightingN15`: `T98/LASR04G4` (`Blend 'ONE ONE'`, `tcMod Rotate(1000 / -1000)`, `Scale(0.5, 0.5)`).
-   - `FireCtfBlueN01`, `FireCtfRedN01`, `MonitorN01`: `Sparks::ctf_base` (`test/bluegradient1`, `test/redgradient1`) and `Sparks::MonitorNoise` (`test/graygradient`).
-
-2. **Procedural Water, Bump Water, and Remaining Sparks/HellFire**
-   - `Water::Pacific01`, `Water::Pacific02`, `Water::LightRain01`, `Water::HeavyRain01`, `Water::ProForPool01`, `Water::Swamp01`, `Water::Noisy01`, `Water::Noisy02` (`liquids_basic.ses`, `lava&acid.ses`).
-   - `WaterPhong::*_bump` (`liquids_bump.ses`).
-   - `Sparks::HellFire01..09`, `Sparks::HellFire12..13`, `Sparks::HellRising01`, `Sparks::HellSlime01` (`hellfire.ses`, `spark_procedures.ses`).
+- `LightingN14`, `LightingN15`: single-layer additive `T98/LASR04G4` with `tcMod Rotate(1000 / -1000)` and `Scale(0.5, 0.5)` (currently renders via static additive fallback).
+- Remaining `Sparks` particle types in `spark_procedures.ses`: `Gametes` (`HellFire01`), `Wheel` (`HellFire02`), `OzHasSpoken` (`HellFire03`), `Cone` (`HellFire06`), `Cylinder` (`HellFire07`, `HellFire08`), `RandomCloud` (`HellFire09`), `CustomCloud` (`HellRising01`, `HellSlime01`).
 
 ## Verification Commands (from `shine-rust/`)
 
@@ -49,4 +38,4 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib
 python3 scripts/test-progress-report.py
 ```
 
-Last verified on `main`: `508 passed; 0 failed` (`cargo test --lib`), `13` tests `OK` (`test-progress-report.py`).
+Last verified on `main`: `509 passed; 0 failed` (`cargo test --lib`), `13` tests `OK` (`test-progress-report.py`).

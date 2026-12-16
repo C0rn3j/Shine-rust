@@ -2453,6 +2453,7 @@ pub struct LoadedMap {
     owned_textures: Vec<u32>,
     purple_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::PurpleFloorFire)>>,
     blue_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::DeskFire, u32)>>,
+    red_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::DeskFire, u32)>>,
     spark_procedures: std::cell::RefCell<Vec<(u32, crate::renderer::fire::GenericSparkFire)>>,
     water_procedures: std::cell::RefCell<Vec<(u32, crate::renderer::water::WaterProcedure)>>,
     lava: Option<std::cell::RefCell<(u32, crate::renderer::lava::LavaPreview)>>,
@@ -3258,13 +3259,20 @@ fn blue_ctf_script(tokens: &[String]) -> bool {
         "test/bluegradient1", "procedure", "=", "ctf_base", ")"])
 }
 
-fn upload_blue_ctf(data_dir: &Path) -> Option<(u32, crate::renderer::fire::DeskFire, u32)> {
+fn red_ctf_script(tokens: &[String]) -> bool {
+    let words: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    matches!(words.as_slice(), ["shinemap", "(", "nolightmap", ")", "params", "(",
+        "cull", "=", "twosided", ")", "layer", "0", "(", "map", "=",
+        "test/redgradient1", "procedure", "=", "ctf_base", ")"])
+}
+
+fn upload_ctf_fire(data_dir: &Path, palette_name: &[u8]) -> Option<(u32, crate::renderer::fire::DeskFire, u32)> {
     let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
         (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
             .then(|| entry.path())
     })?;
     let source = crate::renderer::formats::resource::load_named_texture_source(
-        &textures, b"test/bluegradient1", 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
+        &textures, palette_name, 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
     let script = std::fs::read(find_relative_file_ci(data_dir, &["Effectors", "basic", "spark_procedures.ses"])?).ok()?;
     let mut fire = crate::renderer::fire::DeskFire::from_ctf_script(&script, source.indexed?.palette).ok()?;
     let pixels = fire.advance(0);
@@ -3353,10 +3361,22 @@ fn upload_water_procedure(
     })?;
     let source = crate::renderer::formats::resource::load_named_texture_source(
         &textures, tex_name, 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
-    let path = find_relative_file_ci(data_dir, &["Effectors", "basic", "special_procedures.ses"])?;
-    let script = std::fs::read(path).ok()?;
-    let mut water = crate::renderer::water::WaterProcedure::from_named_script(
-        &script, proc_name, source.width, source.height, &source.pixels)?;
+    let mut water = None;
+    for script_name in ["special_procedures.ses", "liquid_procedures.ses", "liquid_procedures_bump.ses"] {
+        let Some(path) = find_relative_file_ci(data_dir, &["Effectors", "basic", script_name]) else {
+            continue;
+        };
+        let Ok(script) = std::fs::read(path) else {
+            continue;
+        };
+        if let Some(inst) = crate::renderer::water::WaterProcedure::from_named_script(
+            &script, proc_name, source.width, source.height, &source.pixels,
+        ) {
+            water = Some(inst);
+            break;
+        }
+    }
+    let mut water = water?;
     let w = water.width() as c_int;
     let h = water.height() as c_int;
     let pixels = water.advance(0.0)?;
@@ -3384,8 +3404,10 @@ fn generic_spark_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'static str)>
         if w[0] == "procedure" && w[1] == "=" {
             let (default_tex, proc_name): (&[u8], &'static str) = match w[2].as_str() {
                 "monitornoise" => (b"test/graygradient", "sparks::monitornoise"),
+                "hellfire04" => (b"test/firegradient04", "sparks::hellfire04"),
                 "hellfire10" => (b"test/firegradient10", "sparks::hellfire10"),
                 "hellfire11" => (b"test/firegradient11", "sparks::hellfire11"),
+                "hellfire12" => (b"test/firegradient12", "sparks::hellfire12"),
                 "hellfire13" => (b"test/firegradient13", "sparks::hellfire13"),
                 "helllightning01" => (b"test/hellbluegradient01", "sparks::helllightning01"),
                 "lightningblue256_01" => (b"test/hellbluegradient01", "sparks::lightningblue256_01"),
@@ -3393,6 +3415,37 @@ fn generic_spark_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'static str)>
                 _ => return None,
             };
             return Some((map_tex.unwrap_or_else(|| default_tex.to_vec()), proc_name));
+        }
+    }
+    None
+}
+
+fn water_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'static str)> {
+    let map_tex = tokens
+        .windows(3)
+        .find(|w| w[0] == "map" && w[1] == "=")
+        .and_then(|w| normalize_archive_texture_name(w[2].as_bytes()))?;
+    for w in tokens.windows(3) {
+        if w[0] == "procedure" && w[1] == "=" {
+            let proc_name: &'static str = match w[2].as_str() {
+                "pacific01" => "water::pacific01",
+                "pacific02" => "water::pacific02",
+                "lightrain01" => "water::lightrain01",
+                "heavyrain01" => "water::heavyrain01",
+                "proforpool01" => "water::proforpool01",
+                "swamp01" => "water::swamp01",
+                "noisy01" => "water::noisy01",
+                "noisy02" => "water::noisy02",
+                "pacific01_bump" => "waterphong::pacific01_bump",
+                "pacific02_bump" => "waterphong::pacific02_bump",
+                "lightrain01_bump" => "waterphong::lightrain01_bump",
+                "heavyrain01_bump" => "waterphong::heavyrain01_bump",
+                "swamp01_bump" => "waterphong::swamp01_bump",
+                "noisy01_bump" => "waterphong::noisy01_bump",
+                "noisy02_bump" => "waterphong::noisy02_bump",
+                _ => return None,
+            };
+            return Some((map_tex, proc_name));
         }
     }
     None
@@ -4023,6 +4076,8 @@ where
     let mut purple_attempted = false;
     let mut blue_fire = None;
     let mut blue_attempted = false;
+    let mut red_fire = None;
+    let mut red_attempted = false;
     let mut spark_procedures: Vec<(u32, crate::renderer::fire::GenericSparkFire)> = Vec::new();
     let mut spark_proc_cache: HashMap<(Vec<u8>, &'static str), u32> = HashMap::new();
     let mut water_procedures: Vec<(u32, crate::renderer::water::WaterProcedure)> = Vec::new();
@@ -4107,6 +4162,10 @@ where
             let name = std::str::from_utf8(&info.name).ok()?;
             Some(blue_ctf_script(index.get(name)?))
         }).unwrap_or(false);
+        let is_red = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            Some(red_ctf_script(index.get(name)?))
+        }).unwrap_or(false);
         let lava = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             lava_wall_preview(index.get(name)?)
@@ -4114,6 +4173,10 @@ where
         let spark_proc = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             generic_spark_proc_spec(index.get(name)?)
+        });
+        let water_proc = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            water_proc_spec(index.get(name)?)
         });
         let n11 = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
@@ -4130,7 +4193,7 @@ where
                 .or_else(|| lava.as_ref().map(|(_, tint)| *tint))
                 .unwrap_or([1.0; 4]),
         );
-        use_lightmaps.push(!is_purple && !is_blue && spark_proc.is_none() && scripts.as_ref().and_then(|index| {
+        use_lightmaps.push(!is_purple && !is_blue && !is_red && spark_proc.is_none() && scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             recognized_wall_uses_lightmap(index.get(name)?)
         }).unwrap_or(true));
@@ -4163,10 +4226,18 @@ where
             if is_blue {
                 if !blue_attempted {
                     blue_attempted = true;
-                    blue_fire = data_dir.and_then(upload_blue_ctf);
+                    blue_fire = data_dir.and_then(|d| upload_ctf_fire(d, b"test/bluegradient1"));
                     if let Some((id, _, _)) = &blue_fire { owned_textures.push(*id); }
                 }
                 if let Some((id, _, _)) = &blue_fire { return (*id, SurfaceBlend::Opaque); }
+            }
+            if is_red {
+                if !red_attempted {
+                    red_attempted = true;
+                    red_fire = data_dir.and_then(|d| upload_ctf_fire(d, b"test/redgradient1"));
+                    if let Some((id, _, _)) = &red_fire { owned_textures.push(*id); }
+                }
+                if let Some((id, _, _)) = &red_fire { return (*id, SurfaceBlend::Opaque); }
             }
             if let Some((spark_tex, proc_name)) = spark_proc {
                 let cache_key = (spark_tex.clone(), proc_name);
@@ -4181,6 +4252,21 @@ where
                     } else { 0 };
                     spark_proc_cache.insert(cache_key, id);
                     if id != 0 { return (id, SurfaceBlend::Opaque); }
+                }
+            }
+            if let Some((water_tex, proc_name)) = water_proc {
+                let proc_key = (water_tex.to_ascii_lowercase(), proc_name);
+                if let Some(&cached_id) = water_proc_cache.get(&proc_key) {
+                    if cached_id != 0 { return (cached_id, blend); }
+                } else {
+                    let uploaded = data_dir.and_then(|d| upload_water_procedure(d, &water_tex, proc_name));
+                    let id = if let Some((id, water)) = uploaded {
+                        owned_textures.push(id);
+                        water_procedures.push((id, water));
+                        id
+                    } else { 0 };
+                    water_proc_cache.insert(proc_key, id);
+                    if id != 0 { return (id, blend); }
                 }
             }
             if n11.is_some() {
@@ -4673,6 +4759,7 @@ where
         owned_textures,
         purple_fire: purple_fire.map(std::cell::RefCell::new),
         blue_fire: blue_fire.map(std::cell::RefCell::new),
+        red_fire: red_fire.map(std::cell::RefCell::new),
         spark_procedures: std::cell::RefCell::new(spark_procedures),
         water_procedures: std::cell::RefCell::new(water_procedures),
         lava: lava_procedure.map(std::cell::RefCell::new),
@@ -5902,8 +5989,8 @@ impl LoadedMap {
                             GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
                     }
                 }
-            if let Some(fire) = &self.blue_fire {
-                let mut fire = fire.borrow_mut();
+            for fire_cell in [&self.blue_fire, &self.red_fire].into_iter().flatten() {
+                let mut fire = fire_cell.borrow_mut();
                 let (id, procedure, last_frame) = &mut *fire;
                 if time_sec.is_finite() && time_sec >= 0.0 {
                     let frame = (time_sec as f64 * 25.0).floor() as u32;
@@ -8138,6 +8225,14 @@ mod tests {
         assert_eq!(wave.amp, 2.0);
         assert_eq!(overlay.name, b"t98/lasr02g5");
         assert_eq!(overlay.scale, [-1.0, -1.0]);
+
+        for n in ["LightingN12", "LightingN13", "LightingN16"] {
+            assert!(lighting_n11_script(scripts.get(n).unwrap()).is_some(), "{n}");
+        }
+        let n22 = lighting_n10_layers(scripts.get("LightingN22").unwrap()).unwrap();
+        assert_eq!(n22.len(), 1);
+        assert!(n22[0].turbulence);
+        assert!(red_ctf_script(scripts.get("FireCtfRedN01").unwrap()));
     }
 
     #[test]
@@ -8165,6 +8260,7 @@ mod tests {
             owned_textures: Vec::new(),
             purple_fire: None,
             blue_fire: None,
+            red_fire: None,
             spark_procedures: std::cell::RefCell::new(Vec::new()),
             water_procedures: std::cell::RefCell::new(Vec::new()),
             lava: None,

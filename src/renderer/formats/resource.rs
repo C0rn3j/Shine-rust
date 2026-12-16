@@ -331,10 +331,11 @@ pub fn surface_detail_texture(tokens: Option<&[String]>) -> Option<Vec<u8>> {
 /// `LightingN10`.
 pub fn lighting_n10_layers(tokens: &[String]) -> Option<Vec<AdditiveEnvLayer>> {
     let all: Vec<&str> = tokens.iter().map(String::as_str).collect();
-    if all.get(..8) != Some(&["shinemap", "(", "nolightmap", ")", "params", "(", "sort", "="]) {
+    let layer_start = all.iter().position(|&t| t == "layer")?;
+    let header = &all[..layer_start];
+    if !header.contains(&"nolightmap") || !header.windows(2).any(|w| w == ["sort", "="]) {
         return None;
     }
-    let layer_start = all.iter().position(|&t| t == "layer")?;
     let mut i = layer_start;
     let mut layers = Vec::new();
     while i < all.len() {
@@ -361,6 +362,7 @@ pub fn lighting_n10_layers(tokens: &[String]) -> Option<Vec<AdditiveEnvLayer>> {
         let mut env = false;
         let mut alpha = 1.0f32;
         let mut rotate = 0.0f32;
+        let mut turbulence = false;
         let mut j = 0usize;
         while j < body.len() {
             match body[j] {
@@ -386,6 +388,10 @@ pub fn lighting_n10_layers(tokens: &[String]) -> Option<Vec<AdditiveEnvLayer>> {
                     rotate = body.get(j + 2)?.parse().ok()?;
                     j += 3;
                 }
+                "turbulence" => {
+                    turbulence = true;
+                    j += 1;
+                }
                 _ => j += 1,
             }
         }
@@ -397,40 +403,88 @@ pub fn lighting_n10_layers(tokens: &[String]) -> Option<Vec<AdditiveEnvLayer>> {
             alpha: alpha.clamp(0.0, 1.0),
             scale: [1.0, 1.0],
             rotate_deg_per_sec: rotate,
-            turbulence: false,
+            turbulence,
         });
     }
     (!layers.is_empty()).then_some(layers)
 }
 
-/// Recognize `LightingN11`: wave-deformed `T50/WYell01` with fixed yellow-green
-/// tint and an additive inverted turbulent environment overlay.
+/// Recognize `LightingN11`, `LightingN12`, `LightingN13`, `LightingN16`:
+/// `Water::Pattern01` base (with optional `DeformVertexes` wave/squeeze and
+/// `RgbGen 'Fixed'` tint) plus a `Layer '1'` overlay.
 pub fn lighting_n11_script(tokens: &[String]) -> Option<(Vec<u8>, [f32; 4], WaveDeformSpec, AdditiveEnvLayer)> {
     let all: Vec<&str> = tokens.iter().map(String::as_str).collect();
-    let has_wave = all.windows(2).any(|w| w == ["deformvertexes", "wave"]);
-    let has_pattern = all.windows(3).any(|w| w == ["procedure", "=", "pattern01"]);
-    if !has_wave || !has_pattern {
-        return None;
-    }
     let layer1 = all.windows(2).position(|w| w == ["layer", "1"])?;
     let base_tokens = &all[..layer1];
     let overlay_tokens = &all[layer1..];
-    if !base_tokens.windows(3).any(|w| w == ["map", "=", "t50/wyell01"]) {
+    if !base_tokens.windows(3).any(|w| w == ["procedure", "=", "pattern01"]) {
         return None;
     }
-    if !overlay_tokens.windows(3).any(|w| w == ["map", "=", "t98/lasr02g5"]) {
-        return None;
-    }
+    let base_map = base_tokens
+        .windows(3)
+        .find(|w| w[0] == "map" && w[1] == "=")?[2];
+    let base_tex = normalize_archive_texture_name(base_map.as_bytes())?;
+    let tint = base_tokens
+        .windows(8)
+        .find(|w| w[0] == "rgbgen" && w[1] == "fixed" && w[2] == "(" && w[7] == ")")
+        .and_then(|w| {
+            Some([
+                w[3].parse::<f32>().ok()?,
+                w[4].parse::<f32>().ok()?,
+                w[5].parse::<f32>().ok()?,
+                w[6].parse::<f32>().ok()?,
+            ])
+        })
+        .unwrap_or([1.0; 4]);
+    let has_deform = base_tokens
+        .windows(2)
+        .any(|w| w == ["deformvertexes", "wave"] || w == ["deformvertexes", "squeeze"]);
+    let wave = if has_deform {
+        let div = base_tokens.windows(3).find(|w| w[0] == "div" && w[1] == "=")
+            .and_then(|w| w[2].parse::<f32>().ok()).unwrap_or(150.0);
+        let level = base_tokens.windows(3).find(|w| w[0] == "level" && w[1] == "=")
+            .and_then(|w| w[2].parse::<f32>().ok()).unwrap_or(0.0);
+        let amp = base_tokens.windows(3).find(|w| w[0] == "amp" && w[1] == "=")
+            .and_then(|w| w[2].parse::<f32>().ok()).unwrap_or(2.0);
+        let phase = base_tokens.windows(3).find(|w| w[0] == "phase" && w[1] == "=")
+            .and_then(|w| w[2].parse::<f32>().ok()).unwrap_or(0.0);
+        let freq = base_tokens.windows(3).find(|w| w[0] == "freq" && w[1] == "=")
+            .and_then(|w| w[2].parse::<f32>().ok()).unwrap_or(0.5);
+        WaveDeformSpec { div, level, amp, phase, freq }
+    } else {
+        WaveDeformSpec { div: 150.0, level: 0.0, amp: 0.0, phase: 0.0, freq: 0.5 }
+    };
+    let overlay_map = overlay_tokens
+        .windows(3)
+        .find(|w| w[0] == "map" && w[1] == "=")?[2];
+    let overlay_tex = normalize_archive_texture_name(overlay_map.as_bytes())?;
+    let alpha = overlay_tokens
+        .windows(5)
+        .find(|w| w[0] == "alphagen" && w[1] == "fixed" && w[2] == "(" && w[4] == ")")
+        .and_then(|w| w[3].parse::<f32>().ok())
+        .unwrap_or(1.0)
+        .clamp(0.0, 1.0);
+    let uscale = overlay_tokens
+        .windows(3)
+        .find(|w| w[0] == "uscale" && w[1] == "=")
+        .and_then(|w| w[2].parse::<f32>().ok())
+        .unwrap_or(1.0);
+    let vscale = overlay_tokens
+        .windows(3)
+        .find(|w| w[0] == "vscale" && w[1] == "=")
+        .and_then(|w| w[2].parse::<f32>().ok())
+        .unwrap_or(1.0);
+    let turbulence = overlay_tokens.contains(&"turbulence");
     Some((
-        b"t50/wyell01".to_vec(),
-        [0.8, 0.9, 0.1, 1.0],
-        WaveDeformSpec { div: 150.0, level: 0.0, amp: 2.0, phase: 0.0, freq: 0.5 },
+        base_tex,
+        tint,
+        wave,
         AdditiveEnvLayer {
-            name: b"t98/lasr02g5".to_vec(),
-            alpha: 0.2,
-            scale: [-1.0, -1.0],
+            name: overlay_tex,
+            alpha,
+            scale: [uscale, vscale],
             rotate_deg_per_sec: 0.0,
-            turbulence: true,
+            turbulence,
         },
     ))
 }

@@ -10,6 +10,9 @@ pub enum WaterDropKind {
     ShallowSpot,
     HalfAmpl,
     RandomMover,
+    HorizontalLine,
+    RainDrops,
+    Whirly,
 }
 
 #[derive(Clone, Debug)]
@@ -21,6 +24,8 @@ struct WaterDrop {
     phase: u16,
     phase_step: u16,
     speed: i32,
+    size_x: i32,
+    size_y: i32,
 }
 
 struct WaterRandom {
@@ -161,6 +166,9 @@ impl WaterProcedure {
                         "shallowspot" => Some(WaterDropKind::ShallowSpot),
                         "halfampl" => Some(WaterDropKind::HalfAmpl),
                         "randommover" => Some(WaterDropKind::RandomMover),
+                        "horizontalline" => Some(WaterDropKind::HorizontalLine),
+                        "raindrops" => Some(WaterDropKind::RainDrops),
+                        "whirly" => Some(WaterDropKind::Whirly),
                         _ => None,
                     };
                     if let Some(kind) = kind {
@@ -170,6 +178,8 @@ impl WaterProcedure {
                         let mut phase = 0u16;
                         let mut phase_step = 256u16;
                         let mut speed = 1i32;
+                        let mut size_x = 128i32;
+                        let mut size_y = 128i32;
                         let mut j = 0;
                         while j < d_body.len() {
                             if d_body.get(j + 1).map(String::as_str) == Some("=") {
@@ -201,6 +211,22 @@ impl WaterProcedure {
                                             phase_step = ((v * 256.0) as i32) as u16;
                                         }
                                     }
+                                    "size" => {
+                                        if let Ok(v) = val.parse::<i32>() {
+                                            size_x = v;
+                                            size_y = v;
+                                        }
+                                    }
+                                    "sizex" => {
+                                        if let Ok(v) = val.parse::<i32>() {
+                                            size_x = v;
+                                        }
+                                    }
+                                    "sizey" => {
+                                        if let Ok(v) = val.parse::<i32>() {
+                                            size_y = v;
+                                        }
+                                    }
                                     _ => {}
                                 }
                                 j += 3;
@@ -216,6 +242,8 @@ impl WaterProcedure {
                             phase,
                             phase_step,
                             speed,
+                            size_x,
+                            size_y,
                         });
                     }
                     i = d_end + 1;
@@ -298,6 +326,39 @@ impl WaterProcedure {
                 WaterDropKind::FixedDepth => {
                     let val = i32::from(drop.depth as u8) - 128;
                     let idx = (drop.y as usize & mask_y) * sw + (drop.x as usize & mask_x);
+                    curr[idx] = val;
+                    prev[idx] = val;
+                }
+                WaterDropKind::HorizontalLine => {
+                    let val = i32::from(drop.depth as u8) - 128;
+                    let count = ((drop.size_x.max(0) >> 1) + 1) as usize;
+                    let py = (drop.y as usize & mask_y) * sw;
+                    for step in 0..count {
+                        let px = (drop.x as usize + step) & mask_x;
+                        curr[py + px] = val;
+                        prev[py + px] = val;
+                    }
+                }
+                WaterDropKind::RainDrops => {
+                    if (self.rng.next_u32() & 0xf) == 0 {
+                        let val = i32::from(drop.depth as u8) - 128;
+                        let ry = ((drop.size_y.max(0) * (self.rng.next_u32() & 0xff) as i32) >> 9)
+                            + drop.y;
+                        let rx = ((drop.size_x.max(0) * (self.rng.next_u32() & 0xff) as i32) >> 9)
+                            + drop.x;
+                        let idx = (ry as usize & mask_y) * sw + (rx as usize & mask_x);
+                        curr[idx] = val;
+                        prev[idx] = -val;
+                    }
+                }
+                WaterDropKind::Whirly => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    let angle = f32::from(drop.phase >> 8) * (std::f32::consts::TAU / 256.0);
+                    let ox = (angle.cos() * (drop.size_x as f32 * 0.25)).round() as i32;
+                    let oy = (angle.sin() * (drop.size_y as f32 * 0.25)).round() as i32;
+                    let val = i32::from(drop.depth as u8) - 128;
+                    let idx = ((drop.y - oy) as usize & mask_y) * sw
+                        + ((drop.x - ox) as usize & mask_x);
                     curr[idx] = val;
                     prev[idx] = val;
                 }
@@ -423,5 +484,52 @@ mod tests {
         assert!(proc_inst.advance(0.001).is_none());
         let f1 = proc_inst.advance(0.1).unwrap().to_vec();
         assert_ne!(f0, f1);
+    }
+
+    #[test]
+    fn shipped_liquid_and_bump_procedures_parse_and_advance() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+            return;
+        };
+        let dir = std::path::Path::new(&dir);
+        let pixels = vec![[128u8, 128, 128, 255]; 128 * 128];
+        let special = std::fs::read(dir.join("Effectors/basic/special_procedures.ses")).unwrap();
+        let liquid = std::fs::read(dir.join("Effectors/basic/liquid_procedures.ses")).unwrap();
+        let bump = std::fs::read(dir.join("Effectors/basic/liquid_procedures_bump.ses")).unwrap();
+
+        for (script, names) in [
+            (&special, &["water::proforpool01"][..]),
+            (
+                &liquid,
+                &[
+                    "water::pacific01",
+                    "water::pacific02",
+                    "water::lightrain01",
+                    "water::heavyrain01",
+                    "water::swamp01",
+                    "water::noisy01",
+                    "water::noisy02",
+                ][..],
+            ),
+            (
+                &bump,
+                &[
+                    "waterphong::pacific01_bump",
+                    "waterphong::pacific02_bump",
+                    "waterphong::lightrain01_bump",
+                    "waterphong::heavyrain01_bump",
+                    "waterphong::swamp01_bump",
+                    "waterphong::noisy01_bump",
+                    "waterphong::noisy02_bump",
+                ][..],
+            ),
+        ] {
+            for &name in names {
+                let mut p = WaterProcedure::from_named_script(script, name, 128, 128, &pixels)
+                    .unwrap_or_else(|| panic!("failed to parse {name}"));
+                assert!(p.advance(0.0).is_some(), "{name} frame 0");
+                assert!(p.advance(0.2).is_some(), "{name} frame 0.2");
+            }
+        }
     }
 }
