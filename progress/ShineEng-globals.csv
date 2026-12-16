@@ -308,6 +308,11 @@ address,rva,name,type,size,xref_count,comment
 1016ddb8,16ddb8,g_cvar_v_Gun_X,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_Gun_X controlling viewmodel forward offset.
 1016dde0,16dde0,g_cvar_v_Gun_Y,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_Gun_Y controlling viewmodel right offset.
 1016de08,16de08,g_cvar_v_Gun_Z,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_Gun_Z controlling viewmodel up offset.
+1016de30,16de30,g_cvar_v_RunPitch,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_RunPitch controlling forward/backward camera pitch tilt.
+1016de58,16de58,g_cvar_v_RunRoll,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_RunRoll controlling strafe camera roll tilt.
+1016de80,16de80,g_cvar_v_BobPitch,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_BobPitch controlling stride camera pitch bob amplitude.
+1016dea8,16dea8,g_cvar_v_BobRoll,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_BobRoll controlling stride camera roll bob amplitude.
+1016ded0,16ded0,g_cvar_v_BobUp,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_BobUp controlling stride vertical camera bob amplitude.
 1016e3d8,16e3d8,g_afRadial_trail_ring_points,/undefined4,4,6,
 1016e9e0,16e9e0,_Str2_1016e9e0,/char *,4,2,_Str2 parameter of _stricmp\n
 1016e9e8,16e9e8,_Str2_1016e9e8,/char *,4,2,_Str2 parameter of _stricmp\n
@@ -414,6 +419,9 @@ address,rva,name,type,size,xref_count,comment
 101887e8,1887e8,g_cvar_tct_drop_of_blood,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_drop_of_blood threshold for spawning Tactical floor blood drops.
 10188888,188888,g_cvar_tct_max_organ_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_max_organ_damage capping per-limb Tactical damage accumulation.
 101888b0,1888b0,g_cvar_tct_max_organ_piersing,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_max_organ_piersing capping per-limb Tactical piercing accumulation.
+10188a28,188a28,g_cvar_tct_min_leg_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_min_leg_damage threshold before Tactical jump penalty begins.
+10188a50,188a50,g_cvar_tct_max_leg_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_max_leg_damage threshold at which Tactical jump speed reaches minimum.
+10188a78,188a78,g_cvar_tct_min_jump_speed,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_min_jump_speed minimum jump velocity at max Tactical leg damage.
 10188ad8,188ad8,g_nSuper_health_mode_magic,/int,4,3,
 10190778,190778,g_nW_sonic_shot_size,/int,4,5,w_sonic_shot_size integer value (default 100); ammo cost and minimum ammo_cells required to fire weapon_supersonic.
 101913b4,1913b4,s_LightStyleOff_0_101913b4,/char[4],4,4,"Lightstyle off string ""|0|"" broadcast by CSLightObject when toggled off or spawned with spawnflags & 1"

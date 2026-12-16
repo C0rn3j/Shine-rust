@@ -3798,6 +3798,7 @@ struct ActiveGameSession {
     tactical_bleed: [i8; 4],
     tactical_bleed_accum: f32,
     tactical_bleed_drop_timer: f32,
+    tactical_leg_damage: i16,
 }
 
 fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
@@ -3859,6 +3860,7 @@ impl ActiveGameSession {
         self.tactical_bleed = [0; 4];
         self.tactical_bleed_accum = 0.0;
         self.tactical_bleed_drop_timer = 0.0;
+        self.tactical_leg_damage = 0;
     }
 }
 
@@ -4329,6 +4331,7 @@ impl Sdl3Window {
                     tactical_bleed: [0; 4],
                     tactical_bleed_accum: 0.0,
                     tactical_bleed_drop_timer: 0.0,
+                    tactical_leg_damage: 0,
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -5333,6 +5336,13 @@ impl Sdl3Window {
                 dt,
             );
             if jump && was_on_ground && !sess.on_ground {
+                if sess.weapon_rules.tactical_mode && sess.tactical_leg_damage > 0 {
+                    sess.velocity[2] = super::map_view::tactical_jump_speed(
+                        sess.velocity[2],
+                        sess.tactical_leg_damage,
+                        &sess.weapon_rules,
+                    );
+                }
                 self.sfx.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
             }
             if !was_on_ground && sess.on_ground && pre_step_vel_z < -200.0 {
@@ -5502,6 +5512,7 @@ impl Sdl3Window {
                 sess.ctf.as_ref(),
                 &sess.weapon_rules,
             );
+            sess.projectiles.extend(bot_attacks.projectiles);
             let listener = [sess.feet_pos[0], sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
             for (source, weapon_idx) in bot_attacks.shots {
@@ -5527,6 +5538,8 @@ impl Sdl3Window {
                 if sess.weapon_rules.tactical_mode && bot_damage > absorbed {
                     let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
                     sess.tactical_bleed[0] = (f32::from(sess.tactical_bleed[0]) + (bot_damage - absorbed) as f32).min(max_bleed) as i8;
+                    let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                    sess.tactical_leg_damage = (f32::from(sess.tactical_leg_damage) + ((bot_damage - absorbed) / 3) as f32).min(max_dmg) as i16;
                 }
                 if sess.health <= 0 {
                     sess.deaths = sess.deaths.saturating_add(1);
@@ -5666,6 +5679,7 @@ impl Sdl3Window {
                             sess.tactical_bleed = [0; 4];
                             sess.tactical_bleed_accum = 0.0;
                             sess.tactical_bleed_drop_timer = 0.0;
+                            sess.tactical_leg_damage = 0;
                         }
                         let wav = if amount >= 100 {
                             "items/mega_pickup.wav"
@@ -5965,6 +5979,7 @@ impl Sdl3Window {
                             in_water: false,
                             spawn_time: now_sec,
                             next_trail_time: now_sec + 0.05,
+                            owner_bot: None,
                         });
                     } else if widx == 2 {
                         // Shotgun: `w_shotgun_nlead` pellets with `w_shotgun_hspread` / `w_shotgun_vspread`.
@@ -6177,7 +6192,8 @@ impl Sdl3Window {
             let now_sec = self.start_time.elapsed().as_secs_f32();
             let mut next_projectiles = Vec::with_capacity(sess.projectiles.len());
             let mut explosions: Vec<(usize, [f32; 3], [f32; 3])> = Vec::new();
-            for mut proj in sess.projectiles.drain(..) {
+            let drained_projectiles = std::mem::take(&mut sess.projectiles);
+            for mut proj in drained_projectiles {
                 let (step_dt, blaster_expired) = if proj.weapon_idx == 6 {
                     proj.blaster_step_time(dt)
                 } else {
@@ -6238,6 +6254,37 @@ impl Sdl3Window {
                 } else {
                     [0.0, 0.0, 1.0]
                 };
+                if proj.owner_bot.is_some()
+                    && distance > 1e-4
+                    && let Some(player_dist) = super::map_view::player_ray_distance(proj.pos, proj_dir, sess.feet_pos, bot_distance)
+                {
+                    let hit = std::array::from_fn(|i| proj.pos[i] + proj_dir[i] * player_dist);
+                    if !matches!(proj.weapon_idx, 3 | 5 | 8) {
+                        let dmg = (sess.weapon_rules.damages[proj.weapon_idx] / 3).max(6);
+                        let absorbed = sess.armor.min(dmg / 2);
+                        sess.armor -= absorbed;
+                        sess.health -= dmg - absorbed;
+                        map.trigger_screen_blood(now_sec);
+                        if sess.health <= 0 {
+                            sess.deaths = sess.deaths.saturating_add(1);
+                            let (feet, yaw) = map.select_player_respawn(team_game);
+                            sess.feet_pos = feet;
+                            sess.velocity = [0.0; 3];
+                            sess.on_ground = false;
+                            sess.health = 100;
+                            sess.armor = 0;
+                            sess.reset_death_loadout();
+                            self.cam_yaw = yaw - 90.0;
+                            self.cam_pitch = 0.0;
+                            play_player_death_and_spawn_sound(&mut self.sfx, sess);
+                            death_msg = Some("Killed by a bot. Respawned.");
+                        } else {
+                            play_player_pain_sound(&mut self.sfx, sess);
+                        }
+                    }
+                    explosions.push((proj.weapon_idx, hit, proj.color));
+                    continue;
+                }
                 let _ = map.damage_button_ray(proj.pos, proj_dir, bot_distance, direct_damage);
                 let breakable_hit = map.damage_breakable_ray(proj.pos, proj_dir, bot_distance, direct_damage);
                 if let Some((hit, robotic)) = bot_hit {

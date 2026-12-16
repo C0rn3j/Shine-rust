@@ -2465,6 +2465,9 @@ pub struct WeaponRulesOverrides {
     pub tct_medipack_power: f32,
     pub tct_medipack_piersing_factor: f32,
     pub tct_medipack_damage_factor: f32,
+    pub tct_min_leg_damage: f32,
+    pub tct_max_leg_damage: f32,
+    pub tct_min_jump_speed: f32,
 }
 
 impl Default for WeaponRulesOverrides {
@@ -2493,8 +2496,27 @@ impl Default for WeaponRulesOverrides {
             tct_medipack_power: 100.0,
             tct_medipack_piersing_factor: 0.1,
             tct_medipack_damage_factor: 0.2,
+            tct_min_leg_damage: 30.0,
+            tct_max_leg_damage: 100.0,
+            tct_min_jump_speed: 120.0,
         }
     }
+}
+
+/// Tactical jump speed throttling matching `GetEntityHealthFactorNormalized` (`0x1005c410`).
+pub fn tactical_jump_speed(normal_jump: f32, leg_damage: i16, rules: &WeaponRulesOverrides) -> f32 {
+    if !rules.tactical_mode {
+        return normal_jump;
+    }
+    let dmg = f32::from(leg_damage);
+    if dmg <= rules.tct_min_leg_damage {
+        return normal_jump;
+    }
+    if dmg > rules.tct_max_leg_damage {
+        return rules.tct_min_jump_speed;
+    }
+    let span = (rules.tct_max_leg_damage - rules.tct_min_leg_damage).max(1e-3);
+    ((rules.tct_max_leg_damage - dmg) * (normal_jump - rules.tct_min_jump_speed)) / span + rules.tct_min_jump_speed
 }
 
 /// Hit-location index (`0` = torso, `2` = legs, `3` = head) and Tactical damage multiplier
@@ -2598,6 +2620,9 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "tct_medipack_power" if fv > 0.0 => out.tct_medipack_power = fv,
                     "tct_medipack_piersing_factor" if fv > 0.0 => out.tct_medipack_piersing_factor = fv,
                     "tct_medipack_damage_factor" if fv >= 0.0 => out.tct_medipack_damage_factor = fv,
+                    "tct_min_leg_damage" if fv >= 0.0 => out.tct_min_leg_damage = fv,
+                    "tct_max_leg_damage" if fv > 0.0 => out.tct_max_leg_damage = fv,
+                    "tct_min_jump_speed" if fv >= 0.0 => out.tct_min_jump_speed = fv,
                     _ => {}
                 }
             }
@@ -2628,6 +2653,7 @@ pub struct Projectile {
     pub in_water: bool,
     pub spawn_time: f32,
     pub next_trail_time: f32,
+    pub owner_bot: Option<usize>,
 }
 
 /// Default-view HyperBlaster spawn: six units right and eight below the eye.
@@ -2670,7 +2696,7 @@ fn blaster_lifetime_limits_last_step_and_preserves_other_weapon_defaults() {
     assert_eq!(Projectile::initial_lifetime(3), 2.0);
     assert_eq!(Projectile::initial_lifetime(5), 4.0);
     let mut projectile = Projectile { weapon_idx: 6, pos: [0.0; 3], vel: [0.0; 3],
-        gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0, in_water: false, spawn_time: 0.0, next_trail_time: 0.0 };
+        gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0, in_water: false, spawn_time: 0.0, next_trail_time: 0.0, owner_bot: None };
     assert_eq!(projectile.blaster_step_time(59.5), (59.5, false));
     assert_eq!(projectile.blaster_step_time(1.0), (0.5, true));
     assert_eq!(projectile.blaster_step_time(1.0), (0.0, true));
@@ -3021,6 +3047,7 @@ pub struct BotStepResult {
     pub player_damage: Vec<(usize, i32)>,
     pub shots: Vec<([f32; 3], usize)>,
     pub spawns: Vec<[f32; 3]>,
+    pub projectiles: Vec<Projectile>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -3103,23 +3130,30 @@ impl BotActor {
 
     fn take_pickup(&mut self, kind: PickupKind) {
         match kind {
-            PickupKind::Health { amount, overheal } =>
-                self.health = (self.health + amount).min(if overheal { 200 } else { 100 }),
+            PickupKind::Health { amount, overheal } => {
+                self.health = (self.health + amount).min(if overheal { 200 } else { 100 });
+                self.hit_location_bleed = [0; 4];
+                self.bleed_drop_timer = 0.0;
+                self.bleed_accum = 0.0;
+            }
             PickupKind::Armor { amount, max_armor } =>
                 self.armor = (self.armor + amount).min(max_armor),
             PickupKind::Weapon { weapon_idx, ammo_amount } if weapon_idx < 9 => {
                 self.owned_weapons[weapon_idx] = true;
-                self.ammo[weapon_idx] = self.ammo[weapon_idx].saturating_add(ammo_amount);
+                let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
+                self.ammo[slot] = self.ammo[slot].saturating_add(ammo_amount);
             }
-            PickupKind::Ammo { weapon_idx, amount } if weapon_idx < 9 =>
-                self.ammo[weapon_idx] = self.ammo[weapon_idx].saturating_add(amount),
+            PickupKind::Ammo { weapon_idx, amount } if weapon_idx < 9 => {
+                let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
+                self.ammo[slot] = self.ammo[slot].saturating_add(amount);
+            }
             _ => {}
         }
     }
 }
 
 /// Intersect a normalized ray with a standing player's world-space bounds.
-fn player_ray_distance(start: [f32; 3], dir: [f32; 3], feet: [f32; 3], max: f32) -> Option<f32> {
+pub fn player_ray_distance(start: [f32; 3], dir: [f32; 3], feet: [f32; 3], max: f32) -> Option<f32> {
     let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
     let max_bounds = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT];
     let (mut near, mut far) = (0.0f32, max);
@@ -3695,6 +3729,28 @@ fn viewmodel_sphere_map_uv(pos: [f32; 3], normal: [f32; 3], offset: [f32; 3]) ->
 fn viewmodel_sphere_map_uv_centers_camera_facing_normal() {
     let uv = viewmodel_sphere_map_uv([0.0, 10.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 0.0]);
     assert!((uv[0] - 0.5).abs() < 1e-6 && (uv[1] - 0.5).abs() < 1e-6);
+}
+
+/// Viewmodel bob angles matching `ClientCalculateViewWeaponTransform` (`0x10014650`).
+fn viewmodel_bob_angles(time: f32, horizontal_speed: f32, on_ground: bool, active_weapon: usize) -> [f32; 3] {
+    if !time.is_finite() || !horizontal_speed.is_finite() {
+        return [0.0; 3];
+    }
+    let speed = horizontal_speed.min(350.0);
+    let sway = time.sin() * (speed + 40.0) * 0.01;
+    if !on_ground || speed < 20.0 {
+        return [sway, sway, sway];
+    }
+    let phase = time * 10.0;
+    let bob_sin = phase.sin().abs();
+    let bob_side = if phase.sin() < 0.0 { -1.0 } else { 1.0 };
+    let scale = if active_weapon == 5 { 0.25 } else { 1.0 };
+    let fbob = speed * bob_side * scale;
+    [
+        bob_sin * speed * 0.005 + sway,
+        fbob * bob_sin * 0.01 + sway,
+        fbob * bob_sin * 0.005 + sway,
+    ]
 }
 
 #[cfg(test)]
@@ -8273,6 +8329,7 @@ impl LoadedMap {
         let mut player_damage = Vec::new();
         let mut shots = Vec::new();
         let mut spawns = Vec::new();
+        let mut projectiles = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
             bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
             if bot.health <= 0 {
@@ -8389,8 +8446,31 @@ impl LoadedMap {
                         (rules.damages[weapon_idx] / 3).max(base_damage)
                     };
                     let damage = if impossible { weapon_damage * 3 / 2 } else { weapon_damage };
-                    if let Some(target) = target_id { bot_damage.push((index, target, damage)); }
-                    else { player_damage.push((index, damage)); }
+                    if wdef.is_projectile && target_dist > 1e-4 {
+                        let dir = delta.map(|v| v / target_dist);
+                        let now_sec = self.last_time.get();
+                        projectiles.push(Projectile {
+                            weapon_idx,
+                            pos: start,
+                            vel: [
+                                dir[0] * wdef.projectile_speed,
+                                dir[1] * wdef.projectile_speed,
+                                dir[2] * wdef.projectile_speed + if weapon_idx == 3 { 140.0 } else { 0.0 },
+                            ],
+                            gravity: wdef.projectile_gravity,
+                            bounce: weapon_idx == 3,
+                            color: wdef.color,
+                            ttl: Projectile::initial_lifetime(weapon_idx),
+                            in_water: false,
+                            spawn_time: now_sec,
+                            next_trail_time: now_sec + 0.05,
+                            owner_bot: Some(index),
+                        });
+                    } else if let Some(target) = target_id {
+                        bot_damage.push((index, target, damage));
+                    } else {
+                        player_damage.push((index, damage));
+                    }
                     shots.push((start, weapon_idx));
                     bot.fire_cooldown = if weapon_idx == 0 {
                         1.5 - f32::from(skill) * 0.08
@@ -8485,7 +8565,7 @@ impl LoadedMap {
             }
         }
         self.bots = bots;
-        BotStepResult { player_damage, shots, spawns }
+        BotStepResult { player_damage, shots, spawns, projectiles }
     }
 
     pub fn point_contents(&self, point: [f32; 3]) -> u32 {
@@ -10442,7 +10522,16 @@ impl LoadedMap {
 
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
-            glRotatef(-pitch_deg, 1.0, 0.0, 0.0);
+            let bob_tilt = if on_ground && horizontal_speed > 20.0 {
+                let phase = time_sec * 10.0;
+                let bob_sin = phase.sin().abs();
+                let side = if phase.sin() < 0.0 { -1.0 } else { 1.0 };
+                (bob_sin * horizontal_speed.min(350.0) * 0.002, bob_sin * horizontal_speed.min(350.0) * 0.002 * side)
+            } else {
+                (0.0, 0.0)
+            };
+            glRotatef(bob_tilt.1, 0.0, 0.0, 1.0);
+            glRotatef(-(pitch_deg + bob_tilt.0), 1.0, 0.0, 0.0);
             glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
             // SLV world coordinates are Z-up; rotate -90 deg around X to map +Z -> +Y and +Y -> -Z.
             glRotatef(-90.0, 1.0, 0.0, 0.0);
@@ -12800,6 +12889,7 @@ impl LoadedMap {
                 glLoadIdentity();
                 glRotatef(-90.0, 1.0, 0.0, 0.0);
                 let (bob_x, bob_z) = viewmodel_bob(time_sec, horizontal_speed, on_ground);
+                let bob_ang = viewmodel_bob_angles(time_sec, horizontal_speed, on_ground, active_weapon);
                 let dedicated_view = hand.view.is_some();
                 if dedicated_view {
                     glTranslatef(
@@ -12818,7 +12908,9 @@ impl LoadedMap {
                 if weapon_hand == 1 {
                     glDisable(0x0B44);
                 }
-                glRotatef(recoil_kick * if dedicated_view { 2.0 } else { 10.0 }, 1.0, 0.0, 0.0);
+                glRotatef(bob_ang[0] + recoil_kick * if dedicated_view { 2.0 } else { 10.0 }, 1.0, 0.0, 0.0);
+                glRotatef(bob_ang[1], 0.0, 0.0, 1.0);
+                glRotatef(bob_ang[2], 0.0, 1.0, 0.0);
                 if let Some(view) = &hand.view {
                     let posed = weapon_switch
                         .and_then(|(is_draw, elapsed)| switch_weapon_pose(view, active_weapon, is_draw, elapsed))
@@ -14101,6 +14193,11 @@ mod tests {
         assert!(parsed.tactical_mode);
         assert!((parsed.tct_critical_piersing - 20.0).abs() < 1e-4);
         assert!((parsed.tct_piersing_factor - 0.02).abs() < 1e-4);
+
+        assert!((tactical_jump_speed(270.0, 20, &rules) - 270.0).abs() < 1e-4);
+        assert!((tactical_jump_speed(270.0, 65, &rules) - 195.0).abs() < 1e-4);
+        assert!((tactical_jump_speed(270.0, 120, &rules) - 120.0).abs() < 1e-4);
+        assert_ne!(viewmodel_bob_angles(0.5, 200.0, true, 0), [0.0; 3]);
     }
 
     #[test]
