@@ -784,6 +784,18 @@ fn surface_eye_depth(center: [f32; 3], rotator: Option<&RotatingBrush>,
     view[2] * center[0] + view[6] * center[1] + view[10] * center[2] + view[14]
 }
 
+/// Brief bright corona drawn when a shootable flare lamp is destroyed.
+#[derive(Clone, Debug)]
+struct BreakFlash {
+    texture_id: u32,
+    center: [f32; 3],
+    color: [f32; 3],
+    scale: f32,
+    start_time: f32,
+}
+
+const BREAK_FLASH_SECONDS: f32 = 0.12;
+
 #[derive(Clone, Debug)]
 struct SurfaceFlare {
     texture_id: u32,
@@ -945,6 +957,9 @@ struct ParticleSprayConfig {
     var_start_size: f32,
     end_size: f32,
     var_end_size: f32,
+    segm_offs: f32,
+    segms_max: usize,
+    emitter_life: Option<f32>,
     texture_name: Option<Vec<u8>>,
     blend_src: u32,
     blend_dst: u32,
@@ -973,11 +988,22 @@ struct ParticleSprayInstance {
     particles: Vec<SprayParticle>,
     rng: u32,
     accum_dt: f32,
+    /// Seconds of emission left for one-shot bursts (`None` = emit forever).
+    emit_remaining: Option<f32>,
+    /// Total lifetime particle emission cap (`Some(total_particles)` when `Life < 0`).
+    max_total_emits: Option<usize>,
+    emitted_total: usize,
+    /// Orientation frame (forward, right, up) for sprays aimed along a surface normal.
+    basis: Option<[[f32; 3]; 3]>,
 }
 
 impl ParticleSprayInstance {
     fn new(emitter_origin: [f32; 3], entity_yaw_deg: f32, config: ParticleSprayConfig, seed: u32) -> Self {
         let cap = config.total_particles.min(2048);
+        let max_total_emits = config
+            .emitter_life
+            .is_some_and(|l| l < 0.0)
+            .then_some(config.total_particles);
         Self {
             emitter_origin,
             entity_yaw_deg,
@@ -986,7 +1012,17 @@ impl ParticleSprayInstance {
             particles: Vec::with_capacity(cap),
             rng: seed.max(1),
             accum_dt: 0.0,
+            emit_remaining: None,
+            max_total_emits,
+            emitted_total: 0,
+            basis: None,
         }
+    }
+
+    fn finished(&self) -> bool {
+        let done_emitting = self.emit_remaining.is_some_and(|r| r <= 0.0)
+            || self.max_total_emits.is_some_and(|m| self.emitted_total >= m);
+        done_emitting && self.particles.is_empty()
     }
 
     fn next_signed(&mut self) -> f32 {
@@ -1006,11 +1042,16 @@ impl ParticleSprayInstance {
             self.config.start_pos[i] + self.next_signed() * self.config.var_start_pos[i]
         });
         let pitch_deg = -(self.config.pitch + self.next_signed() * self.config.var_pitch);
-        let yaw_deg = self.entity_yaw_deg + self.config.yaw + self.next_signed() * self.config.var_yaw;
+        let base_yaw = if self.basis.is_some() { 0.0 } else { self.entity_yaw_deg };
+        let yaw_deg = base_yaw + self.config.yaw + self.next_signed() * self.config.var_yaw;
         let (sp, cp) = pitch_deg.to_radians().sin_cos();
         let (sy, cy) = yaw_deg.to_radians().sin_cos();
         let speed = self.config.speed + self.next_signed() * self.config.var_speed;
-        let velocity = [cp * cy * speed, cp * sy * speed, -sp * speed];
+        let local = [cp * cy * speed, cp * sy * speed, -sp * speed];
+        let velocity = match self.basis {
+            Some([f, r, u]) => std::array::from_fn(|i| f[i] * local[0] + r[i] * local[1] + u[i] * local[2]),
+            None => local,
+        };
         let life = (self.config.life as f32 + self.next_signed() * self.config.var_life as f32)
             .round()
             .max(1.0) as i32;
@@ -1068,10 +1109,23 @@ impl ParticleSprayInstance {
                 p.life_remaining -= 1;
                 idx += 1;
             }
-            let emits = (self.config.emits as f32
-                + self.next_signed() * self.config.var_emits as f32)
-                .round()
-                .max(0.0) as usize;
+            let emitting = match &mut self.emit_remaining {
+                Some(rem) => {
+                    *rem -= TICK_SEC;
+                    *rem > 0.0
+                }
+                None => true,
+            };
+            let mut emits = if !emitting { 0 } else {
+                (self.config.emits as f32
+                    + self.next_signed() * self.config.var_emits as f32)
+                    .round()
+                    .max(0.0) as usize
+            };
+            if let Some(max_total) = self.max_total_emits {
+                emits = emits.min(max_total.saturating_sub(self.emitted_total));
+                self.emitted_total += emits;
+            }
             for _ in 0..emits {
                 if self.particles.len() >= self.config.total_particles {
                     break;
@@ -1119,6 +1173,9 @@ fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleSprayConfig>
         var_start_size: 0.0,
         end_size: 1.0,
         var_end_size: 0.0,
+        segm_offs: 0.25,
+        segms_max: 1,
+        emitter_life: None,
         texture_name: effector.texture_name.clone(),
         blend_src,
         blend_dst,
@@ -1171,6 +1228,8 @@ fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleSprayConfig>
             if let Some(v) = read_scalar(st, &mut i) { cfg.emits = v.round().max(0.0) as i32; }
         } else if tok.eq_ignore_ascii_case("varemits") {
             if let Some(v) = read_scalar(st, &mut i) { cfg.var_emits = v.round().max(0.0) as i32; }
+        } else if tok.eq_ignore_ascii_case("life") {
+            if let Some(v) = read_scalar(st, &mut i) { cfg.emitter_life = Some(v); }
         } else if tok.eq_ignore_ascii_case("particle") && st.get(i + 1).map(String::as_str) == Some("(") {
             let mut j = i + 2;
             let mut depth = 1usize;
@@ -1235,6 +1294,10 @@ fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleSprayConfig>
                         if let Some(v) = read_scalar(st, &mut j) { cfg.end_size = v.max(0.0); }
                     } else if pt.eq_ignore_ascii_case("varendsize") {
                         if let Some(v) = read_scalar(st, &mut j) { cfg.var_end_size = v.max(0.0); }
+                    } else if pt.eq_ignore_ascii_case("segmoffs") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.segm_offs = v.max(0.0); }
+                    } else if pt.eq_ignore_ascii_case("segmsmax") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.segms_max = v.round().max(1.0) as usize; }
                     }
                 }
                 j += 1;
@@ -2480,6 +2543,9 @@ pub struct LoadedMap {
     teleporter_sprays: std::cell::RefCell<Vec<TeleporterSpray>>,
     teleporter_effect_texture: u32,
     particle_sprays: std::cell::RefCell<Vec<ParticleSprayInstance>>,
+    break_spray: Option<(ParticleSprayConfig, u32)>,
+    break_flashes: std::cell::RefCell<Vec<BreakFlash>>,
+    break_seed: std::cell::Cell<u32>,
     pub hurts: Vec<HurtTrigger>,
     gravity_triggers: Vec<GravityTrigger>,
     gravity_controls: Vec<RotatorTrigger>,
@@ -3917,15 +3983,10 @@ fn parse_light_styles(entities: &[ParsedEntity<'_>]) -> Vec<LightStyleState> {
     styles
 }
 
+/// A shot-out lamp goes dark instantly and stays out until the break window ends.
 fn flare_fade_factor(fade_start: f32, fade_end: f32, time_sec: f32) -> f32 {
-    if fade_start == 0.0 || time_sec + 0.01 < fade_start || fade_end <= time_sec {
-        return 1.0;
-    }
-    let elapsed = time_sec - fade_start;
-    if elapsed < 0.25 {
-        (1.0 - elapsed * 4.0).clamp(0.0, 1.0)
-    } else if fade_end - time_sec < 1.0 {
-        (1.0 - (fade_end - time_sec)).clamp(0.0, 1.0)
+    if fade_start == 0.0 || time_sec < fade_start || fade_end <= time_sec {
+        1.0
     } else {
         0.0
     }
@@ -3933,10 +3994,9 @@ fn flare_fade_factor(fade_start: f32, fade_end: f32, time_sec: f32) -> f32 {
 
 fn light_style_rgb(
     light_styles: &[LightStyleState],
-    surfaces: &[LoadedSurface],
+    break_scale: &HashMap<i32, f32>,
     style_index: i32,
     enabled: bool,
-    time_sec: f32,
 ) -> [f32; 3] {
     if !enabled {
         return [0.0, 0.0, 0.0];
@@ -3951,14 +4011,8 @@ fn light_style_rgb(
     } else {
         0.0
     };
-    if scale > 0.0 {
-        for surf in surfaces {
-            if let Some(flare) = &surf.flare {
-                if flare.breakable_light_style == Some(style_index) {
-                    scale *= flare_fade_factor(flare.fade_start_time, flare.fade_end_time, time_sec);
-                }
-            }
-        }
+    if let Some(&f) = break_scale.get(&style_index) {
+        scale *= f;
     }
     [scale, scale, scale]
 }
@@ -4516,6 +4570,23 @@ where
         }
     }
 
+    // partBreak0 (weapon_actions.ses, media id 0x10): sparks emitted when a lamp is shot out.
+    let break_spray = scripts.as_ref()
+        .and_then(|s| s.get("partBreak0"))
+        .and_then(|tokens| parse_particle_spray_config(tokens))
+        .map(|cfg| {
+            let tex = cfg.texture_name.as_deref().map_or(0, |name| {
+                if let Some(&cached) = texture_cache.get(name) { return cached; }
+                let id = upload_texture(name).unwrap_or(0);
+                if id != 0 {
+                    owned_textures.push(id);
+                    texture_cache.insert(name.to_vec(), id);
+                }
+                id
+            });
+            (cfg, tex)
+        });
+
     let base_lightmaps = lit.static_lightmaps.clone().unwrap_or_default();
     let style_atlases = lit.style_atlases;
     let total_style_placements = style_atlases.as_ref().map_or(0, |a| a.placements.len());
@@ -4575,7 +4646,7 @@ where
                     &atlases.placements,
                     &lightmap_style_refs[lm_idx],
                     &atlases.images,
-                    |style_idx| light_style_rgb(&light_styles, &[], style_idx, true, 0.0),
+                    |style_idx| light_style_rgb(&light_styles, &HashMap::new(), style_idx, true),
                 );
                 upload_lightmap_rgba(&composited).unwrap_or(0)
             };
@@ -4960,6 +5031,9 @@ where
         teleporter_sprays: std::cell::RefCell::new(teleporter_sprays),
         teleporter_effect_texture,
         particle_sprays: std::cell::RefCell::new(particle_sprays),
+        break_spray,
+        break_flashes: std::cell::RefCell::new(Vec::new()),
+        break_seed: std::cell::Cell::new(0x9e37_79b9),
         hurts,
         gravity_triggers,
         gravity_controls,
@@ -5745,6 +5819,31 @@ impl LoadedMap {
                 flare.fade_end_time = time_sec + 20.0;
                 self.lightmaps_dirty.set(true);
                 hit_any = true;
+
+                let mut pos = flare.center;
+                for i in 0..3 { pos[i] += flare.normal[i] * flare.offset; }
+                self.break_flashes.borrow_mut().push(BreakFlash {
+                    texture_id: flare.texture_id,
+                    center: pos,
+                    color: flare.color,
+                    scale: flare.scale,
+                    start_time: time_sec,
+                });
+                if let Some((cfg, tex)) = &self.break_spray {
+                    let seed = self.break_seed.get().wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    self.break_seed.set(seed);
+                    let n = flare.normal;
+                    let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
+                    let f = [n[0] / len, n[1] / len, n[2] / len];
+                    let mut r = [-f[1], f[0], 0.0];
+                    let rl = (r[0] * r[0] + r[1] * r[1]).sqrt();
+                    r = if rl < 1e-4 { [0.0, 1.0, 0.0] } else { [r[0] / rl, r[1] / rl, 0.0] };
+                    let u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
+                    let mut spray = ParticleSprayInstance::new(pos, 0.0, cfg.clone(), seed);
+                    spray.texture_id = *tex;
+                    spray.basis = Some([f, r, u]);
+                    self.particle_sprays.borrow_mut().push(spray);
+                }
             }
         }
         hit_any
@@ -5763,8 +5862,6 @@ impl LoadedMap {
             if time_sec >= flare.fade_end_time {
                 flare.fade_start_time = 0.0;
                 flare.fade_end_time = 0.0;
-                self.lightmaps_dirty.set(true);
-            } else if time_sec - flare.fade_start_time <= 0.30 || flare.fade_end_time - time_sec <= 1.05 {
                 self.lightmaps_dirty.set(true);
             }
         }
@@ -6197,6 +6294,16 @@ impl LoadedMap {
         if self.lightmaps_dirty.get() {
             if let Some(ref atlases) = self.style_atlases {
                 let mut composited = vec![0u8; lightmap::RGBA_BYTES];
+                let mut break_scale: HashMap<i32, f32> = HashMap::new();
+                for surf in &self.surfaces {
+                    if let Some(flare) = &surf.flare {
+                        if let Some(style) = flare.breakable_light_style {
+                            let f = flare_fade_factor(flare.fade_start_time, flare.fade_end_time, time_sec);
+                            let e = break_scale.entry(style).or_insert(1.0);
+                            *e *= f;
+                        }
+                    }
+                }
                 for (lm_idx, refs) in self.lightmap_style_refs.iter().enumerate() {
                     if refs.is_empty() { continue; }
                     let Some(&tex_id) = self.lightmap_ids.get(lm_idx) else { continue };
@@ -6208,7 +6315,7 @@ impl LoadedMap {
                         &atlases.placements,
                         refs,
                         &atlases.images,
-                        |style_idx| light_style_rgb(&self.light_styles, &self.surfaces, style_idx, opts.light_styles, time_sec),
+                        |style_idx| light_style_rgb(&self.light_styles, &break_scale, style_idx, opts.light_styles),
                     );
                     unsafe {
                         glBindTexture(GL_TEXTURE_2D, tex_id);
@@ -7104,9 +7211,51 @@ impl LoadedMap {
                 }
             }
 
+            // Lamp-break flash: a brief corona matching the lamp's flare size/color that vanishes after a moment.
+            {
+                let mut flashes = self.break_flashes.borrow_mut();
+                flashes.retain(|f| time_sec - f.start_time < BREAK_FLASH_SECONDS && time_sec >= f.start_time);
+                if opts.coronas && !flashes.is_empty() {
+                    glDisable(GL_DEPTH_TEST);
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_ONE, GL_ONE);
+                    glDepthMask(0);
+                    glEnable(GL_TEXTURE_2D);
+                    for f in flashes.iter() {
+                        let to_camera = std::array::from_fn::<_, 3, _>(|i| cam_pos[i] - f.center[i]);
+                        let distance = to_camera.iter().map(|v| v * v).sum::<f32>().sqrt();
+                        if distance <= 1.0 || !distance.is_finite() { continue; }
+                        let half_size = if f.scale < 0.0 {
+                            distance * (-f.scale) * 0.1
+                        } else if f.scale > 0.0 {
+                            f.scale
+                        } else {
+                            10.0
+                        };
+                        let center: [f32; 3] = std::array::from_fn(|i| f.center[i] + to_camera[i] / distance);
+                        glBindTexture(GL_TEXTURE_2D, f.texture_id);
+                        glColor4f(f.color[0].clamp(0.0, 1.0), f.color[1].clamp(0.0, 1.0), f.color[2].clamp(0.0, 1.0), 1.0);
+                        glBegin(GL_QUADS);
+                        for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                            let x = (u * 2.0 - 1.0) * half_size;
+                            let y = (v * 2.0 - 1.0) * half_size;
+                            glTexCoord2f(u, v);
+                            glVertex3f(center[0] + right[0] * x + up[0] * y,
+                                center[1] + right[1] * x + up[1] * y,
+                                center[2] + right[2] * x + up[2] * y);
+                        }
+                        glEnd();
+                    }
+                    glEnable(GL_DEPTH_TEST);
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                }
+            }
+
             // Persistent spark & smoke client_effect ("SparkN01", "SmokeN01", "SmokeN11", etc.)
             if opts.particles {
                 let mut sprays = self.particle_sprays.borrow_mut();
+                sprays.retain(|s| !s.finished());
                 if !sprays.is_empty() {
                     for spray in sprays.iter_mut() {
                         spray.step(flare_dt);
@@ -7125,11 +7274,6 @@ impl LoadedMap {
                             }
                             glBegin(GL_QUADS);
                             for p in &spray.particles {
-                                let pos = [
-                                    spray.emitter_origin[0] + p.position[0],
-                                    spray.emitter_origin[1] + p.position[1],
-                                    spray.emitter_origin[2] + p.position[2],
-                                ];
                                 glColor4f(
                                     p.color[0].clamp(0.0, 1.0),
                                     p.color[1].clamp(0.0, 1.0),
@@ -7137,15 +7281,41 @@ impl LoadedMap {
                                     p.color[3].clamp(0.0, 1.0),
                                 );
                                 let half_size = p.size * 0.5;
-                                for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-                                    let x = (u * 2.0 - 1.0) * half_size;
-                                    let y = (v * 2.0 - 1.0) * half_size;
-                                    glTexCoord2f(u, v);
-                                    glVertex3f(
-                                        pos[0] + right[0] * x + up[0] * y,
-                                        pos[1] + right[1] * x + up[1] * y,
-                                        pos[2] + right[2] * x + up[2] * y,
-                                    );
+                                let curr = [
+                                    spray.emitter_origin[0] + p.position[0],
+                                    spray.emitter_origin[1] + p.position[1],
+                                    spray.emitter_origin[2] + p.position[2],
+                                ];
+                                let prev = [
+                                    spray.emitter_origin[0] + p.prev_position[0],
+                                    spray.emitter_origin[1] + p.prev_position[1],
+                                    spray.emitter_origin[2] + p.prev_position[2],
+                                ];
+                                let delta = [curr[0] - prev[0], curr[1] - prev[1], curr[2] - prev[2]];
+                                let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
+                                let seg_step_len = spray.config.segm_offs * p.size;
+                                let (mut seg_pos, step, num_segs) = if seg_step_len > 1e-4 && dist > seg_step_len {
+                                    let ratio = dist / seg_step_len;
+                                    let n = (ratio as usize).clamp(1, spray.config.segms_max.max(1));
+                                    let inv = 1.0 / ratio;
+                                    (prev, [delta[0] * inv, delta[1] * inv, delta[2] * inv], n)
+                                } else {
+                                    (curr, [0.0; 3], 1)
+                                };
+                                for _ in 0..num_segs {
+                                    for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                                        let x = (u * 2.0 - 1.0) * half_size;
+                                        let y = (v * 2.0 - 1.0) * half_size;
+                                        glTexCoord2f(u, v);
+                                        glVertex3f(
+                                            seg_pos[0] + right[0] * x + up[0] * y,
+                                            seg_pos[1] + right[1] * x + up[1] * y,
+                                            seg_pos[2] + right[2] * x + up[2] * y,
+                                        );
+                                    }
+                                    seg_pos[0] += step[0];
+                                    seg_pos[1] += step[1];
+                                    seg_pos[2] += step[2];
                                 }
                             }
                             glEnd();
@@ -8591,6 +8761,9 @@ mod tests {
             teleporter_sprays: std::cell::RefCell::new(Vec::new()),
             teleporter_effect_texture: 0,
             particle_sprays: std::cell::RefCell::new(Vec::new()),
+            break_spray: None,
+            break_flashes: std::cell::RefCell::new(Vec::new()),
+            break_seed: std::cell::Cell::new(1),
             hurts: Vec::new(),
             gravity_triggers: Vec::new(),
             gravity_controls: Vec::new(),
@@ -9672,9 +9845,9 @@ mod tests {
         }).collect();
         assert!(!corlamp_styles.is_empty(), "enter.SLV CorLamp surfaces should reference breakable flare lightstyles >= 128");
         assert!((flare_fade_factor(0.0, 0.0, 10.0) - 1.0).abs() < 1e-6);
-        assert!((flare_fade_factor(10.0, 30.0, 10.125) - 0.5).abs() < 1e-6);
+        assert!((flare_fade_factor(10.0, 30.0, 10.0) - 0.0).abs() < 1e-6);
         assert!((flare_fade_factor(10.0, 30.0, 15.0) - 0.0).abs() < 1e-6);
-        assert!((flare_fade_factor(10.0, 30.0, 29.5) - 0.5).abs() < 1e-6);
+        assert!((flare_fade_factor(10.0, 30.0, 9.0) - 1.0).abs() < 1e-6);
         assert!((flare_fade_factor(10.0, 30.0, 30.0) - 1.0).abs() < 1e-6);
         assert!(!light_styles.is_empty(), "enter.SLV should have toggled light_styles");
         assert!(!breakables.is_empty(), "enter.SLV should have func_breakable entities");
@@ -9709,5 +9882,31 @@ mod tests {
         );
         assert_eq!(off_rgba, base_maps[lm_idx]);
         assert_ne!(on_rgba, off_rgba, "SLStyles should brighten the lightmap when enabled");
+    }
+
+    #[test]
+    fn part_break0_parses_polysegs_and_one_shot_budget() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.is_dir() { return; }
+        let scripts = EffectorScriptIndex::scan_directory(&data).unwrap();
+        let tokens = scripts.get("partBreak0").expect("partBreak0 effector");
+        let cfg = parse_particle_spray_config(tokens).expect("partBreak0 ParticleSpray config");
+        assert_eq!(cfg.mode, ParticleSprayMode::PolySegs);
+        assert_eq!(cfg.total_particles, 40);
+        assert_eq!(cfg.emitter_life, Some(-1.0));
+        assert!((cfg.segm_offs - 0.25).abs() < 1e-6);
+        assert_eq!(cfg.segms_max, 4);
+
+        let mut spray = ParticleSprayInstance::new([0.0; 3], 0.0, cfg, 1);
+        assert_eq!(spray.max_total_emits, Some(40));
+        assert!(!spray.finished());
+        for _ in 0..10 {
+            spray.step(1.0 / 60.0);
+        }
+        assert_eq!(spray.emitted_total, 40);
+        for _ in 0..40 {
+            spray.step(1.0 / 60.0);
+        }
+        assert!(spray.finished());
     }
 }
