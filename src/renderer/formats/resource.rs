@@ -292,6 +292,132 @@ pub struct EnvironmentWallOverlay {
     pub lighting_n04_turbulence: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct AdditiveEnvLayer {
+    pub name: Vec<u8>,
+    pub alpha: f32,
+    pub scale: [f32; 2],
+    pub rotate_deg_per_sec: f32,
+    pub turbulence: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WaveDeformSpec {
+    pub div: f32,
+    pub level: f32,
+    pub amp: f32,
+    pub phase: f32,
+    pub freq: f32,
+}
+
+/// Recognize multi-layer additive rotating environment-mapped shaders such as
+/// `LightingN10`.
+pub fn lighting_n10_layers(tokens: &[String]) -> Option<Vec<AdditiveEnvLayer>> {
+    let all: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    if all.get(..8) != Some(&["shinemap", "(", "nolightmap", ")", "params", "(", "sort", "="]) {
+        return None;
+    }
+    let layer_start = all.iter().position(|&t| t == "layer")?;
+    let mut i = layer_start;
+    let mut layers = Vec::new();
+    while i < all.len() {
+        if all.get(i) != Some(&"layer") || all.get(i + 2) != Some(&"(") {
+            return None;
+        }
+        i += 3;
+        let mut depth = 1usize;
+        let body_start = i;
+        while i < all.len() && depth > 0 {
+            match all[i] {
+                "(" => depth += 1,
+                ")" => depth -= 1,
+                _ => {}
+            }
+            i += 1;
+        }
+        if depth != 0 {
+            return None;
+        }
+        let body = &all[body_start..i - 1];
+        let mut map_name = None;
+        let mut additive = false;
+        let mut env = false;
+        let mut alpha = 1.0f32;
+        let mut rotate = 0.0f32;
+        let mut j = 0usize;
+        while j < body.len() {
+            match body[j] {
+                "map" if body.get(j + 1) == Some(&"=") => {
+                    map_name = body.get(j + 2).copied();
+                    j += 3;
+                }
+                "blend" => {
+                    if body.get(j + 1).is_some_and(|b| b.split_whitespace().eq(["one", "one"])) {
+                        additive = true;
+                    }
+                    j += 2;
+                }
+                "texgen" if body.get(j + 1) == Some(&"=") && body.get(j + 2) == Some(&"environment") => {
+                    env = true;
+                    j += 3;
+                }
+                "alphagen" if body.get(j + 1) == Some(&"fixed") && body.get(j + 2) == Some(&"(") && body.get(j + 4) == Some(&")") => {
+                    alpha = body[j + 3].parse().ok()?;
+                    j += 5;
+                }
+                "angle" if body.get(j + 1) == Some(&"=") => {
+                    rotate = body.get(j + 2)?.parse().ok()?;
+                    j += 3;
+                }
+                _ => j += 1,
+            }
+        }
+        if !additive || !env {
+            return None;
+        }
+        layers.push(AdditiveEnvLayer {
+            name: normalize_archive_texture_name(map_name?.as_bytes())?,
+            alpha: alpha.clamp(0.0, 1.0),
+            scale: [1.0, 1.0],
+            rotate_deg_per_sec: rotate,
+            turbulence: false,
+        });
+    }
+    (!layers.is_empty()).then_some(layers)
+}
+
+/// Recognize `LightingN11`: wave-deformed `T50/WYell01` with fixed yellow-green
+/// tint and an additive inverted turbulent environment overlay.
+pub fn lighting_n11_script(tokens: &[String]) -> Option<(Vec<u8>, [f32; 4], WaveDeformSpec, AdditiveEnvLayer)> {
+    let all: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let has_wave = all.windows(2).any(|w| w == ["deformvertexes", "wave"]);
+    let has_pattern = all.windows(3).any(|w| w == ["procedure", "=", "pattern01"]);
+    if !has_wave || !has_pattern {
+        return None;
+    }
+    let layer1 = all.windows(2).position(|w| w == ["layer", "1"])?;
+    let base_tokens = &all[..layer1];
+    let overlay_tokens = &all[layer1..];
+    if !base_tokens.windows(3).any(|w| w == ["map", "=", "t50/wyell01"]) {
+        return None;
+    }
+    if !overlay_tokens.windows(3).any(|w| w == ["map", "=", "t98/lasr02g5"]) {
+        return None;
+    }
+    Some((
+        b"t50/wyell01".to_vec(),
+        [0.8, 0.9, 0.1, 1.0],
+        WaveDeformSpec { div: 150.0, level: 0.0, amp: 2.0, phase: 0.0, freq: 0.5 },
+        AdditiveEnvLayer {
+            name: b"t98/lasr02g5".to_vec(),
+            alpha: 0.2,
+            scale: [-1.0, -1.0],
+            rotate_deg_per_sec: 0.0,
+            turbulence: true,
+        },
+    ))
+}
+
 /// Recognize the shipped static chrome overlay without accepting arbitrary
 /// nested directives or silently discarding an unsupported layer.
 pub fn environment_wall_script(tokens: &[String]) -> Option<(WallScriptTexture, EnvironmentWallOverlay)> {

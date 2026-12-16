@@ -10,9 +10,10 @@ use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
 use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
-    flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, lava_wall_preview, lava_preview_uv, normalize_archive_texture_name,
+    flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
+    lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name,
     translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, wall_sequence_frame,
-    wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend, VertDecay,
+    wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend, VertDecay, WaveDeformSpec,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -234,6 +235,8 @@ struct LoadedSurface {
     decay_max_z: f32,
     center: [f32; 3],
     overlay: Option<SurfaceOverlay>,
+    additive_env_layers: Vec<SurfaceOverlay>,
+    wave_deform: Option<WaveDeformSpec>,
     tint: [f32; 4],
     lava_animation: bool,
     tesla_layers: Option<[u32; 2]>,
@@ -340,6 +343,7 @@ struct SurfaceOverlay {
     scale: [f32; 2],
     additive: bool,
     turbulence: bool,
+    rotate_deg_per_sec: f32,
 }
 
 struct WallAnimation {
@@ -387,7 +391,7 @@ struct SurfaceFlare {
     normal: [f32; 3],
     offset: f32,
     emit_point: bool,
-    radius: f32,
+    scale: f32,
     color: [f32; 3],
     light_style: Option<i32>,
     fade_alpha: std::cell::Cell<f32>,
@@ -1714,6 +1718,7 @@ pub struct LoadedMap {
     owned_textures: Vec<u32>,
     purple_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::PurpleFloorFire)>>,
     blue_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::DeskFire, u32)>>,
+    spark_procedures: std::cell::RefCell<Vec<(u32, crate::renderer::fire::GenericSparkFire)>>,
     lava: Option<std::cell::RefCell<(u32, crate::renderer::lava::LavaPreview)>>,
     collision: CollisionData,
     patch_collision: Vec<crate::renderer::formats::patch_collision::PatchCollision>,
@@ -2567,6 +2572,51 @@ fn upload_purple_floor(data_dir: &Path) -> Option<(u32, crate::renderer::fire::P
     Some((id, fire))
 }
 
+fn upload_spark_procedure(
+    data_dir: &Path,
+    tex_name: &[u8],
+    proc_name: &str,
+) -> Option<(u32, crate::renderer::fire::GenericSparkFire)> {
+    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
+        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
+            .then(|| entry.path())
+    })?;
+    let source = crate::renderer::formats::resource::load_named_texture_source(
+        &textures, tex_name, 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
+    let path = find_relative_file_ci(data_dir, &["Effectors", "basic", "spark_procedures.ses"])?;
+    let script = std::fs::read(path).ok()?;
+    let mut fire = crate::renderer::fire::GenericSparkFire::from_named_script(
+        &script, proc_name, source.indexed?.palette)?;
+    let pixels = fire.advance(0.0)?;
+    let mut id = 0;
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 { return None; }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA as c_int, 128, 128, 0,
+            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+    }
+    Some((id, fire))
+}
+
+fn generic_spark_proc_spec(tokens: &[String]) -> Option<(&'static [u8], &'static str)> {
+    for w in tokens.windows(3) {
+        if w[0] == "procedure" && w[1] == "=" {
+            return match w[2].as_str() {
+                "monitornoise" => Some((b"test/graygradient", "sparks::monitornoise")),
+                "hellfire11" => Some((b"test/firegradient11", "sparks::hellfire11")),
+                "hellfire13" => Some((b"test/firegradient13", "sparks::hellfire13")),
+                _ => None,
+            };
+        }
+    }
+    None
+}
+
 fn upload_lava(data_dir: &Path) -> Option<(u32, crate::renderer::lava::LavaPreview)> {
     let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
         (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
@@ -2717,6 +2767,14 @@ fn classify_material(
         if flags & 4 == 0 && invisible_clip_wall_script(tokens) {
             return None;
         }
+        if let Some(layers) = lighting_n10_layers(tokens) {
+            if let Some(first) = layers.into_iter().next() {
+                return Some((first.name, SurfaceBlend::Additive));
+            }
+        }
+        if let Some((tex, _, _, _)) = lighting_n11_script(tokens) {
+            return Some((tex, SurfaceBlend::Opaque));
+        }
         if let Some(tex) = wall_script_texture(tokens) {
             return Some((tex.name, SurfaceBlend::Opaque));
         }
@@ -2760,6 +2818,9 @@ fn classify_material(
 // Only suppress lighting for script forms whose base-layer interpretation is
 // already recognized. Unknown fallback scripts retain the previous behavior.
 fn recognized_wall_uses_lightmap(tokens: &[String]) -> Option<bool> {
+    if lighting_n10_layers(tokens).is_some() || lighting_n11_script(tokens).is_some() {
+        return Some(false);
+    }
     wall_script_texture(tokens)
         .or_else(|| environment_wall_script(tokens).map(|(base, _)| base))
         .or_else(|| cutout_wall_script(tokens))
@@ -2769,8 +2830,10 @@ fn recognized_wall_uses_lightmap(tokens: &[String]) -> Option<bool> {
         .map(|base| base.use_lightmap)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 struct ParsedFlareSpec {
+    texture: Vec<u8>,
+    scale: f32,
     color: [f32; 3],
     offset: f32,
     emit_point: bool,
@@ -2885,20 +2948,38 @@ fn parse_surface_flare(tokens: &[String], scripts: &EffectorScriptIndex) -> Opti
     }
 
     let name = flare_name?;
-    if !matches!(name, "lensflaren06" | "lensflaren07") {
-        return None;
-    }
     let effect = scripts.get(name)?;
-    if !effect.windows(3).any(|w| w == ["map", "=", "lens/6"])
-        || !effect.windows(2).any(|w| w == ["clienteffect", "polyblend"])
-    {
+    if !effect.windows(2).any(|w| w == ["clienteffect", "polyblend"]) {
         return None;
     }
+    let mut flare_map: Option<&str> = None;
+    let mut scale = 1.0f32;
+    let mut k = 0usize;
+    while k < effect.len() {
+        if effect[k] == "map" && effect.get(k + 1).map(String::as_str) == Some("=") {
+            if let Some(m) = effect.get(k + 2) {
+                flare_map = Some(m.as_str());
+            }
+            k += 3;
+            continue;
+        }
+        if effect[k] == "scale" && effect.get(k + 1).map(String::as_str) == Some("=") {
+            if let Some(val) = effect.get(k + 2).and_then(|s| s.parse::<f32>().ok()) {
+                if val.is_finite() {
+                    scale = val;
+                }
+            }
+            k += 3;
+            continue;
+        }
+        k += 1;
+    }
+    let texture = normalize_archive_texture_name(flare_map?.as_bytes())?;
     let mut color = base_color?;
     for c in &mut color {
         *c *= color_scale;
     }
-    Some(ParsedFlareSpec { color, offset, emit_point, light_style })
+    Some(ParsedFlareSpec { texture, scale, color, offset, emit_point, light_style })
 }
 
 // Approximate the shipped fixed-color N06/N07 coronas, not the general
@@ -3118,6 +3199,8 @@ where
     let mut materials: Vec<Option<(u32, SurfaceBlend)>> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut corona_colors = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut animations = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut wave_deforms = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut additive_env_layers_list = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut overlays = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut tints = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -3127,6 +3210,8 @@ where
     let mut purple_attempted = false;
     let mut blue_fire = None;
     let mut blue_attempted = false;
+    let mut spark_procedures: Vec<(u32, crate::renderer::fire::GenericSparkFire)> = Vec::new();
+    let mut spark_proc_cache: HashMap<&'static str, u32> = HashMap::new();
     let mut lava_procedure = None;
     let mut lava_attempted = false;
     let mut sky = None;
@@ -3182,9 +3267,26 @@ where
             let name = std::str::from_utf8(&info.name).ok()?;
             lava_wall_preview(index.get(name)?)
         });
+        let spark_proc = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            generic_spark_proc_spec(index.get(name)?)
+        });
+        let n11 = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            lighting_n11_script(index.get(name)?)
+        });
+        let n10 = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            lighting_n10_layers(index.get(name)?)
+        });
+        wave_deforms.push(n11.as_ref().map(|(_, _, wave, _)| *wave));
         lava_animations.push(lava.is_some());
-        tints.push(lava.as_ref().map(|(_, tint)| *tint).unwrap_or([1.0; 4]));
-        use_lightmaps.push(!is_purple && !is_blue && scripts.as_ref().and_then(|index| {
+        tints.push(
+            n11.as_ref().map(|(_, tint, _, _)| *tint)
+                .or_else(|| lava.as_ref().map(|(_, tint)| *tint))
+                .unwrap_or([1.0; 4]),
+        );
+        use_lightmaps.push(!is_purple && !is_blue && spark_proc.is_none() && scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             recognized_wall_uses_lightmap(index.get(name)?)
         }).unwrap_or(true));
@@ -3222,6 +3324,20 @@ where
                 }
                 if let Some((id, _, _)) = &blue_fire { return (*id, SurfaceBlend::Opaque); }
             }
+            if let Some((spark_tex, proc_name)) = spark_proc {
+                if let Some(&cached_id) = spark_proc_cache.get(proc_name) {
+                    if cached_id != 0 { return (cached_id, SurfaceBlend::Opaque); }
+                } else {
+                    let uploaded = data_dir.and_then(|d| upload_spark_procedure(d, spark_tex, proc_name));
+                    let id = if let Some((id, fire)) = uploaded {
+                        owned_textures.push(id);
+                        spark_procedures.push((id, fire));
+                        id
+                    } else { 0 };
+                    spark_proc_cache.insert(proc_name, id);
+                    if id != 0 { return (id, SurfaceBlend::Opaque); }
+                }
+            }
             let key = tex_name.to_ascii_lowercase();
             let tex_id = if let Some(&cached) = texture_cache.get(&key) {
                 cached
@@ -3253,7 +3369,23 @@ where
                 .then(|| std::sync::Arc::new(WallAnimation { frames: ids, frame_seconds }))
         });
         animations.push(animation);
-        let overlay = scripts.as_ref().and_then(|index| {
+        let overlay = n11.as_ref().and_then(|(_, _, _, layer)| {
+            let key = layer.name.to_ascii_lowercase();
+            let texture_id = if let Some(&id) = texture_cache.get(&key) { id } else {
+                let id = upload_texture(&layer.name).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                texture_cache.insert(key, id);
+                id
+            };
+            (texture_id != 0).then_some(SurfaceOverlay {
+                texture_id,
+                alpha: layer.alpha,
+                scale: layer.scale,
+                additive: true,
+                turbulence: layer.turbulence,
+                rotate_deg_per_sec: layer.rotate_deg_per_sec,
+            })
+        }).or_else(|| scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             let tokens = index.get(name)?;
             environment_wall_script(tokens)
@@ -3269,16 +3401,41 @@ where
             (texture_id != 0).then_some(SurfaceOverlay {
                 texture_id, alpha: overlay.alpha, scale: overlay.scale,
                 additive: overlay.additive, turbulence: overlay.lighting_n04_turbulence,
+                rotate_deg_per_sec: 0.0,
             })
-        });
+        }));
         overlays.push(overlay);
+        let env_layers = n10.unwrap_or_default().into_iter().filter_map(|layer| {
+            let key = layer.name.to_ascii_lowercase();
+            let texture_id = if let Some(&id) = texture_cache.get(&key) { id } else {
+                let id = upload_texture(&layer.name).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                texture_cache.insert(key, id);
+                id
+            };
+            (texture_id != 0).then_some(SurfaceOverlay {
+                texture_id,
+                alpha: layer.alpha,
+                scale: layer.scale,
+                additive: true,
+                turbulence: layer.turbulence,
+                rotate_deg_per_sec: layer.rotate_deg_per_sec,
+            })
+        }).collect();
+        additive_env_layers_list.push(env_layers);
     }
 
-    let corona_texture = if corona_colors.iter().any(Option::is_some) {
-        let id = upload_texture(b"lens/6").unwrap_or(0);
+    let corona_textures: Vec<u32> = corona_colors.iter().map(|spec| {
+        let Some(spec) = spec else { return 0; };
+        let key = spec.texture.to_ascii_lowercase();
+        if let Some(&id) = texture_cache.get(&key) {
+            return id;
+        }
+        let id = upload_texture(&spec.texture).unwrap_or(0);
         if id != 0 { owned_textures.push(id); }
+        texture_cache.insert(key, id);
         id
-    } else { 0 };
+    }).collect();
     let teleporter_effect_texture = if !teleporter_sprays.is_empty() {
         let id = upload_texture(b"lens/a03").unwrap_or(0);
         if id != 0 { owned_textures.push(id); }
@@ -3327,20 +3484,23 @@ where
                 .map(|lm_idx| lightmap_ids[lm_idx]).unwrap_or(0)
         } else { 0 };
         triangle_count += mesh.indices.len() / 3;
-        let flare = corona_colors.get(mesh.texture_info).copied().flatten()
-            .filter(|_| corona_texture != 0)
-            .and_then(|spec| corona_geometry(&mesh.vertices)
-                .map(|(center, normal, radius)| SurfaceFlare {
-                    texture_id: corona_texture,
-                    center,
-                    normal,
-                    offset: spec.offset,
-                    emit_point: spec.emit_point,
-                    radius,
-                    color: spec.color,
-                    light_style: spec.light_style,
-                    fade_alpha: std::cell::Cell::new(0.0),
-                }));
+        let flare = corona_colors.get(mesh.texture_info).and_then(|s| s.as_ref())
+            .and_then(|spec| {
+                let texture_id = corona_textures.get(mesh.texture_info).copied().unwrap_or(0);
+                if texture_id == 0 { return None; }
+                corona_geometry(&mesh.vertices)
+                    .map(|(center, normal, _)| SurfaceFlare {
+                        texture_id,
+                        center,
+                        normal,
+                        offset: spec.offset,
+                        emit_point: spec.emit_point,
+                        scale: spec.scale,
+                        color: spec.color,
+                        light_style: spec.light_style,
+                        fade_alpha: std::cell::Cell::new(0.0),
+                    })
+            });
         let next_material = decay_materials.len();
         let decay_material = *decay_materials.entry(
             lit.geometry.texture_info[mesh.texture_info].name.to_ascii_lowercase()
@@ -3359,6 +3519,8 @@ where
             decay_max_z: -99999.0,
             center,
             overlay: overlays.get(mesh.texture_info).copied().flatten(),
+            additive_env_layers: additive_env_layers_list.get(mesh.texture_info).cloned().unwrap_or_default(),
+            wave_deform: wave_deforms.get(mesh.texture_info).copied().flatten(),
             tesla_layers: tesla_materials.get(mesh.texture_info).copied().flatten(),
             fog: usize::try_from(lit.geometry.surfaces[idx].fog).ok()
                 .and_then(|i| fan_fogs.get(i).copied().flatten()),
@@ -3619,6 +3781,7 @@ where
         owned_textures,
         purple_fire: purple_fire.map(std::cell::RefCell::new),
         blue_fire: blue_fire.map(std::cell::RefCell::new),
+        spark_procedures: std::cell::RefCell::new(spark_procedures),
         lava: lava_procedure.map(std::cell::RefCell::new),
         collision,
         patch_collision,
@@ -4792,6 +4955,13 @@ impl LoadedMap {
                         GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
                 }
             }
+            for (id, procedure) in &mut *self.spark_procedures.borrow_mut() {
+                if let Some(pixels) = procedure.advance(time_sec) {
+                    glBindTexture(GL_TEXTURE_2D, *id);
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                        GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                }
+            }
             if let Some(fire) = &self.blue_fire {
                 let mut fire = fire.borrow_mut();
                 let (id, procedure, last_frame) = &mut *fire;
@@ -4870,7 +5040,7 @@ impl LoadedMap {
                 if texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, texture_id);
-                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                    glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
                 } else {
                     glDisable(GL_TEXTURE_2D);
                     glColor4f(0.45, 0.45, 0.50, 1.0);
@@ -4958,17 +5128,19 @@ impl LoadedMap {
                     let vertices = [ &surf.vertices[triangle[0] as usize],
                         &surf.vertices[triangle[1] as usize], &surf.vertices[triangle[2] as usize] ];
                     let coords = vertices.map(|v| {
+                        let pos = wave_deformed_position(v, surf.wave_deform, time_sec);
                         let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
-                            v.position, v.normal, eye, overlay.scale)?;
+                            pos, v.normal, eye, overlay.scale)?;
                         Some(if overlay.turbulence {
                             crate::renderer::formats::slv_geometry::lighting_n04_turbulence(
-                                uv, v.position, time_sec).unwrap_or(uv)
+                                uv, pos, time_sec).unwrap_or(uv)
                         } else { uv })
                     });
                     if let [Some(a), Some(b), Some(c)] = coords {
                         for (v, uv) in vertices.into_iter().zip([a, b, c]) {
+                            let pos = wave_deformed_position(v, surf.wave_deform, time_sec);
                             glTexCoord2f(uv[0], uv[1]);
-                            glVertex3f(v.position[0], v.position[1], v.position[2]);
+                            glVertex3f(pos[0], pos[1], pos[2]);
                         }
                     }
                 }
@@ -5250,6 +5422,41 @@ impl LoadedMap {
                         glVertex3f(v.position[0], v.position[1], v.position[2]);
                     }
                     glEnd();
+                } else if !surf.additive_env_layers.is_empty() {
+                    let mut eye = cam_pos;
+                    if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                        for i in 0..3 { eye[i] -= lift.direction[i] * lift.offset; }
+                    }
+                    if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                        eye = rot.local_point(eye, time_sec);
+                    }
+                    glEnable(GL_TEXTURE_2D);
+                    glBlendFunc(GL_ONE, GL_ONE);
+                    for layer in &surf.additive_env_layers {
+                        glBindTexture(GL_TEXTURE_2D, layer.texture_id);
+                        glColor4f(layer.alpha, layer.alpha, layer.alpha, 1.0);
+                        glBegin(GL_TRIANGLES);
+                        for triangle in surf.indices.chunks_exact(3) {
+                            let vertices = [
+                                &surf.vertices[triangle[0] as usize],
+                                &surf.vertices[triangle[1] as usize],
+                                &surf.vertices[triangle[2] as usize],
+                            ];
+                            let coords = vertices.map(|v| {
+                                let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
+                                    v.position, v.normal, eye, layer.scale)?;
+                                Some(crate::renderer::formats::slv_geometry::rotate_uv(
+                                    uv, layer.rotate_deg_per_sec, time_sec))
+                            });
+                            if let [Some(a), Some(b), Some(c)] = coords {
+                                for (v, uv) in vertices.into_iter().zip([a, b, c]) {
+                                    glTexCoord2f(uv[0], uv[1]);
+                                    glVertex3f(v.position[0], v.position[1], v.position[2]);
+                                }
+                            }
+                        }
+                        glEnd();
+                    }
                 } else {
                     draw_surface_animated_base(surf, time_sec);
                 }
@@ -5307,9 +5514,14 @@ impl LoadedMap {
                 if distance <= 1.0 || !distance.is_finite() { continue; }
 
                 let mut visible = style_on;
+                let mut normal_scale = 1.0f32;
                 if visible && !flare.emit_point {
-                    let dot = to_camera[0] * normal[0] + to_camera[1] * normal[1] + to_camera[2] * normal[2];
-                    if dot <= 0.0 { visible = false; }
+                    let dot = (to_camera[0] * normal[0] + to_camera[1] * normal[1] + to_camera[2] * normal[2]) / distance;
+                    if dot <= 0.0 {
+                        visible = false;
+                    } else {
+                        normal_scale = dot;
+                    }
                 }
                 if visible {
                     let ex = view[0] * center[0] + view[4] * center[1] + view[8] * center[2] + view[12];
@@ -5365,16 +5577,22 @@ impl LoadedMap {
 
                 for i in 0..3 { center[i] += to_camera[i] / distance; }
                 glBindTexture(GL_TEXTURE_2D, flare.texture_id);
-                glColor4f(
-                    flare.color[0] * next_alpha,
-                    flare.color[1] * next_alpha,
-                    flare.color[2] * next_alpha,
-                    1.0,
-                );
+                let r = (flare.color[0] * normal_scale).clamp(0.0, 1.0) * next_alpha;
+                let g = (flare.color[1] * normal_scale).clamp(0.0, 1.0) * next_alpha;
+                let b = (flare.color[2] * normal_scale).clamp(0.0, 1.0) * next_alpha;
+                glColor4f(r, g, b, 1.0);
+                // EmitSpriteQuadVertices (0x2002f950): negative Scale scales linearly with distance.
+                let half_size = if flare.scale < 0.0 {
+                    distance * (-flare.scale) * 0.1
+                } else if flare.scale > 0.0 {
+                    flare.scale
+                } else {
+                    10.0
+                };
                 glBegin(GL_QUADS);
                 for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-                    let x = (u * 2.0 - 1.0) * flare.radius;
-                    let y = (v * 2.0 - 1.0) * flare.radius;
+                    let x = (u * 2.0 - 1.0) * half_size;
+                    let y = (v * 2.0 - 1.0) * half_size;
                     glTexCoord2f(u, v);
                     glVertex3f(center[0] + right[0] * x + up[0] * y,
                         center[1] + right[1] * x + up[1] * y,
@@ -5648,8 +5866,20 @@ unsafe fn draw_surface_base(surf: &LoadedSurface) {
     glEnd();
 }
 
+#[inline]
+fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -> [f32; 3] {
+    let Some(w) = wave else { return v.position };
+    let phase = time * w.freq + (v.position[0] + v.position[1] + v.position[2]) / w.div + w.phase;
+    let disp = w.level + w.amp * (phase * std::f32::consts::TAU).sin();
+    [
+        v.position[0] + v.normal[0] * disp,
+        v.position[1] + v.normal[1] * disp,
+        v.position[2] + v.normal[2] * disp,
+    ]
+}
+
 unsafe fn draw_surface_animated_base(surf: &LoadedSurface, time: f32) {
-    if !surf.lava_animation {
+    if !surf.lava_animation && surf.wave_deform.is_none() {
         unsafe { draw_surface_base(surf) };
         return;
     }
@@ -5657,9 +5887,14 @@ unsafe fn draw_surface_animated_base(surf: &LoadedSurface, time: f32) {
         glBegin(GL_TRIANGLES);
         for &idx in &surf.indices {
             let v = &surf.vertices[idx as usize];
-            let uv = lava_preview_uv(v.texture_uv, v.position, time);
+            let uv = if surf.lava_animation {
+                lava_preview_uv(v.texture_uv, v.position, time)
+            } else {
+                v.texture_uv
+            };
+            let pos = wave_deformed_position(v, surf.wave_deform, time);
             glTexCoord2f(uv[0], uv[1]);
-            glVertex3f(v.position[0], v.position[1], v.position[2]);
+            glVertex3f(pos[0], pos[1], pos[2]);
         }
         glEnd();
     }
@@ -6666,6 +6901,34 @@ mod tests {
     }
 
     #[test]
+    fn enter_corona_n01_and_lighting_n10_n11_scripts_parse_when_available() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
+
+        let n05 = parse_surface_flare(scripts.get("LampFlareN05").unwrap(), &scripts).unwrap();
+        assert_eq!(n05.texture, b"lens/14");
+        assert_eq!(n05.scale, -1.0);
+        assert_eq!(n05.color, [0.0, 0.0, 2.0]);
+
+        let cor = parse_surface_flare(scripts.get("CorLamp").unwrap(), &scripts).unwrap();
+        assert_eq!(cor.texture, b"lens/6");
+        assert_eq!(cor.scale, -1.5);
+        assert!((cor.color[2] - 1.0).abs() < 1e-6);
+
+        let n10 = lighting_n10_layers(scripts.get("LightingN10").unwrap()).unwrap();
+        assert_eq!(n10.len(), 4);
+        assert_eq!(n10[0].rotate_deg_per_sec, 10.0);
+        assert_eq!(n10[3].alpha, 0.4);
+
+        let (tex, tint, wave, overlay) = lighting_n11_script(scripts.get("LightingN11").unwrap()).unwrap();
+        assert_eq!(tex, b"t50/wyell01");
+        assert_eq!(tint, [0.8, 0.9, 0.1, 1.0]);
+        assert_eq!(wave.amp, 2.0);
+        assert_eq!(overlay.name, b"t98/lasr02g5");
+        assert_eq!(overlay.scale, [-1.0, -1.0]);
+    }
+
+    #[test]
     fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         let entities = parse_entities(
             "{ \"classname\" \"light\" \"targetname\" \"lamp_a\" \"style\" \"32\" \"spawnflags\" \"0\" }\n\
@@ -6690,6 +6953,7 @@ mod tests {
             owned_textures: Vec::new(),
             purple_fire: None,
             blue_fire: None,
+            spark_procedures: std::cell::RefCell::new(Vec::new()),
             lava: None,
             collision: CollisionData {
                 planes: Vec::new(),

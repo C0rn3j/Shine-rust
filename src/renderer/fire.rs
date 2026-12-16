@@ -323,6 +323,183 @@ impl DeskFire {
     }
 }
 
+#[derive(Clone, Copy)]
+enum GenericSparkKind {
+    Sparkle,
+    SphereLightning,
+    Sprinkler,
+    SprinklerParticle,
+}
+
+#[derive(Clone, Copy)]
+struct GenericSpark {
+    kind: GenericSparkKind,
+    x: u8,
+    y: u8,
+    heat: u8,
+    a: u8,
+    b: u8,
+    c: u8,
+    d: u8,
+}
+
+/// Procedural 128x128 25fps spark texture supporting `Sparks::MonitorNoise`
+/// (`Sparkle`), `Sparks::HellFire11` (`SphereLightning`), and
+/// `Sparks::HellFire13` (`Sprinkler`).
+pub struct GenericSparkFire {
+    emitters: Vec<GenericSpark>,
+    particles: Vec<GenericSpark>,
+    heat: Vec<u8>,
+    rgba: Vec<u8>,
+    palette: [[u8; 4]; 256],
+    random: ProcedureRandom,
+    last_time: Option<f32>,
+    accumulated: f32,
+}
+
+impl GenericSparkFire {
+    pub fn from_named_script(script: &[u8], proc_name: &str, palette: [[u8; 4]; 256]) -> Option<Self> {
+        let tokens = tokenize_effector_script(script).ok()?;
+        let target = proc_name.to_ascii_lowercase();
+        let start = tokens.windows(2).position(|w| w[0] == "texprocedure" && w[1] == target)?;
+        let mut i = start + 2;
+        let header = ["(", "usize", "=", "128", "vsize", "=", "128", "framerate", "=", "25",
+            "heat", "=", "149", "limitsparks", "=", "1024"];
+        if !tokens.get(i..i + header.len())?.iter().map(String::as_str).eq(header) { return None; }
+        i += header.len();
+        let mut emitters = Vec::new();
+        while tokens.get(i)?.as_str() == "spark" {
+            let kind = match tokens.get(i + 1)?.as_str() {
+                "sparkle" => GenericSparkKind::Sparkle,
+                "spherelightning" => GenericSparkKind::SphereLightning,
+                "sprinkler" => GenericSparkKind::Sprinkler,
+                _ => return None,
+            };
+            if tokens.get(i + 2)?.as_str() != "(" { return None; }
+            i += 3;
+            let mut fields = [None; 7];
+            while tokens.get(i)?.as_str() != ")" {
+                let field = match tokens.get(i)?.as_str() {
+                    "x" => 0, "y" => 1, "heat" => 2, "a" => 3, "b" => 4, "c" => 5, "d" => 6,
+                    _ => return None,
+                };
+                if fields[field].is_some() || tokens.get(i + 1)?.as_str() != "=" { return None; }
+                fields[field] = Some(tokens.get(i + 2)?.parse::<u8>().ok()?);
+                i += 3;
+            }
+            let [Some(x), Some(y), Some(heat), Some(a), Some(b), Some(c), Some(d)] = fields else { return None };
+            if x >= 128 || y >= 128 || emitters.len() >= 1024 { return None; }
+            emitters.push(GenericSpark { kind, x, y, heat, a, b, c, d });
+            i += 1;
+        }
+        if tokens.get(i)?.as_str() != ")" || emitters.is_empty() { return None; }
+        Some(Self {
+            emitters,
+            particles: Vec::with_capacity(1024),
+            heat: vec![0; 128 * 128],
+            rgba: vec![0; 128 * 128 * 4],
+            palette,
+            random: ProcedureRandom::new(),
+            last_time: None,
+            accumulated: 0.0,
+        })
+    }
+
+    fn draw_lightning_line(&mut self, x0: u8, y0: u8, dx: i32, dy: i32, heat: u8) {
+        let steps = dx.abs().max(dy.abs()).max(1);
+        let mut x = x0 as f32;
+        let mut y = y0 as f32;
+        let step_x = dx as f32 / steps as f32;
+        let step_y = dy as f32 / steps as f32;
+        for step in 0..=steps {
+            let jitter = ((self.random.next_byte() as i32 & 3) - 1) as f32 * 0.5;
+            let px = (x + if dy.abs() > dx.abs() { jitter } else { 0.0 }).round() as i32 & 127;
+            let py = (y + if dx.abs() >= dy.abs() { jitter } else { 0.0 }).round() as i32 & 127;
+            let h = ((heat as f32) * (1.0 - (step as f32 / (steps as f32 + 1.0)) * 0.6)) as u8;
+            self.heat[py as usize * 128 + px as usize] = h;
+            x += step_x;
+            y += step_y;
+        }
+    }
+
+    fn step(&mut self) {
+        for idx in 0..self.emitters.len() {
+            let e = self.emitters[idx];
+            match e.kind {
+                GenericSparkKind::Sparkle => {
+                    let rx = self.random.next_byte() as usize;
+                    let ry = self.random.next_byte() as usize;
+                    let px = (e.x as usize + ((e.a as usize * rx) >> 8)) & 127;
+                    let py = (e.y as usize + ((e.b as usize * ry) >> 8)) & 127;
+                    self.heat[py * 128 + px] = e.heat;
+                }
+                GenericSparkKind::SphereLightning => {
+                    let r = self.random.next_byte();
+                    if r >= e.d {
+                        let ang = (self.random.next_byte() as f32 / 256.0) * std::f32::consts::TAU;
+                        let radius = e.c as f32 * 0.5;
+                        let dx = (ang.sin() * radius).round() as i32;
+                        let dy = (ang.cos() * radius).round() as i32;
+                        self.draw_lightning_line(e.x, e.y, dx, dy, e.heat);
+                    }
+                }
+                GenericSparkKind::Sprinkler => {
+                    if self.emitters.len() + self.particles.len() < 1024 {
+                        self.particles.push(GenericSpark {
+                            kind: GenericSparkKind::SprinklerParticle,
+                            x: e.x, y: e.y, heat: e.heat,
+                            a: e.a, b: e.b, c: e.c, d: 2,
+                        });
+                    }
+                    self.emitters[idx].a = e.a.wrapping_add(e.d);
+                }
+                GenericSparkKind::SprinklerParticle => {}
+            }
+        }
+        let mut particles = std::mem::take(&mut self.particles);
+        let mut i = 0;
+        while i < particles.len() {
+            let p = &mut particles[i];
+            p.c = p.c.wrapping_sub(1);
+            if p.c == 255 {
+                particles.swap_remove(i);
+                continue;
+            }
+            self.heat[p.y as usize * 128 + p.x as usize] = p.heat;
+            let ang = (p.a as f32 / 256.0) * std::f32::consts::TAU;
+            let vx = (ang.cos() * 127.0) as i8;
+            p.a = p.a.wrapping_add(p.d);
+            let vy = p.b as i8;
+            if (self.random.next_byte() & 127) < vx.unsigned_abs() {
+                p.x = p.x.wrapping_add_signed(vx.signum()) & 127;
+            }
+            if (self.random.next_byte() & 127) < vy.unsigned_abs() {
+                p.y = p.y.wrapping_add_signed(vy.signum()) & 127;
+            }
+            i += 1;
+        }
+        self.particles = particles;
+        filter_purple_heat(&mut self.heat);
+    }
+
+    pub fn advance(&mut self, time: f32) -> Option<&[u8]> {
+        if !time.is_finite() || time < 0.0 { return None; }
+        match self.last_time.replace(time) {
+            None => {}
+            Some(last) => {
+                self.accumulated += (time - last).max(0.0);
+                if self.accumulated < 0.04 { return None; }
+                self.accumulated %= 0.04;
+                self.step();
+            }
+        }
+        for (dst, &index) in self.rgba.chunks_exact_mut(4).zip(&self.heat) {
+            dst.copy_from_slice(&self.palette[index as usize]);
+        }
+        Some(&self.rgba)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -334,6 +511,26 @@ mod tests {
         let mut fire = DeskFire::from_ctf_script(&script, palette).unwrap();
         assert!(!fire.emitters.is_empty());
         assert!(fire.advance(100).iter().any(|pixel| pixel[2] > 0));
+    }
+
+    #[test]
+    fn shipped_enter_spark_procedures_advance_when_available() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let script = std::fs::read(std::path::Path::new(&dir).join("Effectors/basic/spark_procedures.ses")).unwrap();
+        let palette = std::array::from_fn(|i| [i as u8, i as u8, i as u8, 255]);
+        for name in ["sparks::monitornoise", "sparks::hellfire11", "sparks::hellfire13"] {
+            let mut proc = GenericSparkFire::from_named_script(&script, name, palette).unwrap();
+            assert!(!proc.emitters.is_empty(), "{name}");
+            let mut nonzero = false;
+            for step in 0..10 {
+                if let Some(rgba) = proc.advance(step as f32 * 0.05) {
+                    if rgba.chunks_exact(4).any(|px| px[0] > 0) {
+                        nonzero = true;
+                    }
+                }
+            }
+            assert!(nonzero, "{name} should emit pixels");
+        }
     }
 
     #[test]

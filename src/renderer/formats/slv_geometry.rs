@@ -62,6 +62,19 @@ pub fn lighting_n04_turbulence(uv: [f32; 2], position: [f32; 3], time: f32) -> O
     result.iter().all(|v| v.is_finite()).then_some(result)
 }
 
+/// Rotate texture coordinates around `(0.5, 0.5)` matching RendOGL
+/// `RotateVertexTexcoords` (`0x200440f0`).
+pub fn rotate_uv(uv: [f32; 2], angle_deg_per_sec: f32, time: f32) -> [f32; 2] {
+    if angle_deg_per_sec == 0.0 || !time.is_finite() {
+        return uv;
+    }
+    let rad = (-time as f64 * angle_deg_per_sec as f64).to_radians();
+    let (s, c) = (rad.sin() as f32, rad.cos() as f32);
+    let du = uv[0] - 0.5;
+    let dv = uv[1] - 0.5;
+    [du * c - dv * s + 0.5, du * s + dv * c + 0.5]
+}
+
 #[derive(Debug)]
 pub struct Surface {
     pub texture_info: i32,
