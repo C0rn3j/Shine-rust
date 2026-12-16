@@ -4255,7 +4255,7 @@ fn step_target_speaker_list(
             let dy = spk.origin[1] - listener[1];
             let dz = spk.origin[2] - listener[2];
             let dist = (dx * dx + dy * dy + dz * dz).sqrt();
-            let max_dist = 2048.0 / spk.attenuation.max(0.1);
+            let max_dist = 1000.0 / spk.attenuation.max(0.1);
             ((1.0 - dist / max_dist).clamp(0.0, 1.0)) * spk.volume
         };
         if (spk.spawnflags & 1) != 0 {
@@ -6231,35 +6231,35 @@ impl LoadedMap {
             let center = std::array::from_fn(|i| {
                 (lift.bounds_min[i] + lift.bounds_max[i]) * 0.5 + lift.direction[i] * lift.offset
             });
-            if lift.automatic {
-                let was_moving = matches!(previous_phase, LiftPhase::Up | LiftPhase::Down);
-                let moving = matches!(lift.phase, LiftPhase::Up | LiftPhase::Down);
-                let moved = lift.offset != old;
-                // Enter runtime capture: the start one-shot is dispatched at
-                // opening from closed, not when the door begins closing.
-                let started_now = previous_phase == LiftPhase::Bottom && (moving || moved);
-                let stopped_now = lift.phase == LiftPhase::Bottom && (was_moving || moved);
-                sounds.started |= started_now;
-                sounds.moving |= moving;
-                sounds.stopped |= stopped_now;
-                if started_now {
-                    if let Some(path) = &lift.sounds.sound_start {
-                        sounds.one_shots.push((path.clone(), center));
-                    }
+            let was_moving = matches!(previous_phase, LiftPhase::Up | LiftPhase::Down);
+            let moving = matches!(lift.phase, LiftPhase::Up | LiftPhase::Down);
+            let moved = lift.offset != old;
+            // Automatic sliding doors dispatch start on opening from Bottom and stop on closing to Bottom.
+            // Triggered elevators/platforms (!lift.automatic) also dispatch start/stop at the top endpoint.
+            let started_now = (previous_phase == LiftPhase::Bottom && (moving || moved))
+                || (!lift.automatic && waiting && matches!(lift.phase, LiftPhase::Down));
+            let stopped_now = (lift.phase == LiftPhase::Bottom && (was_moving || moved))
+                || (!lift.automatic && previous_phase == LiftPhase::Up && matches!(lift.phase, LiftPhase::Waiting(_)));
+            sounds.started |= started_now;
+            sounds.moving |= moving;
+            sounds.stopped |= stopped_now;
+            if started_now {
+                if let Some(path) = &lift.sounds.sound_start {
+                    sounds.one_shots.push((path.clone(), center));
                 }
-                if stopped_now {
-                    if let Some(path) = &lift.sounds.sound_stop {
-                        sounds.one_shots.push((path.clone(), center));
-                    }
+            }
+            if stopped_now {
+                if let Some(path) = &lift.sounds.sound_stop {
+                    sounds.one_shots.push((path.clone(), center));
                 }
-                let loop_sound = if moving {
-                    lift.sounds.sound_run.as_ref()
-                } else {
-                    lift.sounds.sound_idle.as_ref()
-                };
-                if let Some(path) = loop_sound {
-                    sounds.active_loops.push((path.clone(), center));
-                }
+            }
+            let loop_sound = if moving {
+                lift.sounds.sound_run.as_ref()
+            } else {
+                lift.sounds.sound_idle.as_ref()
+            };
+            if let Some(path) = loop_sound {
+                sounds.active_loops.push((path.clone(), center));
             }
         }
         sounds
@@ -10562,14 +10562,21 @@ mod tests {
         let mut feet = [1376.0, 928.0, -247.0];
         let mut velocity = [0.0; 3];
         assert!(map.point_solid([1376.0, 928.0, -252.0]));
-        assert_eq!(map.step_lifts(&mut feet, &mut velocity, 0.5), DoorSounds::default());
+        let start_sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
+        assert!(start_sound.started && start_sound.moving && !start_sound.stopped);
+        assert!(start_sound.one_shots.iter().any(|(p, _)| p == "elevator/fast_platf_start.wav"));
+        assert!(start_sound.active_loops.iter().any(|(p, _)| p == "elevator/fast_platf_go.wav"));
         assert!((feet[2] + 147.0).abs() < 0.1);
         assert!(!map.point_solid([1376.0, 928.0, -252.0]));
         assert!(map.point_solid([1376.0, 928.0, -152.0]));
-        map.step_lifts(&mut feet, &mut velocity, 0.5);
+        let top_sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
+        assert!(top_sound.stopped);
+        assert!(top_sound.one_shots.iter().any(|(p, _)| p == "elevator/fast_platf_end.wav"));
         assert!((feet[2] + 67.0).abs() < 0.1);
-        map.step_lifts(&mut feet, &mut velocity, 3.0);
-        map.step_lifts(&mut feet, &mut velocity, 1.0);
+        let down_start = map.step_lifts(&mut feet, &mut velocity, 3.0);
+        assert!(down_start.started);
+        let down_stop = map.step_lifts(&mut feet, &mut velocity, 1.0);
+        assert!(down_stop.stopped);
         assert!((feet[2] + 247.0).abs() < 0.1);
     }
 
@@ -10774,5 +10781,10 @@ mod tests {
         }
         assert!(saw_loop, "looping target_speaker should emit active loop");
         assert!(saw_one_shot, "periodic target_speaker should emit weighted one-shot");
+        let (_, far_loops) = step_target_speaker_list(&mut speakers, [1050.0, 0.0, 0.0], 0.2);
+        assert!(
+            !far_loops.iter().any(|(p, _, _)| p == "ambient/torch1.wav"),
+            "positional target_speaker must clip at g_flSound_nominal_clip_dist (1000.0)"
+        );
     }
 }
