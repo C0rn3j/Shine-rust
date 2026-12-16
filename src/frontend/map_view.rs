@@ -5835,30 +5835,35 @@ impl LoadedMap {
                     self.lightmaps_dirty.set(true);
                 }
             }
+        }
+        if broke_now && debris_count > 0 {
+            let spawn_origin = if self.point_solid(center) {
+                [hit_pos[0] - dir[0] * 4.0, hit_pos[1] - dir[1] * 4.0, hit_pos[2] - dir[2] * 4.0]
+            } else {
+                center
+            };
             // ClientSpawnRandomizedModelFragments (0x100178f0) + ClientSpawnType6ModelFragment (0x100176b0).
-            if debris_count > 0 {
-                let mut frags = self.debris_fragments.borrow_mut();
-                let mut seed = self.break_seed.get();
-                let mut next_unit = || -> f32 {
-                    seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                    (((seed >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
-                };
-                for _ in 0..debris_count {
-                    let z_off = (next_unit() * 4.0) + 3.0;
-                    let vx = (next_unit() * 2.0) * 400.0;
-                    let vy = (next_unit() * 2.0) * 400.0;
-                    let vz = (next_unit() * 2.0) * 400.0 + 300.0;
-                    let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
-                    frags.push(DebrisFragment {
-                        pos: [center[0], center[1], center[2] + z_off],
-                        vel: [vx, vy, vz],
-                        angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
-                        avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
-                        ttl,
-                    });
-                }
-                self.break_seed.set(seed);
+            let mut frags = self.debris_fragments.borrow_mut();
+            let mut seed = self.break_seed.get();
+            let mut next_unit = || -> f32 {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (((seed >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
+            };
+            for _ in 0..debris_count {
+                let z_off = (next_unit() * 4.0) + 3.0;
+                let vx = (next_unit() * 2.0) * 400.0;
+                let vy = (next_unit() * 2.0) * 400.0;
+                let vz = (next_unit() * 2.0) * 400.0 + 300.0;
+                let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
+                frags.push(DebrisFragment {
+                    pos: [spawn_origin[0], spawn_origin[1], spawn_origin[2] + z_off],
+                    vel: [vx, vy, vz],
+                    angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
+                    avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
+                    ttl,
+                });
             }
+            self.break_seed.set(seed);
         }
         Some((hit_pos, broke_now))
     }
@@ -7552,17 +7557,18 @@ impl LoadedMap {
                             continue;
                         }
                         frags[i].vel[2] -= 800.0 * step_dt;
-                        let next_pos = [
-                            frags[i].pos[0] + frags[i].vel[0] * step_dt,
-                            frags[i].pos[1] + frags[i].vel[1] * step_dt,
-                            frags[i].pos[2] + frags[i].vel[2] * step_dt,
-                        ];
-                        if self.point_solid(next_pos) {
-                            frags[i].vel[0] *= 0.3;
-                            frags[i].vel[1] *= 0.3;
-                            frags[i].vel[2] = -frags[i].vel[2] * 0.3;
-                        } else {
-                            frags[i].pos = next_pos;
+                        for axis in 0..3 {
+                            let mut next = frags[i].pos;
+                            next[axis] += frags[i].vel[axis] * step_dt;
+                            if !self.point_solid(frags[i].pos) && self.point_solid(next) {
+                                frags[i].vel[axis] = -frags[i].vel[axis] * 0.3;
+                                if axis == 2 {
+                                    frags[i].vel[0] *= 0.7;
+                                    frags[i].vel[1] *= 0.7;
+                                }
+                            } else {
+                                frags[i].pos[axis] = next[axis];
+                            }
                         }
                         for axis in 0..3 {
                             frags[i].angles[axis] += frags[i].avel[axis] * step_dt;
