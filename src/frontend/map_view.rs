@@ -916,6 +916,8 @@ struct CurvedSpriteEffect {
     frames: Vec<u32>,
     blend_src: u32,
     blend_dst: u32,
+    flags: u32,
+    u_scale: f32,
 }
 
 /// Direction table from `ShineEng.dll` `0x1016e15c..0x1016e3b4` (`ClientSpawnDirectionalMovingEffectObjects`).
@@ -2095,6 +2097,9 @@ struct Lift {
     offset: f32,
     phase: LiftPhase,
     sounds: MoverSoundSet,
+    waypoints: Vec<[f32; 3]>,
+    waypoint_idx: usize,
+    waypoint_wait: f32,
 }
 
 // Preview: timing, pushing and damage are approximate.
@@ -2113,15 +2118,33 @@ struct RotatingBrush {
     bounds_min: [f32; 3],
     bounds_max: [f32; 3],
     sounds: MoverSoundSet,
+    door_target_angle: Option<f32>,
+    door_wait: f32,
+    door_phase: LiftPhase,
+    door_angle: f32,
+    door_automatic: bool,
+    trigger_min: [f32; 3],
+    trigger_max: [f32; 3],
 }
 
 impl RotatingBrush {
     fn angle(&self, time: f32) -> f32 {
+        if self.door_target_angle.is_some() {
+            return self.door_angle;
+        }
         let elapsed = if self.active && time.is_finite() { (time - self.changed_at).max(0.0) } else { 0.0 };
         ((self.base_angle as f64 + elapsed as f64 * self.speed as f64) % 360.0) as f32
     }
 
     fn toggle(&mut self, time: f32) {
+        if self.door_target_angle.is_some() {
+            self.door_phase = match self.door_phase {
+                LiftPhase::Bottom | LiftPhase::Down => LiftPhase::Up,
+                LiftPhase::Waiting(_) | LiftPhase::Up => LiftPhase::Down,
+            };
+            self.active = !matches!(self.door_phase, LiftPhase::Bottom);
+            return;
+        }
         self.base_angle = self.angle(time);
         self.changed_at = time;
         self.active = !self.active;
@@ -2444,26 +2467,26 @@ fn bot_locomotion_samples_shipped_player_actions() {
             let pose = skeleton.animated_world_rigid_vertices(&mesh.vertices, action, frame, next, fraction).unwrap();
             assert_eq!(pose.len(), mesh.vertices.len());
             assert!(pose.iter().flatten().all(|v| v.is_finite()));
-            let slots = bot_animation_slots(&actions, [speed, 0.0, 0.0], 0.35, None).unwrap();
+            let slots = bot_animation_slots(&actions, [speed, 0.0, 0.0], 0.35, None, 0, 0.0).unwrap();
             assert_eq!(slots.len(), 2, "{name}");
             let layered = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &slots, true).unwrap();
             assert_eq!(layered.len(), pose.len());
             assert_ne!(layered, pose, "{name}");
-            let firing = bot_animation_slots(&actions, [speed, 0.0, 0.0], 0.35, Some(0.06)).unwrap();
+            let firing = bot_animation_slots(&actions, [speed, 0.0, 0.0], 0.35, Some(0.06), 0, 0.0).unwrap();
             assert_eq!(firing.len(), 2);
             assert!(actions[firing[1].action_index].name.eq_ignore_ascii_case(b"firing_pistol"));
             let fired = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &firing, true).unwrap();
             assert_ne!(fired, layered, "{name}");
         }
-        let start = bot_death_slot(&actions, 0.0).expect("shipped death action");
-        let end = bot_death_slot(&actions, 1000.0).unwrap();
+        let start = bot_death_slot(&actions, 0.0, 2).expect("shipped death action");
+        let end = bot_death_slot(&actions, 1000.0, 2).unwrap();
         assert_eq!((end.frame, end.next_frame, end.fraction), (61, 61, 0.0));
         let initial = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &[start], true).unwrap();
         let corpse = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &[end], true).unwrap();
         assert_ne!(initial, corpse, "{name}");
         assert!(corpse.iter().flatten().all(|v| v.is_finite()));
-        assert!(bot_death_slot(&actions, f32::NAN).is_none());
-        assert!(bot_death_slot(&actions, -1.0).is_none());
+        assert!(bot_death_slot(&actions, f32::NAN, 2).is_none());
+        assert!(bot_death_slot(&actions, -1.0, 2).is_none());
         assert!(bot_animation_sample(&actions, [0.0; 3], f32::NAN).is_none());
     }
 }
@@ -2481,8 +2504,8 @@ fn bot_pistol_attachment_follows_shipped_weapon_alias() {
     assert!(skeleton.bone_names[bone].eq_ignore_ascii_case(b"R_wrist"));
     let actions = crate::renderer::formats::sma::parse_actions(
         &std::fs::read(player_dir.join("ron.sma")).unwrap()).unwrap();
-    let first = bot_animation_slots(&actions, [0.0; 3], 0.0, None).unwrap();
-    let firing = bot_animation_slots(&actions, [0.0; 3], 0.0, Some(0.06)).unwrap();
+    let first = bot_animation_slots(&actions, [0.0; 3], 0.0, None, 0, 0.0).unwrap();
+    let firing = bot_animation_slots(&actions, [0.0; 3], 0.0, Some(0.06), 0, 0.0).unwrap();
     let idle = skeleton.layered_pose_matrices(&actions, &first, true).unwrap()[bone];
     let firing = skeleton.layered_pose_matrices(&actions, &firing, true).unwrap()[bone];
     assert_ne!(idle, firing);
@@ -2508,8 +2531,8 @@ fn shipped_players_load_actions_and_animate_without_compiled_sma() {
         assert!(!actions.is_empty(), "{name}");
         let skeleton = mesh.skeleton.as_ref().unwrap();
         let source = mesh.rigid_source_vertices.as_deref().unwrap();
-        let idle = bot_animation_slots(&actions, [0.0; 3], 0.35, None).unwrap();
-        let running = bot_animation_slots(&actions, [250.0, 0.0, 0.0], 0.35, None).unwrap();
+        let idle = bot_animation_slots(&actions, [0.0; 3], 0.35, None, 0, 0.0).unwrap();
+        let running = bot_animation_slots(&actions, [250.0, 0.0, 0.0], 0.35, None, 0, 0.0).unwrap();
         let pose = |slots: &[crate::renderer::formats::sma::PoseSlot]| {
             skeleton.layered_rigid_vertices(source, &actions, slots, true).unwrap()
         };
@@ -2517,7 +2540,7 @@ fn shipped_players_load_actions_and_animate_without_compiled_sma() {
         let running = pose(&running);
         assert_ne!(idle, running, "{name}");
         assert!(running.iter().flatten().all(|v| v.is_finite()), "{name}");
-        let death = bot_death_slot(&actions, 0.5).unwrap();
+        let death = bot_death_slot(&actions, 0.5, 2).unwrap();
         assert!(pose(&[death]).iter().flatten().all(|v| v.is_finite()), "{name}");
         assert!(player_weapon_bone(data, name.as_bytes(), &skeleton.bone_names).is_some(), "{name}");
     }
@@ -2543,11 +2566,8 @@ fn bot_animation_sample(actions: &[crate::renderer::formats::sma::Action],
     Some((action, current, current + 1, frame.fract() as f32))
 }
 
-// Bots currently use approximate pistol combat. Layer the shipped pistol
-// upper-body action over locomotion. Timing and transition handling are
-// approximations, not the original callback-driven action state machine.
 fn bot_animation_slots(actions: &[crate::renderer::formats::sma::Action],
-    velocity: [f32; 3], time: f32, fire_age: Option<f32>) -> Option<Vec<crate::renderer::formats::sma::PoseSlot>>
+    velocity: [f32; 3], time: f32, fire_age: Option<f32>, active_weapon: usize, pain_remaining: f32) -> Option<Vec<crate::renderer::formats::sma::PoseSlot>>
 {
     use crate::renderer::formats::sma::PoseSlot;
     let (base, frame, next_frame, fraction) = bot_animation_sample(actions, velocity, time)?;
@@ -2556,10 +2576,23 @@ fn bot_animation_slots(actions: &[crate::renderer::formats::sma::Action],
         flags: 8, blend_mode: 0, first: 0, last: 0, mode6_progress: None }];
     let moving = velocity[0].hypot(velocity[1]) >= 10.0;
     let firing = fire_age.is_some_and(|age| age.is_finite() && age >= 0.0);
-    let name: &[u8] = if firing { b"firing_pistol" }
+    let fire_name: &[u8] = match active_weapon {
+        1 => b"firing_machinegun",
+        2 => b"firing_shotgun2",
+        3 => b"firing_glauncher",
+        4 => b"firing_rifle",
+        5 => b"firing_rlauncher",
+        6 => b"firing_blaster",
+        7 | 8 => b"firing_sonic",
+        _ => b"firing_pistol",
+    };
+    let name: &[u8] = if firing { fire_name }
         else if moving { b"running_pistol2" } else { b"staying_pistol" };
     if let Some((action_index, action)) = actions.iter().enumerate()
         .find(|(_, action)| action.name.eq_ignore_ascii_case(name))
+        .or_else(|| if firing {
+            actions.iter().enumerate().find(|(_, action)| action.name.eq_ignore_ascii_case(b"firing_pistol"))
+        } else { None })
     {
         let last = if moving && !firing { 20u16 } else { 5u16 };
         if let Some(frame_time) = action.frame_time.filter(|v| v.is_finite() && *v > 0.0) {
@@ -2575,18 +2608,40 @@ fn bot_animation_slots(actions: &[crate::renderer::formats::sma::Action],
                 first: 0, last: i32::from(last), mode6_progress: None });
         }
     }
+    if pain_remaining > 0.0 {
+        let pain_age = (0.25 - pain_remaining).max(0.0);
+        if let Some((action_index, action)) = [b"pain_chest".as_slice(), b"pain_abdomen", b"pain_head"]
+            .into_iter()
+            .find_map(|pname| actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(pname)))
+            && let Some(frame_time) = action.frame_time.filter(|v| v.is_finite() && *v > 0.0)
+        {
+            let last = 5u16;
+            let frame = (f64::from(pain_age) / f64::from(frame_time)).min(f64::from(last) - 0.000001);
+            let current = frame.floor() as u16;
+            slots.push(PoseSlot { action_index, frame: current, next_frame: current + 1,
+                fraction: frame.fract() as f32, flags: 8, blend_mode: 1,
+                first: 0, last: i32::from(last), mode6_progress: None });
+        }
+    }
     Some(slots)
 }
 
-// Approximate one of the original death table entries; native combat does not
-// yet report the hit location needed to select the original variant.
-fn bot_death_slot(actions: &[crate::renderer::formats::sma::Action], age: f32)
+fn bot_death_slot(actions: &[crate::renderer::formats::sma::Action], age: f32, variant: usize)
     -> Option<crate::renderer::formats::sma::PoseSlot>
 {
     use crate::renderer::formats::sma::PoseSlot;
     if !age.is_finite() || age < 0.0 { return None; }
+    const DEATH_NAMES: [&[u8]; 5] = [
+        b"death_head_hit",
+        b"death_chest_hit",
+        b"death_abdomen_hit",
+        b"death_leg_hit",
+        b"death_back_hit",
+    ];
+    let preferred = DEATH_NAMES[variant % DEATH_NAMES.len()];
     let (action_index, action) = actions.iter().enumerate()
-        .find(|(_, action)| action.name.eq_ignore_ascii_case(b"death_abdomen_hit"))?;
+        .find(|(_, action)| action.name.eq_ignore_ascii_case(preferred))
+        .or_else(|| actions.iter().enumerate().find(|(_, action)| action.name.eq_ignore_ascii_case(b"death_abdomen_hit")))?;
     let frame_time = action.frame_time.filter(|v| v.is_finite() && *v > 0.0)?;
     let last = 61u16;
     let frame = (f64::from(age) / f64::from(frame_time)).min(f64::from(last));
@@ -2613,6 +2668,9 @@ pub struct BotActor {
     pub on_ground: bool,
     pub fire_cooldown: f32,
     fire_animation_remaining: f32,
+    pub active_weapon: usize,
+    pain_animation_remaining: f32,
+    death_variant: usize,
     pending_voice: Option<BotVoice>,
     gibbed_now: bool,
     pain_voice_cooldown: f32,
@@ -2662,6 +2720,11 @@ impl BotActor {
         self.health = raw_health.max(0);
         if previous > 0 && raw_health <= -40 {
             self.gibbed_now = true;
+        }
+        if previous > 0 && self.health == 0 {
+            self.death_variant = (raw_health.unsigned_abs() as usize + self.deaths as usize) % 5;
+        } else if previous > 0 && self.health < previous {
+            self.pain_animation_remaining = 0.25;
         }
         self.queue_damage_voice(previous);
     }
@@ -2760,6 +2823,8 @@ fn player_ray_distance(start: [f32; 3], dir: [f32; 3], feet: [f32; 3], max: f32)
 struct HeldWeaponModel {
     triangles: Vec<([f32; 3], [f32; 2])>,
     flash_triangles: Vec<([f32; 3], [f32; 2])>,
+    flash_texture_id: u32,
+    flash_blend: (u32, u32),
     view: Option<ViewWeaponModel>,
     attachment: Option<crate::renderer::formats::smd::SmdModelData>,
     texture_id: u32,
@@ -3122,6 +3187,36 @@ fn view_weapon_ranges_match_selected_engine_descriptors_when_available() {
         assert_eq!((word(idle + 4), word(fire + 4), word(fire + 8)),
             (expected.0.into(), expected.1.into(), expected.2.into()), "weapon {index}");
     }
+}
+
+fn view_weapon_posed_matrices(
+    model: &ViewWeaponModel,
+    weapon: usize,
+    fire_elapsed: Option<f32>,
+    release_elapsed: Option<f32>,
+    shotgun_reload: bool,
+) -> Option<Vec<[f32; 16]>> {
+    let action = model.action.as_ref()?;
+    let frame_time = action.frame_time?;
+    let (frame, next, fraction) = if matches!(weapon, 1 | 6 | 7) {
+        release_elapsed
+            .and_then(|elapsed| release_weapon_frame(weapon, elapsed, frame_time))
+            .or_else(|| view_weapon_frame(weapon, fire_elapsed, frame_time, shotgun_reload))?
+    } else {
+        view_weapon_frame(weapon, fire_elapsed, frame_time, shotgun_reload)?
+    };
+    let slot = crate::renderer::formats::sma::PoseSlot {
+        action_index: 0,
+        frame,
+        next_frame: next,
+        fraction,
+        flags: 8,
+        blend_mode: 0,
+        first: 0,
+        last: 0,
+        mode6_progress: None,
+    };
+    model.mesh.skeleton.as_ref()?.layered_pose_matrices(std::slice::from_ref(action), &[slot], false).ok()
 }
 
 fn view_weapon_pose(model: &ViewWeaponModel, weapon: usize, fire_elapsed: Option<f32>, shotgun_reload: bool) -> Option<Vec<[f32; 3]>> {
@@ -3860,21 +3955,97 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
 {
     let text = String::from_utf8_lossy(objects);
     let entities = parse_entities(&text);
+    let path_corners: std::collections::HashMap<String, ([f32; 3], Option<String>, f32)> = entities
+        .iter()
+        .filter(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("path_corner")))
+        .filter_map(|e| {
+            let name = e.get("targetname")?.trim().to_ascii_lowercase();
+            let origin = e.get("origin").and_then(parse_vec3)?;
+            let next = e.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty());
+            let wait = e.get("wait").and_then(|s| s.trim().parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(0.0);
+            Some((name, (origin, next, wait)))
+        })
+        .collect();
     let mut lifts = Vec::new();
     for door in &entities {
-        if !door.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("func_door")) {
+        let Some(classname) = door.get("classname") else {
+            continue;
+        };
+        let is_door = classname.eq_ignore_ascii_case("func_door");
+        let is_plat = classname.eq_ignore_ascii_case("func_plat");
+        let is_train = classname.eq_ignore_ascii_case("func_train");
+        if !is_door && !is_plat && !is_train {
             continue;
         }
         let Some(model) = door.get("model").and_then(|s| s.strip_prefix('*'))
             .and_then(|s| s.parse::<usize>().ok()).filter(|&i| i > 0) else { continue };
         let Some(sub) = submodels.get(model) else { continue };
-        let angle = door.get("angle").and_then(|s| s.parse::<f32>().ok()).unwrap_or(0.0);
-        if !angle.is_finite() { continue; }
-        let direction = if angle == -1.0 { [0.0, 0.0, 1.0] } else if angle == -2.0 {
-            [0.0, 0.0, -1.0]
+        if is_train {
+            let mut waypoints = Vec::new();
+            let mut cur = door.get("target").map(|s| s.trim().to_ascii_lowercase());
+            let mut visited = std::collections::HashSet::new();
+            while let Some(name) = cur {
+                if !visited.insert(name.clone()) {
+                    break;
+                }
+                if let Some((origin, next, _)) = path_corners.get(&name) {
+                    let center = [
+                        (sub.bounds_min[0] + sub.bounds_max[0]) * 0.5,
+                        (sub.bounds_min[1] + sub.bounds_max[1]) * 0.5,
+                        (sub.bounds_min[2] + sub.bounds_max[2]) * 0.5,
+                    ];
+                    waypoints.push([origin[0] - center[0], origin[1] - center[1], origin[2] - center[2]]);
+                    cur = next.clone();
+                } else {
+                    break;
+                }
+            }
+            if waypoints.len() < 2 {
+                continue;
+            }
+            let delta = [
+                waypoints[1][0] - waypoints[0][0],
+                waypoints[1][1] - waypoints[0][1],
+                waypoints[1][2] - waypoints[0][2],
+            ];
+            let distance = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt().max(1.0);
+            let direction = [delta[0] / distance, delta[1] / distance, delta[2] / distance];
+            let speed = door.get("speed").and_then(|s| s.parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(100.0);
+            let spawnflags = door.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
+            lifts.push((model, Lift {
+                targetname: door.get("targetname").map(|s| s.to_ascii_lowercase()),
+                target: door.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()),
+                spawnflags,
+                first_node: sub.source_words[0],
+                bounds_min: sub.bounds_min,
+                bounds_max: sub.bounds_max,
+                trigger_min: sub.bounds_min,
+                trigger_max: sub.bounds_max,
+                distance,
+                direction,
+                automatic: true,
+                speed,
+                offset: 0.0,
+                phase: LiftPhase::Up,
+                sounds: parse_mover_sounds(door, true),
+                waypoints,
+                waypoint_idx: 0,
+                waypoint_wait: 0.0,
+            }));
+            continue;
+        }
+        let direction = if is_plat {
+            [0.0, 0.0, 1.0]
         } else {
-            let radians = angle.to_radians();
-            [radians.cos(), radians.sin(), 0.0]
+            let angle = door.get("angle").and_then(|s| s.parse::<f32>().ok()).unwrap_or(0.0);
+            if !angle.is_finite() { continue; }
+            if angle == -1.0 { [0.0, 0.0, 1.0] } else if angle == -2.0 {
+                [0.0, 0.0, -1.0]
+            } else {
+                let radians = angle.to_radians();
+                [radians.cos(), radians.sin(), 0.0]
+            }
         };
         let automatic = door.get("targetname").is_none();
         let (trigger_min, trigger_max) = if automatic {
@@ -3892,11 +4063,16 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
         let lip = door.get("lip").and_then(|s| s.parse::<f32>().ok())
             .filter(|v| v.is_finite()).unwrap_or(8.0);
         let speed = door.get("speed").and_then(|s| s.parse::<f32>().ok())
-            .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(100.0);
+            .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(if is_plat { 200.0 } else { 100.0 });
+        let height_override = is_plat.then(|| {
+            door.get("height").and_then(|s| s.trim().parse::<f32>().ok()).filter(|v| v.is_finite() && *v > 0.0)
+        }).flatten();
         // SLV bounds were inflated by one unit on each side during parsing.
-        let distance = (0..3).map(|i|
-            direction[i].abs() * (sub.bounds_max[i] - sub.bounds_min[i] - 2.0)
-        ).sum::<f32>() - lip;
+        let distance = height_override.unwrap_or_else(|| {
+            (0..3).map(|i|
+                direction[i].abs() * (sub.bounds_max[i] - sub.bounds_min[i] - 2.0)
+            ).sum::<f32>() - lip
+        });
         if !distance.is_finite() || distance <= 0.0 { continue; }
         let spawnflags = door.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
         lifts.push((model, Lift {
@@ -3907,6 +4083,9 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
             bounds_max: sub.bounds_max, trigger_min, trigger_max,
             distance, direction, automatic, speed, offset: 0.0, phase: LiftPhase::Bottom,
             sounds: parse_mover_sounds(door, true),
+            waypoints: Vec::new(),
+            waypoint_idx: 0,
+            waypoint_wait: 0.0,
         }));
     }
     lifts
@@ -3917,29 +4096,78 @@ fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::renderer::formats:
 {
     let text = String::from_utf8_lossy(objects);
     parse_entities(&text).into_iter().filter_map(|ent| {
-        if !ent.get("classname")?.eq_ignore_ascii_case("func_rotating") { return None; }
+        let classname = ent.get("classname")?;
+        let is_rot = classname.eq_ignore_ascii_case("func_rotating");
+        let is_rot_door = classname.eq_ignore_ascii_case("func_door_rotating");
+        if !is_rot && !is_rot_door { return None; }
         let model = ent.get("model")?.trim().strip_prefix('*')?.parse::<usize>().ok()?;
         if model == 0 || model >= submodels.len() { return None; }
         let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
         let flags = ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
-        // 0x10071620 selects roll (4 -> +X), pitch (8 -> +Y, per 0x10148e70), otherwise yaw (+Z); 2 reverses.
         let direction = if flags & 2 != 0 { -1.0 } else { 1.0 };
-        let axis = if flags & 4 != 0 { [direction, 0.0, 0.0] }
+        let axis = if is_rot_door {
+            // InitializeRotDoorEntityOnSpawn (0x10071df0): 0x40 = X-axis, 0x80 = Y-axis, default Z-axis.
+            if flags & 0x40 != 0 { [direction, 0.0, 0.0] }
+            else if flags & 0x80 != 0 { [0.0, direction, 0.0] }
+            else { [0.0, 0.0, direction] }
+        } else {
+            // 0x10071620 selects roll (4 -> +X), pitch (8 -> +Y, per 0x10148e70), otherwise yaw (+Z); 2 reverses.
+            if flags & 4 != 0 { [direction, 0.0, 0.0] }
             else if flags & 8 != 0 { [0.0, direction, 0.0] }
-            else { [0.0, 0.0, direction] };
+            else { [0.0, 0.0, direction] }
+        };
         let speed = ent.get("speed").and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|s| s.is_finite() && *s != 0.0).unwrap_or(100.0);
         let damage = ent.get("dmg").and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|v| v.is_finite()).map(|v| if v == 0.0 { 2 } else { v.max(0.0).min(10000.0) as i32 })
-            .unwrap_or(2);
+            .filter(|v| v.is_finite()).map(|v| if v == 0.0 { if is_rot_door { 3 } else { 2 } } else { v.max(0.0).min(10000.0) as i32 })
+            .unwrap_or(if is_rot_door { 3 } else { 2 });
         let sub = &submodels[model];
+        if is_rot_door {
+            let distance = ent.get("distance").and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v != 0.0).unwrap_or(90.0);
+            let wait = ent.get("wait").and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(2.0);
+            let start_open = flags & 1 != 0;
+            let trigger_min = std::array::from_fn(|i| sub.bounds_min[i] - if i < 2 { 60.0 } else { 0.0 });
+            let trigger_max = std::array::from_fn(|i| sub.bounds_max[i] + if i < 2 { 60.0 } else { 0.0 });
+            return Some((model, RotatingBrush {
+                targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
+                origin,
+                axis,
+                speed,
+                starts_on: start_open,
+                active: start_open,
+                base_angle: 0.0,
+                changed_at: 0.0,
+                damage,
+                first_node: sub.source_words[0],
+                bounds_min: sub.bounds_min,
+                bounds_max: sub.bounds_max,
+                sounds: parse_mover_sounds(&ent, true),
+                door_target_angle: Some(distance),
+                door_wait: wait,
+                door_phase: if start_open { LiftPhase::Waiting(wait) } else { LiftPhase::Bottom },
+                door_angle: if start_open { distance } else { 0.0 },
+                door_automatic: ent.get("targetname").is_none(),
+                trigger_min,
+                trigger_max,
+            }));
+        }
         let starts_on = flags & 1 != 0;
         Some((model, RotatingBrush {
             targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
             origin, axis, speed, starts_on, active: starts_on,
             base_angle: 0.0, changed_at: 0.0, damage,
             first_node: sub.source_words[0], bounds_min: sub.bounds_min, bounds_max: sub.bounds_max,
-            sounds: parse_mover_sounds(&ent, false) }))
+            sounds: parse_mover_sounds(&ent, false),
+            door_target_angle: None,
+            door_wait: 0.0,
+            door_phase: LiftPhase::Bottom,
+            door_angle: 0.0,
+            door_automatic: false,
+            trigger_min: [0.0; 3],
+            trigger_max: [0.0; 3],
+        }))
     }).collect()
 }
 
@@ -6765,9 +6993,42 @@ where
                     if !groups.is_empty() { view_model = Some(ViewWeaponModel { mesh: view, action, groups }); }
                 }
             }
+            let flash_bone_name: &[u8] = if wdef.hand_smd.to_ascii_lowercase().ends_with("machinegun.smd") {
+                b"Joint3"
+            } else {
+                b"Joint2"
+            };
+            let flash_material = mesh.skeleton.as_ref().and_then(|skel| {
+                let bidx = skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(flash_bone_name))?;
+                skel.bone_materials.get(bidx).and_then(Option::as_deref)
+            }).unwrap_or(&mesh.default_effector);
+            let flash_texture_id = resolve_smd_texture_name(flash_material, scripts.as_ref())
+                .map(|tex_name| {
+                    let key = tex_name.to_ascii_lowercase();
+                    if let Some(&cached) = texture_cache.get(&key) {
+                        cached
+                    } else {
+                        let id = upload_texture(&tex_name).unwrap_or(0);
+                        if id != 0 {
+                            owned_textures.push(id);
+                        }
+                        texture_cache.insert(key, id);
+                        id
+                    }
+                })
+                .unwrap_or(0);
+            let flash_blend = std::str::from_utf8(flash_material)
+                .ok()
+                .and_then(|name| scripts.as_ref()?.get(name))
+                .and_then(|tokens| parse_ui_effector_body(tokens).ok())
+                .filter(|eff| eff.blend_enabled)
+                .map(|eff| (eff.blend_src, eff.blend_dst))
+                .unwrap_or((GL_SRC_ALPHA, GL_ONE));
             hand_models[idx] = Some(HeldWeaponModel {
                 triangles,
                 flash_triangles,
+                flash_texture_id,
+                flash_blend,
                 view: view_model,
                 attachment: if mesh.prepare_rigid_player_preview() { Some(mesh) } else { None },
                 texture_id: tex_id,
@@ -7163,6 +7424,60 @@ impl LoadedMap {
         for target in to_fire {
             self.trigger_targets(&target);
         }
+        for rot in &mut self.rotators {
+            let Some(target_angle) = rot.door_target_angle else { continue; };
+            let trigger = rot.door_automatic && (
+                (feet[0] + PLAYER_RADIUS >= rot.trigger_min[0]
+                    && feet[0] - PLAYER_RADIUS <= rot.trigger_max[0]
+                    && feet[1] + PLAYER_RADIUS >= rot.trigger_min[1]
+                    && feet[1] - PLAYER_RADIUS <= rot.trigger_max[1]
+                    && feet[2] <= rot.trigger_max[2]
+                    && feet[2] + PLAYER_HEIGHT >= rot.trigger_min[2])
+                || self.bots.iter().any(|b| {
+                    b.health > 0
+                        && b.feet[0] + PLAYER_RADIUS >= rot.trigger_min[0]
+                        && b.feet[0] - PLAYER_RADIUS <= rot.trigger_max[0]
+                        && b.feet[1] + PLAYER_RADIUS >= rot.trigger_min[1]
+                        && b.feet[1] - PLAYER_RADIUS <= rot.trigger_max[1]
+                        && b.feet[2] <= rot.trigger_max[2]
+                        && b.feet[2] + PLAYER_HEIGHT >= rot.trigger_min[2]
+                })
+            );
+            let prev_phase = rot.door_phase;
+            match rot.door_phase {
+                LiftPhase::Bottom if trigger => rot.door_phase = LiftPhase::Up,
+                LiftPhase::Down if trigger && rot.door_automatic => rot.door_phase = LiftPhase::Up,
+                LiftPhase::Waiting(_) if trigger && rot.door_automatic => rot.door_phase = LiftPhase::Waiting(rot.door_wait),
+                LiftPhase::Waiting(t) if t <= dt => rot.door_phase = LiftPhase::Down,
+                LiftPhase::Waiting(t) => rot.door_phase = LiftPhase::Waiting(t - dt),
+                _ => {}
+            }
+            match rot.door_phase {
+                LiftPhase::Up => {
+                    rot.door_angle = (rot.door_angle + rot.speed * dt).min(target_angle);
+                    if rot.door_angle >= target_angle {
+                        rot.door_phase = LiftPhase::Waiting(rot.door_wait);
+                    }
+                }
+                LiftPhase::Down if !matches!(prev_phase, LiftPhase::Waiting(_)) => {
+                    rot.door_angle = (rot.door_angle - rot.speed * dt).max(0.0);
+                    if rot.door_angle <= 0.0 {
+                        rot.door_phase = LiftPhase::Bottom;
+                    }
+                }
+                _ => {}
+            }
+            rot.active = matches!(rot.door_phase, LiftPhase::Up | LiftPhase::Down);
+            if rot.door_phase != prev_phase {
+                let sound = match rot.door_phase {
+                    LiftPhase::Up | LiftPhase::Down => rot.sounds.sound_start.as_ref(),
+                    LiftPhase::Waiting(_) | LiftPhase::Bottom => rot.sounds.sound_stop.as_ref(),
+                };
+                if let Some(path) = sound {
+                    self.rotator_one_shots.push((path.clone(), rot.origin));
+                }
+            }
+        }
         let time = self.rotator_time;
         for (rot_index, rot) in self.rotators.iter().enumerate() {
             if !rot.active { continue; }
@@ -7285,7 +7600,9 @@ impl LoadedMap {
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
-                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0, pending_voice: None, gibbed_now: false, pain_voice_cooldown: 0.0,
+                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0,
+                active_weapon: 0, pain_animation_remaining: 0.0, death_variant: 0,
+                pending_voice: None, gibbed_now: false, pain_voice_cooldown: 0.0,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
@@ -7441,6 +7758,8 @@ impl LoadedMap {
                     bot.on_ground = false;
                     bot.fire_cooldown = 1.0;
                     bot.fire_animation_remaining = 0.0;
+                    bot.active_weapon = 0;
+                    bot.pain_animation_remaining = 0.0;
                     bot.pain_voice_cooldown = 0.0;
                     bot.stuck_time = 0.0;
                     bot.patrol_target = None;
@@ -7454,6 +7773,7 @@ impl LoadedMap {
             }
             bot.fire_cooldown = (bot.fire_cooldown - dt).max(0.0);
             bot.fire_animation_remaining = (bot.fire_animation_remaining - dt).max(0.0);
+            bot.pain_animation_remaining = (bot.pain_animation_remaining - dt).max(0.0);
             let start = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT];
             let own_team = snapshot[index].2.as_deref();
             // None target means the player; Some(i) selects another bot.
@@ -7485,6 +7805,7 @@ impl LoadedMap {
                     let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
                         .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
                     let weapon_idx = bot.select_combat_weapon(target_dist);
+                    bot.active_weapon = weapon_idx;
                     let wdef = WEAPONS[weapon_idx];
                     if wdef.ammo_per_shot > 0 {
                         bot.ammo[weapon_idx] = (bot.ammo[weapon_idx] - wdef.ammo_per_shot).max(0);
@@ -7862,6 +8183,23 @@ impl LoadedMap {
         std::mem::take(&mut *self.pending_brass_sounds.borrow_mut())
     }
 
+    /// Spawn `PulserRibbon` curved sprite and project media `0x14` surface mark (`radius = 16.0`)
+    /// when `frame % 3 != 0`, matching `ClientSpawnRandomCurvedSpriteAndMark` (`0x10017ef0`).
+    pub fn spawn_pulser_ribbon_and_mark(
+        &mut self,
+        start: [f32; 3],
+        end: [f32; 3],
+        normal: [f32; 3],
+        time_sec: f32,
+    ) {
+        self.spawn_world_effect(WorldEffectKind::PulserRibbon, start, Some(end), time_sec);
+        let counter = self.break_seed.get().wrapping_add(1);
+        self.break_seed.set(counter);
+        if counter % 3 != 0 {
+            self.project_surface_mark(end, normal, 16.0, SurfaceMarkKind::Bullet, [1.0; 4]);
+        }
+    }
+
     /// Spawn a precached world effector (`tele_out`, `player_spawn`, `ShockWave`, `PulserRibbon`, `BloodTrail0/1`).
     pub fn spawn_world_effect(
         &self,
@@ -7927,6 +8265,8 @@ impl LoadedMap {
                 frames: frames.clone(),
                 blend_src: spec.blend_src,
                 blend_dst: spec.blend_dst,
+                flags: 100,
+                u_scale: 1.0,
             });
             return;
         }
@@ -8334,6 +8674,30 @@ impl LoadedMap {
         let mut sounds = DoorSounds::default();
         let mut triggered_targets: Vec<String> = Vec::new();
         for lift in &mut self.lifts {
+            if !lift.waypoints.is_empty() {
+                let old = lift.offset;
+                lift.offset = (old + lift.speed * dt).min(lift.distance);
+                if lift.offset >= lift.distance {
+                    let prev_idx = lift.waypoint_idx;
+                    lift.waypoint_idx = (lift.waypoint_idx + 1) % lift.waypoints.len();
+                    let next_idx = (lift.waypoint_idx + 1) % lift.waypoints.len();
+                    let cur_wp = lift.waypoints[lift.waypoint_idx];
+                    let next_wp = lift.waypoints[next_idx];
+                    let delta = [next_wp[0] - cur_wp[0], next_wp[1] - cur_wp[1], next_wp[2] - cur_wp[2]];
+                    let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt().max(1.0);
+                    lift.direction = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
+                    lift.distance = dist;
+                    lift.offset = 0.0;
+                    let step_delta = [
+                        cur_wp[0] - lift.waypoints[prev_idx][0],
+                        cur_wp[1] - lift.waypoints[prev_idx][1],
+                        cur_wp[2] - lift.waypoints[prev_idx][2],
+                    ];
+                    lift.bounds_min = std::array::from_fn(|i| lift.bounds_min[i] + step_delta[i]);
+                    lift.bounds_max = std::array::from_fn(|i| lift.bounds_max[i] + step_delta[i]);
+                }
+                continue;
+            }
             let top = lift.bounds_max[2] - 1.0 + lift.offset;
             let trigger = actors.iter().any(|(feet, _)| feet[0] + PLAYER_RADIUS >= lift.trigger_min[0]
                 && feet[0] - PLAYER_RADIUS <= lift.trigger_max[0]
@@ -8641,21 +9005,27 @@ impl LoadedMap {
         cam_up: [f32; 3],
         fov: f32,
         aspect: f32,
+        fire_elapsed: Option<f32>,
+        release_elapsed: Option<f32>,
+        shotgun_reload: bool,
     ) -> [f32; 3] {
         if let Some(Some(hand)) = self.hand_models.get(active_weapon)
             && let Some(view) = &hand.view
             && let Some(skel) = &view.mesh.skeleton
             && let Some(idx) = skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"BarrelEnd"))
-            && let Some(local) = skel.positions.get(idx)
         {
-            let vx = -local[1];
-            let vy = local[0];
-            let vz = local[2] + view_weapon_fov_drop(fov, aspect);
-            return [
-                eye_pos[0] + cam_right[0] * vx + cam_fwd[0] * vy + cam_up[0] * vz,
-                eye_pos[1] + cam_right[1] * vx + cam_fwd[1] * vy + cam_up[1] * vz,
-                eye_pos[2] + cam_right[2] * vx + cam_fwd[2] * vy + cam_up[2] * vz,
-            ];
+            let posed_local = view_weapon_posed_matrices(view, active_weapon, fire_elapsed, release_elapsed, shotgun_reload)
+                .and_then(|matrices| matrices.get(idx).map(|m| [m[12], m[13], m[14]]));
+            if let Some(local) = posed_local.or_else(|| skel.positions.get(idx).copied()) {
+                let vx = -local[1];
+                let vy = local[0];
+                let vz = local[2] + view_weapon_fov_drop(fov, aspect);
+                return [
+                    eye_pos[0] + cam_right[0] * vx + cam_fwd[0] * vy + cam_up[0] * vz,
+                    eye_pos[1] + cam_right[1] * vx + cam_fwd[1] * vy + cam_up[1] * vz,
+                    eye_pos[2] + cam_right[2] * vx + cam_fwd[2] * vy + cam_up[2] * vz,
+                ];
+            }
         }
         [
             eye_pos[0] + cam_fwd[0] * 14.0 - cam_up[0] * 4.0,
@@ -9834,6 +10204,24 @@ impl LoadedMap {
                     let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
                     list.push((cam_pos, pulse, muzzle_col));
                 }
+                for bot in &self.bots {
+                    if bot.health > 0 && bot.fire_animation_remaining > 0.112 {
+                        let muzzle_col = match bot.active_weapon {
+                            0 | 1 | 2 | 4 => [0.988_235, 0.988_235, 0.988_235],
+                            3 => [1.0, 0.498_039, 0.0],
+                            5 | 6 | 7 | 8 => [1.0, 0.75, 0.0],
+                            _ => [1.0, 0.9, 0.7],
+                        };
+                        let (sy, cy) = bot.yaw.to_radians().sin_cos();
+                        let mpos = [
+                            bot.feet[0] + cy * 16.0,
+                            bot.feet[1] + sy * 16.0,
+                            bot.feet[2] + PLAYER_EYE_HEIGHT - 6.0,
+                        ];
+                        let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
+                        list.push((mpos, pulse, muzzle_col));
+                    }
+                }
                 list
             } else {
                 Vec::new()
@@ -10097,10 +10485,10 @@ impl LoadedMap {
                 let fire_age = (bot.fire_animation_remaining > 0.0)
                     .then_some(0.132 - bot.fire_animation_remaining);
                 let slots = if bot.health <= 0 {
-                    bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0))
+                    bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant)
                         .map(|slot| vec![slot])
                 } else {
-                    bot_animation_slots(&model.actions, bot.velocity, time_sec, fire_age)
+                    bot_animation_slots(&model.actions, bot.velocity, time_sec, fire_age, bot.active_weapon, bot.pain_animation_remaining)
                 };
                 // Avoid showing an upright static corpse when no death action exists.
                 if bot.health <= 0 && slots.is_none() { continue; }
@@ -10168,10 +10556,14 @@ impl LoadedMap {
                     }
                 }
                 glEnd();
-                if let (Some(matrix), Some(weapon)) = (weapon_matrix, self.hand_models[0].as_ref()) {
+                if let (Some(matrix), Some(weapon)) = (
+                    weapon_matrix,
+                    self.hand_models.get(bot.active_weapon).and_then(|w| w.as_ref()).or(self.hand_models[0].as_ref()),
+                ) {
+                    let weapon_name = WEAPONS.get(bot.active_weapon).map_or(WEAPONS[0].hand_smd, |w| w.hand_smd);
                     if let Some((mesh, hidden)) = weapon.attachment.as_ref().and_then(|mesh|
                         mesh.skeleton.as_ref()
-                            .and_then(|s| s.shipped_hand_flash_range(WEAPONS[0].hand_smd.as_bytes()))
+                            .and_then(|s| s.shipped_hand_flash_range(weapon_name.as_bytes()))
                             .map(|hidden| (mesh, hidden))) {
                         if weapon.texture_id != 0 {
                             glEnable(GL_TEXTURE_2D);
@@ -10196,6 +10588,35 @@ impl LoadedMap {
                             }
                         }
                         glEnd();
+                        if bot.fire_animation_remaining > 0.0 {
+                            if weapon.flash_texture_id != 0 {
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, weapon.flash_texture_id);
+                                glColor4f(1.0, 1.0, 1.0, 1.0);
+                            } else {
+                                glDisable(GL_TEXTURE_2D);
+                                let c = WEAPONS.get(bot.active_weapon).map_or(WEAPONS[0].color, |w| w.color);
+                                glColor4f(c[0], c[1], c[2], 0.85);
+                            }
+                            glEnable(GL_BLEND);
+                            glBlendFunc(weapon.flash_blend.0, weapon.flash_blend.1);
+                            glDepthMask(0);
+                            glBegin(GL_TRIANGLES);
+                            for (verts, uvs) in &mesh.faces {
+                                if !crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
+                                    continue;
+                                }
+                                for k in 0..3 {
+                                    let v = mesh.vertices[verts[k] as usize];
+                                    let uv = mesh.texcoords[uvs[k] as usize];
+                                    glTexCoord2f(uv[0], uv[1]);
+                                    glVertex3f(v[0], v[1], v[2]);
+                                }
+                            }
+                            glEnd();
+                            glDepthMask(1);
+                            glDisable(GL_BLEND);
+                        }
                         glPopMatrix();
                     }
                 }
@@ -11517,6 +11938,12 @@ impl LoadedMap {
                     glDisable(GL_BLEND);
                 }
                 let mut curved = self.curved_effects.borrow_mut();
+                for c in curved.iter_mut() {
+                    if (c.flags & 0x10) != 0 && (time_sec - c.start_time) / c.duration.max(1e-4) > 0.75 {
+                        c.flags ^= 0x10;
+                        c.start_time = time_sec;
+                    }
+                }
                 curved.retain(|c| time_sec >= c.start_time && time_sec < c.start_time + c.duration);
                 if !curved.is_empty() {
                     glEnable(GL_BLEND);
@@ -11528,7 +11955,12 @@ impl LoadedMap {
                         let c1 = [c.p1[0] + c.v1[0] * disp, c.p1[1] + c.v1[1] * disp, c.p1[2] + c.v1[2] * disp];
                         let c2 = [c.p2[0] + c.v2[0] * disp, c.p2[1] + c.v2[1] * disp, c.p2[2] + c.v2[2] * disp];
                         let half_w = (c.radius + c.radius_rate * age) * 0.5;
-                        let alpha = c.color[3] * (1.0 - frac);
+                        let pulse = if (c.flags & 0x2) != 0 {
+                            (age * std::f32::consts::TAU).sin().abs().max(0.15)
+                        } else {
+                            1.0
+                        };
+                        let alpha = c.color[3] * (1.0 - frac) * pulse;
                         if alpha <= 0.001 || half_w <= 0.001 {
                             continue;
                         }
@@ -11580,8 +12012,11 @@ impl LoadedMap {
                             }
                             let curr_top = [curr[0] + side[0], curr[1] + side[1], curr[2] + side[2]];
                             let curr_bot = [curr[0] - side[0], curr[1] - side[1], curr[2] - side[2]];
-                            let u0 = (step - 1) as f32 * 0.0625;
-                            let u1 = t;
+                            let (u0, u1) = if (c.flags & 0x1000) != 0 {
+                                ((step - 1) as f32 * 0.0625 * c.u_scale, t * c.u_scale)
+                            } else {
+                                (0.0, 1.0)
+                            };
                             glTexCoord2f(u0, 0.0); glVertex3f(prev_bot[0], prev_bot[1], prev_bot[2]);
                             glTexCoord2f(u0, 1.0); glVertex3f(prev_top[0], prev_top[1], prev_top[2]);
                             glTexCoord2f(u1, 1.0); glVertex3f(curr_top[0], curr_top[1], curr_top[2]);
@@ -11747,15 +12182,21 @@ impl LoadedMap {
                 }
                 glEnd();
                 if muzzle_flash && !hand.flash_triangles.is_empty() {
-                    // Preview only: the original WeapFlash effector is not evaluated here.
-                    glDisable(GL_TEXTURE_2D);
+                    if hand.flash_texture_id != 0 {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, hand.flash_texture_id);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                        let color = WEAPONS[active_weapon].color;
+                        glColor4f(color[0], color[1], color[2], 0.8);
+                    }
                     glEnable(GL_BLEND);
-                    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                    glBlendFunc(hand.flash_blend.0, hand.flash_blend.1);
                     glDepthMask(0);
-                    let color = WEAPONS[active_weapon].color;
-                    glColor4f(color[0], color[1], color[2], 0.8);
                     glBegin(GL_TRIANGLES);
-                    for (v, _) in &hand.flash_triangles {
+                    for (v, uv) in &hand.flash_triangles {
+                        glTexCoord2f(uv[0], uv[1]);
                         glVertex3f(v[0], v[1], v[2]);
                     }
                     glEnd();
@@ -13911,7 +14352,8 @@ mod tests {
         map.rotators = vec![RotatingBrush { targetname: None, origin: [0.; 3], axis: [0., 0., 1.], speed: 90.,
             starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 7,
             first_node: !1, bounds_min: [-31., -4., -41.], bounds_max: [31., 4., 41.],
-            sounds: MoverSoundSet::default() }];
+            sounds: MoverSoundSet::default(), door_target_angle: None, door_wait: 0., door_phase: LiftPhase::Bottom,
+            door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3] }];
         map.rotator_triggers.clear();
         map.set_rotator_time(0.1);
         let mut feet = [25., 10., -32.];
@@ -14244,11 +14686,13 @@ mod tests {
         let rot = RotatingBrush { targetname: None, origin: [0., 10., 0.], axis: [0., 0., 1.], speed: 90.,
             starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 0,
             first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3],
-            sounds: MoverSoundSet::default() };
+            sounds: MoverSoundSet::default(), door_target_angle: None, door_wait: 0., door_phase: LiftPhase::Bottom,
+            door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3] };
         let lift = Lift { targetname: None, target: None, spawnflags: 0, first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3],
             trigger_min: [0.; 3], trigger_max: [0.; 3], distance: 0.,
             direction: [0., 1., 0.], automatic: false, speed: 0., offset: 3.,
-            phase: LiftPhase::Bottom, sounds: MoverSoundSet::default() };
+            phase: LiftPhase::Bottom, sounds: MoverSoundSet::default(),
+            waypoints: Vec::new(), waypoint_idx: 0, waypoint_wait: 0. };
         let depth = surface_eye_depth([2., 0., 1.], Some(&rot), Some(&lift), 1., &view);
         assert!((depth - 11.).abs() < 0.0001);
         let mut items = [(depth, "near"), (-20., "far"), (depth, "same")];

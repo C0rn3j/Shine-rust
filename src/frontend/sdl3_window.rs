@@ -5288,6 +5288,14 @@ impl Sdl3Window {
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
             for (source, weapon_idx) in bot_attacks.shots {
                 play_weapon_fire_sound(&mut self.sfx, weapon_idx, Some(source));
+                if matches!(weapon_idx, 0 | 1 | 2 | 4) {
+                    let dx = listener[0] - source[0];
+                    let dy = listener[1] - source[1];
+                    let dlen = dx.hypot(dy).max(1e-4);
+                    let fwd = [dx / dlen, dy / dlen, 0.0];
+                    let right = [fwd[1], -fwd[0], 0.0];
+                    map.spawn_shell_casing(source, fwd, right, [0.0, 0.0, 1.0], weapon_idx == 2);
+                }
             }
             for source in bot_attacks.spawns {
                 self.sfx.play_at("misc/spawn.wav", source, 1.0);
@@ -5673,12 +5681,38 @@ impl Sdl3Window {
                                 -yaw_rad.cos() * pitch_rad.sin(),
                                 pitch_rad.cos(),
                             ];
-                            Some(map.view_weapon_barrel_world_pos(widx, eye_pos, dir, right, up, 90.0, 4.0 / 3.0))
+                            let fire_elapsed = sess.weapon_fire_animation
+                                .and_then(|(weapon, elapsed)| (weapon == widx).then(|| {
+                                    if weapon == 6 {
+                                        sess.hyperblaster_events.as_ref()
+                                            .map_or(elapsed, |events| events.pose_elapsed(elapsed, map.view_weapon_frame_time(6)))
+                                    } else {
+                                        elapsed
+                                    }
+                                }));
+                            let release_elapsed = match widx {
+                                1 => sess.machinegun_release_elapsed,
+                                6 => sess.hyperblaster_release_elapsed,
+                                7 => sess.elektra_release_elapsed,
+                                _ => None,
+                            };
+                            Some(map.view_weapon_barrel_world_pos(
+                                widx,
+                                eye_pos,
+                                dir,
+                                right,
+                                up,
+                                90.0,
+                                4.0 / 3.0,
+                                fire_elapsed,
+                                release_elapsed,
+                                sess.ammo[2] > 0,
+                            ))
                         } else {
                             None
                         };
                         if widx == 7 && let Some(start) = beam_start {
-                            map.spawn_world_effect(super::map_view::WorldEffectKind::PulserRibbon, start, Some(hit), self.start_time.elapsed().as_secs_f32());
+                            map.spawn_pulser_ribbon_and_mark(start, hit, [-dir[0], -dir[1], -dir[2]], self.start_time.elapsed().as_secs_f32());
                         }
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos: hit,
