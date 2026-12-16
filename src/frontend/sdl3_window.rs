@@ -2615,6 +2615,8 @@ struct SfxPlayer {
     door_loop: *mut c_void,
     elektra_loop: *mut c_void,
     hyperblaster_loop: *mut c_void,
+    rocket_fly_loop: *mut c_void,
+    supersonic_fly_loop: *mut c_void,
     volume: f32,
     variant_seq: u32,
 }
@@ -2670,6 +2672,8 @@ impl SfxPlayer {
             door_loop: std::ptr::null_mut(),
             elektra_loop: std::ptr::null_mut(),
             hyperblaster_loop: std::ptr::null_mut(),
+            rocket_fly_loop: std::ptr::null_mut(),
+            supersonic_fly_loop: std::ptr::null_mut(),
             volume: volume.clamp(0.0, 1.0),
             variant_seq: 0,
         }
@@ -2681,14 +2685,16 @@ impl SfxPlayer {
             for &(stream, gain) in &self.streams {
                 SDL_SetAudioStreamGain(stream, self.volume * gain);
             }
-            if !self.door_loop.is_null() {
-                SDL_SetAudioStreamGain(self.door_loop, self.volume);
-            }
-            if !self.elektra_loop.is_null() {
-                SDL_SetAudioStreamGain(self.elektra_loop, self.volume);
-            }
-            if !self.hyperblaster_loop.is_null() {
-                SDL_SetAudioStreamGain(self.hyperblaster_loop, self.volume);
+            for stream in [
+                self.door_loop,
+                self.elektra_loop,
+                self.hyperblaster_loop,
+                self.rocket_fly_loop,
+                self.supersonic_fly_loop,
+            ] {
+                if !stream.is_null() {
+                    SDL_SetAudioStreamGain(stream, self.volume);
+                }
             }
         }
     }
@@ -2844,89 +2850,112 @@ impl SfxPlayer {
         }
     }
 
+    fn destroy_loop_stream(stream: &mut *mut c_void) {
+        if !stream.is_null() {
+            unsafe { SDL_DestroyAudioStream(*stream); }
+            *stream = std::ptr::null_mut();
+        }
+    }
+
+    fn update_loop_stream(
+        sounds_dir: Option<&Path>,
+        cache: &mut std::collections::HashMap<String, Option<CachedWav>>,
+        stream: &mut *mut c_void,
+        path: &str,
+        active: bool,
+        volume: f32,
+        gain: f32,
+    ) {
+        let effective_gain = if gain.is_finite() { volume * gain.clamp(0.0, 1.0) } else { 0.0 };
+        if !active || effective_gain <= 0.0 {
+            Self::destroy_loop_stream(stream);
+            return;
+        }
+        let key = path.to_ascii_lowercase();
+        if !cache.contains_key(&key) {
+            let wav = sounds_dir.and_then(|dir| Self::load_wav(dir, path));
+            cache.insert(key.clone(), wav);
+        }
+        if let Some(Some(wav)) = cache.get(&key) {
+            if wav.pcm.is_empty() { return; }
+            unsafe {
+                if stream.is_null() {
+                    let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels: wav.channels, freq: wav.freq };
+                    *stream = SDL_OpenAudioDeviceStream(
+                        SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, std::ptr::null(), std::ptr::null_mut());
+                    if !stream.is_null() {
+                        SDL_ResumeAudioStreamDevice(*stream);
+                    }
+                }
+                if !stream.is_null() {
+                    SDL_SetAudioStreamGain(*stream, effective_gain);
+                    if SDL_GetAudioStreamQueued(*stream) < wav.pcm.len() as c_int {
+                        SDL_PutAudioStreamData(*stream, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
+                    }
+                }
+            }
+        }
+    }
+
     fn stop_door_loop(&mut self) {
-        if !self.door_loop.is_null() {
-            unsafe { SDL_DestroyAudioStream(self.door_loop); }
-            self.door_loop = std::ptr::null_mut();
-        }
+        Self::destroy_loop_stream(&mut self.door_loop);
     }
 
-    fn stop_elektra_loop(&mut self) {
-        if !self.elektra_loop.is_null() {
-            unsafe { SDL_DestroyAudioStream(self.elektra_loop); }
-            self.elektra_loop = std::ptr::null_mut();
-        }
-    }
-
-    fn stop_hyperblaster_loop(&mut self) {
-        if !self.hyperblaster_loop.is_null() {
-            unsafe { SDL_DestroyAudioStream(self.hyperblaster_loop); }
-            self.hyperblaster_loop = std::ptr::null_mut();
-        }
+    fn stop_all_loops(&mut self) {
+        Self::destroy_loop_stream(&mut self.door_loop);
+        Self::destroy_loop_stream(&mut self.elektra_loop);
+        Self::destroy_loop_stream(&mut self.hyperblaster_loop);
+        Self::destroy_loop_stream(&mut self.rocket_fly_loop);
+        Self::destroy_loop_stream(&mut self.supersonic_fly_loop);
     }
 
     // The original stores a sound id on entering the firing loop and clears it
     // on stop. One managed SDL stream approximates the resulting playback.
     fn update_hyperblaster_loop(&mut self, firing: bool) {
-        if !firing || self.volume <= 0.0 {
-            self.stop_hyperblaster_loop();
-            return;
-        }
-        const PATH: &str = "weapon/hyperblaster/rotate.wav";
-        if !self.cache.contains_key(PATH) {
-            let wav = self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, PATH));
-            self.cache.insert(PATH.to_string(), wav);
-        }
-        if let Some(Some(wav)) = self.cache.get(PATH) {
-            if wav.pcm.is_empty() { return; }
-            unsafe {
-                if self.hyperblaster_loop.is_null() {
-                    let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels: wav.channels, freq: wav.freq };
-                    self.hyperblaster_loop = SDL_OpenAudioDeviceStream(
-                        SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, std::ptr::null(), std::ptr::null_mut());
-                    if !self.hyperblaster_loop.is_null() {
-                        SDL_SetAudioStreamGain(self.hyperblaster_loop, self.volume);
-                        SDL_ResumeAudioStreamDevice(self.hyperblaster_loop);
-                    }
-                }
-                if !self.hyperblaster_loop.is_null()
-                    && SDL_GetAudioStreamQueued(self.hyperblaster_loop) < wav.pcm.len() as c_int {
-                    SDL_PutAudioStreamData(self.hyperblaster_loop, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
-                }
-            }
-        }
+        Self::update_loop_stream(
+            self.sounds_dir.as_deref(),
+            &mut self.cache,
+            &mut self.hyperblaster_loop,
+            "weapon/hyperblaster/rotate.wav",
+            firing,
+            self.volume,
+            1.0,
+        );
     }
 
     // Approximation: a single looping stream rather than overlapping one-shot
     // copies for every damage tick. Original stream scheduling is unverified.
     fn update_elektra_loop(&mut self, firing: bool) {
-        if !firing || self.volume <= 0.0 {
-            self.stop_elektra_loop();
-            return;
-        }
-        const PATH: &str = "weapon/elektra/elektra_fire_loop.wav";
-        if !self.cache.contains_key(PATH) {
-            let wav = self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, PATH));
-            self.cache.insert(PATH.to_string(), wav);
-        }
-        if let Some(Some(wav)) = self.cache.get(PATH) {
-            if wav.pcm.is_empty() { return; }
-            unsafe {
-                if self.elektra_loop.is_null() {
-                    let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels: wav.channels, freq: wav.freq };
-                    self.elektra_loop = SDL_OpenAudioDeviceStream(
-                        SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, std::ptr::null(), std::ptr::null_mut());
-                    if !self.elektra_loop.is_null() {
-                        SDL_SetAudioStreamGain(self.elektra_loop, self.volume);
-                        SDL_ResumeAudioStreamDevice(self.elektra_loop);
-                    }
-                }
-                if !self.elektra_loop.is_null()
-                    && SDL_GetAudioStreamQueued(self.elektra_loop) < wav.pcm.len() as c_int {
-                    SDL_PutAudioStreamData(self.elektra_loop, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
-                }
-            }
-        }
+        Self::update_loop_stream(
+            self.sounds_dir.as_deref(),
+            &mut self.cache,
+            &mut self.elektra_loop,
+            "weapon/elektra/elektra_fire_loop.wav",
+            firing,
+            self.volume,
+            1.0,
+        );
+    }
+
+    fn update_projectile_fly_loops(&mut self, rocket_gain: f32, supersonic_gain: f32) {
+        Self::update_loop_stream(
+            self.sounds_dir.as_deref(),
+            &mut self.cache,
+            &mut self.rocket_fly_loop,
+            "weapon/rl/fly.wav",
+            rocket_gain > 0.0,
+            self.volume,
+            rocket_gain,
+        );
+        Self::update_loop_stream(
+            self.sounds_dir.as_deref(),
+            &mut self.cache,
+            &mut self.supersonic_fly_loop,
+            "weapon/supersonic/fly1.wav",
+            supersonic_gain > 0.0,
+            self.volume,
+            supersonic_gain,
+        );
     }
 
     fn update_door_sounds(&mut self, sounds: super::map_view::DoorSounds) {
@@ -2965,9 +2994,7 @@ impl SfxPlayer {
 
 impl Drop for SfxPlayer {
     fn drop(&mut self) {
-        self.stop_door_loop();
-        self.stop_elektra_loop();
-        self.stop_hyperblaster_loop();
+        self.stop_all_loops();
         for (s, _) in self.streams.drain(..) {
             unsafe { SDL_DestroyAudioStream(s); }
         }
@@ -3697,9 +3724,7 @@ impl Sdl3Window {
         if self.demo_player.is_some() {
             self.sfx.stop_one_shots();
         }
-        self.sfx.stop_door_loop();
-        self.sfx.stop_elektra_loop();
-        self.sfx.stop_hyperblaster_loop();
+        self.sfx.stop_all_loops();
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
         self.pause_menu_open = false;
@@ -4968,6 +4993,9 @@ impl Sdl3Window {
             for source in bot_attacks.shots {
                 self.sfx.play_with_gain("weapon/pistol/shot_2.wav", bot_shot_gain(source, listener));
             }
+            for source in bot_attacks.spawns {
+                self.sfx.play_with_gain("misc/spawn.wav", bot_shot_gain(source, listener));
+            }
             for (attacker, bot_damage) in bot_attacks.player_damage {
                 let absorbed = sess.armor.min(bot_damage / 2);
                 sess.armor -= absorbed;
@@ -5193,13 +5221,14 @@ impl Sdl3Window {
 
                     if widx == 1 {
                         self.sfx.play_variant(&["weapon/mg/mg_1.wav", "weapon/mg/mg_2.wav"]);
+                    } else if widx == 5 {
+                        self.sfx.play_variant(&["weapon/rl/rl_6_1.wav", "weapon/rl/rl_4_1.wav", "weapon/rl/rl_1_1.wav"]);
                     } else if widx != 7 {
                         let fire_sfx = match widx {
                             0 => "weapon/pistol/shot_2.wav",
                             2 => "weapon/shotgun/shot_1.wav",
                             3 => "weapon/gl/shot.wav",
                             4 => "weapon/rifle/shot.wav",
-                            5 => "weapon/rl/rl_1_1.wav",
                             6 => "weapon/hyperblaster/shot.wav",
                             _ => "weapon/supersonic/shot.wav",
                         };
@@ -5595,9 +5624,7 @@ impl Sdl3Window {
             self.mouse_look_dragging = false;
             self.console_open = false;
             self.set_relative_mouse(false);
-            self.sfx.stop_door_loop();
-            self.sfx.stop_elektra_loop();
-            self.sfx.stop_hyperblaster_loop();
+            self.sfx.stop_all_loops();
             if result == MatchResult::Win {
                 if let Some(next) = self.sub_menu.missions.get(mission + 1) {
                     let key = mission_progress_key(next).to_vec();
@@ -5620,6 +5647,27 @@ impl Sdl3Window {
                 s.hyperblaster_events.as_ref())
         });
         self.sfx.update_hyperblaster_loop(hyperblaster_firing);
+        let (rocket_fly_gain, supersonic_fly_gain) = self.game_session.as_ref()
+            .filter(|s| self.active_map.is_some() && !self.console_open && s.match_result.is_none())
+            .map(|s| {
+                let listener = [
+                    s.feet_pos[0],
+                    s.feet_pos[1],
+                    s.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
+                ];
+                let mut rocket = 0.0f32;
+                let mut supersonic = 0.0f32;
+                for p in &s.projectiles {
+                    if p.weapon_idx == 5 {
+                        rocket = rocket.max(bot_shot_gain(p.pos, listener));
+                    } else if p.weapon_idx == 8 {
+                        supersonic = supersonic.max(bot_shot_gain(p.pos, listener));
+                    }
+                }
+                (rocket, supersonic)
+            })
+            .unwrap_or((0.0, 0.0));
+        self.sfx.update_projectile_fly_loops(rocket_fly_gain, supersonic_fly_gain);
 
         let w = self.width as f32;
         let h = self.height as f32;
@@ -6905,6 +6953,10 @@ mod tests {
                 "weapon/gl/expl_1.wav",
                 "weapon/rl/rl_expl_1.wav",
                 "weapon/rl/rl_expl_2.wav",
+                "weapon/rl/rl_4_1.wav",
+                "weapon/rl/rl_6_1.wav",
+                "weapon/rl/fly.wav",
+                "weapon/supersonic/fly1.wav",
                 "weapon/hyperblaster/expl.wav",
                 "weapon/hyperblaster/expl_2.wav",
                 "ambient/dsthund1.wav",

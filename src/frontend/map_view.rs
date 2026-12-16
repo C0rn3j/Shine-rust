@@ -1995,6 +1995,7 @@ pub struct BotActor {
 pub struct BotStepResult {
     pub player_damage: Vec<(usize, i32)>,
     pub shots: Vec<[f32; 3]>,
+    pub spawns: Vec<[f32; 3]>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -5561,6 +5562,7 @@ impl LoadedMap {
         let mut bot_damage = Vec::new();
         let mut player_damage = Vec::new();
         let mut shots = Vec::new();
+        let mut spawns = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
             bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
             if bot.health <= 0 {
@@ -5574,6 +5576,7 @@ impl LoadedMap {
                     let mut occupied = vec![player_feet];
                     occupied.extend(snapshot.iter().filter(|(_, alive, _)| *alive).map(|(feet, _, _)| *feet));
                     (bot.feet, bot.yaw) = self.choose_spawn(team_game, bot.roster.option(b"t"), &occupied);
+                    spawns.push(bot.feet);
                     snapshot[index].0 = bot.feet;
                     snapshot[index].1 = true;
                     bot.health = 100;
@@ -5717,7 +5720,7 @@ impl LoadedMap {
             }
         }
         self.bots = bots;
-        BotStepResult { player_damage, shots }
+        BotStepResult { player_damage, shots, spawns }
     }
 
     pub fn point_contents(&self, point: [f32; 3]) -> u32 {
