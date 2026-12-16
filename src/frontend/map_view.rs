@@ -387,6 +387,8 @@ struct LoadedSurface {
     decay_material: usize,
     decay_max_z: f32,
     center: [f32; 3],
+    bounds_min: [f32; 3],
+    bounds_max: [f32; 3],
     overlay: Option<SurfaceOverlay>,
     additive_env_layers: Vec<SurfaceOverlay>,
     wave_deform: Option<WaveDeformSpec>,
@@ -995,6 +997,8 @@ struct ParticleSprayInstance {
     emitted_total: usize,
     /// Orientation frame (forward, right, up) for sprays aimed along a surface normal.
     basis: Option<[[f32; 3]; 3]>,
+    /// Start time of an attached dynamic light (`dwEffects & 0x100` in `ClientUpdateAndQueueSnapshotObject`).
+    dlight_start_time: Option<f32>,
 }
 
 impl ParticleSprayInstance {
@@ -1016,6 +1020,7 @@ impl ParticleSprayInstance {
             max_total_emits,
             emitted_total: 0,
             basis: None,
+            dlight_start_time: None,
         }
     }
 
@@ -1326,8 +1331,18 @@ struct BreakableBrush {
     max_health: f32,
     respawn_time: f32,
     respawn_timer: f32,
+    debris_count: usize,
     target: Option<String>,
     broken: bool,
+}
+
+#[derive(Clone, Debug)]
+struct DebrisFragment {
+    pos: [f32; 3],
+    vel: [f32; 3],
+    angles: [f32; 3],
+    avel: [f32; 3],
+    ttl: f32,
 }
 
 pub const PLAYER_RADIUS: f32 = 16.0;
@@ -1585,7 +1600,7 @@ pub struct WeaponDef {
 // MachineGun and HyperBlaster use steady-state loop events; Elektra invokes
 // its beam event on every action frame. Rifle uses the default w_rifle_delay.
 pub const WEAPONS: [WeaponDef; 9] = [
-    WeaponDef { name: "Pistol", hand_smd: "hands/pistol.smd", fire_interval: 0.330, damage: 18, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 0, color: [1.0, 0.85, 0.35] },
+    WeaponDef { name: "Pistol", hand_smd: "hands/pistol.smd", fire_interval: 0.330, damage: 8, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 0, color: [1.0, 0.85, 0.35] },
     WeaponDef { name: "MachineGun", hand_smd: "hands/machinegun.smd", fire_interval: 0.1485, damage: 12, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.75, 0.25] },
     WeaponDef { name: "Shotgun", hand_smd: "hands/shotgun.smd", fire_interval: 0.495, damage: 64, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [1.0, 0.55, 0.20] },
     WeaponDef { name: "Grenade Launcher", hand_smd: "hands/glauncher.smd", fire_interval: 0.891, damage: 90, is_projectile: true, projectile_speed: 720.0, projectile_gravity: 800.0, ammo_per_shot: 1, color: [0.35, 0.95, 0.35] },
@@ -2562,6 +2577,8 @@ pub struct LoadedMap {
     lightmaps_dirty: std::cell::Cell<bool>,
     last_light_styles_opt: std::cell::Cell<bool>,
     breakables: Vec<BreakableBrush>,
+    debris_model: Option<LoadedPickupModel>,
+    debris_fragments: std::cell::RefCell<Vec<DebrisFragment>>,
     last_flare_time: std::cell::Cell<f32>,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
@@ -4040,6 +4057,10 @@ fn parse_breakables(
             .and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|v| v.is_finite() && *v > 0.0)
             .unwrap_or(0.0);
+        let debris_count = ent.get("ndebris")
+            .or_else(|| ent.get("debriscount"))
+            .and_then(|s| s.trim().parse::<usize>().ok())
+            .unwrap_or(10);
         let target = ent.get("target").map(|s| s.to_ascii_lowercase());
         breakables.push(BreakableBrush {
             model,
@@ -4049,6 +4070,7 @@ fn parse_breakables(
             max_health: health,
             respawn_time,
             respawn_timer: 0.0,
+            debris_count,
             target,
             broken: false,
         });
@@ -4733,6 +4755,14 @@ where
         let decay_material = *decay_materials.entry(
             lit.geometry.texture_info[mesh.texture_info].name.to_ascii_lowercase()
         ).or_insert(next_material);
+        let mut s_min = [f32::INFINITY; 3];
+        let mut s_max = [f32::NEG_INFINITY; 3];
+        for v in &mesh.vertices {
+            for axis in 0..3 {
+                s_min[axis] = s_min[axis].min(v.position[axis]);
+                s_max[axis] = s_max[axis].max(v.position[axis]);
+            }
+        }
         let center = std::array::from_fn(|axis| {
             let sum: f64 = mesh.vertices.iter().map(|v| f64::from(v.position[axis])).sum();
             (sum / mesh.vertices.len() as f64) as f32
@@ -4747,6 +4777,8 @@ where
             decay_material,
             decay_max_z: -99999.0,
             center,
+            bounds_min: s_min,
+            bounds_max: s_max,
             overlay: overlays.get(mesh.texture_info).copied().flatten(),
             additive_env_layers: additive_env_layers_list.get(mesh.texture_info).cloned().unwrap_or_default(),
             wave_deform: wave_deforms.get(mesh.texture_info).copied().flatten(),
@@ -5001,6 +5033,28 @@ where
         .unwrap_or_else(|| map_name.to_string());
 
     let patch_collision = world_patch_collision(&lit.geometry, &collision, first_node, &metadata.submodels);
+    let debris_model = data_dir.and_then(|d| {
+        let smd_path = find_relative_file_ci(d, &["models", "grenadeDebris.smd"])?;
+        let smd_bytes = std::fs::read(&smd_path).ok()?;
+        let mesh = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes).ok()?;
+        let texture_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
+            .map(|tex_name| {
+                let key = tex_name.to_ascii_lowercase();
+                if let Some(&cached) = texture_cache.get(&key) {
+                    cached
+                } else {
+                    let id = upload_texture(&tex_name).unwrap_or(0);
+                    if id != 0 {
+                        owned_textures.push(id);
+                    }
+                    texture_cache.insert(key, id);
+                    id
+                }
+            })
+            .unwrap_or(0);
+        Some(LoadedPickupModel { mesh, texture_id })
+    });
+
     let mut map = LoadedMap {
         name: display_name,
         gravity: worldspawn_gravity(&entities),
@@ -5050,6 +5104,8 @@ where
         lightmaps_dirty: std::cell::Cell::new(false),
         last_light_styles_opt: std::cell::Cell::new(true),
         breakables,
+        debris_model,
+        debris_fragments: std::cell::RefCell::new(Vec::new()),
         last_flare_time: std::cell::Cell::new(0.0),
         pickup_models,
         pickups,
@@ -5096,6 +5152,7 @@ pub struct RenderOptions {
     pub detail_textures: bool,
     pub show_fog: bool,
     pub fog_quality_high: bool,
+    pub dynamic_lights: bool,
     pub particles: bool,
     pub show_blood: bool,
     pub show_weapon: bool,
@@ -5112,6 +5169,7 @@ impl Default for RenderOptions {
             detail_textures: true,
             show_fog: true,
             fog_quality_high: false,
+            dynamic_lights: true,
             particles: true,
             show_blood: true,
             show_weapon: true,
@@ -5756,6 +5814,12 @@ impl LoadedMap {
         let brk = &mut self.breakables[idx];
         brk.health -= damage as f32;
         let broke_now = brk.health <= 0.0;
+        let center = [
+            (brk.bounds_min[0] + brk.bounds_max[0]) * 0.5,
+            (brk.bounds_min[1] + brk.bounds_max[1]) * 0.5,
+            (brk.bounds_min[2] + brk.bounds_max[2]) * 0.5,
+        ];
+        let debris_count = brk.debris_count.min(16);
         if broke_now {
             brk.broken = true;
             brk.respawn_timer = brk.respawn_time;
@@ -5770,6 +5834,30 @@ impl LoadedMap {
                 if toggled {
                     self.lightmaps_dirty.set(true);
                 }
+            }
+            // ClientSpawnRandomizedModelFragments (0x100178f0) + ClientSpawnType6ModelFragment (0x100176b0).
+            if debris_count > 0 {
+                let mut frags = self.debris_fragments.borrow_mut();
+                let mut seed = self.break_seed.get();
+                let mut next_unit = || -> f32 {
+                    seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    (((seed >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
+                };
+                for _ in 0..debris_count {
+                    let z_off = (next_unit() * 4.0) + 3.0;
+                    let vx = (next_unit() * 2.0) * 400.0;
+                    let vy = (next_unit() * 2.0) * 400.0;
+                    let vz = (next_unit() * 2.0) * 400.0 + 300.0;
+                    let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
+                    frags.push(DebrisFragment {
+                        pos: [center[0], center[1], center[2] + z_off],
+                        vel: [vx, vy, vz],
+                        angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
+                        avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
+                        ttl,
+                    });
+                }
+                self.break_seed.set(seed);
             }
         }
         Some((hit_pos, broke_now))
@@ -5842,6 +5930,7 @@ impl LoadedMap {
                     let mut spray = ParticleSprayInstance::new(pos, 0.0, cfg.clone(), seed);
                     spray.texture_id = *tex;
                     spray.basis = Some([f, r, u]);
+                    spray.dlight_start_time = Some(time_sec);
                     self.particle_sprays.borrow_mut().push(spray);
                 }
             }
@@ -6840,6 +6929,94 @@ impl LoadedMap {
                 glPopMatrix();
             }
 
+            // Dynamic lights attached to active effect objects (`dwEffects & 0x100` in ShineEng 0x1000ec40).
+            if opts.dynamic_lights {
+                let dlights: Vec<([f32; 3], f32, [f32; 3])> = {
+                    let sprays = self.particle_sprays.borrow();
+                    sprays.iter().filter_map(|s| {
+                        let start = s.dlight_start_time?;
+                        if s.finished() { return None; }
+                        let radius = (1.0 - (time_sec - start).max(0.0) * 0.25) * 200.0;
+                        (radius > 0.0).then_some((s.emitter_origin, radius, [1.0, 1.0, 1.0]))
+                    }).collect()
+                };
+                if !dlights.is_empty() {
+                    glEnable(GL_TEXTURE_2D);
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_ONE, GL_ONE);
+                    glDepthMask(0);
+                    glDepthFunc(GL_LEQUAL);
+                    for (lpos, lrad, lcol) in dlights {
+                        let inv_rad = 1.0 / lrad;
+                        for surf in &self.surfaces {
+                            if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                                || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                            {
+                                continue;
+                            }
+                            if lpos[0] + lrad < surf.bounds_min[0] || lpos[0] - lrad > surf.bounds_max[0]
+                                || lpos[1] + lrad < surf.bounds_min[1] || lpos[1] - lrad > surf.bounds_max[1]
+                                || lpos[2] + lrad < surf.bounds_min[2] || lpos[2] - lrad > surf.bounds_max[2]
+                            {
+                                continue;
+                            }
+                            let lift = surf.mover.and_then(|i| self.lifts.get(i));
+                            let rot = surf.rotator.and_then(|i| self.rotators.get(i));
+                            let mut local_lpos = lpos;
+                            if let Some(lift) = lift {
+                                for i in 0..3 { local_lpos[i] -= lift.direction[i] * lift.offset; }
+                            }
+                            if let Some(rot) = rot {
+                                local_lpos = rot.local_point(local_lpos, time_sec);
+                            }
+                            let tex_id = surf.texture_id;
+                            if tex_id != 0 {
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, tex_id);
+                            } else {
+                                glDisable(GL_TEXTURE_2D);
+                            }
+                            glPushMatrix();
+                            if let Some(lift) = lift {
+                                glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                            }
+                            if let Some(rot) = rot {
+                                glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                                glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                            }
+                            glBegin(GL_TRIANGLES);
+                            for tri in surf.indices.chunks_exact(3) {
+                                let vs = [
+                                    &surf.vertices[tri[0] as usize],
+                                    &surf.vertices[tri[1] as usize],
+                                    &surf.vertices[tri[2] as usize],
+                                ];
+                                let attens = vs.map(|v| {
+                                    let dx = v.position[0] - local_lpos[0];
+                                    let dy = v.position[1] - local_lpos[1];
+                                    let dz = v.position[2] - local_lpos[2];
+                                    let d = (dx * dx + dy * dy + dz * dz).sqrt();
+                                    let a = (1.0 - d * inv_rad).clamp(0.0, 1.0);
+                                    a * a
+                                });
+                                if attens[0] <= 0.0 && attens[1] <= 0.0 && attens[2] <= 0.0 {
+                                    continue;
+                                }
+                                for (v, a) in vs.into_iter().zip(attens) {
+                                    glColor4f(lcol[0] * a, lcol[1] * a, lcol[2] * a, 1.0);
+                                    glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
+                                    glVertex3f(v.position[0], v.position[1], v.position[2]);
+                                }
+                            }
+                            glEnd();
+                            glPopMatrix();
+                        }
+                    }
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                }
+            }
+
             // Pass 4: Sort translucent and additive surfaces by their
             // transformed center in eye space. Intersections remain approximate.
             let mut view = [0.0f32; 16];
@@ -7359,6 +7536,66 @@ impl LoadedMap {
                     }
                     glDepthMask(1);
                     glDisable(GL_BLEND);
+                }
+            }
+
+            // Breakable debris fragments (GrenadeDebris.smd, ClientSpawnType6ModelFragment 0x100176b0).
+            {
+                let mut frags = self.debris_fragments.borrow_mut();
+                if !frags.is_empty() {
+                    let step_dt = flare_dt.min(0.05);
+                    let mut i = 0;
+                    while i < frags.len() {
+                        frags[i].ttl -= step_dt;
+                        if frags[i].ttl <= 0.0 {
+                            frags.swap_remove(i);
+                            continue;
+                        }
+                        frags[i].vel[2] -= 800.0 * step_dt;
+                        let next_pos = [
+                            frags[i].pos[0] + frags[i].vel[0] * step_dt,
+                            frags[i].pos[1] + frags[i].vel[1] * step_dt,
+                            frags[i].pos[2] + frags[i].vel[2] * step_dt,
+                        ];
+                        if self.point_solid(next_pos) {
+                            frags[i].vel[0] *= 0.3;
+                            frags[i].vel[1] *= 0.3;
+                            frags[i].vel[2] = -frags[i].vel[2] * 0.3;
+                        } else {
+                            frags[i].pos = next_pos;
+                        }
+                        for axis in 0..3 {
+                            frags[i].angles[axis] += frags[i].avel[axis] * step_dt;
+                        }
+                        i += 1;
+                    }
+                    if let Some(ref model) = self.debris_model {
+                        if model.texture_id != 0 {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                        } else {
+                            glDisable(GL_TEXTURE_2D);
+                        }
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                        for f in frags.iter() {
+                            glPushMatrix();
+                            glTranslatef(f.pos[0], f.pos[1], f.pos[2]);
+                            glRotatef(f.angles[0], 1.0, 0.0, 0.0);
+                            glRotatef(f.angles[1], 0.0, 1.0, 0.0);
+                            glRotatef(f.angles[2], 0.0, 0.0, 1.0);
+                            glBegin(GL_TRIANGLES);
+                            for (verts, uvs) in &model.mesh.faces {
+                                for k in 0..3 {
+                                    let v = model.mesh.vertices[verts[k] as usize];
+                                    let uv = model.mesh.texcoords[uvs[k] as usize];
+                                    glTexCoord2f(uv[0], uv[1]);
+                                    glVertex3f(v[0], v[1], v[2]);
+                                }
+                            }
+                            glEnd();
+                            glPopMatrix();
+                        }
+                    }
                 }
             }
 
@@ -8780,6 +9017,8 @@ mod tests {
             lightmaps_dirty: std::cell::Cell::new(false),
             last_light_styles_opt: std::cell::Cell::new(true),
             breakables,
+            debris_model: None,
+            debris_fragments: std::cell::RefCell::new(Vec::new()),
             last_flare_time: std::cell::Cell::new(0.0),
             pickup_models: Vec::new(),
             pickups: Vec::new(),

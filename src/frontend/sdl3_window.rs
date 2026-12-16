@@ -5459,6 +5459,7 @@ impl Sdl3Window {
                     detail_textures: self.advanced_graphics.detail_textures,
                     show_fog: self.advanced_graphics.show_fog,
                     fog_quality_high: self.advanced_graphics.fog_quality_high,
+                    dynamic_lights: self.advanced_graphics.dynamic_lights,
                     particles: self.advanced_graphics.particles,
                     show_blood: self.game_options.show_blood,
                     show_weapon: self.game_options.show_weapon,
