@@ -519,53 +519,71 @@ fn parse_bsp_fog_volumes(
 #[derive(Clone, Copy)]
 struct TeslaSurfaceLayers {
     base_opaque: Option<u32>,
+    use_lightmap_env: bool,
     electric: [u32; 2],
     grid: Option<u32>,
 }
 
-// Exact shipped tesla0 shape; unknown modifiers must not enter this preview.
-fn tesla_ceiling_script(tokens: &[String]) -> bool {
-    let expected = b"ShineMap {} Params { Cull = none Sort = Additive }
-        Layer '0' { map = $lightmap blend 'DST_COLOR ZERO' tcGen = Environment }
-        Layer '1' { map = sfx/electric3 blend 'ONE ONE'
-          rgbGen 'wave' { Type = SawTooth Level = 0 Amp = 1 Phase = 0 Freq = 5 }
-          tcMod { Scale {UScale = 1 VScale = 0.5}
-            Turbulence { Const = 0 Scale = 0.1 Start = 0 Freq = 1 }
-            Scroll {UScroll = 1 VScroll = 1} } }
-        Layer '2' { map = sfx/electric1 blend 'ONE ONE'
-          rgbGen 'wave' { Type = Sin Level = 0 Amp = 0.5 Phase = 0 Freq = 1 }
-          tcMod { Scale {UScale = 0.5 VScale = 0.5}
-            Turbulence { Const = 0 Scale = 0.1 Start = 0 Freq = 1 }
-            Rotate {Angle = 180} Scroll {UScroll = -1 VScroll = -1} } }";
-    crate::renderer::formats::effector::tokenize_effector_script(expected)
-        .is_ok_and(|expected| expected == tokens)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct TeslaScriptSpec {
+    base_opaque: Option<&'static str>,
+    use_lightmap_env: bool,
+    electric: [&'static str; 2],
+    grid: Option<&'static str>,
 }
 
-// Exact shipped tesla4/tesla5 shape (opaque base + 2 electric layers + grid1).
-fn tesla_panel_script(tokens: &[String]) -> Option<[&'static str; 4]> {
-    for (electric_a, electric_b) in [
-        ("sfx/electric6", "sfx/electric4"),
-        ("sfx/electric3", "sfx/electric1"),
-    ] {
-        let expected = format!(
-            "ShineMap {{ NoLightmap }} Params {{ Cull = front Sort = Additive }}
-            Layer '0' {{ map = t04/wall05c0 }}
-            Layer '0' {{ map = {electric_a} blend 'ONE ONE'
-              rgbGen 'wave' {{ Type = SawTooth Level = 0 Amp = 1 Phase = 0 Freq = 5 }}
-              tcMod {{ Scale {{UScale = 1 VScale = 0.5}}
-                Turbulence {{ Const = 0 Scale = 0.1 Start = 0 Freq = 1 }}
-                Scroll {{UScroll = 1 VScroll = 1}} }} }}
-            Layer '1' {{ map = {electric_b} blend 'ONE ONE'
-              rgbGen 'wave' {{ Type = Sin Level = 0 Amp = 0.5 Phase = 0 Freq = 1 }}
-              tcMod {{ Scale {{UScale = 0.5 VScale = 0.5}}
-                Turbulence {{ Const = 0 Scale = 0.1 Start = 0 Freq = 1 }}
-                Rotate {{Angle = 180}} Scroll {{UScroll = -1 VScroll = -1}} }} }}
-            Layer '2' {{ map = sfx/grid1 blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' }}"
-        );
-        if crate::renderer::formats::effector::tokenize_effector_script(expected.as_bytes())
-            .is_ok_and(|expected| expected == tokens)
-        {
-            return Some(["t04/wall05c0", electric_a, electric_b, "sfx/grid1"]);
+// Exact shipped tesla0..tesla7 shapes; unknown modifiers must not enter this preview.
+fn tesla_script_spec(tokens: &[String]) -> Option<TeslaScriptSpec> {
+    let variants: &[(Option<&str>, bool, &str, &str)] = &[
+        (None, true, "none", ""),
+        (None, false, "none", "NoLightmap"),
+        (Some("t04/wall05c0"), false, "front", "NoLightmap"),
+        (Some("T09/LITE03V8"), false, "front", "NoLightmap"),
+        (Some("T03/ceil02m1"), false, "front", "NoLightmap"),
+    ];
+    for &(base_opaque, use_lightmap_env, cull, shinemap_body) in variants {
+        let base_layer = if use_lightmap_env {
+            "Layer '0' { map = $lightmap blend 'DST_COLOR ZERO' tcGen = Environment }".to_string()
+        } else if let Some(base) = base_opaque {
+            format!("Layer '0' {{ map = {base} }}")
+        } else {
+            String::new()
+        };
+        let (l0, l1) = if use_lightmap_env { ("1", "2") } else { ("0", "1") };
+        for (elec_a, elec_b) in [
+            ("sfx/electric3", "sfx/electric1"),
+            ("sfx/electric6", "sfx/electric4"),
+        ] {
+            for grid in [None, Some("sfx/grid1")] {
+                let grid_layer = grid
+                    .map(|g| format!("Layer '2' {{ map = {g} blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' }}"))
+                    .unwrap_or_default();
+                let expected = format!(
+                    "ShineMap {{ {shinemap_body} }} Params {{ Cull = {cull} Sort = Additive }}
+                    {base_layer}
+                    Layer '{l0}' {{ map = {elec_a} blend 'ONE ONE'
+                      rgbGen 'wave' {{ Type = SawTooth Level = 0 Amp = 1 Phase = 0 Freq = 5 }}
+                      tcMod {{ Scale {{UScale = 1 VScale = 0.5}}
+                        Turbulence {{ Const = 0 Scale = 0.1 Start = 0 Freq = 1 }}
+                        Scroll {{UScroll = 1 VScroll = 1}} }} }}
+                    Layer '{l1}' {{ map = {elec_b} blend 'ONE ONE'
+                      rgbGen 'wave' {{ Type = Sin Level = 0 Amp = 0.5 Phase = 0 Freq = 1 }}
+                      tcMod {{ Scale {{UScale = 0.5 VScale = 0.5}}
+                        Turbulence {{ Const = 0 Scale = 0.1 Start = 0 Freq = 1 }}
+                        Rotate {{Angle = 180}} Scroll {{UScroll = -1 VScroll = -1}} }} }}
+                    {grid_layer}"
+                );
+                if crate::renderer::formats::effector::tokenize_effector_script(expected.as_bytes())
+                    .is_ok_and(|expected| expected == tokens)
+                {
+                    return Some(TeslaScriptSpec {
+                        base_opaque,
+                        use_lightmap_env,
+                        electric: [elec_a, elec_b],
+                        grid,
+                    });
+                }
+            }
         }
     }
     None
@@ -3889,39 +3907,26 @@ where
                 id
             }
         };
-        let is_tesla = scripts.as_ref().and_then(|index| {
+        let tesla_spec = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
-            Some(tesla_ceiling_script(index.get(name)?))
-        }).unwrap_or(false) && info.flags & SURF_NODRAW == 0;
-        let tesla_panel = scripts.as_ref().and_then(|index| {
-            let name = std::str::from_utf8(&info.name).ok()?;
-            tesla_panel_script(index.get(name)?)
+            tesla_script_spec(index.get(name)?)
         }).filter(|_| info.flags & SURF_NODRAW == 0);
-        let tesla = if is_tesla {
-            let ids = [
-                load_cached_tex(b"sfx/electric3"),
-                load_cached_tex(b"sfx/electric1"),
-            ];
-            ids.iter().any(|&id| id != 0).then_some(TeslaSurfaceLayers {
-                base_opaque: None,
-                electric: ids,
-                grid: None,
-            })
-        } else if let Some([base, elec_a, elec_b, grid]) = tesla_panel {
-            let base_id = load_cached_tex(base.as_bytes());
+        let tesla = tesla_spec.and_then(|spec| {
+            let base_id = spec.base_opaque.map(|b| load_cached_tex(b.as_bytes())).unwrap_or(0);
             let electric = [
-                load_cached_tex(elec_a.as_bytes()),
-                load_cached_tex(elec_b.as_bytes()),
+                load_cached_tex(spec.electric[0].as_bytes()),
+                load_cached_tex(spec.electric[1].as_bytes()),
             ];
-            let grid_id = load_cached_tex(grid.as_bytes());
+            let grid_id = spec.grid.map(|g| load_cached_tex(g.as_bytes())).unwrap_or(0);
             (base_id != 0 || electric.iter().any(|&id| id != 0) || grid_id != 0).then_some(
                 TeslaSurfaceLayers {
                     base_opaque: (base_id != 0).then_some(base_id),
+                    use_lightmap_env: spec.use_lightmap_env,
                     electric,
                     grid: (grid_id != 0).then_some(grid_id),
                 },
             )
-        } else { None };
+        });
         tesla_materials.push(tesla);
         let sky_definition = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
@@ -6274,7 +6279,7 @@ impl LoadedMap {
                         glEnd();
                         glEnable(GL_BLEND);
                         glDepthMask(0);
-                    } else if lightmaps && surf.lightmap_id != 0 {
+                    } else if layers.use_lightmap_env && lightmaps && surf.lightmap_id != 0 {
                         // tesla0's first layer modulates the scene behind this
                         // additive plane using an environment-mapped lightmap.
                         let mut eye = cam_pos;
@@ -8588,10 +8593,18 @@ mod tests {
         let data = Path::new(&data);
         let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
         let tokens = scripts.get("tesla0").unwrap();
-        assert!(tesla_ceiling_script(tokens));
+        assert_eq!(
+            tesla_script_spec(tokens),
+            Some(TeslaScriptSpec {
+                base_opaque: None,
+                use_lightmap_env: true,
+                electric: ["sfx/electric3", "sfx/electric1"],
+                grid: None,
+            })
+        );
         let mut changed = tokens.to_vec();
         changed.push("unknown".into());
-        assert!(!tesla_ceiling_script(&changed));
+        assert!(tesla_script_spec(&changed).is_none());
         let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(
             &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
         assert!(geometry.surfaces.iter().any(|s| {
@@ -8608,33 +8621,28 @@ mod tests {
     }
 
     #[test]
-    fn enter_tesla4_panel_script_and_assets() {
+    fn shipped_tesla_family_scripts_and_assets() {
         let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let data = Path::new(&data);
         let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
-        let tokens = scripts.get("tesla4").unwrap();
-        assert_eq!(
-            tesla_panel_script(tokens),
-            Some(["t04/wall05c0", "sfx/electric6", "sfx/electric4", "sfx/grid1"])
-        );
-        let mut changed = tokens.to_vec();
-        changed.push("unknown".into());
-        assert!(tesla_panel_script(&changed).is_none());
+        for name in ["tesla0", "tesla1", "tesla2", "tesla3", "tesla4", "tesla5", "tesla6", "tesla7"] {
+            let tokens = scripts.get(name).unwrap_or_else(|| panic!("missing {name}"));
+            let spec = tesla_script_spec(tokens).unwrap_or_else(|| panic!("failed to match {name}"));
+            for tex in spec.base_opaque.into_iter().chain(spec.electric).chain(spec.grid) {
+                assert!(
+                    crate::renderer::formats::resource::load_named_texture_source(
+                        &data.join("Textures"), tex.as_bytes(), 64 * 1024 * 1024, 4 * 1024 * 1024
+                    ).is_ok(),
+                    "missing texture {tex} for {name}"
+                );
+            }
+        }
         let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(
             &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
         assert!(geometry.surfaces.iter().any(|s| {
             let Some(info) = usize::try_from(s.texture_info).ok().and_then(|i| geometry.texture_info.get(i)) else { return false };
             info.name.eq_ignore_ascii_case(b"tesla4")
         }));
-        for name in [
-            b"t04/wall05c0".as_slice(),
-            b"sfx/electric6".as_slice(),
-            b"sfx/electric4".as_slice(),
-            b"sfx/grid1".as_slice(),
-        ] {
-            assert!(crate::renderer::formats::resource::load_named_texture_source(
-                &data.join("Textures"), name, 64 * 1024 * 1024, 4 * 1024 * 1024).is_ok());
-        }
     }
 
     #[test]
