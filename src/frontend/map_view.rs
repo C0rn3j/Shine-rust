@@ -762,6 +762,7 @@ struct SurfaceOverlay {
     additive: bool,
     turbulence: bool,
     rotate_deg_per_sec: f32,
+    scroll: [f32; 2],
 }
 
 struct WallAnimation {
@@ -4865,6 +4866,7 @@ where
                 additive: true,
                 turbulence: layer.turbulence,
                 rotate_deg_per_sec: layer.rotate_deg_per_sec,
+                scroll: [0.0, 0.0],
             })
         }).or_else(|| scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
@@ -4883,6 +4885,7 @@ where
                 texture_id, alpha: overlay.alpha, scale: overlay.scale,
                 additive: overlay.additive, turbulence: overlay.lighting_n04_turbulence,
                 rotate_deg_per_sec: 0.0,
+                scroll: [0.0, 0.0],
             })
         }));
         overlays.push(overlay);
@@ -4901,6 +4904,7 @@ where
                 additive: true,
                 turbulence: layer.turbulence,
                 rotate_deg_per_sec: layer.rotate_deg_per_sec,
+                scroll: [0.0, 0.0],
             })
         }).collect();
         let wreck = scripts.as_ref().and_then(|index| {
@@ -4923,6 +4927,7 @@ where
                     additive: true,
                     turbulence: false,
                     rotate_deg_per_sec: 0.0,
+                    scroll: [0.0, w.env_v_scroll],
                 });
             }
         }
@@ -5593,14 +5598,24 @@ where
         if matches!(pickup.kind, PickupKind::Ammo { .. }) { max[2] = 16.0; }
         pickup.origin = drop_pickup_to_world(&map.collision, map.first_node, pickup.origin, min, max);
     }
-    if let (Some(bases), Some(flags)) = (&mut map.ctf_bases, ctf_base_spawnflags) {
+    if let (Some(mut bases), Some(flags)) = (map.ctf_bases, ctf_base_spawnflags) {
         for i in 0..2 {
             // `CEntity::ItemDropToWorld` (0x100646a0) drops `CSFlagObject` bounds [-16..16]^3
-            // unless spawnflag 0x1000 is set.
+            // 2000 units down via `ServerTraceBoxWorldAndObjects` unless spawnflag 0x1000 is set.
             if (flags[i] & 0x1000) == 0 {
-                bases[i] = drop_pickup_to_world(&map.collision, map.first_node, bases[i], [-16.0; 3], [16.0; 3]);
+                if let Ok(hit) = map.trace_world_box(
+                    bases[i],
+                    [bases[i][0], bases[i][1], bases[i][2] - 2000.0],
+                    [-16.0; 3],
+                    [16.0; 3],
+                ) {
+                    if !hit.start_solid && hit.fraction < 1.0 {
+                        bases[i][2] -= 2000.0 * hit.fraction;
+                    }
+                }
             }
         }
+        map.ctf_bases = Some(bases);
     }
     map.spawn_pos = map.resolve_spawn_feet(raw_spawn);
     map.bot_spawns = map.bot_spawns.iter().map(|&(p, yaw)| (map.resolve_spawn_feet(p), yaw)).collect();
@@ -7048,6 +7063,48 @@ impl LoadedMap {
         })
     }
 
+    unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, cam_pos: [f32; 3], time_sec: f32) {
+        let mut eye = cam_pos;
+        if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+            for i in 0..3 { eye[i] -= lift.direction[i] * lift.offset; }
+        }
+        if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+            eye = rot.local_point(eye, time_sec);
+        }
+        glEnable(GL_TEXTURE_2D);
+        glBlendFunc(GL_ONE, GL_ONE);
+        for layer in &surf.additive_env_layers {
+            let su = layer.scroll[0] * time_sec;
+            let sv = layer.scroll[1] * time_sec;
+            let du = su - su.ceil();
+            let dv = sv - sv.ceil();
+            glBindTexture(GL_TEXTURE_2D, layer.texture_id);
+            glColor4f(layer.alpha, layer.alpha, layer.alpha, 1.0);
+            glBegin(GL_TRIANGLES);
+            for triangle in surf.indices.chunks_exact(3) {
+                let vertices = [
+                    &surf.vertices[triangle[0] as usize],
+                    &surf.vertices[triangle[1] as usize],
+                    &surf.vertices[triangle[2] as usize],
+                ];
+                let coords = vertices.map(|v| {
+                    let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
+                        v.position, v.normal, eye, layer.scale)?;
+                    let uv = crate::renderer::formats::slv_geometry::rotate_uv(
+                        uv, layer.rotate_deg_per_sec, time_sec);
+                    Some([uv[0] + du, uv[1] + dv])
+                });
+                if let [Some(a), Some(b), Some(c)] = coords {
+                    for (v, uv) in vertices.into_iter().zip([a, b, c]) {
+                        glTexCoord2f(uv[0], uv[1]);
+                        glVertex3f(v.position[0], v.position[1], v.position[2]);
+                    }
+                }
+            }
+            glEnd();
+        }
+    }
+
     pub fn render(
         &self,
         cam_pos: [f32; 3],
@@ -7238,37 +7295,6 @@ impl LoadedMap {
                     glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
                 } else {
                     glDisable(GL_ALPHA_TEST);
-
-            // Pass 1b: Alpha-blended regular-UV decal overlays (e.g., Landa/wreck.ses Layer 2 Ship/shipbrd4)
-            // drawn over opaque base + additive environment layers before lightmap modulation.
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            glDepthMask(0);
-            glDepthFunc(GL_EQUAL);
-            glEnable(GL_TEXTURE_2D);
-            glColor4f(1.0, 1.0, 1.0, 1.0);
-            for surf in &self.surfaces {
-                if surf.decal_texture_id == 0
-                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                {
-                    continue;
-                }
-                glBindTexture(GL_TEXTURE_2D, surf.decal_texture_id);
-                glPushMatrix();
-                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
-                }
-                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
-                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                }
-                draw_surface_animated_base(surf, time_sec);
-                glPopMatrix();
-            }
-            glDepthFunc(GL_LEQUAL);
-            glDepthMask(1);
-            glDisable(GL_BLEND);
                 }
                 if texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
@@ -7290,6 +7316,33 @@ impl LoadedMap {
                 glPopMatrix();
             }
             glDisable(GL_ALPHA_TEST);
+
+            // Pass 1a: Pre-decal additive environment layers on opaque/cutout surfaces
+            // (e.g., Landa/wreck.ses Layer 1 T98/LASR02GB scrolling under Layer 2 Ship/shipbrd4).
+            glEnable(GL_BLEND);
+            glDepthMask(0);
+            glDepthFunc(GL_EQUAL);
+            for surf in &self.surfaces {
+                if surf.additive_env_layers.is_empty()
+                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                {
+                    continue;
+                }
+                glPushMatrix();
+                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                }
+                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                }
+                self.draw_additive_env_layers(surf, cam_pos, time_sec);
+                glPopMatrix();
+            }
+            glDepthFunc(GL_LEQUAL);
+            glDepthMask(1);
+            glDisable(GL_BLEND);
 
             // Pass 1b: Alpha-blended regular-UV decal overlays (e.g., Landa/wreck.ses Layer 2 Ship/shipbrd4)
             // drawn over opaque base + additive environment layers before lightmap modulation.
@@ -7979,40 +8032,7 @@ impl LoadedMap {
                     }
                     glEnd();
                 } else if !surf.additive_env_layers.is_empty() {
-                    let mut eye = cam_pos;
-                    if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                        for i in 0..3 { eye[i] -= lift.direction[i] * lift.offset; }
-                    }
-                    if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
-                        eye = rot.local_point(eye, time_sec);
-                    }
-                    glEnable(GL_TEXTURE_2D);
-                    glBlendFunc(GL_ONE, GL_ONE);
-                    for layer in &surf.additive_env_layers {
-                        glBindTexture(GL_TEXTURE_2D, layer.texture_id);
-                        glColor4f(layer.alpha, layer.alpha, layer.alpha, 1.0);
-                        glBegin(GL_TRIANGLES);
-                        for triangle in surf.indices.chunks_exact(3) {
-                            let vertices = [
-                                &surf.vertices[triangle[0] as usize],
-                                &surf.vertices[triangle[1] as usize],
-                                &surf.vertices[triangle[2] as usize],
-                            ];
-                            let coords = vertices.map(|v| {
-                                let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
-                                    v.position, v.normal, eye, layer.scale)?;
-                                Some(crate::renderer::formats::slv_geometry::rotate_uv(
-                                    uv, layer.rotate_deg_per_sec, time_sec))
-                            });
-                            if let [Some(a), Some(b), Some(c)] = coords {
-                                for (v, uv) in vertices.into_iter().zip([a, b, c]) {
-                                    glTexCoord2f(uv[0], uv[1]);
-                                    glVertex3f(v.position[0], v.position[1], v.position[2]);
-                                }
-                            }
-                        }
-                        glEnd();
-                    }
+                    self.draw_additive_env_layers(surf, cam_pos, time_sec);
                 } else {
                     draw_surface_animated_base(surf, time_sec);
                 }
@@ -9322,8 +9342,8 @@ mod tests {
         assert!(map.ctf_bases.is_some(), "CTF flag bases are missing");
         assert!(map.ctf_flag_models[0].is_some() && map.ctf_flag_models[1].is_some(), "CTF flag SMD models are missing");
         let [blue_base, red_base] = map.ctf_bases.unwrap();
-        assert!((blue_base[2] - 276.0).abs() < 0.05, "blue base should drop to floor: {blue_base:?}");
-        assert!(red_base[2] < 304.0, "red base should drop to floor: {red_base:?}");
+        assert!((blue_base[2] - 276.0).abs() < 0.25, "blue base should drop to stand: {blue_base:?}");
+        assert!((red_base[2] - 276.0).abs() < 0.25, "red base should drop to stand: {red_base:?}");
         assert_eq!(map.ctf_flag_models[0].as_ref().unwrap().color, [0.0, 0.0, 1.0, 1.0]);
         assert_eq!(map.ctf_flag_models[1].as_ref().unwrap().color, [1.0, 0.0, 0.0, 1.0]);
         // Archaic Future flag stand top (`wreck` effector) must be opaque, not alpha-blended.
