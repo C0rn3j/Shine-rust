@@ -1477,6 +1477,29 @@ struct GravityTrigger {
 
 /// Preview of moving func_door brushes.
 /// Timing and obstruction handling are approximations, not an engine port.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct MoverSoundSet {
+    sound_start: Option<String>,
+    sound_run: Option<String>,
+    sound_stop: Option<String>,
+    sound_idle: Option<String>,
+}
+
+fn parse_mover_sounds(ent: &ParsedEntity<'_>, use_door_defaults: bool) -> MoverSoundSet {
+    let pick = |keys: &[&str]| -> Option<String> {
+        keys.iter()
+            .find_map(|k| ent.get(k).and_then(|v| normalize_speaker_sound(v)))
+    };
+    let sound_start = pick(&["startsound", "sound_start"])
+        .or_else(|| use_door_defaults.then(|| "elevator/fast_platf_start.wav".to_string()));
+    let sound_run = pick(&["runsound", "sound", "sound_run"])
+        .or_else(|| use_door_defaults.then(|| "elevator/fast_platf_go.wav".to_string()));
+    let sound_stop = pick(&["stopsound", "sound_stop", "sound_end"])
+        .or_else(|| use_door_defaults.then(|| "elevator/fast_platf_end.wav".to_string()));
+    let sound_idle = pick(&["staysound", "staisound", "sound_idle"]);
+    MoverSoundSet { sound_start, sound_run, sound_stop, sound_idle }
+}
+
 #[derive(Clone, Debug)]
 struct Lift {
     first_node: i32,
@@ -1490,6 +1513,7 @@ struct Lift {
     speed: f32,
     offset: f32,
     phase: LiftPhase,
+    sounds: MoverSoundSet,
 }
 
 // Preview: timing, pushing and damage are approximate.
@@ -1506,6 +1530,7 @@ struct RotatingBrush {
     first_node: i32,
     bounds_min: [f32; 3],
     bounds_max: [f32; 3],
+    sounds: MoverSoundSet,
 }
 
 impl RotatingBrush {
@@ -1569,11 +1594,13 @@ fn rotator_box_contents(collision: &CollisionData, rot: &RotatingBrush,
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum LiftPhase { Bottom, Up, Waiting(f32), Down }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct DoorSounds {
     pub started: bool,
     pub moving: bool,
     pub stopped: bool,
+    pub one_shots: Vec<(String, [f32; 3])>,
+    pub active_loops: Vec<(String, [f32; 3])>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -2580,6 +2607,62 @@ fn held_weapon_triangles(
     Some((triangles, flash_triangles))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SurfaceMaterial {
+    #[default]
+    Beton,
+    Metal,
+    Wood,
+    Sand,
+    Mud,
+}
+
+impl SurfaceMaterial {
+    pub fn from_material_name(name: &str) -> Self {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "metal" => Self::Metal,
+            "wood" => Self::Wood,
+            "sand" => Self::Sand,
+            "mud" => Self::Mud,
+            _ => Self::Beton,
+        }
+    }
+
+    pub fn footstep_sounds(self) -> &'static [&'static str; 2] {
+        match self {
+            Self::Beton => &["player/beton_run_1_l.wav", "player/beton_run_1_r.wav"],
+            Self::Metal => &["player/metal_run_1_l.wav", "player/metal_run_1_r.wav"],
+            Self::Wood => &["player/wood_run_1_l.wav", "player/wood_run_1_r.wav"],
+            Self::Sand => &["player/sand_run_1_l.wav", "player/sand_run_1_r.wav"],
+            Self::Mud => &["player/mud_run_1_l.wav", "player/mud_run_1_r.wav"],
+        }
+    }
+
+    pub fn jump_sound(self) -> &'static str {
+        match self {
+            Self::Beton => "player/beton_jump.wav",
+            Self::Metal => "player/metal_jump.wav",
+            Self::Wood => "player/wood_jump.wav",
+            Self::Sand => "player/sand_jump.wav",
+            Self::Mud => "player/mud_jump.wav",
+        }
+    }
+}
+
+fn effector_surface_material(name: &str, scripts: &EffectorScriptIndex) -> SurfaceMaterial {
+    let tokens = scripts
+        .get(name)
+        .or_else(|| scripts.get(&format!("{name}_bump")));
+    let Some(tokens) = tokens else {
+        return SurfaceMaterial::Beton;
+    };
+    crate::renderer::formats::effector::parse_ui_effector_body(tokens)
+        .ok()
+        .and_then(|eff| eff.material)
+        .map(|mat| SurfaceMaterial::from_material_name(&mat))
+        .unwrap_or(SurfaceMaterial::Beton)
+}
+
 pub struct LoadedMap {
     pub name: String,
     /// Worldspawn's initial sv_gravity; dynamic cvar changes are not yet modeled.
@@ -2622,6 +2705,7 @@ pub struct LoadedMap {
     rotator_time: f32,
     rotator_triggers: Vec<RotatorTrigger>,
     rotator_damage_cooldown: f32,
+    rotator_one_shots: Vec<(String, [f32; 3])>,
     light_styles: Vec<LightStyleState>,
     base_lightmaps: Vec<Vec<u8>>,
     lightmap_ids: Vec<u32>,
@@ -2631,6 +2715,7 @@ pub struct LoadedMap {
     last_light_styles_opt: std::cell::Cell<bool>,
     breakables: Vec<BreakableBrush>,
     target_speakers: Vec<TargetSpeaker>,
+    surface_materials: Vec<SurfaceMaterial>,
     last_break_sound: Option<String>,
     powerup_respawned: bool,
     debris_model: Option<LoadedPickupModel>,
@@ -3129,6 +3214,7 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
             first_node: sub.source_words[0], bounds_min: sub.bounds_min,
             bounds_max: sub.bounds_max, trigger_min, trigger_max,
             distance, direction, automatic, speed, offset: 0.0, phase: LiftPhase::Bottom,
+            sounds: parse_mover_sounds(door, true),
         }));
     }
     lifts
@@ -3158,7 +3244,8 @@ fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::renderer::formats:
         let starts_on = flags & 1 != 0;
         Some((model, RotatingBrush { origin, axis, speed, starts_on, active: starts_on,
             base_angle: 0.0, changed_at: 0.0, damage,
-            first_node: sub.source_words[0], bounds_min: sub.bounds_min, bounds_max: sub.bounds_max }))
+            first_node: sub.source_words[0], bounds_min: sub.bounds_min, bounds_max: sub.bounds_max,
+            sounds: parse_mover_sounds(&ent, false) }))
     }).collect()
 }
 
@@ -4107,14 +4194,16 @@ fn step_target_speaker_list(
     speakers: &mut [TargetSpeaker],
     listener: [f32; 3],
     dt: f32,
-) -> (Vec<(String, f32)>, Vec<(String, f32)>) {
+) -> (Vec<(String, f32, Option<[f32; 3]>)>, Vec<(String, f32, Option<[f32; 3]>)>) {
     let mut one_shots = Vec::new();
-    let mut active_loops: Vec<(String, f32)> = Vec::new();
+    let mut active_loops: Vec<(String, f32, Option<[f32; 3]>)> = Vec::new();
     if !dt.is_finite() || dt <= 0.0 {
         return (one_shots, active_loops);
     }
     for spk in speakers {
-        let gain = if (spk.spawnflags & 4) != 0 || spk.attenuation <= 0.0 {
+        let is_global = (spk.spawnflags & 4) != 0 || spk.attenuation <= 0.0;
+        let pos = (!is_global).then_some(spk.origin);
+        let gain = if is_global {
             spk.volume
         } else {
             let dx = spk.origin[0] - listener[0];
@@ -4126,10 +4215,13 @@ fn step_target_speaker_list(
         };
         if (spk.spawnflags & 1) != 0 {
             if gain > 0.01 {
-                if let Some(existing) = active_loops.iter_mut().find(|(p, _)| p.eq_ignore_ascii_case(&spk.noises[0])) {
-                    existing.1 = existing.1.max(gain);
+                if let Some(existing) = active_loops.iter_mut().find(|(p, _, _)| p.eq_ignore_ascii_case(&spk.noises[0])) {
+                    if gain > existing.1 {
+                        existing.1 = gain;
+                        existing.2 = pos;
+                    }
                 } else {
-                    active_loops.push((spk.noises[0].clone(), gain));
+                    active_loops.push((spk.noises[0].clone(), gain, pos));
                 }
             }
         } else if (spk.spawnflags & 3) == 0 {
@@ -4151,7 +4243,7 @@ fn step_target_speaker_list(
                 }
                 spk.last_index = Some(chosen);
                 if gain > 0.01 {
-                    one_shots.push((spk.noises[chosen].clone(), gain));
+                    one_shots.push((spk.noises[chosen].clone(), gain, pos));
                 }
                 spk.rng = spk.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 let r2 = ((spk.rng >> 16) & 0x7fff) as f32 / 32767.0;
@@ -4447,8 +4539,14 @@ where
     let mut lava_attempted = false;
     let mut sky = None;
     let mut sky_materials = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut surface_materials = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
+        let surf_mat = scripts
+            .as_ref()
+            .and_then(|index| std::str::from_utf8(&info.name).ok().map(|n| effector_surface_material(n, index)))
+            .unwrap_or_default();
+        surface_materials.push(surf_mat);
         let mut load_cached_tex = |name: &[u8]| -> u32 {
             let key = name.to_ascii_lowercase();
             if let Some(&id) = texture_cache.get(&key) { id } else {
@@ -5300,6 +5398,7 @@ where
         break_seed: std::cell::Cell::new(0x9e37_79b9),
         last_break_sound: None,
         target_speakers,
+        surface_materials,
         powerup_respawned: false,
         hurts,
         gravity_triggers,
@@ -5309,6 +5408,7 @@ where
         rotator_time: 0.0,
         rotator_triggers,
         rotator_damage_cooldown: 0.0,
+        rotator_one_shots: Vec::new(),
         light_styles,
         base_lightmaps,
         lightmap_ids,
@@ -5461,7 +5561,17 @@ impl LoadedMap {
                 && feet[2] <= trigger.bounds_max[2];
             if inside && !trigger.inside {
                 for &index in &trigger.targets {
-                    if let Some(rot) = self.rotators.get_mut(index) { rot.toggle(self.rotator_time); }
+                    if let Some(rot) = self.rotators.get_mut(index) {
+                        rot.toggle(self.rotator_time);
+                        let event_sound = if rot.active {
+                            rot.sounds.sound_start.as_ref()
+                        } else {
+                            rot.sounds.sound_stop.as_ref()
+                        };
+                        if let Some(path) = event_sound {
+                            self.rotator_one_shots.push((path.clone(), rot.origin));
+                        }
+                    }
                 }
             }
             trigger.inside = inside;
@@ -5931,8 +6041,55 @@ impl LoadedMap {
 
     /// Step `target_speaker` (`CSSoundEmitter`) entities matching `SoundEmitterInitOnSpawn`
     /// (`0x1014b500`), `SoundEmitterThink` (`0x1014b6b0`), and `SoundEmitterSelectWeightedSound` (`0x1014b720`).
-    pub fn step_target_speakers(&mut self, listener: [f32; 3], dt: f32) -> (Vec<(String, f32)>, Vec<(String, f32)>) {
+    pub fn step_target_speakers(&mut self, listener: [f32; 3], dt: f32) -> (Vec<(String, f32, Option<[f32; 3]>)>, Vec<(String, f32, Option<[f32; 3]>)>) {
         step_target_speaker_list(&mut self.target_speakers, listener, dt)
+    }
+
+    pub fn ground_surface_material(&self, feet: [f32; 3]) -> SurfaceMaterial {
+        let start = [feet[0], feet[1], feet[2] + 2.0];
+        let end = [feet[0], feet[1], feet[2] - 24.0];
+        let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 0.0];
+        let max = [PLAYER_RADIUS, PLAYER_RADIUS, 4.0];
+        let mut best_frac = 1.0f32;
+        let mut best_tex = None;
+        if let Ok((hit, tex)) = self.collision.trace_world_brush_texture_info(
+            start, end, min, max, self.first_node, CONTENTS_SOLID_MASK,
+        ) {
+            if hit.fraction < best_frac {
+                best_frac = hit.fraction;
+                best_tex = tex;
+            }
+        }
+        for lift in &self.lifts {
+            let shift: [f32; 3] = std::array::from_fn(|i| lift.direction[i] * lift.offset);
+            let ls = std::array::from_fn(|i| start[i] - shift[i]);
+            let le = std::array::from_fn(|i| end[i] - shift[i]);
+            if let Ok((hit, tex)) = self.collision.trace_world_brush_texture_info(
+                ls, le, min, max, lift.first_node, CONTENTS_SOLID_MASK,
+            ) {
+                if hit.fraction < best_frac {
+                    best_frac = hit.fraction;
+                    best_tex = tex;
+                }
+            }
+        }
+        best_tex
+            .and_then(|ti| usize::try_from(ti).ok())
+            .and_then(|idx| self.surface_materials.get(idx).copied())
+            .unwrap_or_default()
+    }
+
+    pub fn take_rotator_sounds(&mut self) -> (Vec<(String, [f32; 3])>, Vec<(String, [f32; 3])>) {
+        let one_shots = std::mem::take(&mut self.rotator_one_shots);
+        let loops = self.rotators.iter().filter_map(|rot| {
+            let path = if rot.active {
+                rot.sounds.sound_run.as_ref()
+            } else {
+                rot.sounds.sound_idle.as_ref()
+            }?;
+            Some((path.clone(), rot.origin))
+        }).collect();
+        (one_shots, loops)
     }
 
     /// Advance each lift once, triggered by and carrying all living actors.
@@ -6012,16 +6169,38 @@ impl LoadedMap {
                     velocity[2] = 0.0;
                 }
             }
+            let center = std::array::from_fn(|i| {
+                (lift.bounds_min[i] + lift.bounds_max[i]) * 0.5 + lift.direction[i] * lift.offset
+            });
             if lift.automatic {
                 let was_moving = matches!(previous_phase, LiftPhase::Up | LiftPhase::Down);
                 let moving = matches!(lift.phase, LiftPhase::Up | LiftPhase::Down);
                 let moved = lift.offset != old;
                 // Enter runtime capture: the start one-shot is dispatched at
                 // opening from closed, not when the door begins closing.
-                sounds.started |= previous_phase == LiftPhase::Bottom && (moving || moved);
+                let started_now = previous_phase == LiftPhase::Bottom && (moving || moved);
+                let stopped_now = lift.phase == LiftPhase::Bottom && (was_moving || moved);
+                sounds.started |= started_now;
                 sounds.moving |= moving;
-                // Likewise the end one-shot is heard only at fully closed.
-                sounds.stopped |= lift.phase == LiftPhase::Bottom && (was_moving || moved);
+                sounds.stopped |= stopped_now;
+                if started_now {
+                    if let Some(path) = &lift.sounds.sound_start {
+                        sounds.one_shots.push((path.clone(), center));
+                    }
+                }
+                if stopped_now {
+                    if let Some(path) = &lift.sounds.sound_stop {
+                        sounds.one_shots.push((path.clone(), center));
+                    }
+                }
+                let loop_sound = if moving {
+                    lift.sounds.sound_run.as_ref()
+                } else {
+                    lift.sounds.sound_idle.as_ref()
+                };
+                if let Some(path) = loop_sound {
+                    sounds.active_loops.push((path.clone(), center));
+                }
             }
         }
         sounds
@@ -9352,6 +9531,7 @@ mod tests {
             break_seed: std::cell::Cell::new(1),
             last_break_sound: None,
             target_speakers: Vec::new(),
+            surface_materials: Vec::new(),
             powerup_respawned: false,
             hurts: Vec::new(),
             gravity_triggers: Vec::new(),
@@ -9361,6 +9541,7 @@ mod tests {
             rotator_time: 0.0,
             rotator_triggers: Vec::new(),
             rotator_damage_cooldown: 0.0,
+            rotator_one_shots: Vec::new(),
             light_styles,
             base_lightmaps: Vec::new(),
             lightmap_ids: Vec::new(),
@@ -9891,7 +10072,8 @@ mod tests {
         map.first_node = !0;
         map.rotators = vec![RotatingBrush { origin: [0.; 3], axis: [0., 0., 1.], speed: 90.,
             starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 7,
-            first_node: !1, bounds_min: [-31., -4., -41.], bounds_max: [31., 4., 41.] }];
+            first_node: !1, bounds_min: [-31., -4., -41.], bounds_max: [31., 4., 41.],
+            sounds: MoverSoundSet::default() }];
         map.rotator_triggers.clear();
         map.set_rotator_time(0.1);
         let mut feet = [25., 10., -32.];
@@ -10223,11 +10405,12 @@ mod tests {
         let view = [1., 0., 0., 0., 0., 1., 1., 0., 0., 0., 1., 0., 0., 0., -5., 1.];
         let rot = RotatingBrush { origin: [0., 10., 0.], axis: [0., 0., 1.], speed: 90.,
             starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 0,
-            first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3] };
+            first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3],
+            sounds: MoverSoundSet::default() };
         let lift = Lift { first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3],
             trigger_min: [0.; 3], trigger_max: [0.; 3], distance: 0.,
             direction: [0., 1., 0.], automatic: false, speed: 0., offset: 3.,
-            phase: LiftPhase::Bottom };
+            phase: LiftPhase::Bottom, sounds: MoverSoundSet::default() };
         let depth = surface_eye_depth([2., 0., 1.], Some(&rot), Some(&lift), 1., &view);
         assert!((depth - 11.).abs() < 0.0001);
         let mut items = [(depth, "near"), (-20., "far"), (depth, "same")];
@@ -10522,7 +10705,7 @@ mod tests {
             if !one_shots.is_empty() {
                 saw_one_shot = true;
             }
-            if loops.iter().any(|(p, g)| p == "ambient/torch1.wav" && (*g - 0.5).abs() < 1e-4) {
+            if loops.iter().any(|(p, g, _)| p == "ambient/torch1.wav" && (*g - 0.5).abs() < 1e-4) {
                 saw_loop = true;
             }
         }

@@ -2608,16 +2608,25 @@ struct CachedWav {
     pcm: Vec<u8>,
 }
 
+#[derive(Clone, Copy, Default)]
+struct LoopStream {
+    stream: *mut c_void,
+    cursor: usize,
+    stereo: bool,
+}
+
 struct SfxPlayer {
     sounds_dir: Option<PathBuf>,
     cache: std::collections::HashMap<String, Option<CachedWav>>,
     streams: Vec<(*mut c_void, f32)>,
-    door_loop: *mut c_void,
-    elektra_loop: *mut c_void,
-    hyperblaster_loop: *mut c_void,
-    rocket_fly_loop: *mut c_void,
-    supersonic_fly_loop: *mut c_void,
-    ambient_loops: Vec<(String, *mut c_void, f32)>,
+    door_loop: LoopStream,
+    elektra_loop: LoopStream,
+    hyperblaster_loop: LoopStream,
+    rocket_fly_loop: LoopStream,
+    supersonic_fly_loop: LoopStream,
+    ambient_loops: Vec<(String, LoopStream, f32)>,
+    listener_pos: [f32; 3],
+    listener_right: [f32; 3],
     volume: f32,
     variant_seq: u32,
 }
@@ -2670,14 +2679,76 @@ impl SfxPlayer {
             sounds_dir,
             cache: std::collections::HashMap::new(),
             streams: Vec::new(),
-            door_loop: std::ptr::null_mut(),
-            elektra_loop: std::ptr::null_mut(),
-            hyperblaster_loop: std::ptr::null_mut(),
-            rocket_fly_loop: std::ptr::null_mut(),
-            supersonic_fly_loop: std::ptr::null_mut(),
+            door_loop: LoopStream::default(),
+            elektra_loop: LoopStream::default(),
+            hyperblaster_loop: LoopStream::default(),
+            rocket_fly_loop: LoopStream::default(),
+            supersonic_fly_loop: LoopStream::default(),
             ambient_loops: Vec::new(),
+            listener_pos: [0.0; 3],
+            listener_right: [1.0, 0.0, 0.0],
             volume: volume.clamp(0.0, 1.0),
             variant_seq: 0,
+        }
+    }
+
+    fn set_listener(&mut self, pos: [f32; 3], cam_yaw: f32) {
+        self.listener_pos = pos;
+        let yaw_rad = cam_yaw.to_radians();
+        self.listener_right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+    }
+
+    /// Equal-loudness linear pan `(left, right)` in `[0.0, 1.0]` matching
+    /// `UpdateSoundChannelVolume` (`0x1012e720`) projection onto listener right.
+    fn spatial_pan(&self, pos: [f32; 3]) -> (f32, f32) {
+        let dx = pos[0] - self.listener_pos[0];
+        let dy = pos[1] - self.listener_pos[1];
+        let dz = pos[2] - self.listener_pos[2];
+        let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+        if !dist.is_finite() || dist <= 1.0 {
+            return (1.0, 1.0);
+        }
+        let dot = ((dx * self.listener_right[0] + dy * self.listener_right[1]) / dist).clamp(-1.0, 1.0);
+        ((1.0 - dot).clamp(0.0, 1.0), (1.0 + dot).clamp(0.0, 1.0))
+    }
+
+    /// Linear distance attenuation (`1 - dist / clip_dist`) and stereo pan.
+    /// `UpdateSoundChannelVolume` uses `g_flSound_nominal_clip_dist = 1000.0`.
+    fn spatial_gains(&self, pos: [f32; 3], clip_dist: f32) -> (f32, f32) {
+        let dx = pos[0] - self.listener_pos[0];
+        let dy = pos[1] - self.listener_pos[1];
+        let dz = pos[2] - self.listener_pos[2];
+        let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+        if !dist.is_finite() {
+            return (0.0, 0.0);
+        }
+        let atten = if clip_dist > 0.0 { (1.0 - dist / clip_dist).clamp(0.0, 1.0) } else { 1.0 };
+        let (l, r) = self.spatial_pan(pos);
+        (atten * l, atten * r)
+    }
+
+    fn pan_pcm_to_stereo(pcm: &[u8], channels: i32, left: f32, right: f32) -> Vec<u8> {
+        let l = left.clamp(0.0, 1.0);
+        let r = right.clamp(0.0, 1.0);
+        if channels == 2 {
+            let mut out = Vec::with_capacity(pcm.len());
+            for frame in pcm.chunks_exact(4) {
+                let s_l = (f32::from(i16::from_le_bytes([frame[0], frame[1]])) * l) as i16;
+                let s_r = (f32::from(i16::from_le_bytes([frame[2], frame[3]])) * r) as i16;
+                out.extend_from_slice(&s_l.to_le_bytes());
+                out.extend_from_slice(&s_r.to_le_bytes());
+            }
+            out
+        } else {
+            let mut out = Vec::with_capacity(pcm.len() * 2);
+            for sample in pcm.chunks_exact(2) {
+                let v = f32::from(i16::from_le_bytes([sample[0], sample[1]]));
+                let s_l = (v * l) as i16;
+                let s_r = (v * r) as i16;
+                out.extend_from_slice(&s_l.to_le_bytes());
+                out.extend_from_slice(&s_r.to_le_bytes());
+            }
+            out
         }
     }
 
@@ -2687,20 +2758,20 @@ impl SfxPlayer {
             for &(stream, gain) in &self.streams {
                 SDL_SetAudioStreamGain(stream, self.volume * gain);
             }
-            for stream in [
+            for lp in [
                 self.door_loop,
                 self.elektra_loop,
                 self.hyperblaster_loop,
                 self.rocket_fly_loop,
                 self.supersonic_fly_loop,
             ] {
-                if !stream.is_null() {
-                    SDL_SetAudioStreamGain(stream, self.volume);
+                if !lp.stream.is_null() {
+                    SDL_SetAudioStreamGain(lp.stream, self.volume);
                 }
             }
-            for (_, stream, gain) in &self.ambient_loops {
-                if !stream.is_null() {
-                    SDL_SetAudioStreamGain(*stream, self.volume * *gain);
+            for (_, lp, gain) in &self.ambient_loops {
+                if !lp.stream.is_null() {
+                    SDL_SetAudioStreamGain(lp.stream, self.volume * *gain);
                 }
             }
         }
@@ -2792,7 +2863,18 @@ impl SfxPlayer {
         self.play_with_gain(paths[idx], gain);
     }
 
+    fn play_variant_at(&mut self, paths: &[&str], pos: [f32; 3], gain: f32) {
+        if paths.is_empty() { return; }
+        let idx = (self.variant_seq as usize) % paths.len();
+        self.variant_seq = self.variant_seq.wrapping_add(1);
+        self.play_at(paths[idx], pos, gain);
+    }
+
     fn play_player_model_sound(&mut self, model: &[u8], filename: &str, gain: f32) {
+        self.play_player_model_sound_panned(model, filename, gain, None);
+    }
+
+    fn play_player_model_sound_panned(&mut self, model: &[u8], filename: &str, gain: f32, pan: Option<(f32, f32)>) {
         if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 { return; }
         let model = player_voice_directory(model);
         let path = format!("player/{model}/{filename}");
@@ -2802,17 +2884,34 @@ impl SfxPlayer {
             self.cache.insert(key.clone(), loaded);
         }
         if self.cache.get(&key).is_some_and(Option::is_some) {
-            self.play_with_gain(&path, gain);
+            self.play_with_gain_panned(&path, gain, pan);
         } else {
-            self.play_with_gain(&format!("player/default/{filename}"), gain);
+            self.play_with_gain_panned(&format!("player/default/{filename}"), gain, pan);
         }
     }
 
-    fn play_bot_voice(&mut self, model: &[u8], voice: super::map_view::BotVoice, gain: f32) {
-        self.play_player_model_sound(model, bot_voice_filename(voice), gain);
+    fn play_bot_voice_at(&mut self, model: &[u8], voice: super::map_view::BotVoice, pos: [f32; 3]) {
+        let (l, r) = self.spatial_gains(pos, 1000.0);
+        let max_lr = l.max(r);
+        if max_lr <= 0.001 { return; }
+        let pan = ((l - r).abs() >= 0.02).then_some((l / max_lr, r / max_lr));
+        self.play_player_model_sound_panned(model, bot_voice_filename(voice), max_lr, pan);
+    }
+
+    fn play_at(&mut self, rel: &str, pos: [f32; 3], gain: f32) {
+        if !gain.is_finite() || gain <= 0.0 { return; }
+        let (l, r) = self.spatial_gains(pos, 1000.0);
+        let max_lr = l.max(r);
+        if max_lr <= 0.001 { return; }
+        let pan = ((l - r).abs() >= 0.02).then_some((l / max_lr, r / max_lr));
+        self.play_with_gain_panned(rel, gain * max_lr, pan);
     }
 
     fn play_with_gain(&mut self, rel: &str, gain: f32) {
+        self.play_with_gain_panned(rel, gain, None);
+    }
+
+    fn play_with_gain_panned(&mut self, rel: &str, gain: f32, pan: Option<(f32, f32)>) {
         if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 {
             return;
         }
@@ -2828,6 +2927,15 @@ impl SfxPlayer {
         let Some(Some(wav)) = self.cache.get(&key) else {
             return;
         };
+        let (channels, panned_buf);
+        let pcm_slice: &[u8] = if let Some((l, r)) = pan {
+            channels = 2;
+            panned_buf = Self::pan_pcm_to_stereo(&wav.pcm, wav.channels, l, r);
+            &panned_buf
+        } else {
+            channels = wav.channels;
+            &wav.pcm
+        };
         unsafe {
             self.streams.retain(|&(s, _)| SDL_GetAudioStreamQueued(s) > 0 || {
                 SDL_DestroyAudioStream(s);
@@ -2839,7 +2947,7 @@ impl SfxPlayer {
             }
             let spec = SdlAudioSpec {
                 format: SDL_AUDIO_S16,
-                channels: wav.channels,
+                channels,
                 freq: wav.freq,
             };
             let stream = SDL_OpenAudioDeviceStream(
@@ -2850,32 +2958,35 @@ impl SfxPlayer {
             );
             if !stream.is_null() {
                 SDL_SetAudioStreamGain(stream, self.volume * gain);
-                SDL_PutAudioStreamData(stream, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
+                SDL_PutAudioStreamData(stream, pcm_slice.as_ptr().cast(), pcm_slice.len() as c_int);
                 SDL_ResumeAudioStreamDevice(stream);
                 self.streams.push((stream, gain));
             }
         }
     }
 
-    fn destroy_loop_stream(stream: &mut *mut c_void) {
-        if !stream.is_null() {
-            unsafe { SDL_DestroyAudioStream(*stream); }
-            *stream = std::ptr::null_mut();
+    fn destroy_loop_stream(lp: &mut LoopStream) {
+        if !lp.stream.is_null() {
+            unsafe { SDL_DestroyAudioStream(lp.stream); }
+            lp.stream = std::ptr::null_mut();
         }
+        lp.cursor = 0;
+        lp.stereo = false;
     }
 
     fn update_loop_stream(
         sounds_dir: Option<&Path>,
         cache: &mut std::collections::HashMap<String, Option<CachedWav>>,
-        stream: &mut *mut c_void,
+        lp: &mut LoopStream,
         path: &str,
         active: bool,
         volume: f32,
         gain: f32,
+        pan: Option<(f32, f32)>,
     ) {
         let effective_gain = if gain.is_finite() { volume * gain.clamp(0.0, 1.0) } else { 0.0 };
         if !active || effective_gain <= 0.0 {
-            Self::destroy_loop_stream(stream);
+            Self::destroy_loop_stream(lp);
             return;
         }
         let key = path.to_ascii_lowercase();
@@ -2885,19 +2996,44 @@ impl SfxPlayer {
         }
         if let Some(Some(wav)) = cache.get(&key) {
             if wav.pcm.is_empty() { return; }
+            let want_stereo = pan.is_some();
+            if !lp.stream.is_null() && lp.stereo != want_stereo {
+                Self::destroy_loop_stream(lp);
+            }
             unsafe {
-                if stream.is_null() {
-                    let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels: wav.channels, freq: wav.freq };
-                    *stream = SDL_OpenAudioDeviceStream(
+                if lp.stream.is_null() {
+                    let channels = if want_stereo { 2 } else { wav.channels };
+                    let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels, freq: wav.freq };
+                    lp.stream = SDL_OpenAudioDeviceStream(
                         SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, std::ptr::null(), std::ptr::null_mut());
-                    if !stream.is_null() {
-                        SDL_ResumeAudioStreamDevice(*stream);
+                    if !lp.stream.is_null() {
+                        lp.stereo = want_stereo;
+                        lp.cursor = 0;
+                        SDL_ResumeAudioStreamDevice(lp.stream);
                     }
                 }
-                if !stream.is_null() {
-                    SDL_SetAudioStreamGain(*stream, effective_gain);
-                    if SDL_GetAudioStreamQueued(*stream) < wav.pcm.len() as c_int {
-                        SDL_PutAudioStreamData(*stream, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
+                if !lp.stream.is_null() {
+                    SDL_SetAudioStreamGain(lp.stream, effective_gain);
+                    if let Some((l, r)) = pan {
+                        let frame_bytes = (wav.channels as usize) * 2;
+                        let total_frames = wav.pcm.len() / frame_bytes.max(1);
+                        if total_frames > 0 {
+                            while SDL_GetAudioStreamQueued(lp.stream) < 8192 {
+                                let chunk_bytes = 4096.min(wav.pcm.len());
+                                let start = lp.cursor % wav.pcm.len();
+                                let first = (wav.pcm.len() - start).min(chunk_bytes);
+                                let panned_first = Self::pan_pcm_to_stereo(&wav.pcm[start..start + first], wav.channels, l, r);
+                                SDL_PutAudioStreamData(lp.stream, panned_first.as_ptr().cast(), panned_first.len() as c_int);
+                                if first < chunk_bytes {
+                                    let rest = chunk_bytes - first;
+                                    let panned_rest = Self::pan_pcm_to_stereo(&wav.pcm[0..rest], wav.channels, l, r);
+                                    SDL_PutAudioStreamData(lp.stream, panned_rest.as_ptr().cast(), panned_rest.len() as c_int);
+                                }
+                                lp.cursor = (start + chunk_bytes) % wav.pcm.len();
+                            }
+                        }
+                    } else if SDL_GetAudioStreamQueued(lp.stream) < wav.pcm.len() as c_int {
+                        SDL_PutAudioStreamData(lp.stream, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
                     }
                 }
             }
@@ -2914,53 +3050,58 @@ impl SfxPlayer {
         Self::destroy_loop_stream(&mut self.hyperblaster_loop);
         Self::destroy_loop_stream(&mut self.rocket_fly_loop);
         Self::destroy_loop_stream(&mut self.supersonic_fly_loop);
-        for (_, mut stream, _) in self.ambient_loops.drain(..) {
-            Self::destroy_loop_stream(&mut stream);
+        for (_, mut lp, _) in self.ambient_loops.drain(..) {
+            Self::destroy_loop_stream(&mut lp);
         }
     }
 
-    fn update_ambient_loops(&mut self, active: &[(String, f32)]) {
+    fn update_ambient_loops(&mut self, active: &[(String, f32, Option<[f32; 3]>)]) {
         if self.volume <= 0.0 || active.is_empty() {
-            for (_, mut stream, _) in self.ambient_loops.drain(..) {
-                Self::destroy_loop_stream(&mut stream);
+            for (_, mut lp, _) in self.ambient_loops.drain(..) {
+                Self::destroy_loop_stream(&mut lp);
             }
             return;
         }
-        let mut wanted: Vec<(&str, f32)> = active.iter().map(|(p, g)| (p.as_str(), *g)).collect();
+        let mut wanted: Vec<(&str, f32, Option<(f32, f32)>)> = active
+            .iter()
+            .map(|(p, g, pos)| (p.as_str(), *g, pos.map(|origin| self.spatial_pan(origin))))
+            .collect();
         wanted.sort_by(|a, b| b.1.total_cmp(&a.1));
         wanted.truncate(8);
 
         let mut kept = Vec::with_capacity(wanted.len());
-        for (path, mut stream, _) in self.ambient_loops.drain(..) {
-            if let Some(&(_, gain)) = wanted.iter().find(|(p, _)| p.eq_ignore_ascii_case(&path)) {
+        for (path, mut lp, _) in self.ambient_loops.drain(..) {
+            if let Some(&(_, gain, pan)) = wanted.iter().find(|(p, _, _)| p.eq_ignore_ascii_case(&path)) {
                 Self::update_loop_stream(
                     self.sounds_dir.as_deref(),
                     &mut self.cache,
-                    &mut stream,
+                    &mut lp,
                     &path,
                     true,
                     self.volume,
                     gain,
+                    pan,
                 );
-                kept.push((path, stream, gain));
+                kept.push((path, lp, gain));
             } else {
-                Self::destroy_loop_stream(&mut stream);
+                Self::destroy_loop_stream(&mut lp);
             }
         }
-        for (path, gain) in wanted {
+        for (path, gain, pan) in wanted {
             if !kept.iter().any(|(p, _, _)| p.eq_ignore_ascii_case(path)) {
-                let mut stream = std::ptr::null_mut();
+                let mut lp = LoopStream::default();
                 Self::update_loop_stream(
                     self.sounds_dir.as_deref(),
                     &mut self.cache,
-                    &mut stream,
+                    &mut lp,
                     path,
                     true,
                     self.volume,
                     gain,
+                    pan,
                 );
-                if !stream.is_null() {
-                    kept.push((path.to_string(), stream, gain));
+                if !lp.stream.is_null() {
+                    kept.push((path.to_string(), lp, gain));
                 }
             }
         }
@@ -2978,6 +3119,7 @@ impl SfxPlayer {
             firing,
             self.volume,
             1.0,
+            None,
         );
     }
 
@@ -2992,61 +3134,74 @@ impl SfxPlayer {
             firing,
             self.volume,
             1.0,
+            None,
         );
     }
 
-    fn update_projectile_fly_loops(&mut self, rocket_gain: f32, supersonic_gain: f32) {
+    fn update_projectile_fly_loops(&mut self, rocket_pos: Option<[f32; 3]>, supersonic_pos: Option<[f32; 3]>) {
+        let (r_gain, r_pan) = rocket_pos
+            .map(|p| {
+                let (l, r) = self.spatial_gains(p, 1000.0);
+                let max_lr = l.max(r);
+                (max_lr, (max_lr > 0.001).then_some((l / max_lr, r / max_lr)))
+            })
+            .unwrap_or((0.0, None));
+        let (s_gain, s_pan) = supersonic_pos
+            .map(|p| {
+                let (l, r) = self.spatial_gains(p, 1000.0);
+                let max_lr = l.max(r);
+                (max_lr, (max_lr > 0.001).then_some((l / max_lr, r / max_lr)))
+            })
+            .unwrap_or((0.0, None));
         Self::update_loop_stream(
             self.sounds_dir.as_deref(),
             &mut self.cache,
             &mut self.rocket_fly_loop,
             "weapon/rl/fly.wav",
-            rocket_gain > 0.0,
+            r_gain > 0.001,
             self.volume,
-            rocket_gain,
+            r_gain,
+            r_pan,
         );
         Self::update_loop_stream(
             self.sounds_dir.as_deref(),
             &mut self.cache,
             &mut self.supersonic_fly_loop,
             "weapon/supersonic/fly1.wav",
-            supersonic_gain > 0.0,
+            s_gain > 0.001,
             self.volume,
-            supersonic_gain,
+            s_gain,
+            s_pan,
         );
     }
 
     fn update_door_sounds(&mut self, sounds: super::map_view::DoorSounds) {
-        if sounds.started { self.play("elevator/fast_platf_start.wav"); }
-        if sounds.moving && self.volume > 0.0 {
-            const PATH: &str = "elevator/fast_platf_go.wav";
-            if !self.cache.contains_key(PATH) {
-                let wav = self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, PATH));
-                self.cache.insert(PATH.to_string(), wav);
-            }
-            if let Some(Some(wav)) = self.cache.get(PATH) {
-                if !wav.pcm.is_empty() {
-                    unsafe {
-                        if self.door_loop.is_null() {
-                            let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels: wav.channels, freq: wav.freq };
-                            self.door_loop = SDL_OpenAudioDeviceStream(
-                                SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, std::ptr::null(), std::ptr::null_mut());
-                            if !self.door_loop.is_null() {
-                                SDL_SetAudioStreamGain(self.door_loop, self.volume);
-                                SDL_ResumeAudioStreamDevice(self.door_loop);
-                            }
-                        }
-                        if !self.door_loop.is_null()
-                            && SDL_GetAudioStreamQueued(self.door_loop) < wav.pcm.len() as c_int {
-                            SDL_PutAudioStreamData(self.door_loop, wav.pcm.as_ptr().cast(), wav.pcm.len() as c_int);
-                        }
-                    }
-                }
-            }
+        for (path, pos) in sounds.one_shots {
+            self.play_at(&path, pos, 1.0);
+        }
+        let best_loop = sounds
+            .active_loops
+            .into_iter()
+            .filter_map(|(path, pos)| {
+                let (l, r) = self.spatial_gains(pos, 1000.0);
+                let max_lr = l.max(r);
+                (max_lr > 0.01).then(|| (path, max_lr, (l / max_lr, r / max_lr)))
+            })
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((path, gain, pan)) = best_loop {
+            Self::update_loop_stream(
+                self.sounds_dir.as_deref(),
+                &mut self.cache,
+                &mut self.door_loop,
+                &path,
+                self.volume > 0.0,
+                self.volume,
+                gain,
+                Some(pan),
+            );
         } else {
             self.stop_door_loop();
         }
-        if sounds.stopped { self.play("elevator/fast_platf_end.wav"); }
     }
 }
 
@@ -3507,11 +3662,11 @@ impl ActiveGameSession {
     }
 }
 
-fn play_breakable_sound(sfx: &mut SfxPlayer, map: &mut super::map_view::LoadedMap) {
+fn play_breakable_sound(sfx: &mut SfxPlayer, map: &mut super::map_view::LoadedMap, pos: [f32; 3]) {
     if let Some(custom) = map.take_last_break_sound() {
-        sfx.play(&custom);
+        sfx.play_at(&custom, pos, 1.0);
     } else {
-        sfx.play_variant(&["misc/glass_1.wav", "misc/glass_2.wav"]);
+        sfx.play_variant_at(&["misc/glass_1.wav", "misc/glass_2.wav"], pos, 1.0);
     }
 }
 
@@ -4912,7 +5067,8 @@ impl Sdl3Window {
                 } else if fall_dmg > 7.0 {
                     self.sfx.play_player_model_sound(&sess.player_model, "pain_1.wav", 1.0);
                 } else {
-                    self.sfx.play("player/beton_jump.wav");
+                    let mat = map.ground_surface_material(sess.feet_pos);
+                    self.sfx.play(mat.jump_sound());
                 }
             }
 
@@ -4965,7 +5121,8 @@ impl Sdl3Window {
                             self.sfx.play("player/stepwade.wav");
                             sess.step_sound_cooldown = if speed >= 210.0 { 0.3 } else { 0.4 };
                         } else {
-                            self.sfx.play_variant(&["player/beton_run_1_l.wav", "player/beton_run_1_r.wav"]);
+                            let mat = map.ground_surface_material(sess.feet_pos);
+                            self.sfx.play_variant(mat.footstep_sounds());
                             sess.step_sound_cooldown = if speed >= 210.0 { 0.3 } else { 0.5 };
                         }
                     }
@@ -5049,10 +5206,10 @@ impl Sdl3Window {
             let listener = [sess.feet_pos[0], sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
             for source in bot_attacks.shots {
-                self.sfx.play_with_gain("weapon/pistol/shot_2.wav", bot_shot_gain(source, listener));
+                self.sfx.play_at("weapon/pistol/shot_2.wav", source, 1.0);
             }
             for source in bot_attacks.spawns {
-                self.sfx.play_with_gain("misc/spawn.wav", bot_shot_gain(source, listener));
+                self.sfx.play_at("misc/spawn.wav", source, 1.0);
             }
             for (attacker, bot_damage) in bot_attacks.player_damage {
                 let absorbed = sess.armor.min(bot_damage / 2);
@@ -5348,10 +5505,13 @@ impl Sdl3Window {
                                 }))
                                 .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false))) {
                                 if broke_now {
-                                    play_breakable_sound(&mut self.sfx, map);
+                                    play_breakable_sound(&mut self.sfx, map, hit);
                                 }
                                 if !blood {
                                     map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                                    if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
+                                        self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
+                                    }
                                 }
                                 sess.impacts.push(super::map_view::ImpactEffect {
                                     pos: hit,
@@ -5372,10 +5532,13 @@ impl Sdl3Window {
                             }))
                             .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false))) {
                             if broke_now {
-                                play_breakable_sound(&mut self.sfx, map);
+                                play_breakable_sound(&mut self.sfx, map, hit);
                             }
                         if !blood {
                             map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                            if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
+                                self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
+                            }
                         }
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos: hit,
@@ -5467,7 +5630,7 @@ impl Sdl3Window {
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if let Some((hit, broke)) = breakable_hit {
                     if broke {
-                        play_breakable_sound(&mut self.sfx, map);
+                        play_breakable_sound(&mut self.sfx, map, hit);
                     }
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if let Some(hit) = wall_hit {
@@ -5485,7 +5648,7 @@ impl Sdl3Window {
                             }
                         }
                         if proj.vel[0].abs() + proj.vel[1].abs() + proj.vel[2].abs() > 40.0 {
-                            self.sfx.play_variant(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"]);
+                            self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
                         }
                         next_projectiles.push(proj);
                     } else {
@@ -5512,10 +5675,10 @@ impl Sdl3Window {
                     blood: false,
                 });
                 match widx {
-                    3 => self.sfx.play_variant(&["weapon/gl/expl.wav", "weapon/gl/expl_1.wav"]),
-                    5 => self.sfx.play_variant(&["weapon/rl/rl_expl_1.wav", "weapon/rl/rl_expl_2.wav"]),
-                    6 => self.sfx.play_variant(&["weapon/hyperblaster/expl.wav", "weapon/hyperblaster/expl_2.wav"]),
-                    _ => self.sfx.play("weapon/supersonic/expl.wav"),
+                    3 => self.sfx.play_variant_at(&["weapon/gl/expl.wav", "weapon/gl/expl_1.wav"], exp_pos, 1.0),
+                    5 => self.sfx.play_variant_at(&["weapon/rl/rl_expl_1.wav", "weapon/rl/rl_expl_2.wav"], exp_pos, 1.0),
+                    6 => self.sfx.play_variant_at(&["weapon/hyperblaster/expl.wav", "weapon/hyperblaster/expl_2.wav"], exp_pos, 1.0),
+                    _ => self.sfx.play_at("weapon/supersonic/expl.wav", exp_pos, 1.0),
                 }
 
                 // Splash knockback & self-damage for explosives (enables rocket jumping!)
@@ -5576,7 +5739,12 @@ impl Sdl3Window {
                 }));
                 for event in ctf.step(&actors, dt) {
                     let gain = if matches!(event, crate::engine::ctf::CtfAudioEvent::FlagTaken) { 0.8 } else { 1.0 };
-                    self.sfx.play_with_gain(event.sound(Team::Blue), gain);
+                    let sound = match event.sound(Team::Blue) {
+                        "coment/blueretflag.wav" => "coment/blueret.wav",
+                        "coment/redretflag.wav" => "coment/redret.wav",
+                        other => other,
+                    };
+                    self.sfx.play_with_gain(sound, gain);
                 }
             }
             if sess.task_type.eq_ignore_ascii_case("Team") {
@@ -5602,26 +5770,37 @@ impl Sdl3Window {
                 imp.ttl > 0.0
             });
 
-            let listener = [sess.feet_pos[0], sess.feet_pos[1],
-                sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
-            let (ambient_one_shots, ambient_loops) = map.step_target_speakers(listener, dt);
-            for (path, gain) in ambient_one_shots {
-                self.sfx.play_with_gain(&path, gain);
+            self.cam_pos = [
+                sess.feet_pos[0],
+                sess.feet_pos[1],
+                sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
+            ];
+            self.sfx.set_listener(self.cam_pos, self.cam_yaw);
+            let listener = self.cam_pos;
+            let (ambient_one_shots, mut ambient_loops) = map.step_target_speakers(listener, dt);
+            for (path, gain, pos) in ambient_one_shots {
+                let pan = pos.map(|p| self.sfx.spatial_pan(p));
+                self.sfx.play_with_gain_panned(&path, gain, pan);
+            }
+            let (rot_one_shots, rot_loops) = map.take_rotator_sounds();
+            for (path, pos) in rot_one_shots {
+                self.sfx.play_at(&path, pos, 1.0);
+            }
+            for (path, pos) in rot_loops {
+                let (l, r) = self.sfx.spatial_gains(pos, 1000.0);
+                let gain = l.max(r);
+                if gain > 0.01 {
+                    ambient_loops.push((path, gain, Some(pos)));
+                }
             }
             self.sfx.update_ambient_loops(&ambient_loops);
             for bot in &mut map.bots {
                 if let Some(voice) = bot.take_voice() {
                     let source = [bot.feet[0], bot.feet[1], bot.feet[2] + super::map_view::PLAYER_EYE_HEIGHT];
                     let model = bot.roster.option(b"m").unwrap_or(&bot.roster.logic);
-                    self.sfx.play_bot_voice(model, voice, bot_shot_gain(source, listener));
+                    self.sfx.play_bot_voice_at(model, voice, source);
                 }
             }
-
-            self.cam_pos = [
-                sess.feet_pos[0],
-                sess.feet_pos[1],
-                sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
-            ];
             if let Some(msg) = death_msg {
                 self.push_console_line(msg.to_string());
             }
@@ -5710,27 +5889,28 @@ impl Sdl3Window {
                 s.hyperblaster_events.as_ref())
         });
         self.sfx.update_hyperblaster_loop(hyperblaster_firing);
-        let (rocket_fly_gain, supersonic_fly_gain) = self.game_session.as_ref()
+        self.sfx.set_listener(self.cam_pos, self.cam_yaw);
+        let (rocket_pos, supersonic_pos) = self.game_session.as_ref()
             .filter(|s| self.active_map.is_some() && !self.console_open && s.match_result.is_none())
             .map(|s| {
-                let listener = [
-                    s.feet_pos[0],
-                    s.feet_pos[1],
-                    s.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
-                ];
-                let mut rocket = 0.0f32;
-                let mut supersonic = 0.0f32;
+                let listener = self.cam_pos;
+                let dist_sq = |p: [f32; 3]| -> f32 {
+                    (p[0] - listener[0]).powi(2) + (p[1] - listener[1]).powi(2) + (p[2] - listener[2]).powi(2)
+                };
+                let mut best_rocket: Option<(f32, [f32; 3])> = None;
+                let mut best_supersonic: Option<(f32, [f32; 3])> = None;
                 for p in &s.projectiles {
-                    if p.weapon_idx == 5 {
-                        rocket = rocket.max(bot_shot_gain(p.pos, listener));
-                    } else if p.weapon_idx == 8 {
-                        supersonic = supersonic.max(bot_shot_gain(p.pos, listener));
+                    let d2 = dist_sq(p.pos);
+                    if p.weapon_idx == 5 && best_rocket.is_none_or(|(bd, _)| d2 < bd) {
+                        best_rocket = Some((d2, p.pos));
+                    } else if p.weapon_idx == 8 && best_supersonic.is_none_or(|(bd, _)| d2 < bd) {
+                        best_supersonic = Some((d2, p.pos));
                     }
                 }
-                (rocket, supersonic)
+                (best_rocket.map(|(_, p)| p), best_supersonic.map(|(_, p)| p))
             })
-            .unwrap_or((0.0, 0.0));
-        self.sfx.update_projectile_fly_loops(rocket_fly_gain, supersonic_fly_gain);
+            .unwrap_or((None, None));
+        self.sfx.update_projectile_fly_loops(rocket_pos, supersonic_pos);
 
         let w = self.width as f32;
         let h = self.height as f32;
@@ -6979,6 +7159,30 @@ mod tests {
     }
 
     #[test]
+    fn spatial_pan_and_attenuation_match_og_formula() {
+        let mut sfx = super::SfxPlayer::new(None, 1.0);
+        sfx.set_listener([0.0, 0.0, 0.0], 0.0);
+        // Dead ahead (+Y): equal left/right, attenuated by dist/1000.
+        let (l, r) = sfx.spatial_gains([0.0, 500.0, 0.0], 1000.0);
+        assert!((l - 0.5).abs() < 1e-5 && (r - 0.5).abs() < 1e-5, "ahead: l={l} r={r}");
+        // Directly to the right (+X): left=0, right=atten.
+        let (l, r) = sfx.spatial_gains([500.0, 0.0, 0.0], 1000.0);
+        assert!(l.abs() < 1e-5 && (r - 0.5).abs() < 1e-5, "right: l={l} r={r}");
+        // Directly to the left (-X): left=atten, right=0.
+        let (l, r) = sfx.spatial_gains([-500.0, 0.0, 0.0], 1000.0);
+        assert!((l - 0.5).abs() < 1e-5 && r.abs() < 1e-5, "left: l={l} r={r}");
+        // Beyond clip distance (1000.0): silent.
+        let (l, r) = sfx.spatial_gains([1000.0, 0.0, 0.0], 1000.0);
+        assert!(l == 0.0 && r == 0.0);
+        // Mono S16 sample 1000 panned (0.25, 0.75) -> stereo (250, 750).
+        let mono = 1000i16.to_le_bytes();
+        let stereo = super::SfxPlayer::pan_pcm_to_stereo(&mono, 1, 0.25, 0.75);
+        assert_eq!(stereo.len(), 4);
+        assert_eq!(i16::from_le_bytes([stereo[0], stereo[1]]), 250);
+        assert_eq!(i16::from_le_bytes([stereo[2], stereo[3]]), 750);
+    }
+
+    #[test]
     fn newly_wired_sound_helpers_and_assets_are_valid() {
         assert_eq!(super::player_pain_filename(10), "pain25.wav");
         assert_eq!(super::player_pain_filename(40), "pain50.wav");
@@ -6999,6 +7203,18 @@ mod tests {
                 "player/beton_jump.wav",
                 "player/beton_run_1_l.wav",
                 "player/beton_run_1_r.wav",
+                "player/metal_jump.wav",
+                "player/metal_run_1_l.wav",
+                "player/metal_run_1_r.wav",
+                "player/wood_jump.wav",
+                "player/wood_run_1_l.wav",
+                "player/wood_run_1_r.wav",
+                "player/sand_jump.wav",
+                "player/sand_run_1_l.wav",
+                "player/sand_run_1_r.wav",
+                "player/mud_jump.wav",
+                "player/mud_run_1_l.wav",
+                "player/mud_run_1_r.wav",
                 "player/baster/pain_1.wav",
                 "player/baster/pain_2.wav",
                 "player/baster/gurp1.wav",
@@ -7030,6 +7246,16 @@ mod tests {
                 "items/boomer.wav",
                 "items/poweruprespawn.wav",
                 "items/poweruprespawn1.wav",
+                "coment/blueret.wav",
+                "coment/redret.wav",
+                "weapon/ricochet1.wav",
+                "weapon/ricochet2.wav",
+                "elevator/big_start.wav",
+                "elevator/big_go.wav",
+                "elevator/big_end.wav",
+                "elevator/slow_platf_start.wav",
+                "elevator/slow_platf_go.wav",
+                "elevator/slow_platf_end.wav",
             ] {
                 assert!(
                     !super::SfxPlayer::load_wav(&sounds, path).unwrap_or_else(|| panic!("missing {path}")).pcm.is_empty(),

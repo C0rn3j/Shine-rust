@@ -159,6 +159,12 @@ pub struct BrushTrace {
 pub fn trace_convex_brush(
     planes: &[Plane], start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3],
 ) -> Option<BrushTrace> {
+    trace_convex_brush_with_plane_index(planes, start, end, min, max).map(|(hit, _)| hit)
+}
+
+fn trace_convex_brush_with_plane_index(
+    planes: &[Plane], start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3],
+) -> Option<(BrushTrace, Option<usize>)> {
     if planes.is_empty() || (0..3).any(|i| !start[i].is_finite() || !end[i].is_finite()
         || !min[i].is_finite() || !max[i].is_finite() || min[i] > max[i]) {
         return None;
@@ -168,7 +174,8 @@ pub fn trace_convex_brush(
     let mut start_out = false;
     let mut end_out = false;
     let mut normal = [0.0; 3];
-    for plane in planes {
+    let mut hit_plane = None;
+    for (plane_idx, plane) in planes.iter().enumerate() {
         let n = plane.normal;
         if !n.iter().all(|v| v.is_finite()) || !plane.distance.is_finite() { return None; }
         let offset: f64 = (0..3).map(|i|
@@ -184,21 +191,22 @@ pub fn trace_convex_brush(
             if d1 > 0.0 && fraction > enter {
                 enter = fraction;
                 normal = n;
+                hit_plane = Some(plane_idx);
             }
         } else if d1 <= 0.0 && d2 > 0.0 {
             exit = exit.min((d1 + 0.0125) / (d1 - d2));
         }
     }
     if !start_out {
-        return Some(BrushTrace { fraction: 1.0, normal, start_solid: true, all_solid: !end_out });
+        return Some((BrushTrace { fraction: 1.0, normal, start_solid: true, all_solid: !end_out }, None));
     }
     if exit <= enter || enter <= -1.0 || enter >= 1.0 { return None; }
-    Some(BrushTrace {
+    Some((BrushTrace {
         fraction: if enter < 0.0 { 0.00093 } else { enter as f32 },
         normal,
         start_solid: false,
         all_solid: false,
-    })
+    }, hit_plane))
 }
 
 fn signed(data: &[u8], offset: usize) -> i32 { word(&data[offset..]) as i32 }
@@ -223,6 +231,20 @@ impl CollisionData {
         &self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3],
         first_node: i32, mask: u32,
     ) -> Result<BrushTrace, SlvError> {
+        self.trace_world_brushes_with_texinfo(start, end, min, max, first_node, mask).map(|(hit, _)| hit)
+    }
+
+    pub fn trace_world_brush_texture_info(
+        &self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3],
+        first_node: i32, mask: u32,
+    ) -> Result<(BrushTrace, Option<i32>), SlvError> {
+        self.trace_world_brushes_with_texinfo(start, end, min, max, first_node, mask)
+    }
+
+    fn trace_world_brushes_with_texinfo(
+        &self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3],
+        first_node: i32, mask: u32,
+    ) -> Result<(BrushTrace, Option<i32>), SlvError> {
         if (0..3).any(|i| !start[i].is_finite() || !end[i].is_finite()
             || !min[i].is_finite() || !max[i].is_finite() || min[i] > max[i]) {
             return Err(SlvError::InvalidReference("trace box"));
@@ -233,6 +255,7 @@ impl CollisionData {
         let mut nodes_seen = vec![false; self.nodes.len()];
         let mut brushes_seen = vec![false; self.brushes.len()];
         let mut result = BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false };
+        let mut best_texinfo = None;
         while let Some(current) = pending.pop() {
             if current >= 0 {
                 let i = index(current, self.nodes.len(), "node")?;
@@ -261,20 +284,22 @@ impl CollisionData {
                 let first = usize::try_from(brush[0]).map_err(|_| SlvError::InvalidReference("brush side start"))?;
                 let end_index = first.checked_add(brush[1] as u8 as usize)
                     .filter(|&n| n <= self.brush_sides.len()).ok_or(SlvError::InvalidReference("brush sides"))?;
-                let planes = self.brush_sides[first..end_index].iter()
+                let sides = &self.brush_sides[first..end_index];
+                let planes = sides.iter()
                     .map(|side| self.planes.get(side.plane).copied().ok_or(SlvError::InvalidReference("brush side plane")))
                     .collect::<Result<Vec<_>, _>>()?;
-                if let Some(hit) = trace_convex_brush(&planes, start, end, min, max) {
+                if let Some((hit, plane_idx)) = trace_convex_brush_with_plane_index(&planes, start, end, min, max) {
                     result.start_solid |= hit.start_solid;
                     result.all_solid |= hit.all_solid;
                     if hit.fraction < result.fraction {
                         result.fraction = hit.fraction;
                         result.normal = hit.normal;
+                        best_texinfo = plane_idx.and_then(|pi| sides.get(pi)).map(|s| s.texture_info);
                     }
                 }
             }
         }
-        Ok(result)
+        Ok((result, best_texinfo))
     }
 
     /// Conservative AABB/brush overlap through the BSP. Unlike a grid of point

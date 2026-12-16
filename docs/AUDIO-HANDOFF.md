@@ -2,7 +2,7 @@
 
 **Goal:** Fully implemented native audio in `shine-rust`, verified against `ShineEng.dll` (and `Shine.exe` for UI/music) and `NMG/HTT/Data/Sounds`.
 
-**Current Test Baseline:** `SHINE_TEST_DATA_DIRECTORY=/home/c0rn3j/_MOUNT_AI/HTT/NMG/HTT/Data cargo test --lib` — **516 passed, 0 failed** (at commit `7eed497`).
+**Current Test Baseline:** `SHINE_TEST_DATA_DIRECTORY=/home/c0rn3j/_MOUNT_AI/HTT/NMG/HTT/Data cargo test --lib` — **517 passed, 0 failed** (including `ShineNative` release build).
 
 ---
 
@@ -40,31 +40,23 @@ Commits `a704500`, `0d9be72`, and `7eed497` implemented the following in `src/fr
   - Health, armor, ammo, weapon pickups; distinct powerup pickups (`fatality.wav`, `protector.wav`, `boomer.wav`, `am_pickup.wav`) and powerup respawns (`poweruprespawn.wav`, `poweruprespawn1.wav`).
   - `func_breakable` destruction (`sound_start` or `misc/glass_1.wav` / `glass_2.wav`).
   - `SkyLightningRuntime` thunder (`ambient/dsthund1..3.wav` with `snd_delay` and `snd_volume`).
-  - `target_speaker` (`CSSoundEmitter`) looping and weighted periodic ambient sounds.
-  - Doors/lifts (`fast_platf_start`/`go`/`end`), teleporters, jumppads, CTF/match-start commentary, demo playback.
+  - `target_speaker` (`CSSoundEmitter`) looping and weighted periodic ambient sounds (with 3D panning when positional).
+  - Doors/lifts (`func_door` per-entity `startsound`/`runsound`/`stopsound`/`staysound` with `elevator/fast_platf_*` defaults) and rotating brushes (`func_rotating` `ToggleRotatingBrushMotion` sounds), teleporters, jumppads, CTF (`coment/blueret.wav` / `coment/redret.wav` fallback) and match-start commentary, demo playback.
+  - True 3D stereo panning & distance attenuation (`1.0 - dist / 1000.0` matching `UpdateSoundChannelVolume` `0x1012e720` / `g_flSound_nominal_clip_dist`) for positional one-shots and looping streams (bot shots/spawns/voices, explosions, grenade bounces, breakables, doors, rotators, rocket/supersonic fly loops, positional `target_speaker`s).
+  - Surface-specific footstep and hard-landing materials (`Beton`, `Metal`, `Wood`, `Sand`, `Mud`) parsed from `Effectors/basic/Materials.ses` (`Material = ...`) onto SLV brush collision `texture_info`.
+  - Hitscan bullet wall-impact ricochet (`weapon/ricochet1.wav`, `weapon/ricochet2.wav`).
+  - Background music (`MenuMusicPlayer` streaming `Data/Music/track02.ogg .. track08.ogg` via `lewton`).
 
 ---
 
-## 3. Remaining Work for Fully Implemented Audio
+## 3. Remaining Gameplay-Blocked Audio
 
-1. **True 3D Spatialization (Stereo Panning & Distance Attenuation)**
-   - Currently `SfxPlayer` plays single-player shots/explosions/footsteps without 3D stereo panning, and only bot shots/voices/spawns, projectile loops, and `target_speaker` apply distance attenuation (`bot_shot_gain`).
-   - Add listener orientation (`cam_yaw`) + stereo panning (or SDL/DSP left-right channel scaling) and consistent distance attenuation for all positional world events (explosions, breakables, pickups, lifts, rotators).
-
-2. **Surface-Specific Footstep & Jump Materials**
-   - `Data/Sounds/player/` contains `beton_*`, `metal_*`, `sand_*`, `wood_*`, and `mud_*` (`_run_1_l.wav`, `_run_1_r.wav`, `_jump.wav`).
-   - `ClientUpdateMovementSurfaceSounds` (`0x1000d320`) reads `*(surface + 0x48)` and `*(surface + 0x4c)`.
-   - Parse material footstep/jump sound bindings from `.mat`/script data onto collision surfaces so footsteps and landings select `metal`, `sand`, `wood`, `mud`, or `beton`.
-
-3. **Per-Entity Door/Elevator & Rotating Brush Sounds**
-   - `LoadedMap` currently hardcodes `elevator/fast_platf_*` in `update_door_sounds`. Parse `sound_start`, `sound_run`/`sound_idle`, `sound_end`/`sound_stop` (for `big_*`, `slow_platf_*`, etc.) on `func_door` and `func_rotating` (`ToggleRotatingBrushMotion` at `0x100717f0`).
-
-4. **Remaining Gameplay & UI/Music Audio**
-   - **Gibs:** `Misc/gib_sound.wav` / `misc/gib_sound_2.wav` (once gibbing is implemented).
-   - **Shell casings:** `weapon/brass.wav` (once cartridge ejection is implemented).
-   - **Bot non-pistol weapons:** `step_bots` currently fires pistol only; wire per-weapon fire/explosion sounds if bots gain full weapon selection.
-   - **Match timer & extra commentary/taunts:** `coment/1min.wav` (when match time limit is implemented), `teamplay/flagcapture.wav`, `teamplay/flagreturn.wav`, and `taunts/taunt1..5.wav` (manual taunt binding).
-   - **Music / CD Audio & Menu UI Sounds:** Check `Shine.exe` / `ShineEng.dll` (`ShineCdAudioState`, `MusicPath`) for background music playback and any menu/UI sound effects.
+Only sounds tied to unimplemented gameplay systems remain:
+- **Gibs:** `Misc/gib_sound.wav` / `misc/gib_sound_2.wav` (pending gibbing system).
+- **Shell casings:** `weapon/brass.wav` (pending cartridge ejection).
+- **Bot non-pistol weapons:** `step_bots` currently fires pistol only.
+- **Match time limit:** `coment/1min.wav` (pending match countdown timer).
+- *(Note: `Data/Sounds/` contains no menu/UI `.wav` files and `taunts/taunt1..5.wav` do not exist on disk.)*
 
 5. **Repo Housekeeping Note**
    - `progress/ShineEng-globals.csv`, `progress/ShineEng-structs.csv`, and `progress/ShineEng.csv` currently have uncommitted Ghidra CSV exports from the earlier RE session.
