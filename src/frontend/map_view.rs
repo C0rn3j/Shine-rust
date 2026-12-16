@@ -5229,6 +5229,8 @@ impl LoadedMap {
                 glEnable(GL_TEXTURE_2D);
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
+                glDepthFunc(GL_EQUAL);
+                glDepthMask(0);
                 #[cfg(not(target_os = "emscripten"))]
                 {
                     let neutral = [0.5f32, 0.5, 0.5, 1.0];
@@ -5314,6 +5316,9 @@ impl LoadedMap {
                 {
                     glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
                 }
+                glDepthFunc(GL_LEQUAL);
+                glDepthMask(1);
+                glDisable(GL_BLEND);
                 glColor4f(1.0, 1.0, 1.0, 1.0);
             }
 
