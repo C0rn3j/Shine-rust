@@ -192,6 +192,9 @@ pub fn additive_wall_sequence(tokens: &[String]) -> Option<(Vec<Vec<u8>>, f32)> 
     let blend = match t.as_slice() {
         ["shinemap", "(", "nolightmap", ")", "params", "(", "nospots", ")",
             "layer", "0", "(", "map", "=", _, "blend", blend, ")"] => *blend,
+        ["shinemap", "(", "nolightmap", ")",
+            "params", "(", "nospots", "material", "=", _, "cull", "=", "twosided", ")",
+            "layer", "0", "(", "map", "=", _, "blend", blend, ")"] => *blend,
         ["shinemap", "(", "nolightmap", "lftype", "=", "color", "lfscale", "=", "2", ")",
             "params", "(", "sort", "=", "9", "nospots", ")", "layer", "0", "(",
             "map", "=", _, "blend", blend, "noportalblend", portal, ")"]
@@ -1310,6 +1313,11 @@ mod tests {
         let (frames, seconds) = additive_wall_sequence(&tokens(script)).unwrap();
         assert_eq!(frames, (0..4).map(|i| format!("t14/arow01a{i}").into_bytes()).collect::<Vec<_>>());
         assert_eq!(seconds, 0.1);
+        let fire_script = "ShineMap ( NoLightmap ) Params ( NoSpots Material = HotLava Cull = TwoSided ) Layer '0' ( Sequence ( Maps = FIRE/FIRE1_#1_5 Time = 0.1 Loop ) Blend 'ONE ONE' )";
+        let (fire_frames, fire_secs) = additive_wall_sequence(&tokens(fire_script)).unwrap();
+        assert_eq!(fire_frames.len(), 5);
+        assert_eq!(fire_frames[0], b"fire/fire1_1");
+        assert!((fire_secs - 0.1).abs() < 1e-6);
         for bad in [script.replace("ONE ONE", "SRC_ALPHA ONE"), script.replace("NoSpots", "NoSpots Cull = none"),
             script.replace(" Loop", ""), script.replace("NoLightmap", "")] {
             assert!(additive_wall_sequence(&tokens(&bad)).is_none());

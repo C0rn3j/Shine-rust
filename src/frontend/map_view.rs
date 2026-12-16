@@ -2756,6 +2756,7 @@ pub struct LoadedMap {
     teleporter_sprays: std::cell::RefCell<Vec<TeleporterSpray>>,
     teleporter_effect_texture: u32,
     particle_sprays: std::cell::RefCell<Vec<ParticleSprayInstance>>,
+    map_effect_flares: Vec<SurfaceFlare>,
     break_spray: Option<(ParticleSprayConfig, u32)>,
     break_flashes: std::cell::RefCell<Vec<BreakFlash>>,
     break_seed: std::cell::Cell<u32>,
@@ -4475,6 +4476,54 @@ fn parse_client_effect_sprays(
     sprays
 }
 
+fn parse_map_effect_flares<F>(
+    entities: &[ParsedEntity<'_>],
+    scripts: Option<&EffectorScriptIndex>,
+    texture_cache: &mut HashMap<Vec<u8>, u32>,
+    owned_textures: &mut Vec<u32>,
+    mut upload_texture: F,
+) -> Vec<SurfaceFlare>
+where
+    F: FnMut(&[u8]) -> Option<u32>,
+{
+    let Some(scripts) = scripts else { return Vec::new(); };
+    let mut flares = Vec::new();
+    for ent in entities {
+        let Some(classname) = ent.get("classname") else { continue };
+        if !classname.eq_ignore_ascii_case("map_effect") { continue };
+        let Some(clefname) = ent.get("clefname") else { continue };
+        let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue };
+        let Some(tokens) = scripts.get(clefname) else { continue };
+        let Some(spec) = parse_surface_flare(tokens, scripts) else { continue };
+        let key = spec.texture.to_ascii_lowercase();
+        let texture_id = if let Some(&cached) = texture_cache.get(&key) {
+            cached
+        } else {
+            let id = upload_texture(&spec.texture).unwrap_or(0);
+            if id != 0 { owned_textures.push(id); }
+            texture_cache.insert(key, id);
+            id
+        };
+        if texture_id == 0 { continue; }
+        flares.push(SurfaceFlare {
+            texture_id,
+            center: origin,
+            normal: [0.0, 0.0, 1.0],
+            offset: spec.offset,
+            emit_point: true,
+            scale: spec.scale,
+            color: spec.color,
+            light_style: spec.light_style,
+            breakable_light_style: None,
+            no_break: spec.no_break,
+            fade_start_time: 0.0,
+            fade_end_time: 0.0,
+            fade_alpha: std::cell::Cell::new(0.0),
+        });
+    }
+    flares
+}
+
 // Approximate the original visibility-dependent render batches with connected
 // surfaces of the same effector and mover. Different SLV texture-info records
 // can name the same effector; exact shared positions connect their faces.
@@ -4991,6 +5040,13 @@ where
             }
         }
     }
+    let map_effect_flares = parse_map_effect_flares(
+        &entities,
+        scripts.as_ref(),
+        &mut texture_cache,
+        &mut owned_textures,
+        &mut upload_texture,
+    );
 
     // partBreak0 (weapon_actions.ses, media id 0x10): sparks emitted when a lamp is shot out.
     let break_spray = scripts.as_ref()
@@ -5547,6 +5603,7 @@ where
         teleporter_sprays: std::cell::RefCell::new(teleporter_sprays),
         teleporter_effect_texture,
         particle_sprays: std::cell::RefCell::new(particle_sprays),
+        map_effect_flares,
         break_spray,
         break_flashes: std::cell::RefCell::new(Vec::new()),
         break_seed: std::cell::Cell::new(0x9e37_79b9),
@@ -8062,21 +8119,21 @@ impl LoadedMap {
             glDisable(GL_DEPTH_TEST);
             glEnable(GL_TEXTURE_2D);
             if opts.coronas {
-            for surf in &self.surfaces {
-                if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
-                    continue;
-                }
-                let Some(flare) = &surf.flare else { continue };
+            let surf_flares = self.surfaces.iter()
+                .filter(|surf| !surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)))
+                .filter_map(|surf| surf.flare.as_ref().map(|flare| (flare, surf.mover, surf.rotator)));
+            let entity_flares = self.map_effect_flares.iter().map(|flare| (flare, None, None));
+            for (flare, mover, rotator) in surf_flares.chain(entity_flares) {
                 let style_on = !opts.light_styles || flare.light_style.is_none_or(|style_idx| {
                     self.light_styles
                         .iter()
                         .find(|s| s.style_index == style_idx)
                         .is_none_or(|s| s.on)
                 });
-                let lift = surf.mover.and_then(|i| self.lifts.get(i));
+                let lift = mover.and_then(|i| self.lifts.get(i));
                 let mut center = flare.center;
                 let mut normal = flare.normal;
-                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                if let Some(rot) = rotator.and_then(|i| self.rotators.get(i)) {
                     center = rot.transform_point(center, time_sec);
                     let origin_xf = rot.transform_point([0.0; 3], time_sec);
                     let tip_xf = rot.transform_point(normal, time_sec);
@@ -9342,6 +9399,16 @@ mod tests {
         assert!(map.ctf_bases.is_some(), "CTF flag bases are missing");
         assert!(map.ctf_flag_models[0].is_some() && map.ctf_flag_models[1].is_some(), "CTF flag SMD models are missing");
         let [blue_base, red_base] = map.ctf_bases.unwrap();
+        let data_scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        assert!(additive_wall_sequence(data_scripts.get("FireN04").unwrap()).is_some());
+        let slv_bytes = std::fs::read(data.join("Maps/af.slv")).unwrap();
+        let meta = SlvMetadata::parse(&slv_bytes).unwrap();
+        let obj_text = String::from_utf8_lossy(&meta.objects);
+        let ents = parse_entities(&obj_text);
+        let mut cache = HashMap::new();
+        let mut owned = Vec::new();
+        let map_flares = parse_map_effect_flares(&ents, Some(&data_scripts), &mut cache, &mut owned, |_| Some(1));
+        assert_eq!(map_flares.len(), 20, "AF should load 20 LampFlareN90 map_effect flares");
         assert!((blue_base[2] - 276.0).abs() < 0.25, "blue base should drop to stand: {blue_base:?}");
         assert!((red_base[2] - 276.0).abs() < 0.25, "red base should drop to stand: {red_base:?}");
         assert_eq!(map.ctf_flag_models[0].as_ref().unwrap().color, [0.0, 0.0, 1.0, 1.0]);
@@ -9980,6 +10047,7 @@ mod tests {
             teleporter_sprays: std::cell::RefCell::new(Vec::new()),
             teleporter_effect_texture: 0,
             particle_sprays: std::cell::RefCell::new(Vec::new()),
+            map_effect_flares: Vec::new(),
             break_spray: None,
             break_flashes: std::cell::RefCell::new(Vec::new()),
             break_seed: std::cell::Cell::new(1),
