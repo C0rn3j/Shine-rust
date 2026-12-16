@@ -1075,6 +1075,8 @@ enum ParticleSprayMode {
     Points,
     Lines,
     PolySegs,
+    Polygons,
+    Beam,
 }
 
 #[derive(Clone, Debug)]
@@ -1397,8 +1399,12 @@ fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleSprayConfig>
                     } else if pt.eq_ignore_ascii_case("polysegs") {
                         cfg.mode = ParticleSprayMode::PolySegs;
                         has_supported_mode = true;
-                    } else if pt.eq_ignore_ascii_case("polygons") || pt.eq_ignore_ascii_case("beam") {
-                        return None;
+                    } else if pt.eq_ignore_ascii_case("polygons") {
+                        cfg.mode = ParticleSprayMode::Polygons;
+                        has_supported_mode = true;
+                    } else if pt.eq_ignore_ascii_case("beam") {
+                        cfg.mode = ParticleSprayMode::Beam;
+                        has_supported_mode = true;
                     } else if pt.eq_ignore_ascii_case("smooth") {
                         cfg.smooth = true;
                     } else if pt.eq_ignore_ascii_case("yaw") {
@@ -2918,6 +2924,8 @@ pub struct LoadedMap {
     last_flare_time: std::cell::Cell<f32>,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
+    torch_model: Option<LoadedPickupModel>,
+    torches: Vec<([f32; 3], f32, f32)>,
     ctf_flag_models: [Option<LoadedFlagModel>; 2],
     hand_models: [Option<HeldWeaponModel>; 9],
     bot_models: Vec<Option<LoadedBotModel>>,
@@ -5182,7 +5190,10 @@ where
         id
     } else { 0 };
     for spray in &mut particle_sprays {
-        if spray.config.mode == ParticleSprayMode::PolySegs {
+        if matches!(
+            spray.config.mode,
+            ParticleSprayMode::PolySegs | ParticleSprayMode::Polygons | ParticleSprayMode::Beam
+        ) {
             if let Some(name) = spray.config.texture_name.as_deref() {
                 if let Some(&cached) = texture_cache.get(name) {
                     spray.texture_id = cached;
@@ -5606,6 +5617,128 @@ where
         }
     }
 
+    let mut torch_model: Option<LoadedPickupModel> = None;
+    let mut torches: Vec<([f32; 3], f32, f32)> = Vec::new();
+    if let Some(d) = data_dir {
+        let obj_text = String::from_utf8_lossy(&metadata.objects);
+        let orient_table: Vec<OrientBasis> = scripts
+            .as_ref()
+            .and_then(|s| s.get("Orients"))
+            .map(parse_orient_table)
+            .unwrap_or_else(|| vec![OrientBasis::default()]);
+        let burn_spec = scripts
+            .as_ref()
+            .and_then(|s| s.get("BurnSpriteN01"))
+            .and_then(|t| parse_poly_blend_spec(t, &orient_table));
+        let mut burn_frames: Option<Vec<u32>> = None;
+
+        for ent in parse_entities(&obj_text) {
+            let Some(classname) = ent.get("classname") else { continue; };
+            if !classname.eq_ignore_ascii_case("light_torch") { continue; }
+            let Some(mut origin) = ent.get("origin").and_then(parse_vec3) else { continue; };
+            let mut pitch = 0.0f32;
+            let mut yaw = ent
+                .get("angle")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .unwrap_or(0.0);
+            let spawnflags = ent
+                .get("spawnflags")
+                .and_then(|v| v.trim().parse::<u32>().ok())
+                .unwrap_or(0);
+            if (spawnflags & 0x1000) == 0 {
+                // OrientDecorTorchToWall (ShineEng 0x10110ff0): trace 8 horizontal/vertical dirs for nearest wall.
+                let dirs = [
+                    [64.0f32, 0.0, 0.0],
+                    [-64.0, 0.0, 0.0],
+                    [0.0, 64.0, 0.0],
+                    [0.0, -64.0, 0.0],
+                    [45.0, 45.0, 0.0],
+                    [-45.0, 45.0, 0.0],
+                    [45.0, -45.0, 0.0],
+                    [-45.0, -45.0, 0.0],
+                ];
+                let mut best_dist = 1000.0f32;
+                let mut best_hit: Option<([f32; 3], [f32; 3])> = None;
+                for dir in dirs {
+                    let end = [origin[0] + dir[0], origin[1] + dir[1], origin[2] + dir[2]];
+                    if let Ok(tr) = collision.trace_world_brushes(origin, end, [0.0; 3], [0.0; 3], first_node, CONTENTS_SOLID_MASK)
+                        && tr.fraction < 1.0
+                    {
+                        let d = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt() * tr.fraction;
+                        if d < best_dist {
+                            best_dist = d;
+                            let hit_pos = [
+                                origin[0] + dir[0] * tr.fraction,
+                                origin[1] + dir[1] * tr.fraction,
+                                origin[2] + dir[2] * tr.fraction,
+                            ];
+                            best_hit = Some((hit_pos, tr.normal));
+                        }
+                    }
+                }
+                if let Some((hit_pos, normal)) = best_hit {
+                    origin = hit_pos;
+                    yaw = (normal[1].atan2(normal[0]).to_degrees() + 180.0).rem_euclid(360.0);
+                    if (spawnflags & 0x2000) != 0 {
+                        let horiz = (normal[0] * normal[0] + normal[1] * normal[1]).sqrt();
+                        pitch = (-normal[2]).atan2(horiz).to_degrees();
+                    }
+                }
+            }
+            if torch_model.is_none()
+                && let Some(smd_path) = find_relative_file_ci(d, &["models", "decor", "torch.smd"])
+                && let Ok(smd_bytes) = std::fs::read(&smd_path)
+                && let Ok(mut mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes)
+            {
+                let tex_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
+                    .map(|tex_name| {
+                        let key = tex_name.to_ascii_lowercase();
+                        if let Some(&cached) = texture_cache.get(&key) {
+                            cached
+                        } else {
+                            let id = upload_texture(&tex_name).unwrap_or(0);
+                            if id != 0 { owned_textures.push(id); }
+                            texture_cache.insert(key, id);
+                            id
+                        }
+                    })
+                    .unwrap_or(0);
+                mesh.prepare_rigid_player_preview();
+                torch_model = Some(LoadedPickupModel { mesh, texture_id: tex_id });
+            }
+            torches.push((origin, pitch, yaw));
+            if let Some(ref spec) = burn_spec {
+                let frames = burn_frames.get_or_insert_with(|| {
+                    spec.frames
+                        .iter()
+                        .map(|name| {
+                            let key = name.to_ascii_lowercase();
+                            if let Some(&cached) = texture_cache.get(&key) {
+                                cached
+                            } else {
+                                let id = upload_texture(name).unwrap_or(0);
+                                if id != 0 { owned_textures.push(id); }
+                                texture_cache.insert(key, id);
+                                id
+                            }
+                        })
+                        .collect()
+                });
+                if frames.iter().any(|&id| id != 0) {
+                    poly_blends.push(PolyBlendInstance {
+                        origin,
+                        spec: spec.clone(),
+                        frames: frames.clone(),
+                        start_time: 0.0,
+                        is_sky: false,
+                        sky_sun_dir: false,
+                    });
+                }
+            }
+        }
+    }
+
     let mut hand_models = std::array::from_fn(|_| None);
     if let Some(d) = data_dir {
         for (idx, wdef) in WEAPONS.iter().enumerate() {
@@ -5857,6 +5990,8 @@ where
         last_flare_time: std::cell::Cell::new(0.0),
         pickup_models,
         pickups,
+        torch_model,
+        torches,
         ctf_flag_models,
         hand_models,
         bot_models: Vec::new(),
@@ -7976,6 +8111,35 @@ impl LoadedMap {
                     }
                 }
             }
+            if let Some(ref model) = self.torch_model {
+                if model.texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                    glColor4f(0.85, 0.7, 0.4, 1.0);
+                }
+                for &(origin, pitch, yaw) in &self.torches {
+                    glPushMatrix();
+                    glTranslatef(origin[0], origin[1], origin[2]);
+                    glRotatef(yaw, 0.0, 0.0, 1.0);
+                    if pitch != 0.0 {
+                        glRotatef(pitch, 0.0, 1.0, 0.0);
+                    }
+                    glBegin(GL_TRIANGLES);
+                    for (verts, uvs) in &model.mesh.faces {
+                        for k in 0..3 {
+                            let v = model.mesh.vertices[verts[k] as usize];
+                            let uv = model.mesh.texcoords[uvs[k] as usize];
+                            glTexCoord2f(uv[0], uv[1]);
+                            glVertex3f(v[0], v[1], v[2]);
+                        }
+                    }
+                    glEnd();
+                    glPopMatrix();
+                }
+            }
             // Pass 3: Active pickup SMD models write depth before translucent walls.
             for p in &self.pickups {
                 if p.respawn_timer > 0.0 {
@@ -8602,7 +8766,12 @@ impl LoadedMap {
                     for spray in sprays.iter() {
                         if spray.particles.is_empty() { continue; }
                         glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
-                        if spray.config.mode == ParticleSprayMode::PolySegs {
+                        if matches!(
+                            spray.config.mode,
+                            ParticleSprayMode::PolySegs
+                                | ParticleSprayMode::Polygons
+                                | ParticleSprayMode::Beam
+                        ) {
                             if spray.texture_id != 0 {
                                 glEnable(GL_TEXTURE_2D);
                                 glBindTexture(GL_TEXTURE_2D, spray.texture_id);
@@ -8631,7 +8800,10 @@ impl LoadedMap {
                                 let delta = [curr[0] - prev[0], curr[1] - prev[1], curr[2] - prev[2]];
                                 let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
                                 let seg_step_len = spray.config.segm_offs * p.size;
-                                let (mut seg_pos, step, num_segs) = if seg_step_len > 1e-4 && dist > seg_step_len {
+                                let (mut seg_pos, step, num_segs) = if spray.config.mode != ParticleSprayMode::PolySegs
+                                    && seg_step_len > 1e-4
+                                    && dist > seg_step_len
+                                {
                                     let ratio = dist / seg_step_len;
                                     let n = (ratio as usize).clamp(1, spray.config.segms_max.max(1));
                                     let inv = 1.0 / ratio;
@@ -10346,6 +10518,8 @@ mod tests {
             smoke_puffs: std::cell::RefCell::new(Vec::new()),
             last_flare_time: std::cell::Cell::new(0.0),
             pickup_models: Vec::new(),
+            torch_model: None,
+            torches: Vec::new(),
             pickups: Vec::new(),
             ctf_flag_models: [None, None],
             hand_models: Default::default(),
