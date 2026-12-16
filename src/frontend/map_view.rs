@@ -3945,8 +3945,7 @@ fn parse_client_effect_sprays(
         let Some(classname) = ent.get("classname") else { continue };
         if !classname.eq_ignore_ascii_case("client_effect") { continue; }
         let Some(clefname) = ent.get("clefname") else { continue };
-        let lower = clefname.to_ascii_lowercase();
-        if !lower.starts_with("spark") && !lower.starts_with("smoke") { continue; }
+        if clefname.eq_ignore_ascii_case("teleporter") { continue; }
         let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue };
         let yaw_deg = ent.get("angle")
             .and_then(|s| s.trim().parse::<f32>().ok())
@@ -8742,15 +8741,13 @@ mod tests {
 
         let refinery = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
         let ref_sprays = refinery.particle_sprays.borrow();
-        let ref_sparks: Vec<_> = ref_sprays
+        let ref_spark = ref_sprays
             .iter()
-            .filter(|s| s.config.mode != ParticleSprayMode::PolySegs)
-            .collect();
-        assert_eq!(ref_sparks.len(), 1);
-        assert_eq!(ref_sparks[0].emitter_origin, [478.0, 165.0, 444.0]);
-        assert_eq!(ref_sparks[0].config.mode, ParticleSprayMode::Lines);
-        assert_eq!(ref_sparks[0].config.blend_src, GL_ONE);
-        assert_eq!(ref_sparks[0].config.blend_dst, GL_ONE);
+            .find(|s| s.emitter_origin == [478.0, 165.0, 444.0])
+            .expect("Refinery should have SparksN* spray at [478, 165, 444]");
+        assert_eq!(ref_spark.config.mode, ParticleSprayMode::Lines);
+        assert_eq!(ref_spark.config.blend_src, GL_ONE);
+        assert_eq!(ref_spark.config.blend_dst, GL_ONE);
         drop(ref_sprays);
         refinery.particle_sprays.borrow_mut()[0].step(0.1);
         assert!(!refinery.particle_sprays.borrow()[0].particles.is_empty());
@@ -9081,6 +9078,26 @@ mod tests {
         assert!(smokes[0].config.texture_name.is_some());
         smokes[0].step(0.05);
         assert!(!smokes[0].particles.is_empty());
+    }
+
+    #[test]
+    fn enter_burn_client_effects_parse_and_step() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let bytes = std::fs::read(data.join("Maps/enter.SLV")).unwrap();
+        let meta = SlvMetadata::parse(&bytes).unwrap();
+        let objects_text = String::from_utf8_lossy(&meta.objects);
+        let entities = parse_entities(&objects_text);
+        let sprays = parse_client_effect_sprays(&entities, Some(&scripts));
+        let mut burns: Vec<_> = sprays
+            .into_iter()
+            .filter(|s| s.config.mode == ParticleSprayMode::PolySegs)
+            .collect();
+        assert!(!burns.is_empty(), "enter.SLV should have Burn* PolySegs sprays");
+        assert!(burns.iter().any(|b| b.config.texture_name.as_deref() == Some(b"lens/31".as_slice())));
+        burns[0].step(0.05);
+        assert!(!burns[0].particles.is_empty());
     }
 
     #[test]
