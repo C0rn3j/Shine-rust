@@ -13,10 +13,10 @@ use crate::renderer::formats::resource::{
     flare_wall_script_base, invisible_clip_wall_script, layered_wreck_wall_script,
     lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
     lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name,
-    single_layer_additive_tcmod, surface_detail_texture,
+    parse_orient_table, parse_poly_blend_spec, single_layer_additive_tcmod, surface_detail_texture,
     translucent_glass_wall_script, vert_decay_alpha, wall_effect_spec, wall_script_texture,
     wall_sequence_frame, wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend,
-    TexCoordMod, VertDecay, WallEffectBlend, WaveDeformSpec,
+    OrientBasis, PolyBlendSpec, TexCoordMod, VertDecay, WallEffectBlend, WaveDeformSpec,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -817,6 +817,131 @@ struct BreakFlash {
 }
 
 const BREAK_FLASH_SECONDS: f32 = 0.12;
+
+#[derive(Clone, Debug)]
+struct PolyBlendInstance {
+    origin: [f32; 3],
+    spec: PolyBlendSpec,
+    frames: Vec<u32>,
+    start_time: f32,
+    is_sky: bool,
+    sky_sun_dir: bool,
+}
+
+unsafe fn draw_poly_blend_instance(
+    inst: &PolyBlendInstance,
+    cam_pos: [f32; 3],
+    right: [f32; 3],
+    up: [f32; 3],
+    time_sec: f32,
+) {
+    let base_pos = if inst.is_sky {
+        if inst.sky_sun_dir {
+            [
+                cam_pos[0] + inst.origin[0],
+                cam_pos[1] + inst.origin[1],
+                cam_pos[2] + inst.origin[2] + 2000.0,
+            ]
+        } else {
+            [
+                cam_pos[0] + inst.origin[0],
+                cam_pos[1] + inst.origin[1],
+                cam_pos[2] + inst.origin[2] + 2000.0,
+            ]
+        }
+    } else {
+        inst.origin
+    };
+
+    let mut color = inst.spec.tint;
+    if let Some((_, _, dur)) = inst.spec.rgb_decay
+        && dur > 0.0
+    {
+        let c = ((time_sec - inst.start_time) / dur).max(0.0) * 0.988_235;
+        color[0] = c;
+        color[1] = c;
+        color[2] = c;
+    }
+    if let Some((start_a, end_a, dur)) = inst.spec.alpha_decay
+        && dur > 0.0
+    {
+        let t = ((time_sec - inst.start_time) / dur).clamp(0.0, 1.0);
+        color[3] = start_a + (end_a - start_a) * t;
+    }
+
+    unsafe {
+        glBlendFunc(inst.spec.blend_src, inst.spec.blend_dst);
+        if inst.spec.no_depth_test && !inst.is_sky {
+            glDisable(GL_DEPTH_TEST);
+        }
+        glColor4f(
+            color[0].clamp(0.0, 1.0),
+            color[1].clamp(0.0, 1.0),
+            color[2].clamp(0.0, 1.0),
+            color[3].clamp(0.0, 1.0),
+        );
+        glEnable(GL_TEXTURE_2D);
+
+        for (orient_idx, orient) in inst.spec.orients.iter().enumerate() {
+            let tex_id = if inst.spec.is_anim
+                && inst.frames.len() > 1
+                && inst.spec.frame_seconds > 0.0
+            {
+                let raw = ((time_sec - inst.start_time) / inst.spec.frame_seconds).floor()
+                    as isize
+                    + (orient_idx as isize * 2);
+                if inst.spec.loop_anim {
+                    inst.frames[raw.rem_euclid(inst.frames.len() as isize) as usize]
+                } else if raw >= 0 && (raw as usize) < inst.frames.len() {
+                    inst.frames[raw as usize]
+                } else {
+                    continue;
+                }
+            } else {
+                inst.frames[0]
+            };
+            if tex_id == 0 {
+                continue;
+            }
+            let center = [
+                base_pos[0] + orient.offset[0],
+                base_pos[1] + orient.offset[1],
+                base_pos[2] + orient.offset[2],
+            ];
+            let dx = center[0] - cam_pos[0];
+            let dy = center[1] - cam_pos[1];
+            let dz = center[2] - cam_pos[2];
+            let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+            let (w, h) = if inst.spec.width < 0.0 {
+                (dist * (-inst.spec.width) * 0.1, dist * (-inst.spec.height) * 0.1)
+            } else if inst.spec.width > 0.0 {
+                (inst.spec.width, inst.spec.height)
+            } else {
+                (10.0, 10.0)
+            };
+            let ax_r = if orient.billboard { right } else { orient.right };
+            let ax_u = if orient.billboard { up } else { orient.up };
+            let rx = [ax_r[0] * w, ax_r[1] * w, ax_r[2] * w];
+            let uy = [ax_u[0] * h, ax_u[1] * h, ax_u[2] * h];
+
+            glBindTexture(GL_TEXTURE_2D, tex_id);
+            glBegin(GL_QUADS);
+            glTexCoord2f(0.0, 0.0);
+            glVertex3f(center[0] + rx[0] + uy[0], center[1] + rx[1] + uy[1], center[2] + rx[2] + uy[2]);
+            glTexCoord2f(1.0, 0.0);
+            glVertex3f(center[0] - rx[0] + uy[0], center[1] - rx[1] + uy[1], center[2] - rx[2] + uy[2]);
+            glTexCoord2f(1.0, 1.0);
+            glVertex3f(center[0] - rx[0] - uy[0], center[1] - rx[1] - uy[1], center[2] - rx[2] - uy[2]);
+            glTexCoord2f(0.0, 1.0);
+            glVertex3f(center[0] + rx[0] - uy[0], center[1] + rx[1] - uy[1], center[2] + rx[2] - uy[2]);
+            glEnd();
+        }
+
+        if inst.spec.no_depth_test && !inst.is_sky {
+            glEnable(GL_DEPTH_TEST);
+        }
+    }
+}
 
 #[derive(Clone, Debug)]
 struct SurfaceFlare {
@@ -2759,6 +2884,8 @@ pub struct LoadedMap {
     teleporter_sprays: std::cell::RefCell<Vec<TeleporterSpray>>,
     teleporter_effect_texture: u32,
     particle_sprays: std::cell::RefCell<Vec<ParticleSprayInstance>>,
+    poly_blends: Vec<PolyBlendInstance>,
+    sky_planets: Vec<PolyBlendInstance>,
     map_effect_flares: Vec<SurfaceFlare>,
     break_spray: Option<(ParticleSprayConfig, u32)>,
     break_flashes: std::cell::RefCell<Vec<BreakFlash>>,
@@ -4472,7 +4599,11 @@ fn parse_client_effect_sprays(
     let mut sprays = Vec::new();
     for (i, ent) in entities.iter().enumerate() {
         let Some(classname) = ent.get("classname") else { continue };
-        if !classname.eq_ignore_ascii_case("client_effect") { continue; }
+        if !classname.eq_ignore_ascii_case("client_effect")
+            && !classname.eq_ignore_ascii_case("map_effect")
+        {
+            continue;
+        }
         let Some(clefname) = ent.get("clefname") else { continue };
         if clefname.eq_ignore_ascii_case("teleporter") { continue; }
         let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue };
@@ -5066,6 +5197,68 @@ where
             }
         }
     }
+    let mut poly_blends = Vec::new();
+    let mut sky_planets = Vec::new();
+    if let Some(scripts) = scripts.as_ref() {
+        let orient_table: Vec<OrientBasis> = scripts
+            .get("Orients")
+            .map(parse_orient_table)
+            .unwrap_or_else(|| vec![OrientBasis::default()]);
+        for ent in &entities {
+            let Some(classname) = ent.get("classname") else { continue };
+            let is_planet = classname.eq_ignore_ascii_case("planet");
+            let is_effect = classname.eq_ignore_ascii_case("client_effect")
+                || classname.eq_ignore_ascii_case("map_effect");
+            if !is_planet && !is_effect {
+                continue;
+            }
+            let Some(clefname) = ent.get("clefname") else { continue };
+            if clefname.eq_ignore_ascii_case("teleporter") {
+                continue;
+            }
+            let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
+            let Some(tokens) = scripts.get(clefname) else { continue };
+            let Some(spec) = parse_poly_blend_spec(tokens, &orient_table) else { continue };
+            let frames: Vec<u32> = spec
+                .frames
+                .iter()
+                .map(|name| {
+                    let key = name.to_ascii_lowercase();
+                    if let Some(&cached) = texture_cache.get(&key) {
+                        cached
+                    } else {
+                        let id = upload_texture(name).unwrap_or(0);
+                        if id != 0 {
+                            owned_textures.push(id);
+                        }
+                        texture_cache.insert(key, id);
+                        id
+                    }
+                })
+                .collect();
+            if frames.iter().all(|&id| id == 0) {
+                continue;
+            }
+            let spawnflags = ent
+                .get("spawnflags")
+                .and_then(|s| s.trim().parse::<u32>().ok())
+                .unwrap_or(0);
+            let inst = PolyBlendInstance {
+                origin,
+                spec,
+                frames,
+                start_time: 0.0,
+                is_sky: is_planet,
+                sky_sun_dir: is_planet && (spawnflags & 1) != 0,
+            };
+            if is_planet {
+                sky_planets.push(inst);
+            } else {
+                poly_blends.push(inst);
+            }
+        }
+    }
+
     let map_effect_flares = parse_map_effect_flares(
         &entities,
         scripts.as_ref(),
@@ -5630,6 +5823,8 @@ where
         teleporter_sprays: std::cell::RefCell::new(teleporter_sprays),
         teleporter_effect_texture,
         particle_sprays: std::cell::RefCell::new(particle_sprays),
+        poly_blends,
+        sky_planets,
         map_effect_flares,
         break_spray,
         break_flashes: std::cell::RefCell::new(Vec::new()),
@@ -7347,6 +7542,22 @@ impl LoadedMap {
                 glTranslatef(cam_pos[0], cam_pos[1], cam_pos[2]);
                 draw_sky_preview(sky, time_sec);
                 glPopMatrix();
+                if !self.sky_planets.is_empty() {
+                    let yr = yaw_deg.to_radians();
+                    let pr = pitch_deg.to_radians();
+                    let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+                    let cam_right = [yr.cos(), yr.sin(), 0.0];
+                    let cam_up = [
+                        cam_right[1] * forward[2] - cam_right[2] * forward[1],
+                        cam_right[2] * forward[0] - cam_right[0] * forward[2],
+                        cam_right[0] * forward[1] - cam_right[1] * forward[0],
+                    ];
+                    glEnable(GL_BLEND);
+                    for planet in &self.sky_planets {
+                        draw_poly_blend_instance(planet, cam_pos, cam_right, cam_up, time_sec);
+                    }
+                    glDisable(GL_BLEND);
+                }
                 glEnable(GL_DEPTH_TEST);
                 glDepthMask(1);
                 // Sky polygons occlude geometry behind them while preserving
@@ -8315,6 +8526,26 @@ impl LoadedMap {
                     glDepthMask(1);
                     glDisable(GL_BLEND);
                 }
+            }
+
+            // PolyBlend & AnimPolyBlend client_effect / map_effect sprites
+            if !self.poly_blends.is_empty() {
+                let yr = yaw_deg.to_radians();
+                let pr = pitch_deg.to_radians();
+                let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+                let cam_right = [yr.cos(), yr.sin(), 0.0];
+                let cam_up = [
+                    cam_right[1] * forward[2] - cam_right[2] * forward[1],
+                    cam_right[2] * forward[0] - cam_right[0] * forward[2],
+                    cam_right[0] * forward[1] - cam_right[1] * forward[0],
+                ];
+                glEnable(GL_BLEND);
+                glDepthMask(0);
+                for pb in &self.poly_blends {
+                    draw_poly_blend_instance(pb, cam_pos, cam_right, cam_up, time_sec);
+                }
+                glDepthMask(1);
+                glDisable(GL_BLEND);
             }
 
             // Lamp-break flash: a brief corona matching the lamp's flare size/color that vanishes after a moment.
@@ -10082,6 +10313,8 @@ mod tests {
             teleporter_sprays: std::cell::RefCell::new(Vec::new()),
             teleporter_effect_texture: 0,
             particle_sprays: std::cell::RefCell::new(Vec::new()),
+            poly_blends: Vec::new(),
+            sky_planets: Vec::new(),
             map_effect_flares: Vec::new(),
             break_spray: None,
             break_flashes: std::cell::RefCell::new(Vec::new()),

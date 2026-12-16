@@ -1671,6 +1671,320 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
     Some(WallEffectSpec { base_name, sequence, use_lightmap, blend, tint, tc_mods })
 }
 
+/// Orientation basis from `Orients.ses`, matching `RendOGL.dll` `OGLSpriteOrientBasis` (`0x34` bytes).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct OrientBasis {
+    pub offset: [f32; 3],
+    pub right: [f32; 3],
+    pub up: [f32; 3],
+    pub billboard: bool,
+}
+
+impl Default for OrientBasis {
+    fn default() -> Self {
+        Self { offset: [0.0; 3], right: [0.0; 3], up: [0.0; 3], billboard: true }
+    }
+}
+
+/// Parse the `Orients` system effector (`ORIENTS.ses`) into an indexable table.
+pub fn parse_orient_table(tokens: &[String]) -> Vec<OrientBasis> {
+    let mut table = Vec::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        if tokens[i] == "orient" {
+            let open = if tokens.get(i + 1).map(String::as_str) == Some("(") { i + 1 } else { i + 2 };
+            let Some(end) = find_matching_paren(tokens, open) else { break; };
+            let idx = if open == i + 2 {
+                tokens[i + 1].parse::<usize>().unwrap_or(table.len())
+            } else {
+                table.len()
+            };
+            let body = &tokens[open + 1..end];
+            let mut basis = OrientBasis::default();
+            let mut j = 0;
+            while j < body.len() {
+                if matches!(body[j].as_str(), "x" | "y" | "origin")
+                    && body.get(j + 1).map(String::as_str) == Some("(")
+                    && let Some(v_end) = find_matching_paren(body, j + 1)
+                {
+                    let vals: Vec<f32> = body[j + 2..v_end].iter().filter_map(|s| s.parse().ok()).collect();
+                    if vals.len() >= 3 {
+                        match body[j].as_str() {
+                            "x" => {
+                                let len = (vals[0] * vals[0] + vals[1] * vals[1] + vals[2] * vals[2]).sqrt();
+                                if len > 1e-6 {
+                                    basis.right = [vals[0] / len, vals[1] / len, vals[2] / len];
+                                    basis.billboard = false;
+                                }
+                            }
+                            "y" => {
+                                let len = (vals[0] * vals[0] + vals[1] * vals[1] + vals[2] * vals[2]).sqrt();
+                                if len > 1e-6 {
+                                    basis.up = [vals[0] / len, vals[1] / len, vals[2] / len];
+                                }
+                            }
+                            "origin" => basis.offset = [vals[0], vals[1], vals[2]],
+                            _ => {}
+                        }
+                    }
+                    j = v_end + 1;
+                } else {
+                    j += 1;
+                }
+            }
+            if table.len() <= idx {
+                table.resize(idx + 1, OrientBasis::default());
+            }
+            table[idx] = basis;
+            i = end + 1;
+        } else {
+            i += 1;
+        }
+    }
+    if table.is_empty() {
+        table.push(OrientBasis::default());
+    }
+    table
+}
+
+/// Parsed `ClientEffect 'PolyBlend'` or `ClientEffect 'AnimPolyBlend'` specification.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PolyBlendSpec {
+    pub is_anim: bool,
+    pub width: f32,
+    pub height: f32,
+    pub is_beam: bool,
+    pub orients: Vec<OrientBasis>,
+    pub frames: Vec<Vec<u8>>,
+    pub frame_seconds: f32,
+    pub loop_anim: bool,
+    pub blend_src: u32,
+    pub blend_dst: u32,
+    pub tint: [f32; 4],
+    pub no_depth_test: bool,
+    pub rgb_decay: Option<(f32, f32, f32)>,
+    pub alpha_decay: Option<(f32, f32, f32)>,
+}
+
+/// Parse `ClientEffect 'PolyBlend'` / `'AnimPolyBlend'` effectors (`BurnSpriteN01`,
+/// `Planet.ses`, `BlendPolys.ses`, `BlendAnims.ses`, etc.).
+pub fn parse_poly_blend_spec(tokens: &[String], orient_table: &[OrientBasis]) -> Option<PolyBlendSpec> {
+    let mut i = 0;
+    let mut is_anim = false;
+    let mut saw_ce = false;
+    let mut width = 10.0f32;
+    let mut height = 10.0f32;
+    let mut is_beam = false;
+    let mut orients = Vec::new();
+    let mut rgb_decay = None;
+    let mut alpha_decay = None;
+
+    let mut frames = Vec::new();
+    let mut frame_seconds = 0.1f32;
+    let mut loop_anim = true;
+    let mut blend_src = 0x0302u32; // GL_SRC_ALPHA
+    let mut blend_dst = 0x0303u32; // GL_ONE_MINUS_SRC_ALPHA
+    let mut tint = [1.0f32; 4];
+    let mut no_depth_test = false;
+    let mut saw_layer = false;
+
+    while i < tokens.len() {
+        match tokens[i].as_str() {
+            "shinemap" | "params" => {
+                let end = find_matching_paren(tokens, i + 1)?;
+                i = end + 1;
+            }
+            "curflare" => {
+                if tokens.get(i + 1).map(String::as_str) == Some("=") {
+                    i += 3;
+                } else {
+                    i += 1;
+                }
+            }
+            "clienteffect" => {
+                let kind = tokens.get(i + 1)?.as_str();
+                if kind == "polyblend" {
+                    is_anim = false;
+                } else if kind == "animpolyblend" {
+                    is_anim = true;
+                } else {
+                    return None;
+                }
+                saw_ce = true;
+                let end = find_matching_paren(tokens, i + 2)?;
+                let body = &tokens[i + 3..end];
+                let mut j = 0;
+                while j < body.len() {
+                    match body[j].as_str() {
+                        "scale" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            let v: f32 = body.get(j + 2)?.parse().ok()?;
+                            width = v;
+                            height = v;
+                            j += 3;
+                        }
+                        "scalx" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            width = body.get(j + 2)?.parse().ok()?;
+                            j += 3;
+                        }
+                        "scaly" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            height = body.get(j + 2)?.parse().ok()?;
+                            j += 3;
+                        }
+                        "type" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            if body.get(j + 2)?.as_str() == "beam" {
+                                is_beam = true;
+                            }
+                            j += 3;
+                        }
+                        "orients" => {
+                            let o_end = find_matching_paren(body, j + 1)?;
+                            for tok in &body[j + 2..o_end] {
+                                if let Ok(idx) = tok.parse::<usize>() {
+                                    orients.push(orient_table.get(idx).copied().unwrap_or_default());
+                                }
+                            }
+                            j = o_end + 1;
+                        }
+                        "rgbstyle" | "alphastyle" if body.get(j + 1).map(String::as_str) == Some("decay") => {
+                            let d_end = find_matching_paren(body, j + 2)?;
+                            let vals: Vec<f32> = body[j + 3..d_end].iter().filter_map(|s| s.parse().ok()).collect();
+                            if vals.len() >= 3 {
+                                if body[j] == "rgbstyle" {
+                                    rgb_decay = Some((vals[0], vals[1], vals[2]));
+                                } else {
+                                    alpha_decay = Some((vals[0], vals[1], vals[2]));
+                                }
+                            }
+                            j = d_end + 1;
+                        }
+                        "trace" => j += 1,
+                        _ => j += 1,
+                    }
+                }
+                i = end + 1;
+            }
+            "layer" if !saw_layer => {
+                saw_layer = true;
+                let open = if tokens.get(i + 1).map(String::as_str) == Some("(") { i + 1 } else { i + 2 };
+                let end = find_matching_paren(tokens, open)?;
+                let body = &tokens[open + 1..end];
+                let mut j = 0;
+                while j < body.len() {
+                    match body[j].as_str() {
+                        "map" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            if let Some(name) = normalize_archive_texture_name(body.get(j + 2)?.as_bytes()) {
+                                frames = vec![name];
+                            }
+                            j += 3;
+                        }
+                        "sequence" => {
+                            let seq_end = find_matching_paren(body, j + 1)?;
+                            let seq_body = &body[j + 2..seq_end];
+                            let mut has_loop = false;
+                            let mut k = 0;
+                            while k < seq_body.len() {
+                                if seq_body[k] == "maps" && seq_body.get(k + 1).map(String::as_str) == Some("=") {
+                                    frames = expand_sequence_pattern(seq_body.get(k + 2)?)?;
+                                    k += 3;
+                                } else if seq_body[k] == "time" && seq_body.get(k + 1).map(String::as_str) == Some("=") {
+                                    frame_seconds = seq_body.get(k + 2)?.parse().ok()?;
+                                    k += 3;
+                                } else if seq_body[k] == "loop" {
+                                    has_loop = true;
+                                    k += 1;
+                                } else {
+                                    k += 1;
+                                }
+                            }
+                            loop_anim = has_loop;
+                            j = seq_end + 1;
+                        }
+                        "blend" => {
+                            let b = body.get(j + 1)?;
+                            let parts: Vec<&str> = b.split_whitespace().collect();
+                            match parts.as_slice() {
+                                ["one", "one"] => { blend_src = 1; blend_dst = 1; }
+                                ["src_alpha", "one"] => { blend_src = 0x0302; blend_dst = 1; }
+                                ["src_alpha", "one_minus_src_alpha"] => { blend_src = 0x0302; blend_dst = 0x0303; }
+                                ["one", "zero"] => { blend_src = 1; blend_dst = 0; }
+                                _ => {}
+                            }
+                            j += 2;
+                        }
+                        "rgbgen" if body.get(j + 1).map(String::as_str) == Some("fixed") => {
+                            let c_end = find_matching_paren(body, j + 2)?;
+                            let vals: Vec<f32> = body[j + 3..c_end].iter().filter_map(|s| s.parse().ok()).collect();
+                            if vals.len() >= 3 {
+                                tint = [vals[0], vals[1], vals[2], vals.get(3).copied().unwrap_or(1.0)];
+                            }
+                            j = c_end + 1;
+                        }
+                        "alphagen" if body.get(j + 1).map(String::as_str) == Some("fixed") => {
+                            if body.get(j + 2).map(String::as_str) == Some("(") {
+                                let a_end = find_matching_paren(body, j + 2)?;
+                                if let Some(a) = body[j + 3..a_end].first().and_then(|s| s.parse::<f32>().ok()) {
+                                    tint[3] = a;
+                                }
+                                j = a_end + 1;
+                            } else {
+                                j += 1;
+                            }
+                        }
+                        "nodepthtest" => {
+                            no_depth_test = true;
+                            j += 1;
+                        }
+                        _ => {
+                            if body.get(j + 1).map(String::as_str) == Some("(")
+                                && let Some(sub_end) = find_matching_paren(body, j + 1)
+                            {
+                                j = sub_end + 1;
+                            } else if body.get(j + 1).map(String::as_str) == Some("=") {
+                                j += 3;
+                            } else {
+                                j += 1;
+                            }
+                        }
+                    }
+                }
+                i = end + 1;
+            }
+            _ => {
+                if tokens.get(i + 1).map(String::as_str) == Some("(")
+                    && let Some(end) = find_matching_paren(tokens, i + 1)
+                {
+                    i = end + 1;
+                } else {
+                    i += 1;
+                }
+            }
+        }
+    }
+
+    if !saw_ce || frames.is_empty() {
+        return None;
+    }
+    if orients.is_empty() {
+        orients.push(OrientBasis::default());
+    }
+    Some(PolyBlendSpec {
+        is_anim,
+        width,
+        height,
+        is_beam,
+        orients,
+        frames,
+        frame_seconds,
+        loop_anim,
+        blend_src,
+        blend_dst,
+        tint,
+        no_depth_test,
+        rgb_decay,
+        alpha_decay,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2260,5 +2574,32 @@ mod tests {
 
         let uv = apply_texcoord_mods([0.5, 0.25], [0.0; 3], 0.5, &[TexCoordMod::ConstScroll([0.1, -0.2])]);
         assert!((uv[0] - 0.6).abs() < 1e-5 && (uv[1] - 0.05).abs() < 1e-5);
+    }
+
+    #[test]
+    fn parse_poly_blend_and_anim_poly_blend_from_shipped_ses() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let path = std::path::Path::new(&dir);
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(path).unwrap();
+        let orients = parse_orient_table(scripts.get("Orients").unwrap());
+        assert!(orients.len() >= 10);
+        assert!(orients[0].billboard);
+        assert!(!orients[2].billboard);
+
+        let burn = parse_poly_blend_spec(scripts.get("BurnSpriteN01").unwrap(), &orients).unwrap();
+        assert!(burn.is_anim);
+        assert_eq!((burn.width, burn.height), (8.0, 16.0));
+        assert_eq!(burn.orients.len(), 2);
+        assert_eq!(burn.frames.len(), 8);
+        assert!(burn.loop_anim);
+
+        let smoke = parse_poly_blend_spec(scripts.get("smokeRed0").unwrap(), &orients).unwrap();
+        assert!(smoke.is_anim);
+        assert!(!smoke.loop_anim);
+        assert_eq!(smoke.frames.len(), 10);
+
+        let flare = parse_poly_blend_spec(scripts.get("SkyDay/Flare10").unwrap(), &orients).unwrap();
+        assert!(!flare.is_anim);
+        assert_eq!(flare.width, -4.0);
     }
 }
