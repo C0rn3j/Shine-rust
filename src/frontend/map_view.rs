@@ -7588,42 +7588,49 @@ impl LoadedMap {
                             frags.swap_remove(i);
                             continue;
                         }
-                        frags[i].vel[2] -= 800.0 * step_dt;
-                        for axis in 0..3 {
-                            let mut next = frags[i].pos;
-                            next[axis] += frags[i].vel[axis] * step_dt;
-                            if !self.point_solid(frags[i].pos) && self.point_solid(next) {
-                                frags[i].vel[axis] = -frags[i].vel[axis] * 0.3;
-                                if axis == 2 {
-                                    frags[i].vel[0] *= 0.7;
-                                    frags[i].vel[1] *= 0.7;
-                                }
-                            } else {
-                                frags[i].pos[axis] = next[axis];
-                            }
-                        }
-                        for axis in 0..3 {
-                            frags[i].angles[axis] += frags[i].avel[axis] * step_dt;
-                        }
                         let vel_sq = frags[i].vel[0] * frags[i].vel[0]
                             + frags[i].vel[1] * frags[i].vel[1]
                             + frags[i].vel[2] * frags[i].vel[2];
-                        if vel_sq > 100.0 {
-                            frags[i].trail_accum += step_dt;
-                            if frags[i].trail_accum >= 0.06 {
-                                frags[i].trail_accum -= 0.06;
-                                let mut seed = self.break_seed.get();
-                                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                                self.break_seed.set(seed);
-                                let angle_deg = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 720.0;
-                                self.smoke_puffs.borrow_mut().push(SmokeTrailPuff {
-                                    pos: frags[i].pos,
-                                    radius: 30.0,
-                                    angle_rad: angle_deg.to_radians(),
-                                    start_time: time_sec,
-                                    end_time: time_sec + 0.4,
-                                    alpha: 0.4,
-                                });
+                        if vel_sq > 0.0 {
+                            frags[i].vel[2] -= 800.0 * step_dt;
+                            for axis in 0..3 {
+                                let mut next = frags[i].pos;
+                                next[axis] += frags[i].vel[axis] * step_dt;
+                                if !self.point_solid(frags[i].pos) && self.point_solid(next) {
+                                    let was_falling = axis == 2 && frags[i].vel[2] < 0.0;
+                                    frags[i].vel[0] *= 0.3;
+                                    frags[i].vel[1] *= 0.3;
+                                    frags[i].vel[2] *= 0.3;
+                                    frags[i].vel[axis] = -frags[i].vel[axis];
+                                    if was_falling && frags[i].vel[2] < 40.0 {
+                                        frags[i].vel = [0.0; 3];
+                                        frags[i].avel = [0.0; 3];
+                                        break;
+                                    }
+                                } else {
+                                    frags[i].pos[axis] = next[axis];
+                                }
+                            }
+                            for axis in 0..3 {
+                                frags[i].angles[axis] += frags[i].avel[axis] * step_dt;
+                            }
+                            if frags[i].vel != [0.0; 3] {
+                                frags[i].trail_accum += step_dt;
+                                if frags[i].trail_accum >= 0.06 {
+                                    frags[i].trail_accum -= 0.06;
+                                    let mut seed = self.break_seed.get();
+                                    seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                                    self.break_seed.set(seed);
+                                    let angle_deg = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 720.0;
+                                    self.smoke_puffs.borrow_mut().push(SmokeTrailPuff {
+                                        pos: frags[i].pos,
+                                        radius: 30.0,
+                                        angle_rad: angle_deg.to_radians(),
+                                        start_time: time_sec,
+                                        end_time: time_sec + 0.4,
+                                        alpha: 0.4,
+                                    });
+                                }
                             }
                         }
                         i += 1;
