@@ -2708,6 +2708,14 @@ fn effector_surface_material(name: &str, scripts: &EffectorScriptIndex) -> Surfa
         .unwrap_or(SurfaceMaterial::Beton)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CtfFlagVisual {
+    pub origin: [f32; 3],
+    pub yaw: f32,
+    pub visible_in_first_person: bool,
+    pub dlight: Option<([f32; 3], f32, [f32; 3])>,
+}
+
 pub struct LoadedMap {
     pub name: String,
     /// Worldspawn's initial sv_gravity; dynamic cvar changes are not yet modeled.
@@ -2770,6 +2778,7 @@ pub struct LoadedMap {
     last_flare_time: std::cell::Cell<f32>,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
+    ctf_flag_models: [Option<LoadedPickupModel>; 2],
     hand_models: [Option<HeldWeaponModel>; 9],
     bot_models: Vec<Option<LoadedBotModel>>,
     pub bots: Vec<BotActor>,
@@ -5392,6 +5401,31 @@ where
         Some(LoadedPickupModel { mesh, texture_id })
     });
 
+    let mut load_ctf_flag = |filename: &str| -> Option<LoadedPickupModel> {
+        let d = data_dir?;
+        let smd_path = find_relative_file_ci(d, &["models", "level", filename])?;
+        let smd_bytes = std::fs::read(&smd_path).ok()?;
+        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes).ok()?;
+        let texture_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
+            .map(|tex_name| {
+                let key = tex_name.to_ascii_lowercase();
+                if let Some(&cached) = texture_cache.get(&key) {
+                    cached
+                } else {
+                    let id = upload_texture(&tex_name).unwrap_or(0);
+                    if id != 0 {
+                        owned_textures.push(id);
+                    }
+                    texture_cache.insert(key, id);
+                    id
+                }
+            })
+            .unwrap_or(0);
+        mesh.prepare_rigid_player_preview();
+        Some(LoadedPickupModel { mesh, texture_id })
+    };
+    let ctf_flag_models = [load_ctf_flag("blueflag.smd"), load_ctf_flag("redflag.smd")];
+
     let smoke_trail_texture = resolve_smd_texture_name(b"smtrail1_sp", scripts.as_ref())
         .map(|tex_name| {
             let key = tex_name.to_ascii_lowercase();
@@ -5469,6 +5503,7 @@ where
         last_flare_time: std::cell::Cell::new(0.0),
         pickup_models,
         pickups,
+        ctf_flag_models,
         hand_models,
         bot_models: Vec::new(),
         bots: Vec::new(),
@@ -6866,6 +6901,74 @@ impl LoadedMap {
         None
     }
 
+    /// Computes CTF flag placement, rotation, first-person visibility, and dynamic light
+    /// matching `CSFlagObject::InitializeFlagOnSpawn` (0x10064df0),
+    /// `ClientEmitPlayerFlagTrailEffects` (0x1000efe0), and
+    /// `CCObject::QueueClientFrameMediaObject` (0x1000f210).
+    pub fn ctf_flag_visuals(&self, ctf: &crate::engine::ctf::CtfMatch, time_sec: f32) -> [CtfFlagVisual; 2] {
+        use crate::engine::ctf::{FlagState, Team};
+        [Team::Blue, Team::Red].map(|team| {
+            let idx = team.index();
+            let dlight_color = if team == Team::Blue { [0.2, 0.2, 1.0] } else { [1.0, 0.2, 0.2] };
+            let dlight_radius = 200.0 + ((time_sec * 60.0).max(0.0) as u32 & 0x1f) as f32;
+            match ctf.flags[idx] {
+                FlagState::Home => CtfFlagVisual {
+                    origin: ctf.bases[idx],
+                    yaw: (time_sec * -130.0).rem_euclid(360.0),
+                    visible_in_first_person: true,
+                    dlight: None,
+                },
+                FlagState::Dropped { position, .. } => CtfFlagVisual {
+                    origin: position,
+                    yaw: (time_sec * -130.0).rem_euclid(360.0),
+                    visible_in_first_person: true,
+                    dlight: None,
+                },
+                FlagState::Carried { actor, last_position, .. } => {
+                    if actor == 0 {
+                        CtfFlagVisual {
+                            origin: last_position,
+                            yaw: 0.0,
+                            visible_in_first_person: false,
+                            dlight: Some((
+                                [last_position[0], last_position[1], last_position[2] + 25.0],
+                                dlight_radius,
+                                dlight_color,
+                            )),
+                        }
+                    } else if let Some(bot) = self.bots.get(actor - 1) {
+                        let rad = bot.yaw.to_radians();
+                        CtfFlagVisual {
+                            origin: [
+                                bot.feet[0] - rad.cos() * 10.0,
+                                bot.feet[1] - rad.sin() * 10.0,
+                                bot.feet[2] + 16.0,
+                            ],
+                            yaw: (bot.yaw + 45.0).rem_euclid(360.0),
+                            visible_in_first_person: true,
+                            dlight: Some((
+                                [bot.feet[0], bot.feet[1], bot.feet[2] + 25.0],
+                                dlight_radius,
+                                dlight_color,
+                            )),
+                        }
+                    } else {
+                        CtfFlagVisual {
+                            origin: last_position,
+                            yaw: 0.0,
+                            visible_in_first_person: true,
+                            dlight: Some((
+                                [last_position[0], last_position[1], last_position[2] + 25.0],
+                                dlight_radius,
+                                dlight_color,
+                            )),
+                        }
+                    }
+                }
+            }
+        })
+    }
+
     pub fn render(
         &self,
         cam_pos: [f32; 3],
@@ -7308,21 +7411,50 @@ impl LoadedMap {
                 glDisable(GL_BLEND);
             }
 
-            // Simple colored markers are used until the native flag models and
-            // their carried animation are implemented.
-            if let Some(ctf) = ctf {
-                glDisable(GL_TEXTURE_2D);
-                for (team, color) in [
-                    (crate::engine::ctf::Team::Blue, [0.2, 0.4, 1.0]),
-                    (crate::engine::ctf::Team::Red, [1.0, 0.2, 0.2]),
-                ] {
-                    let p = ctf.position(team);
-                    glColor4f(color[0], color[1], color[2], 1.0);
-                    glBegin(GL_TRIANGLES);
-                    glVertex3f(p[0], p[1], p[2]);
-                    glVertex3f(p[0], p[1], p[2] + 70.0);
-                    glVertex3f(p[0] + 28.0, p[1], p[2] + 55.0);
-                    glEnd();
+            // CTF flags (`CSFlagObject::InitializeFlagOnSpawn` 0x10064df0,
+            // `ClientEmitPlayerFlagTrailEffects` 0x1000efe0,
+            // `CCObject::QueueClientFrameMediaObject` 0x1000f210).
+            let ctf_visuals = ctf.map(|c| self.ctf_flag_visuals(c, time_sec));
+            if let Some(visuals) = ctf_visuals {
+                for (team_idx, visual) in visuals.into_iter().enumerate() {
+                    if !visual.visible_in_first_person {
+                        continue;
+                    }
+                    if let Some(model) = self.ctf_flag_models[team_idx].as_ref() {
+                        if model.texture_id != 0 {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                            glColor4f(1.0, 1.0, 1.0, 1.0);
+                        } else {
+                            glDisable(GL_TEXTURE_2D);
+                            let c = if team_idx == 0 { [0.2, 0.4, 1.0] } else { [1.0, 0.2, 0.2] };
+                            glColor4f(c[0], c[1], c[2], 1.0);
+                        }
+                        glPushMatrix();
+                        glTranslatef(visual.origin[0], visual.origin[1], visual.origin[2]);
+                        glRotatef(visual.yaw, 0.0, 0.0, 1.0);
+                        glBegin(GL_TRIANGLES);
+                        for (verts, uvs) in &model.mesh.faces {
+                            for k in 0..3 {
+                                let v = model.mesh.vertices[verts[k] as usize];
+                                let uv = model.mesh.texcoords[uvs[k] as usize];
+                                glTexCoord2f(uv[0], uv[1]);
+                                glVertex3f(v[0], v[1], v[2]);
+                            }
+                        }
+                        glEnd();
+                        glPopMatrix();
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                        let c = if team_idx == 0 { [0.2, 0.4, 1.0] } else { [1.0, 0.2, 0.2] };
+                        let p = visual.origin;
+                        glColor4f(c[0], c[1], c[2], 1.0);
+                        glBegin(GL_TRIANGLES);
+                        glVertex3f(p[0], p[1], p[2]);
+                        glVertex3f(p[0], p[1], p[2] + 70.0);
+                        glVertex3f(p[0] + 28.0, p[1], p[2] + 55.0);
+                        glEnd();
+                    }
                 }
             }
             // Pass 3: Active pickup SMD models write depth before translucent walls.
@@ -7442,9 +7574,10 @@ impl LoadedMap {
                 glPopMatrix();
             }
 
-            // Dynamic lights attached to active effect objects (`dwEffects & 0x100` in ShineEng 0x1000ec40).
+            // Dynamic lights attached to active effect objects (`dwEffects & 0x100` in ShineEng 0x1000ec40)
+            // and carried CTF flags (`ClientEmitPlayerFlagTrailEffects` 0x1000efe0).
             if opts.dynamic_lights {
-                let dlights: Vec<([f32; 3], f32, [f32; 3])> = {
+                let mut dlights: Vec<([f32; 3], f32, [f32; 3])> = {
                     let sprays = self.particle_sprays.borrow();
                     sprays.iter().filter_map(|s| {
                         let start = s.dlight_start_time?;
@@ -7453,6 +7586,13 @@ impl LoadedMap {
                         (radius > 0.0).then_some((s.emitter_origin, radius, [1.0, 1.0, 1.0]))
                     }).collect()
                 };
+                if let Some(visuals) = ctf_visuals {
+                    for visual in visuals {
+                        if let Some(dl) = visual.dlight {
+                            dlights.push(dl);
+                        }
+                    }
+                }
                 if !dlights.is_empty() {
                     glEnable(GL_TEXTURE_2D);
                     glEnable(GL_BLEND);
@@ -9009,6 +9149,7 @@ mod tests {
         let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
         assert!(!map.team_spawns[0].is_empty() && !map.team_spawns[1].is_empty());
         assert!(map.ctf_bases.is_some(), "CTF flag bases are missing");
+        assert!(map.ctf_flag_models[0].is_some() && map.ctf_flag_models[1].is_some(), "CTF flag SMD models are missing");
         map.select_blue_team_spawn();
         let bots = [
             crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
@@ -9019,6 +9160,53 @@ mod tests {
         ];
         let warnings = map.spawn_bot_previews(data, &bots, true, |_| None);
         assert_eq!(map.bots.len(), 5, "{warnings:?}");
+    }
+
+    #[test]
+    fn ctf_flag_visuals_match_og_rotation_carried_offset_and_dlights() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let bots = [crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Ron n=Ron").unwrap()];
+        map.spawn_bot_previews(data, &bots, true, |_| None);
+        map.bots[0].feet = [100.0, 200.0, 50.0];
+        map.bots[0].yaw = 90.0;
+
+        let mut ctf = crate::engine::ctf::CtfMatch::new([10.0, 20.0, 30.0], [300.0, 400.0, 30.0]);
+        let home = map.ctf_flag_visuals(&ctf, 1.0);
+        assert_eq!(home[0].origin, [10.0, 20.0, 30.0]);
+        assert!((home[0].yaw - 230.0).abs() < 1e-4);
+        assert!(home[0].visible_in_first_person);
+        assert!(home[0].dlight.is_none());
+
+        // Local player carrying Red flag: hidden in first person, emits red dlight at z+25.
+        ctf.flags[1] = crate::engine::ctf::FlagState::Carried {
+            actor: 0,
+            deaths: 0,
+            last_position: [50.0, 60.0, 70.0],
+        };
+        // Bot 0 (actor=1) carrying Blue flag: behind back (-10 forward, +16 Z), yaw + 45, blue dlight.
+        ctf.flags[0] = crate::engine::ctf::FlagState::Carried {
+            actor: 1,
+            deaths: 0,
+            last_position: [0.0; 3],
+        };
+        let carried = map.ctf_flag_visuals(&ctf, 0.5);
+        assert!(carried[0].visible_in_first_person);
+        assert!((carried[0].origin[0] - 100.0).abs() < 1e-4);
+        assert!((carried[0].origin[1] - 190.0).abs() < 1e-4);
+        assert!((carried[0].origin[2] - 66.0).abs() < 1e-4);
+        assert!((carried[0].yaw - 135.0).abs() < 1e-4);
+        let (b_pos, b_rad, b_col) = carried[0].dlight.unwrap();
+        assert_eq!(b_pos, [100.0, 200.0, 75.0]);
+        assert!((200.0..=231.0).contains(&b_rad));
+        assert_eq!(b_col, [0.2, 0.2, 1.0]);
+
+        assert!(!carried[1].visible_in_first_person);
+        let (r_pos, r_rad, r_col) = carried[1].dlight.unwrap();
+        assert_eq!(r_pos, [50.0, 60.0, 95.0]);
+        assert!((200.0..=231.0).contains(&r_rad));
+        assert_eq!(r_col, [1.0, 0.2, 0.2]);
     }
     use super::*;
 
@@ -9620,6 +9808,7 @@ mod tests {
             last_flare_time: std::cell::Cell::new(0.0),
             pickup_models: Vec::new(),
             pickups: Vec::new(),
+            ctf_flag_models: [None, None],
             hand_models: Default::default(),
             bot_models: Vec::new(),
             bots: Vec::new(),

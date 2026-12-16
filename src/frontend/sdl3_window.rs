@@ -1872,10 +1872,21 @@ fn load_bitmap_font(textures_dir: &Path, system_dir: &Path) -> Option<BitmapFont
     Some(BitmapFont { texture, glyphs })
 }
 
-unsafe fn draw_textured_rect(tex: GlTexture, x: f32, y: f32, w: f32, h: f32, u0: f32, v0: f32, u1: f32, v1: f32, alpha: f32) {
+unsafe fn draw_tinted_textured_rect(
+    tex: GlTexture,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    u0: f32,
+    v0: f32,
+    u1: f32,
+    v1: f32,
+    color: [f32; 4],
+) {
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, tex.id);
-    glColor4f(1.0, 1.0, 1.0, alpha);
+    glColor4f(color[0], color[1], color[2], color[3]);
     glBegin(GL_QUADS);
     glTexCoord2f(u0, v0);
     glVertex2f(x, y);
@@ -1887,6 +1898,28 @@ unsafe fn draw_textured_rect(tex: GlTexture, x: f32, y: f32, w: f32, h: f32, u0:
     glVertex2f(x, y + h);
     glEnd();
     glDisable(GL_TEXTURE_2D);
+}
+
+unsafe fn draw_textured_rect(tex: GlTexture, x: f32, y: f32, w: f32, h: f32, u0: f32, v0: f32, u1: f32, v1: f32, alpha: f32) {
+    draw_tinted_textured_rect(tex, x, y, w, h, u0, v0, u1, v1, [1.0, 1.0, 1.0, alpha]);
+}
+
+unsafe fn draw_ctf_hud_flag_icon(iface: GlTexture, x: f32, y: f32, size_scale: f32, color: [f32; 4]) {
+    // Source rect (7, 94, 29, 28) in Interface/iface (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20).
+    let tw = iface.width.max(1) as f32;
+    let th = iface.height.max(1) as f32;
+    draw_tinted_textured_rect(
+        iface,
+        x,
+        y,
+        29.0 * size_scale,
+        28.0 * size_scale,
+        7.0 / tw,
+        94.0 / th,
+        36.0 / tw,
+        122.0 / th,
+        color,
+    );
 }
 
 unsafe fn draw_solid_rect(x: f32, y: f32, w: f32, h: f32, r: f32, g: f32, b: f32, a: f32) {
@@ -3739,6 +3772,7 @@ pub struct Sdl3Window {
     desk_logo_3d: Option<DeskLogo3D>,
     textures_dir: Option<PathBuf>,
     mission_preview: Option<GlTexture>,
+    iface_tex: Option<GlTexture>,
     font: Option<BitmapFont>,
     layout: MenuLayout,
     sub_menu: SubMenuData,
@@ -3860,6 +3894,7 @@ impl Sdl3Window {
             }
             glViewport(0, 0, width, height);
             let tex_dir = find_data_subdir("Textures");
+            let iface_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"Interface/iface", false));
             let sys_dir = find_data_subdir("System");
             let models_dir = find_data_subdir("models");
             let effectors_dir = find_data_subdir("Effectors");
@@ -3902,6 +3937,7 @@ impl Sdl3Window {
                 desk_logo_3d,
                 textures_dir: tex_dir,
                 mission_preview: None,
+                iface_tex,
                 font,
                 layout: load_menu_layout(height),
                 sub_menu: load_sub_menu_data(fullscreen),
@@ -6096,6 +6132,19 @@ impl Sdl3Window {
                             };
                             let line = format!("BLUE {} RED {}", status(game.flags[0]), status(game.flags[1]));
                             draw_bitmap_text(font, line.as_bytes(), x + 8.0, 83.0, 1.0, 1.0);
+                            if let Some(iface) = self.iface_tex {
+                                let blink_on = time_sec.fract() < 0.5;
+                                if let crate::engine::ctf::FlagState::Carried { actor, .. } = game.flags[1] {
+                                    if actor == 0 || blink_on {
+                                        draw_ctf_hud_flag_icon(iface, (w - 128.0).max(0.0), 30.0, 1.0, [1.0, 0.0, 0.0, 1.0]);
+                                    }
+                                }
+                                if let crate::engine::ctf::FlagState::Carried { actor, .. } = game.flags[0] {
+                                    if actor == 0 || blink_on {
+                                        draw_ctf_hud_flag_icon(iface, (w - 40.0).max(0.0), 30.0, 1.0, [0.0, 0.0, 1.0, 1.0]);
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -6164,7 +6213,20 @@ impl Sdl3Window {
                                     }
                                     line.extend_from_slice(format!(" | {} / {} | {}", bot.frags, bot.deaths, if bot.health > 0 { "Alive" } else { "Respawning" }).as_bytes());
                                 }
-                                draw_bitmap_text(font, &line, x + 10.0, y + 26.0 + row as f32 * 18.0, 1.0, 1.0);
+                                let row_y = y + 26.0 + row as f32 * 18.0;
+                                if let Some(game) = sess.ctf.as_ref() {
+                                    let carrying_red = matches!(game.flags[1], crate::engine::ctf::FlagState::Carried { actor, .. } if actor == index);
+                                    let carrying_blue = matches!(game.flags[0], crate::engine::ctf::FlagState::Carried { actor, .. } if actor == index);
+                                    if carrying_red || carrying_blue {
+                                        let color = if carrying_red { [1.0, 0.0, 0.0, 1.0] } else { [0.0, 0.0, 1.0, 1.0] };
+                                        if let Some(iface) = self.iface_tex {
+                                            draw_ctf_hud_flag_icon(iface, (x - 22.0).max(2.0), row_y - 2.0, 0.65, color);
+                                        } else {
+                                            line.extend_from_slice(if carrying_red { b" [RED FLAG]" } else { b" [BLUE FLAG]" });
+                                        }
+                                    }
+                                }
+                                draw_bitmap_text(font, &line, x + 10.0, row_y, 1.0, 1.0);
                             }
                             if omitted > 0 && rows > 1 {
                                 let line = format!("... {omitted} more");

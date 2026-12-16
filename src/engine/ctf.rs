@@ -4,7 +4,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Team { Blue, Red }
 impl Team {
-    fn index(self) -> usize { match self { Self::Blue => 0, Self::Red => 1 } }
+    pub fn index(self) -> usize { match self { Self::Blue => 0, Self::Red => 1 } }
     fn enemy(self) -> Self { match self { Self::Blue => Self::Red, Self::Red => Self::Blue } }
 }
 
