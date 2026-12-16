@@ -268,59 +268,152 @@ struct LoadedSurface {
     tint: [f32; 4],
     lava_animation: bool,
     tesla_layers: Option<[u32; 2]>,
-    fog: Option<FanFog>,
+    fog: Option<BspFogVolume>,
 }
 
 #[derive(Clone, Copy, Debug)]
-struct FanFog { min: [f32; 3], max: [f32; 3] }
-
-// The original fog pass uses the selected horizontal fog plane, not the
-// sides of the brush, to determine the visible portion of a ray. Clipping to
-// all six box sides makes boundary vertices go transparent from oblique views.
-// Distance and lookup remain approximations of the original projected UVs.
-fn fan_fog_alpha(fog: FanFog, eye: [f32; 3], point: [f32; 3]) -> f32 {
-    let delta = std::array::from_fn::<_, 3, _>(|i| point[i] - eye[i]);
-    let fraction = if eye[2] >= fog.min[2] {
-        if point[2] >= fog.min[2] { 1.0 }
-        else if delta[2] < 0.0 { ((fog.min[2] - eye[2]) / delta[2]).clamp(0.0, 1.0) }
-        else { 0.0 }
-    } else if point[2] <= fog.min[2] || delta[2] <= 0.0 {
-        0.0
-    } else {
-        ((point[2] - fog.min[2]) / delta[2]).clamp(0.0, 1.0)
-    };
-    let length = delta.iter().map(|x| x*x).sum::<f32>().sqrt();
-    ((fraction * length / 300.0).clamp(0.0, 1.0)).sqrt()
+struct BspFogVolume {
+    min: [f32; 3],
+    max: [f32; 3],
+    color: [f32; 3],
+    density: f32,
+    axis: i32,
 }
 
-fn fan_fog_volumes(bytes: &[u8], collision: &CollisionData,
-    scripts: Option<&EffectorScriptIndex>) -> Vec<Option<FanFog>>
-{
-    let expected = b"ShineMap ( NoLightmap ) Params ( FogOnly Cull = TwoSided FogParms ( Color ( 1 1 1 ) Density = 300 Axis = -1 ) )";
-    let Ok(expected) = crate::renderer::formats::effector::tokenize_effector_script(expected) else { return vec![] };
+impl BspFogVolume {
+    fn plane(&self) -> ([f32; 3], f32) {
+        if self.axis < 0 {
+            ([0.0, 0.0, 1.0], self.min[2])
+        } else if self.axis > 0 {
+            ([0.0, 0.0, -1.0], -self.max[2])
+        } else {
+            ([0.0, 0.0, 0.0], 0.0)
+        }
+    }
+
+    // Matches RendOGL ComputeBatchVertexFogFactors (0x20044410, r_FogNoTess == 0)
+    // when high_quality is true, and the fast sqrt/LookupFogFactor approximation
+    // when high_quality is false.
+    fn alpha(self, eye: [f32; 3], point: [f32; 3], high_quality: bool) -> f32 {
+        let (normal, plane_dist) = self.plane();
+        if self.axis == 0 {
+            return 0.0;
+        }
+        let d_eye = eye[0] * normal[0] + eye[1] * normal[1] + eye[2] * normal[2] - plane_dist;
+        let d_vert = point[0] * normal[0] + point[1] * normal[1] + point[2] * normal[2] - plane_dist;
+        if d_vert <= 0.0 {
+            return 0.0;
+        }
+        let length = ((point[0] - eye[0]).powi(2)
+            + (point[1] - eye[1]).powi(2)
+            + (point[2] - eye[2]).powi(2))
+        .sqrt();
+        let density = self.density.max(1.0);
+        if high_quality {
+            let density_factor = 2.0 / (density * density);
+            let raw = if d_eye >= 0.0 {
+                (d_eye + d_vert) * density_factor * length * 0.5
+            } else {
+                d_vert * density_factor * 0.5 * (d_vert / (d_vert - d_eye)) * length
+            };
+            raw.clamp(0.0, 1.0)
+        } else {
+            let fraction = if d_eye >= 0.0 {
+                1.0
+            } else {
+                (d_vert / (d_vert - d_eye)).clamp(0.0, 1.0)
+            };
+            ((fraction * length / density).clamp(0.0, 1.0)).sqrt()
+        }
+    }
+}
+
+fn parse_fog_effector_parms(tokens: &[String]) -> Option<([f32; 3], f32, i32)> {
+    let mut color = [1.0f32; 3];
+    let mut density = 300.0f32;
+    let mut axis = 0i32;
+    let mut has_fog = false;
+    let mut i = 0usize;
+    while i < tokens.len() {
+        let t = tokens[i].as_str();
+        if t.eq_ignore_ascii_case("fogonly") {
+            has_fog = true;
+        } else if t.eq_ignore_ascii_case("fogparms") && tokens.get(i + 1).map(String::as_str) == Some("(") {
+            has_fog = true;
+            let mut j = i + 2;
+            let mut depth = 1usize;
+            while j < tokens.len() && depth > 0 {
+                let pt = tokens[j].as_str();
+                if pt == "(" {
+                    depth += 1;
+                } else if pt == ")" {
+                    depth -= 1;
+                } else if depth == 1 {
+                    if pt.eq_ignore_ascii_case("color") && tokens.get(j + 1).map(String::as_str) == Some("(") {
+                        if let (Some(r), Some(g), Some(b)) = (
+                            tokens.get(j + 2).and_then(|s| s.parse::<f32>().ok()),
+                            tokens.get(j + 3).and_then(|s| s.parse::<f32>().ok()),
+                            tokens.get(j + 4).and_then(|s| s.parse::<f32>().ok()),
+                        ) {
+                            if r.is_finite() && g.is_finite() && b.is_finite() {
+                                color = [r.clamp(0.0, 1.0), g.clamp(0.0, 1.0), b.clamp(0.0, 1.0)];
+                            }
+                            j += 6;
+                            continue;
+                        }
+                    } else if pt.eq_ignore_ascii_case("density") {
+                        let idx = if tokens.get(j + 1).map(String::as_str) == Some("=") { j + 2 } else { j + 1 };
+                        if let Some(d) = tokens.get(idx).and_then(|s| s.parse::<f32>().ok()).filter(|v| v.is_finite()) {
+                            density = d.max(1.0);
+                            j = idx;
+                        }
+                    } else if pt.eq_ignore_ascii_case("axis") {
+                        let idx = if tokens.get(j + 1).map(String::as_str) == Some("=") { j + 2 } else { j + 1 };
+                        if let Some(a) = tokens.get(idx).and_then(|s| s.parse::<i32>().ok()) {
+                            axis = a;
+                            j = idx;
+                        }
+                    }
+                }
+                j += 1;
+            }
+            i = j;
+            continue;
+        }
+        i += 1;
+    }
+    has_fog.then_some((color, density, axis))
+}
+
+fn parse_bsp_fog_volumes(
+    bytes: &[u8],
+    collision: &CollisionData,
+    scripts: Option<&EffectorScriptIndex>,
+) -> Vec<Option<BspFogVolume>> {
     let Ok(archive) = crate::renderer::formats::resource::ResourceArchive::parse(bytes) else { return vec![] };
     let Ok(Some(raw)) = archive.read(b"SFog", 32 * 1024 * 1024) else { return vec![] };
     if raw.len() % 72 != 0 { return vec![]; }
     raw.chunks_exact(72).map(|record| {
         let name = std::str::from_utf8(&record[..record[..64].iter().position(|&b| b == 0)?]).ok()?;
-        if !name.eq_ignore_ascii_case("FogN52") || scripts?.get(name)? != expected { return None; }
+        let tokens = scripts?.get(name)?;
+        let (color, density, axis) = parse_fog_effector_parms(tokens)?;
         let index = i32::from_le_bytes(record[64..68].try_into().ok()?);
         let brush = collision.brushes.get(usize::try_from(index).ok()?)?;
         let start = usize::try_from(brush[0]).ok()?;
         let sides = collision.brush_sides.get(start..start.checked_add(6)?)?;
         let mut min = [0.0; 3];
         let mut max = [0.0; 3];
-        for axis in 0..3 {
-            let lo = collision.planes.get(sides[axis * 2].plane)?;
-            let hi = collision.planes.get(sides[axis * 2 + 1].plane)?;
-            let mut negative = [0.0; 3]; negative[axis] = -1.0;
-            let mut positive = [0.0; 3]; positive[axis] = 1.0;
+        for axis_idx in 0..3 {
+            let lo = collision.planes.get(sides[axis_idx * 2].plane)?;
+            let hi = collision.planes.get(sides[axis_idx * 2 + 1].plane)?;
+            let mut negative = [0.0; 3]; negative[axis_idx] = -1.0;
+            let mut positive = [0.0; 3]; positive[axis_idx] = 1.0;
             if lo.normal != negative || hi.normal != positive { return None; }
-            min[axis] = -lo.distance;
-            max[axis] = hi.distance;
-            if !min[axis].is_finite() || !max[axis].is_finite() || min[axis] >= max[axis] { return None; }
+            min[axis_idx] = -lo.distance;
+            max[axis_idx] = hi.distance;
+            if !min[axis_idx].is_finite() || !max[axis_idx].is_finite() || min[axis_idx] >= max[axis_idx] { return None; }
         }
-        Some(FanFog { min, max })
+        Some(BspFogVolume { min, max, color, density, axis })
     }).collect()
 }
 
@@ -539,6 +632,7 @@ impl TeleporterSpray {
 enum ParticleSprayMode {
     Points,
     Lines,
+    PolySegs,
 }
 
 #[derive(Clone, Debug)]
@@ -564,6 +658,11 @@ struct ParticleSprayConfig {
     var_end_color: [f32; 4],
     force: [f32; 3],
     size: f32,
+    start_size: f32,
+    var_start_size: f32,
+    end_size: f32,
+    var_end_size: f32,
+    texture_name: Option<Vec<u8>>,
     blend_src: u32,
     blend_dst: u32,
 }
@@ -577,6 +676,8 @@ struct SprayParticle {
     color: [f32; 4],
     prev_color: [f32; 4],
     color_delta: [f32; 4],
+    size: f32,
+    size_delta: f32,
     life_remaining: i32,
 }
 
@@ -585,6 +686,7 @@ struct ParticleSprayInstance {
     emitter_origin: [f32; 3],
     entity_yaw_deg: f32,
     config: ParticleSprayConfig,
+    texture_id: u32,
     particles: Vec<SprayParticle>,
     rng: u32,
     accum_dt: f32,
@@ -597,6 +699,7 @@ impl ParticleSprayInstance {
             emitter_origin,
             entity_yaw_deg,
             config,
+            texture_id: 0,
             particles: Vec::with_capacity(cap),
             rng: seed.max(1),
             accum_dt: 0.0,
@@ -638,6 +741,9 @@ impl ParticleSprayInstance {
                 .clamp(0.0, 1.0)
         });
         let color_delta = std::array::from_fn(|i| (end_color[i] - start_color[i]) * inv_life);
+        let start_size = (self.config.start_size + self.next_signed() * self.config.var_start_size).max(0.0);
+        let end_size = (self.config.end_size + self.next_signed() * self.config.var_end_size).max(0.0);
+        let size_delta = (end_size - start_size) * inv_life;
         self.particles.push(SprayParticle {
             origin,
             position: origin,
@@ -646,6 +752,8 @@ impl ParticleSprayInstance {
             color: start_color,
             prev_color: start_color,
             color_delta,
+            size: start_size,
+            size_delta,
             life_remaining: life,
         });
     }
@@ -673,6 +781,7 @@ impl ParticleSprayInstance {
                 for c in 0..4 {
                     p.color[c] += p.color_delta[c];
                 }
+                p.size = (p.size + p.size_delta).max(0.0);
                 p.life_remaining -= 1;
                 idx += 1;
             }
@@ -723,6 +832,11 @@ fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleSprayConfig>
         var_end_color: [0.0; 4],
         force: [0.0; 3],
         size: 1.0,
+        start_size: 1.0,
+        var_start_size: 0.0,
+        end_size: 1.0,
+        var_end_size: 0.0,
+        texture_name: effector.texture_name.clone(),
         blend_src,
         blend_dst,
     };
@@ -757,7 +871,7 @@ fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleSprayConfig>
         Some([r, g, b, a])
     }
 
-    let mut has_lines_or_points = false;
+    let mut has_supported_mode = false;
     let st = &spray.tokens;
     let mut i = 0;
     while i < st.len() {
@@ -784,11 +898,14 @@ fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleSprayConfig>
                 else if depth == 1 {
                     if pt.eq_ignore_ascii_case("points") {
                         cfg.mode = ParticleSprayMode::Points;
-                        has_lines_or_points = true;
+                        has_supported_mode = true;
                     } else if pt.eq_ignore_ascii_case("lines") {
                         cfg.mode = ParticleSprayMode::Lines;
-                        has_lines_or_points = true;
-                    } else if pt.eq_ignore_ascii_case("polygons") || pt.eq_ignore_ascii_case("polysegs") {
+                        has_supported_mode = true;
+                    } else if pt.eq_ignore_ascii_case("polysegs") {
+                        cfg.mode = ParticleSprayMode::PolySegs;
+                        has_supported_mode = true;
+                    } else if pt.eq_ignore_ascii_case("polygons") || pt.eq_ignore_ascii_case("beam") {
                         return None;
                     } else if pt.eq_ignore_ascii_case("smooth") {
                         cfg.smooth = true;
@@ -818,8 +935,23 @@ fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleSprayConfig>
                         if let Some(v) = read_vec4(st, &mut j) { cfg.var_end_color = v; }
                     } else if pt.eq_ignore_ascii_case("force") {
                         if let Some(v) = read_vec3(st, &mut j) { cfg.force = v; }
-                    } else if pt.eq_ignore_ascii_case("size") || pt.eq_ignore_ascii_case("startsize") {
-                        if let Some(v) = read_scalar(st, &mut j) { cfg.size = v.max(0.5); }
+                    } else if pt.eq_ignore_ascii_case("size") {
+                        if let Some(v) = read_scalar(st, &mut j) {
+                            cfg.size = v.max(0.5);
+                            cfg.start_size = v.max(0.0);
+                            cfg.end_size = v.max(0.0);
+                        }
+                    } else if pt.eq_ignore_ascii_case("startsize") {
+                        if let Some(v) = read_scalar(st, &mut j) {
+                            cfg.size = v.max(0.5);
+                            cfg.start_size = v.max(0.0);
+                        }
+                    } else if pt.eq_ignore_ascii_case("varstartsize") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.var_start_size = v.max(0.0); }
+                    } else if pt.eq_ignore_ascii_case("endsize") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.end_size = v.max(0.0); }
+                    } else if pt.eq_ignore_ascii_case("varendsize") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.var_end_size = v.max(0.0); }
                     }
                 }
                 j += 1;
@@ -830,7 +962,7 @@ fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleSprayConfig>
         i += 1;
     }
 
-    has_lines_or_points.then_some(cfg)
+    has_supported_mode.then_some(cfg)
 }
 #[derive(Clone, Debug)]
 struct LightStyleState {
@@ -3417,7 +3549,7 @@ fn parse_teleporter_effects(entities: &[ParsedEntity<'_>]) -> Vec<[f32; 3]> {
     origins
 }
 
-fn parse_spark_spray_effects(
+fn parse_client_effect_sprays(
     entities: &[ParsedEntity<'_>],
     scripts: Option<&EffectorScriptIndex>,
 ) -> Vec<ParticleSprayInstance> {
@@ -3427,7 +3559,8 @@ fn parse_spark_spray_effects(
         let Some(classname) = ent.get("classname") else { continue };
         if !classname.eq_ignore_ascii_case("client_effect") { continue; }
         let Some(clefname) = ent.get("clefname") else { continue };
-        if !clefname.to_ascii_lowercase().starts_with("spark") { continue; }
+        let lower = clefname.to_ascii_lowercase();
+        if !lower.starts_with("spark") && !lower.starts_with("smoke") { continue; }
         let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue };
         let yaw_deg = ent.get("angle")
             .and_then(|s| s.trim().parse::<f32>().ok())
@@ -3549,8 +3682,8 @@ where
         .collect();
 
     let scripts = data_dir.and_then(|d| EffectorScriptIndex::scan_directory(d).ok());
-    let particle_sprays = parse_spark_spray_effects(&entities, scripts.as_ref());
-    let fan_fogs = fan_fog_volumes(&bytes, &collision, scripts.as_ref());
+    let mut particle_sprays = parse_client_effect_sprays(&entities, scripts.as_ref());
+    let fog_volumes = parse_bsp_fog_volumes(&bytes, &collision, scripts.as_ref());
     let mut owned_textures = Vec::new();
     let mut texture_cache: HashMap<Vec<u8>, u32> = HashMap::new();
     let mut materials: Vec<Option<(u32, SurfaceBlend)>> = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -3814,6 +3947,22 @@ where
         if id != 0 { owned_textures.push(id); }
         id
     } else { 0 };
+    for spray in &mut particle_sprays {
+        if spray.config.mode == ParticleSprayMode::PolySegs {
+            if let Some(name) = spray.config.texture_name.as_deref() {
+                if let Some(&cached) = texture_cache.get(name) {
+                    spray.texture_id = cached;
+                } else {
+                    let id = upload_texture(name).unwrap_or(0);
+                    if id != 0 {
+                        owned_textures.push(id);
+                        texture_cache.insert(name.to_vec(), id);
+                    }
+                    spray.texture_id = id;
+                }
+            }
+        }
+    }
 
     let mut lightmap_ids = Vec::new();
     if let Some(ref maps) = lit.static_lightmaps {
@@ -3897,7 +4046,7 @@ where
             wave_deform: wave_deforms.get(mesh.texture_info).copied().flatten(),
             tesla_layers: tesla_materials.get(mesh.texture_info).copied().flatten(),
             fog: usize::try_from(lit.geometry.surfaces[idx].fog).ok()
-                .and_then(|i| fan_fogs.get(i).copied().flatten()),
+                .and_then(|i| fog_volumes.get(i).copied().flatten()),
             tint: tints.get(mesh.texture_info).copied().unwrap_or([1.0; 4]),
             lava_animation: lava_animations.get(mesh.texture_info).copied().unwrap_or(false),
             vertices: mesh.vertices,
@@ -4227,6 +4376,8 @@ pub struct RenderOptions {
     pub light_styles: bool,
     pub tex_procedures: bool,
     pub detail_textures: bool,
+    pub show_fog: bool,
+    pub fog_quality_high: bool,
     pub particles: bool,
     pub show_blood: bool,
     pub show_weapon: bool,
@@ -4241,6 +4392,8 @@ impl Default for RenderOptions {
             light_styles: true,
             tex_procedures: true,
             detail_textures: true,
+            show_fog: true,
+            fog_quality_high: false,
             particles: true,
             show_blood: true,
             show_weapon: true,
@@ -5662,27 +5815,38 @@ impl LoadedMap {
             glDisable(GL_TEXTURE_2D);
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            glDepthFunc(GL_EQUAL);
-            glDepthMask(0);
-            for surf in &self.surfaces {
-                if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
-                    continue;
+            // BSP SFog volume overlay pass (FogN52, FogN02, FogLavaGreen01, etc.).
+            if opts.show_fog {
+                glDisable(GL_TEXTURE_2D);
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                glDepthFunc(GL_EQUAL);
+                glDepthMask(0);
+                for surf in &self.surfaces {
+                    if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                        continue;
+                    }
+                    let Some(fog) = surf.fog else { continue };
+                    if surf.mover.is_some() || surf.rotator.is_some()
+                        || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) { continue; }
+                    glBegin(GL_TRIANGLES);
+                    for &idx in &surf.indices {
+                        let p = surf.vertices[idx as usize].position;
+                        glColor4f(
+                            fog.color[0],
+                            fog.color[1],
+                            fog.color[2],
+                            fog.alpha(cam_pos, p, opts.fog_quality_high),
+                        );
+                        glVertex3f(p[0], p[1], p[2]);
+                    }
+                    glEnd();
                 }
-                let Some(fog) = surf.fog else { continue };
-                if surf.mover.is_some() || surf.rotator.is_some()
-                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) { continue; }
-                glBegin(GL_TRIANGLES);
-                for &idx in &surf.indices {
-                    let p = surf.vertices[idx as usize].position;
-                    glColor4f(1.0, 1.0, 1.0, fan_fog_alpha(fog, cam_pos, p));
-                    glVertex3f(p[0], p[1], p[2]);
-                }
-                glEnd();
+                glEnable(GL_TEXTURE_2D);
+                glDepthFunc(GL_LEQUAL);
+                glDepthMask(1);
+                glDisable(GL_BLEND);
             }
-            glEnable(GL_TEXTURE_2D);
-            glDepthFunc(GL_LEQUAL);
-            glDepthMask(1);
-            glDisable(GL_BLEND);
 
             // Simple colored markers are used until the native flag models and
             // their carried animation are implemented.
@@ -6161,19 +6325,54 @@ impl LoadedMap {
                 }
             }
 
-            // Persistent spark client_effect ("SparkN01", "SparkN02", "SparkN03", etc.)
+            // Persistent spark & smoke client_effect ("SparkN01", "SmokeN01", "SmokeN11", etc.)
             if opts.particles {
                 let mut sprays = self.particle_sprays.borrow_mut();
                 if !sprays.is_empty() {
                     for spray in sprays.iter_mut() {
                         spray.step(flare_dt);
                     }
-                    glDisable(GL_TEXTURE_2D);
                     glEnable(GL_BLEND);
                     glDepthMask(0);
                     for spray in sprays.iter() {
                         if spray.particles.is_empty() { continue; }
                         glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
+                        if spray.config.mode == ParticleSprayMode::PolySegs {
+                            if spray.texture_id != 0 {
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, spray.texture_id);
+                            } else {
+                                glDisable(GL_TEXTURE_2D);
+                            }
+                            glBegin(GL_QUADS);
+                            for p in &spray.particles {
+                                let pos = [
+                                    spray.emitter_origin[0] + p.position[0],
+                                    spray.emitter_origin[1] + p.position[1],
+                                    spray.emitter_origin[2] + p.position[2],
+                                ];
+                                glColor4f(
+                                    p.color[0].clamp(0.0, 1.0),
+                                    p.color[1].clamp(0.0, 1.0),
+                                    p.color[2].clamp(0.0, 1.0),
+                                    p.color[3].clamp(0.0, 1.0),
+                                );
+                                let half_size = p.size * 0.5;
+                                for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                                    let x = (u * 2.0 - 1.0) * half_size;
+                                    let y = (v * 2.0 - 1.0) * half_size;
+                                    glTexCoord2f(u, v);
+                                    glVertex3f(
+                                        pos[0] + right[0] * x + up[0] * y,
+                                        pos[1] + right[1] * x + up[1] * y,
+                                        pos[2] + right[2] * x + up[2] * y,
+                                    );
+                                }
+                            }
+                            glEnd();
+                            continue;
+                        }
+                        glDisable(GL_TEXTURE_2D);
                         let is_lines = spray.config.mode == ParticleSprayMode::Lines;
                         if is_lines {
                             if spray.config.smooth { glEnable(GL_LINE_SMOOTH); }
@@ -7901,25 +8100,33 @@ mod tests {
         let data = Path::new(&data);
 
         let enter = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
-        let enter_sparks = enter.particle_sprays.borrow();
+        let enter_sprays = enter.particle_sprays.borrow();
+        let enter_sparks: Vec<_> = enter_sprays
+            .iter()
+            .filter(|s| s.config.mode != ParticleSprayMode::PolySegs)
+            .collect();
         assert_eq!(enter_sparks.len(), 1);
         assert_eq!(enter_sparks[0].emitter_origin, [-397.0, -127.0, 96.0]);
         assert_eq!(enter_sparks[0].config.mode, ParticleSprayMode::Lines);
         assert_eq!(enter_sparks[0].config.total_particles, 30);
         assert_eq!(enter_sparks[0].config.blend_src, GL_SRC_ALPHA);
         assert_eq!(enter_sparks[0].config.blend_dst, GL_ONE_MINUS_SRC_ALPHA);
-        drop(enter_sparks);
+        drop(enter_sprays);
         enter.particle_sprays.borrow_mut()[0].step(0.1);
         assert!(!enter.particle_sprays.borrow()[0].particles.is_empty());
 
         let refinery = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
-        let ref_sparks = refinery.particle_sprays.borrow();
+        let ref_sprays = refinery.particle_sprays.borrow();
+        let ref_sparks: Vec<_> = ref_sprays
+            .iter()
+            .filter(|s| s.config.mode != ParticleSprayMode::PolySegs)
+            .collect();
         assert_eq!(ref_sparks.len(), 1);
         assert_eq!(ref_sparks[0].emitter_origin, [478.0, 165.0, 444.0]);
         assert_eq!(ref_sparks[0].config.mode, ParticleSprayMode::Lines);
         assert_eq!(ref_sparks[0].config.blend_src, GL_ONE);
         assert_eq!(ref_sparks[0].config.blend_dst, GL_ONE);
-        drop(ref_sparks);
+        drop(ref_sprays);
         refinery.particle_sprays.borrow_mut()[0].step(0.1);
         assert!(!refinery.particle_sprays.borrow()[0].particles.is_empty());
     }
@@ -8152,28 +8359,67 @@ mod tests {
     }
 
     #[test]
-    fn enter_fan_fog_volume_and_ray() {
-        let fog = FanFog { min: [0.0; 3], max: [100.0; 3] };
-        assert_eq!(fan_fog_alpha(fog, [-10.0, -10.0, -50.0], [50.0, 50.0, -1.0]), 0.0);
-        assert!((fan_fog_alpha(fog, [50.0, 50.0, -100.0], [50.0, 50.0, 100.0])
+    fn enter_and_refinery_fog_volumes_and_rays() {
+        let fog = BspFogVolume {
+            min: [0.0; 3],
+            max: [100.0; 3],
+            color: [1.0, 1.0, 1.0],
+            density: 300.0,
+            axis: -1,
+        };
+        assert_eq!(fog.alpha([-10.0, -10.0, -50.0], [50.0, 50.0, -1.0], false), 0.0);
+        assert!((fog.alpha([50.0, 50.0, -100.0], [50.0, 50.0, 100.0], false)
             - (100.0f32 / 300.0).sqrt()).abs() < 1e-5);
+        assert!(fog.alpha([50.0, 50.0, -100.0], [50.0, 50.0, 100.0], true) > 0.0);
         // A corner on a side wall still has fog when viewed from outside it.
-        assert!(fan_fog_alpha(fog, [-100.0, 50.0, -100.0], [0.0, 0.0, 100.0]) > 0.0);
+        assert!(fog.alpha([-100.0, 50.0, -100.0], [0.0, 0.0, 100.0], false) > 0.0);
         let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let data = Path::new(&data);
-        let bytes = std::fs::read(data.join("Maps/enter.SLV")).unwrap();
-        let collision = CollisionData::parse(&bytes).unwrap();
         let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
-        let fogs = fan_fog_volumes(&bytes, &collision, Some(&scripts));
-        assert_eq!(fogs.len(), 2);
-        assert!(fogs[0].is_none());
-        let fan = fogs[1].unwrap();
+
+        let enter_bytes = std::fs::read(data.join("Maps/enter.SLV")).unwrap();
+        let enter_col = CollisionData::parse(&enter_bytes).unwrap();
+        let enter_fogs = parse_bsp_fog_volumes(&enter_bytes, &enter_col, Some(&scripts));
+        assert_eq!(enter_fogs.len(), 2);
+        let fog_n02 = enter_fogs[0].expect("FogN02 in enter.SLV");
+        assert_eq!(fog_n02.axis, 1);
+        assert_eq!(fog_n02.density, 2500.0);
+        let fan = enter_fogs[1].expect("FogN52 in enter.SLV");
         assert_eq!(fan.min, [-368.0, -448.0, 416.0]);
         assert_eq!(fan.max, [-144.0, -224.0, 656.0]);
-        let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(&bytes).unwrap();
+        assert_eq!(fan.axis, -1);
+        assert_eq!(fan.density, 300.0);
+        let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(&enter_bytes).unwrap();
         assert!(geometry.surfaces.iter().any(|s| s.fog == 1 && s.kind == 1
             && geometry.vertices[s.vertex_range.clone()].iter().any(|v| v.position[2] == 656.0)));
-        assert!(fan_fog_volumes(&bytes, &collision, None).iter().all(Option::is_none));
+        assert!(parse_bsp_fog_volumes(&enter_bytes, &enter_col, None).iter().all(Option::is_none));
+
+        let ref_bytes = std::fs::read(data.join("Maps/Refinery.SLV")).unwrap();
+        let ref_col = CollisionData::parse(&ref_bytes).unwrap();
+        let ref_fogs = parse_bsp_fog_volumes(&ref_bytes, &ref_col, Some(&scripts));
+        assert!(!ref_fogs.is_empty());
+        let lava_fog = ref_fogs[0].expect("FogLavaGreen01 in Refinery.SLV");
+        assert!(lava_fog.color[1] > lava_fog.color[0] && lava_fog.color[1] > lava_fog.color[2]);
+    }
+
+    #[test]
+    fn refinery_smoke_client_effects_parse_and_step() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let bytes = std::fs::read(data.join("Maps/Refinery.SLV")).unwrap();
+        let meta = SlvMetadata::parse(&bytes).unwrap();
+        let objects_text = String::from_utf8_lossy(&meta.objects);
+        let entities = parse_entities(&objects_text);
+        let sprays = parse_client_effect_sprays(&entities, Some(&scripts));
+        let mut smokes: Vec<_> = sprays
+            .into_iter()
+            .filter(|s| s.config.mode == ParticleSprayMode::PolySegs)
+            .collect();
+        assert!(!smokes.is_empty(), "Refinery.SLV should have SmokeN1* PolySegs sprays");
+        assert!(smokes[0].config.texture_name.is_some());
+        smokes[0].step(0.05);
+        assert!(!smokes[0].particles.is_empty());
     }
 
     #[test]

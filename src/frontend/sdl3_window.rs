@@ -836,7 +836,7 @@ struct AdvancedGraphicsSettings {
     portals: bool,              // [Render] NoPortals (0=Yes, 1=No) [unimplemented]
     light_styles: bool,         // [Render] nolightstyles (0=Yes, 1=No)
     tex_procedures: bool,       // [Render] texprocedures (1=Yes, 0=No)
-    show_fog: bool,             // [Render] NoFog (0=Yes, 1=No) [unimplemented]
+    show_fog: bool,             // [Render] NoFog (0=Yes, 1=No)
     detail_textures: bool,      // [Render] DetailTextures (1=Yes, 0=No)
     dynamic_lights: bool,       // [Render] DynamicLights (1=Yes, 0=No) [unimplemented]
     model_lighting: bool,       // [Render] nolightcalc (0=Yes, 1=No) [unimplemented]
@@ -852,7 +852,7 @@ struct AdvancedGraphicsSettings {
     texture_quality_high: bool, // [Render] texresolution (1=High, 0=Low) [unimplemented]
     trilinear_filter: bool,     // [OpenGL] texturefilter == GL_LINEAR_MIPMAP_LINEAR [unimplemented]
     world_detail: u8,           // [Render] CurveSubdivisions (6=High/0, 4=Medium/1, 2=Low/2) [unimplemented]
-    fog_quality_high: bool,     // [Render] FogNoTess (0=High, 1=Low) [unimplemented]
+    fog_quality_high: bool,     // [Render] FogNoTess (0=High, 1=Low)
     sky_quality_high: bool,     // [Render] SkyQuality (1=High, 0=Low) [unimplemented]
 }
 
@@ -4430,11 +4430,30 @@ impl Sdl3Window {
                                     let val = right_yes;
                                     match row {
                                         2 => { self.advanced_graphics.light_styles = val; changed = true; }
+                                        3 => { self.advanced_graphics.show_fog = val; changed = true; }
                                         7 => { self.advanced_graphics.particles = val; changed = true; }
                                         _ => {}
                                     }
                                 }
                                 if changed {
+                                    self.sub_menu.status_line.clear();
+                                    let result = native_advanced_graphics_path()
+                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                        .and_then(|path| save_advanced_graphics_settings(&path, self.advanced_graphics));
+                                    if result.is_err() {
+                                        self.sub_menu.status_line = "Could not save advanced graphics".into();
+                                    }
+                                    return;
+                                }
+                            }
+                        } else if (208.0..328.0).contains(&ry) {
+                            let row = ((ry - 28.0) / 20.0) as usize;
+                            let row_y = ry - (28.0 + row as f32 * 20.0);
+                            if row == 13 && row_y <= 16.0 {
+                                let high = (178.0..=258.0).contains(&rx);
+                                let low = (266.0..=346.0).contains(&rx);
+                                if high || low {
+                                    self.advanced_graphics.fog_quality_high = high;
                                     self.sub_menu.status_line.clear();
                                     let result = native_advanced_graphics_path()
                                         .ok_or_else(|| std::io::Error::other("no user data directory"))
@@ -5430,6 +5449,8 @@ impl Sdl3Window {
                     light_styles: self.advanced_graphics.light_styles,
                     tex_procedures: self.advanced_graphics.tex_procedures,
                     detail_textures: self.advanced_graphics.detail_textures,
+                    show_fog: self.advanced_graphics.show_fog,
+                    fog_quality_high: self.advanced_graphics.fog_quality_high,
                     particles: self.advanced_graphics.particles,
                     show_blood: self.game_options.show_blood,
                     show_weapon: self.game_options.show_weapon,
@@ -5932,7 +5953,7 @@ impl Sdl3Window {
                                                 (b"Lens Flares", adv.lens_flares, false),
                                                 (b"Bump-mapping", adv.bump_mapping, false),
                                                 (b"Light Styles", adv.light_styles, true),
-                                                (b"Show Fog", adv.show_fog, false),
+                                                (b"Show Fog", adv.show_fog, true),
                                                 (b"Dynamic Lights", adv.dynamic_lights, false),
                                                 (b"Mip-mapping", adv.mip_mapping, false),
                                                 (b"Enhanced Shadows", adv.enhanced_shadows, false),
@@ -5980,9 +6001,11 @@ impl Sdl3Window {
                                             ];
                                             for (i, (label, opts)) in bottom_rows.iter().enumerate() {
                                                 let y = py + 28.0 + (9 + i) as f32 * 20.0;
-                                                draw_bitmap_text_colored(font, label, px + 12.0, y + 1.0, 1.0, 1.0, disabled_col);
+                                                let enabled = i == 4;
+                                                let col = if enabled { black } else { disabled_col };
+                                                draw_bitmap_text_colored(font, label, px + 12.0, y + 1.0, 1.0, 1.0, col);
                                                 for (j, (opt_label, selected)) in opts.iter().enumerate() {
-                                                    draw_og_checkbox_state(px + 178.0 + j as f32 * 88.0, y, *selected, false, opt_label, Some(font));
+                                                    draw_og_checkbox_state(px + 178.0 + j as f32 * 88.0, y, *selected, enabled, opt_label, Some(font));
                                                 }
                                             }
                                         } else {
