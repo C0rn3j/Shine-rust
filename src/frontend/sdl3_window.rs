@@ -4732,6 +4732,7 @@ impl Sdl3Window {
             let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
             let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt);
             map.step_breakables(dt);
+            map.step_surface_flares(self.start_time.elapsed().as_secs_f32());
             self.sfx.update_door_sounds(door_sounds);
             let was_on_ground = sess.on_ground;
             map.step_player(
@@ -5064,6 +5065,9 @@ impl Sdl3Window {
                                 .map(|hit| (hit, true))
                                 .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1)).map(|(hit, _)| (hit, false)))
                                 .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false))) {
+                                if !blood {
+                                    map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                                }
                                 sess.impacts.push(super::map_view::ImpactEffect {
                                     pos: hit,
                                     color: wdef.color,
@@ -5077,6 +5081,9 @@ impl Sdl3Window {
                         .map(|hit| (hit, true))
                         .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, wdef.damage).map(|(hit, _)| (hit, false)))
                         .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false))) {
+                        if !blood {
+                            map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                        }
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos: hit,
                             color: wdef.color,
@@ -5167,6 +5174,7 @@ impl Sdl3Window {
                 } else if let Some((hit, _)) = breakable_hit {
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if let Some(hit) = wall_hit {
+                    map.trigger_surface_flare_at_point(hit, 30.0, self.start_time.elapsed().as_secs_f32());
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if map.point_solid(next_pos) {
                     if proj.bounce {

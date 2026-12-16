@@ -794,6 +794,10 @@ struct SurfaceFlare {
     scale: f32,
     color: [f32; 3],
     light_style: Option<i32>,
+    breakable_light_style: Option<i32>,
+    no_break: bool,
+    fade_start_time: f32,
+    fade_end_time: f32,
     fade_alpha: std::cell::Cell<f32>,
 }
 
@@ -3689,6 +3693,7 @@ struct ParsedFlareSpec {
     offset: f32,
     emit_point: bool,
     light_style: Option<i32>,
+    no_break: bool,
 }
 
 fn parse_flare_block(tokens: &[String]) -> Option<&[String]> {
@@ -3717,6 +3722,7 @@ fn parse_surface_flare(tokens: &[String], scripts: &EffectorScriptIndex) -> Opti
     let mut offset = 0.0f32;
     let mut emit_point = false;
     let mut light_style = None;
+    let mut no_break = false;
 
     let mut i = 0usize;
     while i < block.len() {
@@ -3793,6 +3799,9 @@ fn parse_surface_flare(tokens: &[String], scripts: &EffectorScriptIndex) -> Opti
                     continue;
                 }
             }
+            "nobreak" => {
+                no_break = true;
+            }
             _ => {}
         }
         i += 1;
@@ -3830,7 +3839,7 @@ fn parse_surface_flare(tokens: &[String], scripts: &EffectorScriptIndex) -> Opti
     for c in &mut color {
         *c *= color_scale;
     }
-    Some(ParsedFlareSpec { texture, scale, color, offset, emit_point, light_style })
+    Some(ParsedFlareSpec { texture, scale, color, offset, emit_point, light_style, no_break })
 }
 
 // Approximate the shipped fixed-color N06/N07 coronas, not the general
@@ -3908,18 +3917,50 @@ fn parse_light_styles(entities: &[ParsedEntity<'_>]) -> Vec<LightStyleState> {
     styles
 }
 
-fn light_style_rgb(light_styles: &[LightStyleState], style_index: i32, enabled: bool) -> [f32; 3] {
+fn flare_fade_factor(fade_start: f32, fade_end: f32, time_sec: f32) -> f32 {
+    if fade_start == 0.0 || time_sec + 0.01 < fade_start || fade_end <= time_sec {
+        return 1.0;
+    }
+    let elapsed = time_sec - fade_start;
+    if elapsed < 0.25 {
+        (1.0 - elapsed * 4.0).clamp(0.0, 1.0)
+    } else if fade_end - time_sec < 1.0 {
+        (1.0 - (fade_end - time_sec)).clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+fn light_style_rgb(
+    light_styles: &[LightStyleState],
+    surfaces: &[LoadedSurface],
+    style_index: i32,
+    enabled: bool,
+    time_sec: f32,
+) -> [f32; 3] {
     if !enabled {
         return [0.0, 0.0, 0.0];
     }
-    if style_index < 32 {
-        return [1.0, 1.0, 1.0];
+    let mut scale = if style_index < 32 || style_index >= 128 {
+        light_styles
+            .iter()
+            .find(|s| s.style_index == style_index)
+            .map_or(1.0, |s| if s.on { 1.0 } else { 0.0 })
+    } else if light_styles.iter().find(|s| s.style_index == style_index).is_some_and(|s| s.on) {
+        1.0
+    } else {
+        0.0
+    };
+    if scale > 0.0 {
+        for surf in surfaces {
+            if let Some(flare) = &surf.flare {
+                if flare.breakable_light_style == Some(style_index) {
+                    scale *= flare_fade_factor(flare.fade_start_time, flare.fade_end_time, time_sec);
+                }
+            }
+        }
     }
-    let on = light_styles
-        .iter()
-        .find(|s| s.style_index == style_index)
-        .is_some_and(|s| s.on);
-    if on { [1.0, 1.0, 1.0] } else { [0.0, 0.0, 0.0] }
+    [scale, scale, scale]
 }
 
 fn parse_breakables(
@@ -4534,7 +4575,7 @@ where
                     &atlases.placements,
                     &lightmap_style_refs[lm_idx],
                     &atlases.images,
-                    |style_idx| light_style_rgb(&light_styles, style_idx, true),
+                    |style_idx| light_style_rgb(&light_styles, &[], style_idx, true, 0.0),
                 );
                 upload_lightmap_rgba(&composited).unwrap_or(0)
             };
@@ -4591,6 +4632,15 @@ where
             .and_then(|spec| {
                 let texture_id = corona_textures.get(mesh.texture_info).copied().unwrap_or(0);
                 if texture_id == 0 { return None; }
+                let flare_surf_idx = i32::from_le_bytes(
+                    lit.geometry.surfaces[idx].disk_record[128..132].try_into().unwrap()
+                );
+                let breakable_light_style = usize::try_from(flare_surf_idx)
+                    .ok()
+                    .filter(|&i| i > 0)
+                    .and_then(|i| lit.geometry.surfaces.get(i))
+                    .map(|fs| i32::from_le_bytes(fs.disk_record[132..136].try_into().unwrap()))
+                    .filter(|&style| style >= 128);
                 corona_geometry(&mesh.vertices)
                     .map(|(center, normal, _)| SurfaceFlare {
                         texture_id,
@@ -4601,6 +4651,10 @@ where
                         scale: spec.scale,
                         color: spec.color,
                         light_style: spec.light_style,
+                        breakable_light_style,
+                        no_break: spec.no_break,
+                        fade_start_time: 0.0,
+                        fade_end_time: 0.0,
                         fade_alpha: std::cell::Cell::new(0.0),
                     })
             });
@@ -5663,6 +5717,59 @@ impl LoadedMap {
         }
     }
 
+    /// Break a shootable flare surface near `hit_pos` for 20 seconds, matching
+    /// `ClientTriggerSurfaceEffectAtPoint` (`0x1000ab60`).
+    pub fn trigger_surface_flare_at_point(&mut self, hit_pos: [f32; 3], radius: f32, time_sec: f32) -> bool {
+        if !radius.is_finite() || radius <= 0.0 || !time_sec.is_finite() {
+            return false;
+        }
+        let max_dist_sq = (radius * 2.0) * (radius * 2.0);
+        let mut hit_any = false;
+        for (surf_idx, surf) in self.surfaces.iter_mut().enumerate() {
+            let _ = surf_idx;
+            if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                continue;
+            }
+            let Some(flare) = &mut surf.flare else { continue };
+            if flare.no_break {
+                continue;
+            }
+            if flare.fade_start_time > 0.0 && time_sec >= flare.fade_start_time && time_sec < flare.fade_end_time {
+                continue;
+            }
+            let dx = flare.center[0] - hit_pos[0];
+            let dy = flare.center[1] - hit_pos[1];
+            let dz = flare.center[2] - hit_pos[2];
+            if dx * dx + dy * dy + dz * dz < max_dist_sq {
+                flare.fade_start_time = time_sec;
+                flare.fade_end_time = time_sec + 20.0;
+                self.lightmaps_dirty.set(true);
+                hit_any = true;
+            }
+        }
+        hit_any
+    }
+
+    /// Advance 20-second flare break/recovery fades and mark lightmaps dirty while transitioning.
+    pub fn step_surface_flares(&mut self, time_sec: f32) {
+        if !time_sec.is_finite() {
+            return;
+        }
+        for surf in &mut self.surfaces {
+            let Some(flare) = &mut surf.flare else { continue };
+            if flare.fade_start_time <= 0.0 {
+                continue;
+            }
+            if time_sec >= flare.fade_end_time {
+                flare.fade_start_time = 0.0;
+                flare.fade_end_time = 0.0;
+                self.lightmaps_dirty.set(true);
+            } else if time_sec - flare.fade_start_time <= 0.30 || flare.fade_end_time - time_sec <= 1.05 {
+                self.lightmaps_dirty.set(true);
+            }
+        }
+    }
+
     /// Raycast against solid BSP geometry, returning the first impact point if hit.
     pub fn trace_ray(&self, start: [f32; 3], dir: [f32; 3], max_dist: f32) -> Option<[f32; 3]> {
         let step = 8.0f32;
@@ -6101,7 +6208,7 @@ impl LoadedMap {
                         &atlases.placements,
                         refs,
                         &atlases.images,
-                        |style_idx| light_style_rgb(&self.light_styles, style_idx, opts.light_styles),
+                        |style_idx| light_style_rgb(&self.light_styles, &self.surfaces, style_idx, opts.light_styles, time_sec),
                     );
                     unsafe {
                         glBindTexture(GL_TEXTURE_2D, tex_id);
@@ -6855,7 +6962,8 @@ impl LoadedMap {
                 let distance = to_camera.iter().map(|v| v * v).sum::<f32>().sqrt();
                 if distance <= 1.0 || !distance.is_finite() { continue; }
 
-                let mut visible = style_on;
+                let break_fade = flare_fade_factor(flare.fade_start_time, flare.fade_end_time, time_sec);
+                let mut visible = style_on && break_fade > 0.001;
                 let mut normal_scale = 1.0f32;
                 if visible && !flare.emit_point {
                     let dot = (to_camera[0] * normal[0] + to_camera[1] * normal[1] + to_camera[2] * normal[2]) / distance;
@@ -6919,9 +7027,9 @@ impl LoadedMap {
 
                 for i in 0..3 { center[i] += to_camera[i] / distance; }
                 glBindTexture(GL_TEXTURE_2D, flare.texture_id);
-                let r = (flare.color[0] * normal_scale).clamp(0.0, 1.0) * next_alpha;
-                let g = (flare.color[1] * normal_scale).clamp(0.0, 1.0) * next_alpha;
-                let b = (flare.color[2] * normal_scale).clamp(0.0, 1.0) * next_alpha;
+                let r = (flare.color[0] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
+                let g = (flare.color[1] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
+                let b = (flare.color[2] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
                 glColor4f(r, g, b, 1.0);
                 // EmitSpriteQuadVertices (0x2002f950): negative Scale scales linearly with distance.
                 let half_size = if flare.scale < 0.0 {
@@ -9551,10 +9659,25 @@ mod tests {
         let entities = parse_entities(&entities_text);
         let light_styles = parse_light_styles(&entities);
         let breakables = parse_breakables(&entities, &metadata.submodels);
+        let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
+        let corlamp_styles: Vec<i32> = lit.geometry.surfaces.iter().filter_map(|surf| {
+            let ti = surf.texture_info as usize;
+            let name = String::from_utf8_lossy(&lit.geometry.texture_info[ti].name);
+            if !name.eq_ignore_ascii_case("corlamp") { return None; }
+            let flare_idx = usize::try_from(i32::from_le_bytes(surf.disk_record[128..132].try_into().unwrap())).ok()?;
+            if flare_idx == 0 { return None; }
+            let fs = lit.geometry.surfaces.get(flare_idx)?;
+            let style = i32::from_le_bytes(fs.disk_record[132..136].try_into().unwrap());
+            (style >= 128).then_some(style)
+        }).collect();
+        assert!(!corlamp_styles.is_empty(), "enter.SLV CorLamp surfaces should reference breakable flare lightstyles >= 128");
+        assert!((flare_fade_factor(0.0, 0.0, 10.0) - 1.0).abs() < 1e-6);
+        assert!((flare_fade_factor(10.0, 30.0, 10.125) - 0.5).abs() < 1e-6);
+        assert!((flare_fade_factor(10.0, 30.0, 15.0) - 0.0).abs() < 1e-6);
+        assert!((flare_fade_factor(10.0, 30.0, 29.5) - 0.5).abs() < 1e-6);
+        assert!((flare_fade_factor(10.0, 30.0, 30.0) - 1.0).abs() < 1e-6);
         assert!(!light_styles.is_empty(), "enter.SLV should have toggled light_styles");
         assert!(!breakables.is_empty(), "enter.SLV should have func_breakable entities");
-
-        let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
         let base_maps = lit.static_lightmaps.as_ref().expect("enter.SLV static lightmaps");
         let atlases = lit.style_atlases.as_ref().expect("enter.SLV SLStyles");
         assert!(!atlases.placements.is_empty());
