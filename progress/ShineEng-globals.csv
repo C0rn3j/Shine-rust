@@ -1,0 +1,601 @@
+address,rva,name,type,size,xref_count,comment
+10009d9c,9d9c,switchD_10008ef0::switchdataD_10009d9c,/pointer,4,1,
+1000d9b8,d9b8,switchD_1000d8bf::switchdataD_1000d9b8,/pointer,4,1,
+1000daa8,daa8,switchD_1000d9ef::switchdataD_1000daa8,/pointer,4,1,
+1000ee74,ee74,switchD_1000ec92::switchdataD_1000ee74,/pointer,4,1,
+1000fff8,fff8,switchD_1000ff16::switchdataD_1000fff8,/pointer,4,1,
+10010b38,10b38,switchD_10010a56::switchdataD_10010b38,/pointer,4,1,
+10010c94,10c94,switchD_10010ba1::switchdataD_10010c94,/pointer,4,1,
+10010da4,10da4,switchD_10010ce6::switchdataD_10010da4,/pointer,4,1,
+10010f7c,10f7c,switchD_10010e0c::switchdataD_10010f7c,/pointer,4,1,
+100110cc,110cc,switchD_1001100d::switchdataD_100110cc,/pointer,4,1,
+10017000,17000,switchD_10016dc4::switchdataD_10017000,/pointer,4,1,
+1001af78,1af78,switchD_1001ae6e::switchdataD_1001af78,/pointer,4,1,
+1001cd40,1cd40,switchD_1001c9b5::switchdataD_1001cd40,/pointer,4,1,
+1001f898,1f898,switchD_1001eed7::switchdataD_1001f898,/pointer,4,1,
+10022118,22118,switchD_10021e1d::switchdataD_10022118,/pointer,4,1,
+10022fd4,22fd4,switchD_10022a1d::switchdataD_10022fd4,/pointer,4,1,
+10028934,28934,switchD_10028818::switchdataD_10028934,/pointer,4,1,
+10028ab8,28ab8,switchD_10028a32::switchdataD_10028ab8,/pointer,4,1,
+1002906c,2906c,switchD_10028ce2::switchdataD_1002906c,/pointer,4,1,
+10029c98,29c98,switchD_10029a68::switchdataD_10029c98,/pointer,4,1,
+10029ca8,29ca8,switchD_10029b6b::switchdataD_10029ca8,/pointer,4,1,
+1002cafc,2cafc,switchD_1002c9c4::switchdataD_1002cafc,/pointer,4,1,
+1002e1a8,2e1a8,switchD_1002e0bd::switchdataD_1002e1a8,/pointer,4,1,
+1002edc8,2edc8,switchD_1002eb0b::switchdataD_1002edc8,/pointer,4,1,
+1002edf0,2edf0,switchD_1002ecd4::switchdataD_1002edf0,/pointer,4,1,
+1002ef44,2ef44,switchD_1002ee76::switchdataD_1002ef44,/pointer,4,1,
+1002ff08,2ff08,switchD_1002fbff::switchdataD_1002ff08,/pointer,4,1,
+100307c8,307c8,switchD_100304be::switchdataD_100307c8,/pointer,4,1,
+1003140c,3140c,switchD_100312ff::switchdataD_1003140c,/pointer,4,1,
+1003182c,3182c,switchD_10031753::switchdataD_1003182c,/pointer,4,1,
+1003470c,3470c,switchD_10033e06::switchdataD_1003470c,/pointer,4,1,
+10035c28,35c28,switchD_10035be3::switchdataD_10035c28,/pointer,4,1,
+100414c4,414c4,switchD_10041389::switchdataD_100414c4,/pointer,4,1,
+100414d8,414d8,switchD_10041389::switchdataD_100414d8,/byte,1,0,
+100414ec,414ec,switchD_100413bd::switchdataD_100414ec,/pointer,4,1,
+100414fc,414fc,switchD_100413f1::switchdataD_100414fc,/pointer,4,1,
+10041520,41520,switchD_1004143f::switchdataD_10041520,/pointer,4,1,
+100416ec,416ec,switchD_100415a9::switchdataD_100416ec,/pointer,4,1,
+10041700,41700,switchD_100415a9::switchdataD_10041700,/byte,1,0,
+10041714,41714,switchD_100415dd::switchdataD_10041714,/pointer,4,1,
+10041724,41724,switchD_10041611::switchdataD_10041724,/pointer,4,1,
+10041748,41748,switchD_1004165f::switchdataD_10041748,/pointer,4,1,
+1004e5a8,4e5a8,switchD_1004e3d9::switchdataD_1004e5a8,/pointer,4,1,
+1004e7b4,4e7b4,switchD_1004e723::switchdataD_1004e7b4,/pointer,4,1,
+1004f848,4f848,switchD_1004f59a::switchdataD_1004f848,/pointer,4,1,
+1004fee8,4fee8,switchD_1004fb78::switchdataD_1004fee8,/pointer,4,1,
+10050a0c,50a0c,switchD_10050256::switchdataD_10050a0c,/pointer,4,1,
+10050f78,50f78,switchD_10050d9c::switchdataD_10050f78,/pointer,4,1,
+100568f8,568f8,switchD_10056343::switchdataD_100568f8,/pointer,4,1,
+1005690c,5690c,switchD_10056443::switchdataD_1005690c,/pointer,4,1,
+1005b5d8,5b5d8,switchD_1005b511::switchdataD_1005b5d8,/pointer,4,0,
+1005b5f8,5b5f8,switchD_1005b511::switchdataD_1005b5f8,/byte,1,0,
+1005d0fc,5d0fc,switchD_1005ce29::switchdataD_1005d0fc,/pointer,4,1,
+1005d11c,5d11c,switchD_1005ceec::switchdataD_1005d11c,/pointer,4,1,
+1005d574,5d574,switchD_1005d180::switchdataD_1005d574,/pointer,4,1,
+1005d8ac,5d8ac,switchD_1005d64c::switchdataD_1005d8ac,/pointer,4,1,
+1005d8fc,5d8fc,switchD_1005d64c::switchdataD_1005d8fc,/byte,1,0,
+1005da30,5da30,switchD_1005d973::switchdataD_1005da30,/pointer,4,1,
+10061bf0,61bf0,switchD_10061b26::switchdataD_10061bf0,/pointer,4,1,
+10063b4c,63b4c,switchD_10063a54::switchdataD_10063b4c,/pointer,4,1,
+100647b8,647b8,switchD_10064771::switchdataD_100647b8,/undefined *,4,1,
+100647e0,647e0,switchD_10064771::switchdataD_100647e0,/byte,1,1,
+10065784,65784,switchD_100656f2::switchdataD_10065784,/pointer,4,1,
+10068540,68540,switchD_1006820e::switchdataD_10068540,/pointer,4,1,
+10068554,68554,switchD_100683a4::switchdataD_10068554,/pointer,4,1,
+1006d514,6d514,switchD_1006d4c3::switchdataD_1006d514,/pointer,4,1,
+1006d544,6d544,switchD_1006d4c3::switchdataD_1006d544,/byte,1,1,
+1006dcc8,6dcc8,switchD_1006dab2::switchdataD_1006dcc8,/pointer,4,1,
+1006eaac,6eaac,switchD_1006e9a6::switchdataD_1006eaac,/pointer,4,1,
+1006ec8c,6ec8c,switchD_1006ebb6::switchdataD_1006ec8c,/pointer,4,1,
+1006ecd4,6ecd4,switchD_1006ecbf::switchdataD_1006ecd4,/pointer,4,1,
+1006ef30,6ef30,switchD_1006ee96::switchdataD_1006ef30,/pointer,4,1,
+1006f024,6f024,switchD_1006ef66::switchdataD_1006f024,/pointer,4,1,
+1006f074,6f074,switchD_1006f05f::switchdataD_1006f074,/pointer,4,1,
+1006f2bc,6f2bc,switchD_1006f1b6::switchdataD_1006f2bc,/pointer,4,1,
+1006f4a8,6f4a8,switchD_1006f3c6::switchdataD_1006f4a8,/pointer,4,1,
+1006f4f4,6f4f4,switchD_1006f4df::switchdataD_1006f4f4,/pointer,4,1,
+1006f610,6f610,switchD_1006f576::switchdataD_1006f610,/pointer,4,1,
+1006f704,6f704,switchD_1006f646::switchdataD_1006f704,/pointer,4,1,
+1006f754,6f754,switchD_1006f73f::switchdataD_1006f754,/pointer,4,1,
+1006ff14,6ff14,switchD_1006fea3::switchdataD_1006ff14,/pointer,4,1,
+1006ff54,6ff54,switchD_1006fea3::switchdataD_1006ff54,/byte,1,1,
+10071390,71390,switchD_1007133b::switchdataD_10071390,/pointer,4,1,
+10072a9c,72a9c,switchD_10072a33::switchdataD_10072a9c,/pointer,4,1,
+10072ad8,72ad8,switchD_10072a33::switchdataD_10072ad8,/byte,1,1,
+100742a4,742a4,switchD_1007424b::switchdataD_100742a4,/pointer,4,1,
+10079008,79008,switchD_10078737::switchdataD_10079008,/undefined *,4,1,
+1007a8d4,7a8d4,switchD_1007a7d3::switchdataD_1007a8d4,/undefined *,4,1,
+1007a8e4,7a8e4,switchD_1007a7d3::switchdataD_1007a8e4,/byte,1,1,
+1007f440,7f440,switchD_1007ec59::switchdataD_1007f440,/undefined *,4,1,
+10080d90,80d90,switchD_10080c8e::switchdataD_10080d90,/undefined *,4,1,
+10080da0,80da0,switchD_10080c8e::switchdataD_10080da0,/byte,1,1,
+10085dcc,85dcc,switchD_100854a9::switchdataD_10085dcc,/undefined *,4,1,
+100874d4,874d4,switchD_100873d3::switchdataD_100874d4,/undefined *,4,1,
+100874e4,874e4,switchD_100873d3::switchdataD_100874e4,/byte,1,1,
+1008b43c,8b43c,switchD_1008abab::switchdataD_1008b43c,/undefined *,4,1,
+1008cb04,8cb04,switchD_1008ca03::switchdataD_1008cb04,/undefined *,4,1,
+1008cb14,8cb14,switchD_1008ca03::switchdataD_1008cb14,/byte,1,1,
+100910f0,910f0,switchD_1009069d::switchdataD_100910f0,/undefined *,4,1,
+10092524,92524,switchD_10092423::switchdataD_10092524,/undefined *,4,1,
+10092534,92534,switchD_10092423::switchdataD_10092534,/byte,1,1,
+100937e8,937e8,switchD_10093673::switchdataD_100937e8,/pointer,4,1,
+10097ea4,97ea4,switchD_10097ddd::switchdataD_10097ea4,/pointer,4,1,
+1009819c,9819c,switchD_10098046::switchdataD_1009819c,/pointer,4,1,
+1009c9b0,9c9b0,switchD_1009c8f0::switchdataD_1009c9b0,/pointer,4,1,
+100a23bc,a23bc,switchD_100a2241::switchdataD_100a23bc,/pointer,4,1,
+100a506c,a506c,switchD_100a4d61::switchdataD_100a506c,/pointer,4,1,
+100a9500,a9500,switchD_100a8f7e::switchdataD_100a9500,/pointer,4,1,
+100a9514,a9514,switchD_100a8f7e::switchdataD_100a9514,/byte,1,0,
+100add08,add08,switchD_100ad4f8::switchdataD_100add08,/pointer,4,0,
+100af5b4,af5b4,switchD_100af52b::switchdataD_100af5b4,/pointer,4,1,
+100b7460,b7460,switchD_100b7286::switchdataD_100b7460,/pointer,4,1,
+100b74b0,b74b0,switchD_100b7286::switchdataD_100b74b0,/byte,1,1,
+100bbf50,bbf50,switchD_100bbea7::switchdataD_100bbf50,/pointer,4,1,
+100c0c5c,c0c5c,switchD_100c0bd3::switchdataD_100c0c5c,/pointer,4,1,
+100c1164,c1164,switchD_100c0d57::switchdataD_100c1164,/undefined *,4,1,
+100c11b8,c11b8,switchD_100c0d57::switchdataD_100c11b8,/byte,1,1,
+100c37b0,c37b0,switchD_100c36b3::switchdataD_100c37b0,/undefined *,4,1,
+100c37c0,c37c0,switchD_100c36b3::switchdataD_100c37c0,/byte,1,1,
+100c4448,c4448,switchD_100c4348::switchdataD_100c4448,/undefined *,4,1,
+100c5574,c5574,switchD_100c4eba::switchdataD_100c5574,/pointer,4,1,
+100c5598,c5598,switchD_100c51e1::switchdataD_100c5598,/pointer,4,1,
+100c55b0,c55b0,switchD_100c523d::switchdataD_100c55b0,/pointer,4,1,
+100c55cc,c55cc,switchD_100c52f5::switchdataD_100c55cc,/pointer,4,1,
+100c5f14,c5f14,switchD_100c5e7d::switchdataD_100c5f14,/undefined *,4,1,
+100c6200,c6200,switchD_100c6097::switchdataD_100c6200,/undefined *,4,1,
+100c6600,c6600,switchD_100c65a9::switchdataD_100c6600,/pointer,4,1,
+100c6a10,c6a10,switchD_100c66dc::switchdataD_100c6a10,/pointer,4,1,
+100c6a28,c6a28,switchD_100c66dc::switchdataD_100c6a28,/byte,1,1,
+100c6a44,c6a44,switchD_100c67cf::switchdataD_100c6a44,/pointer,4,1,
+100c6a5c,c6a5c,switchD_100c68b2::switchdataD_100c6a5c,/pointer,4,1,
+100c7eb0,c7eb0,switchD_100c7e59::switchdataD_100c7eb0,/pointer,4,1,
+100c82bc,c82bc,switchD_100c7f84::switchdataD_100c82bc,/pointer,4,1,
+100c82d8,c82d8,switchD_100c80a2::switchdataD_100c82d8,/pointer,4,1,
+100c82f0,c82f0,switchD_100c8196::switchdataD_100c82f0,/pointer,4,1,
+100c8588,c8588,switchD_100c853e::switchdataD_100c8588,/pointer,4,1,
+100c899c,c899c,switchD_100c8919::switchdataD_100c899c,/pointer,4,1,
+100c8e44,c8e44,switchD_100c8a71::switchdataD_100c8e44,/pointer,4,1,
+100c8e5c,c8e5c,switchD_100c8a71::switchdataD_100c8e5c,/byte,1,1,
+100c8e6c,c8e6c,switchD_100c8be1::switchdataD_100c8e6c,/pointer,4,1,
+100c8e84,c8e84,switchD_100c8ca4::switchdataD_100c8e84,/pointer,4,1,
+100c8eac,c8eac,switchD_100c8ca4::switchdataD_100c8eac,/byte,1,0,
+100caa0c,caa0c,switchD_100ca8a5::switchdataD_100caa0c,/pointer,4,1,
+100caa14,caa14,switchD_100ca8a5::switchdataD_100caa14,/byte,1,0,
+100cb1d8,cb1d8,switchD_100cb059::switchdataD_100cb1d8,/pointer,4,1,
+100cc998,cc998,switchD_100cb616::switchdataD_100cc998,/pointer,4,1,
+100d1ad4,d1ad4,switchD_100ce69d::switchdataD_100d1ad4,/pointer,4,1,
+100d1af0,d1af0,switchD_100ce862::switchdataD_100d1af0,/pointer,4,1,
+100d1b0c,d1b0c,switchD_100d1990::switchdataD_100d1b0c,/pointer,4,1,
+100d673c,d673c,switchD_100d417f::switchdataD_100d673c,/pointer,4,1,
+100d6750,d6750,switchD_100d52a7::switchdataD_100d6750,/pointer,4,1,
+100da400,da400,switchD_100d7e3f::switchdataD_100da400,/pointer,4,1,
+100da424,da424,switchD_100d8663::switchdataD_100da424,/pointer,4,1,
+100da440,da440,switchD_100d90b3::switchdataD_100da440,/pointer,4,1,
+100da460,da460,switchD_100d91cd::switchdataD_100da460,/pointer,4,1,
+100da480,da480,switchD_100d9a04::switchdataD_100da480,/pointer,4,1,
+100dcf60,dcf60,switchD_100dcaf7::switchdataD_100dcf60,/pointer,4,1,
+100e127c,e127c,switchD_100e1233::switchdataD_100e127c,/pointer,4,1,
+100eacd8,eacd8,switchD_100ea8bb::switchdataD_100eacd8,/pointer,4,1,
+100eb1d0,eb1d0,switchD_100eb0e3::switchdataD_100eb1d0,/pointer,4,1,
+100edc64,edc64,switchD_100ed9d8::switchdataD_100edc64,/pointer,4,1,
+100edc84,edc84,switchD_100ed9d8::switchdataD_100edc84,/byte,1,0,
+100ee1e4,ee1e4,switchD_100ee00a::switchdataD_100ee1e4,/pointer,4,1,
+100efea0,efea0,switchD_100efc6c::switchdataD_100efea0,/pointer,4,1,
+100f0330,f0330,switchD_100f0285::switchdataD_100f0330,/pointer,4,1,
+100f0a84,f0a84,switchD_100f0889::switchdataD_100f0a84,/pointer,4,1,
+100f0ab4,f0ab4,switchD_100f0926::switchdataD_100f0ab4,/pointer,4,1,
+100f0db8,f0db8,switchD_100f0b71::switchdataD_100f0db8,/pointer,4,1,
+100f0de8,f0de8,switchD_100f0c1c::switchdataD_100f0de8,/pointer,4,0,
+100f0e18,f0e18,switchD_100f0cc7::switchdataD_100f0e18,/pointer,4,0,
+100f1124,f1124,switchD_100f0f3f::switchdataD_100f1124,/pointer,4,1,
+100f1154,f1154,switchD_100f0ff7::switchdataD_100f1154,/pointer,4,1,
+100f1698,f1698,switchD_100f138a::switchdataD_100f1698,/pointer,4,1,
+100f16d8,f16d8,switchD_100f149d::switchdataD_100f16d8,/pointer,4,1,
+100f1b08,f1b08,switchD_100f17a5::switchdataD_100f1b08,/pointer,4,1,
+100f1b48,f1b48,switchD_100f18ad::switchdataD_100f1b48,/pointer,4,0,
+100f1b88,f1b88,switchD_100f19b5::switchdataD_100f1b88,/pointer,4,0,
+100f1fa4,f1fa4,switchD_100f1cc3::switchdataD_100f1fa4,/pointer,4,1,
+100f1fe4,f1fe4,switchD_100f1dd4::switchdataD_100f1fe4,/pointer,4,1,
+100f26cc,f26cc,switchD_100f225a::switchdataD_100f26cc,/pointer,4,1,
+100f272c,f272c,switchD_100f23d7::switchdataD_100f272c,/pointer,4,1,
+100f2b8c,f2b8c,switchD_100f2815::switchdataD_100f2b8c,/pointer,4,1,
+100f2bec,f2bec,switchD_100f2987::switchdataD_100f2bec,/pointer,4,0,
+100f2dc0,f2dc0,switchD_100f2c5d::switchdataD_100f2dc0,/pointer,4,1,
+100f3350,f3350,switchD_100f2f13::switchdataD_100f3350,/pointer,4,1,
+100f33b0,f33b0,switchD_100f308e::switchdataD_100f33b0,/pointer,4,1,
+100f3894,f3894,switchD_100f364f::switchdataD_100f3894,/pointer,4,1,
+100f3d28,f3d28,switchD_100f3932::switchdataD_100f3d28,/pointer,4,1,
+100f4284,f4284,switchD_100f3e35::switchdataD_100f4284,/pointer,4,1,
+100f4304,f4304,switchD_100f4014::switchdataD_100f4304,/pointer,4,0,
+100f4574,f4574,switchD_100f439d::switchdataD_100f4574,/pointer,4,1,
+100f4918,f4918,switchD_100f46f5::switchdataD_100f4918,/pointer,4,1,
+100f5318,f5318,switchD_100f5203::switchdataD_100f5318,/pointer,4,1,
+100f5328,f5328,switchD_100f526e::switchdataD_100f5328,/pointer,4,1,
+100f5548,f5548,switchD_100f53be::switchdataD_100f5548,/pointer,4,1,
+100f5558,f5558,switchD_100f5428::switchdataD_100f5558,/pointer,4,0,
+100f5568,f5568,switchD_100f5493::switchdataD_100f5568,/pointer,4,0,
+100f5764,f5764,switchD_100f566f::switchdataD_100f5764,/pointer,4,1,
+100f5774,f5774,switchD_100f56e6::switchdataD_100f5774,/pointer,4,1,
+100f5adc,f5adc,switchD_100f5962::switchdataD_100f5adc,/pointer,4,1,
+100f5afc,f5afc,switchD_100f59e5::switchdataD_100f5afc,/pointer,4,1,
+100f5d8c,f5d8c,switchD_100f5b9d::switchdataD_100f5d8c,/pointer,4,1,
+100f5dac,f5dac,switchD_100f5c27::switchdataD_100f5dac,/pointer,4,0,
+100f5dcc,f5dcc,switchD_100f5cb5::switchdataD_100f5dcc,/pointer,4,0,
+100f6040,f6040,switchD_100f5edf::switchdataD_100f6040,/pointer,4,1,
+100f6060,f6060,switchD_100f5f7a::switchdataD_100f6060,/pointer,4,1,
+100f6c14,f6c14,switchD_100f6ae7::switchdataD_100f6c14,/pointer,4,1,
+100f716c,f716c,switchD_100f7099::switchdataD_100f716c,/pointer,4,1,
+100f9cd4,f9cd4,switchD_100f8420::switchdataD_100f9cd4,/pointer,4,1,
+100f9d78,f9d78,switchD_100f846a::switchdataD_100f9d78,/pointer,4,1,
+100f9d94,f9d94,switchD_100f84e6::switchdataD_100f9d94,/pointer,4,1,
+100f9da8,f9da8,switchD_100f8558::switchdataD_100f9da8,/pointer,4,1,
+100f9dc0,f9dc0,switchD_100f8610::switchdataD_100f9dc0,/pointer,4,1,
+100f9dd0,f9dd0,switchD_100f86c1::switchdataD_100f9dd0,/pointer,4,1,
+100f9de0,f9de0,switchD_100f870b::switchdataD_100f9de0,/pointer,4,1,
+100f9df0,f9df0,switchD_100f879b::switchdataD_100f9df0,/pointer,4,1,
+100f9ec8,f9ec8,switchD_100f8e51::switchdataD_100f9ec8,/pointer,4,1,
+100f9ee0,f9ee0,switchD_100f8f9b::switchdataD_100f9ee0,/pointer,4,1,
+100f9f04,f9f04,switchD_100f9179::switchdataD_100f9f04,/pointer,4,1,
+100f9f20,f9f20,switchD_100f9305::switchdataD_100f9f20,/pointer,4,1,
+100f9f38,f9f38,switchD_100f944f::switchdataD_100f9f38,/pointer,4,1,
+100f9f58,f9f58,switchD_100f95f5::switchdataD_100f9f58,/pointer,4,1,
+100f9f70,f9f70,switchD_100f975d::switchdataD_100f9f70,/pointer,4,1,
+100f9f84,f9f84,switchD_100f9879::switchdataD_100f9f84,/pointer,4,1,
+100f9f94,f9f94,switchD_100f99df::switchdataD_100f9f94,/pointer,4,1,
+100f9fd4,f9fd4,switchD_100f99df::switchdataD_100f9fd4,/byte,1,1,
+100fa4c8,fa4c8,switchD_100fa0c0::switchdataD_100fa4c8,/pointer,4,0,
+100fa500,fa500,switchD_100fa0c0::switchdataD_100fa500,/byte,1,0,
+10102810,102810,switchD_101025b2::switchdataD_10102810,/pointer,4,1,
+10109520,109520,switchD_101094d9::switchdataD_10109520,/pointer,4,1,
+101098a8,1098a8,switchD_1010981b::switchdataD_101098a8,/pointer,4,1,
+101098b4,1098b4,switchD_1010981b::switchdataD_101098b4,/byte,1,0,
+10109bf4,109bf4,switchD_1010993b::switchdataD_10109bf4,/pointer,4,1,
+10109f64,109f64,switchD_10109c60::switchdataD_10109f64,/pointer,4,1,
+10109f70,109f70,switchD_10109c60::switchdataD_10109f70,/byte,1,1,
+10109f7c,109f7c,switchD_10109d36::switchdataD_10109f7c,/pointer,4,1,
+1010abe4,10abe4,switchD_1010a5c3::switchdataD_1010abe4,/pointer,4,1,
+1010b894,10b894,switchD_1010b84b::switchdataD_1010b894,/pointer,4,1,
+1010bb60,10bb60,switchD_1010b8f9::switchdataD_1010bb60,/pointer,4,1,
+1010bb6c,10bb6c,switchD_1010b8f9::switchdataD_1010bb6c,/byte,1,1,
+1010bca8,10bca8,switchD_1010bc2d::switchdataD_1010bca8,/pointer,4,1,
+1010bcb0,10bcb0,switchD_1010bc2d::switchdataD_1010bcb0,/byte,1,0,
+101109bc,1109bc,switchD_101105ad::switchdataD_101109bc,/pointer,4,1,
+101109ec,1109ec,switchD_101105ad::switchdataD_101109ec,/byte,1,1,
+10113e30,113e30,switchD_10113d8a::switchdataD_10113e30,/pointer,4,1,
+10114f88,114f88,switchD_10114ea6::switchdataD_10114f88,/pointer,4,1,
+10115d18,115d18,switchD_10115c36::switchdataD_10115d18,/pointer,4,1,
+10115e74,115e74,switchD_10115d81::switchdataD_10115e74,/pointer,4,1,
+10115f84,115f84,switchD_10115ec6::switchdataD_10115f84,/pointer,4,1,
+10116290,116290,switchD_101161d0::switchdataD_10116290,/pointer,4,1,
+10116b30,116b30,switchD_1011647a::switchdataD_10116b30,/pointer,4,1,
+1011ad70,11ad70,switchD_1011acfa::switchdataD_1011ad70,/pointer,4,1,
+101268a8,1268a8,switchD_1012679d::switchdataD_101268a8,/pointer,4,1,
+10127084,127084,switchD_10126a43::switchdataD_10127084,/pointer,4,1,
+101270cc,1270cc,switchD_10126a43::switchdataD_101270cc,/byte,1,1,
+10127734,127734,switchD_101271d5::switchdataD_10127734,/pointer,4,1,
+1012777c,12777c,switchD_101271d5::switchdataD_1012777c,/byte,1,1,
+1012c920,12c920,switchD_1012c89e::switchdataD_1012c920,/pointer,4,1,
+1012d208,12d208,switchD_1012d137::switchdataD_1012d208,/undefined *,4,1,
+1012d21c,12d21c,switchD_1012d137::switchdataD_1012d21c,/byte,1,1,
+1012d24c,12d24c,switchD_1012d16b::switchdataD_1012d24c,/undefined *,4,1,
+101315d0,1315d0,switchD_101311be::switchdataD_101315d0,/pointer,4,1,
+10131d38,131d38,switchD_101316c8::switchdataD_10131d38,/pointer,4,1,
+10131dc8,131dc8,switchD_101316c8::switchdataD_10131dc8,/byte,1,0,
+10132354,132354,switchD_10132329::switchdataD_10132354,/pointer,4,1,
+10132a78,132a78,switchD_10132784::switchdataD_10132a78,/pointer,4,1,
+10133990,133990,switchD_1013389e::switchdataD_10133990,/pointer,4,1,
+101339a8,1339a8,switchD_1013389e::switchdataD_101339a8,/byte,1,1,
+1013833c,13833c,switchD_10137578::switchdataD_1013833c,/pointer,4,1,
+10138350,138350,switchD_101376ac::switchdataD_10138350,/pointer,4,1,
+10138364,138364,switchD_101376ac::switchdataD_10138364,/byte,1,1,
+101383c8,1383c8,switchD_101377df::switchdataD_101383c8,/pointer,4,1,
+101383e0,1383e0,switchD_101377df::switchdataD_101383e0,/byte,1,1,
+10138420,138420,switchD_10137869::switchdataD_10138420,/pointer,4,1,
+1013844c,13844c,switchD_10137869::switchdataD_1013844c,/byte,1,1,
+101384ac,1384ac,switchD_10137961::switchdataD_101384ac,/pointer,4,1,
+10138508,138508,switchD_10137961::switchdataD_10138508,/byte,1,1,
+101385b0,1385b0,switchD_10137b20::switchdataD_101385b0,/pointer,4,1,
+10138608,138608,switchD_10137b20::switchdataD_10138608,/byte,1,1,
+101386b0,1386b0,switchD_10137ccd::switchdataD_101386b0,/pointer,4,1,
+1013881c,13881c,switchD_10137ccd::switchdataD_1013881c,/byte,1,1,
+1013b594,13b594,switchD_1013b37f::switchdataD_1013b594,/pointer,4,1,
+10141e4c,141e4c,switchD_10141cfd::switchdataD_10141e4c,/pointer,4,1,
+101423c4,1423c4,switchD_101422e3::switchdataD_101423c4,/pointer,4,1,
+10146e4c,146e4c,switchD_10146c2f::switchdataD_10146e4c,/pointer,4,1,
+101484c0,1484c0,switchD_101483b5::switchdataD_101484c0,/pointer,4,1,
+101484d8,1484d8,switchD_101483b5::switchdataD_101484d8,/byte,1,1,
+10148560,148560,switchD_101483ff::switchdataD_10148560,/pointer,4,1,
+1014858c,14858c,switchD_101483ff::switchdataD_1014858c,/byte,1,1,
+10148a60,148a60,switchD_10148678::switchdataD_10148a60,/pointer,4,1,
+10149790,149790,switchD_101495ca::switchdataD_10149790,/pointer,4,1,
+1015bcc8,15bcc8,g_winsockLanDriverVtable,/undefined *,4,1,
+1015bd94,15bd94,g_memory_pool_vtable,/undefined *,4,1,
+1015c108,15c108,rclsid_1015c108,/guiddef.h/IID *,4,2,rclsid parameter of CoCreateInstance\n
+1015c128,15c128,riid_1015c128,/guiddef.h/IID *,4,3,riid parameter of CoCreateInstance\n
+1015cd50,15cd50,type_info::vftable,/pointer,4,3,
+1015ce20,15ce20,pThrowInfo_1015ce20,/ehdata.h/ThrowInfo *,4,206,pThrowInfo parameter of _CxxThrowException\n
+10169698,169698,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
+101696a8,1696a8,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,206,.PAD RTTI Type Descriptor
+101696b8,1696b8,_Format_101696b8,/char *,4,203,_Format parameter of fscanf\n\n_Format parameter of fprintf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
+10169e08,169e08,_Str2_10169e08,/char *,4,8,_Str2 parameter of _stricmp\n
+1016a5d8,16a5d8,_Format_1016a5d8,/char *,4,47,_Format parameter of fscanf\n\n_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+1016c300,16c300,_Str2_1016c300,/char *,4,1,_Str2 parameter of _stricmp\n
+1016c310,16c310,_Str2_1016c310,/char *,4,1,_Str2 parameter of _stricmp\n
+1016c56c,16c56c,_Mode_1016c56c,/char *,4,31,_Mode parameter of fopen\n
+1016e9e0,16e9e0,_Str2_1016e9e0,/char *,4,2,_Str2 parameter of _stricmp\n
+1016e9e8,16e9e8,_Str2_1016e9e8,/char *,4,2,_Str2 parameter of _stricmp\n
+1016ec94,16ec94,_Mode_1016ec94,/char *,4,5,_Mode parameter of fopen\n
+10170584,170584,_Format_10170584,/char *,4,44,_Format parameter of fscanf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
+101707a8,1707a8,_Format_101707a8,/char *,4,14,_Format parameter of sscanf\n\n_Format parameter of sprintf\n
+101707c0,1707c0,_Str2_101707c0,/char *,4,13,_Str1 parameter of _strnicmp\n\n_Str1 parameter of _stricmp\n
+10170894,170894,_Format_10170894,/char *,4,5,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+101708e0,1708e0,_Format_101708e0,/char *,4,6,_Format parameter of sprintf\n
+1017093c,17093c,_Format_1017093c,/char *,4,1,_Format parameter of sprintf\n
+10170ee8,170ee8,_Delim_10170ee8,/char *,4,1,_Delim parameter of strtok\n
+10170fb0,170fb0,_Mode_10170fb0,/char *,4,13,_Mode parameter of fopen\n
+101710a4,1710a4,_Str2_101710a4,/char *,4,5,_Str2 parameter of _strnicmp\n\n_Str2 parameter of _stricmp\n
+101710a8,1710a8,_Str2_101710a8,/char *,4,3,_Str2 parameter of _strnicmp\n
+101712d0,1712d0,_Format_101712d0,/char *,4,2,_Format parameter of sprintf\n
+10172140,172140,_Str2_10172140,/char *,4,2,_Str2 parameter of _stricmp\n
+10172524,172524,_Mode_10172524,/char *,4,11,_Mode parameter of fopen\n
+101728d4,1728d4,_Format_101728d4,/char *,4,5,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+10172fdc,172fdc,_Str2_10172fdc,/char *,4,2,_Str2 parameter of _strnicmp\n
+10172fe0,172fe0,_Str2_10172fe0,/char *,4,7,_Str2 parameter of _strnicmp\n\n_Str2 parameter of _stricmp\n
+101730c8,1730c8,_Str2_101730c8,/char *,4,1,_Str2 parameter of strncmp\n
+10173118,173118,_Str2_10173118,/char *,4,1,_Str2 parameter of strncmp\n
+10174258,174258,_Str2_10174258,/char *,4,1,_Str2 parameter of _stricmp\n
+10174ba4,174ba4,_Mode_10174ba4,/char *,4,4,_Mode parameter of fopen\n
+10174bf0,174bf0,_Format_10174bf0,/char *,4,2,_Format parameter of sprintf\n
+10174c2c,174c2c,_Str2_10174c2c,/char *,4,1,_Str2 parameter of _stricmp\n
+10174f20,174f20,_Format_10174f20,/char *,4,1,_Format parameter of fprintf\n
+10175320,175320,_Format_10175320,/char *,4,2,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+10175344,175344,_Format_10175344,/char *,4,1,_Format parameter of fprintf\n
+1017534c,17534c,_Format_1017534c,/char *,4,80,_Format parameter of fprintf\n
+1017564c,17564c,_Format_1017564c,/char *,4,1,_Format parameter of fprintf\n
+10175678,175678,_Format_10175678,/char *,4,13,_Format parameter of fscanf\n\n_Format parameter of fprintf\n
+1017567c,17567c,_Format_1017567c,/char *,4,11,_Format parameter of fprintf\n
+101756a0,1756a0,_Format_101756a0,/char *,4,55,_Format parameter of fscanf\n\n_Format parameter of fprintf\n
+101767f0,1767f0,_Format_101767f0,/char *,4,11,_Format parameter of fprintf\n
+101767f4,1767f4,_Format_101767f4,/char *,4,9,_Format parameter of fprintf\n
+10177884,177884,_Format_10177884,/char *,4,2,_Format parameter of sscanf\n\n_Format parameter of sprintf\n
+10179540,179540,_Str2_10179540,/char *,4,10,_Str2 parameter of _stricmp\n
+1017b25c,17b25c,_Str2_1017b25c,/char *,4,2,_Str2 parameter of _strnicmp\n
+1017b7ec,17b7ec,_Str2_1017b7ec,/char *,4,2,_Str2 parameter of _strnicmp\n
+1017b8a8,17b8a8,_SubStr_1017b8a8,/char *,4,1,_SubStr parameter of strstr\n
+1017bb5c,17bb5c,_Str2_1017bb5c,/char *,4,1,_Str2 parameter of _stricmp\n
+1017ec90,17ec90,_Format_1017ec90,/char *,4,1,_Format parameter of fprintf\n
+1017f018,17f018,_Format_1017f018,/char *,4,1,_Format parameter of fprintf\n
+1017f084,17f084,_Format_1017f084,/char *,4,2,_Format parameter of fprintf\n
+1017f0e4,17f0e4,_Format_1017f0e4,/char *,4,2,_Format parameter of fprintf\n
+1017f190,17f190,_Format_1017f190,/char *,4,1,_Format parameter of fprintf\n
+10180014,180014,_Format_10180014,/char *,4,5,_Format parameter of sprintf\n
+10180240,180240,_Format_10180240,/char *,4,1,_Format parameter of fprintf\n
+10180598,180598,_Format_10180598,/char *,4,1,_Format parameter of fprintf\n
+101806f8,1806f8,_Format_101806f8,/char *,4,2,_Format parameter of fprintf\n
+101806fc,1806fc,_Format_101806fc,/char *,4,1,_Format parameter of fprintf\n
+10180778,180778,_Format_10180778,/char *,4,1,_Format parameter of fprintf\n
+101807a0,1807a0,_Format_101807a0,/char *,4,8,_Format parameter of fprintf\n
+101807a4,1807a4,_Format_101807a4,/char *,4,2,_Format parameter of fprintf\n
+101807b0,1807b0,_Format_101807b0,/char *,4,1,_Format parameter of fprintf\n
+101807d0,1807d0,_Format_101807d0,/char *,4,1,_Format parameter of fprintf\n
+101807ec,1807ec,_Format_101807ec,/char *,4,1,_Format parameter of fprintf\n
+10180824,180824,_Format_10180824,/char *,4,1,_Format parameter of fprintf\n
+10180850,180850,_Format_10180850,/char *,4,1,_Format parameter of fprintf\n
+10180880,180880,_Format_10180880,/char *,4,1,_Format parameter of fprintf\n
+10180894,180894,_Format_10180894,/char *,4,1,_Format parameter of fprintf\n
+10180914,180914,_Format_10180914,/char *,4,1,_Format parameter of fprintf\n
+10180af8,180af8,_Format_10180af8,/char *,4,1,_Format parameter of fprintf\n
+10180b10,180b10,_Format_10180b10,/char *,4,1,_Format parameter of fprintf\n
+10180b28,180b28,_Format_10180b28,/char *,4,1,_Format parameter of fprintf\n
+10180b4c,180b4c,_Format_10180b4c,/char *,4,1,_Format parameter of fprintf\n
+10180b70,180b70,_Format_10180b70,/char *,4,1,_Format parameter of fprintf\n
+10180db8,180db8,_Format_10180db8,/char *,4,1,_Format parameter of sprintf\n
+10181030,181030,_Format_10181030,/char *,4,2,_Format parameter of fprintf\n
+10181034,181034,_Format_10181034,/char *,4,1,_Format parameter of fprintf\n
+1018103c,18103c,_Format_1018103c,/char *,4,4,_Format parameter of fprintf\n
+101821fc,1821fc,_SubStr_101821fc,/char *,4,3,_SubStr parameter of strstr\n
+10183d40,183d40,_Format_10183d40,/char *,4,1,_Format parameter of fprintf\n
+10183dd0,183dd0,_Format_10183dd0,/char *,4,1,_Format parameter of fprintf\n
+10183eac,183eac,_Format_10183eac,/char *,4,18,_Format parameter of fprintf\n
+10185cf4,185cf4,_Format_10185cf4,/char *,4,2,_Format parameter of fprintf\n
+10185d24,185d24,_Format_10185d24,/char *,4,3,_Format parameter of fprintf\n
+10185d2c,185d2c,_Format_10185d2c,/char *,4,3,_Format parameter of fprintf\n
+10185d30,185d30,_Format_10185d30,/char *,4,4,_Format parameter of fprintf\n
+10185db4,185db4,_Format_10185db4,/char *,4,1,_Format parameter of fprintf\n
+10187788,187788,_Format_10187788,/char *,4,1,_Format parameter of fprintf\n
+10187790,187790,_Format_10187790,/char *,4,2,_Format parameter of fprintf\n
+101877fc,1877fc,_Format_101877fc,/char *,4,1,_Format parameter of fprintf\n
+10191edc,191edc,_Str2_10191edc,/char *,4,3,_Str2 parameter of _stricmp\n
+10191ee8,191ee8,_Str2_10191ee8,/char *,4,2,_Str2 parameter of _stricmp\n
+10191eec,191eec,_Str2_10191eec,/char *,4,3,_Str2 parameter of _stricmp\n
+10191ef0,191ef0,_Str2_10191ef0,/char *,4,2,_Str2 parameter of _stricmp\n
+10191ef8,191ef8,_Str2_10191ef8,/char *,4,2,_Str2 parameter of _stricmp\n
+10192310,192310,_Format_10192310,/char *,4,1,_Format parameter of fprintf\n
+10192314,192314,_Format_10192314,/char *,4,1,_Format parameter of fprintf\n
+10192320,192320,_Format_10192320,/char *,4,1,_Format parameter of fprintf\n
+101926e0,1926e0,_Str2_101926e0,/char *,4,1,_Str2 parameter of _stricmp\n
+101926f8,1926f8,_Str2_101926f8,/char *,4,1,_Str2 parameter of _stricmp\n
+10192c24,192c24,lpProcName_10192c24,/winnt.h/LPCSTR,4,2,lpProcName parameter of GetProcAddress\n
+10192e5c,192e5c,lParam_10192e5c,/WinDef.h/LPARAM,4,1,lParam parameter of SendMessageA\n
+10192e60,192e60,lpClassName_10192e60,/winnt.h/LPCSTR,4,2,lpClassName parameter of CreateWindowExA\n
+101971cc,1971cc,g_flMax_fps,/float,4,3,Configured maxFPS cvar float value used by AdvanceEngineFrameClock when non-zero.
+101971f8,1971f8,g_nFrag_limit,/int,4,8,Configured fraglimit cvar value for deathmatch mode (0 = no frag limit).
+10197220,197220,g_nCapture_limit,/int,4,3,Configured CTF capture limit cvar value (0 = no capture limit).
+10197244,197244,g_flTime_limit_minutes,/float,4,2,Configured match timelimit cvar value in minutes (0 = no time limit).
+10197bcc,197bcc,_Mode_10197bcc,/char *,4,2,_Mode parameter of fopen\n
+101988f4,1988f4,_Str1_101988f4,/char *,4,2,_Str1 parameter of _strnicmp\n
+101988f8,1988f8,_Str1_101988f8,/char *,4,5,_Str1 parameter of _strnicmp\n
+10199074,199074,_Str1_10199074,/char *,4,1,_Str1 parameter of strncmp\n
+101993e8,1993e8,_Str2_101993e8,/char *,4,1,_Str2 parameter of _strnicmp\n
+101993f0,1993f0,_Str2_101993f0,/char *,4,1,_Str2 parameter of _strnicmp\n
+10199460,199460,_SubStr_10199460,/char *,4,2,_SubStr parameter of strstr\n
+1019b6cc,19b6cc,_Mode_1019b6cc,/char *,4,1,_Mode parameter of fopen\n
+1019b70c,19b70c,_Mode_1019b70c,/char *,4,1,_Mode parameter of fopen\n
+1019b968,19b968,_Control_1019b968,/char *,4,6,_Str parameter of strchr\n\n_Control parameter of strspn\n
+1019bd50,19bd50,type_info::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class type_info RTTI Type Descriptor
+1019c6d8,19c6d8,g_network_state_active_client_count,/int,4,501,
+1019c6f8,19c6f8,_DstBuf_1019c6f8,/void *,4,20,_DstBuf parameter of fread\n
+1019c730,19c730,g_connectAttemptActive,/undefined4,4,7,
+1019c738,19c738,g_pendingConnectSocket,/undefined4,4,16,
+1019cff0,19cff0,g_masterListEntries,/undefined4,4,13,
+1019cff4,19cff4,g_masterListSocket,/undefined4,4,5,
+1019cff8,19cff8,g_masterListCursorCandidate,/undefined4,4,3,
+1019cffc,19cffc,g_masterListEntryCount,/undefined4,4,12,
+1019d000,19d000,g_masterListEntryCapacity,/undefined4,4,1,
+1019d018,19d018,g_pfn_htons,/undefined4,4,12,
+1019d01c,19d01c,g_pfn_WSAGetLastError,/undefined4,4,4,
+1019d020,19d020,g_pfn_gethostbyname,/undefined4,4,3,
+1019d028,19d028,g_pfn_WSAStartup,/undefined4,4,2,
+1019d02c,19d02c,g_pfn_WSACleanup,/undefined4,4,2,
+1019d030,19d030,g_pfn_closesocket,/undefined4,4,3,
+1019d034,19d034,g_pfn_bind,/undefined4,4,2,
+1019d038,19d038,g_pfn_ioctlsocket,/undefined4,4,4,
+1019d03c,19d03c,g_pfn_socket,/undefined4,4,2,
+1019d044,19d044,g_pfn_recvfrom,/undefined4,4,3,
+1019d04c,19d04c,g_pfn_sendto,/undefined4,4,2,
+1019d050,19d050,g_pfn_ntohs,/undefined4,4,3,
+1019d05c,19d05c,g_pfn_getsockname,/undefined4,4,2,
+101d081c,1d081c,g_nClient_max_object_num,/int,4,1,Upper bound on client object count checked in ClientAdjustPositionForObjectMotion.
+101d0830,1d0830,g_flClient_frame_interpolation,/float,4,1,Client frame interpolation fraction between current and next snapshots.
+101d08f0,1d08f0,g_aPrev_predicted_origin,/float[3],12,3,
+101d08fc,1d08fc,g_aPrev_predicted_velocity,/float[3],12,3,
+101d0940,1d0940,g_flClient_game_time,/float,4,80,"Client game time in seconds (CClientGame::flTime at 0x101a53d0 + 0x2b570), synced to server snapshots."
+101d0948,1d0948,g_flClient_prev_frame_time,/float,4,4,
+101d094c,1d094c,g_nClient_frame_count,/int,4,11,
+101d0958,1d0958,g_pClient_active_snap,/ghidra-mcp/CClientActiveSnapshot *,4,7,Pointer to current client active snapshot (CClientGame::pSnap at 0x101a53d0 + 0x2b588).
+101d095c,1d095c,g_pClient_next_snap,/ghidra-mcp/CClientActiveSnapshot *,4,3,Pointer to next client snapshot used for object trajectory interpolation.
+101e7db0,1e7db0,g_pClient_predicted_player,/ghidra-mcp/CCObject *,4,3,Pointer to client predicted local player CCObject (CClientGame::pPredicted_player_entity at 0x101a53d0 + 0x429e0).
+101e7dfa,1e7dfa,_Dest_101e7dfa,/char *,4,1,_Dest parameter of strncpy\n
+101ea778,1ea778,g_OGLRenderFrameInput,/ghidra-mcp/OGLRenderFrameInput,192,6,Global OGLRenderFrameInput struct populated in ClientBuildCameraView and passed to RendOGL.dll.
+101ea838,1ea838,g_pClient_weapon_predict_ps,/ghidra-mcp/CPlayerState *,4,4,Temporary player-state/object pointer set during ClientUpdateLocalPlayerWeaponModel.
+101ea840,1ea840,g_Temp_weapon_predict_ps,/ghidra-mcp/CPlayerState,1660,5,
+101eaec0,1eaec0,g_Temp_weapon_predict_entity,/ghidra-mcp/CEntity,1128,7,
+101eb328,1eb328,g_aClient_weapon_media,/ghidra-mcp/ClientWeaponMediaEntry[16],2240,9,
+101ebbf0,1ebbf0,g_active_avi_player,/ghidra-mcp/ShineAviPlayer *,4,12,
+101ebc04,1ebc04,_Str2_101ebc04,/char *,4,1,_Str2 parameter of _stricmp\n
+101ebc84,1ebc84,_Dest_101ebc84,/char *,4,5,_Dest parameter of strncpy\n
+101ec5a4,1ec5a4,_DstBuf_101ec5a4,/void *,4,5,_DstBuf parameter of fread\n
+101ec5e4,1ec5e4,g_nClient_conn_state,/int,4,20,
+101ec5e8,1ec5e8,g_pClientConnection,/ghidra-mcp/ShineNetworkSocket *,4,71,Active client network socket (ShineNetworkSocket *)
+101ec618,1ec618,g_nClient_snapshot_num,/int,4,2,
+101ec628,1ec628,g_nClient_latest_snapshot_num,/int,4,1,Latest snapshot sequence number received by CClientEngineState.
+101ec62c,1ec62c,g_nClient_cur_snapshot_num,/int,4,1,Current snapshot sequence number staged by CClientEngineState.
+1027f298,27f298,g_nClient_realtime_ms,/int,4,2,
+1027f2a0,27f2a0,g_flClient_realtime,/float,4,1,
+1028fec8,28fec8,g_Client_view_origin_spring,/ghidra-mcp/ClientDampedSpringVector3,104,1,
+1028ff30,28ff30,g_Client_view_weapon_spring,/ghidra-mcp/ClientDampedSpringVector3,104,1,
+1028ff9c,28ff9c,g_nDemo_fps_override,/int,4,8,Forced FPS integer override used during demo/AVI capture; overrides g_flMax_fps in AdvanceEngineFrameClock.
+10299ae4,299ae4,g_nHud_blink_state,/int,4,6,
+10299ae8,299ae8,g_flHud_blink_last_time,/float,4,4,
+10299b28,299b28,g_flHud_fps_value,/float,4,7,
+1029a1f8,29a1f8,g_nWeapon_hud_icons_loaded,/int,4,2,
+1029a1fc,29a1fc,g_aWeapon_hud_icons,/void *[9],36,2,
+1029cd2c,29cd2c,_Str1_1029cd2c,/char *,4,8,_Str1 parameter of _stricmp\n
+1029ebc0,29ebc0,_Dest_1029ebc0,/char *,4,3,_Dest parameter of strncpy\n
+1029f908,29f908,g_flServer_game_time,/float,4,655,Current server game time in seconds mirrored from g_flServer_sim_time each ServerRunFrame.
+1029f90c,29f90c,g_flServer_prev_game_time,/float,4,3,Previous server game time in seconds saved before updating g_flServer_game_time in ServerRunFrame.
+1029f910,29f910,g_flServer_frame_delta,/float,4,1,Current server frame delta in seconds (float) saved in ServerRunFrame.
+1029f914,29f914,g_nServer_frame_count,/int,4,3,Server simulation frame counter incremented each active frame in ServerRunFrame.
+1029f918,29f918,g_flMatch_start_time,/float,4,7,Server game time (seconds) when the current match started; compared with g_flServer_game_time for timelimit.
+1029f938,29f938,g_pfnBot_spawn_callback,/void *,4,6,
+102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
+102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
+102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,132,
+103379ec,3379ec,g_pMover_list_head,/void *,4,9,Intrusive linked-list head for active CSMovedGeomModelObject movers.
+103379f0,3379f0,g_pMover_list_tail,/void *,4,15,Intrusive linked-list tail/next pointer for active CSMovedGeomModelObject movers.
+103379f8,3379f8,g_nServer_active,/int,4,41,Non-zero when local server is active and ServerRunFrame should execute.
+10337a08,337a08,g_flServer_sim_time,/float,4,44,Accumulated server simulation time in seconds incremented by g_dEngine_frame_delta_sec.
+10337e74,337e74,g_nMax_server_entities,/int,4,21,
+10348b48,348b48,g_nMeans_of_death,/int,4,28,
+10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
+1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
+1034d418,34d418,g_nClient_predict_active,/int,4,12,
+1034d82c,34d82c,g_nEngine_frame_counter,/int,4,11,Engine main loop frame counter copied from g_RealShineApp.nFrame_counter each RunEngineMainFrame.
+1034d830,34d830,g_flEngine_raw_time_sec,/float,4,33,Engine raw elapsed time in seconds (float) copied from g_RealShineApp.dRaw_time_sec.
+1034d838,34d838,g_dClient_frame_delta_sec,/double,8,4,Client frame delta in seconds (double) copied from g_RealShineApp.dFrame_delta_sec before ClientRunFrameAndPollServer.
+1034d840,34d840,g_dEngine_frame_delta_sec,/double,8,51,Current engine frame delta in seconds copied from CRealShineApp::dFrame_delta_sec.
+1034d848,34d848,g_nEnable_rdtsc_profiling,/int,4,59,Enables per-subsystem RDTSC timing measurements and debug log output in RunEngineMainFrame.
+103b1908,3b1908,pmxl_103b1908,/mmsystem.h/LPMIXERLINEA,4,3,pmxl parameter of mixerGetLineInfoA\n
+103bb070,3bb070,pHandles_103bb070,/winnt.h/HANDLE *,4,2,pHandles parameter of MsgWaitForMultipleObjects\n
+103db718,3db718,ghWnd,/undefined4,4,22,0x3db718  2  ghWnd
+103db770,3db770,pji_103db770,/mmsystem.h/LPJOYINFOEX,4,8,pji parameter of joyGetPosEx\n
+103db838,3db838,g_dRdtsc_seconds_per_tick,/double,8,77,Calibrated seconds per CPU RDTSC tick used for frame timing and profiling.
+10460ac4,460ac4,g_pClient_effectors,/void * *,4,4,Pointer to client effector pointer array indexed by effector_idx * 4.
+10460acc,460acc,g_pClient_models,/void * * *,4,91,Pointer to client model pointer array indexed by model_index * 4.
+10460ad4,460ad4,g_nIs_dedicated_server,/int,4,17,Non-zero when running as a dedicated server; skips client frame and sets 20ms min tick in AdvanceEngineFrameClock.
+10460ae0,460ae0,g_pRealShineApp,/ghidra-mcp/CRealShineApp *,4,123,Global pointer to the heap-allocated CRealShineApp instance (72 bytes).
+1046ca50,46ca50,_DstBuf_1046ca50,/char *,4,1,_DstBuf parameter of _getcwd\n
+1046cb50,46cb50,_Str2_1046cb50,/char *,4,22,_Str2 parameter of _stricmp\n
+1046cbe8,46cbe8,g_pIRender3D,/int *,4,278,Global pointer to the loaded RendOGL.dll IRender3D interface vtable.
+104acc44,4acc44,g_afVec3_origin,/float[3],12,147,"Global zero vector {0.0f, 0.0f, 0.0f} (vec3_origin) used for origin/angle comparisons and negation."
+104d60f0,4d60f0,Rsrc_Version_1_419,/PE/VS_VERSION_INFO,92,0,Rsrc_Version_1_419 Size of resource: 0x374 bytes
+104d6468,4d6468,Rsrc_Icon_1_409,/IconResource,3240,0,Rsrc_Icon_1_409 Size of resource: 0xca8 bytes
+104d7110,4d7110,Rsrc_GroupIcon_65_409,/GroupIconResource,20,2,Rsrc_GroupIcon_65_409 Size of resource: 0x14 bytes
+ffdff000,efdff000,ExceptionList,/void *32,4,1499,
+ffdff004,efdff004,StackBase,/void *32,4,0,
+ffdff008,efdff008,StackLimit,/void *32,4,0,
+ffdff00c,efdff00c,SubSystemTib,/void *32,4,0,
+ffdff010,efdff010,FiberData,/void *32,4,0,
+ffdff014,efdff014,ArbitraryUserPointer,/void *32,4,0,
+ffdff018,efdff018,Self,/void *32,4,0,
+ffdff01c,efdff01c,EnvironmentPointer,/void *32,4,0,
+ffdff020,efdff020,ClientId,/CLIENT_ID,8,0,
+ffdff028,efdff028,ActiveRpcHandle,/void *32,4,0,
+ffdff02c,efdff02c,ThreadLocalStoragePointer,/void *32,4,0,
+ffdff030,efdff030,ProcessEnvironmentBlock,/void *32,4,0,
+ffdff034,efdff034,LastErrorValue,/dword,4,0,
+ffdff038,efdff038,CountOfOwnedCriticalSections,/dword,4,0,
+ffdff03c,efdff03c,CsrClientThread,/void *32,4,0,
+ffdff040,efdff040,Win32ThreadInfo,/void *32,4,0,
+ffdff044,efdff044,User32Reserved,/dword[26],104,0,
+ffdff0ac,efdff0ac,UserReserved,/dword[5],20,0,
+ffdff0c0,efdff0c0,WOW32Reserved,/void *32,4,0,
+ffdff0c4,efdff0c4,CurrentLocale,/dword,4,0,
+ffdff0c8,efdff0c8,FpSoftwareStatusRegister,/dword,4,0,
+ffdff0cc,efdff0cc,SystemReserved1,/void *32[54],216,0,
+ffdff1a4,efdff1a4,ExceptionCode,/dword,4,0,
+ffdff1a8,efdff1a8,ActivationContextStackPointer,/void *32,4,0,
+ffdff1ac,efdff1ac,SpareBytes,/uchar[36],36,0,
+ffdff1d0,efdff1d0,TxFsContext,/dword,4,0,
+ffdff1d4,efdff1d4,GdiTebBatch,/dword,4,0,
+ffdff6b4,efdff6b4,RealClientId,/CLIENT_ID,8,0,
+ffdff6bc,efdff6bc,GdiCachedProcessHandle,/void *32,4,0,
+ffdff6c0,efdff6c0,GdiClientPID,/dword,4,0,
+ffdff6c4,efdff6c4,GdiCLientTID,/dword,4,0,
+ffdff6c8,efdff6c8,GdiThreadLocalInfo,/void *32,4,0,
+ffdff6cc,efdff6cc,Win32ClientInfo,/void *32[62],248,0,
+ffdff7c4,efdff7c4,glDispatchTable,/void *32[233],932,0,
+ffdffb68,efdffb68,glReserved1,/void *32[29],116,0,
+ffdffbdc,efdffbdc,glReserved2,/void *32,4,0,
+ffdffbe0,efdffbe0,glSectionInfo,/void *32,4,0,
+ffdffbe4,efdffbe4,glSection,/void *32,4,0,
+ffdffbe8,efdffbe8,glTable,/void *32,4,0,
+ffdffbec,efdffbec,glCurrentRC,/void *32,4,0,
+ffdffbf0,efdffbf0,glContext,/void *32,4,0,
+ffdffbf4,efdffbf4,LastStatusValue,/dword,4,0,
+ffdffc00,efdffc00,StaticUnicodeBuffer,/wchar16[261],522,0,
+ffdffe0c,efdffe0c,DeallocationStack,/void *32,4,0,
+ffdffe10,efdffe10,TlsSlots,/void *32[64],256,0,
+ffdfff10,efdfff10,TlsLinks.Flink,/void *32,4,0,
+ffdfff14,efdfff14,TlsLinks.Blink,/void *32,4,0,
+ffdfff18,efdfff18,Vdm,/void *32,4,0,
+ffdfff1c,efdfff1c,ReservedForNtRpc,/void *32,4,0,
+ffdfff20,efdfff20,DbgSsReserved,/void *32[2],8,0,
+ffdfff28,efdfff28,HardErrorMode,/dword,4,0,
+ffdfff2c,efdfff2c,Instrumentation,/void *32[9],36,0,
+ffdfff50,efdfff50,ActivityId,/GUID,16,0,
+ffdfff60,efdfff60,SubProcessTag,/void *32,4,0,
+ffdfff64,efdfff64,EtwLocalData,/void *32,4,0,
+ffdfff68,efdfff68,EtwTraceData,/void *32,4,0,
+ffdfff6c,efdfff6c,WinSockData,/void *32,4,0,
+ffdfff70,efdfff70,GdiBatchCount,/dword,4,0,
+ffdfff74,efdfff74,IdealProcessorValue,/dword,4,0,
+ffdfff78,efdfff78,GuaranteedStackBytes,/dword,4,0,
+ffdfff7c,efdfff7c,ReservedForPerf,/void *32,4,0,
+ffdfff80,efdfff80,ReservedForOle,/void *32,4,0,
+ffdfff84,efdfff84,WaitingOnLoaderLock,/dword,4,0,
+ffdfff88,efdfff88,SavedPriorityState,/void *32,4,0,
+ffdfff8c,efdfff8c,SoftPatchPtr1,/void *32,4,0,
+ffdfff90,efdfff90,ThreadPoolData,/void *32,4,0,
+ffdfff94,efdfff94,TlsExpansionSlots,/void *32,4,0,
+ffdfff98,efdfff98,MuiGeneration,/dword,4,0,
+ffdfff9c,efdfff9c,IsImpersonating,/dword,4,0,
+ffdfffa0,efdfffa0,NlsCache,/void *32,4,0,
+ffdfffa4,efdfffa4,pShimData,/void *32,4,0,
+ffdfffa8,efdfffa8,HeapVirtualAffinity,/dword,4,0,
+ffdfffac,efdfffac,CurrentTransactionHandle,/void *32,4,0,
+ffdfffb0,efdfffb0,ActiveFrame,/void *32,4,0,
+ffdfffb4,efdfffb4,FlsData,/void *32,4,0,
+ffdfffb8,efdfffb8,PreferredLanguages,/void *32,4,0,
+ffdfffbc,efdfffbc,UserPrefLanguages,/void *32,4,0,
+ffdfffc0,efdfffc0,MergedPrefLanguages,/void *32,4,0,
+ffdfffc4,efdfffc4,MuiImpersonation,/dword,4,0,
+ffdfffc8,efdfffc8,CrossTebFlags,/ushort,2,0,
+ffdfffca,efdfffca,SameTebFlags,/ushort,2,0,
+ffdfffcc,efdfffcc,TxnScopeEnterCallback,/void *32,4,0,
+ffdfffd0,efdfffd0,TxnScopeExitCallback,/void *32,4,0,
+ffdfffd4,efdfffd4,TxnScopeContext,/void *32,4,0,
+ffdfffd8,efdfffd8,LockCount,/dword,4,0,
+ffdfffe0,efdfffe0,ResourceRetValue,/void *32,4,0,
