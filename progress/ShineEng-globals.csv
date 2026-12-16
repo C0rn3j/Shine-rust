@@ -530,6 +530,9 @@ address,rva,name,type,size,xref_count,comment
 10299b28,299b28,g_flHud_fps_value,/float,4,7,
 1029a1f8,29a1f8,g_nWeapon_hud_icons_loaded,/int,4,2,
 1029a1fc,29a1fc,g_aWeapon_hud_icons,/void *[9],36,2,
+1029a260,29a260,g_ppMaterials,/ghidra-mcp/CMaterial * *,4,9,Dynamic array of CMaterial* entries populated by MaterialFindOrCreateByName (0x10025e60).
+1029a264,29a264,g_nMaterial_count,/int,4,6,Number of entries currently in g_ppMaterials.
+1029a268,29a268,g_nMaterial_capacity,/int,4,4,Allocated capacity (in elements) of g_ppMaterials.
 1029cd2c,29cd2c,_Str1_1029cd2c,/char *,4,8,_Str1 parameter of _stricmp\n
 1029ebc0,29ebc0,_Dest_1029ebc0,/char *,4,3,_Dest parameter of strncpy\n
 1029f3f4,29f3f4,g_pWave_chunk_search_start,/void *,4,3,RIFF/WAVE chunk parser start pointer
