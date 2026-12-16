@@ -55,8 +55,25 @@ Commits `a704500`, `0d9be72`, and `7eed497` implemented the following in `src/fr
 
 ## 3. Remaining Gameplay-Blocked / Unused Audio
 
-- **Domination / Control Points:** `teamplay/flagcapture.wav` (`TeamControlPointHandleTouch` `0x1006bc80`, pending Domination/Assault control point gameplay).
-- *(Note: `coment/1min.wav` and `weapon/supersonic/hum.wav` are only precached in `PrecacheWorldspawnResources` and never played in `ShineEng.dll`; `player/sand_jump_1.wav`, `player/sand_jump_2.wav`, `player/mud_jump_1.wav`, `weapon/elektra/elektra_expl1..3.wav`, `weapon/hyperblaster/start_2.wav`, `misc/jumppad.wav`, `misc/portal.wav`, `taunts/taunt1..5.wav`, and menu/UI `.wav` files are either unused on disk or absent from `Data/Sounds/`.)*
+### Gameplay-Blocked (Referenced in `ShineEng.dll`)
+- **Domination / Control Points:** `teamplay/flagcapture.wav` (`TeamControlPointHandleTouch` `0x1006bc80`, pending Domination/Assault `team_cpoint` gameplay).
+
+### Unused on Disk (Not Triggered in `ShineEng.dll`)
+- **Precache-only in `PrecacheWorldspawnResources` (`0x10111610`):**
+  - `coment/1min.wav`
+  - `teamplay/flagreturn.wav`
+  - `weapon/supersonic/hum.wav`
+- **Unreferenced in `ShineEng.dll` / `RendOGL.dll` / shipped `.SLV` maps:**
+  - `misc/jumppad.wav` (`misc/jumppad_1.wav` is used instead)
+  - `misc/portal.wav` (`misc/tele_in.wav` / `misc/tele_out.wav` are used instead)
+  - `player/baster/death4.wav`, `player/default/death4.wav`, `player/ron/death4.wav` (`death1..3.wav` are used instead)
+  - `player/mud_jump_1.wav` (`player/mud_jump.wav` is used instead)
+  - `player/sand_jump_1.wav`, `player/sand_jump_2.wav` (`player/sand_jump.wav` is used instead)
+  - `weapon/elektra/elektra_expl1.wav`, `weapon/elektra/elektra_expl2.wav`, `weapon/elektra/elektra_expl3.wav`
+  - `weapon/hyperblaster/start_2.wav` (`start_1.wav` is used instead)
+- **Absent from `Data/Sounds/`:**
+  - `taunts/taunt1..5.wav` (precached in `PrecacheWorldspawnResources`, not shipped on disk)
+  - Menu/UI `.wav` files (none exist in `Data/Sounds/`)
 
 5. **Repo Housekeeping Note**
    - `progress/ShineEng-globals.csv`, `progress/ShineEng-structs.csv`, and `progress/ShineEng.csv` currently have uncommitted Ghidra CSV exports from the earlier RE session.
