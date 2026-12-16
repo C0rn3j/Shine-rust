@@ -241,6 +241,9 @@ address,rva,name,type,size,xref_count,comment
 200a4368,a4368,g_nRender_hand,/int,4,2,
 200a4480,a4480,g_nDraw_entities_enabled,/int,4,1,
 200a4700,a4700,g_nEnable_stencil_shadows,/int,4,9,
+200a4868,a4868,g_nCvar_r_TwoPartFog,/int,4,1,Value of r_TwoPartFog cvar.
+200a4890,a4890,g_nCvar_r_NoFog,/int,4,3,Value of r_NoFog cvar.
+200a48e0,a48e0,g_nCvar_r_FogNoTess,/int,4,10,Value of r_FogNoTess cvar.
 200a4a98,a4a98,g_nEnable_detail_textures,/int,4,1,r_DetailTextures Cvar value (1 enables camera-centered detail microtexture pass)
 200a4abc,a4abc,g_flDetail_texture_scale,/float,4,1,"r_DetailScale Cvar value (default 8.0, UV multiplier for detail microtextures)"
 200a4ae8,a4ae8,g_nDetail_texture_max_layers,/int,4,2,r_DetailNums Cvar value (max detail texture pass count)
@@ -252,6 +255,7 @@ address,rva,name,type,size,xref_count,comment
 200a4d90,a4d90,g_nEnable_sun_flare,/int,4,1,
 200a4e30,a4e30,g_nSkip_smd_models,/int,4,1,
 200a4e58,a4e58,g_nHand_offset_debug_enabled,/int,4,1,
+200a6118,a6118,g_nCvar_gl_NoHWfog,/int,4,1,Value of gl_NoHWfog cvar.
 200a6630,a6630,g_aEngine_to_gl_matrix,/float[16],64,2,
 200a6670,a6670,g_nGl_cull_face_mode,/int,4,10,
 200ae6d0,ae6d0,type_info::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class type_info RTTI Type Descriptor
@@ -325,9 +329,12 @@ address,rva,name,type,size,xref_count,comment
 204ff4c0,4ff4c0,g_nCurrent_var_fence_slot,/int,4,9,
 204ff4c4,4ff4c4,g_nTotal_var_fences_issued,/uint,4,7,
 204ff4cc,4ff4cc,g_pDefault_var_vertex_buffer,/void *,4,5,
+204ff554,4ff554,g_nCurrent_batch_fog_volume_index,/int,4,17,1-based BSP fog volume index for current effector batch (0 = none).
+204ff558,4ff558,g_pCurrent_batch_fog_volume,/ghidra-mcp/OGLBspFogVolume *,4,10,Active OGLBspFogVolume pointer for current effector batch.
 204ff55c,4ff55c,g_pBatch_vertex_buffer_base,/void *,4,83,
 204ff580,4ff580,g_batch_separate_uv_array,/float *,4,61,
 204ff584,4ff584,g_batch_separate_lightmap_uv_array,/float *,4,15,
+204ff588,4ff588,g_pBatch_vertex_fog_factors,/float *,4,14,Per-vertex fog factor array [0..1] allocated in InitializeRenderBuffersAndLookupTables.
 204ff58c,4ff58c,g_batch_separate_color_array,/undefined4,4,36,
 204ff590,4ff590,g_batch_vertex_format_flags,/uint,4,18,
 2054259c,54259c,g_render_buffer_vertex_limit,/int,4,27,
