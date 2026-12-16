@@ -310,6 +310,23 @@ pub struct WaveDeformSpec {
     pub freq: f32,
 }
 
+/// Resolve the detail microtexture (`Detail/dirty` by default) for opaque
+/// surfaces unless `NoDetail` or `NoLightmap` is set.
+pub fn surface_detail_texture(tokens: Option<&[String]>) -> Option<Vec<u8>> {
+    let Some(tokens) = tokens else {
+        return Some(b"detail/dirty".to_vec());
+    };
+    if tokens.iter().any(|t| t == "nodetail" || t == "nolightmap") {
+        return None;
+    }
+    for w in tokens.windows(3) {
+        if w[0] == "detail" && w[1] == "=" {
+            return normalize_archive_texture_name(w[2].as_bytes());
+        }
+    }
+    Some(b"detail/dirty".to_vec())
+}
+
 /// Recognize multi-layer additive rotating environment-mapped shaders such as
 /// `LightingN10`.
 pub fn lighting_n10_layers(tokens: &[String]) -> Option<Vec<AdditiveEnvLayer>> {

@@ -11,7 +11,7 @@ use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
     flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
-    lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name,
+    lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name, surface_detail_texture,
     translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, wall_sequence_frame,
     wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend, VertDecay, WaveDeformSpec,
 };
@@ -43,6 +43,7 @@ const GL_ALPHA_TEST: u32 = 0x0BC0;
 const GL_BLEND: u32 = 0x0BE2;
 const GL_ZERO: u32 = 0;
 const GL_ONE: u32 = 1;
+const GL_SRC_COLOR: u32 = 0x0300;
 const GL_SRC_ALPHA: u32 = 0x0302;
 const GL_ONE_MINUS_SRC_ALPHA: u32 = 0x0303;
 const GL_DST_COLOR: u32 = 0x0306;
@@ -224,6 +225,7 @@ struct LoadedSurface {
     texture_id: u32,
     animation: Option<std::sync::Arc<WallAnimation>>,
     lightmap_id: u32,
+    detail_texture_id: u32,
     blend: SurfaceBlend,
     vertices: Vec<Vertex>,
     indices: Vec<u32>,
@@ -3201,6 +3203,7 @@ where
     let mut animations = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut wave_deforms = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut additive_env_layers_list = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut detail_textures = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut overlays = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut tints = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -3423,6 +3426,21 @@ where
             })
         }).collect();
         additive_env_layers_list.push(env_layers);
+        let detail_id = if matches!(materials.last().and_then(|m| *m), Some((_, SurfaceBlend::Opaque | SurfaceBlend::Cutout))) {
+            let tokens = scripts.as_ref().and_then(|index| {
+                std::str::from_utf8(&info.name).ok().and_then(|s| index.get(s))
+            });
+            surface_detail_texture(tokens).map(|dname| {
+                let key = dname.to_ascii_lowercase();
+                if let Some(&id) = texture_cache.get(&key) { id } else {
+                    let id = upload_texture(&dname).unwrap_or(0);
+                    if id != 0 { owned_textures.push(id); }
+                    texture_cache.insert(key, id);
+                    id
+                }
+            }).unwrap_or(0)
+        } else { 0 };
+        detail_textures.push(detail_id);
     }
 
     let corona_textures: Vec<u32> = corona_colors.iter().map(|spec| {
@@ -3513,6 +3531,7 @@ where
             texture_id,
             animation: animations.get(mesh.texture_info).cloned().flatten(),
             lightmap_id,
+            detail_texture_id: detail_textures.get(mesh.texture_info).copied().unwrap_or(0),
             blend,
             flare,
             decay_material,
@@ -5152,6 +5171,51 @@ impl LoadedMap {
             glDisable(GL_BLEND);
 
             // FogN52's static world geometry receives a white fog overlay.
+            // Detail microtextures (r_DetailScale = 8, 2x modulate via GL_DST_COLOR, GL_SRC_COLOR).
+            glEnable(GL_TEXTURE_2D);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
+            glColor4f(1.0, 1.0, 1.0, 1.0);
+            for surf in &self.surfaces {
+                if surf.detail_texture_id == 0
+                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                {
+                    continue;
+                }
+                let lift = surf.mover.and_then(|i| self.lifts.get(i));
+                let rot = surf.rotator.and_then(|i| self.rotators.get(i));
+                let mut c = surf.center;
+                if let Some(rot) = rot { c = rot.transform_point(c, time_sec); }
+                if let Some(lift) = lift {
+                    for i in 0..3 { c[i] += lift.direction[i] * lift.offset; }
+                }
+                let dx = c[0] - cam_pos[0];
+                let dy = c[1] - cam_pos[1];
+                let dz = c[2] - cam_pos[2];
+                if dx * dx + dy * dy + dz * dz > 512.0 * 512.0 {
+                    continue;
+                }
+                glBindTexture(GL_TEXTURE_2D, surf.detail_texture_id);
+                glPushMatrix();
+                if let Some(lift) = lift {
+                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                }
+                if let Some(rot) = rot {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                }
+                glBegin(GL_TRIANGLES);
+                for &idx in &surf.indices {
+                    let v = &surf.vertices[idx as usize];
+                    let pos = wave_deformed_position(v, surf.wave_deform, time_sec);
+                    glTexCoord2f(v.texture_uv[0] * 8.0, v.texture_uv[1] * 8.0);
+                    glVertex3f(pos[0], pos[1], pos[2]);
+                }
+                glEnd();
+                glPopMatrix();
+            }
+
             // Moving models and exact original fog coordinates remain separate.
             glDisable(GL_TEXTURE_2D);
             glEnable(GL_BLEND);
