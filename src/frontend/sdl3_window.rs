@@ -2769,10 +2769,14 @@ impl SfxPlayer {
     }
 
     fn play_variant(&mut self, paths: &[&str]) {
+        self.play_variant_with_gain(paths, 1.0);
+    }
+
+    fn play_variant_with_gain(&mut self, paths: &[&str], gain: f32) {
         if paths.is_empty() { return; }
         let idx = (self.variant_seq as usize) % paths.len();
         self.variant_seq = self.variant_seq.wrapping_add(1);
-        self.play(paths[idx]);
+        self.play_with_gain(paths[idx], gain);
     }
 
     fn play_player_model_sound(&mut self, model: &[u8], filename: &str, gain: f32) {
@@ -4813,9 +4817,17 @@ impl Sdl3Window {
                 self.sfx.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
             }
             if !was_on_ground && sess.on_ground && pre_step_vel_z < -200.0 {
-                if pre_step_vel_z < -550.0 {
-                    let pain = if pre_step_vel_z < -700.0 { "pain_2.wav" } else { "pain_1.wav" };
-                    self.sfx.play_player_model_sound(&sess.player_model, pain, 1.0);
+                let speed = -pre_step_vel_z;
+                // CalculateFallDamageFromSpeed (0x10114480) + ClientDispatchSnapshotEvent case 0x35.
+                let fall_dmg = if speed * speed > 330_000.0 {
+                    (speed * speed - 330_000.0) * 0.00025
+                } else {
+                    0.0
+                };
+                if fall_dmg > 10.0 {
+                    self.sfx.play_player_model_sound(&sess.player_model, "pain_2.wav", 1.0);
+                } else if fall_dmg > 7.0 {
+                    self.sfx.play_player_model_sound(&sess.player_model, "pain_1.wav", 1.0);
                 } else {
                     self.sfx.play("player/beton_jump.wav");
                 }
@@ -5009,8 +5021,10 @@ impl Sdl3Window {
                     sess.drown_tick_timer -= dt;
                     if sess.drown_tick_timer <= 0.0 {
                         sess.drown_tick_timer = 1.0;
-                        let dmg = sess.drown_damage;
+                        // UpdatePlayerWaterAndHazardDamage (0x10117f90): increments debounce damage
+                        // by +2 (from 2.0, capped at 15.0) before applying: 4, 6, 8, 10, 12, 14, 15.
                         sess.drown_damage = (sess.drown_damage + 2).min(15);
+                        let dmg = sess.drown_damage;
                         sess.health -= dmg;
                         if sess.health <= 0 {
                             sess.deaths = sess.deaths.saturating_add(1);
@@ -5039,7 +5053,16 @@ impl Sdl3Window {
                 sess.drown_damage = 2;
             }
 
+            if let Some(gain) = map.take_due_thunder(self.start_time.elapsed().as_secs_f32()) {
+                self.sfx.play_variant_with_gain(
+                    &["ambient/dsthund1.wav", "ambient/dsthund2.wav", "ambient/dsthund3.wav"],
+                    gain,
+                );
+            }
             let collected = map.step_pickups(sess.feet_pos, sess.health, sess.armor, dt);
+            if map.take_powerup_respawned() {
+                self.sfx.play_variant(&["items/poweruprespawn.wav", "items/poweruprespawn1.wav"]);
+            }
             for item in collected {
                 match item {
                     super::map_view::PickupKind::Health { amount, overheal } => {
@@ -5075,8 +5098,14 @@ impl Sdl3Window {
                             self.sfx.play("items/am_pickup.wav");
                         }
                     }
-                    super::map_view::PickupKind::Powerup => {
-                        self.sfx.play("items/poweruprespawn.wav");
+                    super::map_view::PickupKind::Powerup(kind) => {
+                        let wav = match kind {
+                            super::map_view::PowerupKind::Fatality => "items/fatality.wav",
+                            super::map_view::PowerupKind::Protector => "items/protector.wav",
+                            super::map_view::PowerupKind::Boomer => "items/boomer.wav",
+                            super::map_view::PowerupKind::Pack => "items/am_pickup.wav",
+                        };
+                        self.sfx.play(wav);
                     }
                 }
             }
@@ -6878,6 +6907,14 @@ mod tests {
                 "weapon/rl/rl_expl_2.wav",
                 "weapon/hyperblaster/expl.wav",
                 "weapon/hyperblaster/expl_2.wav",
+                "ambient/dsthund1.wav",
+                "ambient/dsthund2.wav",
+                "ambient/dsthund3.wav",
+                "items/fatality.wav",
+                "items/protector.wav",
+                "items/boomer.wav",
+                "items/poweruprespawn.wav",
+                "items/poweruprespawn1.wav",
             ] {
                 assert!(
                     !super::SfxPlayer::load_wav(&sounds, path).unwrap_or_else(|| panic!("missing {path}")).pcm.is_empty(),

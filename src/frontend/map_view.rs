@@ -180,6 +180,7 @@ struct SkyLightningRuntime {
     dir: [f32; 3],
     distance: f32,
     rng: u32,
+    pending_thunder: Vec<(f32, f32)>,
 }
 
 impl SkyLightningRuntime {
@@ -194,6 +195,7 @@ impl SkyLightningRuntime {
             dir: [0.0, 1.0, 0.35],
             distance: 8192.0,
             rng: 0x1357_9bdf,
+            pending_thunder: Vec::new(),
         }
     }
 
@@ -220,6 +222,19 @@ impl SkyLightningRuntime {
             let dist1 = self.spec.distance[1].max(dist0);
             self.distance = dist0 + self.next_f32() * (dist1 - dist0);
             self.flash_end_time = time + self.next_f32() * 0.5;
+            let distance_t = if dist1 > dist0 {
+                ((self.distance - dist0) / (dist1 - dist0)).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            let snd_delay = self.spec.snd_delay[0]
+                + (self.spec.snd_delay[1] - self.spec.snd_delay[0]) * distance_t;
+            let snd_vol = (self.spec.snd_volume[0]
+                + (self.spec.snd_volume[1] - self.spec.snd_volume[0]) * (1.0 - distance_t))
+                .clamp(0.0, 1.0);
+            if self.pending_thunder.len() < 6 && snd_vol > 0.0 {
+                self.pending_thunder.push((time + snd_delay.max(0.0), snd_vol));
+            }
             let d0 = self.spec.delay[0];
             let d1 = self.spec.delay[1].max(d0);
             self.next_flash_time = self.flash_end_time + d0 + self.next_f32() * (d1 - d0);
@@ -1548,12 +1563,20 @@ pub struct DoorSounds {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PowerupKind {
+    Fatality,
+    Protector,
+    Boomer,
+    Pack,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PickupKind {
     Health { amount: i32, overheal: bool },
     Armor { amount: i32, max_armor: i32 },
     Weapon { weapon_idx: usize, ammo_amount: i32 },
     Ammo { weapon_idx: usize, amount: i32 },
-    Powerup,
+    Powerup(PowerupKind),
 }
 
 fn pickup_visual_yaw(kind: PickupKind, yaw: f32, time_sec: f32) -> f32 {
@@ -2593,6 +2616,7 @@ pub struct LoadedMap {
     last_light_styles_opt: std::cell::Cell<bool>,
     breakables: Vec<BreakableBrush>,
     last_break_sound: Option<String>,
+    powerup_respawned: bool,
     debris_model: Option<LoadedPickupModel>,
     debris_fragments: std::cell::RefCell<Vec<DebrisFragment>>,
     smoke_trail_texture: u32,
@@ -3642,10 +3666,10 @@ fn pickup_spec_for_classname(classname: &str) -> Option<(&'static str, PickupKin
         "ammo_grenades" => Some(("level/gbox.smd", PickupKind::Ammo { weapon_idx: 3, amount: 10 })),
         "ammo_rockets" => Some(("level/rbox.smd", PickupKind::Ammo { weapon_idx: 5, amount: 10 })),
         "ammo_cells" => Some(("level/cells.smd", PickupKind::Ammo { weapon_idx: 6, amount: 30 })),
-        "item_quad" | "item_fatality" => Some(("level/fatality.smd", PickupKind::Powerup)),
-        "item_protector" => Some(("level/protector.smd", PickupKind::Powerup)),
-        "item_boomerang" => Some(("level/boomerang.smd", PickupKind::Powerup)),
-        "item_pack" => Some(("level/ete_pack.smd", PickupKind::Powerup)),
+        "item_quad" | "item_fatality" => Some(("level/fatality.smd", PickupKind::Powerup(PowerupKind::Fatality))),
+        "item_protector" => Some(("level/protector.smd", PickupKind::Powerup(PowerupKind::Protector))),
+        "item_boomerang" => Some(("level/boomerang.smd", PickupKind::Powerup(PowerupKind::Boomer))),
+        "item_pack" => Some(("level/ete_pack.smd", PickupKind::Powerup(PowerupKind::Pack))),
         _ => None,
     }
 }
@@ -5130,6 +5154,7 @@ where
         break_flashes: std::cell::RefCell::new(Vec::new()),
         break_seed: std::cell::Cell::new(0x9e37_79b9),
         last_break_sound: None,
+        powerup_respawned: false,
         hurts,
         gravity_triggers,
         gravity_controls,
@@ -5743,6 +5768,17 @@ impl LoadedMap {
 
     pub fn take_last_break_sound(&mut self) -> Option<String> {
         self.last_break_sound.take()
+    }
+
+    pub fn take_powerup_respawned(&mut self) -> bool {
+        std::mem::take(&mut self.powerup_respawned)
+    }
+
+    pub fn take_due_thunder(&self, time: f32) -> Option<f32> {
+        let lightning = self.sky.as_ref()?.lightning.as_ref()?;
+        let mut rt = lightning.borrow_mut();
+        let idx = rt.pending_thunder.iter().position(|&(t, _)| t <= time)?;
+        Some(rt.pending_thunder.remove(idx).1)
     }
 
     /// Advance each lift once, triggered by and carrying all living actors.
@@ -6360,6 +6396,9 @@ impl LoadedMap {
         for p in &mut self.pickups {
             if p.respawn_timer > 0.0 {
                 p.respawn_timer = (p.respawn_timer - dt).max(0.0);
+                if p.respawn_timer == 0.0 && matches!(p.kind, PickupKind::Powerup(_)) {
+                    self.powerup_respawned = true;
+                }
                 continue;
             }
             let overlaps = |feet: [f32; 3]| {
@@ -6375,7 +6414,7 @@ impl LoadedMap {
                         health < cap
                     }
                     PickupKind::Armor { max_armor, .. } => armor < max_armor,
-                    PickupKind::Weapon { .. } | PickupKind::Ammo { .. } | PickupKind::Powerup => true,
+                    PickupKind::Weapon { .. } | PickupKind::Ammo { .. } | PickupKind::Powerup(_) => true,
                 };
             if overlaps(feet) && can_take(player_health, player_armor) {
                 match p.kind {
@@ -9158,6 +9197,7 @@ mod tests {
             break_flashes: std::cell::RefCell::new(Vec::new()),
             break_seed: std::cell::Cell::new(1),
             last_break_sound: None,
+            powerup_respawned: false,
             hurts: Vec::new(),
             gravity_triggers: Vec::new(),
             gravity_controls: Vec::new(),
