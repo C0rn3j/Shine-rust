@@ -2090,6 +2090,118 @@ fn parse_mover_sounds(ent: &ParsedEntity<'_>, use_door_defaults: bool) -> MoverS
     MoverSoundSet { sound_start, sound_run, sound_stop, sound_idle }
 }
 
+#[derive(Clone, Debug, Default)]
+struct AreaPortalGraph {
+    num_areas: usize,
+    connections: Vec<i32>,
+    area_flood: Vec<usize>,
+}
+
+impl AreaPortalGraph {
+    fn from_leaves(leaves: &[crate::renderer::formats::slv::Leaf]) -> Self {
+        let num_areas = leaves.iter().map(|l| l.area).filter(|&a| a >= 0).max().map_or(0, |m| m as usize + 1);
+        let mut graph = Self {
+            num_areas,
+            connections: vec![0; num_areas * num_areas],
+            area_flood: vec![0; num_areas],
+        };
+        graph.rebuild_flood();
+        graph
+    }
+
+    fn rebuild_flood(&mut self) {
+        self.area_flood.fill(0);
+        let mut flood_id = 0usize;
+        let mut stack = Vec::new();
+        for start in 0..self.num_areas {
+            if self.area_flood[start] != 0 {
+                continue;
+            }
+            flood_id += 1;
+            self.area_flood[start] = flood_id;
+            stack.push(start);
+            while let Some(a) = stack.pop() {
+                for b in 0..self.num_areas {
+                    if self.area_flood[b] == 0 && self.connections[a * self.num_areas + b] > 0 {
+                        self.area_flood[b] = flood_id;
+                        stack.push(b);
+                    }
+                }
+            }
+        }
+    }
+
+    fn set_portal(&mut self, a: usize, b: usize, open: bool) {
+        if a >= self.num_areas || b >= self.num_areas || a == b {
+            return;
+        }
+        let delta = if open { 1 } else { -1 };
+        let idx1 = a * self.num_areas + b;
+        let idx2 = b * self.num_areas + a;
+        self.connections[idx1] = (self.connections[idx1] + delta).max(0);
+        self.connections[idx2] = (self.connections[idx2] + delta).max(0);
+        self.rebuild_flood();
+    }
+
+    fn areas_connected(&self, a: i32, b: i32) -> bool {
+        if self.num_areas <= 1 {
+            return true;
+        }
+        if a < 0 || b < 0 {
+            return false;
+        }
+        let (a, b) = (a as usize, b as usize);
+        if a >= self.num_areas || b >= self.num_areas {
+            return true;
+        }
+        self.area_flood[a] == self.area_flood[b]
+    }
+}
+
+fn collect_box_areas(
+    collision: &CollisionData,
+    node_idx: i32,
+    box_min: [f32; 3],
+    box_max: [f32; 3],
+) -> Option<(usize, usize)> {
+    let mut stack = vec![node_idx];
+    let mut areas = [None, None];
+    while let Some(idx) = stack.pop() {
+        if idx < 0 {
+            let leaf_idx = (!idx) as usize;
+            if let Some(leaf) = collision.leaves.get(leaf_idx) && leaf.area >= 0 {
+                let area = leaf.area as usize;
+                if areas[0].is_none() {
+                    areas[0] = Some(area);
+                } else if areas[0] != Some(area) && areas[1].is_none() {
+                    areas[1] = Some(area);
+                    return Some((areas[0].unwrap(), area));
+                }
+            }
+            continue;
+        }
+        let Some(node) = collision.nodes.get(idx as usize) else { continue; };
+        let Some(plane) = collision.planes.get(node.plane) else { continue; };
+        let (mut lo, mut hi) = (0.0f32, 0.0f32);
+        for axis in 0..3 {
+            if plane.normal[axis] >= 0.0 {
+                lo += plane.normal[axis] * box_min[axis];
+                hi += plane.normal[axis] * box_max[axis];
+            } else {
+                lo += plane.normal[axis] * box_max[axis];
+                hi += plane.normal[axis] * box_min[axis];
+            }
+        }
+        if hi >= plane.distance {
+            stack.push(node.children[0]);
+        }
+        if lo <= plane.distance {
+            stack.push(node.children[1]);
+        }
+    }
+    None
+}
+
 #[derive(Clone, Copy, Debug)]
 struct TrainWaypoint {
     pos: [f32; 3],
@@ -2103,6 +2215,7 @@ struct Lift {
     target: Option<String>,
     spawnflags: u32,
     first_node: i32,
+    initial_bounds_min: [f32; 3],
     bounds_min: [f32; 3],
     bounds_max: [f32; 3],
     trigger_min: [f32; 3],
@@ -2117,6 +2230,18 @@ struct Lift {
     waypoints: Vec<TrainWaypoint>,
     waypoint_idx: usize,
     waypoint_wait: f32,
+    portal_areas: Option<(usize, usize)>,
+    portal_open: bool,
+}
+
+impl Lift {
+    fn translation(&self) -> [f32; 3] {
+        [
+            (self.bounds_min[0] - self.initial_bounds_min[0]) + self.direction[0] * self.offset,
+            (self.bounds_min[1] - self.initial_bounds_min[1]) + self.direction[1] * self.offset,
+            (self.bounds_min[2] - self.initial_bounds_min[2]) + self.direction[2] * self.offset,
+        ]
+    }
 }
 
 // Preview: timing, pushing and damage are approximate.
@@ -2142,6 +2267,8 @@ struct RotatingBrush {
     door_automatic: bool,
     trigger_min: [f32; 3],
     trigger_max: [f32; 3],
+    portal_areas: Option<(usize, usize)>,
+    portal_open: bool,
 }
 
 impl RotatingBrush {
@@ -2686,6 +2813,7 @@ pub struct BotActor {
     pub fire_cooldown: f32,
     fire_animation_remaining: f32,
     pub active_weapon: usize,
+    pub crouching: bool,
     pain_animation_remaining: f32,
     death_variant: usize,
     pending_voice: Option<BotVoice>,
@@ -3491,6 +3619,8 @@ pub struct LoadedMap {
     pending_triggers: Vec<PendingTrigger>,
     rotator_damage_cooldown: f32,
     rotator_one_shots: Vec<(String, [f32; 3])>,
+    area_portals: AreaPortalGraph,
+    sonic_preshot_start: std::cell::Cell<Option<f32>>,
     light_styles: Vec<LightStyleState>,
     base_lightmaps: Vec<Vec<u8>>,
     lightmap_ids: Vec<u32>,
@@ -4040,6 +4170,7 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
                 target: door.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()),
                 spawnflags,
                 first_node: sub.source_words[0],
+                initial_bounds_min: sub.bounds_min,
                 bounds_min: sub.bounds_min,
                 bounds_max: sub.bounds_max,
                 trigger_min: sub.bounds_min,
@@ -4054,6 +4185,8 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
                 waypoints,
                 waypoint_idx: 0,
                 waypoint_wait: 0.0,
+                portal_areas: None,
+                portal_open: false,
             }));
             continue;
         }
@@ -4101,13 +4234,15 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
             targetname: door.get("targetname").map(|s| s.to_ascii_lowercase()),
             target: door.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()),
             spawnflags,
-            first_node: sub.source_words[0], bounds_min: sub.bounds_min,
+            first_node: sub.source_words[0], initial_bounds_min: sub.bounds_min, bounds_min: sub.bounds_min,
             bounds_max: sub.bounds_max, trigger_min, trigger_max,
             distance, direction, automatic, speed, offset: 0.0, phase: LiftPhase::Bottom,
             sounds: parse_mover_sounds(door, true),
             waypoints: Vec::new(),
             waypoint_idx: 0,
             waypoint_wait: 0.0,
+            portal_areas: None,
+            portal_open: is_door && (spawnflags & 1 != 0),
         }));
     }
     lifts
@@ -4173,6 +4308,8 @@ fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::renderer::formats:
                 door_automatic: ent.get("targetname").is_none(),
                 trigger_min,
                 trigger_max,
+                portal_areas: None,
+                portal_open: start_open,
             }));
         }
         let starts_on = flags & 1 != 0;
@@ -4189,6 +4326,8 @@ fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::renderer::formats:
             door_automatic: false,
             trigger_min: [0.0; 3],
             trigger_max: [0.0; 3],
+            portal_areas: None,
+            portal_open: false,
         }))
     }).collect()
 }
@@ -5640,8 +5779,8 @@ where
     let first_node = metadata.submodels.first().map_or(0, |m| m.source_words[0]);
     let lit = LitGeometry::parse(&bytes, 0, false)
         .map_err(|e| format!("SLV geometry error: {e:?}"))?;
-    let parsed_lifts = parse_lifts(&metadata.objects, &metadata.submodels);
-    let parsed_rotators = parse_rotating_brushes(&metadata.objects, &metadata.submodels);
+    let mut parsed_lifts = parse_lifts(&metadata.objects, &metadata.submodels);
+    let mut parsed_rotators = parse_rotating_brushes(&metadata.objects, &metadata.submodels);
     let rotator_triggers = parse_rotator_triggers(&metadata.objects, &metadata.submodels, &parsed_rotators);
     let object_text = String::from_utf8_lossy(&metadata.objects);
     let entities = parse_entities(&object_text);
@@ -7151,6 +7290,28 @@ where
         })
         .unwrap_or(0);
 
+    let mut area_portals = AreaPortalGraph::from_leaves(&collision.leaves);
+    for (_, lift) in &mut parsed_lifts {
+        if lift.waypoints.is_empty() {
+            let bmin = [lift.bounds_min[0] - 1.0, lift.bounds_min[1] - 1.0, lift.bounds_min[2] - 1.0];
+            let bmax = [lift.bounds_max[0] + 1.0, lift.bounds_max[1] + 1.0, lift.bounds_max[2] + 1.0];
+            lift.portal_areas = collect_box_areas(&collision, first_node, bmin, bmax);
+            if lift.portal_open && let Some((a1, a2)) = lift.portal_areas {
+                area_portals.set_portal(a1, a2, true);
+            }
+        }
+    }
+    for (_, rot) in &mut parsed_rotators {
+        if rot.door_target_angle.is_some() {
+            let bmin = [rot.bounds_min[0] - 1.0, rot.bounds_min[1] - 1.0, rot.bounds_min[2] - 1.0];
+            let bmax = [rot.bounds_max[0] + 1.0, rot.bounds_max[1] + 1.0, rot.bounds_max[2] + 1.0];
+            rot.portal_areas = collect_box_areas(&collision, first_node, bmin, bmax);
+            if rot.portal_open && let Some((a1, a2)) = rot.portal_areas {
+                area_portals.set_portal(a1, a2, true);
+            }
+        }
+    }
+
     let mut map = LoadedMap {
         name: display_name,
         gravity: worldspawn_gravity(&entities),
@@ -7213,6 +7374,8 @@ where
         pending_triggers: Vec::new(),
         rotator_damage_cooldown: 0.0,
         rotator_one_shots: Vec::new(),
+        area_portals,
+        sonic_preshot_start: std::cell::Cell::new(None),
         light_styles,
         base_lightmaps,
         lightmap_ids,
@@ -7493,6 +7656,16 @@ impl LoadedMap {
                 _ => {}
             }
             rot.active = matches!(rot.door_phase, LiftPhase::Up | LiftPhase::Down);
+            let door_open = match rot.door_phase {
+                LiftPhase::Bottom => rot.starts_on,
+                _ => true,
+            };
+            if door_open != rot.portal_open {
+                rot.portal_open = door_open;
+                if let Some((a1, a2)) = rot.portal_areas {
+                    self.area_portals.set_portal(a1, a2, door_open);
+                }
+            }
             if rot.door_phase != prev_phase {
                 let sound = match rot.door_phase {
                     LiftPhase::Up | LiftPhase::Down => rot.sounds.sound_start.as_ref(),
@@ -7626,7 +7799,7 @@ impl LoadedMap {
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0,
-                active_weapon: 0, pain_animation_remaining: 0.0, death_variant: 0,
+                active_weapon: 0, crouching: false, pain_animation_remaining: 0.0, death_variant: 0,
                 pending_voice: None, gibbed_now: false, pain_voice_cooldown: 0.0,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
@@ -8027,7 +8200,7 @@ impl LoadedMap {
         (one_shots, active_loops)
     }
 
-    /// True BSP cluster visibility check (`SVisibility` PVS bitset, `ServerBroadcastSoundMessage` `0x1004a2d0`).
+    /// True BSP cluster + area portal visibility check (`SVisibility` PVS bitset + `WorldAreAreasConnected`).
     pub fn clusters_visible(&self, from_pos: [f32; 3], to_pos: [f32; 3]) -> bool {
         let Some(vis) = &self.visibility else { return true; };
         let Ok(leaf1) = self.collision.find_point_leaf(from_pos, self.first_node) else { return true; };
@@ -8035,7 +8208,11 @@ impl LoadedMap {
         let (Some(l1), Some(l2)) = (self.collision.leaves.get(leaf1), self.collision.leaves.get(leaf2)) else {
             return true;
         };
-        vis.is_visible(l1.cluster, l2.cluster)
+        vis.is_visible(l1.cluster, l2.cluster) && self.area_portals.areas_connected(l1.area, l2.area)
+    }
+
+    pub fn trigger_sonic_preshot(&self, time_sec: f32) {
+        self.sonic_preshot_start.set(Some(time_sec));
     }
 
     /// Toggle `client_effect` / `map_effect` instances matching `targetname` (`TriggerTargetEntitiesUse` `0x10112500`).
@@ -8469,7 +8646,7 @@ impl LoadedMap {
                 continue;
             }
             let lift_shift = surf.mover.and_then(|midx| self.lifts.get(midx))
-                .map_or([0.0; 3], |l| [l.direction[0] * l.offset, l.direction[1] * l.offset, l.direction[2] * l.offset]);
+                .map_or([0.0; 3], Lift::translation);
             if surf.rotator.is_none() {
                 let smin = [surf.bounds_min[0] + lift_shift[0], surf.bounds_min[1] + lift_shift[1], surf.bounds_min[2] + lift_shift[2]];
                 let smax = [surf.bounds_max[0] + lift_shift[0], surf.bounds_max[1] + lift_shift[1], surf.bounds_max[2] + lift_shift[2]];
@@ -8758,10 +8935,20 @@ impl LoadedMap {
                     lift.distance = dist;
                     lift.offset = 0.0;
                 };
+                let center = [
+                    (lift.bounds_min[0] + lift.bounds_max[0]) * 0.5 + lift.direction[0] * lift.offset,
+                    (lift.bounds_min[1] + lift.bounds_max[1]) * 0.5 + lift.direction[1] * lift.offset,
+                    (lift.bounds_min[2] + lift.bounds_max[2]) * 0.5 + lift.direction[2] * lift.offset,
+                ];
                 if lift.waypoint_wait > 0.0 {
                     lift.waypoint_wait = (lift.waypoint_wait - dt).max(0.0);
                     if lift.waypoint_wait == 0.0 {
                         advance_train_waypoint(lift);
+                        if let Some(path) = &lift.sounds.sound_start {
+                            sounds.one_shots.push((path.clone(), center));
+                        }
+                    } else if let Some(path) = &lift.sounds.sound_idle {
+                        sounds.active_loops.push((path.clone(), center));
                     }
                 } else {
                     let old = lift.offset;
@@ -8772,7 +8959,14 @@ impl LoadedMap {
                         advance_train_waypoint(lift);
                         if wait > 0.0 {
                             lift.waypoint_wait = wait;
+                            if let Some(path) = &lift.sounds.sound_stop {
+                                sounds.one_shots.push((path.clone(), center));
+                            }
+                        } else if let Some(path) = &lift.sounds.sound_start {
+                            sounds.one_shots.push((path.clone(), center));
                         }
+                    } else if let Some(path) = &lift.sounds.sound_run {
+                        sounds.active_loops.push((path.clone(), center));
                     }
                 }
                 continue;
@@ -8876,6 +9070,16 @@ impl LoadedMap {
             };
             if let Some(path) = loop_sound {
                 sounds.active_loops.push((path.clone(), center));
+            }
+            let door_open = match lift.phase {
+                LiftPhase::Bottom => (lift.spawnflags & 1) != 0,
+                _ => true,
+            };
+            if door_open != lift.portal_open {
+                lift.portal_open = door_open;
+                if let Some((a1, a2)) = lift.portal_areas {
+                    self.area_portals.set_portal(a1, a2, door_open);
+                }
             }
             if let Some(target) = &lift.target {
                 let sf = lift.spawnflags;
@@ -9677,7 +9881,8 @@ impl LoadedMap {
     unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, cam_pos: [f32; 3], time_sec: f32) {
         let mut eye = cam_pos;
         if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-            for i in 0..3 { eye[i] -= lift.direction[i] * lift.offset; }
+            let t = lift.translation();
+            for i in 0..3 { eye[i] -= t[i]; }
         }
         if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
             eye = rot.local_point(eye, time_sec);
@@ -9934,7 +10139,8 @@ impl LoadedMap {
                 }
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                    let t = lift.translation();
+                    glTranslatef(t[0], t[1], t[2]);
                 }
                 if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -9959,7 +10165,8 @@ impl LoadedMap {
                 }
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                    let t = lift.translation();
+                    glTranslatef(t[0], t[1], t[2]);
                 }
                 if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -10000,7 +10207,8 @@ impl LoadedMap {
                 glBindTexture(GL_TEXTURE_2D, surf.decal_texture_id);
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                    let t = lift.translation();
+                    glTranslatef(t[0], t[1], t[2]);
                 }
                 if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -10030,7 +10238,8 @@ impl LoadedMap {
                 glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                    let t = lift.translation();
+                    glTranslatef(t[0], t[1], t[2]);
                 }
                 if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -10575,7 +10784,10 @@ impl LoadedMap {
                     .and_then(|slots| {
                         let skeleton = model.model.mesh.skeleton.as_ref()?;
                         let source = model.model.mesh.rigid_source_vertices.as_deref()?;
-                        let rotations: Vec<(usize, [f32; 3])> = if bot.health > 0 && bot.fire_animation_remaining > 0.0 {
+                        let waist_override = bot.health > 0
+                            && (bot.fire_animation_remaining > 0.0
+                                || (bot.crouching && bot.velocity[0].hypot(bot.velocity[1]) >= 10.0));
+                        let rotations: Vec<(usize, [f32; 3])> = if waist_override {
                             skeleton.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Waist"))
                                 .map(|waist_idx| vec![(waist_idx, [32.76, 0.0, 0.0])])
                                 .unwrap_or_default()
@@ -10836,7 +11048,8 @@ impl LoadedMap {
                 glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], alpha);
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                    let t = lift.translation();
+                    glTranslatef(t[0], t[1], t[2]);
                 }
                 if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -11632,7 +11845,8 @@ impl LoadedMap {
                             if has_xform {
                                 glPushMatrix();
                                 if let Some(lift) = poly.mover.and_then(|i| self.lifts.get(i)) {
-                                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                                    let t = lift.translation();
+                                    glTranslatef(t[0], t[1], t[2]);
                                 }
                                 if let Some(rot) = poly.rotator.and_then(|i| self.rotators.get(i)) {
                                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -11886,25 +12100,6 @@ impl LoadedMap {
                             };
                             draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                         }
-                        if imp.weapon_idx == Some(8)
-                            && let Some((spec, frames)) = &self.impact_anims.sonic_preshot
-                        {
-                            let age = (0.35 - imp.ttl).max(0.0);
-                            let inst = PolyBlendInstance {
-                                origin: start,
-                                end_origin: None,
-                                spec: spec.clone(),
-                                frames: frames.clone(),
-                                start_time: time_sec - age,
-                                is_sky: false,
-                                sky_sun_dir: false,
-                                attached_lift: None,
-                                attached_rotator: None,
-                                targetname: None,
-                                enabled: true,
-                            };
-                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                        }
                     }
                     if imp.oil {
                         if !self.impact_anims.oil.is_empty() {
@@ -12037,6 +12232,43 @@ impl LoadedMap {
                     }
                     glDepthMask(1);
                     glDisable(GL_BLEND);
+                }
+                if let Some(start_t) = self.sonic_preshot_start.get() {
+                    if time_sec >= start_t && time_sec < start_t + 1.5
+                        && let Some((spec, frames)) = &self.impact_anims.sonic_preshot
+                    {
+                        let yr = yaw_deg.to_radians();
+                        let pr = pitch_deg.to_radians();
+                        let cam_forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+                        let barrel = self.view_weapon_barrel_world_pos(
+                            8,
+                            cam_pos,
+                            cam_forward,
+                            cam_right,
+                            cam_up,
+                            fov,
+                            aspect as f32,
+                            weapon_fire_elapsed,
+                            weapon_release_elapsed,
+                            shotgun_reload,
+                        );
+                        let inst = PolyBlendInstance {
+                            origin: barrel,
+                            end_origin: None,
+                            spec: spec.clone(),
+                            frames: frames.clone(),
+                            start_time: start_t,
+                            is_sky: false,
+                            sky_sun_dir: false,
+                            attached_lift: None,
+                            attached_rotator: None,
+                            targetname: None,
+                            enabled: true,
+                        };
+                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    } else if time_sec >= start_t + 1.5 {
+                        self.sonic_preshot_start.set(None);
+                    }
                 }
                 let mut curved = self.curved_effects.borrow_mut();
                 for c in curved.iter_mut() {
@@ -13915,6 +14147,8 @@ mod tests {
             pending_triggers: Vec::new(),
             rotator_damage_cooldown: 0.0,
             rotator_one_shots: Vec::new(),
+            area_portals: AreaPortalGraph::default(),
+            sonic_preshot_start: std::cell::Cell::new(None),
             light_styles,
             base_lightmaps: Vec::new(),
             lightmap_ids: Vec::new(),
@@ -14462,7 +14696,8 @@ mod tests {
             starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 7,
             first_node: !1, bounds_min: [-31., -4., -41.], bounds_max: [31., 4., 41.],
             sounds: MoverSoundSet::default(), door_target_angle: None, door_wait: 0., door_phase: LiftPhase::Bottom,
-            door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3] }];
+            door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3],
+            portal_areas: None, portal_open: false }];
         map.rotator_triggers.clear();
         map.set_rotator_time(0.1);
         let mut feet = [25., 10., -32.];
@@ -14796,12 +15031,14 @@ mod tests {
             starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 0,
             first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3],
             sounds: MoverSoundSet::default(), door_target_angle: None, door_wait: 0., door_phase: LiftPhase::Bottom,
-            door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3] };
-        let lift = Lift { targetname: None, target: None, spawnflags: 0, first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3],
+            door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3],
+            portal_areas: None, portal_open: false };
+        let lift = Lift { targetname: None, target: None, spawnflags: 0, first_node: 0, initial_bounds_min: [0.; 3], bounds_min: [0.; 3], bounds_max: [0.; 3],
             trigger_min: [0.; 3], trigger_max: [0.; 3], distance: 0.,
             direction: [0., 1., 0.], automatic: false, speed: 0., offset: 3.,
             phase: LiftPhase::Bottom, sounds: MoverSoundSet::default(),
-            waypoints: Vec::new(), waypoint_idx: 0, waypoint_wait: 0. };
+            waypoints: Vec::new(), waypoint_idx: 0, waypoint_wait: 0.,
+            portal_areas: None, portal_open: false };
         let depth = surface_eye_depth([2., 0., 1.], Some(&rot), Some(&lift), 1., &view);
         assert!((depth - 11.).abs() < 0.0001);
         let mut items = [(depth, "near"), (-20., "far"), (depth, "same")];
@@ -15191,5 +15428,24 @@ mod tests {
         // Wait expired -> advances past teleport c3 back to c1!
         assert_eq!(map.lifts[0].waypoint_wait, 0.0);
         assert_eq!(map.lifts[0].waypoint_idx, 2, "should teleport to c3");
+        assert!((map.lifts[0].translation()[0] - 300.0).abs() < 1e-4, "train translation should track cumulative waypoints");
+    }
+
+    #[test]
+    fn area_portal_graph_toggles_connectivity_with_ref_counts() {
+        let mut graph = AreaPortalGraph {
+            num_areas: 3,
+            connections: vec![0; 9],
+            area_flood: vec![0; 3],
+        };
+        graph.rebuild_flood();
+        assert!(!graph.areas_connected(0, 1));
+        assert!(!graph.areas_connected(1, 2));
+        graph.set_portal(0, 1, true);
+        graph.set_portal(1, 2, true);
+        assert!(graph.areas_connected(0, 2));
+        graph.set_portal(0, 1, false);
+        assert!(!graph.areas_connected(0, 1));
+        assert!(graph.areas_connected(1, 2));
     }
 }

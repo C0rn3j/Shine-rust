@@ -5563,6 +5563,7 @@ impl Sdl3Window {
                             next_trail_time: now_sec + 0.05,
                         });
                         if widx == 8 {
+                            map.trigger_sonic_preshot(now_sec);
                             let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
                             let up = [
                                 yaw_rad.sin() * pitch_rad.sin(),

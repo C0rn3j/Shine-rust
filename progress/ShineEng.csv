@@ -1211,7 +1211,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 100591d0,591d0,CheckEntityStuckInWorld,/ghidra-mcp/CEntity *,/ghidra-mcp/CEntity * pEntity,,unknown,unknown,unknown,,,
 10059230,59230,CWorld::ServerWorldCollectAreaObjectsRecursive,/void,"/ghidra-mcp/CWorld * this, /ghidra-mcp/CWorldAreaNode * node","Recursively collects overlapping linked area objects. On reaching the caller-provided capacity, calls a fatal virtual handler, but visible code then writes and increments the count. Handler termination and overflow reachability are not established.",unknown,unknown,unknown,,,
 10059360,59360,CWorld::ServerWorldQueryAreaObjects,/int,"/ghidra-mcp/CWorld * this, /void * * out_list, /float * mins, /float * maxs, /int max_count, /int area_type",,unknown,unknown,unknown,,,
-100593a0,593a0,SetEntityAreaPortalState,/int,"/void * pEntity, /int bOpen",,unknown,unknown,unknown,,,
+100593a0,593a0,SetEntityAreaPortalState,/int,"/void * pEntity, /int bOpen",Toggles area portal connection between ent->nAreanum (+0x3f4) and ent->nAreanum2 (+0x3f8) via WorldChangeAreaConnectionState. Both area indices are assigned in ServerWorldLinkObject (0x10059c40) from SLeafs (+0x04 area) overlapping the entity's expanded AABB.,unknown,unknown,unknown,,,
 100593d0,593d0,ServerWorldPointContents,/uint,/float * pos,,unknown,unknown,unknown,,,
 1005948e,5948e,Catch@1005948e,/undefined,,,unknown,unknown,unknown,,,
 100594a2,594a2,Catch@100594a2,/undefined,,,unknown,unknown,unknown,,,
