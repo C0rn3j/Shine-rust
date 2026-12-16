@@ -700,6 +700,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 200438d0,438d0,DeformVerticesAlongNormalsWaveWithTexcoords,/undefined,/ghidra-mcp/OGLVertexWaveDeform * deform,,unknown,unknown,unknown,,,
 20043ec0,43ec0,ApplyPositionWaveToTexcoords,/undefined,"/undefined4 modifier, /undefined4 texcoord_set",,unknown,unknown,unknown,,,
 20044090,44090,OffsetVertexTexcoords,/undefined,"/undefined4 offset, /undefined4 texcoord_set",,unknown,unknown,unknown,,,
+200440f0,440f0,RotateVertexTexcoords,/undefined,,,unknown,unknown,unknown,,,
 20044670,44670,GenerateFogVertexTexcoords,/void,"/float * output_texcoords, /int output_stride",Generates two fog coordinates per vertex into an output buffer with caller-supplied byte stride. Uses current fog state and optionally an animated waveform; plane handling and decompiler-recovered locals need further verification.,unknown,unknown,unknown,,,
 20044900,44900,LookupFogFactor,/undefined,,"x87 assembly is necessary: factor=s-1/512; return 0 for negative factor or t<1/32; for t<31/32 multiply by (t-1/32)*1.0666666; multiply by 8 and clamp to 1; ftol(factor * -255) indexes forward from 0x204af044. Decompiled output omits intermediate arithmetic. Isolated Wine oracle: Rust implementation matched all 8192 startup coordinates, using 256 table values reproduced with DLL x87 _CIpow.",unknown,unknown,unknown,,,
 200449a0,449a0,AttenuateVertexRgbByFog,/undefined,,,unknown,unknown,unknown,,,

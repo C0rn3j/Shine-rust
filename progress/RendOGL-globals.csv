@@ -241,6 +241,11 @@ address,rva,name,type,size,xref_count,comment
 200a4368,a4368,g_nRender_hand,/int,4,2,
 200a4480,a4480,g_nDraw_entities_enabled,/int,4,1,
 200a4700,a4700,g_nEnable_stencil_shadows,/int,4,9,
+200a4a98,a4a98,g_nEnable_detail_textures,/int,4,1,r_DetailTextures Cvar value (1 enables camera-centered detail microtexture pass)
+200a4abc,a4abc,g_flDetail_texture_scale,/float,4,1,"r_DetailScale Cvar value (default 8.0, UV multiplier for detail microtextures)"
+200a4ae8,a4ae8,g_nDetail_texture_max_layers,/int,4,2,r_DetailNums Cvar value (max detail texture pass count)
+200a4b0c,a4b0c,g_flDetail_texture_distance,/float,4,1,r_DetailDistance Cvar value (camera radius for detail microtexture dlight)
+200a4b3c,a4b3c,g_szDefault_detail_texture,/char *,4,1,r_DetailDefault Cvar string (default Detail/dirty)
 200a4cc8,a4cc8,g_useBumpMapping,/undefined4,4,1,
 200a4d18,a4d18,g_nEnable_flares,/int,4,1,
 200a4d3c,a4d3c,g_flFlare_fade_speed,/float,4,2,
