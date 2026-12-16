@@ -11318,7 +11318,311 @@ mod tests {
         assert_eq!(lightflow_wall_preview(&tokenize(script)), Some((b"t10/watr02cf".to_vec(),
             VertDecay { top: 25, bottom: 0, height: 1 })));
         assert!(lightflow_wall_preview(&tokenize(&script.replace("NoSpots ", ""))).is_some());
-        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        assert!(lightflow_wall_preview(&tokenize(&script.replace("0.1 0 1", "0.1 0 0"))).is_none());
+        assert!(lightflow_wall_preview(&tokenize(&script.replace("Cull = None", "Cull = Front"))).is_none());
+        assert!(lightflow_wall_preview(&tokenize(&format!("{script} Layer '1' ( Map = t00/x )"))).is_none());
+    }
+
+    #[test]
+    fn vert_decay_fades_from_batch_maximum_to_bottom_alpha() {
+        let decay = VertDecay { top: 200, bottom: 20, height: 10 };
+        assert_eq!(vert_decay_alpha(decay, 100.0, 100.0), Some(200));
+        assert_eq!(vert_decay_alpha(decay, 100.0, 95.0), Some(110));
+        assert_eq!(vert_decay_alpha(decay, 100.0, 90.0), Some(20));
+        assert_eq!(vert_decay_alpha(decay, 100.0, 80.0), Some(20));
+        assert_eq!(vert_decay_alpha(decay, 100.0, 101.0), Some(200));
+        assert_eq!(vert_decay_alpha(decay, f32::NAN, 1.0), None);
+    }
+
+    #[test]
+    fn sky_script_recognizes_cloudless_and_colored_sky() {
+        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+        let bare = tokens("Params ( SkyBox = t99/sky50 )");
+        let (_, name, gradient, _, _, _) = sky_script(&bare).unwrap();
+        assert!(name.is_empty());
+        assert_eq!(gradient.colors, [[1.0; 3]; 4]);
+        let cloud = tokens("Params ( SkyBox = t99/sky01 ) Layer '0' ( Map = t99/cloud_up CloudsDepth = 2048 CloudsSize = 4 CloudsSpeed = 0.25 SkyPointColor ( 0.9 0.5 0.2 ) )");
+        let (base, texture, gradient, speed, depth, size) = sky_script(&cloud).unwrap();
+        assert_eq!((base, texture), (b"t99/sky01".to_vec(), b"t99/cloud_up".to_vec()));
+        assert_eq!(gradient.colors, [[0.9, 0.5, 0.2]; 4]);
+        assert_eq!((speed, depth, size), (0.25, 2048.0, 4.0));
+        assert!(sky_script(&tokens("Params ( SkyBox = ../invalid )")).is_none());
+    }
+
+    #[test]
+    fn cloud_plane_uses_original_extent_and_script_parameters() {
+        let quad = cloud_preview_quad(2048.0, 4.0, 0.25, 0.0);
+        assert_eq!(quad[0], ([-1024.0, -1024.0, 128.0], [0.0, 0.0]));
+        assert_eq!(quad[2], ([1024.0, 1024.0, 128.0], [8.0, 8.0]));
+        let animated = cloud_preview_quad(2100.0, 2.0, 0.25, 20.0);
+        assert_eq!(animated[0], ([-1024.0, -1024.0, 131.25], [0.25, -0.25]));
+        assert_eq!(animated[2].1, [4.25, 3.75]);
+    }
+
+    #[test]
+    fn shipped_sky_materials_and_archaic_future_surfaces_are_detected() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let (base, cloud, gradient, speed, depth, size) = sky_script(scripts.get("EveYellowGal").unwrap()).unwrap();
+        assert_eq!(base, b"t99/sky01");
+        assert_eq!(cloud, b"t99/cloud_up");
+        assert_eq!(gradient.colors, [[0.98, 0.54, 0.20], [0.50, 0.32, 0.15], [0.15, 0.10, 0.08], [0.0; 3]]);
+        assert_eq!(sky_gradient_color(gradient, 3500.0, 2000.0), gradient.colors[0]);
+        assert_eq!(sky_gradient_color(gradient, 7500.0, 2000.0), gradient.colors[1]);
+        assert_eq!(sky_gradient_color(gradient, 9500.0, 2000.0), gradient.colors[2]);
+        assert_eq!(speed, 0.25);
+        assert_eq!((depth, size), (2048.0, 4.0));
+        for suffix in ["_ft", "_bk", "_lf", "_rt", "_dn"] {
+            let name = format!("t99/sky01{suffix}");
+            crate::renderer::formats::resource::load_named_texture_source(
+                &data.join("Textures"), name.as_bytes(), 32 * 1024 * 1024, 8 * 1024 * 1024,
+            ).unwrap();
+        }
+        let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+        assert!(map.sky.is_some());
+        assert!(map.surfaces.iter().any(|s| s.blend == SurfaceBlend::Sky));
+
+        let mut sky_maps = 0;
+        let mut unsupported = std::collections::BTreeSet::new();
+        for entry in std::fs::read_dir(data.join("Maps")).unwrap().flatten() {
+            let path = entry.path();
+            if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("slv")) { continue; }
+            let bytes = std::fs::read(&path).unwrap();
+            let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
+            for info in &lit.geometry.texture_info {
+                let name = String::from_utf8_lossy(&info.name);
+                if let Some(tokens) = scripts.get(&name) {
+                    if tokens.iter().any(|t| t == "skybox") {
+                        sky_maps += 1;
+                        if sky_script(tokens).is_none() {
+                            unsupported.insert(name.to_string());
+                        }
+                    }
+                }
+            }
+        }
+        assert!(sky_maps > 1);
+        assert!(unsupported.is_empty(), "unsupported sky scripts: {unsupported:?}");
+    }
+
+    #[test]
+    fn shipped_sky_and_spark_lightning_scripts_are_recognized() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        for (sky_name, expected_bolt, expected_tex) in [
+            ("InfRedGalLi", "li03", b"lightning/lightning_r01".as_slice()),
+            ("NightBlueLi", "li02", b"lightning/lightning_b01".as_slice()),
+            ("StormBlueLi", "li03", b"lightning/lightning_r01".as_slice()),
+        ] {
+            let spec = sky_lightning_script(scripts.get(sky_name).unwrap()).unwrap();
+            assert_eq!(spec.effector_name, expected_bolt);
+            assert_eq!(spec.distance, [3200.0, 32000.0]);
+            assert_eq!(spec.delay, [5.0, 9.0]);
+            let (tex, depth, size) = sky_lightning_bolt_layer(scripts.get(&spec.effector_name).unwrap()).unwrap();
+            assert_eq!(tex, expected_tex);
+            assert_eq!((depth, size), (2048.0, 1.0));
+            let mut rt = SkyLightningRuntime::new(1, depth, size, spec);
+            assert!(rt.update(0.1).is_none());
+            let mut flashed = false;
+            for step in 1..200 {
+                if rt.update(step as f32 * 0.1).is_some() {
+                    flashed = true;
+                    break;
+                }
+            }
+            assert!(flashed, "{sky_name} should trigger a flash within 20s");
+        }
+        assert_eq!(
+            generic_spark_proc_spec(scripts.get("Hell10").unwrap()),
+            Some((b"test/firegradient10".to_vec(), "sparks::hellfire10")),
+        );
+        assert_eq!(
+            generic_spark_proc_spec(scripts.get("HellBlue01").unwrap()),
+            Some((b"test/hellbluegradient01".to_vec(), "sparks::helllightning01")),
+        );
+        assert_eq!(
+            generic_spark_proc_spec(scripts.get("HellRed01").unwrap()),
+            Some((b"test/hellredgradient01".to_vec(), "sparks::helllightning01")),
+        );
+    }
+
+    #[test]
+    fn shipped_map_vert_decay_materials_are_recognized() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let mut found = std::collections::BTreeSet::new();
+        let mut unsupported = std::collections::BTreeSet::new();
+        for entry in std::fs::read_dir(data.join("Maps")).unwrap().flatten() {
+            let path = entry.path();
+            if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("slv")) { continue; }
+            let name = path.file_stem().unwrap().to_string_lossy();
+            let bytes = std::fs::read(&path).unwrap();
+            let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
+            for info in &lit.geometry.texture_info {
+                let material = String::from_utf8_lossy(&info.name);
+                if let Some(tokens) = scripts.get(&material) {
+                    if tokens.iter().any(|token| token == "vertdecay") {
+                        found.insert(material.to_ascii_lowercase());
+                        if lightflow_wall_preview(tokens).is_none() {
+                            unsupported.insert(format!("{name}: {material}"));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(found.contains("flown01"));
+        assert!(unsupported.is_empty(), "unsupported map VertDecay scripts: {unsupported:?}");
+    }
+
+    #[test]
+    fn enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let bottom = map.surfaces.iter().find(|surf| {
+            matches!(surf.blend, SurfaceBlend::VertDecay(_))
+                && surf.vertices.iter().all(|v| v.position[2] == -24.0)
+                && surf.vertices.iter().any(|v| v.position[0] == 1080.0 && v.position[1] == 520.0)
+        }).expect("fluorescent fixture lightflow bottom");
+        assert_eq!(bottom.decay_max_z, 156.0);
+        let SurfaceBlend::VertDecay(decay) = bottom.blend else { unreachable!() };
+        assert!(bottom.vertices.iter().all(|v| vert_decay_alpha(decay, bottom.decay_max_z, v.position[2]) == Some(0)));
+    }
+
+    #[test]
+    fn archaic_future_purple_lightflow_bottom_fades() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let bottoms: Vec<_> = map.surfaces.iter().filter(|s|
+            matches!(s.blend, SurfaceBlend::VertDecay(_))
+                && s.vertices.iter().all(|v| v.position[2] == 0.0)).collect();
+        assert_eq!(bottoms.len(), 2);
+        for surface in bottoms {
+            assert_eq!(surface.decay_max_z, 304.0);
+            let SurfaceBlend::VertDecay(decay) = surface.blend else { unreachable!() };
+            assert!(surface.vertices.iter().all(|v|
+                vert_decay_alpha(decay, surface.decay_max_z, v.position[2]) == Some(0)));
+        }
+    }
+
+    #[test]
+    fn blood_preview_is_bounded_and_expires() {
+        let origin = [10.0, 20.0, 30.0];
+        assert_eq!(blood_preview_particles(origin, 0.5), vec![origin; 5]);
+        let later = blood_preview_particles(origin, 0.25);
+        assert_eq!(later.len(), 5);
+        assert_ne!(later[0], origin);
+        assert_eq!(later, blood_preview_particles(origin, 0.25));
+        assert!(blood_preview_particles(origin, 0.0).is_empty());
+        assert!(blood_preview_particles(origin, f32::NAN).is_empty());
+        assert!(blood_preview_particles([f32::INFINITY, 0.0, 0.0], 0.5).is_empty());
+    }
+
+    #[test]
+    fn shipped_held_weapons_separate_body_and_flash_faces() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let models = Path::new(&data).join("models");
+        for weapon in WEAPONS {
+            let bytes = std::fs::read(models.join(weapon.hand_smd)).unwrap();
+            let mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).unwrap();
+            let (triangles, flash_triangles) = held_weapon_triangles(&mesh, weapon.hand_smd).unwrap();
+            let body = mesh.skeleton.as_ref().unwrap().vertex_ranges[0];
+            let body_faces = mesh.faces.iter().filter(|(face, _)|
+                crate::renderer::formats::smd::face_in_vertex_range(*face, body)).count();
+            assert!(body_faces > 0);
+            assert_eq!(triangles.len(), body_faces * 3);
+            let flash = mesh.skeleton.as_ref().unwrap().shipped_hand_flash_range(weapon.hand_smd.as_bytes()).unwrap();
+            let flash_faces = mesh.faces.iter().filter(|(face, _)|
+                crate::renderer::formats::smd::face_in_vertex_range(*face, flash)).count();
+            assert_eq!(flash_triangles.len(), flash_faces * 3);
+            if weapon.hand_smd == "hands/pistol.smd" {
+                assert!(flash_faces > 0);
+                assert!(body_faces < mesh.faces.len());
+                // In the shipped pistol, vertex 47 is the muzzle lip and
+                // vertex 0 is the heel of the grip. Both must survive.
+                let point = |vertex| {
+                    let corner = mesh.faces.iter().flat_map(|(face, _)| face)
+                        .position(|&i| i == vertex).unwrap();
+                    triangles[corner].0
+                };
+                let (muzzle, grip) = (point(47), point(0));
+                assert!(muzzle[1] > grip[1] + 10.0 && muzzle[2] > grip[2]);
+            }
+        }
+    }
+
+    #[test]
+    fn pickup_visual_rotation_distinguishes_weapons_and_ammo() {
+        let weapon = PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 };
+        let armor = PickupKind::Armor { amount: 25, max_armor: 100 };
+        let ammo = PickupKind::Ammo { weapon_idx: 2, amount: 10 };
+        let health = PickupKind::Health { amount: 25, overheal: false };
+        assert_eq!(pickup_visual_yaw(weapon, 30.0, 1.0), 120.0);
+        assert_eq!(pickup_visual_yaw(armor, 30.0, 1.0), 120.0);
+        assert_eq!(pickup_visual_yaw(ammo, 30.0, 1.0), 30.0);
+        assert_eq!(pickup_visual_yaw(health, 30.0, 1.0), 30.0);
+    }
+
+    #[test]
+    fn pickup_drop_uses_box_extent_and_keeps_start_solid_or_missing_floor() {
+        use crate::renderer::formats::slv::{BrushSide, Leaf, Plane};
+        let planes: Vec<_> = [
+            ([1., 0., 0.], 100.), ([-1., 0., 0.], 100.),
+            ([0., 1., 0.], 100.), ([0., -1., 0.], 100.),
+            ([0., 0., 1.], 0.), ([0., 0., -1.], 10.),
+        ].into_iter().map(|(normal, distance)| Plane { normal, distance, source_type: 3, sign_bits: 0 }).collect();
+        let leaf = Leaf { cluster: 0, area: 0, bounds_min: [-1000; 3], bounds_max: [1000; 3],
+            first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 1, source_2c: 0 };
+        let collision = CollisionData { planes, brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1 }).collect(),
+            brushes: vec![[0, 6, 1]], leaf_brushes: vec![0], leaves: vec![leaf], nodes: vec![] };
+        let min = [-2., -2., -5.];
+        let max = [2., 2., 5.];
+        let dropped = drop_pickup_to_world(&collision, !0, [0., 0., 100.], min, max);
+        assert!((dropped[2] - 5.).abs() < 0.02, "{dropped:?}");
+        assert_eq!(drop_pickup_to_world(&collision, !0, [0., 0., 2.], min, max), [0., 0., 2.]);
+        assert_eq!(drop_pickup_to_world(&collision, !0, [300., 0., 100.], min, max), [300., 0., 100.]);
+    }
+
+    #[test]
+    fn enter_slv_pickups_use_their_model_bind_orientation() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.is_dir() {
+            return;
+        }
+        let map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).unwrap();
+        let health = map.pickups.iter().find(|p| matches!(p.kind, PickupKind::Health { amount: 25, .. })).unwrap();
+        let shotgun = map.pickups.iter().find(|p| matches!(p.kind, PickupKind::Weapon { weapon_idx: 2, .. })).unwrap();
+        let health = &map.pickup_models[health.model_index].mesh;
+        let shotgun = &map.pickup_models[shotgun.model_index].mesh;
+        // health25 stands on its base; the shotgun barrel runs along world X at zero yaw.
+        assert!(health.bounds_min[2].abs() < 0.1);
+        assert!((health.bounds_max[2] - 26.03).abs() < 0.1);
+        assert!((shotgun.bounds_max[0] - shotgun.bounds_min[0] - 80.41).abs() < 0.1);
+        assert!((shotgun.bounds_max[2] - shotgun.bounds_min[2] - 23.39).abs() < 0.1);
+    }
+
+    #[test]
+    fn enter_slv_parses_jumppad_teleports_and_hurt_triggers() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() {
+            return;
+        }
+        let map = load_slv_map("Enter", &data, data.parent(), |_| None).expect("load enter.SLV");
+        assert_eq!(map.jumppads.len(), 1);
+        assert!(map.jumppads[0].velocity[2] > 700.0, "jumppad should launch upward: {:?}", map.jumppads[0].velocity);
+        assert_eq!(map.teleports.len(), 2);
+        assert_eq!(map.hurts.len(), 1);
+        assert_eq!(map.hurts[0].damage, 101);
+        assert!(map.pickups.len() >= 18, "expected pickups in enter.SLV, got {}", map.pickups.len());
+    }
+
+    #[test]
+    fn enter_rotating_brushes_are_positioned_and_assigned_to_surfaces() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let data = Path::new(&data);
         let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
         assert_eq!(map.rotators.len(), 2);

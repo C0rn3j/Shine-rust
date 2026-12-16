@@ -258,6 +258,7 @@ address,rva,name,type,size,xref_count,comment
 200a6118,a6118,g_nCvar_gl_NoHWfog,/int,4,1,Value of gl_NoHWfog cvar.
 200a6630,a6630,g_aEngine_to_gl_matrix,/float[16],64,2,
 200a6670,a6670,g_nGl_cull_face_mode,/int,4,10,
+200ab358,ab358,g_flDefault_sun_dir,/float[3],12,1,"Default normalized sun direction (0.441835, 0.56807, 0.694313) copied to g_aGlobal_sun_dir at frame start in BeginSceneAndResetRenderQueues (0x20056880)."
 200ae6d0,ae6d0,type_info::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class type_info RTTI Type Descriptor
 200ee744,ee744,g_aVec3_zero,/float[3],12,16,
 200ee784,ee784,g_abSparkCosTable,/uchar[256],256,3,256-entry unsigned cosine LUT: (uchar)(cos(i / 256.0 * 2*PI) * 127.5 + 127.45)
@@ -279,9 +280,14 @@ address,rva,name,type,size,xref_count,comment
 203c06d8,3c06d8,g_queued_2d_fan_count,/undefined4,4,5,
 203c0770,3c0770,g_aRender_key_queue,/uint[131072],524288,32,
 20440770,440770,g_render_key_queue_count,/int,4,56,
+2049cbec,49cbec,g_nSystem_flare_count,/int,4,7,Number of registered OGLSystemFlare* entries in DAT_2049cbe8.
+2049df04,49df04,g_nEffector_orient_count,/undefined4,4,4,
+2049df08,49df08,g_aEffector_orient_bases,/ghidra-mcp/OGLSpriteOrientBasis[64],3328,10,Global table of up to 64 OGLSpriteOrientBasis records populated by EffectorCompileOrient (ORIENTS.ses).
 2049ec08,49ec08,g_ppEffector_registry_items,/void *,4,27,
 2049ec0c,49ec0c,g_nEffector_registry_count,/int,4,3,
 2049ec14,49ec14,g_pShadow_volume_effector,/ghidra-mcp/OGLEffector *,4,5,
+2049ec38,49ec38,g_pActive_sun_flare,/ghidra-mcp/OGLSystemFlare *,4,8,Active OGLSystemFlare* selected by CurFlare in EffectorCompileScript (0x2003f230) and passed to RenderGlobalSunFlareElements (0x20071d40).
+204b5944,4b5944,g_aWave_sin_table,/float[1024],4096,19,"1024-entry sine lookup table used by EvaluateEffectorWaveformAtGlobalTime, ApplyPositionWaveToTexcoords, and RotateVertexTexcoords."
 204b7e84,4b7e84,g_pLightmap_manager,/void *,4,16,
 204b7e88,4b7e88,g_aDirty_lightmap_surface_heads,/void *[512],2048,19,
 204b8688,4b8688,g_aLightmap_texture_records,/void *[512],2048,6,
