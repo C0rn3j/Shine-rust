@@ -10,9 +10,10 @@
    - Added `HorizontalLine`, `RainDrops`, and `Whirly` drop types (`ApplyWaterDropsToSimulationBuffers` `0x20003f70`) to `WaterProcedure` in `src/renderer/water.rs`.
    - `upload_water_procedure` now loads from `special_procedures.ses`, `liquid_procedures.ses`, and `liquid_procedures_bump.ses`; `water_proc_spec` wires `Water::Pacific01`, `Water::Pacific02`, `Water::LightRain01`, `Water::HeavyRain01`, `Water::ProForPool01`, `Water::Swamp01`, `Water::Noisy01`, `Water::Noisy02`, and `WaterPhong::*_bump`.
 
-3. **Full `tesla0`..`tesla7` effector family & `LightingN22`**
+3. **Full `tesla0`..`tesla7` effector family, `LightingN14`/`N15`, & `LightingN22`**
    - Unified `tesla0`..`tesla7` in `src/frontend/map_view.rs` (`tesla_script_spec`, `TeslaSurfaceLayers`) with `-time * PI` rotation sign matching `RotateVertexTexcoords` (`0x200440f0`).
    - Generalized `lighting_n10_layers` in `src/renderer/formats/resource.rs` to parse `Turbulence`, enabling `LightingN22`.
+   - Added `single_layer_additive_tcmod` (`src/renderer/formats/resource.rs`) and `LoadedSurface::base_tc_mod` (`src/frontend/map_view.rs`) for `LightingN14` and `LightingN15` (`T98/LASR04G4`, `Blend 'ONE ONE'`, `Rotate(1000 / -1000)`, `Scale(0.5, 0.5)`).
 
 4. **Sky Lightning & Procedural Sparks (`HellFire`, `CTF`, `MonitorNoise`)**
    - **Ghidra (`/RendOGL.dll` & `/ShineEng.dll`)**:
@@ -27,7 +28,6 @@
 
 ## Remaining Similar Effects Not Yet Implemented in `ShineNative`
 
-- `LightingN14`, `LightingN15`: single-layer additive `T98/LASR04G4` with `tcMod Rotate(1000 / -1000)` and `Scale(0.5, 0.5)` (currently renders via static additive fallback).
 - Remaining `Sparks` particle types in `spark_procedures.ses`: `Gametes` (`HellFire01`), `Wheel` (`HellFire02`), `OzHasSpoken` (`HellFire03`), `Cone` (`HellFire06`), `Cylinder` (`HellFire07`, `HellFire08`), `RandomCloud` (`HellFire09`), `CustomCloud` (`HellRising01`, `HellSlime01`).
 
 ## Verification Commands (from `shine-rust/`)

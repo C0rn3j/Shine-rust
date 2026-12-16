@@ -11,7 +11,8 @@ use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
     flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
-    lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name, surface_detail_texture,
+    lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name,
+    single_layer_additive_tcmod, surface_detail_texture,
     translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, wall_sequence_frame,
     wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend, VertDecay, WaveDeformSpec,
 };
@@ -389,6 +390,7 @@ struct LoadedSurface {
     overlay: Option<SurfaceOverlay>,
     additive_env_layers: Vec<SurfaceOverlay>,
     wave_deform: Option<WaveDeformSpec>,
+    base_tc_mod: Option<([f32; 2], f32)>,
     tint: [f32; 4],
     lava_animation: bool,
     tesla_layers: Option<TeslaSurfaceLayers>,
@@ -4065,6 +4067,7 @@ where
     let mut corona_colors = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut animations = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut wave_deforms = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut base_tc_mods = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut additive_env_layers_list = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut detail_textures = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut overlays = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -4186,7 +4189,13 @@ where
             let name = std::str::from_utf8(&info.name).ok()?;
             lighting_n10_layers(index.get(name)?)
         });
+        let base_tc_mod = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            let (_, scale, rotate) = single_layer_additive_tcmod(index.get(name)?)?;
+            Some((scale, rotate))
+        });
         wave_deforms.push(n11.as_ref().map(|(_, _, wave, _)| *wave));
+        base_tc_mods.push(base_tc_mod);
         lava_animations.push(lava.is_some());
         tints.push(
             n11.as_ref().map(|(_, tint, _, _)| *tint)
@@ -4499,6 +4508,7 @@ where
             overlay: overlays.get(mesh.texture_info).copied().flatten(),
             additive_env_layers: additive_env_layers_list.get(mesh.texture_info).cloned().unwrap_or_default(),
             wave_deform: wave_deforms.get(mesh.texture_info).copied().flatten(),
+            base_tc_mod: base_tc_mods.get(mesh.texture_info).copied().flatten(),
             tesla_layers: tesla_materials.get(mesh.texture_info).copied().flatten(),
             fog: usize::try_from(lit.geometry.surfaces[idx].fog).ok()
                 .and_then(|i| fog_volumes.get(i).copied().flatten()),
@@ -7178,7 +7188,7 @@ fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -
 }
 
 unsafe fn draw_surface_animated_base(surf: &LoadedSurface, time: f32) {
-    if !surf.lava_animation && surf.wave_deform.is_none() {
+    if !surf.lava_animation && surf.wave_deform.is_none() && surf.base_tc_mod.is_none() {
         unsafe { draw_surface_base(surf) };
         return;
     }
@@ -7186,11 +7196,22 @@ unsafe fn draw_surface_animated_base(surf: &LoadedSurface, time: f32) {
         glBegin(GL_TRIANGLES);
         for &idx in &surf.indices {
             let v = &surf.vertices[idx as usize];
-            let uv = if surf.lava_animation {
+            let mut uv = if surf.lava_animation {
                 lava_preview_uv(v.texture_uv, v.position, time)
             } else {
                 v.texture_uv
             };
+            if let Some((scale, rotate_deg_per_sec)) = surf.base_tc_mod {
+                let r = crate::renderer::formats::slv_geometry::rotate_uv(
+                    uv,
+                    rotate_deg_per_sec,
+                    time,
+                );
+                uv = [
+                    (r[0] - 0.5) * scale[0] + 0.5,
+                    (r[1] - 0.5) * scale[1] + 0.5,
+                ];
+            }
             let pos = wave_deformed_position(v, surf.wave_deform, time);
             glTexCoord2f(uv[0], uv[1]);
             glVertex3f(pos[0], pos[1], pos[2]);
@@ -8233,6 +8254,14 @@ mod tests {
         assert_eq!(n22.len(), 1);
         assert!(n22[0].turbulence);
         assert!(red_ctf_script(scripts.get("FireCtfRedN01").unwrap()));
+        assert_eq!(
+            single_layer_additive_tcmod(scripts.get("LightingN14").unwrap()),
+            Some((b"t98/lasr04g4".to_vec(), [0.5, 0.5], 1000.0)),
+        );
+        assert_eq!(
+            single_layer_additive_tcmod(scripts.get("LightingN15").unwrap()),
+            Some((b"t98/lasr04g4".to_vec(), [0.5, 0.5], -1000.0)),
+        );
     }
 
     #[test]

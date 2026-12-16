@@ -409,6 +409,49 @@ pub fn lighting_n10_layers(tokens: &[String]) -> Option<Vec<AdditiveEnvLayer>> {
     (!layers.is_empty()).then_some(layers)
 }
 
+/// Recognize single-layer `Blend 'ONE ONE'` shaders with `TexCoordMod` `Rotate`
+/// and/or `Scale`, such as `LightingN14` and `LightingN15`.
+pub fn single_layer_additive_tcmod(tokens: &[String]) -> Option<(Vec<u8>, [f32; 2], f32)> {
+    let all: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let layer0 = all.windows(3).position(|w| w == ["layer", "0", "("])?;
+    if all[layer0 + 3..].windows(2).any(|w| w[0] == "layer") {
+        return None;
+    }
+    let body = &all[layer0 + 3..];
+    if !body.windows(2).any(|w| w[0] == "blend" && w[1].split_whitespace().eq(["one", "one"])) {
+        return None;
+    }
+    if body.windows(3).any(|w| w == ["texgen", "=", "environment"])
+        || body.iter().any(|&t| t == "sequence" || t == "procedure")
+    {
+        return None;
+    }
+    let map_name = body.windows(3).find(|w| w[0] == "map" && w[1] == "=")?.get(2).copied()?;
+    let tex = normalize_archive_texture_name(map_name.as_bytes())?;
+    let rotate = body
+        .windows(3)
+        .find(|w| w[0] == "angle" && w[1] == "=")
+        .and_then(|w| w[2].parse::<f32>().ok())
+        .filter(|v| v.is_finite())
+        .unwrap_or(0.0);
+    let uscale = body
+        .windows(3)
+        .find(|w| w[0] == "uscale" && w[1] == "=")
+        .and_then(|w| w[2].parse::<f32>().ok())
+        .filter(|v| v.is_finite())
+        .unwrap_or(1.0);
+    let vscale = body
+        .windows(3)
+        .find(|w| w[0] == "vscale" && w[1] == "=")
+        .and_then(|w| w[2].parse::<f32>().ok())
+        .filter(|v| v.is_finite())
+        .unwrap_or(1.0);
+    if rotate == 0.0 && uscale == 1.0 && vscale == 1.0 {
+        return None;
+    }
+    Some((tex, [uscale, vscale], rotate))
+}
+
 /// Recognize `LightingN11`, `LightingN12`, `LightingN13`, `LightingN16`:
 /// `Water::Pattern01` base (with optional `DeformVertexes` wave/squeeze and
 /// `RgbGen 'Fixed'` tint) plus a `Layer '1'` overlay.
