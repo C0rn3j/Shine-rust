@@ -1610,6 +1610,18 @@ pub fn parse_shader_wave(tokens: &[String]) -> Option<ShaderWave> {
     Some(ShaderWave { kind, base, amp, phase, freq })
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ShaderColorMode {
+    Identity,
+    Fixed,
+    Vertex,
+    OneMinusVertex,
+    Entity,
+    OneMinusEntity,
+    LightingDiffuse,
+    Wave(ShaderWave),
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct WallEffectSpec {
     pub base_name: Vec<u8>,
@@ -1621,6 +1633,8 @@ pub struct WallEffectSpec {
     pub tex_gen: TexGenMode,
     pub rgb_wave: Option<ShaderWave>,
     pub alpha_wave: Option<ShaderWave>,
+    pub rgb_mode: ShaderColorMode,
+    pub alpha_mode: ShaderColorMode,
 }
 
 /// General single-layer (with optional `$lightmap` pass) wall effector parser.
@@ -1638,6 +1652,8 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
     let mut tex_gen = TexGenMode::Base;
     let mut rgb_wave = None;
     let mut alpha_wave = None;
+    let mut rgb_mode = ShaderColorMode::Identity;
+    let mut alpha_mode = ShaderColorMode::Identity;
     let mut saw_draw_layer = false;
 
     while i < tokens.len() {
@@ -1718,9 +1734,16 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             j += 2;
                         }
                         "rgbgen" => {
-                            if body.get(j + 1).map(String::as_str) == Some("=")
-                                && body.get(j + 2).map(String::as_str) == Some("identity")
-                            {
+                            if body.get(j + 1).map(String::as_str) == Some("=") {
+                                match body.get(j + 2).map(String::as_str) {
+                                    Some("identity") => rgb_mode = ShaderColorMode::Identity,
+                                    Some("vertex") | Some("exactvertex") => rgb_mode = ShaderColorMode::Vertex,
+                                    Some("oneminusvertex") => rgb_mode = ShaderColorMode::OneMinusVertex,
+                                    Some("entity") => rgb_mode = ShaderColorMode::Entity,
+                                    Some("oneminusentity") => rgb_mode = ShaderColorMode::OneMinusEntity,
+                                    Some("lightingdiffuse") => rgb_mode = ShaderColorMode::LightingDiffuse,
+                                    _ => return None,
+                                }
                                 j += 3;
                             } else if body.get(j + 1).map(String::as_str) == Some("fixed") {
                                 let c_end = find_matching_paren(body, j + 2)?;
@@ -1733,6 +1756,7 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                                 }
                                 let a = vals.get(3).copied().unwrap_or(1.0).clamp(0.0, 1.0);
                                 tint = [vals[0], vals[1], vals[2], a];
+                                rgb_mode = ShaderColorMode::Fixed;
                                 if let WallEffectBlend::Alpha(_) = blend {
                                     blend = WallEffectBlend::Alpha(a);
                                 }
@@ -1740,21 +1764,31 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             } else if body.get(j + 1).map(String::as_str) == Some("wave") {
                                 let w_end = find_matching_paren(body, j + 2)?;
                                 rgb_wave = parse_shader_wave(&body[j + 3..w_end]);
+                                if let Some(w) = rgb_wave {
+                                    rgb_mode = ShaderColorMode::Wave(w);
+                                }
                                 j = w_end + 1;
                             } else {
                                 return None;
                             }
                         }
                         "alphagen" => {
-                            if body.get(j + 1).map(String::as_str) == Some("=")
-                                && body.get(j + 2).map(String::as_str) == Some("identity")
-                            {
+                            if body.get(j + 1).map(String::as_str) == Some("=") {
+                                match body.get(j + 2).map(String::as_str) {
+                                    Some("identity") => alpha_mode = ShaderColorMode::Identity,
+                                    Some("vertex") => alpha_mode = ShaderColorMode::Vertex,
+                                    Some("oneminusvertex") => alpha_mode = ShaderColorMode::OneMinusVertex,
+                                    Some("entity") => alpha_mode = ShaderColorMode::Entity,
+                                    Some("oneminusentity") => alpha_mode = ShaderColorMode::OneMinusEntity,
+                                    _ => return None,
+                                }
                                 j += 3;
                             } else if body.get(j + 1).map(String::as_str) == Some("fixed") {
                                 if body.get(j + 2).map(String::as_str) == Some("(") {
                                     let a_end = find_matching_paren(body, j + 2)?;
                                     let a = body[j + 3..a_end].first()?.parse::<f32>().ok()?.clamp(0.0, 1.0);
                                     tint[3] = a;
+                                    alpha_mode = ShaderColorMode::Fixed;
                                     if let WallEffectBlend::Alpha(_) = blend {
                                         blend = WallEffectBlend::Alpha(a);
                                     }
@@ -1762,6 +1796,7 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                                 } else if body.get(j + 2).map(String::as_str) == Some("=") {
                                     let a = body.get(j + 3)?.parse::<f32>().ok()?.clamp(0.0, 1.0);
                                     tint[3] = a;
+                                    alpha_mode = ShaderColorMode::Fixed;
                                     if let WallEffectBlend::Alpha(_) = blend {
                                         blend = WallEffectBlend::Alpha(a);
                                     }
@@ -1790,6 +1825,9 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             } else if body.get(j + 1).map(String::as_str) == Some("wave") {
                                 let w_end = find_matching_paren(body, j + 2)?;
                                 alpha_wave = parse_shader_wave(&body[j + 3..w_end]);
+                                if let Some(w) = alpha_wave {
+                                    alpha_mode = ShaderColorMode::Wave(w);
+                                }
                                 j = w_end + 1;
                             } else {
                                 return None;
@@ -1829,6 +1867,8 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
         tex_gen,
         rgb_wave,
         alpha_wave,
+        rgb_mode,
+        alpha_mode,
     })
 }
 

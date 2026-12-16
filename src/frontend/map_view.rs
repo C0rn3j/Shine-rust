@@ -17,8 +17,8 @@ use crate::renderer::formats::resource::{
     single_layer_additive_tcmod, surface_detail_texture,
     translucent_glass_wall_script, vert_decay_alpha, wall_effect_spec, wall_script_texture,
     wall_sequence_frame, wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend,
-    OrientBasis, PolyBlendSpec, ShaderWave, TexCoordMod, TexGenMode, TreeSpec, VertDecay,
-    WallEffectBlend, WaveDeformSpec,
+    OrientBasis, PolyBlendSpec, ShaderColorMode, ShaderWave, TexCoordMod, TexGenMode, TreeSpec,
+    VertDecay, WallEffectBlend, WaveDeformSpec,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -417,6 +417,8 @@ struct LoadedSurface {
     tex_gen: TexGenMode,
     rgb_wave: Option<ShaderWave>,
     alpha_wave: Option<ShaderWave>,
+    rgb_mode: ShaderColorMode,
+    alpha_mode: ShaderColorMode,
     tint: [f32; 4],
     lava_animation: bool,
     tesla_layers: Option<TeslaSurfaceLayers>,
@@ -825,9 +827,12 @@ const BREAK_FLASH_SECONDS: f32 = 0.12;
 
 #[derive(Clone, Debug, Default)]
 struct ImpactAnimSet {
-    explode: Option<(PolyBlendSpec, Vec<u32>)>,
-    plasma: Option<(PolyBlendSpec, Vec<u32>)>,
-    smoke: Option<(PolyBlendSpec, Vec<u32>)>,
+    explode: Vec<(PolyBlendSpec, Vec<u32>)>,
+    plasma: Vec<(PolyBlendSpec, Vec<u32>)>,
+    smoke: Vec<(PolyBlendSpec, Vec<u32>)>,
+    blood: Vec<(PolyBlendSpec, Vec<u32>)>,
+    beam_blaster: Option<(PolyBlendSpec, Vec<u32>)>,
+    beam_mgun: Option<(PolyBlendSpec, Vec<u32>)>,
 }
 
 #[derive(Clone, Debug)]
@@ -2202,6 +2207,7 @@ fn blaster_lifetime_limits_last_step_and_preserves_other_weapon_defaults() {
 #[derive(Clone, Debug)]
 pub struct ImpactEffect {
     pub pos: [f32; 3],
+    pub beam_start: Option<[f32; 3]>,
     pub color: [f32; 3],
     pub ttl: f32,
     pub size: f32,
@@ -3198,6 +3204,7 @@ pub struct LoadedMap {
     sky_planets: Vec<PolyBlendInstance>,
     sun_dir: [f32; 3],
     sun_flare: Vec<SunFlareRenderEntry>,
+    sky_texture_infos: Vec<bool>,
     impact_anims: ImpactAnimSet,
     map_effect_flares: Vec<SurfaceFlare>,
     break_spray: Option<(ParticleSprayConfig, u32)>,
@@ -5105,6 +5112,8 @@ where
     let mut tex_gen_list: Vec<TexGenMode> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut rgb_wave_list: Vec<Option<ShaderWave>> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut alpha_wave_list: Vec<Option<ShaderWave>> = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut rgb_mode_list: Vec<ShaderColorMode> = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut alpha_mode_list: Vec<ShaderColorMode> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut additive_env_layers_list = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut decal_textures = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut detail_textures = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -5248,6 +5257,8 @@ where
         tex_gen_list.push(wall_eff.as_ref().map(|w| w.tex_gen).unwrap_or_default());
         rgb_wave_list.push(wall_eff.as_ref().and_then(|w| w.rgb_wave));
         alpha_wave_list.push(wall_eff.as_ref().and_then(|w| w.alpha_wave));
+        rgb_mode_list.push(wall_eff.as_ref().map(|w| w.rgb_mode).unwrap_or(ShaderColorMode::Identity));
+        alpha_mode_list.push(wall_eff.as_ref().map(|w| w.alpha_mode).unwrap_or(ShaderColorMode::Identity));
         lava_animations.push(lava.is_some());
         tints.push(
             n11.as_ref().map(|(_, tint, _, _)| *tint)
@@ -5866,6 +5877,8 @@ where
             tex_gen: tex_gen_list.get(mesh.texture_info).copied().unwrap_or_default(),
             rgb_wave: rgb_wave_list.get(mesh.texture_info).copied().flatten(),
             alpha_wave: alpha_wave_list.get(mesh.texture_info).copied().flatten(),
+            rgb_mode: rgb_mode_list.get(mesh.texture_info).copied().unwrap_or(ShaderColorMode::Identity),
+            alpha_mode: alpha_mode_list.get(mesh.texture_info).copied().unwrap_or(ShaderColorMode::Identity),
             tesla_layers: tesla_materials.get(mesh.texture_info).copied().flatten(),
             fog: usize::try_from(lit.geometry.surfaces[idx].fog).ok()
                 .and_then(|i| fog_volumes.get(i).copied().flatten()),
@@ -6175,9 +6188,20 @@ where
                 .collect();
             frames.iter().any(|&id| id != 0).then_some((spec, frames))
         };
-        impact_anims.explode = load_anim("Explode0");
-        impact_anims.plasma = load_anim("PlasmaExp0");
-        impact_anims.smoke = load_anim("smokeGrey0");
+        for name in ["Explode0", "Explode1", "Explode2", "Explode3", "Explode4", "Explode5", "Explode6"] {
+            if let Some(v) = load_anim(name) { impact_anims.explode.push(v); }
+        }
+        for name in ["PlasmaExp0", "PlasmaExp1", "PlasmaExp2", "PlasmaExp3"] {
+            if let Some(v) = load_anim(name) { impact_anims.plasma.push(v); }
+        }
+        for name in ["smokeGrey0", "smokeGrey1", "smokeGrey2"] {
+            if let Some(v) = load_anim(name) { impact_anims.smoke.push(v); }
+        }
+        for name in ["polyBloodExplode1", "polyBloodExplode2", "polyBloodExplode3", "polyBloodExplode4", "polyBloodExplode5"] {
+            if let Some(v) = load_anim(name) { impact_anims.blood.push(v); }
+        }
+        impact_anims.beam_blaster = load_anim("polyBeamBlaster0");
+        impact_anims.beam_mgun = load_anim("polyBeamMgun0");
     }
 
     let mut hand_models = std::array::from_fn(|_| None);
@@ -6401,6 +6425,13 @@ where
         sky_planets,
         sun_dir,
         sun_flare,
+        sky_texture_infos: lit
+            .geometry
+            .texture_info
+            .iter()
+            .enumerate()
+            .map(|(i, info)| (info.flags & 4) != 0 || sky_materials.get(i).copied().unwrap_or(false))
+            .collect(),
         impact_anims,
         map_effect_flares,
         break_spray,
@@ -8187,7 +8218,7 @@ impl LoadedMap {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
-                draw_surface_animated_base(surf, cam_pos, time_sec);
+                draw_surface_animated_base(surf, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
                 glPopMatrix();
             }
             glDisable(GL_ALPHA_TEST);
@@ -8243,7 +8274,7 @@ impl LoadedMap {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
-                draw_surface_animated_base(surf, cam_pos, time_sec);
+                draw_surface_animated_base(surf, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
                 glPopMatrix();
             }
             glDepthFunc(GL_LEQUAL);
@@ -8978,7 +9009,7 @@ impl LoadedMap {
                 } else if !surf.additive_env_layers.is_empty() {
                     self.draw_additive_env_layers(surf, cam_pos, time_sec);
                 } else {
-                    draw_surface_animated_base(surf, cam_pos, time_sec);
+                    draw_surface_animated_base(surf, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
                 }
                 glPopMatrix();
             }
@@ -9216,7 +9247,7 @@ impl LoadedMap {
                         cam_pos[1] + self.sun_dir[1] * 2000.0,
                         cam_pos[2] + self.sun_dir[2] * 2000.0,
                     ];
-                    let visible = match self.collision.trace_world_brushes(
+                    let visible = match self.collision.trace_world_brush_texture_info(
                         cam_pos,
                         sun_end,
                         [0.0; 3],
@@ -9224,7 +9255,14 @@ impl LoadedMap {
                         self.first_node,
                         CONTENTS_SOLID_MASK,
                     ) {
-                        Ok(tr) => tr.fraction >= 0.99,
+                        Ok((tr, texinfo)) => {
+                            tr.fraction >= 0.99
+                                || texinfo
+                                    .and_then(|ti| usize::try_from(ti).ok())
+                                    .is_some_and(|ti| {
+                                        self.sky_texture_infos.get(ti).copied().unwrap_or(false)
+                                    })
+                        }
                         Err(_) => true,
                     };
                     if visible {
@@ -9588,15 +9626,52 @@ impl LoadedMap {
                 let cam_right = [view[0], view[4], view[8]];
                 let cam_up = [view[1], view[5], view[9]];
                 for imp in impacts {
-                    if imp.blood { continue; }
-                    let (anim, max_ttl) = if imp.size >= 8.0 {
+                    let seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits()) as usize;
+                    if let Some(start) = imp.beam_start {
+                        let beam_anim = if imp.color[2] > imp.color[0] {
+                            &self.impact_anims.beam_blaster
+                        } else {
+                            &self.impact_anims.beam_mgun
+                        };
+                        if let Some((spec, frames)) = beam_anim {
+                            let inst = PolyBlendInstance {
+                                origin: start,
+                                end_origin: Some(imp.pos),
+                                spec: spec.clone(),
+                                frames: frames.clone(),
+                                start_time: time_sec,
+                                is_sky: false,
+                                sky_sun_dir: false,
+                            };
+                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                        }
+                    }
+                    if imp.blood {
+                        if !self.impact_anims.blood.is_empty() {
+                            let (spec, frames) = &self.impact_anims.blood[seed % self.impact_anims.blood.len()];
+                            let age = (0.5 - imp.ttl).max(0.0);
+                            let inst = PolyBlendInstance {
+                                origin: imp.pos,
+                                end_origin: None,
+                                spec: spec.clone(),
+                                frames: frames.clone(),
+                                start_time: time_sec - age,
+                                is_sky: false,
+                                sky_sun_dir: false,
+                            };
+                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                        }
+                        continue;
+                    }
+                    let (variants, max_ttl) = if imp.size >= 8.0 {
                         (&self.impact_anims.explode, 0.45f32)
                     } else if imp.color[2] > imp.color[0] {
                         (&self.impact_anims.plasma, 0.45f32)
                     } else {
                         (&self.impact_anims.smoke, 0.35f32)
                     };
-                    if let Some((spec, frames)) = anim {
+                    if !variants.is_empty() {
+                        let (spec, frames) = &variants[seed % variants.len()];
                         let age = (max_ttl - imp.ttl).max(0.0);
                         let inst = PolyBlendInstance {
                             origin: imp.pos,
@@ -9866,7 +9941,12 @@ fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -
     ]
 }
 
-unsafe fn draw_surface_animated_base(surf: &LoadedSurface, cam_pos: [f32; 3], time: f32) {
+unsafe fn draw_surface_animated_base(
+    surf: &LoadedSurface,
+    cam_pos: [f32; 3],
+    rot: Option<&RotatingBrush>,
+    time: f32,
+) {
     if !surf.lava_animation
         && surf.wave_deform.is_none()
         && surf.base_tc_mod.is_none()
@@ -9874,6 +9954,8 @@ unsafe fn draw_surface_animated_base(surf: &LoadedSurface, cam_pos: [f32; 3], ti
         && surf.tex_gen == TexGenMode::Base
         && surf.rgb_wave.is_none()
         && surf.alpha_wave.is_none()
+        && surf.rgb_mode == ShaderColorMode::Identity
+        && surf.alpha_mode == ShaderColorMode::Identity
     {
         unsafe { draw_surface_base(surf) };
         return;
@@ -9883,19 +9965,53 @@ unsafe fn draw_surface_animated_base(surf: &LoadedSurface, cam_pos: [f32; 3], ti
         if surf.tex_gen == TexGenMode::SphereMap {
             glGetFloatv(GL_MODELVIEW_MATRIX, mv.as_mut_ptr());
         }
-        if surf.rgb_wave.is_some() || surf.alpha_wave.is_some() {
-            let rgb = surf.rgb_wave.map(|w| w.eval(time).clamp(0.0, 1.0));
-            let a = surf.alpha_wave.map(|w| w.eval(time).clamp(0.0, 1.0)).unwrap_or(surf.tint[3]);
-            glColor4f(
-                rgb.unwrap_or(surf.tint[0]),
-                rgb.unwrap_or(surf.tint[1]),
-                rgb.unwrap_or(surf.tint[2]),
-                a,
-            );
+        let per_vertex_color = matches!(
+            surf.rgb_mode,
+            ShaderColorMode::Vertex | ShaderColorMode::OneMinusVertex | ShaderColorMode::LightingDiffuse
+        ) || matches!(
+            surf.alpha_mode,
+            ShaderColorMode::Vertex | ShaderColorMode::OneMinusVertex
+        );
+        let base_rgb = match surf.rgb_mode {
+            ShaderColorMode::Wave(w) => {
+                let c = w.eval(time).clamp(0.0, 1.0);
+                [c, c, c]
+            }
+            ShaderColorMode::Fixed | ShaderColorMode::Entity => [surf.tint[0], surf.tint[1], surf.tint[2]],
+            ShaderColorMode::OneMinusEntity => [1.0 - surf.tint[0], 1.0 - surf.tint[1], 1.0 - surf.tint[2]],
+            _ => [1.0, 1.0, 1.0],
+        };
+        let base_alpha = match surf.alpha_mode {
+            ShaderColorMode::Wave(w) => w.eval(time).clamp(0.0, 1.0),
+            ShaderColorMode::Fixed | ShaderColorMode::Entity => surf.tint[3],
+            ShaderColorMode::OneMinusEntity => 1.0 - surf.tint[3],
+            _ => surf.tint[3],
+        };
+        if !per_vertex_color {
+            glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
         }
         glBegin(GL_TRIANGLES);
         for &idx in &surf.indices {
             let v = &surf.vertices[idx as usize];
+            if per_vertex_color {
+                let vc = [
+                    f32::from(v.color[0]) / 255.0,
+                    f32::from(v.color[1]) / 255.0,
+                    f32::from(v.color[2]) / 255.0,
+                    f32::from(v.color[3]) / 255.0,
+                ];
+                let rgb = match surf.rgb_mode {
+                    ShaderColorMode::Vertex | ShaderColorMode::LightingDiffuse => [vc[0], vc[1], vc[2]],
+                    ShaderColorMode::OneMinusVertex => [1.0 - vc[0], 1.0 - vc[1], 1.0 - vc[2]],
+                    _ => base_rgb,
+                };
+                let a = match surf.alpha_mode {
+                    ShaderColorMode::Vertex => vc[3],
+                    ShaderColorMode::OneMinusVertex => 1.0 - vc[3],
+                    _ => base_alpha,
+                };
+                glColor4f(rgb[0], rgb[1], rgb[2], a);
+            }
             let mut uv = match surf.tex_gen {
                 TexGenMode::Base => {
                     if surf.lava_animation {
@@ -9915,10 +10031,14 @@ unsafe fn draw_surface_animated_base(surf: &LoadedSurface, cam_pos: [f32; 3], ti
                     (v.normal[0] * mv[0] + v.normal[1] * mv[4] + v.normal[2] * mv[8] + 1.0) * 0.5,
                     (1.0 - (v.normal[0] * mv[1] + v.normal[1] * mv[5] + v.normal[2] * mv[9])) * 0.5,
                 ],
-                TexGenMode::SphereMapEnvironment => [
-                    (v.normal[0] + 1.0) * 0.5,
-                    (v.normal[1] + 1.0) * 0.5,
-                ],
+                TexGenMode::SphereMapEnvironment => {
+                    let n = if let Some(r) = rot {
+                        r.rotate_vector(v.normal, time, false)
+                    } else {
+                        v.normal
+                    };
+                    [(n[0] + 1.0) * 0.5, (n[1] + 1.0) * 0.5]
+                }
             };
             if let Some((scale, rotate_deg_per_sec)) = surf.base_tc_mod {
                 let r = crate::renderer::formats::slv_geometry::rotate_uv(
@@ -11117,6 +11237,7 @@ mod tests {
             sky_planets: Vec::new(),
             sun_dir: [0.441835, 0.56807, 0.694313],
             sun_flare: Vec::new(),
+            sky_texture_infos: Vec::new(),
             impact_anims: ImpactAnimSet::default(),
             map_effect_flares: Vec::new(),
             break_spray: None,
@@ -11197,6 +11318,7 @@ mod tests {
         assert_eq!(lightflow_wall_preview(&tokenize(script)), Some((b"t10/watr02cf".to_vec(),
             VertDecay { top: 25, bottom: 0, height: 1 })));
         assert!(lightflow_wall_preview(&tokenize(&script.replace("NoSpots ", ""))).is_some());
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
         let data = Path::new(&data);
         let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
         assert_eq!(map.rotators.len(), 2);

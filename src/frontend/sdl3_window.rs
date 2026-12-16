@@ -5232,6 +5232,7 @@ impl Sdl3Window {
                     ] {
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos,
+                            beam_start: None,
                             color: [0.45, 0.85, 1.0],
                             ttl: 0.45,
                             size: 16.0,
@@ -5581,6 +5582,7 @@ impl Sdl3Window {
                                 }
                                 sess.impacts.push(super::map_view::ImpactEffect {
                                     pos: hit,
+                                    beam_start: None,
                                     color: wdef.color,
                                     ttl: if blood { 0.5 } else { 0.35 },
                                     size: if blood { 1.5 } else { 3.0 },
@@ -5606,8 +5608,18 @@ impl Sdl3Window {
                                 self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                             }
                         }
+                        let beam_start = if matches!(widx, 1 | 7) {
+                            Some([
+                                eye_pos[0] + dir[0] * 14.0,
+                                eye_pos[1] + dir[1] * 14.0,
+                                eye_pos[2] + dir[2] * 14.0 - 4.0,
+                            ])
+                        } else {
+                            None
+                        };
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos: hit,
+                            beam_start,
                             color: wdef.color,
                             ttl: if blood { 0.5 } else { 0.35 },
                             size: if blood { 1.5 } else { 3.5 },
@@ -5691,7 +5703,7 @@ impl Sdl3Window {
                 let breakable_hit = map.damage_breakable_ray(proj.pos, proj_dir, bot_distance, direct_damage);
                 if let Some(hit) = bot_hit {
                     sess.impacts.push(super::map_view::ImpactEffect {
-                        pos: hit, color: [0.55, 0.015, 0.01], ttl: 0.5, size: 1.5, blood: true,
+                        pos: hit, beam_start: None, color: [0.55, 0.015, 0.01], ttl: 0.5, size: 1.5, blood: true,
                     });
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if let Some((hit, broke)) = breakable_hit {
@@ -5735,6 +5747,7 @@ impl Sdl3Window {
                 }
                 sess.impacts.push(super::map_view::ImpactEffect {
                     pos: exp_pos,
+                    beam_start: None,
                     color,
                     ttl: 0.45,
                     size: if widx == 6 { 5.5 } else { 12.0 },
