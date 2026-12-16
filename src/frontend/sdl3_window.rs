@@ -3485,7 +3485,7 @@ fn elektra_loop_requires_active_firing_and_ammunition() {
     }
 }
 
-// Approximate distance-only attenuation; native SFX are not spatially panned.
+#[cfg(test)]
 fn bot_shot_gain(source: [f32; 3], listener: [f32; 3]) -> f32 {
     let distance = source.iter().zip(listener).map(|(a, b)| (a - b).powi(2)).sum::<f32>().sqrt();
     if !distance.is_finite() { return 0.0; }
@@ -3602,6 +3602,7 @@ struct ActiveGameSession {
     drown_damage: i32,
     step_sound_cooldown: f32,
     pain_sound_cooldown: f32,
+    brass_sound_timer: Option<f32>,
 }
 
 fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
@@ -3659,6 +3660,7 @@ impl ActiveGameSession {
         self.drown_damage = 2;
         self.step_sound_cooldown = 0.0;
         self.pain_sound_cooldown = 0.0;
+        self.brass_sound_timer = None;
     }
 }
 
@@ -3678,6 +3680,9 @@ fn play_player_pain_sound(sfx: &mut SfxPlayer, sess: &mut ActiveGameSession) {
 }
 
 fn play_player_death_and_spawn_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSession) {
+    if sess.health <= -40 {
+        sfx.play_variant(&["misc/gib_sound.wav", "misc/gib_sound_2.wav"]);
+    }
     let variants = ["death1.wav", "death2.wav", "death3.wav"];
     let idx = (sess.deaths as usize) % variants.len();
     sfx.play_player_model_sound(&sess.player_model, variants[idx], 1.0);
@@ -4077,6 +4082,7 @@ impl Sdl3Window {
                     drown_damage: 2,
                     step_sound_cooldown: 0.0,
                     pain_sound_cooldown: 0.0,
+                    brass_sound_timer: None,
                 });
                 loaded.set_texture_filter(self.display_settings.linear_filter);
                 self.active_map = Some(loaded);
@@ -5077,6 +5083,13 @@ impl Sdl3Window {
             sess.jumppad_cooldown = (sess.jumppad_cooldown - dt).max(0.0);
             sess.step_sound_cooldown = (sess.step_sound_cooldown - dt).max(0.0);
             sess.pain_sound_cooldown = (sess.pain_sound_cooldown - dt).max(0.0);
+            if let Some(t) = &mut sess.brass_sound_timer {
+                *t -= dt;
+                if *t <= 0.0 {
+                    sess.brass_sound_timer = None;
+                    self.sfx.play_with_gain("weapon/brass.wav", 0.25);
+                }
+            }
 
             let new_water_level = map.player_water_level(sess.feet_pos);
             let old_water_level = sess.water_level;
@@ -5449,6 +5462,9 @@ impl Sdl3Window {
                         };
                         self.sfx.play(fire_sfx);
                     }
+                    if matches!(widx, 0 | 1 | 2 | 4) {
+                        sess.brass_sound_timer = Some(0.32);
+                    }
 
                     let pitch_rad = self.cam_pitch.to_radians();
                     let dir = [
@@ -5795,8 +5811,11 @@ impl Sdl3Window {
             }
             self.sfx.update_ambient_loops(&ambient_loops);
             for bot in &mut map.bots {
+                let source = [bot.feet[0], bot.feet[1], bot.feet[2] + super::map_view::PLAYER_EYE_HEIGHT];
+                if bot.take_gibbed() {
+                    self.sfx.play_variant_at(&["misc/gib_sound.wav", "misc/gib_sound_2.wav"], source, 1.0);
+                }
                 if let Some(voice) = bot.take_voice() {
-                    let source = [bot.feet[0], bot.feet[1], bot.feet[2] + super::map_view::PLAYER_EYE_HEIGHT];
                     let model = bot.roster.option(b"m").unwrap_or(&bot.roster.logic);
                     self.sfx.play_bot_voice_at(model, voice, source);
                 }
@@ -7193,6 +7212,9 @@ mod tests {
             for path in [
                 "misc/glass_1.wav",
                 "misc/glass_2.wav",
+                "misc/gib_sound.wav",
+                "misc/gib_sound_2.wav",
+                "weapon/brass.wav",
                 "misc/spawn.wav",
                 "coment/fight.wav",
                 "coment/start.wav",

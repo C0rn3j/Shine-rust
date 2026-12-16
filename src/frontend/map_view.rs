@@ -2020,6 +2020,7 @@ pub struct BotActor {
     pub fire_cooldown: f32,
     fire_animation_remaining: f32,
     pending_voice: Option<BotVoice>,
+    gibbed_now: bool,
     pain_voice_cooldown: f32,
     patrol_index: usize,
     stuck_time: f32,
@@ -2047,7 +2048,11 @@ impl BotActor {
         let previous = self.health;
         let absorbed = self.armor.min(damage / 2);
         self.armor -= absorbed;
-        self.health = (self.health - (damage - absorbed)).max(0);
+        let raw_health = self.health - (damage - absorbed);
+        self.health = raw_health.max(0);
+        if previous > 0 && raw_health <= -40 {
+            self.gibbed_now = true;
+        }
         self.queue_damage_voice(previous);
     }
 
@@ -2064,6 +2069,10 @@ impl BotActor {
 
     pub fn take_voice(&mut self) -> Option<BotVoice> {
         self.pending_voice.take()
+    }
+
+    pub fn take_gibbed(&mut self) -> bool {
+        std::mem::take(&mut self.gibbed_now)
     }
 
     fn take_pickup(&mut self, kind: PickupKind) {
@@ -5698,7 +5707,7 @@ impl LoadedMap {
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
-                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0, pending_voice: None, pain_voice_cooldown: 0.0,
+                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0, pending_voice: None, gibbed_now: false, pain_voice_cooldown: 0.0,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,

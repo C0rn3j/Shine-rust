@@ -45,6 +45,8 @@ Commits `a704500`, `0d9be72`, and `7eed497` implemented the following in `src/fr
   - True 3D stereo panning & distance attenuation (`1.0 - dist / 1000.0` matching `UpdateSoundChannelVolume` `0x1012e720` / `g_flSound_nominal_clip_dist`) for positional one-shots and looping streams (bot shots/spawns/voices, explosions, grenade bounces, breakables, doors, rotators, rocket/supersonic fly loops, positional `target_speaker`s).
   - Surface-specific footstep and hard-landing materials (`Beton`, `Metal`, `Wood`, `Sand`, `Mud`) parsed from `Effectors/basic/Materials.ses` (`Material = ...`) onto SLV brush collision `texture_info`.
   - Hitscan bullet wall-impact ricochet (`weapon/ricochet1.wav`, `weapon/ricochet2.wav`).
+  - Shell casing bounce (`weapon/brass.wav`) after firing ballistic weapons (Pistol, MG, Shotgun, Rifle).
+  - Overkill gibbing (`misc/gib_sound.wav`, `misc/gib_sound_2.wav`) when player or bots die with `health <= -40`.
   - Background music (`MenuMusicPlayer` streaming `Data/Music/track02.ogg .. track08.ogg` via `lewton`).
 
 ---
@@ -52,8 +54,6 @@ Commits `a704500`, `0d9be72`, and `7eed497` implemented the following in `src/fr
 ## 3. Remaining Gameplay-Blocked Audio
 
 Only sounds tied to unimplemented gameplay systems remain:
-- **Gibs:** `Misc/gib_sound.wav` / `misc/gib_sound_2.wav` (pending gibbing system).
-- **Shell casings:** `weapon/brass.wav` (pending cartridge ejection).
 - **Bot non-pistol weapons:** `step_bots` currently fires pistol only.
 - **Match time limit:** `coment/1min.wav` (pending match countdown timer).
 - *(Note: `Data/Sounds/` contains no menu/UI `.wav` files and `taunts/taunt1..5.wav` do not exist on disk.)*
