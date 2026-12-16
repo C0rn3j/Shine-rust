@@ -356,6 +356,7 @@ address,rva,name,type,size,xref_count,comment
 101756a0,1756a0,_Format_101756a0,/char *,4,55,_Format parameter of fscanf\n\n_Format parameter of fprintf\n
 101767f0,1767f0,_Format_101767f0,/char *,4,11,_Format parameter of fprintf\n
 101767f4,1767f4,_Format_101767f4,/char *,4,9,_Format parameter of fprintf\n
+10176f3c,176f3c,g_flW_missile_speed,/float,4,8,w_missile_speed float value used by InitializeRocketProjectile and AI rocket lead checks.
 10177884,177884,_Format_10177884,/char *,4,2,_Format parameter of sscanf\n\n_Format parameter of sprintf\n
 10179540,179540,_Str2_10179540,/char *,4,10,_Str2 parameter of _stricmp\n
 1017b25c,17b25c,_Str2_1017b25c,/char *,4,2,_Str2 parameter of _strnicmp\n
@@ -405,6 +406,7 @@ address,rva,name,type,size,xref_count,comment
 10187790,187790,_Format_10187790,/char *,4,2,_Format parameter of fprintf\n
 101877fc,1877fc,_Format_101877fc,/char *,4,1,_Format parameter of fprintf\n
 10188ad8,188ad8,g_nSuper_health_mode_magic,/int,4,3,
+10190778,190778,g_nW_sonic_shot_size,/int,4,5,w_sonic_shot_size integer value (default 100); ammo cost and minimum ammo_cells required to fire weapon_supersonic.
 101913b4,1913b4,s_LightStyleOff_0_101913b4,/char[4],4,4,"Lightstyle off string ""|0|"" broadcast by CSLightObject when toggled off or spawned with spawnflags & 1"
 101913b8,1913b8,s_LightStyleOn_1_101913b8,/char[4],4,4,"Lightstyle on string ""|1|"" broadcast by CSLightObject when toggled on or spawned without spawnflags & 1"
 10191edc,191edc,_Str2_10191edc,/char *,4,3,_Str2 parameter of _stricmp\n
@@ -521,7 +523,7 @@ address,rva,name,type,size,xref_count,comment
 101e7e58,1e7e58,g_nClient_frame_media_pool_frame,/int,4,2,Frame number of the last reset for the 8-entry per-frame CCObject pool (g_aClient_frame_media_objects). Used by CCObject::QueueClientFrameMediaObject.
 101e7e5c,1e7e5c,g_nClient_frame_media_pool_count,/int,4,4,Number of entries used (0..8) in g_aClient_frame_media_objects for the current frame. Used by CCObject::QueueClientFrameMediaObject.
 101ea778,1ea778,g_OGLRenderFrameInput,/ghidra-mcp/OGLRenderFrameInput,192,6,Global OGLRenderFrameInput struct populated in ClientBuildCameraView and passed to RendOGL.dll.
-101ea838,1ea838,g_pClient_weapon_predict_ps,/ghidra-mcp/CPlayerState *,4,4,Temporary player-state/object pointer set during ClientUpdateLocalPlayerWeaponModel.
+101ea838,1ea838,g_pClient_weapon_predict_ps,/ghidra-mcp/CPlayerState *,4,10,Temporary player-state/object pointer set during ClientUpdateLocalPlayerWeaponModel.
 101ea840,1ea840,g_Temp_weapon_predict_ps,/ghidra-mcp/CPlayerState,1660,5,
 101eaec0,1eaec0,g_Temp_weapon_predict_entity,/ghidra-mcp/CEntity,1128,7,
 101eb328,1eb328,g_aClient_weapon_media,/ghidra-mcp/ClientWeaponMediaEntry[16],2240,9,
@@ -594,13 +596,13 @@ address,rva,name,type,size,xref_count,comment
 10337a08,337a08,g_flServer_sim_time,/float,4,44,Accumulated server simulation time in seconds incremented by g_dEngine_frame_delta_sec.
 10337a10,337a10,g_flIntermission_time,/float,4,3,
 10337e74,337e74,g_nMax_server_entities,/int,4,21,
-10348b48,348b48,g_nMeans_of_death,/int,4,28,
+10348b48,348b48,g_nMeans_of_death,/int,4,32,
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
 1034d418,34d418,g_nClient_predict_active,/int,4,12,
 1034d41c,34d41c,g_ppArgv,/char * *,4,9,
 1034d420,34d420,g_nArgc,/int,4,13,
-1034d82c,34d82c,g_nEngine_frame_counter,/int,4,11,Engine main loop frame counter copied from g_RealShineApp.nFrame_counter each RunEngineMainFrame.
+1034d82c,34d82c,g_nEngine_frame_counter,/int,4,12,Engine main loop frame counter copied from g_RealShineApp.nFrame_counter each RunEngineMainFrame.
 1034d830,34d830,g_flEngine_raw_time_sec,/float,4,33,Engine raw elapsed time in seconds (float) copied from g_RealShineApp.dRaw_time_sec.
 1034d838,34d838,g_dClient_frame_delta_sec,/double,8,4,Client frame delta in seconds (double) copied from g_RealShineApp.dFrame_delta_sec before ClientRunFrameAndPollServer.
 1034d840,34d840,g_dEngine_frame_delta_sec,/double,8,51,Current engine frame delta in seconds copied from CRealShineApp::dFrame_delta_sec.
@@ -622,7 +624,7 @@ address,rva,name,type,size,xref_count,comment
 103db810,3db810,g_aA3D_sort_origin,/float[3],12,3,
 103db838,3db838,g_dRdtsc_seconds_per_tick,/double,8,77,Calibrated seconds per CPU RDTSC tick used for frame timing and profiling.
 10460ac4,460ac4,g_pClient_effectors,/void * *,4,4,Pointer to client effector pointer array indexed by effector_idx * 4.
-10460acc,460acc,g_pClient_models,/void * * *,4,91,Pointer to client model pointer array indexed by model_index * 4.
+10460acc,460acc,g_pClient_models,/void * * *,4,92,Pointer to client model pointer array indexed by model_index * 4.
 10460ad4,460ad4,g_nIs_dedicated_server,/int,4,17,Non-zero when running as a dedicated server; skips client frame and sets 20ms min tick in AdvanceEngineFrameClock.
 10460ae0,460ae0,g_pRealShineApp,/ghidra-mcp/CRealShineApp *,4,123,Global pointer to the heap-allocated CRealShineApp instance (72 bytes).
 1046ca50,46ca50,_DstBuf_1046ca50,/char *,4,1,_DstBuf parameter of _getcwd\n

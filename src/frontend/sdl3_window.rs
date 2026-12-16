@@ -3247,9 +3247,15 @@ impl Drop for SfxPlayer {
     }
 }
 
+fn weapon_ammo_slot(widx: usize) -> usize {
+    if widx == 8 { 6 } else { widx }
+}
+
 fn elektra_loop_should_play(in_game: bool, held: bool, console_open: bool,
-                            finished: bool, noclip: bool, weapon: usize, ammo: i32) -> bool {
+                            finished: bool, noclip: bool, weapon: usize, ammo: i32,
+                            fire: Option<(usize, f32)>, frame_time: f32) -> bool {
     in_game && held && !console_open && !finished && !noclip && weapon == 7 && ammo > 0
+        && fire.is_some_and(|(active, elapsed)| active == 7 && elapsed >= 10.0 * frame_time)
 }
 
 fn hyperblaster_loop_should_play(in_game: bool, console_open: bool, finished: bool, noclip: bool,
@@ -3382,6 +3388,69 @@ fn advance_hyperblaster_release(fire: &mut Option<(usize, f32)>, release: &mut O
 }
 
 #[derive(Debug, Default)]
+struct MachinegunEvents {
+    startup_fired: bool,
+    loop_start: Option<f32>,
+    next_event: usize,
+}
+
+impl MachinegunEvents {
+    fn advance(&mut self, elapsed: f32, frame_time: f32) -> usize {
+        let mut shots = 0;
+        if !self.startup_fired && elapsed >= frame_time {
+            self.startup_fired = true;
+            shots += 1;
+        }
+        let startup = 3.0 * frame_time;
+        if self.loop_start.is_none() {
+            if elapsed >= startup {
+                self.loop_start = Some(elapsed);
+            }
+            return shots;
+        }
+        let loop_ft = frame_time * 1.5;
+        let start = self.loop_start.unwrap();
+        let offsets = [0.0, 3.0, 6.0, 9.0, 12.0];
+        while self.next_event < offsets.len()
+            && elapsed >= start + offsets[self.next_event] * loop_ft
+        {
+            shots += 1;
+            self.next_event += 1;
+        }
+        if self.next_event == offsets.len() {
+            self.loop_start = Some(elapsed);
+            self.next_event = 0;
+        }
+        shots
+    }
+}
+
+#[derive(Debug)]
+struct ElektraEvents {
+    next_tick: f32,
+}
+
+impl ElektraEvents {
+    fn new(frame_time: f32) -> Self {
+        Self { next_tick: 10.0 * frame_time }
+    }
+
+    fn advance(&mut self, elapsed: f32, frame_time: f32) -> usize {
+        let ft = frame_time.max(0.001);
+        let mut shots = 0;
+        while elapsed >= self.next_tick {
+            shots += 1;
+            self.next_tick += ft;
+            if shots >= 4 {
+                self.next_tick = elapsed + ft;
+                break;
+            }
+        }
+        shots
+    }
+}
+
+#[derive(Debug, Default)]
 struct HyperblasterEvents {
     loop_start: Option<f32>,
     next_event: usize,
@@ -3501,21 +3570,42 @@ fn hyperblaster_firing_waits_for_startup_and_restarts_after_interruption() {
 
 #[test]
 fn elektra_loop_requires_active_firing_and_ammunition() {
-    let active = |in_game, held, console, finished, noclip, weapon, ammo| {
-        elektra_loop_should_play(in_game, held, console, finished, noclip, weapon, ammo)
+    let active = |in_game, held, console, finished, noclip, weapon, ammo, fire| {
+        elektra_loop_should_play(in_game, held, console, finished, noclip, weapon, ammo, fire, 0.033)
     };
-    assert!(active(true, true, false, false, false, 7, 1));
-    assert!(!active(false, true, false, false, false, 7, 1));
-    assert!(!active(true, false, false, false, false, 7, 1));
-    assert!(!active(true, true, true, false, false, 7, 1));
-    assert!(!active(true, true, false, true, false, 7, 1));
-    assert!(!active(true, true, false, false, true, 7, 1));
-    assert!(!active(true, true, false, false, false, 6, 1));
-    assert!(!active(true, true, false, false, false, 7, 0));
+    assert!(active(true, true, false, false, false, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, true, false, false, false, 7, 1, Some((7, 0.1))));
+    assert!(!active(false, true, false, false, false, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, false, false, false, false, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, true, true, false, false, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, true, false, true, false, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, true, false, false, true, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, true, false, false, false, 6, 1, Some((7, 0.4))));
+    assert!(!active(true, true, false, false, false, 7, 0, Some((7, 0.4))));
     if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
         let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), "weapon/elektra/elektra_fire_loop.wav").unwrap();
         assert!(!wav.pcm.is_empty());
     }
+}
+
+#[test]
+fn machinegun_elektra_and_sonic_ammo_slot_match_og() {
+    assert_eq!(weapon_ammo_slot(6), 6);
+    assert_eq!(weapon_ammo_slot(8), 6);
+    assert_eq!(weapon_ammo_slot(7), 7);
+
+    let mut mg = MachinegunEvents::default();
+    assert_eq!(mg.advance(0.01, 0.033), 0);
+    assert_eq!(mg.advance(0.033, 0.033), 1); // frame 21
+    assert_eq!(mg.advance(0.099, 0.033), 0); // enters loop at 3 * 0.033
+    assert_eq!(mg.advance(0.100, 0.033), 1); // loop frame 31
+    assert_eq!(mg.advance(0.100 + 3.0 * 0.033 * 1.5, 0.033), 1); // loop frame 34
+
+    let mut el = ElektraEvents::new(0.033);
+    assert_eq!(el.advance(0.10, 0.033), 0); // startup 20..30
+    assert_eq!(el.advance(0.32, 0.033), 0);
+    assert_eq!(el.advance(0.33, 0.033), 1); // frame 30
+    assert_eq!(el.advance(0.363, 0.033), 1);
 }
 
 #[cfg(test)]
@@ -3621,6 +3711,8 @@ struct ActiveGameSession {
     machinegun_release_elapsed: Option<f32>,
     hyperblaster_release_elapsed: Option<f32>,
     hyperblaster_events: Option<HyperblasterEvents>,
+    machinegun_events: Option<MachinegunEvents>,
+    elektra_events: Option<ElektraEvents>,
     muzzle_flash_timer: f32,
     projectiles: Vec<super::map_view::Projectile>,
     impacts: Vec<super::map_view::ImpactEffect>,
@@ -4132,6 +4224,8 @@ impl Sdl3Window {
                     machinegun_release_elapsed: None,
                     hyperblaster_release_elapsed: None,
                     hyperblaster_events: None,
+                    machinegun_events: None,
+                    elektra_events: None,
                     muzzle_flash_timer: 0.0,
                     projectiles: Vec::new(),
                     impacts: Vec::new(),
@@ -5419,7 +5513,7 @@ impl Sdl3Window {
                     super::map_view::PickupKind::Weapon { weapon_idx, ammo_amount } => {
                         if weapon_idx < 9 {
                             sess.owned_weapons[weapon_idx] = true;
-                            sess.ammo[weapon_idx] += ammo_amount;
+                            sess.ammo[weapon_ammo_slot(weapon_idx)] += ammo_amount;
                             if sess.active_weapon != weapon_idx {
                                 sess.active_weapon = weapon_idx;
                                 sess.weapon_fire_animation = None;
@@ -5429,7 +5523,7 @@ impl Sdl3Window {
                     }
                     super::map_view::PickupKind::Ammo { weapon_idx, amount } => {
                         if weapon_idx < 9 {
-                            sess.ammo[weapon_idx] += amount;
+                            sess.ammo[weapon_ammo_slot(weapon_idx)] += amount;
                             self.sfx.play("items/am_pickup.wav");
                         }
                     }
@@ -5460,18 +5554,49 @@ impl Sdl3Window {
             if !sess.weapon_fire_animation.is_some_and(|(weapon, _)| weapon == 6) {
                 sess.hyperblaster_events = None;
             }
+            if !sess.weapon_fire_animation.is_some_and(|(weapon, _)| weapon == 1) {
+                sess.machinegun_events = None;
+            }
+            if !sess.weapon_fire_animation.is_some_and(|(weapon, _)| weapon == 7) {
+                sess.elektra_events = None;
+            }
+            let mut single_shot_events = 0usize;
             if let Some((weapon, elapsed)) = &mut sess.weapon_fire_animation {
                 let previous = *elapsed;
                 *elapsed += dt;
+                let ft = map.view_weapon_frame_time(*weapon);
                 if *weapon == 2 && sess.active_weapon == 2 && sess.ammo[2] > 0
-                    && shotgun_reload_event_crossed(previous, *elapsed, map.view_weapon_frame_time(2))
+                    && shotgun_reload_event_crossed(previous, *elapsed, ft)
                 {
                     self.sfx.play("weapon/shotgun/shotgun_reload.wav");
                 }
                 if *weapon == 3 && sess.active_weapon == 3 && sess.ammo[3] > 0
-                    && grenade_reload_event_crossed(previous, *elapsed, map.view_weapon_frame_time(3))
+                    && grenade_reload_event_crossed(previous, *elapsed, ft)
                 {
                     self.sfx.play("weapon/gl/reload.wav");
+                }
+                if *weapon == 8 && sess.active_weapon == 8 {
+                    let fly_event_t = 30.0 * ft; // frame 35 at 2x frame_time
+                    if previous < fly_event_t && *elapsed >= fly_event_t {
+                        self.sfx.play("weapon/supersonic/fly.wav");
+                    }
+                }
+                if *weapon == sess.active_weapon {
+                    let fire_event_t = match *weapon {
+                        0 => Some(ft),                 // Pistol frame 51 (50..60)
+                        2 => Some(2.0 * ft),           // Shotgun frame 22 (20..35)
+                        3 => Some(ft),                 // Grenade Launcher frame 21 (20..30)
+                        4 => Some(ft),                 // Rifle frame 21 (20..25)
+                        5 => Some(ft),                 // Rocket Launcher frame 21 (20..75)
+                        8 => Some(24.0 * ft),          // Sonic frame 32 (20..60 at 2x frame_time)
+                        _ => None,
+                    };
+                    if let Some(ev_t) = fire_event_t
+                        && previous < ev_t
+                        && *elapsed >= ev_t
+                    {
+                        single_shot_events = 1;
+                    }
                 }
             }
             sess.muzzle_flash_timer = (sess.muzzle_flash_timer - dt).max(0.0);
@@ -5491,42 +5616,93 @@ impl Sdl3Window {
                 sess.hyperblaster_release_elapsed = None;
                 self.sfx.play("weapon/hyperblaster/start_1.wav");
             }
+            if self.mouse_left_held && sess.active_weapon == 1 && sess.fire_cooldown <= 0.0
+                && sess.ammo[1] >= super::map_view::WEAPONS[1].ammo_per_shot
+                && !sess.weapon_fire_animation.is_some_and(|(w, _)| w == 1)
+            {
+                sess.weapon_fire_animation = Some((1, 0.0));
+                sess.machinegun_events = Some(MachinegunEvents::default());
+                sess.machinegun_release_elapsed = None;
+            }
+            if self.mouse_left_held && sess.active_weapon == 7 && sess.fire_cooldown <= 0.0
+                && sess.ammo[7] >= super::map_view::WEAPONS[7].ammo_per_shot
+                && !sess.weapon_fire_animation.is_some_and(|(w, _)| w == 7)
+            {
+                let ft = map.view_weapon_frame_time(7);
+                sess.weapon_fire_animation = Some((7, 0.0));
+                sess.elektra_events = Some(ElektraEvents::new(ft));
+                sess.elektra_release_elapsed = None;
+            }
+            if self.mouse_left_held && !matches!(sess.active_weapon, 1 | 6 | 7) && sess.fire_cooldown <= 0.0 {
+                let widx = sess.active_weapon.min(super::map_view::WEAPONS.len() - 1);
+                let wdef = super::map_view::WEAPONS[widx];
+                let slot = weapon_ammo_slot(widx);
+                if wdef.ammo_per_shot == 0 || sess.ammo[slot] >= wdef.ammo_per_shot {
+                    let ft = map.view_weapon_frame_time(widx);
+                    sess.weapon_fire_animation = Some((widx, 0.0));
+                    sess.fire_cooldown = match widx {
+                        2 => if sess.ammo[slot] > wdef.ammo_per_shot {
+                            super::map_view::shotgun_cycle_times(ft).1
+                        } else {
+                            super::map_view::shotgun_cycle_times(ft).0
+                        },
+                        3 => super::map_view::grenade_cycle_times(ft).1,
+                        4 => super::map_view::rifle_cycle_times(ft).2,
+                        5 => 20.0 * ft, // frame 40 ready-again event
+                        8 => 80.0 * ft, // 40 frames at 2x frame_time
+                        _ => wdef.fire_interval,
+                    };
+                    if widx == 8 {
+                        let now_sec = self.start_time.elapsed().as_secs_f32();
+                        map.trigger_sonic_preshot(now_sec);
+                        self.sfx.play("weapon/supersonic/shot.wav");
+                    }
+                } else {
+                    sess.fire_cooldown = 0.25;
+                    self.sfx.play("weapon/noammo.wav");
+                }
+            }
             let hyperblaster_shots = if sess.active_weapon == 6 {
                 match (sess.weapon_fire_animation, &mut sess.hyperblaster_events) {
                     (Some((6, elapsed)), Some(events)) => events.advance(elapsed, map.view_weapon_frame_time(6)),
                     _ => 0,
                 }
             } else { 0 };
-            let shot_attempts = if sess.active_weapon == 6 { hyperblaster_shots }
-                else if self.mouse_left_held && sess.fire_cooldown <= 0.0 { 1 } else { 0 };
+            let machinegun_shots = if sess.active_weapon == 1 {
+                match (sess.weapon_fire_animation, &mut sess.machinegun_events) {
+                    (Some((1, elapsed)), Some(events)) => events.advance(elapsed, map.view_weapon_frame_time(1)),
+                    _ => 0,
+                }
+            } else { 0 };
+            let elektra_shots = if sess.active_weapon == 7 {
+                match (sess.weapon_fire_animation, &mut sess.elektra_events) {
+                    (Some((7, elapsed)), Some(events)) => events.advance(elapsed, map.view_weapon_frame_time(7)),
+                    _ => 0,
+                }
+            } else { 0 };
+            let shot_attempts = match sess.active_weapon {
+                1 => machinegun_shots,
+                6 => hyperblaster_shots,
+                7 => elektra_shots,
+                _ => single_shot_events,
+            };
             for _ in 0..shot_attempts {
                 let widx = sess.active_weapon.min(super::map_view::WEAPONS.len() - 1);
                 let wdef = super::map_view::WEAPONS[widx];
-                if wdef.ammo_per_shot == 0 || sess.ammo[widx] >= wdef.ammo_per_shot {
+                let slot = weapon_ammo_slot(widx);
+                if wdef.ammo_per_shot == 0 || sess.ammo[slot] >= wdef.ammo_per_shot {
                     if wdef.ammo_per_shot > 0 {
-                        sess.ammo[widx] -= wdef.ammo_per_shot;
+                        sess.ammo[slot] -= wdef.ammo_per_shot;
                     }
-                    if widx != 6 { sess.fire_cooldown = wdef.fire_interval; }
-                    if widx == 2 && sess.ammo[widx] > 0 {
-                        sess.fire_cooldown = sess.fire_cooldown.max(
-                            super::map_view::shotgun_cycle_times(map.view_weapon_frame_time(2)).1);
-                    }
-                    if widx == 3 {
-                        sess.fire_cooldown = sess.fire_cooldown.max(
-                            super::map_view::grenade_cycle_times(map.view_weapon_frame_time(3)).1);
-                    }
-                    if widx == 4 {
-                        sess.fire_cooldown = sess.fire_cooldown.max(
-                            super::map_view::rifle_cycle_times(map.view_weapon_frame_time(4)).2);
-                    }
-                    sess.recoil_kick = 1.0;
-                    sess.weapon_fire_animation = start_weapon_fire_animation(sess.weapon_fire_animation, widx);
                     if widx == 7 { sess.elektra_release_elapsed = None; }
                     if widx == 1 { sess.machinegun_release_elapsed = None; }
                     if widx == 6 { sess.hyperblaster_release_elapsed = None; }
+                    sess.recoil_kick = 1.0;
                     sess.muzzle_flash_timer = 0.06;
 
-                    play_weapon_fire_sound(&mut self.sfx, widx, None);
+                    if widx != 8 {
+                        play_weapon_fire_sound(&mut self.sfx, widx, None);
+                    }
                     if matches!(widx, 0 | 1 | 2 | 4) {
                         sess.brass_sound_timer = Some(0.32);
                     }
@@ -5540,15 +5716,25 @@ impl Sdl3Window {
                     if wdef.is_projectile {
                         let is_grenade = widx == 3;
                         let now_sec = self.start_time.elapsed().as_secs_f32();
-                        sess.projectiles.push(super::map_view::Projectile {
-                            weapon_idx: widx,
-                            pos: if widx == 6 {
-                                super::map_view::hyperblaster_spawn_position(eye_pos, yaw_rad)
-                            } else { [
+                        let spawn_pos = if widx == 6 {
+                            super::map_view::hyperblaster_spawn_position(eye_pos, yaw_rad)
+                        } else if widx == 8 {
+                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                            [
+                                eye_pos[0] + right[0] * 7.0,
+                                eye_pos[1] + right[1] * 7.0,
+                                eye_pos[2] - 8.0,
+                            ]
+                        } else {
+                            [
                                 eye_pos[0] + dir[0] * 16.0,
                                 eye_pos[1] + dir[1] * 16.0,
                                 eye_pos[2] + dir[2] * 16.0,
-                            ] },
+                            ]
+                        };
+                        sess.projectiles.push(super::map_view::Projectile {
+                            weapon_idx: widx,
+                            pos: spawn_pos,
                             vel: [
                                 dir[0] * wdef.projectile_speed,
                                 dir[1] * wdef.projectile_speed,
@@ -5562,44 +5748,6 @@ impl Sdl3Window {
                             spawn_time: now_sec,
                             next_trail_time: now_sec + 0.05,
                         });
-                        if widx == 8 {
-                            map.trigger_sonic_preshot(now_sec);
-                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
-                            let up = [
-                                yaw_rad.sin() * pitch_rad.sin(),
-                                -yaw_rad.cos() * pitch_rad.sin(),
-                                pitch_rad.cos(),
-                            ];
-                            let fire_elapsed = sess.weapon_fire_animation
-                                .and_then(|(weapon, elapsed)| (weapon == 8).then_some(elapsed));
-                            let barrel = map.view_weapon_barrel_world_pos(
-                                8,
-                                eye_pos,
-                                dir,
-                                right,
-                                up,
-                                90.0,
-                                4.0 / 3.0,
-                                fire_elapsed,
-                                None,
-                                false,
-                            );
-                            let beam_end = map.trace_ray(eye_pos, dir, 4096.0).unwrap_or([
-                                eye_pos[0] + dir[0] * 1024.0,
-                                eye_pos[1] + dir[1] * 1024.0,
-                                eye_pos[2] + dir[2] * 1024.0,
-                            ]);
-                            sess.impacts.push(super::map_view::ImpactEffect {
-                                pos: beam_end,
-                                beam_start: Some(barrel),
-                                color: wdef.color,
-                                ttl: 0.35,
-                                size: 4.0,
-                                blood: false,
-                                oil: false,
-                                weapon_idx: Some(8),
-                            });
-                        }
                     } else if widx == 2 {
                         // Shotgun: 8-pellet spread
                         let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
@@ -5733,7 +5881,7 @@ impl Sdl3Window {
                         }
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos: hit,
-                            beam_start,
+                            beam_start: if widx == 7 { None } else { beam_start },
                             color: wdef.color,
                             ttl: if blood || oil { 0.5 } else { 0.35 },
                             size: if blood || oil { 1.5 } else { 3.5 },
@@ -5741,9 +5889,41 @@ impl Sdl3Window {
                             oil,
                             weapon_idx: Some(widx),
                         });
+                        } else if widx == 7 {
+                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                            let up = [
+                                yaw_rad.sin() * pitch_rad.sin(),
+                                -yaw_rad.cos() * pitch_rad.sin(),
+                                pitch_rad.cos(),
+                            ];
+                            let fire_elapsed = sess.weapon_fire_animation
+                                .and_then(|(weapon, elapsed)| (weapon == 7).then_some(elapsed));
+                            let barrel = map.view_weapon_barrel_world_pos(
+                                7,
+                                eye_pos,
+                                dir,
+                                right,
+                                up,
+                                90.0,
+                                4.0 / 3.0,
+                                fire_elapsed,
+                                sess.elektra_release_elapsed,
+                                sess.ammo[2] > 0,
+                            );
+                            let sky_end = [
+                                eye_pos[0] + dir[0] * 4096.0,
+                                eye_pos[1] + dir[1] * 4096.0,
+                                eye_pos[2] + dir[2] * 4096.0,
+                            ];
+                            map.spawn_world_effect(
+                                super::map_view::WorldEffectKind::PulserRibbon,
+                                barrel,
+                                Some(sky_end),
+                                self.start_time.elapsed().as_secs_f32(),
+                            );
                         }
                     }
-                } else if wdef.ammo_per_shot > 0 && sess.ammo[widx] < wdef.ammo_per_shot {
+                } else if wdef.ammo_per_shot > 0 && sess.ammo[slot] < wdef.ammo_per_shot {
                     if widx == 6 {
                         sess.weapon_fire_animation = None;
                         sess.hyperblaster_events = None;
@@ -6070,9 +6250,11 @@ impl Sdl3Window {
             };
         }
         let time_sec = self.start_time.elapsed().as_secs_f32();
+        let elektra_ft = self.active_map.as_ref().map_or(0.033, |m| m.view_weapon_frame_time(7));
         let elektra_firing = self.game_session.as_ref().is_some_and(|s| {
             elektra_loop_should_play(self.active_map.is_some(), self.mouse_left_held,
-                self.console_open, s.match_result.is_some(), s.noclip, s.active_weapon, s.ammo[7])
+                self.console_open, s.match_result.is_some(), s.noclip, s.active_weapon, s.ammo[7],
+                s.weapon_fire_animation, elektra_ft)
         });
         if let Some(map) = self.active_map.as_mut() { map.set_rotator_time(time_sec); }
         if !self.pause_menu_open && !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some()) {
@@ -6236,7 +6418,7 @@ impl Sdl3Window {
                             sess.health,
                             sess.armor,
                             widx,
-                            sess.ammo[widx],
+                            sess.ammo[weapon_ammo_slot(widx)],
                             sess.muzzle_flash_timer > 0.0,
                         )
                     } else {

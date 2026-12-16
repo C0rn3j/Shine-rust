@@ -2436,8 +2436,8 @@ pub const WEAPONS: [WeaponDef; 9] = [
     // Default Arcade profile damage and DLL-default w_blaster_speed. Native
     // does not yet load rules/config overrides or Tactical weapon damage.
     WeaponDef { name: "HyperBlaster", hand_smd: "hands/hyperblaster.smd", fire_interval: 0.099, damage: 17, is_projectile: true, projectile_speed: 1400.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.25, 0.65, 1.0] },
-    WeaponDef { name: "Elektra", hand_smd: "hands/elektra.smd", fire_interval: 0.033, damage: 26, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.65, 0.85, 1.0] },
-    WeaponDef { name: "Sonic", hand_smd: "hands/supersonic.smd", fire_interval: 1.320, damage: 140, is_projectile: true, projectile_speed: 900.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.95, 0.35, 1.0] },
+    WeaponDef { name: "Elektra", hand_smd: "hands/elektra.smd", fire_interval: 0.033, damage: 7, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.65, 0.85, 1.0] },
+    WeaponDef { name: "Sonic", hand_smd: "hands/supersonic.smd", fire_interval: 2.640, damage: 140, is_projectile: true, projectile_speed: 500.0, projectile_gravity: 0.0, ammo_per_shot: 100, color: [0.95, 0.35, 1.0] },
 ];
 
 #[test]
@@ -3146,6 +3146,24 @@ fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, 
                 let next = if current == 50 { 30 } else { current + 1 };
                 return Some((current, next, loop_pos.fract()));
             }
+            if weapon == 8 {
+                // Sonic doubles `flFrame_time` on dispatch (20..60 at 2 * frame_time).
+                let frame = 20.0 + elapsed / (frame_time * 2.0);
+                if frame < 60.0 {
+                    let current = frame.floor() as u16;
+                    return Some((current, current + 1, frame - current as f32));
+                }
+                return Some((idle, idle, 0.0));
+            }
+            if weapon == 5 {
+                // Rocket Launcher plays 20..75 at normal frame_time (ready-again event at frame 40).
+                let frame = 20.0 + elapsed / frame_time;
+                if frame < 75.0 {
+                    let current = frame.floor() as u16;
+                    return Some((current, current + 1, frame - current as f32));
+                }
+                return Some((idle, idle, 0.0));
+            }
             // Shots restart this clock. Fit tracks that are longer than the
             // native shot interval into that interval so automatic weapons can
             // progress through the whole track instead of freezing near its
@@ -3276,7 +3294,7 @@ fn weapon_cadences_follow_descriptor_event_estimates() {
     let expected = [
         10.0 * frame, 3.0 * frame * 1.5, 15.0 * frame,
         (10.0 + 17.0) * frame, (5.0 + 1.0) * frame + frame * 30.0 * 2.12,
-        20.0 * frame, 3.0 * frame, frame, 40.0 * frame,
+        20.0 * frame, 3.0 * frame, frame, 80.0 * frame,
     ];
     for (weapon, expected) in WEAPONS.iter().zip(expected) {
         assert!((weapon.fire_interval - expected).abs() < 0.0001, "{}: {}", weapon.name, weapon.fire_interval);
@@ -3302,6 +3320,20 @@ fn weapon_cadence_events_match_selected_engine_when_available() {
     assert_eq!((word(0x190a88 + 4), word(0x190a88 + 8)), (70, 87));
     assert_eq!((word(0x190c58 + 4), word(0x190c58 + 8)), (59, 61));
     assert_eq!((word(0x1910f8), word(0x1910fc), word(0x191104)), (30, 50, 0x1011dd10));
+}
+
+#[cfg(test)]
+#[test]
+fn rocket_smd_aligns_along_x_after_rigid_pose() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+    if !data.is_dir() { return; }
+    let bytes = std::fs::read(data.join("models/level/rocket.smd")).unwrap();
+    let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).unwrap();
+    assert!(mesh.prepare_rigid_player_preview());
+    let sx = mesh.bounds_max[0] - mesh.bounds_min[0];
+    let sy = mesh.bounds_max[1] - mesh.bounds_min[1];
+    let sz = mesh.bounds_max[2] - mesh.bounds_min[2];
+    assert!(sx > sy && sx > sz, "expected rocket nose along X, got extents ({sx}, {sy}, {sz})");
 }
 
 #[cfg(test)]
@@ -7017,6 +7049,32 @@ where
         }
         impact_anims.pulser_ribbon = load_anim("PulserRibbon");
         drop(load_anim);
+        if impact_anims.pulser_ribbon.is_none() {
+            // `PulserRibbon` in `weapon_actions.ses` has no `ClientEffect` block, only `Layer '0'`.
+            let tex_id = upload_texture(b"gfx/pulser_ribbon").unwrap_or(0);
+            if tex_id != 0 {
+                owned_textures.push(tex_id);
+                texture_cache.insert(b"gfx/pulser_ribbon".to_vec(), tex_id);
+                let spec = PolyBlendSpec {
+                    is_anim: false,
+                    width: 1.5,
+                    height: 1.5,
+                    is_beam: false,
+                    orients: vec![OrientBasis::default()],
+                    frames: vec![b"gfx/pulser_ribbon".to_vec()],
+                    frame_seconds: 0.1,
+                    loop_anim: false,
+                    blend_src: 1,
+                    blend_dst: 1,
+                    tint: [1.0; 4],
+                    no_depth_test: false,
+                    rgb_decay: None,
+                    alpha_decay: None,
+                    cur_flare: None,
+                };
+                impact_anims.pulser_ribbon = Some((spec, vec![tex_id]));
+            }
+        }
         let mut load_spray = |name: &str| -> Option<(ParticleSprayConfig, u32)> {
             let tokens = scripts.get(name)?;
             let cfg = parse_particle_spray_config(tokens)?;
@@ -7210,7 +7268,8 @@ where
         let d = data_dir?;
         let smd_path = find_relative_file_ci(d, rel)?;
         let smd_bytes = std::fs::read(&smd_path).ok()?;
-        let mesh = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes).ok()?;
+        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes).ok()?;
+        mesh.prepare_rigid_player_preview();
         let texture_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
             .map(|tex_name| {
                 let key = tex_name.to_ascii_lowercase();
@@ -8475,7 +8534,7 @@ impl LoadedMap {
                 frames: frames.clone(),
                 blend_src: spec.blend_src,
                 blend_dst: spec.blend_dst,
-                flags: 100,
+                flags: 8,
                 u_scale: 1.0,
             });
             return;
