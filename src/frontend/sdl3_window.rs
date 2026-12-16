@@ -2617,6 +2617,7 @@ struct SfxPlayer {
     hyperblaster_loop: *mut c_void,
     rocket_fly_loop: *mut c_void,
     supersonic_fly_loop: *mut c_void,
+    ambient_loops: Vec<(String, *mut c_void, f32)>,
     volume: f32,
     variant_seq: u32,
 }
@@ -2674,6 +2675,7 @@ impl SfxPlayer {
             hyperblaster_loop: std::ptr::null_mut(),
             rocket_fly_loop: std::ptr::null_mut(),
             supersonic_fly_loop: std::ptr::null_mut(),
+            ambient_loops: Vec::new(),
             volume: volume.clamp(0.0, 1.0),
             variant_seq: 0,
         }
@@ -2694,6 +2696,11 @@ impl SfxPlayer {
             ] {
                 if !stream.is_null() {
                     SDL_SetAudioStreamGain(stream, self.volume);
+                }
+            }
+            for (_, stream, gain) in &self.ambient_loops {
+                if !stream.is_null() {
+                    SDL_SetAudioStreamGain(*stream, self.volume * *gain);
                 }
             }
         }
@@ -2907,6 +2914,57 @@ impl SfxPlayer {
         Self::destroy_loop_stream(&mut self.hyperblaster_loop);
         Self::destroy_loop_stream(&mut self.rocket_fly_loop);
         Self::destroy_loop_stream(&mut self.supersonic_fly_loop);
+        for (_, mut stream, _) in self.ambient_loops.drain(..) {
+            Self::destroy_loop_stream(&mut stream);
+        }
+    }
+
+    fn update_ambient_loops(&mut self, active: &[(String, f32)]) {
+        if self.volume <= 0.0 || active.is_empty() {
+            for (_, mut stream, _) in self.ambient_loops.drain(..) {
+                Self::destroy_loop_stream(&mut stream);
+            }
+            return;
+        }
+        let mut wanted: Vec<(&str, f32)> = active.iter().map(|(p, g)| (p.as_str(), *g)).collect();
+        wanted.sort_by(|a, b| b.1.total_cmp(&a.1));
+        wanted.truncate(8);
+
+        let mut kept = Vec::with_capacity(wanted.len());
+        for (path, mut stream, _) in self.ambient_loops.drain(..) {
+            if let Some(&(_, gain)) = wanted.iter().find(|(p, _)| p.eq_ignore_ascii_case(&path)) {
+                Self::update_loop_stream(
+                    self.sounds_dir.as_deref(),
+                    &mut self.cache,
+                    &mut stream,
+                    &path,
+                    true,
+                    self.volume,
+                    gain,
+                );
+                kept.push((path, stream, gain));
+            } else {
+                Self::destroy_loop_stream(&mut stream);
+            }
+        }
+        for (path, gain) in wanted {
+            if !kept.iter().any(|(p, _, _)| p.eq_ignore_ascii_case(path)) {
+                let mut stream = std::ptr::null_mut();
+                Self::update_loop_stream(
+                    self.sounds_dir.as_deref(),
+                    &mut self.cache,
+                    &mut stream,
+                    path,
+                    true,
+                    self.volume,
+                    gain,
+                );
+                if !stream.is_null() {
+                    kept.push((path.to_string(), stream, gain));
+                }
+            }
+        }
+        self.ambient_loops = kept;
     }
 
     // The original stores a sound id on entering the firing loop and clears it
@@ -5546,6 +5604,11 @@ impl Sdl3Window {
 
             let listener = [sess.feet_pos[0], sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
+            let (ambient_one_shots, ambient_loops) = map.step_target_speakers(listener, dt);
+            for (path, gain) in ambient_one_shots {
+                self.sfx.play_with_gain(&path, gain);
+            }
+            self.sfx.update_ambient_loops(&ambient_loops);
             for bot in &mut map.bots {
                 if let Some(voice) = bot.take_voice() {
                     let source = [bot.feet[0], bot.feet[1], bot.feet[2] + super::map_view::PLAYER_EYE_HEIGHT];

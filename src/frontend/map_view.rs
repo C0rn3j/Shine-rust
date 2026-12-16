@@ -1338,6 +1338,20 @@ struct LightStyleState {
 }
 
 #[derive(Clone, Debug)]
+struct TargetSpeaker {
+    origin: [f32; 3],
+    noises: Vec<String>,
+    volume: f32,
+    attenuation: f32,
+    tradius: f32,
+    randomwait: f32,
+    spawnflags: u32,
+    next_play_time: f32,
+    last_index: Option<usize>,
+    rng: u32,
+}
+
+#[derive(Clone, Debug)]
 struct BreakableBrush {
     model: usize,
     bounds_min: [f32; 3],
@@ -2616,6 +2630,7 @@ pub struct LoadedMap {
     lightmaps_dirty: std::cell::Cell<bool>,
     last_light_styles_opt: std::cell::Cell<bool>,
     breakables: Vec<BreakableBrush>,
+    target_speakers: Vec<TargetSpeaker>,
     last_break_sound: Option<String>,
     powerup_respawned: bool,
     debris_model: Option<LoadedPickupModel>,
@@ -4077,6 +4092,134 @@ fn light_style_rgb(
     [scale, scale, scale]
 }
 
+fn normalize_speaker_sound(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().replace('\\', "/");
+    if trimmed.is_empty() { return None; }
+    let rel = trimmed.strip_prefix("Sounds/").or_else(|| trimmed.strip_prefix("sounds/")).unwrap_or(&trimmed);
+    let mut out = rel.to_string();
+    if !out.rsplit('/').next().is_some_and(|name| name.contains('.')) {
+        out.push_str(".wav");
+    }
+    Some(out)
+}
+
+fn step_target_speaker_list(
+    speakers: &mut [TargetSpeaker],
+    listener: [f32; 3],
+    dt: f32,
+) -> (Vec<(String, f32)>, Vec<(String, f32)>) {
+    let mut one_shots = Vec::new();
+    let mut active_loops: Vec<(String, f32)> = Vec::new();
+    if !dt.is_finite() || dt <= 0.0 {
+        return (one_shots, active_loops);
+    }
+    for spk in speakers {
+        let gain = if (spk.spawnflags & 4) != 0 || spk.attenuation <= 0.0 {
+            spk.volume
+        } else {
+            let dx = spk.origin[0] - listener[0];
+            let dy = spk.origin[1] - listener[1];
+            let dz = spk.origin[2] - listener[2];
+            let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+            let max_dist = 2048.0 / spk.attenuation.max(0.1);
+            ((1.0 - dist / max_dist).clamp(0.0, 1.0)) * spk.volume
+        };
+        if (spk.spawnflags & 1) != 0 {
+            if gain > 0.01 {
+                if let Some(existing) = active_loops.iter_mut().find(|(p, _)| p.eq_ignore_ascii_case(&spk.noises[0])) {
+                    existing.1 = existing.1.max(gain);
+                } else {
+                    active_loops.push((spk.noises[0].clone(), gain));
+                }
+            }
+        } else if (spk.spawnflags & 3) == 0 {
+            spk.next_play_time -= dt;
+            if spk.next_play_time <= 0.0 {
+                let mut total_w = 0.0f32;
+                let mut weights = [0.0f32; 8];
+                let count = spk.noises.len().min(8);
+                for i in 0..count {
+                    total_w += if spk.last_index == Some(i) { 0.25 } else { 1.0 };
+                    weights[i] = total_w;
+                }
+                spk.rng = spk.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let r = (((spk.rng >> 16) & 0x7fff) as f32 / 32767.0) * total_w;
+                let mut chosen = 0usize;
+                for i in 0..count {
+                    chosen = i;
+                    if r <= weights[i] { break; }
+                }
+                spk.last_index = Some(chosen);
+                if gain > 0.01 {
+                    one_shots.push((spk.noises[chosen].clone(), gain));
+                }
+                spk.rng = spk.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let r2 = ((spk.rng >> 16) & 0x7fff) as f32 / 32767.0;
+                spk.next_play_time = spk.tradius + r2 * spk.randomwait;
+            }
+        }
+    }
+    (one_shots, active_loops)
+}
+
+fn parse_target_speakers(entities: &[ParsedEntity<'_>]) -> Vec<TargetSpeaker> {
+    let mut speakers = Vec::new();
+    for (idx, ent) in entities.iter().enumerate() {
+        if !ent.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("target_speaker")) {
+            continue;
+        }
+        let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue };
+        let mut noises = Vec::new();
+        for key in ["noise0", "noise1", "noise2", "noise3", "noise4", "noise5", "noise6", "noise7"] {
+            if let Some(path) = ent.get(key).and_then(normalize_speaker_sound) {
+                noises.push(path);
+            }
+        }
+        if noises.is_empty() {
+            if let Some(path) = ent.get("noise").and_then(normalize_speaker_sound) {
+                noises.push(path);
+            }
+        }
+        if noises.is_empty() { continue; }
+        let mut volume = ent.get("volume").and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite()).unwrap_or(1.0);
+        if volume <= 0.0 { volume = 1.0; }
+        if volume > 1.0 { volume *= 0.00390625; }
+        let volume = (volume.clamp(0.0, 1.0)) * 0.5;
+        let raw_atten = ent.get("attenuation").and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite()).unwrap_or(0.0);
+        let attenuation = if raw_atten == 0.0 { 1.0 } else if raw_atten == -1.0 { 0.0 } else { raw_atten.max(0.0) };
+        let tradius = ent.get("tradius").and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(10.0);
+        let randomwait = ent.get("randomwait").and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(0.0);
+        let spawnflags = ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
+        let mut rng = 0x51a7_3c1du32.wrapping_add((idx as u32 + 1).wrapping_mul(2_654_435_761));
+        let mut next_f32 = || {
+            rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            ((rng >> 16) & 0x7fff) as f32 / 32767.0
+        };
+        let next_play_time = if (spawnflags & 3) == 0 {
+            next_f32() * tradius + next_f32() * randomwait
+        } else {
+            0.0
+        };
+        speakers.push(TargetSpeaker {
+            origin,
+            noises,
+            volume,
+            attenuation,
+            tradius,
+            randomwait,
+            spawnflags,
+            next_play_time,
+            last_index: None,
+            rng,
+        });
+    }
+    speakers
+}
+
 fn parse_breakables(
     entities: &[ParsedEntity<'_>],
     submodels: &[crate::renderer::formats::slv::Submodel],
@@ -4266,6 +4409,7 @@ where
     let entities = parse_entities(&object_text);
     let light_styles = parse_light_styles(&entities);
     let breakables = parse_breakables(&entities, &metadata.submodels);
+    let target_speakers = parse_target_speakers(&entities);
     let teleporter_sprays: Vec<TeleporterSpray> = parse_teleporter_effects(&entities)
         .into_iter()
         .enumerate()
@@ -5155,6 +5299,7 @@ where
         break_flashes: std::cell::RefCell::new(Vec::new()),
         break_seed: std::cell::Cell::new(0x9e37_79b9),
         last_break_sound: None,
+        target_speakers,
         powerup_respawned: false,
         hurts,
         gravity_triggers,
@@ -5782,6 +5927,12 @@ impl LoadedMap {
         let mut rt = lightning.borrow_mut();
         let idx = rt.pending_thunder.iter().position(|&(t, _)| t <= time)?;
         Some(rt.pending_thunder.remove(idx).1)
+    }
+
+    /// Step `target_speaker` (`CSSoundEmitter`) entities matching `SoundEmitterInitOnSpawn`
+    /// (`0x1014b500`), `SoundEmitterThink` (`0x1014b6b0`), and `SoundEmitterSelectWeightedSound` (`0x1014b720`).
+    pub fn step_target_speakers(&mut self, listener: [f32; 3], dt: f32) -> (Vec<(String, f32)>, Vec<(String, f32)>) {
+        step_target_speaker_list(&mut self.target_speakers, listener, dt)
     }
 
     /// Advance each lift once, triggered by and carrying all living actors.
@@ -9200,6 +9351,7 @@ mod tests {
             break_flashes: std::cell::RefCell::new(Vec::new()),
             break_seed: std::cell::Cell::new(1),
             last_break_sound: None,
+            target_speakers: Vec::new(),
             powerup_respawned: false,
             hurts: Vec::new(),
             gravity_triggers: Vec::new(),
@@ -10273,6 +10425,7 @@ mod tests {
         let entities = parse_entities(&entities_text);
         let light_styles = parse_light_styles(&entities);
         let breakables = parse_breakables(&entities, &metadata.submodels);
+    let target_speakers = parse_target_speakers(&entities);
         let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
         let corlamp_styles: Vec<i32> = lit.geometry.surfaces.iter().filter_map(|surf| {
             let ti = surf.texture_info as usize;
@@ -10349,5 +10502,31 @@ mod tests {
             spray.step(1.0 / 60.0);
         }
         assert!(spray.finished());
+    }
+
+    #[test]
+    fn target_speaker_parses_and_steps_loops_and_periodic_sounds() {
+        let entities = parse_entities(concat!(
+            r#"{ "classname" "target_speaker" "origin" "0 0 0" "noise0" "ambient\torch1.wav" "spawnflags" "1" "volume" "256" }"#,
+            "\n",
+            r#"{ "classname" "target_speaker" "origin" "100 0 0" "noise0" "ambient/wind1.wav" "noise1" "ambient/wind3.wav" "tradius" "1.0" "randomwait" "0.0" "spawnflags" "4" }"#,
+        ));
+        let mut speakers = parse_target_speakers(&entities);
+        assert_eq!(speakers.len(), 2);
+        assert!((speakers[0].volume - 0.5).abs() < 1e-6);
+
+        let mut saw_one_shot = false;
+        let mut saw_loop = false;
+        for _ in 0..10 {
+            let (one_shots, loops) = step_target_speaker_list(&mut speakers, [0.0, 0.0, 0.0], 0.2);
+            if !one_shots.is_empty() {
+                saw_one_shot = true;
+            }
+            if loops.iter().any(|(p, g)| p == "ambient/torch1.wav" && (*g - 0.5).abs() < 1e-4) {
+                saw_loop = true;
+            }
+        }
+        assert!(saw_loop, "looping target_speaker should emit active loop");
+        assert!(saw_one_shot, "periodic target_speaker should emit weighted one-shot");
     }
 }
