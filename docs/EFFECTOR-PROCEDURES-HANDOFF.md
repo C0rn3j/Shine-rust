@@ -19,16 +19,17 @@
    - **Ghidra (`/RendOGL.dll` & `/ShineEng.dll`)**:
      - Created `/ghidra-mcp/OGLSkyLightning` (108 bytes, packed) in both `/RendOGL.dll` and `/ShineEng.dll`; applied at `0x2049dc0c`.
      - Named/typed `g_flSky_lightning_dir` (`0x204ff3d8`) and `g_flSky_lightning_distance` (`0x204ff3e4`); renamed `FUN_2004c380` → `GetRendererSkyParameterPtr`.
-     - Typed `OGLSparksProcedure *this` (`__thiscall`) on `DrawRandomizedSparkLine` (`0x20007fb0`), `UpdateSparkRecordsAndPixels` (`0x20008290`), and `SparksProcedureUpdateFrame` (`0x2000ae30`).
+     - Typed `OGLSparksProcedure *this` (`__thiscall`) on `DrawRandomizedSparkLine` (`0x20007fb0`), `UpdateSparkRecordsAndPixels` (`0x20008290`), `SparksProcedureUpdateFrame` (`0x2000ae30`), and `UpdateSparkType22PixelOverrides` (`0x2000adb0`).
+     - Named/typed spark lookup & PRNG globals in `/RendOGL.dll`: `g_abSparkSinTable` (`0x200ee984`), `g_abSparkCosTable` (`0x200ee784`), `g_abSparkHeatSinTable` (`0x200ee884`), `g_abProcedureRandomTable` (`0x200eea84`), `g_dwProcedureRandomIndex` (`0x2012eca4`), `g_nProcedureTablesInitialized` (`0x2012eca0`), plus plate comment on `UpdateSparkRecordsAndPixels` documenting all 29 emitter types (`0x00..0x1c`) and 12 spawned particle types (`0x20..0x2b`).
    - **`ShineNative` (`src/renderer/fire.rs`, `src/frontend/map_view.rs`)**:
-     - Extended `GenericSparkFire` for arbitrary power-of-two `USize`/`VSize` (`128x128`, `256x256`), `FrameRate`, `Heat`, `LimitSparks`, `LineLightning`, and `RampLightning` alongside `SphereLightning`, `Sparkle`, and `Sprinkler`.
-     - Wired `Sparks::MonitorNoise` (`MonitorN01`), `Sparks::HellFire04`, `Sparks::HellFire10`, `Sparks::HellFire11`, `Sparks::HellFire12`, `Sparks::HellFire13`, `Sparks::HellLightning01` (`HellBlue01` / `HellRed01`), and `Sparks::LightningBlue256_01..02`.
+     - Extended `GenericSparkFire` for arbitrary power-of-two `USize`/`VSize` (`128x128`, `256x256`), `FrameRate`, `Heat`, `Rising` (Filter Variant B), `LimitSparks`, `Gametes`, `Wheel`, `OzHasSpoken`, `Blaze`, `Cone`, `Cylinder`, `RandomCloud`, `CustomCloud`, `LineLightning`, `RampLightning`, `SphereLightning`, `Sparkle`, and `Sprinkler`.
+     - Wired `Sparks::MonitorNoise` (`MonitorN01`), `Sparks::HellFire01`..`HellFire13`, `Sparks::HellRising01`, `Sparks::HellSlime01`, `Sparks::HellLightning01` (`HellBlue01` / `HellRed01`), and `Sparks::LightningBlue256_01..02`.
      - Added `FireCtfRedN01` (`red_ctf_script` / `red_fire`) alongside `FireCtfBlueN01` (`DeskFire`).
      - Added `sky_lightning_script`, `sky_lightning_bolt_layer`, and `SkyLightningRuntime` for `Sky.ses` (`InfRedGalLi`, `NightBlueLi`, `StormBlueLi` → `Li01`..`Li04`), brightening clouds by `1.5x` and drawing the additive bolt quad during flashes (thunder audio scheduling not yet wired).
 
 ## Remaining Similar Effects Not Yet Implemented in `ShineNative`
 
-- Remaining `Sparks` particle types in `spark_procedures.ses`: `Gametes` (`HellFire01`), `Wheel` (`HellFire02`), `OzHasSpoken` (`HellFire03`), `Cone` (`HellFire06`), `Cylinder` (`HellFire07`, `HellFire08`), `RandomCloud` (`HellFire09`), `CustomCloud` (`HellRising01`, `HellSlime01`).
+- All `Sparks` particle types used in `spark_procedures.ses` are now implemented in `GenericSparkFire` and wired in `map_view.rs`.
 
 ## Verification Commands (from `shine-rust/`)
 

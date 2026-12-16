@@ -28,17 +28,41 @@ struct BlazeParticle {
 // row's current pixel. Rows are overwritten top-to-bottom, so the first row
 // must be saved for the last row. The byte preceding the DLL's saved row is
 // the high byte of its zero-extended first-pixel temporary and is zero.
-fn filter_purple_heat_sized(heat: &mut [u8], width: usize, height: usize, base_heat: u8) {
-    let mut first = vec![0u8; width];
-    first.copy_from_slice(&heat[..width]);
+fn filter_purple_heat_sized(heat: &mut [u8], width: usize, height: usize, base_heat: u8, rising: bool) {
+    let saved_len = width * if rising { 2 } else { 1 };
+    let mut saved = vec![0u8; saved_len];
+    saved.copy_from_slice(&heat[..saved_len]);
     let decay = 90u32.saturating_add(149u32.saturating_sub(u32::from(base_heat)));
+    fn row_slice<'a>(heat: &'a [u8], saved: &'a [u8], width: usize, height: usize, y: usize) -> &'a [u8] {
+        if y < height {
+            &heat[y * width..(y + 1) * width]
+        } else {
+            let sy = y - height;
+            &saved[sy * width..(sy + 1) * width]
+        }
+    }
+    if rising {
+        for y in 0..height {
+            for x in 0..width {
+                let r1 = row_slice(heat, &saved, width, height, y + 1);
+                let r2 = row_slice(heat, &saved, width, height, y + 2);
+                let left = r1[(x + width - 1) & (width - 1)];
+                let center = r1[x];
+                let right = r1[(x + 1) & (width - 1)];
+                let below = r2[x];
+                let sum = u32::from(left) + u32::from(center) + u32::from(right) + u32::from(below);
+                heat[y * width + x] = ((sum * 4).saturating_sub(decay) / 16).min(255) as u8;
+            }
+        }
+        return;
+    }
     for y in 0..height {
         let row_first = heat[y * width];
         let row_last = heat[y * width + width - 1];
         let mut left = if y == height - 1 { 0 } else { row_last };
         for x in 0..width {
             let next = if y == height - 1 {
-                &first[..]
+                &saved[..width]
             } else {
                 &heat[(y + 1) * width..(y + 2) * width]
             };
@@ -54,7 +78,7 @@ fn filter_purple_heat_sized(heat: &mut [u8], width: usize, height: usize, base_h
 }
 
 fn filter_purple_heat(heat: &mut [u8]) {
-    filter_purple_heat_sized(heat, 128, 128, 149);
+    filter_purple_heat_sized(heat, 128, 128, 149, false);
 }
 
 // RendOGL seeds a 64-word lagged XOR table from MSVCRT rand() bytes. Other
@@ -335,11 +359,39 @@ impl DeskFire {
 #[derive(Clone, Copy)]
 enum GenericSparkKind {
     Sparkle,
+    Blaze,
+    OzHasSpoken,
+    Cone,
+    Cylinder,
+    RandomCloud,
+    CustomCloud,
     LineLightning,
     RampLightning,
     SphereLightning,
+    Wheel,
+    Gametes,
     Sprinkler,
+    BlazeParticle,
+    OzEmitParticle,
+    ConeParticle,
+    RandomCloudParticle,
+    CustomCloudParticle,
+    WheelParticle,
     SprinklerParticle,
+    GametesParticle,
+}
+
+fn spark_sin_table() -> [u8; 256] {
+    std::array::from_fn(|i| {
+        let angle = (i as f64 / 256.0) * std::f64::consts::TAU;
+        (angle.sin() * 127.5 + 127.45).clamp(0.0, 255.0) as u8
+    })
+}
+
+fn step_prob_axis(pos: &mut u8, vel: i8, mask: u8, rng: &mut ProcedureRandom) {
+    if (rng.next_byte() & 127) < vel.unsigned_abs() {
+        *pos = pos.wrapping_add_signed(vel.signum()) & mask;
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -355,20 +407,24 @@ struct GenericSpark {
 }
 
 /// Procedural power-of-two spark texture supporting `Sparks::MonitorNoise`
-/// (`Sparkle`), `Sparks::HellFire10` (`LineLightning`), `Sparks::HellFire11` /
-/// `Sparks::HellLightning01` / `Sparks::LightningBlue256_01..02`
-/// (`SphereLightning`), `RampLightning`, and `Sparks::HellFire13` (`Sprinkler`).
+/// (`Sparkle`), `Sparks::HellFire01..13` (`Gametes`, `Wheel`, `OzHasSpoken`,
+/// `Sparkle`, `Blaze`, `Cone`, `Cylinder`, `RandomCloud`, `LineLightning`,
+/// `SphereLightning`, `Sprinkler`), `Sparks::HellRising01` (`CustomCloud`),
+/// `Sparks::HellSlime01` (`Cone`), `Sparks::HellLightning01` /
+/// `Sparks::LightningBlue256_01..02` (`SphereLightning`), and `RampLightning`.
 pub struct GenericSparkFire {
     width: usize,
     height: usize,
     frame_dt: f32,
     base_heat: u8,
+    rising: bool,
     limit_sparks: usize,
     emitters: Vec<GenericSpark>,
     particles: Vec<GenericSpark>,
     heat: Vec<u8>,
     rgba: Vec<u8>,
     palette: [[u8; 4]; 256],
+    sin_table: [u8; 256],
     random: ProcedureRandom,
     last_time: Option<f32>,
     accumulated: f32,
@@ -394,10 +450,16 @@ impl GenericSparkFire {
         let mut height = 128usize;
         let mut frame_rate = 25.0f32;
         let mut base_heat = 149u8;
+        let mut rising = false;
         let mut limit_sparks = 1024usize;
         while let Some(tok) = tokens.get(i).map(String::as_str) {
             if tok == "spark" || tok == ")" {
                 break;
+            }
+            if tok == "rising" {
+                rising = true;
+                i += 1;
+                continue;
             }
             if tokens.get(i + 1).map(String::as_str) != Some("=") {
                 return None;
@@ -423,9 +485,17 @@ impl GenericSparkFire {
         while tokens.get(i)?.as_str() == "spark" {
             let kind = match tokens.get(i + 1)?.as_str() {
                 "sparkle" => GenericSparkKind::Sparkle,
+                "blaze" => GenericSparkKind::Blaze,
+                "ozhasspoken" => GenericSparkKind::OzHasSpoken,
+                "cone" => GenericSparkKind::Cone,
+                "cylinder" => GenericSparkKind::Cylinder,
+                "randomcloud" => GenericSparkKind::RandomCloud,
+                "customcloud" => GenericSparkKind::CustomCloud,
                 "linelightning" => GenericSparkKind::LineLightning,
                 "ramplightning" => GenericSparkKind::RampLightning,
                 "spherelightning" => GenericSparkKind::SphereLightning,
+                "wheel" => GenericSparkKind::Wheel,
+                "gametes" => GenericSparkKind::Gametes,
                 "sprinkler" => GenericSparkKind::Sprinkler,
                 _ => return None,
             };
@@ -442,10 +512,19 @@ impl GenericSparkFire {
                 i += 3;
             }
             let [Some(x), Some(y), Some(heat), Some(a), Some(b), Some(c), Some(d)] = fields else { return None };
-            if usize::from(x) >= width || usize::from(y) >= height || emitters.len() >= limit_sparks {
+            if emitters.len() >= limit_sparks {
                 return None;
             }
-            emitters.push(GenericSpark { kind, x, y, heat, a, b, c, d });
+            emitters.push(GenericSpark {
+                kind,
+                x: x & ((width - 1) as u8),
+                y: y & ((height - 1) as u8),
+                heat,
+                a,
+                b,
+                c,
+                d,
+            });
             i += 1;
         }
         if tokens.get(i)?.as_str() != ")" || emitters.is_empty() { return None; }
@@ -454,12 +533,14 @@ impl GenericSparkFire {
             height,
             frame_dt: 1.0 / frame_rate,
             base_heat,
+            rising,
             limit_sparks,
             emitters,
             particles: Vec::with_capacity(limit_sparks),
             heat: vec![0; width * height],
             rgba: vec![0; width * height * 4],
             palette,
+            sin_table: spark_sin_table(),
             random: ProcedureRandom::new(),
             last_time: None,
             accumulated: 0.0,
@@ -531,6 +612,122 @@ impl GenericSparkFire {
                         self.draw_lightning_line(e.x, e.y, dx, dy, e.heat, e.heat >> 2);
                     }
                 }
+                GenericSparkKind::Blaze => {
+                    if self.emitters.len() + self.particles.len() < self.limit_sparks
+                        && self.random.next_byte() < 0x80
+                    {
+                        self.particles.push(GenericSpark {
+                            kind: GenericSparkKind::BlazeParticle,
+                            x: e.x, y: e.y, heat: e.heat,
+                            a: self.random.next_byte(),
+                            b: self.random.next_byte(),
+                            c: e.c, d: e.d,
+                        });
+                    }
+                }
+                GenericSparkKind::OzHasSpoken => {
+                    if self.emitters.len() + self.particles.len() < self.limit_sparks
+                        && self.random.next_byte() < 0x80
+                    {
+                        self.particles.push(GenericSpark {
+                            kind: GenericSparkKind::OzEmitParticle,
+                            x: e.x, y: e.y, heat: e.heat,
+                            a: (self.random.next_byte() & 0x7f).wrapping_sub(0x3f),
+                            b: 0x81, c: 0, d: 2,
+                        });
+                    }
+                }
+                GenericSparkKind::Cone => {
+                    if self.emitters.len() + self.particles.len() < self.limit_sparks
+                        && self.random.next_byte() < 0x40
+                    {
+                        self.particles.push(GenericSpark {
+                            kind: GenericSparkKind::ConeParticle,
+                            x: e.x, y: e.y, heat: e.heat,
+                            a: (self.random.next_byte() & 0x7f).wrapping_sub(0x3f),
+                            b: 0, c: 0x32, d: 2,
+                        });
+                    }
+                }
+                GenericSparkKind::Cylinder => {
+                    let bright = (u16::from(self.sin_table[e.a.wrapping_add(0x40) as usize])
+                        + u16::from(e.heat))
+                    .min(255) as u8;
+                    let dx = (usize::from(self.sin_table[e.a as usize]) * usize::from(e.b)) >> 8;
+                    let px = (usize::from(e.x) + dx) & w_mask;
+                    let py = usize::from(e.y) & h_mask;
+                    self.heat[py * self.width + px] = bright;
+                    self.emitters[idx].a = e.a.wrapping_add(e.d);
+                }
+                GenericSparkKind::RandomCloud => {
+                    if self.emitters.len() + self.particles.len() < self.limit_sparks {
+                        self.particles.push(GenericSpark {
+                            kind: GenericSparkKind::RandomCloudParticle,
+                            x: e.x.wrapping_add(self.random.next_byte() & 0x1f) & (w_mask as u8),
+                            y: e.y.wrapping_add(self.random.next_byte() & 0x1f) & (h_mask as u8),
+                            heat: e.heat,
+                            a: (self.random.next_byte() & 0x1f).wrapping_sub(0x0f),
+                            b: 0x81, c: 0, d: e.d,
+                        });
+                    }
+                    if (self.random.next_byte() & 1) != 0 {
+                        let step = (self.random.next_byte() & 0xf).wrapping_sub(7);
+                        self.emitters[idx].x = self.emitters[idx].x.wrapping_add(step) & (w_mask as u8);
+                    }
+                    if (self.random.next_byte() & 1) != 0 {
+                        let step = (self.random.next_byte() & 0xf).wrapping_sub(7);
+                        self.emitters[idx].y = self.emitters[idx].y.wrapping_add(step) & (h_mask as u8);
+                    }
+                }
+                GenericSparkKind::CustomCloud => {
+                    if self.emitters.len() + self.particles.len() < self.limit_sparks {
+                        self.particles.push(GenericSpark {
+                            kind: GenericSparkKind::CustomCloudParticle,
+                            x: e.x.wrapping_add(self.random.next_byte() & 0x1f) & (w_mask as u8),
+                            y: e.y.wrapping_add(self.random.next_byte() & 0x1f) & (h_mask as u8),
+                            heat: e.heat,
+                            a: e.a, b: e.b, c: e.d, d: 0,
+                        });
+                    }
+                    let dx = (self.random.next_byte() & 7).wrapping_sub(self.random.next_byte() & 7);
+                    let dy = (self.random.next_byte() & 7).wrapping_sub(self.random.next_byte() & 7);
+                    self.emitters[idx].x = self.emitters[idx].x.wrapping_add(dx) & (w_mask as u8);
+                    self.emitters[idx].y = self.emitters[idx].y.wrapping_add(dy) & (h_mask as u8);
+                }
+                GenericSparkKind::Wheel => {
+                    if self.emitters.len() + self.particles.len() < self.limit_sparks {
+                        self.particles.push(GenericSpark {
+                            kind: GenericSparkKind::WheelParticle,
+                            x: e.x, y: e.y, heat: e.heat,
+                            a: 0, b: e.a, c: e.b, d: e.d,
+                        });
+                    }
+                    self.emitters[idx].a = e.a.wrapping_add(e.c);
+                }
+                GenericSparkKind::Gametes => {
+                    if self.random.next_byte() < 0x14
+                        && self.emitters.len() + self.particles.len() < self.limit_sparks
+                    {
+                        self.particles.push(GenericSpark {
+                            kind: GenericSparkKind::GametesParticle,
+                            x: e.x.wrapping_add(self.random.next_byte() & 0x1f) & (w_mask as u8),
+                            y: e.y.wrapping_add(self.random.next_byte() & 0x1f) & (h_mask as u8),
+                            heat: e.heat,
+                            a: self.random.next_byte(),
+                            b: 0,
+                            c: e.c,
+                            d: self.random.next_byte(),
+                        });
+                    }
+                    if (self.random.next_byte() & 1) != 0 {
+                        let step = (self.random.next_byte() & 0xf).wrapping_sub(7);
+                        self.emitters[idx].x = self.emitters[idx].x.wrapping_add(step) & (w_mask as u8);
+                    }
+                    if (self.random.next_byte() & 1) != 0 {
+                        let step = (self.random.next_byte() & 0xf).wrapping_sub(7);
+                        self.emitters[idx].y = self.emitters[idx].y.wrapping_add(step) & (h_mask as u8);
+                    }
+                }
                 GenericSparkKind::Sprinkler => {
                     if self.emitters.len() + self.particles.len() < self.limit_sparks {
                         self.particles.push(GenericSpark {
@@ -541,33 +738,129 @@ impl GenericSparkFire {
                     }
                     self.emitters[idx].a = e.a.wrapping_add(e.d);
                 }
-                GenericSparkKind::SprinklerParticle => {}
+                GenericSparkKind::BlazeParticle
+                | GenericSparkKind::OzEmitParticle
+                | GenericSparkKind::ConeParticle
+                | GenericSparkKind::RandomCloudParticle
+                | GenericSparkKind::CustomCloudParticle
+                | GenericSparkKind::WheelParticle
+                | GenericSparkKind::SprinklerParticle
+                | GenericSparkKind::GametesParticle => {}
             }
         }
         let mut particles = std::mem::take(&mut self.particles);
         let mut i = 0;
         while i < particles.len() {
             let p = &mut particles[i];
-            p.c = p.c.wrapping_sub(1);
-            if p.c == 255 {
-                particles.swap_remove(i);
-                continue;
-            }
-            self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.heat;
-            let ang = (p.a as f32 / 256.0) * std::f32::consts::TAU;
-            let vx = (ang.cos() * 127.0) as i8;
-            p.a = p.a.wrapping_add(p.d);
-            let vy = p.b as i8;
-            if (self.random.next_byte() & 127) < vx.unsigned_abs() {
-                p.x = p.x.wrapping_add_signed(vx.signum()) & (w_mask as u8);
-            }
-            if (self.random.next_byte() & 127) < vy.unsigned_abs() {
-                p.y = p.y.wrapping_add_signed(vy.signum()) & (h_mask as u8);
+            match p.kind {
+                GenericSparkKind::BlazeParticle => {
+                    p.heat = p.heat.wrapping_sub(5);
+                    if p.heat > 0xfa {
+                        particles.swap_remove(i);
+                        continue;
+                    }
+                    self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.heat;
+                    step_prob_axis(&mut p.x, p.a as i8, w_mask as u8, &mut self.random);
+                    step_prob_axis(&mut p.y, p.b as i8, h_mask as u8, &mut self.random);
+                }
+                GenericSparkKind::OzEmitParticle => {
+                    p.heat = p.heat.wrapping_sub(p.d);
+                    if p.heat <= p.d {
+                        particles.swap_remove(i);
+                        continue;
+                    }
+                    self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.heat;
+                    step_prob_axis(&mut p.x, p.a as i8, w_mask as u8, &mut self.random);
+                    step_prob_axis(&mut p.y, p.b as i8, h_mask as u8, &mut self.random);
+                }
+                GenericSparkKind::ConeParticle => {
+                    p.c = p.c.wrapping_sub(1);
+                    if p.c == 0 {
+                        particles.swap_remove(i);
+                        continue;
+                    }
+                    self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.heat;
+                    step_prob_axis(&mut p.x, p.a as i8, w_mask as u8, &mut self.random);
+                    step_prob_axis(&mut p.y, p.b as i8, h_mask as u8, &mut self.random);
+                    if p.b < 0x7a {
+                        p.b = p.b.wrapping_add(3);
+                    }
+                }
+                GenericSparkKind::RandomCloudParticle => {
+                    p.c = p.c.wrapping_add(4);
+                    if p.c >= 0xfa {
+                        particles.swap_remove(i);
+                        continue;
+                    }
+                    self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.c;
+                    step_prob_axis(&mut p.x, p.a as i8, w_mask as u8, &mut self.random);
+                    p.y = p.y.wrapping_sub(2) & (h_mask as u8);
+                }
+                GenericSparkKind::CustomCloudParticle => {
+                    p.c = p.c.wrapping_add(4);
+                    if p.c >= 0xfa {
+                        particles.swap_remove(i);
+                        continue;
+                    }
+                    self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.c;
+                    step_prob_axis(&mut p.x, p.a as i8, w_mask as u8, &mut self.random);
+                    step_prob_axis(&mut p.y, p.b as i8, h_mask as u8, &mut self.random);
+                }
+                GenericSparkKind::WheelParticle => {
+                    p.c = p.c.wrapping_sub(1);
+                    if p.c == 255 {
+                        particles.swap_remove(i);
+                        continue;
+                    }
+                    self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.heat;
+                    let ang_byte = p.b;
+                    let fixed = u16::from_le_bytes([p.a, p.b]).wrapping_add(u16::from(p.d) * 0x10);
+                    let [na, nb] = fixed.to_le_bytes();
+                    p.a = na;
+                    p.b = nb;
+                    let vx = self.sin_table[ang_byte as usize].wrapping_sub(0x7f) as i8;
+                    let vy = self.sin_table[ang_byte.wrapping_add(0x40) as usize].wrapping_sub(0x7f) as i8;
+                    step_prob_axis(&mut p.x, vx, w_mask as u8, &mut self.random);
+                    step_prob_axis(&mut p.y, vy, h_mask as u8, &mut self.random);
+                }
+                GenericSparkKind::SprinklerParticle => {
+                    p.c = p.c.wrapping_sub(1);
+                    if p.c == 255 {
+                        particles.swap_remove(i);
+                        continue;
+                    }
+                    self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.heat;
+                    let ang = (p.a as f32 / 256.0) * std::f32::consts::TAU;
+                    let vx = (ang.cos() * 127.0) as i8;
+                    p.a = p.a.wrapping_add(p.d);
+                    let vy = p.b as i8;
+                    step_prob_axis(&mut p.x, vx, w_mask as u8, &mut self.random);
+                    step_prob_axis(&mut p.y, vy, h_mask as u8, &mut self.random);
+                }
+                GenericSparkKind::GametesParticle => {
+                    p.c = p.c.wrapping_sub(1);
+                    if p.c == 255 {
+                        particles.swap_remove(i);
+                        continue;
+                    }
+                    self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.heat;
+                    p.a = p.a.wrapping_add(7);
+                    let mut u = p.a & 0x7f;
+                    if u > 0x3f {
+                        u = 0x7f - u;
+                    }
+                    let idx = u.wrapping_add(p.d);
+                    let vx = self.sin_table[idx as usize].wrapping_sub(0x7f) as i8;
+                    let vy = self.sin_table[idx.wrapping_add(0x40) as usize].wrapping_sub(0x7f) as i8;
+                    step_prob_axis(&mut p.x, vx, w_mask as u8, &mut self.random);
+                    step_prob_axis(&mut p.y, vy, h_mask as u8, &mut self.random);
+                }
+                _ => {}
             }
             i += 1;
         }
         self.particles = particles;
-        filter_purple_heat_sized(&mut self.heat, self.width, self.height, self.base_heat);
+        filter_purple_heat_sized(&mut self.heat, self.width, self.height, self.base_heat, self.rising);
     }
 
     pub fn advance(&mut self, time: f32) -> Option<&[u8]> {
@@ -608,9 +901,21 @@ mod tests {
         let palette = std::array::from_fn(|i| [i as u8, i as u8, i as u8, 255]);
         for name in [
             "sparks::monitornoise",
+            "sparks::hellfire01",
+            "sparks::hellfire02",
+            "sparks::hellfire03",
+            "sparks::hellfire04",
+            "sparks::hellfire05",
+            "sparks::hellfire06",
+            "sparks::hellfire07",
+            "sparks::hellfire08",
+            "sparks::hellfire09",
             "sparks::hellfire10",
             "sparks::hellfire11",
+            "sparks::hellfire12",
             "sparks::hellfire13",
+            "sparks::hellrising01",
+            "sparks::hellslime01",
             "sparks::helllightning01",
             "sparks::lightningblue256_01",
             "sparks::lightningblue256_02",
