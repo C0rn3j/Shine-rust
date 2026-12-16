@@ -260,6 +260,12 @@ address,rva,name,type,size,xref_count,comment
 200a6670,a6670,g_nGl_cull_face_mode,/int,4,10,
 200ae6d0,ae6d0,type_info::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class type_info RTTI Type Descriptor
 200ee744,ee744,g_aVec3_zero,/float[3],12,16,
+200ee784,ee784,g_abSparkCosTable,/uchar[256],256,3,256-entry unsigned cosine LUT: (uchar)(cos(i / 256.0 * 2*PI) * 127.5 + 127.45)
+200ee884,ee884,g_abSparkHeatSinTable,/uchar[256],256,4,"256-entry clamped sine+32 LUT: clamp((uint)g_abSparkSinTable[i] + 0x20, 0, 0xff)"
+200ee984,ee984,g_abSparkSinTable,/uchar[256],256,28,256-entry unsigned sine LUT: (uchar)(sin(i / 256.0 * 2*PI) * 127.5 + 127.45)
+200eea84,eea84,g_abProcedureRandomTable,/uchar[512],512,104,512-byte lagged-Fibonacci XOR PRNG ring buffer initialized from rand()
+2012eca0,12eca0,g_nProcedureTablesInitialized,/int,4,2,Non-zero once InitProcedureSharedLookupTables has populated trig and PRNG tables
+2012eca4,12eca4,g_dwProcedureRandomIndex,/uint,4,176,"Current byte offset (mod 256, 4-byte aligned) into g_abProcedureRandomTable"
 2017e914,17e914,g_aHand_debug_offset,/float[3],12,5,
 2017eae0,17eae0,g_nSmd_models_updated_count,/int,4,4,
 2017eae4,17eae4,g_nSmd_models_queued_count,/int,4,4,

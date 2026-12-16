@@ -391,6 +391,8 @@ address,rva,name,type,size,xref_count,comment
 10187790,187790,_Format_10187790,/char *,4,2,_Format parameter of fprintf\n
 101877fc,1877fc,_Format_101877fc,/char *,4,1,_Format parameter of fprintf\n
 10188ad8,188ad8,g_nSuper_health_mode_magic,/int,4,3,
+101913b4,1913b4,s_LightStyleOff_0_101913b4,/char[4],4,4,"Lightstyle off string ""|0|"" broadcast by CSLightObject when toggled off or spawned with spawnflags & 1"
+101913b8,1913b8,s_LightStyleOn_1_101913b8,/char[4],4,4,"Lightstyle on string ""|1|"" broadcast by CSLightObject when toggled on or spawned without spawnflags & 1"
 10191edc,191edc,_Str2_10191edc,/char *,4,3,_Str2 parameter of _stricmp\n
 10191ee8,191ee8,_Str2_10191ee8,/char *,4,2,_Str2 parameter of _stricmp\n
 10191eec,191eec,_Str2_10191eec,/char *,4,3,_Str2 parameter of _stricmp\n
@@ -443,6 +445,7 @@ address,rva,name,type,size,xref_count,comment
 1019d04c,19d04c,g_pfn_sendto,/undefined4,4,2,
 1019d050,19d050,g_pfn_ntohs,/undefined4,4,3,
 1019d05c,19d05c,g_pfn_getsockname,/undefined4,4,2,
+101a33c8,1a33c8,g_abDefault_light_styles,/ghidra-mcp/CLightStyle[256],8192,7,Default 256-entry CLightStyle table copied to CClientGame+0x198 on ClientGameResetAndPrecache
 101d081c,1d081c,g_nClient_max_object_num,/int,4,1,Upper bound on client object count checked in ClientAdjustPositionForObjectMotion.
 101d0830,1d0830,g_flClient_frame_interpolation,/float,4,1,Client frame interpolation fraction between current and next snapshots.
 101d08f0,1d08f0,g_aPrev_predicted_origin,/float[3],12,3,
