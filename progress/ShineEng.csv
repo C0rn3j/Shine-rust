@@ -122,7 +122,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 10008370,8370,EffectEntityReleaseEffector,/void,/ghidra-mcp/CCObject * obj,Entity releases effector through renderer slot +0xfc only when signed effector index at +0x1c exceeds 0x5ff; always clears entity pointer. Other ownership paths remain to be established.,unknown,unknown,unknown,,,
 100083b0,83b0,CCObject::EffectEntityUpdateEffector,/void,"/ghidra-mcp/CCObject * this, /int is_client_entity",,unknown,unknown,unknown,,,
 10008460,8460,CCObject::UpdateClientEntityEffectorAndSound,/void,"/ghidra-mcp/CCObject * this, /int arg1","Updates stored effector, optional colored scene records and entity sound based on object flags. Exact record and flag meanings remain inferred.",unknown,unknown,unknown,,,
-10008860,8860,ClientUpdateScheduledThunderSounds,/undefined,,,unknown,unknown,unknown,,,
+10008860,8860,ClientUpdateScheduledThunderSounds,/undefined,,"Polls g_pIRender3D->GetSkyParameterPtr(7) (OGLSkyLightning *) each frame. When g_OGLRenderFrameInput.dwFlags & 4 (RF_LIGHTNING_TRIGGERED), schedules thunder sound (media_id 0x23) at scene_time + snd_delay_min + (snd_delay_max - snd_delay_min) * distance_t with volume = snd_volume_min + (snd_volume_max - snd_volume_min) * (1.0 - distance_t) scaled to 0..255, and activates RF_LIGHTNING_FLASH_ACTIVE (0x8) for rand() * 0.5s.",unknown,unknown,unknown,,,
 100089d0,89d0,ClientUpdateScheduledThunderSounds,/undefined,,,unknown,unknown,unknown,,,
 100089e0,89e0,CopyVector4ToObjectAndOutput,/undefined,,,unknown,unknown,unknown,,,
 10008a20,8a20,ClientPlayEntitySoundByMediaId,/undefined,,,unknown,unknown,unknown,,,

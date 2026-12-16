@@ -313,6 +313,8 @@ address,rva,name,type,size,xref_count,comment
 204febdc,4febdc,g_pLightmap_pbuffer,/ghidra-mcp/OGLWindowsPbuffer *,4,6,
 204ff3d0,4ff3d0,g_nSun_flare_last_frame,/int,4,2,
 204ff3d4,4ff3d4,g_flSun_flare_intensity,/float,4,4,
+204ff3d8,4ff3d8,g_flSky_lightning_dir,/float[3],12,3,"Normalized random 3D direction vector of the active sky lightning strike, generated in DrawSkyAndCloudLayers."
+204ff3e4,4ff3e4,g_flSky_lightning_distance,/float,4,4,"Randomized distance of the active sky lightning strike in [distance_min, distance_max]."
 204ff3e8,4ff3e8,g_render_buffer_system_allocation,/undefined4,4,4,
 204ff3ec,4ff3ec,g_aGlobal_sun_dir,/float[3],12,25,
 204ff488,4ff488,g_pCurrent_batch_effector,/ghidra-mcp/OGLEffector *,4,41,
