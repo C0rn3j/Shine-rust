@@ -1623,6 +1623,20 @@ pub enum ShaderColorMode {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct WallEffectLayer {
+    pub base_name: Vec<u8>,
+    pub sequence: Option<(Vec<Vec<u8>>, f32)>,
+    pub blend: WallEffectBlend,
+    pub tint: [f32; 4],
+    pub tc_mods: Vec<TexCoordMod>,
+    pub tex_gen: TexGenMode,
+    pub rgb_wave: Option<ShaderWave>,
+    pub alpha_wave: Option<ShaderWave>,
+    pub rgb_mode: ShaderColorMode,
+    pub alpha_mode: ShaderColorMode,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct WallEffectSpec {
     pub base_name: Vec<u8>,
     pub sequence: Option<(Vec<Vec<u8>>, f32)>,
@@ -1635,26 +1649,19 @@ pub struct WallEffectSpec {
     pub alpha_wave: Option<ShaderWave>,
     pub rgb_mode: ShaderColorMode,
     pub alpha_mode: ShaderColorMode,
+    pub extra_layers: Vec<WallEffectLayer>,
+    pub wave_deform: Option<WaveDeformSpec>,
 }
 
-/// General single-layer (with optional `$lightmap` pass) wall effector parser.
-/// Handles `Vicont/Fire.ses` (`FireN01..N09`, `FireBlue`, `HotMetalN01`) and
-/// similar `RgbGen 'Fixed'`, `AlphaGen 'VertDecay'`, `TexCoordMod`, and `Sequence` effectors.
+/// General wall effector parser (with optional `$lightmap` pass, multi-layer
+/// `Layer` blocks, and `DeformVertexes`). Handles `Vicont/Fire.ses`
+/// (`FireN01..N09`, `FireBlue`, `HotMetalN01`) and multi-layer wall shaders.
 pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
     let mut i = 0;
     let mut no_lightmap = false;
     let mut has_lightmap_layer = false;
-    let mut base_name: Option<Vec<u8>> = None;
-    let mut sequence: Option<(Vec<Vec<u8>>, f32)> = None;
-    let mut blend = WallEffectBlend::Opaque;
-    let mut tint = [1.0f32; 4];
-    let mut tc_mods = Vec::new();
-    let mut tex_gen = TexGenMode::Base;
-    let mut rgb_wave = None;
-    let mut alpha_wave = None;
-    let mut rgb_mode = ShaderColorMode::Identity;
-    let mut alpha_mode = ShaderColorMode::Identity;
-    let mut saw_draw_layer = false;
+    let mut layers: Vec<WallEffectLayer> = Vec::new();
+    let mut wave_deform: Option<WaveDeformSpec> = None;
 
     while i < tokens.len() {
         let kw = tokens[i].as_str();
@@ -1670,6 +1677,40 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                 let end = find_matching_paren(tokens, i + 1)?;
                 i = end + 1;
             }
+            "deformvertexes" => {
+                let open = if tokens.get(i + 1).map(String::as_str) == Some("(") { i + 1 } else { i + 2 };
+                let end = find_matching_paren(tokens, open)?;
+                let body = &tokens[open + 1..end];
+                let mut div = 150.0f32;
+                let mut wave = ShaderWave { kind: ShaderWaveKind::Sin, base: 0.0, amp: 0.0, phase: 0.0, freq: 0.5 };
+                let mut j = 0usize;
+                while j < body.len() {
+                    if body[j] == "div" && body.get(j + 1).map(String::as_str) == Some("=") {
+                        if let Some(v) = body.get(j + 2).and_then(|s| s.parse::<f32>().ok())
+                            && v != 0.0
+                        {
+                            div = v;
+                        }
+                        j += 3;
+                    } else if body[j] == "wave" && body.get(j + 1).map(String::as_str) == Some("(") {
+                        let w_end = find_matching_paren(body, j + 1)?;
+                        if let Some(w) = parse_shader_wave(&body[j + 2..w_end]) {
+                            wave = w;
+                        }
+                        j = w_end + 1;
+                    } else {
+                        j += 1;
+                    }
+                }
+                wave_deform = Some(WaveDeformSpec {
+                    div,
+                    level: wave.base,
+                    amp: wave.amp,
+                    phase: wave.phase,
+                    freq: wave.freq,
+                });
+                i = end + 1;
+            }
             "clienteffect" => return None,
             "layer" => {
                 let open = if tokens.get(i + 1).map(String::as_str) == Some("(") { i + 1 } else { i + 2 };
@@ -1680,10 +1721,16 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                     i = end + 1;
                     continue;
                 }
-                if saw_draw_layer {
-                    return None;
-                }
-                saw_draw_layer = true;
+                let mut base_name: Option<Vec<u8>> = None;
+                let mut sequence: Option<(Vec<Vec<u8>>, f32)> = None;
+                let mut blend = WallEffectBlend::Opaque;
+                let mut tint = [1.0f32; 4];
+                let mut tc_mods = Vec::new();
+                let mut tex_gen = TexGenMode::Base;
+                let mut rgb_wave = None;
+                let mut alpha_wave = None;
+                let mut rgb_mode = ShaderColorMode::Identity;
+                let mut alpha_mode = ShaderColorMode::Identity;
                 let mut j = 0;
                 while j < body.len() {
                     match body[j].as_str() {
@@ -1850,25 +1897,42 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                         _ => return None,
                     }
                 }
+                let base_name = base_name?;
+                layers.push(WallEffectLayer {
+                    base_name,
+                    sequence,
+                    blend,
+                    tint,
+                    tc_mods,
+                    tex_gen,
+                    rgb_wave,
+                    alpha_wave,
+                    rgb_mode,
+                    alpha_mode,
+                });
                 i = end + 1;
             }
             _ => return None,
         }
     }
-    let base_name = base_name?;
-    let use_lightmap = !no_lightmap && (has_lightmap_layer || matches!(blend, WallEffectBlend::Opaque));
+    let mut it = layers.into_iter();
+    let first = it.next()?;
+    let extra_layers: Vec<WallEffectLayer> = it.collect();
+    let use_lightmap = !no_lightmap && (has_lightmap_layer || matches!(first.blend, WallEffectBlend::Opaque));
     Some(WallEffectSpec {
-        base_name,
-        sequence,
+        base_name: first.base_name,
+        sequence: first.sequence,
         use_lightmap,
-        blend,
-        tint,
-        tc_mods,
-        tex_gen,
-        rgb_wave,
-        alpha_wave,
-        rgb_mode,
-        alpha_mode,
+        blend: first.blend,
+        tint: first.tint,
+        tc_mods: first.tc_mods,
+        tex_gen: first.tex_gen,
+        rgb_wave: first.rgb_wave,
+        alpha_wave: first.alpha_wave,
+        rgb_mode: first.rgb_mode,
+        alpha_mode: first.alpha_mode,
+        extra_layers,
+        wave_deform,
     })
 }
 

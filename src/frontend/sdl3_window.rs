@@ -5545,6 +5545,25 @@ impl Sdl3Window {
                             ttl: super::map_view::Projectile::initial_lifetime(widx),
                             in_water: false,
                         });
+                        if widx == 8 {
+                            let beam_end = map.trace_ray(eye_pos, dir, 4096.0).unwrap_or([
+                                eye_pos[0] + dir[0] * 1024.0,
+                                eye_pos[1] + dir[1] * 1024.0,
+                                eye_pos[2] + dir[2] * 1024.0,
+                            ]);
+                            sess.impacts.push(super::map_view::ImpactEffect {
+                                pos: beam_end,
+                                beam_start: Some([
+                                    eye_pos[0] + dir[0] * 14.0,
+                                    eye_pos[1] + dir[1] * 14.0,
+                                    eye_pos[2] + dir[2] * 14.0 - 4.0,
+                                ]),
+                                color: wdef.color,
+                                ttl: 0.35,
+                                size: 4.0,
+                                blood: false,
+                            });
+                        }
                     } else if widx == 2 {
                         // Shotgun: 8-pellet spread
                         let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
