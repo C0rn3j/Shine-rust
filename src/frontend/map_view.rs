@@ -5,7 +5,7 @@ use std::ffi::c_void;
 use std::os::raw::c_int;
 use std::path::{Path, PathBuf};
 
-use crate::renderer::formats::effector::EffectorScriptIndex;
+use crate::renderer::formats::effector::{parse_ui_effector_body, EffectorScriptIndex};
 use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
 use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
@@ -20,8 +20,12 @@ use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
 
 const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
 const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
+const GL_POINTS: u32 = 0x0000;
+const GL_LINES: u32 = 0x0001;
 const GL_TRIANGLES: u32 = 0x0004;
 const GL_QUADS: u32 = 0x0007;
+const GL_POINT_SMOOTH: u32 = 0x0B10;
+const GL_LINE_SMOOTH: u32 = 0x0B20;
 const GL_TEXTURE_2D: u32 = 0x0DE1;
 #[cfg(not(target_os = "emscripten"))]
 const GL_TEXTURE_GEN_S: u32 = 0x0C60;
@@ -140,6 +144,8 @@ unsafe extern "system" {
     fn glVertex3f(x: f32, y: f32, z: f32);
     fn glNormal3f(x: f32, y: f32, z: f32);
     fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32);
+    fn glLineWidth(width: f32);
+    fn glPointSize(size: f32);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -527,6 +533,304 @@ impl TeleporterSpray {
             }
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ParticleSprayMode {
+    Points,
+    Lines,
+}
+
+#[derive(Clone, Debug)]
+struct ParticleSprayConfig {
+    mode: ParticleSprayMode,
+    smooth: bool,
+    start_pos: [f32; 3],
+    var_start_pos: [f32; 3],
+    total_particles: usize,
+    emits: i32,
+    var_emits: i32,
+    yaw: f32,
+    var_yaw: f32,
+    pitch: f32,
+    var_pitch: f32,
+    speed: f32,
+    var_speed: f32,
+    life: i32,
+    var_life: i32,
+    start_color: [f32; 4],
+    var_start_color: [f32; 4],
+    end_color: [f32; 4],
+    var_end_color: [f32; 4],
+    force: [f32; 3],
+    size: f32,
+    blend_src: u32,
+    blend_dst: u32,
+}
+
+#[derive(Clone, Debug)]
+struct SprayParticle {
+    origin: [f32; 3],
+    position: [f32; 3],
+    prev_position: [f32; 3],
+    velocity: [f32; 3],
+    color: [f32; 4],
+    prev_color: [f32; 4],
+    color_delta: [f32; 4],
+    life_remaining: i32,
+}
+
+#[derive(Clone, Debug)]
+struct ParticleSprayInstance {
+    emitter_origin: [f32; 3],
+    entity_yaw_deg: f32,
+    config: ParticleSprayConfig,
+    particles: Vec<SprayParticle>,
+    rng: u32,
+    accum_dt: f32,
+}
+
+impl ParticleSprayInstance {
+    fn new(emitter_origin: [f32; 3], entity_yaw_deg: f32, config: ParticleSprayConfig, seed: u32) -> Self {
+        let cap = config.total_particles.min(2048);
+        Self {
+            emitter_origin,
+            entity_yaw_deg,
+            config,
+            particles: Vec::with_capacity(cap),
+            rng: seed.max(1),
+            accum_dt: 0.0,
+        }
+    }
+
+    fn next_signed(&mut self) -> f32 {
+        let mut x = self.rng;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.rng = x;
+        ((x & 0x7fff) as f32 / 16383.5) - 1.0
+    }
+
+    fn spawn_one(&mut self) {
+        if self.particles.len() >= self.config.total_particles {
+            return;
+        }
+        let origin = std::array::from_fn(|i| {
+            self.config.start_pos[i] + self.next_signed() * self.config.var_start_pos[i]
+        });
+        let pitch_deg = -(self.config.pitch + self.next_signed() * self.config.var_pitch);
+        let yaw_deg = self.entity_yaw_deg + self.config.yaw + self.next_signed() * self.config.var_yaw;
+        let (sp, cp) = pitch_deg.to_radians().sin_cos();
+        let (sy, cy) = yaw_deg.to_radians().sin_cos();
+        let speed = self.config.speed + self.next_signed() * self.config.var_speed;
+        let velocity = [cp * cy * speed, cp * sy * speed, -sp * speed];
+        let life = (self.config.life as f32 + self.next_signed() * self.config.var_life as f32)
+            .round()
+            .max(1.0) as i32;
+        let inv_life = 1.0 / life as f32;
+        let start_color = std::array::from_fn(|i| {
+            (self.config.start_color[i] + self.next_signed() * self.config.var_start_color[i])
+                .clamp(0.0, 1.0)
+        });
+        let end_color: [f32; 4] = std::array::from_fn(|i| {
+            (self.config.end_color[i] + self.next_signed() * self.config.var_end_color[i])
+                .clamp(0.0, 1.0)
+        });
+        let color_delta = std::array::from_fn(|i| (end_color[i] - start_color[i]) * inv_life);
+        self.particles.push(SprayParticle {
+            origin,
+            position: origin,
+            prev_position: origin,
+            velocity,
+            color: start_color,
+            prev_color: start_color,
+            color_delta,
+            life_remaining: life,
+        });
+    }
+
+    /// Fixed 60 Hz step matching `RendOGL` `SpawnParticleFromPool` + `AdvanceParticleMotion`.
+    fn step(&mut self, dt: f32) {
+        const TICK_SEC: f32 = 1.0 / 60.0;
+        self.accum_dt = (self.accum_dt + dt).min(0.25);
+        while self.accum_dt >= TICK_SEC {
+            self.accum_dt -= TICK_SEC;
+            let mut idx = 0;
+            while idx < self.particles.len() {
+                let p = &mut self.particles[idx];
+                if p.life_remaining <= 0 {
+                    self.particles.swap_remove(idx);
+                    continue;
+                }
+                p.prev_position = p.position;
+                for axis in 0..3 {
+                    p.origin[axis] += p.velocity[axis];
+                    p.velocity[axis] += self.config.force[axis];
+                }
+                p.position = p.origin;
+                p.prev_color = p.color;
+                for c in 0..4 {
+                    p.color[c] += p.color_delta[c];
+                }
+                p.life_remaining -= 1;
+                idx += 1;
+            }
+            let emits = (self.config.emits as f32
+                + self.next_signed() * self.config.var_emits as f32)
+                .round()
+                .max(0.0) as usize;
+            for _ in 0..emits {
+                if self.particles.len() >= self.config.total_particles {
+                    break;
+                }
+                self.spawn_one();
+            }
+        }
+    }
+}
+
+fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleSprayConfig> {
+    let effector = parse_ui_effector_body(tokens).ok()?;
+    let spray = effector
+        .client_effects
+        .iter()
+        .find(|ce| ce.name.eq_ignore_ascii_case("ParticleSpray"))?;
+    let (blend_src, blend_dst) = if effector.blend_enabled {
+        (effector.blend_src, effector.blend_dst)
+    } else {
+        (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+    };
+    let mut cfg = ParticleSprayConfig {
+        mode: ParticleSprayMode::Points,
+        smooth: false,
+        start_pos: [0.0; 3],
+        var_start_pos: [0.0; 3],
+        total_particles: 30,
+        emits: 1,
+        var_emits: 0,
+        yaw: 0.0,
+        var_yaw: 0.0,
+        pitch: 0.0,
+        var_pitch: 0.0,
+        speed: 0.0,
+        var_speed: 0.0,
+        life: 60,
+        var_life: 0,
+        start_color: [1.0; 4],
+        var_start_color: [0.0; 4],
+        end_color: [1.0, 1.0, 1.0, 0.0],
+        var_end_color: [0.0; 4],
+        force: [0.0; 3],
+        size: 1.0,
+        blend_src,
+        blend_dst,
+    };
+
+    fn read_scalar(tokens: &[String], i: &mut usize) -> Option<f32> {
+        if tokens.get(*i + 1).map(String::as_str) == Some("=") {
+            *i += 2;
+        } else {
+            *i += 1;
+        }
+        tokens.get(*i)?.parse::<f32>().ok().filter(|v| v.is_finite())
+    }
+    fn read_vec3(tokens: &[String], i: &mut usize) -> Option<[f32; 3]> {
+        if tokens.get(*i + 1).map(String::as_str) != Some("(") {
+            return None;
+        }
+        let x = tokens.get(*i + 2)?.parse::<f32>().ok().filter(|v| v.is_finite())?;
+        let y = tokens.get(*i + 3)?.parse::<f32>().ok().filter(|v| v.is_finite())?;
+        let z = tokens.get(*i + 4)?.parse::<f32>().ok().filter(|v| v.is_finite())?;
+        *i += 5;
+        Some([x, y, z])
+    }
+    fn read_vec4(tokens: &[String], i: &mut usize) -> Option<[f32; 4]> {
+        if tokens.get(*i + 1).map(String::as_str) != Some("(") {
+            return None;
+        }
+        let r = tokens.get(*i + 2)?.parse::<f32>().ok().filter(|v| v.is_finite())?;
+        let g = tokens.get(*i + 3)?.parse::<f32>().ok().filter(|v| v.is_finite())?;
+        let b = tokens.get(*i + 4)?.parse::<f32>().ok().filter(|v| v.is_finite())?;
+        let a = tokens.get(*i + 5)?.parse::<f32>().ok().filter(|v| v.is_finite())?;
+        *i += 6;
+        Some([r, g, b, a])
+    }
+
+    let mut has_lines_or_points = false;
+    let st = &spray.tokens;
+    let mut i = 0;
+    while i < st.len() {
+        let tok = st[i].as_str();
+        if tok.eq_ignore_ascii_case("startpos") {
+            if let Some(v) = read_vec3(st, &mut i) { cfg.start_pos = v; }
+        } else if tok.eq_ignore_ascii_case("varstartpos") {
+            if let Some(v) = read_vec3(st, &mut i) { cfg.var_start_pos = v; }
+        } else if tok.eq_ignore_ascii_case("totalparticles") {
+            if let Some(v) = read_scalar(st, &mut i) {
+                cfg.total_particles = (v.round().max(1.0) as usize).min(2048);
+            }
+        } else if tok.eq_ignore_ascii_case("emits") {
+            if let Some(v) = read_scalar(st, &mut i) { cfg.emits = v.round().max(0.0) as i32; }
+        } else if tok.eq_ignore_ascii_case("varemits") {
+            if let Some(v) = read_scalar(st, &mut i) { cfg.var_emits = v.round().max(0.0) as i32; }
+        } else if tok.eq_ignore_ascii_case("particle") && st.get(i + 1).map(String::as_str) == Some("(") {
+            let mut j = i + 2;
+            let mut depth = 1usize;
+            while j < st.len() && depth > 0 {
+                let pt = st[j].as_str();
+                if pt == "(" { depth += 1; }
+                else if pt == ")" { depth -= 1; }
+                else if depth == 1 {
+                    if pt.eq_ignore_ascii_case("points") {
+                        cfg.mode = ParticleSprayMode::Points;
+                        has_lines_or_points = true;
+                    } else if pt.eq_ignore_ascii_case("lines") {
+                        cfg.mode = ParticleSprayMode::Lines;
+                        has_lines_or_points = true;
+                    } else if pt.eq_ignore_ascii_case("polygons") || pt.eq_ignore_ascii_case("polysegs") {
+                        return None;
+                    } else if pt.eq_ignore_ascii_case("smooth") {
+                        cfg.smooth = true;
+                    } else if pt.eq_ignore_ascii_case("yaw") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.yaw = v; }
+                    } else if pt.eq_ignore_ascii_case("varyaw") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.var_yaw = v; }
+                    } else if pt.eq_ignore_ascii_case("pitch") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.pitch = v; }
+                    } else if pt.eq_ignore_ascii_case("varpitch") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.var_pitch = v; }
+                    } else if pt.eq_ignore_ascii_case("speed") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.speed = v; }
+                    } else if pt.eq_ignore_ascii_case("varspeed") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.var_speed = v; }
+                    } else if pt.eq_ignore_ascii_case("life") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.life = v.round().max(1.0) as i32; }
+                    } else if pt.eq_ignore_ascii_case("varlife") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.var_life = v.round().max(0.0) as i32; }
+                    } else if pt.eq_ignore_ascii_case("startcolor") {
+                        if let Some(v) = read_vec4(st, &mut j) { cfg.start_color = v; }
+                    } else if pt.eq_ignore_ascii_case("varstartcolor") {
+                        if let Some(v) = read_vec4(st, &mut j) { cfg.var_start_color = v; }
+                    } else if pt.eq_ignore_ascii_case("endcolor") {
+                        if let Some(v) = read_vec4(st, &mut j) { cfg.end_color = v; }
+                    } else if pt.eq_ignore_ascii_case("varendcolor") {
+                        if let Some(v) = read_vec4(st, &mut j) { cfg.var_end_color = v; }
+                    } else if pt.eq_ignore_ascii_case("force") {
+                        if let Some(v) = read_vec3(st, &mut j) { cfg.force = v; }
+                    } else if pt.eq_ignore_ascii_case("size") || pt.eq_ignore_ascii_case("startsize") {
+                        if let Some(v) = read_scalar(st, &mut j) { cfg.size = v.max(0.5); }
+                    }
+                }
+                j += 1;
+            }
+            i = j;
+            continue;
+        }
+        i += 1;
+    }
+
+    has_lines_or_points.then_some(cfg)
 }
 #[derive(Clone, Debug)]
 struct LightStyleState {
@@ -1758,6 +2062,7 @@ pub struct LoadedMap {
     pub teleports: Vec<TeleportTrigger>,
     teleporter_sprays: std::cell::RefCell<Vec<TeleporterSpray>>,
     teleporter_effect_texture: u32,
+    particle_sprays: std::cell::RefCell<Vec<ParticleSprayInstance>>,
     pub hurts: Vec<HurtTrigger>,
     gravity_triggers: Vec<GravityTrigger>,
     gravity_controls: Vec<RotatorTrigger>,
@@ -3112,6 +3417,35 @@ fn parse_teleporter_effects(entities: &[ParsedEntity<'_>]) -> Vec<[f32; 3]> {
     origins
 }
 
+fn parse_spark_spray_effects(
+    entities: &[ParsedEntity<'_>],
+    scripts: Option<&EffectorScriptIndex>,
+) -> Vec<ParticleSprayInstance> {
+    let Some(scripts) = scripts else { return Vec::new(); };
+    let mut sprays = Vec::new();
+    for (i, ent) in entities.iter().enumerate() {
+        let Some(classname) = ent.get("classname") else { continue };
+        if !classname.eq_ignore_ascii_case("client_effect") { continue; }
+        let Some(clefname) = ent.get("clefname") else { continue };
+        if !clefname.to_ascii_lowercase().starts_with("spark") { continue; }
+        let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue };
+        let yaw_deg = ent.get("angle")
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite())
+            .or_else(|| ent.get("angles").and_then(parse_vec3).map(|a| a[1]))
+            .unwrap_or(0.0);
+        let Some(tokens) = scripts.get(clefname) else { continue };
+        let Some(config) = parse_particle_spray_config(tokens) else { continue };
+        sprays.push(ParticleSprayInstance::new(
+            origin,
+            yaw_deg,
+            config,
+            0x51f2_3a4bu32.wrapping_add(i as u32 + 1),
+        ));
+    }
+    sprays
+}
+
 // Approximate the original visibility-dependent render batches with connected
 // surfaces of the same effector and mover. Different SLV texture-info records
 // can name the same effector; exact shared positions connect their faces.
@@ -3215,6 +3549,7 @@ where
         .collect();
 
     let scripts = data_dir.and_then(|d| EffectorScriptIndex::scan_directory(d).ok());
+    let particle_sprays = parse_spark_spray_effects(&entities, scripts.as_ref());
     let fan_fogs = fan_fog_volumes(&bytes, &collision, scripts.as_ref());
     let mut owned_textures = Vec::new();
     let mut texture_cache: HashMap<Vec<u8>, u32> = HashMap::new();
@@ -3837,6 +4172,7 @@ where
         teleports: Vec::new(),
         teleporter_sprays: std::cell::RefCell::new(teleporter_sprays),
         teleporter_effect_texture,
+        particle_sprays: std::cell::RefCell::new(particle_sprays),
         hurts,
         gravity_triggers,
         gravity_controls,
@@ -5825,6 +6161,59 @@ impl LoadedMap {
                 }
             }
 
+            // Persistent spark client_effect ("SparkN01", "SparkN02", "SparkN03", etc.)
+            if opts.particles {
+                let mut sprays = self.particle_sprays.borrow_mut();
+                if !sprays.is_empty() {
+                    for spray in sprays.iter_mut() {
+                        spray.step(flare_dt);
+                    }
+                    glDisable(GL_TEXTURE_2D);
+                    glEnable(GL_BLEND);
+                    glDepthMask(0);
+                    for spray in sprays.iter() {
+                        if spray.particles.is_empty() { continue; }
+                        glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
+                        let is_lines = spray.config.mode == ParticleSprayMode::Lines;
+                        if is_lines {
+                            if spray.config.smooth { glEnable(GL_LINE_SMOOTH); }
+                            glLineWidth(spray.config.size.max(1.0));
+                            glBegin(GL_LINES);
+                        } else {
+                            if spray.config.smooth { glEnable(GL_POINT_SMOOTH); }
+                            glPointSize(spray.config.size.max(1.0));
+                            glBegin(GL_POINTS);
+                        }
+                        for p in &spray.particles {
+                            if is_lines {
+                                glColor4f(p.prev_color[0], p.prev_color[1], p.prev_color[2], p.prev_color[3]);
+                                glVertex3f(
+                                    spray.emitter_origin[0] + p.prev_position[0],
+                                    spray.emitter_origin[1] + p.prev_position[1],
+                                    spray.emitter_origin[2] + p.prev_position[2],
+                                );
+                            }
+                            glColor4f(p.color[0], p.color[1], p.color[2], p.color[3]);
+                            glVertex3f(
+                                spray.emitter_origin[0] + p.position[0],
+                                spray.emitter_origin[1] + p.position[1],
+                                spray.emitter_origin[2] + p.position[2],
+                            );
+                        }
+                        glEnd();
+                        if is_lines {
+                            glLineWidth(1.0);
+                            if spray.config.smooth { glDisable(GL_LINE_SMOOTH); }
+                        } else {
+                            glPointSize(1.0);
+                            if spray.config.smooth { glDisable(GL_POINT_SMOOTH); }
+                        }
+                    }
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                }
+            }
+
             // Pass 5: Projectiles and impact sparks
             glDisable(GL_TEXTURE_2D);
             for proj in projectiles {
@@ -7154,6 +7543,7 @@ mod tests {
             teleports: Vec::new(),
             teleporter_sprays: std::cell::RefCell::new(Vec::new()),
             teleporter_effect_texture: 0,
+            particle_sprays: std::cell::RefCell::new(Vec::new()),
             hurts: Vec::new(),
             gravity_triggers: Vec::new(),
             gravity_controls: Vec::new(),
@@ -7503,6 +7893,35 @@ mod tests {
         assert_eq!(map.rotators[1].axis, [0.0, -1.0, 0.0]);
         let p1 = map.rotators[1].rotate_vector([1.0, 0.0, 0.0], 90.0 / map.rotators[1].speed, false);
         assert!(p1[0].abs() < 0.001 && p1[1].abs() < 0.001 && (p1[2] - 1.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn enter_and_refinery_spark_client_effects_parse_and_step() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+
+        let enter = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let enter_sparks = enter.particle_sprays.borrow();
+        assert_eq!(enter_sparks.len(), 1);
+        assert_eq!(enter_sparks[0].emitter_origin, [-397.0, -127.0, 96.0]);
+        assert_eq!(enter_sparks[0].config.mode, ParticleSprayMode::Lines);
+        assert_eq!(enter_sparks[0].config.total_particles, 30);
+        assert_eq!(enter_sparks[0].config.blend_src, GL_SRC_ALPHA);
+        assert_eq!(enter_sparks[0].config.blend_dst, GL_ONE_MINUS_SRC_ALPHA);
+        drop(enter_sparks);
+        enter.particle_sprays.borrow_mut()[0].step(0.1);
+        assert!(!enter.particle_sprays.borrow()[0].particles.is_empty());
+
+        let refinery = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let ref_sparks = refinery.particle_sprays.borrow();
+        assert_eq!(ref_sparks.len(), 1);
+        assert_eq!(ref_sparks[0].emitter_origin, [478.0, 165.0, 444.0]);
+        assert_eq!(ref_sparks[0].config.mode, ParticleSprayMode::Lines);
+        assert_eq!(ref_sparks[0].config.blend_src, GL_ONE);
+        assert_eq!(ref_sparks[0].config.blend_dst, GL_ONE);
+        drop(ref_sparks);
+        refinery.particle_sprays.borrow_mut()[0].step(0.1);
+        assert!(!refinery.particle_sprays.borrow()[0].particles.is_empty());
     }
 
     #[test]
