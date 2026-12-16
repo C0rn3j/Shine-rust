@@ -329,6 +329,10 @@ address,rva,name,type,size,xref_count,comment
 204ff3e4,4ff3e4,g_flSky_lightning_distance,/float,4,4,"Randomized distance of the active sky lightning strike in [distance_min, distance_max]."
 204ff3e8,4ff3e8,g_render_buffer_system_allocation,/undefined4,4,4,
 204ff3ec,4ff3ec,g_aGlobal_sun_dir,/float[3],12,25,
+204ff468,4ff468,g_pfnDeform_bulge,/void *,4,1,Function pointer for DeformVertexes mode 1 (Bulge / ApplyVertexWaveDeformPosition).
+204ff46c,4ff46c,g_pfnDeform_wave,/void *,4,1,Function pointer for DeformVertexes mode 2 (Wave / DeformVerticesAlongNormalsWave).
+204ff470,4ff470,g_pfnDeform_squeeze,/void *,4,1,Function pointer for DeformVertexes mode 3 (Squeeze / DeformVerticesAlongNormalsWaveWithTexcoords).
+204ff474,4ff474,g_pfnDeform_from_center,/void *,4,1,Function pointer for DeformVertexes mode 4 (FromCenter / DeformVerticesFromCenter).
 204ff488,4ff488,g_pCurrent_batch_effector,/ghidra-mcp/OGLEffector *,4,41,
 204ff48c,4ff48c,g_nCurrent_batch_layer_count,/int,4,16,
 204ff494,4ff494,g_batch_vertex_stride,/int,4,215,
@@ -354,6 +358,13 @@ address,rva,name,type,size,xref_count,comment
 2054259c,54259c,g_render_buffer_vertex_limit,/int,4,27,
 205425a0,5425a0,g_render_buffer_triangle_limit,/int,4,22,
 205427a8,5427a8,g_pCurrent_batch_layers,/ghidra-mcp/OGLEffectorLayer *,4,22,
+205427ac,5427ac,g_flSampled_ambient_r,/float,4,19,Sampled world + dynamic ambient red component (0..255) written by SampleWorldAndDynamicLightingAtPoint and read by ComputeDirectionalVertexColor.
+205427b0,5427b0,g_flSampled_ambient_g,/float,4,17,Sampled world + dynamic ambient green component (0..255).
+205427b4,5427b4,g_flSampled_ambient_b,/float,4,17,Sampled world + dynamic ambient blue component (0..255).
+205427b8,5427b8,g_dwSampled_ambient_rgba,/uint,4,4,Packed RGBA8888 ambient color written by SampleWorldAndDynamicLightingAtPoint.
+205427bc,5427bc,g_flSampled_direct_r,/float,4,17,Sampled world + dynamic direct light red component (0..255).
+205427c0,5427c0,g_flSampled_direct_g,/float,4,16,Sampled world + dynamic direct light green component (0..255).
+205427c4,5427c4,g_flSampled_direct_b,/float,4,18,Sampled world + dynamic direct light blue component (0..255).
 205427e8,5427e8,g_nDebug_key_pressed,/int,4,8,
 205427f8,5427f8,g_dblSeconds_per_cpu_cycle,/double,8,15,
 2054280c,54280c,g_pfnEngine_trace,/void *,4,4,

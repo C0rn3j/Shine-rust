@@ -498,6 +498,9 @@ address,rva,name,type,size,xref_count,comment
 101a3384,1a3384,g_nCtf_blue_flag_item_index,/int,4,1,CTF blue flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3388,1a3388,g_pCtf_red_flag_entity,/ghidra-mcp/CEntity *,4,15,"CTF red flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
 101a338c,1a338c,g_pCtf_blue_flag_entity,/ghidra-mcp/CEntity *,4,20,"CTF blue flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
+101a33a0,1a33a0,g_abThunder_schedule_volumes,/byte[6],6,1,"Scheduled thunder sound volumes (0..255, 6 slots) paired with g_flThunder_schedule_times."
+101a33a8,1a33a8,g_flThunder_schedule_times,/float[6],24,6,Scheduled thunder sound timestamps (6 slots) populated by ClientUpdateScheduledThunderSounds.
+101a33c0,1a33c0,g_flLightning_flash_end_time,/float,4,6,End timestamp for RF_LIGHTNING_FLASH_ACTIVE (0x8) in ClientUpdateScheduledThunderSounds.
 101a33c8,1a33c8,g_abDefault_light_styles,/ghidra-mcp/CLightStyle[256],8192,7,Default 256-entry CLightStyle table copied to CClientGame+0x198 on ClientGameResetAndPrecache
 101d081c,1d081c,g_nClient_max_object_num,/int,4,1,Upper bound on client object count checked in ClientAdjustPositionForObjectMotion.
 101d0830,1d0830,g_flClient_frame_interpolation,/float,4,1,Client frame interpolation fraction between current and next snapshots.
