@@ -702,6 +702,15 @@ struct WelcomeLayout {
     ok_btn: MenuButton,
 }
 
+struct PauseMenuLayout {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    title: Vec<u8>,
+    buttons: [MenuButton; 4], // 0: Resume, 1: To Menu, 2: Settings, 3: Quit
+}
+
 struct MenuLayout {
     win_x: f32,
     win_y: f32,
@@ -714,6 +723,7 @@ struct MenuLayout {
     settings_buttons: Vec<MenuButton>,
     single_player: SinglePlayerLayout,
     welcome: WelcomeLayout,
+    pause_menu: PauseMenuLayout,
 }
 
 struct SubMenuData {
@@ -1755,6 +1765,38 @@ fn load_menu_layout(win_h_px: i32) -> MenuLayout {
         },
     };
 
+    let ig_x = parse_ini_i32(&cfg, b"IGWnd", b"X", 100) as f32;
+    let ig_y = parse_ini_i32(&cfg, b"IGWnd", b"Y", 100) as f32;
+    let ig_w = parse_ini_i32(&cfg, b"IGWnd", b"W", 200).max(200) as f32;
+    let ig_h = 152.0f32;
+    let ig_title = cfg.get(b"IGWnd", b"Text").unwrap_or(b"Menu hry").to_vec();
+    let ig_btn = |sec: &[u8], fallback: &[u8], row: usize, is_quit: bool| {
+        let bx = ig_x + 16.0;
+        let bw = (ig_w - 32.0).max(160.0);
+        let by = ig_y + 28.0 + row as f32 * 28.0;
+        MenuButton {
+            x: bx,
+            y: by,
+            w: bw,
+            h: 22.0,
+            label: cfg.get(sec, b"Text").unwrap_or(fallback).to_vec(),
+            is_quit,
+        }
+    };
+    let pause_menu = PauseMenuLayout {
+        x: ig_x,
+        y: ig_y,
+        w: ig_w,
+        h: ig_h,
+        title: ig_title,
+        buttons: [
+            ig_btn(b"IGRB", b"Zp\xect do hry", 0, false),
+            ig_btn(b"IGRL", b"Do Menu", 1, false),
+            ig_btn(b"IGRC", b"Nastaven\xed", 2, false),
+            ig_btn(b"IGRQ", b"P\xf8eru\x9ait", 3, true),
+        ],
+    };
+
     MenuLayout {
         win_x,
         win_y,
@@ -1767,6 +1809,7 @@ fn load_menu_layout(win_h_px: i32) -> MenuLayout {
         settings_buttons,
         single_player,
         welcome,
+        pause_menu,
     }
 }
 
@@ -3378,6 +3421,7 @@ pub struct Sdl3Window {
     controls_settings: ControlsSettings,
     bindings_open: bool,
     advanced_graphics_open: bool,
+    pause_menu_open: bool,
     binding_wait: Option<usize>,
     welcome_open: bool,
     welcome_show_next: bool,
@@ -3540,6 +3584,7 @@ impl Sdl3Window {
                 controls_settings,
                 bindings_open: false,
                 advanced_graphics_open: false,
+                pause_menu_open: false,
                 binding_wait: None,
                 welcome_open: welcome_show_next,
                 welcome_show_next,
@@ -3600,6 +3645,11 @@ impl Sdl3Window {
         self.sfx.stop_hyperblaster_loop();
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
+        self.pause_menu_open = false;
+        self.selected_button = None;
+        self.settings_sub = None;
+        self.advanced_graphics_open = false;
+        self.bindings_open = false;
         self.demo_player = None;
         self.game_session = None;
         self.keys_held.clear();
@@ -3973,7 +4023,7 @@ impl Sdl3Window {
                     continue;
                 }
                 if raw.r#type == SDL_EVENT_MOUSE_MOTION {
-                    if self.active_map.is_some() && !self.console_open {
+                    if self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
                         let (dx, dy) = if self.relative_mouse {
                             (raw.motion.xrel, raw.motion.yrel)
                         } else if self.mouse_look_dragging {
@@ -4014,7 +4064,7 @@ impl Sdl3Window {
                         self.keys_held.clear();
                         self.mouse_look_dragging = false;
                         if self.active_map.is_some() {
-                            self.set_relative_mouse(!self.console_open);
+                            self.set_relative_mouse(!self.console_open && !self.pause_menu_open && self.controls_settings.capture_mouse);
                         }
                         continue;
                     }
@@ -4022,13 +4072,42 @@ impl Sdl3Window {
                         if self.console_open {
                             self.console_open = false;
                             if self.active_map.is_some() {
-                                self.set_relative_mouse(true);
+                                self.set_relative_mouse(!self.pause_menu_open && self.controls_settings.capture_mouse);
                             }
                             continue;
                         }
                         if self.active_map.is_some() {
-                            self.exit_to_menu();
-                            engine_state.server_active = false;
+                            if self.pause_menu_open {
+                                if self.selected_button.is_some() {
+                                    if self.settings_sub.is_some() {
+                                        if self.bindings_open {
+                                            self.bindings_open = false;
+                                        } else if self.advanced_graphics_open {
+                                            self.advanced_graphics_open = false;
+                                        } else {
+                                            self.settings_sub = None;
+                                        }
+                                        self.sub_menu.status_line.clear();
+                                    } else {
+                                        self.selected_button = None;
+                                        self.sub_menu.status_line.clear();
+                                    }
+                                } else {
+                                    self.pause_menu_open = false;
+                                    self.set_relative_mouse(self.controls_settings.capture_mouse);
+                                }
+                            } else {
+                                self.pause_menu_open = true;
+                                self.selected_button = None;
+                                self.settings_sub = None;
+                                self.advanced_graphics_open = false;
+                                self.bindings_open = false;
+                                self.sub_menu.status_line.clear();
+                                self.keys_held.clear();
+                                self.mouse_look_dragging = false;
+                                self.mouse_left_held = false;
+                                self.set_relative_mouse(false);
+                            }
                             continue;
                         }
                         if self.welcome_open {
@@ -4050,7 +4129,7 @@ impl Sdl3Window {
                             continue;
                         }
                     }
-                    if !self.console_open && self.active_map.is_some() {
+                    if !self.console_open && self.active_map.is_some() && !self.pause_menu_open {
                         if let Some(ref mut sess) = self.game_session {
                             if (b'1' as u32..=b'9' as u32).contains(&key) {
                                 let idx = (key - b'1' as u32) as usize;
@@ -4087,7 +4166,7 @@ impl Sdl3Window {
                         }
                         continue;
                     }
-                } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.active_map.is_some() {
+                } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.active_map.is_some() && !self.pause_menu_open {
                     if let Some(ref mut sess) = self.game_session {
                         let len = HUD_WEAPONS.len();
                         let step = if raw.wheel.y > 0.0 { 1 } else if raw.wheel.y < 0.0 { len - 1 } else { 0 };
@@ -4115,12 +4194,42 @@ impl Sdl3Window {
                         }
                         self.refresh_mission_preview();
                     }
-                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP && self.active_map.is_some() {
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP && self.active_map.is_some() && !self.pause_menu_open {
                     self.mouse_look_dragging = false;
                     if raw.button.button == 1 {
                         self.mouse_left_held = false;
                     }
-                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && !self.console_open {
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && self.pause_menu_open && !self.console_open && raw.button.button == 1 {
+                    let vx = raw.button.x;
+                    let vy = raw.button.y;
+                    if let Some(active) = self.selected_button {
+                        self.handle_sub_menu_click(active, vx, vy, engine_state);
+                    } else if let Some((idx, _)) = self.layout.pause_menu.buttons.iter().enumerate().find(|(_, b)| {
+                        vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h
+                    }) {
+                        match idx {
+                            0 => {
+                                self.pause_menu_open = false;
+                                self.set_relative_mouse(self.controls_settings.capture_mouse);
+                            }
+                            1 => {
+                                self.exit_to_menu();
+                                engine_state.server_active = false;
+                            }
+                            2 => {
+                                self.selected_button = Some(2);
+                                self.settings_sub = None;
+                                self.advanced_graphics_open = false;
+                                self.bindings_open = false;
+                                self.sub_menu.status_line.clear();
+                            }
+                            3 => {
+                                loop_state.quit_requested = true;
+                            }
+                            _ => {}
+                        }
+                    }
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
                     self.mouse_look_dragging = true;
                     if raw.button.button == 1 {
                         self.mouse_left_held = true;
@@ -4312,7 +4421,7 @@ impl Sdl3Window {
                                     let val = left_yes;
                                     match row {
                                         0 => { self.advanced_graphics.sky_texture = val; changed = true; }
-                                        2 => { self.advanced_graphics.coronas = val; changed = true; }
+                                        1 => { self.advanced_graphics.coronas = val; changed = true; }
                                         3 => { self.advanced_graphics.tex_procedures = val; changed = true; }
                                         4 => { self.advanced_graphics.detail_textures = val; changed = true; }
                                         _ => {}
@@ -5226,7 +5335,7 @@ impl Sdl3Window {
                 self.console_open, s.match_result.is_some(), s.noclip, s.active_weapon, s.ammo[7])
         });
         if let Some(map) = self.active_map.as_mut() { map.set_rotator_time(time_sec); }
-        if !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some()) {
+        if !self.pause_menu_open && !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some()) {
             self.update_player_movement(dt);
         }
         let finished = if let (Some(sess), Some(map)) = (&self.game_session, &self.active_map) {
@@ -5518,6 +5627,22 @@ impl Sdl3Window {
                         draw_bitmap_text(font, b"ENTER / ESC: SINGLE PLAYER MENU", x + 20.0, y + 78.0, 1.0, 1.0);
                     }
                 }
+                if self.pause_menu_open {
+                    if let Some(idx) = self.selected_button {
+                        self.draw_sub_window_ui(idx);
+                    } else {
+                        let pm = &self.layout.pause_menu;
+                        draw_og_window(pm.x, pm.y, pm.w, pm.h, &pm.title, self.font.as_ref());
+                        for btn in &pm.buttons {
+                            let hovered = !self.console_open
+                                && self.mouse_vx >= btn.x
+                                && self.mouse_vx <= btn.x + btn.w
+                                && self.mouse_vy >= btn.y
+                                && self.mouse_vy <= btn.y + btn.h;
+                            draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, self.font.as_ref());
+                        }
+                    }
+                }
                 self.draw_console_overlay(w);
                 glDisable(GL_BLEND);
                 SDL_GL_SwapWindow(self.window);
@@ -5578,7 +5703,65 @@ impl Sdl3Window {
                     draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, self.font.as_ref());
                 }
             } else if let Some(idx) = self.selected_button {
-                let win = &self.layout.sub_windows[idx.min(4)];
+                self.draw_sub_window_ui(idx);
+            }
+
+            if self.welcome_open {
+                let wel = &self.layout.welcome;
+                draw_og_window(wel.x, wel.y, wel.w, wel.h, &wel.title, self.font.as_ref());
+                if let Some(font) = &self.font {
+                    let black = [0.05, 0.05, 0.06, 1.0];
+                    draw_bitmap_text_colored(font, &wel.heading, wel.heading_x, wel.heading_y, 1.0, 1.0, black);
+                    let max_chars = ((wel.text1_w / 7.5) as usize).max(36);
+                    for (row, line) in wrap_text_lines(&wel.text1, max_chars).iter().enumerate() {
+                        draw_bitmap_text_colored(font, line, wel.text1_x, wel.text1_y + row as f32 * 16.0, 1.0, 1.0, black);
+                    }
+                    let max_chars2 = ((wel.text2_w / 7.5) as usize).max(36);
+                    for (row, line) in wrap_text_lines(&wel.text2, max_chars2).iter().enumerate() {
+                        draw_bitmap_text_colored(font, line, wel.text2_x, wel.text2_y + row as f32 * 16.0, 1.0, 1.0, black);
+                    }
+                    draw_og_checkbox(wel.cb_x, wel.cb_y, self.welcome_show_next, &wel.cb_label, Some(font));
+                    let ok = &wel.ok_btn;
+                    let hovered = !self.console_open
+                        && self.mouse_vx >= ok.x
+                        && self.mouse_vx <= ok.x + ok.w
+                        && self.mouse_vy >= ok.y
+                        && self.mouse_vy <= ok.y + ok.h;
+                    draw_og_button(ok.x, ok.y, ok.w, ok.h, &ok.label, hovered, Some(font));
+                }
+            }
+
+            // Bottom-left Console button (UIInitializeMenuSystem: X=20, Y=h-51, W=100, H=21)
+            {
+                let cb = &self.layout.console_button;
+                let hovered = self.mouse_vx >= cb.x
+                    && self.mouse_vx <= cb.x + cb.w
+                    && self.mouse_vy >= cb.y
+                    && self.mouse_vy <= cb.y + cb.h;
+                draw_desk_button(cb.x, cb.y, cb.w, cb.h, &cb.label, self.console_open || hovered, self.font.as_ref());
+            }
+
+            // Bottom-right keyboard/language indicator & clock (UIBuildMainMenu: w-100, w-60, h-20)
+            if let Some(font) = &self.font {
+                let lang_code = if self.sub_menu.language.eq_ignore_ascii_case("czech") {
+                    b"CZ"
+                } else {
+                    b"EN"
+                };
+                draw_bitmap_text(font, lang_code, w - 100.0, h - 20.0, 1.0, 1.0);
+                let clock = format_local_hhmmss();
+                draw_bitmap_text(font, clock.as_bytes(), w - 60.0, h - 20.0, 1.0, 1.0);
+            }
+
+            self.draw_console_overlay(w);
+
+            glDisable(GL_BLEND);
+            SDL_GL_SwapWindow(self.window);
+        }
+    }
+
+    unsafe fn draw_sub_window_ui(&self, idx: usize) {
+        let win = &self.layout.sub_windows[idx.min(4)];
                 let px = win.x;
                 let py = win.y;
                 let pw = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open { 580.0 }
@@ -5913,60 +6096,6 @@ impl Sdl3Window {
                     }
                 }
             }
-
-            if self.welcome_open {
-                let wel = &self.layout.welcome;
-                draw_og_window(wel.x, wel.y, wel.w, wel.h, &wel.title, self.font.as_ref());
-                if let Some(font) = &self.font {
-                    let black = [0.05, 0.05, 0.06, 1.0];
-                    draw_bitmap_text_colored(font, &wel.heading, wel.heading_x, wel.heading_y, 1.0, 1.0, black);
-                    let max_chars = ((wel.text1_w / 7.5) as usize).max(36);
-                    for (row, line) in wrap_text_lines(&wel.text1, max_chars).iter().enumerate() {
-                        draw_bitmap_text_colored(font, line, wel.text1_x, wel.text1_y + row as f32 * 16.0, 1.0, 1.0, black);
-                    }
-                    let max_chars2 = ((wel.text2_w / 7.5) as usize).max(36);
-                    for (row, line) in wrap_text_lines(&wel.text2, max_chars2).iter().enumerate() {
-                        draw_bitmap_text_colored(font, line, wel.text2_x, wel.text2_y + row as f32 * 16.0, 1.0, 1.0, black);
-                    }
-                    draw_og_checkbox(wel.cb_x, wel.cb_y, self.welcome_show_next, &wel.cb_label, Some(font));
-                    let ok = &wel.ok_btn;
-                    let hovered = !self.console_open
-                        && self.mouse_vx >= ok.x
-                        && self.mouse_vx <= ok.x + ok.w
-                        && self.mouse_vy >= ok.y
-                        && self.mouse_vy <= ok.y + ok.h;
-                    draw_og_button(ok.x, ok.y, ok.w, ok.h, &ok.label, hovered, Some(font));
-                }
-            }
-
-            // Bottom-left Console button (UIInitializeMenuSystem: X=20, Y=h-51, W=100, H=21)
-            {
-                let cb = &self.layout.console_button;
-                let hovered = self.mouse_vx >= cb.x
-                    && self.mouse_vx <= cb.x + cb.w
-                    && self.mouse_vy >= cb.y
-                    && self.mouse_vy <= cb.y + cb.h;
-                draw_desk_button(cb.x, cb.y, cb.w, cb.h, &cb.label, self.console_open || hovered, self.font.as_ref());
-            }
-
-            // Bottom-right keyboard/language indicator & clock (UIBuildMainMenu: w-100, w-60, h-20)
-            if let Some(font) = &self.font {
-                let lang_code = if self.sub_menu.language.eq_ignore_ascii_case("czech") {
-                    b"CZ"
-                } else {
-                    b"EN"
-                };
-                draw_bitmap_text(font, lang_code, w - 100.0, h - 20.0, 1.0, 1.0);
-                let clock = format_local_hhmmss();
-                draw_bitmap_text(font, clock.as_bytes(), w - 60.0, h - 20.0, 1.0, 1.0);
-            }
-
-            self.draw_console_overlay(w);
-
-            glDisable(GL_BLEND);
-            SDL_GL_SwapWindow(self.window);
-        }
-    }
 }
 
 impl Drop for Sdl3Window {
