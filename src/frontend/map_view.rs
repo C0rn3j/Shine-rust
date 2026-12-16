@@ -2485,6 +2485,12 @@ pub struct LoadedMap {
     rotator_triggers: Vec<RotatorTrigger>,
     rotator_damage_cooldown: f32,
     light_styles: Vec<LightStyleState>,
+    base_lightmaps: Vec<Vec<u8>>,
+    lightmap_ids: Vec<u32>,
+    style_atlases: Option<lightmap::StyleAtlases>,
+    lightmap_style_refs: Vec<Vec<usize>>,
+    lightmaps_dirty: std::cell::Cell<bool>,
+    last_light_styles_opt: std::cell::Cell<bool>,
     breakables: Vec<BreakableBrush>,
     last_flare_time: std::cell::Cell<f32>,
     pickup_models: Vec<LoadedPickupModel>,
@@ -3863,6 +3869,19 @@ fn corona_geometry(vertices: &[Vertex]) -> Option<([f32; 3], [f32; 3], f32)> {
 }
 
 fn parse_light_styles(entities: &[ParsedEntity<'_>]) -> Vec<LightStyleState> {
+    let mut named_styles: HashMap<String, i32> = HashMap::new();
+    for ent in entities {
+        let Some(classname) = ent.get("classname") else { continue };
+        if !classname.to_ascii_lowercase().starts_with("light") { continue; }
+        let Some(targetname) = ent.get("targetname") else { continue };
+        let Some(style_index) = ent.get("style")
+            .or_else(|| ent.get("lightstyle"))
+            .and_then(|s| s.trim().parse::<i32>().ok())
+            .filter(|&s| s >= 32)
+        else { continue };
+        named_styles.insert(targetname.to_ascii_lowercase(), style_index);
+    }
+
     let mut styles = Vec::new();
     for ent in entities {
         let Some(classname) = ent.get("classname") else { continue };
@@ -3870,7 +3889,11 @@ fn parse_light_styles(entities: &[ParsedEntity<'_>]) -> Vec<LightStyleState> {
         let style_index = ent.get("style")
             .or_else(|| ent.get("lightstyle"))
             .and_then(|s| s.trim().parse::<i32>().ok())
-            .filter(|&s| s >= 32);
+            .filter(|&s| s >= 32)
+            .or_else(|| {
+                ent.get("lightstylename")
+                    .and_then(|name| named_styles.get(&name.to_ascii_lowercase()).copied())
+            });
         let Some(style_index) = style_index else { continue };
         let spawnflags = ent.get("spawnflags")
             .and_then(|s| s.trim().parse::<u32>().ok())
@@ -3883,6 +3906,20 @@ fn parse_light_styles(entities: &[ParsedEntity<'_>]) -> Vec<LightStyleState> {
         });
     }
     styles
+}
+
+fn light_style_rgb(light_styles: &[LightStyleState], style_index: i32, enabled: bool) -> [f32; 3] {
+    if !enabled {
+        return [0.0, 0.0, 0.0];
+    }
+    if style_index < 32 {
+        return [1.0, 1.0, 1.0];
+    }
+    let on = light_styles
+        .iter()
+        .find(|s| s.style_index == style_index)
+        .is_some_and(|s| s.on);
+    if on { [1.0, 1.0, 1.0] } else { [0.0, 0.0, 0.0] }
 }
 
 fn parse_breakables(
@@ -3898,11 +3935,13 @@ fn parse_breakables(
         if model == 0 || model >= submodels.len() { continue; }
         let Some((bounds_min, bounds_max)) = resolve_entity_bounds(ent, submodels) else { continue };
         let health = ent.get("inithealth")
+            .or_else(|| ent.get("init_health"))
             .or_else(|| ent.get("health"))
             .and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|v| v.is_finite() && *v > 0.0)
             .unwrap_or(30.0);
         let respawn_time = ent.get("respawntime")
+            .or_else(|| ent.get("respawn_time"))
             .and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|v| v.is_finite() && *v > 0.0)
             .unwrap_or(0.0);
@@ -4436,22 +4475,11 @@ where
         }
     }
 
-    let mut lightmap_ids = Vec::new();
-    if let Some(ref maps) = lit.static_lightmaps {
-        for rgba in maps {
-            let id = upload_lightmap_rgba(rgba).unwrap_or(0);
-            if id != 0 {
-                owned_textures.push(id);
-            }
-            lightmap_ids.push(id);
-        }
-    }
-
-    let mut surfaces = Vec::new();
-    let mut decay_materials: HashMap<Vec<u8>, usize> = HashMap::new();
-    let mut triangle_count = 0usize;
-    let mut min_pt = [f32::INFINITY; 3];
-    let mut max_pt = [f32::NEG_INFINITY; 3];
+    let base_lightmaps = lit.static_lightmaps.clone().unwrap_or_default();
+    let style_atlases = lit.style_atlases;
+    let total_style_placements = style_atlases.as_ref().map_or(0, |a| a.placements.len());
+    let mut lightmap_style_refs = vec![Vec::new(); base_lightmaps.len()];
+    let mut lightmap_ids = Vec::with_capacity(base_lightmaps.len());
 
     let hidden_trigger_ranges: Vec<(usize, usize)> = entities
         .iter()
@@ -4474,6 +4502,62 @@ where
             Some((start, end))
         })
         .collect();
+
+    if let Some(ref atlases) = style_atlases {
+        for (idx, surf) in lit.geometry.surfaces.iter().enumerate() {
+            if hidden_trigger_ranges.iter().any(|&(start, end)| idx >= start && idx < end) {
+                continue;
+            }
+            let Ok(ti) = usize::try_from(surf.texture_info) else { continue };
+            if !use_lightmaps.get(ti).copied().unwrap_or(true) {
+                continue;
+            }
+            let Some(lm_idx) = lightmap::surface_lightmap(surf.lightmap, base_lightmaps.len()) else {
+                continue;
+            };
+            let range = surf.style_range(total_style_placements);
+            let refs = &mut lightmap_style_refs[lm_idx];
+            for p_idx in range {
+                if !refs.contains(&p_idx) {
+                    refs.push(p_idx);
+                }
+            }
+        }
+        let mut composited = vec![0u8; lightmap::RGBA_BYTES];
+        for (lm_idx, base) in base_lightmaps.iter().enumerate() {
+            let id = if lightmap_style_refs[lm_idx].is_empty() {
+                upload_lightmap_rgba(base).unwrap_or(0)
+            } else {
+                lightmap::composite_lightmap_styles(
+                    base,
+                    &mut composited,
+                    &atlases.placements,
+                    &lightmap_style_refs[lm_idx],
+                    &atlases.images,
+                    |style_idx| light_style_rgb(&light_styles, style_idx, true),
+                );
+                upload_lightmap_rgba(&composited).unwrap_or(0)
+            };
+            if id != 0 {
+                owned_textures.push(id);
+            }
+            lightmap_ids.push(id);
+        }
+    } else {
+        for base in &base_lightmaps {
+            let id = upload_lightmap_rgba(base).unwrap_or(0);
+            if id != 0 {
+                owned_textures.push(id);
+            }
+            lightmap_ids.push(id);
+        }
+    }
+
+    let mut surfaces = Vec::new();
+    let mut decay_materials: HashMap<Vec<u8>, usize> = HashMap::new();
+    let mut triangle_count = 0usize;
+    let mut min_pt = [f32::INFINITY; 3];
+    let mut max_pt = [f32::NEG_INFINITY; 3];
 
     for idx in 0..lit.geometry.surfaces.len() {
         if hidden_trigger_ranges.iter().any(|&(start, end)| idx >= start && idx < end) {
@@ -4831,6 +4915,12 @@ where
         rotator_triggers,
         rotator_damage_cooldown: 0.0,
         light_styles,
+        base_lightmaps,
+        lightmap_ids,
+        style_atlases,
+        lightmap_style_refs,
+        lightmaps_dirty: std::cell::Cell::new(false),
+        last_light_styles_opt: std::cell::Cell::new(true),
         breakables,
         last_flare_time: std::cell::Cell::new(0.0),
         pickup_models,
@@ -5542,10 +5632,15 @@ impl LoadedMap {
             brk.broken = true;
             brk.respawn_timer = brk.respawn_time;
             if let Some(target) = brk.target.as_deref() {
+                let mut toggled = false;
                 for style in &mut self.light_styles {
                     if style.targetname.as_deref() == Some(target) {
                         style.on = !style.on;
+                        toggled = true;
                     }
+                }
+                if toggled {
+                    self.lightmaps_dirty.set(true);
                 }
             }
         }
@@ -5988,6 +6083,44 @@ impl LoadedMap {
         opts: RenderOptions,
     ) {
         let lightmaps = opts.lightmaps;
+        if opts.light_styles != self.last_light_styles_opt.get() {
+            self.last_light_styles_opt.set(opts.light_styles);
+            self.lightmaps_dirty.set(true);
+        }
+        if self.lightmaps_dirty.get() {
+            if let Some(ref atlases) = self.style_atlases {
+                let mut composited = vec![0u8; lightmap::RGBA_BYTES];
+                for (lm_idx, refs) in self.lightmap_style_refs.iter().enumerate() {
+                    if refs.is_empty() { continue; }
+                    let Some(&tex_id) = self.lightmap_ids.get(lm_idx) else { continue };
+                    let Some(base) = self.base_lightmaps.get(lm_idx) else { continue };
+                    if tex_id == 0 { continue; }
+                    lightmap::composite_lightmap_styles(
+                        base,
+                        &mut composited,
+                        &atlases.placements,
+                        refs,
+                        &atlases.images,
+                        |style_idx| light_style_rgb(&self.light_styles, style_idx, opts.light_styles),
+                    );
+                    unsafe {
+                        glBindTexture(GL_TEXTURE_2D, tex_id);
+                        glTexSubImage2D(
+                            GL_TEXTURE_2D,
+                            0,
+                            0,
+                            0,
+                            LIGHTMAP_SIDE as c_int,
+                            LIGHTMAP_SIDE as c_int,
+                            GL_RGBA,
+                            GL_UNSIGNED_BYTE,
+                            composited.as_ptr().cast(),
+                        );
+                    }
+                }
+            }
+            self.lightmaps_dirty.set(false);
+        }
         let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
         let near = 2.0f64;
         let far = 8192.0f64;
@@ -8359,6 +8492,12 @@ mod tests {
             rotator_triggers: Vec::new(),
             rotator_damage_cooldown: 0.0,
             light_styles,
+            base_lightmaps: Vec::new(),
+            lightmap_ids: Vec::new(),
+            style_atlases: None,
+            lightmap_style_refs: Vec::new(),
+            lightmaps_dirty: std::cell::Cell::new(false),
+            last_light_styles_opt: std::cell::Cell::new(true),
             breakables,
             last_flare_time: std::cell::Cell::new(0.0),
             pickup_models: Vec::new(),
@@ -9400,5 +9539,52 @@ mod tests {
         map.step_player(&mut feet, &mut velocity, &mut grounded,
             [0.0, 1.0], false, true, 0.0, 0.1);
         assert!(feet[1] < 960.0, "walked through the post: {feet:?}");
+    }
+
+    #[test]
+    fn enter_breakable_lights_composite_lightmap_styles() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+        if !data.is_dir() { return; }
+        let bytes = std::fs::read(data.join("enter.SLV")).unwrap();
+        let metadata = SlvMetadata::parse(&bytes).unwrap();
+        let entities_text = String::from_utf8_lossy(&metadata.objects);
+        let entities = parse_entities(&entities_text);
+        let light_styles = parse_light_styles(&entities);
+        let breakables = parse_breakables(&entities, &metadata.submodels);
+        assert!(!light_styles.is_empty(), "enter.SLV should have toggled light_styles");
+        assert!(!breakables.is_empty(), "enter.SLV should have func_breakable entities");
+
+        let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
+        let base_maps = lit.static_lightmaps.as_ref().expect("enter.SLV static lightmaps");
+        let atlases = lit.style_atlases.as_ref().expect("enter.SLV SLStyles");
+        assert!(!atlases.placements.is_empty());
+
+        let (lm_idx, refs) = lit.geometry.surfaces.iter().find_map(|surf| {
+            let lm = lightmap::surface_lightmap(surf.lightmap, base_maps.len())?;
+            let range = surf.style_range(atlases.placements.len());
+            if range.is_empty() { return None; }
+            Some((lm, range.collect::<Vec<_>>()))
+        }).expect("enter.SLV surface with SLStyles");
+
+        let mut on_rgba = vec![0u8; lightmap::RGBA_BYTES];
+        let mut off_rgba = vec![0u8; lightmap::RGBA_BYTES];
+        lightmap::composite_lightmap_styles(
+            &base_maps[lm_idx],
+            &mut on_rgba,
+            &atlases.placements,
+            &refs,
+            &atlases.images,
+            |_| [1.0, 1.0, 1.0],
+        );
+        lightmap::composite_lightmap_styles(
+            &base_maps[lm_idx],
+            &mut off_rgba,
+            &atlases.placements,
+            &refs,
+            &atlases.images,
+            |_| [0.0, 0.0, 0.0],
+        );
+        assert_eq!(off_rgba, base_maps[lm_idx]);
+        assert_ne!(on_rgba, off_rgba, "SLStyles should brighten the lightmap when enabled");
     }
 }

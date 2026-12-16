@@ -100,6 +100,73 @@ pub fn build_style_atlases(
     Ok(StyleAtlases { placements, images })
 }
 
+/// Composite `SLStyles` onto a 128x128 RGBA base lightmap, matching RendOGL
+/// `UpdateLightmapTextureStyles` (`0x2005fbe0`): add `style_rgb * style_texel`
+/// and apply hue-preserving normalization when any channel reaches 256.
+pub fn composite_lightmap_styles(
+    base_rgba: &[u8],
+    out_rgba: &mut [u8],
+    placements: &[StylePlacement],
+    indices: &[usize],
+    atlas_images: &[Vec<u8>],
+    mut style_rgb: impl FnMut(i32) -> [f32; 3],
+) {
+    if base_rgba.len() != RGBA_BYTES || out_rgba.len() != RGBA_BYTES {
+        return;
+    }
+    if indices.is_empty() {
+        out_rgba.copy_from_slice(base_rgba);
+        return;
+    }
+    let mut accum = vec![0.0f32; SIDE * SIDE * 3];
+    for (dst, src) in accum.chunks_exact_mut(3).zip(base_rgba.chunks_exact(4)) {
+        dst[0] = f32::from(src[0]);
+        dst[1] = f32::from(src[1]);
+        dst[2] = f32::from(src[2]);
+    }
+    for &idx in indices {
+        let Some(p) = placements.get(idx) else { continue };
+        let Some(atlas) = atlas_images.get(p.atlas) else { continue };
+        let color = style_rgb(p.style_index);
+        if color[0] == 0.0 && color[1] == 0.0 && color[2] == 0.0 {
+            continue;
+        }
+        for row in 0..p.size[1] {
+            let Ok(dst_y) = usize::try_from(p.destination[1] + row as i32) else { continue };
+            if dst_y >= SIDE { continue; }
+            let src_y = p.atlas_position[1] + row;
+            if src_y >= SIDE { continue; }
+            for col in 0..p.size[0] {
+                let Ok(dst_x) = usize::try_from(p.destination[0] + col as i32) else { continue };
+                if dst_x >= SIDE { continue; }
+                let src_x = p.atlas_position[0] + col;
+                if src_x >= SIDE { continue; }
+                let src_off = (src_y * SIDE + src_x) * 4;
+                let dst_off = (dst_y * SIDE + dst_x) * 3;
+                accum[dst_off] += f32::from(atlas[src_off]) * color[0];
+                accum[dst_off + 1] += f32::from(atlas[src_off + 1]) * color[1];
+                accum[dst_off + 2] += f32::from(atlas[src_off + 2]) * color[2];
+            }
+        }
+    }
+    for (dst, src) in out_rgba.chunks_exact_mut(4).zip(accum.chunks_exact(3)) {
+        let mut r = src[0].max(0.0);
+        let mut g = src[1].max(0.0);
+        let mut b = src[2].max(0.0);
+        let max_c = r.max(g).max(b);
+        if max_c >= 256.0 {
+            let scale = 255.0 / max_c;
+            r *= scale;
+            g *= scale;
+            b *= scale;
+        }
+        dst[0] = r.round() as u8;
+        dst[1] = g.round() as u8;
+        dst[2] = b.round() as u8;
+        dst[3] = 255;
+    }
+}
+
 /// Missing/empty styles are treated as absent; nonempty styles require data.
 pub fn load_style_atlases(
     archive: &ResourceArchive<'_>, swap_red_blue: bool, limit: usize,
@@ -318,5 +385,34 @@ mod tests {
         let before = atlas.clone();
         assert_eq!(copy_style_rectangle(&mut atlas, 127, 127, 2, 1, &[0; 6], false), Err(LightmapError::InvalidRectangle));
         assert_eq!(atlas, before);
+    }
+
+    #[test]
+    fn composite_lightmap_styles_adds_and_normalizes_hue() {
+        let mut base = vec![0u8; RGBA_BYTES];
+        base[0..4].copy_from_slice(&[100, 50, 25, 255]);
+        base[4..8].copy_from_slice(&[200, 100, 50, 255]);
+        let mut atlas = vec![0u8; RGBA_BYTES];
+        // Two pixels at (0, 0) and (1, 0)
+        atlas[0..4].copy_from_slice(&[20, 30, 40, 255]);
+        atlas[4..8].copy_from_slice(&[200, 0, 0, 255]);
+        let placements = vec![StylePlacement {
+            style_index: 32,
+            destination: [0, 0],
+            size: [2, 1],
+            atlas: 0,
+            atlas_position: [0, 0],
+        }];
+        let mut out = vec![0u8; RGBA_BYTES];
+        composite_lightmap_styles(&base, &mut out, &placements, &[0], &[atlas.clone()], |_| [1.0, 1.0, 1.0]);
+        assert_eq!(&out[0..4], &[120, 80, 65, 255]);
+        // Pixel 1: (400, 100, 50) -> scaled by 255/400 = (255, 64, 32)
+        assert_eq!(out[4], 255);
+        assert_eq!(out[5], 64);
+        assert_eq!(out[6], 32);
+        assert_eq!(out[7], 255);
+
+        composite_lightmap_styles(&base, &mut out, &placements, &[0], &[atlas], |_| [0.0, 0.0, 0.0]);
+        assert_eq!(&out[0..8], &base[0..8]);
     }
 }

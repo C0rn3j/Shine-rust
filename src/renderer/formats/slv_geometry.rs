@@ -87,6 +87,22 @@ pub struct Surface {
     pub disk_record: [u8; 136],
 }
 
+impl Surface {
+    /// Range into `SLStyles` (`style_count` at +0x70, `first_style` at +0x74)
+    /// matching RendOGL `LoadBspSurfaces` (`0x20010d30`).
+    pub fn style_range(&self, total_styles: usize) -> std::ops::Range<usize> {
+        let count = i32::from_le_bytes(self.disk_record[112..116].try_into().unwrap());
+        let first = i32::from_le_bytes(self.disk_record[116..120].try_into().unwrap());
+        if count <= 0 || first < 0 {
+            return 0..0;
+        }
+        let Ok(start) = usize::try_from(first) else { return 0..0 };
+        let Ok(len) = usize::try_from(count) else { return 0..0 };
+        let Some(end) = start.checked_add(len) else { return 0..0 };
+        if end > total_styles { 0..0 } else { start..end }
+    }
+}
+
 #[derive(Debug)]
 pub struct Geometry {
     pub texture_info: Vec<TextureInfo>,
