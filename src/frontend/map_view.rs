@@ -137,6 +137,7 @@ unsafe extern "system" {
         pixels: *mut c_void,
     );
     fn glLoadIdentity();
+    fn glOrtho(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
     fn glFrustum(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
     fn glTranslatef(x: f32, y: f32, z: f32);
     fn glRotatef(angle: f32, x: f32, y: f32, z: f32);
@@ -854,6 +855,8 @@ struct ImpactAnimSet {
     hb_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
     rocket_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
     grenade_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
+    rocket_sprays: Vec<(ParticleSprayConfig, u32)>,
+    grenade_sprays: Vec<(ParticleSprayConfig, u32)>,
     sonic_cloud: Option<(PolyBlendSpec, Vec<u32>)>,
     sonic_preshot: Option<(PolyBlendSpec, Vec<u32>)>,
     mark_bullet: u32,
@@ -861,13 +864,26 @@ struct ImpactAnimSet {
     mark_blood: u32,
     mark_oil: u32,
     mark_hb: u32,
+    mark_shadow: u32,
+    mark_wake: u32,
+    water_bubble: Option<(PolyBlendSpec, Vec<u32>)>,
+    shock_wave: Option<(PolyBlendSpec, Vec<u32>)>,
+    tele_out: Option<(PolyBlendSpec, Vec<u32>)>,
+    player_spawn: Option<(PolyBlendSpec, Vec<u32>)>,
+    screen_blood: Option<(PolyBlendSpec, Vec<u32>)>,
+    blood_trail: Vec<(PolyBlendSpec, Vec<u32>)>,
+    pulser_ribbon: Option<(PolyBlendSpec, Vec<u32>)>,
 }
 
 #[derive(Clone, Debug)]
 struct SurfaceMark {
-    vertices: Vec<([f32; 3], [f32; 2])>,
+    origin: [f32; 3],
+    polygons: Vec<Vec<([f32; 3], [f32; 2])>>,
     tex_id: u32,
     color: [f32; 4],
+    spawn_time: f32,
+    lifetime: f32,
+    fade_alpha_only: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -1869,14 +1885,22 @@ struct BreakableBrush {
     broken: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DebrisKind {
+    Debris,
+    Cartridge,
+}
+
 #[derive(Clone, Debug)]
 struct DebrisFragment {
+    kind: DebrisKind,
     pos: [f32; 3],
     vel: [f32; 3],
     angles: [f32; 3],
     avel: [f32; 3],
     ttl: f32,
     trail_accum: f32,
+    bounced_once: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -1887,6 +1911,16 @@ struct SmokeTrailPuff {
     start_time: f32,
     end_time: f32,
     alpha: f32,
+    is_bubble: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorldEffectKind {
+    TeleOut,
+    PlayerSpawn,
+    ShockWave,
+    PulserRibbon,
+    BloodTrail,
 }
 
 pub const PLAYER_RADIUS: f32 = 16.0;
@@ -3297,6 +3331,9 @@ pub struct LoadedMap {
     rotators: Vec<RotatingBrush>,
     rotator_time: f32,
     rotator_triggers: Vec<RotatorTrigger>,
+    effect_triggers: Vec<EffectTrigger>,
+    trigger_relays: Vec<TriggerRelay>,
+    pending_triggers: Vec<PendingTrigger>,
     rotator_damage_cooldown: f32,
     rotator_one_shots: Vec<(String, [f32; 3])>,
     light_styles: Vec<LightStyleState>,
@@ -3312,9 +3349,13 @@ pub struct LoadedMap {
     last_break_sound: Option<String>,
     powerup_respawned: bool,
     debris_model: Option<LoadedPickupModel>,
+    cartridge_model: Option<LoadedPickupModel>,
     grenade_model: Option<LoadedPickupModel>,
     rocket_model: Option<LoadedPickupModel>,
     debris_fragments: std::cell::RefCell<Vec<DebrisFragment>>,
+    pending_brass_sounds: std::cell::RefCell<Vec<[f32; 3]>>,
+    world_effects: std::cell::RefCell<Vec<PolyBlendInstance>>,
+    screen_blood_until: std::cell::Cell<f32>,
     smoke_trail_texture: u32,
     smoke_puffs: std::cell::RefCell<Vec<SmokeTrailPuff>>,
     last_flare_time: std::cell::Cell<f32>,
@@ -3330,6 +3371,7 @@ pub struct LoadedMap {
     visibility: Option<crate::renderer::formats::slv::BspVisibility>,
     light_grid: Option<crate::renderer::formats::slv::BspLightGrid>,
     surface_marks: std::cell::RefCell<Vec<SurfaceMark>>,
+    last_time: std::cell::Cell<f32>,
 }
 
 // Approximate the original leaf-linked curve objects for static world geometry.
@@ -3852,6 +3894,106 @@ fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::renderer::formats:
             first_node: sub.source_words[0], bounds_min: sub.bounds_min, bounds_max: sub.bounds_max,
             sounds: parse_mover_sounds(&ent, false) }))
     }).collect()
+}
+
+#[derive(Clone, Debug)]
+struct EffectTrigger {
+    bounds_min: [f32; 3],
+    bounds_max: [f32; 3],
+    target: String,
+    once: bool,
+    fired: bool,
+    inside: bool,
+    delay: f32,
+    wait: f32,
+    next_fire_time: f32,
+}
+
+#[derive(Clone, Debug)]
+struct TriggerRelay {
+    targetname: String,
+    target: String,
+    delay: f32,
+}
+
+#[derive(Clone, Debug)]
+struct PendingTrigger {
+    target: String,
+    fire_time: f32,
+}
+
+fn parse_effect_triggers(
+    entities: &[ParsedEntity<'_>],
+    submodels: &[crate::renderer::formats::slv::Submodel],
+) -> Vec<EffectTrigger> {
+    entities
+        .iter()
+        .filter_map(|ent| {
+            let class = ent.get("classname")?;
+            let is_once = class.eq_ignore_ascii_case("trigger_once");
+            let is_trigger = is_once
+                || class.eq_ignore_ascii_case("trigger_multiple")
+                || class.eq_ignore_ascii_case("func_button");
+            if !is_trigger {
+                return None;
+            }
+            let target = ent.get("target")?.trim();
+            if target.is_empty() {
+                return None;
+            }
+            let (bounds_min, bounds_max) = resolve_entity_bounds(ent, submodels)?;
+            let delay = ent
+                .get("delay")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .unwrap_or(0.0);
+            let wait = ent
+                .get("wait")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v >= 0.0)
+                .unwrap_or(if is_once { 0.0 } else { 0.2 });
+            Some(EffectTrigger {
+                bounds_min,
+                bounds_max,
+                target: target.to_ascii_lowercase(),
+                once: is_once,
+                fired: false,
+                inside: false,
+                delay,
+                wait,
+                next_fire_time: 0.0,
+            })
+        })
+        .collect()
+}
+
+fn parse_trigger_relays(entities: &[ParsedEntity<'_>]) -> Vec<TriggerRelay> {
+    entities
+        .iter()
+        .filter_map(|ent| {
+            if !ent
+                .get("classname")
+                .is_some_and(|s| s.eq_ignore_ascii_case("trigger_relay"))
+            {
+                return None;
+            }
+            let targetname = ent.get("targetname")?.trim();
+            let target = ent.get("target")?.trim();
+            if targetname.is_empty() || target.is_empty() {
+                return None;
+            }
+            let delay = ent
+                .get("delay")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .unwrap_or(0.0);
+            Some(TriggerRelay {
+                targetname: targetname.to_ascii_lowercase(),
+                target: target.to_ascii_lowercase(),
+                delay,
+            })
+        })
+        .collect()
 }
 
 fn parse_rotator_triggers(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel],
@@ -5188,6 +5330,8 @@ where
     let rotator_triggers = parse_rotator_triggers(&metadata.objects, &metadata.submodels, &parsed_rotators);
     let object_text = String::from_utf8_lossy(&metadata.objects);
     let entities = parse_entities(&object_text);
+    let effect_triggers = parse_effect_triggers(&entities, &metadata.submodels);
+    let trigger_relays = parse_trigger_relays(&entities);
     let light_styles = parse_light_styles(&entities);
     let breakables = parse_breakables(&entities, &metadata.submodels);
     let mut target_speakers = parse_target_speakers(&entities);
@@ -6409,6 +6553,41 @@ where
         }
         impact_anims.sonic_cloud = load_anim("SonicCloud");
         impact_anims.sonic_preshot = load_anim("SonicPreShot");
+        impact_anims.water_bubble = load_anim("waterBubble0");
+        impact_anims.shock_wave = load_anim("ShockWave");
+        impact_anims.tele_out = load_anim("tele_out");
+        impact_anims.player_spawn = load_anim("player_spawn");
+        impact_anims.screen_blood = load_anim("ScreenBlood0");
+        for name in ["BloodTrail0", "BloodTrail1"] {
+            if let Some(v) = load_anim(name) { impact_anims.blood_trail.push(v); }
+        }
+        impact_anims.pulser_ribbon = load_anim("PulserRibbon");
+        drop(load_anim);
+        let mut load_spray = |name: &str| -> Option<(ParticleSprayConfig, u32)> {
+            let tokens = scripts.get(name)?;
+            let cfg = parse_particle_spray_config(tokens)?;
+            let tex_id = if let Some(tex_name) = &cfg.texture_name {
+                let key = tex_name.to_ascii_lowercase();
+                if let Some(&cached) = texture_cache.get(&key) {
+                    cached
+                } else {
+                    let id = upload_texture(tex_name).unwrap_or(0);
+                    if id != 0 { owned_textures.push(id); }
+                    texture_cache.insert(key, id);
+                    id
+                }
+            } else {
+                0
+            };
+            Some((cfg, tex_id))
+        };
+        for name in ["partExplRocket0", "partExplRocketSpark0"] {
+            if let Some(s) = load_spray(name) { impact_anims.rocket_sprays.push(s); }
+        }
+        for name in ["partExplGrenFire0", "partExplGrenSmoke0", "partExplGrenSpark0"] {
+            if let Some(s) = load_spray(name) { impact_anims.grenade_sprays.push(s); }
+        }
+        drop(load_spray);
         let mut load_mark = |name: &str| -> u32 {
             let Some(tokens) = scripts.get(name) else { return 0; };
             let Some(spec) = parse_poly_blend_spec(tokens, &orient_table) else { return 0; };
@@ -6428,6 +6607,8 @@ where
         impact_anims.mark_blood = load_mark("BloodMark0");
         impact_anims.mark_oil = load_mark("OilMark0");
         impact_anims.mark_hb = load_mark("HB_Mark");
+        impact_anims.mark_shadow = load_mark("ShadowMark");
+        impact_anims.mark_wake = load_mark("WakeMark");
     }
 
     let mut hand_models = std::array::from_fn(|_| None);
@@ -6561,6 +6742,7 @@ where
         Some(LoadedPickupModel { mesh, texture_id })
     };
     let debris_model = load_simple_smd(&["models", "grenadeDebris.smd"]);
+    let cartridge_model = load_simple_smd(&["models", "cartridge.smd"]);
     let grenade_model = load_simple_smd(&["models", "level", "grenade.smd"]);
     let rocket_model = load_simple_smd(&["models", "level", "rocket.smd"]);
 
@@ -6678,6 +6860,9 @@ where
         rotators: parsed_rotators.into_iter().map(|(_, rotator)| rotator).collect(),
         rotator_time: 0.0,
         rotator_triggers,
+        effect_triggers,
+        trigger_relays,
+        pending_triggers: Vec::new(),
         rotator_damage_cooldown: 0.0,
         rotator_one_shots: Vec::new(),
         light_styles,
@@ -6689,9 +6874,13 @@ where
         last_light_styles_opt: std::cell::Cell::new(true),
         breakables,
         debris_model,
+        cartridge_model,
         grenade_model,
         rocket_model,
         debris_fragments: std::cell::RefCell::new(Vec::new()),
+        pending_brass_sounds: std::cell::RefCell::new(Vec::new()),
+        world_effects: std::cell::RefCell::new(Vec::new()),
+        screen_blood_until: std::cell::Cell::new(0.0),
         smoke_trail_texture,
         smoke_puffs: std::cell::RefCell::new(Vec::new()),
         last_flare_time: std::cell::Cell::new(0.0),
@@ -6707,6 +6896,7 @@ where
         visibility,
         light_grid,
         surface_marks: std::cell::RefCell::new(Vec::new()),
+        last_time: std::cell::Cell::new(0.0),
     };
     for pickup in &mut map.pickups {
         if !pickup.drop_to_floor { continue; }
@@ -6874,6 +7064,41 @@ impl LoadedMap {
                 }
             }
             trigger.inside = inside;
+        }
+        let now = self.rotator_time;
+        let mut to_fire: Vec<String> = Vec::new();
+        self.pending_triggers.retain(|pending| {
+            if now >= pending.fire_time {
+                to_fire.push(pending.target.clone());
+                false
+            } else {
+                true
+            }
+        });
+        for trigger in &mut self.effect_triggers {
+            let inside = (0..2).all(|i| {
+                feet[i] + PLAYER_RADIUS >= trigger.bounds_min[i]
+                    && feet[i] - PLAYER_RADIUS <= trigger.bounds_max[i]
+            }) && feet[2] + PLAYER_HEIGHT >= trigger.bounds_min[2]
+                && feet[2] <= trigger.bounds_max[2];
+            if inside && !trigger.inside && (!trigger.once || !trigger.fired) && now >= trigger.next_fire_time {
+                trigger.fired = true;
+                if trigger.wait > 0.0 {
+                    trigger.next_fire_time = now + trigger.wait;
+                }
+                if trigger.delay > 0.0 {
+                    self.pending_triggers.push(PendingTrigger {
+                        target: trigger.target.clone(),
+                        fire_time: now + trigger.delay,
+                    });
+                } else {
+                    to_fire.push(trigger.target.clone());
+                }
+            }
+            trigger.inside = inside;
+        }
+        for target in to_fire {
+            self.trigger_targets(&target);
         }
         let time = self.rotator_time;
         for (rot_index, rot) in self.rotators.iter().enumerate() {
@@ -7406,6 +7631,13 @@ impl LoadedMap {
 
     /// Toggle `client_effect` / `map_effect` instances matching `targetname` (`TriggerTargetEntitiesUse` `0x10112500`).
     pub fn trigger_targets(&mut self, target: &str) {
+        self.trigger_targets_depth(target, 0);
+    }
+
+    fn trigger_targets_depth(&mut self, target: &str, depth: u8) {
+        if depth >= 8 {
+            return;
+        }
         let key = target.to_ascii_lowercase();
         for pb in &mut self.poly_blends {
             if pb.targetname.as_deref() == Some(key.as_str()) {
@@ -7421,6 +7653,44 @@ impl LoadedMap {
             if spray.targetname.as_deref() == Some(key.as_str()) {
                 spray.enabled = !spray.enabled;
             }
+        }
+        let mut relay_targets = Vec::new();
+        for relay in &self.trigger_relays {
+            if relay.targetname == key {
+                if relay.delay > 0.0 {
+                    self.pending_triggers.push(PendingTrigger {
+                        target: relay.target.clone(),
+                        fire_time: self.rotator_time + relay.delay,
+                    });
+                } else {
+                    relay_targets.push(relay.target.clone());
+                }
+            }
+        }
+        for next in relay_targets {
+            self.trigger_targets_depth(&next, depth + 1);
+        }
+    }
+
+    /// Spawn `ParticleSpray` detonation bursts (`partExplRocket*` / `partExplGren*`).
+    pub fn spawn_explosion_sprays(&self, pos: [f32; 3], normal: [f32; 3], weapon_idx: usize, time_sec: f32) {
+        let list = match weapon_idx {
+            5 => &self.impact_anims.rocket_sprays,
+            3 => &self.impact_anims.grenade_sprays,
+            _ => return,
+        };
+        if list.is_empty() {
+            return;
+        }
+        let mut sprays = self.particle_sprays.borrow_mut();
+        let seed_base = pos[0].to_bits() ^ pos[1].to_bits() ^ pos[2].to_bits() ^ time_sec.to_bits();
+        let yaw = normal[1].atan2(normal[0]).to_degrees();
+        for (i, (cfg, tex_id)) in list.iter().enumerate() {
+            let mut inst = ParticleSprayInstance::new(pos, yaw, cfg.clone(), seed_base.wrapping_add(i as u32 + 1));
+            inst.texture_id = *tex_id;
+            inst.emit_remaining = Some(0.15);
+            inst.dlight_start_time = (i == 0).then_some(time_sec);
+            sprays.push(inst);
         }
     }
 
@@ -7439,10 +7709,137 @@ impl LoadedMap {
             start_time,
             end_time: start_time + lifetime,
             alpha: 0.55,
+            is_bubble: false,
         });
     }
 
-    /// Project a surface decal quad onto the world (`ClientProjectSurfaceMark` `0x1000ad30`).
+    /// Emit an underwater `waterBubble0.ses` (`0x27`) trail puff (`ClientSpawnSpriteTrailAlongSegment` `0x10017a00`).
+    pub fn spawn_bubble_puff(&self, pos: [f32; 3], start_time: f32) {
+        let mut puffs = self.smoke_puffs.borrow_mut();
+        if puffs.len() >= 256 {
+            puffs.remove(0);
+        }
+        let seed = pos[0].to_bits() ^ pos[1].to_bits() ^ pos[2].to_bits() ^ start_time.to_bits();
+        let unit = ((seed & 0x7fff) as f32) * (1.0 / 32767.0);
+        puffs.push(SmokeTrailPuff {
+            pos,
+            radius: (unit + 0.2) * 4.0,
+            angle_rad: 0.0,
+            start_time,
+            end_time: start_time + 3.0,
+            alpha: 0.85,
+            is_bubble: true,
+        });
+    }
+
+    /// Eject a `Cartridge.smd` (`0x42`) shell casing (`ClientMuzzleFlashShotgun` `0x100163d0`,
+    /// `ClientMuzzleFlashBulletWeapon` `0x10016810`).
+    pub fn spawn_shell_casing(
+        &self,
+        origin: [f32; 3],
+        forward: [f32; 3],
+        right: [f32; 3],
+        up: [f32; 3],
+        is_shotgun: bool,
+    ) {
+        if self.cartridge_model.is_none() {
+            return;
+        }
+        let mut seed = self.break_seed.get().wrapping_add(1);
+        let mut next_signed = || -> f32 {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (((seed >> 16) & 0x7fff) as f32 / 16383.5) - 1.0
+        };
+        let pos = [
+            origin[0] + forward[0] * 8.0 + up[0] * -4.0 + right[0] * if is_shotgun { 0.0 } else { 4.0 },
+            origin[1] + forward[1] * 8.0 + up[1] * -4.0 + right[1] * if is_shotgun { 0.0 } else { 4.0 },
+            origin[2] + forward[2] * 8.0 + up[2] * -4.0 + right[2] * if is_shotgun { 0.0 } else { 4.0 },
+        ];
+        let water_scale = if (self.point_contents(pos) & CONTENTS_WATER) != 0 { 0.1 } else { 1.0 };
+        let fwd_spd = if is_shotgun { (next_signed() + 1.0) * 60.0 } else { 0.0 };
+        let right_spd = if is_shotgun { next_signed() * 10.0 + 40.0 } else { next_signed() * 40.0 + 50.0 };
+        let up_spd = next_signed() * 50.0 + 100.0;
+        let vel = [
+            (forward[0] * fwd_spd + right[0] * right_spd + up[0] * up_spd) * water_scale,
+            (forward[1] * fwd_spd + right[1] * right_spd + up[1] * up_spd) * water_scale,
+            (forward[2] * fwd_spd + right[2] * right_spd + up[2] * up_spd) * water_scale,
+        ];
+        let mut frags = self.debris_fragments.borrow_mut();
+        if frags.len() >= 128 {
+            frags.remove(0);
+        }
+        frags.push(DebrisFragment {
+            kind: DebrisKind::Cartridge,
+            pos,
+            vel,
+            angles: [next_signed() * 30.0, next_signed() * 30.0, next_signed() * 30.0],
+            avel: [
+                next_signed() * 180.0 + 40.0,
+                next_signed() * 180.0 + 20.0,
+                next_signed() * 180.0 + 150.0,
+            ],
+            ttl: 2.5 + (next_signed() + 1.0) * 0.5,
+            trail_accum: 0.0,
+            bounced_once: false,
+        });
+        self.break_seed.set(seed);
+    }
+
+    pub fn take_brass_sounds(&self) -> Vec<[f32; 3]> {
+        std::mem::take(&mut *self.pending_brass_sounds.borrow_mut())
+    }
+
+    /// Spawn a precached world effector (`tele_out`, `player_spawn`, `ShockWave`, `PulserRibbon`, `BloodTrail0/1`).
+    pub fn spawn_world_effect(
+        &self,
+        kind: WorldEffectKind,
+        pos: [f32; 3],
+        end_pos: Option<[f32; 3]>,
+        time_sec: f32,
+    ) {
+        let anim = match kind {
+            WorldEffectKind::TeleOut => self.impact_anims.tele_out.as_ref(),
+            WorldEffectKind::PlayerSpawn => self.impact_anims.player_spawn.as_ref(),
+            WorldEffectKind::ShockWave => self.impact_anims.shock_wave.as_ref(),
+            WorldEffectKind::PulserRibbon => self.impact_anims.pulser_ribbon.as_ref(),
+            WorldEffectKind::BloodTrail => {
+                if self.impact_anims.blood_trail.is_empty() {
+                    None
+                } else {
+                    let idx = (pos[0].to_bits() as usize) % self.impact_anims.blood_trail.len();
+                    Some(&self.impact_anims.blood_trail[idx])
+                }
+            }
+        };
+        let Some((spec, frames)) = anim else { return; };
+        let mut effects = self.world_effects.borrow_mut();
+        if effects.len() >= 128 {
+            effects.remove(0);
+        }
+        effects.push(PolyBlendInstance {
+            origin: pos,
+            end_origin: end_pos,
+            spec: spec.clone(),
+            frames: frames.clone(),
+            start_time: time_sec,
+            is_sky: false,
+            sky_sun_dir: false,
+            attached_lift: None,
+            attached_rotator: None,
+            targetname: None,
+            enabled: true,
+        });
+    }
+
+    /// Trigger the `ScreenBlood0.ses` (`0x16`) fullscreen hit overlay.
+    pub fn trigger_screen_blood(&self, time_sec: f32) {
+        if self.impact_anims.screen_blood.is_some() {
+            self.screen_blood_until.set(time_sec + 0.45);
+        }
+    }
+
+    /// Project a surface decal onto world BSP faces (`ClientProjectSurfaceMark` `0x1000ad30`,
+    /// `ProjectClippedDecalOntoWorld` `0x10128cd0`).
     pub fn project_surface_mark(
         &self,
         origin: [f32; 3],
@@ -7481,21 +7878,113 @@ impl LoadedMap {
             n[2] * right[0] - n[0] * right[2],
             n[0] * right[1] - n[1] * right[0],
         ];
-        let c = [origin[0] + n[0] * 0.25, origin[1] + n[1] * 0.25, origin[2] + n[2] * 0.25];
-        let quad = [
-            ([c[0] - right[0] * radius - up[0] * radius, c[1] - right[1] * radius - up[1] * radius, c[2] - right[2] * radius - up[2] * radius], [0.0, 0.0]),
-            ([c[0] + right[0] * radius - up[0] * radius, c[1] + right[1] * radius - up[1] * radius, c[2] + right[2] * radius - up[2] * radius], [1.0, 0.0]),
-            ([c[0] + right[0] * radius + up[0] * radius, c[1] + right[1] * radius + up[1] * radius, c[2] + right[2] * radius + up[2] * radius], [1.0, 1.0]),
-            ([c[0] - right[0] * radius + up[0] * radius, c[1] - right[1] * radius + up[1] * radius, c[2] - right[2] * radius + up[2] * radius], [0.0, 1.0]),
+        let extent = [
+            right[0].abs() * radius + up[0].abs() * radius + n[0].abs() * 20.0,
+            right[1].abs() * radius + up[1].abs() * radius + n[1].abs() * 20.0,
+            right[2].abs() * radius + up[2].abs() * radius + n[2].abs() * 20.0,
         ];
+        let box_min = [origin[0] - extent[0], origin[1] - extent[1], origin[2] - extent[2]];
+        let box_max = [origin[0] + extent[0], origin[1] + extent[1], origin[2] + extent[2]];
+        let dot3 = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        let planes: [([f32; 3], f32); 6] = [
+            (right, dot3(right, origin) - radius),
+            ([-right[0], -right[1], -right[2]], -dot3(right, origin) - radius),
+            (up, dot3(up, origin) - radius),
+            ([-up[0], -up[1], -up[2]], -dot3(up, origin) - radius),
+            (n, dot3(n, origin) - 32.0),
+            ([-n[0], -n[1], -n[2]], -dot3(n, origin) - 20.0),
+        ];
+        let clip_poly = |poly: Vec<[f32; 3]>, pn: [f32; 3], pd: f32| -> Vec<[f32; 3]> {
+            let mut out = Vec::new();
+            let count = poly.len();
+            if count < 3 { return out; }
+            for i in 0..count {
+                let a = poly[i];
+                let b = poly[(i + 1) % count];
+                let da = dot3(pn, a) - pd;
+                let db = dot3(pn, b) - pd;
+                if da >= 0.0 {
+                    out.push(a);
+                }
+                if (da >= 0.0) != (db >= 0.0) {
+                    let t = (da / (da - db)).clamp(0.0, 1.0);
+                    out.push([
+                        a[0] + (b[0] - a[0]) * t,
+                        a[1] + (b[1] - a[1]) * t,
+                        a[2] + (b[2] - a[2]) * t,
+                    ]);
+                }
+            }
+            out
+        };
+        let inv_2r = 0.5 / radius;
+        let mut polygons: Vec<Vec<([f32; 3], [f32; 2])>> = Vec::new();
+        for surf in &self.surfaces {
+            if surf.mover.is_some() || surf.rotator.is_some() || surf.breakable.is_some()
+                || surf.blend != SurfaceBlend::Opaque
+            {
+                continue;
+            }
+            if surf.bounds_max[0] < box_min[0] || surf.bounds_min[0] > box_max[0]
+                || surf.bounds_max[1] < box_min[1] || surf.bounds_min[1] > box_max[1]
+                || surf.bounds_max[2] < box_min[2] || surf.bounds_min[2] > box_max[2]
+            {
+                continue;
+            }
+            for tri in surf.indices.chunks_exact(3) {
+                let p0 = surf.vertices[tri[0] as usize].position;
+                let p1 = surf.vertices[tri[1] as usize].position;
+                let p2 = surf.vertices[tri[2] as usize].position;
+                let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+                let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+                let nx = e1[1] * e2[2] - e1[2] * e2[1];
+                let ny = e1[2] * e2[0] - e1[0] * e2[2];
+                let nz = e1[0] * e2[1] - e1[1] * e2[0];
+                let nlen = (nx * nx + ny * ny + nz * nz).sqrt();
+                if nlen <= 1e-4 { continue; }
+                let fnm = [nx / nlen, ny / nlen, nz / nlen];
+                if dot3(fnm, n) < 0.5 { continue; }
+                let mut poly = vec![p0, p1, p2];
+                for &(pn, pd) in &planes {
+                    poly = clip_poly(poly, pn, pd);
+                    if poly.len() < 3 { break; }
+                }
+                if poly.len() >= 3 {
+                    poly.truncate(10);
+                    let verts = poly
+                        .into_iter()
+                        .map(|p| {
+                            let d = [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
+                            let u = dot3(d, right) * inv_2r + 0.5;
+                            let v = dot3(d, up) * inv_2r + 0.5;
+                            ([p[0] + fnm[0] * 0.25, p[1] + fnm[1] * 0.25, p[2] + fnm[2] * 0.25], [u, v])
+                        })
+                        .collect();
+                    polygons.push(verts);
+                }
+            }
+        }
+        if polygons.is_empty() {
+            let c = [origin[0] + n[0] * 0.25, origin[1] + n[1] * 0.25, origin[2] + n[2] * 0.25];
+            polygons.push(vec![
+                ([c[0] - right[0] * radius - up[0] * radius, c[1] - right[1] * radius - up[1] * radius, c[2] - right[2] * radius - up[2] * radius], [0.0, 0.0]),
+                ([c[0] + right[0] * radius - up[0] * radius, c[1] + right[1] * radius - up[1] * radius, c[2] + right[2] * radius - up[2] * radius], [1.0, 0.0]),
+                ([c[0] + right[0] * radius + up[0] * radius, c[1] + right[1] * radius + up[1] * radius, c[2] + right[2] * radius + up[2] * radius], [1.0, 1.0]),
+                ([c[0] - right[0] * radius + up[0] * radius, c[1] - right[1] * radius + up[1] * radius, c[2] - right[2] * radius + up[2] * radius], [0.0, 1.0]),
+            ]);
+        }
         let mut marks = self.surface_marks.borrow_mut();
         if marks.len() >= 128 {
             marks.remove(0);
         }
         marks.push(SurfaceMark {
-            vertices: quad.to_vec(),
+            origin,
+            polygons,
             tex_id,
             color,
+            spawn_time: self.last_time.get(),
+            lifetime: 15.0,
+            fade_alpha_only: true,
         });
     }
 
@@ -7858,12 +8347,14 @@ impl LoadedMap {
                 let vz = (next_unit() * 2.0) * 400.0 + 300.0;
                 let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
                 frags.push(DebrisFragment {
+                    kind: DebrisKind::Debris,
                     pos: [spawn_origin[0], spawn_origin[1], spawn_origin[2] + z_off],
                     vel: [vx, vy, vz],
                     angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
                     avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
                     ttl,
                     trail_accum: 0.06,
+                    bounced_once: false,
                 });
             }
             self.break_seed.set(seed);
@@ -8496,6 +8987,7 @@ impl LoadedMap {
         fov: f32,
         opts: RenderOptions,
     ) {
+        self.last_time.set(time_sec);
         let lightmaps = opts.lightmaps;
         if opts.light_styles != self.last_light_styles_opt.get() {
             self.last_light_styles_opt.set(opts.light_styles);
@@ -9105,6 +9597,39 @@ impl LoadedMap {
                     glPopMatrix();
                 }
             }
+            let dlights: Vec<([f32; 3], f32, [f32; 3])> = if opts.dynamic_lights {
+                let mut list: Vec<([f32; 3], f32, [f32; 3])> = {
+                    let sprays = self.particle_sprays.borrow();
+                    sprays.iter().filter_map(|s| {
+                        let start = s.dlight_start_time?;
+                        if s.finished() { return None; }
+                        let radius = (1.0 - (time_sec - start).max(0.0) * 0.25) * 200.0;
+                        (radius > 0.0).then_some((s.emitter_origin, radius, [1.0, 1.0, 1.0]))
+                    }).collect()
+                };
+                if let Some(visuals) = ctf_visuals {
+                    for visual in visuals {
+                        if let Some(dl) = visual.dlight {
+                            list.push(dl);
+                        }
+                    }
+                }
+                for proj in projectiles {
+                    let dl = match proj.weapon_idx {
+                        3 => Some((proj.pos, 300.0, [1.0, 0.498, 0.0])),
+                        5 => Some((proj.pos, 200.0, [1.0, 0.75, 0.0])),
+                        6 => Some((proj.pos, 160.0, [0.3, 0.9, 1.0])),
+                        8 => Some((proj.pos, 500.0, [0.0, 0.4, 1.0])),
+                        _ => None,
+                    };
+                    if let Some(dl) = dl {
+                        list.push(dl);
+                    }
+                }
+                list
+            } else {
+                Vec::new()
+            };
             for tree in &self.trees {
                 glPushMatrix();
                 if let Some(lift) = tree.attached_lift.and_then(|i| self.lifts.get(i)) {
@@ -9115,7 +9640,7 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                     glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
                 }
-                let (ambient, direct, light_dir) = self.sample_light_grid_and_dlights(tree.origin, &[]);
+                let (ambient, direct, light_dir) = self.sample_light_grid_and_dlights(tree.origin, &dlights);
                 let shade_tri = |p0: [f32; 3], p1: [f32; 3], p2: [f32; 3], tint: [f32; 3]| -> [f32; 3] {
                     let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
                     let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
@@ -9189,21 +9714,48 @@ impl LoadedMap {
                 let Some(model) = self.pickup_models.get(p.model_index) else {
                     continue;
                 };
-                if model.texture_id != 0 {
+                let base_tint = if model.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                    [1.0f32, 1.0, 1.0]
                 } else {
                     glDisable(GL_TEXTURE_2D);
-                    glColor4f(0.85, 0.85, 0.35, 1.0);
-                }
+                    [0.85, 0.85, 0.35]
+                };
                 // Approximate rotation; original timing remains unknown.
                 let spin = pickup_visual_yaw(p.kind, p.yaw, time_sec);
+                let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights(p.origin, &dlights);
+                let (sy, cy) = spin.to_radians().sin_cos();
+                let local_ldir = [
+                    ldir[0] * cy + ldir[1] * sy,
+                    -ldir[0] * sy + ldir[1] * cy,
+                    ldir[2],
+                ];
                 glPushMatrix();
                 glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
                 glRotatef(spin, 0.0, 0.0, 1.0);
                 glBegin(GL_TRIANGLES);
                 for (verts, uvs) in &model.mesh.faces {
+                    let p0 = model.mesh.vertices[verts[0] as usize];
+                    let p1 = model.mesh.vertices[verts[1] as usize];
+                    let p2 = model.mesh.vertices[verts[2] as usize];
+                    let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+                    let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+                    let nx = e1[1] * e2[2] - e1[2] * e2[1];
+                    let ny = e1[2] * e2[0] - e1[0] * e2[2];
+                    let nz = e1[0] * e2[1] - e1[1] * e2[0];
+                    let len = (nx * nx + ny * ny + nz * nz).sqrt();
+                    let dot = if len > 1e-6 {
+                        ((nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2]) / len).max(0.0)
+                    } else {
+                        0.0
+                    };
+                    glColor4f(
+                        ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
+                        ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
+                        ((amb[2] + dot * dir_col[2]) * base_tint[2]).clamp(0.0, 1.0),
+                        1.0,
+                    );
                     for k in 0..3 {
                         let v = model.mesh.vertices[verts[k] as usize];
                         let uv = model.mesh.texcoords[uvs[k] as usize];
@@ -9243,7 +9795,7 @@ impl LoadedMap {
                 } else { None };
                 let model = &model.model;
                 let vertices = pose.as_ref().map(|(vertices, _)| vertices.as_slice()).unwrap_or(&model.mesh.vertices);
-                let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights(bot.feet, &[]);
+                let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights(bot.feet, &dlights);
                 let yaw_rad = bot.yaw.to_radians();
                 let (sy, cy) = yaw_rad.sin_cos();
                 let local_ldir = [
@@ -9328,30 +9880,14 @@ impl LoadedMap {
 
             // Dynamic lights attached to active effect objects (`dwEffects & 0x100` in ShineEng 0x1000ec40)
             // and carried CTF flags (`ClientEmitPlayerFlagTrailEffects` 0x1000efe0).
-            if opts.dynamic_lights {
-                let mut dlights: Vec<([f32; 3], f32, [f32; 3])> = {
-                    let sprays = self.particle_sprays.borrow();
-                    sprays.iter().filter_map(|s| {
-                        let start = s.dlight_start_time?;
-                        if s.finished() { return None; }
-                        let radius = (1.0 - (time_sec - start).max(0.0) * 0.25) * 200.0;
-                        (radius > 0.0).then_some((s.emitter_origin, radius, [1.0, 1.0, 1.0]))
-                    }).collect()
-                };
-                if let Some(visuals) = ctf_visuals {
-                    for visual in visuals {
-                        if let Some(dl) = visual.dlight {
-                            dlights.push(dl);
-                        }
-                    }
-                }
-                if !dlights.is_empty() {
+            if opts.dynamic_lights && !dlights.is_empty() {
+                {
                     glEnable(GL_TEXTURE_2D);
                     glEnable(GL_BLEND);
                     glBlendFunc(GL_ONE, GL_ONE);
                     glDepthMask(0);
                     glDepthFunc(GL_LEQUAL);
-                    for (lpos, lrad, lcol) in dlights {
+                    for &(lpos, lrad, lcol) in &dlights {
                         let inv_rad = 1.0 / lrad;
                         for surf in &self.surfaces {
                             if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
@@ -10092,9 +10628,14 @@ impl LoadedMap {
                                 next[axis] += frags[i].vel[axis] * step_dt;
                                 if !self.point_solid(frags[i].pos) && self.point_solid(next) {
                                     let was_falling = axis == 2 && frags[i].vel[2] < 0.0;
-                                    frags[i].vel[0] *= 0.3;
-                                    frags[i].vel[1] *= 0.3;
-                                    frags[i].vel[2] *= 0.3;
+                                    if frags[i].kind == DebrisKind::Cartridge && !frags[i].bounced_once {
+                                        frags[i].bounced_once = true;
+                                        self.pending_brass_sounds.borrow_mut().push(frags[i].pos);
+                                    }
+                                    let bounce = if frags[i].kind == DebrisKind::Cartridge { 0.45 } else { 0.3 };
+                                    frags[i].vel[0] *= bounce;
+                                    frags[i].vel[1] *= bounce;
+                                    frags[i].vel[2] *= bounce;
                                     frags[i].vel[axis] = -frags[i].vel[axis];
                                     if was_falling && frags[i].vel[2] < 40.0 {
                                         frags[i].vel = [0.0; 3];
@@ -10108,7 +10649,7 @@ impl LoadedMap {
                             for axis in 0..3 {
                                 frags[i].angles[axis] += frags[i].avel[axis] * step_dt;
                             }
-                            if frags[i].vel != [0.0; 3] {
+                            if frags[i].kind == DebrisKind::Debris && frags[i].vel != [0.0; 3] {
                                 frags[i].trail_accum += step_dt;
                                 if frags[i].trail_accum >= 0.06 {
                                     frags[i].trail_accum -= 0.06;
@@ -10123,21 +10664,26 @@ impl LoadedMap {
                                         start_time: time_sec,
                                         end_time: time_sec + 0.4,
                                         alpha: 0.4,
+                                        is_bubble: false,
                                     });
                                 }
                             }
                         }
                         i += 1;
                     }
-                    if let Some(ref model) = self.debris_model {
-                        if model.texture_id != 0 {
-                            glEnable(GL_TEXTURE_2D);
-                            glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                        } else {
-                            glDisable(GL_TEXTURE_2D);
-                        }
-                        glColor4f(1.0, 1.0, 1.0, 1.0);
-                        for f in frags.iter() {
+                    for f in frags.iter() {
+                        let frag_model = match f.kind {
+                            DebrisKind::Debris => self.debris_model.as_ref(),
+                            DebrisKind::Cartridge => self.cartridge_model.as_ref(),
+                        };
+                        if let Some(model) = frag_model {
+                            if model.texture_id != 0 {
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                            } else {
+                                glDisable(GL_TEXTURE_2D);
+                            }
+                            glColor4f(1.0, 1.0, 1.0, 1.0);
                             glPushMatrix();
                             glTranslatef(f.pos[0], f.pos[1], f.pos[2]);
                             glRotatef(f.angles[0], 1.0, 0.0, 0.0);
@@ -10159,69 +10705,167 @@ impl LoadedMap {
                 }
             }
 
-            // Debris smoke trail puffs (smtrail1_sp, ClientUpdateTrajectoryTrailEffects 0x10007f60 + 0x10014010).
+            // Debris smoke trail puffs (smtrail1_sp) + underwater bubbles (waterBubble0.ses 0x27)
             if opts.particles {
                 let mut puffs = self.smoke_puffs.borrow_mut();
                 puffs.retain(|p| time_sec >= p.start_time && time_sec < p.end_time);
                 if !puffs.is_empty() {
-                    let expand = 4.0 * (flare_dt.min(0.05) * 60.0);
+                    let step_dt = flare_dt.min(0.05);
+                    let expand = 4.0 * (step_dt * 60.0);
                     for p in puffs.iter_mut() {
-                        p.radius += expand;
+                        if p.is_bubble {
+                            p.pos[2] += 12.0 * step_dt;
+                        } else {
+                            p.radius += expand;
+                        }
                     }
+                    let bubble_tex = self.impact_anims.water_bubble.as_ref().and_then(|(_, f)| f.first().copied()).unwrap_or(0);
                     glEnable(GL_BLEND);
                     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                     glDepthMask(0);
-                    if self.smoke_trail_texture != 0 {
-                        glEnable(GL_TEXTURE_2D);
-                        glBindTexture(GL_TEXTURE_2D, self.smoke_trail_texture);
-                    } else {
-                        glDisable(GL_TEXTURE_2D);
-                    }
-                    glBegin(GL_QUADS);
-                    for p in puffs.iter() {
-                        let t = ((time_sec - p.start_time) / (p.end_time - p.start_time)).clamp(0.0, 1.0);
-                        let a = p.alpha * (1.0 - t);
-                        if a <= 0.001 { continue; }
-                        glColor4f(1.0, 1.0, 1.0, a);
-                        let (s, c) = p.angle_rad.sin_cos();
-                        let half = p.radius * 0.5;
-                        for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-                            let lx = (u * 2.0 - 1.0) * half;
-                            let ly = (v * 2.0 - 1.0) * half;
-                            let rx = lx * c - ly * s;
-                            let ry = lx * s + ly * c;
-                            glTexCoord2f(u, v);
-                            glVertex3f(
-                                p.pos[0] + right[0] * rx + up[0] * ry,
-                                p.pos[1] + right[1] * rx + up[1] * ry,
-                                p.pos[2] + right[2] * rx + up[2] * ry,
-                            );
+                    for draw_bubbles in [false, true] {
+                        let tex = if draw_bubbles { bubble_tex } else { self.smoke_trail_texture };
+                        if tex != 0 {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, tex);
+                        } else {
+                            glDisable(GL_TEXTURE_2D);
                         }
+                        glBegin(GL_QUADS);
+                        for p in puffs.iter().filter(|p| p.is_bubble == draw_bubbles) {
+                            let t = ((time_sec - p.start_time) / (p.end_time - p.start_time)).clamp(0.0, 1.0);
+                            let a = p.alpha * (1.0 - t);
+                            if a <= 0.001 { continue; }
+                            glColor4f(1.0, 1.0, 1.0, a);
+                            let (s, c) = p.angle_rad.sin_cos();
+                            let half = p.radius * 0.5;
+                            for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                                let lx = (u * 2.0 - 1.0) * half;
+                                let ly = (v * 2.0 - 1.0) * half;
+                                let rx = lx * c - ly * s;
+                                let ry = lx * s + ly * c;
+                                glTexCoord2f(u, v);
+                                glVertex3f(
+                                    p.pos[0] + right[0] * rx + up[0] * ry,
+                                    p.pos[1] + right[1] * rx + up[1] * ry,
+                                    p.pos[2] + right[2] * rx + up[2] * ry,
+                                );
+                            }
+                        }
+                        glEnd();
                     }
-                    glEnd();
                     glDepthMask(1);
                     glDisable(GL_BLEND);
                 }
             }
 
-            // Projected surface marks (ClientProjectSurfaceMark 0x1000ad30)
+            // Projected surface marks (ClientRenderAndExpireMarks 0x1000b200) +
+            // ShadowMark (0x40, ClientProjectObjectShadowMark 0x1000f5d0) +
+            // WakeMark (0x3f, ClientEmitPlayerMuzzleOrWaterEffect 0x1000f840)
             {
-                let marks = self.surface_marks.borrow();
-                if !marks.is_empty() {
+                let mut marks = self.surface_marks.borrow_mut();
+                marks.retain(|m| time_sec <= m.spawn_time + m.lifetime);
+                let has_shadow = self.impact_anims.mark_shadow != 0;
+                let has_wake = self.impact_anims.mark_wake != 0;
+                if !marks.is_empty() || has_shadow || has_wake {
                     glEnable(GL_BLEND);
                     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                     glDepthMask(0);
                     glEnable(GL_TEXTURE_2D);
                     for mark in marks.iter() {
-                        if mark.tex_id == 0 || mark.vertices.len() < 4 { continue; }
-                        glBindTexture(GL_TEXTURE_2D, mark.tex_id);
-                        glColor4f(mark.color[0], mark.color[1], mark.color[2], mark.color[3]);
-                        glBegin(GL_QUADS);
-                        for &(pos, uv) in &mark.vertices[..4] {
-                            glTexCoord2f(uv[0], uv[1]);
-                            glVertex3f(pos[0], pos[1], pos[2]);
+                        if mark.tex_id == 0 || !self.clusters_visible(cam_pos, mark.origin) {
+                            continue;
                         }
-                        glEnd();
+                        let remaining = (mark.spawn_time + mark.lifetime) - time_sec;
+                        let fade = if remaining < 4.0 { (remaining / 4.0).clamp(0.0, 1.0) } else { 1.0 };
+                        let mut c = mark.color;
+                        if mark.fade_alpha_only {
+                            c[3] *= fade;
+                        } else {
+                            c[0] *= fade;
+                            c[1] *= fade;
+                            c[2] *= fade;
+                        }
+                        glBindTexture(GL_TEXTURE_2D, mark.tex_id);
+                        glColor4f(c[0], c[1], c[2], c[3]);
+                        for poly in &mark.polygons {
+                            if poly.len() < 3 { continue; }
+                            glBegin(GL_TRIANGLES);
+                            let (p0, uv0) = poly[0];
+                            for tri in poly[1..].windows(2) {
+                                glTexCoord2f(uv0[0], uv0[1]);
+                                glVertex3f(p0[0], p0[1], p0[2]);
+                                glTexCoord2f(tri[0].1[0], tri[0].1[1]);
+                                glVertex3f(tri[0].0[0], tri[0].0[1], tri[0].0[2]);
+                                glTexCoord2f(tri[1].1[0], tri[1].1[1]);
+                                glVertex3f(tri[1].0[0], tri[1].0[1], tri[1].0[2]);
+                            }
+                            glEnd();
+                        }
+                    }
+                    if has_shadow {
+                        glBindTexture(GL_TEXTURE_2D, self.impact_anims.mark_shadow);
+                        for bot in &self.bots {
+                            if bot.health <= 0 { continue; }
+                            let start = [bot.feet[0], bot.feet[1], bot.feet[2] + 2.0];
+                            let end = [bot.feet[0], bot.feet[1], bot.feet[2] - 128.0];
+                            if let Ok(hit) = self.trace_world_box(start, end, [-15.0, -15.0, 0.0], [15.0, 15.0, 2.0])
+                                && hit.fraction < 1.0
+                            {
+                                let z = start[2] + (end[2] - start[2]) * hit.fraction + 1.0;
+                                let f = (1.0 - hit.fraction).clamp(0.0, 1.0);
+                                let (sy, cy) = bot.yaw.to_radians().sin_cos();
+                                let r = 34.0f32;
+                                let rx = cy * r;
+                                let ry = sy * r;
+                                let ux = -sy * r;
+                                let uy = cy * r;
+                                glColor4f(f, f, f, 1.0);
+                                glBegin(GL_QUADS);
+                                glTexCoord2f(0.0, 0.0);
+                                glVertex3f(bot.feet[0] - rx - ux, bot.feet[1] - ry - uy, z);
+                                glTexCoord2f(1.0, 0.0);
+                                glVertex3f(bot.feet[0] + rx - ux, bot.feet[1] + ry - uy, z);
+                                glTexCoord2f(1.0, 1.0);
+                                glVertex3f(bot.feet[0] + rx + ux, bot.feet[1] + ry + uy, z);
+                                glTexCoord2f(0.0, 1.0);
+                                glVertex3f(bot.feet[0] - rx + ux, bot.feet[1] - ry + uy, z);
+                                glEnd();
+                            }
+                        }
+                    }
+                    if has_wake {
+                        glBindTexture(GL_TEXTURE_2D, self.impact_anims.mark_wake);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                        let player_feet = [cam_pos[0], cam_pos[1], cam_pos[2] - 50.0];
+                        let actor_positions = std::iter::once(player_feet)
+                            .chain(self.bots.iter().filter(|b| b.health > 0).map(|b| b.feet));
+                        for feet in actor_positions {
+                            if (self.point_contents([feet[0], feet[1], feet[2] + 4.0]) & 0x38) != 0
+                                && (self.point_contents([feet[0], feet[1], feet[2] + 55.0]) & 0x38) == 0
+                                && let Ok(hit) = self.collision.trace_world_brushes(
+                                    [feet[0], feet[1], feet[2] + 55.0],
+                                    [feet[0], feet[1], feet[2] + 4.0],
+                                    [0.0; 3],
+                                    [0.0; 3],
+                                    self.first_node,
+                                    0x38,
+                                )
+                                && hit.fraction < 1.0
+                            {
+                                let z = (feet[2] + 55.0) - 51.0 * hit.fraction + 0.5;
+                                glBegin(GL_QUADS);
+                                glTexCoord2f(0.0, 0.0);
+                                glVertex3f(feet[0] - 32.0, feet[1] - 32.0, z);
+                                glTexCoord2f(0.0, 1.0);
+                                glVertex3f(feet[0] - 32.0, feet[1] + 32.0, z);
+                                glTexCoord2f(1.0, 1.0);
+                                glVertex3f(feet[0] + 32.0, feet[1] + 32.0, z);
+                                glTexCoord2f(1.0, 0.0);
+                                glVertex3f(feet[0] + 32.0, feet[1] - 32.0, z);
+                                glEnd();
+                            }
+                        }
                     }
                     glDepthMask(1);
                     glDisable(GL_BLEND);
@@ -10511,6 +11155,60 @@ impl LoadedMap {
             glDepthMask(1);
             glDisable(GL_BLEND);
 
+            if opts.particles {
+                let mut effects = self.world_effects.borrow_mut();
+                effects.retain(|e| {
+                    let life = (e.spec.frame_seconds * e.frames.len().max(1) as f32).max(0.45);
+                    time_sec >= e.start_time && time_sec < e.start_time + life
+                });
+                if !effects.is_empty() {
+                    glEnable(GL_BLEND);
+                    glDepthMask(0);
+                    for e in effects.iter() {
+                        draw_poly_blend_instance(e, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    }
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                }
+            }
+            let sb_until = self.screen_blood_until.get();
+            if sb_until > time_sec
+                && let Some((_, sb_frames)) = &self.impact_anims.screen_blood
+                && let Some(&tex_id) = sb_frames.first()
+                && tex_id != 0
+            {
+                let alpha = ((sb_until - time_sec) / 0.45).clamp(0.0, 1.0) * 0.55;
+                glMatrixMode(GL_PROJECTION);
+                glPushMatrix();
+                glLoadIdentity();
+                glOrtho(0.0, 1.0, 1.0, 0.0, -1.0, 1.0);
+                glMatrixMode(GL_MODELVIEW);
+                glPushMatrix();
+                glLoadIdentity();
+                glDisable(GL_DEPTH_TEST);
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, tex_id);
+                glColor4f(0.85, 0.05, 0.05, alpha);
+                glBegin(GL_QUADS);
+                glTexCoord2f(0.0, 0.0);
+                glVertex3f(0.0, 0.0, 0.0);
+                glTexCoord2f(1.0, 0.0);
+                glVertex3f(1.0, 0.0, 0.0);
+                glTexCoord2f(1.0, 1.0);
+                glVertex3f(1.0, 1.0, 0.0);
+                glTexCoord2f(0.0, 1.0);
+                glVertex3f(0.0, 1.0, 0.0);
+                glEnd();
+                glDisable(GL_BLEND);
+                glEnable(GL_DEPTH_TEST);
+                glPopMatrix();
+                glMatrixMode(GL_PROJECTION);
+                glPopMatrix();
+                glMatrixMode(GL_MODELVIEW);
+            }
+
             // Pass 6: First-person weapon viewmodel
             if opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
                 glClear(GL_DEPTH_BUFFER_BIT);
@@ -10533,14 +11231,20 @@ impl LoadedMap {
                         view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload)
                     };
                     let vertices = posed.as_deref().unwrap_or(&view.mesh.vertices);
+                    let (vm_amb, vm_dir, _) = self.sample_light_grid_and_dlights(cam_pos, &dlights);
+                    let vm_rgb = [
+                        (vm_amb[0] + vm_dir[0] * 0.5).clamp(0.2, 1.0),
+                        (vm_amb[1] + vm_dir[1] * 0.5).clamp(0.2, 1.0),
+                        (vm_amb[2] + vm_dir[2] * 0.5).clamp(0.2, 1.0),
+                    ];
                     for group in &view.groups {
                         if group.texture != 0 {
                             glEnable(GL_TEXTURE_2D);
                             glBindTexture(GL_TEXTURE_2D, group.texture);
-                            glColor4f(1.0, 1.0, 1.0, 1.0);
+                            glColor4f(vm_rgb[0], vm_rgb[1], vm_rgb[2], 1.0);
                         } else {
                             glDisable(GL_TEXTURE_2D);
-                            glColor4f(0.65, 0.68, 0.72, 1.0);
+                            glColor4f(0.65 * vm_rgb[0], 0.68 * vm_rgb[1], 0.72 * vm_rgb[2], 1.0);
                         }
                         glBegin(GL_TRIANGLES);
                         for &(index, uv_index) in &group.corners {
@@ -12229,6 +12933,9 @@ mod tests {
             rotators: Vec::new(),
             rotator_time: 0.0,
             rotator_triggers: Vec::new(),
+            effect_triggers: Vec::new(),
+            trigger_relays: Vec::new(),
+            pending_triggers: Vec::new(),
             rotator_damage_cooldown: 0.0,
             rotator_one_shots: Vec::new(),
             light_styles,
@@ -12240,9 +12947,13 @@ mod tests {
             last_light_styles_opt: std::cell::Cell::new(true),
             breakables,
             debris_model: None,
+            cartridge_model: None,
             grenade_model: None,
             rocket_model: None,
             debris_fragments: std::cell::RefCell::new(Vec::new()),
+            pending_brass_sounds: std::cell::RefCell::new(Vec::new()),
+            world_effects: std::cell::RefCell::new(Vec::new()),
+            screen_blood_until: std::cell::Cell::new(0.0),
             smoke_trail_texture: 0,
             smoke_puffs: std::cell::RefCell::new(Vec::new()),
             last_flare_time: std::cell::Cell::new(0.0),
@@ -12258,6 +12969,7 @@ mod tests {
             visibility: None,
             light_grid: None,
             surface_marks: std::cell::RefCell::new(Vec::new()),
+            last_time: std::cell::Cell::new(0.0),
         };
 
         let (hit1, broke1) = map.damage_breakable_ray([0.0, 0.0, 8.0], [1.0, 0.0, 0.0], 128.0, 10).unwrap();

@@ -5230,6 +5230,7 @@ impl Sdl3Window {
                         [old_pos[0], old_pos[1], old_pos[2] + 28.0],
                         [tp.dest_origin[0], tp.dest_origin[1], tp.dest_origin[2] + 28.0],
                     ] {
+                        map.spawn_world_effect(super::map_view::WorldEffectKind::TeleOut, pos, None, self.start_time.elapsed().as_secs_f32());
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos,
                             beam_start: None,
@@ -5290,8 +5291,10 @@ impl Sdl3Window {
             }
             for source in bot_attacks.spawns {
                 self.sfx.play_at("misc/spawn.wav", source, 1.0);
+                map.spawn_world_effect(super::map_view::WorldEffectKind::PlayerSpawn, source, None, self.start_time.elapsed().as_secs_f32());
             }
             for (attacker, bot_damage) in bot_attacks.player_damage {
+                map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
                 let absorbed = sess.armor.min(bot_damage / 2);
                 sess.armor -= absorbed;
                 sess.health -= bot_damage - absorbed;
@@ -5316,6 +5319,7 @@ impl Sdl3Window {
             }
             if sess.hurt_cooldown <= 0.0 {
                 if let Some((dmg, interval)) = map.check_hurt(sess.feet_pos) {
+                    map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
                     sess.health -= dmg;
                     sess.hurt_cooldown = interval;
                     if sess.health <= 0 {
@@ -5579,6 +5583,7 @@ impl Sdl3Window {
                             -yaw_rad.cos() * pitch_rad.sin(),
                             pitch_rad.cos(),
                         ];
+                        map.spawn_shell_casing(eye_pos, dir, right, up, true);
                         const PELLETS: [[f32; 2]; 8] = [
                             [-0.04, -0.02], [0.04, -0.02], [-0.02, 0.04], [0.02, 0.04],
                             [-0.05, 0.01], [0.05, 0.01], [0.0, -0.04], [0.0, 0.01],
@@ -5609,6 +5614,9 @@ impl Sdl3Window {
                                 } else if !broke_now {
                                     let kind = if oil { super::map_view::SurfaceMarkKind::Oil } else { super::map_view::SurfaceMarkKind::Blood };
                                     map.project_surface_mark(hit, [0.0, 0.0, 1.0], 14.0, kind, [1.0; 4]);
+                                    if !oil {
+                                        map.spawn_world_effect(super::map_view::WorldEffectKind::BloodTrail, hit, None, self.start_time.elapsed().as_secs_f32());
+                                    }
                                 }
                                 sess.impacts.push(super::map_view::ImpactEffect {
                                     pos: hit,
@@ -5623,6 +5631,15 @@ impl Sdl3Window {
                             }
                         }
                     } else {
+                        if matches!(widx, 0 | 1 | 4) {
+                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                            let up = [
+                                yaw_rad.sin() * pitch_rad.sin(),
+                                -yaw_rad.cos() * pitch_rad.sin(),
+                                pitch_rad.cos(),
+                            ];
+                            map.spawn_shell_casing(eye_pos, dir, right, up, false);
+                        }
                         let mut broke_now = false;
                         if let Some((hit, blood, oil)) = map.damage_bot_ray_kind(eye_pos, dir, 4096.0, wdef.damage)
                             .map(|(hit, robotic)| (hit, !robotic, robotic))
@@ -5643,6 +5660,9 @@ impl Sdl3Window {
                         } else if !broke_now {
                             let kind = if oil { super::map_view::SurfaceMarkKind::Oil } else { super::map_view::SurfaceMarkKind::Blood };
                             map.project_surface_mark(hit, [0.0, 0.0, 1.0], 14.0, kind, [1.0; 4]);
+                            if !oil {
+                                map.spawn_world_effect(super::map_view::WorldEffectKind::BloodTrail, hit, None, self.start_time.elapsed().as_secs_f32());
+                            }
                         }
                         let beam_start = if matches!(widx, 1 | 7) {
                             Some([
@@ -5653,6 +5673,9 @@ impl Sdl3Window {
                         } else {
                             None
                         };
+                        if widx == 7 && let Some(start) = beam_start {
+                            map.spawn_world_effect(super::map_view::WorldEffectKind::PulserRibbon, start, Some(hit), self.start_time.elapsed().as_secs_f32());
+                        }
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos: hit,
                             beam_start,
@@ -5695,9 +5718,14 @@ impl Sdl3Window {
                     proj.ttl -= dt;
                     (dt, false)
                 };
+                proj.in_water = (map.point_contents(proj.pos) & 0x38) != 0;
                 if matches!(proj.weapon_idx, 3 | 5) && now_sec >= proj.next_trail_time {
-                    let (radius, life) = if proj.weapon_idx == 3 { (50.0, 1.5) } else { (64.0, 2.0) };
-                    map.spawn_smoke_puff(proj.pos, radius, now_sec, life);
+                    if proj.in_water {
+                        map.spawn_bubble_puff(proj.pos, now_sec);
+                    } else {
+                        let (radius, life) = if proj.weapon_idx == 3 { (50.0, 1.5) } else { (64.0, 2.0) };
+                        map.spawn_smoke_puff(proj.pos, radius, now_sec, life);
+                    }
                     proj.next_trail_time = now_sec + 0.05;
                 }
                 proj.vel[2] -= proj.gravity * step_dt;
@@ -5789,9 +5817,11 @@ impl Sdl3Window {
                             _ => (super::map_view::SurfaceMarkKind::Bullet, 8.0),
                         };
                         map.project_surface_mark(proj.pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], mark_rad, mark_kind, [1.0; 4]);
+                        map.spawn_explosion_sprays(proj.pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], proj.weapon_idx, now_sec);
                         explosions.push((proj.weapon_idx, proj.pos, proj.color));
                     }
                 } else if blaster_expired {
+                    map.spawn_explosion_sprays(next_pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
                     explosions.push((proj.weapon_idx, next_pos, proj.color));
                 } else {
                     proj.pos = next_pos;
@@ -5799,10 +5829,14 @@ impl Sdl3Window {
                 }
             }
             sess.projectiles = next_projectiles;
+            for pos in map.take_brass_sounds() {
+                self.sfx.play_at("weapon/brass.wav", pos, 0.7);
+            }
 
             for (widx, exp_pos, color) in explosions {
                 if matches!(widx, 3 | 5 | 8) {
                     map.damage_bots_splash(exp_pos, 150.0, super::map_view::WEAPONS[widx].damage);
+                    map.spawn_world_effect(super::map_view::WorldEffectKind::ShockWave, exp_pos, None, now_sec);
                 }
                 sess.impacts.push(super::map_view::ImpactEffect {
                     pos: exp_pos,

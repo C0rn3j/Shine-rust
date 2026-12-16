@@ -313,6 +313,8 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 10016340,16340,ResolveClientMediaModelResource,/void *,/char * pszModelPath,Resolves a nonempty name through renderer interface slot 0x50 and returns field +0x104; asset type and ABI require confirmation.,unknown,unknown,unknown,,,
 10016370,16370,ResolveRendererAssetHandle,/undefined4,/char * pszName,"Resolves a nonempty name via renderer slot 0xf4, rejects flag 0x10000, returns field +0x1c; exact asset type unresolved.",unknown,unknown,unknown,,,
 100163b0,163b0,ClientLoadSoundIfNamed,/undefined,,,unknown,unknown,unknown,,,
+100163d0,163d0,ClientMuzzleFlashShotgun,/undefined,,,unknown,unknown,unknown,,,
+10016810,16810,ClientMuzzleFlashBulletWeapon,/undefined,,,unknown,unknown,unknown,,,
 10016c80,16c80,ClientInitializeWeaponMediaEntry,/undefined,,,unknown,unknown,unknown,,,
 10017030,17030,ClientClearWeaponMediaInitializedFlags,/undefined,,,unknown,unknown,unknown,,,
 10017050,17050,ClientPrecacheWeaponMedia,/undefined,,,unknown,unknown,unknown,,,
