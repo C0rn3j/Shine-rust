@@ -29,13 +29,15 @@ python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/ShineEng-inventory.json" \
   --dll "$ROOT/Bin/ShineEng.dll" \
   --json "$JSON_DIR/ShineEng-progress.json" \
   --csv "$OUTPUT_DIR/ShineEng.csv" \
-  --structs-csv "$OUTPUT_DIR/ShineEng-structs.csv"
+  --structs-csv "$OUTPUT_DIR/ShineEng-structs.csv" \
+  --globals-csv "$OUTPUT_DIR/ShineEng-globals.csv"
 
 python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/RendOGL-inventory.json" \
   --dll "$ROOT/Bin/RendOGL.dll" \
   --json "$JSON_DIR/RendOGL-progress.json" \
   --csv "$OUTPUT_DIR/RendOGL.csv" \
-  --structs-csv "$OUTPUT_DIR/RendOGL-structs.csv"
+  --structs-csv "$OUTPUT_DIR/RendOGL-structs.csv" \
+  --globals-csv "$OUTPUT_DIR/RendOGL-globals.csv"
 
 if grep -nE -- '-BAD-|was deleted' \
   "$OUTPUT_DIR/ShineEng-structs.csv" "$OUTPUT_DIR/RendOGL-structs.csv" >&2; then

@@ -8,6 +8,7 @@ import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.data.*;
 import ghidra.program.model.listing.*;
+import ghidra.program.model.symbol.*;
 
 public class ExportProgressInventory extends GhidraScript {
     private static void string(JsonObject o, String k, String v) {
@@ -90,9 +91,34 @@ public class ExportProgressInventory extends GhidraScript {
             structs.add(row);
         }
         root.add("structs", structs);
+        JsonArray globals = new JsonArray();
+        DataIterator dataIt = currentProgram.getListing().getDefinedData(true);
+        while (dataIt.hasNext()) {
+            monitor.checkCancelled();
+            Data data = dataIt.next();
+            Address address = data.getAddress();
+            if (!address.getAddressSpace().equals(currentProgram.getImageBase().getAddressSpace())) continue;
+            Symbol sym = currentProgram.getSymbolTable().getPrimarySymbol(address);
+            if (sym == null || sym.isDynamic()) continue;
+            String symName = sym.getName(true);
+            if (symName.startsWith("DAT_")) continue;
+            JsonObject row = new JsonObject();
+            string(row, "address", address.toString());
+            string(row, "rva", Long.toHexString(address.subtract(currentProgram.getImageBase())));
+            string(row, "name", symName);
+            string(row, "type", data.getDataType().getPathName());
+            row.addProperty("size", data.getLength());
+            row.addProperty("xref_count", currentProgram.getReferenceManager().getReferenceCountTo(address));
+            String plate = currentProgram.getListing().getComment(CodeUnit.PLATE_COMMENT, address);
+            String pre = currentProgram.getListing().getComment(CodeUnit.PRE_COMMENT, address);
+            String comment = (plate != null && !plate.isEmpty()) ? plate : pre;
+            string(row, "comment", comment);
+            globals.add(row);
+        }
+        root.add("globals", globals);
         try (Writer writer = new OutputStreamWriter(new FileOutputStream(out), StandardCharsets.UTF_8)) {
             new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root, writer);
         }
-        println("Exported " + functions.size() + " functions and " + structs.size() + " structs to " + out);
+        println("Exported " + functions.size() + " functions, " + structs.size() + " structs, and " + globals.size() + " globals to " + out);
     }
 }

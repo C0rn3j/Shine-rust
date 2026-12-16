@@ -111,7 +111,8 @@ def generate(inventory, manifest, dll):
             check_ref(ref)
     struct_rows = [{**s, "progress": structs.get(s["path"], {"status": "unknown"})}
                    for s in inventory["structs"]]
-    return {"schema": 1, "program": program, "functions": rows, "structs": struct_rows}
+    return {"schema": 1, "program": program, "functions": rows, "structs": struct_rows,
+            "globals": inventory.get("globals", [])}
 
 
 def main():
@@ -122,6 +123,7 @@ def main():
     parser.add_argument("--json", type=Path, help="write joined full inventory as JSON")
     parser.add_argument("--csv", type=Path, help="write function summary as CSV")
     parser.add_argument("--structs-csv", type=Path, help="write struct inventory as CSV")
+    parser.add_argument("--globals-csv", type=Path, help="write globals inventory as CSV")
     args = parser.parse_args()
     try:
         inventory = load(args.inventory)
@@ -172,6 +174,23 @@ def main():
                         "fields": json.dumps(row.get("fields", []), ensure_ascii=False),
                         "status": p.get("status", "unknown"), "rust": "; ".join(p.get("rust", [])),
                         "evidence": "; ".join(p.get("evidence", [])), "notes": p.get("notes", "")})
+        if args.globals_csv:
+            with args.globals_csv.open("w", encoding="utf-8", newline="") as file:
+                writer = csv.DictWriter(file, lineterminator="\n", fieldnames=[
+                    "address", "rva", "name", "type", "size", "xref_count", "comment"
+                ])
+                writer.writeheader()
+                for row in sorted(result.get("globals", []), key=lambda item: item["address"]):
+                    comment = (row.get("comment") or "").replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n")
+                    writer.writerow({
+                        "address": row.get("address", ""),
+                        "rva": row.get("rva", ""),
+                        "name": row.get("name", ""),
+                        "type": row.get("type", ""),
+                        "size": row.get("size", ""),
+                        "xref_count": row.get("xref_count", 0),
+                        "comment": comment,
+                    })
         print(f"Program: {result['program']['name']} SHA-256 {result['program']['sha256']}")
         print(f"Functions: {len(result['functions'])}; structs: {len(result['structs'])}")
         for axis in ("implementation", "verification", "deployment"):
