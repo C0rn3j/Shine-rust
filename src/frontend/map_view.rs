@@ -1343,6 +1343,17 @@ struct DebrisFragment {
     angles: [f32; 3],
     avel: [f32; 3],
     ttl: f32,
+    trail_accum: f32,
+}
+
+#[derive(Clone, Debug)]
+struct SmokeTrailPuff {
+    pos: [f32; 3],
+    radius: f32,
+    angle_rad: f32,
+    start_time: f32,
+    end_time: f32,
+    alpha: f32,
 }
 
 pub const PLAYER_RADIUS: f32 = 16.0;
@@ -2579,6 +2590,8 @@ pub struct LoadedMap {
     breakables: Vec<BreakableBrush>,
     debris_model: Option<LoadedPickupModel>,
     debris_fragments: std::cell::RefCell<Vec<DebrisFragment>>,
+    smoke_trail_texture: u32,
+    smoke_puffs: std::cell::RefCell<Vec<SmokeTrailPuff>>,
     last_flare_time: std::cell::Cell<f32>,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
@@ -5055,6 +5068,22 @@ where
         Some(LoadedPickupModel { mesh, texture_id })
     });
 
+    let smoke_trail_texture = resolve_smd_texture_name(b"smtrail1_sp", scripts.as_ref())
+        .map(|tex_name| {
+            let key = tex_name.to_ascii_lowercase();
+            if let Some(&cached) = texture_cache.get(&key) {
+                cached
+            } else {
+                let id = upload_texture(&tex_name).unwrap_or(0);
+                if id != 0 {
+                    owned_textures.push(id);
+                }
+                texture_cache.insert(key, id);
+                id
+            }
+        })
+        .unwrap_or(0);
+
     let mut map = LoadedMap {
         name: display_name,
         gravity: worldspawn_gravity(&entities),
@@ -5106,6 +5135,8 @@ where
         breakables,
         debris_model,
         debris_fragments: std::cell::RefCell::new(Vec::new()),
+        smoke_trail_texture,
+        smoke_puffs: std::cell::RefCell::new(Vec::new()),
         last_flare_time: std::cell::Cell::new(0.0),
         pickup_models,
         pickups,
@@ -5861,6 +5892,7 @@ impl LoadedMap {
                     angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
                     avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
                     ttl,
+                    trail_accum: 0.06,
                 });
             }
             self.break_seed.set(seed);
@@ -7573,6 +7605,27 @@ impl LoadedMap {
                         for axis in 0..3 {
                             frags[i].angles[axis] += frags[i].avel[axis] * step_dt;
                         }
+                        let vel_sq = frags[i].vel[0] * frags[i].vel[0]
+                            + frags[i].vel[1] * frags[i].vel[1]
+                            + frags[i].vel[2] * frags[i].vel[2];
+                        if vel_sq > 100.0 {
+                            frags[i].trail_accum += step_dt;
+                            if frags[i].trail_accum >= 0.06 {
+                                frags[i].trail_accum -= 0.06;
+                                let mut seed = self.break_seed.get();
+                                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                                self.break_seed.set(seed);
+                                let angle_deg = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 720.0;
+                                self.smoke_puffs.borrow_mut().push(SmokeTrailPuff {
+                                    pos: frags[i].pos,
+                                    radius: 30.0,
+                                    angle_rad: angle_deg.to_radians(),
+                                    start_time: time_sec,
+                                    end_time: time_sec + 0.4,
+                                    alpha: 0.4,
+                                });
+                            }
+                        }
                         i += 1;
                     }
                     if let Some(ref model) = self.debris_model {
@@ -7602,6 +7655,51 @@ impl LoadedMap {
                             glPopMatrix();
                         }
                     }
+                }
+            }
+
+            // Debris smoke trail puffs (smtrail1_sp, ClientUpdateTrajectoryTrailEffects 0x10007f60 + 0x10014010).
+            if opts.particles {
+                let mut puffs = self.smoke_puffs.borrow_mut();
+                puffs.retain(|p| time_sec >= p.start_time && time_sec < p.end_time);
+                if !puffs.is_empty() {
+                    let expand = 4.0 * (flare_dt.min(0.05) * 60.0);
+                    for p in puffs.iter_mut() {
+                        p.radius += expand;
+                    }
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                    glDepthMask(0);
+                    if self.smoke_trail_texture != 0 {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, self.smoke_trail_texture);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                    }
+                    glBegin(GL_QUADS);
+                    for p in puffs.iter() {
+                        let t = ((time_sec - p.start_time) / (p.end_time - p.start_time)).clamp(0.0, 1.0);
+                        let a = p.alpha * (1.0 - t);
+                        if a <= 0.001 { continue; }
+                        glColor4f(1.0, 1.0, 1.0, a);
+                        let (s, c) = p.angle_rad.sin_cos();
+                        let half = p.radius * 0.5;
+                        for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                            let lx = (u * 2.0 - 1.0) * half;
+                            let ly = (v * 2.0 - 1.0) * half;
+                            let rx = lx * c - ly * s;
+                            let ry = lx * s + ly * c;
+                            glTexCoord2f(u, v);
+                            glVertex3f(
+                                p.pos[0] + right[0] * rx + up[0] * ry,
+                                p.pos[1] + right[1] * rx + up[1] * ry,
+                                p.pos[2] + right[2] * rx + up[2] * ry,
+                            );
+                        }
+                    }
+                    glEnd();
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
                 }
             }
 
@@ -9025,6 +9123,8 @@ mod tests {
             breakables,
             debris_model: None,
             debris_fragments: std::cell::RefCell::new(Vec::new()),
+            smoke_trail_texture: 0,
+            smoke_puffs: std::cell::RefCell::new(Vec::new()),
             last_flare_time: std::cell::Cell::new(0.0),
             pickup_models: Vec::new(),
             pickups: Vec::new(),
