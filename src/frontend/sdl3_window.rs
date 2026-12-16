@@ -3794,6 +3794,10 @@ struct ActiveGameSession {
     sonic_clouds: Vec<([f32; 3], f32)>,
     weapon_switch: Option<WeaponSwitchState>,
     weapon_hand: u8,
+    v_gun_offset: [f32; 3],
+    tactical_bleed: [i8; 4],
+    tactical_bleed_accum: f32,
+    tactical_bleed_drop_timer: f32,
 }
 
 fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
@@ -3852,6 +3856,9 @@ impl ActiveGameSession {
         self.step_sound_cooldown = 0.0;
         self.pain_sound_cooldown = 0.0;
         self.brass_sound_timer = None;
+        self.tactical_bleed = [0; 4];
+        self.tactical_bleed_accum = 0.0;
+        self.tactical_bleed_drop_timer = 0.0;
     }
 }
 
@@ -4318,6 +4325,10 @@ impl Sdl3Window {
                     sonic_clouds: Vec::new(),
                     weapon_switch: None,
                     weapon_hand: 0,
+                    v_gun_offset: [0.0; 3],
+                    tactical_bleed: [0; 4],
+                    tactical_bleed_accum: 0.0,
+                    tactical_bleed_drop_timer: 0.0,
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -4447,6 +4458,18 @@ impl Sdl3Window {
                     sess.weapon_hand = h;
                 }
                 self.push_console_line(format!("weapon hand = {h}"));
+            }
+        } else if let Some((axis, arg)) = lower
+            .strip_prefix("v_gun_x ").map(|a| (0usize, a))
+            .or_else(|| lower.strip_prefix("v_gun_y ").map(|a| (1usize, a)))
+            .or_else(|| lower.strip_prefix("v_gun_z ").map(|a| (2usize, a)))
+        {
+            if let Ok(val) = arg.trim().parse::<f32>() && val.is_finite() {
+                if let Some(ref mut sess) = self.game_session {
+                    sess.v_gun_offset[axis] = val;
+                }
+                let name = ["v_Gun_X", "v_Gun_Y", "v_Gun_Z"][axis];
+                self.push_console_line(format!("{name} = {val}"));
             }
         } else if lower == "help" {
             self.push_console_line("Commands: help, clear, status, version, echo <t>, map <slv>, playdemo <path>, quit".to_string());
@@ -5471,7 +5494,14 @@ impl Sdl3Window {
                     play_player_pain_sound(&mut self.sfx, sess);
                 }
             }
-            let bot_attacks = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt, sess.ctf.as_ref());
+            let bot_attacks = map.step_bots_with_rules(
+                sess.feet_pos,
+                team_game,
+                sess.bot_skill == 3,
+                dt,
+                sess.ctf.as_ref(),
+                &sess.weapon_rules,
+            );
             let listener = [sess.feet_pos[0], sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
             for (source, weapon_idx) in bot_attacks.shots {
@@ -5494,6 +5524,10 @@ impl Sdl3Window {
                 let absorbed = sess.armor.min(bot_damage / 2);
                 sess.armor -= absorbed;
                 sess.health -= bot_damage - absorbed;
+                if sess.weapon_rules.tactical_mode && bot_damage > absorbed {
+                    let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
+                    sess.tactical_bleed[0] = (f32::from(sess.tactical_bleed[0]) + (bot_damage - absorbed) as f32).min(max_bleed) as i8;
+                }
                 if sess.health <= 0 {
                     sess.deaths = sess.deaths.saturating_add(1);
                     let (feet, yaw) = map.select_player_respawn(team_game);
@@ -5511,6 +5545,43 @@ impl Sdl3Window {
                     break;
                 } else {
                     play_player_pain_sound(&mut self.sfx, sess);
+                }
+            }
+            if sess.weapon_rules.tactical_mode && sess.health > 0 {
+                let bleed_dmg = super::map_view::tactical_bleed_dps(&sess.tactical_bleed, &sess.weapon_rules) * dt;
+                if bleed_dmg > 0.0 {
+                    sess.tactical_bleed_drop_timer = (sess.tactical_bleed_drop_timer + bleed_dmg).min(sess.weapon_rules.tct_drop_of_blood);
+                    if sess.on_ground && sess.tactical_bleed_drop_timer >= sess.weapon_rules.tct_drop_of_blood {
+                        map.project_surface_mark(
+                            [sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 4.0],
+                            [0.0, 0.0, 1.0],
+                            8.0,
+                            super::map_view::SurfaceMarkKind::Blood,
+                            [1.0; 4],
+                        );
+                        sess.tactical_bleed_drop_timer = 0.0;
+                    }
+                    sess.tactical_bleed_accum += bleed_dmg;
+                    let whole = sess.tactical_bleed_accum.floor() as i32;
+                    if whole > 0 {
+                        sess.tactical_bleed_accum -= whole as f32;
+                        sess.health -= whole;
+                        if sess.health <= 0 {
+                            sess.deaths = sess.deaths.saturating_add(1);
+                            sess.frags = sess.frags.saturating_sub(1);
+                            let (feet, yaw) = map.select_player_respawn(team_game);
+                            sess.feet_pos = feet;
+                            sess.velocity = [0.0; 3];
+                            sess.on_ground = false;
+                            sess.health = 100;
+                            sess.armor = 0;
+                            sess.reset_death_loadout();
+                            self.cam_yaw = yaw - 90.0;
+                            self.cam_pitch = 0.0;
+                            play_player_death_and_spawn_sound(&mut self.sfx, sess);
+                            death_msg = Some("Bled out. Respawned.");
+                        }
+                    }
                 }
             }
             if sess.hurt_cooldown <= 0.0 {
@@ -5591,6 +5662,11 @@ impl Sdl3Window {
                     super::map_view::PickupKind::Health { amount, overheal } => {
                         let cap = if overheal { 200 } else { 100 };
                         sess.health = (sess.health + amount).min(cap);
+                        if sess.weapon_rules.tactical_mode {
+                            sess.tactical_bleed = [0; 4];
+                            sess.tactical_bleed_accum = 0.0;
+                            sess.tactical_bleed_drop_timer = 0.0;
+                        }
                         let wav = if amount >= 100 {
                             "items/mega_pickup.wav"
                         } else if amount >= 25 {
@@ -5915,7 +5991,7 @@ impl Sdl3Window {
                                 dir[2] + right[2] * rx + up[2] * ry,
                             ];
                             let mut broke_now = false;
-                            if let Some((hit, blood, oil)) = map.damage_bot_ray_knockback(eye_pos, pdir, 2048.0, dmg.max(1), pellet_kick)
+                            if let Some((hit, blood, oil)) = map.damage_bot_ray_tactical(eye_pos, pdir, 2048.0, dmg.max(1), pellet_kick, Some(&sess.weapon_rules))
                                 .map(|(hit, robotic)| (hit, !robotic, robotic))
                                 .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|(hit, broke)| {
                                     broke_now = broke;
@@ -5962,7 +6038,7 @@ impl Sdl3Window {
                             map.spawn_shell_casing(eye_pos, dir, right, up, false);
                         }
                         let mut broke_now = false;
-                        if let Some((hit, blood, oil)) = map.damage_bot_ray_knockback(eye_pos, dir, 4096.0, dmg, sess.weapon_rules.kicks[widx])
+                        if let Some((hit, blood, oil)) = map.damage_bot_ray_tactical(eye_pos, dir, 4096.0, dmg, sess.weapon_rules.kicks[widx], Some(&sess.weapon_rules))
                             .map(|(hit, robotic)| (hit, !robotic, robotic))
                             .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, dmg).map(|(hit, broke)| {
                                 broke_now = broke;
@@ -6528,7 +6604,7 @@ impl Sdl3Window {
             map.render(
                 self.cam_pos,
                 self.cam_yaw,
-                self.cam_pitch,
+                (self.cam_pitch + recoil * 0.4).clamp(-89.0, 89.0),
                 self.width,
                 self.height,
                 time_sec,
@@ -6552,6 +6628,7 @@ impl Sdl3Window {
                     WeaponSwitchState::Draw { elapsed } => (true, elapsed),
                 })),
                 self.game_session.as_ref().map_or(0, |s| s.weapon_hand),
+                self.game_session.as_ref().map_or([0.0; 3], |s| s.v_gun_offset),
                 self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0),
                 self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
                 self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),

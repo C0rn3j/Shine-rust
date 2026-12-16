@@ -2455,6 +2455,16 @@ pub struct WeaponRulesOverrides {
     pub sonic_cloud_radius: f32,
     pub sonic_cloud_max_damage: f32,
     pub sonic_max_wind_speed: f32,
+    pub tactical_mode: bool,
+    pub tct_critical_piersing: f32,
+    pub tct_piersing_damage: f32,
+    pub tct_piersing_factor: f32,
+    pub tct_drop_of_blood: f32,
+    pub tct_max_organ_damage: f32,
+    pub tct_max_organ_piersing: f32,
+    pub tct_medipack_power: f32,
+    pub tct_medipack_piersing_factor: f32,
+    pub tct_medipack_damage_factor: f32,
 }
 
 impl Default for WeaponRulesOverrides {
@@ -2473,12 +2483,51 @@ impl Default for WeaponRulesOverrides {
             sonic_cloud_radius: 150.0,
             sonic_cloud_max_damage: 120.0,
             sonic_max_wind_speed: 1000.0,
+            tactical_mode: false,
+            tct_critical_piersing: 20.0,
+            tct_piersing_damage: 1.0,
+            tct_piersing_factor: 0.02,
+            tct_drop_of_blood: 0.1,
+            tct_max_organ_damage: 100.0,
+            tct_max_organ_piersing: 100.0,
+            tct_medipack_power: 100.0,
+            tct_medipack_piersing_factor: 0.1,
+            tct_medipack_damage_factor: 0.2,
         }
     }
 }
 
+/// Hit-location index (`0` = torso, `2` = legs, `3` = head) and Tactical damage multiplier
+/// matching `ApplyEntityDamageAndKnockback` (`0x101131e0`).
+pub fn tactical_hit_location_and_multiplier(hit_z: f32, feet_z: f32, view_height: f32) -> (usize, f32) {
+    let dz = hit_z - feet_z;
+    if dz < 30.0 {
+        (2, 0.5)
+    } else if dz <= view_height - 4.0 {
+        (0, 1.0)
+    } else {
+        (3, 1.4)
+    }
+}
+
+/// Per-second Tactical bleed damage rate matching `ProcessPlayerEntityDamageAndPhysics` (`0x101183b0`).
+pub fn tactical_bleed_dps(bleed: &[i8; 4], rules: &WeaponRulesOverrides) -> f32 {
+    if !rules.tactical_mode {
+        return 0.0;
+    }
+    let mut dps = 0.0f32;
+    for &b in bleed {
+        let val = f32::from(b);
+        if val > rules.tct_critical_piersing {
+            dps += (val - rules.tct_critical_piersing) * rules.tct_piersing_factor + rules.tct_piersing_damage;
+        }
+    }
+    dps
+}
+
 pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRulesOverrides {
     let mut out = WeaponRulesOverrides::default();
+    out.tactical_mode = mod_game.eq_ignore_ascii_case("Tactical");
     let text = String::from_utf8_lossy(bytes);
     let mut in_mod = false;
     let mut depth = 0i32;
@@ -2540,6 +2589,15 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "w_sonicdamagecloudradius" if fv > 0.0 => out.sonic_cloud_radius = fv,
                     "w_soniccloudmaxdamage" if fv >= 0.0 => out.sonic_cloud_max_damage = fv,
                     "w_sonicmaxwindspeed" if fv >= 0.0 => out.sonic_max_wind_speed = fv,
+                    "tct_critical_piersing" if fv >= 0.0 => out.tct_critical_piersing = fv,
+                    "tct_piersing_damage" if fv >= 0.0 => out.tct_piersing_damage = fv,
+                    "tct_piersing_factor" if fv >= 0.0 => out.tct_piersing_factor = fv,
+                    "tct_drop_of_blood" if fv > 0.0 => out.tct_drop_of_blood = fv,
+                    "tct_max_organ_damage" if fv > 0.0 => out.tct_max_organ_damage = fv,
+                    "tct_max_organ_piersing" if fv > 0.0 => out.tct_max_organ_piersing = fv,
+                    "tct_medipack_power" if fv > 0.0 => out.tct_medipack_power = fv,
+                    "tct_medipack_piersing_factor" if fv > 0.0 => out.tct_medipack_piersing_factor = fv,
+                    "tct_medipack_damage_factor" if fv >= 0.0 => out.tct_medipack_damage_factor = fv,
                     _ => {}
                 }
             }
@@ -2936,6 +2994,10 @@ pub struct BotActor {
     jumppad_cooldown: f32,
     hurt_cooldown: f32,
     respawn_button_state: u8,
+    hit_location_damage: [i16; 4],
+    hit_location_bleed: [i8; 4],
+    bleed_drop_timer: f32,
+    bleed_accum: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -3007,7 +3069,9 @@ impl BotActor {
         let mut best_weapon = 0usize;
         let mut best_score = 0.0f32;
         for w in 1..WEAPONS.len() {
-            if !self.owned_weapons[w] || self.ammo[w] < WEAPONS[w].ammo_per_shot {
+            let ammo_slot = if w == 8 { 6 } else { w };
+            let ammo_cost = if w == 8 { 100 } else { WEAPONS[w].ammo_per_shot };
+            if !self.owned_weapons[w] || self.ammo[ammo_slot] < ammo_cost {
                 continue;
             }
             let score = match w {
@@ -8011,7 +8075,11 @@ impl LoadedMap {
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
-                respawn_button_state: 0 });
+                respawn_button_state: 0,
+                hit_location_damage: [0; 4],
+                hit_location_bleed: [0; 4],
+                bleed_drop_timer: 0.0,
+                bleed_accum: 0.0 });
             used.push(feet);
         }
         warnings
@@ -8027,6 +8095,18 @@ impl LoadedMap {
     }
 
     pub fn damage_bot_ray_knockback(&mut self, start: [f32; 3], dir: [f32; 3], max: f32, damage: i32, knockback: i32) -> Option<([f32; 3], bool)> {
+        self.damage_bot_ray_tactical(start, dir, max, damage, knockback, None)
+    }
+
+    pub fn damage_bot_ray_tactical(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max: f32,
+        damage: i32,
+        knockback: i32,
+        rules: Option<&WeaponRulesOverrides>,
+    ) -> Option<([f32; 3], bool)> {
         let length = dir.iter().map(|x| x * x).sum::<f32>().sqrt();
         if !length.is_finite() || length < 1e-6 || max <= 0.0 || damage <= 0 { return None; }
         let dir = dir.map(|x| x / length);
@@ -8037,6 +8117,7 @@ impl LoadedMap {
             .filter_map(|(i, b)| player_ray_distance(start, dir, b.feet, wall).map(|d| (i, d)))
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let (index, distance) = hit?;
+        let hit_pos = std::array::from_fn(|i| start[i] + dir[i] * distance);
         let robotic = self.bots[index].is_robotic();
         let bot = &mut self.bots[index];
         if knockback > 0 {
@@ -8045,9 +8126,21 @@ impl LoadedMap {
             bot.velocity[1] += dir[1] * scale;
             bot.velocity[2] += dir[2] * scale;
         }
-        bot.apply_combat_damage(damage);
+        let mut final_damage = damage;
+        if let Some(rules) = rules && rules.tactical_mode {
+            let view_height = if bot.crouching { 24.0 } else { PLAYER_EYE_HEIGHT };
+            let (loc, mult) = tactical_hit_location_and_multiplier(hit_pos[2], bot.feet[2], view_height);
+            final_damage = ((damage as f32) * mult).round().max(1.0) as i32;
+            if !robotic {
+                let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                let max_bleed = rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
+                bot.hit_location_damage[loc] = (f32::from(bot.hit_location_damage[loc]) + damage as f32).min(max_dmg) as i16;
+                bot.hit_location_bleed[loc] = (f32::from(bot.hit_location_bleed[loc]) + damage as f32).min(max_bleed) as i8;
+            }
+        }
+        bot.apply_combat_damage(final_damage);
         if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
-        Some((std::array::from_fn(|i| start[i] + dir[i] * distance), robotic))
+        Some((hit_pos, robotic))
     }
 
     /// HyperBlaster's Arcade-sized box against approximate standing bot bounds.
@@ -8168,6 +8261,10 @@ impl LoadedMap {
     /// Basic fallback behavior, not an interpreter for the loaded AI records.
     /// Team mode currently assumes the local player belongs to team 1.
     pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32, ctf: Option<&crate::engine::ctf::CtfMatch>) -> BotStepResult {
+        self.step_bots_with_rules(player_feet, team_game, impossible, dt, ctf, &WeaponRulesOverrides::default())
+    }
+
+    pub fn step_bots_with_rules(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32, ctf: Option<&crate::engine::ctf::CtfMatch>, rules: &WeaponRulesOverrides) -> BotStepResult {
         if !dt.is_finite() || dt <= 0.0 { return BotStepResult::default(); }
         let mut bots = std::mem::take(&mut self.bots);
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
@@ -8210,8 +8307,39 @@ impl LoadedMap {
                     bot.jumppad_cooldown = 0.0;
                     bot.hurt_cooldown = 0.0;
                     bot.respawn_button_state = 0;
+                    bot.hit_location_damage = [0; 4];
+                    bot.hit_location_bleed = [0; 4];
+                    bot.bleed_drop_timer = 0.0;
+                    bot.bleed_accum = 0.0;
                 }
                 continue;
+            }
+            if rules.tactical_mode && !bot.is_robotic() {
+                let bleed_dmg = tactical_bleed_dps(&bot.hit_location_bleed, rules) * dt;
+                if bleed_dmg > 0.0 {
+                    bot.bleed_drop_timer = (bot.bleed_drop_timer + bleed_dmg).min(rules.tct_drop_of_blood);
+                    if bot.on_ground && bot.bleed_drop_timer >= rules.tct_drop_of_blood {
+                        self.project_surface_mark(
+                            [bot.feet[0], bot.feet[1], bot.feet[2] + 4.0],
+                            [0.0, 0.0, 1.0],
+                            8.0,
+                            SurfaceMarkKind::Blood,
+                            [1.0; 4],
+                        );
+                        bot.bleed_drop_timer = 0.0;
+                    }
+                    bot.bleed_accum += bleed_dmg;
+                    let whole = bot.bleed_accum.floor() as i32;
+                    if whole > 0 {
+                        bot.bleed_accum -= whole as f32;
+                        bot.apply_combat_damage(whole);
+                        if bot.health == 0 {
+                            bot.respawn_timer = BOT_RESPAWN_DELAY;
+                            bot.deaths = bot.deaths.saturating_add(1);
+                            continue;
+                        }
+                    }
+                }
             }
             bot.fire_cooldown = (bot.fire_cooldown - dt).max(0.0);
             bot.fire_animation_remaining = (bot.fire_animation_remaining - dt).max(0.0);
@@ -8249,14 +8377,16 @@ impl LoadedMap {
                     let weapon_idx = bot.select_combat_weapon(target_dist);
                     bot.active_weapon = weapon_idx;
                     let wdef = WEAPONS[weapon_idx];
-                    if wdef.ammo_per_shot > 0 {
-                        bot.ammo[weapon_idx] = (bot.ammo[weapon_idx] - wdef.ammo_per_shot).max(0);
+                    let ammo_slot = if weapon_idx == 8 { 6 } else { weapon_idx };
+                    let ammo_cost = if weapon_idx == 8 { rules.sonic_shot_size } else { wdef.ammo_per_shot };
+                    if ammo_cost > 0 {
+                        bot.ammo[ammo_slot] = (bot.ammo[ammo_slot] - ammo_cost).max(0);
                     }
                     let base_damage = 6 + i32::from(skill) / 3;
                     let weapon_damage = if weapon_idx == 0 {
                         base_damage
                     } else {
-                        (wdef.damage / 3).max(base_damage)
+                        (rules.damages[weapon_idx] / 3).max(base_damage)
                     };
                     let damage = if impossible { weapon_damage * 3 / 2 } else { weapon_damage };
                     if let Some(target) = target_id { bot_damage.push((index, target, damage)); }
@@ -8264,6 +8394,10 @@ impl LoadedMap {
                     shots.push((start, weapon_idx));
                     bot.fire_cooldown = if weapon_idx == 0 {
                         1.5 - f32::from(skill) * 0.08
+                    } else if weapon_idx == 4 {
+                        rules.rifle_delay.max(0.35) * (1.8 - f32::from(skill) * 0.08).max(1.0)
+                    } else if weapon_idx == 7 {
+                        0.1
                     } else {
                         wdef.fire_interval.max(0.35) * (1.8 - f32::from(skill) * 0.08).max(1.0)
                     };
@@ -10179,6 +10313,7 @@ impl LoadedMap {
         weapon_release_elapsed: Option<f32>,
         weapon_switch: Option<(bool, f32)>,
         weapon_hand: u8,
+        v_gun_offset: [f32; 3],
         shotgun_reload: bool,
         horizontal_speed: f32,
         on_ground: bool,
@@ -12667,15 +12802,23 @@ impl LoadedMap {
                 let (bob_x, bob_z) = viewmodel_bob(time_sec, horizontal_speed, on_ground);
                 let dedicated_view = hand.view.is_some();
                 if dedicated_view {
-                    glTranslatef(bob_x, 0.0, bob_z + view_weapon_fov_drop(fov, aspect as f32));
+                    glTranslatef(
+                        bob_x + v_gun_offset[1],
+                        v_gun_offset[0] - recoil_kick * 2.0,
+                        bob_z + view_weapon_fov_drop(fov, aspect as f32) + v_gun_offset[2],
+                    );
                 } else {
-                    glTranslatef(2.5 + bob_x, 16.0 - recoil_kick * 3.5, -7.5 + bob_z);
+                    glTranslatef(
+                        2.5 + bob_x + v_gun_offset[1],
+                        16.0 + v_gun_offset[0] - recoil_kick * 3.5,
+                        -7.5 + bob_z + v_gun_offset[2],
+                    );
                 }
                 let x_scale = if weapon_hand == 1 { -1.0 } else { 1.0 };
                 if weapon_hand == 1 {
                     glDisable(0x0B44);
                 }
-                if !dedicated_view { glRotatef(recoil_kick * 10.0, 1.0, 0.0, 0.0); }
+                glRotatef(recoil_kick * if dedicated_view { 2.0 } else { 10.0 }, 1.0, 0.0, 0.0);
                 if let Some(view) = &hand.view {
                     let posed = weapon_switch
                         .and_then(|(is_draw, elapsed)| switch_weapon_pose(view, active_weapon, is_draw, elapsed))
@@ -13932,6 +14075,32 @@ mod tests {
         map.damage_bots_splash(center, 100.0, 10);
         assert_eq!(map.bots[1].health, before - 10);
         assert!(matches!(map.bots[1].take_voice(), Some(BotVoice::Pain(_))));
+
+        // Sonic (8) shares HyperBlaster cell ammo (slot 6) and requires >= 100.
+        map.bots[0].owned_weapons[8] = true;
+        map.bots[0].ammo[6] = 50;
+        assert_ne!(map.bots[0].select_combat_weapon(1200.0), 8);
+        map.bots[0].ammo[6] = 100;
+        assert_eq!(map.bots[0].select_combat_weapon(1200.0), 8);
+    }
+
+    #[test]
+    fn tactical_hit_location_and_bleed_rules_match_og() {
+        assert_eq!(tactical_hit_location_and_multiplier(10.0, 0.0, PLAYER_EYE_HEIGHT), (2, 0.5));
+        assert_eq!(tactical_hit_location_and_multiplier(40.0, 0.0, PLAYER_EYE_HEIGHT), (0, 1.0));
+        assert_eq!(tactical_hit_location_and_multiplier(60.0, 0.0, PLAYER_EYE_HEIGHT), (3, 1.4));
+
+        let mut rules = WeaponRulesOverrides::default();
+        rules.tactical_mode = true;
+        assert_eq!(tactical_bleed_dps(&[20, 0, 0, 0], &rules), 0.0);
+        let dps = tactical_bleed_dps(&[40, 0, 0, 0], &rules);
+        assert!((dps - 1.4).abs() < 1e-4);
+
+        let scr = b".ModGame 'Tactical'\n(\ntct_critical_piersing = 20\ntct_piersing_damage = 1\ntct_piersing_factor = 0.02\ntct_drop_of_blood = 0.1\n)\n";
+        let parsed = parse_weapon_rules_from_script(scr, "Tactical");
+        assert!(parsed.tactical_mode);
+        assert!((parsed.tct_critical_piersing - 20.0).abs() < 1e-4);
+        assert!((parsed.tct_piersing_factor - 0.02).abs() < 1e-4);
     }
 
     #[test]
