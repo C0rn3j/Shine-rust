@@ -30,6 +30,8 @@ Commits `a704500`, `0d9be72`, and `7eed497` implemented the following in `src/fr
   - Reload events: Shotgun (`shotgun_reload.wav`), GL (`gl/reload.wav`).
   - Projectile bounce & explosions: GL bounce (`Hgrenb1a.wav`, `Hgrenb2a.wav`), GL/RL/Hyperblaster explosion variants (`gl/expl`, `gl/expl_1`, `rl_expl_1`, `rl_expl_2`, `hyperblaster/expl`, `hyperblaster/expl_2`, `supersonic/expl`).
   - Projectile flight loops: `weapon/rl/fly.wav` and `weapon/supersonic/fly1.wav` attenuated by distance to listener.
+- **Bot Combat & Weapons:**
+  - `step_bots` selects the best owned weapon with ammo (`BotActor::select_combat_weapon` mirroring `EvaluateBotFightingWeaponScores` `0x100b9760`) and emits positional 3D fire sounds via `play_weapon_fire_sound` for Pistol, MG, Shotgun, GL, Rifle, RL, HyperBlaster, Elektra, and Supersonic.
 - **Player & Movement:**
   - Model-mapped jump/pain/death (`player_voice_directory`), health-thresholded pain (`pain25/50/75/100` with 0.5s cooldown), rotating `death1..3.wav`.
   - Player and bot spawn/respawn (`misc/spawn.wav`).
@@ -51,12 +53,10 @@ Commits `a704500`, `0d9be72`, and `7eed497` implemented the following in `src/fr
 
 ---
 
-## 3. Remaining Gameplay-Blocked Audio
+## 3. Remaining Gameplay-Blocked / Unused Audio
 
-Only sounds tied to unimplemented gameplay systems remain:
-- **Bot non-pistol weapons:** `step_bots` currently fires pistol only.
-- **Match time limit:** `coment/1min.wav` (pending match countdown timer).
-- *(Note: `Data/Sounds/` contains no menu/UI `.wav` files and `taunts/taunt1..5.wav` do not exist on disk.)*
+- **Domination / Control Points:** `teamplay/flagcapture.wav` (`TeamControlPointHandleTouch` `0x1006bc80`, pending Domination/Assault control point gameplay).
+- *(Note: `coment/1min.wav` and `weapon/supersonic/hum.wav` are only precached in `PrecacheWorldspawnResources` and never played in `ShineEng.dll`; `player/sand_jump_1.wav`, `player/sand_jump_2.wav`, `player/mud_jump_1.wav`, `weapon/elektra/elektra_expl1..3.wav`, `weapon/hyperblaster/start_2.wav`, `misc/jumppad.wav`, `misc/portal.wav`, `taunts/taunt1..5.wav`, and menu/UI `.wav` files are either unused on disk or absent from `Data/Sounds/`.)*
 
 5. **Repo Housekeeping Note**
    - `progress/ShineEng-globals.csv`, `progress/ShineEng-structs.csv`, and `progress/ShineEng.csv` currently have uncommitted Ghidra CSV exports from the earlier RE session.

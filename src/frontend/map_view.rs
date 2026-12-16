@@ -2036,7 +2036,7 @@ pub struct BotActor {
 #[derive(Default)]
 pub struct BotStepResult {
     pub player_damage: Vec<(usize, i32)>,
-    pub shots: Vec<[f32; 3]>,
+    pub shots: Vec<([f32; 3], usize)>,
     pub spawns: Vec<[f32; 3]>,
 }
 
@@ -2073,6 +2073,42 @@ impl BotActor {
 
     pub fn take_gibbed(&mut self) -> bool {
         std::mem::take(&mut self.gibbed_now)
+    }
+
+    /// Select the highest-scoring owned weapon with ammo for the engagement distance,
+    /// mirroring `EvaluateBotFightingWeaponScores` (`0x100b9760`), falling back to Pistol (0).
+    pub fn select_combat_weapon(&self, distance: f32) -> usize {
+        let mut best_weapon = 0usize;
+        let mut best_score = 0.0f32;
+        for w in 1..WEAPONS.len() {
+            if !self.owned_weapons[w] || self.ammo[w] < WEAPONS[w].ammo_per_shot {
+                continue;
+            }
+            let score = match w {
+                // Shotgun: strong close-range
+                2 => if distance < 200.0 { 70.0 } else if distance < 512.0 { 45.0 } else { 15.0 },
+                // MachineGun: good close-to-mid
+                1 => if distance < 256.0 { 40.0 } else if distance < 512.0 { 30.0 } else { 15.0 },
+                // Grenade Launcher: mid-range, avoid point-blank self-damage
+                3 => if distance < 150.0 { -20.0 } else if distance < 512.0 { 35.0 } else { 10.0 },
+                // Rocket Launcher: strong mid-range, avoid point-blank self-damage
+                5 => if distance < 150.0 { -25.0 } else if distance < 512.0 { 55.0 } else if distance < 1024.0 { 35.0 } else { 15.0 },
+                // HyperBlaster: strong close-to-mid
+                6 => if distance < 256.0 { 50.0 } else if distance < 512.0 { 45.0 } else { 25.0 },
+                // Elektra: mid-to-long
+                7 => 30.0 + (distance.min(2000.0) * 0.025),
+                // Sniper Rifle: strong long-range
+                4 => if distance > 1024.0 { 75.0 } else if distance > 512.0 { 45.0 } else { 20.0 },
+                // Supersonic: very strong long-range
+                8 => if distance > 1024.0 { 85.0 } else if distance > 512.0 { 55.0 } else { 10.0 },
+                _ => 0.0,
+            };
+            if score > best_score {
+                best_score = score;
+                best_weapon = w;
+            }
+        }
+        best_weapon
     }
 
     fn take_pickup(&mut self, kind: PickupKind) {
@@ -5885,7 +5921,7 @@ impl LoadedMap {
                 Some((id, delta, dist))
             }).min_by(|a, b| a.2.total_cmp(&b.2));
             let mut wish = [0.0; 2];
-            if let Some((target_id, delta, _)) = selected {
+            if let Some((target_id, delta, target_dist)) = selected {
                 let horizontal = delta[0].hypot(delta[1]);
                 if horizontal > 1.0 {
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
@@ -5894,12 +5930,26 @@ impl LoadedMap {
                 if bot.fire_cooldown <= 0.0 {
                     let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
                         .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                    let weapon_idx = bot.select_combat_weapon(target_dist);
+                    let wdef = WEAPONS[weapon_idx];
+                    if wdef.ammo_per_shot > 0 {
+                        bot.ammo[weapon_idx] = (bot.ammo[weapon_idx] - wdef.ammo_per_shot).max(0);
+                    }
                     let base_damage = 6 + i32::from(skill) / 3;
-                    let damage = if impossible { base_damage * 3 / 2 } else { base_damage };
+                    let weapon_damage = if weapon_idx == 0 {
+                        base_damage
+                    } else {
+                        (wdef.damage / 3).max(base_damage)
+                    };
+                    let damage = if impossible { weapon_damage * 3 / 2 } else { weapon_damage };
                     if let Some(target) = target_id { bot_damage.push((index, target, damage)); }
                     else { player_damage.push((index, damage)); }
-                    shots.push(start);
-                    bot.fire_cooldown = 1.5 - f32::from(skill) * 0.08;
+                    shots.push((start, weapon_idx));
+                    bot.fire_cooldown = if weapon_idx == 0 {
+                        1.5 - f32::from(skill) * 0.08
+                    } else {
+                        wdef.fire_interval.max(0.35) * (1.8 - f32::from(skill) * 0.08).max(1.0)
+                    };
                     bot.fire_animation_remaining = 0.132;
                 }
             } else if let Some(goal) = ctf.and_then(|ctf| {
@@ -9061,9 +9111,13 @@ mod tests {
         map.bots[1].fire_cooldown = 0.0;
         let result = map.step_bots(origin, true, false, 0.01, None);
         assert_eq!(result.shots.len(), 2, "both attacks, including bot-on-bot fire, emit a sound event");
-        assert!(result.shots.iter().all(|pos| pos[2].is_finite()));
+        assert!(result.shots.iter().all(|&(pos, _)| pos[2].is_finite()));
         let quiet = map.step_bots(origin, true, false, 0.01, None);
         assert!(quiet.shots.is_empty(), "cooldown must not repeat sound events");
+        map.bots[0].owned_weapons[5] = true;
+        map.bots[0].ammo[5] = 3;
+        assert_eq!(map.bots[0].select_combat_weapon(400.0), 5);
+        assert_eq!(map.bots[0].select_combat_weapon(100.0), 0, "avoid rocket launcher at point-blank");
         let damage: i32 = result.player_damage.iter().map(|(_, damage)| damage).sum();
         assert!(damage > 0, "enemy bot should attack the player");
         assert!(map.bots[1].health < 100, "friendly bot should attack the enemy");

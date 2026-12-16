@@ -3664,6 +3664,34 @@ impl ActiveGameSession {
     }
 }
 
+fn weapon_fire_sound_candidates(weapon_idx: usize) -> &'static [&'static str] {
+    match weapon_idx {
+        0 => &["weapon/pistol/shot_2.wav"],
+        1 => &["weapon/mg/mg_1.wav", "weapon/mg/mg_2.wav"],
+        2 => &["weapon/shotgun/shot_1.wav"],
+        3 => &["weapon/gl/shot.wav"],
+        4 => &["weapon/rifle/shot.wav"],
+        5 => &["weapon/rl/rl_6_1.wav", "weapon/rl/rl_4_1.wav", "weapon/rl/rl_1_1.wav"],
+        6 => &["weapon/hyperblaster/shot.wav"],
+        7 => &["weapon/elektra/elektra_fire_loop.wav"],
+        _ => &["weapon/supersonic/shot.wav"],
+    }
+}
+
+fn play_weapon_fire_sound(sfx: &mut SfxPlayer, weapon_idx: usize, source: Option<[f32; 3]>) {
+    if weapon_idx == 7 && source.is_none() {
+        return;
+    }
+    let candidates = weapon_fire_sound_candidates(weapon_idx);
+    match source {
+        Some(pos) => {
+            let gain = if weapon_idx == 7 { 0.8 } else { 1.0 };
+            sfx.play_variant_at(candidates, pos, gain);
+        }
+        None => sfx.play_variant(candidates),
+    }
+}
+
 fn play_breakable_sound(sfx: &mut SfxPlayer, map: &mut super::map_view::LoadedMap, pos: [f32; 3]) {
     if let Some(custom) = map.take_last_break_sound() {
         sfx.play_at(&custom, pos, 1.0);
@@ -5218,8 +5246,8 @@ impl Sdl3Window {
             let bot_attacks = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt, sess.ctf.as_ref());
             let listener = [sess.feet_pos[0], sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
-            for source in bot_attacks.shots {
-                self.sfx.play_at("weapon/pistol/shot_2.wav", source, 1.0);
+            for (source, weapon_idx) in bot_attacks.shots {
+                play_weapon_fire_sound(&mut self.sfx, weapon_idx, Some(source));
             }
             for source in bot_attacks.spawns {
                 self.sfx.play_at("misc/spawn.wav", source, 1.0);
@@ -5447,21 +5475,7 @@ impl Sdl3Window {
                     if widx == 6 { sess.hyperblaster_release_elapsed = None; }
                     sess.muzzle_flash_timer = 0.06;
 
-                    if widx == 1 {
-                        self.sfx.play_variant(&["weapon/mg/mg_1.wav", "weapon/mg/mg_2.wav"]);
-                    } else if widx == 5 {
-                        self.sfx.play_variant(&["weapon/rl/rl_6_1.wav", "weapon/rl/rl_4_1.wav", "weapon/rl/rl_1_1.wav"]);
-                    } else if widx != 7 {
-                        let fire_sfx = match widx {
-                            0 => "weapon/pistol/shot_2.wav",
-                            2 => "weapon/shotgun/shot_1.wav",
-                            3 => "weapon/gl/shot.wav",
-                            4 => "weapon/rifle/shot.wav",
-                            6 => "weapon/hyperblaster/shot.wav",
-                            _ => "weapon/supersonic/shot.wav",
-                        };
-                        self.sfx.play(fire_sfx);
-                    }
+                    play_weapon_fire_sound(&mut self.sfx, widx, None);
                     if matches!(widx, 0 | 1 | 2 | 4) {
                         sess.brass_sound_timer = Some(0.32);
                     }
@@ -7283,6 +7297,14 @@ mod tests {
                     !super::SfxPlayer::load_wav(&sounds, path).unwrap_or_else(|| panic!("missing {path}")).pcm.is_empty(),
                     "{path}"
                 );
+            }
+            for weapon_idx in 0..9 {
+                for path in super::weapon_fire_sound_candidates(weapon_idx) {
+                    assert!(
+                        !super::SfxPlayer::load_wav(&sounds, path).unwrap_or_else(|| panic!("missing {path}")).pcm.is_empty(),
+                        "weapon {weapon_idx}: {path}"
+                    );
+                }
             }
         }
     }
