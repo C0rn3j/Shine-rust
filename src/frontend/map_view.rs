@@ -2468,6 +2468,7 @@ pub struct WeaponRulesOverrides {
     pub tct_min_leg_damage: f32,
     pub tct_max_leg_damage: f32,
     pub tct_min_jump_speed: f32,
+    pub tct_healthitem_in_tactical: bool,
 }
 
 impl Default for WeaponRulesOverrides {
@@ -2499,6 +2500,7 @@ impl Default for WeaponRulesOverrides {
             tct_min_leg_damage: 30.0,
             tct_max_leg_damage: 100.0,
             tct_min_jump_speed: 120.0,
+            tct_healthitem_in_tactical: false,
         }
     }
 }
@@ -2599,6 +2601,7 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "w_hyperblaster_kick" => out.kicks[6] = iv,
                     "w_sonicmaxdamage" => out.damages[8] = iv,
                     "w_sonic_shot_size" if iv > 0 => out.sonic_shot_size = iv,
+                    "tct_healthitem_in_tactical" => out.tct_healthitem_in_tactical = iv != 0,
                     _ => {}
                 }
             }

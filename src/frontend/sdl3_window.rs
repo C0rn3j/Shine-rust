@@ -3799,6 +3799,55 @@ struct ActiveGameSession {
     tactical_bleed_accum: f32,
     tactical_bleed_drop_timer: f32,
     tactical_leg_damage: i16,
+    view_weapon_spring: ViewWeaponSpring,
+}
+
+#[derive(Clone, Copy, Default)]
+struct ViewWeaponSpring {
+    offset: [f32; 3],
+    vel: [f32; 3],
+    prev_yaw: f32,
+    prev_pitch: f32,
+    initialized: bool,
+}
+
+impl ViewWeaponSpring {
+    /// Damped 3-axis viewmodel lag matching `ClientCalculateViewWeaponTransform` (`0x10014650`)
+    /// and `StepDampedSpringVector3` (`0x1001bdc0`) using `v_mViewKolbasa_*` defaults.
+    fn step(&mut self, yaw_deg: f32, pitch_deg: f32, vel_z: f32, dt: f32) -> [f32; 3] {
+        if !self.initialized {
+            self.prev_yaw = yaw_deg;
+            self.prev_pitch = pitch_deg;
+            self.initialized = true;
+            return [0.0; 3];
+        }
+        let mut dyaw = yaw_deg - self.prev_yaw;
+        if dyaw > 180.0 { dyaw -= 360.0; }
+        if dyaw < -180.0 { dyaw += 360.0; }
+        let dpitch = pitch_deg - self.prev_pitch;
+        self.prev_yaw = yaw_deg;
+        self.prev_pitch = pitch_deg;
+
+        self.offset[1] = (self.offset[1] + dyaw * 0.12).clamp(-8.0, 8.0);
+        self.offset[2] = (self.offset[2] - dpitch * 0.12 - vel_z * 0.002 * dt).clamp(-16.0, 16.0);
+        self.offset[0] = self.offset[0].clamp(-8.0, 8.0);
+
+        let mut remaining = dt.clamp(0.001, 0.25);
+        while remaining > 0.0 {
+            let sub = remaining.min(0.02);
+            remaining -= sub;
+            let follow_rate = 1.7f32;
+            let impulse_scale = 2.5f32;
+            let damping = 0.0002f32;
+            for i in 0..3 {
+                let stiffness = if i == 2 && self.offset[2] > 0.0 { 5.95 + 5.5 } else { 5.95 };
+                let accel = -self.offset[i] * follow_rate - self.vel[i] * impulse_scale;
+                self.vel[i] = (self.vel[i] + accel * sub * stiffness) / (1.0 + sub * damping);
+                self.offset[i] += self.vel[i] * sub;
+            }
+        }
+        self.offset
+    }
 }
 
 fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
@@ -3861,6 +3910,7 @@ impl ActiveGameSession {
         self.tactical_bleed_accum = 0.0;
         self.tactical_bleed_drop_timer = 0.0;
         self.tactical_leg_damage = 0;
+        self.view_weapon_spring = ViewWeaponSpring::default();
     }
 }
 
@@ -4332,6 +4382,7 @@ impl Sdl3Window {
                     tactical_bleed_accum: 0.0,
                     tactical_bleed_drop_timer: 0.0,
                     tactical_leg_damage: 0,
+                    view_weapon_spring: ViewWeaponSpring::default(),
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -5673,6 +5724,9 @@ impl Sdl3Window {
             for item in collected {
                 match item {
                     super::map_view::PickupKind::Health { amount, overheal } => {
+                        if sess.weapon_rules.tactical_mode && !sess.weapon_rules.tct_healthitem_in_tactical {
+                            continue;
+                        }
                         let cap = if overheal { 200 } else { 100 };
                         sess.health = (sess.health + amount).min(cap);
                         if sess.weapon_rules.tactical_mode {
@@ -5727,6 +5781,7 @@ impl Sdl3Window {
             let alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
             sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
+            sess.view_weapon_spring.step(self.cam_yaw, self.cam_pitch, sess.velocity[2], dt);
             if let Some(sw) = sess.weapon_switch {
                 match sw {
                     WeaponSwitchState::Holster { target, mut elapsed } => {
@@ -6675,7 +6730,11 @@ impl Sdl3Window {
                     WeaponSwitchState::Draw { elapsed } => (true, elapsed),
                 })),
                 self.game_session.as_ref().map_or(0, |s| s.weapon_hand),
-                self.game_session.as_ref().map_or([0.0; 3], |s| s.v_gun_offset),
+                self.game_session.as_ref().map_or([0.0; 3], |s| [
+                    s.v_gun_offset[0] + s.view_weapon_spring.offset[0],
+                    s.v_gun_offset[1] + s.view_weapon_spring.offset[1],
+                    s.v_gun_offset[2] + s.view_weapon_spring.offset[2],
+                ]),
                 self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0),
                 self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
                 self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
