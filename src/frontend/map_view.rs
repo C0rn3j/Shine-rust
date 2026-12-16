@@ -2275,10 +2275,10 @@ fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::renderer::formats:
         if model == 0 || model >= submodels.len() { return None; }
         let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
         let flags = ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
-        // 0x10071620 selects roll (4), pitch (8), otherwise yaw; 2 reverses.
+        // 0x10071620 selects roll (4 -> +X), pitch (8 -> +Y, per 0x10148e70), otherwise yaw (+Z); 2 reverses.
         let direction = if flags & 2 != 0 { -1.0 } else { 1.0 };
         let axis = if flags & 4 != 0 { [direction, 0.0, 0.0] }
-            else if flags & 8 != 0 { [0.0, -direction, 0.0] }
+            else if flags & 8 != 0 { [0.0, direction, 0.0] }
             else { [0.0, 0.0, direction] };
         let speed = ent.get("speed").and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|s| s.is_finite() && *s != 0.0).unwrap_or(100.0);
@@ -7486,6 +7486,23 @@ mod tests {
         let p = mirror.transform_point([10.0, 0.0, 0.0], 90.0 / 35.0);
         assert!((p[0] - 224.0).abs() < 0.001 && (p[1] + 1654.0).abs() < 0.001);
         assert_eq!(map.rotators[1].axis, [0.0, 0.0, -1.0]);
+    }
+
+    #[test]
+    fn refinery_grinder_pitch_rotators_match_engine_axis_sign() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
+        assert_eq!(map.rotators.len(), 2);
+        // spawnflags 9 (START_ON | pitch): AnglesToForwardRightUpVectors maps +pitch to +Y rotation
+        // (forward (1,0,0) -> (cos a, 0, -sin a)).
+        assert_eq!(map.rotators[0].axis, [0.0, 1.0, 0.0]);
+        let p0 = map.rotators[0].rotate_vector([1.0, 0.0, 0.0], 90.0 / map.rotators[0].speed, false);
+        assert!(p0[0].abs() < 0.001 && p0[1].abs() < 0.001 && (p0[2] + 1.0).abs() < 0.001);
+        // spawnflags 11 (START_ON | REVERSE | pitch): -Y rotation.
+        assert_eq!(map.rotators[1].axis, [0.0, -1.0, 0.0]);
+        let p1 = map.rotators[1].rotate_vector([1.0, 0.0, 0.0], 90.0 / map.rotators[1].speed, false);
+        assert!(p1[0].abs() < 0.001 && p1[1].abs() < 0.001 && (p1[2] - 1.0).abs() < 0.001);
     }
 
     #[test]
