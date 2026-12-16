@@ -2276,6 +2276,7 @@ pub struct LoadedMap {
     purple_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::PurpleFloorFire)>>,
     blue_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::DeskFire, u32)>>,
     spark_procedures: std::cell::RefCell<Vec<(u32, crate::renderer::fire::GenericSparkFire)>>,
+    water_procedures: std::cell::RefCell<Vec<(u32, crate::renderer::water::WaterProcedure)>>,
     lava: Option<std::cell::RefCell<(u32, crate::renderer::lava::LavaPreview)>>,
     collision: CollisionData,
     patch_collision: Vec<crate::renderer::formats::patch_collision::PatchCollision>,
@@ -3161,6 +3162,39 @@ fn upload_spark_procedure(
     Some((id, fire))
 }
 
+fn upload_water_procedure(
+    data_dir: &Path,
+    tex_name: &[u8],
+    proc_name: &str,
+) -> Option<(u32, crate::renderer::water::WaterProcedure)> {
+    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
+        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
+            .then(|| entry.path())
+    })?;
+    let source = crate::renderer::formats::resource::load_named_texture_source(
+        &textures, tex_name, 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
+    let path = find_relative_file_ci(data_dir, &["Effectors", "basic", "special_procedures.ses"])?;
+    let script = std::fs::read(path).ok()?;
+    let mut water = crate::renderer::water::WaterProcedure::from_named_script(
+        &script, proc_name, source.width, source.height, &source.pixels)?;
+    let w = water.width() as c_int;
+    let h = water.height() as c_int;
+    let pixels = water.advance(0.0)?;
+    let mut id = 0;
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 { return None; }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA as c_int, w, h, 0,
+            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+    }
+    Some((id, water))
+}
+
 fn generic_spark_proc_spec(tokens: &[String]) -> Option<(&'static [u8], &'static str)> {
     for w in tokens.windows(3) {
         if w[0] == "procedure" && w[1] == "=" {
@@ -3802,6 +3836,8 @@ where
     let mut blue_attempted = false;
     let mut spark_procedures: Vec<(u32, crate::renderer::fire::GenericSparkFire)> = Vec::new();
     let mut spark_proc_cache: HashMap<&'static str, u32> = HashMap::new();
+    let mut water_procedures: Vec<(u32, crate::renderer::water::WaterProcedure)> = Vec::new();
+    let mut water_proc_cache: HashMap<(Vec<u8>, &'static str), u32> = HashMap::new();
     let mut lava_procedure = None;
     let mut lava_attempted = false;
     let mut sky = None;
@@ -3926,6 +3962,21 @@ where
                     } else { 0 };
                     spark_proc_cache.insert(proc_name, id);
                     if id != 0 { return (id, SurfaceBlend::Opaque); }
+                }
+            }
+            if n11.is_some() {
+                let proc_key = (tex_name.to_ascii_lowercase(), "water::pattern01");
+                if let Some(&cached_id) = water_proc_cache.get(&proc_key) {
+                    if cached_id != 0 { return (cached_id, blend); }
+                } else {
+                    let uploaded = data_dir.and_then(|d| upload_water_procedure(d, &tex_name, "water::pattern01"));
+                    let id = if let Some((id, water)) = uploaded {
+                        owned_textures.push(id);
+                        water_procedures.push((id, water));
+                        id
+                    } else { 0 };
+                    water_proc_cache.insert(proc_key, id);
+                    if id != 0 { return (id, blend); }
                 }
             }
             let key = tex_name.to_ascii_lowercase();
@@ -4404,6 +4455,7 @@ where
         purple_fire: purple_fire.map(std::cell::RefCell::new),
         blue_fire: blue_fire.map(std::cell::RefCell::new),
         spark_procedures: std::cell::RefCell::new(spark_procedures),
+        water_procedures: std::cell::RefCell::new(water_procedures),
         lava: lava_procedure.map(std::cell::RefCell::new),
         collision,
         patch_collision,
@@ -5617,6 +5669,15 @@ impl LoadedMap {
                     if let Some(pixels) = procedure.advance(time_sec) {
                         glBindTexture(GL_TEXTURE_2D, *id);
                         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                    }
+                }
+                for (id, procedure) in &mut *self.water_procedures.borrow_mut() {
+                    let w = procedure.width() as c_int;
+                    let h = procedure.height() as c_int;
+                    if let Some(pixels) = procedure.advance(time_sec) {
+                        glBindTexture(GL_TEXTURE_2D, *id);
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
                             GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
                     }
                 }
@@ -7817,6 +7878,7 @@ mod tests {
             purple_fire: None,
             blue_fire: None,
             spark_procedures: std::cell::RefCell::new(Vec::new()),
+            water_procedures: std::cell::RefCell::new(Vec::new()),
             lava: None,
             collision: CollisionData {
                 planes: Vec::new(),
