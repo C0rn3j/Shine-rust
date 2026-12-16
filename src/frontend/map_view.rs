@@ -2440,6 +2440,101 @@ pub const WEAPONS: [WeaponDef; 9] = [
     WeaponDef { name: "Sonic", hand_smd: "hands/supersonic.smd", fire_interval: 2.640, damage: 140, is_projectile: true, projectile_speed: 500.0, projectile_gravity: 0.0, ammo_per_shot: 100, color: [0.95, 0.35, 1.0] },
 ];
 
+#[derive(Clone, Debug)]
+pub struct WeaponRulesOverrides {
+    pub damages: [i32; 9],
+    pub shotgun_pellets: usize,
+    pub grenade_radius: f32,
+    pub missile_radius: f32,
+    pub rifle_delay: f32,
+    pub sonic_shot_size: i32,
+    pub sonic_life_time: f32,
+    pub sonic_cloud_radius: f32,
+    pub sonic_cloud_max_damage: f32,
+    pub sonic_max_wind_speed: f32,
+}
+
+impl Default for WeaponRulesOverrides {
+    fn default() -> Self {
+        Self {
+            damages: WEAPONS.map(|w| w.damage),
+            shotgun_pellets: 8,
+            grenade_radius: 180.0,
+            missile_radius: 150.0,
+            rifle_delay: 2.12,
+            sonic_shot_size: 100,
+            sonic_life_time: 3.0,
+            sonic_cloud_radius: 150.0,
+            sonic_cloud_max_damage: 120.0,
+            sonic_max_wind_speed: 1000.0,
+        }
+    }
+}
+
+pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRulesOverrides {
+    let mut out = WeaponRulesOverrides::default();
+    let text = String::from_utf8_lossy(bytes);
+    let mut in_mod = false;
+    let mut depth = 0i32;
+    let target = format!(".ModGame '{mod_game}'");
+    for raw in text.lines() {
+        let line = raw.split("//").next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        if !in_mod {
+            if line.eq_ignore_ascii_case(&target) {
+                in_mod = true;
+                depth = 0;
+            }
+            continue;
+        }
+        if line.starts_with('(') {
+            depth += 1;
+            continue;
+        }
+        if line.starts_with(')') {
+            depth -= 1;
+            if depth <= 0 {
+                break;
+            }
+            continue;
+        }
+        if let Some((k, v)) = line.split_once('=') {
+            let key = k.trim();
+            let val = v.trim();
+            if let Ok(iv) = val.parse::<i32>() {
+                match key {
+                    "w_pistol_damage" => out.damages[0] = iv,
+                    "w_machinegun_damage" => out.damages[1] = iv,
+                    "w_shotgun_damage" => out.damages[2] = iv,
+                    "w_shotgun_nlead" if iv > 0 => out.shotgun_pellets = iv as usize,
+                    "w_grenade_damage" => out.damages[3] = iv,
+                    "w_rifle_damage" => out.damages[4] = iv,
+                    "w_missile_damage" => out.damages[5] = iv,
+                    "w_hyperblaster_damage" => out.damages[6] = iv,
+                    "w_sonicmaxdamage" => out.damages[8] = iv,
+                    "w_sonic_shot_size" if iv > 0 => out.sonic_shot_size = iv,
+                    _ => {}
+                }
+            }
+            if let Ok(fv) = val.parse::<f32>() {
+                match key {
+                    "w_grenade_damage_radius" if fv > 0.0 => out.grenade_radius = fv,
+                    "w_missile_damage_radius" if fv > 0.0 => out.missile_radius = fv,
+                    "w_rifle_delay" if fv > 0.0 => out.rifle_delay = fv,
+                    "w_sonic_life_time" if fv > 0.0 => out.sonic_life_time = fv,
+                    "w_sonicdamagecloudradius" if fv > 0.0 => out.sonic_cloud_radius = fv,
+                    "w_soniccloudmaxdamage" if fv >= 0.0 => out.sonic_cloud_max_damage = fv,
+                    "w_sonicmaxwindspeed" if fv >= 0.0 => out.sonic_max_wind_speed = fv,
+                    _ => {}
+                }
+            }
+        }
+    }
+    out
+}
+
 #[test]
 fn hyperblaster_uses_arcade_damage_and_default_projectile_speed() {
     let weapon = WEAPONS[6];
@@ -7929,6 +8024,33 @@ impl LoadedMap {
             let bot = &mut self.bots[index];
             bot.apply_combat_damage(amount);
             if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
+        }
+    }
+
+    /// Continuous `VolumeBuhhUpdateObjectForces` (`0x10062090`) cloud damage to bots.
+    pub fn apply_sonic_cloud_damage(&mut self, origin: [f32; 3], radius: f32, max_damage: f32, dt: f32) {
+        if !radius.is_finite() || radius <= 0.0 || max_damage <= 0.0 || dt <= 0.0 {
+            return;
+        }
+        for bot in &mut self.bots {
+            if bot.health <= 0 {
+                continue;
+            }
+            let center = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_HEIGHT * 0.5];
+            let dx = center[0] - origin[0];
+            let dy = center[1] - origin[1];
+            let dz = center[2] - origin[2];
+            let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+            if dist < radius {
+                let dmg = ((max_damage * dist * dt) / radius).round() as i32;
+                if dmg > 0 {
+                    bot.apply_combat_damage(dmg);
+                    if bot.health == 0 {
+                        bot.respawn_timer = BOT_RESPAWN_DELAY;
+                        bot.deaths = bot.deaths.saturating_add(1);
+                    }
+                }
+            }
         }
     }
 

@@ -3251,6 +3251,34 @@ fn weapon_ammo_slot(widx: usize) -> usize {
     if widx == 8 { 6 } else { widx }
 }
 
+fn weapon_ammo_cost(widx: usize, rules: &super::map_view::WeaponRulesOverrides) -> i32 {
+    if widx == 8 {
+        rules.sonic_shot_size
+    } else {
+        super::map_view::WEAPONS[widx].ammo_per_shot
+    }
+}
+
+/// Priority order from `SwitchToBestAvailableWeaponOnEmpty` (`0x1011ad90`):
+/// highest-index owned weapon (`8` down to `0`) with sufficient ammo.
+fn best_available_weapon_on_empty(
+    owned: &[bool; 9],
+    ammo: &[i32; 9],
+    current: usize,
+    rules: &super::map_view::WeaponRulesOverrides,
+) -> Option<usize> {
+    for idx in (0..9).rev() {
+        if idx == current || !owned[idx] {
+            continue;
+        }
+        let cost = weapon_ammo_cost(idx, rules);
+        if cost == 0 || ammo[weapon_ammo_slot(idx)] >= cost {
+            return Some(idx);
+        }
+    }
+    None
+}
+
 fn elektra_loop_should_play(in_game: bool, held: bool, console_open: bool,
                             finished: bool, noclip: bool, weapon: usize, ammo: i32,
                             fire: Option<(usize, f32)>, frame_time: f32) -> bool {
@@ -3606,6 +3634,26 @@ fn machinegun_elektra_and_sonic_ammo_slot_match_og() {
     assert_eq!(el.advance(0.32, 0.033), 0);
     assert_eq!(el.advance(0.33, 0.033), 1); // frame 30
     assert_eq!(el.advance(0.363, 0.033), 1);
+
+    let rules = super::map_view::WeaponRulesOverrides::default();
+    let owned = [true, true, false, false, false, false, true, false, true];
+    let mut ammo = [999, 10, 0, 0, 0, 0, 100, 0, 0];
+    assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 1, &rules), Some(8));
+    ammo[6] = 50; // enough for HyperBlaster (6), not Sonic (8)
+    assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 1, &rules), Some(6));
+    ammo[6] = 0;
+    assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 6, &rules), Some(1));
+    ammo[1] = 0;
+    assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 1, &rules), Some(0));
+
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let dm = std::fs::read(Path::new(&data).join("Scripts/DMRules.scr")).unwrap();
+        let arcade = super::map_view::parse_weapon_rules_from_script(&dm, "Arcade");
+        let tactical = super::map_view::parse_weapon_rules_from_script(&dm, "Tactical");
+        assert_eq!(arcade.damages[6], 17);
+        assert_eq!(tactical.damages[6], 75);
+        assert_eq!(arcade.sonic_shot_size, 100);
+    }
 }
 
 #[cfg(test)]
@@ -3728,6 +3776,8 @@ struct ActiveGameSession {
     step_sound_cooldown: f32,
     pain_sound_cooldown: f32,
     brass_sound_timer: Option<f32>,
+    weapon_rules: super::map_view::WeaponRulesOverrides,
+    sonic_clouds: Vec<([f32; 3], f32)>,
 }
 
 fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
@@ -4167,6 +4217,25 @@ impl Sdl3Window {
                     });
                     for warning in warnings { self.push_console_line(warning); }
                 }
+                let rules_name = if task_type.eq_ignore_ascii_case("CTF") {
+                    "CTFRules.scr"
+                } else if task_type.eq_ignore_ascii_case("Team") {
+                    "TeamRules.scr"
+                } else if mission_index.is_some() {
+                    "SingleRules.scr"
+                } else {
+                    "DMRules.scr"
+                };
+                let mod_game = if self.sub_menu.active_profile.eq_ignore_ascii_case("Tactical") {
+                    "Tactical"
+                } else {
+                    "Arcade"
+                };
+                let weapon_rules = data_dir.as_deref()
+                    .map(|d| d.join("Scripts"))
+                    .and_then(|sdir| read_script_file_ci(&sdir, rules_name))
+                    .map(|bytes| super::map_view::parse_weapon_rules_from_script(&bytes, mod_game))
+                    .unwrap_or_default();
                 let info = format!(
                     "Loaded '{}' [{}] ({} surfaces, {} tris, {} approximate bots, skill {})",
                     mission_title, task_type, loaded.surface_count, loaded.triangle_count, loaded.bots.len(), skill
@@ -4229,6 +4298,8 @@ impl Sdl3Window {
                     muzzle_flash_timer: 0.0,
                     projectiles: Vec::new(),
                     impacts: Vec::new(),
+                    weapon_rules,
+                    sonic_clouds: Vec::new(),
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -5637,11 +5708,12 @@ impl Sdl3Window {
                 let widx = sess.active_weapon.min(super::map_view::WEAPONS.len() - 1);
                 let wdef = super::map_view::WEAPONS[widx];
                 let slot = weapon_ammo_slot(widx);
-                if wdef.ammo_per_shot == 0 || sess.ammo[slot] >= wdef.ammo_per_shot {
+                let cost = weapon_ammo_cost(widx, &sess.weapon_rules);
+                if cost == 0 || sess.ammo[slot] >= cost {
                     let ft = map.view_weapon_frame_time(widx);
                     sess.weapon_fire_animation = Some((widx, 0.0));
                     sess.fire_cooldown = match widx {
-                        2 => if sess.ammo[slot] > wdef.ammo_per_shot {
+                        2 => if sess.ammo[slot] > cost {
                             super::map_view::shotgun_cycle_times(ft).1
                         } else {
                             super::map_view::shotgun_cycle_times(ft).0
@@ -5660,6 +5732,15 @@ impl Sdl3Window {
                 } else {
                     sess.fire_cooldown = 0.25;
                     self.sfx.play("weapon/noammo.wav");
+                    if self.game_options.auto_switch_weapon
+                        && let Some(next_w) = best_available_weapon_on_empty(
+                            &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
+                        )
+                    {
+                        sess.active_weapon = next_w;
+                        sess.weapon_fire_animation = None;
+                        self.sfx.play("weapon/change.wav");
+                    }
                 }
             }
             let hyperblaster_shots = if sess.active_weapon == 6 {
@@ -5690,9 +5771,11 @@ impl Sdl3Window {
                 let widx = sess.active_weapon.min(super::map_view::WEAPONS.len() - 1);
                 let wdef = super::map_view::WEAPONS[widx];
                 let slot = weapon_ammo_slot(widx);
-                if wdef.ammo_per_shot == 0 || sess.ammo[slot] >= wdef.ammo_per_shot {
-                    if wdef.ammo_per_shot > 0 {
-                        sess.ammo[slot] -= wdef.ammo_per_shot;
+                let cost = weapon_ammo_cost(widx, &sess.weapon_rules);
+                let dmg = sess.weapon_rules.damages[widx];
+                if cost == 0 || sess.ammo[slot] >= cost {
+                    if cost > 0 {
+                        sess.ammo[slot] -= cost;
                     }
                     if widx == 7 { sess.elektra_release_elapsed = None; }
                     if widx == 1 { sess.machinegun_release_elapsed = None; }
@@ -5725,12 +5808,16 @@ impl Sdl3Window {
                                 eye_pos[1] + right[1] * 7.0,
                                 eye_pos[2] - 8.0,
                             ]
-                        } else {
+                        } else if widx == 3 {
+                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
                             [
-                                eye_pos[0] + dir[0] * 16.0,
-                                eye_pos[1] + dir[1] * 16.0,
-                                eye_pos[2] + dir[2] * 16.0,
+                                eye_pos[0] + dir[0] * 2.0 + right[0] * 7.0,
+                                eye_pos[1] + dir[1] * 2.0 + right[1] * 7.0,
+                                eye_pos[2] - 15.0,
                             ]
+                        } else {
+                            // Rocket Launcher (5) spawns at `(0, 0, viewheight)` (`FireWeaponRocketLauncher`).
+                            eye_pos
                         };
                         sess.projectiles.push(super::map_view::Projectile {
                             weapon_idx: widx,
@@ -5768,13 +5855,13 @@ impl Sdl3Window {
                                 dir[2] + right[2] * sx + up[2] * sy,
                             ];
                             let mut broke_now = false;
-                            if let Some((hit, blood, oil)) = map.damage_bot_ray_kind(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1))
+                            if let Some((hit, blood, oil)) = map.damage_bot_ray_kind(eye_pos, pdir, 2048.0, (dmg / 8).max(1))
                                 .map(|(hit, robotic)| (hit, !robotic, robotic))
-                                .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1)).map(|(hit, broke)| {
+                                .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, (dmg / 8).max(1)).map(|(hit, broke)| {
                                     broke_now = broke;
                                     (hit, false, false)
                                 }))
-                                .or_else(|| map.damage_button_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1)).map(|hit| (hit, false, false)))
+                                .or_else(|| map.damage_button_ray(eye_pos, pdir, 2048.0, (dmg / 8).max(1)).map(|hit| (hit, false, false)))
                                 .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false, false))) {
                                 if broke_now {
                                     play_breakable_sound(&mut self.sfx, map, hit);
@@ -5815,13 +5902,13 @@ impl Sdl3Window {
                             map.spawn_shell_casing(eye_pos, dir, right, up, false);
                         }
                         let mut broke_now = false;
-                        if let Some((hit, blood, oil)) = map.damage_bot_ray_kind(eye_pos, dir, 4096.0, wdef.damage)
+                        if let Some((hit, blood, oil)) = map.damage_bot_ray_kind(eye_pos, dir, 4096.0, dmg)
                             .map(|(hit, robotic)| (hit, !robotic, robotic))
-                            .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, wdef.damage).map(|(hit, broke)| {
+                            .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, dmg).map(|(hit, broke)| {
                                 broke_now = broke;
                                 (hit, false, false)
                             }))
-                            .or_else(|| map.damage_button_ray(eye_pos, dir, 4096.0, wdef.damage).map(|hit| (hit, false, false)))
+                            .or_else(|| map.damage_button_ray(eye_pos, dir, 4096.0, dmg).map(|hit| (hit, false, false)))
                             .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false, false))) {
                             if broke_now {
                                 play_breakable_sound(&mut self.sfx, map, hit);
@@ -5923,7 +6010,7 @@ impl Sdl3Window {
                             );
                         }
                     }
-                } else if wdef.ammo_per_shot > 0 && sess.ammo[slot] < wdef.ammo_per_shot {
+                } else if cost > 0 && sess.ammo[slot] < cost {
                     if widx == 6 {
                         sess.weapon_fire_animation = None;
                         sess.hyperblaster_events = None;
@@ -5932,6 +6019,15 @@ impl Sdl3Window {
                     } else {
                         sess.fire_cooldown = 0.25;
                         self.sfx.play("weapon/noammo.wav");
+                    }
+                    if self.game_options.auto_switch_weapon
+                        && let Some(next_w) = best_available_weapon_on_empty(
+                            &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
+                        )
+                    {
+                        sess.active_weapon = next_w;
+                        sess.weapon_fire_animation = None;
+                        self.sfx.play("weapon/change.wav");
                     }
                     break;
                 }
@@ -5979,7 +6075,7 @@ impl Sdl3Window {
                 let distance = delta.iter().map(|v| v * v).sum::<f32>().sqrt();
                 // Arcade w_missile_size is 8; the original blaster uses half
                 // that value as each extent. Rules overrides are not yet loaded.
-                let wall_hit = if proj.weapon_idx == 6 {
+                let wall_hit = if proj.weapon_idx == 6 || proj.weapon_idx == 8 {
                     match map.trace_world_box(proj.pos, next_pos, [-4.0; 3], [4.0; 3]) {
                         Ok(hit) if hit.start_solid || hit.fraction < 1.0 => {
                             let fraction = if hit.start_solid { 0.0 } else { hit.fraction.clamp(0.0, 1.0) };
@@ -5993,7 +6089,7 @@ impl Sdl3Window {
                     (0..3).map(|i| (hit[i] - proj.pos[i]).powi(2)).sum::<f32>().sqrt()
                 }).unwrap_or(distance);
                 let direct_damage = if matches!(proj.weapon_idx, 3 | 5 | 8) { 1 }
-                    else { super::map_view::WEAPONS[proj.weapon_idx].damage };
+                    else { sess.weapon_rules.damages[proj.weapon_idx] };
                 let bot_hit = if proj.weapon_idx == 6 {
                     let wall_fraction = if wall_hit.is_some() && distance > 1e-6 {
                         bot_distance / distance
@@ -6071,14 +6167,22 @@ impl Sdl3Window {
 
             for (widx, exp_pos, color) in explosions {
                 if matches!(widx, 3 | 5 | 8) {
-                    map.damage_bots_splash(exp_pos, 150.0, super::map_view::WEAPONS[widx].damage);
+                    let splash_r = match widx {
+                        3 => sess.weapon_rules.grenade_radius,
+                        5 => sess.weapon_rules.missile_radius,
+                        _ => sess.weapon_rules.sonic_cloud_radius,
+                    };
+                    map.damage_bots_splash(exp_pos, splash_r, sess.weapon_rules.damages[widx]);
                     map.spawn_world_effect(super::map_view::WorldEffectKind::ShockWave, exp_pos, None, now_sec);
+                    if widx == 8 {
+                        sess.sonic_clouds.push((exp_pos, sess.weapon_rules.sonic_life_time));
+                    }
                 }
                 sess.impacts.push(super::map_view::ImpactEffect {
                     pos: exp_pos,
                     beam_start: None,
                     color,
-                    ttl: 0.45,
+                    ttl: if widx == 8 { sess.weapon_rules.sonic_life_time } else { 0.45 },
                     size: if widx == 6 { 5.5 } else { 12.0 },
                     blood: false,
                     oil: false,
@@ -6133,6 +6237,33 @@ impl Sdl3Window {
                     }
                 }
             }
+
+            let cloud_r = sess.weapon_rules.sonic_cloud_radius;
+            let cloud_dmg = sess.weapon_rules.sonic_cloud_max_damage;
+            let wind_max = sess.weapon_rules.sonic_max_wind_speed;
+            sess.sonic_clouds.retain_mut(|(cpos, ttl)| {
+                *ttl -= dt;
+                if *ttl <= 0.0 {
+                    return false;
+                }
+                map.apply_sonic_cloud_damage(*cpos, cloud_r, cloud_dmg, dt);
+                let center = [
+                    sess.feet_pos[0],
+                    sess.feet_pos[1],
+                    sess.feet_pos[2] + super::map_view::PLAYER_HEIGHT * 0.5,
+                ];
+                let dx = center[0] - cpos[0];
+                let dy = center[1] - cpos[1];
+                let dz = center[2] - cpos[2];
+                let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+                if dist < cloud_r && dist > 1.0 {
+                    let push = (1.0 - dist / cloud_r) * wind_max * dt;
+                    sess.velocity[0] += dx / dist * push;
+                    sess.velocity[1] += dy / dist * push;
+                    sess.velocity[2] += dz / dist * push;
+                }
+                true
+            });
 
             for (was_alive, bot) in alive_before_player_fire.into_iter().zip(&map.bots) {
                 if was_alive && bot.health <= 0 {

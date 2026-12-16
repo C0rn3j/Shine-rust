@@ -523,7 +523,7 @@ address,rva,name,type,size,xref_count,comment
 101e7e58,1e7e58,g_nClient_frame_media_pool_frame,/int,4,2,Frame number of the last reset for the 8-entry per-frame CCObject pool (g_aClient_frame_media_objects). Used by CCObject::QueueClientFrameMediaObject.
 101e7e5c,1e7e5c,g_nClient_frame_media_pool_count,/int,4,4,Number of entries used (0..8) in g_aClient_frame_media_objects for the current frame. Used by CCObject::QueueClientFrameMediaObject.
 101ea778,1ea778,g_OGLRenderFrameInput,/ghidra-mcp/OGLRenderFrameInput,192,6,Global OGLRenderFrameInput struct populated in ClientBuildCameraView and passed to RendOGL.dll.
-101ea838,1ea838,g_pClient_weapon_predict_ps,/ghidra-mcp/CPlayerState *,4,10,Temporary player-state/object pointer set during ClientUpdateLocalPlayerWeaponModel.
+101ea838,1ea838,g_pClient_weapon_predict_ps,/ghidra-mcp/CPlayerState *,4,12,Temporary player-state/object pointer set during ClientUpdateLocalPlayerWeaponModel.
 101ea840,1ea840,g_Temp_weapon_predict_ps,/ghidra-mcp/CPlayerState,1660,5,
 101eaec0,1eaec0,g_Temp_weapon_predict_entity,/ghidra-mcp/CEntity,1128,7,
 101eb328,1eb328,g_aClient_weapon_media,/ghidra-mcp/ClientWeaponMediaEntry[16],2240,9,
@@ -596,7 +596,7 @@ address,rva,name,type,size,xref_count,comment
 10337a08,337a08,g_flServer_sim_time,/float,4,44,Accumulated server simulation time in seconds incremented by g_dEngine_frame_delta_sec.
 10337a10,337a10,g_flIntermission_time,/float,4,3,
 10337e74,337e74,g_nMax_server_entities,/int,4,21,
-10348b48,348b48,g_nMeans_of_death,/int,4,32,
+10348b48,348b48,g_nMeans_of_death,/int,4,33,
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
 1034d418,34d418,g_nClient_predict_active,/int,4,12,
