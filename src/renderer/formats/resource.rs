@@ -1486,6 +1486,130 @@ pub enum WallEffectBlend {
     VertDecay(VertDecay),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum TexGenMode {
+    #[default]
+    Base,
+    Environment,
+    SphereMap,
+    SphereMapEnvironment,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShaderWaveKind {
+    Sin,
+    Square,
+    Triangle,
+    SawTooth,
+    InverseSawTooth,
+    Hill,
+    InverseHill,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShaderWave {
+    pub kind: ShaderWaveKind,
+    pub base: f32,
+    pub amp: f32,
+    pub phase: f32,
+    pub freq: f32,
+}
+
+impl ShaderWave {
+    /// Evaluate waveform at `time_sec`, matching `RendOGL.dll` `EvaluateEffectorWaveformAtGlobalTime` (`0x20041e30`).
+    pub fn eval(self, time_sec: f32) -> f32 {
+        let t = (time_sec * self.freq + self.phase).rem_euclid(1.0);
+        let w = match self.kind {
+            ShaderWaveKind::Sin => (t * std::f32::consts::TAU).sin(),
+            ShaderWaveKind::Square => if t < 0.5 { 1.0 } else { -1.0 },
+            ShaderWaveKind::Triangle => {
+                if t < 0.25 {
+                    t * 4.0
+                } else if t < 0.75 {
+                    2.0 - t * 4.0
+                } else {
+                    t * 4.0 - 4.0
+                }
+            }
+            ShaderWaveKind::SawTooth => t,
+            ShaderWaveKind::InverseSawTooth => 1.0 - t,
+            ShaderWaveKind::Hill => (t * std::f32::consts::PI).sin(),
+            ShaderWaveKind::InverseHill => 1.0 - (t * std::f32::consts::PI).sin(),
+        };
+        w * self.amp + self.base
+    }
+}
+
+pub fn parse_shader_wave(tokens: &[String]) -> Option<ShaderWave> {
+    let mut kind = ShaderWaveKind::Sin;
+    let mut base = 0.0f32;
+    let mut amp = 1.0f32;
+    let mut phase = 0.0f32;
+    let mut freq = 1.0f32;
+    let mut pos = 0usize;
+    let mut i = 0usize;
+    while i < tokens.len() {
+        match tokens[i].as_str() {
+            "type" if tokens.get(i + 1).map(String::as_str) == Some("=") => {
+                if let Some(t) = tokens.get(i + 2) {
+                    kind = match t.as_str() {
+                        "sin" => ShaderWaveKind::Sin,
+                        "square" => ShaderWaveKind::Square,
+                        "triangle" => ShaderWaveKind::Triangle,
+                        "sawtooth" => ShaderWaveKind::SawTooth,
+                        "inversesawtooth" => ShaderWaveKind::InverseSawTooth,
+                        "hill" => ShaderWaveKind::Hill,
+                        "inversehill" => ShaderWaveKind::InverseHill,
+                        _ => ShaderWaveKind::Sin,
+                    };
+                }
+                i += 3;
+            }
+            "level" | "base" if tokens.get(i + 1).map(String::as_str) == Some("=") => {
+                if let Some(v) = tokens.get(i + 2).and_then(|s| s.parse().ok()) { base = v; }
+                i += 3;
+            }
+            "amp" if tokens.get(i + 1).map(String::as_str) == Some("=") => {
+                if let Some(v) = tokens.get(i + 2).and_then(|s| s.parse().ok()) { amp = v; }
+                i += 3;
+            }
+            "phase" if tokens.get(i + 1).map(String::as_str) == Some("=") => {
+                if let Some(v) = tokens.get(i + 2).and_then(|s| s.parse().ok()) { phase = v; }
+                i += 3;
+            }
+            "freq" if tokens.get(i + 1).map(String::as_str) == Some("=") => {
+                if let Some(v) = tokens.get(i + 2).and_then(|s| s.parse().ok()) { freq = v; }
+                i += 3;
+            }
+            other => {
+                if let Ok(v) = other.parse::<f32>() {
+                    match pos {
+                        0 => base = v,
+                        1 => amp = v,
+                        2 => phase = v,
+                        3 => freq = v,
+                        _ => {}
+                    }
+                    pos += 1;
+                } else {
+                    match other {
+                        "sin" => kind = ShaderWaveKind::Sin,
+                        "square" => kind = ShaderWaveKind::Square,
+                        "triangle" => kind = ShaderWaveKind::Triangle,
+                        "sawtooth" => kind = ShaderWaveKind::SawTooth,
+                        "inversesawtooth" => kind = ShaderWaveKind::InverseSawTooth,
+                        "hill" => kind = ShaderWaveKind::Hill,
+                        "inversehill" => kind = ShaderWaveKind::InverseHill,
+                        _ => {}
+                    }
+                }
+                i += 1;
+            }
+        }
+    }
+    Some(ShaderWave { kind, base, amp, phase, freq })
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct WallEffectSpec {
     pub base_name: Vec<u8>,
@@ -1494,6 +1618,9 @@ pub struct WallEffectSpec {
     pub blend: WallEffectBlend,
     pub tint: [f32; 4],
     pub tc_mods: Vec<TexCoordMod>,
+    pub tex_gen: TexGenMode,
+    pub rgb_wave: Option<ShaderWave>,
+    pub alpha_wave: Option<ShaderWave>,
 }
 
 /// General single-layer (with optional `$lightmap` pass) wall effector parser.
@@ -1508,6 +1635,9 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
     let mut blend = WallEffectBlend::Opaque;
     let mut tint = [1.0f32; 4];
     let mut tc_mods = Vec::new();
+    let mut tex_gen = TexGenMode::Base;
+    let mut rgb_wave = None;
+    let mut alpha_wave = None;
     let mut saw_draw_layer = false;
 
     while i < tokens.len() {
@@ -1607,6 +1737,10 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                                     blend = WallEffectBlend::Alpha(a);
                                 }
                                 j = c_end + 1;
+                            } else if body.get(j + 1).map(String::as_str) == Some("wave") {
+                                let w_end = find_matching_paren(body, j + 2)?;
+                                rgb_wave = parse_shader_wave(&body[j + 3..w_end]);
+                                j = w_end + 1;
                             } else {
                                 return None;
                             }
@@ -1649,9 +1783,26 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                                 }
                                 blend = WallEffectBlend::VertDecay(VertDecay { top, bottom, height });
                                 j = v_end + 1;
+                            } else if body.get(j + 1).map(String::as_str) == Some("timedecay") {
+                                // RendOGL.dll dispatches AlphaGen TimeDecay (0xf) to a no-op RET at 0x20004950.
+                                let t_end = find_matching_paren(body, j + 2)?;
+                                j = t_end + 1;
+                            } else if body.get(j + 1).map(String::as_str) == Some("wave") {
+                                let w_end = find_matching_paren(body, j + 2)?;
+                                alpha_wave = parse_shader_wave(&body[j + 3..w_end]);
+                                j = w_end + 1;
                             } else {
                                 return None;
                             }
+                        }
+                        "texgen" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            tex_gen = match body.get(j + 2).map(String::as_str) {
+                                Some("environment") => TexGenMode::Environment,
+                                Some("spheremap") => TexGenMode::SphereMap,
+                                Some("spheremapenvironment") => TexGenMode::SphereMapEnvironment,
+                                _ => TexGenMode::Base,
+                            };
+                            j += 3;
                         }
                         "texcoordmod" | "tcmod" => {
                             let tc_end = find_matching_paren(body, j + 1)?;
@@ -1668,7 +1819,17 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
     }
     let base_name = base_name?;
     let use_lightmap = !no_lightmap && (has_lightmap_layer || matches!(blend, WallEffectBlend::Opaque));
-    Some(WallEffectSpec { base_name, sequence, use_lightmap, blend, tint, tc_mods })
+    Some(WallEffectSpec {
+        base_name,
+        sequence,
+        use_lightmap,
+        blend,
+        tint,
+        tc_mods,
+        tex_gen,
+        rgb_wave,
+        alpha_wave,
+    })
 }
 
 /// Orientation basis from `Orients.ses`, matching `RendOGL.dll` `OGLSpriteOrientBasis` (`0x34` bytes).
@@ -1764,6 +1925,7 @@ pub struct PolyBlendSpec {
     pub no_depth_test: bool,
     pub rgb_decay: Option<(f32, f32, f32)>,
     pub alpha_decay: Option<(f32, f32, f32)>,
+    pub cur_flare: Option<String>,
 }
 
 /// Parse `ClientEffect 'PolyBlend'` / `'AnimPolyBlend'` effectors (`BurnSpriteN01`,
@@ -1778,6 +1940,7 @@ pub fn parse_poly_blend_spec(tokens: &[String], orient_table: &[OrientBasis]) ->
     let mut orients = Vec::new();
     let mut rgb_decay = None;
     let mut alpha_decay = None;
+    let mut cur_flare = None;
 
     let mut frames = Vec::new();
     let mut frame_seconds = 0.1f32;
@@ -1796,6 +1959,7 @@ pub fn parse_poly_blend_spec(tokens: &[String], orient_table: &[OrientBasis]) ->
             }
             "curflare" => {
                 if tokens.get(i + 1).map(String::as_str) == Some("=") {
+                    cur_flare = tokens.get(i + 2).cloned();
                     i += 3;
                 } else {
                     i += 1;
@@ -1982,7 +2146,135 @@ pub fn parse_poly_blend_spec(tokens: &[String], orient_table: &[OrientBasis]) ->
         no_depth_test,
         rgb_decay,
         alpha_decay,
+        cur_flare,
     })
+}
+
+/// One element of a `SunFlares` lens-flare chain (`RendOGL.dll` `OGLSystemFlareEntry`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SunFlareEntry {
+    pub texture: Vec<u8>,
+    pub location: f32,
+    pub scale: f32,
+    pub color: [f32; 4],
+}
+
+/// Named `SunFlares` configuration (`RendOGL.dll` `OGLSystemFlare`, e.g. `SunFlare01`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SunFlareSpec {
+    pub name: String,
+    pub entries: Vec<SunFlareEntry>,
+}
+
+/// Parse named color expressions like `Yellow*0.1`, `Red*0.25`, or space-separated floats.
+pub fn parse_named_or_numeric_color(expr: &str) -> Option<[f32; 4]> {
+    let trimmed = expr.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let (base_part, scale) = if let Some((lhs, rhs)) = trimmed.split_once('*') {
+        let s = rhs.trim().parse::<f32>().ok()?;
+        (lhs.trim(), s)
+    } else {
+        (trimmed, 1.0)
+    };
+    let named = match base_part.to_ascii_lowercase().as_str() {
+        "white" => Some([1.0, 1.0, 1.0, 1.0]),
+        "black" => Some([0.0, 0.0, 0.0, 1.0]),
+        "red" => Some([1.0, 0.0, 0.0, 1.0]),
+        "green" => Some([0.0, 1.0, 0.0, 1.0]),
+        "blue" => Some([0.0, 0.0, 1.0, 1.0]),
+        "yellow" => Some([1.0, 1.0, 0.0, 1.0]),
+        "cyan" => Some([0.0, 1.0, 1.0, 1.0]),
+        "magenta" | "purple" => Some([1.0, 0.0, 1.0, 1.0]),
+        "orange" => Some([1.0, 0.5, 0.0, 1.0]),
+        _ => None,
+    };
+    if let Some([r, g, b, a]) = named {
+        return Some([r * scale, g * scale, b * scale, a]);
+    }
+    let nums: Vec<f32> = trimmed
+        .split_whitespace()
+        .filter_map(|t| t.parse::<f32>().ok())
+        .collect();
+    if nums.len() >= 3 {
+        Some([nums[0], nums[1], nums[2], nums.get(3).copied().unwrap_or(1.0)])
+    } else {
+        None
+    }
+}
+
+/// Parse `SunFlares '<name>' ( Flare ( ... ) ... )` definitions from `Vicont/Planet.ses`.
+pub fn parse_sun_flares(tokens: &[String]) -> Vec<SunFlareSpec> {
+    let mut specs = Vec::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        if tokens[i] == "sunflares" {
+            let Some(name) = tokens.get(i + 1).cloned() else { break; };
+            let Some(open) = (if tokens.get(i + 2).map(String::as_str) == Some("(") { Some(i + 2) } else { None }) else {
+                i += 1;
+                continue;
+            };
+            let Some(end) = find_matching_paren(tokens, open) else { break; };
+            let body = &tokens[open + 1..end];
+            let mut entries = Vec::new();
+            let mut j = 0;
+            while j < body.len() {
+                if body[j] == "flare" && body.get(j + 1).map(String::as_str) == Some("(")
+                    && let Some(f_end) = find_matching_paren(body, j + 1)
+                {
+                    let f_body = &body[j + 2..f_end];
+                    let mut texture: Option<Vec<u8>> = None;
+                    let mut location = 0.0f32;
+                    let mut scale = 0.1f32;
+                    let mut color = [1.0f32; 4];
+                    let mut k = 0;
+                    while k < f_body.len() {
+                        match f_body[k].as_str() {
+                            "name" if f_body.get(k + 1).map(String::as_str) == Some("=") => {
+                                texture = f_body.get(k + 2).and_then(|s| normalize_archive_texture_name(s.as_bytes()));
+                                k += 3;
+                            }
+                            "location" if f_body.get(k + 1).map(String::as_str) == Some("=") => {
+                                if let Some(v) = f_body.get(k + 2).and_then(|s| s.parse::<f32>().ok()) {
+                                    location = v;
+                                }
+                                k += 3;
+                            }
+                            "scale" if f_body.get(k + 1).map(String::as_str) == Some("=") => {
+                                if let Some(v) = f_body.get(k + 2).and_then(|s| s.parse::<f32>().ok()) {
+                                    scale = v;
+                                }
+                                k += 3;
+                            }
+                            "color" if f_body.get(k + 1).map(String::as_str) == Some("=") => {
+                                if let Some(expr) = f_body.get(k + 2)
+                                    && let Some(c) = parse_named_or_numeric_color(expr)
+                                {
+                                    color = c;
+                                }
+                                k += 3;
+                            }
+                            _ => k += 1,
+                        }
+                    }
+                    if let Some(tex) = texture {
+                        entries.push(SunFlareEntry { texture: tex, location, scale, color });
+                    }
+                    j = f_end + 1;
+                } else {
+                    j += 1;
+                }
+            }
+            if !entries.is_empty() {
+                specs.push(SunFlareSpec { name, entries });
+            }
+            i = end + 1;
+        } else {
+            i += 1;
+        }
+    }
+    specs
 }
 
 /// Parsed `ClientEffect 'Tree'` specification (`Landa/Tree.ses`, `Vicont/Nature.ses`).
@@ -2691,9 +2983,31 @@ mod tests {
         let flare = parse_poly_blend_spec(scripts.get("SkyDay/Flare10").unwrap(), &orients).unwrap();
         assert!(!flare.is_anim);
         assert_eq!(flare.width, -4.0);
+        assert_eq!(flare.cur_flare.as_deref(), Some("sunflare01"));
+
+        let sun_flares = parse_sun_flares(scripts.get("SunFlares").unwrap());
+        let sf1 = sun_flares.iter().find(|s| s.name == "sunflare01").unwrap();
+        assert_eq!(sf1.entries.len(), 11);
+        assert_eq!(sf1.entries[0].texture, b"lens/sflare5");
+        assert!((sf1.entries[0].location - 1.3).abs() < 1e-5);
+        assert!((sf1.entries[0].color[0] - 0.1).abs() < 1e-5);
 
         let tree = parse_tree_spec(scripts.get("Tree").unwrap(), &scripts).unwrap();
         assert_eq!(tree.bark_texture.as_deref(), Some(b"tree/bark".as_slice()));
         assert_eq!(tree.leaf_texture.as_deref(), Some(b"tree/leaf_back".as_slice()));
+    }
+
+    #[test]
+    fn parse_shader_wave_and_texgen_modes() {
+        let wave_toks: Vec<String> = ["sin", "0.5", "0.25", "0.0", "2.0"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let w = parse_shader_wave(&wave_toks).unwrap();
+        assert_eq!(w.kind, ShaderWaveKind::Sin);
+        assert!((w.eval(0.0) - 0.5).abs() < 1e-5);
+        assert!((w.eval(0.125) - 0.75).abs() < 1e-5);
+        let c = parse_named_or_numeric_color("Yellow*0.1").unwrap();
+        assert!((c[0] - 0.1).abs() < 1e-5 && (c[1] - 0.1).abs() < 1e-5 && c[2] == 0.0);
     }
 }

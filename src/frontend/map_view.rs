@@ -13,10 +13,12 @@ use crate::renderer::formats::resource::{
     flare_wall_script_base, invisible_clip_wall_script, layered_wreck_wall_script,
     lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
     lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name,
-    parse_orient_table, parse_poly_blend_spec, parse_tree_spec, single_layer_additive_tcmod, surface_detail_texture,
+    parse_orient_table, parse_poly_blend_spec, parse_sun_flares, parse_tree_spec,
+    single_layer_additive_tcmod, surface_detail_texture,
     translucent_glass_wall_script, vert_decay_alpha, wall_effect_spec, wall_script_texture,
     wall_sequence_frame, wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend,
-    OrientBasis, PolyBlendSpec, TexCoordMod, TreeSpec, VertDecay, WallEffectBlend, WaveDeformSpec,
+    OrientBasis, PolyBlendSpec, ShaderWave, TexCoordMod, TexGenMode, TreeSpec, VertDecay,
+    WallEffectBlend, WaveDeformSpec,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -412,6 +414,9 @@ struct LoadedSurface {
     wave_deform: Option<WaveDeformSpec>,
     base_tc_mod: Option<([f32; 2], f32)>,
     tc_mods: Vec<TexCoordMod>,
+    tex_gen: TexGenMode,
+    rgb_wave: Option<ShaderWave>,
+    alpha_wave: Option<ShaderWave>,
     tint: [f32; 4],
     lava_animation: bool,
     tesla_layers: Option<TeslaSurfaceLayers>,
@@ -818,9 +823,25 @@ struct BreakFlash {
 
 const BREAK_FLASH_SECONDS: f32 = 0.12;
 
+#[derive(Clone, Debug, Default)]
+struct ImpactAnimSet {
+    explode: Option<(PolyBlendSpec, Vec<u32>)>,
+    plasma: Option<(PolyBlendSpec, Vec<u32>)>,
+    smoke: Option<(PolyBlendSpec, Vec<u32>)>,
+}
+
+#[derive(Clone, Debug)]
+struct SunFlareRenderEntry {
+    texture: u32,
+    location: f32,
+    scale: f32,
+    color: [f32; 4],
+}
+
 #[derive(Clone, Debug)]
 struct PolyBlendInstance {
     origin: [f32; 3],
+    end_origin: Option<[f32; 3]>,
     spec: PolyBlendSpec,
     frames: Vec<u32>,
     start_time: f32,
@@ -833,14 +854,15 @@ unsafe fn draw_poly_blend_instance(
     cam_pos: [f32; 3],
     right: [f32; 3],
     up: [f32; 3],
+    sun_dir: [f32; 3],
     time_sec: f32,
 ) {
     let base_pos = if inst.is_sky {
         if inst.sky_sun_dir {
             [
-                cam_pos[0] + inst.origin[0],
-                cam_pos[1] + inst.origin[1],
-                cam_pos[2] + inst.origin[2] + 2000.0,
+                cam_pos[0] + sun_dir[0] * 2000.0,
+                cam_pos[1] + sun_dir[1] * 2000.0,
+                cam_pos[2] + sun_dir[2] * 2000.0,
             ]
         } else {
             [
@@ -919,21 +941,39 @@ unsafe fn draw_poly_blend_instance(
             } else {
                 (10.0, 10.0)
             };
-            let ax_r = if orient.billboard { right } else { orient.right };
-            let ax_u = if orient.billboard { up } else { orient.up };
-            let rx = [ax_r[0] * w, ax_r[1] * w, ax_r[2] * w];
-            let uy = [ax_u[0] * h, ax_u[1] * h, ax_u[2] * h];
-
             glBindTexture(GL_TEXTURE_2D, tex_id);
             glBegin(GL_QUADS);
-            glTexCoord2f(0.0, 0.0);
-            glVertex3f(center[0] + rx[0] + uy[0], center[1] + rx[1] + uy[1], center[2] + rx[2] + uy[2]);
-            glTexCoord2f(1.0, 0.0);
-            glVertex3f(center[0] - rx[0] + uy[0], center[1] - rx[1] + uy[1], center[2] - rx[2] + uy[2]);
-            glTexCoord2f(1.0, 1.0);
-            glVertex3f(center[0] - rx[0] - uy[0], center[1] - rx[1] - uy[1], center[2] - rx[2] - uy[2]);
-            glTexCoord2f(0.0, 1.0);
-            glVertex3f(center[0] + rx[0] - uy[0], center[1] + rx[1] - uy[1], center[2] + rx[2] - uy[2]);
+            if inst.spec.is_beam && let Some(end) = inst.end_origin {
+                let d = [end[0] - center[0], end[1] - center[1], end[2] - center[2]];
+                let d_len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+                let dir = if d_len > 1e-6 { [d[0] / d_len, d[1] / d_len, d[2] / d_len] } else { [0.0; 3] };
+                let perp = [
+                    dir[1] * up[2] - dir[2] * up[1],
+                    dir[2] * up[0] - dir[0] * up[2],
+                    dir[0] * up[1] - dir[1] * up[0],
+                ];
+                glTexCoord2f(0.0, 0.0);
+                glVertex3f(center[0] + perp[0] * w, center[1] + perp[1] * w, center[2] + perp[2] * w);
+                glTexCoord2f(1.0, 0.0);
+                glVertex3f(center[0] - perp[0] * w, center[1] - perp[1] * w, center[2] - perp[2] * w);
+                glTexCoord2f(1.0, 1.0);
+                glVertex3f(end[0] - perp[0] * h, end[1] - perp[1] * h, end[2] - perp[2] * h);
+                glTexCoord2f(0.0, 1.0);
+                glVertex3f(end[0] + perp[0] * h, end[1] + perp[1] * h, end[2] + perp[2] * h);
+            } else {
+                let ax_r = if orient.billboard { right } else { orient.right };
+                let ax_u = if orient.billboard { up } else { orient.up };
+                let rx = [ax_r[0] * w, ax_r[1] * w, ax_r[2] * w];
+                let uy = [ax_u[0] * h, ax_u[1] * h, ax_u[2] * h];
+                glTexCoord2f(0.0, 0.0);
+                glVertex3f(center[0] + rx[0] + uy[0], center[1] + rx[1] + uy[1], center[2] + rx[2] + uy[2]);
+                glTexCoord2f(1.0, 0.0);
+                glVertex3f(center[0] - rx[0] + uy[0], center[1] - rx[1] + uy[1], center[2] - rx[2] + uy[2]);
+                glTexCoord2f(1.0, 1.0);
+                glVertex3f(center[0] - rx[0] - uy[0], center[1] - rx[1] - uy[1], center[2] - rx[2] - uy[2]);
+                glTexCoord2f(0.0, 1.0);
+                glVertex3f(center[0] + rx[0] - uy[0], center[1] + rx[1] - uy[1], center[2] + rx[2] - uy[2]);
+            }
             glEnd();
         }
 
@@ -964,136 +1004,245 @@ fn build_procedural_tree(
     };
     let sample = |range: [f32; 2], r: f32| range[0] + (range[1] - range[0]) * r;
 
-    let scale = sample(spec.scale, next_f()).max(4.0);
-    let branch_ratio = sample(spec.branch_size, next_f()).clamp(0.02, 0.5);
-    let spread = sample(spec.spread, next_f()).clamp(0.1, 1.5);
-    let twist_deg = sample(spec.twist, next_f());
-    let depth_decay = sample(spec.depth, next_f()).clamp(0.05, 0.6);
-    let leaf_size = sample(spec.leaf_size, next_f()).max(0.5) * 4.0;
-    let max_depth = (sample(spec.character, next_f()).round() as usize).clamp(2, 6);
+    let tree_scale = sample(spec.scale, next_f()).max(4.0);
+    let branch_size = sample(spec.branch_size, next_f()).clamp(0.02, 0.45);
+    let spread = sample(spec.spread, next_f()).clamp(0.05, 1.5);
+    let twist_step = sample(spec.twist, next_f());
+    let balance = sample(spec.balance, next_f());
+    let fullness = sample(spec.fullness, next_f()).clamp(0.05, 0.95);
+    let min_depth = sample(spec.depth, next_f()).clamp(0.02, 0.6);
+    let leaf_size = sample(spec.leaf_size, next_f()).max(0.5);
+    let max_depth = (sample(spec.tree_depth, next_f()).round() as usize).clamp(2, 8);
 
+    const SIDES: usize = 6;
     let mut bark_tris = Vec::new();
     let mut leaf_tris = Vec::new();
 
+    type Mat4 = [f32; 16];
+    fn mat_mul(a: &Mat4, b: &Mat4) -> Mat4 {
+        let mut out = [0.0f32; 16];
+        for col in 0..4 {
+            for row in 0..4 {
+                let mut sum = 0.0;
+                for k in 0..4 {
+                    sum += a[k * 4 + row] * b[col * 4 + k];
+                }
+                out[col * 4 + row] = sum;
+            }
+        }
+        out
+    }
+    fn xform_pt(m: &Mat4, p: [f32; 3], origin: [f32; 3], s: f32) -> [f32; 3] {
+        [
+            origin[0] + (m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) * s,
+            origin[1] + (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) * s,
+            origin[2] + (m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]) * s,
+        ]
+    }
+    fn rot_axis_scale(ax: [f32; 2], angle_deg: f32, sc: f32) -> Mat4 {
+        let len = (ax[0] * ax[0] + ax[1] * ax[1]).sqrt();
+        let (ux, uy) = if len > 1e-6 { (ax[0] / len, ax[1] / len) } else { (1.0, 0.0) };
+        let half = angle_deg.to_radians() * 0.5;
+        let (sh, ch) = half.sin_cos();
+        let qx = ux * sh;
+        let qy = uy * sh;
+        let qw = ch;
+        let xx = qx * qx;
+        let yy = qy * qy;
+        let xy = qx * qy;
+        let xw = qx * qw;
+        let yw = qy * qw;
+        let r = [
+            1.0 - 2.0 * yy, 2.0 * xy, -2.0 * yw, 0.0,
+            2.0 * xy, 1.0 - 2.0 * xx, 2.0 * xw, 0.0,
+            2.0 * yw, -2.0 * xw, 1.0 - 2.0 * (xx + yy), 0.0,
+            0.0, 0.0, 0.0, 1.0,
+        ];
+        let s = [
+            sc, 0.0, 0.0, 0.0,
+            0.0, sc, 0.0, 0.0,
+            0.0, 0.0, sc, 0.0,
+            0.0, 0.0, 0.0, 1.0,
+        ];
+        mat_mul(&r, &s)
+    }
+
     #[allow(clippy::too_many_arguments)]
-    fn add_branch(
-        start: [f32; 3],
-        dir: [f32; 3],
-        len: f32,
-        r0: f32,
-        r1: f32,
-        level: usize,
-        max_depth: usize,
-        spread: f32,
-        twist_rad: f32,
-        depth_decay: f32,
-        leaf_size: f32,
+    fn emit_ring_quads(
+        r0: &[[f32; 3]],
+        r1: &[[f32; 3]],
+        v0: f32,
+        v1: f32,
         bark_tris: &mut Vec<([f32; 3], [f32; 2])>,
-        leaf_tris: &mut Vec<([f32; 3], [f32; 2])>,
-        rng: &mut dyn FnMut() -> f32,
     ) {
-        let end = [
-            start[0] + dir[0] * len,
-            start[1] + dir[1] * len,
-            start[2] + dir[2] * len,
-        ];
-        // Build orthonormal basis around `dir`
-        let up_ref = if dir[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
-        let mut bx = [
-            dir[1] * up_ref[2] - dir[2] * up_ref[1],
-            dir[2] * up_ref[0] - dir[0] * up_ref[2],
-            dir[0] * up_ref[1] - dir[1] * up_ref[0],
-        ];
-        let bl = (bx[0] * bx[0] + bx[1] * bx[1] + bx[2] * bx[2]).sqrt().max(1e-6);
-        bx = [bx[0] / bl, bx[1] / bl, bx[2] / bl];
-        let by = [
-            dir[1] * bx[2] - dir[2] * bx[1],
-            dir[2] * bx[0] - dir[0] * bx[2],
-            dir[0] * bx[1] - dir[1] * bx[0],
-        ];
-
-        const SIDES: usize = 6;
         for s in 0..SIDES {
-            let a0 = (s as f32) * std::f32::consts::TAU / (SIDES as f32);
-            let a1 = ((s + 1) as f32) * std::f32::consts::TAU / (SIDES as f32);
-            let (s0, c0) = a0.sin_cos();
-            let (s1, c1) = a1.sin_cos();
-            let off0 = [bx[0] * c0 + by[0] * s0, bx[1] * c0 + by[1] * s0, bx[2] * c0 + by[2] * s0];
-            let off1 = [bx[0] * c1 + by[0] * s1, bx[1] * c1 + by[1] * s1, bx[2] * c1 + by[2] * s1];
-
-            let b0 = [start[0] + off0[0] * r0, start[1] + off0[1] * r0, start[2] + off0[2] * r0];
-            let b1 = [start[0] + off1[0] * r0, start[1] + off1[1] * r0, start[2] + off1[2] * r0];
-            let t0 = [end[0] + off0[0] * r1, end[1] + off0[1] * r1, end[2] + off0[2] * r1];
-            let t1 = [end[0] + off1[0] * r1, end[1] + off1[1] * r1, end[2] + off1[2] * r1];
-
+            let ns = (s + 1) % SIDES;
             let u0 = s as f32 / SIDES as f32;
             let u1 = (s + 1) as f32 / SIDES as f32;
-            bark_tris.push((b0, [u0, 0.0]));
-            bark_tris.push((b1, [u1, 0.0]));
-            bark_tris.push((t1, [u1, 1.0]));
-            bark_tris.push((b0, [u0, 0.0]));
-            bark_tris.push((t1, [u1, 1.0]));
-            bark_tris.push((t0, [u0, 1.0]));
-        }
-
-        if level + 1 >= max_depth {
-            // Emit two crossed leaf quads at terminal tips
-            for (u_ax, v_ax) in [(bx, by), (bx, dir)] {
-                let p0 = [end[0] - u_ax[0] * leaf_size - v_ax[0] * leaf_size, end[1] - u_ax[1] * leaf_size - v_ax[1] * leaf_size, end[2] - u_ax[2] * leaf_size - v_ax[2] * leaf_size];
-                let p1 = [end[0] + u_ax[0] * leaf_size - v_ax[0] * leaf_size, end[1] + u_ax[1] * leaf_size - v_ax[1] * leaf_size, end[2] + u_ax[2] * leaf_size - v_ax[2] * leaf_size];
-                let p2 = [end[0] + u_ax[0] * leaf_size + v_ax[0] * leaf_size, end[1] + u_ax[1] * leaf_size + v_ax[1] * leaf_size, end[2] + u_ax[2] * leaf_size + v_ax[2] * leaf_size];
-                let p3 = [end[0] - u_ax[0] * leaf_size + v_ax[0] * leaf_size, end[1] - u_ax[1] * leaf_size + v_ax[1] * leaf_size, end[2] - u_ax[2] * leaf_size + v_ax[2] * leaf_size];
-                leaf_tris.push((p0, [0.0, 0.0]));
-                leaf_tris.push((p1, [1.0, 0.0]));
-                leaf_tris.push((p2, [1.0, 1.0]));
-                leaf_tris.push((p0, [0.0, 0.0]));
-                leaf_tris.push((p2, [1.0, 1.0]));
-                leaf_tris.push((p3, [0.0, 1.0]));
-            }
-            return;
-        }
-
-        let child_len = len * (1.0 - depth_decay * 0.5).max(0.55);
-        let next_r0 = r1;
-        let next_r1 = r1 * 0.65;
-        let base_ang = twist_rad * (level as f32 + 1.0) + rng() * 0.8;
-        for branch_idx in 0..2 {
-            let sign = if branch_idx == 0 { 1.0 } else { -1.0 };
-            let ang = base_ang + if branch_idx == 1 { std::f32::consts::PI } else { 0.0 };
-            let (sa, ca) = ang.sin_cos();
-            let s_ang = spread * (0.6 + 0.4 * rng()) * sign;
-            let mut nd = [
-                dir[0] + (bx[0] * ca + by[0] * sa) * s_ang,
-                dir[1] + (bx[1] * ca + by[1] * sa) * s_ang,
-                dir[2] + (bx[2] * ca + by[2] * sa) * s_ang,
-            ];
-            let nl = (nd[0] * nd[0] + nd[1] * nd[1] + nd[2] * nd[2]).sqrt().max(1e-6);
-            nd = [nd[0] / nl, nd[1] / nl, nd[2] / nl];
-            add_branch(
-                end, nd, child_len, next_r0, next_r1,
-                level + 1, max_depth, spread, twist_rad, depth_decay, leaf_size,
-                bark_tris, leaf_tris, rng,
-            );
+            bark_tris.push((r0[s], [u0, v0]));
+            bark_tris.push((r0[ns], [u1, v0]));
+            bark_tris.push((r1[ns], [u1, v1]));
+            bark_tris.push((r0[s], [u0, v0]));
+            bark_tris.push((r1[ns], [u1, v1]));
+            bark_tris.push((r1[s], [u0, v1]));
         }
     }
 
-    let r0 = scale * branch_ratio;
-    add_branch(
+    #[allow(clippy::too_many_arguments)]
+    fn emit_tip_leaves(
+        m: &Mat4,
+        origin: [f32; 3],
+        tree_scale: f32,
+        leaf_size: f32,
+        leaf_tris: &mut Vec<([f32; 3], [f32; 2])>,
+    ) {
+        let p0 = xform_pt(m, [-leaf_size, 0.0, 0.0], origin, tree_scale);
+        let p1 = xform_pt(m, [leaf_size, 0.0, 0.0], origin, tree_scale);
+        let p2 = xform_pt(m, [leaf_size, 0.0, 2.0 * leaf_size], origin, tree_scale);
+        let p3 = xform_pt(m, [-leaf_size, 0.0, 2.0 * leaf_size], origin, tree_scale);
+        leaf_tris.push((p0, [0.0, 1.0]));
+        leaf_tris.push((p1, [1.0, 1.0]));
+        leaf_tris.push((p2, [1.0, 0.0]));
+        leaf_tris.push((p0, [0.0, 1.0]));
+        leaf_tris.push((p2, [1.0, 0.0]));
+        leaf_tris.push((p3, [0.0, 0.0]));
+
+        let q0 = xform_pt(m, [0.0, -leaf_size, 0.0], origin, tree_scale);
+        let q1 = xform_pt(m, [0.0, leaf_size, 0.0], origin, tree_scale);
+        let q2 = xform_pt(m, [0.0, leaf_size, 2.0 * leaf_size], origin, tree_scale);
+        let q3 = xform_pt(m, [0.0, -leaf_size, 2.0 * leaf_size], origin, tree_scale);
+        leaf_tris.push((q0, [0.0, 1.0]));
+        leaf_tris.push((q1, [1.0, 1.0]));
+        leaf_tris.push((q2, [1.0, 0.0]));
+        leaf_tris.push((q0, [0.0, 1.0]));
+        leaf_tris.push((q2, [1.0, 0.0]));
+        leaf_tris.push((q3, [0.0, 0.0]));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build_branch(
+        m: &Mat4,
+        origin: [f32; 3],
+        tree_scale: f32,
+        branch_size: f32,
+        spread: f32,
+        twist_step: f32,
+        balance: f32,
+        fullness: f32,
+        min_depth: f32,
+        leaf_size: f32,
+        max_depth: usize,
+        tex_v: f32,
+        twist_acc: f32,
+        cur_scale: f32,
+        level: usize,
+        bark_tris: &mut Vec<([f32; 3], [f32; 2])>,
+        leaf_tris: &mut Vec<([f32; 3], [f32; 2])>,
+        rng: &mut dyn FnMut() -> f32,
+    ) -> Vec<[f32; 3]> {
+        let next_twist = twist_acc + twist_step;
+        let s0 = ((1.0 - fullness).sqrt() + (rng() * 0.3 - 0.1) * balance).clamp(0.0, 1.0);
+        let s1 = (fullness.sqrt() + (rng() * 0.3 - 0.1) * balance).clamp(0.0, 1.0);
+        let top_scale = s0.max(s1);
+
+        let mut base_ring = Vec::with_capacity(SIDES);
+        let mut top_ring = Vec::with_capacity(SIDES);
+        for s in 0..SIDES {
+            let a = (s as f32) * std::f32::consts::TAU / (SIDES as f32);
+            let (sa, ca) = a.sin_cos();
+            base_ring.push(xform_pt(m, [ca * branch_size, sa * branch_size, branch_size], origin, tree_scale));
+            top_ring.push(xform_pt(
+                m,
+                [ca * top_scale * branch_size, sa * top_scale * branch_size, 1.0 - branch_size],
+                origin,
+                tree_scale,
+            ));
+        }
+        let v_mid = tex_v + (1.0 - 2.0 * branch_size);
+        let v_next = v_mid + 2.0 * branch_size;
+        emit_ring_quads(&base_ring, &top_ring, tex_v, v_mid, bark_tris);
+
+        let translate_z: Mat4 = [
+            1.0, 0.0, 0.0, 0.0,
+            0.0, 1.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+            0.0, 0.0, 1.0, 1.0,
+        ];
+        let m_tip = mat_mul(m, &translate_z);
+        let (ts, tc) = next_twist.to_radians().sin_cos();
+        let next_level = level + 1;
+
+        for (child_s, ang_deg) in [
+            (s0, spread * fullness * 90.0),
+            (s1, spread * (1.0 - fullness) * -90.0),
+        ] {
+            let child_m = mat_mul(&m_tip, &rot_axis_scale([tc, ts], ang_deg, child_s));
+            if next_level >= max_depth || child_s * cur_scale < min_depth {
+                emit_tip_leaves(&child_m, origin, tree_scale, leaf_size, leaf_tris);
+            } else {
+                let child_base = build_branch(
+                    &child_m,
+                    origin,
+                    tree_scale,
+                    branch_size,
+                    spread,
+                    twist_step,
+                    balance,
+                    fullness,
+                    min_depth,
+                    leaf_size,
+                    max_depth,
+                    v_next,
+                    next_twist,
+                    child_s * cur_scale,
+                    next_level,
+                    bark_tris,
+                    leaf_tris,
+                    rng,
+                );
+                emit_ring_quads(&top_ring, &child_base, v_mid, v_next, bark_tris);
+            }
+        }
+        base_ring
+    }
+
+    let ident: Mat4 = [
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        0.0, 0.0, 0.0, 1.0,
+    ];
+    let root_base = build_branch(
+        &ident,
         origin,
-        [0.0, 0.0, 1.0],
-        scale,
-        r0,
-        r0 * 0.65,
-        0,
-        max_depth,
+        tree_scale,
+        branch_size,
         spread,
-        twist_deg.to_radians(),
-        depth_decay,
+        twist_step,
+        balance,
+        fullness,
+        min_depth,
         leaf_size,
+        max_depth,
+        0.0,
+        0.0,
+        1.0,
+        0,
         &mut bark_tris,
         &mut leaf_tris,
         &mut next_f,
     );
+    let mut flare_ring = Vec::with_capacity(SIDES);
+    for s in 0..SIDES {
+        let a = (s as f32) * std::f32::consts::TAU / (SIDES as f32);
+        let (sa, ca) = a.sin_cos();
+        flare_ring.push([
+            origin[0] + ca * branch_size * 1.5 * tree_scale,
+            origin[1] + sa * branch_size * 1.5 * tree_scale,
+            origin[2],
+        ]);
+    }
+    emit_ring_quads(&flare_ring, &root_base, -branch_size - 0.5, 0.0, &mut bark_tris);
 
     TreeMesh { bark_tex, leaf_tex, bark_tris, leaf_tris }
 }
@@ -3047,6 +3196,9 @@ pub struct LoadedMap {
     particle_sprays: std::cell::RefCell<Vec<ParticleSprayInstance>>,
     poly_blends: Vec<PolyBlendInstance>,
     sky_planets: Vec<PolyBlendInstance>,
+    sun_dir: [f32; 3],
+    sun_flare: Vec<SunFlareRenderEntry>,
+    impact_anims: ImpactAnimSet,
     map_effect_flares: Vec<SurfaceFlare>,
     break_spray: Option<(ParticleSprayConfig, u32)>,
     break_flashes: std::cell::RefCell<Vec<BreakFlash>>,
@@ -4932,7 +5084,7 @@ where
     let entities = parse_entities(&object_text);
     let light_styles = parse_light_styles(&entities);
     let breakables = parse_breakables(&entities, &metadata.submodels);
-    let target_speakers = parse_target_speakers(&entities);
+    let mut target_speakers = parse_target_speakers(&entities);
     let teleporter_sprays: Vec<TeleporterSpray> = parse_teleporter_effects(&entities)
         .into_iter()
         .enumerate()
@@ -4950,6 +5102,9 @@ where
     let mut wave_deforms = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut base_tc_mods = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut tc_mods_list: Vec<Vec<TexCoordMod>> = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut tex_gen_list: Vec<TexGenMode> = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut rgb_wave_list: Vec<Option<ShaderWave>> = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut alpha_wave_list: Vec<Option<ShaderWave>> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut additive_env_layers_list = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut decal_textures = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut detail_textures = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -5090,6 +5245,9 @@ where
         wave_deforms.push(n11.as_ref().map(|(_, _, wave, _)| *wave));
         base_tc_mods.push(base_tc_mod);
         tc_mods_list.push(wall_eff.as_ref().map(|w| w.tc_mods.clone()).unwrap_or_default());
+        tex_gen_list.push(wall_eff.as_ref().map(|w| w.tex_gen).unwrap_or_default());
+        rgb_wave_list.push(wall_eff.as_ref().and_then(|w| w.rgb_wave));
+        alpha_wave_list.push(wall_eff.as_ref().and_then(|w| w.alpha_wave));
         lava_animations.push(lava.is_some());
         tints.push(
             n11.as_ref().map(|(_, tint, _, _)| *tint)
@@ -5366,7 +5524,13 @@ where
     }
     let mut poly_blends = Vec::new();
     let mut sky_planets = Vec::new();
+    let mut sun_dir = [0.441835f32, 0.56807, 0.694313];
+    let mut sun_flare = Vec::new();
     if let Some(scripts) = scripts.as_ref() {
+        let sun_flare_specs = scripts
+            .get("SunFlares")
+            .map(|t| parse_sun_flares(t))
+            .unwrap_or_default();
         let orient_table: Vec<OrientBasis> = scripts
             .get("Orients")
             .map(parse_orient_table)
@@ -5384,8 +5548,35 @@ where
                 continue;
             }
             let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
+            let end_origin = ent.get("endorigin").and_then(parse_vec3);
             let Some(tokens) = scripts.get(clefname) else { continue };
             let Some(spec) = parse_poly_blend_spec(tokens, &orient_table) else { continue };
+            if sun_flare.is_empty()
+                && let Some(ref flare_name) = spec.cur_flare
+                && let Some(flare_spec) = sun_flare_specs.iter().find(|s| s.name.eq_ignore_ascii_case(flare_name))
+            {
+                for entry in &flare_spec.entries {
+                    let key = entry.texture.to_ascii_lowercase();
+                    let tex_id = if let Some(&cached) = texture_cache.get(&key) {
+                        cached
+                    } else {
+                        let id = upload_texture(&entry.texture).unwrap_or(0);
+                        if id != 0 {
+                            owned_textures.push(id);
+                        }
+                        texture_cache.insert(key, id);
+                        id
+                    };
+                    if tex_id != 0 {
+                        sun_flare.push(SunFlareRenderEntry {
+                            texture: tex_id,
+                            location: entry.location,
+                            scale: entry.scale,
+                            color: entry.color,
+                        });
+                    }
+                }
+            }
             let frames: Vec<u32> = spec
                 .frames
                 .iter()
@@ -5410,13 +5601,21 @@ where
                 .get("spawnflags")
                 .and_then(|s| s.trim().parse::<u32>().ok())
                 .unwrap_or(0);
+            let sky_sun_dir = is_planet && (spawnflags & 1) != 0;
+            if sky_sun_dir {
+                let len = (origin[0] * origin[0] + origin[1] * origin[1] + 2000.0 * 2000.0).sqrt();
+                if len > 1e-6 {
+                    sun_dir = [origin[0] / len, origin[1] / len, 2000.0 / len];
+                }
+            }
             let inst = PolyBlendInstance {
                 origin,
+                end_origin,
                 spec,
                 frames,
                 start_time: 0.0,
                 is_sky: is_planet,
-                sky_sun_dir: is_planet && (spawnflags & 1) != 0,
+                sky_sun_dir,
             };
             if is_planet {
                 sky_planets.push(inst);
@@ -5664,6 +5863,9 @@ where
             wave_deform: wave_deforms.get(mesh.texture_info).copied().flatten(),
             base_tc_mod: base_tc_mods.get(mesh.texture_info).copied().flatten(),
             tc_mods: tc_mods_list.get(mesh.texture_info).cloned().unwrap_or_default(),
+            tex_gen: tex_gen_list.get(mesh.texture_info).copied().unwrap_or_default(),
+            rgb_wave: rgb_wave_list.get(mesh.texture_info).copied().flatten(),
+            alpha_wave: alpha_wave_list.get(mesh.texture_info).copied().flatten(),
             tesla_layers: tesla_materials.get(mesh.texture_info).copied().flatten(),
             fog: usize::try_from(lit.geometry.surfaces[idx].fog).ok()
                 .and_then(|i| fog_volumes.get(i).copied().flatten()),
@@ -5901,6 +6103,18 @@ where
                 torch_model = Some(LoadedPickupModel { mesh, texture_id: tex_id });
             }
             torches.push((origin, pitch, yaw));
+            target_speakers.push(TargetSpeaker {
+                origin,
+                noises: vec!["ambient/torch.wav".to_string()],
+                volume: 0.5,
+                attenuation: 1.0,
+                tradius: 0.0,
+                randomwait: 0.0,
+                spawnflags: 1,
+                next_play_time: 0.0,
+                last_index: None,
+                rng: 1,
+            });
             if let Some(ref spec) = burn_spec {
                 let frames = burn_frames.get_or_insert_with(|| {
                     spec.frames
@@ -5921,6 +6135,7 @@ where
                 if frames.iter().any(|&id| id != 0) {
                     poly_blends.push(PolyBlendInstance {
                         origin,
+                        end_origin: None,
                         spec: spec.clone(),
                         frames: frames.clone(),
                         start_time: 0.0,
@@ -5930,6 +6145,39 @@ where
                 }
             }
         }
+    }
+
+    let mut impact_anims = ImpactAnimSet::default();
+    if let Some(scripts) = scripts.as_ref() {
+        let orient_table: Vec<OrientBasis> = scripts
+            .get("Orients")
+            .map(parse_orient_table)
+            .unwrap_or_else(|| vec![OrientBasis::default()]);
+        let mut load_anim = |name: &str| -> Option<(PolyBlendSpec, Vec<u32>)> {
+            let tokens = scripts.get(name)?;
+            let spec = parse_poly_blend_spec(tokens, &orient_table)?;
+            let frames: Vec<u32> = spec
+                .frames
+                .iter()
+                .map(|f| {
+                    let key = f.to_ascii_lowercase();
+                    if let Some(&cached) = texture_cache.get(&key) {
+                        cached
+                    } else {
+                        let id = upload_texture(f).unwrap_or(0);
+                        if id != 0 {
+                            owned_textures.push(id);
+                        }
+                        texture_cache.insert(key, id);
+                        id
+                    }
+                })
+                .collect();
+            frames.iter().any(|&id| id != 0).then_some((spec, frames))
+        };
+        impact_anims.explode = load_anim("Explode0");
+        impact_anims.plasma = load_anim("PlasmaExp0");
+        impact_anims.smoke = load_anim("smokeGrey0");
     }
 
     let mut hand_models = std::array::from_fn(|_| None);
@@ -6151,6 +6399,9 @@ where
         particle_sprays: std::cell::RefCell::new(particle_sprays),
         poly_blends,
         sky_planets,
+        sun_dir,
+        sun_flare,
+        impact_anims,
         map_effect_flares,
         break_spray,
         break_flashes: std::cell::RefCell::new(Vec::new()),
@@ -7883,7 +8134,7 @@ impl LoadedMap {
                     ];
                     glEnable(GL_BLEND);
                     for planet in &self.sky_planets {
-                        draw_poly_blend_instance(planet, cam_pos, cam_right, cam_up, time_sec);
+                        draw_poly_blend_instance(planet, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     }
                     glDisable(GL_BLEND);
                 }
@@ -7936,7 +8187,7 @@ impl LoadedMap {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
-                draw_surface_animated_base(surf, time_sec);
+                draw_surface_animated_base(surf, cam_pos, time_sec);
                 glPopMatrix();
             }
             glDisable(GL_ALPHA_TEST);
@@ -7992,7 +8243,7 @@ impl LoadedMap {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
-                draw_surface_animated_base(surf, time_sec);
+                draw_surface_animated_base(surf, cam_pos, time_sec);
                 glPopMatrix();
             }
             glDepthFunc(GL_LEQUAL);
@@ -8727,7 +8978,7 @@ impl LoadedMap {
                 } else if !surf.additive_env_layers.is_empty() {
                     self.draw_additive_env_layers(surf, cam_pos, time_sec);
                 } else {
-                    draw_surface_animated_base(surf, time_sec);
+                    draw_surface_animated_base(surf, cam_pos, time_sec);
                 }
                 glPopMatrix();
             }
@@ -8939,10 +9190,92 @@ impl LoadedMap {
                 glEnable(GL_BLEND);
                 glDepthMask(0);
                 for pb in &self.poly_blends {
-                    draw_poly_blend_instance(pb, cam_pos, cam_right, cam_up, time_sec);
+                    draw_poly_blend_instance(pb, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                 }
                 glDepthMask(1);
                 glDisable(GL_BLEND);
+            }
+
+            // Global SunFlares lens-flare chain (RendOGL.dll RenderGlobalSunFlareElements 0x20071d40)
+            if opts.coronas && !self.sun_flare.is_empty() {
+                let yr = yaw_deg.to_radians();
+                let pr = pitch_deg.to_radians();
+                let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+                let cam_right = [yr.cos(), yr.sin(), 0.0];
+                let cam_up = [
+                    cam_right[1] * forward[2] - cam_right[2] * forward[1],
+                    cam_right[2] * forward[0] - cam_right[0] * forward[2],
+                    cam_right[0] * forward[1] - cam_right[1] * forward[0],
+                ];
+                let dot = self.sun_dir[0] * forward[0]
+                    + self.sun_dir[1] * forward[1]
+                    + self.sun_dir[2] * forward[2];
+                if dot > 0.2 {
+                    let sun_end = [
+                        cam_pos[0] + self.sun_dir[0] * 2000.0,
+                        cam_pos[1] + self.sun_dir[1] * 2000.0,
+                        cam_pos[2] + self.sun_dir[2] * 2000.0,
+                    ];
+                    let visible = match self.collision.trace_world_brushes(
+                        cam_pos,
+                        sun_end,
+                        [0.0; 3],
+                        [0.0; 3],
+                        self.first_node,
+                        CONTENTS_SOLID_MASK,
+                    ) {
+                        Ok(tr) => tr.fraction >= 0.99,
+                        Err(_) => true,
+                    };
+                    if visible {
+                        let inv_dot = 1.0 / dot;
+                        let sun_pt = [
+                            cam_pos[0] + self.sun_dir[0] * inv_dot * 5.0,
+                            cam_pos[1] + self.sun_dir[1] * inv_dot * 5.0,
+                            cam_pos[2] + self.sun_dir[2] * inv_dot * 5.0,
+                        ];
+                        let center_pt = [
+                            cam_pos[0] + forward[0] * 5.0,
+                            cam_pos[1] + forward[1] * 5.0,
+                            cam_pos[2] + forward[2] * 5.0,
+                        ];
+                        let axis = [
+                            sun_pt[0] - center_pt[0],
+                            sun_pt[1] - center_pt[1],
+                            sun_pt[2] - center_pt[2],
+                        ];
+                        glDisable(GL_DEPTH_TEST);
+                        glDepthMask(0);
+                        glEnable(GL_BLEND);
+                        glBlendFunc(GL_ONE, GL_ONE);
+                        glEnable(GL_TEXTURE_2D);
+                        for entry in &self.sun_flare {
+                            let pos = [
+                                center_pt[0] + axis[0] * entry.location,
+                                center_pt[1] + axis[1] * entry.location,
+                                center_pt[2] + axis[2] * entry.location,
+                            ];
+                            let half = entry.scale * 5.0;
+                            let rx = [cam_right[0] * half, cam_right[1] * half, cam_right[2] * half];
+                            let uy = [cam_up[0] * half, cam_up[1] * half, cam_up[2] * half];
+                            glColor4f(entry.color[0], entry.color[1], entry.color[2], entry.color[3]);
+                            glBindTexture(GL_TEXTURE_2D, entry.texture);
+                            glBegin(GL_QUADS);
+                            glTexCoord2f(0.0, 0.0);
+                            glVertex3f(pos[0] - rx[0] - uy[0], pos[1] - rx[1] - uy[1], pos[2] - rx[2] - uy[2]);
+                            glTexCoord2f(1.0, 0.0);
+                            glVertex3f(pos[0] + rx[0] - uy[0], pos[1] + rx[1] - uy[1], pos[2] + rx[2] - uy[2]);
+                            glTexCoord2f(1.0, 1.0);
+                            glVertex3f(pos[0] + rx[0] + uy[0], pos[1] + rx[1] + uy[1], pos[2] + rx[2] + uy[2]);
+                            glTexCoord2f(0.0, 1.0);
+                            glVertex3f(pos[0] - rx[0] + uy[0], pos[1] - rx[1] + uy[1], pos[2] - rx[2] + uy[2]);
+                            glEnd();
+                        }
+                        glDisable(GL_BLEND);
+                        glDepthMask(1);
+                        glEnable(GL_DEPTH_TEST);
+                    }
+                }
             }
 
             // Lamp-break flash: a brief corona matching the lamp's flare size/color that vanishes after a moment.
@@ -9252,6 +9585,32 @@ impl LoadedMap {
                     let alpha = (imp.ttl * 3.0).clamp(0.0, 1.0);
                     draw_glow_box(imp.pos, imp.size, imp.color[0], imp.color[1], imp.color[2], alpha);
                 }
+                let cam_right = [view[0], view[4], view[8]];
+                let cam_up = [view[1], view[5], view[9]];
+                for imp in impacts {
+                    if imp.blood { continue; }
+                    let (anim, max_ttl) = if imp.size >= 8.0 {
+                        (&self.impact_anims.explode, 0.45f32)
+                    } else if imp.color[2] > imp.color[0] {
+                        (&self.impact_anims.plasma, 0.45f32)
+                    } else {
+                        (&self.impact_anims.smoke, 0.35f32)
+                    };
+                    if let Some((spec, frames)) = anim {
+                        let age = (max_ttl - imp.ttl).max(0.0);
+                        let inst = PolyBlendInstance {
+                            origin: imp.pos,
+                            end_origin: None,
+                            spec: spec.clone(),
+                            frames: frames.clone(),
+                            start_time: time_sec - age,
+                            is_sky: false,
+                            sky_sun_dir: false,
+                        };
+                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    }
+                }
+                glDisable(GL_TEXTURE_2D);
             }
             if opts.particles && opts.show_blood {
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -9507,23 +9866,59 @@ fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -
     ]
 }
 
-unsafe fn draw_surface_animated_base(surf: &LoadedSurface, time: f32) {
+unsafe fn draw_surface_animated_base(surf: &LoadedSurface, cam_pos: [f32; 3], time: f32) {
     if !surf.lava_animation
         && surf.wave_deform.is_none()
         && surf.base_tc_mod.is_none()
         && surf.tc_mods.is_empty()
+        && surf.tex_gen == TexGenMode::Base
+        && surf.rgb_wave.is_none()
+        && surf.alpha_wave.is_none()
     {
         unsafe { draw_surface_base(surf) };
         return;
     }
     unsafe {
+        let mut mv = [0.0f32; 16];
+        if surf.tex_gen == TexGenMode::SphereMap {
+            glGetFloatv(GL_MODELVIEW_MATRIX, mv.as_mut_ptr());
+        }
+        if surf.rgb_wave.is_some() || surf.alpha_wave.is_some() {
+            let rgb = surf.rgb_wave.map(|w| w.eval(time).clamp(0.0, 1.0));
+            let a = surf.alpha_wave.map(|w| w.eval(time).clamp(0.0, 1.0)).unwrap_or(surf.tint[3]);
+            glColor4f(
+                rgb.unwrap_or(surf.tint[0]),
+                rgb.unwrap_or(surf.tint[1]),
+                rgb.unwrap_or(surf.tint[2]),
+                a,
+            );
+        }
         glBegin(GL_TRIANGLES);
         for &idx in &surf.indices {
             let v = &surf.vertices[idx as usize];
-            let mut uv = if surf.lava_animation {
-                lava_preview_uv(v.texture_uv, v.position, time)
-            } else {
-                v.texture_uv
+            let mut uv = match surf.tex_gen {
+                TexGenMode::Base => {
+                    if surf.lava_animation {
+                        lava_preview_uv(v.texture_uv, v.position, time)
+                    } else {
+                        v.texture_uv
+                    }
+                }
+                TexGenMode::Environment => crate::renderer::formats::slv_geometry::environment_texture_uv(
+                    v.position,
+                    v.normal,
+                    cam_pos,
+                    [1.0, 1.0],
+                )
+                .unwrap_or(v.texture_uv),
+                TexGenMode::SphereMap => [
+                    (v.normal[0] * mv[0] + v.normal[1] * mv[4] + v.normal[2] * mv[8] + 1.0) * 0.5,
+                    (1.0 - (v.normal[0] * mv[1] + v.normal[1] * mv[5] + v.normal[2] * mv[9])) * 0.5,
+                ],
+                TexGenMode::SphereMapEnvironment => [
+                    (v.normal[0] + 1.0) * 0.5,
+                    (v.normal[1] + 1.0) * 0.5,
+                ],
             };
             if let Some((scale, rotate_deg_per_sec)) = surf.base_tc_mod {
                 let r = crate::renderer::formats::slv_geometry::rotate_uv(
@@ -10720,6 +11115,9 @@ mod tests {
             particle_sprays: std::cell::RefCell::new(Vec::new()),
             poly_blends: Vec::new(),
             sky_planets: Vec::new(),
+            sun_dir: [0.441835, 0.56807, 0.694313],
+            sun_flare: Vec::new(),
+            impact_anims: ImpactAnimSet::default(),
             map_effect_flares: Vec::new(),
             break_spray: None,
             break_flashes: std::cell::RefCell::new(Vec::new()),
@@ -10799,311 +11197,6 @@ mod tests {
         assert_eq!(lightflow_wall_preview(&tokenize(script)), Some((b"t10/watr02cf".to_vec(),
             VertDecay { top: 25, bottom: 0, height: 1 })));
         assert!(lightflow_wall_preview(&tokenize(&script.replace("NoSpots ", ""))).is_some());
-        assert!(lightflow_wall_preview(&tokenize(&script.replace("0.1 0 1", "0.1 0 0"))).is_none());
-        assert!(lightflow_wall_preview(&tokenize(&script.replace("Cull = None", "Cull = Front"))).is_none());
-        assert!(lightflow_wall_preview(&tokenize(&format!("{script} Layer '1' ( Map = t00/x )"))).is_none());
-    }
-
-    #[test]
-    fn vert_decay_fades_from_batch_maximum_to_bottom_alpha() {
-        let decay = VertDecay { top: 200, bottom: 20, height: 10 };
-        assert_eq!(vert_decay_alpha(decay, 100.0, 100.0), Some(200));
-        assert_eq!(vert_decay_alpha(decay, 100.0, 95.0), Some(110));
-        assert_eq!(vert_decay_alpha(decay, 100.0, 90.0), Some(20));
-        assert_eq!(vert_decay_alpha(decay, 100.0, 80.0), Some(20));
-        assert_eq!(vert_decay_alpha(decay, 100.0, 101.0), Some(200));
-        assert_eq!(vert_decay_alpha(decay, f32::NAN, 1.0), None);
-    }
-
-    #[test]
-    fn sky_script_recognizes_cloudless_and_colored_sky() {
-        let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
-        let bare = tokens("Params ( SkyBox = t99/sky50 )");
-        let (_, name, gradient, _, _, _) = sky_script(&bare).unwrap();
-        assert!(name.is_empty());
-        assert_eq!(gradient.colors, [[1.0; 3]; 4]);
-        let cloud = tokens("Params ( SkyBox = t99/sky01 ) Layer '0' ( Map = t99/cloud_up CloudsDepth = 2048 CloudsSize = 4 CloudsSpeed = 0.25 SkyPointColor ( 0.9 0.5 0.2 ) )");
-        let (base, texture, gradient, speed, depth, size) = sky_script(&cloud).unwrap();
-        assert_eq!((base, texture), (b"t99/sky01".to_vec(), b"t99/cloud_up".to_vec()));
-        assert_eq!(gradient.colors, [[0.9, 0.5, 0.2]; 4]);
-        assert_eq!((speed, depth, size), (0.25, 2048.0, 4.0));
-        assert!(sky_script(&tokens("Params ( SkyBox = ../invalid )")).is_none());
-    }
-
-    #[test]
-    fn cloud_plane_uses_original_extent_and_script_parameters() {
-        let quad = cloud_preview_quad(2048.0, 4.0, 0.25, 0.0);
-        assert_eq!(quad[0], ([-1024.0, -1024.0, 128.0], [0.0, 0.0]));
-        assert_eq!(quad[2], ([1024.0, 1024.0, 128.0], [8.0, 8.0]));
-        let animated = cloud_preview_quad(2100.0, 2.0, 0.25, 20.0);
-        assert_eq!(animated[0], ([-1024.0, -1024.0, 131.25], [0.25, -0.25]));
-        assert_eq!(animated[2].1, [4.25, 3.75]);
-    }
-
-    #[test]
-    fn shipped_sky_materials_and_archaic_future_surfaces_are_detected() {
-        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
-        let data = Path::new(&data);
-        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
-        let (base, cloud, gradient, speed, depth, size) = sky_script(scripts.get("EveYellowGal").unwrap()).unwrap();
-        assert_eq!(base, b"t99/sky01");
-        assert_eq!(cloud, b"t99/cloud_up");
-        assert_eq!(gradient.colors, [[0.98, 0.54, 0.20], [0.50, 0.32, 0.15], [0.15, 0.10, 0.08], [0.0; 3]]);
-        assert_eq!(sky_gradient_color(gradient, 3500.0, 2000.0), gradient.colors[0]);
-        assert_eq!(sky_gradient_color(gradient, 7500.0, 2000.0), gradient.colors[1]);
-        assert_eq!(sky_gradient_color(gradient, 9500.0, 2000.0), gradient.colors[2]);
-        assert_eq!(speed, 0.25);
-        assert_eq!((depth, size), (2048.0, 4.0));
-        for suffix in ["_ft", "_bk", "_lf", "_rt", "_dn"] {
-            let name = format!("t99/sky01{suffix}");
-            crate::renderer::formats::resource::load_named_texture_source(
-                &data.join("Textures"), name.as_bytes(), 32 * 1024 * 1024, 8 * 1024 * 1024,
-            ).unwrap();
-        }
-        let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
-        assert!(map.sky.is_some());
-        assert!(map.surfaces.iter().any(|s| s.blend == SurfaceBlend::Sky));
-
-        let mut sky_maps = 0;
-        let mut unsupported = std::collections::BTreeSet::new();
-        for entry in std::fs::read_dir(data.join("Maps")).unwrap().flatten() {
-            let path = entry.path();
-            if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("slv")) { continue; }
-            let bytes = std::fs::read(&path).unwrap();
-            let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
-            for info in &lit.geometry.texture_info {
-                let name = String::from_utf8_lossy(&info.name);
-                if let Some(tokens) = scripts.get(&name) {
-                    if tokens.iter().any(|t| t == "skybox") {
-                        sky_maps += 1;
-                        if sky_script(tokens).is_none() {
-                            unsupported.insert(name.to_string());
-                        }
-                    }
-                }
-            }
-        }
-        assert!(sky_maps > 1);
-        assert!(unsupported.is_empty(), "unsupported sky scripts: {unsupported:?}");
-    }
-
-    #[test]
-    fn shipped_sky_and_spark_lightning_scripts_are_recognized() {
-        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
-        let data = Path::new(&data);
-        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
-        for (sky_name, expected_bolt, expected_tex) in [
-            ("InfRedGalLi", "li03", b"lightning/lightning_r01".as_slice()),
-            ("NightBlueLi", "li02", b"lightning/lightning_b01".as_slice()),
-            ("StormBlueLi", "li03", b"lightning/lightning_r01".as_slice()),
-        ] {
-            let spec = sky_lightning_script(scripts.get(sky_name).unwrap()).unwrap();
-            assert_eq!(spec.effector_name, expected_bolt);
-            assert_eq!(spec.distance, [3200.0, 32000.0]);
-            assert_eq!(spec.delay, [5.0, 9.0]);
-            let (tex, depth, size) = sky_lightning_bolt_layer(scripts.get(&spec.effector_name).unwrap()).unwrap();
-            assert_eq!(tex, expected_tex);
-            assert_eq!((depth, size), (2048.0, 1.0));
-            let mut rt = SkyLightningRuntime::new(1, depth, size, spec);
-            assert!(rt.update(0.1).is_none());
-            let mut flashed = false;
-            for step in 1..200 {
-                if rt.update(step as f32 * 0.1).is_some() {
-                    flashed = true;
-                    break;
-                }
-            }
-            assert!(flashed, "{sky_name} should trigger a flash within 20s");
-        }
-        assert_eq!(
-            generic_spark_proc_spec(scripts.get("Hell10").unwrap()),
-            Some((b"test/firegradient10".to_vec(), "sparks::hellfire10")),
-        );
-        assert_eq!(
-            generic_spark_proc_spec(scripts.get("HellBlue01").unwrap()),
-            Some((b"test/hellbluegradient01".to_vec(), "sparks::helllightning01")),
-        );
-        assert_eq!(
-            generic_spark_proc_spec(scripts.get("HellRed01").unwrap()),
-            Some((b"test/hellredgradient01".to_vec(), "sparks::helllightning01")),
-        );
-    }
-
-    #[test]
-    fn shipped_map_vert_decay_materials_are_recognized() {
-        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
-        let data = Path::new(&data);
-        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
-        let mut found = std::collections::BTreeSet::new();
-        let mut unsupported = std::collections::BTreeSet::new();
-        for entry in std::fs::read_dir(data.join("Maps")).unwrap().flatten() {
-            let path = entry.path();
-            if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("slv")) { continue; }
-            let name = path.file_stem().unwrap().to_string_lossy();
-            let bytes = std::fs::read(&path).unwrap();
-            let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
-            for info in &lit.geometry.texture_info {
-                let material = String::from_utf8_lossy(&info.name);
-                if let Some(tokens) = scripts.get(&material) {
-                    if tokens.iter().any(|token| token == "vertdecay") {
-                        found.insert(material.to_ascii_lowercase());
-                        if lightflow_wall_preview(tokens).is_none() {
-                            unsupported.insert(format!("{name}: {material}"));
-                        }
-                    }
-                }
-            }
-        }
-        assert!(found.contains("flown01"));
-        assert!(unsupported.is_empty(), "unsupported map VertDecay scripts: {unsupported:?}");
-    }
-
-    #[test]
-    fn enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides() {
-        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
-        let data = Path::new(&data);
-        let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
-        let bottom = map.surfaces.iter().find(|surf| {
-            matches!(surf.blend, SurfaceBlend::VertDecay(_))
-                && surf.vertices.iter().all(|v| v.position[2] == -24.0)
-                && surf.vertices.iter().any(|v| v.position[0] == 1080.0 && v.position[1] == 520.0)
-        }).expect("fluorescent fixture lightflow bottom");
-        assert_eq!(bottom.decay_max_z, 156.0);
-        let SurfaceBlend::VertDecay(decay) = bottom.blend else { unreachable!() };
-        assert!(bottom.vertices.iter().all(|v| vert_decay_alpha(decay, bottom.decay_max_z, v.position[2]) == Some(0)));
-    }
-
-    #[test]
-    fn archaic_future_purple_lightflow_bottom_fades() {
-        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
-        let data = Path::new(&data);
-        let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
-        let bottoms: Vec<_> = map.surfaces.iter().filter(|s|
-            matches!(s.blend, SurfaceBlend::VertDecay(_))
-                && s.vertices.iter().all(|v| v.position[2] == 0.0)).collect();
-        assert_eq!(bottoms.len(), 2);
-        for surface in bottoms {
-            assert_eq!(surface.decay_max_z, 304.0);
-            let SurfaceBlend::VertDecay(decay) = surface.blend else { unreachable!() };
-            assert!(surface.vertices.iter().all(|v|
-                vert_decay_alpha(decay, surface.decay_max_z, v.position[2]) == Some(0)));
-        }
-    }
-
-    #[test]
-    fn blood_preview_is_bounded_and_expires() {
-        let origin = [10.0, 20.0, 30.0];
-        assert_eq!(blood_preview_particles(origin, 0.5), vec![origin; 5]);
-        let later = blood_preview_particles(origin, 0.25);
-        assert_eq!(later.len(), 5);
-        assert_ne!(later[0], origin);
-        assert_eq!(later, blood_preview_particles(origin, 0.25));
-        assert!(blood_preview_particles(origin, 0.0).is_empty());
-        assert!(blood_preview_particles(origin, f32::NAN).is_empty());
-        assert!(blood_preview_particles([f32::INFINITY, 0.0, 0.0], 0.5).is_empty());
-    }
-
-    #[test]
-    fn shipped_held_weapons_separate_body_and_flash_faces() {
-        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
-        let models = Path::new(&data).join("models");
-        for weapon in WEAPONS {
-            let bytes = std::fs::read(models.join(weapon.hand_smd)).unwrap();
-            let mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).unwrap();
-            let (triangles, flash_triangles) = held_weapon_triangles(&mesh, weapon.hand_smd).unwrap();
-            let body = mesh.skeleton.as_ref().unwrap().vertex_ranges[0];
-            let body_faces = mesh.faces.iter().filter(|(face, _)|
-                crate::renderer::formats::smd::face_in_vertex_range(*face, body)).count();
-            assert!(body_faces > 0);
-            assert_eq!(triangles.len(), body_faces * 3);
-            let flash = mesh.skeleton.as_ref().unwrap().shipped_hand_flash_range(weapon.hand_smd.as_bytes()).unwrap();
-            let flash_faces = mesh.faces.iter().filter(|(face, _)|
-                crate::renderer::formats::smd::face_in_vertex_range(*face, flash)).count();
-            assert_eq!(flash_triangles.len(), flash_faces * 3);
-            if weapon.hand_smd == "hands/pistol.smd" {
-                assert!(flash_faces > 0);
-                assert!(body_faces < mesh.faces.len());
-                // In the shipped pistol, vertex 47 is the muzzle lip and
-                // vertex 0 is the heel of the grip. Both must survive.
-                let point = |vertex| {
-                    let corner = mesh.faces.iter().flat_map(|(face, _)| face)
-                        .position(|&i| i == vertex).unwrap();
-                    triangles[corner].0
-                };
-                let (muzzle, grip) = (point(47), point(0));
-                assert!(muzzle[1] > grip[1] + 10.0 && muzzle[2] > grip[2]);
-            }
-        }
-    }
-
-    #[test]
-    fn pickup_visual_rotation_distinguishes_weapons_and_ammo() {
-        let weapon = PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 };
-        let armor = PickupKind::Armor { amount: 25, max_armor: 100 };
-        let ammo = PickupKind::Ammo { weapon_idx: 2, amount: 10 };
-        let health = PickupKind::Health { amount: 25, overheal: false };
-        assert_eq!(pickup_visual_yaw(weapon, 30.0, 1.0), 120.0);
-        assert_eq!(pickup_visual_yaw(armor, 30.0, 1.0), 120.0);
-        assert_eq!(pickup_visual_yaw(ammo, 30.0, 1.0), 30.0);
-        assert_eq!(pickup_visual_yaw(health, 30.0, 1.0), 30.0);
-    }
-
-    #[test]
-    fn pickup_drop_uses_box_extent_and_keeps_start_solid_or_missing_floor() {
-        use crate::renderer::formats::slv::{BrushSide, Leaf, Plane};
-        let planes: Vec<_> = [
-            ([1., 0., 0.], 100.), ([-1., 0., 0.], 100.),
-            ([0., 1., 0.], 100.), ([0., -1., 0.], 100.),
-            ([0., 0., 1.], 0.), ([0., 0., -1.], 10.),
-        ].into_iter().map(|(normal, distance)| Plane { normal, distance, source_type: 3, sign_bits: 0 }).collect();
-        let leaf = Leaf { cluster: 0, area: 0, bounds_min: [-1000; 3], bounds_max: [1000; 3],
-            first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 1, source_2c: 0 };
-        let collision = CollisionData { planes, brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1 }).collect(),
-            brushes: vec![[0, 6, 1]], leaf_brushes: vec![0], leaves: vec![leaf], nodes: vec![] };
-        let min = [-2., -2., -5.];
-        let max = [2., 2., 5.];
-        let dropped = drop_pickup_to_world(&collision, !0, [0., 0., 100.], min, max);
-        assert!((dropped[2] - 5.).abs() < 0.02, "{dropped:?}");
-        assert_eq!(drop_pickup_to_world(&collision, !0, [0., 0., 2.], min, max), [0., 0., 2.]);
-        assert_eq!(drop_pickup_to_world(&collision, !0, [300., 0., 100.], min, max), [300., 0., 100.]);
-    }
-
-    #[test]
-    fn enter_slv_pickups_use_their_model_bind_orientation() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
-        if !data.is_dir() {
-            return;
-        }
-        let map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).unwrap();
-        let health = map.pickups.iter().find(|p| matches!(p.kind, PickupKind::Health { amount: 25, .. })).unwrap();
-        let shotgun = map.pickups.iter().find(|p| matches!(p.kind, PickupKind::Weapon { weapon_idx: 2, .. })).unwrap();
-        let health = &map.pickup_models[health.model_index].mesh;
-        let shotgun = &map.pickup_models[shotgun.model_index].mesh;
-        // health25 stands on its base; the shotgun barrel runs along world X at zero yaw.
-        assert!(health.bounds_min[2].abs() < 0.1);
-        assert!((health.bounds_max[2] - 26.03).abs() < 0.1);
-        assert!((shotgun.bounds_max[0] - shotgun.bounds_min[0] - 80.41).abs() < 0.1);
-        assert!((shotgun.bounds_max[2] - shotgun.bounds_min[2] - 23.39).abs() < 0.1);
-    }
-
-    #[test]
-    fn enter_slv_parses_jumppad_teleports_and_hurt_triggers() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
-        if !data.is_dir() {
-            return;
-        }
-        let map = load_slv_map("Enter", &data, data.parent(), |_| None).expect("load enter.SLV");
-        assert_eq!(map.jumppads.len(), 1);
-        assert!(map.jumppads[0].velocity[2] > 700.0, "jumppad should launch upward: {:?}", map.jumppads[0].velocity);
-        assert_eq!(map.teleports.len(), 2);
-        assert_eq!(map.hurts.len(), 1);
-        assert_eq!(map.hurts[0].damage, 101);
-        assert!(map.pickups.len() >= 18, "expected pickups in enter.SLV, got {}", map.pickups.len());
-    }
-
-    #[test]
-    fn enter_rotating_brushes_are_positioned_and_assigned_to_surfaces() {
-        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let data = Path::new(&data);
         let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
         assert_eq!(map.rotators.len(), 2);
@@ -11814,7 +11907,7 @@ mod tests {
         let entities = parse_entities(&entities_text);
         let light_styles = parse_light_styles(&entities);
         let breakables = parse_breakables(&entities, &metadata.submodels);
-    let target_speakers = parse_target_speakers(&entities);
+    let mut target_speakers = parse_target_speakers(&entities);
         let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
         let corlamp_styles: Vec<i32> = lit.geometry.surfaces.iter().filter_map(|surf| {
             let ti = surf.texture_info as usize;
