@@ -8,13 +8,15 @@ use std::path::{Path, PathBuf};
 use crate::renderer::formats::effector::{parse_ui_effector_body, EffectorScriptIndex};
 use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
 use crate::renderer::formats::resource::{
-    additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
+    additive_wall_sequence, apply_texcoord_mods, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
-    flare_wall_script_base, invisible_clip_wall_script, layered_wreck_wall_script, lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
+    flare_wall_script_base, invisible_clip_wall_script, layered_wreck_wall_script,
+    lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
     lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name,
     single_layer_additive_tcmod, surface_detail_texture,
-    translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, wall_sequence_frame,
-    wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend, VertDecay, WaveDeformSpec,
+    translucent_glass_wall_script, vert_decay_alpha, wall_effect_spec, wall_script_texture,
+    wall_sequence_frame, wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend,
+    TexCoordMod, VertDecay, WallEffectBlend, WaveDeformSpec,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -409,6 +411,7 @@ struct LoadedSurface {
     additive_env_layers: Vec<SurfaceOverlay>,
     wave_deform: Option<WaveDeformSpec>,
     base_tc_mod: Option<([f32; 2], f32)>,
+    tc_mods: Vec<TexCoordMod>,
     tint: [f32; 4],
     lava_animation: bool,
     tesla_layers: Option<TeslaSurfaceLayers>,
@@ -3957,6 +3960,16 @@ fn classify_material(
                 return Some((first, SurfaceBlend::Additive));
             }
         }
+        if let Some(spec) = wall_effect_spec(tokens) {
+            let blend = match spec.blend {
+                WallEffectBlend::Opaque => SurfaceBlend::Opaque,
+                WallEffectBlend::Alpha(a) => SurfaceBlend::Alpha(a),
+                WallEffectBlend::Additive => SurfaceBlend::Additive,
+                WallEffectBlend::AdditiveAlpha => SurfaceBlend::AdditiveAlpha,
+                WallEffectBlend::VertDecay(d) => SurfaceBlend::VertDecay(d),
+            };
+            return Some((spec.base_name, blend));
+        }
         if let Some(fallback) = fallback_script_texture(tokens) {
             return Some(fallback);
         }
@@ -3981,6 +3994,10 @@ fn recognized_wall_uses_lightmap(tokens: &[String]) -> Option<bool> {
         .or_else(|| flare_wall_script_base(tokens))
         .or_else(|| first_frame_wall_sequence(tokens))
         .or_else(|| first_frame_environment_wall_sequence(tokens).map(|(base, _)| base))
+        .or_else(|| wall_effect_spec(tokens).map(|w| crate::renderer::formats::resource::WallScriptTexture {
+            name: w.base_name,
+            use_lightmap: w.use_lightmap,
+        }))
         .map(|base| base.use_lightmap)
 }
 
@@ -4637,6 +4654,7 @@ where
     let mut animations = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut wave_deforms = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut base_tc_mods = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut tc_mods_list: Vec<Vec<TexCoordMod>> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut additive_env_layers_list = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut decal_textures = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut detail_textures = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -4770,12 +4788,18 @@ where
             let (_, scale, rotate) = single_layer_additive_tcmod(index.get(name)?)?;
             Some((scale, rotate))
         });
+        let wall_eff = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            wall_effect_spec(index.get(name)?)
+        });
         wave_deforms.push(n11.as_ref().map(|(_, _, wave, _)| *wave));
         base_tc_mods.push(base_tc_mod);
+        tc_mods_list.push(wall_eff.as_ref().map(|w| w.tc_mods.clone()).unwrap_or_default());
         lava_animations.push(lava.is_some());
         tints.push(
             n11.as_ref().map(|(_, tint, _, _)| *tint)
                 .or_else(|| lava.as_ref().map(|(_, tint)| *tint))
+                .or_else(|| wall_eff.as_ref().map(|w| w.tint))
                 .unwrap_or([1.0; 4]),
         );
         use_lightmaps.push(!is_purple && !is_blue && !is_red && spark_proc.is_none() && scripts.as_ref().and_then(|index| {
@@ -4886,7 +4910,9 @@ where
         let animation = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             let tokens = index.get(name)?;
-            additive_wall_sequence(tokens).or_else(|| wall_texture_sequence(tokens))
+            additive_wall_sequence(tokens)
+                .or_else(|| wall_texture_sequence(tokens))
+                .or_else(|| wall_effect_spec(tokens).and_then(|w| w.sequence))
         }).and_then(|(frames, frame_seconds)| {
             let ids: Vec<_> = frames.iter().map(|name| {
                 let key = name.to_ascii_lowercase();
@@ -5240,6 +5266,7 @@ where
             additive_env_layers: additive_env_layers_list.get(mesh.texture_info).cloned().unwrap_or_default(),
             wave_deform: wave_deforms.get(mesh.texture_info).copied().flatten(),
             base_tc_mod: base_tc_mods.get(mesh.texture_info).copied().flatten(),
+            tc_mods: tc_mods_list.get(mesh.texture_info).cloned().unwrap_or_default(),
             tesla_layers: tesla_materials.get(mesh.texture_info).copied().flatten(),
             fog: usize::try_from(lit.geometry.surfaces[idx].fog).ok()
                 .and_then(|i| fog_volumes.get(i).copied().flatten()),
@@ -8083,8 +8110,9 @@ impl LoadedMap {
                     for &idx in &surf.indices {
                         let v = &surf.vertices[idx as usize];
                         let alpha = vert_decay_alpha(decay, surf.decay_max_z, v.position[2]).unwrap_or(0);
-                        glColor4f(1.0, 1.0, 1.0, f32::from(alpha) / 255.0);
-                        glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
+                        let uv = apply_texcoord_mods(v.texture_uv, v.position, time_sec, &surf.tc_mods);
+                        glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], f32::from(alpha) / 255.0);
+                        glTexCoord2f(uv[0], uv[1]);
                         glVertex3f(v.position[0], v.position[1], v.position[2]);
                     }
                     glEnd();
@@ -8844,7 +8872,11 @@ fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -
 }
 
 unsafe fn draw_surface_animated_base(surf: &LoadedSurface, time: f32) {
-    if !surf.lava_animation && surf.wave_deform.is_none() && surf.base_tc_mod.is_none() {
+    if !surf.lava_animation
+        && surf.wave_deform.is_none()
+        && surf.base_tc_mod.is_none()
+        && surf.tc_mods.is_empty()
+    {
         unsafe { draw_surface_base(surf) };
         return;
     }
@@ -8867,6 +8899,9 @@ unsafe fn draw_surface_animated_base(surf: &LoadedSurface, time: f32) {
                     (r[0] - 0.5) * scale[0] + 0.5,
                     (r[1] - 0.5) * scale[1] + 0.5,
                 ];
+            }
+            if !surf.tc_mods.is_empty() {
+                uv = apply_texcoord_mods(uv, v.position, time, &surf.tc_mods);
             }
             let pos = wave_deformed_position(v, surf.wave_deform, time);
             glTexCoord2f(uv[0], uv[1]);

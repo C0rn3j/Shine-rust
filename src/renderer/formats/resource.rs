@@ -123,15 +123,7 @@ pub fn translucent_glass_wall_script(tokens: &[String]) -> Option<(Vec<u8>, f32)
     Some((normalize_archive_texture_name(name.as_bytes())?, alpha))
 }
 
-fn rewrite_first_wall_sequence_frame(tokens: &[String]) -> Option<(Vec<String>, Vec<Vec<u8>>, f32)> {
-    let start = tokens.iter().position(|t| t == "sequence")?;
-    let part = tokens.get(start..start.checked_add(9)?)?;
-    let words: Vec<&str> = part.iter().map(String::as_str).collect();
-    let ["sequence", "(", "maps", "=", pattern, "time", "=", duration, "loop"] =
-        words.as_slice() else { return None; };
-    if tokens.get(start + 9)?.as_str() != ")" { return None; }
-    let seconds: f32 = duration.parse().ok()?;
-    if !seconds.is_finite() || seconds <= 0.0 { return None; }
+pub fn expand_sequence_pattern(pattern: &str) -> Option<Vec<Vec<u8>>> {
     let (prefix, range) = pattern.split_once('#')?;
     let width = 1 + range.bytes().take_while(|&b| b == b'#').count();
     if width > 9 { return None; }
@@ -144,8 +136,20 @@ fn rewrite_first_wall_sequence_frame(tokens: &[String]) -> Option<(Vec<String>, 
     let first: u32 = first.parse().ok()?;
     let last: u32 = last.parse().ok()?;
     if last < first || last - first >= 256 { return None; }
-    let frames: Vec<Vec<u8>> = (first..=last).map(|n|
-        normalize_archive_texture_name(format!("{prefix}{n:0width$}{suffix}").as_bytes())).collect::<Option<_>>()?;
+    (first..=last).map(|n|
+        normalize_archive_texture_name(format!("{prefix}{n:0width$}{suffix}").as_bytes())).collect::<Option<_>>()
+}
+
+fn rewrite_first_wall_sequence_frame(tokens: &[String]) -> Option<(Vec<String>, Vec<Vec<u8>>, f32)> {
+    let start = tokens.iter().position(|t| t == "sequence")?;
+    let part = tokens.get(start..start.checked_add(9)?)?;
+    let words: Vec<&str> = part.iter().map(String::as_str).collect();
+    let ["sequence", "(", "maps", "=", pattern, "time", "=", duration, "loop"] =
+        words.as_slice() else { return None; };
+    if tokens.get(start + 9)?.as_str() != ")" { return None; }
+    let seconds: f32 = duration.parse().ok()?;
+    if !seconds.is_finite() || seconds <= 0.0 { return None; }
+    let frames = expand_sequence_pattern(pattern)?;
     let name = frames.first()?.clone();
     let blend_before = start >= 2 && tokens[start - 2] == "blend";
     let mut rewritten = tokens[..start - if blend_before { 2 } else { 0 }].to_vec();
@@ -1203,6 +1207,470 @@ impl<'a> ResourceArchive<'a> {
     }
 }
 
+/// Texture-coordinate modifier matching `RendOGL.dll` `ParseEffectorTextureCoordinateModifiers` (`0x2003c4b0`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TexCoordMod {
+    Scale([f32; 2]),
+    Scroll([f32; 2]),
+    ConstScroll([f32; 2]),
+    Rotate(f32),
+    Turbulence { amp: f32, phase: f32, freq: f32 },
+    Stretch { form: u8, base: f32, amp: f32, phase: f32, freq: f32 },
+    Transform { row0: [f32; 3], row1: [f32; 3] },
+}
+
+fn eval_effector_wave(form: u8, base: f32, amp: f32, phase: f32, freq: f32, time: f32) -> f32 {
+    let t = (time * freq + phase).rem_euclid(1.0);
+    let sample = match form {
+        1 => (t * std::f32::consts::TAU).sin(),
+        2 => if t < 0.5 { 1.0 } else { -1.0 },
+        3 => {
+            if t < 0.25 { t * 4.0 }
+            else if t < 0.75 { 2.0 - t * 4.0 }
+            else { t * 4.0 - 4.0 }
+        }
+        4 => t,
+        5 => 1.0 - t,
+        6 => (t * std::f32::consts::PI).sin(),
+        7 => 1.0 - (t * std::f32::consts::PI).sin(),
+        _ => 1.0,
+    };
+    base + amp * sample
+}
+
+/// Evaluate a slice of `TexCoordMod` entries in order, matching `GenerateAndModifyLayerTexcoords` (`0x2004a040`).
+pub fn apply_texcoord_mods(
+    mut uv: [f32; 2],
+    pos: [f32; 3],
+    time: f32,
+    mods: &[TexCoordMod],
+) -> [f32; 2] {
+    if !time.is_finite() || !uv[0].is_finite() || !uv[1].is_finite() {
+        return uv;
+    }
+    for m in mods {
+        match *m {
+            TexCoordMod::Scale([su, sv]) => {
+                uv[0] *= su;
+                uv[1] *= sv;
+            }
+            TexCoordMod::Scroll([su, sv]) => {
+                let du = su * time;
+                let dv = sv * time;
+                uv[0] += du - du.ceil();
+                uv[1] += dv - dv.ceil();
+            }
+            TexCoordMod::ConstScroll([du, dv]) => {
+                uv[0] += du;
+                uv[1] += dv;
+            }
+            TexCoordMod::Rotate(deg_per_sec) => {
+                let rad = (-deg_per_sec * time).to_radians();
+                let (s, c) = rad.sin_cos();
+                let u = uv[0] - 0.5;
+                let v = uv[1] - 0.5;
+                uv[0] = u * c - v * s + 0.5;
+                uv[1] = u * s + v * c + 0.5;
+            }
+            TexCoordMod::Turbulence { amp, phase, freq } => {
+                let t = time * freq + phase;
+                uv[0] += amp * (((pos[0] + pos[2]) / 1024.0 + t) * std::f32::consts::TAU).sin();
+                uv[1] += amp * ((pos[1] / 1024.0 + t) * std::f32::consts::TAU).sin();
+            }
+            TexCoordMod::Stretch { form, base, amp, phase, freq } => {
+                let val = eval_effector_wave(form, base, amp, phase, freq, time);
+                if val.abs() > 1e-6 {
+                    let inv = 1.0 / val;
+                    uv[0] = (uv[0] - 0.5) * inv + 0.5;
+                    uv[1] = (uv[1] - 0.5) * inv + 0.5;
+                }
+            }
+            TexCoordMod::Transform { row0, row1 } => {
+                let u = uv[0];
+                let v = uv[1];
+                uv[0] = u * row0[0] + v * row0[1] + row0[2];
+                uv[1] = u * row1[0] + v * row1[1] + row1[2];
+            }
+        }
+    }
+    uv
+}
+
+fn find_matching_paren(tokens: &[String], open_idx: usize) -> Option<usize> {
+    if tokens.get(open_idx)?.as_str() != "(" {
+        return None;
+    }
+    let mut depth = 1usize;
+    let mut i = open_idx + 1;
+    while i < tokens.len() {
+        match tokens[i].as_str() {
+            "(" => depth += 1,
+            ")" => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Parse a `TexCoordMod ( ... )` / `TcMod ( ... )` body into a list of `TexCoordMod`.
+pub fn parse_texcoord_mods(body: &[String]) -> Option<Vec<TexCoordMod>> {
+    let mut mods = Vec::new();
+    let mut i = 0;
+    while i < body.len() {
+        let kind = body[i].as_str();
+        let end = find_matching_paren(body, i + 1)?;
+        let inner = &body[i + 2..end];
+        match kind {
+            "scale" => {
+                let mut u = 1.0f32;
+                let mut v = 1.0f32;
+                let mut j = 0;
+                while j < inner.len() {
+                    if inner[j] == "uscale" && inner.get(j + 1).map(String::as_str) == Some("=") {
+                        u = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else if inner[j] == "vscale" && inner.get(j + 1).map(String::as_str) == Some("=") {
+                        v = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else {
+                        return None;
+                    }
+                }
+                mods.push(TexCoordMod::Scale([u, v]));
+            }
+            "scroll" | "constscroll" => {
+                let mut u = 0.0f32;
+                let mut v = 0.0f32;
+                let mut j = 0;
+                while j < inner.len() {
+                    if inner[j] == "uscroll" && inner.get(j + 1).map(String::as_str) == Some("=") {
+                        u = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else if inner[j] == "vscroll" && inner.get(j + 1).map(String::as_str) == Some("=") {
+                        v = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else {
+                        return None;
+                    }
+                }
+                if kind == "scroll" {
+                    mods.push(TexCoordMod::Scroll([u, v]));
+                } else {
+                    mods.push(TexCoordMod::ConstScroll([u, v]));
+                }
+            }
+            "rotate" => {
+                let mut deg = 0.0f32;
+                let mut j = 0;
+                while j < inner.len() {
+                    if (inner[j] == "angle" || inner[j] == "speed" || inner[j] == "rot")
+                        && inner.get(j + 1).map(String::as_str) == Some("=")
+                    {
+                        deg = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else {
+                        return None;
+                    }
+                }
+                mods.push(TexCoordMod::Rotate(deg));
+            }
+            "turbulence" => {
+                let mut amp = 0.0f32;
+                let mut phase = 0.0f32;
+                let mut freq = 0.0f32;
+                let mut j = 0;
+                while j < inner.len() {
+                    if matches!(inner[j].as_str(), "const" | "level")
+                        && inner.get(j + 1).map(String::as_str) == Some("=")
+                    {
+                        let _: f32 = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else if matches!(inner[j].as_str(), "scale" | "amp")
+                        && inner.get(j + 1).map(String::as_str) == Some("=")
+                    {
+                        amp = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else if matches!(inner[j].as_str(), "start" | "phase")
+                        && inner.get(j + 1).map(String::as_str) == Some("=")
+                    {
+                        phase = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else if inner[j] == "freq" && inner.get(j + 1).map(String::as_str) == Some("=") {
+                        freq = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else {
+                        return None;
+                    }
+                }
+                mods.push(TexCoordMod::Turbulence { amp, phase, freq });
+            }
+            "stretch" => {
+                let mut form = 1u8;
+                let mut base = 1.0f32;
+                let mut amp = 0.0f32;
+                let mut phase = 0.0f32;
+                let mut freq = 0.0f32;
+                let mut j = 0;
+                while j < inner.len() {
+                    if inner[j] == "form" && inner.get(j + 1).map(String::as_str) == Some("=") {
+                        form = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else if matches!(inner[j].as_str(), "const" | "level")
+                        && inner.get(j + 1).map(String::as_str) == Some("=")
+                    {
+                        base = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else if matches!(inner[j].as_str(), "scale" | "amp")
+                        && inner.get(j + 1).map(String::as_str) == Some("=")
+                    {
+                        amp = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else if matches!(inner[j].as_str(), "start" | "phase")
+                        && inner.get(j + 1).map(String::as_str) == Some("=")
+                    {
+                        phase = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else if inner[j] == "freq" && inner.get(j + 1).map(String::as_str) == Some("=") {
+                        freq = inner.get(j + 2)?.parse().ok()?;
+                        j += 3;
+                    } else {
+                        return None;
+                    }
+                }
+                mods.push(TexCoordMod::Stretch { form, base, amp, phase, freq });
+            }
+            "transform" => {
+                let mut row0 = [1.0f32, 0.0, 0.0];
+                let mut row1 = [0.0f32, 1.0, 0.0];
+                let mut j = 0;
+                while j < inner.len() {
+                    if inner.get(j + 1).map(String::as_str) == Some("(") {
+                        let sub_end = find_matching_paren(inner, j + 1)?;
+                        let vals: Vec<f32> = inner[j + 2..sub_end]
+                            .iter()
+                            .filter_map(|s| s.parse().ok())
+                            .collect();
+                        if vals.len() >= 3 {
+                            if j == 0 {
+                                row0 = [vals[0], vals[1], vals[2]];
+                            } else {
+                                row1 = [vals[0], vals[1], vals[2]];
+                            }
+                        }
+                        j = sub_end + 1;
+                    } else {
+                        j += 1;
+                    }
+                }
+                mods.push(TexCoordMod::Transform { row0, row1 });
+            }
+            _ => return None,
+        }
+        i = end + 1;
+    }
+    Some(mods)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum WallEffectBlend {
+    Opaque,
+    Alpha(f32),
+    Additive,
+    AdditiveAlpha,
+    VertDecay(VertDecay),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct WallEffectSpec {
+    pub base_name: Vec<u8>,
+    pub sequence: Option<(Vec<Vec<u8>>, f32)>,
+    pub use_lightmap: bool,
+    pub blend: WallEffectBlend,
+    pub tint: [f32; 4],
+    pub tc_mods: Vec<TexCoordMod>,
+}
+
+/// General single-layer (with optional `$lightmap` pass) wall effector parser.
+/// Handles `Vicont/Fire.ses` (`FireN01..N09`, `FireBlue`, `HotMetalN01`) and
+/// similar `RgbGen 'Fixed'`, `AlphaGen 'VertDecay'`, `TexCoordMod`, and `Sequence` effectors.
+pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
+    let mut i = 0;
+    let mut no_lightmap = false;
+    let mut has_lightmap_layer = false;
+    let mut base_name: Option<Vec<u8>> = None;
+    let mut sequence: Option<(Vec<Vec<u8>>, f32)> = None;
+    let mut blend = WallEffectBlend::Opaque;
+    let mut tint = [1.0f32; 4];
+    let mut tc_mods = Vec::new();
+    let mut saw_draw_layer = false;
+
+    while i < tokens.len() {
+        let kw = tokens[i].as_str();
+        match kw {
+            "shinemap" => {
+                let end = find_matching_paren(tokens, i + 1)?;
+                if tokens[i + 2..end].iter().any(|t| t == "nolightmap") {
+                    no_lightmap = true;
+                }
+                i = end + 1;
+            }
+            "params" => {
+                let end = find_matching_paren(tokens, i + 1)?;
+                i = end + 1;
+            }
+            "clienteffect" => return None,
+            "layer" => {
+                let open = if tokens.get(i + 1).map(String::as_str) == Some("(") { i + 1 } else { i + 2 };
+                let end = find_matching_paren(tokens, open)?;
+                let body = &tokens[open + 1..end];
+                if body.iter().map(String::as_str).eq(["map", "=", "$lightmap"]) {
+                    has_lightmap_layer = true;
+                    i = end + 1;
+                    continue;
+                }
+                if saw_draw_layer {
+                    return None;
+                }
+                saw_draw_layer = true;
+                let mut j = 0;
+                while j < body.len() {
+                    match body[j].as_str() {
+                        "map" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            let name = normalize_archive_texture_name(body.get(j + 2)?.as_bytes())?;
+                            base_name = Some(name);
+                            j += 3;
+                        }
+                        "sequence" => {
+                            let seq_end = find_matching_paren(body, j + 1)?;
+                            let seq_body = &body[j + 2..seq_end];
+                            let mut maps = None;
+                            let mut frame_sec = None;
+                            let mut k = 0;
+                            while k < seq_body.len() {
+                                if seq_body[k] == "maps" && seq_body.get(k + 1).map(String::as_str) == Some("=") {
+                                    maps = expand_sequence_pattern(seq_body.get(k + 2)?);
+                                    k += 3;
+                                } else if seq_body[k] == "time" && seq_body.get(k + 1).map(String::as_str) == Some("=") {
+                                    frame_sec = seq_body.get(k + 2)?.parse::<f32>().ok().filter(|v| v.is_finite() && *v > 0.0);
+                                    k += 3;
+                                } else if seq_body[k] == "loop" {
+                                    k += 1;
+                                } else {
+                                    return None;
+                                }
+                            }
+                            let frames = maps?;
+                            let secs = frame_sec?;
+                            base_name = Some(frames.first()?.clone());
+                            sequence = Some((frames, secs));
+                            j = seq_end + 1;
+                        }
+                        "blend" => {
+                            let b = body.get(j + 1)?;
+                            let parts: Vec<&str> = b.split_whitespace().collect();
+                            match parts.as_slice() {
+                                ["one", "one"] => blend = WallEffectBlend::Additive,
+                                ["src_alpha", "one"] => blend = WallEffectBlend::AdditiveAlpha,
+                                ["src_alpha", "one_minus_src_alpha"] => {
+                                    if !matches!(blend, WallEffectBlend::VertDecay(_)) {
+                                        blend = WallEffectBlend::Alpha(tint[3]);
+                                    }
+                                }
+                                ["dst_color", "zero"] | ["one", "zero"] => {}
+                                _ => return None,
+                            }
+                            j += 2;
+                        }
+                        "rgbgen" => {
+                            if body.get(j + 1).map(String::as_str) == Some("=")
+                                && body.get(j + 2).map(String::as_str) == Some("identity")
+                            {
+                                j += 3;
+                            } else if body.get(j + 1).map(String::as_str) == Some("fixed") {
+                                let c_end = find_matching_paren(body, j + 2)?;
+                                let vals: Vec<f32> = body[j + 3..c_end]
+                                    .iter()
+                                    .filter_map(|s| s.parse().ok())
+                                    .collect();
+                                if vals.len() < 3 {
+                                    return None;
+                                }
+                                let a = vals.get(3).copied().unwrap_or(1.0).clamp(0.0, 1.0);
+                                tint = [vals[0], vals[1], vals[2], a];
+                                if let WallEffectBlend::Alpha(_) = blend {
+                                    blend = WallEffectBlend::Alpha(a);
+                                }
+                                j = c_end + 1;
+                            } else {
+                                return None;
+                            }
+                        }
+                        "alphagen" => {
+                            if body.get(j + 1).map(String::as_str) == Some("=")
+                                && body.get(j + 2).map(String::as_str) == Some("identity")
+                            {
+                                j += 3;
+                            } else if body.get(j + 1).map(String::as_str) == Some("fixed") {
+                                if body.get(j + 2).map(String::as_str) == Some("(") {
+                                    let a_end = find_matching_paren(body, j + 2)?;
+                                    let a = body[j + 3..a_end].first()?.parse::<f32>().ok()?.clamp(0.0, 1.0);
+                                    tint[3] = a;
+                                    if let WallEffectBlend::Alpha(_) = blend {
+                                        blend = WallEffectBlend::Alpha(a);
+                                    }
+                                    j = a_end + 1;
+                                } else if body.get(j + 2).map(String::as_str) == Some("=") {
+                                    let a = body.get(j + 3)?.parse::<f32>().ok()?.clamp(0.0, 1.0);
+                                    tint[3] = a;
+                                    if let WallEffectBlend::Alpha(_) = blend {
+                                        blend = WallEffectBlend::Alpha(a);
+                                    }
+                                    j += 4;
+                                } else {
+                                    return None;
+                                }
+                            } else if body.get(j + 1).map(String::as_str) == Some("vertdecay") {
+                                let v_end = find_matching_paren(body, j + 2)?;
+                                let vals = &body[j + 3..v_end];
+                                if vals.len() != 3 {
+                                    return None;
+                                }
+                                let top = (vals[0].parse::<f32>().ok()?.clamp(0.0, 1.0) * 255.0) as u8;
+                                let bottom = (vals[1].parse::<f32>().ok()?.clamp(0.0, 1.0) * 255.0) as u8;
+                                let height = vals[2].parse::<i16>().ok()?;
+                                if height <= 0 {
+                                    return None;
+                                }
+                                blend = WallEffectBlend::VertDecay(VertDecay { top, bottom, height });
+                                j = v_end + 1;
+                            } else {
+                                return None;
+                            }
+                        }
+                        "texcoordmod" | "tcmod" => {
+                            let tc_end = find_matching_paren(body, j + 1)?;
+                            tc_mods.extend(parse_texcoord_mods(&body[j + 2..tc_end])?);
+                            j = tc_end + 1;
+                        }
+                        _ => return None,
+                    }
+                }
+                i = end + 1;
+            }
+            _ => return None,
+        }
+    }
+    let base_name = base_name?;
+    let use_lightmap = !no_lightmap && (has_lightmap_layer || matches!(blend, WallEffectBlend::Opaque));
+    Some(WallEffectSpec { base_name, sequence, use_lightmap, blend, tint, tc_mods })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1771,5 +2239,26 @@ mod tests {
         let rgba = t01.load_texture_source(b"METL01N2", 1024 * 1024).unwrap().unwrap();
         assert_eq!((rgba.width, rgba.height, rgba.pixels.len()), (64, 64, 4096));
         assert!(rgba.indexed.is_none());
+    }
+
+    #[test]
+    fn wall_effect_spec_parses_fire_ses_and_texcoord_mods() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let path = std::path::Path::new(&dir);
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(path).unwrap();
+        for name in ["FireN01", "FireN02", "FireN03", "FireN08", "FireN09", "FireBlue", "HotMetalN01"] {
+            let spec = wall_effect_spec(scripts.get(name).unwrap())
+                .unwrap_or_else(|| panic!("expected {name} to parse"));
+            assert!(!spec.base_name.is_empty(), "{name}");
+        }
+        let n03 = wall_effect_spec(scripts.get("FireN03").unwrap()).unwrap();
+        assert!(matches!(n03.blend, WallEffectBlend::VertDecay(VertDecay { top: 255, bottom: 198, height: 10 })));
+        assert_eq!(n03.tc_mods, vec![TexCoordMod::Scroll([0.0, 4.0])]);
+
+        let hm = wall_effect_spec(scripts.get("HotMetalN01").unwrap()).unwrap();
+        assert_eq!(hm.tc_mods.len(), 2);
+
+        let uv = apply_texcoord_mods([0.5, 0.25], [0.0; 3], 0.5, &[TexCoordMod::ConstScroll([0.1, -0.2])]);
+        assert!((uv[0] - 0.6).abs() < 1e-5 && (uv[1] - 0.05).abs() < 1e-5);
     }
 }
