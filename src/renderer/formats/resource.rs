@@ -1985,6 +1985,96 @@ pub fn parse_poly_blend_spec(tokens: &[String], orient_table: &[OrientBasis]) ->
     })
 }
 
+/// Parsed `ClientEffect 'Tree'` specification (`Landa/Tree.ses`, `Vicont/Nature.ses`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TreeSpec {
+    pub bark_texture: Option<Vec<u8>>,
+    pub leaf_texture: Option<Vec<u8>>,
+    pub leaf_size: [f32; 2],
+    pub spread: [f32; 2],
+    pub twist: [f32; 2],
+    pub balance: [f32; 2],
+    pub depth: [f32; 2],
+    pub tree_depth: [f32; 2],
+    pub scale: [f32; 2],
+    pub branch_size: [f32; 2],
+    pub fullness: [f32; 2],
+    pub character: [f32; 2],
+}
+
+fn read_range_pair(body: &[String], j: &mut usize) -> Option<[f32; 2]> {
+    let end = find_matching_paren(body, *j + 1)?;
+    let vals: Vec<f32> = body[*j + 2..end].iter().filter_map(|s| s.parse().ok()).collect();
+    *j = end + 1;
+    let a = *vals.first()?;
+    let b = vals.get(1).copied().unwrap_or(a);
+    Some([a, b])
+}
+
+/// Parse `ClientEffect 'Tree'` effectors and resolve `EfBark` / `EfLeaves` textures.
+pub fn parse_tree_spec(
+    tokens: &[String],
+    scripts: &crate::renderer::formats::effector::EffectorScriptIndex,
+) -> Option<TreeSpec> {
+    let ce_idx = tokens.iter().position(|t| t == "clienteffect")?;
+    if tokens.get(ce_idx + 1).map(String::as_str) != Some("tree") {
+        return None;
+    }
+    let end = find_matching_paren(tokens, ce_idx + 2)?;
+    let body = &tokens[ce_idx + 3..end];
+    let mut bark_ef: Option<String> = None;
+    let mut leaf_ef: Option<String> = None;
+    let mut spec = TreeSpec {
+        bark_texture: None,
+        leaf_texture: None,
+        leaf_size: [2.0, 2.0],
+        spread: [0.5, 0.5],
+        twist: [45.0, 90.0],
+        balance: [0.5, 0.5],
+        depth: [0.2, 0.2],
+        tree_depth: [10.0, 20.0],
+        scale: [40.0, 40.0],
+        branch_size: [0.1, 0.1],
+        fullness: [0.5, 0.5],
+        character: [4.0, 10.0],
+    };
+    let mut j = 0;
+    while j < body.len() {
+        match body[j].as_str() {
+            "efbark" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                bark_ef = body.get(j + 2).cloned();
+                j += 3;
+            }
+            "efleaves" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                leaf_ef = body.get(j + 2).cloned();
+                j += 3;
+            }
+            "leafsize" => { if let Some(v) = read_range_pair(body, &mut j) { spec.leaf_size = v; } else { j += 1; } }
+            "spread" => { if let Some(v) = read_range_pair(body, &mut j) { spec.spread = v; } else { j += 1; } }
+            "twist" => { if let Some(v) = read_range_pair(body, &mut j) { spec.twist = v; } else { j += 1; } }
+            "balance" => { if let Some(v) = read_range_pair(body, &mut j) { spec.balance = v; } else { j += 1; } }
+            "depth" => { if let Some(v) = read_range_pair(body, &mut j) { spec.depth = v; } else { j += 1; } }
+            "treedepth" => { if let Some(v) = read_range_pair(body, &mut j) { spec.tree_depth = v; } else { j += 1; } }
+            "scale" => { if let Some(v) = read_range_pair(body, &mut j) { spec.scale = v; } else { j += 1; } }
+            "branchsize" => { if let Some(v) = read_range_pair(body, &mut j) { spec.branch_size = v; } else { j += 1; } }
+            "fullness" => { if let Some(v) = read_range_pair(body, &mut j) { spec.fullness = v; } else { j += 1; } }
+            "character" => { if let Some(v) = read_range_pair(body, &mut j) { spec.character = v; } else { j += 1; } }
+            _ => j += 1,
+        }
+    }
+    let resolve_layer_map = |ef_name: Option<String>| -> Option<Vec<u8>> {
+        let name = ef_name?;
+        let ef_tokens = scripts.get(&name)?;
+        ef_tokens
+            .windows(3)
+            .find(|w| w[0] == "map" && w[1] == "=")
+            .and_then(|w| normalize_archive_texture_name(w[2].as_bytes()))
+    };
+    spec.bark_texture = resolve_layer_map(bark_ef);
+    spec.leaf_texture = resolve_layer_map(leaf_ef);
+    Some(spec)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2601,5 +2691,9 @@ mod tests {
         let flare = parse_poly_blend_spec(scripts.get("SkyDay/Flare10").unwrap(), &orients).unwrap();
         assert!(!flare.is_anim);
         assert_eq!(flare.width, -4.0);
+
+        let tree = parse_tree_spec(scripts.get("Tree").unwrap(), &scripts).unwrap();
+        assert_eq!(tree.bark_texture.as_deref(), Some(b"tree/bark".as_slice()));
+        assert_eq!(tree.leaf_texture.as_deref(), Some(b"tree/leaf_back".as_slice()));
     }
 }

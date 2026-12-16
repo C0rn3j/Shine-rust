@@ -13,10 +13,10 @@ use crate::renderer::formats::resource::{
     flare_wall_script_base, invisible_clip_wall_script, layered_wreck_wall_script,
     lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
     lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name,
-    parse_orient_table, parse_poly_blend_spec, single_layer_additive_tcmod, surface_detail_texture,
+    parse_orient_table, parse_poly_blend_spec, parse_tree_spec, single_layer_additive_tcmod, surface_detail_texture,
     translucent_glass_wall_script, vert_decay_alpha, wall_effect_spec, wall_script_texture,
     wall_sequence_frame, wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend,
-    OrientBasis, PolyBlendSpec, TexCoordMod, VertDecay, WallEffectBlend, WaveDeformSpec,
+    OrientBasis, PolyBlendSpec, TexCoordMod, TreeSpec, VertDecay, WallEffectBlend, WaveDeformSpec,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
@@ -941,6 +941,161 @@ unsafe fn draw_poly_blend_instance(
             glEnable(GL_DEPTH_TEST);
         }
     }
+}
+
+#[derive(Clone, Debug)]
+struct TreeMesh {
+    bark_tex: u32,
+    leaf_tex: u32,
+    bark_tris: Vec<([f32; 3], [f32; 2])>,
+    leaf_tris: Vec<([f32; 3], [f32; 2])>,
+}
+
+fn build_procedural_tree(
+    origin: [f32; 3],
+    spec: &TreeSpec,
+    bark_tex: u32,
+    leaf_tex: u32,
+    mut seed: u32,
+) -> TreeMesh {
+    let mut next_f = || -> f32 {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 8) as f32 / ((1u32 << 24) as f32)
+    };
+    let sample = |range: [f32; 2], r: f32| range[0] + (range[1] - range[0]) * r;
+
+    let scale = sample(spec.scale, next_f()).max(4.0);
+    let branch_ratio = sample(spec.branch_size, next_f()).clamp(0.02, 0.5);
+    let spread = sample(spec.spread, next_f()).clamp(0.1, 1.5);
+    let twist_deg = sample(spec.twist, next_f());
+    let depth_decay = sample(spec.depth, next_f()).clamp(0.05, 0.6);
+    let leaf_size = sample(spec.leaf_size, next_f()).max(0.5) * 4.0;
+    let max_depth = (sample(spec.character, next_f()).round() as usize).clamp(2, 6);
+
+    let mut bark_tris = Vec::new();
+    let mut leaf_tris = Vec::new();
+
+    #[allow(clippy::too_many_arguments)]
+    fn add_branch(
+        start: [f32; 3],
+        dir: [f32; 3],
+        len: f32,
+        r0: f32,
+        r1: f32,
+        level: usize,
+        max_depth: usize,
+        spread: f32,
+        twist_rad: f32,
+        depth_decay: f32,
+        leaf_size: f32,
+        bark_tris: &mut Vec<([f32; 3], [f32; 2])>,
+        leaf_tris: &mut Vec<([f32; 3], [f32; 2])>,
+        rng: &mut dyn FnMut() -> f32,
+    ) {
+        let end = [
+            start[0] + dir[0] * len,
+            start[1] + dir[1] * len,
+            start[2] + dir[2] * len,
+        ];
+        // Build orthonormal basis around `dir`
+        let up_ref = if dir[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
+        let mut bx = [
+            dir[1] * up_ref[2] - dir[2] * up_ref[1],
+            dir[2] * up_ref[0] - dir[0] * up_ref[2],
+            dir[0] * up_ref[1] - dir[1] * up_ref[0],
+        ];
+        let bl = (bx[0] * bx[0] + bx[1] * bx[1] + bx[2] * bx[2]).sqrt().max(1e-6);
+        bx = [bx[0] / bl, bx[1] / bl, bx[2] / bl];
+        let by = [
+            dir[1] * bx[2] - dir[2] * bx[1],
+            dir[2] * bx[0] - dir[0] * bx[2],
+            dir[0] * bx[1] - dir[1] * bx[0],
+        ];
+
+        const SIDES: usize = 6;
+        for s in 0..SIDES {
+            let a0 = (s as f32) * std::f32::consts::TAU / (SIDES as f32);
+            let a1 = ((s + 1) as f32) * std::f32::consts::TAU / (SIDES as f32);
+            let (s0, c0) = a0.sin_cos();
+            let (s1, c1) = a1.sin_cos();
+            let off0 = [bx[0] * c0 + by[0] * s0, bx[1] * c0 + by[1] * s0, bx[2] * c0 + by[2] * s0];
+            let off1 = [bx[0] * c1 + by[0] * s1, bx[1] * c1 + by[1] * s1, bx[2] * c1 + by[2] * s1];
+
+            let b0 = [start[0] + off0[0] * r0, start[1] + off0[1] * r0, start[2] + off0[2] * r0];
+            let b1 = [start[0] + off1[0] * r0, start[1] + off1[1] * r0, start[2] + off1[2] * r0];
+            let t0 = [end[0] + off0[0] * r1, end[1] + off0[1] * r1, end[2] + off0[2] * r1];
+            let t1 = [end[0] + off1[0] * r1, end[1] + off1[1] * r1, end[2] + off1[2] * r1];
+
+            let u0 = s as f32 / SIDES as f32;
+            let u1 = (s + 1) as f32 / SIDES as f32;
+            bark_tris.push((b0, [u0, 0.0]));
+            bark_tris.push((b1, [u1, 0.0]));
+            bark_tris.push((t1, [u1, 1.0]));
+            bark_tris.push((b0, [u0, 0.0]));
+            bark_tris.push((t1, [u1, 1.0]));
+            bark_tris.push((t0, [u0, 1.0]));
+        }
+
+        if level + 1 >= max_depth {
+            // Emit two crossed leaf quads at terminal tips
+            for (u_ax, v_ax) in [(bx, by), (bx, dir)] {
+                let p0 = [end[0] - u_ax[0] * leaf_size - v_ax[0] * leaf_size, end[1] - u_ax[1] * leaf_size - v_ax[1] * leaf_size, end[2] - u_ax[2] * leaf_size - v_ax[2] * leaf_size];
+                let p1 = [end[0] + u_ax[0] * leaf_size - v_ax[0] * leaf_size, end[1] + u_ax[1] * leaf_size - v_ax[1] * leaf_size, end[2] + u_ax[2] * leaf_size - v_ax[2] * leaf_size];
+                let p2 = [end[0] + u_ax[0] * leaf_size + v_ax[0] * leaf_size, end[1] + u_ax[1] * leaf_size + v_ax[1] * leaf_size, end[2] + u_ax[2] * leaf_size + v_ax[2] * leaf_size];
+                let p3 = [end[0] - u_ax[0] * leaf_size + v_ax[0] * leaf_size, end[1] - u_ax[1] * leaf_size + v_ax[1] * leaf_size, end[2] - u_ax[2] * leaf_size + v_ax[2] * leaf_size];
+                leaf_tris.push((p0, [0.0, 0.0]));
+                leaf_tris.push((p1, [1.0, 0.0]));
+                leaf_tris.push((p2, [1.0, 1.0]));
+                leaf_tris.push((p0, [0.0, 0.0]));
+                leaf_tris.push((p2, [1.0, 1.0]));
+                leaf_tris.push((p3, [0.0, 1.0]));
+            }
+            return;
+        }
+
+        let child_len = len * (1.0 - depth_decay * 0.5).max(0.55);
+        let next_r0 = r1;
+        let next_r1 = r1 * 0.65;
+        let base_ang = twist_rad * (level as f32 + 1.0) + rng() * 0.8;
+        for branch_idx in 0..2 {
+            let sign = if branch_idx == 0 { 1.0 } else { -1.0 };
+            let ang = base_ang + if branch_idx == 1 { std::f32::consts::PI } else { 0.0 };
+            let (sa, ca) = ang.sin_cos();
+            let s_ang = spread * (0.6 + 0.4 * rng()) * sign;
+            let mut nd = [
+                dir[0] + (bx[0] * ca + by[0] * sa) * s_ang,
+                dir[1] + (bx[1] * ca + by[1] * sa) * s_ang,
+                dir[2] + (bx[2] * ca + by[2] * sa) * s_ang,
+            ];
+            let nl = (nd[0] * nd[0] + nd[1] * nd[1] + nd[2] * nd[2]).sqrt().max(1e-6);
+            nd = [nd[0] / nl, nd[1] / nl, nd[2] / nl];
+            add_branch(
+                end, nd, child_len, next_r0, next_r1,
+                level + 1, max_depth, spread, twist_rad, depth_decay, leaf_size,
+                bark_tris, leaf_tris, rng,
+            );
+        }
+    }
+
+    let r0 = scale * branch_ratio;
+    add_branch(
+        origin,
+        [0.0, 0.0, 1.0],
+        scale,
+        r0,
+        r0 * 0.65,
+        0,
+        max_depth,
+        spread,
+        twist_deg.to_radians(),
+        depth_decay,
+        leaf_size,
+        &mut bark_tris,
+        &mut leaf_tris,
+        &mut next_f,
+    );
+
+    TreeMesh { bark_tex, leaf_tex, bark_tris, leaf_tris }
 }
 
 #[derive(Clone, Debug)]
@@ -2926,6 +3081,7 @@ pub struct LoadedMap {
     pub pickups: Vec<PickupItem>,
     torch_model: Option<LoadedPickupModel>,
     torches: Vec<([f32; 3], f32, f32)>,
+    trees: Vec<TreeMesh>,
     ctf_flag_models: [Option<LoadedFlagModel>; 2],
     hand_models: [Option<HeldWeaponModel>; 9],
     bot_models: Vec<Option<LoadedBotModel>>,
@@ -5270,6 +5426,43 @@ where
         }
     }
 
+    let mut trees = Vec::new();
+    if let Some(scripts) = scripts.as_ref() {
+        for (ent_idx, ent) in entities.iter().enumerate() {
+            let Some(classname) = ent.get("classname") else { continue; };
+            if !classname.eq_ignore_ascii_case("client_effect")
+                && !classname.eq_ignore_ascii_case("map_effect")
+            {
+                continue;
+            }
+            let Some(clefname) = ent.get("clefname") else { continue; };
+            let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue; };
+            let Some(tokens) = scripts.get(clefname) else { continue; };
+            let Some(spec) = parse_tree_spec(tokens, scripts) else { continue; };
+            let mut load_tex = |name: Option<&[u8]>| -> u32 {
+                let Some(n) = name else { return 0; };
+                let key = n.to_ascii_lowercase();
+                if let Some(&cached) = texture_cache.get(&key) {
+                    cached
+                } else {
+                    let id = upload_texture(n).unwrap_or(0);
+                    if id != 0 { owned_textures.push(id); }
+                    texture_cache.insert(key, id);
+                    id
+                }
+            };
+            let bark_tex = load_tex(spec.bark_texture.as_deref());
+            let leaf_tex = load_tex(spec.leaf_texture.as_deref());
+            trees.push(build_procedural_tree(
+                origin,
+                &spec,
+                bark_tex,
+                leaf_tex,
+                0x71e3_0001u32.wrapping_add(ent_idx as u32),
+            ));
+        }
+    }
+
     let map_effect_flares = parse_map_effect_flares(
         &entities,
         scripts.as_ref(),
@@ -5992,6 +6185,7 @@ where
         pickups,
         torch_model,
         torches,
+        trees,
         ctf_flag_models,
         hand_models,
         bot_models: Vec::new(),
@@ -8138,6 +8332,45 @@ impl LoadedMap {
                     }
                     glEnd();
                     glPopMatrix();
+                }
+            }
+            for tree in &self.trees {
+                if !tree.bark_tris.is_empty() {
+                    if tree.bark_tex != 0 {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, tree.bark_tex);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                        glColor4f(0.45, 0.30, 0.18, 1.0);
+                    }
+                    glBegin(GL_TRIANGLES);
+                    for &(pos, uv) in &tree.bark_tris {
+                        glTexCoord2f(uv[0], uv[1]);
+                        glVertex3f(pos[0], pos[1], pos[2]);
+                    }
+                    glEnd();
+                }
+                if !tree.leaf_tris.is_empty() {
+                    if tree.leaf_tex != 0 {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, tree.leaf_tex);
+                        glEnable(GL_ALPHA_TEST);
+                        glAlphaFunc(GL_GEQUAL, 0.5);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                        glColor4f(0.22, 0.55, 0.20, 1.0);
+                    }
+                    glBegin(GL_TRIANGLES);
+                    for &(pos, uv) in &tree.leaf_tris {
+                        glTexCoord2f(uv[0], uv[1]);
+                        glVertex3f(pos[0], pos[1], pos[2]);
+                    }
+                    glEnd();
+                    if tree.leaf_tex != 0 {
+                        glDisable(GL_ALPHA_TEST);
+                    }
                 }
             }
             // Pass 3: Active pickup SMD models write depth before translucent walls.
@@ -10520,6 +10753,7 @@ mod tests {
             pickup_models: Vec::new(),
             torch_model: None,
             torches: Vec::new(),
+            trees: Vec::new(),
             pickups: Vec::new(),
             ctf_flag_models: [None, None],
             hand_models: Default::default(),
