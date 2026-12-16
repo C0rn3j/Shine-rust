@@ -3019,6 +3019,8 @@ pub struct BotActor {
     patrol_target: Option<usize>,
     patrol_previous: Option<usize>,
     patrol_turn: usize,
+    strafe_side: bool,
+    strafe_timer: f32,
     teleport_cooldown: f32,
     jumppad_cooldown: f32,
     hurt_cooldown: f32,
@@ -8133,6 +8135,7 @@ impl LoadedMap {
                 pending_voice: None, gibbed_now: false, pain_voice_cooldown: 0.0,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
+                strafe_side: (index & 1) != 0, strafe_timer: 0.0,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
                 respawn_button_state: 0,
                 hit_location_damage: [0; 4],
@@ -8324,6 +8327,35 @@ impl LoadedMap {
     }
 
     pub fn step_bots_with_rules(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32, ctf: Option<&crate::engine::ctf::CtfMatch>, rules: &WeaponRulesOverrides) -> BotStepResult {
+        self.step_bots_with_rules_and_projectiles(player_feet, team_game, impossible, dt, ctf, rules, &[])
+    }
+
+    /// Check `CheckBotEvasionStrafePosClear` (`0x100bda90`): 64-unit horizontal clearance + floor within 80 units.
+    fn bot_strafe_clear(&self, feet: [f32; 3], dir_xy: [f32; 2]) -> bool {
+        let len = dir_xy[0].hypot(dir_xy[1]);
+        if len < 1e-4 {
+            return false;
+        }
+        let dx = dir_xy[0] / len;
+        let dy = dir_xy[1] / len;
+        let probe = [feet[0] + dx * 64.0, feet[1] + dy * 64.0, feet[2] + 18.0];
+        if self.box_solid(probe, PLAYER_RADIUS, PLAYER_HEIGHT) {
+            return false;
+        }
+        let floor_probe = [probe[0], probe[1], probe[2] - 80.0];
+        self.trace_ray(probe, [0.0, 0.0, -1.0], 80.0).is_some() || self.box_solid(floor_probe, PLAYER_RADIUS, 4.0)
+    }
+
+    pub fn step_bots_with_rules_and_projectiles(
+        &mut self,
+        player_feet: [f32; 3],
+        team_game: bool,
+        impossible: bool,
+        dt: f32,
+        ctf: Option<&crate::engine::ctf::CtfMatch>,
+        rules: &WeaponRulesOverrides,
+        active_projectiles: &[Projectile],
+    ) -> BotStepResult {
         if !dt.is_finite() || dt <= 0.0 { return BotStepResult::default(); }
         let mut bots = std::mem::take(&mut self.bots);
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
@@ -8363,6 +8395,7 @@ impl LoadedMap {
                     bot.stuck_time = 0.0;
                     bot.patrol_target = None;
                     bot.patrol_previous = None;
+                    bot.strafe_timer = 0.0;
                     bot.teleport_cooldown = 0.0;
                     bot.jumppad_cooldown = 0.0;
                     bot.hurt_cooldown = 0.0;
@@ -8425,16 +8458,72 @@ impl LoadedMap {
                 Some((id, delta, dist))
             }).min_by(|a, b| a.2.total_cmp(&b.2));
             let mut wish = [0.0; 2];
+            // Dodge incoming enemy projectiles within 320 units (`CheckBotEvasionStrafePosClear`).
+            let mut dodging_projectile = false;
+            for proj in active_projectiles {
+                if proj.owner_bot == Some(index) {
+                    continue;
+                }
+                let to_bot = [
+                    start[0] - proj.pos[0],
+                    start[1] - proj.pos[1],
+                    start[2] - proj.pos[2],
+                ];
+                let dist = (to_bot[0] * to_bot[0] + to_bot[1] * to_bot[1] + to_bot[2] * to_bot[2]).sqrt();
+                let speed = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
+                if dist > 1.0 && dist < 320.0 && speed > 10.0 {
+                    let approach = (to_bot[0] * proj.vel[0] + to_bot[1] * proj.vel[1] + to_bot[2] * proj.vel[2]) / (dist * speed);
+                    if approach > 0.55 {
+                        let perp = [-proj.vel[1] / speed, proj.vel[0] / speed];
+                        let side = if bot.strafe_side { 1.0 } else { -1.0 };
+                        let cand = [perp[0] * side, perp[1] * side];
+                        if self.bot_strafe_clear(bot.feet, cand) {
+                            wish = cand;
+                            dodging_projectile = true;
+                        } else if self.bot_strafe_clear(bot.feet, [-cand[0], -cand[1]]) {
+                            bot.strafe_side = !bot.strafe_side;
+                            wish = [-cand[0], -cand[1]];
+                            dodging_projectile = true;
+                        }
+                        break;
+                    }
+                }
+            }
             if let Some((target_id, delta, target_dist)) = selected {
                 let horizontal = delta[0].hypot(delta[1]);
                 if horizontal > 1.0 {
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
-                    if horizontal > 240.0 { wish = [delta[0] / horizontal, delta[1] / horizontal]; }
+                    if !dodging_projectile {
+                        if horizontal > 240.0 {
+                            wish = [delta[0] / horizontal, delta[1] / horizontal];
+                        } else if horizontal < 512.0 {
+                            // Combat evasion strafing (`AICallback_FightingEvas_Think`).
+                            bot.strafe_timer += dt;
+                            if bot.strafe_timer > 0.65 {
+                                bot.strafe_timer = 0.0;
+                                bot.strafe_side = !bot.strafe_side;
+                            }
+                            let side = if bot.strafe_side { 1.0 } else { -1.0 };
+                            let strafe = [-(delta[1] / horizontal) * side, (delta[0] / horizontal) * side];
+                            if self.bot_strafe_clear(bot.feet, strafe) {
+                                wish = strafe;
+                            } else {
+                                bot.strafe_side = !bot.strafe_side;
+                            }
+                        }
+                    }
                 }
                 if bot.fire_cooldown <= 0.0 {
                     let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
                         .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
-                    let weapon_idx = bot.select_combat_weapon(target_dist);
+                    let mut weapon_idx = bot.select_combat_weapon(target_dist);
+                    if matches!(weapon_idx, 3 | 5) && target_dist > 1e-4 {
+                        let aim_dir = delta.map(|v| v / target_dist);
+                        let min_clear = if weapon_idx == 3 { rules.grenade_radius } else { rules.missile_radius };
+                        if self.trace_ray(start, aim_dir, min_clear).is_some() {
+                            weapon_idx = 0;
+                        }
+                    }
                     bot.active_weapon = weapon_idx;
                     let wdef = WEAPONS[weapon_idx];
                     let ammo_slot = if weapon_idx == 8 { 6 } else { weapon_idx };

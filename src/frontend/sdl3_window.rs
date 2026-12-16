@@ -5555,13 +5555,14 @@ impl Sdl3Window {
                     play_player_pain_sound(&mut self.sfx, sess);
                 }
             }
-            let bot_attacks = map.step_bots_with_rules(
+            let bot_attacks = map.step_bots_with_rules_and_projectiles(
                 sess.feet_pos,
                 team_game,
                 sess.bot_skill == 3,
                 dt,
                 sess.ctf.as_ref(),
                 &sess.weapon_rules,
+                &sess.projectiles,
             );
             sess.projectiles.extend(bot_attacks.projectiles);
             let listener = [sess.feet_pos[0], sess.feet_pos[1],
