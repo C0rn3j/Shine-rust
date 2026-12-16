@@ -2443,7 +2443,10 @@ pub const WEAPONS: [WeaponDef; 9] = [
 #[derive(Clone, Debug)]
 pub struct WeaponRulesOverrides {
     pub damages: [i32; 9],
+    pub kicks: [i32; 9],
     pub shotgun_pellets: usize,
+    pub shotgun_hspread: i32,
+    pub shotgun_vspread: i32,
     pub grenade_radius: f32,
     pub missile_radius: f32,
     pub rifle_delay: f32,
@@ -2458,7 +2461,10 @@ impl Default for WeaponRulesOverrides {
     fn default() -> Self {
         Self {
             damages: WEAPONS.map(|w| w.damage),
+            kicks: [8, 8, 8, 20, 12, 30, 4, 0, 100],
             shotgun_pellets: 8,
+            shotgun_hspread: 1200,
+            shotgun_vspread: 1200,
             grenade_radius: 180.0,
             missile_radius: 150.0,
             rifle_delay: 2.12,
@@ -2506,13 +2512,20 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
             if let Ok(iv) = val.parse::<i32>() {
                 match key {
                     "w_pistol_damage" => out.damages[0] = iv,
+                    "w_pistol_kick" => out.kicks[0] = iv,
                     "w_machinegun_damage" => out.damages[1] = iv,
+                    "w_machinegun_kick" => out.kicks[1] = iv,
                     "w_shotgun_damage" => out.damages[2] = iv,
+                    "w_shotgun_kick" => out.kicks[2] = iv,
                     "w_shotgun_nlead" if iv > 0 => out.shotgun_pellets = iv as usize,
+                    "w_shotgun_hspread" if iv >= 0 => out.shotgun_hspread = iv,
+                    "w_shotgun_vspread" if iv >= 0 => out.shotgun_vspread = iv,
                     "w_grenade_damage" => out.damages[3] = iv,
                     "w_rifle_damage" => out.damages[4] = iv,
+                    "w_rifle_kick" => out.kicks[4] = iv,
                     "w_missile_damage" => out.damages[5] = iv,
                     "w_hyperblaster_damage" => out.damages[6] = iv,
+                    "w_hyperblaster_kick" => out.kicks[6] = iv,
                     "w_sonicmaxdamage" => out.damages[8] = iv,
                     "w_sonic_shot_size" if iv > 0 => out.sonic_shot_size = iv,
                     _ => {}
@@ -3512,6 +3525,46 @@ fn release_weapon_frame(weapon: usize, elapsed: f32, frame_time: f32) -> Option<
     if frame >= last { return Some((idle, idle, 0.0)); }
     let current = frame.floor() as u16;
     Some((current, current + 1, frame - current as f32))
+}
+
+/// `(holster_first, holster_last, draw_first, draw_last)` from `ShineEng.dll` descriptors.
+pub fn weapon_switch_frames(weapon: usize) -> (u16, u16, u16, u16) {
+    match weapon {
+        0 => (60, 70, 70, 80),
+        1 => (24, 30, 20, 23),
+        2 => (120, 130, 140, 150),
+        3 => (30, 50, 50, 101),
+        4 => (30, 42, 42, 60),
+        5 => (75, 100, 100, 126),
+        6 => (200, 230, 230, 261),
+        7 => (60, 80, 80, 100),
+        8 => (60, 80, 80, 101),
+        _ => (50, 50, 50, 50),
+    }
+}
+
+fn switch_weapon_frame(weapon: usize, is_draw: bool, elapsed: f32, frame_time: f32) -> Option<(u16, u16, f32)> {
+    if !elapsed.is_finite() || elapsed < 0.0 || !frame_time.is_finite() || frame_time <= 0.0 {
+        return None;
+    }
+    let (hf, hl, df, dl) = weapon_switch_frames(weapon);
+    let (first, last) = if is_draw { (df, dl) } else { (hf, hl) };
+    if last <= first {
+        return Some((first, first, 0.0));
+    }
+    let frame = first as f32 + elapsed / frame_time;
+    if frame >= last as f32 {
+        return Some((last, last, 0.0));
+    }
+    let current = frame.floor() as u16;
+    Some((current, current + 1, frame - current as f32))
+}
+
+fn switch_weapon_pose(model: &ViewWeaponModel, weapon: usize, is_draw: bool, elapsed: f32) -> Option<Vec<[f32; 3]>> {
+    let action = model.action.as_ref()?;
+    let (frame, next, fraction) = switch_weapon_frame(weapon, is_draw, elapsed, action.frame_time?)?;
+    model.mesh.skeleton.as_ref()?.animated_rigid_vertices(
+        model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
 }
 
 fn release_weapon_pose(model: &ViewWeaponModel, weapon: usize, elapsed: f32) -> Option<Vec<[f32; 3]>> {
@@ -7970,6 +8023,10 @@ impl LoadedMap {
     }
 
     pub fn damage_bot_ray_kind(&mut self, start: [f32; 3], dir: [f32; 3], max: f32, damage: i32) -> Option<([f32; 3], bool)> {
+        self.damage_bot_ray_knockback(start, dir, max, damage, 0)
+    }
+
+    pub fn damage_bot_ray_knockback(&mut self, start: [f32; 3], dir: [f32; 3], max: f32, damage: i32, knockback: i32) -> Option<([f32; 3], bool)> {
         let length = dir.iter().map(|x| x * x).sum::<f32>().sqrt();
         if !length.is_finite() || length < 1e-6 || max <= 0.0 || damage <= 0 { return None; }
         let dir = dir.map(|x| x / length);
@@ -7982,6 +8039,12 @@ impl LoadedMap {
         let (index, distance) = hit?;
         let robotic = self.bots[index].is_robotic();
         let bot = &mut self.bots[index];
+        if knockback > 0 {
+            let scale = (knockback as f32 * 500.0) / 200.0;
+            bot.velocity[0] += dir[0] * scale;
+            bot.velocity[1] += dir[1] * scale;
+            bot.velocity[2] += dir[2] * scale;
+        }
         bot.apply_combat_damage(damage);
         if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
         Some((std::array::from_fn(|i| start[i] + dir[i] * distance), robotic))
@@ -10114,6 +10177,8 @@ impl LoadedMap {
         recoil_kick: f32,
         weapon_fire_elapsed: Option<f32>,
         weapon_release_elapsed: Option<f32>,
+        weapon_switch: Option<(bool, f32)>,
+        weapon_hand: u8,
         shotgun_reload: bool,
         horizontal_speed: f32,
         on_ground: bool,
@@ -12606,14 +12671,20 @@ impl LoadedMap {
                 } else {
                     glTranslatef(2.5 + bob_x, 16.0 - recoil_kick * 3.5, -7.5 + bob_z);
                 }
+                let x_scale = if weapon_hand == 1 { -1.0 } else { 1.0 };
+                if weapon_hand == 1 {
+                    glDisable(0x0B44);
+                }
                 if !dedicated_view { glRotatef(recoil_kick * 10.0, 1.0, 0.0, 0.0); }
                 if let Some(view) = &hand.view {
-                    let posed = if matches!(active_weapon, 1 | 6 | 7) {
-                        weapon_release_elapsed.and_then(|elapsed| release_weapon_pose(view, active_weapon, elapsed))
-                            .or_else(|| view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload))
-                    } else {
-                        view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload)
-                    };
+                    let posed = weapon_switch
+                        .and_then(|(is_draw, elapsed)| switch_weapon_pose(view, active_weapon, is_draw, elapsed))
+                        .or_else(|| if matches!(active_weapon, 1 | 6 | 7) {
+                            weapon_release_elapsed.and_then(|elapsed| release_weapon_pose(view, active_weapon, elapsed))
+                                .or_else(|| view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload))
+                        } else {
+                            view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload)
+                        });
                     let vertices = posed.as_deref().unwrap_or(&view.mesh.vertices);
                     let (vm_amb, vm_dir, _) = self.sample_light_grid_and_dlights(cam_pos, &dlights);
                     let vm_rgb = [
@@ -12635,7 +12706,7 @@ impl LoadedMap {
                             let [x, y, z] = vertices[index as usize];
                             let uv = view.mesh.texcoords[uv_index as usize];
                             glTexCoord2f(uv[0], uv[1]);
-                            glVertex3f(-y, x, z);
+                            glVertex3f(-y * x_scale, x, z);
                         }
                         glEnd();
                         if group.chrome_texture != 0 {
@@ -12725,6 +12796,9 @@ impl LoadedMap {
                     glDepthMask(1);
                     glDisable(GL_BLEND);
                 }
+                }
+                if weapon_hand == 1 {
+                    glEnable(0x0B44);
                 }
             }
         }

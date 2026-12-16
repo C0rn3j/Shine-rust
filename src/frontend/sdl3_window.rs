@@ -3247,6 +3247,20 @@ impl Drop for SfxPlayer {
     }
 }
 
+fn handed_right_sign(weapon_hand: u8) -> f32 {
+    match weapon_hand {
+        1 => -1.0,
+        2 => 0.0,
+        _ => 1.0,
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum WeaponSwitchState {
+    Holster { target: usize, elapsed: f32 },
+    Draw { elapsed: f32 },
+}
+
 fn weapon_ammo_slot(widx: usize) -> usize {
     if widx == 8 { 6 } else { widx }
 }
@@ -3778,6 +3792,8 @@ struct ActiveGameSession {
     brass_sound_timer: Option<f32>,
     weapon_rules: super::map_view::WeaponRulesOverrides,
     sonic_clouds: Vec<([f32; 3], f32)>,
+    weapon_switch: Option<WeaponSwitchState>,
+    weapon_hand: u8,
 }
 
 fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
@@ -4300,6 +4316,8 @@ impl Sdl3Window {
                     impacts: Vec::new(),
                     weapon_rules,
                     sonic_clouds: Vec::new(),
+                    weapon_switch: None,
+                    weapon_hand: 0,
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -4423,6 +4441,13 @@ impl Sdl3Window {
         let lower = cmd.to_ascii_lowercase();
         if lower == "clear" {
             self.console_lines.clear();
+        } else if let Some(arg) = lower.strip_prefix("hand ") {
+            if let Ok(h) = arg.trim().parse::<u8>() && h <= 2 {
+                if let Some(ref mut sess) = self.game_session {
+                    sess.weapon_hand = h;
+                }
+                self.push_console_line(format!("weapon hand = {h}"));
+            }
         } else if lower == "help" {
             self.push_console_line("Commands: help, clear, status, version, echo <t>, map <slv>, playdemo <path>, quit".to_string());
         } else if lower == "version" {
@@ -4674,9 +4699,8 @@ impl Sdl3Window {
                             if (b'1' as u32..=b'9' as u32).contains(&key) {
                                 let idx = (key - b'1' as u32) as usize;
                                 if sess.owned_weapons[idx] && sess.active_weapon != idx {
-                                    sess.active_weapon = idx;
                                     sess.weapon_fire_animation = None;
-                                    self.sfx.play("weapon/change.wav");
+                                    sess.weapon_switch = Some(WeaponSwitchState::Holster { target: idx, elapsed: 0.0 });
                                 }
                             }
                         }
@@ -4715,9 +4739,8 @@ impl Sdl3Window {
                                 let cand = (sess.active_weapon + off * step) % len;
                                 if sess.owned_weapons[cand] {
                                     if sess.active_weapon != cand {
-                                        sess.active_weapon = cand;
                                         sess.weapon_fire_animation = None;
-                                        self.sfx.play("weapon/change.wav");
+                                        sess.weapon_switch = Some(WeaponSwitchState::Holster { target: cand, elapsed: 0.0 });
                                     }
                                     break;
                                 }
@@ -5614,6 +5637,35 @@ impl Sdl3Window {
             let alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
             sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
+            if let Some(sw) = sess.weapon_switch {
+                match sw {
+                    WeaponSwitchState::Holster { target, mut elapsed } => {
+                        elapsed += dt;
+                        let ft = map.view_weapon_frame_time(sess.active_weapon);
+                        let (hf, hl, _, _) = super::map_view::weapon_switch_frames(sess.active_weapon);
+                        let dur = (hl.saturating_sub(hf) as f32) * ft;
+                        if elapsed >= dur {
+                            sess.active_weapon = target;
+                            sess.weapon_fire_animation = None;
+                            sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
+                            self.sfx.play("weapon/change.wav");
+                        } else {
+                            sess.weapon_switch = Some(WeaponSwitchState::Holster { target, elapsed });
+                        }
+                    }
+                    WeaponSwitchState::Draw { mut elapsed } => {
+                        elapsed += dt;
+                        let ft = map.view_weapon_frame_time(sess.active_weapon);
+                        let (_, _, df, dl) = super::map_view::weapon_switch_frames(sess.active_weapon);
+                        let dur = (dl.saturating_sub(df) as f32) * ft;
+                        if elapsed >= dur {
+                            sess.weapon_switch = None;
+                        } else {
+                            sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed });
+                        }
+                    }
+                }
+            }
             advance_elektra_release(&mut sess.weapon_fire_animation, &mut sess.elektra_release_elapsed,
                 sess.active_weapon, self.mouse_left_held, sess.ammo[7], dt, map.view_weapon_frame_time(7));
             advance_machinegun_release(&mut sess.weapon_fire_animation, &mut sess.machinegun_release_elapsed,
@@ -5677,7 +5729,7 @@ impl Sdl3Window {
                 sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
             ];
-            if self.mouse_left_held && sess.active_weapon == 6 && sess.fire_cooldown <= 0.0
+            if sess.weapon_switch.is_none() && self.mouse_left_held && sess.active_weapon == 6 && sess.fire_cooldown <= 0.0
                 && sess.ammo[6] >= super::map_view::WEAPONS[6].ammo_per_shot
                 && hyperblaster_fire_gate(sess.weapon_fire_animation, map.view_weapon_frame_time(6))
                     == HyperblasterFireGate::Start
@@ -5687,7 +5739,7 @@ impl Sdl3Window {
                 sess.hyperblaster_release_elapsed = None;
                 self.sfx.play("weapon/hyperblaster/start_1.wav");
             }
-            if self.mouse_left_held && sess.active_weapon == 1 && sess.fire_cooldown <= 0.0
+            if sess.weapon_switch.is_none() && self.mouse_left_held && sess.active_weapon == 1 && sess.fire_cooldown <= 0.0
                 && sess.ammo[1] >= super::map_view::WEAPONS[1].ammo_per_shot
                 && !sess.weapon_fire_animation.is_some_and(|(w, _)| w == 1)
             {
@@ -5695,7 +5747,7 @@ impl Sdl3Window {
                 sess.machinegun_events = Some(MachinegunEvents::default());
                 sess.machinegun_release_elapsed = None;
             }
-            if self.mouse_left_held && sess.active_weapon == 7 && sess.fire_cooldown <= 0.0
+            if sess.weapon_switch.is_none() && self.mouse_left_held && sess.active_weapon == 7 && sess.fire_cooldown <= 0.0
                 && sess.ammo[7] >= super::map_view::WEAPONS[7].ammo_per_shot
                 && !sess.weapon_fire_animation.is_some_and(|(w, _)| w == 7)
             {
@@ -5704,7 +5756,7 @@ impl Sdl3Window {
                 sess.elektra_events = Some(ElektraEvents::new(ft));
                 sess.elektra_release_elapsed = None;
             }
-            if self.mouse_left_held && !matches!(sess.active_weapon, 1 | 6 | 7) && sess.fire_cooldown <= 0.0 {
+            if sess.weapon_switch.is_none() && self.mouse_left_held && !matches!(sess.active_weapon, 1 | 6 | 7) && sess.fire_cooldown <= 0.0 {
                 let widx = sess.active_weapon.min(super::map_view::WEAPONS.len() - 1);
                 let wdef = super::map_view::WEAPONS[widx];
                 let slot = weapon_ammo_slot(widx);
@@ -5737,9 +5789,8 @@ impl Sdl3Window {
                             &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
                         )
                     {
-                        sess.active_weapon = next_w;
                         sess.weapon_fire_animation = None;
-                        self.sfx.play("weapon/change.wav");
+                        sess.weapon_switch = Some(WeaponSwitchState::Holster { target: next_w, elapsed: 0.0 });
                     }
                 }
             }
@@ -5796,23 +5847,27 @@ impl Sdl3Window {
                         yaw_rad.cos() * pitch_rad.cos(),
                         pitch_rad.sin(),
                     ];
+                    let hand_sign = handed_right_sign(sess.weapon_hand);
                     if wdef.is_projectile {
                         let is_grenade = widx == 3;
                         let now_sec = self.start_time.elapsed().as_secs_f32();
                         let spawn_pos = if widx == 6 {
-                            super::map_view::hyperblaster_spawn_position(eye_pos, yaw_rad)
+                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                            std::array::from_fn(|i| {
+                                (eye_pos[i] + right[i] * (6.0 * hand_sign) - if i == 2 { 8.0 } else { 0.0 }).round()
+                            })
                         } else if widx == 8 {
                             let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
                             [
-                                eye_pos[0] + right[0] * 7.0,
-                                eye_pos[1] + right[1] * 7.0,
+                                eye_pos[0] + right[0] * (7.0 * hand_sign),
+                                eye_pos[1] + right[1] * (7.0 * hand_sign),
                                 eye_pos[2] - 8.0,
                             ]
                         } else if widx == 3 {
                             let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
                             [
-                                eye_pos[0] + dir[0] * 2.0 + right[0] * 7.0,
-                                eye_pos[1] + dir[1] * 2.0 + right[1] * 7.0,
+                                eye_pos[0] + dir[0] * 2.0 + right[0] * (7.0 * hand_sign),
+                                eye_pos[1] + dir[1] * 2.0 + right[1] * (7.0 * hand_sign),
                                 eye_pos[2] - 15.0,
                             ]
                         } else {
@@ -5836,7 +5891,7 @@ impl Sdl3Window {
                             next_trail_time: now_sec + 0.05,
                         });
                     } else if widx == 2 {
-                        // Shotgun: 8-pellet spread
+                        // Shotgun: `w_shotgun_nlead` pellets with `w_shotgun_hspread` / `w_shotgun_vspread`.
                         let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
                         let up = [
                             yaw_rad.sin() * pitch_rad.sin(),
@@ -5844,24 +5899,29 @@ impl Sdl3Window {
                             pitch_rad.cos(),
                         ];
                         map.spawn_shell_casing(eye_pos, dir, right, up, true);
-                        const PELLETS: [[f32; 2]; 8] = [
-                            [-0.04, -0.02], [0.04, -0.02], [-0.02, 0.04], [0.02, 0.04],
-                            [-0.05, 0.01], [0.05, 0.01], [0.0, -0.04], [0.0, 0.01],
-                        ];
-                        for [sx, sy] in PELLETS {
+                        let nlead = sess.weapon_rules.shotgun_pellets.max(1);
+                        let h_amp = sess.weapon_rules.shotgun_hspread as f32 / 8192.0;
+                        let v_amp = sess.weapon_rules.shotgun_vspread as f32 / 8192.0;
+                        let pellet_kick = sess.weapon_rules.kicks[2];
+                        let mut seed = (self.start_time.elapsed().as_nanos() as u32) ^ 0x9e37_79b9;
+                        for _ in 0..nlead {
+                            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                            let rx = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 2.0 * h_amp;
+                            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                            let ry = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 2.0 * v_amp;
                             let pdir = [
-                                dir[0] + right[0] * sx + up[0] * sy,
-                                dir[1] + right[1] * sx + up[1] * sy,
-                                dir[2] + right[2] * sx + up[2] * sy,
+                                dir[0] + right[0] * rx + up[0] * ry,
+                                dir[1] + right[1] * rx + up[1] * ry,
+                                dir[2] + right[2] * rx + up[2] * ry,
                             ];
                             let mut broke_now = false;
-                            if let Some((hit, blood, oil)) = map.damage_bot_ray_kind(eye_pos, pdir, 2048.0, (dmg / 8).max(1))
+                            if let Some((hit, blood, oil)) = map.damage_bot_ray_knockback(eye_pos, pdir, 2048.0, dmg.max(1), pellet_kick)
                                 .map(|(hit, robotic)| (hit, !robotic, robotic))
-                                .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, (dmg / 8).max(1)).map(|(hit, broke)| {
+                                .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|(hit, broke)| {
                                     broke_now = broke;
                                     (hit, false, false)
                                 }))
-                                .or_else(|| map.damage_button_ray(eye_pos, pdir, 2048.0, (dmg / 8).max(1)).map(|hit| (hit, false, false)))
+                                .or_else(|| map.damage_button_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|hit| (hit, false, false)))
                                 .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false, false))) {
                                 if broke_now {
                                     play_breakable_sound(&mut self.sfx, map, hit);
@@ -5902,7 +5962,7 @@ impl Sdl3Window {
                             map.spawn_shell_casing(eye_pos, dir, right, up, false);
                         }
                         let mut broke_now = false;
-                        if let Some((hit, blood, oil)) = map.damage_bot_ray_kind(eye_pos, dir, 4096.0, dmg)
+                        if let Some((hit, blood, oil)) = map.damage_bot_ray_knockback(eye_pos, dir, 4096.0, dmg, sess.weapon_rules.kicks[widx])
                             .map(|(hit, robotic)| (hit, !robotic, robotic))
                             .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, dmg).map(|(hit, broke)| {
                                 broke_now = broke;
@@ -6025,9 +6085,8 @@ impl Sdl3Window {
                             &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
                         )
                     {
-                        sess.active_weapon = next_w;
                         sess.weapon_fire_animation = None;
-                        self.sfx.play("weapon/change.wav");
+                        sess.weapon_switch = Some(WeaponSwitchState::Holster { target: next_w, elapsed: 0.0 });
                     }
                     break;
                 }
@@ -6488,6 +6547,11 @@ impl Sdl3Window {
                     7 => s.elektra_release_elapsed,
                     _ => None,
                 }),
+                self.game_session.as_ref().and_then(|s| s.weapon_switch.map(|sw| match sw {
+                    WeaponSwitchState::Holster { elapsed, .. } => (false, elapsed),
+                    WeaponSwitchState::Draw { elapsed } => (true, elapsed),
+                })),
+                self.game_session.as_ref().map_or(0, |s| s.weapon_hand),
                 self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0),
                 self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
                 self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
