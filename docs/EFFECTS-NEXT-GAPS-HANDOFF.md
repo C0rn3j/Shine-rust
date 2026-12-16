@@ -1,23 +1,23 @@
-# Next Connected Effects & Visual Parity Gaps Handoff
+# Next Connected Effects & Visual Parity Gaps Handoff (Completed at `4601a57`)
 
-Connected visual, effector, and audio-visual features in `ShineNative` (`shine-rust/src/`) that remain unimplemented or only partially implemented after commit `902b190`.
+Status after commit `4601a57` (`ShineNative` in `shine-rust/src/`): all five items below are implemented and verified (`521 passed` lib tests, `native_launch` passed, release `ShineNative` built, `update_progress.sh` exported).
 
-## 1. Projectile Radial Trails, Rocket/Grenade Smoke Trails & Detonation Sprays
-- **HyperBlaster Radial Cone & Impacts**: `HyperBlaster` (`widx == 6`) renders `HBFly.ses`, but does not yet draw the 16-vertex `HBfly_trail.ses` (`0x4d`) radial cone (`ClientDrawProjectileRadialEffect` `0x10018940`) or spawn `HBExp1.ses` / `HBExp2.ses` / `HBExpWave.ses` on impact.
-- **Rocket/Grenade Trails & Explosions**: `Rocket` (`widx == 5`) and `Grenade` (`widx == 3`) render `.smd` models, but do not emit `SmokeGrey0_sp.ses` trail puffs (`0x10007ce0` callback) or weapon-specific `partExplRocket0` / `partExplRocketSpark0` / `partExplGrenFire0` / `partExplGrenSmoke0` / `partExplGrenSpark0` (`ClientDispatchSnapshotEvent` `0x22` / `0x23`).
-- **Supersonic (`Sonic`) Impact Cloud**: `SonicCloud.ses` (`0x56`) and `SonicPreShot.ses` (`0x59`) are precached in `ClientPrecacheGameMedia` (`0x1000b770`) and dispatched in `ClientDispatchSnapshotEvent` (`0x52` / `0x53`), but are not yet wired in `ShineNative`.
+## 1. Projectile Radial Trails, Rocket/Grenade Smoke Trails & Detonation Sprays (Done)
+- **HyperBlaster Radial Cone & Impacts**: `HyperBlaster` (`widx == 6`) renders `HBFly.ses`, draws the 16-vertex `HBfly_trail.ses` radial cone (`ClientDrawProjectileRadialEffect` `0x10018940`) using `g_afRadial_trail_ring_points` (`0x1016e3d8`), and dispatches `HBExp1` / `HBExp2` / `HBExpWave` on impact.
+- **Rocket/Grenade Trails & Explosions**: `Rocket` (`widx == 5`) and `Grenade` (`widx == 3`) emit 20 Hz `SmokeGrey0_sp` trail puffs (`ClientSpawnProjectileSmokeTrail` `0x10007ce0`: `radius = 64.0, ttl = 2.0` for Rocket; `radius = 50.0, ttl = 1.5` for Grenade) and dispatch weapon-specific `ExpN01` / `partExplRocket0` / `partExplRocketSpark0` / `partExplGrenFire0` / `partExplGrenSmoke0` / `partExplGrenSpark0` impacts.
+- **Supersonic (`Sonic`) Impact Cloud**: `SonicCloud.ses` (`0x56`) and `SonicPreShot.ses` (`0x59`) are loaded and rendered on `Sonic` (`widx == 8`) shots/impacts.
 
-## 2. Robotic Oil Impacts & Projected Surface Decals/Marks
-- **Robotic (`players/lr300`) Oil Impacts**: `ImpactAnimSet.oil` (`polyOilExplode1..5.ses`) is loaded, but `ImpactEffect` does not yet distinguish robotic targets (`players/lr300` prefix check in `ClientDispatchSnapshotEvent` `0x2c`/`0x2d`/`0x2e`) from organic `polyBloodExplode1..5.ses`.
-- **World Surface Marks**: `ClientProjectSurfaceMark` decals (`S_bullet_mrk`, `S_burn_med_mrk`, `BloodMark0`, `OilMark0`, `HB_Mark`, `WakeMark`) are not yet projected onto BSP world surfaces on weapon/entity impacts.
+## 2. Robotic Oil Impacts & Projected Surface Decals/Marks (Done)
+- **Robotic (`players/lr300`) Oil Impacts**: Added `BotActor::is_robotic` (`lr300` model check) and `damage_bot_ray_kind` / `damage_bot_blaster_kind`, dispatching `polyOilExplode1..5.ses`, dark oil droplets, and `OilMark0` vs organic `polyBloodExplode1..5.ses` and `BloodMark0`.
+- **World Surface Marks**: Added `LoadedMap::project_surface_mark` and `SurfaceMark` quad rendering for `S_bullet_mrk`, `S_burn_med_mrk`, `BloodMark0`, `OilMark0`, and `HB_Mark`.
 
-## 3. BSP `SLightGrid` & Dynamic Light Sampling (`SampleWorldAndDynamicLightingAtPoint` `0x20049420`)
-- `TreeMesh` (`src/frontend/map_view.rs`) currently shades against `sun_dir` with fixed ambient/direct terms. `ShineNative` does not yet parse the SLV `SLightGrid` entry or sample `SLightGrid` + active `dlights` at `TreeMesh` / `SmdModelData` entity origins (`ComputeDirectionalVertexColor` `0x20042c70`).
+## 3. BSP `SLightGrid` & Dynamic Light Sampling (Done)
+- Implemented `BspLightGrid::parse_from_slv` (`SGridPoints`, `LoadBspLightGrid` `0x2000fca0`) and `LoadedMap::sample_light_grid_and_dlights` (`SampleWorldAndDynamicLightingAtPoint` `0x20049420`), shading `TreeMesh` and `Bot` SMD models directionally (`r_AmbientLightScale = 0.5`, `r_DirectLightScale = 1.0`).
 
-## 4. `DeformVertexes` Mode Distinction & `VertDecay` on Extra Wall Layers
-- `wall_effect_spec` (`src/renderer/formats/resource.rs`) parses `DeformVertexes` into a single `WaveDeformSpec` (normal-wave displacement) without distinguishing `Bulge` (`ApplyVertexWaveDeformPosition` `0x20043800`), `Wave` (`0x200432f0`), `Squeeze` (`0x200438d0`), and `FromCenter` (`DeformVerticesFromCenter` `0x20043a70`).
-- `draw_extra_wall_layers` (`src/frontend/map_view.rs`) does not yet evaluate `WallEffectBlend::VertDecay` per-vertex alpha on extra layers.
+## 4. `DeformVertexes` Mode Distinction & `VertDecay` on Extra Wall Layers (Done)
+- Added `DeformKind::{Wave, Bulge, Squeeze, FromCenter}` to `WaveDeformSpec` in `src/renderer/formats/resource.rs` and `wave_deformed_position` in `src/frontend/map_view.rs`.
+- Added per-vertex `vert_decay_alpha` evaluation for `WallEffectBlend::VertDecay` in `draw_extra_wall_layers`.
 
-## 5. True BSP `SVis` Cluster PVS & `client_effect` Trigger Toggles
-- `light_torch` (`pvs_gated: true`) uses BSP `trace_ray` occlusion attenuation rather than true BSP cluster PVS (`SVis` / `SVisibility` bitset in `ServerBroadcastSoundMessage` `0x1004a2d0`).
-- `client_effect` / `map_effect` instances follow attached `mover`/`rotator` targets, but do not yet toggle visibility/emission when triggered via `targetname`.
+## 5. True BSP `SVis` Cluster PVS & `client_effect` Trigger Toggles (Done)
+- Added `BspVisibility::parse_from_slv` (`SVisibility` RLE PVS bitset decompression, `LoadBspVisibility` `0x20011af0`) and `LoadedMap::clusters_visible` gating in `step_target_speakers`.
+- Added `targetname` and `enabled` (`spawnflags & 1 == 0`) on `PolyBlendInstance`, `SurfaceFlare`, and `ParticleSprayInstance`, plus `LoadedMap::trigger_targets`.
