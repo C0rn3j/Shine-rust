@@ -321,6 +321,18 @@ address,rva,name,type,size,xref_count,comment
 10172140,172140,_Str2_10172140,/char *,4,2,_Str2 parameter of _stricmp\n
 10172524,172524,_Mode_10172524,/char *,4,11,_Mode parameter of fopen\n
 101728d4,1728d4,_Format_101728d4,/char *,4,5,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+10172ca0,172ca0,g_Cvar_s_NoSound,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172cc8,172cc8,g_Cvar_s_NoMusic,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172cf0,172cf0,g_Cvar_s_Frequency,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172d18,172d18,g_Cvar_s_MusFrequency,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172d40,172d40,g_Cvar_s_Bits,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172d68,172d68,g_Cvar_s_MusBits,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172d90,172d90,g_Cvar_s_SfxVolume,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172db8,172db8,g_Cvar_s_MusVolume,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172de0,172de0,g_Cvar_s_CDVolume,/ghidra-mcp/ShineConsoleVariable,40,2,
+10172e08,172e08,g_Cvar_s_LoadAs8bit,/ghidra-mcp/ShineConsoleVariable,40,0,
+10172e30,172e30,g_Cvar_s_Channels,/ghidra-mcp/ShineConsoleVariable,40,2,
+10172e58,172e58,g_Cvar_s_StereoMusic,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172fdc,172fdc,_Str2_10172fdc,/char *,4,2,_Str2 parameter of _strnicmp\n
 10172fe0,172fe0,_Str2_10172fe0,/char *,4,7,_Str2 parameter of _strnicmp\n\n_Str2 parameter of _stricmp\n
 101730c8,1730c8,_Str2_101730c8,/char *,4,1,_Str2 parameter of strncmp\n
@@ -406,6 +418,39 @@ address,rva,name,type,size,xref_count,comment
 10192c24,192c24,lpProcName_10192c24,/winnt.h/LPCSTR,4,2,lpProcName parameter of GetProcAddress\n
 10192e5c,192e5c,lParam_10192e5c,/WinDef.h/LPARAM,4,1,lParam parameter of SendMessageA\n
 10192e60,192e60,lpClassName_10192e60,/winnt.h/LPCSTR,4,2,lpClassName parameter of CreateWindowExA\n
+10192ed0,192ed0,g_Cvar_swave_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
+10192ef8,192ef8,g_flSound_nominal_clip_dist,/float,4,2,Nominal sound attenuation clip distance (1000.0) used by SoftwareSoundMixerPlay
+10194340,194340,g_Cvar_ds_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
+10194368,194368,g_Cvar_ds_PrimaryBuffer,/ghidra-mcp/ShineConsoleVariable,40,1,
+10194390,194390,g_Cvar_ds_OnlyHW,/ghidra-mcp/ShineConsoleVariable,40,1,
+10194780,194780,g_aEAX_contents_env_map,/undefined4,4,2,
+10194848,194848,g_Cvar_ds3d_DopplerFactor,/ghidra-mcp/ShineConsoleVariable,40,2,
+10194870,194870,g_Cvar_ds3d_DistanceFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
+10194898,194898,g_Cvar_ds3d_RolloffFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
+101948c0,1948c0,g_Cvar_ds3d_MinDistance,/ghidra-mcp/ShineConsoleVariable,40,1,
+101948e8,1948e8,g_Cvar_ds3d_MaxDistance,/ghidra-mcp/ShineConsoleVariable,40,1,
+10194910,194910,g_Cvar_ds3d_EAXEnvironment,/ghidra-mcp/ShineConsoleVariable,40,1,
+10194938,194938,g_Cvar_ds3d_UseEAX,/ghidra-mcp/ShineConsoleVariable,40,2,
+101962a8,1962a8,g_Cvar_a3d_DopplerFactor,/ghidra-mcp/ShineConsoleVariable,40,2,
+101962d0,1962d0,g_Cvar_a3d_RollOffFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
+101962f8,1962f8,g_Cvar_a3d_UseReflections,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196320,196320,g_Cvar_a3d_UseOcclusions,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196348,196348,g_Cvar_a3d_RefDelay,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196370,196370,g_Cvar_a3d_RefGain,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196398,196398,g_Cvar_a3d_Bloat,/ghidra-mcp/ShineConsoleVariable,40,1,
+101963c0,1963c0,g_Cvar_a3d_Distance,/ghidra-mcp/ShineConsoleVariable,40,2,
+101963e8,1963e8,g_Cvar_a3d_Geometry,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196410,196410,g_Cvar_a3d_NumPolys,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196438,196438,g_Cvar_a3d_PolySize,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196460,196460,g_Cvar_a3d_PolyKeep,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196488,196488,g_Cvar_a3d_PolyReflectSize,/ghidra-mcp/ShineConsoleVariable,40,1,
+101964b0,1964b0,g_Cvar_a3d_OccFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
+101964d8,1964d8,g_Cvar_a3d_Occ_Eq,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196500,196500,g_Cvar_a3d_MinDistance,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196528,196528,g_Cvar_a3d_MaxDistance,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196550,196550,g_Cvar_a3d_FogEq,/ghidra-mcp/ShineConsoleVariable,40,1,
+10196578,196578,g_Cvar_a3d_WaterEq,/ghidra-mcp/ShineConsoleVariable,40,1,
+101965a0,1965a0,g_Cvar_a3d_HardwareOnly,/ghidra-mcp/ShineConsoleVariable,40,1,
 101971cc,1971cc,g_flMax_fps,/float,4,3,Configured maxFPS cvar float value used by AdvanceEngineFrameClock when non-zero.
 101971f8,1971f8,g_nFrag_limit,/int,4,8,Configured fraglimit cvar value for deathmatch mode (0 = no frag limit).
 10197220,197220,g_nCapture_limit,/int,4,3,Configured CTF capture limit cvar value (0 = no capture limit).
@@ -487,6 +532,21 @@ address,rva,name,type,size,xref_count,comment
 1029a1fc,29a1fc,g_aWeapon_hud_icons,/void *[9],36,2,
 1029cd2c,29cd2c,_Str1_1029cd2c,/char *,4,8,_Str1 parameter of _stricmp\n
 1029ebc0,29ebc0,_Dest_1029ebc0,/char *,4,3,_Dest parameter of strncpy\n
+1029f3f4,29f3f4,g_pWave_chunk_search_start,/void *,4,3,RIFF/WAVE chunk parser start pointer
+1029f3fc,29f3fc,g_pWave_data_end,/void *,4,2,RIFF/WAVE chunk parser end-of-buffer pointer
+1029f400,29f400,g_pWave_chunk_cursor,/void *,4,21,RIFF/WAVE chunk parser current read cursor
+1029f408,29f408,g_Sound,/ghidra-mcp/CSound,80,33,
+1029f458,29f458,g_pSound_entries,/ghidra-mcp/SoundEntry * *,4,19,Dynamic array of SoundEntry* pointers (managed by SoundFindOrCreateNamedEntry)
+1029f45c,29f45c,g_nSound_entry_count,/int,4,8,Number of registered SoundEntry items in g_ppSound_entries
+1029f460,29f460,g_nSound_entry_capacity,/int,4,6,Allocated capacity of g_ppSound_entries array
+1029f464,29f464,g_nSound_sfx_bits,/int,4,8,Configured SFX bits per sample from s_Bits
+1029f468,29f468,g_nSound_mus_bits,/int,4,3,Configured music bits per sample from s_MusBits
+1029f46c,29f46c,g_nSound_sfx_freq,/int,4,10,Configured SFX sample rate (Hz) from s_Frequency
+1029f470,29f470,g_nSound_mus_freq,/int,4,5,Configured music sample rate (Hz) from s_MusFrequency
+1029f474,29f474,g_nSound_total_channels,/int,4,33,Total configured sound channels (clamped 8..100) from s_Channels
+1029f478,29f478,g_nSound_3d_channels,/int,4,14,Number of 3D sound channels allocated from g_nSound_total_channels
+1029f47c,29f47c,g_nSound_stereo_music_channels,/int,4,4,"Music channel count (1 mono, 2 stereo) from s_StereoMusic"
+1029f480,29f480,g_nSound_last_channel_index,/int,4,4,g_nSound_total_channels - 1 (used as music channel index in A3D)
 1029f908,29f908,g_flServer_game_time,/float,4,655,Current server game time in seconds mirrored from g_flServer_sim_time each ServerRunFrame.
 1029f90c,29f90c,g_flServer_prev_game_time,/float,4,3,Previous server game time in seconds saved before updating g_flServer_game_time in ServerRunFrame.
 1029f910,29f910,g_flServer_frame_delta,/float,4,1,Current server frame delta in seconds (float) saved in ServerRunFrame.
@@ -524,9 +584,19 @@ address,rva,name,type,size,xref_count,comment
 1034d848,34d848,g_nEnable_rdtsc_profiling,/int,4,59,Enables per-subsystem RDTSC timing measurements and debug log output in RunEngineMainFrame.
 1034d84c,34d84c,g_ppMemory_allocator,/void * *,4,335,
 103b1908,3b1908,pmxl_103b1908,/mmsystem.h/LPMIXERLINEA,4,3,pmxl parameter of mixerGetLineInfoA\n
+103b2050,3b2050,g_pSound_mix_out_ptr,/void *,4,3,Destination PCM buffer pointer for ClipAndPackStereoSoundSamples16
+103b2054,3b2054,g_nSound_mix_scale,/int,4,3,Software mixer output volume scale factor (fixed-point)
+103b2058,3b2058,g_nSound_mix_count,/int,4,5,Number of 16-bit samples to clip and pack in current chunk
+103b205c,3b205c,g_pSound_paint_cursor,/int *,4,7,Current read pointer into g_aSound_paint_buffer during sample packing
+103b2060,3b2060,g_anSound_8bit_volume_table,/int[8192],32768,4,32x256 8-bit PCM volume lookup table built by BuildSoundVolumeLookupTable
+103ba060,3ba060,g_anSound_paint_buffer,/int[1024],4096,8,512-frame (1024 int) stereo 32-bit intermediate software mixing buffer
+103bb060,3bb060,g_nSound_dma_wraps,/int,4,4,DMA ring buffer wrap counter in UpdateSoftwareSoundDmaSamplePosition
+103bb064,3bb064,g_nSound_prev_dma_sample,/int,4,2,Previous DMA sample position for wrap detection
 103bb070,3bb070,pHandles_103bb070,/winnt.h/HANDLE *,4,2,pHandles parameter of MsgWaitForMultipleObjects\n
 103db718,3db718,ghWnd,/undefined4,4,22,0x3db718  2  ghWnd
 103db770,3db770,pji_103db770,/mmsystem.h/LPJOYINFOEX,4,8,pji parameter of joyGetPosEx\n
+103db7e8,3db7e8,g_aDS3D_listener_pos,/float[3],12,2,
+103db810,3db810,g_aA3D_sort_origin,/float[3],12,3,
 103db838,3db838,g_dRdtsc_seconds_per_tick,/double,8,77,Calibrated seconds per CPU RDTSC tick used for frame timing and profiling.
 10460ac4,460ac4,g_pClient_effectors,/void * *,4,4,Pointer to client effector pointer array indexed by effector_idx * 4.
 10460acc,460acc,g_pClient_models,/void * * *,4,91,Pointer to client model pointer array indexed by model_index * 4.
