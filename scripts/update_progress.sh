@@ -36,3 +36,9 @@ python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/RendOGL-inventory.json" \
   --json "$JSON_DIR/RendOGL-progress.json" \
   --csv "$OUTPUT_DIR/RendOGL.csv" \
   --structs-csv "$OUTPUT_DIR/RendOGL-structs.csv"
+
+if grep -nE -- '-BAD-|was deleted' \
+  "$OUTPUT_DIR/ShineEng-structs.csv" "$OUTPUT_DIR/RendOGL-structs.csv" >&2; then
+  echo "ERROR: broken or deleted struct references found in exported structs CSVs" >&2
+  exit 1
+fi
