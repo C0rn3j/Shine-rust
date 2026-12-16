@@ -28,24 +28,33 @@ struct BlazeParticle {
 // row's current pixel. Rows are overwritten top-to-bottom, so the first row
 // must be saved for the last row. The byte preceding the DLL's saved row is
 // the high byte of its zero-extended first-pixel temporary and is zero.
-fn filter_purple_heat(heat: &mut [u8]) {
-    let mut first = [0u8; 128];
-    first.copy_from_slice(&heat[..128]);
-    for y in 0..128 {
-        let row_first = heat[y * 128];
-        let row_last = heat[y * 128 + 127];
-        let mut left = if y == 127 { 0 } else { row_last };
-        for x in 0..128 {
-            let next = if y == 127 { &first[..] } else { &heat[(y + 1) * 128..(y + 2) * 128] };
-            let current = heat[y * 128 + x];
+fn filter_purple_heat_sized(heat: &mut [u8], width: usize, height: usize, base_heat: u8) {
+    let mut first = vec![0u8; width];
+    first.copy_from_slice(&heat[..width]);
+    let decay = 90u32.saturating_add(149u32.saturating_sub(u32::from(base_heat)));
+    for y in 0..height {
+        let row_first = heat[y * width];
+        let row_last = heat[y * width + width - 1];
+        let mut left = if y == height - 1 { 0 } else { row_last };
+        for x in 0..width {
+            let next = if y == height - 1 {
+                &first[..]
+            } else {
+                &heat[(y + 1) * width..(y + 2) * width]
+            };
+            let current = heat[y * width + x];
             let sum = u32::from(current)
-                + u32::from(if x == 127 { row_first } else { heat[y * 128 + x + 1] })
+                + u32::from(if x == width - 1 { row_first } else { heat[y * width + x + 1] })
                 + u32::from(next[x])
                 + u32::from(left);
-            heat[y * 128 + x] = ((sum * 4).saturating_sub(90) / 16).min(255) as u8;
+            heat[y * width + x] = ((sum * 4).saturating_sub(decay) / 16).min(255) as u8;
             left = current;
         }
     }
+}
+
+fn filter_purple_heat(heat: &mut [u8]) {
+    filter_purple_heat_sized(heat, 128, 128, 149);
 }
 
 // RendOGL seeds a 64-word lagged XOR table from MSVCRT rand() bytes. Other
@@ -326,6 +335,8 @@ impl DeskFire {
 #[derive(Clone, Copy)]
 enum GenericSparkKind {
     Sparkle,
+    LineLightning,
+    RampLightning,
     SphereLightning,
     Sprinkler,
     SprinklerParticle,
@@ -343,10 +354,16 @@ struct GenericSpark {
     d: u8,
 }
 
-/// Procedural 128x128 25fps spark texture supporting `Sparks::MonitorNoise`
-/// (`Sparkle`), `Sparks::HellFire11` (`SphereLightning`), and
-/// `Sparks::HellFire13` (`Sprinkler`).
+/// Procedural power-of-two spark texture supporting `Sparks::MonitorNoise`
+/// (`Sparkle`), `Sparks::HellFire10` (`LineLightning`), `Sparks::HellFire11` /
+/// `Sparks::HellLightning01` / `Sparks::LightningBlue256_01..02`
+/// (`SphereLightning`), `RampLightning`, and `Sparks::HellFire13` (`Sprinkler`).
 pub struct GenericSparkFire {
+    width: usize,
+    height: usize,
+    frame_dt: f32,
+    base_heat: u8,
+    limit_sparks: usize,
     emitters: Vec<GenericSpark>,
     particles: Vec<GenericSpark>,
     heat: Vec<u8>,
@@ -358,19 +375,56 @@ pub struct GenericSparkFire {
 }
 
 impl GenericSparkFire {
+    pub fn width(&self) -> usize {
+        self.width
+    }
+
+    pub fn height(&self) -> usize {
+        self.height
+    }
+
     pub fn from_named_script(script: &[u8], proc_name: &str, palette: [[u8; 4]; 256]) -> Option<Self> {
         let tokens = tokenize_effector_script(script).ok()?;
         let target = proc_name.to_ascii_lowercase();
         let start = tokens.windows(2).position(|w| w[0] == "texprocedure" && w[1] == target)?;
         let mut i = start + 2;
-        let header = ["(", "usize", "=", "128", "vsize", "=", "128", "framerate", "=", "25",
-            "heat", "=", "149", "limitsparks", "=", "1024"];
-        if !tokens.get(i..i + header.len())?.iter().map(String::as_str).eq(header) { return None; }
-        i += header.len();
+        if tokens.get(i)?.as_str() != "(" { return None; }
+        i += 1;
+        let mut width = 128usize;
+        let mut height = 128usize;
+        let mut frame_rate = 25.0f32;
+        let mut base_heat = 149u8;
+        let mut limit_sparks = 1024usize;
+        while let Some(tok) = tokens.get(i).map(String::as_str) {
+            if tok == "spark" || tok == ")" {
+                break;
+            }
+            if tokens.get(i + 1).map(String::as_str) != Some("=") {
+                return None;
+            }
+            let val = tokens.get(i + 2)?;
+            match tok {
+                "usize" => width = val.parse::<usize>().ok()?,
+                "vsize" => height = val.parse::<usize>().ok()?,
+                "framerate" => frame_rate = val.parse::<f32>().ok()?,
+                "heat" => base_heat = val.parse::<u8>().ok()?,
+                "limitsparks" => limit_sparks = val.parse::<usize>().ok()?,
+                _ => return None,
+            }
+            i += 3;
+        }
+        if !width.is_power_of_two() || !height.is_power_of_two() || width < 8 || height < 8 || width > 256 || height > 256 {
+            return None;
+        }
+        if !frame_rate.is_finite() || frame_rate <= 0.0 || limit_sparks == 0 {
+            return None;
+        }
         let mut emitters = Vec::new();
         while tokens.get(i)?.as_str() == "spark" {
             let kind = match tokens.get(i + 1)?.as_str() {
                 "sparkle" => GenericSparkKind::Sparkle,
+                "linelightning" => GenericSparkKind::LineLightning,
+                "ramplightning" => GenericSparkKind::RampLightning,
                 "spherelightning" => GenericSparkKind::SphereLightning,
                 "sprinkler" => GenericSparkKind::Sprinkler,
                 _ => return None,
@@ -388,16 +442,23 @@ impl GenericSparkFire {
                 i += 3;
             }
             let [Some(x), Some(y), Some(heat), Some(a), Some(b), Some(c), Some(d)] = fields else { return None };
-            if x >= 128 || y >= 128 || emitters.len() >= 1024 { return None; }
+            if usize::from(x) >= width || usize::from(y) >= height || emitters.len() >= limit_sparks {
+                return None;
+            }
             emitters.push(GenericSpark { kind, x, y, heat, a, b, c, d });
             i += 1;
         }
         if tokens.get(i)?.as_str() != ")" || emitters.is_empty() { return None; }
         Some(Self {
+            width,
+            height,
+            frame_dt: 1.0 / frame_rate,
+            base_heat,
+            limit_sparks,
             emitters,
-            particles: Vec::with_capacity(1024),
-            heat: vec![0; 128 * 128],
-            rgba: vec![0; 128 * 128 * 4],
+            particles: Vec::with_capacity(limit_sparks),
+            heat: vec![0; width * height],
+            rgba: vec![0; width * height * 4],
             palette,
             random: ProcedureRandom::new(),
             last_time: None,
@@ -405,33 +466,60 @@ impl GenericSparkFire {
         })
     }
 
-    fn draw_lightning_line(&mut self, x0: u8, y0: u8, dx: i32, dy: i32, heat: u8) {
+    fn draw_lightning_line(&mut self, x0: u8, y0: u8, dx: i32, dy: i32, start_heat: u8, end_heat: u8) {
         let steps = dx.abs().max(dy.abs()).max(1);
+        let w_mask = (self.width - 1) as i32;
+        let h_mask = (self.height - 1) as i32;
         let mut x = x0 as f32;
         let mut y = y0 as f32;
         let step_x = dx as f32 / steps as f32;
         let step_y = dy as f32 / steps as f32;
+        let s_heat = f32::from(start_heat);
+        let e_heat = f32::from(end_heat);
         for step in 0..=steps {
             let jitter = ((self.random.next_byte() as i32 & 3) - 1) as f32 * 0.5;
-            let px = (x + if dy.abs() > dx.abs() { jitter } else { 0.0 }).round() as i32 & 127;
-            let py = (y + if dx.abs() >= dy.abs() { jitter } else { 0.0 }).round() as i32 & 127;
-            let h = ((heat as f32) * (1.0 - (step as f32 / (steps as f32 + 1.0)) * 0.6)) as u8;
-            self.heat[py as usize * 128 + px as usize] = h;
+            let px = (x + if dy.abs() > dx.abs() { jitter } else { 0.0 }).round() as i32 & w_mask;
+            let py = (y + if dx.abs() >= dy.abs() { jitter } else { 0.0 }).round() as i32 & h_mask;
+            let t = step as f32 / steps as f32;
+            let h = (s_heat + (e_heat - s_heat) * t).round().clamp(0.0, 255.0) as u8;
+            self.heat[py as usize * self.width + px as usize] = h;
             x += step_x;
             y += step_y;
         }
     }
 
     fn step(&mut self) {
+        let w_mask = self.width - 1;
+        let h_mask = self.height - 1;
         for idx in 0..self.emitters.len() {
             let e = self.emitters[idx];
             match e.kind {
                 GenericSparkKind::Sparkle => {
                     let rx = self.random.next_byte() as usize;
                     let ry = self.random.next_byte() as usize;
-                    let px = (e.x as usize + ((e.a as usize * rx) >> 8)) & 127;
-                    let py = (e.y as usize + ((e.b as usize * ry) >> 8)) & 127;
-                    self.heat[py * 128 + px] = e.heat;
+                    let px = (e.x as usize + ((e.a as usize * rx) >> 8)) & w_mask;
+                    let py = (e.y as usize + ((e.b as usize * ry) >> 8)) & h_mask;
+                    self.heat[py * self.width + px] = e.heat;
+                }
+                GenericSparkKind::LineLightning | GenericSparkKind::RampLightning => {
+                    if e.heat != 0 {
+                        if e.c == 0 {
+                            let r = self.random.next_byte();
+                            if r >= e.d {
+                                self.emitters[idx].c = self.random.next_byte().wrapping_add(1) & 5;
+                            }
+                        } else {
+                            self.emitters[idx].c = e.c - 1;
+                            let dx = if (e.a & 1) != 0 { -(e.a as i32) } else { e.a as i32 };
+                            let dy = if (e.b & 1) != 0 { -(e.b as i32) } else { e.b as i32 };
+                            let end_heat = if matches!(e.kind, GenericSparkKind::RampLightning) {
+                                e.heat >> 3
+                            } else {
+                                e.heat
+                            };
+                            self.draw_lightning_line(e.x, e.y, dx, dy, e.heat, end_heat);
+                        }
+                    }
                 }
                 GenericSparkKind::SphereLightning => {
                     let r = self.random.next_byte();
@@ -440,11 +528,11 @@ impl GenericSparkFire {
                         let radius = e.c as f32 * 0.5;
                         let dx = (ang.sin() * radius).round() as i32;
                         let dy = (ang.cos() * radius).round() as i32;
-                        self.draw_lightning_line(e.x, e.y, dx, dy, e.heat);
+                        self.draw_lightning_line(e.x, e.y, dx, dy, e.heat, e.heat >> 2);
                     }
                 }
                 GenericSparkKind::Sprinkler => {
-                    if self.emitters.len() + self.particles.len() < 1024 {
+                    if self.emitters.len() + self.particles.len() < self.limit_sparks {
                         self.particles.push(GenericSpark {
                             kind: GenericSparkKind::SprinklerParticle,
                             x: e.x, y: e.y, heat: e.heat,
@@ -465,21 +553,21 @@ impl GenericSparkFire {
                 particles.swap_remove(i);
                 continue;
             }
-            self.heat[p.y as usize * 128 + p.x as usize] = p.heat;
+            self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.heat;
             let ang = (p.a as f32 / 256.0) * std::f32::consts::TAU;
             let vx = (ang.cos() * 127.0) as i8;
             p.a = p.a.wrapping_add(p.d);
             let vy = p.b as i8;
             if (self.random.next_byte() & 127) < vx.unsigned_abs() {
-                p.x = p.x.wrapping_add_signed(vx.signum()) & 127;
+                p.x = p.x.wrapping_add_signed(vx.signum()) & (w_mask as u8);
             }
             if (self.random.next_byte() & 127) < vy.unsigned_abs() {
-                p.y = p.y.wrapping_add_signed(vy.signum()) & 127;
+                p.y = p.y.wrapping_add_signed(vy.signum()) & (h_mask as u8);
             }
             i += 1;
         }
         self.particles = particles;
-        filter_purple_heat(&mut self.heat);
+        filter_purple_heat_sized(&mut self.heat, self.width, self.height, self.base_heat);
     }
 
     pub fn advance(&mut self, time: f32) -> Option<&[u8]> {
@@ -488,8 +576,8 @@ impl GenericSparkFire {
             None => {}
             Some(last) => {
                 self.accumulated += (time - last).max(0.0);
-                if self.accumulated < 0.04 { return None; }
-                self.accumulated %= 0.04;
+                if self.accumulated < self.frame_dt { return None; }
+                self.accumulated %= self.frame_dt;
                 self.step();
             }
         }
@@ -518,12 +606,22 @@ mod tests {
         let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let script = std::fs::read(std::path::Path::new(&dir).join("Effectors/basic/spark_procedures.ses")).unwrap();
         let palette = std::array::from_fn(|i| [i as u8, i as u8, i as u8, 255]);
-        for name in ["sparks::monitornoise", "sparks::hellfire11", "sparks::hellfire13"] {
+        for name in [
+            "sparks::monitornoise",
+            "sparks::hellfire10",
+            "sparks::hellfire11",
+            "sparks::hellfire13",
+            "sparks::helllightning01",
+            "sparks::lightningblue256_01",
+            "sparks::lightningblue256_02",
+        ] {
             let mut proc = GenericSparkFire::from_named_script(&script, name, palette).unwrap();
             assert!(!proc.emitters.is_empty(), "{name}");
+            let expected_len = proc.width() * proc.height() * 4;
             let mut nonzero = false;
             for step in 0..10 {
                 if let Some(rgba) = proc.advance(step as f32 * 0.05) {
+                    assert_eq!(rgba.len(), expected_len, "{name}");
                     if rgba.chunks_exact(4).any(|px| px[0] > 0) {
                         nonzero = true;
                     }
@@ -531,6 +629,16 @@ mod tests {
             }
             assert!(nonzero, "{name} should emit pixels");
         }
+    }
+
+    #[test]
+    fn ramp_lightning_spark_decays_along_line() {
+        let script = b"TexProcedure 'Sparks::TestRamp' ( USize=128 VSize=128 FrameRate=25 Heat=149 LimitSparks=1024 Spark 'RampLightning' ( X=64 Y=64 Heat=240 A=32 B=0 C=3 D=0 ) )";
+        let palette = std::array::from_fn(|i| [i as u8, i as u8, i as u8, 255]);
+        let mut proc = GenericSparkFire::from_named_script(script, "sparks::testramp", palette).unwrap();
+        let _ = proc.advance(0.0);
+        let rgba = proc.advance(0.05).unwrap();
+        assert!(rgba.chunks_exact(4).any(|px| px[0] > 0));
     }
 
     #[test]

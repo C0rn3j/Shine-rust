@@ -159,6 +159,74 @@ enum SurfaceBlend {
     Sky,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+struct SkyLightningSpec {
+    effector_name: String,
+    distance: [f32; 2],
+    delay: [f32; 2],
+    snd_delay: [f32; 2],
+    snd_volume: [f32; 2],
+}
+
+#[derive(Debug)]
+struct SkyLightningRuntime {
+    texture: u32,
+    depth: f32,
+    size: f32,
+    spec: SkyLightningSpec,
+    next_flash_time: f32,
+    flash_end_time: f32,
+    dir: [f32; 3],
+    distance: f32,
+    rng: u32,
+}
+
+impl SkyLightningRuntime {
+    fn new(texture: u32, depth: f32, size: f32, spec: SkyLightningSpec) -> Self {
+        Self {
+            texture,
+            depth,
+            size,
+            spec,
+            next_flash_time: 0.0,
+            flash_end_time: 0.0,
+            dir: [0.0, 1.0, 0.35],
+            distance: 8192.0,
+            rng: 0x1357_9bdf,
+        }
+    }
+
+    fn next_f32(&mut self) -> f32 {
+        self.rng = self.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        ((self.rng >> 8) & 0xffff) as f32 / 65535.0
+    }
+
+    fn update(&mut self, time: f32) -> Option<([f32; 3], f32)> {
+        if !time.is_finite() || time < 0.0 {
+            return None;
+        }
+        if self.next_flash_time == 0.0 {
+            let d0 = self.spec.delay[0];
+            let d1 = self.spec.delay[1].max(d0);
+            self.next_flash_time = time + d0 + self.next_f32() * (d1 - d0);
+        } else if time >= self.next_flash_time && time >= self.flash_end_time {
+            let x = self.next_f32() * 2.0 - 1.0;
+            let y = self.next_f32() * 2.0 - 1.0;
+            let z = 0.2 + self.next_f32() * 0.6;
+            let len = (x * x + y * y + z * z).sqrt().max(1e-4);
+            self.dir = [x / len, y / len, z / len];
+            let dist0 = self.spec.distance[0];
+            let dist1 = self.spec.distance[1].max(dist0);
+            self.distance = dist0 + self.next_f32() * (dist1 - dist0);
+            self.flash_end_time = time + self.next_f32() * 0.5;
+            let d0 = self.spec.delay[0];
+            let d1 = self.spec.delay[1].max(d0);
+            self.next_flash_time = self.flash_end_time + d0 + self.next_f32() * (d1 - d0);
+        }
+        (time < self.flash_end_time).then_some((self.dir, self.distance))
+    }
+}
+
 #[derive(Debug)]
 struct SkyPreview {
     faces: [u32; 6],
@@ -167,6 +235,62 @@ struct SkyPreview {
     depth: f32,
     size: f32,
     gradient: SkyGradient,
+    lightning: Option<std::cell::RefCell<SkyLightningRuntime>>,
+}
+
+fn parse_two_floats_after(tokens: &[String], name: &str) -> Option<[f32; 2]> {
+    let at = tokens.iter().position(|v| v == name)?;
+    if tokens.get(at + 1)?.as_str() != "(" {
+        return None;
+    }
+    let a = tokens.get(at + 2)?.parse::<f32>().ok()?;
+    let b_tok = tokens.get(at + 3)?;
+    let (b, close) = if b_tok == ")" {
+        (a, ")")
+    } else {
+        (b_tok.parse::<f32>().ok()?, tokens.get(at + 4)?.as_str())
+    };
+    (close == ")" && a.is_finite() && b.is_finite()).then_some([a, b])
+}
+
+fn sky_lightning_script(tokens: &[String]) -> Option<SkyLightningSpec> {
+    let start = tokens.windows(2).position(|w| w == ["lightning", "("])?;
+    let mut depth = 0usize;
+    let mut end = None;
+    for (idx, tok) in tokens.iter().enumerate().skip(start + 1) {
+        match tok.as_str() {
+            "(" => depth += 1,
+            ")" => {
+                depth -= 1;
+                if depth == 0 {
+                    end = Some(idx);
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let block = &tokens[start + 2..end?];
+    let map = block.windows(3).find(|w| w[0] == "map" && w[1] == "=")?;
+    let effector_name = map[2].clone();
+    if effector_name.is_empty() {
+        return None;
+    }
+    Some(SkyLightningSpec {
+        effector_name,
+        distance: parse_two_floats_after(block, "distance").unwrap_or([8192.0, 16384.0]),
+        delay: parse_two_floats_after(block, "delay").unwrap_or([2.0, 10.0]),
+        snd_delay: parse_two_floats_after(block, "snddelay").unwrap_or([0.2, 4.0]),
+        snd_volume: parse_two_floats_after(block, "sndvolume").unwrap_or([0.5, 1.0]),
+    })
+}
+
+fn sky_lightning_bolt_layer(tokens: &[String]) -> Option<(Vec<u8>, f32, f32)> {
+    let map = tokens.windows(3).find(|w| w[0] == "map" && w[1] == "=")?;
+    let tex = normalize_archive_texture_name(map[2].as_bytes())?;
+    let number = |name: &str| tokens.windows(3).find(|w| w[0] == name && w[1] == "=")
+        .and_then(|w| w[2].parse::<f32>().ok()).filter(|v| v.is_finite() && *v > 0.0);
+    Some((tex, number("cloudsdepth").unwrap_or(2048.0), number("cloudssize").unwrap_or(1.0)))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -3200,6 +3324,8 @@ fn upload_spark_procedure(
     let script = std::fs::read(path).ok()?;
     let mut fire = crate::renderer::fire::GenericSparkFire::from_named_script(
         &script, proc_name, source.indexed?.palette)?;
+    let w = fire.width() as c_int;
+    let h = fire.height() as c_int;
     let pixels = fire.advance(0.0)?;
     let mut id = 0;
     unsafe {
@@ -3210,7 +3336,7 @@ fn upload_spark_procedure(
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA as c_int, 128, 128, 0,
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA as c_int, w, h, 0,
             GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
     }
     Some((id, fire))
@@ -3249,15 +3375,24 @@ fn upload_water_procedure(
     Some((id, water))
 }
 
-fn generic_spark_proc_spec(tokens: &[String]) -> Option<(&'static [u8], &'static str)> {
+fn generic_spark_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'static str)> {
+    let map_tex = tokens
+        .windows(3)
+        .find(|w| w[0] == "map" && w[1] == "=")
+        .and_then(|w| normalize_archive_texture_name(w[2].as_bytes()));
     for w in tokens.windows(3) {
         if w[0] == "procedure" && w[1] == "=" {
-            return match w[2].as_str() {
-                "monitornoise" => Some((b"test/graygradient", "sparks::monitornoise")),
-                "hellfire11" => Some((b"test/firegradient11", "sparks::hellfire11")),
-                "hellfire13" => Some((b"test/firegradient13", "sparks::hellfire13")),
-                _ => None,
+            let (default_tex, proc_name): (&[u8], &'static str) = match w[2].as_str() {
+                "monitornoise" => (b"test/graygradient", "sparks::monitornoise"),
+                "hellfire10" => (b"test/firegradient10", "sparks::hellfire10"),
+                "hellfire11" => (b"test/firegradient11", "sparks::hellfire11"),
+                "hellfire13" => (b"test/firegradient13", "sparks::hellfire13"),
+                "helllightning01" => (b"test/hellbluegradient01", "sparks::helllightning01"),
+                "lightningblue256_01" => (b"test/hellbluegradient01", "sparks::lightningblue256_01"),
+                "lightningblue256_02" => (b"test/hellbluegradient01", "sparks::lightningblue256_02"),
+                _ => return None,
             };
+            return Some((map_tex.unwrap_or_else(|| default_tex.to_vec()), proc_name));
         }
     }
     None
@@ -3889,7 +4024,7 @@ where
     let mut blue_fire = None;
     let mut blue_attempted = false;
     let mut spark_procedures: Vec<(u32, crate::renderer::fire::GenericSparkFire)> = Vec::new();
-    let mut spark_proc_cache: HashMap<&'static str, u32> = HashMap::new();
+    let mut spark_proc_cache: HashMap<(Vec<u8>, &'static str), u32> = HashMap::new();
     let mut water_procedures: Vec<(u32, crate::renderer::water::WaterProcedure)> = Vec::new();
     let mut water_proc_cache: HashMap<(Vec<u8>, &'static str), u32> = HashMap::new();
     let mut lava_procedure = None;
@@ -3944,7 +4079,24 @@ where
                 }
                 let cloud = if cloud.is_empty() { 0 } else { upload_texture(&cloud).unwrap_or(0) };
                 if cloud != 0 { owned_textures.push(cloud); }
-                sky = Some(SkyPreview { faces, cloud, gradient, speed, depth, size });
+                let lightning = scripts.as_ref().and_then(|index| {
+                    let name = std::str::from_utf8(&info.name).ok()?;
+                    let spec = sky_lightning_script(index.get(name)?)?;
+                    let (bolt_tex_name, bolt_depth, bolt_size) =
+                        sky_lightning_bolt_layer(index.get(&spec.effector_name)?)?;
+                    let bolt_tex = upload_texture(&bolt_tex_name).unwrap_or(0);
+                    if bolt_tex == 0 {
+                        return None;
+                    }
+                    owned_textures.push(bolt_tex);
+                    Some(std::cell::RefCell::new(SkyLightningRuntime::new(
+                        bolt_tex,
+                        bolt_depth,
+                        bolt_size,
+                        spec,
+                    )))
+                });
+                sky = Some(SkyPreview { faces, cloud, gradient, speed, depth, size, lightning });
             }
         }
         let is_purple = scripts.as_ref().and_then(|index| {
@@ -4017,16 +4169,17 @@ where
                 if let Some((id, _, _)) = &blue_fire { return (*id, SurfaceBlend::Opaque); }
             }
             if let Some((spark_tex, proc_name)) = spark_proc {
-                if let Some(&cached_id) = spark_proc_cache.get(proc_name) {
+                let cache_key = (spark_tex.clone(), proc_name);
+                if let Some(&cached_id) = spark_proc_cache.get(&cache_key) {
                     if cached_id != 0 { return (cached_id, SurfaceBlend::Opaque); }
                 } else {
-                    let uploaded = data_dir.and_then(|d| upload_spark_procedure(d, spark_tex, proc_name));
+                    let uploaded = data_dir.and_then(|d| upload_spark_procedure(d, &spark_tex, proc_name));
                     let id = if let Some((id, fire)) = uploaded {
                         owned_textures.push(id);
                         spark_procedures.push((id, fire));
                         id
                     } else { 0 };
-                    spark_proc_cache.insert(proc_name, id);
+                    spark_proc_cache.insert(cache_key, id);
                     if id != 0 { return (id, SurfaceBlend::Opaque); }
                 }
             }
@@ -5732,9 +5885,11 @@ impl LoadedMap {
                     }
                 }
                 for (id, procedure) in &mut *self.spark_procedures.borrow_mut() {
+                    let w = procedure.width() as c_int;
+                    let h = procedure.height() as c_int;
                     if let Some(pixels) = procedure.advance(time_sec) {
                         glBindTexture(GL_TEXTURE_2D, *id);
-                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
                             GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
                     }
                 }
@@ -6832,6 +6987,11 @@ unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
         [[-d,d,low], [d,d,low], [d,-d,low], [-d,-d,low]],
         [[-d,-d,high], [d,-d,high], [d,d,high], [-d,d,high]],
     ];
+    let active_lightning = sky.lightning.as_ref().and_then(|cell| {
+        let mut rt = cell.borrow_mut();
+        rt.update(time).map(|(dir, dist)| (rt.texture, rt.depth, rt.size, dir, dist))
+    });
+    let cloud_boost = if active_lightning.is_some() { 1.5 } else { 1.0 };
     unsafe {
         glDisable(GL_BLEND);
         for (texture, vertices) in sky.faces.iter().zip(faces) {
@@ -6860,7 +7020,12 @@ unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
                         let px = -1024.0 + u * 2048.0;
                         let py = -1024.0 + v * 2048.0;
                         let color = sky_gradient_color(sky.gradient, px * 16.0, py * 16.0);
-                        glColor4f(color[0], color[1], color[2], 1.0);
+                        glColor4f(
+                            (color[0] * cloud_boost).min(1.0),
+                            (color[1] * cloud_boost).min(1.0),
+                            (color[2] * cloud_boost).min(1.0),
+                            1.0,
+                        );
                         glTexCoord2f(quad[0].1[0] + u * sky.size * 2.0,
                             quad[0].1[1] + v * sky.size * 2.0);
                         glVertex3f(px, py, sky.depth / 16.0);
@@ -6868,6 +7033,36 @@ unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
                 }
             }
             glEnd();
+        }
+        if let Some((bolt_tex, bolt_depth, _bolt_size, dir, dist)) = active_lightning {
+            if bolt_tex != 0 {
+                let r = (dist / 16.0).clamp(200.0, 850.0);
+                let cx = dir[0] * r;
+                let cy = dir[1] * r;
+                let cz = dir[2] * r;
+                let horiz = dir[0].hypot(dir[1]).max(1e-4);
+                let right = [-dir[1] / horiz, dir[0] / horiz, 0.0];
+                let half_w = (bolt_depth / 16.0).clamp(64.0, 256.0);
+                let half_h = half_w * 1.5;
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_ONE, GL_ONE);
+                glDepthMask(0);
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, bolt_tex);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                glBegin(GL_QUADS);
+                glTexCoord2f(0.0, 1.0);
+                glVertex3f(cx - right[0] * half_w, cy - right[1] * half_w, cz - half_h);
+                glTexCoord2f(1.0, 1.0);
+                glVertex3f(cx + right[0] * half_w, cy + right[1] * half_w, cz - half_h);
+                glTexCoord2f(1.0, 0.0);
+                glVertex3f(cx + right[0] * half_w, cy + right[1] * half_w, cz + half_h);
+                glTexCoord2f(0.0, 0.0);
+                glVertex3f(cx - right[0] * half_w, cy - right[1] * half_w, cz + half_h);
+                glEnd();
+                glDepthMask(1);
+                glDisable(GL_BLEND);
+            }
         }
         glColor4f(1.0, 1.0, 1.0, 1.0);
     }
@@ -8139,6 +8334,48 @@ mod tests {
         }
         assert!(sky_maps > 1);
         assert!(unsupported.is_empty(), "unsupported sky scripts: {unsupported:?}");
+    }
+
+    #[test]
+    fn shipped_sky_and_spark_lightning_scripts_are_recognized() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        for (sky_name, expected_bolt, expected_tex) in [
+            ("InfRedGalLi", "li03", b"lightning/lightning_r01".as_slice()),
+            ("NightBlueLi", "li02", b"lightning/lightning_b01".as_slice()),
+            ("StormBlueLi", "li03", b"lightning/lightning_r01".as_slice()),
+        ] {
+            let spec = sky_lightning_script(scripts.get(sky_name).unwrap()).unwrap();
+            assert_eq!(spec.effector_name, expected_bolt);
+            assert_eq!(spec.distance, [3200.0, 32000.0]);
+            assert_eq!(spec.delay, [5.0, 9.0]);
+            let (tex, depth, size) = sky_lightning_bolt_layer(scripts.get(&spec.effector_name).unwrap()).unwrap();
+            assert_eq!(tex, expected_tex);
+            assert_eq!((depth, size), (2048.0, 1.0));
+            let mut rt = SkyLightningRuntime::new(1, depth, size, spec);
+            assert!(rt.update(0.1).is_none());
+            let mut flashed = false;
+            for step in 1..200 {
+                if rt.update(step as f32 * 0.1).is_some() {
+                    flashed = true;
+                    break;
+                }
+            }
+            assert!(flashed, "{sky_name} should trigger a flash within 20s");
+        }
+        assert_eq!(
+            generic_spark_proc_spec(scripts.get("Hell10").unwrap()),
+            Some((b"test/firegradient10".to_vec(), "sparks::hellfire10")),
+        );
+        assert_eq!(
+            generic_spark_proc_spec(scripts.get("HellBlue01").unwrap()),
+            Some((b"test/hellbluegradient01".to_vec(), "sparks::helllightning01")),
+        );
+        assert_eq!(
+            generic_spark_proc_spec(scripts.get("HellRed01").unwrap()),
+            Some((b"test/hellredgradient01".to_vec(), "sparks::helllightning01")),
+        );
     }
 
     #[test]
