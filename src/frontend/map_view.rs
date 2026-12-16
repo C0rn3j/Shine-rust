@@ -267,7 +267,7 @@ struct LoadedSurface {
     wave_deform: Option<WaveDeformSpec>,
     tint: [f32; 4],
     lava_animation: bool,
-    tesla_layers: Option<[u32; 2]>,
+    tesla_layers: Option<TeslaSurfaceLayers>,
     fog: Option<BspFogVolume>,
 }
 
@@ -516,6 +516,13 @@ fn parse_bsp_fog_volumes(
     }).collect()
 }
 
+#[derive(Clone, Copy)]
+struct TeslaSurfaceLayers {
+    base_opaque: Option<u32>,
+    electric: [u32; 2],
+    grid: Option<u32>,
+}
+
 // Exact shipped tesla0 shape; unknown modifiers must not enter this preview.
 fn tesla_ceiling_script(tokens: &[String]) -> bool {
     let expected = b"ShineMap {} Params { Cull = none Sort = Additive }
@@ -534,16 +541,45 @@ fn tesla_ceiling_script(tokens: &[String]) -> bool {
         .is_ok_and(|expected| expected == tokens)
 }
 
-// Approximate the script's scroll, rotating second layer, and wave brightness.
-// Turbulence follows the existing positional approximation; the original's
-// waveform phase convention, modifier ordering and clock are unverified.
+// Exact shipped tesla4/tesla5 shape (opaque base + 2 electric layers + grid1).
+fn tesla_panel_script(tokens: &[String]) -> Option<[&'static str; 4]> {
+    for (electric_a, electric_b) in [
+        ("sfx/electric6", "sfx/electric4"),
+        ("sfx/electric3", "sfx/electric1"),
+    ] {
+        let expected = format!(
+            "ShineMap {{ NoLightmap }} Params {{ Cull = front Sort = Additive }}
+            Layer '0' {{ map = t04/wall05c0 }}
+            Layer '0' {{ map = {electric_a} blend 'ONE ONE'
+              rgbGen 'wave' {{ Type = SawTooth Level = 0 Amp = 1 Phase = 0 Freq = 5 }}
+              tcMod {{ Scale {{UScale = 1 VScale = 0.5}}
+                Turbulence {{ Const = 0 Scale = 0.1 Start = 0 Freq = 1 }}
+                Scroll {{UScroll = 1 VScroll = 1}} }} }}
+            Layer '1' {{ map = {electric_b} blend 'ONE ONE'
+              rgbGen 'wave' {{ Type = Sin Level = 0 Amp = 0.5 Phase = 0 Freq = 1 }}
+              tcMod {{ Scale {{UScale = 0.5 VScale = 0.5}}
+                Turbulence {{ Const = 0 Scale = 0.1 Start = 0 Freq = 1 }}
+                Rotate {{Angle = 180}} Scroll {{UScroll = -1 VScroll = -1}} }} }}
+            Layer '2' {{ map = sfx/grid1 blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' }}"
+        );
+        if crate::renderer::formats::effector::tokenize_effector_script(expected.as_bytes())
+            .is_ok_and(|expected| expected == tokens)
+        {
+            return Some(["t04/wall05c0", electric_a, electric_b, "sfx/grid1"]);
+        }
+    }
+    None
+}
+
+// Scroll, turbulence, and rotating second layer matching RendOGL.dll
+// (ApplyPositionWaveToTexcoords, RotateVertexTexcoords, ScrollVertexTexcoords).
 fn tesla_uv(uv: [f32; 2], position: [f32; 3], layer: usize, time: f32) -> [f32; 2] {
     let phase = time * std::f32::consts::TAU;
     let u = uv[0] + (((position[0] + position[2]) / 1024.0) * std::f32::consts::TAU + phase).sin() * 0.1;
     let v = uv[1] + ((position[1] / 1024.0) * std::f32::consts::TAU + phase).sin() * 0.1;
     if layer == 0 { [u + time, v * 0.5 + time] }
     else {
-        let a = time * std::f32::consts::PI;
+        let a = -time * std::f32::consts::PI;
         let (s, c) = a.sin_cos();
         let [u, v] = [u * 0.5 - 0.5, v * 0.5 - 0.5];
         [u * c - v * s + 0.5 - time, u * s + v * c + 0.5 - time]
@@ -3844,22 +3880,47 @@ where
     let mut sky_materials = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
+        let mut load_cached_tex = |name: &[u8]| -> u32 {
+            let key = name.to_ascii_lowercase();
+            if let Some(&id) = texture_cache.get(&key) { id } else {
+                let id = upload_texture(name).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                texture_cache.insert(key, id);
+                id
+            }
+        };
         let is_tesla = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             Some(tesla_ceiling_script(index.get(name)?))
         }).unwrap_or(false) && info.flags & SURF_NODRAW == 0;
+        let tesla_panel = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            tesla_panel_script(index.get(name)?)
+        }).filter(|_| info.flags & SURF_NODRAW == 0);
         let tesla = if is_tesla {
-            let mut ids = [0; 2];
-            for (slot, name) in ids.iter_mut().zip([b"sfx/electric3".as_slice(), b"sfx/electric1".as_slice()]) {
-                let key = name.to_ascii_lowercase();
-                *slot = if let Some(&id) = texture_cache.get(&key) { id } else {
-                    let id = upload_texture(name).unwrap_or(0);
-                    if id != 0 { owned_textures.push(id); }
-                    texture_cache.insert(key, id);
-                    id
-                };
-            }
-            ids.iter().any(|&id| id != 0).then_some(ids)
+            let ids = [
+                load_cached_tex(b"sfx/electric3"),
+                load_cached_tex(b"sfx/electric1"),
+            ];
+            ids.iter().any(|&id| id != 0).then_some(TeslaSurfaceLayers {
+                base_opaque: None,
+                electric: ids,
+                grid: None,
+            })
+        } else if let Some([base, elec_a, elec_b, grid]) = tesla_panel {
+            let base_id = load_cached_tex(base.as_bytes());
+            let electric = [
+                load_cached_tex(elec_a.as_bytes()),
+                load_cached_tex(elec_b.as_bytes()),
+            ];
+            let grid_id = load_cached_tex(grid.as_bytes());
+            (base_id != 0 || electric.iter().any(|&id| id != 0) || grid_id != 0).then_some(
+                TeslaSurfaceLayers {
+                    base_opaque: (base_id != 0).then_some(base_id),
+                    electric,
+                    grid: (grid_id != 0).then_some(grid_id),
+                },
+            )
         } else { None };
         tesla_materials.push(tesla);
         let sky_definition = scripts.as_ref().and_then(|index| {
@@ -3925,7 +3986,7 @@ where
             else if *sky_materials.last().unwrap() { None }
             else { classify_material(&info.name, info.flags, scripts.as_ref()) };
         let resolved = classified.map(|(tex_name, blend)| {
-            if let Some(ids) = tesla { return (ids[0], blend); }
+            if let Some(layers) = tesla { return (layers.base_opaque.unwrap_or(layers.electric[0]), blend); }
             if lava.is_some() {
                 if !lava_attempted {
                     lava_attempted = true;
@@ -6197,10 +6258,25 @@ impl LoadedMap {
                 }
                 if let Some(layers) = surf.tesla_layers {
                     glEnable(GL_TEXTURE_2D);
-                    // tesla0's first layer modulates the scene behind this
-                    // additive plane using an environment-mapped lightmap.
-                    // The environment coordinate helper is an approximation.
-                    if lightmaps && surf.lightmap_id != 0 {
+                    if let Some(base_tex) = layers.base_opaque {
+                        // tesla4/tesla5 draw an opaque base layer (depth write on,
+                        // no blend) before the additive electric and grid1 layers.
+                        glDisable(GL_BLEND);
+                        glDepthMask(1);
+                        glBindTexture(GL_TEXTURE_2D, base_tex);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                        glBegin(GL_TRIANGLES);
+                        for &idx in &surf.indices {
+                            let v = &surf.vertices[idx as usize];
+                            glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
+                            glVertex3f(v.position[0], v.position[1], v.position[2]);
+                        }
+                        glEnd();
+                        glEnable(GL_BLEND);
+                        glDepthMask(0);
+                    } else if lightmaps && surf.lightmap_id != 0 {
+                        // tesla0's first layer modulates the scene behind this
+                        // additive plane using an environment-mapped lightmap.
                         let mut eye = cam_pos;
                         if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
                             for i in 0..3 { eye[i] -= lift.direction[i] * lift.offset; }
@@ -6228,7 +6304,7 @@ impl LoadedMap {
                         glEnd();
                     }
                     glBlendFunc(GL_ONE, GL_ONE);
-                    for (layer, texture) in layers.into_iter().enumerate() {
+                    for (layer, texture) in layers.electric.into_iter().enumerate() {
                         if texture == 0 { continue; }
                         glBindTexture(GL_TEXTURE_2D, texture);
                         let brightness = tesla_brightness(layer, time_sec);
@@ -6238,6 +6314,18 @@ impl LoadedMap {
                             let v = &surf.vertices[idx as usize];
                             let uv = tesla_uv(v.texture_uv, v.position, layer, time_sec);
                             glTexCoord2f(uv[0], uv[1]);
+                            glVertex3f(v.position[0], v.position[1], v.position[2]);
+                        }
+                        glEnd();
+                    }
+                    if let Some(grid_tex) = layers.grid {
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        glBindTexture(GL_TEXTURE_2D, grid_tex);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                        glBegin(GL_TRIANGLES);
+                        for &idx in &surf.indices {
+                            let v = &surf.vertices[idx as usize];
+                            glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
                             glVertex3f(v.position[0], v.position[1], v.position[2]);
                         }
                         glEnd();
@@ -8517,6 +8605,36 @@ mod tests {
         }
         assert_ne!(tesla_uv([0.2, 0.3], [0.0; 3], 0, 0.0), tesla_uv([0.2, 0.3], [0.0; 3], 0, 0.2));
         assert!(tesla_brightness(0, 0.1) > 0.0);
+    }
+
+    #[test]
+    fn enter_tesla4_panel_script_and_assets() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+        let tokens = scripts.get("tesla4").unwrap();
+        assert_eq!(
+            tesla_panel_script(tokens),
+            Some(["t04/wall05c0", "sfx/electric6", "sfx/electric4", "sfx/grid1"])
+        );
+        let mut changed = tokens.to_vec();
+        changed.push("unknown".into());
+        assert!(tesla_panel_script(&changed).is_none());
+        let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(
+            &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
+        assert!(geometry.surfaces.iter().any(|s| {
+            let Some(info) = usize::try_from(s.texture_info).ok().and_then(|i| geometry.texture_info.get(i)) else { return false };
+            info.name.eq_ignore_ascii_case(b"tesla4")
+        }));
+        for name in [
+            b"t04/wall05c0".as_slice(),
+            b"sfx/electric6".as_slice(),
+            b"sfx/electric4".as_slice(),
+            b"sfx/grid1".as_slice(),
+        ] {
+            assert!(crate::renderer::formats::resource::load_named_texture_source(
+                &data.join("Textures"), name, 64 * 1024 * 1024, 4 * 1024 * 1024).is_ok());
+        }
     }
 
     #[test]
