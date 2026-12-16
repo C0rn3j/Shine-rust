@@ -10,7 +10,7 @@ use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
 use crate::renderer::formats::resource::{
     additive_wall_sequence, cutout_wall_script, direct_wall_texture_name,
     environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
-    flare_wall_script_base, invisible_clip_wall_script, lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
+    flare_wall_script_base, invisible_clip_wall_script, layered_wreck_wall_script, lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
     lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name,
     single_layer_additive_tcmod, surface_detail_texture,
     translucent_glass_wall_script, vert_decay_alpha, wall_script_texture, wall_sequence_frame,
@@ -389,6 +389,7 @@ fn additive_blend_factors(blend: SurfaceBlend) -> Option<(u32, u32)> {
 
 struct LoadedSurface {
     texture_id: u32,
+    decal_texture_id: u32,
     animation: Option<std::sync::Arc<WallAnimation>>,
     lightmap_id: u32,
     detail_texture_id: u32,
@@ -1790,6 +1791,13 @@ struct LoadedPickupModel {
     texture_id: u32,
 }
 
+struct LoadedFlagModel {
+    mesh: crate::renderer::formats::smd::SmdModelData,
+    color: [f32; 4],
+    chrome_texture_id: u32,
+    chrome_alpha: f32,
+}
+
 struct LoadedBotModel {
     model: LoadedPickupModel,
     actions: Vec<crate::renderer::formats::sma::Action>,
@@ -2778,7 +2786,7 @@ pub struct LoadedMap {
     last_flare_time: std::cell::Cell<f32>,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
-    ctf_flag_models: [Option<LoadedPickupModel>; 2],
+    ctf_flag_models: [Option<LoadedFlagModel>; 2],
     hand_models: [Option<HeldWeaponModel>; 9],
     bot_models: Vec<Option<LoadedBotModel>>,
     pub bots: Vec<BotActor>,
@@ -3912,6 +3920,9 @@ fn classify_material(
         if let Some((tex, _, _, _)) = lighting_n11_script(tokens) {
             return Some((tex, SurfaceBlend::Opaque));
         }
+        if let Some(wreck) = layered_wreck_wall_script(tokens) {
+            return Some((wreck.base_name, SurfaceBlend::Opaque));
+        }
         if let Some(tex) = wall_script_texture(tokens) {
             return Some((tex.name, SurfaceBlend::Opaque));
         }
@@ -3959,6 +3970,10 @@ fn recognized_wall_uses_lightmap(tokens: &[String]) -> Option<bool> {
         return Some(false);
     }
     wall_script_texture(tokens)
+        .or_else(|| layered_wreck_wall_script(tokens).map(|w| crate::renderer::formats::resource::WallScriptTexture {
+            name: w.base_name,
+            use_lightmap: w.use_lightmap,
+        }))
         .or_else(|| environment_wall_script(tokens).map(|(base, _)| base))
         .or_else(|| cutout_wall_script(tokens))
         .or_else(|| flare_wall_script_base(tokens))
@@ -4573,6 +4588,7 @@ where
     let mut wave_deforms = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut base_tc_mods = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut additive_env_layers_list = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut decal_textures = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut detail_textures = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut overlays = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -4870,7 +4886,7 @@ where
             })
         }));
         overlays.push(overlay);
-        let env_layers = n10.unwrap_or_default().into_iter().filter_map(|layer| {
+        let mut env_layers: Vec<SurfaceOverlay> = n10.unwrap_or_default().into_iter().filter_map(|layer| {
             let key = layer.name.to_ascii_lowercase();
             let texture_id = if let Some(&id) = texture_cache.get(&key) { id } else {
                 let id = upload_texture(&layer.name).unwrap_or(0);
@@ -4887,6 +4903,39 @@ where
                 rotate_deg_per_sec: layer.rotate_deg_per_sec,
             })
         }).collect();
+        let wreck = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            layered_wreck_wall_script(index.get(name)?)
+        });
+        if let Some(ref w) = wreck {
+            let key = w.env_name.to_ascii_lowercase();
+            let texture_id = if let Some(&id) = texture_cache.get(&key) { id } else {
+                let id = upload_texture(&w.env_name).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                texture_cache.insert(key, id);
+                id
+            };
+            if texture_id != 0 {
+                env_layers.push(SurfaceOverlay {
+                    texture_id,
+                    alpha: 1.0,
+                    scale: [1.0, 1.0],
+                    additive: true,
+                    turbulence: false,
+                    rotate_deg_per_sec: 0.0,
+                });
+            }
+        }
+        let decal_id = wreck.as_ref().map(|w| {
+            let key = w.decal_name.to_ascii_lowercase();
+            if let Some(&id) = texture_cache.get(&key) { id } else {
+                let id = upload_texture(&w.decal_name).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                texture_cache.insert(key, id);
+                id
+            }
+        }).unwrap_or(0);
+        decal_textures.push(decal_id);
         additive_env_layers_list.push(env_layers);
         let detail_id = if matches!(materials.last().and_then(|m| *m), Some((_, SurfaceBlend::Opaque | SurfaceBlend::Cutout))) {
             let tokens = scripts.as_ref().and_then(|index| {
@@ -5115,6 +5164,7 @@ where
         });
         surfaces.push(LoadedSurface {
             texture_id,
+            decal_texture_id: decal_textures.get(mesh.texture_info).copied().unwrap_or(0),
             animation: animations.get(mesh.texture_info).cloned().flatten(),
             lightmap_id,
             detail_texture_id: detail_textures.get(mesh.texture_info).copied().unwrap_or(0),
@@ -5188,12 +5238,16 @@ where
             Some((position, yaw))
         }).collect()
     });
-    let flag_origin = |name: &str| entities.iter().find_map(|ent| {
+    let flag_ent = |name: &str| entities.iter().find_map(|ent| {
         if !ent.get("classname")?.eq_ignore_ascii_case(name) { return None; }
-        ent.get("origin").and_then(parse_vec3)
+        let origin = ent.get("origin").and_then(parse_vec3)?;
+        let spawnflags = ent.get("spawnflags").and_then(|v| v.parse::<u32>().ok()).unwrap_or(0);
+        Some((origin, spawnflags))
     });
-    let ctf_bases = flag_origin("team_CTF_blueflag").zip(flag_origin("team_CTF_redflag"))
-        .map(|(blue, red)| [blue, red]);
+    let blue_flag_ent = flag_ent("team_CTF_blueflag");
+    let red_flag_ent = flag_ent("team_CTF_redflag");
+    let ctf_bases = blue_flag_ent.zip(red_flag_ent).map(|((b, _), (r, _))| [b, r]);
+    let ctf_base_spawnflags = blue_flag_ent.zip(red_flag_ent).map(|((_, bs), (_, rs))| [bs, rs]);
     let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
     let gravity_triggers = parse_gravity_triggers(&metadata.objects, &metadata.submodels);
     let gravity_controls = parse_gravity_controls(&metadata.objects, &metadata.submodels, &gravity_triggers);
@@ -5401,30 +5455,46 @@ where
         Some(LoadedPickupModel { mesh, texture_id })
     });
 
-    let mut load_ctf_flag = |filename: &str| -> Option<LoadedPickupModel> {
+    let mut load_ctf_flag = |filename: &str, default_color: [f32; 4]| -> Option<LoadedFlagModel> {
         let d = data_dir?;
         let smd_path = find_relative_file_ci(d, &["models", "level", filename])?;
         let smd_bytes = std::fs::read(&smd_path).ok()?;
         let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes).ok()?;
-        let texture_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
-            .map(|tex_name| {
-                let key = tex_name.to_ascii_lowercase();
-                if let Some(&cached) = texture_cache.get(&key) {
-                    cached
-                } else {
-                    let id = upload_texture(&tex_name).unwrap_or(0);
-                    if id != 0 {
-                        owned_textures.push(id);
-                    }
-                    texture_cache.insert(key, id);
-                    id
-                }
-            })
-            .unwrap_or(0);
         mesh.prepare_rigid_player_preview();
-        Some(LoadedPickupModel { mesh, texture_id })
+        let color = std::str::from_utf8(&mesh.default_effector).ok()
+            .and_then(|eff| scripts.as_ref()?.get(eff))
+            .and_then(|tokens| {
+                // `EQU.ses` CTF_blueflag / CTF_redflag: `RGBGen 'Fixed' ( r g b )`
+                let pos = tokens.windows(2).position(|w| w[0].eq_ignore_ascii_case("rgbgen") && w[1].eq_ignore_ascii_case("fixed"))?;
+                if tokens.get(pos + 2)?.as_str() != "(" { return None; }
+                let r: f32 = tokens.get(pos + 3)?.parse().ok()?;
+                let g: f32 = tokens.get(pos + 4)?.parse().ok()?;
+                let b: f32 = tokens.get(pos + 5)?.parse().ok()?;
+                Some([r, g, b, 1.0])
+            })
+            .unwrap_or(default_color);
+        let chrome_key = b"env/chrome".to_vec();
+        let chrome_texture_id = if let Some(&cached) = texture_cache.get(&chrome_key) {
+            cached
+        } else {
+            let id = upload_texture(b"env/chrome").unwrap_or(0);
+            if id != 0 {
+                owned_textures.push(id);
+            }
+            texture_cache.insert(chrome_key, id);
+            id
+        };
+        Some(LoadedFlagModel {
+            mesh,
+            color,
+            chrome_texture_id,
+            chrome_alpha: 0.2,
+        })
     };
-    let ctf_flag_models = [load_ctf_flag("blueflag.smd"), load_ctf_flag("redflag.smd")];
+    let ctf_flag_models = [
+        load_ctf_flag("blueflag.smd", [0.0, 0.0, 1.0, 1.0]),
+        load_ctf_flag("redflag.smd", [1.0, 0.0, 0.0, 1.0]),
+    ];
 
     let smoke_trail_texture = resolve_smd_texture_name(b"smtrail1_sp", scripts.as_ref())
         .map(|tex_name| {
@@ -5522,6 +5592,15 @@ where
         }
         if matches!(pickup.kind, PickupKind::Ammo { .. }) { max[2] = 16.0; }
         pickup.origin = drop_pickup_to_world(&map.collision, map.first_node, pickup.origin, min, max);
+    }
+    if let (Some(bases), Some(flags)) = (&mut map.ctf_bases, ctf_base_spawnflags) {
+        for i in 0..2 {
+            // `CEntity::ItemDropToWorld` (0x100646a0) drops `CSFlagObject` bounds [-16..16]^3
+            // unless spawnflag 0x1000 is set.
+            if (flags[i] & 0x1000) == 0 {
+                bases[i] = drop_pickup_to_world(&map.collision, map.first_node, bases[i], [-16.0; 3], [16.0; 3]);
+            }
+        }
     }
     map.spawn_pos = map.resolve_spawn_feet(raw_spawn);
     map.bot_spawns = map.bot_spawns.iter().map(|&(p, yaw)| (map.resolve_spawn_feet(p), yaw)).collect();
@@ -7159,6 +7238,37 @@ impl LoadedMap {
                     glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
                 } else {
                     glDisable(GL_ALPHA_TEST);
+
+            // Pass 1b: Alpha-blended regular-UV decal overlays (e.g., Landa/wreck.ses Layer 2 Ship/shipbrd4)
+            // drawn over opaque base + additive environment layers before lightmap modulation.
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glDepthMask(0);
+            glDepthFunc(GL_EQUAL);
+            glEnable(GL_TEXTURE_2D);
+            glColor4f(1.0, 1.0, 1.0, 1.0);
+            for surf in &self.surfaces {
+                if surf.decal_texture_id == 0
+                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                {
+                    continue;
+                }
+                glBindTexture(GL_TEXTURE_2D, surf.decal_texture_id);
+                glPushMatrix();
+                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                }
+                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                }
+                draw_surface_animated_base(surf, time_sec);
+                glPopMatrix();
+            }
+            glDepthFunc(GL_LEQUAL);
+            glDepthMask(1);
+            glDisable(GL_BLEND);
                 }
                 if texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
@@ -7180,6 +7290,37 @@ impl LoadedMap {
                 glPopMatrix();
             }
             glDisable(GL_ALPHA_TEST);
+
+            // Pass 1b: Alpha-blended regular-UV decal overlays (e.g., Landa/wreck.ses Layer 2 Ship/shipbrd4)
+            // drawn over opaque base + additive environment layers before lightmap modulation.
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glDepthMask(0);
+            glDepthFunc(GL_EQUAL);
+            glEnable(GL_TEXTURE_2D);
+            glColor4f(1.0, 1.0, 1.0, 1.0);
+            for surf in &self.surfaces {
+                if surf.decal_texture_id == 0
+                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                {
+                    continue;
+                }
+                glBindTexture(GL_TEXTURE_2D, surf.decal_texture_id);
+                glPushMatrix();
+                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                }
+                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                }
+                draw_surface_animated_base(surf, time_sec);
+                glPopMatrix();
+            }
+            glDepthFunc(GL_LEQUAL);
+            glDepthMask(1);
+            glDisable(GL_BLEND);
 
             // Pass 2: Static lightmaps modulated over opaque surfaces
             glEnable(GL_BLEND);
@@ -7421,28 +7562,58 @@ impl LoadedMap {
                         continue;
                     }
                     if let Some(model) = self.ctf_flag_models[team_idx].as_ref() {
-                        if model.texture_id != 0 {
-                            glEnable(GL_TEXTURE_2D);
-                            glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                            glColor4f(1.0, 1.0, 1.0, 1.0);
-                        } else {
-                            glDisable(GL_TEXTURE_2D);
-                            let c = if team_idx == 0 { [0.2, 0.4, 1.0] } else { [1.0, 0.2, 0.2] };
-                            glColor4f(c[0], c[1], c[2], 1.0);
-                        }
                         glPushMatrix();
                         glTranslatef(visual.origin[0], visual.origin[1], visual.origin[2]);
                         glRotatef(visual.yaw, 0.0, 0.0, 1.0);
+                        // Layer 0 (`EQU.ses`): Map = $whiteimage, RGBGen 'Fixed' (0 0 1) / (1 0 0), AlphaGen 'Fixed' = 1
+                        glDisable(GL_TEXTURE_2D);
+                        glColor4f(model.color[0], model.color[1], model.color[2], model.color[3]);
                         glBegin(GL_TRIANGLES);
-                        for (verts, uvs) in &model.mesh.faces {
+                        for (verts, _) in &model.mesh.faces {
                             for k in 0..3 {
                                 let v = model.mesh.vertices[verts[k] as usize];
-                                let uv = model.mesh.texcoords[uvs[k] as usize];
-                                glTexCoord2f(uv[0], uv[1]);
                                 glVertex3f(v[0], v[1], v[2]);
                             }
                         }
                         glEnd();
+                        // Layer 1 (`EQU.ses`): Map = env/chrome, TexGen = SphereMapEnvironment, Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA', AlphaGen 'Fixed' (0.2)
+                        #[cfg(not(target_os = "emscripten"))]
+                        if model.chrome_texture_id != 0 {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, model.chrome_texture_id);
+                            glEnable(GL_BLEND);
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                            glDepthFunc(GL_EQUAL);
+                            glDepthMask(0);
+                            glEnable(GL_TEXTURE_GEN_S);
+                            glEnable(GL_TEXTURE_GEN_T);
+                            glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
+                            glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
+                            glColor4f(1.0, 1.0, 1.0, model.chrome_alpha);
+                            glBegin(GL_TRIANGLES);
+                            for (verts, _) in &model.mesh.faces {
+                                let p0 = model.mesh.vertices[verts[0] as usize];
+                                let p1 = model.mesh.vertices[verts[1] as usize];
+                                let p2 = model.mesh.vertices[verts[2] as usize];
+                                let u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+                                let w = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+                                let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+                                let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+                                if len > 1e-8 {
+                                    glNormal3f(n[0] / len, n[1] / len, n[2] / len);
+                                }
+                                for k in 0..3 {
+                                    let v = model.mesh.vertices[verts[k] as usize];
+                                    glVertex3f(v[0], v[1], v[2]);
+                                }
+                            }
+                            glEnd();
+                            glDisable(GL_TEXTURE_GEN_S);
+                            glDisable(GL_TEXTURE_GEN_T);
+                            glDepthMask(1);
+                            glDepthFunc(GL_LEQUAL);
+                            glDisable(GL_BLEND);
+                        }
                         glPopMatrix();
                     } else {
                         glDisable(GL_TEXTURE_2D);
@@ -9150,6 +9321,18 @@ mod tests {
         assert!(!map.team_spawns[0].is_empty() && !map.team_spawns[1].is_empty());
         assert!(map.ctf_bases.is_some(), "CTF flag bases are missing");
         assert!(map.ctf_flag_models[0].is_some() && map.ctf_flag_models[1].is_some(), "CTF flag SMD models are missing");
+        let [blue_base, red_base] = map.ctf_bases.unwrap();
+        assert!((blue_base[2] - 276.0).abs() < 0.05, "blue base should drop to floor: {blue_base:?}");
+        assert!(red_base[2] < 304.0, "red base should drop to floor: {red_base:?}");
+        assert_eq!(map.ctf_flag_models[0].as_ref().unwrap().color, [0.0, 0.0, 1.0, 1.0]);
+        assert_eq!(map.ctf_flag_models[1].as_ref().unwrap().color, [1.0, 0.0, 0.0, 1.0]);
+        // Archaic Future flag stand top (`wreck` effector) must be opaque, not alpha-blended.
+        let stand_top = map.surfaces.iter().find(|s| {
+            s.bounds_min[0] <= blue_base[0] && s.bounds_max[0] >= blue_base[0]
+                && s.bounds_min[1] <= blue_base[1] && s.bounds_max[1] >= blue_base[1]
+                && (s.bounds_max[2] - 260.0).abs() < 0.5
+        }).expect("AF blue flag stand top");
+        assert!(matches!(stand_top.blend, SurfaceBlend::Opaque), "stand top blend={:?}", stand_top.blend);
         map.select_blue_team_spawn();
         let bots = [
             crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),

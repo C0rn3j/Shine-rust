@@ -593,6 +593,57 @@ pub fn cutout_wall_script(tokens: &[String]) -> Option<WallScriptTexture> {
     Some(WallScriptTexture { name: normalize_archive_texture_name(name.as_bytes())?, use_lightmap: true })
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayeredWreckWallScript {
+    pub base_name: Vec<u8>,
+    pub env_name: Vec<u8>,
+    pub env_v_scroll: f32,
+    pub decal_name: Vec<u8>,
+    pub use_lightmap: bool,
+}
+
+/// Matches `Landa/wreck.ses`-style 4-layer scripts: opaque base (`Layer '0'`),
+/// additive environment scroll (`Layer '1'`), alpha decal (`Layer '2'`), and
+/// `$lightmap` (`Layer '3'`).
+pub fn layered_wreck_wall_script(tokens: &[String]) -> Option<LayeredWreckWallScript> {
+    let t: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    let l0 = t.windows(3).position(|w| w == ["layer", "0", "("])?;
+    let l1 = t.windows(3).position(|w| w == ["layer", "1", "("])?;
+    let l2 = t.windows(3).position(|w| w == ["layer", "2", "("])?;
+    let l3 = t.windows(3).position(|w| w == ["layer", "3", "("])?;
+    if !(l0 < l1 && l1 < l2 && l2 < l3) {
+        return None;
+    }
+    let (base_name, env_name, env_v_scroll, decal_name, use_lightmap) = match (
+        &t[l0..l1],
+        &t[l1..l2],
+        &t[l2..l3],
+        &t[l3..],
+    ) {
+        (
+            ["layer", "0", "(", "map", "=", base, "alphagen", "fixed", "=", "1", ")"],
+            ["layer", "1", "(", "map", "=", env, "blend", b1, "texgen", "=", "environment",
+             "alphagen", "fixed", "=", "1", "texcoordmod", "(", "scroll", "(", "vscroll", "=", vs, ")", ")", ")"],
+            ["layer", "2", "(", "map", "=", decal, "blend", b2, ")"],
+            ["layer", "3", "(", "map", "=", "$lightmap", "blend", b3, ")"],
+        ) if b1.split_whitespace().eq(["one", "one"])
+            && b2.split_whitespace().eq(["src_alpha", "one_minus_src_alpha"])
+            && b3.split_whitespace().eq(["dst_color", "zero"]) =>
+        {
+            let v_scroll = vs.parse::<f32>().ok().filter(|v| v.is_finite())?;
+            (
+                normalize_archive_texture_name(base.as_bytes())?,
+                normalize_archive_texture_name(env.as_bytes())?,
+                v_scroll,
+                normalize_archive_texture_name(decal.as_bytes())?,
+                true,
+            )
+        }
+        _ => return None,
+    };
+    Some(LayeredWreckWallScript { base_name, env_name, env_v_scroll, decal_name, use_lightmap })
+}
+
 /// The narrowly recognized shipped lightflow VertDecay material.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct VertDecay {
