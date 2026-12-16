@@ -5601,6 +5601,7 @@ impl Sdl3Window {
                                     broke_now = broke;
                                     (hit, false, false)
                                 }))
+                                .or_else(|| map.damage_button_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1)).map(|hit| (hit, false, false)))
                                 .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false, false))) {
                                 if broke_now {
                                     play_breakable_sound(&mut self.sfx, map, hit);
@@ -5647,6 +5648,7 @@ impl Sdl3Window {
                                 broke_now = broke;
                                 (hit, false, false)
                             }))
+                            .or_else(|| map.damage_button_ray(eye_pos, dir, 4096.0, wdef.damage).map(|hit| (hit, false, false)))
                             .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false, false))) {
                             if broke_now {
                                 play_breakable_sound(&mut self.sfx, map, hit);
@@ -5665,11 +5667,13 @@ impl Sdl3Window {
                             }
                         }
                         let beam_start = if matches!(widx, 1 | 7) {
-                            Some([
-                                eye_pos[0] + dir[0] * 14.0,
-                                eye_pos[1] + dir[1] * 14.0,
-                                eye_pos[2] + dir[2] * 14.0 - 4.0,
-                            ])
+                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                            let up = [
+                                yaw_rad.sin() * pitch_rad.sin(),
+                                -yaw_rad.cos() * pitch_rad.sin(),
+                                pitch_rad.cos(),
+                            ];
+                            Some(map.view_weapon_barrel_world_pos(widx, eye_pos, dir, right, up, 90.0, 4.0 / 3.0))
                         } else {
                             None
                         };
@@ -5772,6 +5776,7 @@ impl Sdl3Window {
                 } else {
                     [0.0, 0.0, 1.0]
                 };
+                let _ = map.damage_button_ray(proj.pos, proj_dir, bot_distance, direct_damage);
                 let breakable_hit = map.damage_breakable_ray(proj.pos, proj_dir, bot_distance, direct_damage);
                 if let Some((hit, robotic)) = bot_hit {
                     sess.impacts.push(super::map_view::ImpactEffect {
