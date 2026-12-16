@@ -308,8 +308,18 @@ pub struct AdditiveEnvLayer {
     pub turbulence: bool,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DeformKind {
+    #[default]
+    Wave,
+    Bulge,
+    Squeeze,
+    FromCenter,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WaveDeformSpec {
+    pub kind: DeformKind,
     pub div: f32,
     pub level: f32,
     pub amp: f32,
@@ -486,10 +496,16 @@ pub fn lighting_n11_script(tokens: &[String]) -> Option<(Vec<u8>, [f32; 4], Wave
             ])
         })
         .unwrap_or([1.0; 4]);
-    let has_deform = base_tokens
+    let deform_kind = base_tokens
         .windows(2)
-        .any(|w| w == ["deformvertexes", "wave"] || w == ["deformvertexes", "squeeze"]);
-    let wave = if has_deform {
+        .find_map(|w| match w {
+            ["deformvertexes", "wave"] => Some(DeformKind::Wave),
+            ["deformvertexes", "squeeze"] => Some(DeformKind::Squeeze),
+            ["deformvertexes", "bulge"] => Some(DeformKind::Bulge),
+            ["deformvertexes", "fromcenter"] => Some(DeformKind::FromCenter),
+            _ => None,
+        });
+    let wave = if let Some(kind) = deform_kind {
         let div = base_tokens.windows(3).find(|w| w[0] == "div" && w[1] == "=")
             .and_then(|w| w[2].parse::<f32>().ok()).unwrap_or(150.0);
         let level = base_tokens.windows(3).find(|w| w[0] == "level" && w[1] == "=")
@@ -500,9 +516,9 @@ pub fn lighting_n11_script(tokens: &[String]) -> Option<(Vec<u8>, [f32; 4], Wave
             .and_then(|w| w[2].parse::<f32>().ok()).unwrap_or(0.0);
         let freq = base_tokens.windows(3).find(|w| w[0] == "freq" && w[1] == "=")
             .and_then(|w| w[2].parse::<f32>().ok()).unwrap_or(0.5);
-        WaveDeformSpec { div, level, amp, phase, freq }
+        WaveDeformSpec { kind, div, level, amp, phase, freq }
     } else {
-        WaveDeformSpec { div: 150.0, level: 0.0, amp: 0.0, phase: 0.0, freq: 0.5 }
+        WaveDeformSpec { kind: DeformKind::Wave, div: 150.0, level: 0.0, amp: 0.0, phase: 0.0, freq: 0.5 }
     };
     let overlay_map = overlay_tokens
         .windows(3)
@@ -1678,6 +1694,12 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                 i = end + 1;
             }
             "deformvertexes" => {
+                let kind = match tokens.get(i + 1).map(String::as_str) {
+                    Some("bulge") => DeformKind::Bulge,
+                    Some("squeeze") => DeformKind::Squeeze,
+                    Some("fromcenter") => DeformKind::FromCenter,
+                    _ => DeformKind::Wave,
+                };
                 let open = if tokens.get(i + 1).map(String::as_str) == Some("(") { i + 1 } else { i + 2 };
                 let end = find_matching_paren(tokens, open)?;
                 let body = &tokens[open + 1..end];
@@ -1703,6 +1725,7 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                     }
                 }
                 wave_deform = Some(WaveDeformSpec {
+                    kind,
                     div,
                     level: wave.base,
                     amp: wave.amp,

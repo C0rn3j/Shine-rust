@@ -850,6 +850,24 @@ struct ImpactAnimSet {
     beam_sonic: Option<(PolyBlendSpec, Vec<u32>)>,
     proj_blaster: Option<(PolyBlendSpec, Vec<u32>)>,
     proj_sonic: Option<(PolyBlendSpec, Vec<u32>)>,
+    hb_fly_trail: Option<(PolyBlendSpec, Vec<u32>)>,
+    hb_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
+    rocket_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
+    grenade_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
+    sonic_cloud: Option<(PolyBlendSpec, Vec<u32>)>,
+    sonic_preshot: Option<(PolyBlendSpec, Vec<u32>)>,
+    mark_bullet: u32,
+    mark_burn: u32,
+    mark_blood: u32,
+    mark_oil: u32,
+    mark_hb: u32,
+}
+
+#[derive(Clone, Debug)]
+struct SurfaceMark {
+    vertices: Vec<([f32; 3], [f32; 2])>,
+    tex_id: u32,
+    color: [f32; 4],
 }
 
 #[derive(Clone, Debug)]
@@ -871,6 +889,8 @@ struct PolyBlendInstance {
     sky_sun_dir: bool,
     attached_lift: Option<usize>,
     attached_rotator: Option<usize>,
+    targetname: Option<String>,
+    enabled: bool,
 }
 
 unsafe fn draw_poly_blend_instance(
@@ -1292,6 +1312,8 @@ struct SurfaceFlare {
     fade_alpha: std::cell::Cell<f32>,
     attached_lift: Option<usize>,
     attached_rotator: Option<usize>,
+    targetname: Option<String>,
+    enabled: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -1483,6 +1505,8 @@ struct ParticleSprayInstance {
     base_origin: [f32; 3],
     attached_lift: Option<usize>,
     attached_rotator: Option<usize>,
+    targetname: Option<String>,
+    enabled: bool,
 }
 
 impl ParticleSprayInstance {
@@ -1508,6 +1532,8 @@ impl ParticleSprayInstance {
             base_origin: emitter_origin,
             attached_lift: None,
             attached_rotator: None,
+            targetname: None,
+            enabled: true,
         }
     }
 
@@ -2190,6 +2216,8 @@ pub struct Projectile {
     pub color: [f32; 3],
     pub ttl: f32,
     pub in_water: bool,
+    pub spawn_time: f32,
+    pub next_trail_time: f32,
 }
 
 /// Default-view HyperBlaster spawn: six units right and eight below the eye.
@@ -2232,7 +2260,7 @@ fn blaster_lifetime_limits_last_step_and_preserves_other_weapon_defaults() {
     assert_eq!(Projectile::initial_lifetime(3), 2.0);
     assert_eq!(Projectile::initial_lifetime(5), 4.0);
     let mut projectile = Projectile { weapon_idx: 6, pos: [0.0; 3], vel: [0.0; 3],
-        gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0, in_water: false };
+        gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0, in_water: false, spawn_time: 0.0, next_trail_time: 0.0 };
     assert_eq!(projectile.blaster_step_time(59.5), (59.5, false));
     assert_eq!(projectile.blaster_step_time(1.0), (0.5, true));
     assert_eq!(projectile.blaster_step_time(1.0), (0.0, true));
@@ -2246,6 +2274,8 @@ pub struct ImpactEffect {
     pub ttl: f32,
     pub size: f32,
     pub blood: bool,
+    pub oil: bool,
+    pub weapon_idx: Option<usize>,
 }
 
 /// Approximate, deterministic hit particles; these are not original blood decals.
@@ -2518,6 +2548,22 @@ pub struct BotActor {
     jumppad_cooldown: f32,
     hurt_cooldown: f32,
     respawn_button_state: u8,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SurfaceMarkKind {
+    Bullet,
+    Burn,
+    Blood,
+    Oil,
+    HyperBlaster,
+}
+
+impl BotActor {
+    pub fn is_robotic(&self) -> bool {
+        let model = self.roster.option(b"m").unwrap_or(&self.roster.logic);
+        model.windows(5).any(|w| w.eq_ignore_ascii_case(b"lr300"))
+    }
 }
 
 #[derive(Default)]
@@ -3281,6 +3327,9 @@ pub struct LoadedMap {
     hand_models: [Option<HeldWeaponModel>; 9],
     bot_models: Vec<Option<LoadedBotModel>>,
     pub bots: Vec<BotActor>,
+    visibility: Option<crate::renderer::formats::slv::BspVisibility>,
+    light_grid: Option<crate::renderer::formats::slv::BspLightGrid>,
+    surface_marks: std::cell::RefCell<Vec<SurfaceMark>>,
 }
 
 // Approximate the original leaf-linked curve objects for static world geometry.
@@ -5032,6 +5081,8 @@ where
             fade_alpha: std::cell::Cell::new(0.0),
             attached_lift: None,
             attached_rotator: None,
+            targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
+            enabled: ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0) & 1 == 0,
         });
     }
     flares
@@ -5123,6 +5174,12 @@ where
     let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let metadata = SlvMetadata::parse(&bytes).map_err(|e| format!("SLV metadata error: {e:?}"))?;
     let collision = CollisionData::parse(&bytes).map_err(|e| format!("SLV collision error: {e:?}"))?;
+    let visibility = crate::renderer::formats::slv::BspVisibility::parse_from_slv(&bytes)
+        .ok()
+        .flatten();
+    let light_grid = crate::renderer::formats::slv::BspLightGrid::parse_from_slv(&bytes)
+        .ok()
+        .flatten();
     let first_node = metadata.submodels.first().map_or(0, |m| m.source_words[0]);
     let lit = LitGeometry::parse(&bytes, 0, false)
         .map_err(|e| format!("SLV geometry error: {e:?}"))?;
@@ -5719,6 +5776,8 @@ where
                 sky_sun_dir,
                 attached_lift,
                 attached_rotator,
+                targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
+                enabled: ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0) & 1 == 0,
             };
             if is_planet {
                 sky_planets.push(inst);
@@ -5773,10 +5832,13 @@ where
         if let Some(ent) = entities.iter().find(|e| {
             e.get("classname").is_some_and(|c| c.eq_ignore_ascii_case("client_effect") || c.eq_ignore_ascii_case("map_effect"))
                 && e.get("origin").and_then(parse_vec3) == Some(spray.base_origin)
-        }) && let Some(target_lc) = ent.get("target").map(|s| s.to_ascii_lowercase())
-        {
-            spray.attached_lift = parsed_lifts.iter().position(|(_, l)| l.targetname.as_deref() == Some(target_lc.as_str()));
-            spray.attached_rotator = parsed_rotators.iter().position(|(_, r)| r.targetname.as_deref() == Some(target_lc.as_str()));
+        }) {
+            spray.targetname = ent.get("targetname").map(|s| s.to_ascii_lowercase());
+            spray.enabled = ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0) & 1 == 0;
+            if let Some(target_lc) = ent.get("target").map(|s| s.to_ascii_lowercase()) {
+                spray.attached_lift = parsed_lifts.iter().position(|(_, l)| l.targetname.as_deref() == Some(target_lc.as_str()));
+                spray.attached_rotator = parsed_rotators.iter().position(|(_, r)| r.targetname.as_deref() == Some(target_lc.as_str()));
+            }
         }
     }
 
@@ -5957,6 +6019,8 @@ where
                         fade_alpha: std::cell::Cell::new(0.0),
                         attached_lift: None,
                         attached_rotator: None,
+                        targetname: None,
+                        enabled: true,
                     })
             });
         let next_material = decay_materials.len();
@@ -6277,6 +6341,8 @@ where
                         sky_sun_dir: false,
                         attached_lift: None,
                         attached_rotator: None,
+                        targetname: None,
+                        enabled: true,
                     });
                 }
             }
@@ -6331,6 +6397,37 @@ where
         impact_anims.beam_sonic = load_anim("polyBeamSonic0");
         impact_anims.proj_blaster = load_anim("HBFly");
         impact_anims.proj_sonic = load_anim("SonicProjectile");
+        impact_anims.hb_fly_trail = load_anim("HBfly_trail");
+        for name in ["HBExp1", "HBExp2", "HBExpWave"] {
+            if let Some(v) = load_anim(name) { impact_anims.hb_exp.push(v); }
+        }
+        for name in ["ExpN01", "partExplRocket0", "partExplRocketSpark0"] {
+            if let Some(v) = load_anim(name) { impact_anims.rocket_exp.push(v); }
+        }
+        for name in ["partExplGrenFire0", "partExplGrenSmoke0", "partExplGrenSpark0"] {
+            if let Some(v) = load_anim(name) { impact_anims.grenade_exp.push(v); }
+        }
+        impact_anims.sonic_cloud = load_anim("SonicCloud");
+        impact_anims.sonic_preshot = load_anim("SonicPreShot");
+        let mut load_mark = |name: &str| -> u32 {
+            let Some(tokens) = scripts.get(name) else { return 0; };
+            let Some(spec) = parse_poly_blend_spec(tokens, &orient_table) else { return 0; };
+            let Some(first) = spec.frames.first() else { return 0; };
+            let key = first.to_ascii_lowercase();
+            if let Some(&cached) = texture_cache.get(&key) {
+                cached
+            } else {
+                let id = upload_texture(first).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                texture_cache.insert(key, id);
+                id
+            }
+        };
+        impact_anims.mark_bullet = load_mark("S_bullet_mrk");
+        impact_anims.mark_burn = load_mark("S_burn_med_mrk");
+        impact_anims.mark_blood = load_mark("BloodMark0");
+        impact_anims.mark_oil = load_mark("OilMark0");
+        impact_anims.mark_hb = load_mark("HB_Mark");
     }
 
     let mut hand_models = std::array::from_fn(|_| None);
@@ -6607,6 +6704,9 @@ where
         hand_models,
         bot_models: Vec::new(),
         bots: Vec::new(),
+        visibility,
+        light_grid,
+        surface_marks: std::cell::RefCell::new(Vec::new()),
     };
     for pickup in &mut map.pickups {
         if !pickup.drop_to_floor { continue; }
@@ -6909,6 +7009,10 @@ impl LoadedMap {
 
     /// Approximate bot/player hitscan collision, including BSP occlusion.
     pub fn damage_bot_ray(&mut self, start: [f32; 3], dir: [f32; 3], max: f32, damage: i32) -> Option<[f32; 3]> {
+        self.damage_bot_ray_kind(start, dir, max, damage).map(|(p, _)| p)
+    }
+
+    pub fn damage_bot_ray_kind(&mut self, start: [f32; 3], dir: [f32; 3], max: f32, damage: i32) -> Option<([f32; 3], bool)> {
         let length = dir.iter().map(|x| x * x).sum::<f32>().sqrt();
         if !length.is_finite() || length < 1e-6 || max <= 0.0 || damage <= 0 { return None; }
         let dir = dir.map(|x| x / length);
@@ -6919,10 +7023,11 @@ impl LoadedMap {
             .filter_map(|(i, b)| player_ray_distance(start, dir, b.feet, wall).map(|d| (i, d)))
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let (index, distance) = hit?;
+        let robotic = self.bots[index].is_robotic();
         let bot = &mut self.bots[index];
         bot.apply_combat_damage(damage);
         if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
-        Some(std::array::from_fn(|i| start[i] + dir[i] * distance))
+        Some((std::array::from_fn(|i| start[i] + dir[i] * distance), robotic))
     }
 
     /// HyperBlaster's Arcade-sized box against approximate standing bot bounds.
@@ -6930,13 +7035,20 @@ impl LoadedMap {
     pub fn damage_bot_blaster(&mut self, start: [f32; 3], end: [f32; 3],
         wall_fraction: f32, damage: i32) -> Option<[f32; 3]>
     {
+        self.damage_bot_blaster_kind(start, end, wall_fraction, damage).map(|(p, _)| p)
+    }
+
+    pub fn damage_bot_blaster_kind(&mut self, start: [f32; 3], end: [f32; 3],
+        wall_fraction: f32, damage: i32) -> Option<([f32; 3], bool)>
+    {
         if damage <= 0 { return None; }
         let (index, fraction) = nearest_projectile_actor(start, end, wall_fraction,
             self.bots.iter().enumerate().filter(|(_, b)| b.health > 0).map(|(i, b)| (i, b.feet)))?;
+        let robotic = self.bots[index].is_robotic();
         let bot = &mut self.bots[index];
         bot.apply_combat_damage(damage);
         if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
-        Some(std::array::from_fn(|i| start[i] + (end[i] - start[i]) * fraction))
+        Some((std::array::from_fn(|i| start[i] + (end[i] - start[i]) * fraction), robotic))
     }
 
     /// Approximate explosive falloff; walls block damage to bot centers.
@@ -7264,6 +7376,10 @@ impl LoadedMap {
             if !is_pvs_gated {
                 continue;
             }
+            if !self.clusters_visible(listener, pos) {
+                *gain = 0.0;
+                continue;
+            }
             let d = [pos[0] - listener[0], pos[1] - listener[1], pos[2] - listener[2]];
             let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
             if dist > 128.0 {
@@ -7275,6 +7391,215 @@ impl LoadedMap {
         }
         active_loops.retain(|(_, g, _)| *g > 0.01);
         (one_shots, active_loops)
+    }
+
+    /// True BSP cluster visibility check (`SVisibility` PVS bitset, `ServerBroadcastSoundMessage` `0x1004a2d0`).
+    pub fn clusters_visible(&self, from_pos: [f32; 3], to_pos: [f32; 3]) -> bool {
+        let Some(vis) = &self.visibility else { return true; };
+        let Ok(leaf1) = self.collision.find_point_leaf(from_pos, self.first_node) else { return true; };
+        let Ok(leaf2) = self.collision.find_point_leaf(to_pos, self.first_node) else { return true; };
+        let (Some(l1), Some(l2)) = (self.collision.leaves.get(leaf1), self.collision.leaves.get(leaf2)) else {
+            return true;
+        };
+        vis.is_visible(l1.cluster, l2.cluster)
+    }
+
+    /// Toggle `client_effect` / `map_effect` instances matching `targetname` (`TriggerTargetEntitiesUse` `0x10112500`).
+    pub fn trigger_targets(&mut self, target: &str) {
+        let key = target.to_ascii_lowercase();
+        for pb in &mut self.poly_blends {
+            if pb.targetname.as_deref() == Some(key.as_str()) {
+                pb.enabled = !pb.enabled;
+            }
+        }
+        for flare in &mut self.map_effect_flares {
+            if flare.targetname.as_deref() == Some(key.as_str()) {
+                flare.enabled = !flare.enabled;
+            }
+        }
+        for spray in self.particle_sprays.borrow_mut().iter_mut() {
+            if spray.targetname.as_deref() == Some(key.as_str()) {
+                spray.enabled = !spray.enabled;
+            }
+        }
+    }
+
+    /// Emit a `SmokeGrey0_sp` / `smtrail1_sp` trail puff (`ClientSpawnProjectileSmokeTrail` `0x10007ce0`).
+    pub fn spawn_smoke_puff(&self, pos: [f32; 3], radius: f32, start_time: f32, lifetime: f32) {
+        let mut puffs = self.smoke_puffs.borrow_mut();
+        if puffs.len() >= 256 {
+            puffs.remove(0);
+        }
+        let seed = pos[0].to_bits() ^ pos[1].to_bits() ^ pos[2].to_bits() ^ start_time.to_bits();
+        let angle_rad = ((seed & 0xfff) as f32 / 4096.0) * std::f32::consts::TAU;
+        puffs.push(SmokeTrailPuff {
+            pos,
+            radius,
+            angle_rad,
+            start_time,
+            end_time: start_time + lifetime,
+            alpha: 0.55,
+        });
+    }
+
+    /// Project a surface decal quad onto the world (`ClientProjectSurfaceMark` `0x1000ad30`).
+    pub fn project_surface_mark(
+        &self,
+        origin: [f32; 3],
+        normal: [f32; 3],
+        radius: f32,
+        kind: SurfaceMarkKind,
+        color: [f32; 4],
+    ) {
+        if radius <= 0.0 {
+            return;
+        }
+        let tex_id = match kind {
+            SurfaceMarkKind::Bullet => self.impact_anims.mark_bullet,
+            SurfaceMarkKind::Burn => self.impact_anims.mark_burn,
+            SurfaceMarkKind::Blood => self.impact_anims.mark_blood,
+            SurfaceMarkKind::Oil => self.impact_anims.mark_oil,
+            SurfaceMarkKind::HyperBlaster => self.impact_anims.mark_hb,
+        };
+        if tex_id == 0 {
+            return;
+        }
+        let len = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
+        let n = if len > 1e-4 {
+            [normal[0] / len, normal[1] / len, normal[2] / len]
+        } else {
+            [0.0, 0.0, 1.0]
+        };
+        let ref_up = if n[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
+        let rx = ref_up[1] * n[2] - ref_up[2] * n[1];
+        let ry = ref_up[2] * n[0] - ref_up[0] * n[2];
+        let rz = ref_up[0] * n[1] - ref_up[1] * n[0];
+        let rlen = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
+        let right = [rx / rlen, ry / rlen, rz / rlen];
+        let up = [
+            n[1] * right[2] - n[2] * right[1],
+            n[2] * right[0] - n[0] * right[2],
+            n[0] * right[1] - n[1] * right[0],
+        ];
+        let c = [origin[0] + n[0] * 0.25, origin[1] + n[1] * 0.25, origin[2] + n[2] * 0.25];
+        let quad = [
+            ([c[0] - right[0] * radius - up[0] * radius, c[1] - right[1] * radius - up[1] * radius, c[2] - right[2] * radius - up[2] * radius], [0.0, 0.0]),
+            ([c[0] + right[0] * radius - up[0] * radius, c[1] + right[1] * radius - up[1] * radius, c[2] + right[2] * radius - up[2] * radius], [1.0, 0.0]),
+            ([c[0] + right[0] * radius + up[0] * radius, c[1] + right[1] * radius + up[1] * radius, c[2] + right[2] * radius + up[2] * radius], [1.0, 1.0]),
+            ([c[0] - right[0] * radius + up[0] * radius, c[1] - right[1] * radius + up[1] * radius, c[2] - right[2] * radius + up[2] * radius], [0.0, 1.0]),
+        ];
+        let mut marks = self.surface_marks.borrow_mut();
+        if marks.len() >= 128 {
+            marks.remove(0);
+        }
+        marks.push(SurfaceMark {
+            vertices: quad.to_vec(),
+            tex_id,
+            color,
+        });
+    }
+
+    /// Sample `SLightGrid` + active `dlights` (`SampleWorldAndDynamicLightingAtPoint` `0x20049420`).
+    fn sample_light_grid_and_dlights(
+        &self,
+        pos: [f32; 3],
+        dlights: &[([f32; 3], f32, [f32; 3])],
+    ) -> ([f32; 3], [f32; 3], [f32; 3]) {
+        let (mut amb, mut dir_col, mut ldir) = if let Some(grid) = &self.light_grid {
+            let mut idx = [0usize; 3];
+            let mut step = [1usize; 3];
+            let mut frac = [0.0f32; 3];
+            for i in 0..3 {
+                let v = (pos[i] - grid.origin[i]) * grid.inv_size[i];
+                let fl = v.floor() as isize;
+                frac[i] = (v - fl as f32).clamp(0.0, 1.0);
+                if fl < 0 {
+                    idx[i] = 0;
+                    step[i] = if grid.dims[i] > 1 { 1 } else { 0 };
+                } else if fl as usize >= grid.dims[i].saturating_sub(1) {
+                    idx[i] = grid.dims[i].saturating_sub(1);
+                    step[i] = 0;
+                } else {
+                    idx[i] = fl as usize;
+                }
+            }
+            let sy = grid.dims[0];
+            let sz = grid.dims[0] * grid.dims[1];
+            let mut a = [0.0f32; 3];
+            let mut d = [0.0f32; 3];
+            let mut dv = [0.0f32; 3];
+            let mut total_w = 0.0f32;
+            for corner in 0..8usize {
+                let mut w = 1.0f32;
+                let mut ci = idx[0] + idx[1] * sy + idx[2] * sz;
+                for axis in 0..3 {
+                    if (corner & (1 << axis)) != 0 {
+                        w *= frac[axis];
+                        ci += match axis { 0 => step[0], 1 => step[1] * sy, _ => step[2] * sz };
+                    } else {
+                        w *= 1.0 - frac[axis];
+                    }
+                }
+                if let Some(p) = grid.points.get(ci)
+                    && (p[0] as u16 + p[1] as u16 + p[2] as u16) != 0
+                {
+                    total_w += w;
+                    for k in 0..3 {
+                        a[k] += (p[k] as f32) * w;
+                        d[k] += (p[k + 3] as f32) * w;
+                    }
+                    let lat = (p[6] as f32 / 255.0) * std::f32::consts::TAU;
+                    let lng = (p[7] as f32 / 255.0) * std::f32::consts::TAU;
+                    dv[0] += lng.cos() * lat.sin() * w;
+                    dv[1] += lng.sin() * lat.sin() * w;
+                    dv[2] += lat.cos() * w;
+                }
+            }
+            if total_w > 0.0 && total_w < 0.99 {
+                let inv = 1.0 / total_w;
+                for k in 0..3 {
+                    a[k] *= inv;
+                    d[k] *= inv;
+                }
+            }
+            // r_AmbientLightScale = 0.5, r_DirectLightScale = 1.0 (normalized to 0..1)
+            for k in 0..3 {
+                a[k] = (a[k] * 0.5 + 32.0) / 255.0;
+                d[k] = d[k] / 255.0;
+            }
+            let dlen = (dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]).sqrt();
+            let dir_n = if dlen > 1e-4 {
+                [dv[0] / dlen, dv[1] / dlen, dv[2] / dlen]
+            } else {
+                self.sun_dir
+            };
+            (a, d, dir_n)
+        } else {
+            ([0.35, 0.35, 0.35], [0.65, 0.65, 0.62], self.sun_dir)
+        };
+        let d_mag = (dir_col[0] * dir_col[0] + dir_col[1] * dir_col[1] + dir_col[2] * dir_col[2]).sqrt();
+        let mut weighted_dir = [ldir[0] * d_mag, ldir[1] * d_mag, ldir[2] * d_mag];
+        for &(lpos, lrad, lcol) in dlights {
+            let d = [lpos[0] - pos[0], lpos[1] - pos[1], lpos[2] - pos[2]];
+            let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+            let clamped = dist.max(16.0);
+            let contrib = (lrad * lrad * 16.0) / (clamped * clamped) / 255.0;
+            if dist > 1e-4 {
+                for k in 0..3 {
+                    dir_col[k] += lcol[k] * contrib;
+                    weighted_dir[k] += (d[k] / dist) * contrib;
+                }
+            }
+        }
+        let wlen = (weighted_dir[0] * weighted_dir[0] + weighted_dir[1] * weighted_dir[1] + weighted_dir[2] * weighted_dir[2]).sqrt();
+        if wlen > 1e-4 {
+            ldir = [weighted_dir[0] / wlen, weighted_dir[1] / wlen, weighted_dir[2] / wlen];
+        }
+        for k in 0..3 {
+            amb[k] = amb[k].clamp(0.0, 1.0);
+            dir_col[k] = dir_col[k].clamp(0.0, 1.0);
+        }
+        (amb, dir_col, ldir)
     }
 
     pub fn ground_surface_material(&self, feet: [f32; 3]) -> SurfaceMaterial {
@@ -8790,11 +9115,7 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                     glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
                 }
-                let (ambient, direct, light_dir) = (
-                    [0.35f32, 0.35, 0.35],
-                    [0.65f32, 0.65, 0.62],
-                    self.sun_dir,
-                );
+                let (ambient, direct, light_dir) = self.sample_light_grid_and_dlights(tree.origin, &[]);
                 let shade_tri = |p0: [f32; 3], p1: [f32; 3], p2: [f32; 3], tint: [f32; 3]| -> [f32; 3] {
                     let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
                     let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
@@ -8922,19 +9243,47 @@ impl LoadedMap {
                 } else { None };
                 let model = &model.model;
                 let vertices = pose.as_ref().map(|(vertices, _)| vertices.as_slice()).unwrap_or(&model.mesh.vertices);
-                if model.texture_id != 0 {
+                let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights(bot.feet, &[]);
+                let yaw_rad = bot.yaw.to_radians();
+                let (sy, cy) = yaw_rad.sin_cos();
+                let local_ldir = [
+                    ldir[0] * cy + ldir[1] * sy,
+                    -ldir[0] * sy + ldir[1] * cy,
+                    ldir[2],
+                ];
+                let base_tint = if model.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                    [1.0f32, 1.0, 1.0]
                 } else {
                     glDisable(GL_TEXTURE_2D);
-                    glColor4f(0.75, 0.75, 0.75, 1.0);
-                }
+                    [0.75, 0.75, 0.75]
+                };
                 glPushMatrix();
                 glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
                 glRotatef(bot.yaw, 0.0, 0.0, 1.0);
                 glBegin(GL_TRIANGLES);
                 for (verts, uvs) in &model.mesh.faces {
+                    let p0 = vertices[verts[0] as usize];
+                    let p1 = vertices[verts[1] as usize];
+                    let p2 = vertices[verts[2] as usize];
+                    let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+                    let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+                    let nx = e1[1] * e2[2] - e1[2] * e2[1];
+                    let ny = e1[2] * e2[0] - e1[0] * e2[2];
+                    let nz = e1[0] * e2[1] - e1[1] * e2[0];
+                    let len = (nx * nx + ny * ny + nz * nz).sqrt();
+                    let dot = if len > 1e-6 {
+                        ((nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2]) / len).max(0.0)
+                    } else {
+                        0.0
+                    };
+                    glColor4f(
+                        ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
+                        ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
+                        ((amb[2] + dot * dir_col[2]) * base_tint[2]).clamp(0.0, 1.0),
+                        1.0,
+                    );
                     for k in 0..3 {
                         let v = vertices[verts[k] as usize];
                         let uv = model.mesh.texcoords[uvs[k] as usize];
@@ -9436,6 +9785,9 @@ impl LoadedMap {
                 glEnable(GL_BLEND);
                 glDepthMask(0);
                 for pb in &self.poly_blends {
+                    if !pb.enabled {
+                        continue;
+                    }
                     if pb.attached_lift.is_some() || pb.attached_rotator.is_some() {
                         let mut live = pb.clone();
                         if let Some(lift) = pb.attached_lift.and_then(|i| self.lifts.get(i)) {
@@ -9591,6 +9943,9 @@ impl LoadedMap {
                 sprays.retain(|s| !s.finished());
                 if !sprays.is_empty() {
                     for spray in sprays.iter_mut() {
+                        if !spray.enabled {
+                            continue;
+                        }
                         if spray.attached_lift.is_some() || spray.attached_rotator.is_some() {
                             let mut origin = spray.base_origin;
                             if let Some(lift) = spray.attached_lift.and_then(|i| self.lifts.get(i)) {
@@ -9608,7 +9963,7 @@ impl LoadedMap {
                     glEnable(GL_BLEND);
                     glDepthMask(0);
                     for spray in sprays.iter() {
-                        if spray.particles.is_empty() { continue; }
+                        if !spray.enabled || spray.particles.is_empty() { continue; }
                         glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
                         if matches!(
                             spray.config.mode,
@@ -9849,6 +10204,30 @@ impl LoadedMap {
                 }
             }
 
+            // Projected surface marks (ClientProjectSurfaceMark 0x1000ad30)
+            {
+                let marks = self.surface_marks.borrow();
+                if !marks.is_empty() {
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                    glDepthMask(0);
+                    glEnable(GL_TEXTURE_2D);
+                    for mark in marks.iter() {
+                        if mark.tex_id == 0 || mark.vertices.len() < 4 { continue; }
+                        glBindTexture(GL_TEXTURE_2D, mark.tex_id);
+                        glColor4f(mark.color[0], mark.color[1], mark.color[2], mark.color[3]);
+                        glBegin(GL_QUADS);
+                        for &(pos, uv) in &mark.vertices[..4] {
+                            glTexCoord2f(uv[0], uv[1]);
+                            glVertex3f(pos[0], pos[1], pos[2]);
+                        }
+                        glEnd();
+                    }
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                }
+            }
+
             // Pass 5: Projectiles and impact sparks
             let cam_right = [view[0], view[4], view[8]];
             let cam_up = [view[1], view[5], view[9]];
@@ -9892,6 +10271,67 @@ impl LoadedMap {
                 } {
                     glEnable(GL_BLEND);
                     glDepthMask(0);
+                    if proj.weapon_idx == 6
+                        && let Some((_, trail_frames)) = &self.impact_anims.hb_fly_trail
+                        && let Some(&trail_tex) = trail_frames.first()
+                        && trail_tex != 0
+                    {
+                        // ClientDrawProjectileRadialEffect (0x10018940): 16-vertex triangle fan cone
+                        const RING: [[f32; 2]; 14] = [
+                            [0.0, 1.0],
+                            [0.4338837, 0.9009689],
+                            [0.7818315, 0.6234898],
+                            [0.9749279, 0.2225209],
+                            [0.9749279, -0.2225209],
+                            [0.7818315, -0.6234898],
+                            [0.4338837, -0.9009689],
+                            [0.0, -1.0],
+                            [-0.4338837, -0.9009689],
+                            [-0.7818315, -0.6234898],
+                            [-0.9749279, -0.2225209],
+                            [-0.9749279, 0.2225209],
+                            [-0.7818315, 0.6234898],
+                            [-0.4338837, 0.9009689],
+                        ];
+                        let vlen = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
+                        let fwd = if vlen > 1e-4 {
+                            [proj.vel[0] / vlen, proj.vel[1] / vlen, proj.vel[2] / vlen]
+                        } else {
+                            [1.0, 0.0, 0.0]
+                        };
+                        let ref_up = if fwd[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
+                        let rx = fwd[1] * ref_up[2] - fwd[2] * ref_up[1];
+                        let ry = fwd[2] * ref_up[0] - fwd[0] * ref_up[2];
+                        let rz = fwd[0] * ref_up[1] - fwd[1] * ref_up[0];
+                        let rlen = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
+                        let p_right = [rx / rlen, ry / rlen, rz / rlen];
+                        let p_up = [
+                            p_right[1] * fwd[2] - p_right[2] * fwd[1],
+                            p_right[2] * fwd[0] - p_right[0] * fwd[2],
+                            p_right[0] * fwd[1] - p_right[1] * fwd[0],
+                        ];
+                        let scale = ((time_sec - proj.spawn_time) * 40.0 - 2.0).clamp(0.1, 15.0);
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, trail_tex);
+                        glBegin(GL_TRIANGLES);
+                        for i in 0..14 {
+                            let [cx0, cy0] = RING[i];
+                            let [cx1, cy1] = RING[(i + 1) % 14];
+                            glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 1.0);
+                            glTexCoord2f(0.5, 0.5);
+                            glVertex3f(proj.pos[0], proj.pos[1], proj.pos[2]);
+                            glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 0.0);
+                            for [cx, cy] in [[cx0, cy0], [cx1, cy1]] {
+                                let vx = (p_right[0] * cx + p_up[0] * cy - fwd[0] * 15.0) * scale + proj.pos[0];
+                                let vy = (p_right[1] * cx + p_up[1] * cy - fwd[1] * 15.0) * scale + proj.pos[1];
+                                let vz = (p_right[2] * cx + p_up[2] * cy - fwd[2] * 15.0) * scale + proj.pos[2];
+                                glTexCoord2f(cx, cy);
+                                glVertex3f(vx, vy, vz);
+                            }
+                        }
+                        glEnd();
+                    }
                     let inst = PolyBlendInstance {
                         origin: proj.pos,
                         end_origin: None,
@@ -9902,6 +10342,8 @@ impl LoadedMap {
                         sky_sun_dir: false,
                         attached_lift: None,
                         attached_rotator: None,
+                        targetname: None,
+                        enabled: true,
                     };
                     draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     glDepthMask(1);
@@ -9942,9 +10384,51 @@ impl LoadedMap {
                                 sky_sun_dir: false,
                                 attached_lift: None,
                                 attached_rotator: None,
+                                targetname: None,
+                                enabled: true,
                             };
                             draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                         }
+                        if imp.weapon_idx == Some(8)
+                            && let Some((spec, frames)) = &self.impact_anims.sonic_preshot
+                        {
+                            let age = (0.35 - imp.ttl).max(0.0);
+                            let inst = PolyBlendInstance {
+                                origin: start,
+                                end_origin: None,
+                                spec: spec.clone(),
+                                frames: frames.clone(),
+                                start_time: time_sec - age,
+                                is_sky: false,
+                                sky_sun_dir: false,
+                                attached_lift: None,
+                                attached_rotator: None,
+                                targetname: None,
+                                enabled: true,
+                            };
+                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                        }
+                    }
+                    if imp.oil {
+                        if !self.impact_anims.oil.is_empty() {
+                            let (spec, frames) = &self.impact_anims.oil[seed % self.impact_anims.oil.len()];
+                            let age = (0.5 - imp.ttl).max(0.0);
+                            let inst = PolyBlendInstance {
+                                origin: imp.pos,
+                                end_origin: None,
+                                spec: spec.clone(),
+                                frames: frames.clone(),
+                                start_time: time_sec - age,
+                                is_sky: false,
+                                sky_sun_dir: false,
+                                attached_lift: None,
+                                attached_rotator: None,
+                                targetname: None,
+                                enabled: true,
+                            };
+                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                        }
+                        continue;
                     }
                     if imp.blood {
                         if !self.impact_anims.blood.is_empty() {
@@ -9960,17 +10444,39 @@ impl LoadedMap {
                                 sky_sun_dir: false,
                                 attached_lift: None,
                                 attached_rotator: None,
+                                targetname: None,
+                                enabled: true,
                             };
                             draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                         }
                         continue;
                     }
-                    let (variants, max_ttl) = if imp.size >= 8.0 {
-                        (&self.impact_anims.explode, 0.45f32)
-                    } else if imp.color[2] > imp.color[0] {
-                        (&self.impact_anims.plasma, 0.45f32)
-                    } else {
-                        (&self.impact_anims.smoke, 0.35f32)
+                    if imp.weapon_idx == Some(8)
+                        && let Some((spec, frames)) = &self.impact_anims.sonic_cloud
+                    {
+                        let age = (0.35 - imp.ttl).max(0.0);
+                        let inst = PolyBlendInstance {
+                            origin: imp.pos,
+                            end_origin: None,
+                            spec: spec.clone(),
+                            frames: frames.clone(),
+                            start_time: time_sec - age,
+                            is_sky: false,
+                            sky_sun_dir: false,
+                            attached_lift: None,
+                            attached_rotator: None,
+                            targetname: None,
+                            enabled: true,
+                        };
+                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    }
+                    let (variants, max_ttl) = match imp.weapon_idx {
+                        Some(6) if !self.impact_anims.hb_exp.is_empty() => (&self.impact_anims.hb_exp, 0.45f32),
+                        Some(5) if !self.impact_anims.rocket_exp.is_empty() => (&self.impact_anims.rocket_exp, 0.45f32),
+                        Some(3) if !self.impact_anims.grenade_exp.is_empty() => (&self.impact_anims.grenade_exp, 0.45f32),
+                        _ if imp.size >= 8.0 => (&self.impact_anims.explode, 0.45f32),
+                        _ if imp.color[2] > imp.color[0] => (&self.impact_anims.plasma, 0.45f32),
+                        _ => (&self.impact_anims.smoke, 0.35f32),
                     };
                     if !variants.is_empty() {
                         let (spec, frames) = &variants[seed % variants.len()];
@@ -9985,6 +10491,8 @@ impl LoadedMap {
                             sky_sun_dir: false,
                             attached_lift: None,
                             attached_rotator: None,
+                            targetname: None,
+                            enabled: true,
                         };
                         draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     }
@@ -9993,9 +10501,10 @@ impl LoadedMap {
             }
             if opts.particles && opts.show_blood {
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                for imp in impacts.iter().filter(|imp| imp.blood) {
+                for imp in impacts.iter().filter(|imp| imp.blood || imp.oil) {
+                    let (r, g, b) = if imp.oil { (0.08, 0.07, 0.05) } else { (0.55, 0.015, 0.01) };
                     for pos in blood_preview_particles(imp.pos, imp.ttl) {
-                        draw_glow_box(pos, imp.size, 0.55, 0.015, 0.01, (imp.ttl * 3.0).clamp(0.0, 1.0));
+                        draw_glow_box(pos, imp.size, r, g, b, (imp.ttl * 3.0).clamp(0.0, 1.0));
                     }
                 }
             }
@@ -10235,14 +10744,54 @@ unsafe fn draw_surface_base(surf: &LoadedSurface) {
 
 #[inline]
 fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -> [f32; 3] {
+    use crate::renderer::formats::resource::DeformKind;
     let Some(w) = wave else { return v.position };
-    let phase = time * w.freq + (v.position[0] + v.position[1] + v.position[2]) / w.div + w.phase;
-    let disp = w.level + w.amp * (phase * std::f32::consts::TAU).sin();
-    [
-        v.position[0] + v.normal[0] * disp,
-        v.position[1] + v.normal[1] * disp,
-        v.position[2] + v.normal[2] * disp,
-    ]
+    let div = if w.div.abs() > 1e-4 { w.div } else { 150.0 };
+    match w.kind {
+        DeformKind::Bulge => {
+            let phase = time * w.freq + w.phase;
+            let disp = w.level + w.amp * (phase * std::f32::consts::TAU).sin();
+            [
+                v.position[0] + v.normal[0] * disp,
+                v.position[1] + v.normal[1] * disp,
+                v.position[2] + v.normal[2] * disp,
+            ]
+        }
+        DeformKind::Wave => {
+            let phase = time * w.freq + (v.position[0] + v.position[1] + v.position[2]) / div + w.phase;
+            let disp = w.level + w.amp * (phase * std::f32::consts::TAU).sin();
+            [
+                v.position[0] + v.normal[0] * disp,
+                v.position[1] + v.normal[1] * disp,
+                v.position[2] + v.normal[2] * disp,
+            ]
+        }
+        DeformKind::Squeeze => {
+            let phase = time * w.freq
+                + (v.position[0] + v.position[1] + v.position[2] + v.texture_uv[0] + v.texture_uv[1]) / div
+                + w.phase;
+            let disp = w.level + w.amp * (phase * std::f32::consts::TAU).sin();
+            [
+                v.position[0] + v.normal[0] * disp,
+                v.position[1] + v.normal[1] * disp,
+                v.position[2] + v.normal[2] * disp,
+            ]
+        }
+        DeformKind::FromCenter => {
+            let phase = time * w.freq + w.phase;
+            let disp = w.level + w.amp * (phase * std::f32::consts::TAU).sin();
+            let len = (v.position[0] * v.position[0] + v.position[1] * v.position[1] + v.position[2] * v.position[2]).sqrt();
+            if len > 1e-4 {
+                [
+                    v.position[0] + (v.position[0] / len) * disp,
+                    v.position[1] + (v.position[1] / len) * disp,
+                    v.position[2] + (v.position[2] / len) * disp,
+                ]
+            } else {
+                v.position
+            }
+        }
+    }
 }
 
 unsafe fn draw_surface_animated_base(
@@ -10429,6 +10978,18 @@ unsafe fn draw_extra_wall_layers(
                 ShaderColorMode::OneMinusEntity => 1.0 - layer.tint[3],
                 _ => layer.tint[3],
             };
+            let vert_decay = match layer.blend {
+                WallEffectBlend::VertDecay(decay) => Some(decay),
+                _ => None,
+            };
+            let decay_max_z = if vert_decay.is_some() {
+                surf.indices
+                    .iter()
+                    .map(|&idx| surf.vertices[idx as usize].position[2])
+                    .fold(-99999.0f32, f32::max)
+            } else {
+                0.0
+            };
             glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
             glBegin(GL_TRIANGLES);
             for &idx in &surf.indices {
@@ -10463,6 +11024,11 @@ unsafe fn draw_extra_wall_layers(
                     uv = apply_texcoord_mods(uv, v.position, time, &layer.tc_mods);
                 }
                 let pos = wave_deformed_position(v, surf.wave_deform, time);
+                if let Some(decay) = vert_decay {
+                    let a = crate::renderer::formats::resource::vert_decay_alpha(decay, decay_max_z, pos[2])
+                        .map_or(base_alpha, |u| f32::from(u) / 255.0);
+                    glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], a);
+                }
                 glTexCoord2f(uv[0], uv[1]);
                 glVertex3f(pos[0], pos[1], pos[2]);
             }
@@ -11689,6 +12255,9 @@ mod tests {
             hand_models: Default::default(),
             bot_models: Vec::new(),
             bots: Vec::new(),
+            visibility: None,
+            light_grid: None,
+            surface_marks: std::cell::RefCell::new(Vec::new()),
         };
 
         let (hit1, broke1) = map.damage_breakable_ray([0.0, 0.0, 8.0], [1.0, 0.0, 0.0], 128.0, 10).unwrap();

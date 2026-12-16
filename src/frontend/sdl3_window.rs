@@ -5237,6 +5237,8 @@ impl Sdl3Window {
                             ttl: 0.45,
                             size: 16.0,
                             blood: false,
+                            oil: false,
+                            weapon_idx: None,
                         });
                     }
                 }
@@ -5525,6 +5527,7 @@ impl Sdl3Window {
                     ];
                     if wdef.is_projectile {
                         let is_grenade = widx == 3;
+                        let now_sec = self.start_time.elapsed().as_secs_f32();
                         sess.projectiles.push(super::map_view::Projectile {
                             weapon_idx: widx,
                             pos: if widx == 6 {
@@ -5544,6 +5547,8 @@ impl Sdl3Window {
                             color: wdef.color,
                             ttl: super::map_view::Projectile::initial_lifetime(widx),
                             in_water: false,
+                            spawn_time: now_sec,
+                            next_trail_time: now_sec + 0.05,
                         });
                         if widx == 8 {
                             let beam_end = map.trace_ray(eye_pos, dir, 4096.0).unwrap_or([
@@ -5562,6 +5567,8 @@ impl Sdl3Window {
                                 ttl: 0.35,
                                 size: 4.0,
                                 blood: false,
+                                oil: false,
+                                weapon_idx: Some(8),
                             });
                         }
                     } else if widx == 2 {
@@ -5583,49 +5590,59 @@ impl Sdl3Window {
                                 dir[2] + right[2] * sx + up[2] * sy,
                             ];
                             let mut broke_now = false;
-                            if let Some((hit, blood)) = map.damage_bot_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1))
-                                .map(|hit| (hit, true))
+                            if let Some((hit, blood, oil)) = map.damage_bot_ray_kind(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1))
+                                .map(|(hit, robotic)| (hit, !robotic, robotic))
                                 .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1)).map(|(hit, broke)| {
                                     broke_now = broke;
-                                    (hit, false)
+                                    (hit, false, false)
                                 }))
-                                .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false))) {
+                                .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false, false))) {
                                 if broke_now {
                                     play_breakable_sound(&mut self.sfx, map, hit);
                                 }
-                                if !blood {
+                                if !blood && !oil {
                                     map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                                    map.project_surface_mark(hit, [-pdir[0], -pdir[1], -pdir[2]], 8.0, super::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
                                     if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
                                         self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                                     }
+                                } else if !broke_now {
+                                    let kind = if oil { super::map_view::SurfaceMarkKind::Oil } else { super::map_view::SurfaceMarkKind::Blood };
+                                    map.project_surface_mark(hit, [0.0, 0.0, 1.0], 14.0, kind, [1.0; 4]);
                                 }
                                 sess.impacts.push(super::map_view::ImpactEffect {
                                     pos: hit,
                                     beam_start: None,
                                     color: wdef.color,
-                                    ttl: if blood { 0.5 } else { 0.35 },
-                                    size: if blood { 1.5 } else { 3.0 },
+                                    ttl: if blood || oil { 0.5 } else { 0.35 },
+                                    size: if blood || oil { 1.5 } else { 3.0 },
                                     blood,
+                                    oil,
+                                    weapon_idx: Some(widx),
                                 });
                             }
                         }
                     } else {
                         let mut broke_now = false;
-                        if let Some((hit, blood)) = map.damage_bot_ray(eye_pos, dir, 4096.0, wdef.damage)
-                            .map(|hit| (hit, true))
+                        if let Some((hit, blood, oil)) = map.damage_bot_ray_kind(eye_pos, dir, 4096.0, wdef.damage)
+                            .map(|(hit, robotic)| (hit, !robotic, robotic))
                             .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, wdef.damage).map(|(hit, broke)| {
                                 broke_now = broke;
-                                (hit, false)
+                                (hit, false, false)
                             }))
-                            .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false))) {
+                            .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false, false))) {
                             if broke_now {
                                 play_breakable_sound(&mut self.sfx, map, hit);
                             }
-                        if !blood {
+                        if !blood && !oil {
                             map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                            map.project_surface_mark(hit, [-dir[0], -dir[1], -dir[2]], 8.0, super::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
                             if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
                                 self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                             }
+                        } else if !broke_now {
+                            let kind = if oil { super::map_view::SurfaceMarkKind::Oil } else { super::map_view::SurfaceMarkKind::Blood };
+                            map.project_surface_mark(hit, [0.0, 0.0, 1.0], 14.0, kind, [1.0; 4]);
                         }
                         let beam_start = if matches!(widx, 1 | 7) {
                             Some([
@@ -5640,9 +5657,11 @@ impl Sdl3Window {
                             pos: hit,
                             beam_start,
                             color: wdef.color,
-                            ttl: if blood { 0.5 } else { 0.35 },
-                            size: if blood { 1.5 } else { 3.5 },
+                            ttl: if blood || oil { 0.5 } else { 0.35 },
+                            size: if blood || oil { 1.5 } else { 3.5 },
                             blood,
+                            oil,
+                            weapon_idx: Some(widx),
                         });
                         }
                     }
@@ -5666,6 +5685,7 @@ impl Sdl3Window {
                 self.sfx.play("weapon/noammo.wav");
             }
 
+            let now_sec = self.start_time.elapsed().as_secs_f32();
             let mut next_projectiles = Vec::with_capacity(sess.projectiles.len());
             let mut explosions: Vec<(usize, [f32; 3], [f32; 3])> = Vec::new();
             for mut proj in sess.projectiles.drain(..) {
@@ -5675,6 +5695,11 @@ impl Sdl3Window {
                     proj.ttl -= dt;
                     (dt, false)
                 };
+                if matches!(proj.weapon_idx, 3 | 5) && now_sec >= proj.next_trail_time {
+                    let (radius, life) = if proj.weapon_idx == 3 { (50.0, 1.5) } else { (64.0, 2.0) };
+                    map.spawn_smoke_puff(proj.pos, radius, now_sec, life);
+                    proj.next_trail_time = now_sec + 0.05;
+                }
                 proj.vel[2] -= proj.gravity * step_dt;
                 if proj.weapon_idx != 6 && proj.ttl <= 0.0 {
                     if proj.bounce {
@@ -5710,9 +5735,9 @@ impl Sdl3Window {
                     let wall_fraction = if wall_hit.is_some() && distance > 1e-6 {
                         bot_distance / distance
                     } else if wall_hit.is_some() { 0.0 } else { 1.0 };
-                    map.damage_bot_blaster(proj.pos, next_pos, wall_fraction, direct_damage)
+                    map.damage_bot_blaster_kind(proj.pos, next_pos, wall_fraction, direct_damage)
                 } else {
-                    map.damage_bot_ray(proj.pos, delta, bot_distance, direct_damage)
+                    map.damage_bot_ray_kind(proj.pos, delta, bot_distance, direct_damage)
                 };
                 let proj_dir = if distance > 1e-6 {
                     delta.map(|v| v / distance)
@@ -5720,9 +5745,16 @@ impl Sdl3Window {
                     [0.0, 0.0, 1.0]
                 };
                 let breakable_hit = map.damage_breakable_ray(proj.pos, proj_dir, bot_distance, direct_damage);
-                if let Some(hit) = bot_hit {
+                if let Some((hit, robotic)) = bot_hit {
                     sess.impacts.push(super::map_view::ImpactEffect {
-                        pos: hit, beam_start: None, color: [0.55, 0.015, 0.01], ttl: 0.5, size: 1.5, blood: true,
+                        pos: hit,
+                        beam_start: None,
+                        color: if robotic { [0.08, 0.07, 0.05] } else { [0.55, 0.015, 0.01] },
+                        ttl: 0.5,
+                        size: 1.5,
+                        blood: !robotic,
+                        oil: robotic,
+                        weapon_idx: Some(proj.weapon_idx),
                     });
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if let Some((hit, broke)) = breakable_hit {
@@ -5732,6 +5764,7 @@ impl Sdl3Window {
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if let Some(hit) = wall_hit {
                     map.trigger_surface_flare_at_point(hit, 30.0, self.start_time.elapsed().as_secs_f32());
+                    map.project_surface_mark(hit, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], 16.0, super::map_view::SurfaceMarkKind::HyperBlaster, [1.0; 4]);
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if map.point_solid(next_pos) {
                     if proj.bounce {
@@ -5749,6 +5782,13 @@ impl Sdl3Window {
                         }
                         next_projectiles.push(proj);
                     } else {
+                        let (mark_kind, mark_rad) = match proj.weapon_idx {
+                            3 => (super::map_view::SurfaceMarkKind::Burn, 30.0),
+                            5 => (super::map_view::SurfaceMarkKind::Burn, 50.0),
+                            6 => (super::map_view::SurfaceMarkKind::HyperBlaster, 16.0),
+                            _ => (super::map_view::SurfaceMarkKind::Bullet, 8.0),
+                        };
+                        map.project_surface_mark(proj.pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], mark_rad, mark_kind, [1.0; 4]);
                         explosions.push((proj.weapon_idx, proj.pos, proj.color));
                     }
                 } else if blaster_expired {
@@ -5771,6 +5811,8 @@ impl Sdl3Window {
                     ttl: 0.45,
                     size: if widx == 6 { 5.5 } else { 12.0 },
                     blood: false,
+                    oil: false,
+                    weapon_idx: Some(widx),
                 });
                 match widx {
                     3 => self.sfx.play_variant_at(&["weapon/gl/expl.wav", "weapon/gl/expl_1.wav"], exp_pos, 1.0),

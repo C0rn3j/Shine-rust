@@ -98,6 +98,134 @@ impl SlvMetadata {
     }
 }
 
+/// Decompressed Quake-style BSP cluster PVS (`SVisibility`, `LoadBspVisibility` `0x20011af0`).
+#[derive(Clone, Debug)]
+pub struct BspVisibility {
+    pub num_clusters: usize,
+    pub pvs_rows: Vec<Vec<u8>>,
+}
+
+impl BspVisibility {
+    pub fn parse_from_slv(bytes: &[u8]) -> Result<Option<Self>, SlvError> {
+        let archive = ResourceArchive::parse(bytes)?;
+        let Some(vis) = archive.read(b"SVisibility", ENTRY_LIMIT)? else {
+            return Ok(None);
+        };
+        if vis.len() < 4 {
+            return Ok(None);
+        }
+        let num_clusters = i32::from_le_bytes(vis[0..4].try_into().unwrap());
+        if num_clusters <= 0 {
+            return Ok(None);
+        }
+        let num_clusters = num_clusters as usize;
+        let header_bytes = 4usize.saturating_add(num_clusters.saturating_mul(8));
+        if vis.len() < header_bytes {
+            return Ok(None);
+        }
+        let row_bytes = (num_clusters + 7) >> 3;
+        let mut pvs_rows = Vec::with_capacity(num_clusters);
+        for c in 0..num_clusters {
+            let ofs_pos = 4 + c * 8;
+            let pvs_ofs = i32::from_le_bytes(vis[ofs_pos..ofs_pos + 4].try_into().unwrap());
+            let mut row = vec![0u8; row_bytes];
+            if pvs_ofs >= 0 && (pvs_ofs as usize) < vis.len() {
+                let mut src = pvs_ofs as usize;
+                let mut dst = 0usize;
+                while dst < row_bytes && src < vis.len() {
+                    let b = vis[src];
+                    src += 1;
+                    if b != 0 {
+                        row[dst] = b;
+                        dst += 1;
+                    } else if src < vis.len() {
+                        let count = vis[src] as usize;
+                        src += 1;
+                        if count == 0 {
+                            break;
+                        }
+                        dst = (dst + count).min(row_bytes);
+                    } else {
+                        break;
+                    }
+                }
+            }
+            pvs_rows.push(row);
+        }
+        Ok(Some(Self { num_clusters, pvs_rows }))
+    }
+
+    pub fn is_visible(&self, from_cluster: i32, to_cluster: i32) -> bool {
+        if from_cluster < 0 || to_cluster < 0 {
+            return true;
+        }
+        let (c1, c2) = (from_cluster as usize, to_cluster as usize);
+        let Some(row) = self.pvs_rows.get(c1) else {
+            return true;
+        };
+        let byte_idx = c2 >> 3;
+        let Some(&b) = row.get(byte_idx) else {
+            return true;
+        };
+        (b & (1 << (c2 & 7))) != 0
+    }
+}
+
+/// BSP world light grid (`SGridPoints`, `LoadBspLightGrid` `0x2000fca0`).
+#[derive(Clone, Debug)]
+pub struct BspLightGrid {
+    pub origin: [f32; 3],
+    pub inv_size: [f32; 3],
+    pub dims: [usize; 3],
+    pub points: Vec<[u8; 8]>,
+}
+
+impl BspLightGrid {
+    pub fn parse_from_slv(bytes: &[u8]) -> Result<Option<Self>, SlvError> {
+        let archive = ResourceArchive::parse(bytes)?;
+        let Some(raw) = archive.read(b"SGridPoints", ENTRY_LIMIT)? else {
+            return Ok(None);
+        };
+        let Some(smodels) = archive.read(b"SModels", ENTRY_LIMIT)? else {
+            return Ok(None);
+        };
+        let submodels = parse_submodels(&smodels)?;
+        let Some(world) = submodels.first() else {
+            return Ok(None);
+        };
+        const SPACING: [f32; 3] = [64.0, 64.0, 128.0];
+        let mut origin = [0.0f32; 3];
+        let mut dims = [0usize; 3];
+        for i in 0..3 {
+            // `parse_submodels` expands bounds by 1.0 on each side.
+            let wmin = world.bounds_min[i] + 1.0;
+            let wmax = world.bounds_max[i] - 1.0;
+            let min_g = (wmin / SPACING[i]).ceil() * SPACING[i];
+            let max_g = (wmax / SPACING[i]).floor() * SPACING[i];
+            origin[i] = min_g;
+            let count = ((max_g - min_g) / SPACING[i]).round() as isize + 1;
+            if count <= 0 {
+                return Ok(None);
+            }
+            dims[i] = count as usize;
+        }
+        let expected = dims[0].saturating_mul(dims[1]).saturating_mul(dims[2]);
+        if raw.len() != expected.saturating_mul(8) {
+            return Ok(None);
+        }
+        let points = raw
+            .chunks_exact(8)
+            .map(|c| c.try_into().unwrap())
+            .collect();
+        Ok(Some(Self {
+            origin,
+            inv_size: [1.0 / 64.0, 1.0 / 64.0, 1.0 / 128.0],
+            dims,
+            points,
+        }))
+    }
+}
+
 /// Decoded disk records only, not the original pointer-linked runtime layout.
 #[derive(Debug)]
 pub struct CollisionData {
