@@ -4453,7 +4453,32 @@ where
     let mut min_pt = [f32::INFINITY; 3];
     let mut max_pt = [f32::NEG_INFINITY; 3];
 
+    let hidden_trigger_ranges: Vec<(usize, usize)> = entities
+        .iter()
+        .filter_map(|ent| {
+            let classname = ent.get("classname")?;
+            let lower = classname.to_ascii_lowercase();
+            if !lower.starts_with("trigger_")
+                && !matches!(lower.as_str(), "teleport" | "teleporter" | "misc_teleporter")
+            {
+                return None;
+            }
+            let model = ent.get("model")?.trim().strip_prefix('*')?.parse::<usize>().ok()?;
+            if model == 0 {
+                return None;
+            }
+            let words = metadata.submodels.get(model)?.source_words;
+            let start = usize::try_from(words[1]).ok()?;
+            let count = usize::try_from(words[2]).ok()?;
+            let end = start.checked_add(count)?;
+            Some((start, end))
+        })
+        .collect();
+
     for idx in 0..lit.geometry.surfaces.len() {
+        if hidden_trigger_ranges.iter().any(|&(start, end)| idx >= start && idx < end) {
+            continue;
+        }
         let Ok(Some(mesh)) = lit.geometry.surface_mesh(idx, 4) else {
             continue;
         };
@@ -9098,6 +9123,25 @@ mod tests {
         assert!(burns.iter().any(|b| b.config.texture_name.as_deref() == Some(b"lens/31".as_slice())));
         burns[0].step(0.05);
         assert!(!burns[0].particles.is_empty());
+    }
+
+    #[test]
+    fn leonova_trigger_submodels_are_hidden_exposing_tesla3_solar_panels() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&data);
+        let map = load_slv_map("Leonova", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+        assert!(map.surfaces.iter().any(|s| s.tesla_layers.is_some()));
+        // Trigger hurt submodels (*7, *8) sit over the solar panels with `env7`
+        // (`y in 200..824` or `1096..1720`, `z in -2896..-2824`); verify their
+        // flat `z = -2824` cap surfaces are not loaded as visible geometry.
+        assert!(!map.surfaces.iter().any(|s| {
+            s.tesla_layers.is_none()
+                && s.overlay.is_some()
+                && (s.center[2] - (-2824.0)).abs() < 1.0
+                && s.center[0] < -600.0
+                && s.center[0] > -1450.0
+                && ((s.center[1] - 512.0).abs() < 10.0 || (s.center[1] - 1408.0).abs() < 10.0)
+        }));
     }
 
     #[test]
