@@ -3863,6 +3863,35 @@ where
     Ok(map)
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct RenderOptions {
+    pub lightmaps: bool,
+    pub sky_texture: bool,
+    pub coronas: bool,
+    pub light_styles: bool,
+    pub tex_procedures: bool,
+    pub detail_textures: bool,
+    pub particles: bool,
+    pub show_blood: bool,
+    pub show_weapon: bool,
+}
+
+impl Default for RenderOptions {
+    fn default() -> Self {
+        Self {
+            lightmaps: true,
+            sky_texture: true,
+            coronas: true,
+            light_styles: true,
+            tex_procedures: true,
+            detail_textures: true,
+            particles: true,
+            show_blood: true,
+            show_weapon: true,
+        }
+    }
+}
+
 impl LoadedMap {
     pub(crate) fn view_weapon_frame_time(&self, weapon: usize) -> f32 {
         self.hand_models.get(weapon).and_then(Option::as_ref)
@@ -4947,8 +4976,9 @@ impl LoadedMap {
         impacts: &[ImpactEffect],
         ctf: Option<&crate::engine::ctf::CtfMatch>,
         fov: f32,
-        lightmaps: bool,
+        opts: RenderOptions,
     ) {
+        let lightmaps = opts.lightmaps;
         let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
         let near = 2.0f64;
         let far = 8192.0f64;
@@ -4956,31 +4986,32 @@ impl LoadedMap {
         let right = top * aspect;
 
         unsafe {
-            if let Some(lava) = &self.lava {
-                let mut lava = lava.borrow_mut();
-                let (id, procedure) = &mut *lava;
-                if let Some(pixels) = procedure.advance(time_sec) {
-                    glBindTexture(GL_TEXTURE_2D, *id);
-                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
-                        GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+            if opts.tex_procedures {
+                if let Some(lava) = &self.lava {
+                    let mut lava = lava.borrow_mut();
+                    let (id, procedure) = &mut *lava;
+                    if let Some(pixels) = procedure.advance(time_sec) {
+                        glBindTexture(GL_TEXTURE_2D, *id);
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                    }
                 }
-            }
-            if let Some(fire) = &self.purple_fire {
-                let mut fire = fire.borrow_mut();
-                let (id, procedure) = &mut *fire;
-                if let Some(pixels) = procedure.advance(time_sec) {
-                    glBindTexture(GL_TEXTURE_2D, *id);
-                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
-                        GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                if let Some(fire) = &self.purple_fire {
+                    let mut fire = fire.borrow_mut();
+                    let (id, procedure) = &mut *fire;
+                    if let Some(pixels) = procedure.advance(time_sec) {
+                        glBindTexture(GL_TEXTURE_2D, *id);
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                    }
                 }
-            }
-            for (id, procedure) in &mut *self.spark_procedures.borrow_mut() {
-                if let Some(pixels) = procedure.advance(time_sec) {
-                    glBindTexture(GL_TEXTURE_2D, *id);
-                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
-                        GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                for (id, procedure) in &mut *self.spark_procedures.borrow_mut() {
+                    if let Some(pixels) = procedure.advance(time_sec) {
+                        glBindTexture(GL_TEXTURE_2D, *id);
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                    }
                 }
-            }
             if let Some(fire) = &self.blue_fire {
                 let mut fire = fire.borrow_mut();
                 let (id, procedure, last_frame) = &mut *fire;
@@ -4994,6 +5025,7 @@ impl LoadedMap {
                         *last_frame = frame;
                     }
                 }
+            }
             }
             glClearColor(0.05, 0.07, 0.10, 1.0);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -5015,7 +5047,7 @@ impl LoadedMap {
             glDepthMask(1);
             glDisable(GL_BLEND);
 
-            if let Some(sky) = self.sky.as_ref().filter(|_|
+            if opts.sky_texture && let Some(sky) = self.sky.as_ref().filter(|_|
                 self.surfaces.iter().any(|s| s.blend == SurfaceBlend::Sky)) {
                 glDisable(GL_DEPTH_TEST);
                 glDepthMask(0);
@@ -5172,11 +5204,12 @@ impl LoadedMap {
 
             // FogN52's static world geometry receives a white fog overlay.
             // Detail microtextures (r_DetailScale = 8, 2x modulate via GL_DST_COLOR, GL_SRC_COLOR).
-            glEnable(GL_TEXTURE_2D);
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
-            glColor4f(1.0, 1.0, 1.0, 1.0);
-            for surf in &self.surfaces {
+            if opts.detail_textures {
+                glEnable(GL_TEXTURE_2D);
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                for surf in &self.surfaces {
                 if surf.detail_texture_id == 0
                     || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
                     || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
@@ -5214,6 +5247,7 @@ impl LoadedMap {
                 }
                 glEnd();
                 glPopMatrix();
+            }
             }
 
             // Moving models and exact original fog coordinates remain separate.
@@ -5549,12 +5583,13 @@ impl LoadedMap {
             glDepthMask(0);
             glDisable(GL_DEPTH_TEST);
             glEnable(GL_TEXTURE_2D);
+            if opts.coronas {
             for surf in &self.surfaces {
                 if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
                     continue;
                 }
                 let Some(flare) = &surf.flare else { continue };
-                let style_on = flare.light_style.is_none_or(|style_idx| {
+                let style_on = !opts.light_styles || flare.light_style.is_none_or(|style_idx| {
                     self.light_styles
                         .iter()
                         .find(|s| s.style_index == style_idx)
@@ -5664,12 +5699,13 @@ impl LoadedMap {
                 }
                 glEnd();
             }
+            }
             glEnable(GL_DEPTH_TEST);
             glDepthMask(1);
             glDisable(GL_BLEND);
 
             // Persistent teleporter client_effect ("Teleporter" / Lens/a03 whirl spray)
-            {
+            if opts.particles {
                 let mut sprays = self.teleporter_sprays.borrow_mut();
                 if !sprays.is_empty() {
                     for spray in sprays.iter_mut() {
@@ -5723,24 +5759,28 @@ impl LoadedMap {
                 draw_glow_box(proj.pos, 3.0, proj.color[0], proj.color[1], proj.color[2], 1.0);
             }
             glEnable(GL_BLEND);
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-            glDepthMask(0);
-            for imp in impacts {
-                if imp.blood { continue; }
-                let alpha = (imp.ttl * 3.0).clamp(0.0, 1.0);
-                draw_glow_box(imp.pos, imp.size, imp.color[0], imp.color[1], imp.color[2], alpha);
+            if opts.particles {
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                glDepthMask(0);
+                for imp in impacts {
+                    if imp.blood { continue; }
+                    let alpha = (imp.ttl * 3.0).clamp(0.0, 1.0);
+                    draw_glow_box(imp.pos, imp.size, imp.color[0], imp.color[1], imp.color[2], alpha);
+                }
             }
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            for imp in impacts.iter().filter(|imp| imp.blood) {
-                for pos in blood_preview_particles(imp.pos, imp.ttl) {
-                    draw_glow_box(pos, imp.size, 0.55, 0.015, 0.01, (imp.ttl * 3.0).clamp(0.0, 1.0));
+            if opts.particles && opts.show_blood {
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                for imp in impacts.iter().filter(|imp| imp.blood) {
+                    for pos in blood_preview_particles(imp.pos, imp.ttl) {
+                        draw_glow_box(pos, imp.size, 0.55, 0.015, 0.01, (imp.ttl * 3.0).clamp(0.0, 1.0));
+                    }
                 }
             }
             glDepthMask(1);
             glDisable(GL_BLEND);
 
             // Pass 6: First-person weapon viewmodel
-            if let Some(Some(hand)) = self.hand_models.get(active_weapon) {
+            if opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
                 glClear(GL_DEPTH_BUFFER_BIT);
                 glMatrixMode(GL_MODELVIEW);
                 glLoadIdentity();

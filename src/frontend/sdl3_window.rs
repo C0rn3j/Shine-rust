@@ -747,8 +747,38 @@ impl Default for DisplaySettings {
 }
 
 impl DisplaySettings {
-    fn parse(bytes: &[u8]) -> Self {
+    fn from_shine_ini(cfg: &Config) -> Self {
         let mut settings = Self::default();
+        if let Some(swap) = cfg.get(b"OpenGL", b"EXT_swapcontrol") {
+            settings.vsync = parse_ini_flag(swap, settings.vsync);
+        }
+        if let Some(filter) = cfg.get(b"OpenGL", b"texturefilter")
+            && let Ok(s) = std::str::from_utf8(filter)
+        {
+            let lower = s.trim().to_ascii_lowercase();
+            if lower.contains("nearest") && !lower.starts_with("gl_linear") {
+                settings.linear_filter = false;
+            } else if lower.contains("linear") {
+                settings.linear_filter = true;
+            }
+        }
+        if let Some(gamma) = cfg.get(b"Video", b"gamma")
+            && let Ok(s) = std::str::from_utf8(gamma)
+            && let Ok(g) = s.trim().parse::<f32>()
+            && g.is_finite()
+        {
+            // Shine.ini gamma defaults around 1.0..1.8; map 1.0 -> 100%, 1.8 -> 120%, clamped to 50..150.
+            let pct = (100.0 + (g - 1.0) * 25.0).round() as i32;
+            settings.brightness = pct.clamp(50, 150);
+        }
+        settings
+    }
+
+    fn parse(bytes: &[u8]) -> Self {
+        Self::parse_with_default(bytes, Self::default())
+    }
+
+    fn parse_with_default(bytes: &[u8], mut settings: Self) -> Self {
         let Ok(cfg) = Config::parse_text(bytes) else { return settings };
         let bool_value = |key: &[u8], default| match cfg.get(b"Display", key) {
             Some(b"0") => false,
@@ -775,6 +805,302 @@ impl DisplaySettings {
             u8::from(self.vsync), u8::from(self.linear_filter), u8::from(self.lightmaps),
             self.fov, self.brightness)
     }
+}
+
+fn parse_ini_flag(bytes: &[u8], default: bool) -> bool {
+    let Ok(s) = std::str::from_utf8(bytes) else { return default };
+    let trimmed = s.trim();
+    if let Ok(v) = trimmed.parse::<f32>() && v.is_finite() {
+        return v != 0.0;
+    }
+    default
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct AdvancedGraphicsSettings {
+    // Top 9 rows x 2 columns (Yes/No) matching RendWnd / Interface.ini RWL1..RWL24
+    sky_texture: bool,          // [Render] SkyFlat (0=Yes, 1=No)
+    lens_flares: bool,          // [Render] SunFlares (1=Yes, 0=No) [unimplemented]
+    coronas: bool,              // [Render] Coronas (1=Yes, 0=No)
+    bump_mapping: bool,         // [Render] UseBumpmap (1=Yes, 0=No) [unimplemented]
+    portals: bool,              // [Render] NoPortals (0=Yes, 1=No) [unimplemented]
+    light_styles: bool,         // [Render] nolightstyles (0=Yes, 1=No)
+    tex_procedures: bool,       // [Render] texprocedures (1=Yes, 0=No)
+    show_fog: bool,             // [Render] NoFog (0=Yes, 1=No) [unimplemented]
+    detail_textures: bool,      // [Render] DetailTextures (1=Yes, 0=No)
+    dynamic_lights: bool,       // [Render] DynamicLights (1=Yes, 0=No) [unimplemented]
+    model_lighting: bool,       // [Render] nolightcalc (0=Yes, 1=No) [unimplemented]
+    mip_mapping: bool,          // [Direct3D] usemipmapping / [OpenGL] texturefilter [unimplemented]
+    compressed_textures: bool,  // [Render] CompressTextures (1=Yes, 0=No) [unimplemented]
+    enhanced_shadows: bool,     // [Render] Shadows (1=Yes, 0=No) [unimplemented]
+    anisotropic_filtering: bool,// [Render] Texture_Filter_Anisotropic (1=Yes, 0=No) [unimplemented]
+    particles: bool,            // [Render] NoParticles (0=Yes, 1=No)
+    trees: bool,                // [Render] Trees (1=Yes, 0=No) [unimplemented]
+    hw_lights: bool,            // [Render] HWLights (1=Yes, 0=No) [unimplemented]
+    // Bottom 6 rows (multi-choice)
+    mipmap_quality_high: bool,  // [Render] SimpleMipmaps (0=High, 1=Low) [unimplemented]
+    texture_quality_high: bool, // [Render] texresolution (1=High, 0=Low) [unimplemented]
+    trilinear_filter: bool,     // [OpenGL] texturefilter == GL_LINEAR_MIPMAP_LINEAR [unimplemented]
+    world_detail: u8,           // [Render] CurveSubdivisions (6=High/0, 4=Medium/1, 2=Low/2) [unimplemented]
+    fog_quality_high: bool,     // [Render] FogNoTess (0=High, 1=Low) [unimplemented]
+    sky_quality_high: bool,     // [Render] SkyQuality (1=High, 0=Low) [unimplemented]
+}
+
+impl Default for AdvancedGraphicsSettings {
+    fn default() -> Self {
+        Self {
+            sky_texture: true,
+            lens_flares: true,
+            coronas: true,
+            bump_mapping: false,
+            portals: true,
+            light_styles: true,
+            tex_procedures: true,
+            show_fog: true,
+            detail_textures: true,
+            dynamic_lights: true,
+            model_lighting: true,
+            mip_mapping: true,
+            compressed_textures: false,
+            enhanced_shadows: false,
+            anisotropic_filtering: false,
+            particles: true,
+            trees: false,
+            hw_lights: false,
+            mipmap_quality_high: true,
+            texture_quality_high: true,
+            trilinear_filter: false,
+            world_detail: 0,
+            fog_quality_high: false,
+            sky_quality_high: false,
+        }
+    }
+}
+
+impl AdvancedGraphicsSettings {
+    fn from_shine_ini(cfg: &Config) -> Self {
+        let mut s = Self::default();
+        let flag = |sec: &[u8], key: &[u8], cur: bool| cfg.get(sec, key).map_or(cur, |v| parse_ini_flag(v, cur));
+        s.sky_texture = !flag(b"Render", b"SkyFlat", !s.sky_texture);
+        s.lens_flares = flag(b"Render", b"SunFlares", s.lens_flares);
+        s.coronas = flag(b"Render", b"Coronas", s.coronas);
+        s.bump_mapping = flag(b"Render", b"UseBumpmap", s.bump_mapping);
+        s.portals = !flag(b"Render", b"NoPortals", !s.portals);
+        s.light_styles = !flag(b"Render", b"nolightstyles", !s.light_styles);
+        s.tex_procedures = flag(b"Render", b"texprocedures", s.tex_procedures);
+        s.show_fog = !flag(b"Render", b"NoFog", !s.show_fog);
+        s.detail_textures = flag(b"Render", b"DetailTextures", s.detail_textures);
+        s.dynamic_lights = flag(b"Render", b"DynamicLights", s.dynamic_lights);
+        s.model_lighting = !flag(b"Render", b"nolightcalc", !s.model_lighting);
+        s.mip_mapping = flag(b"Direct3D", b"usemipmapping", s.mip_mapping);
+        s.compressed_textures = flag(b"Render", b"CompressTextures", s.compressed_textures);
+        s.enhanced_shadows = flag(b"Render", b"Shadows", s.enhanced_shadows);
+        s.anisotropic_filtering = flag(b"Render", b"Texture_Filter_Anisotropic", s.anisotropic_filtering);
+        s.particles = !flag(b"Render", b"NoParticles", !s.particles);
+        s.trees = flag(b"Render", b"Trees", s.trees);
+        s.hw_lights = flag(b"Render", b"HWLights", s.hw_lights);
+        s.mipmap_quality_high = !flag(b"Render", b"SimpleMipmaps", !s.mipmap_quality_high);
+        s.texture_quality_high = flag(b"Render", b"texresolution", s.texture_quality_high);
+        if let Some(tf) = cfg.get(b"OpenGL", b"texturefilter").and_then(|v| std::str::from_utf8(v).ok()) {
+            s.trilinear_filter = tf.trim().eq_ignore_ascii_case("GL_LINEAR_MIPMAP_LINEAR");
+        }
+        let subdiv = parse_ini_f32(cfg, b"Render", b"CurveSubdivisions", 6.0).round() as i32;
+        s.world_detail = match subdiv {
+            2 => 2,
+            4 => 1,
+            _ => 0,
+        };
+        s.fog_quality_high = !flag(b"Render", b"FogNoTess", !s.fog_quality_high);
+        s.sky_quality_high = flag(b"Render", b"SkyQuality", s.sky_quality_high);
+        s
+    }
+
+    fn parse_with_default(bytes: &[u8], mut s: Self) -> Self {
+        let Ok(cfg) = Config::parse_text(bytes) else { return s };
+        let b = |key: &[u8], cur: bool| match cfg.get(b"AdvancedGraphics", key) {
+            Some(b"0") => false,
+            Some(b"1") => true,
+            _ => cur,
+        };
+        s.sky_texture = b(b"SkyTexture", s.sky_texture);
+        s.lens_flares = b(b"LensFlares", s.lens_flares);
+        s.coronas = b(b"Coronas", s.coronas);
+        s.bump_mapping = b(b"BumpMapping", s.bump_mapping);
+        s.portals = b(b"Portals", s.portals);
+        s.light_styles = b(b"LightStyles", s.light_styles);
+        s.tex_procedures = b(b"TexProcedures", s.tex_procedures);
+        s.show_fog = b(b"ShowFog", s.show_fog);
+        s.detail_textures = b(b"DetailTextures", s.detail_textures);
+        s.dynamic_lights = b(b"DynamicLights", s.dynamic_lights);
+        s.model_lighting = b(b"ModelLighting", s.model_lighting);
+        s.mip_mapping = b(b"MipMapping", s.mip_mapping);
+        s.compressed_textures = b(b"CompressedTextures", s.compressed_textures);
+        s.enhanced_shadows = b(b"EnhancedShadows", s.enhanced_shadows);
+        s.anisotropic_filtering = b(b"AnisotropicFiltering", s.anisotropic_filtering);
+        s.particles = b(b"Particles", s.particles);
+        s.trees = b(b"Trees", s.trees);
+        s.hw_lights = b(b"HWLights", s.hw_lights);
+        s.mipmap_quality_high = b(b"MipmapQualityHigh", s.mipmap_quality_high);
+        s.texture_quality_high = b(b"TextureQualityHigh", s.texture_quality_high);
+        s.trilinear_filter = b(b"TrilinearFilter", s.trilinear_filter);
+        if let Some(wd) = cfg.get(b"AdvancedGraphics", b"WorldDetail").and_then(|v| std::str::from_utf8(v).ok())
+            && let Ok(v) = wd.trim().parse::<u8>()
+            && v <= 2
+        {
+            s.world_detail = v;
+        }
+        s.fog_quality_high = b(b"FogQualityHigh", s.fog_quality_high);
+        s.sky_quality_high = b(b"SkyQualityHigh", s.sky_quality_high);
+        s
+    }
+
+    fn serialize(self) -> String {
+        format!(
+            "[AdvancedGraphics]\nSkyTexture={}\nLensFlares={}\nCoronas={}\nBumpMapping={}\nPortals={}\nLightStyles={}\nTexProcedures={}\nShowFog={}\nDetailTextures={}\nDynamicLights={}\nModelLighting={}\nMipMapping={}\nCompressedTextures={}\nEnhancedShadows={}\nAnisotropicFiltering={}\nParticles={}\nTrees={}\nHWLights={}\nMipmapQualityHigh={}\nTextureQualityHigh={}\nTrilinearFilter={}\nWorldDetail={}\nFogQualityHigh={}\nSkyQualityHigh={}\n",
+            u8::from(self.sky_texture),
+            u8::from(self.lens_flares),
+            u8::from(self.coronas),
+            u8::from(self.bump_mapping),
+            u8::from(self.portals),
+            u8::from(self.light_styles),
+            u8::from(self.tex_procedures),
+            u8::from(self.show_fog),
+            u8::from(self.detail_textures),
+            u8::from(self.dynamic_lights),
+            u8::from(self.model_lighting),
+            u8::from(self.mip_mapping),
+            u8::from(self.compressed_textures),
+            u8::from(self.enhanced_shadows),
+            u8::from(self.anisotropic_filtering),
+            u8::from(self.particles),
+            u8::from(self.trees),
+            u8::from(self.hw_lights),
+            u8::from(self.mipmap_quality_high),
+            u8::from(self.texture_quality_high),
+            u8::from(self.trilinear_filter),
+            self.world_detail,
+            u8::from(self.fog_quality_high),
+            u8::from(self.sky_quality_high),
+        )
+    }
+}
+
+fn native_advanced_graphics_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("advanced_graphics.ini"))
+}
+
+fn save_advanced_graphics_settings(path: &Path, settings: AdvancedGraphicsSettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct GameOptionsSettings {
+    target_id: bool,          // [Client] Identitytarget [unimplemented]
+    bullet_marks: bool,       // [ClientGame] NoMarks (0=Yes, 1=No) [unimplemented]
+    show_fps: bool,           // [Screen] drawfps
+    always_run: bool,         // [Client] AlwaysRun [unimplemented]
+    show_blood: bool,         // [ClientGame] Blood
+    simple_items: bool,       // [ClientGame] IconItems [unimplemented]
+    show_weapon: bool,        // [View] DrawGun
+    shell_ejection: bool,     // [ClientGame] cartridgeCaseTime (!=0 = Yes) [unimplemented]
+    gibs: bool,               // [ClientGame] Gibs [unimplemented]
+    water_splashes: bool,     // [ClientGame] nosplash (0=Yes, 1=No) [unimplemented]
+    show_shadows: bool,       // [ClientGame] noshadows (0=Yes, 1=No) [unimplemented]
+    smoke_trails: bool,       // [ClientGame] smoketrail (!=0 = Yes) [unimplemented]
+    auto_switch_weapon: bool, // [Client] autoswitch [unimplemented]
+}
+
+impl Default for GameOptionsSettings {
+    fn default() -> Self {
+        Self {
+            target_id: true,
+            bullet_marks: true,
+            show_fps: false,
+            always_run: true,
+            show_blood: true,
+            simple_items: false,
+            show_weapon: true,
+            shell_ejection: true,
+            gibs: true,
+            water_splashes: true,
+            show_shadows: true,
+            smoke_trails: false,
+            auto_switch_weapon: false,
+        }
+    }
+}
+
+impl GameOptionsSettings {
+    fn from_shine_ini(cfg: &Config) -> Self {
+        let mut s = Self::default();
+        let flag = |sec: &[u8], key: &[u8], cur: bool| cfg.get(sec, key).map_or(cur, |v| parse_ini_flag(v, cur));
+        s.target_id = flag(b"Client", b"Identitytarget", s.target_id);
+        s.bullet_marks = !flag(b"ClientGame", b"NoMarks", !s.bullet_marks);
+        s.show_fps = flag(b"Screen", b"drawfps", s.show_fps);
+        s.always_run = flag(b"Client", b"AlwaysRun", s.always_run);
+        s.show_blood = flag(b"ClientGame", b"Blood", s.show_blood);
+        s.simple_items = flag(b"ClientGame", b"IconItems", s.simple_items);
+        s.show_weapon = flag(b"View", b"DrawGun", s.show_weapon);
+        s.shell_ejection = flag(b"ClientGame", b"cartridgeCaseTime", s.shell_ejection);
+        s.gibs = flag(b"ClientGame", b"Gibs", s.gibs);
+        s.water_splashes = !flag(b"ClientGame", b"nosplash", !s.water_splashes);
+        s.show_shadows = !flag(b"ClientGame", b"noshadows", !s.show_shadows);
+        s.smoke_trails = flag(b"ClientGame", b"smoketrail", s.smoke_trails);
+        s.auto_switch_weapon = flag(b"Client", b"autoswitch", s.auto_switch_weapon);
+        s
+    }
+
+    fn parse_with_default(bytes: &[u8], mut s: Self) -> Self {
+        let Ok(cfg) = Config::parse_text(bytes) else { return s };
+        let b = |key: &[u8], cur: bool| match cfg.get(b"GameOptions", key) {
+            Some(b"0") => false,
+            Some(b"1") => true,
+            _ => cur,
+        };
+        s.target_id = b(b"TargetId", s.target_id);
+        s.bullet_marks = b(b"BulletMarks", s.bullet_marks);
+        s.show_fps = b(b"ShowFps", s.show_fps);
+        s.always_run = b(b"AlwaysRun", s.always_run);
+        s.show_blood = b(b"ShowBlood", s.show_blood);
+        s.simple_items = b(b"SimpleItems", s.simple_items);
+        s.show_weapon = b(b"ShowWeapon", s.show_weapon);
+        s.shell_ejection = b(b"ShellEjection", s.shell_ejection);
+        s.gibs = b(b"Gibs", s.gibs);
+        s.water_splashes = b(b"WaterSplashes", s.water_splashes);
+        s.show_shadows = b(b"ShowShadows", s.show_shadows);
+        s.smoke_trails = b(b"SmokeTrails", s.smoke_trails);
+        s.auto_switch_weapon = b(b"AutoSwitchWeapon", s.auto_switch_weapon);
+        s
+    }
+
+    fn serialize(self) -> String {
+        format!(
+            "[GameOptions]\nTargetId={}\nBulletMarks={}\nShowFps={}\nAlwaysRun={}\nShowBlood={}\nSimpleItems={}\nShowWeapon={}\nShellEjection={}\nGibs={}\nWaterSplashes={}\nShowShadows={}\nSmokeTrails={}\nAutoSwitchWeapon={}\n",
+            u8::from(self.target_id),
+            u8::from(self.bullet_marks),
+            u8::from(self.show_fps),
+            u8::from(self.always_run),
+            u8::from(self.show_blood),
+            u8::from(self.simple_items),
+            u8::from(self.show_weapon),
+            u8::from(self.shell_ejection),
+            u8::from(self.gibs),
+            u8::from(self.water_splashes),
+            u8::from(self.show_shadows),
+            u8::from(self.smoke_trails),
+            u8::from(self.auto_switch_weapon),
+        )
+    }
+}
+
+fn native_game_options_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("game_options.ini"))
+}
+
+fn save_game_options_settings(path: &Path, settings: GameOptionsSettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
 }
 
 fn native_display_settings_path() -> Option<PathBuf> {
@@ -1590,14 +1916,21 @@ unsafe fn draw_desk_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], active_
     }
 }
 
-unsafe fn draw_og_checkbox(x: f32, y: f32, checked: bool, label: &[u8], font: Option<&BitmapFont>) {
-    draw_bevel_box(x, y + 2.0, 12.0, 12.0, [0.92, 0.93, 0.95, 0.95], true);
+unsafe fn draw_og_checkbox_state(x: f32, y: f32, checked: bool, enabled: bool, label: &[u8], font: Option<&BitmapFont>) {
+    let box_fill = if enabled { [0.92, 0.93, 0.95, 0.95] } else { [0.76, 0.77, 0.79, 0.85] };
+    let check_col = if enabled { [0.06, 0.07, 0.09, 1.0] } else { [0.46, 0.47, 0.49, 0.90] };
+    let text_col = if enabled { [0.05, 0.05, 0.06, 1.0] } else { [0.45, 0.46, 0.48, 1.0] };
+    draw_bevel_box(x, y + 2.0, 12.0, 12.0, box_fill, true);
     if checked {
-        draw_solid_rect(x + 3.0, y + 5.0, 6.0, 6.0, 0.06, 0.07, 0.09, 1.0);
+        draw_solid_rect(x + 3.0, y + 5.0, 6.0, 6.0, check_col[0], check_col[1], check_col[2], check_col[3]);
     }
     if let Some(font) = font {
-        draw_bitmap_text_colored(font, label, x + 18.0, y + 1.0, 1.0, 1.0, [0.05, 0.05, 0.06, 1.0]);
+        draw_bitmap_text_colored(font, label, x + 18.0, y + 1.0, 1.0, 1.0, text_col);
     }
+}
+
+unsafe fn draw_og_checkbox(x: f32, y: f32, checked: bool, label: &[u8], font: Option<&BitmapFont>) {
+    draw_og_checkbox_state(x, y, checked, true, label, font);
 }
 
 fn format_local_hhmmss() -> String {
@@ -3039,9 +3372,12 @@ pub struct Sdl3Window {
     selected_button: Option<usize>,
     settings_sub: Option<usize>,
     display_settings: DisplaySettings,
+    advanced_graphics: AdvancedGraphicsSettings,
+    game_options: GameOptionsSettings,
     audio_settings: AudioSettings,
     controls_settings: ControlsSettings,
     bindings_open: bool,
+    advanced_graphics_open: bool,
     binding_wait: Option<usize>,
     welcome_open: bool,
     welcome_show_next: bool,
@@ -3052,6 +3388,7 @@ pub struct Sdl3Window {
     mouse_vy: f32,
     start_time: Instant,
     last_frame_time: Instant,
+    fps_smoothed: f32,
     music: MenuMusicPlayer,
     sfx: SfxPlayer,
     active_map: Option<super::map_view::LoadedMap>,
@@ -3124,10 +3461,22 @@ impl Sdl3Window {
                 unsafe extern "C" { fn shine_web_init_legacy_gl(); }
                 shine_web_init_legacy_gl();
             }
+            let shine_ini = Config::parse_text_lenient(&read_bin_file("Shine.ini"));
+            let display_default = DisplaySettings::from_shine_ini(&shine_ini);
             let display_settings = native_display_settings_path()
                 .and_then(|path| std::fs::read(path).ok())
-                .map(|bytes| DisplaySettings::parse(&bytes))
-                .unwrap_or_default();
+                .map(|bytes| DisplaySettings::parse_with_default(&bytes, display_default))
+                .unwrap_or(display_default);
+            let adv_default = AdvancedGraphicsSettings::from_shine_ini(&shine_ini);
+            let advanced_graphics = native_advanced_graphics_path()
+                .and_then(|path| std::fs::read(path).ok())
+                .map(|bytes| AdvancedGraphicsSettings::parse_with_default(&bytes, adv_default))
+                .unwrap_or(adv_default);
+            let game_default = GameOptionsSettings::from_shine_ini(&shine_ini);
+            let game_options = native_game_options_path()
+                .and_then(|path| std::fs::read(path).ok())
+                .map(|bytes| GameOptionsSettings::parse_with_default(&bytes, game_default))
+                .unwrap_or(game_default);
             let controls_settings = native_controls_settings_path()
                 .and_then(|path| std::fs::read(path).ok())
                 .map(|bytes| ControlsSettings::parse(&bytes))
@@ -3151,7 +3500,6 @@ impl Sdl3Window {
                 (Some(t), Some(s)) => load_bitmap_font(t, s),
                 _ => None,
             };
-            let shine_ini = Config::parse_text_lenient(&read_bin_file("Shine.ini"));
             let welcome_show_next = parse_ini_i32(&shine_ini, b"Player", b"WelcomeWin", 1) != 0;
             let no_cd_arg = std::env::args_os().any(|arg| {
                 let s = arg.to_string_lossy();
@@ -3186,9 +3534,12 @@ impl Sdl3Window {
                 selected_button: None,
                 settings_sub: None,
                 display_settings,
+                advanced_graphics,
+                game_options,
                 audio_settings,
                 controls_settings,
                 bindings_open: false,
+                advanced_graphics_open: false,
                 binding_wait: None,
                 welcome_open: welcome_show_next,
                 welcome_show_next,
@@ -3202,6 +3553,7 @@ impl Sdl3Window {
                 mouse_vy: -1.0,
                 start_time: Instant::now(),
                 last_frame_time: Instant::now(),
+                fps_smoothed: 0.0,
                 music,
                 sfx: SfxPlayer::new(find_data_subdir("Sounds"), audio_settings.effective(audio_settings.effects)),
                 active_map: None,
@@ -3813,6 +4165,7 @@ impl Sdl3Window {
                         } else {
                             self.selected_button = Some(idx);
                             self.settings_sub = None;
+                            self.advanced_graphics_open = false;
                             self.sub_menu.status_line.clear();
                             if idx == 0 {
                                 self.refresh_mission_preview();
@@ -3862,13 +4215,17 @@ impl Sdl3Window {
         let win = &self.layout.sub_windows[active.min(4)];
         let px = win.x;
         let py = win.y;
-        let pw = win.w;
+        let pw = if active == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open { 580.0 }
+            else if active == 2 && self.settings_sub == Some(3) { 360.0 }
+            else { win.w };
         // Close [X] button in top-right of sub-menu title bar
         if vx >= px + pw - 22.0 && vx <= px + pw - 2.0 && vy >= py + 2.0 && vy <= py + 18.0 {
             if active == 2 && self.settings_sub.is_some() {
                 if self.bindings_open {
                     self.bindings_open = false;
                     self.binding_wait = None;
+                } else if self.advanced_graphics_open {
+                    self.advanced_graphics_open = false;
                 } else {
                     self.settings_sub = None;
                 }
@@ -3934,9 +4291,92 @@ impl Sdl3Window {
             2 => {
                 // Settings ([SetWnd]): 7 OG category buttons or active category panel
                 if let Some(cat) = self.settings_sub {
-                    let panel_h = if cat == 2 { 288.0 }
+                    let panel_h = if cat == 2 && self.advanced_graphics_open { 372.0 }
+                        else if cat == 2 { 316.0 }
+                        else if cat == 3 { 332.0 }
                         else if cat == 0 { if self.bindings_open { 260.0 } else { 240.0 } }
                         else { win.h };
+                    if cat == 2 && self.advanced_graphics_open {
+                        let rx = vx - px;
+                        let ry = vy - py;
+                        if (28.0..208.0).contains(&ry) {
+                            let row = ((ry - 28.0) / 20.0) as usize;
+                            let row_y = ry - (28.0 + row as f32 * 20.0);
+                            if row < 9 && row_y <= 16.0 {
+                                let left_yes = (178.0..=230.0).contains(&rx);
+                                let left_no = (236.0..=288.0).contains(&rx);
+                                let right_yes = (464.0..=516.0).contains(&rx);
+                                let right_no = (522.0..=574.0).contains(&rx);
+                                let mut changed = false;
+                                if left_yes || left_no {
+                                    let val = left_yes;
+                                    match row {
+                                        0 => { self.advanced_graphics.sky_texture = val; changed = true; }
+                                        2 => { self.advanced_graphics.coronas = val; changed = true; }
+                                        3 => { self.advanced_graphics.tex_procedures = val; changed = true; }
+                                        4 => { self.advanced_graphics.detail_textures = val; changed = true; }
+                                        _ => {}
+                                    }
+                                } else if right_yes || right_no {
+                                    let val = right_yes;
+                                    match row {
+                                        2 => { self.advanced_graphics.light_styles = val; changed = true; }
+                                        7 => { self.advanced_graphics.particles = val; changed = true; }
+                                        _ => {}
+                                    }
+                                }
+                                if changed {
+                                    self.sub_menu.status_line.clear();
+                                    let result = native_advanced_graphics_path()
+                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                        .and_then(|path| save_advanced_graphics_settings(&path, self.advanced_graphics));
+                                    if result.is_err() {
+                                        self.sub_menu.status_line = "Could not save advanced graphics".into();
+                                    }
+                                    return;
+                                }
+                            }
+                        }
+                        if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + panel_h - 32.0 && vy <= py + panel_h - 10.0 {
+                            self.advanced_graphics_open = false;
+                            self.sub_menu.status_line.clear();
+                        }
+                        return;
+                    }
+                    if cat == 2 && vx >= px + 12.0 && vx <= px + 248.0 && vy >= py + 234.0 && vy <= py + 258.0 {
+                        self.advanced_graphics_open = true;
+                        self.sub_menu.status_line.clear();
+                        return;
+                    }
+                    if cat == 3 {
+                        let rx = vx - px;
+                        let ry = vy - py;
+                        if (28.0..288.0).contains(&ry) {
+                            let row = ((ry - 28.0) / 20.0) as usize;
+                            let row_y = ry - (28.0 + row as f32 * 20.0);
+                            let yes = (232.0..=284.0).contains(&rx);
+                            let no = (292.0..=344.0).contains(&rx);
+                            if row < 13 && row_y <= 16.0 && (yes || no) {
+                                let val = yes;
+                                let changed = match row {
+                                    2 => { self.game_options.show_fps = val; true }
+                                    4 => { self.game_options.show_blood = val; true }
+                                    6 => { self.game_options.show_weapon = val; true }
+                                    _ => false,
+                                };
+                                if changed {
+                                    self.sub_menu.status_line.clear();
+                                    let result = native_game_options_path()
+                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                        .and_then(|path| save_game_options_settings(&path, self.game_options));
+                                    if result.is_err() {
+                                        self.sub_menu.status_line = "Could not save game options".into();
+                                    }
+                                    return;
+                                }
+                            }
+                        }
+                    }
                     if cat == 2 && let Some((row, next)) = display_row(vx - px, vy - py) {
                         self.sub_menu.status_line.clear();
                         match row {
@@ -4034,6 +4474,8 @@ impl Sdl3Window {
                         if cat == 0 && self.bindings_open {
                             self.bindings_open = false;
                             self.binding_wait = None;
+                        } else if cat == 2 && self.advanced_graphics_open {
+                            self.advanced_graphics_open = false;
                         } else {
                             self.settings_sub = None;
                         }
@@ -4047,6 +4489,7 @@ impl Sdl3Window {
                     .find(|(_, b)| vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h)
                 {
                     self.settings_sub = Some(cat_idx);
+                    self.advanced_graphics_open = false;
                     self.sub_menu.status_line.clear();
                 }
             }
@@ -4769,6 +5212,14 @@ impl Sdl3Window {
         unsafe { self.set_game_viewport(); }
         let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
         self.last_frame_time = Instant::now();
+        if dt > 0.0001 {
+            let inst_fps = 1.0 / dt;
+            self.fps_smoothed = if self.fps_smoothed <= 0.0 {
+                inst_fps
+            } else {
+                self.fps_smoothed * 0.9 + inst_fps * 0.1
+            };
+        }
         let time_sec = self.start_time.elapsed().as_secs_f32();
         let elektra_firing = self.game_session.as_ref().is_some_and(|s| {
             elektra_loop_should_play(self.active_map.is_some(), self.mouse_left_held,
@@ -4863,7 +5314,17 @@ impl Sdl3Window {
                 imps,
                 self.game_session.as_ref().and_then(|s| s.ctf.as_ref()),
                 self.display_settings.fov as f32,
-                self.display_settings.lightmaps,
+                super::map_view::RenderOptions {
+                    lightmaps: self.display_settings.lightmaps,
+                    sky_texture: self.advanced_graphics.sky_texture,
+                    coronas: self.advanced_graphics.coronas,
+                    light_styles: self.advanced_graphics.light_styles,
+                    tex_procedures: self.advanced_graphics.tex_procedures,
+                    detail_textures: self.advanced_graphics.detail_textures,
+                    particles: self.advanced_graphics.particles,
+                    show_blood: self.game_options.show_blood,
+                    show_weapon: self.game_options.show_weapon,
+                },
             );
             unsafe {
                 glDisable(GL_DEPTH_TEST);
@@ -4920,6 +5381,11 @@ impl Sdl3Window {
                     let line2 = "WASD + Space: Move/Jump  |  LMB: Fire  |  Tab: Roster  |  ~/F1: Console  |  ESC: Menu";
                     draw_bitmap_text(font, line1.as_bytes(), 16.0, 14.0, 1.0, 1.0);
                     draw_bitmap_text(font, line2.as_bytes(), 16.0, 32.0, 1.0, 1.0);
+                    if self.game_options.show_fps {
+                        let fps_txt = format!("FPS: {:.0}", self.fps_smoothed.round());
+                        let fw = measure_bitmap_text_width(font, fps_txt.as_bytes(), 1.0);
+                        draw_bitmap_text_colored(font, fps_txt.as_bytes(), (w - fw - 16.0).max(16.0), 14.0, 1.0, 1.0, [0.95, 0.95, 0.35, 1.0]);
+                    }
 
                     if let Some(sess) = &self.game_session {
                         let team_game = sess.task_type.eq_ignore_ascii_case("Team")
@@ -5115,11 +5581,22 @@ impl Sdl3Window {
                 let win = &self.layout.sub_windows[idx.min(4)];
                 let px = win.x;
                 let py = win.y;
-                let pw = win.w;
-                let ph = if idx == 2 && self.settings_sub == Some(2) { 288.0 }
+                let pw = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open { 580.0 }
+                    else if idx == 2 && self.settings_sub == Some(3) { 360.0 }
+                    else { win.w };
+                let ph = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open { 372.0 }
+                    else if idx == 2 && self.settings_sub == Some(2) { 316.0 }
+                    else if idx == 2 && self.settings_sub == Some(3) { 332.0 }
                     else if idx == 2 && self.settings_sub == Some(0) { if self.bindings_open { 260.0 } else { 240.0 } }
                     else { win.h };
-                draw_og_window(px, py, pw, ph, &win.title, self.font.as_ref());
+                let title: &[u8] = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open {
+                    b"Advanced Graphics"
+                } else if idx == 2 && self.settings_sub == Some(3) {
+                    b"Game Options"
+                } else {
+                    &win.title
+                };
+                draw_og_window(px, py, pw, ph, title, self.font.as_ref());
                 draw_og_button(px + pw - 20.0, py + 3.0, 16.0, 16.0, b"X", false, self.font.as_ref());
                 if let Some(font) = &self.font {
                     let black = [0.05, 0.05, 0.06, 1.0];
@@ -5213,7 +5690,7 @@ impl Sdl3Window {
                             // Settings ([SetWnd]): 7 OG category buttons or active category
                             if let Some(cat) = self.settings_sub {
                                 let cat_name = self.layout.settings_buttons.get(cat).map(|b| b.label.as_slice()).unwrap_or(b"Settings");
-                                if cat != 1 && cat != 2 && !(cat == 0 && self.bindings_open) {
+                                if cat != 1 && cat != 2 && cat != 3 && !(cat == 0 && self.bindings_open) {
                                     draw_bitmap_text_colored(font, cat_name, px + 14.0, py + 32.0, 1.0, 1.0, black);
                                 }
                                 match cat {
@@ -5254,20 +5731,123 @@ impl Sdl3Window {
                                         }
                                     }
                                     2 => {
-                                        let on_off = |value| if value { "On" } else { "Off" };
-                                        let rows = [
-                                            format!("Fullscreen: {}", on_off(self.sub_menu.fullscreen)),
-                                            format!("<  {}x{}  >", self.width, self.height),
-                                            format!("VSync: {}", on_off(self.display_settings.vsync)),
-                                            format!("Map filter: {}", if self.display_settings.linear_filter { "Linear" } else { "Nearest" }),
-                                            format!("Lightmaps: {}", on_off(self.display_settings.lightmaps)),
-                                            format!("FOV: <  {}  >", self.display_settings.fov),
-                                            format!("Brightness: <  {}%  >", self.display_settings.brightness),
+                                        if self.advanced_graphics_open {
+                                            let disabled_col = [0.45, 0.46, 0.48, 1.0];
+                                            let adv = &self.advanced_graphics;
+                                            let left_rows: [(&[u8], bool, bool); 9] = [
+                                                (b"Sky Texture", adv.sky_texture, true),
+                                                (b"Coronas", adv.coronas, true),
+                                                (b"Portals", adv.portals, false),
+                                                (b"Texture Procedures", adv.tex_procedures, true),
+                                                (b"Detail Textures", adv.detail_textures, true),
+                                                (b"Model Lighting", adv.model_lighting, false),
+                                                (b"Compressed Textures", adv.compressed_textures, false),
+                                                (b"Anisotropic Filter", adv.anisotropic_filtering, false),
+                                                (b"Trees", adv.trees, false),
+                                            ];
+                                            let right_rows: [(&[u8], bool, bool); 9] = [
+                                                (b"Lens Flares", adv.lens_flares, false),
+                                                (b"Bump-mapping", adv.bump_mapping, false),
+                                                (b"Light Styles", adv.light_styles, true),
+                                                (b"Show Fog", adv.show_fog, false),
+                                                (b"Dynamic Lights", adv.dynamic_lights, false),
+                                                (b"Mip-mapping", adv.mip_mapping, false),
+                                                (b"Enhanced Shadows", adv.enhanced_shadows, false),
+                                                (b"Particles", adv.particles, true),
+                                                (b"Hardware Lights", adv.hw_lights, false),
+                                            ];
+                                            for (row, ((llabel, lval, lenabled), (rlabel, rval, renabled))) in left_rows.iter().zip(right_rows.iter()).enumerate() {
+                                                let y = py + 28.0 + row as f32 * 20.0;
+                                                let lc = if *lenabled { black } else { disabled_col };
+                                                draw_bitmap_text_colored(font, llabel, px + 12.0, y + 1.0, 1.0, 1.0, lc);
+                                                draw_og_checkbox_state(px + 178.0, y, *lval, *lenabled, b"Yes", Some(font));
+                                                draw_og_checkbox_state(px + 236.0, y, !*lval, *lenabled, b"No", Some(font));
+
+                                                let rc = if *renabled { black } else { disabled_col };
+                                                draw_bitmap_text_colored(font, rlabel, px + 298.0, y + 1.0, 1.0, 1.0, rc);
+                                                draw_og_checkbox_state(px + 464.0, y, *rval, *renabled, b"Yes", Some(font));
+                                                draw_og_checkbox_state(px + 522.0, y, !*rval, *renabled, b"No", Some(font));
+                                            }
+                                            let bottom_rows: [(&[u8], &[(&[u8], bool)]); 6] = [
+                                                (b"Mip-Map Quality", &[
+                                                    (b"High", adv.mipmap_quality_high),
+                                                    (b"Low", !adv.mipmap_quality_high),
+                                                ]),
+                                                (b"Texture Quality", &[
+                                                    (b"High", adv.texture_quality_high),
+                                                    (b"Low", !adv.texture_quality_high),
+                                                ]),
+                                                (b"Texture Filtering", &[
+                                                    (b"Trilinear", adv.trilinear_filter),
+                                                    (b"Bilinear", !adv.trilinear_filter),
+                                                ]),
+                                                (b"World Detail", &[
+                                                    (b"High", adv.world_detail == 0),
+                                                    (b"Medium", adv.world_detail == 1),
+                                                    (b"Low", adv.world_detail == 2),
+                                                ]),
+                                                (b"Fog Quality", &[
+                                                    (b"High", adv.fog_quality_high),
+                                                    (b"Low", !adv.fog_quality_high),
+                                                ]),
+                                                (b"Sky Quality", &[
+                                                    (b"High", adv.sky_quality_high),
+                                                    (b"Low", !adv.sky_quality_high),
+                                                ]),
+                                            ];
+                                            for (i, (label, opts)) in bottom_rows.iter().enumerate() {
+                                                let y = py + 28.0 + (9 + i) as f32 * 20.0;
+                                                draw_bitmap_text_colored(font, label, px + 12.0, y + 1.0, 1.0, 1.0, disabled_col);
+                                                for (j, (opt_label, selected)) in opts.iter().enumerate() {
+                                                    draw_og_checkbox_state(px + 178.0 + j as f32 * 88.0, y, *selected, false, opt_label, Some(font));
+                                                }
+                                            }
+                                        } else {
+                                            let on_off = |value| if value { "On" } else { "Off" };
+                                            let rows = [
+                                                format!("Fullscreen: {}", on_off(self.sub_menu.fullscreen)),
+                                                format!("<  {}x{}  >", self.width, self.height),
+                                                format!("VSync: {}", on_off(self.display_settings.vsync)),
+                                                format!("Map filter: {}", if self.display_settings.linear_filter { "Linear" } else { "Nearest" }),
+                                                format!("Lightmaps: {}", on_off(self.display_settings.lightmaps)),
+                                                format!("FOV: <  {}  >", self.display_settings.fov),
+                                                format!("Brightness: <  {}%  >", self.display_settings.brightness),
+                                            ];
+                                            for (i, label) in rows.iter().enumerate() {
+                                                let y = py + 32.0 + i as f32 * 28.0;
+                                                let hovered = !self.console_open && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                            }
+                                            let adv_hovered = !self.console_open
+                                                && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 248.0
+                                                && self.mouse_vy >= py + 234.0 && self.mouse_vy <= py + 258.0;
+                                            draw_og_button(px + 12.0, py + 234.0, 236.0, 24.0, b"Advanced...", adv_hovered, Some(font));
+                                        }
+                                    }
+                                    3 => {
+                                        let disabled_col = [0.45, 0.46, 0.48, 1.0];
+                                        let go = &self.game_options;
+                                        let rows: [(&[u8], bool, bool); 13] = [
+                                            (b"Target ID", go.target_id, false),
+                                            (b"Bullet Marks", go.bullet_marks, false),
+                                            (b"Show FPS", go.show_fps, true),
+                                            (b"Always Run", go.always_run, false),
+                                            (b"Show Blood", go.show_blood, true),
+                                            (b"Simple Items", go.simple_items, false),
+                                            (b"Show Weapon", go.show_weapon, true),
+                                            (b"Shell Ejection", go.shell_ejection, false),
+                                            (b"Gibs", go.gibs, false),
+                                            (b"Water Splashes", go.water_splashes, false),
+                                            (b"Show Shadows", go.show_shadows, false),
+                                            (b"Smoke Trails", go.smoke_trails, false),
+                                            (b"Auto Switch Weapon", go.auto_switch_weapon, false),
                                         ];
-                                        for (i, label) in rows.iter().enumerate() {
-                                            let y = py + 32.0 + i as f32 * 28.0;
-                                            let hovered = !self.console_open && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
-                                            draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                        for (row, (label, val, enabled)) in rows.iter().enumerate() {
+                                            let y = py + 28.0 + row as f32 * 20.0;
+                                            let lc = if *enabled { black } else { disabled_col };
+                                            draw_bitmap_text_colored(font, label, px + 12.0, y + 1.0, 1.0, 1.0, lc);
+                                            draw_og_checkbox_state(px + 232.0, y, *val, *enabled, b"Yes", Some(font));
+                                            draw_og_checkbox_state(px + 292.0, y, !*val, *enabled, b"No", Some(font));
                                         }
                                     }
                                     4 => {
@@ -6034,6 +6614,97 @@ mod tests {
         assert_eq!(restored.brightness, 70);
         std::fs::remove_file(path).unwrap();
         std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn shine_ini_loads_advanced_graphics_and_game_options_with_og_polarities() {
+        let ini = br#"
+[Render]
+SkyFlat = 1.000000
+SunFlares = 1.000000
+Coronas = 0.000000
+UseBumpmap = 0.000000
+NoPortals = 1.000000
+nolightstyles = 1.000000
+texprocedures = 1.000000
+NoFog = 0.000000
+DetailTextures = 0.000000
+DynamicLights = 1.000000
+nolightcalc = 1.000000
+CompressTextures = 0.000000
+Shadows = 0.000000
+SimpleMipmaps = 0.000000
+texresolution = 1.000000
+CurveSubdivisions = 4.000000
+FogNoTess = 1.000000
+SkyQuality = 0.000000
+Texture_Filter_Anisotropic = 0.000000
+NoParticles = 0.000000
+Trees = 0.000000
+HWLights = 0.000000
+[OpenGL]
+texturefilter = GL_LINEAR_MIPMAP_LINEAR
+[Direct3D]
+usemipmapping = 1
+[Screen]
+drawfps = 1
+[Client]
+Identitytarget = 1
+AlwaysRun = 1
+autoswitch = 0
+[ClientGame]
+NoMarks = 0
+Blood = 1
+IconItems = 0
+cartridgeCaseTime = 3.500000
+Gibs = 1
+nosplash = 0
+noshadows = 0
+smoketrail = 0.000000
+[View]
+DrawGun = 1
+"#;
+        let cfg = crate::engine::startup::Config::parse_text_lenient(ini);
+        let adv = super::AdvancedGraphicsSettings::from_shine_ini(&cfg);
+        assert!(!adv.sky_texture);
+        assert!(adv.lens_flares);
+        assert!(!adv.coronas);
+        assert!(!adv.portals);
+        assert!(!adv.light_styles);
+        assert!(adv.tex_procedures);
+        assert!(adv.show_fog);
+        assert!(!adv.detail_textures);
+        assert!(adv.dynamic_lights);
+        assert!(!adv.model_lighting);
+        assert!(adv.mip_mapping);
+        assert!(adv.particles);
+        assert!(adv.mipmap_quality_high);
+        assert!(adv.texture_quality_high);
+        assert!(adv.trilinear_filter);
+        assert_eq!(adv.world_detail, 1);
+        assert!(!adv.fog_quality_high);
+        assert!(!adv.sky_quality_high);
+
+        let adv_round = super::AdvancedGraphicsSettings::parse_with_default(adv.serialize().as_bytes(), Default::default());
+        assert_eq!(adv_round, adv);
+
+        let go = super::GameOptionsSettings::from_shine_ini(&cfg);
+        assert!(go.target_id);
+        assert!(go.bullet_marks);
+        assert!(go.show_fps);
+        assert!(go.always_run);
+        assert!(go.show_blood);
+        assert!(!go.simple_items);
+        assert!(go.show_weapon);
+        assert!(go.shell_ejection);
+        assert!(go.gibs);
+        assert!(go.water_splashes);
+        assert!(go.show_shadows);
+        assert!(!go.smoke_trails);
+        assert!(!go.auto_switch_weapon);
+
+        let go_round = super::GameOptionsSettings::parse_with_default(go.serialize().as_bytes(), Default::default());
+        assert_eq!(go_round, go);
     }
 
     #[test]
