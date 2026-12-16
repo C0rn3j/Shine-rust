@@ -490,6 +490,14 @@ address,rva,name,type,size,xref_count,comment
 1019d04c,19d04c,g_pfn_sendto,/undefined4,4,2,
 1019d050,19d050,g_pfn_ntohs,/undefined4,4,3,
 1019d05c,19d05c,g_pfn_getsockname,/undefined4,4,2,
+101a3358,1a3358,g_nAssault_red_flag_item_index,/int,4,2,Assault red flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
+101a335c,1a335c,g_nAssault_blue_flag_item_index,/int,4,2,Assault blue flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
+101a3360,1a3360,g_pAssault_red_flag_entity,/ghidra-mcp/CEntity *,4,10,Assault red flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
+101a3364,1a3364,g_pAssault_blue_flag_entity,/ghidra-mcp/CEntity *,4,13,Assault blue flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
+101a3380,1a3380,g_nCtf_red_flag_item_index,/int,4,1,CTF red flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
+101a3384,1a3384,g_nCtf_blue_flag_item_index,/int,4,1,CTF blue flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
+101a3388,1a3388,g_pCtf_red_flag_entity,/ghidra-mcp/CEntity *,4,15,"CTF red flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
+101a338c,1a338c,g_pCtf_blue_flag_entity,/ghidra-mcp/CEntity *,4,20,"CTF blue flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
 101a33c8,1a33c8,g_abDefault_light_styles,/ghidra-mcp/CLightStyle[256],8192,7,Default 256-entry CLightStyle table copied to CClientGame+0x198 on ClientGameResetAndPrecache
 101d081c,1d081c,g_nClient_max_object_num,/int,4,1,Upper bound on client object count checked in ClientAdjustPositionForObjectMotion.
 101d0830,1d0830,g_flClient_frame_interpolation,/float,4,1,Client frame interpolation fraction between current and next snapshots.
@@ -505,6 +513,8 @@ address,rva,name,type,size,xref_count,comment
 101e7db0,1e7db0,g_pClient_predicted_player,/ghidra-mcp/CCObject *,4,3,Pointer to client predicted local player CCObject (CClientGame::pPredicted_player_entity at 0x101a53d0 + 0x429e0).
 101e7dfa,1e7dfa,_Dest_101e7dfa,/char *,4,1,_Dest parameter of strncpy\n
 101e7e24,1e7e24,g_nClient_player_entity_num,/int,4,32,
+101e7e58,1e7e58,g_nClient_frame_media_pool_frame,/int,4,2,Frame number of the last reset for the 8-entry per-frame CCObject pool (g_aClient_frame_media_objects). Used by CCObject::QueueClientFrameMediaObject.
+101e7e5c,1e7e5c,g_nClient_frame_media_pool_count,/int,4,4,Number of entries used (0..8) in g_aClient_frame_media_objects for the current frame. Used by CCObject::QueueClientFrameMediaObject.
 101ea778,1ea778,g_OGLRenderFrameInput,/ghidra-mcp/OGLRenderFrameInput,192,6,Global OGLRenderFrameInput struct populated in ClientBuildCameraView and passed to RendOGL.dll.
 101ea838,1ea838,g_pClient_weapon_predict_ps,/ghidra-mcp/CPlayerState *,4,4,Temporary player-state/object pointer set during ClientUpdateLocalPlayerWeaponModel.
 101ea840,1ea840,g_Temp_weapon_predict_ps,/ghidra-mcp/CPlayerState,1660,5,
@@ -563,6 +573,11 @@ address,rva,name,type,size,xref_count,comment
 1029f93c,29f93c,g_pfnClient_disconnect_callback,/void *,4,1,
 1029f944,29f944,g_nLink_entities_on_move,/int,4,3,
 1029fa64,29fa64,g_nItem_def_count,/int,4,3,
+102a7a98,2a7a98,g_flComment_one_left_blue_timer,/float,4,12,2-second delay timer before playing coment/1frag.wav or coment/1flag.wav for DM/Blue. Used by: GameRulesUpdateMatchStateAndLimits.
+102a7a9c,2a7a9c,g_flComment_one_left_red_timer,/float,4,6,2-second delay timer before playing coment/1frag.wav or coment/1flag.wav for Red. Used by: GameRulesUpdateMatchStateAndLimits.
+102a7aa0,2a7aa0,g_flComment_blue_leads_timer,/float,4,8,2-second delay timer before playing coment/blueleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
+102a7aa4,2a7aa4,g_flComment_red_leads_timer,/float,4,8,2-second delay timer before playing coment/redleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
+102a7aa8,2a7aa8,g_flComment_tie_nowin_timer,/float,4,8,2-second delay timer before playing coment/nowin.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
 102a7b94,2a7b94,g_nServer_allocated_client_slots,/int,4,9,
 102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
