@@ -57,6 +57,10 @@ const GL_LINEAR: i32 = 0x2601;
 const GL_MODELVIEW: u32 = 0x1700;
 const GL_MODELVIEW_MATRIX: u32 = 0x0BA6;
 const GL_PROJECTION: u32 = 0x1701;
+const GL_PROJECTION_MATRIX: u32 = 0x0BA7;
+const GL_VIEWPORT: u32 = 0x0BA2;
+const GL_DEPTH_COMPONENT: u32 = 0x1902;
+const GL_FLOAT: u32 = 0x1406;
 
 #[cfg_attr(target_os = "linux", link(name = "GL"))]
 #[cfg_attr(target_os = "windows", link(name = "opengl32"))]
@@ -91,6 +95,16 @@ unsafe extern "system" {
     fn glBlendFunc(sfactor: u32, dfactor: u32);
     fn glMatrixMode(mode: u32);
     fn glGetFloatv(pname: u32, params: *mut f32);
+    fn glGetIntegerv(pname: u32, params: *mut c_int);
+    fn glReadPixels(
+        x: c_int,
+        y: c_int,
+        width: c_int,
+        height: c_int,
+        format: u32,
+        r#type: u32,
+        pixels: *mut c_void,
+    );
     fn glLoadIdentity();
     fn glFrustum(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
     fn glTranslatef(x: f32, y: f32, z: f32);
@@ -214,6 +228,7 @@ struct LoadedSurface {
     indices: Vec<u32>,
     mover: Option<usize>,
     rotator: Option<usize>,
+    breakable: Option<usize>,
     flare: Option<SurfaceFlare>,
     decay_material: usize,
     decay_max_z: f32,
@@ -365,12 +380,146 @@ fn surface_eye_depth(center: [f32; 3], rotator: Option<&RotatingBrush>,
     view[2] * center[0] + view[6] * center[1] + view[10] * center[2] + view[14]
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 struct SurfaceFlare {
     texture_id: u32,
     center: [f32; 3],
+    normal: [f32; 3],
+    offset: f32,
+    emit_point: bool,
     radius: f32,
     color: [f32; 3],
+    light_style: Option<i32>,
+    fade_alpha: std::cell::Cell<f32>,
+}
+
+#[derive(Clone, Debug)]
+struct TeleporterParticle {
+    origin: [f32; 3],
+    position: [f32; 3],
+    velocity: [f32; 3],
+    color: [f32; 4],
+    color_delta: [f32; 4],
+    size: f32,
+    size_delta: f32,
+    life_remaining: i32,
+}
+
+#[derive(Clone, Debug)]
+struct TeleporterSpray {
+    emitter_origin: [f32; 3],
+    particles: Vec<TeleporterParticle>,
+    rng: u32,
+    accum_dt: f32,
+}
+
+impl TeleporterSpray {
+    fn new(emitter_origin: [f32; 3], seed: u32) -> Self {
+        Self {
+            emitter_origin,
+            particles: Vec::with_capacity(22),
+            rng: seed.max(1),
+            accum_dt: 0.0,
+        }
+    }
+
+    fn next_signed(&mut self) -> f32 {
+        let mut x = self.rng;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.rng = x;
+        ((x & 0x7fff) as f32 / 16383.5) - 1.0
+    }
+
+    fn spawn_one(&mut self) {
+        if self.particles.len() >= 22 {
+            return;
+        }
+        let origin = [
+            self.next_signed() * 14.0,
+            self.next_signed() * 14.0,
+            self.next_signed() * 16.0,
+        ];
+        let life = (200.0 + self.next_signed() * 200.0).round().max(1.0) as i32;
+        let inv_life = 1.0 / life as f32;
+        let start_color = [0.6, 0.6, 1.0, 1.0];
+        let end_color = [0.6, 0.6, 1.0, 0.7];
+        let color_delta = std::array::from_fn(|i| (end_color[i] - start_color[i]) * inv_life);
+        let size = (5.0 + self.next_signed() * 1.5).max(0.5);
+        let end_size = (5.0 + self.next_signed() * 1.5).max(0.5);
+        self.particles.push(TeleporterParticle {
+            origin,
+            position: origin,
+            velocity: [0.0; 3],
+            color: start_color,
+            color_delta,
+            size,
+            size_delta: (end_size - size) * inv_life,
+            life_remaining: life,
+        });
+    }
+
+    /// Exact RendOGL `AdvanceParticleMotion` + `ApplyParticleMovementStages` (`Whirl`)
+    /// for `teleporter.ses`: `Force (0 0 0.001)`, `Sin(Amp=1500, Freq=0.1)` around `(0 0 1)`.
+    fn step(&mut self, dt: f32, time_sec: f32) {
+        const TICK_SEC: f32 = 1.0 / 60.0;
+        self.accum_dt = (self.accum_dt + dt).min(0.25);
+        while self.accum_dt >= TICK_SEC {
+            self.accum_dt -= TICK_SEC;
+            let angle_rad = (1500.0 * (time_sec * 0.1 * std::f32::consts::TAU).sin()).to_radians();
+            let (sin_a, cos_a) = angle_rad.sin_cos();
+            let mut idx = 0;
+            while idx < self.particles.len() {
+                let p = &mut self.particles[idx];
+                if p.life_remaining <= 0 {
+                    self.particles.swap_remove(idx);
+                    continue;
+                }
+                for axis in 0..3 {
+                    p.origin[axis] += p.velocity[axis];
+                }
+                p.position = [
+                    p.origin[0] * cos_a - p.origin[1] * sin_a,
+                    p.origin[0] * sin_a + p.origin[1] * cos_a,
+                    p.origin[2],
+                ];
+                p.velocity[2] += 0.001;
+                for c in 0..4 {
+                    p.color[c] += p.color_delta[c];
+                }
+                p.size += p.size_delta;
+                p.life_remaining -= 1;
+                idx += 1;
+            }
+            let emits = (12.0 + self.next_signed() * 10.0).round().max(0.0) as usize;
+            for _ in 0..emits {
+                if self.particles.len() >= 22 {
+                    break;
+                }
+                self.spawn_one();
+            }
+        }
+    }
+}
+#[derive(Clone, Debug)]
+struct LightStyleState {
+    style_index: i32,
+    targetname: Option<String>,
+    on: bool,
+}
+
+#[derive(Clone, Debug)]
+struct BreakableBrush {
+    model: usize,
+    bounds_min: [f32; 3],
+    bounds_max: [f32; 3],
+    health: f32,
+    max_health: f32,
+    respawn_time: f32,
+    respawn_timer: f32,
+    target: Option<String>,
+    broken: bool,
 }
 
 pub const PLAYER_RADIUS: f32 = 16.0;
@@ -1580,6 +1729,8 @@ pub struct LoadedMap {
     pub triangle_count: usize,
     pub jumppads: Vec<JumpPadTrigger>,
     pub teleports: Vec<TeleportTrigger>,
+    teleporter_sprays: std::cell::RefCell<Vec<TeleporterSpray>>,
+    teleporter_effect_texture: u32,
     pub hurts: Vec<HurtTrigger>,
     gravity_triggers: Vec<GravityTrigger>,
     gravity_controls: Vec<RotatorTrigger>,
@@ -1588,6 +1739,9 @@ pub struct LoadedMap {
     rotator_time: f32,
     rotator_triggers: Vec<RotatorTrigger>,
     rotator_damage_cooldown: f32,
+    light_styles: Vec<LightStyleState>,
+    breakables: Vec<BreakableBrush>,
+    last_flare_time: std::cell::Cell<f32>,
     pickup_models: Vec<LoadedPickupModel>,
     pub pickups: Vec<PickupItem>,
     hand_models: [Option<HeldWeaponModel>; 9],
@@ -2615,46 +2769,244 @@ fn recognized_wall_uses_lightmap(tokens: &[String]) -> Option<bool> {
         .map(|base| base.use_lightmap)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct ParsedFlareSpec {
+    color: [f32; 3],
+    offset: f32,
+    emit_point: bool,
+    light_style: Option<i32>,
+}
+
+fn parse_flare_block(tokens: &[String]) -> Option<&[String]> {
+    let start = tokens.windows(2).position(|w| w == ["flare", "("])?;
+    let mut depth = 0usize;
+    for (idx, tok) in tokens.iter().enumerate().skip(start + 1) {
+        match tok.as_str() {
+            "(" => depth += 1,
+            ")" => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return Some(&tokens[start + 2..idx]);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn parse_surface_flare(tokens: &[String], scripts: &EffectorScriptIndex) -> Option<ParsedFlareSpec> {
+    let block = parse_flare_block(tokens)?;
+    let mut flare_name: Option<&str> = None;
+    let mut base_color: Option<[f32; 3]> = None;
+    let mut color_scale = 1.0f32;
+    let mut offset = 0.0f32;
+    let mut emit_point = false;
+    let mut light_style = None;
+
+    let mut i = 0usize;
+    while i < block.len() {
+        match block[i].as_str() {
+            "flare" => {
+                if block.get(i + 1).map(String::as_str) == Some("=") {
+                    flare_name = block.get(i + 2).map(String::as_str);
+                    i += 3;
+                    continue;
+                }
+            }
+            "rgbstyle" => {
+                let mode = block.get(i + 1).map(String::as_str).unwrap_or("");
+                if mode == "fixed" {
+                    if block.get(i + 2).map(String::as_str) == Some("(")
+                        && block.get(i + 7).map(String::as_str) == Some(")")
+                    {
+                        let r = block[i + 3].parse::<f32>().ok()?;
+                        let g = block[i + 4].parse::<f32>().ok()?;
+                        let b = block[i + 5].parse::<f32>().ok()?;
+                        let a = block[i + 6].parse::<f32>().ok()?;
+                        if !(0.0..=1.0).contains(&r)
+                            || !(0.0..=1.0).contains(&g)
+                            || !(0.0..=1.0).contains(&b)
+                            || !(0.0..=1.0).contains(&a)
+                        {
+                            return None;
+                        }
+                        base_color = Some([r * a, g * a, b * a]);
+                        i += 8;
+                        continue;
+                    }
+                    return None;
+                } else if mode == "identity" {
+                    base_color = Some([1.0, 1.0, 1.0]);
+                    i += 2;
+                    continue;
+                } else if mode == "lightstyle" {
+                    let style = block.get(i + 2).and_then(|s| s.parse::<i32>().ok());
+                    light_style = style;
+                    base_color = Some([1.0, 1.0, 1.0]);
+                    i += if style.is_some() { 3 } else { 2 };
+                    continue;
+                }
+            }
+            "colorscale" => {
+                if block.get(i + 1).map(String::as_str) == Some("=") {
+                    let val = block.get(i + 2)?.parse::<f32>().ok()?;
+                    if !(0.0..=4.0).contains(&val) {
+                        return None;
+                    }
+                    color_scale = val;
+                    i += 3;
+                    continue;
+                }
+            }
+            "offset" => {
+                if block.get(i + 1).map(String::as_str) == Some("=") {
+                    let val = block.get(i + 2)?.parse::<f32>().ok()?;
+                    if !val.is_finite() {
+                        return None;
+                    }
+                    offset = val;
+                    i += 3;
+                    continue;
+                }
+            }
+            "emittype" => {
+                if block.get(i + 1).map(String::as_str) == Some("=") {
+                    if block.get(i + 2).map(String::as_str) == Some("point") {
+                        emit_point = true;
+                    }
+                    i += 3;
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+
+    let name = flare_name?;
+    if !matches!(name, "lensflaren06" | "lensflaren07") {
+        return None;
+    }
+    let effect = scripts.get(name)?;
+    if !effect.windows(3).any(|w| w == ["map", "=", "lens/6"])
+        || !effect.windows(2).any(|w| w == ["clienteffect", "polyblend"])
+    {
+        return None;
+    }
+    let mut color = base_color?;
+    for c in &mut color {
+        *c *= color_scale;
+    }
+    Some(ParsedFlareSpec { color, offset, emit_point, light_style })
+}
+
 // Approximate the shipped fixed-color N06/N07 coronas, not the general
 // PolyBlend evaluator or its line-of-sight trace.
 fn fixed_corona_color(tokens: &[String], scripts: &EffectorScriptIndex) -> Option<[f32; 3]> {
     flare_wall_script_base(tokens)?;
-    let start = tokens.windows(3).position(|w| w == ["flare", "(", "flare"])?;
-    let flare = tokens.get(start..start + 17)?;
-    if !matches!(flare[4].as_str(), "lensflaren06" | "lensflaren07") { return None; }
-    let effect = scripts.get(&flare[4])?;
-    if !effect.windows(3).any(|w| w == ["map", "=", "lens/6"])
-        || !effect.windows(2).any(|w| w == ["clienteffect", "polyblend"]) {
-        return None;
-    }
-    let scale = flare[15].parse::<f32>().ok()?;
-    let alpha = flare[11].parse::<f32>().ok()?;
-    if !(0.0..=4.0).contains(&scale) || !(0.0..=1.0).contains(&alpha) { return None; }
-    let mut color = [0.0; 3];
-    for (out, token) in color.iter_mut().zip(&flare[8..11]) {
-        let value = token.parse::<f32>().ok()?;
-        if !(0.0..=1.0).contains(&value) { return None; }
-        *out = value * alpha * scale;
-    }
-    Some(color)
+    parse_surface_flare(tokens, scripts).map(|spec| spec.color)
 }
 
-fn corona_geometry(vertices: &[Vertex]) -> Option<([f32; 3], f32)> {
+fn corona_geometry(vertices: &[Vertex]) -> Option<([f32; 3], [f32; 3], f32)> {
     if vertices.is_empty() { return None; }
     let mut min = [f32::INFINITY; 3];
     let mut max = [f32::NEG_INFINITY; 3];
+    let mut nsum = [0.0f32; 3];
     for vertex in vertices {
         for axis in 0..3 {
             let value = vertex.position[axis];
             if !value.is_finite() { return None; }
             min[axis] = min[axis].min(value);
             max[axis] = max[axis].max(value);
+            if vertex.normal[axis].is_finite() {
+                nsum[axis] += vertex.normal[axis];
+            }
         }
     }
     let center = std::array::from_fn(|i| (min[i] + max[i]) * 0.5);
     let extent = (0..3).map(|i| max[i] - min[i]).fold(0.0f32, f32::max);
     if !(1.0..=256.0).contains(&extent) || !center.iter().all(|v| v.is_finite()) { return None; }
-    Some((center, (extent * 0.75).clamp(8.0, 96.0)))
+    let nlen = (nsum[0] * nsum[0] + nsum[1] * nsum[1] + nsum[2] * nsum[2]).sqrt();
+    let normal = if nlen > 1e-4 {
+        [nsum[0] / nlen, nsum[1] / nlen, nsum[2] / nlen]
+    } else {
+        [0.0, 0.0, 1.0]
+    };
+    Some((center, normal, (extent * 0.75).clamp(8.0, 96.0)))
+}
+
+fn parse_light_styles(entities: &[ParsedEntity<'_>]) -> Vec<LightStyleState> {
+    let mut styles = Vec::new();
+    for ent in entities {
+        let Some(classname) = ent.get("classname") else { continue };
+        if !classname.to_ascii_lowercase().starts_with("light") { continue; }
+        let style_index = ent.get("style")
+            .or_else(|| ent.get("lightstyle"))
+            .and_then(|s| s.trim().parse::<i32>().ok())
+            .filter(|&s| s >= 32);
+        let Some(style_index) = style_index else { continue };
+        let spawnflags = ent.get("spawnflags")
+            .and_then(|s| s.trim().parse::<u32>().ok())
+            .unwrap_or(0);
+        let targetname = ent.get("targetname").map(|s| s.to_ascii_lowercase());
+        styles.push(LightStyleState {
+            style_index,
+            targetname,
+            on: (spawnflags & 1) == 0,
+        });
+    }
+    styles
+}
+
+fn parse_breakables(
+    entities: &[ParsedEntity<'_>],
+    submodels: &[crate::renderer::formats::slv::Submodel],
+) -> Vec<BreakableBrush> {
+    let mut breakables = Vec::new();
+    for ent in entities {
+        let Some(classname) = ent.get("classname") else { continue };
+        if !classname.eq_ignore_ascii_case("func_breakable") { continue; }
+        let Some(model_str) = ent.get("model") else { continue };
+        let Ok(model) = model_str.trim().trim_start_matches('*').parse::<usize>() else { continue };
+        if model == 0 || model >= submodels.len() { continue; }
+        let Some((bounds_min, bounds_max)) = resolve_entity_bounds(ent, submodels) else { continue };
+        let health = ent.get("inithealth")
+            .or_else(|| ent.get("health"))
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(30.0);
+        let respawn_time = ent.get("respawntime")
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(0.0);
+        let target = ent.get("target").map(|s| s.to_ascii_lowercase());
+        breakables.push(BreakableBrush {
+            model,
+            bounds_min,
+            bounds_max,
+            health,
+            max_health: health,
+            respawn_time,
+            respawn_timer: 0.0,
+            target,
+            broken: false,
+        });
+    }
+    breakables
+}
+
+fn parse_teleporter_effects(entities: &[ParsedEntity<'_>]) -> Vec<[f32; 3]> {
+    let mut origins = Vec::new();
+    for ent in entities {
+        let Some(classname) = ent.get("classname") else { continue };
+        if !classname.eq_ignore_ascii_case("client_effect") { continue; }
+        let Some(clefname) = ent.get("clefname") else { continue };
+        if !clefname.eq_ignore_ascii_case("teleporter") { continue; }
+        let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue };
+        origins.push(origin);
+    }
+    origins
 }
 
 // Approximate the original visibility-dependent render batches with connected
@@ -2749,6 +3101,15 @@ where
     let parsed_lifts = parse_lifts(&metadata.objects, &metadata.submodels);
     let parsed_rotators = parse_rotating_brushes(&metadata.objects, &metadata.submodels);
     let rotator_triggers = parse_rotator_triggers(&metadata.objects, &metadata.submodels, &parsed_rotators);
+    let object_text = String::from_utf8_lossy(&metadata.objects);
+    let entities = parse_entities(&object_text);
+    let light_styles = parse_light_styles(&entities);
+    let breakables = parse_breakables(&entities, &metadata.submodels);
+    let teleporter_sprays: Vec<TeleporterSpray> = parse_teleporter_effects(&entities)
+        .into_iter()
+        .enumerate()
+        .map(|(i, origin)| TeleporterSpray::new(origin, 0x9e37_79b9u32.wrapping_add(i as u32 + 1)))
+        .collect();
 
     let scripts = data_dir.and_then(|d| EffectorScriptIndex::scan_directory(d).ok());
     let fan_fogs = fan_fog_volumes(&bytes, &collision, scripts.as_ref());
@@ -2829,7 +3190,7 @@ where
         }).unwrap_or(true));
         let corona = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
-            fixed_corona_color(index.get(name)?, index)
+            parse_surface_flare(index.get(name)?, index)
         });
         corona_colors.push(corona);
         let classified = if tesla.is_some() { Some((Vec::new(), SurfaceBlend::Additive)) }
@@ -2918,6 +3279,11 @@ where
         if id != 0 { owned_textures.push(id); }
         id
     } else { 0 };
+    let teleporter_effect_texture = if !teleporter_sprays.is_empty() {
+        let id = upload_texture(b"lens/a03").unwrap_or(0);
+        if id != 0 { owned_textures.push(id); }
+        id
+    } else { 0 };
 
     let mut lightmap_ids = Vec::new();
     if let Some(ref maps) = lit.static_lightmaps {
@@ -2963,8 +3329,18 @@ where
         triangle_count += mesh.indices.len() / 3;
         let flare = corona_colors.get(mesh.texture_info).copied().flatten()
             .filter(|_| corona_texture != 0)
-            .and_then(|color| corona_geometry(&mesh.vertices)
-                .map(|(center, radius)| SurfaceFlare { texture_id: corona_texture, center, radius, color }));
+            .and_then(|spec| corona_geometry(&mesh.vertices)
+                .map(|(center, normal, radius)| SurfaceFlare {
+                    texture_id: corona_texture,
+                    center,
+                    normal,
+                    offset: spec.offset,
+                    emit_point: spec.emit_point,
+                    radius,
+                    color: spec.color,
+                    light_style: spec.light_style,
+                    fade_alpha: std::cell::Cell::new(0.0),
+                }));
         let next_material = decay_materials.len();
         let decay_material = *decay_materials.entry(
             lit.geometry.texture_info[mesh.texture_info].name.to_ascii_lowercase()
@@ -3002,6 +3378,12 @@ where
                 let Ok(count) = usize::try_from(words[2]) else { return false };
                 start.checked_add(count).is_some_and(|end| idx >= start && idx < end)
             }),
+            breakable: breakables.iter().position(|brk| {
+                let words = metadata.submodels[brk.model].source_words;
+                let Ok(start) = usize::try_from(words[1]) else { return false };
+                let Ok(count) = usize::try_from(words[2]) else { return false };
+                start.checked_add(count).is_some_and(|end| idx >= start && idx < end)
+            }),
         });
     }
     assign_decay_group_maxima(&mut surfaces);
@@ -3017,8 +3399,6 @@ where
     };
     let (raw_spawn, spawn_yaw) = parse_spawn_point(&metadata.objects)
         .unwrap_or((fallback_pos, 0.0));
-    let object_text = String::from_utf8_lossy(&metadata.objects);
-    let entities = parse_entities(&object_text);
     let bot_spawns = entities.iter().filter_map(|ent| {
         let classname = ent.get("classname")?;
         if !classname.eq_ignore_ascii_case("info_player_deathmatch")
@@ -3253,6 +3633,8 @@ where
         triangle_count,
         jumppads,
         teleports: Vec::new(),
+        teleporter_sprays: std::cell::RefCell::new(teleporter_sprays),
+        teleporter_effect_texture,
         hurts,
         gravity_triggers,
         gravity_controls,
@@ -3261,6 +3643,9 @@ where
         rotator_time: 0.0,
         rotator_triggers,
         rotator_damage_cooldown: 0.0,
+        light_styles,
+        breakables,
+        last_flare_time: std::cell::Cell::new(0.0),
         pickup_models,
         pickups,
         hand_models,
@@ -3885,6 +4270,84 @@ impl LoadedMap {
         (self.point_contents(point) & CONTENTS_SOLID_MASK) != 0
     }
 
+    /// Damage an unbroken `func_breakable` along a ray, toggling any targeted `light` styles on break.
+    pub fn damage_breakable_ray(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max_dist: f32,
+        damage: i32,
+    ) -> Option<([f32; 3], bool)> {
+        if damage <= 0 || !max_dist.is_finite() || max_dist <= 0.0 {
+            return None;
+        }
+        let mut best: Option<(usize, f32)> = None;
+        for (idx, brk) in self.breakables.iter().enumerate() {
+            if brk.broken { continue; }
+            let mut tmin = 0.0f32;
+            let mut tmax = max_dist;
+            let mut hit = true;
+            for axis in 0..3 {
+                if dir[axis].abs() < 1e-6 {
+                    if start[axis] < brk.bounds_min[axis] || start[axis] > brk.bounds_max[axis] {
+                        hit = false;
+                        break;
+                    }
+                } else {
+                    let inv = 1.0 / dir[axis];
+                    let mut t1 = (brk.bounds_min[axis] - start[axis]) * inv;
+                    let mut t2 = (brk.bounds_max[axis] - start[axis]) * inv;
+                    if t1 > t2 { std::mem::swap(&mut t1, &mut t2); }
+                    tmin = tmin.max(t1);
+                    tmax = tmax.min(t2);
+                    if tmin > tmax {
+                        hit = false;
+                        break;
+                    }
+                }
+            }
+            if hit && best.is_none_or(|(_, bt)| tmin < bt) {
+                best = Some((idx, tmin));
+            }
+        }
+        let (idx, t) = best?;
+        if self.trace_ray(start, dir, t).is_some() {
+            return None;
+        }
+        let hit_pos = [start[0] + dir[0] * t, start[1] + dir[1] * t, start[2] + dir[2] * t];
+        let brk = &mut self.breakables[idx];
+        brk.health -= damage as f32;
+        let broke_now = brk.health <= 0.0;
+        if broke_now {
+            brk.broken = true;
+            brk.respawn_timer = brk.respawn_time;
+            if let Some(target) = brk.target.as_deref() {
+                for style in &mut self.light_styles {
+                    if style.targetname.as_deref() == Some(target) {
+                        style.on = !style.on;
+                    }
+                }
+            }
+        }
+        Some((hit_pos, broke_now))
+    }
+
+    pub fn step_breakables(&mut self, dt: f32) {
+        if !dt.is_finite() || dt <= 0.0 {
+            return;
+        }
+        for brk in &mut self.breakables {
+            if brk.broken && brk.respawn_time > 0.0 {
+                brk.respawn_timer -= dt;
+                if brk.respawn_timer <= 0.0 {
+                    brk.broken = false;
+                    brk.health = brk.max_health;
+                    brk.respawn_timer = 0.0;
+                }
+            }
+        }
+    }
+
     /// Raycast against solid BSP geometry, returning the first impact point if hit.
     pub fn trace_ray(&self, start: [f32; 3], dir: [f32; 3], max_dist: f32) -> Option<[f32; 3]> {
         let step = 8.0f32;
@@ -4391,6 +4854,9 @@ impl LoadedMap {
 
             // Pass 1: Opaque surfaces (base texture)
             for surf in &self.surfaces {
+                if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                    continue;
+                }
                 if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
                     continue;
                 }
@@ -4430,6 +4896,9 @@ impl LoadedMap {
             glEnable(GL_TEXTURE_2D);
             glColor4f(1.0, 1.0, 1.0, 1.0);
             for surf in &self.surfaces {
+                if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                    continue;
+                }
                 if !lightmaps || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) || surf.lightmap_id == 0 {
                     continue;
                 }
@@ -4457,6 +4926,9 @@ impl LoadedMap {
             // lightmap. Equal depth keeps them on their opaque base surfaces.
             glDepthFunc(GL_EQUAL);
             for surf in &self.surfaces {
+                if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                    continue;
+                }
                 let Some(overlay) = surf.overlay else { continue };
                 let lift = surf.mover.and_then(|i| self.lifts.get(i));
                 let rot = surf.rotator.and_then(|i| self.rotators.get(i));
@@ -4515,6 +4987,9 @@ impl LoadedMap {
             glDepthFunc(GL_EQUAL);
             glDepthMask(0);
             for surf in &self.surfaces {
+                if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                    continue;
+                }
                 let Some(fog) = surf.fog else { continue };
                 if surf.mover.is_some() || surf.rotator.is_some()
                     || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) { continue; }
@@ -4671,6 +5146,9 @@ impl LoadedMap {
             glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());
             let mut translucent = Vec::new();
             for surf in &self.surfaces {
+                if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                    continue;
+                }
                 if matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky) {
                     continue;
                 }
@@ -4778,31 +5256,121 @@ impl LoadedMap {
                 glPopMatrix();
             }
 
-            // Approximate coronas use the shipped texture. Keep depth testing
-            // enabled so intervening geometry occludes them; unlike the
-            // original trace this can partially clip a billboard.
+            // Depth-occluded coronas matching RendOGL ComputeDepthOccludedSpriteColor:
+            // project center, sample GL_DEPTH_COMPONENT at (sx, sy), linearize,
+            // fade out when occluded by >= 24 units in front of sprite, and fade smoothly.
+            let mut proj = [0.0f32; 16];
+            let mut viewport = [0 as c_int; 4];
+            glGetFloatv(GL_PROJECTION_MATRIX, proj.as_mut_ptr());
+            glGetIntegerv(GL_VIEWPORT, viewport.as_mut_ptr());
+            let prev_flare_time = self.last_flare_time.get();
+            let flare_dt = if time_sec > prev_flare_time {
+                (time_sec - prev_flare_time).clamp(0.0, 0.1)
+            } else {
+                0.016
+            };
+            self.last_flare_time.set(time_sec);
+            let fade_step = (flare_dt * 4.0).clamp(0.02, 1.0);
             let right = [view[0], view[4], view[8]];
             let up = [view[1], view[5], view[9]];
             glEnable(GL_BLEND);
             glBlendFunc(GL_ONE, GL_ONE);
             glDepthMask(0);
+            glDisable(GL_DEPTH_TEST);
             glEnable(GL_TEXTURE_2D);
             for surf in &self.surfaces {
-                let Some(flare) = surf.flare else { continue };
+                if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                    continue;
+                }
+                let Some(flare) = &surf.flare else { continue };
+                let style_on = flare.light_style.is_none_or(|style_idx| {
+                    self.light_styles
+                        .iter()
+                        .find(|s| s.style_index == style_idx)
+                        .is_none_or(|s| s.on)
+                });
                 let lift = surf.mover.and_then(|i| self.lifts.get(i));
                 let mut center = flare.center;
+                let mut normal = flare.normal;
                 if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
                     center = rot.transform_point(center, time_sec);
+                    let origin_xf = rot.transform_point([0.0; 3], time_sec);
+                    let tip_xf = rot.transform_point(normal, time_sec);
+                    normal = [tip_xf[0] - origin_xf[0], tip_xf[1] - origin_xf[1], tip_xf[2] - origin_xf[2]];
                 }
                 if let Some(lift) = lift {
                     for i in 0..3 { center[i] += lift.direction[i] * lift.offset; }
                 }
+                for i in 0..3 { center[i] += normal[i] * flare.offset; }
                 let to_camera = std::array::from_fn::<_, 3, _>(|i| cam_pos[i] - center[i]);
                 let distance = to_camera.iter().map(|v| v * v).sum::<f32>().sqrt();
                 if distance <= 1.0 || !distance.is_finite() { continue; }
+
+                let mut visible = style_on;
+                if visible && !flare.emit_point {
+                    let dot = to_camera[0] * normal[0] + to_camera[1] * normal[1] + to_camera[2] * normal[2];
+                    if dot <= 0.0 { visible = false; }
+                }
+                if visible {
+                    let ex = view[0] * center[0] + view[4] * center[1] + view[8] * center[2] + view[12];
+                    let ey = view[1] * center[0] + view[5] * center[1] + view[9] * center[2] + view[13];
+                    let ez = view[2] * center[0] + view[6] * center[1] + view[10] * center[2] + view[14];
+                    let ew = view[3] * center[0] + view[7] * center[1] + view[11] * center[2] + view[15];
+                    let cx = proj[0] * ex + proj[4] * ey + proj[8] * ez + proj[12] * ew;
+                    let cy = proj[1] * ex + proj[5] * ey + proj[9] * ez + proj[13] * ew;
+                    let cz = proj[2] * ex + proj[6] * ey + proj[10] * ez + proj[14] * ew;
+                    let cw = proj[3] * ex + proj[7] * ey + proj[11] * ez + proj[15] * ew;
+                    if cw <= 0.0 {
+                        visible = false;
+                    } else {
+                        let ndc_x = cx / cw;
+                        let ndc_y = cy / cw;
+                        let ndc_z = cz / cw;
+                        if ndc_x.abs() >= 1.0 || ndc_y.abs() >= 1.0 || ndc_z <= -1.0 || ndc_z >= 1.0 {
+                            visible = false;
+                        } else {
+                            let sx = viewport[0] + ((ndc_x * 0.5 + 0.5) * viewport[2] as f32) as c_int;
+                            let sy = viewport[1] + ((ndc_y * 0.5 + 0.5) * viewport[3] as f32) as c_int;
+                            let mut depth_sample = 1.0f32;
+                            glReadPixels(
+                                sx,
+                                sy,
+                                1,
+                                1,
+                                GL_DEPTH_COMPONENT,
+                                GL_FLOAT,
+                                (&mut depth_sample as *mut f32).cast(),
+                            );
+                            if depth_sample < 0.999_999 {
+                                let denom = (2.0 * depth_sample - 1.0) * proj[11] - proj[10];
+                                if denom.abs() > 1e-6 {
+                                    let z_buf = proj[14] / denom;
+                                    if z_buf - ez >= 24.0 {
+                                        visible = false;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                let target_alpha = if visible { 1.0 } else { 0.0 };
+                let prev_alpha = flare.fade_alpha.get();
+                let next_alpha = if target_alpha > prev_alpha {
+                    (prev_alpha + fade_step).min(1.0)
+                } else {
+                    (prev_alpha - fade_step).max(0.0)
+                };
+                flare.fade_alpha.set(next_alpha);
+                if next_alpha <= 0.001 { continue; }
+
                 for i in 0..3 { center[i] += to_camera[i] / distance; }
                 glBindTexture(GL_TEXTURE_2D, flare.texture_id);
-                glColor4f(flare.color[0], flare.color[1], flare.color[2], 1.0);
+                glColor4f(
+                    flare.color[0] * next_alpha,
+                    flare.color[1] * next_alpha,
+                    flare.color[2] * next_alpha,
+                    1.0,
+                );
                 glBegin(GL_QUADS);
                 for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
                     let x = (u * 2.0 - 1.0) * flare.radius;
@@ -4814,8 +5382,58 @@ impl LoadedMap {
                 }
                 glEnd();
             }
+            glEnable(GL_DEPTH_TEST);
             glDepthMask(1);
             glDisable(GL_BLEND);
+
+            // Persistent teleporter client_effect ("Teleporter" / Lens/a03 whirl spray)
+            {
+                let mut sprays = self.teleporter_sprays.borrow_mut();
+                if !sprays.is_empty() {
+                    for spray in sprays.iter_mut() {
+                        spray.step(flare_dt, time_sec);
+                    }
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_ONE, GL_ONE);
+                    glDepthMask(0);
+                    if self.teleporter_effect_texture != 0 {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, self.teleporter_effect_texture);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                    }
+                    for spray in sprays.iter() {
+                        for p in &spray.particles {
+                            let pos = [
+                                spray.emitter_origin[0] + p.position[0],
+                                spray.emitter_origin[1] + p.position[1],
+                                spray.emitter_origin[2] + p.position[2],
+                            ];
+                            glColor4f(
+                                p.color[0].clamp(0.0, 1.0),
+                                p.color[1].clamp(0.0, 1.0),
+                                p.color[2].clamp(0.0, 1.0),
+                                p.color[3].clamp(0.0, 1.0),
+                            );
+                            glBegin(GL_QUADS);
+                            let half_size = p.size * 0.5;
+                            for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                                let x = (u * 2.0 - 1.0) * half_size;
+                                let y = (v * 2.0 - 1.0) * half_size;
+                                glTexCoord2f(u, v);
+                                glVertex3f(
+                                    pos[0] + right[0] * x + up[0] * y,
+                                    pos[1] + right[1] * x + up[1] * y,
+                                    pos[2] + right[2] * x + up[2] * y,
+                                );
+                            }
+                            glEnd();
+                        }
+                    }
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                }
+            }
 
             // Pass 5: Projectiles and impact sparks
             glDisable(GL_TEXTURE_2D);
@@ -6016,6 +6634,114 @@ mod tests {
             &Path::new(&data).join("Textures"), b"lens/6", 32 * 1024 * 1024, 8 * 1024 * 1024,
         ).unwrap();
         assert!(texture.width > 0 && texture.height > 0);
+    }
+
+    #[test]
+    fn flare_parser_supports_offset_identity_lightstyle_and_emit_type() {
+        let mut scripts = EffectorScriptIndex::default();
+        scripts.add_script_bytes(br#"
+            .Effector 'LensFlareN06' (
+              ClientEffect PolyBlend ( Layer '0' ( Map = lens/6 ) )
+            )
+            .Effector 'lamp_ext' (
+              ShineMap ( SurfLight = 100 ) Params ( )
+              Flare ( Flare = lensflaren06 RgbStyle 'Identity' ColorScale = 0.5 Offset = 4.5 EmitType = Point )
+            )
+            .Effector 'lamp_style' (
+              ShineMap ( SurfLight = 100 ) Params ( )
+              Flare ( Flare = lensflaren06 RgbStyle 'LightStyle' 33 ColorScale = 0.75 )
+            )
+        "#).unwrap();
+        let ext = parse_surface_flare(scripts.get("lamp_ext").unwrap(), &scripts).unwrap();
+        assert_eq!(ext.color, [0.5, 0.5, 0.5]);
+        assert_eq!(ext.offset, 4.5);
+        assert!(ext.emit_point);
+        assert_eq!(ext.light_style, None);
+
+        let styled = parse_surface_flare(scripts.get("lamp_style").unwrap(), &scripts).unwrap();
+        assert_eq!(styled.color, [0.75, 0.75, 0.75]);
+        assert_eq!(styled.offset, 0.0);
+        assert!(!styled.emit_point);
+        assert_eq!(styled.light_style, Some(33));
+    }
+
+    #[test]
+    fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
+        let entities = parse_entities(
+            "{ \"classname\" \"light\" \"targetname\" \"lamp_a\" \"style\" \"32\" \"spawnflags\" \"0\" }\n\
+             { \"classname\" \"func_breakable\" \"model\" \"*1\" \"inithealth\" \"25\" \"target\" \"lamp_a\" }\n"
+        );
+        let submodels = vec![
+            crate::renderer::formats::slv::Submodel { bounds_min: [-512.0; 3], bounds_max: [512.0; 3], origin: [0.0; 3], radius: 512.0, source_words: [0; 3] },
+            crate::renderer::formats::slv::Submodel { bounds_min: [32.0, -8.0, 0.0], bounds_max: [48.0, 8.0, 16.0], origin: [0.0; 3], radius: 16.0, source_words: [0; 3] },
+        ];
+        let light_styles = parse_light_styles(&entities);
+        let breakables = parse_breakables(&entities, &submodels);
+        assert_eq!(light_styles.len(), 1);
+        assert!(light_styles[0].on);
+        assert_eq!(breakables.len(), 1);
+
+        let mut map = LoadedMap {
+            name: "test".into(),
+            gravity: 800.0,
+            movement: MovementSettings::from_worldspawn(&entities),
+            surfaces: Vec::new(),
+            sky: None,
+            owned_textures: Vec::new(),
+            purple_fire: None,
+            blue_fire: None,
+            lava: None,
+            collision: CollisionData {
+                planes: Vec::new(),
+                brush_sides: Vec::new(),
+                brushes: Vec::new(),
+                leaf_brushes: Vec::new(),
+                leaves: Vec::new(),
+                nodes: Vec::new(),
+            },
+            patch_collision: Vec::new(),
+            first_node: 0,
+            spawn_pos: [0.0; 3],
+            spawn_yaw: 0.0,
+            bot_spawns: Vec::new(),
+            team_spawns: [Vec::new(), Vec::new()],
+            spawn_cursors: std::array::from_fn(|_| std::cell::Cell::new(0)),
+            ctf_bases: None,
+            bot_patrol_graph: Vec::new(),
+            surface_count: 0,
+            triangle_count: 0,
+            jumppads: Vec::new(),
+            teleports: Vec::new(),
+            teleporter_sprays: std::cell::RefCell::new(Vec::new()),
+            teleporter_effect_texture: 0,
+            hurts: Vec::new(),
+            gravity_triggers: Vec::new(),
+            gravity_controls: Vec::new(),
+            lifts: Vec::new(),
+            rotators: Vec::new(),
+            rotator_time: 0.0,
+            rotator_triggers: Vec::new(),
+            rotator_damage_cooldown: 0.0,
+            light_styles,
+            breakables,
+            last_flare_time: std::cell::Cell::new(0.0),
+            pickup_models: Vec::new(),
+            pickups: Vec::new(),
+            hand_models: Default::default(),
+            bot_models: Vec::new(),
+            bots: Vec::new(),
+        };
+
+        let (hit1, broke1) = map.damage_breakable_ray([0.0, 0.0, 8.0], [1.0, 0.0, 0.0], 128.0, 10).unwrap();
+        assert!((hit1[0] - 32.0).abs() < 1e-4);
+        assert!(!broke1);
+        assert!(map.light_styles[0].on);
+
+        let (_hit2, broke2) = map.damage_breakable_ray([0.0, 0.0, 8.0], [1.0, 0.0, 0.0], 128.0, 20).unwrap();
+        assert!(broke2);
+        assert!(map.breakables[0].broken);
+        assert!(!map.light_styles[0].on);
+        assert!(map.damage_breakable_ray([0.0, 0.0, 8.0], [1.0, 0.0, 0.0], 128.0, 20).is_none());
     }
 
     #[test]

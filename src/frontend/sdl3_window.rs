@@ -4160,6 +4160,7 @@ impl Sdl3Window {
             let jump = self.keys_held.contains(&self.controls_settings.keys[4]);
             let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
             let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt);
+            map.step_breakables(dt);
             self.sfx.update_door_sounds(door_sounds);
             let was_on_ground = sess.on_ground;
             map.step_player(
@@ -4182,6 +4183,7 @@ impl Sdl3Window {
 
             if sess.teleport_cooldown <= 0.0 {
                 if let Some(tp) = map.check_teleport(sess.feet_pos) {
+                    let old_pos = sess.feet_pos;
                     sess.feet_pos = tp.dest_origin;
                     sess.on_ground = false;
                     self.cam_yaw = tp.dest_yaw - 90.0;
@@ -4198,6 +4200,19 @@ impl Sdl3Window {
                     }
                     sess.teleport_cooldown = 0.25;
                     self.sfx.play("misc/tele_in.wav");
+                    self.sfx.play("misc/tele_out.wav");
+                    for pos in [
+                        [old_pos[0], old_pos[1], old_pos[2] + 28.0],
+                        [tp.dest_origin[0], tp.dest_origin[1], tp.dest_origin[2] + 28.0],
+                    ] {
+                        sess.impacts.push(super::map_view::ImpactEffect {
+                            pos,
+                            color: [0.45, 0.85, 1.0],
+                            ttl: 0.45,
+                            size: 16.0,
+                            blood: false,
+                        });
+                    }
                 }
             }
 
@@ -4476,6 +4491,7 @@ impl Sdl3Window {
                             ];
                             if let Some((hit, blood)) = map.damage_bot_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1))
                                 .map(|hit| (hit, true))
+                                .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1)).map(|(hit, _)| (hit, false)))
                                 .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false))) {
                                 sess.impacts.push(super::map_view::ImpactEffect {
                                     pos: hit,
@@ -4488,6 +4504,7 @@ impl Sdl3Window {
                         }
                     } else if let Some((hit, blood)) = map.damage_bot_ray(eye_pos, dir, 4096.0, wdef.damage)
                         .map(|hit| (hit, true))
+                        .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, wdef.damage).map(|(hit, _)| (hit, false)))
                         .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false))) {
                         sess.impacts.push(super::map_view::ImpactEffect {
                             pos: hit,
@@ -4565,10 +4582,18 @@ impl Sdl3Window {
                 } else {
                     map.damage_bot_ray(proj.pos, delta, bot_distance, direct_damage)
                 };
+                let proj_dir = if distance > 1e-6 {
+                    delta.map(|v| v / distance)
+                } else {
+                    [0.0, 0.0, 1.0]
+                };
+                let breakable_hit = map.damage_breakable_ray(proj.pos, proj_dir, bot_distance, direct_damage);
                 if let Some(hit) = bot_hit {
                     sess.impacts.push(super::map_view::ImpactEffect {
                         pos: hit, color: [0.55, 0.015, 0.01], ttl: 0.5, size: 1.5, blood: true,
                     });
+                    explosions.push((proj.weapon_idx, hit, proj.color));
+                } else if let Some((hit, _)) = breakable_hit {
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if let Some(hit) = wall_hit {
                     explosions.push((proj.weapon_idx, hit, proj.color));
