@@ -1333,6 +1333,7 @@ struct BreakableBrush {
     respawn_timer: f32,
     debris_count: usize,
     target: Option<String>,
+    sound_start: Option<String>,
     broken: bool,
 }
 
@@ -1367,6 +1368,8 @@ const BOT_RESPAWN_DELAY: f32 = 2.0;
 const CONTENTS_SOLID_MASK: u32 = 0x0201_0103;
 const CONTENTS_LAVA: u32 = 0x8;
 const CONTENTS_SLIME: u32 = 0x10;
+const CONTENTS_WATER: u32 = 0x20;
+const CONTENTS_LIQUID_MASK: u32 = CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_WATER;
 const CONTENTS_LADDER: u32 = 0x2000_0000;
 const SURF_NODRAW: u32 = 0x80;
 
@@ -1643,6 +1646,7 @@ pub struct Projectile {
     pub bounce: bool,
     pub color: [f32; 3],
     pub ttl: f32,
+    pub in_water: bool,
 }
 
 /// Default-view HyperBlaster spawn: six units right and eight below the eye.
@@ -1685,7 +1689,7 @@ fn blaster_lifetime_limits_last_step_and_preserves_other_weapon_defaults() {
     assert_eq!(Projectile::initial_lifetime(3), 2.0);
     assert_eq!(Projectile::initial_lifetime(5), 4.0);
     let mut projectile = Projectile { weapon_idx: 6, pos: [0.0; 3], vel: [0.0; 3],
-        gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0 };
+        gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0, in_water: false };
     assert_eq!(projectile.blaster_step_time(59.5), (59.5, false));
     assert_eq!(projectile.blaster_step_time(1.0), (0.5, true));
     assert_eq!(projectile.blaster_step_time(1.0), (0.0, true));
@@ -2588,6 +2592,7 @@ pub struct LoadedMap {
     lightmaps_dirty: std::cell::Cell<bool>,
     last_light_styles_opt: std::cell::Cell<bool>,
     breakables: Vec<BreakableBrush>,
+    last_break_sound: Option<String>,
     debris_model: Option<LoadedPickupModel>,
     debris_fragments: std::cell::RefCell<Vec<DebrisFragment>>,
     smoke_trail_texture: u32,
@@ -4075,6 +4080,12 @@ fn parse_breakables(
             .and_then(|s| s.trim().parse::<usize>().ok())
             .unwrap_or(10);
         let target = ent.get("target").map(|s| s.to_ascii_lowercase());
+        let sound_start = ent.get("sound_start")
+            .or_else(|| ent.get("soundstart"))
+            .or_else(|| ent.get("sound"))
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.replace('\\', "/"));
         breakables.push(BreakableBrush {
             model,
             bounds_min,
@@ -4085,6 +4096,7 @@ fn parse_breakables(
             respawn_timer: 0.0,
             debris_count,
             target,
+            sound_start,
             broken: false,
         });
     }
@@ -5117,6 +5129,7 @@ where
         break_spray,
         break_flashes: std::cell::RefCell::new(Vec::new()),
         break_seed: std::cell::Cell::new(0x9e37_79b9),
+        last_break_sound: None,
         hurts,
         gravity_triggers,
         gravity_controls,
@@ -5701,6 +5714,37 @@ impl LoadedMap {
         contents
     }
 
+    pub fn point_in_liquid(&self, point: [f32; 3]) -> bool {
+        (self.point_contents(point) & CONTENTS_LIQUID_MASK) != 0
+    }
+
+    /// Liquid immersion level matching `EntityUpdateWaterContentsAndTransitionSound` (`0x1004b6b0`):
+    /// `0` = dry, `1` = feet, `2` = waist, `3` = eyes submerged.
+    pub fn player_water_level(&self, feet: [f32; 3]) -> u8 {
+        if !self.point_in_liquid([feet[0], feet[1], feet[2] + 1.0]) {
+            return 0;
+        }
+        if !self.point_in_liquid([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5]) {
+            return 1;
+        }
+        if !self.point_in_liquid([feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT]) {
+            return 2;
+        }
+        3
+    }
+
+    pub fn player_eyes_in_water(&self, feet: [f32; 3]) -> bool {
+        (self.point_contents([feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT]) & CONTENTS_WATER) != 0
+    }
+
+    pub fn player_on_ladder(&self, feet: [f32; 3]) -> bool {
+        (self.box_contents(feet, PLAYER_RADIUS + 4.0, PLAYER_HEIGHT) & CONTENTS_LADDER) != 0
+    }
+
+    pub fn take_last_break_sound(&mut self) -> Option<String> {
+        self.last_break_sound.take()
+    }
+
     /// Advance each lift once, triggered by and carrying all living actors.
     pub fn step_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> DoorSounds {
         if !dt.is_finite() || dt <= 0.0 { return DoorSounds::default(); }
@@ -5854,6 +5898,7 @@ impl LoadedMap {
         if broke_now {
             brk.broken = true;
             brk.respawn_timer = brk.respawn_time;
+            self.last_break_sound = brk.sound_start.clone();
             if let Some(target) = brk.target.as_deref() {
                 let mut toggled = false;
                 for style in &mut self.light_styles {
@@ -9112,6 +9157,7 @@ mod tests {
             break_spray: None,
             break_flashes: std::cell::RefCell::new(Vec::new()),
             break_seed: std::cell::Cell::new(1),
+            last_break_sound: None,
             hurts: Vec::new(),
             gravity_triggers: Vec::new(),
             gravity_controls: Vec::new(),

@@ -2616,6 +2616,7 @@ struct SfxPlayer {
     elektra_loop: *mut c_void,
     hyperblaster_loop: *mut c_void,
     volume: f32,
+    variant_seq: u32,
 }
 
 // ClientPlayPlayerModelSound in the selected ShineEng.dll maps model paths
@@ -2632,12 +2633,16 @@ fn player_voice_directory(model: &[u8]) -> &'static str {
 
 fn bot_voice_filename(voice: super::map_view::BotVoice) -> &'static str {
     match voice {
-        super::map_view::BotVoice::Pain(value) if value < 25 => "pain25.wav",
-        super::map_view::BotVoice::Pain(value) if value < 50 => "pain50.wav",
-        super::map_view::BotVoice::Pain(value) if value < 75 => "pain75.wav",
-        super::map_view::BotVoice::Pain(_) => "pain100.wav",
+        super::map_view::BotVoice::Pain(value) => player_pain_filename(value),
         super::map_view::BotVoice::Death => "death1.wav",
     }
+}
+
+fn player_pain_filename(health: i32) -> &'static str {
+    if health < 25 { "pain25.wav" }
+    else if health < 50 { "pain50.wav" }
+    else if health < 75 { "pain75.wav" }
+    else { "pain100.wav" }
 }
 
 /// Recorded names are untrusted; keep lookup below Data/Sounds.
@@ -2666,6 +2671,7 @@ impl SfxPlayer {
             elektra_loop: std::ptr::null_mut(),
             hyperblaster_loop: std::ptr::null_mut(),
             volume: volume.clamp(0.0, 1.0),
+            variant_seq: 0,
         }
     }
 
@@ -2762,9 +2768,15 @@ impl SfxPlayer {
         }
     }
 
-    fn play_bot_voice(&mut self, model: &[u8], voice: super::map_view::BotVoice, gain: f32) {
+    fn play_variant(&mut self, paths: &[&str]) {
+        if paths.is_empty() { return; }
+        let idx = (self.variant_seq as usize) % paths.len();
+        self.variant_seq = self.variant_seq.wrapping_add(1);
+        self.play(paths[idx]);
+    }
+
+    fn play_player_model_sound(&mut self, model: &[u8], filename: &str, gain: f32) {
         if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 { return; }
-        let filename = bot_voice_filename(voice);
         let model = player_voice_directory(model);
         let path = format!("player/{model}/{filename}");
         let key = path.to_ascii_lowercase();
@@ -2777,6 +2789,10 @@ impl SfxPlayer {
         } else {
             self.play_with_gain(&format!("player/default/{filename}"), gain);
         }
+    }
+
+    fn play_bot_voice(&mut self, model: &[u8], voice: super::map_view::BotVoice, gain: f32) {
+        self.play_player_model_sound(model, bot_voice_filename(voice), gain);
     }
 
     fn play_with_gain(&mut self, rel: &str, gain: f32) {
@@ -3334,6 +3350,14 @@ struct ActiveGameSession {
     hurt_cooldown: f32,
     teleport_cooldown: f32,
     jumppad_cooldown: f32,
+    player_model: Vec<u8>,
+    water_level: u8,
+    underwater_sound_timer: f32,
+    air_timer: f32,
+    drown_tick_timer: f32,
+    drown_damage: i32,
+    step_sound_cooldown: f32,
+    pain_sound_cooldown: f32,
 }
 
 fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
@@ -3384,7 +3408,36 @@ impl ActiveGameSession {
         self.hyperblaster_release_elapsed = None;
         self.hyperblaster_events = None;
         self.muzzle_flash_timer = 0.0;
+        self.water_level = 0;
+        self.underwater_sound_timer = 0.0;
+        self.air_timer = 20.0;
+        self.drown_tick_timer = 0.0;
+        self.drown_damage = 2;
+        self.step_sound_cooldown = 0.0;
+        self.pain_sound_cooldown = 0.0;
     }
+}
+
+fn play_breakable_sound(sfx: &mut SfxPlayer, map: &mut super::map_view::LoadedMap) {
+    if let Some(custom) = map.take_last_break_sound() {
+        sfx.play(&custom);
+    } else {
+        sfx.play_variant(&["misc/glass_1.wav", "misc/glass_2.wav"]);
+    }
+}
+
+fn play_player_pain_sound(sfx: &mut SfxPlayer, sess: &mut ActiveGameSession) {
+    if sess.pain_sound_cooldown <= 0.0 {
+        sfx.play_player_model_sound(&sess.player_model, player_pain_filename(sess.health), 1.0);
+        sess.pain_sound_cooldown = 0.5;
+    }
+}
+
+fn play_player_death_and_spawn_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSession) {
+    let variants = ["death1.wav", "death2.wav", "death3.wav"];
+    let idx = (sess.deaths as usize) % variants.len();
+    sfx.play_player_model_sound(&sess.player_model, variants[idx], 1.0);
+    sfx.play("misc/spawn.wav");
 }
 
 // SDL mouse coordinates are window-relative, with the origin at the top left.
@@ -3774,9 +3827,19 @@ impl Sdl3Window {
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
+                    player_model: b"baster".to_vec(),
+                    water_level: 0,
+                    underwater_sound_timer: 0.0,
+                    air_timer: 20.0,
+                    drown_tick_timer: 0.0,
+                    drown_damage: 2,
+                    step_sound_cooldown: 0.0,
+                    pain_sound_cooldown: 0.0,
                 });
                 loaded.set_texture_filter(self.display_settings.linear_filter);
                 self.active_map = Some(loaded);
+                self.sfx.play("misc/spawn.wav");
+                self.sfx.play_variant(&["coment/fight.wav", "coment/start.wav", "coment/gamebegin.wav"]);
                 self.set_relative_mouse(true);
                 if find_data_subdir("Music").is_some_and(|d| crate::engine::music::track_path_in_dir(&d, 3).is_some_and(|p| p.is_file())) {
                     self.music.play(3, true);
@@ -4735,6 +4798,7 @@ impl Sdl3Window {
             map.step_surface_flares(self.start_time.elapsed().as_secs_f32());
             self.sfx.update_door_sounds(door_sounds);
             let was_on_ground = sess.on_ground;
+            let pre_step_vel_z = sess.velocity[2];
             map.step_player(
                 &mut sess.feet_pos,
                 &mut sess.velocity,
@@ -4746,12 +4810,72 @@ impl Sdl3Window {
                 dt,
             );
             if jump && was_on_ground && !sess.on_ground {
-                self.sfx.play("player/baster/jump.wav");
+                self.sfx.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
+            }
+            if !was_on_ground && sess.on_ground && pre_step_vel_z < -200.0 {
+                if pre_step_vel_z < -550.0 {
+                    let pain = if pre_step_vel_z < -700.0 { "pain_2.wav" } else { "pain_1.wav" };
+                    self.sfx.play_player_model_sound(&sess.player_model, pain, 1.0);
+                } else {
+                    self.sfx.play("player/beton_jump.wav");
+                }
             }
 
             sess.hurt_cooldown = (sess.hurt_cooldown - dt).max(0.0);
             sess.teleport_cooldown = (sess.teleport_cooldown - dt).max(0.0);
             sess.jumppad_cooldown = (sess.jumppad_cooldown - dt).max(0.0);
+            sess.step_sound_cooldown = (sess.step_sound_cooldown - dt).max(0.0);
+            sess.pain_sound_cooldown = (sess.pain_sound_cooldown - dt).max(0.0);
+
+            let new_water_level = map.player_water_level(sess.feet_pos);
+            let old_water_level = sess.water_level;
+            if old_water_level == 0 && new_water_level > 0 {
+                self.sfx.play("player/water_in.wav");
+            } else if old_water_level > 0 && new_water_level == 0 {
+                self.sfx.play("player/water_out.wav");
+            }
+            if old_water_level < 3 && new_water_level == 3 {
+                self.sfx.play("player/water_in.wav");
+            } else if old_water_level == 3 && new_water_level < 3 {
+                self.sfx.play("player/water_out.wav");
+            }
+            sess.water_level = new_water_level;
+
+            if map.player_eyes_in_water(sess.feet_pos) {
+                sess.underwater_sound_timer -= dt;
+                if sess.underwater_sound_timer <= 0.0 {
+                    self.sfx.play("player/player_underwater.wav");
+                    sess.underwater_sound_timer = 12.0;
+                }
+            } else {
+                sess.underwater_sound_timer = 0.0;
+            }
+
+            if sess.step_sound_cooldown <= 0.0 {
+                if map.player_on_ladder(sess.feet_pos)
+                    && (wish[0].abs() > 0.05 || wish[1].abs() > 0.05 || sess.velocity[2].abs() > 40.0)
+                {
+                    self.sfx.play("Player/StepLadder.wav");
+                    sess.step_sound_cooldown = 0.35;
+                } else if sess.on_ground {
+                    let speed = (sess.velocity[0] * sess.velocity[0]
+                        + sess.velocity[1] * sess.velocity[1]
+                        + sess.velocity[2] * sess.velocity[2])
+                    .sqrt();
+                    if speed >= 120.0 {
+                        if new_water_level >= 2 {
+                            self.sfx.play("player/stepwade.wav");
+                            sess.step_sound_cooldown = 0.6;
+                        } else if new_water_level == 1 {
+                            self.sfx.play("player/stepwade.wav");
+                            sess.step_sound_cooldown = if speed >= 210.0 { 0.3 } else { 0.4 };
+                        } else {
+                            self.sfx.play_variant(&["player/beton_run_1_l.wav", "player/beton_run_1_r.wav"]);
+                            sess.step_sound_cooldown = if speed >= 210.0 { 0.3 } else { 0.5 };
+                        }
+                    }
+                }
+            }
 
             if sess.teleport_cooldown <= 0.0 {
                 if let Some(tp) = map.check_teleport(sess.feet_pos) {
@@ -4820,10 +4944,10 @@ impl Sdl3Window {
                     sess.reset_death_loadout();
                     self.cam_yaw = yaw - 90.0;
                     self.cam_pitch = 0.0;
-                    self.sfx.play("player/baster/death1.wav");
+                    play_player_death_and_spawn_sound(&mut self.sfx, sess);
                     death_msg = Some("Crushed by rotating machinery. Respawned.");
                 } else {
-                    self.sfx.play("player/baster/pain_1.wav");
+                    play_player_pain_sound(&mut self.sfx, sess);
                 }
             }
             let bot_attacks = map.step_bots(sess.feet_pos, team_game, sess.bot_skill == 3, dt, sess.ctf.as_ref());
@@ -4847,12 +4971,12 @@ impl Sdl3Window {
                     sess.reset_death_loadout();
                     self.cam_yaw = yaw - 90.0;
                     self.cam_pitch = 0.0;
-                    self.sfx.play("player/baster/death1.wav");
+                    play_player_death_and_spawn_sound(&mut self.sfx, sess);
                     death_msg = Some("Killed by a bot. Respawned.");
                     map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
                     break;
                 } else {
-                    self.sfx.play("player/baster/pain_1.wav");
+                    play_player_pain_sound(&mut self.sfx, sess);
                 }
             }
             if sess.hurt_cooldown <= 0.0 {
@@ -4872,12 +4996,47 @@ impl Sdl3Window {
                         sess.hurt_cooldown = 0.5;
                         self.cam_yaw = yaw - 90.0;
                         self.cam_pitch = 0.0;
-                        self.sfx.play("player/baster/death1.wav");
+                        play_player_death_and_spawn_sound(&mut self.sfx, sess);
                         death_msg = Some("Died in hazard. Respawned.");
                     } else {
-                        self.sfx.play("player/baster/pain_1.wav");
+                        play_player_pain_sound(&mut self.sfx, sess);
                     }
                 }
+            }
+            if sess.water_level == 3 {
+                sess.air_timer = (sess.air_timer - dt).max(0.0);
+                if sess.air_timer <= 0.0 {
+                    sess.drown_tick_timer -= dt;
+                    if sess.drown_tick_timer <= 0.0 {
+                        sess.drown_tick_timer = 1.0;
+                        let dmg = sess.drown_damage;
+                        sess.drown_damage = (sess.drown_damage + 2).min(15);
+                        sess.health -= dmg;
+                        if sess.health <= 0 {
+                            sess.deaths = sess.deaths.saturating_add(1);
+                            sess.frags = sess.frags.saturating_sub(1);
+                            let (feet, yaw) = map.select_player_respawn(team_game);
+                            sess.feet_pos = feet;
+                            sess.velocity = [0.0; 3];
+                            sess.on_ground = false;
+                            sess.health = 100;
+                            sess.armor = 0;
+                            sess.reset_death_loadout();
+                            self.cam_yaw = yaw - 90.0;
+                            self.cam_pitch = 0.0;
+                            self.sfx.play_player_model_sound(&sess.player_model, "drown.wav", 1.0);
+                            self.sfx.play("misc/spawn.wav");
+                            death_msg = Some("Drowned. Respawned.");
+                        } else {
+                            let gurp = if (dmg / 2) % 2 == 0 { "gurp2.wav" } else { "gurp1.wav" };
+                            self.sfx.play_player_model_sound(&sess.player_model, gurp, 1.0);
+                        }
+                    }
+                }
+            } else {
+                sess.air_timer = 20.0;
+                sess.drown_tick_timer = 0.0;
+                sess.drown_damage = 2;
             }
 
             let collected = map.step_pickups(sess.feet_pos, sess.health, sess.armor, dt);
@@ -5003,18 +5162,20 @@ impl Sdl3Window {
                     if widx == 6 { sess.hyperblaster_release_elapsed = None; }
                     sess.muzzle_flash_timer = 0.06;
 
-                    let fire_sfx = match widx {
-                        0 => "weapon/pistol/shot_2.wav",
-                        1 => "weapon/mg/mg_1.wav",
-                        2 => "weapon/shotgun/shot_1.wav",
-                        3 => "weapon/gl/shot.wav",
-                        4 => "weapon/rifle/shot.wav",
-                        5 => "weapon/rl/rl_1_1.wav",
-                        6 => "weapon/hyperblaster/shot.wav",
-                        7 => "weapon/elektra/elektra_fire_loop.wav",
-                        _ => "weapon/supersonic/shot.wav",
-                    };
-                    if widx != 7 { self.sfx.play(fire_sfx); }
+                    if widx == 1 {
+                        self.sfx.play_variant(&["weapon/mg/mg_1.wav", "weapon/mg/mg_2.wav"]);
+                    } else if widx != 7 {
+                        let fire_sfx = match widx {
+                            0 => "weapon/pistol/shot_2.wav",
+                            2 => "weapon/shotgun/shot_1.wav",
+                            3 => "weapon/gl/shot.wav",
+                            4 => "weapon/rifle/shot.wav",
+                            5 => "weapon/rl/rl_1_1.wav",
+                            6 => "weapon/hyperblaster/shot.wav",
+                            _ => "weapon/supersonic/shot.wav",
+                        };
+                        self.sfx.play(fire_sfx);
+                    }
 
                     let pitch_rad = self.cam_pitch.to_radians();
                     let dir = [
@@ -5042,6 +5203,7 @@ impl Sdl3Window {
                             bounce: is_grenade,
                             color: wdef.color,
                             ttl: super::map_view::Projectile::initial_lifetime(widx),
+                            in_water: false,
                         });
                     } else if widx == 2 {
                         // Shotgun: 8-pellet spread
@@ -5061,10 +5223,17 @@ impl Sdl3Window {
                                 dir[1] + right[1] * sx + up[1] * sy,
                                 dir[2] + right[2] * sx + up[2] * sy,
                             ];
+                            let mut broke_now = false;
                             if let Some((hit, blood)) = map.damage_bot_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1))
                                 .map(|hit| (hit, true))
-                                .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1)).map(|(hit, _)| (hit, false)))
+                                .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, (wdef.damage / 8).max(1)).map(|(hit, broke)| {
+                                    broke_now = broke;
+                                    (hit, false)
+                                }))
                                 .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false))) {
+                                if broke_now {
+                                    play_breakable_sound(&mut self.sfx, map);
+                                }
                                 if !blood {
                                     map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
                                 }
@@ -5077,10 +5246,18 @@ impl Sdl3Window {
                                 });
                             }
                         }
-                    } else if let Some((hit, blood)) = map.damage_bot_ray(eye_pos, dir, 4096.0, wdef.damage)
-                        .map(|hit| (hit, true))
-                        .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, wdef.damage).map(|(hit, _)| (hit, false)))
-                        .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false))) {
+                    } else {
+                        let mut broke_now = false;
+                        if let Some((hit, blood)) = map.damage_bot_ray(eye_pos, dir, 4096.0, wdef.damage)
+                            .map(|hit| (hit, true))
+                            .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, wdef.damage).map(|(hit, broke)| {
+                                broke_now = broke;
+                                (hit, false)
+                            }))
+                            .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false))) {
+                            if broke_now {
+                                play_breakable_sound(&mut self.sfx, map);
+                            }
                         if !blood {
                             map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
                         }
@@ -5091,6 +5268,7 @@ impl Sdl3Window {
                             size: if blood { 1.5 } else { 3.5 },
                             blood,
                         });
+                        }
                     }
                 } else if wdef.ammo_per_shot > 0 && sess.ammo[widx] < wdef.ammo_per_shot {
                     if widx == 6 {
@@ -5171,7 +5349,10 @@ impl Sdl3Window {
                         pos: hit, color: [0.55, 0.015, 0.01], ttl: 0.5, size: 1.5, blood: true,
                     });
                     explosions.push((proj.weapon_idx, hit, proj.color));
-                } else if let Some((hit, _)) = breakable_hit {
+                } else if let Some((hit, broke)) = breakable_hit {
+                    if broke {
+                        play_breakable_sound(&mut self.sfx, map);
+                    }
                     explosions.push((proj.weapon_idx, hit, proj.color));
                 } else if let Some(hit) = wall_hit {
                     map.trigger_surface_flare_at_point(hit, 30.0, self.start_time.elapsed().as_secs_f32());
@@ -5188,7 +5369,7 @@ impl Sdl3Window {
                             }
                         }
                         if proj.vel[0].abs() + proj.vel[1].abs() + proj.vel[2].abs() > 40.0 {
-                            self.sfx.play("weapon/gl/Hgrenb1a.wav");
+                            self.sfx.play_variant(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"]);
                         }
                         next_projectiles.push(proj);
                     } else {
@@ -5214,13 +5395,12 @@ impl Sdl3Window {
                     size: if widx == 6 { 5.5 } else { 12.0 },
                     blood: false,
                 });
-                let expl_sfx = match widx {
-                    3 => "weapon/gl/expl.wav",
-                    5 => "weapon/rl/rl_expl_1.wav",
-                    6 => "weapon/hyperblaster/expl.wav",
-                    _ => "weapon/supersonic/expl.wav",
-                };
-                self.sfx.play(expl_sfx);
+                match widx {
+                    3 => self.sfx.play_variant(&["weapon/gl/expl.wav", "weapon/gl/expl_1.wav"]),
+                    5 => self.sfx.play_variant(&["weapon/rl/rl_expl_1.wav", "weapon/rl/rl_expl_2.wav"]),
+                    6 => self.sfx.play_variant(&["weapon/hyperblaster/expl.wav", "weapon/hyperblaster/expl_2.wav"]),
+                    _ => self.sfx.play("weapon/supersonic/expl.wav"),
+                }
 
                 // Splash knockback & self-damage for explosives (enables rocket jumping!)
                 if matches!(widx, 3 | 5 | 8) {
@@ -5257,7 +5437,7 @@ impl Sdl3Window {
                                 sess.reset_death_loadout();
                                 self.cam_yaw = yaw - 90.0;
                                 self.cam_pitch = 0.0;
-                                self.sfx.play("player/baster/death1.wav");
+                                play_player_death_and_spawn_sound(&mut self.sfx, sess);
                                 death_msg = Some("Killed by own explosion. Respawned.");
                             }
                         }
@@ -6656,6 +6836,55 @@ mod tests {
             assert_eq!(super::bot_voice_filename(BotVoice::Pain(value)), file);
         }
         assert_eq!(super::bot_voice_filename(BotVoice::Death), "death1.wav");
+    }
+
+    #[test]
+    fn newly_wired_sound_helpers_and_assets_are_valid() {
+        assert_eq!(super::player_pain_filename(10), "pain25.wav");
+        assert_eq!(super::player_pain_filename(40), "pain50.wav");
+        assert_eq!(super::player_pain_filename(60), "pain75.wav");
+        assert_eq!(super::player_pain_filename(90), "pain100.wav");
+        if let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") {
+            let sounds = std::path::Path::new(&data).join("Sounds");
+            for path in [
+                "misc/glass_1.wav",
+                "misc/glass_2.wav",
+                "misc/spawn.wav",
+                "coment/fight.wav",
+                "coment/start.wav",
+                "coment/gamebegin.wav",
+                "player/water_in.wav",
+                "player/water_out.wav",
+                "player/player_underwater.wav",
+                "player/beton_jump.wav",
+                "player/beton_run_1_l.wav",
+                "player/beton_run_1_r.wav",
+                "player/baster/pain_1.wav",
+                "player/baster/pain_2.wav",
+                "player/baster/gurp1.wav",
+                "player/baster/gurp2.wav",
+                "player/baster/drown.wav",
+                "player/baster/death2.wav",
+                "player/baster/death3.wav",
+                "player/stepladder.wav",
+                "player/stepwade.wav",
+                "weapon/mg/mg_1.wav",
+                "weapon/mg/mg_2.wav",
+                "weapon/gl/Hgrenb1a.wav",
+                "weapon/gl/Hgrenb2a.wav",
+                "weapon/gl/expl.wav",
+                "weapon/gl/expl_1.wav",
+                "weapon/rl/rl_expl_1.wav",
+                "weapon/rl/rl_expl_2.wav",
+                "weapon/hyperblaster/expl.wav",
+                "weapon/hyperblaster/expl_2.wav",
+            ] {
+                assert!(
+                    !super::SfxPlayer::load_wav(&sounds, path).unwrap_or_else(|| panic!("missing {path}")).pcm.is_empty(),
+                    "{path}"
+                );
+            }
+        }
     }
 
     #[test]
