@@ -325,6 +325,9 @@ address,rva,name,type,size,xref_count,comment
 10172fe0,172fe0,_Str2_10172fe0,/char *,4,7,_Str2 parameter of _strnicmp\n\n_Str2 parameter of _stricmp\n
 101730c8,1730c8,_Str2_101730c8,/char *,4,1,_Str2 parameter of strncmp\n
 10173118,173118,_Str2_10173118,/char *,4,1,_Str2 parameter of strncmp\n
+1017341c,17341c,g_flDefault_player_gravity,/float,4,43,
+10173444,173444,g_flDefault_player_speed,/float,4,1,
+1017398c,17398c,g_flAuto_respawn_delay,/float,4,2,
 10174258,174258,_Str2_10174258,/char *,4,1,_Str2 parameter of _stricmp\n
 10174ba4,174ba4,_Mode_10174ba4,/char *,4,4,_Mode parameter of fopen\n
 10174bf0,174bf0,_Format_10174bf0,/char *,4,2,_Format parameter of sprintf\n
@@ -387,6 +390,7 @@ address,rva,name,type,size,xref_count,comment
 10187788,187788,_Format_10187788,/char *,4,1,_Format parameter of fprintf\n
 10187790,187790,_Format_10187790,/char *,4,2,_Format parameter of fprintf\n
 101877fc,1877fc,_Format_101877fc,/char *,4,1,_Format parameter of fprintf\n
+10188ad8,188ad8,g_nSuper_health_mode_magic,/int,4,3,
 10191edc,191edc,_Str2_10191edc,/char *,4,3,_Str2 parameter of _stricmp\n
 10191ee8,191ee8,_Str2_10191ee8,/char *,4,2,_Str2 parameter of _stricmp\n
 10191eec,191eec,_Str2_10191eec,/char *,4,3,_Str2 parameter of _stricmp\n
@@ -411,6 +415,8 @@ address,rva,name,type,size,xref_count,comment
 101993e8,1993e8,_Str2_101993e8,/char *,4,1,_Str2 parameter of _strnicmp\n
 101993f0,1993f0,_Str2_101993f0,/char *,4,1,_Str2 parameter of _strnicmp\n
 10199460,199460,_SubStr_10199460,/char *,4,2,_SubStr parameter of strstr\n
+101994f0,1994f0,g_nScreen_width,/int,4,5,
+10199518,199518,g_nScreen_height,/int,4,4,
 1019b6cc,19b6cc,_Mode_1019b6cc,/char *,4,1,_Mode parameter of fopen\n
 1019b70c,19b70c,_Mode_1019b70c,/char *,4,1,_Mode parameter of fopen\n
 1019b968,19b968,_Control_1019b968,/char *,4,6,_Str parameter of strchr\n\n_Control parameter of strspn\n
@@ -441,6 +447,8 @@ address,rva,name,type,size,xref_count,comment
 101d0830,1d0830,g_flClient_frame_interpolation,/float,4,1,Client frame interpolation fraction between current and next snapshots.
 101d08f0,1d08f0,g_aPrev_predicted_origin,/float[3],12,3,
 101d08fc,1d08fc,g_aPrev_predicted_velocity,/float[3],12,3,
+101d0938,1d0938,g_flClient_last_weapon_fire_time,/float,4,6,
+101d093c,1d093c,g_nClient_last_weapon_id,/int,4,2,
 101d0940,1d0940,g_flClient_game_time,/float,4,80,"Client game time in seconds (CClientGame::flTime at 0x101a53d0 + 0x2b570), synced to server snapshots."
 101d0948,1d0948,g_flClient_prev_frame_time,/float,4,4,
 101d094c,1d094c,g_nClient_frame_count,/int,4,11,
@@ -448,6 +456,7 @@ address,rva,name,type,size,xref_count,comment
 101d095c,1d095c,g_pClient_next_snap,/ghidra-mcp/CClientActiveSnapshot *,4,3,Pointer to next client snapshot used for object trajectory interpolation.
 101e7db0,1e7db0,g_pClient_predicted_player,/ghidra-mcp/CCObject *,4,3,Pointer to client predicted local player CCObject (CClientGame::pPredicted_player_entity at 0x101a53d0 + 0x429e0).
 101e7dfa,1e7dfa,_Dest_101e7dfa,/char *,4,1,_Dest parameter of strncpy\n
+101e7e24,1e7e24,g_nClient_player_entity_num,/int,4,32,
 101ea778,1ea778,g_OGLRenderFrameInput,/ghidra-mcp/OGLRenderFrameInput,192,6,Global OGLRenderFrameInput struct populated in ClientBuildCameraView and passed to RendOGL.dll.
 101ea838,1ea838,g_pClient_weapon_predict_ps,/ghidra-mcp/CPlayerState *,4,4,Temporary player-state/object pointer set during ClientUpdateLocalPlayerWeaponModel.
 101ea840,1ea840,g_Temp_weapon_predict_ps,/ghidra-mcp/CPlayerState,1660,5,
@@ -456,6 +465,7 @@ address,rva,name,type,size,xref_count,comment
 101ebbf0,1ebbf0,g_active_avi_player,/ghidra-mcp/ShineAviPlayer *,4,12,
 101ebc04,1ebc04,_Str2_101ebc04,/char *,4,1,_Str2 parameter of _stricmp\n
 101ebc84,1ebc84,_Dest_101ebc84,/char *,4,5,_Dest parameter of strncpy\n
+101ebcd0,1ebcd0,g_bClient_enabled,/int,4,70,
 101ec5a4,1ec5a4,_DstBuf_101ec5a4,/void *,4,5,_DstBuf parameter of fread\n
 101ec5e4,1ec5e4,g_nClient_conn_state,/int,4,20,
 101ec5e8,1ec5e8,g_pClientConnection,/ghidra-mcp/ShineNetworkSocket *,4,71,Active client network socket (ShineNetworkSocket *)
@@ -479,24 +489,37 @@ address,rva,name,type,size,xref_count,comment
 1029f910,29f910,g_flServer_frame_delta,/float,4,1,Current server frame delta in seconds (float) saved in ServerRunFrame.
 1029f914,29f914,g_nServer_frame_count,/int,4,3,Server simulation frame counter incremented each active frame in ServerRunFrame.
 1029f918,29f918,g_flMatch_start_time,/float,4,7,Server game time (seconds) when the current match started; compared with g_flServer_game_time for timelimit.
+1029f91c,29f91c,g_pCurrent_moving_entity,/ghidra-mcp/CEntity *,4,1,
+1029f92c,29f92c,g_pfnClient_init_callback,/void *,4,2,
+1029f930,29f930,g_pfnClient_end_server_frame,/void *,4,2,
+1029f934,29f934,g_pfnClient_drop_weapon,/void *,4,2,
 1029f938,29f938,g_pfnBot_spawn_callback,/void *,4,6,
+1029f93c,29f93c,g_pfnClient_disconnect_callback,/void *,4,1,
+1029f944,29f944,g_nLink_entities_on_move,/int,4,3,
+1029fa64,29fa64,g_nItem_def_count,/int,4,3,
 102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
+102a7b94,2a7b94,g_nServer_allocated_client_slots,/int,4,9,
 102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
 102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,132,
+102a83f8,2a83f8,g_nLevel_freeze_players,/int,4,5,
 103379ec,3379ec,g_pMover_list_head,/void *,4,9,Intrusive linked-list head for active CSMovedGeomModelObject movers.
 103379f0,3379f0,g_pMover_list_tail,/void *,4,15,Intrusive linked-list tail/next pointer for active CSMovedGeomModelObject movers.
 103379f8,3379f8,g_nServer_active,/int,4,41,Non-zero when local server is active and ServerRunFrame should execute.
 10337a08,337a08,g_flServer_sim_time,/float,4,44,Accumulated server simulation time in seconds incremented by g_dEngine_frame_delta_sec.
+10337a10,337a10,g_flIntermission_time,/float,4,3,
 10337e74,337e74,g_nMax_server_entities,/int,4,21,
 10348b48,348b48,g_nMeans_of_death,/int,4,28,
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
 1034d418,34d418,g_nClient_predict_active,/int,4,12,
+1034d41c,34d41c,g_ppArgv,/char * *,4,9,
+1034d420,34d420,g_nArgc,/int,4,13,
 1034d82c,34d82c,g_nEngine_frame_counter,/int,4,11,Engine main loop frame counter copied from g_RealShineApp.nFrame_counter each RunEngineMainFrame.
 1034d830,34d830,g_flEngine_raw_time_sec,/float,4,33,Engine raw elapsed time in seconds (float) copied from g_RealShineApp.dRaw_time_sec.
 1034d838,34d838,g_dClient_frame_delta_sec,/double,8,4,Client frame delta in seconds (double) copied from g_RealShineApp.dFrame_delta_sec before ClientRunFrameAndPollServer.
 1034d840,34d840,g_dEngine_frame_delta_sec,/double,8,51,Current engine frame delta in seconds copied from CRealShineApp::dFrame_delta_sec.
 1034d848,34d848,g_nEnable_rdtsc_profiling,/int,4,59,Enables per-subsystem RDTSC timing measurements and debug log output in RunEngineMainFrame.
+1034d84c,34d84c,g_ppMemory_allocator,/void * *,4,335,
 103b1908,3b1908,pmxl_103b1908,/mmsystem.h/LPMIXERLINEA,4,3,pmxl parameter of mixerGetLineInfoA\n
 103bb070,3bb070,pHandles_103bb070,/winnt.h/HANDLE *,4,2,pHandles parameter of MsgWaitForMultipleObjects\n
 103db718,3db718,ghWnd,/undefined4,4,22,0x3db718  2  ghWnd

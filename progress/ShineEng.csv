@@ -1726,7 +1726,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 1006b3a0,6b3a0,DeletingDestructCSTeleportTriggerObject,/void *,"/void * this, /uint flags",,unknown,unknown,unknown,,,
 1006b3c0,6b3c0,DestructCSTeleportTriggerObject,/void,/void * this,,unknown,unknown,unknown,,,
 1006b3d0,6b3d0,InitializeTriggerPushEntityOnSpawn,/void,/void * this,,unknown,unknown,unknown,,,
-1006b420,6b420,TeleportEntityToTarget,/void,"/void * this, /void * entity",,unknown,unknown,unknown,,,
+1006b420,6b420,TeleportEntityToTarget,/void,"/void * this, /ghidra-mcp/CEntity * entity",,unknown,unknown,unknown,,,
 1006b6b0,6b6b0,ResolveTeleporterDestination,/void,/void * this,,unknown,unknown,unknown,,,
 1006b6d0,6b6d0,CreateRegisteredMiscTeleporterDest,/undefined,,,unknown,unknown,unknown,,,
 1006b780,6b780,RegisterEntityClass_misc_teleporter_dest,/undefined,,,unknown,unknown,unknown,,,
