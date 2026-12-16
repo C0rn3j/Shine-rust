@@ -43,6 +43,22 @@ const GL_ALPHA_TEST: u32 = 0x0BC0;
 const GL_BLEND: u32 = 0x0BE2;
 const GL_ZERO: u32 = 0;
 const GL_ONE: u32 = 1;
+const GL_TEXTURE_ENV: u32 = 0x2300;
+const GL_TEXTURE_ENV_MODE: u32 = 0x2200;
+const GL_TEXTURE_ENV_COLOR: u32 = 0x2201;
+const GL_MODULATE: i32 = 0x2100;
+const GL_COMBINE: i32 = 0x8570;
+const GL_COMBINE_RGB: u32 = 0x8571;
+const GL_INTERPOLATE: i32 = 0x8575;
+const GL_SOURCE0_RGB: u32 = 0x8580;
+const GL_SOURCE1_RGB: u32 = 0x8581;
+const GL_SOURCE2_RGB: u32 = 0x8582;
+const GL_OPERAND0_RGB: u32 = 0x8590;
+const GL_OPERAND1_RGB: u32 = 0x8591;
+const GL_OPERAND2_RGB: u32 = 0x8592;
+const GL_TEXTURE: i32 = 0x1702;
+const GL_CONSTANT: i32 = 0x8576;
+const GL_PRIMARY_COLOR: i32 = 0x8577;
 const GL_SRC_COLOR: u32 = 0x0300;
 const GL_SRC_ALPHA: u32 = 0x0302;
 const GL_ONE_MINUS_SRC_ALPHA: u32 = 0x0303;
@@ -73,6 +89,10 @@ unsafe extern "system" {
     fn glDeleteTextures(n: c_int, textures: *const u32);
     fn glBindTexture(target: u32, texture: u32);
     fn glTexParameteri(target: u32, pname: u32, param: c_int);
+    #[cfg(not(target_os = "emscripten"))]
+    fn glTexEnvi(target: u32, pname: u32, param: c_int);
+    #[cfg(not(target_os = "emscripten"))]
+    fn glTexEnvfv(target: u32, pname: u32, params: *const f32);
     #[cfg(not(target_os = "emscripten"))]
     fn glTexGeni(coord: u32, pname: u32, param: c_int);
     fn glTexImage2D(
@@ -5205,49 +5225,96 @@ impl LoadedMap {
             // FogN52's static world geometry receives a white fog overlay.
             // Detail microtextures (r_DetailScale = 8, 2x modulate via GL_DST_COLOR, GL_SRC_COLOR).
             if opts.detail_textures {
+                const DETAIL_DISTANCE: f32 = 512.0;
                 glEnable(GL_TEXTURE_2D);
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
+                #[cfg(not(target_os = "emscripten"))]
+                {
+                    let neutral = [0.5f32, 0.5, 0.5, 1.0];
+                    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_INTERPOLATE);
+                    glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, neutral.as_ptr());
+                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR as i32);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB, GL_CONSTANT);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_RGB, GL_SRC_COLOR as i32);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE2_RGB, GL_PRIMARY_COLOR);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND2_RGB, GL_SRC_ALPHA as i32);
+                }
                 glColor4f(1.0, 1.0, 1.0, 1.0);
                 for surf in &self.surfaces {
-                if surf.detail_texture_id == 0
-                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                    if surf.detail_texture_id == 0
+                        || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                        || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                    {
+                        continue;
+                    }
+                    let lift = surf.mover.and_then(|i| self.lifts.get(i));
+                    let rot = surf.rotator.and_then(|i| self.rotators.get(i));
+                    let mut local_cam = cam_pos;
+                    if let Some(lift) = lift {
+                        for i in 0..3 { local_cam[i] -= lift.direction[i] * lift.offset; }
+                    }
+                    if let Some(rot) = rot {
+                        local_cam = rot.local_point(local_cam, time_sec);
+                    }
+                    let mut any_visible = false;
+                    for &idx in &surf.indices {
+                        let p = surf.vertices[idx as usize].position;
+                        let dx = p[0] - local_cam[0];
+                        let dy = p[1] - local_cam[1];
+                        let dz = p[2] - local_cam[2];
+                        if dx * dx + dy * dy + dz * dz < DETAIL_DISTANCE * DETAIL_DISTANCE {
+                            any_visible = true;
+                            break;
+                        }
+                    }
+                    if !any_visible {
+                        continue;
+                    }
+                    glBindTexture(GL_TEXTURE_2D, surf.detail_texture_id);
+                    glPushMatrix();
+                    if let Some(lift) = lift {
+                        glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                    }
+                    if let Some(rot) = rot {
+                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                    }
+                    glBegin(GL_TRIANGLES);
+                    for tri in surf.indices.chunks_exact(3) {
+                        let verts = [
+                            &surf.vertices[tri[0] as usize],
+                            &surf.vertices[tri[1] as usize],
+                            &surf.vertices[tri[2] as usize],
+                        ];
+                        let fades = verts.map(|v| {
+                            let p = v.position;
+                            let dx = p[0] - local_cam[0];
+                            let dy = p[1] - local_cam[1];
+                            let dz = p[2] - local_cam[2];
+                            let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+                            (1.0 - dist / DETAIL_DISTANCE).clamp(0.0, 1.0)
+                        });
+                        if fades[0] <= 0.0 && fades[1] <= 0.0 && fades[2] <= 0.0 {
+                            continue;
+                        }
+                        for (v, fade) in verts.into_iter().zip(fades) {
+                            let pos = wave_deformed_position(v, surf.wave_deform, time_sec);
+                            glColor4f(1.0, 1.0, 1.0, fade);
+                            glTexCoord2f(v.texture_uv[0] * 8.0, v.texture_uv[1] * 8.0);
+                            glVertex3f(pos[0], pos[1], pos[2]);
+                        }
+                    }
+                    glEnd();
+                    glPopMatrix();
+                }
+                #[cfg(not(target_os = "emscripten"))]
                 {
-                    continue;
+                    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
                 }
-                let lift = surf.mover.and_then(|i| self.lifts.get(i));
-                let rot = surf.rotator.and_then(|i| self.rotators.get(i));
-                let mut c = surf.center;
-                if let Some(rot) = rot { c = rot.transform_point(c, time_sec); }
-                if let Some(lift) = lift {
-                    for i in 0..3 { c[i] += lift.direction[i] * lift.offset; }
-                }
-                let dx = c[0] - cam_pos[0];
-                let dy = c[1] - cam_pos[1];
-                let dz = c[2] - cam_pos[2];
-                if dx * dx + dy * dy + dz * dz > 512.0 * 512.0 {
-                    continue;
-                }
-                glBindTexture(GL_TEXTURE_2D, surf.detail_texture_id);
-                glPushMatrix();
-                if let Some(lift) = lift {
-                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
-                }
-                if let Some(rot) = rot {
-                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                }
-                glBegin(GL_TRIANGLES);
-                for &idx in &surf.indices {
-                    let v = &surf.vertices[idx as usize];
-                    let pos = wave_deformed_position(v, surf.wave_deform, time_sec);
-                    glTexCoord2f(v.texture_uv[0] * 8.0, v.texture_uv[1] * 8.0);
-                    glVertex3f(pos[0], pos[1], pos[2]);
-                }
-                glEnd();
-                glPopMatrix();
-            }
+                glColor4f(1.0, 1.0, 1.0, 1.0);
             }
 
             // Moving models and exact original fog coordinates remain separate.
