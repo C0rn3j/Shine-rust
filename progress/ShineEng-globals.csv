@@ -304,6 +304,7 @@ address,rva,name,type,size,xref_count,comment
 1016c300,16c300,_Str2_1016c300,/char *,4,1,_Str2 parameter of _stricmp\n
 1016c310,16c310,_Str2_1016c310,/char *,4,1,_Str2 parameter of _stricmp\n
 1016c56c,16c56c,_Mode_1016c56c,/char *,4,31,_Mode parameter of fopen\n
+1016d39c,16d39c,g_afWaist_fire_rotation_angles,/float[3],12,2,"Default Waist bone rotation override angles (32.76, 0.0, 0.0) applied during firing/crouch-move animations."
 1016e3d8,16e3d8,g_afRadial_trail_ring_points,/undefined4,4,6,
 1016e9e0,16e9e0,_Str2_1016e9e0,/char *,4,2,_Str2 parameter of _stricmp\n
 1016e9e8,16e9e8,_Str2_1016e9e8,/char *,4,2,_Str2 parameter of _stricmp\n

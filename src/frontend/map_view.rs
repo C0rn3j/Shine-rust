@@ -876,9 +876,16 @@ struct ImpactAnimSet {
 }
 
 #[derive(Clone, Debug)]
+struct SurfaceMarkPoly {
+    mover: Option<usize>,
+    rotator: Option<usize>,
+    verts: Vec<([f32; 3], [f32; 2])>,
+}
+
+#[derive(Clone, Debug)]
 struct SurfaceMark {
     origin: [f32; 3],
-    polygons: Vec<Vec<([f32; 3], [f32; 2])>>,
+    polygons: Vec<SurfaceMarkPoly>,
     tex_id: u32,
     color: [f32; 4],
     spawn_time: f32,
@@ -2044,6 +2051,9 @@ pub struct HurtTrigger {
     pub bounds_max: [f32; 3],
     pub damage: i32,
     pub interval: f32,
+    pub active: bool,
+    pub targetname: Option<String>,
+    pub toggleable: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -2080,6 +2090,13 @@ fn parse_mover_sounds(ent: &ParsedEntity<'_>, use_door_defaults: bool) -> MoverS
     MoverSoundSet { sound_start, sound_run, sound_stop, sound_idle }
 }
 
+#[derive(Clone, Copy, Debug)]
+struct TrainWaypoint {
+    pos: [f32; 3],
+    wait: f32,
+    teleport: bool,
+}
+
 #[derive(Clone, Debug)]
 struct Lift {
     targetname: Option<String>,
@@ -2097,7 +2114,7 @@ struct Lift {
     offset: f32,
     phase: LiftPhase,
     sounds: MoverSoundSet,
-    waypoints: Vec<[f32; 3]>,
+    waypoints: Vec<TrainWaypoint>,
     waypoint_idx: usize,
     waypoint_wait: f32,
 }
@@ -3955,7 +3972,7 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
 {
     let text = String::from_utf8_lossy(objects);
     let entities = parse_entities(&text);
-    let path_corners: std::collections::HashMap<String, ([f32; 3], Option<String>, f32)> = entities
+    let path_corners: std::collections::HashMap<String, ([f32; 3], Option<String>, f32, bool)> = entities
         .iter()
         .filter(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("path_corner")))
         .filter_map(|e| {
@@ -3963,7 +3980,8 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
             let origin = e.get("origin").and_then(parse_vec3)?;
             let next = e.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty());
             let wait = e.get("wait").and_then(|s| s.trim().parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(0.0);
-            Some((name, (origin, next, wait)))
+            let teleport = e.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).is_some_and(|f| f & 1 != 0);
+            Some((name, (origin, next, wait, teleport)))
         })
         .collect();
     let mut lifts = Vec::new();
@@ -3988,13 +4006,17 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
                 if !visited.insert(name.clone()) {
                     break;
                 }
-                if let Some((origin, next, _)) = path_corners.get(&name) {
+                if let Some((origin, next, wait, teleport)) = path_corners.get(&name) {
                     let center = [
                         (sub.bounds_min[0] + sub.bounds_max[0]) * 0.5,
                         (sub.bounds_min[1] + sub.bounds_max[1]) * 0.5,
                         (sub.bounds_min[2] + sub.bounds_max[2]) * 0.5,
                     ];
-                    waypoints.push([origin[0] - center[0], origin[1] - center[1], origin[2] - center[2]]);
+                    waypoints.push(TrainWaypoint {
+                        pos: [origin[0] - center[0], origin[1] - center[1], origin[2] - center[2]],
+                        wait: *wait,
+                        teleport: *teleport,
+                    });
                     cur = next.clone();
                 } else {
                     break;
@@ -4004,9 +4026,9 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
                 continue;
             }
             let delta = [
-                waypoints[1][0] - waypoints[0][0],
-                waypoints[1][1] - waypoints[0][1],
-                waypoints[1][2] - waypoints[0][2],
+                waypoints[1].pos[0] - waypoints[0].pos[0],
+                waypoints[1].pos[1] - waypoints[0].pos[1],
+                waypoints[1].pos[2] - waypoints[0].pos[2],
             ];
             let distance = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt().max(1.0);
             let direction = [delta[0] / distance, delta[1] / distance, delta[2] / distance];
@@ -4504,6 +4526,9 @@ fn parse_map_triggers(
                 bounds_max,
                 damage,
                 interval,
+                active: (spawnflags & 1) == 0,
+                targetname: ent.get("targetname").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()),
+                toggleable: (spawnflags & 2) != 0,
             });
         }
     }
@@ -8045,6 +8070,14 @@ impl LoadedMap {
                 toggled_light = true;
             }
         }
+        for hurt in &mut self.hurts {
+            if hurt.targetname.as_deref() == Some(key.as_str()) {
+                hurt.active = !hurt.active;
+                if !hurt.toggleable {
+                    hurt.targetname = None;
+                }
+            }
+        }
         if toggled_light {
             self.lightmaps_dirty.set(true);
         }
@@ -8424,7 +8457,7 @@ impl LoadedMap {
             out
         };
         let inv_2r = 0.5 / radius;
-        let mut polygons: Vec<Vec<([f32; 3], [f32; 2])>> = Vec::new();
+        let mut polygons: Vec<SurfaceMarkPoly> = Vec::new();
         let time_now = self.last_time.get();
         for surf in &self.surfaces {
             if surf.blend != SurfaceBlend::Opaque {
@@ -8476,27 +8509,44 @@ impl LoadedMap {
                 }
                 if poly.len() >= 3 {
                     poly.truncate(10);
+                    let rot_ref = surf.rotator.and_then(|ridx| self.rotators.get(ridx));
                     let verts = poly
                         .into_iter()
                         .map(|p| {
                             let d = [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
                             let u = dot3(d, right) * inv_2r + 0.5;
                             let v = dot3(d, up) * inv_2r + 0.5;
-                            ([p[0] + fnm[0] * 0.25, p[1] + fnm[1] * 0.25, p[2] + fnm[2] * 0.25], [u, v])
+                            let mut wp = [p[0] + fnm[0] * 0.25, p[1] + fnm[1] * 0.25, p[2] + fnm[2] * 0.25];
+                            if let Some(rot) = rot_ref {
+                                let local = rot.local_point(wp, time_now);
+                                wp = [rot.origin[0] + local[0], rot.origin[1] + local[1], rot.origin[2] + local[2]];
+                            }
+                            if surf.mover.is_some() {
+                                wp = [wp[0] - lift_shift[0], wp[1] - lift_shift[1], wp[2] - lift_shift[2]];
+                            }
+                            (wp, [u, v])
                         })
                         .collect();
-                    polygons.push(verts);
+                    polygons.push(SurfaceMarkPoly {
+                        mover: surf.mover,
+                        rotator: surf.rotator,
+                        verts,
+                    });
                 }
             }
         }
         if polygons.is_empty() {
             let c = [origin[0] + n[0] * 0.25, origin[1] + n[1] * 0.25, origin[2] + n[2] * 0.25];
-            polygons.push(vec![
-                ([c[0] - right[0] * radius - up[0] * radius, c[1] - right[1] * radius - up[1] * radius, c[2] - right[2] * radius - up[2] * radius], [0.0, 0.0]),
-                ([c[0] + right[0] * radius - up[0] * radius, c[1] + right[1] * radius - up[1] * radius, c[2] + right[2] * radius - up[2] * radius], [1.0, 0.0]),
-                ([c[0] + right[0] * radius + up[0] * radius, c[1] + right[1] * radius + up[1] * radius, c[2] + right[2] * radius + up[2] * radius], [1.0, 1.0]),
-                ([c[0] - right[0] * radius + up[0] * radius, c[1] - right[1] * radius + up[1] * radius, c[2] - right[2] * radius + up[2] * radius], [0.0, 1.0]),
-            ]);
+            polygons.push(SurfaceMarkPoly {
+                mover: None,
+                rotator: None,
+                verts: vec![
+                    ([c[0] - right[0] * radius - up[0] * radius, c[1] - right[1] * radius - up[1] * radius, c[2] - right[2] * radius - up[2] * radius], [0.0, 0.0]),
+                    ([c[0] + right[0] * radius - up[0] * radius, c[1] + right[1] * radius - up[1] * radius, c[2] + right[2] * radius - up[2] * radius], [1.0, 0.0]),
+                    ([c[0] + right[0] * radius + up[0] * radius, c[1] + right[1] * radius + up[1] * radius, c[2] + right[2] * radius + up[2] * radius], [1.0, 1.0]),
+                    ([c[0] - right[0] * radius + up[0] * radius, c[1] - right[1] * radius + up[1] * radius, c[2] - right[2] * radius + up[2] * radius], [0.0, 1.0]),
+                ],
+            });
         }
         let mut marks = self.surface_marks.borrow_mut();
         if marks.len() >= 128 {
@@ -8675,26 +8725,55 @@ impl LoadedMap {
         let mut triggered_targets: Vec<String> = Vec::new();
         for lift in &mut self.lifts {
             if !lift.waypoints.is_empty() {
-                let old = lift.offset;
-                lift.offset = (old + lift.speed * dt).min(lift.distance);
-                if lift.offset >= lift.distance {
+                let advance_train_waypoint = |lift: &mut Lift| {
                     let prev_idx = lift.waypoint_idx;
-                    lift.waypoint_idx = (lift.waypoint_idx + 1) % lift.waypoints.len();
-                    let next_idx = (lift.waypoint_idx + 1) % lift.waypoints.len();
-                    let cur_wp = lift.waypoints[lift.waypoint_idx];
-                    let next_wp = lift.waypoints[next_idx];
+                    let mut next_idx = (prev_idx + 1) % lift.waypoints.len();
+                    if lift.waypoints[next_idx].teleport {
+                        let tp = lift.waypoints[next_idx].pos;
+                        let step_delta = [
+                            tp[0] - lift.waypoints[prev_idx].pos[0],
+                            tp[1] - lift.waypoints[prev_idx].pos[1],
+                            tp[2] - lift.waypoints[prev_idx].pos[2],
+                        ];
+                        lift.bounds_min = std::array::from_fn(|i| lift.bounds_min[i] + step_delta[i]);
+                        lift.bounds_max = std::array::from_fn(|i| lift.bounds_max[i] + step_delta[i]);
+                        lift.waypoint_idx = next_idx;
+                        next_idx = (next_idx + 1) % lift.waypoints.len();
+                    } else {
+                        let step_delta = [
+                            lift.waypoints[next_idx].pos[0] - lift.waypoints[prev_idx].pos[0],
+                            lift.waypoints[next_idx].pos[1] - lift.waypoints[prev_idx].pos[1],
+                            lift.waypoints[next_idx].pos[2] - lift.waypoints[prev_idx].pos[2],
+                        ];
+                        lift.bounds_min = std::array::from_fn(|i| lift.bounds_min[i] + step_delta[i]);
+                        lift.bounds_max = std::array::from_fn(|i| lift.bounds_max[i] + step_delta[i]);
+                        lift.waypoint_idx = next_idx;
+                    }
+                    let after_idx = (lift.waypoint_idx + 1) % lift.waypoints.len();
+                    let cur_wp = lift.waypoints[lift.waypoint_idx].pos;
+                    let next_wp = lift.waypoints[after_idx].pos;
                     let delta = [next_wp[0] - cur_wp[0], next_wp[1] - cur_wp[1], next_wp[2] - cur_wp[2]];
                     let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt().max(1.0);
                     lift.direction = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
                     lift.distance = dist;
                     lift.offset = 0.0;
-                    let step_delta = [
-                        cur_wp[0] - lift.waypoints[prev_idx][0],
-                        cur_wp[1] - lift.waypoints[prev_idx][1],
-                        cur_wp[2] - lift.waypoints[prev_idx][2],
-                    ];
-                    lift.bounds_min = std::array::from_fn(|i| lift.bounds_min[i] + step_delta[i]);
-                    lift.bounds_max = std::array::from_fn(|i| lift.bounds_max[i] + step_delta[i]);
+                };
+                if lift.waypoint_wait > 0.0 {
+                    lift.waypoint_wait = (lift.waypoint_wait - dt).max(0.0);
+                    if lift.waypoint_wait == 0.0 {
+                        advance_train_waypoint(lift);
+                    }
+                } else {
+                    let old = lift.offset;
+                    lift.offset = (old + lift.speed * dt).min(lift.distance);
+                    if lift.offset >= lift.distance {
+                        let dest_idx = (lift.waypoint_idx + 1) % lift.waypoints.len();
+                        let wait = lift.waypoints[dest_idx].wait;
+                        advance_train_waypoint(lift);
+                        if wait > 0.0 {
+                            lift.waypoint_wait = wait;
+                        }
+                    }
                 }
                 continue;
             }
@@ -9513,7 +9592,7 @@ impl LoadedMap {
         if let Some(hurt) = self
             .hurts
             .iter()
-            .find(|h| self.player_overlaps(feet, h.bounds_min, h.bounds_max))
+            .find(|h| h.active && self.player_overlaps(feet, h.bounds_min, h.bounds_max))
         {
             return Some((hurt.damage, hurt.interval));
         }
@@ -10496,8 +10575,15 @@ impl LoadedMap {
                     .and_then(|slots| {
                         let skeleton = model.model.mesh.skeleton.as_ref()?;
                         let source = model.model.mesh.rigid_source_vertices.as_deref()?;
-                        let matrices = skeleton.layered_pose_matrices(&model.actions, &slots, true).ok()
-                            .or_else(|| skeleton.layered_pose_matrices(&model.actions, &slots[..1], true).ok())?;
+                        let rotations: Vec<(usize, [f32; 3])> = if bot.health > 0 && bot.fire_animation_remaining > 0.0 {
+                            skeleton.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Waist"))
+                                .map(|waist_idx| vec![(waist_idx, [32.76, 0.0, 0.0])])
+                                .unwrap_or_default()
+                        } else {
+                            Vec::new()
+                        };
+                        let matrices = skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots, true, &rotations).ok()
+                            .or_else(|| skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, &rotations).ok())?;
                         let vertices = skeleton.rigid_vertices_from_matrices(source, &matrices).ok()?;
                         Some((vertices, matrices))
                     });
@@ -11541,10 +11627,22 @@ impl LoadedMap {
                         glBindTexture(GL_TEXTURE_2D, mark.tex_id);
                         glColor4f(c[0], c[1], c[2], c[3]);
                         for poly in &mark.polygons {
-                            if poly.len() < 3 { continue; }
+                            if poly.verts.len() < 3 { continue; }
+                            let has_xform = poly.mover.is_some() || poly.rotator.is_some();
+                            if has_xform {
+                                glPushMatrix();
+                                if let Some(lift) = poly.mover.and_then(|i| self.lifts.get(i)) {
+                                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                                }
+                                if let Some(rot) = poly.rotator.and_then(|i| self.rotators.get(i)) {
+                                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                                    glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
+                                }
+                            }
                             glBegin(GL_TRIANGLES);
-                            let (p0, uv0) = poly[0];
-                            for tri in poly[1..].windows(2) {
+                            let (p0, uv0) = poly.verts[0];
+                            for tri in poly.verts[1..].windows(2) {
                                 glTexCoord2f(uv0[0], uv0[1]);
                                 glVertex3f(p0[0], p0[1], p0[2]);
                                 glTexCoord2f(tri[0].1[0], tri[0].1[1]);
@@ -11553,6 +11651,9 @@ impl LoadedMap {
                                 glVertex3f(tri[1].0[0], tri[1].0[1], tri[1].0[2]);
                             }
                             glEnd();
+                            if has_xform {
+                                glPopMatrix();
+                            }
                         }
                     }
                     if has_shadow {
@@ -11948,19 +12049,27 @@ impl LoadedMap {
                 if !curved.is_empty() {
                     glEnable(GL_BLEND);
                     glDepthMask(0);
-                    for c in curved.iter() {
+                    for (c_idx, c) in curved.iter().enumerate() {
                         let age = (time_sec - c.start_time).clamp(0.0, c.duration);
                         let frac = (age / c.duration).clamp(0.0, 1.0);
                         let disp = age + 0.5 * age * age;
                         let c1 = [c.p1[0] + c.v1[0] * disp, c.p1[1] + c.v1[1] * disp, c.p1[2] + c.v1[2] * disp];
                         let c2 = [c.p2[0] + c.v2[0] * disp, c.p2[1] + c.v2[1] * disp, c.p2[2] + c.v2[2] * disp];
                         let half_w = (c.radius + c.radius_rate * age) * 0.5;
-                        let pulse = if (c.flags & 0x2) != 0 {
-                            (age * std::f32::consts::TAU).sin().abs().max(0.15)
+                        let mut fade_mix = 1.0 - frac;
+                        if (c.flags & 0x2) != 0 {
+                            fade_mix = (fade_mix + fade_mix * 0.5 * (age * std::f32::consts::TAU).sin()).clamp(0.0, 1.0);
+                        }
+                        if (c.flags & 0x4) != 0 {
+                            let h = time_sec.to_bits().wrapping_mul(1_664_525).wrapping_add((c_idx as u32).wrapping_mul(1_013_904_223));
+                            let r = ((h >> 16) & 0x7fff) as f32 / 32767.0;
+                            fade_mix *= r;
+                        }
+                        let (rgb_scale, alpha) = if (c.flags & 0x8) != 0 {
+                            (1.0 - frac, c.color[3] * (1.0 - frac))
                         } else {
-                            1.0
+                            (fade_mix, c.color[3] * fade_mix)
                         };
-                        let alpha = c.color[3] * (1.0 - frac) * pulse;
                         if alpha <= 0.001 || half_w <= 0.001 {
                             continue;
                         }
@@ -11973,7 +12082,7 @@ impl LoadedMap {
                             glDisable(GL_TEXTURE_2D);
                         }
                         glBlendFunc(c.blend_src, c.blend_dst);
-                        glColor4f(c.color[0], c.color[1], c.color[2], alpha);
+                        glColor4f(c.color[0] * rgb_scale, c.color[1] * rgb_scale, c.color[2] * rgb_scale, alpha);
                         let eval = |t: f32| -> [f32; 3] {
                             let u = 1.0 - t;
                             let w0 = u * u * u;
@@ -13246,7 +13355,7 @@ mod tests {
         map.teleports.clear();
         map.jumppads = vec![JumpPadTrigger { bounds_min, bounds_max,
             velocity: [0.0, 0.0, 500.0], continuous_push: false }];
-        map.hurts = vec![HurtTrigger { bounds_min, bounds_max, damage: 60, interval: 0.5 }];
+        map.hurts = vec![HurtTrigger { bounds_min, bounds_max, damage: 60, interval: 0.5, active: true, targetname: None, toggleable: false }];
         map.step_bot_triggers(&mut bot, 0.01);
         assert_eq!(bot.velocity, [0.0, 0.0, 500.0]);
         assert_eq!(bot.health, 40);
@@ -15005,5 +15114,82 @@ mod tests {
             !far_loops.iter().any(|(p, _, _)| p == "ambient/torch1.wav"),
             "positional target_speaker must clip at g_flSound_nominal_clip_dist (1000.0)"
         );
+    }
+
+    #[test]
+    fn trigger_hurt_start_off_and_toggle_respects_spawnflags() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let submodels = vec![
+            crate::renderer::formats::slv::Submodel {
+                bounds_min: [-32.0, -32.0, -32.0],
+                bounds_max: [32.0, 32.0, 32.0],
+                origin: [0.0; 3],
+                radius: 32.0,
+                source_words: [0; 3],
+            },
+            crate::renderer::formats::slv::Submodel {
+                bounds_min: [-16.0, -16.0, 0.0],
+                bounds_max: [16.0, 16.0, 64.0],
+                origin: [0.0; 3],
+                radius: 16.0,
+                source_words: [0; 3],
+            },
+        ];
+        let entities = concat!(
+            r#"{ "classname" "trigger_hurt" "model" "*1" "dmg" "25" "spawnflags" "3" "targetname" "hurt_toggle" }"#,
+        );
+        let (_, _, hurts) = parse_map_triggers(entities.as_bytes(), &submodels);
+        map.hurts = hurts;
+        assert_eq!(map.hurts.len(), 1);
+        assert!(!map.hurts[0].active, "START_OFF (1) should disable trigger_hurt initially");
+        assert!(map.check_hurt([0.0, 0.0, 8.0]).is_none());
+
+        map.trigger_targets("hurt_toggle");
+        assert_eq!(map.check_hurt([0.0, 0.0, 8.0]), Some((25, 0.1)));
+
+        map.trigger_targets("hurt_toggle");
+        assert!(map.check_hurt([0.0, 0.0, 8.0]).is_none(), "TOGGLE (2) should allow toggling off again");
+    }
+
+    #[test]
+    fn func_train_waits_and_teleports_on_path_corner_flags() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let submodels = vec![
+            crate::renderer::formats::slv::Submodel {
+                bounds_min: [-1000.0; 3],
+                bounds_max: [1000.0; 3],
+                origin: [0.0; 3],
+                radius: 1000.0,
+                source_words: [0; 3],
+            },
+            crate::renderer::formats::slv::Submodel {
+                bounds_min: [-10.0, -10.0, -10.0],
+                bounds_max: [10.0, 10.0, 10.0],
+                origin: [0.0; 3],
+                radius: 10.0,
+                source_words: [0; 3],
+            },
+        ];
+        let entities = concat!(
+            r#"{ "classname" "func_train" "model" "*1" "target" "c1" "speed" "100" }"#, "\n",
+            r#"{ "classname" "path_corner" "targetname" "c1" "origin" "0 0 0" "target" "c2" }"#, "\n",
+            r#"{ "classname" "path_corner" "targetname" "c2" "origin" "100 0 0" "wait" "0.5" "target" "c3" }"#, "\n",
+            r#"{ "classname" "path_corner" "targetname" "c3" "origin" "300 0 0" "spawnflags" "1" "target" "c1" }"#, "\n",
+        );
+        map.lifts = parse_lifts(entities.as_bytes(), &submodels).into_iter().map(|(_, l)| l).collect();
+        assert_eq!(map.lifts.len(), 1);
+        let mut feet = [0.0, 0.0, 500.0];
+        let mut vel = [0.0; 3];
+        map.step_lifts(&mut feet, &mut vel, 1.0);
+        // Reached c2 (wait=0.5), should now be waiting at c2.
+        assert!(map.lifts[0].waypoint_wait > 0.4, "train should pause at c2 wait=0.5");
+        map.step_lifts(&mut feet, &mut vel, 0.6);
+        // Wait expired -> advances past teleport c3 back to c1!
+        assert_eq!(map.lifts[0].waypoint_wait, 0.0);
+        assert_eq!(map.lifts[0].waypoint_idx, 2, "should teleport to c3");
     }
 }

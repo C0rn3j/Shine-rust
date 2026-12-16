@@ -5563,6 +5563,26 @@ impl Sdl3Window {
                             next_trail_time: now_sec + 0.05,
                         });
                         if widx == 8 {
+                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                            let up = [
+                                yaw_rad.sin() * pitch_rad.sin(),
+                                -yaw_rad.cos() * pitch_rad.sin(),
+                                pitch_rad.cos(),
+                            ];
+                            let fire_elapsed = sess.weapon_fire_animation
+                                .and_then(|(weapon, elapsed)| (weapon == 8).then_some(elapsed));
+                            let barrel = map.view_weapon_barrel_world_pos(
+                                8,
+                                eye_pos,
+                                dir,
+                                right,
+                                up,
+                                90.0,
+                                4.0 / 3.0,
+                                fire_elapsed,
+                                None,
+                                false,
+                            );
                             let beam_end = map.trace_ray(eye_pos, dir, 4096.0).unwrap_or([
                                 eye_pos[0] + dir[0] * 1024.0,
                                 eye_pos[1] + dir[1] * 1024.0,
@@ -5570,11 +5590,7 @@ impl Sdl3Window {
                             ]);
                             sess.impacts.push(super::map_view::ImpactEffect {
                                 pos: beam_end,
-                                beam_start: Some([
-                                    eye_pos[0] + dir[0] * 14.0,
-                                    eye_pos[1] + dir[1] * 14.0,
-                                    eye_pos[2] + dir[2] * 14.0 - 4.0,
-                                ]),
+                                beam_start: Some(barrel),
                                 color: wdef.color,
                                 ttl: 0.35,
                                 size: 4.0,
