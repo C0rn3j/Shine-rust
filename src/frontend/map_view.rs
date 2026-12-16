@@ -271,6 +271,42 @@ struct LoadedSurface {
     fog: Option<BspFogVolume>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FogWaveKind {
+    Sin,
+    Square,
+    Triangle,
+    SawTooth,
+    InverseSawTooth,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct FogWave {
+    kind: FogWaveKind,
+    level: f32,
+    amp: f32,
+    phase: f32,
+    freq: f32,
+}
+
+impl FogWave {
+    fn eval(self, time_sec: f32) -> f32 {
+        let t = (time_sec * self.freq + self.phase).rem_euclid(1.0);
+        let s = match self.kind {
+            FogWaveKind::Sin => (t * std::f32::consts::TAU).sin(),
+            FogWaveKind::Square => if t < 0.5 { 1.0 } else { -1.0 },
+            FogWaveKind::Triangle => {
+                if t < 0.25 { t * 4.0 }
+                else if t < 0.75 { 2.0 - t * 4.0 }
+                else { t * 4.0 - 4.0 }
+            }
+            FogWaveKind::SawTooth => t,
+            FogWaveKind::InverseSawTooth => 1.0 - t,
+        };
+        (self.level + self.amp * s).max(1.0)
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 struct BspFogVolume {
     min: [f32; 3],
@@ -278,6 +314,7 @@ struct BspFogVolume {
     color: [f32; 3],
     density: f32,
     axis: i32,
+    fog_gen: Option<FogWave>,
 }
 
 impl BspFogVolume {
@@ -294,7 +331,7 @@ impl BspFogVolume {
     // Matches RendOGL ComputeBatchVertexFogFactors (0x20044410, r_FogNoTess == 0)
     // when high_quality is true, and the fast sqrt/LookupFogFactor approximation
     // when high_quality is false.
-    fn alpha(self, eye: [f32; 3], point: [f32; 3], high_quality: bool) -> f32 {
+    fn alpha(self, eye: [f32; 3], point: [f32; 3], high_quality: bool, time_sec: f32) -> f32 {
         let (normal, plane_dist) = self.plane();
         if self.axis == 0 {
             return 0.0;
@@ -308,7 +345,10 @@ impl BspFogVolume {
             + (point[1] - eye[1]).powi(2)
             + (point[2] - eye[2]).powi(2))
         .sqrt();
-        let density = self.density.max(1.0);
+        let density = self
+            .fog_gen
+            .map_or(self.density, |w| w.eval(time_sec))
+            .max(1.0);
         if high_quality {
             let density_factor = 2.0 / (density * density);
             let raw = if d_eye >= 0.0 {
@@ -328,10 +368,11 @@ impl BspFogVolume {
     }
 }
 
-fn parse_fog_effector_parms(tokens: &[String]) -> Option<([f32; 3], f32, i32)> {
+fn parse_fog_effector_parms(tokens: &[String]) -> Option<([f32; 3], f32, i32, Option<FogWave>)> {
     let mut color = [1.0f32; 3];
     let mut density = 300.0f32;
     let mut axis = 0i32;
+    let mut fog_gen: Option<FogWave> = None;
     let mut has_fog = false;
     let mut i = 0usize;
     while i < tokens.len() {
@@ -379,10 +420,68 @@ fn parse_fog_effector_parms(tokens: &[String]) -> Option<([f32; 3], f32, i32)> {
             }
             i = j;
             continue;
+        } else if t.eq_ignore_ascii_case("foggen") && tokens.get(i + 1).map(String::as_str) == Some("(") {
+            let mut kind = FogWaveKind::Sin;
+            let mut level = 0.0f32;
+            let mut amp = 0.0f32;
+            let mut phase = 0.0f32;
+            let mut freq = 0.0f32;
+            let mut j = i + 2;
+            let mut depth = 1usize;
+            while j < tokens.len() && depth > 0 {
+                let pt = tokens[j].as_str();
+                if pt == "(" {
+                    depth += 1;
+                } else if pt == ")" {
+                    depth -= 1;
+                } else if depth == 1 {
+                    let idx = if tokens.get(j + 1).map(String::as_str) == Some("=") { j + 2 } else { j + 1 };
+                    if pt.eq_ignore_ascii_case("type") {
+                        if let Some(val) = tokens.get(idx) {
+                            kind = if val.eq_ignore_ascii_case("square") {
+                                FogWaveKind::Square
+                            } else if val.eq_ignore_ascii_case("triangle") {
+                                FogWaveKind::Triangle
+                            } else if val.eq_ignore_ascii_case("sawtooth") {
+                                FogWaveKind::SawTooth
+                            } else if val.eq_ignore_ascii_case("invsawtooth") || val.eq_ignore_ascii_case("inversesawtooth") {
+                                FogWaveKind::InverseSawTooth
+                            } else {
+                                FogWaveKind::Sin
+                            };
+                            j = idx;
+                        }
+                    } else if pt.eq_ignore_ascii_case("level") {
+                        if let Some(v) = tokens.get(idx).and_then(|s| s.parse::<f32>().ok()).filter(|v| v.is_finite()) {
+                            level = v;
+                            j = idx;
+                        }
+                    } else if pt.eq_ignore_ascii_case("amp") {
+                        if let Some(v) = tokens.get(idx).and_then(|s| s.parse::<f32>().ok()).filter(|v| v.is_finite()) {
+                            amp = v;
+                            j = idx;
+                        }
+                    } else if pt.eq_ignore_ascii_case("phase") {
+                        if let Some(v) = tokens.get(idx).and_then(|s| s.parse::<f32>().ok()).filter(|v| v.is_finite()) {
+                            phase = v;
+                            j = idx;
+                        }
+                    } else if pt.eq_ignore_ascii_case("freq") {
+                        if let Some(v) = tokens.get(idx).and_then(|s| s.parse::<f32>().ok()).filter(|v| v.is_finite()) {
+                            freq = v;
+                            j = idx;
+                        }
+                    }
+                }
+                j += 1;
+            }
+            fog_gen = Some(FogWave { kind, level, amp, phase, freq });
+            i = j;
+            continue;
         }
         i += 1;
     }
-    has_fog.then_some((color, density, axis))
+    has_fog.then_some((color, density, axis, fog_gen))
 }
 
 fn parse_bsp_fog_volumes(
@@ -396,7 +495,7 @@ fn parse_bsp_fog_volumes(
     raw.chunks_exact(72).map(|record| {
         let name = std::str::from_utf8(&record[..record[..64].iter().position(|&b| b == 0)?]).ok()?;
         let tokens = scripts?.get(name)?;
-        let (color, density, axis) = parse_fog_effector_parms(tokens)?;
+        let (color, density, axis, fog_gen) = parse_fog_effector_parms(tokens)?;
         let index = i32::from_le_bytes(record[64..68].try_into().ok()?);
         let brush = collision.brushes.get(usize::try_from(index).ok()?)?;
         let start = usize::try_from(brush[0]).ok()?;
@@ -413,7 +512,7 @@ fn parse_bsp_fog_volumes(
             max[axis_idx] = hi.distance;
             if !min[axis_idx].is_finite() || !max[axis_idx].is_finite() || min[axis_idx] >= max[axis_idx] { return None; }
         }
-        Some(BspFogVolume { min, max, color, density, axis })
+        Some(BspFogVolume { min, max, color, density, axis, fog_gen })
     }).collect()
 }
 
@@ -5836,7 +5935,7 @@ impl LoadedMap {
                             fog.color[0],
                             fog.color[1],
                             fog.color[2],
-                            fog.alpha(cam_pos, p, opts.fog_quality_high),
+                            fog.alpha(cam_pos, p, opts.fog_quality_high, time_sec),
                         );
                         glVertex3f(p[0], p[1], p[2]);
                     }
@@ -8366,13 +8465,14 @@ mod tests {
             color: [1.0, 1.0, 1.0],
             density: 300.0,
             axis: -1,
+            fog_gen: None,
         };
-        assert_eq!(fog.alpha([-10.0, -10.0, -50.0], [50.0, 50.0, -1.0], false), 0.0);
-        assert!((fog.alpha([50.0, 50.0, -100.0], [50.0, 50.0, 100.0], false)
+        assert_eq!(fog.alpha([-10.0, -10.0, -50.0], [50.0, 50.0, -1.0], false, 0.0), 0.0);
+        assert!((fog.alpha([50.0, 50.0, -100.0], [50.0, 50.0, 100.0], false, 0.0)
             - (100.0f32 / 300.0).sqrt()).abs() < 1e-5);
-        assert!(fog.alpha([50.0, 50.0, -100.0], [50.0, 50.0, 100.0], true) > 0.0);
+        assert!(fog.alpha([50.0, 50.0, -100.0], [50.0, 50.0, 100.0], true, 0.0) > 0.0);
         // A corner on a side wall still has fog when viewed from outside it.
-        assert!(fog.alpha([-100.0, 50.0, -100.0], [0.0, 0.0, 100.0], false) > 0.0);
+        assert!(fog.alpha([-100.0, 50.0, -100.0], [0.0, 0.0, 100.0], false, 0.0) > 0.0);
         let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
         let data = Path::new(&data);
         let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
@@ -8384,6 +8484,8 @@ mod tests {
         let fog_n02 = enter_fogs[0].expect("FogN02 in enter.SLV");
         assert_eq!(fog_n02.axis, 1);
         assert_eq!(fog_n02.density, 2500.0);
+        assert!(fog_n02.fog_gen.is_some());
+        assert!(fog_n02.alpha([-256.0, -146.0, 51.0], [-256.0, -250.0, -256.0], true, 0.0) > 0.5);
         let fan = enter_fogs[1].expect("FogN52 in enter.SLV");
         assert_eq!(fan.min, [-368.0, -448.0, 416.0]);
         assert_eq!(fan.max, [-144.0, -224.0, 656.0]);
