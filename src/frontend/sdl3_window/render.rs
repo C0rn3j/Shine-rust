@@ -520,6 +520,17 @@ impl Sdl3Window {
                         let mw = measure_bitmap_text_width(font, msg.as_bytes(), 1.0);
                         draw_bitmap_text_colored(font, msg.as_bytes(), (w - mw) * 0.5, 60.0 + i as f32 * 16.0, 1.0, 1.0, [1.0, 0.95, 0.65, alpha]);
                     }
+                    // Closed-console timed notify lines (`RenderConsoleOverlay` 0x101466b0)
+                    if !self.console_open {
+                        let notify_font = self.fonts[0].as_ref().unwrap_or(font);
+                        let mut row = 0usize;
+                        for (line, ts) in &self.console_notify {
+                            if time_sec < *ts + 3.0 {
+                                draw_bitmap_text(notify_font, line.as_bytes(), 12.0, 5.0 + row as f32 * 18.0, 1.0, 1.0);
+                                row += 1;
+                            }
+                        }
+                    }
 
                     // Frametime & Velocity Debug Graphs (`ClientDrawFrameTimeGraph` 0x10021860 / `ClientDrawVelocityGraphs` 0x10021610)
                     if self.scr_graph_frametime {

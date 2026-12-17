@@ -779,11 +779,9 @@ impl Sdl3Window {
                 } else {
                     sess.fire_cooldown = 0.25;
                     self.sfx.play("weapon/noammo.wav");
-                    if self.game_options.auto_switch_weapon
-                        && let Some(next_w) = best_available_weapon_on_empty(
-                            &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
-                        )
-                    {
+                    if let Some(next_w) = best_available_weapon_on_empty(
+                        &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
+                    ) {
                         sess.weapon_fire_animation = None;
                         sess.weapon_switch = Some(WeaponSwitchState::Holster { target: next_w, elapsed: 0.0 });
                     }
@@ -1079,11 +1077,9 @@ impl Sdl3Window {
                         sess.fire_cooldown = 0.25;
                         self.sfx.play("weapon/noammo.wav");
                     }
-                    if self.game_options.auto_switch_weapon
-                        && let Some(next_w) = best_available_weapon_on_empty(
-                            &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
-                        )
-                    {
+                    if let Some(next_w) = best_available_weapon_on_empty(
+                        &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
+                    ) {
                         sess.weapon_fire_animation = None;
                         sess.weapon_switch = Some(WeaponSwitchState::Holster { target: next_w, elapsed: 0.0 });
                     }
@@ -1095,6 +1091,11 @@ impl Sdl3Window {
                 && hyperblaster_shots == 0 {
                 sess.fire_cooldown = 0.25;
                 self.sfx.play("weapon/noammo.wav");
+                if let Some(next_w) = best_available_weapon_on_empty(
+                    &sess.owned_weapons, &sess.ammo, 6, &sess.weapon_rules,
+                ) {
+                    sess.weapon_switch = Some(WeaponSwitchState::Holster { target: next_w, elapsed: 0.0 });
+                }
             }
 
             let now_sec = self.start_time.elapsed().as_secs_f32();

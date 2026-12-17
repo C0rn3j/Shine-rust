@@ -199,6 +199,13 @@ impl Sdl3Window {
     }
 
     pub(super) fn push_console_line(&mut self, line: String) {
+        if self.active_map.is_some() && !self.console_open {
+            let now_sec = self.start_time.elapsed().as_secs_f32();
+            self.console_notify.push((line.clone(), now_sec));
+            if self.console_notify.len() > 4 {
+                self.console_notify.remove(0);
+            }
+        }
         self.console_lines.push(line);
         if self.console_lines.len() > 256 {
             let drain = self.console_lines.len() - 256;
@@ -356,6 +363,10 @@ impl Sdl3Window {
                 sess.ammo = [999, 200, 50, 50, 50, 50, 200, 100, 50];
                 sess.health = 100;
                 sess.armor = 100;
+                sess.medipacks = sess.medipacks.max(1);
+                sess.tactical_organ_damage = [0; 4];
+                sess.tactical_bleed = [0; 4];
+                sess.tactical_bleed_accum = 0.0;
                 self.push_console_line("Granted all weapons, ammo, health, and armor.".to_string());
             } else {
                 self.push_console_line("Not in a map.".to_string());
