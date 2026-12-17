@@ -2871,6 +2871,7 @@ where
             let attached_rotator = target_lc.as_deref().and_then(|t| {
                 parsed_rotators.iter().position(|(_, r)| r.targetname.as_deref() == Some(t))
             });
+            let initial_fade = if !is_planet && spec.no_depth_test { 0.0 } else { 1.0 };
             let inst = PolyBlendInstance {
                 origin,
                 end_origin,
@@ -2883,6 +2884,7 @@ where
                 attached_rotator,
                 targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
                 enabled: ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0) & 1 == 0,
+                fade_alpha: std::cell::Cell::new(initial_fade),
             };
             if is_planet {
                 sky_planets.push(inst);
@@ -3526,6 +3528,7 @@ where
                         attached_rotator: None,
                         targetname: None,
                         enabled: true,
+                        fade_alpha: std::cell::Cell::new(if spec.no_depth_test { 0.0 } else { 1.0 }),
                     });
                 }
             }

@@ -1919,6 +1919,7 @@ impl LoadedMap {
                         attached_rotator: None,
                         targetname: None,
                         enabled: true,
+                        fade_alpha: std::cell::Cell::new(1.0),
                     },
                     vel: Some(vel),
                 });
@@ -1956,6 +1957,7 @@ impl LoadedMap {
                 attached_rotator: None,
                 targetname: None,
                 enabled: true,
+                fade_alpha: std::cell::Cell::new(1.0),
             },
             vel: None,
         });

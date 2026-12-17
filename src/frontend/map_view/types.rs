@@ -841,6 +841,7 @@ pub(super) struct PolyBlendInstance {
     pub(super) attached_rotator: Option<usize>,
     pub(super) targetname: Option<String>,
     pub(super) enabled: bool,
+    pub(super) fade_alpha: std::cell::Cell<f32>,
 }
 
 pub(super) unsafe fn draw_poly_blend_instance(
@@ -869,6 +870,10 @@ pub(super) unsafe fn draw_poly_blend_instance(
         inst.origin
     };
 
+    let depth_fade = inst.fade_alpha.get();
+    if depth_fade <= 0.001 {
+        return;
+    }
     let mut color = inst.spec.tint;
     if let Some((_, _, dur)) = inst.spec.rgb_decay
         && dur > 0.0
@@ -884,6 +889,10 @@ pub(super) unsafe fn draw_poly_blend_instance(
         let t = ((time_sec - inst.start_time) / dur).clamp(0.0, 1.0);
         color[3] = start_a + (end_a - start_a) * t;
     }
+
+    color[0] *= depth_fade;
+    color[1] *= depth_fade;
+    color[2] *= depth_fade;
 
     unsafe {
         glBlendFunc(inst.spec.blend_src, inst.spec.blend_dst);

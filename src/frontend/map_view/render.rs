@@ -2197,6 +2197,7 @@ impl LoadedMap {
                         attached_rotator: None,
                         targetname: None,
                         enabled: true,
+                        fade_alpha: std::cell::Cell::new(1.0),
                     };
                     let (yr, pr) = (yaw_deg.to_radians(), pitch_deg.to_radians());
                     let bot_cam_right = [yr.cos(), yr.sin(), 0.0];
@@ -2576,55 +2577,9 @@ impl LoadedMap {
                     }
                 }
                 if visible {
-                    let ex = view[0] * center[0] + view[4] * center[1] + view[8] * center[2] + view[12];
-                    let ey = view[1] * center[0] + view[5] * center[1] + view[9] * center[2] + view[13];
-                    let ez = view[2] * center[0] + view[6] * center[1] + view[10] * center[2] + view[14];
-                    let ew = view[3] * center[0] + view[7] * center[1] + view[11] * center[2] + view[15];
-                    let cx = proj[0] * ex + proj[4] * ey + proj[8] * ez + proj[12] * ew;
-                    let cy = proj[1] * ex + proj[5] * ey + proj[9] * ez + proj[13] * ew;
-                    let cz = proj[2] * ex + proj[6] * ey + proj[10] * ez + proj[14] * ew;
-                    let cw = proj[3] * ex + proj[7] * ey + proj[11] * ez + proj[15] * ew;
-                    if cw <= 0.0 {
-                        visible = false;
-                    } else {
-                        let ndc_x = cx / cw;
-                        let ndc_y = cy / cw;
-                        let ndc_z = cz / cw;
-                        if ndc_x.abs() >= 1.0 || ndc_y.abs() >= 1.0 || ndc_z <= -1.0 || ndc_z >= 1.0 {
-                            visible = false;
-                        } else {
-                            let sx = viewport[0] + ((ndc_x * 0.5 + 0.5) * viewport[2] as f32) as c_int;
-                            let sy = viewport[1] + ((ndc_y * 0.5 + 0.5) * viewport[3] as f32) as c_int;
-                            let mut depth_sample = 1.0f32;
-                            glReadPixels(
-                                sx,
-                                sy,
-                                1,
-                                1,
-                                GL_DEPTH_COMPONENT,
-                                GL_FLOAT,
-                                (&mut depth_sample as *mut f32).cast(),
-                            );
-                            if depth_sample < 0.999_999 {
-                                let denom = (2.0 * depth_sample - 1.0) * proj[11] - proj[10];
-                                if denom.abs() > 1e-6 {
-                                    let z_buf = proj[14] / denom;
-                                    if z_buf - ez >= 24.0 {
-                                        visible = false;
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    visible = is_point_depth_visible(center, &view, &proj, &viewport);
                 }
-                let target_alpha = if visible { 1.0 } else { 0.0 };
-                let prev_alpha = flare.fade_alpha.get();
-                let next_alpha = if target_alpha > prev_alpha {
-                    (prev_alpha + fade_step).min(1.0)
-                } else {
-                    (prev_alpha - fade_step).max(0.0)
-                };
-                flare.fade_alpha.set(next_alpha);
+                let next_alpha = step_fade_alpha(&flare.fade_alpha, visible, fade_step);
                 if next_alpha <= 0.001 { continue; }
 
                 for i in 0..3 { center[i] += to_camera[i] / distance; }
@@ -2723,16 +2678,30 @@ impl LoadedMap {
                     if !pb.enabled {
                         continue;
                     }
-                    if pb.attached_lift.is_some() || pb.attached_rotator.is_some() {
-                        let mut live = pb.clone();
+                    let attached = pb.attached_lift.is_some() || pb.attached_rotator.is_some();
+                    let live_origin = if attached {
+                        let mut origin = pb.origin;
                         if let Some(lift) = pb.attached_lift.and_then(|i| self.lifts.get(i)) {
                             for k in 0..3 {
-                                live.origin[k] += lift.direction[k] * lift.offset;
+                                origin[k] += lift.direction[k] * lift.offset;
                             }
                         }
                         if let Some(rot) = pb.attached_rotator.and_then(|i| self.rotators.get(i)) {
-                            live.origin = rot.transform_point(live.origin, time_sec);
+                            origin = rot.transform_point(origin, time_sec);
                         }
+                        origin
+                    } else {
+                        pb.origin
+                    };
+                    if pb.spec.no_depth_test && !pb.is_sky {
+                        let visible = is_point_depth_visible(live_origin, &view, &proj, &viewport);
+                        if step_fade_alpha(&pb.fade_alpha, visible, fade_step) <= 0.001 {
+                            continue;
+                        }
+                    }
+                    if attached {
+                        let mut live = pb.clone();
+                        live.origin = live_origin;
                         draw_poly_blend_instance(&live, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     } else {
                         draw_poly_blend_instance(pb, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
@@ -3433,6 +3402,7 @@ impl LoadedMap {
                         attached_rotator: None,
                         targetname: None,
                         enabled: true,
+                        fade_alpha: std::cell::Cell::new(1.0),
                     };
                     draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     glDepthMask(1);
@@ -3475,6 +3445,7 @@ impl LoadedMap {
                                 attached_rotator: None,
                                 targetname: None,
                                 enabled: true,
+                                fade_alpha: std::cell::Cell::new(1.0),
                             };
                             draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                         }
@@ -3495,6 +3466,7 @@ impl LoadedMap {
                                 attached_rotator: None,
                                 targetname: None,
                                 enabled: true,
+                                fade_alpha: std::cell::Cell::new(1.0),
                             };
                             draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                         }
@@ -3516,6 +3488,7 @@ impl LoadedMap {
                                 attached_rotator: None,
                                 targetname: None,
                                 enabled: true,
+                                fade_alpha: std::cell::Cell::new(1.0),
                             };
                             draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                         }
@@ -3537,6 +3510,7 @@ impl LoadedMap {
                             attached_rotator: None,
                             targetname: None,
                             enabled: true,
+                            fade_alpha: std::cell::Cell::new(1.0),
                         };
                         draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     }
@@ -3563,6 +3537,7 @@ impl LoadedMap {
                             attached_rotator: None,
                             targetname: None,
                             enabled: true,
+                            fade_alpha: std::cell::Cell::new(1.0),
                         };
                         draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     }
@@ -3642,6 +3617,7 @@ impl LoadedMap {
                             attached_rotator: None,
                             targetname: None,
                             enabled: true,
+                            fade_alpha: std::cell::Cell::new(1.0),
                         };
                         draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     } else if time_sec >= start_t + 1.5 {
@@ -4632,4 +4608,66 @@ fn portal_angles_to_basis(angles: [f32; 3]) -> ([f32; 3], [f32; 3], [f32; 3]) {
         cr * cp,
     ];
     (forward, right, up)
+}
+
+/// Returns `true` when `center` is inside the frustum and not occluded by >= 24 units in the depth buffer.
+unsafe fn is_point_depth_visible(
+    center: [f32; 3],
+    view: &[f32; 16],
+    proj: &[f32; 16],
+    viewport: &[c_int; 4],
+) -> bool {
+    let ex = view[0] * center[0] + view[4] * center[1] + view[8] * center[2] + view[12];
+    let ey = view[1] * center[0] + view[5] * center[1] + view[9] * center[2] + view[13];
+    let ez = view[2] * center[0] + view[6] * center[1] + view[10] * center[2] + view[14];
+    let ew = view[3] * center[0] + view[7] * center[1] + view[11] * center[2] + view[15];
+    let cx = proj[0] * ex + proj[4] * ey + proj[8] * ez + proj[12] * ew;
+    let cy = proj[1] * ex + proj[5] * ey + proj[9] * ez + proj[13] * ew;
+    let cz = proj[2] * ex + proj[6] * ey + proj[10] * ez + proj[14] * ew;
+    let cw = proj[3] * ex + proj[7] * ey + proj[11] * ez + proj[15] * ew;
+    if cw <= 0.0 {
+        return false;
+    }
+    let ndc_x = cx / cw;
+    let ndc_y = cy / cw;
+    let ndc_z = cz / cw;
+    if ndc_x.abs() >= 1.0 || ndc_y.abs() >= 1.0 || ndc_z <= -1.0 || ndc_z >= 1.0 {
+        return false;
+    }
+    let sx = viewport[0] + ((ndc_x * 0.5 + 0.5) * viewport[2] as f32) as c_int;
+    let sy = viewport[1] + ((ndc_y * 0.5 + 0.5) * viewport[3] as f32) as c_int;
+    let mut depth_sample = 1.0f32;
+    unsafe {
+        glReadPixels(
+            sx,
+            sy,
+            1,
+            1,
+            GL_DEPTH_COMPONENT,
+            GL_FLOAT,
+            (&mut depth_sample as *mut f32).cast(),
+        );
+    }
+    if depth_sample < 0.999_999 {
+        let denom = (2.0 * depth_sample - 1.0) * proj[11] - proj[10];
+        if denom.abs() > 1e-6 {
+            let z_buf = proj[14] / denom;
+            if z_buf - ez >= 24.0 {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn step_fade_alpha(cell: &std::cell::Cell<f32>, visible: bool, fade_step: f32) -> f32 {
+    let target_alpha = if visible { 1.0 } else { 0.0 };
+    let prev_alpha = cell.get();
+    let next_alpha = if target_alpha > prev_alpha {
+        (prev_alpha + fade_step).min(1.0)
+    } else {
+        (prev_alpha - fade_step).max(0.0)
+    };
+    cell.set(next_alpha);
+    next_alpha
 }
