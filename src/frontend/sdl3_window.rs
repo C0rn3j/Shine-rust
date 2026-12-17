@@ -67,6 +67,7 @@ const GL_DEPTH_TEST: u32 = 0x0B71;
 const GL_LEQUAL: u32 = 0x0203;
 const GL_LESS: u32 = 0x0201;
 const GL_BLEND: u32 = 0x0BE2;
+const GL_ONE: u32 = 1;
 const GL_SRC_ALPHA: u32 = 0x0302;
 const GL_ONE_MINUS_SRC_ALPHA: u32 = 0x0303;
 const GL_RGBA: u32 = 0x1908;
@@ -3997,6 +3998,7 @@ struct ActiveGameSession {
     feet_pos: [f32; 3],
     velocity: [f32; 3],
     on_ground: bool,
+    jump_held: bool,
     noclip: bool,
     health: i32,
     deaths: u32,
@@ -4785,6 +4787,7 @@ impl Sdl3Window {
                     feet_pos: feet,
                     velocity: [0.0; 3],
                     on_ground: false,
+                    jump_held: false,
                     noclip: false,
                     health: 100,
                     deaths: 0,
@@ -6426,7 +6429,11 @@ impl Sdl3Window {
                 wish[0] /= len;
                 wish[1] /= len;
             }
-            let jump = self.keys_held.contains(&self.controls_settings.keys[4]);
+            let jump_down = self.keys_held.contains(&self.controls_settings.keys[4]);
+            if !jump_down {
+                sess.jump_held = false;
+            }
+            let jump = jump_down && !sess.jump_held;
             let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
             let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt);
             map.step_breakables(dt);
@@ -6445,6 +6452,7 @@ impl Sdl3Window {
                 dt,
             );
             if jump && was_on_ground && !sess.on_ground {
+                sess.jump_held = true;
                 if sess.weapon_rules.tactical_mode && sess.tactical_organ_damage[2] > 0 {
                     sess.velocity[2] = super::map_view::tactical_jump_speed(
                         sess.velocity[2],
@@ -8104,9 +8112,10 @@ impl Sdl3Window {
                     draw_solid_rect(0.0, 0.0, w, h, color, color, color, brightness.abs());
                 }
 
-                // Crosshair (`ClientDrawCrosshair` 0x10021da0)
+                // Crosshair (`ClientDrawCrosshair` 0x10021da0, `crosshairs.ses` Blend ONE ONE)
                 let cx = w * 0.5;
                 let cy = h * 0.5;
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE);
                 if self.game_session.as_ref().is_some_and(|s| s.active_weapon == 4)
                     && let Some(ring) = self.crosshair_ring_tex
                 {
@@ -8122,10 +8131,12 @@ impl Sdl3Window {
                         let u1 = f32::from(ch_type) * tile_w;
                         draw_tinted_textured_rect(tex, cx - 16.0, cy - 16.0, 32.0, 32.0, u0, 0.0, u1, 1.0, [1.0, 1.0, 1.0, 1.0]);
                     } else {
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         draw_solid_rect(cx - 7.0, cy - 1.0, 14.0, 2.0, 0.25, 0.95, 0.45, 0.85);
                         draw_solid_rect(cx - 1.0, cy - 7.0, 2.0, 14.0, 0.25, 0.95, 0.45, 0.85);
                     }
                 }
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
                 // Top-left mission info
                 draw_solid_rect(8.0, 8.0, (w - 16.0).min(640.0), 42.0, 0.03, 0.05, 0.09, 0.68);
@@ -9100,7 +9111,9 @@ impl Sdl3Window {
                                             let tile_w = 32.0 / tex.width.max(1) as f32;
                                             let u0 = f32::from(ch_type - 1) * tile_w;
                                             let u1 = f32::from(ch_type) * tile_w;
+                                            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
                                             draw_tinted_textured_rect(tex, px + 272.0, py + 136.0, 32.0, 32.0, u0, 0.0, u1, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                                         }
                                     }
                                     _ => {

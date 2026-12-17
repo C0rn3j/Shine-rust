@@ -4531,11 +4531,11 @@ fn slide_move_candidate(
     for _ in 0..6 {
         let end = std::array::from_fn(|i| position[i] + remaining * velocity[i]);
         let hit = trace(*position, end);
-        if hit.all_solid {
+        if hit.all_solid && (hit.normal == [0.0; 3] || trace(*position, *position).all_solid) {
             velocity[2] = 0.0;
             return true;
         }
-        if hit.fraction > 0.001024 {
+        if !hit.start_solid && hit.fraction > 0.001024 {
             *position = std::array::from_fn(|i| position[i] + hit.fraction * (end[i] - position[i]));
             planes.clear();
         }
@@ -4720,13 +4720,12 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
                     break;
                 }
                 if let Some((origin, next, wait, teleport)) = path_corners.get(&name) {
-                    let center = [
-                        (sub.bounds_min[0] + sub.bounds_max[0]) * 0.5,
-                        (sub.bounds_min[1] + sub.bounds_max[1]) * 0.5,
-                        (sub.bounds_min[2] + sub.bounds_max[2]) * 0.5,
-                    ];
                     waypoints.push(TrainWaypoint {
-                        pos: [origin[0] - center[0], origin[1] - center[1], origin[2] - center[2]],
+                        pos: [
+                            origin[0] - sub.bounds_min[0],
+                            origin[1] - sub.bounds_min[1],
+                            origin[2] - sub.bounds_min[2],
+                        ],
                         wait: *wait,
                         teleport: *teleport,
                     });
@@ -4738,6 +4737,9 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
             if waypoints.len() < 2 {
                 continue;
             }
+            let start_pos = waypoints[0].pos;
+            let bounds_min = std::array::from_fn(|i| sub.bounds_min[i] + start_pos[i]);
+            let bounds_max = std::array::from_fn(|i| sub.bounds_max[i] + start_pos[i]);
             let delta = [
                 waypoints[1].pos[0] - waypoints[0].pos[0],
                 waypoints[1].pos[1] - waypoints[0].pos[1],
@@ -4754,10 +4756,10 @@ fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submo
                 spawnflags,
                 first_node: sub.source_words[0],
                 initial_bounds_min: sub.bounds_min,
-                bounds_min: sub.bounds_min,
-                bounds_max: sub.bounds_max,
-                trigger_min: sub.bounds_min,
-                trigger_max: sub.bounds_max,
+                bounds_min,
+                bounds_max,
+                trigger_min: bounds_min,
+                trigger_max: bounds_max,
                 distance,
                 direction,
                 automatic: true,
@@ -10296,9 +10298,19 @@ impl LoadedMap {
         let mut triggered_targets: Vec<String> = Vec::new();
         for lift in &mut self.lifts {
             if !lift.waypoints.is_empty() {
-                let advance_train_waypoint = |lift: &mut Lift| {
+                let set_leg_from = |lift: &mut Lift| {
+                    let after_idx = (lift.waypoint_idx + 1) % lift.waypoints.len();
+                    let cur_wp = lift.waypoints[lift.waypoint_idx].pos;
+                    let next_wp = lift.waypoints[after_idx].pos;
+                    let delta = [next_wp[0] - cur_wp[0], next_wp[1] - cur_wp[1], next_wp[2] - cur_wp[2]];
+                    let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt().max(1.0);
+                    lift.direction = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
+                    lift.distance = dist;
+                    lift.offset = 0.0;
+                };
+                let depart_from_current = |lift: &mut Lift| {
                     let prev_idx = lift.waypoint_idx;
-                    let mut next_idx = (prev_idx + 1) % lift.waypoints.len();
+                    let next_idx = (prev_idx + 1) % lift.waypoints.len();
                     if lift.waypoints[next_idx].teleport {
                         let tp = lift.waypoints[next_idx].pos;
                         let step_delta = [
@@ -10309,25 +10321,8 @@ impl LoadedMap {
                         lift.bounds_min = std::array::from_fn(|i| lift.bounds_min[i] + step_delta[i]);
                         lift.bounds_max = std::array::from_fn(|i| lift.bounds_max[i] + step_delta[i]);
                         lift.waypoint_idx = next_idx;
-                        next_idx = (next_idx + 1) % lift.waypoints.len();
-                    } else {
-                        let step_delta = [
-                            lift.waypoints[next_idx].pos[0] - lift.waypoints[prev_idx].pos[0],
-                            lift.waypoints[next_idx].pos[1] - lift.waypoints[prev_idx].pos[1],
-                            lift.waypoints[next_idx].pos[2] - lift.waypoints[prev_idx].pos[2],
-                        ];
-                        lift.bounds_min = std::array::from_fn(|i| lift.bounds_min[i] + step_delta[i]);
-                        lift.bounds_max = std::array::from_fn(|i| lift.bounds_max[i] + step_delta[i]);
-                        lift.waypoint_idx = next_idx;
                     }
-                    let after_idx = (lift.waypoint_idx + 1) % lift.waypoints.len();
-                    let cur_wp = lift.waypoints[lift.waypoint_idx].pos;
-                    let next_wp = lift.waypoints[after_idx].pos;
-                    let delta = [next_wp[0] - cur_wp[0], next_wp[1] - cur_wp[1], next_wp[2] - cur_wp[2]];
-                    let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt().max(1.0);
-                    lift.direction = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
-                    lift.distance = dist;
-                    lift.offset = 0.0;
+                    set_leg_from(lift);
                 };
                 let center = [
                     (lift.bounds_min[0] + lift.bounds_max[0]) * 0.5 + lift.direction[0] * lift.offset,
@@ -10337,7 +10332,7 @@ impl LoadedMap {
                 if lift.waypoint_wait > 0.0 {
                     lift.waypoint_wait = (lift.waypoint_wait - dt).max(0.0);
                     if lift.waypoint_wait == 0.0 {
-                        advance_train_waypoint(lift);
+                        depart_from_current(lift);
                         if let Some(path) = &lift.sounds.sound_start {
                             sounds.one_shots.push((path.clone(), center));
                         }
@@ -10348,16 +10343,28 @@ impl LoadedMap {
                     let old = lift.offset;
                     lift.offset = (old + lift.speed * dt).min(lift.distance);
                     if lift.offset >= lift.distance {
-                        let dest_idx = (lift.waypoint_idx + 1) % lift.waypoints.len();
+                        let prev_idx = lift.waypoint_idx;
+                        let dest_idx = (prev_idx + 1) % lift.waypoints.len();
+                        let step_delta = [
+                            lift.waypoints[dest_idx].pos[0] - lift.waypoints[prev_idx].pos[0],
+                            lift.waypoints[dest_idx].pos[1] - lift.waypoints[prev_idx].pos[1],
+                            lift.waypoints[dest_idx].pos[2] - lift.waypoints[prev_idx].pos[2],
+                        ];
+                        lift.bounds_min = std::array::from_fn(|i| lift.bounds_min[i] + step_delta[i]);
+                        lift.bounds_max = std::array::from_fn(|i| lift.bounds_max[i] + step_delta[i]);
+                        lift.waypoint_idx = dest_idx;
                         let wait = lift.waypoints[dest_idx].wait;
-                        advance_train_waypoint(lift);
                         if wait > 0.0 {
+                            lift.offset = 0.0;
                             lift.waypoint_wait = wait;
                             if let Some(path) = &lift.sounds.sound_stop {
                                 sounds.one_shots.push((path.clone(), center));
                             }
-                        } else if let Some(path) = &lift.sounds.sound_start {
-                            sounds.one_shots.push((path.clone(), center));
+                        } else {
+                            depart_from_current(lift);
+                            if let Some(path) = &lift.sounds.sound_start {
+                                sounds.one_shots.push((path.clone(), center));
+                            }
                         }
                     } else if let Some(path) = &lift.sounds.sound_run {
                         sounds.active_loops.push((path.clone(), center));
@@ -10834,8 +10841,9 @@ impl LoadedMap {
             contents |= 1;
         }
         for lift in &self.lifts {
-            let local_min = std::array::from_fn(|i| min[i] - lift.direction[i] * lift.offset);
-            let local_max = std::array::from_fn(|i| max[i] - lift.direction[i] * lift.offset);
+            let shift = lift.translation();
+            let local_min = std::array::from_fn(|i| min[i] - shift[i]);
+            let local_max = std::array::from_fn(|i| max[i] - shift[i]);
             if (0..3).all(|i| local_max[i] > lift.bounds_min[i] && local_min[i] < lift.bounds_max[i]) {
                 contents |= self.collision.box_contents(local_min, local_max, lift.first_node).unwrap_or(0);
             }
@@ -10893,7 +10901,7 @@ impl LoadedMap {
             }
         }
         for lift in &self.lifts {
-            let shift: [f32; 3] = std::array::from_fn(|i| lift.direction[i] * lift.offset);
+            let shift = lift.translation();
             let local_start = std::array::from_fn(|i| start[i] - shift[i]);
             let local_end = std::array::from_fn(|i| end[i] - shift[i]);
             merge(self.collision.trace_world_brushes(local_start, local_end, min, max, lift.first_node, CONTENTS_SOLID_MASK)?);
@@ -11544,7 +11552,7 @@ impl LoadedMap {
                 let phase = time_sec * 10.0;
                 let bob_sin = phase.sin().abs();
                 let side = if phase.sin() < 0.0 { -1.0 } else { 1.0 };
-                let bob_speed = horizontal_speed.max(200.0);
+                let bob_speed = if horizontal_speed < 10.0 { 0.0 } else { horizontal_speed };
                 let crouch_scale = if opts.bob_crouch_scale > 0.0 { opts.bob_crouch_scale } else { 1.0 };
                 let bp = 0.002 * bob_sin * bob_speed * crouch_scale;
                 let br = 0.002 * bob_sin * bob_speed * crouch_scale * side;
@@ -11812,6 +11820,8 @@ impl LoadedMap {
             // Detail microtextures (r_DetailScale = 8, 2x modulate via GL_DST_COLOR, GL_SRC_COLOR).
             if opts.detail_textures {
                 const DETAIL_DISTANCE: f32 = 300.0;
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
                 glDepthFunc(GL_EQUAL);
                 glDepthMask(0);
                 #[cfg(not(target_os = "emscripten"))]
@@ -17496,7 +17506,45 @@ mod tests {
         // Wait expired -> advances past teleport c3 back to c1!
         assert_eq!(map.lifts[0].waypoint_wait, 0.0);
         assert_eq!(map.lifts[0].waypoint_idx, 2, "should teleport to c3");
-        assert!((map.lifts[0].translation()[0] - 300.0).abs() < 1e-4, "train translation should track cumulative waypoints");
+        assert!((map.lifts[0].bounds_min[0] - 300.0).abs() < 1e-4, "train bounds_min should align to c3 origin");
+    }
+
+    #[test]
+    fn refinery_crane_moves_between_waypoints_and_door_frame_does_not_stick() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let data = Path::new(&dir);
+        let mut map = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
+        assert!(!map.lifts.is_empty());
+        let mut feet = [342.0f32, -379.0, -1.0];
+        let mut vel = [0.0f32; 3];
+        let mut grounded = false;
+        let (sy, cy) = 105.0f32.to_radians().sin_cos();
+        for frame in 0..60 {
+            let jump = frame == 3 || frame == 4;
+            map.step_player(&mut feet, &mut vel, &mut grounded, [cy, sy], jump, false, 0.0, 1.0 / 60.0);
+        }
+        let mid = feet;
+        for _ in 0..45 {
+            map.step_player(&mut feet, &mut vel, &mut grounded, [-cy, -sy], false, false, 0.0, 1.0 / 60.0);
+        }
+        let moved_back = ((feet[0] - mid[0]).powi(2) + (feet[1] - mid[1]).powi(2)).sqrt();
+        assert!(feet[2] < 5.0 && moved_back > 20.0, "jumping into Refinery door frame should not freeze in mid-air: mid={mid:?} feet={feet:?} moved_back={moved_back}");
+
+        // Crane (func_train) should stay above z=24 and smoothly move back up after its 5s wait.
+        let mut dummy_feet = [0.0f32; 3];
+        let mut dummy_vel = [0.0f32; 3];
+        let mut min_z = f32::INFINITY;
+        for _ in 0..50 {
+            map.step_lifts(&mut dummy_feet, &mut dummy_vel, 0.1);
+            min_z = min_z.min(map.lifts[0].bounds_min[2] + map.lifts[0].direction[2] * map.lifts[0].offset);
+        }
+        assert!(min_z >= 30.0, "Refinery crane should not go through the floor: min_z={min_z}");
+        // Wait 5s at bottom, then verify it moves back upward smoothly (not snapping).
+        for _ in 0..55 {
+            map.step_lifts(&mut dummy_feet, &mut dummy_vel, 0.1);
+        }
+        let z_after_wait = map.lifts[0].bounds_min[2] + map.lifts[0].direction[2] * map.lifts[0].offset;
+        assert!(z_after_wait > 32.0 && z_after_wait < 120.0, "Refinery crane should move back up smoothly: z={z_after_wait}");
     }
 
     #[test]
