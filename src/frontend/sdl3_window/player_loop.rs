@@ -1060,15 +1060,36 @@ impl Sdl3Window {
                             }
                         }
                     } else {
+                        let right = [yaw_rad.cos() * hand_sign, yaw_rad.sin() * hand_sign, 0.0];
+                        let up = [
+                            yaw_rad.sin() * pitch_rad.sin(),
+                            -yaw_rad.cos() * pitch_rad.sin(),
+                            pitch_rad.cos(),
+                        ];
                         if self.game_options.shell_ejection && matches!(widx, 0 | 1 | 4) {
-                            let right = [yaw_rad.cos() * hand_sign, yaw_rad.sin() * hand_sign, 0.0];
-                            let up = [
-                                yaw_rad.sin() * pitch_rad.sin(),
-                                -yaw_rad.cos() * pitch_rad.sin(),
-                                pitch_rad.cos(),
-                            ];
                             map.spawn_shell_casing(eye_pos, dir, right, up, false);
                         }
+                        let dir = if sess.weapon_rules.og_inaccuracy && matches!(widx, 0 | 1) {
+                            let (hs, vs) = if widx == 0 {
+                                (sess.weapon_rules.pistol_hspread, sess.weapon_rules.pistol_vspread)
+                            } else {
+                                (sess.weapon_rules.machinegun_hspread, sess.weapon_rules.machinegun_vspread)
+                            };
+                            let mut seed = (self.start_time.elapsed().as_nanos() as u32) ^ 0x9e37_79b9;
+                            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                            let rx = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 2.0 * (hs as f32 / 8192.0);
+                            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                            let ry = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 2.0 * (vs as f32 / 8192.0);
+                            let raw = [
+                                dir[0] + right[0] * rx + up[0] * ry,
+                                dir[1] + right[1] * rx + up[1] * ry,
+                                dir[2] + right[2] * rx + up[2] * ry,
+                            ];
+                            let len = (raw[0] * raw[0] + raw[1] * raw[1] + raw[2] * raw[2]).sqrt().max(1e-6);
+                            [raw[0] / len, raw[1] / len, raw[2] / len]
+                        } else {
+                            dir
+                        };
                         let mut broke_now = false;
                         let mut hit_unbroken_breakable = false;
                         if let Some((hit, blood, oil)) = map.damage_bot_ray_tactical(eye_pos, dir, 4096.0, dmg, sess.weapon_rules.kicks[widx], Some(&sess.weapon_rules))

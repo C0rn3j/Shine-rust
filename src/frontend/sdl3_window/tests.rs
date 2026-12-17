@@ -662,4 +662,8 @@ fn console_autocomplete_includes_fraglimit_and_timelimit() {
         super::console::console_autocomplete_matches("timelim"),
         vec![("timelimit", super::console::ConsoleItemKind::ClientCvar)],
     );
+    assert_eq!(
+        super::console::console_autocomplete_matches("og_inacc"),
+        vec![("og_inaccuracy", super::console::ConsoleItemKind::ClientCvar)],
+    );
 }

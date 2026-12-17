@@ -1554,7 +1554,7 @@ impl LoadedMap {
                     glBindTexture(GL_TEXTURE_2D, model.chrome_texture_id);
                     glEnable(GL_BLEND);
                     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                    glDepthFunc(GL_EQUAL);
+                    glDepthFunc(GL_LEQUAL);
                     glDepthMask(0);
                     glEnable(GL_TEXTURE_GEN_S);
                     glEnable(GL_TEXTURE_GEN_T);

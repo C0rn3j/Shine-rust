@@ -40,6 +40,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("model", ConsoleItemKind::ArchiveCvar),
     ("name", ConsoleItemKind::ArchiveCvar),
     ("noclip", ConsoleItemKind::Command),
+    ("og_inaccuracy", ConsoleItemKind::ClientCvar),
     ("playdemo", ConsoleItemKind::Command),
     ("quit", ConsoleItemKind::Command),
     ("record", ConsoleItemKind::Command),
@@ -411,6 +412,20 @@ impl Sdl3Window {
                 self.push_console_line(format!("timelimit set to {} min", v.max(0.0)));
             } else {
                 self.push_console_line("Usage: timelimit <minutes>".to_string());
+            }
+        } else if lower == "og_inaccuracy" || lower.starts_with("og_inaccuracy ") {
+            let arg = cmd[13..].trim();
+            if arg.is_empty() {
+                let cur = self.game_session.as_ref().map_or(true, |s| s.weapon_rules.og_inaccuracy);
+                self.push_console_line(format!("og_inaccuracy is {}", u8::from(cur)));
+            } else if let Ok(v) = arg.parse::<i32>() {
+                let on = v != 0;
+                if let Some(sess) = self.game_session.as_mut() {
+                    sess.weapon_rules.og_inaccuracy = on;
+                }
+                self.push_console_line(format!("og_inaccuracy set to {}", u8::from(on)));
+            } else {
+                self.push_console_line("Usage: og_inaccuracy <0|1>".to_string());
             }
         } else if lower.starts_with("cl_color ") {
             if let Ok(val) = cmd[9..].trim().parse::<i32>() {
