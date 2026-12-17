@@ -317,6 +317,10 @@ impl Sdl3Window {
                     sess.deaths = sess.deaths.saturating_add(1);
                     sess.frags = sess.frags.saturating_sub(1);
                     let (feet, yaw) = map.select_player_respawn(team_game);
+let telefrags = map.telefrag_bots_at(feet);
+if !telefrags.is_empty() {
+    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
+}
                     sess.feet_pos = feet;
                     sess.velocity = [0.0; 3];
                     sess.on_ground = false;
@@ -483,6 +487,10 @@ impl Sdl3Window {
                             sess.deaths = sess.deaths.saturating_add(1);
                             sess.frags = sess.frags.saturating_sub(1);
                             let (feet, yaw) = map.select_player_respawn(team_game);
+let telefrags = map.telefrag_bots_at(feet);
+if !telefrags.is_empty() {
+    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
+}
                             sess.feet_pos = feet;
                             sess.velocity = [0.0; 3];
                             sess.on_ground = false;
@@ -511,6 +519,10 @@ impl Sdl3Window {
                         sess.deaths = sess.deaths.saturating_add(1);
                         sess.frags = sess.frags.saturating_sub(1);
                         let (feet, yaw) = map.select_player_respawn(team_game);
+let telefrags = map.telefrag_bots_at(feet);
+if !telefrags.is_empty() {
+    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
+}
                         sess.feet_pos = feet;
                         sess.velocity = [0.0; 3];
                         sess.on_ground = false;
@@ -542,6 +554,10 @@ impl Sdl3Window {
                             sess.deaths = sess.deaths.saturating_add(1);
                             sess.frags = sess.frags.saturating_sub(1);
                             let (feet, yaw) = map.select_player_respawn(team_game);
+let telefrags = map.telefrag_bots_at(feet);
+if !telefrags.is_empty() {
+    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
+}
                             sess.feet_pos = feet;
                             sess.velocity = [0.0; 3];
                             sess.on_ground = false;
@@ -1279,6 +1295,10 @@ impl Sdl3Window {
                         if sess.health <= 0 {
                             sess.deaths = sess.deaths.saturating_add(1);
                             let (feet, yaw) = map.select_player_respawn(team_game);
+let telefrags = map.telefrag_bots_at(feet);
+if !telefrags.is_empty() {
+    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
+}
                             sess.feet_pos = feet;
                             sess.velocity = [0.0; 3];
                             sess.on_ground = false;
@@ -1473,6 +1493,10 @@ impl Sdl3Window {
                                 sess.deaths = sess.deaths.saturating_add(1);
                                 sess.frags = sess.frags.saturating_sub(1);
                                 let (feet, yaw) = map.select_player_respawn(team_game);
+let telefrags = map.telefrag_bots_at(feet);
+if !telefrags.is_empty() {
+    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
+}
                                 sess.feet_pos = feet;
                                 sess.velocity = [0.0; 3];
                                 sess.on_ground = false;

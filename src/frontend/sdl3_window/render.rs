@@ -93,6 +93,15 @@ impl Sdl3Window {
                         Ok(()) => "Next mission unlocked.".to_string(),
                         Err(e) => format!("Next mission unlocked for this session; saving failed: {e}"),
                     };
+                } else if let Some(sdir) = find_data_subdir("Scripts") {
+                    if let Some(win_bytes) = read_script_file_ci_for_language(&sdir, "winMission1.txt", &self.sub_menu.language)
+                        .or_else(|| read_script_file_ci_for_language(&sdir, "winMission2.txt", &self.sub_menu.language))
+                    {
+                        let txt = String::from_utf8_lossy(&win_bytes).trim().replace('\r', "");
+                        if !txt.is_empty() {
+                            self.sub_menu.status_line = txt;
+                        }
+                    }
                 }
             }
         }
@@ -559,6 +568,13 @@ impl Sdl3Window {
                             if let Some(tid) = map.target_bot_under_crosshair(self.cam_pos, fwd, 2048.0) {
                                 let bot = &map.bots[tid];
                                 let bname = bot.roster.option(b"n").unwrap_or(&bot.roster.logic);
+                                let is_team = self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type));
+                                let friendly = is_team && bot.roster.option(b"t") != Some(b"2");
+                                let label = if friendly {
+                                    format!("{} [{} HP]", String::from_utf8_lossy(bname), bot.health)
+                                } else {
+                                    String::from_utf8_lossy(bname).into_owned()
+                                };
                                 let col = if bot.roster.option(b"t") == Some(b"2") {
                                     [1.0, 0.45, 0.45, 1.0]
                                 } else if bot.roster.option(b"t") == Some(b"1") {
@@ -566,8 +582,8 @@ impl Sdl3Window {
                                 } else {
                                     [0.96, 0.96, 0.96, 1.0]
                                 };
-                                let tw = measure_bitmap_text_width(font, bname, 1.0);
-                                draw_bitmap_text_colored(font, bname, (w - tw) * 0.5, h * 0.5 + 24.0, 1.0, 1.0, col);
+                                let tw = measure_bitmap_text_width(font, label.as_bytes(), 1.0);
+                                draw_bitmap_text_colored(font, label.as_bytes(), (w - tw) * 0.5, h * 0.5 + 24.0, 1.0, 1.0, col);
                             }
                         }
                         let notify_font = self.fonts[0].as_ref().unwrap_or(font);

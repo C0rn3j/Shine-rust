@@ -1016,6 +1016,16 @@ impl LoadedMap {
                     let mut occupied = vec![player_feet];
                     occupied.extend(snapshot.iter().filter(|(_, alive, _)| *alive).map(|(feet, _, _)| *feet));
                     (bot.feet, bot.yaw) = self.choose_spawn(team_game, bot.roster.option(b"t"), &occupied);
+                    for (other_idx, (ofeet, oalive, _)) in snapshot.iter().enumerate() {
+                        if other_idx != index && *oalive
+                            && (ofeet[0] - bot.feet[0]).abs() < PLAYER_RADIUS * 2.0
+                            && (ofeet[1] - bot.feet[1]).abs() < PLAYER_RADIUS * 2.0
+                            && ofeet[2] < bot.feet[2] + PLAYER_HEIGHT
+                            && ofeet[2] + PLAYER_HEIGHT > bot.feet[2]
+                        {
+                            bot_damage.push((index, other_idx, 10_000));
+                        }
+                    }
                     spawns.push(bot.feet);
                     snapshot[index].0 = bot.feet;
                     snapshot[index].1 = true;
