@@ -8488,9 +8488,11 @@ impl LoadedMap {
             let dz = center[2] - origin[2];
             let dist = (dx * dx + dy * dy + dz * dz).sqrt();
             if dist < radius {
-                let dmg = ((max_damage * dist * dt) / radius).round() as i32;
+                let falloff = (1.0 - dist / radius).max(0.0);
+                let dmg = (max_damage * falloff * dt).round() as i32;
                 if dmg > 0 {
-                    bot.apply_combat_damage(dmg);
+                    let absorbed = apply_armor_absorption(dmg, &mut bot.armor, false, 0);
+                    bot.apply_raw_health_damage((dmg - absorbed).max(0));
                     if bot.health == 0 {
                         bot.respawn_timer = BOT_RESPAWN_DELAY;
                         bot.deaths = bot.deaths.saturating_add(1);

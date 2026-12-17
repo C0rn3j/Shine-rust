@@ -4813,6 +4813,18 @@ impl Sdl3Window {
                                     sess.weapon_fire_animation = None;
                                     sess.weapon_switch = Some(WeaponSwitchState::Holster { target: idx, elapsed: 0.0 });
                                 }
+                            } else if key == b'h' as u32 && sess.medipacks > 0 && sess.health > 0 {
+                                sess.medipacks -= 1;
+                                let mut organ_dmg = [0, 0, sess.tactical_leg_damage, 0];
+                                super::map_view::apply_medipack_tactical_healing(
+                                    &mut sess.health,
+                                    100,
+                                    &mut organ_dmg,
+                                    &mut sess.tactical_bleed,
+                                    &sess.weapon_rules,
+                                );
+                                sess.tactical_leg_damage = organ_dmg[2];
+                                self.sfx.play("items/m_use.wav");
                             }
                         }
                         self.keys_held.insert(key);
@@ -6963,10 +6975,32 @@ impl Sdl3Window {
                         }
                     }
 
-                    // Bottom-left Health / Armor HUD
+                    // Bottom-left Health / Armor HUD (+ Tactical Medipack indicator)
+                    if let Some(ref sess) = self.game_session && sess.medipacks > 0 {
+                        draw_solid_rect(12.0, h - 82.0, 145.0, 24.0, 0.03, 0.05, 0.09, 0.72);
+                        let medi_text = format!("MEDI: {} [H]", sess.medipacks);
+                        draw_bitmap_text_colored(font, medi_text.as_bytes(), 20.0, h - 75.0, 1.0, 1.0, [0.95, 0.85, 0.35, 1.0]);
+                    }
                     draw_solid_rect(12.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
                     let hp_text = format!("HP: {health:3}   ARMOR: {armor:3}");
                     draw_bitmap_text_colored(font, hp_text.as_bytes(), 22.0, h - 40.0, 1.0, 1.0, [0.30, 0.95, 0.45, 1.0]);
+
+                    // Right-side active powerup timers (`ClientDrawTimedHudAndTeamIndicators`)
+                    if let Some(ref sess) = self.game_session {
+                        let mut py = h * 0.5 + 20.0;
+                        for (label, timer, col) in [
+                            ("FATALITY", sess.fatality_timer, [1.0, 0.35, 0.25, 1.0]),
+                            ("BOOMER", sess.boomer_timer, [0.35, 0.75, 1.0, 1.0]),
+                            ("PROTECT", sess.protector_timer, [0.35, 0.95, 0.45, 1.0]),
+                        ] {
+                            if timer > 0.0 {
+                                draw_solid_rect(w - 132.0, py, 120.0, 24.0, 0.03, 0.05, 0.09, 0.75);
+                                let txt = format!("{label}: {:2.0}s", timer.ceil());
+                                draw_bitmap_text_colored(font, txt.as_bytes(), w - 124.0, py + 6.0, 1.0, 1.0, col);
+                                py += 30.0;
+                            }
+                        }
+                    }
 
                     // Bottom-right Weapon & Ammo HUD
                     let wep = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
