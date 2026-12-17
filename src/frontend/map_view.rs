@@ -4218,6 +4218,7 @@ pub struct LoadedMap {
     rotator_damage_cooldown: f32,
     rotator_one_shots: Vec<(String, [f32; 3])>,
     area_portals: AreaPortalGraph,
+    locked_pvs_pos: std::cell::Cell<Option<[f32; 3]>>,
     sonic_preshot_start: std::cell::Cell<Option<f32>>,
     light_styles: Vec<LightStyleState>,
     base_lightmaps: Vec<Vec<u8>>,
@@ -8221,6 +8222,7 @@ where
         rotator_damage_cooldown: 0.0,
         rotator_one_shots: Vec::new(),
         area_portals,
+        locked_pvs_pos: std::cell::Cell::new(None),
         sonic_preshot_start: std::cell::Cell::new(None),
         light_styles,
         base_lightmaps,
@@ -8359,6 +8361,7 @@ pub struct RenderOptions {
     pub show_lines: bool,
     pub show_normals: bool,
     pub no_vis: bool,
+    pub lock_pvs: bool,
     pub wave_scale: f32,
     pub detail_textures: bool,
     pub detail_distance: f32,
@@ -8418,6 +8421,7 @@ impl Default for RenderOptions {
             show_lines: false,
             show_normals: false,
             no_vis: false,
+            lock_pvs: false,
             wave_scale: 1.0,
             detail_textures: true,
             detail_distance: 200.0,
@@ -11810,6 +11814,17 @@ impl LoadedMap {
         opts: RenderOptions,
     ) {
         self.last_time.set(time_sec);
+        let pvs_cam_pos = if opts.lock_pvs {
+            if let Some(pos) = self.locked_pvs_pos.get() {
+                pos
+            } else {
+                self.locked_pvs_pos.set(Some(cam_pos));
+                cam_pos
+            }
+        } else {
+            self.locked_pvs_pos.set(None);
+            cam_pos
+        };
         let lightmaps = opts.lightmaps && !opts.full_bright;
         if opts.light_styles != self.last_light_styles_opt.get() {
             self.last_light_styles_opt.set(opts.light_styles);
@@ -13091,7 +13106,7 @@ impl LoadedMap {
                 glEnd();
                 if opts.enhanced_shadows
                     && bot.health > 0
-                    && (opts.no_vis || self.clusters_visible_with_portals(cam_pos, bot.feet, opts.portals))
+                    && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals))
                 {
                     let edges = collect_stencil_silhouette_edges(vertices, &model.mesh.faces, local_ldir);
                     if !edges.is_empty() {
@@ -14160,7 +14175,7 @@ impl LoadedMap {
                     glEnable(GL_TEXTURE_2D);
                     if opts.bullet_marks {
                         for mark in marks.iter() {
-                        if mark.tex_id == 0 || (!opts.no_vis && !self.clusters_visible_with_portals(cam_pos, mark.origin, opts.portals)) {
+                        if mark.tex_id == 0 || (!opts.no_vis && !self.clusters_visible_with_portals(pvs_cam_pos, mark.origin, opts.portals)) {
                             continue;
                         }
                         let remaining = (mark.spawn_time + mark.lifetime) - time_sec;
@@ -16894,6 +16909,7 @@ mod tests {
             rotator_damage_cooldown: 0.0,
             rotator_one_shots: Vec::new(),
             area_portals: AreaPortalGraph::default(),
+            locked_pvs_pos: std::cell::Cell::new(None),
             sonic_preshot_start: std::cell::Cell::new(None),
             light_styles,
             base_lightmaps: Vec::new(),
