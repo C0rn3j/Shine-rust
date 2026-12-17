@@ -10425,7 +10425,7 @@ impl LoadedMap {
                     && feet[1] + PLAYER_RADIUS >= bounds_min[1]
                     && feet[1] - PLAYER_RADIUS <= bounds_max[1];
                 let riding = direction == [0.0, 0.0, 1.0] && overlaps && velocity[2] <= 0.0
-                    && feet[2] >= top - 2.0 && feet[2] <= top + 5.0;
+                    && feet[2] >= top - 2.0 && feet[2] <= top - 0.7;
                 let caught = direction == [0.0, 0.0, 1.0] && overlaps && offset > old
                     && feet[2] >= top - 2.0 && feet[2] <= top + offset - old;
                 let z = if riding { feet[2] + offset - old } else { feet[2].max(top - 0.95 + offset - old) };
@@ -17233,25 +17233,25 @@ mod tests {
         assert_eq!(map.lifts.len(), 3);
         assert!((map.lifts[2].distance - 180.0).abs() < 0.1);
         assert!(map.surfaces.iter().any(|s| s.mover == Some(2)));
-        let mut feet = [1376.0, 928.0, -247.0];
+        let mut feet = [1376.0, 928.0, -249.0];
         let mut velocity = [0.0; 3];
         assert!(map.point_solid([1376.0, 928.0, -252.0]));
         let start_sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
         assert!(start_sound.started && start_sound.moving && !start_sound.stopped);
         assert!(start_sound.one_shots.iter().any(|(p, _)| p == "elevator/fast_platf_start.wav"));
         assert!(start_sound.active_loops.iter().any(|(p, _)| p == "elevator/fast_platf_go.wav"));
-        assert!((feet[2] + 147.0).abs() < 0.1);
+        assert!((feet[2] + 149.0).abs() < 0.1);
         assert!(!map.point_solid([1376.0, 928.0, -252.0]));
         assert!(map.point_solid([1376.0, 928.0, -152.0]));
         let top_sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
         assert!(top_sound.stopped);
         assert!(top_sound.one_shots.iter().any(|(p, _)| p == "elevator/fast_platf_end.wav"));
-        assert!((feet[2] + 67.0).abs() < 0.1);
+        assert!((feet[2] + 69.0).abs() < 0.1);
         let down_start = map.step_lifts(&mut feet, &mut velocity, 3.0);
         assert!(down_start.started);
         let down_stop = map.step_lifts(&mut feet, &mut velocity, 1.0);
         assert!(down_stop.stopped);
-        assert!((feet[2] + 247.0).abs() < 0.1);
+        assert!((feet[2] + 249.0).abs() < 0.1);
     }
 
     #[test]
@@ -17302,6 +17302,17 @@ mod tests {
         assert!(high > -75.0, "player did not ascend: {high}");
         assert!(returned, "player did not descend: {feet:?}");
         assert!(grounded_frames >= 340, "player should stay grounded while riding lift, got {grounded_frames}/350");
+
+        // Falling onto the lift from top + 5.0 must land quickly instead of slowly sinking.
+        let mut drop_feet = [1376.0, 928.0, -243.0];
+        let mut drop_vel = [0.0, 0.0, -50.0];
+        let mut drop_grounded = false;
+        for _ in 0..8 {
+            map.step_lifts(&mut drop_feet, &mut drop_vel, 1.0 / 60.0);
+            map.step_player(&mut drop_feet, &mut drop_vel, &mut drop_grounded,
+                [0.0; 2], false, false, 0.0, 1.0 / 60.0);
+        }
+        assert!(drop_grounded, "player landing on lift from +5 units should ground within 8 frames: feet={drop_feet:?}");
     }
 
     #[test]
