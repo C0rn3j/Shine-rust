@@ -8362,6 +8362,8 @@ pub struct RenderOptions {
     pub show_normals: bool,
     pub no_vis: bool,
     pub lock_pvs: bool,
+    pub mesh_model_lod_bias: f32,
+    pub no_mesh_model: bool,
     pub wave_scale: f32,
     pub detail_textures: bool,
     pub detail_distance: f32,
@@ -8422,6 +8424,8 @@ impl Default for RenderOptions {
             show_normals: false,
             no_vis: false,
             lock_pvs: false,
+            mesh_model_lod_bias: 250.0,
+            no_mesh_model: false,
             wave_scale: 1.0,
             detail_textures: true,
             detail_distance: 200.0,
@@ -12824,7 +12828,7 @@ impl LoadedMap {
             }
             // Pass 3: Active pickup SMD models write depth before translucent walls.
             for p in &self.pickups {
-                if p.respawn_timer > 0.0 {
+                if p.respawn_timer > 0.0 || opts.no_mesh_model {
                     continue;
                 }
                 let Some(model) = self.pickup_models.get(p.model_index) else {
@@ -14850,7 +14854,7 @@ impl LoadedMap {
             }
 
             // Pass 6: First-person weapon viewmodel
-            if opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
+            if !opts.no_mesh_model && opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
                 glClear(GL_DEPTH_BUFFER_BIT);
                 glMatrixMode(GL_MODELVIEW);
                 glLoadIdentity();
