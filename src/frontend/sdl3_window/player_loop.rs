@@ -912,10 +912,12 @@ impl Sdl3Window {
                                 dir[2] + right[2] * rx + up[2] * ry,
                             ];
                             let mut broke_now = false;
+                            let mut hit_unbroken_breakable = false;
                             if let Some((hit, blood, oil)) = map.damage_bot_ray_tactical(eye_pos, pdir, 2048.0, dmg.max(1), pellet_kick, Some(&sess.weapon_rules))
                                 .map(|(hit, robotic)| (hit, !robotic, robotic))
                                 .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|(hit, broke)| {
                                     broke_now = broke;
+                                    hit_unbroken_breakable = !broke;
                                     (hit, false, false)
                                 }))
                                 .or_else(|| map.damage_button_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|hit| (hit, false, false)))
@@ -924,7 +926,9 @@ impl Sdl3Window {
                                     play_breakable_sound(&mut self.sfx, map, hit);
                                 }
                                 if !blood && !oil {
-                                    map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                                    if !hit_unbroken_breakable {
+                                        map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                                    }
                                     map.project_surface_mark(hit, [-pdir[0], -pdir[1], -pdir[2]], 8.0, crate::frontend::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
                                     if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
                                         self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
@@ -959,10 +963,12 @@ impl Sdl3Window {
                             map.spawn_shell_casing(eye_pos, dir, right, up, false);
                         }
                         let mut broke_now = false;
+                        let mut hit_unbroken_breakable = false;
                         if let Some((hit, blood, oil)) = map.damage_bot_ray_tactical(eye_pos, dir, 4096.0, dmg, sess.weapon_rules.kicks[widx], Some(&sess.weapon_rules))
                             .map(|(hit, robotic)| (hit, !robotic, robotic))
                             .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, dmg).map(|(hit, broke)| {
                                 broke_now = broke;
+                                hit_unbroken_breakable = !broke;
                                 (hit, false, false)
                             }))
                             .or_else(|| map.damage_button_ray(eye_pos, dir, 4096.0, dmg).map(|hit| (hit, false, false)))
@@ -971,7 +977,9 @@ impl Sdl3Window {
                                 play_breakable_sound(&mut self.sfx, map, hit);
                             }
                         if !blood && !oil {
-                            map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                            if !hit_unbroken_breakable {
+                                map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                            }
                             map.project_surface_mark(hit, [-dir[0], -dir[1], -dir[2]], 8.0, crate::frontend::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
                             if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
                                 self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);

@@ -1143,14 +1143,16 @@ impl LoadedMap {
                     }
                     shots.push((start, weapon_idx));
                     shot_yaws.push(bot.yaw);
-                    bot.fire_cooldown = if weapon_idx == 0 {
-                        1.5 - f32::from(skill) * 0.08
-                    } else if weapon_idx == 4 {
-                        rules.rifle_delay.max(0.35) * (1.8 - f32::from(skill) * 0.08).max(1.0)
-                    } else if weapon_idx == 7 {
-                        0.1
-                    } else {
-                        wdef.fire_interval.max(0.35) * (1.8 - f32::from(skill) * 0.08).max(1.0)
+                    // `AICallback_RLAUNCHER_Fire_Check_3` (`0x100b40c0`) + `ThinkWeaponShotgun` (`0x1011c9d0`):
+                    // bots obey at least the weapon's fire animation interval plus skill-based reaction delay.
+                    let skill_delay = f32::from(9 - skill);
+                    bot.fire_cooldown = match weapon_idx {
+                        0 => wdef.fire_interval.max(1.5 - f32::from(skill) * 0.08),
+                        1 => wdef.fire_interval.max(0.85) + skill_delay * 0.12,
+                        4 => wdef.fire_interval.max(rules.rifle_delay) + skill_delay * 0.15,
+                        5 => wdef.fire_interval + skill_delay * 0.35,
+                        7 => 0.1,
+                        _ => wdef.fire_interval.max(0.35) + skill_delay * 0.10,
                     };
                     bot.fire_animation_remaining = 0.132;
                 }

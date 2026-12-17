@@ -25,6 +25,13 @@
 - [ ] Running out of SMG ammo doesn't switch to pistol - does OG game do that?
 - [ ] Getting stuck in the wall on metal refinery is still a thing
 - [ ] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example
+- [ ] Pickup respawn times likely do not match original
+- [ ] Pickups likely do not match original values - weapon pickups & ammo pickups seem to give too much ammo
+- [ ] That one 4th map has shining lights through the walls
+- [ ] On that 4th map the water level meeting the air seems to have acouple brown pixels that shouldn't be there?
+- [ ] The mirror on Enter is screwed up
+- [ ] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment
+- [ ] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch
 
 ## Notes
 - [ ] Shooting out screens does audio which the OG game does not do, but it sounds good, decide whether to keep it, if so, note it in Liberties Taken section
