@@ -4680,6 +4680,9 @@ pub struct Sdl3Window {
     lock_pvs: bool,
     mesh_model_lod_bias: f32,
     no_mesh_model: bool,
+    no_cull: bool,
+    draw_world: bool,
+    no_draw: bool,
     game_options: GameOptionsSettings,
     skins: Vec<SkinDefinition>,
     player_setup: PlayerSetupSettings,
@@ -4890,6 +4893,15 @@ impl Sdl3Window {
             let no_mesh_model = shine_ini
                 .get(b"Render", b"NoMeshModel")
                 .map_or(false, |v| parse_ini_flag(v, false));
+            let no_cull = shine_ini
+                .get(b"Render", b"NoCull")
+                .map_or(false, |v| parse_ini_flag(v, false));
+            let draw_world = shine_ini
+                .get(b"Render", b"DrawWorld")
+                .map_or(true, |v| parse_ini_flag(v, true));
+            let no_draw = shine_ini
+                .get(b"Render", b"NoDraw")
+                .map_or(false, |v| parse_ini_flag(v, false));
             let detail_distance = shine_ini
                 .get(b"Render", b"DetailDistance")
                 .and_then(|v| std::str::from_utf8(v).ok())
@@ -5033,6 +5045,9 @@ impl Sdl3Window {
                 lock_pvs,
                 mesh_model_lod_bias,
                 no_mesh_model,
+                no_cull,
+                draw_world,
+                no_draw,
                 game_options,
                 skins,
                 player_setup,
@@ -8631,6 +8646,9 @@ impl Sdl3Window {
                     lock_pvs: self.lock_pvs,
                     mesh_model_lod_bias: self.mesh_model_lod_bias,
                     no_mesh_model: self.no_mesh_model,
+                    no_cull: self.no_cull,
+                    draw_world: self.draw_world,
+                    no_draw: self.no_draw,
                     wave_scale: self.wave_scale,
                     detail_textures: self.advanced_graphics.detail_textures,
                     detail_distance: self.detail_distance,

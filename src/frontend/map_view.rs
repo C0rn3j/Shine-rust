@@ -8374,6 +8374,9 @@ pub struct RenderOptions {
     pub lock_pvs: bool,
     pub mesh_model_lod_bias: f32,
     pub no_mesh_model: bool,
+    pub no_cull: bool,
+    pub draw_world: bool,
+    pub no_draw: bool,
     pub wave_scale: f32,
     pub detail_textures: bool,
     pub detail_distance: f32,
@@ -8436,6 +8439,9 @@ impl Default for RenderOptions {
             lock_pvs: false,
             mesh_model_lod_bias: 250.0,
             no_mesh_model: false,
+            no_cull: false,
+            draw_world: true,
+            no_draw: false,
             wave_scale: 1.0,
             detail_textures: true,
             detail_distance: 200.0,
@@ -11893,6 +11899,14 @@ impl LoadedMap {
         let far = f64::from(opts.z_far.max(opts.z_near + 1.0));
         let top = near * (f64::from(fov.clamp(50.0, 120.0)) * 0.5).to_radians().tan();
         let right = top * aspect;
+        let frustum_planes = frustum_planes_world(cam_pos, yaw_deg, pitch_deg, fov.clamp(50.0, 120.0), aspect as f32);
+        if !opts.draw_world || opts.no_draw {
+            unsafe {
+                glClearColor(0.0, 0.0, 0.0, 1.0);
+                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+            }
+            return;
+        }
 
         unsafe {
             if opts.tex_procedures {
@@ -12174,6 +12188,47 @@ impl LoadedMap {
                         draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
                         glPopMatrix();
                     }
+                    if lightmaps {
+                        glEnable(GL_BLEND);
+                        glBlendFunc(GL_DST_COLOR, GL_ZERO);
+                        glDepthMask(0);
+                        glDepthFunc(GL_EQUAL);
+                        glEnable(GL_TEXTURE_2D);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                        for (s_idx, surf) in self.surfaces.iter().enumerate() {
+                            if s_idx == m_idx
+                                || surf.is_mirror
+                                || surf.lightmap_id == 0
+                                || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                                || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                            {
+                                continue;
+                            }
+                            apply_cull_mode(surf.cull_mode);
+                            glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
+                            glPushMatrix();
+                            if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                                let t = lift.translation();
+                                glTranslatef(t[0], t[1], t[2]);
+                            }
+                            if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                                glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                                glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                            }
+                            let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                            glBegin(GL_TRIANGLES);
+                            for &idx in lod_indices.as_ref() {
+                                let v = &surf.vertices[idx as usize];
+                                glTexCoord2f(v.lightmap_uv[0], v.lightmap_uv[1]);
+                                glVertex3f(v.position[0], v.position[1], v.position[2]);
+                            }
+                            glEnd();
+                            glPopMatrix();
+                        }
+                        glDepthFunc(GL_LEQUAL);
+                        glDepthMask(1);
+                        glDisable(GL_BLEND);
+                    }
 
                     glDisable(GL_CLIP_PLANE0);
                     glFrontFace(GL_CCW);
@@ -12189,6 +12244,13 @@ impl LoadedMap {
                     continue;
                 }
                 if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
+                    continue;
+                }
+                if !opts.no_cull
+                    && surf.mover.is_none()
+                    && surf.rotator.is_none()
+                    && aabb_outside_frustum(&frustum_planes, surf.bounds_min, surf.bounds_max)
+                {
                     continue;
                 }
                 apply_cull_mode(surf.cull_mode);
@@ -18533,4 +18595,60 @@ mod tests {
         assert_eq!(frags.len(), 6);
         assert!(frags.iter().all(|f| matches!(f.kind, super::DebrisKind::Gib(i) if i < map.gib_models.len())));
     }
+
+    #[test]
+    fn frustum_aabb_culling_rejects_behind_and_outside_bounds() {
+        let planes = super::frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 90.0, 1.0);
+        // Directly in front (+Y) should be visible
+        assert!(!super::aabb_outside_frustum(&planes, [-10.0, 50.0, -10.0], [10.0, 70.0, 10.0]));
+        // Completely behind (-Y) should be culled
+        assert!(super::aabb_outside_frustum(&planes, [-10.0, -70.0, -10.0], [10.0, -50.0, 10.0]));
+        // Far to the right (+X) outside 45-deg half-FOV should be culled
+        assert!(super::aabb_outside_frustum(&planes, [100.0, 10.0, -5.0], [120.0, 20.0, 5.0]));
+    }
+}
+
+fn frustum_planes_world(
+    cam_pos: [f32; 3],
+    yaw_deg: f32,
+    pitch_deg: f32,
+    fov_deg: f32,
+    aspect: f32,
+) -> [[f32; 4]; 4] {
+    let yr = yaw_deg.to_radians();
+    let pr = pitch_deg.to_radians();
+    let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+    let right = [yr.cos(), yr.sin(), 0.0];
+    let up = [
+        right[1] * forward[2] - right[2] * forward[1],
+        right[2] * forward[0] - right[0] * forward[2],
+        right[0] * forward[1] - right[1] * forward[0],
+    ];
+    let tan_v = (fov_deg * 0.5).to_radians().tan();
+    let tan_h = tan_v * aspect.max(0.1);
+    let make_plane = |n: [f32; 3]| -> [f32; 4] {
+        let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
+        let nx = n[0] / len;
+        let ny = n[1] / len;
+        let nz = n[2] / len;
+        [nx, ny, nz, nx * cam_pos[0] + ny * cam_pos[1] + nz * cam_pos[2]]
+    };
+    [
+        make_plane([forward[0] * tan_h + right[0], forward[1] * tan_h + right[1], forward[2] * tan_h + right[2]]),
+        make_plane([forward[0] * tan_h - right[0], forward[1] * tan_h - right[1], forward[2] * tan_h - right[2]]),
+        make_plane([forward[0] * tan_v + up[0], forward[1] * tan_v + up[1], forward[2] * tan_v + up[2]]),
+        make_plane([forward[0] * tan_v - up[0], forward[1] * tan_v - up[1], forward[2] * tan_v - up[2]]),
+    ]
+}
+
+fn aabb_outside_frustum(planes: &[[f32; 4]; 4], bmin: [f32; 3], bmax: [f32; 3]) -> bool {
+    for p in planes {
+        let px = if p[0] >= 0.0 { bmax[0] } else { bmin[0] };
+        let py = if p[1] >= 0.0 { bmax[1] } else { bmin[1] };
+        let pz = if p[2] >= 0.0 { bmax[2] } else { bmin[2] };
+        if p[0] * px + p[1] * py + p[2] * pz < p[3] {
+            return true;
+        }
+    }
+    false
 }
