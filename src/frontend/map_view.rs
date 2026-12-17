@@ -141,6 +141,8 @@ unsafe extern "system" {
     fn glStencilOp(fail: u32, zfail: u32, zpass: u32);
     fn glStencilMask(mask: u32);
     fn glCullFace(mode: u32);
+    fn glFrontFace(mode: u32);
+    fn glClipPlane(plane: u32, equation: *const f64);
     fn glAlphaFunc(func: u32, reference: f32);
     fn glBlendFunc(sfactor: u32, dfactor: u32);
     fn glMatrixMode(mode: u32);
@@ -469,6 +471,7 @@ struct LoadedSurface {
     fog: Option<BspFogVolume>,
     patch_source: Option<PatchSource>,
     cull_mode: u8,
+    is_mirror: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -7428,6 +7431,12 @@ where
             let sum: f64 = mesh.vertices.iter().map(|v| f64::from(v.position[axis])).sum();
             (sum / mesh.vertices.len() as f64) as f32
         });
+        let is_mirror = lit
+            .geometry
+            .texture_info[mesh.texture_info]
+            .name
+            .get(..6)
+            .is_some_and(|p| p.eq_ignore_ascii_case(b"mirror"));
         surfaces.push(LoadedSurface {
             texture_id,
             decal_texture_id: decal_textures.get(mesh.texture_info).copied().unwrap_or(0),
@@ -7479,6 +7488,7 @@ where
                 let Ok(count) = usize::try_from(words[2]) else { return false };
                 start.checked_add(count).is_some_and(|end| idx >= start && idx < end)
             }),
+            is_mirror,
         });
     }
     assign_decay_group_maxima(&mut surfaces);
@@ -12019,6 +12029,158 @@ impl LoadedMap {
                     glEnd();
                 }
                 glColorMask(1, 1, 1, 1);
+            }
+
+            // Live mirror/portal reflection pass (BuildPortalOrMirrorCoordinateFrames 0x2004aa00 +
+            // RenderPortalViewAndSurfaces 0x20075380) when opts.portals is enabled.
+            if opts.portals {
+                const GL_CW: u32 = 0x0900;
+                const GL_CCW: u32 = 0x0901;
+                const GL_CLIP_PLANE0: u32 = 0x3000;
+                const GL_ALWAYS_STENCIL: u32 = 0x0207;
+                const GL_EQUAL_STENCIL: u32 = 0x0202;
+                const GL_KEEP: u32 = 0x1E00;
+                const GL_REPLACE: u32 = 0x1E01;
+                for m_idx in 0..self.surfaces.len() {
+                    let mirror = &self.surfaces[m_idx];
+                    if !mirror.is_mirror
+                        || mirror.vertices.is_empty()
+                        || mirror.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                    {
+                        continue;
+                    }
+                    let mut p = mirror.vertices[0].position;
+                    let mut n = mirror.vertices[0].normal;
+                    if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
+                        p = rot.transform_point(p, time_sec);
+                        let origin_world = rot.transform_point([0.0, 0.0, 0.0], time_sec);
+                        let tip_world = rot.transform_point(n, time_sec);
+                        n = [
+                            tip_world[0] - origin_world[0],
+                            tip_world[1] - origin_world[1],
+                            tip_world[2] - origin_world[2],
+                        ];
+                    }
+                    if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
+                        let t = lift.translation();
+                        p[0] += t[0];
+                        p[1] += t[1];
+                        p[2] += t[2];
+                    }
+                    let n_len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+                    if n_len <= 1e-5 {
+                        continue;
+                    }
+                    n[0] /= n_len;
+                    n[1] /= n_len;
+                    n[2] /= n_len;
+                    let cam_dist = (cam_pos[0] - p[0]) * n[0]
+                        + (cam_pos[1] - p[1]) * n[1]
+                        + (cam_pos[2] - p[2]) * n[2];
+                    if cam_dist <= 0.1 {
+                        continue;
+                    }
+
+                    glEnable(GL_STENCIL_TEST);
+                    glClear(GL_STENCIL_BUFFER_BIT);
+                    glColorMask(0, 0, 0, 0);
+                    glDepthMask(0);
+                    glStencilFunc(GL_ALWAYS_STENCIL, 1, 0xFF);
+                    glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+                    apply_cull_mode(mirror.cull_mode);
+                    glPushMatrix();
+                    if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
+                        let t = lift.translation();
+                        glTranslatef(t[0], t[1], t[2]);
+                    }
+                    if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
+                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                    }
+                    glBegin(GL_TRIANGLES);
+                    for &idx in &mirror.indices {
+                        let v = &mirror.vertices[idx as usize];
+                        glVertex3f(v.position[0], v.position[1], v.position[2]);
+                    }
+                    glEnd();
+                    glPopMatrix();
+
+                    // Clear depth buffer only within the stenciled mirror mask.
+                    glStencilFunc(GL_EQUAL_STENCIL, 1, 0xFF);
+                    glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+                    glDepthMask(1);
+                    glDepthFunc(GL_ALWAYS_STENCIL);
+                    glMatrixMode(GL_PROJECTION);
+                    glPushMatrix();
+                    glLoadIdentity();
+                    glMatrixMode(GL_MODELVIEW);
+                    glPushMatrix();
+                    glLoadIdentity();
+                    glBegin(GL_QUADS);
+                    glVertex3f(-1.0, -1.0, 1.0);
+                    glVertex3f(1.0, -1.0, 1.0);
+                    glVertex3f(1.0, 1.0, 1.0);
+                    glVertex3f(-1.0, 1.0, 1.0);
+                    glEnd();
+                    glPopMatrix();
+                    glMatrixMode(GL_PROJECTION);
+                    glPopMatrix();
+                    glMatrixMode(GL_MODELVIEW);
+                    glDepthFunc(GL_LEQUAL);
+                    glColorMask(1, 1, 1, 1);
+
+                    let d = -(n[0] * p[0] + n[1] * p[1] + n[2] * p[2]);
+                    let refl: [f32; 16] = [
+                        1.0 - 2.0 * n[0] * n[0], -2.0 * n[0] * n[1],       -2.0 * n[0] * n[2],       0.0,
+                        -2.0 * n[0] * n[1],       1.0 - 2.0 * n[1] * n[1], -2.0 * n[1] * n[2],       0.0,
+                        -2.0 * n[0] * n[2],       -2.0 * n[1] * n[2],       1.0 - 2.0 * n[2] * n[2], 0.0,
+                        -2.0 * d * n[0],          -2.0 * d * n[1],          -2.0 * d * n[2],          1.0,
+                    ];
+                    glPushMatrix();
+                    glMultMatrixf(refl.as_ptr());
+                    glFrontFace(GL_CW);
+                    let clip_eq = [f64::from(n[0]), f64::from(n[1]), f64::from(n[2]), f64::from(d)];
+                    glClipPlane(GL_CLIP_PLANE0, clip_eq.as_ptr());
+                    glEnable(GL_CLIP_PLANE0);
+
+                    for (s_idx, surf) in self.surfaces.iter().enumerate() {
+                        if s_idx == m_idx
+                            || surf.is_mirror
+                            || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                            || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                        {
+                            continue;
+                        }
+                        apply_cull_mode(surf.cull_mode);
+                        let texture_id = surf.texture_at(time_sec);
+                        if texture_id != 0 && !opts.no_bind_textures {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, texture_id);
+                            glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
+                        } else {
+                            glDisable(GL_TEXTURE_2D);
+                            glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
+                        }
+                        glPushMatrix();
+                        if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                            let t = lift.translation();
+                            glTranslatef(t[0], t[1], t[2]);
+                        }
+                        if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                            glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                            glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                        }
+                        let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                        draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
+                        glPopMatrix();
+                    }
+
+                    glDisable(GL_CLIP_PLANE0);
+                    glFrontFace(GL_CCW);
+                    glPopMatrix();
+                    glDisable(GL_STENCIL_TEST);
+                    glDisable(GL_CULL_FACE);
+                }
             }
 
             // Pass 1: Opaque surfaces (base texture)
