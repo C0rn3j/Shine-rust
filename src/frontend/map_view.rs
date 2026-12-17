@@ -108,6 +108,7 @@ unsafe extern "system" {
     fn glDeleteTextures(n: c_int, textures: *const u32);
     fn glBindTexture(target: u32, texture: u32);
     fn glTexParameteri(target: u32, pname: u32, param: c_int);
+    fn glTexParameterf(target: u32, pname: u32, param: f32);
     #[cfg(not(target_os = "emscripten"))]
     fn glTexEnvi(target: u32, pname: u32, param: c_int);
     #[cfg(not(target_os = "emscripten"))]
@@ -419,6 +420,17 @@ struct WallExtraLayer {
     alpha_mode: ShaderColorMode,
 }
 
+struct PatchSource {
+    width: usize,
+    height: usize,
+    control: Vec<Vertex>,
+    grid_width: usize,
+    grid_height: usize,
+    row_lod_errors: Vec<f32>,
+    col_lod_errors: Vec<f32>,
+    radius: f32,
+}
+
 struct LoadedSurface {
     texture_id: u32,
     decal_texture_id: u32,
@@ -452,6 +464,7 @@ struct LoadedSurface {
     lava_animation: bool,
     tesla_layers: Option<TeslaSurfaceLayers>,
     fog: Option<BspFogVolume>,
+    patch_source: Option<PatchSource>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -4182,6 +4195,7 @@ pub struct LoadedMap {
     sun_dir: [f32; 3],
     sun_flare: Vec<SunFlareRenderEntry>,
     sky_texture_infos: Vec<bool>,
+    world_detail: u8,
     impact_anims: ImpactAnimSet,
     map_effect_flares: Vec<SurfaceFlare>,
     break_spray: Option<(ParticleSprayConfig, u32)>,
@@ -6353,6 +6367,21 @@ pub fn load_slv_map<F>(
 where
     F: FnMut(&[u8]) -> Option<u32>,
 {
+    load_slv_map_with_sky_uploader(map_name, maps_dir, data_dir, &mut upload_texture, None::<fn(&[u8]) -> Option<u32>>, 1)
+}
+
+pub fn load_slv_map_with_sky_uploader<F, S>(
+    map_name: &str,
+    maps_dir: &Path,
+    data_dir: Option<&Path>,
+    mut upload_texture: F,
+    mut upload_sky_texture: Option<S>,
+    world_detail: u8,
+) -> Result<LoadedMap, String>
+where
+    F: FnMut(&[u8]) -> Option<u32>,
+    S: FnMut(&[u8]) -> Option<u32>,
+{
     let path = find_map_file_ci(maps_dir, map_name)
         .ok_or_else(|| format!("map '{map_name}' not found in {}", maps_dir.display()))?;
     let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -6477,17 +6506,28 @@ where
                 for (id, suffix) in faces.iter_mut().zip(["_ft", "_bk", "_lf", "_rt", "_dn", "_up"]) {
                     let mut name = base.clone();
                     name.extend_from_slice(suffix.as_bytes());
-                    *id = upload_texture(&name).unwrap_or(0);
+                    *id = match upload_sky_texture.as_mut() {
+                        Some(sky_up) => sky_up(&name).unwrap_or(0),
+                        None => upload_texture(&name).unwrap_or(0),
+                    };
                     if *id != 0 { owned_textures.push(*id); }
                 }
-                let cloud = if cloud.is_empty() { 0 } else { upload_texture(&cloud).unwrap_or(0) };
+                let cloud = if cloud.is_empty() { 0 } else {
+                    match upload_sky_texture.as_mut() {
+                        Some(sky_up) => sky_up(&cloud).unwrap_or(0),
+                        None => upload_texture(&cloud).unwrap_or(0),
+                    }
+                };
                 if cloud != 0 { owned_textures.push(cloud); }
                 let lightning = scripts.as_ref().and_then(|index| {
                     let name = std::str::from_utf8(&info.name).ok()?;
                     let spec = sky_lightning_script(index.get(name)?)?;
                     let (bolt_tex_name, bolt_depth, bolt_size) =
                         sky_lightning_bolt_layer(index.get(&spec.effector_name)?)?;
-                    let bolt_tex = upload_texture(&bolt_tex_name).unwrap_or(0);
+                    let bolt_tex = match upload_sky_texture.as_mut() {
+                        Some(sky_up) => sky_up(&bolt_tex_name).unwrap_or(0),
+                        None => upload_texture(&bolt_tex_name).unwrap_or(0),
+                    };
                     if bolt_tex == 0 {
                         return None;
                     }
@@ -7157,8 +7197,64 @@ where
         if hidden_trigger_ranges.iter().any(|&(start, end)| idx >= start && idx < end) {
             continue;
         }
-        let Ok(Some(mesh)) = lit.geometry.surface_mesh(idx, 4) else {
-            continue;
+        let surf_rec = &lit.geometry.surfaces[idx];
+        let (mesh, patch_source) = if surf_rec.kind == 2 {
+            let threshold = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_subdivisions(world_detail);
+            let Ok(patch_mesh) = lit.geometry.tessellate_patch_adaptive(idx, threshold) else {
+                continue;
+            };
+            let Ok(ti) = usize::try_from(surf_rec.texture_info) else {
+                continue;
+            };
+            if ti >= lit.geometry.texture_info.len() {
+                continue;
+            }
+            let pw = u32::from_le_bytes(surf_rec.disk_record[128..132].try_into().unwrap()) as usize;
+            let ph = u32::from_le_bytes(surf_rec.disk_record[132..136].try_into().unwrap()) as usize;
+            let mut p_min = [f32::INFINITY; 3];
+            let mut p_max = [f32::NEG_INFINITY; 3];
+            for v in &patch_mesh.vertices {
+                for axis in 0..3 {
+                    p_min[axis] = p_min[axis].min(v.position[axis]);
+                    p_max[axis] = p_max[axis].max(v.position[axis]);
+                }
+            }
+            let center = [
+                (p_min[0] + p_max[0]) * 0.5,
+                (p_min[1] + p_max[1]) * 0.5,
+                (p_min[2] + p_max[2]) * 0.5,
+            ];
+            let radius = ((p_max[0] - center[0]).powi(2)
+                + (p_max[1] - center[1]).powi(2)
+                + (p_max[2] - center[2]).powi(2))
+            .sqrt();
+            let patch_src = lit.geometry.vertices.get(surf_rec.vertex_range.clone()).map(|control| {
+                PatchSource {
+                    width: pw,
+                    height: ph,
+                    control: control.to_vec(),
+                    grid_width: patch_mesh.grid_width,
+                    grid_height: patch_mesh.grid_height,
+                    row_lod_errors: patch_mesh.row_lod_errors,
+                    col_lod_errors: patch_mesh.col_lod_errors,
+                    radius,
+                }
+            });
+            (
+                crate::renderer::formats::slv_geometry::SurfaceMesh {
+                    texture_info: ti,
+                    kind: surf_rec.kind,
+                    lightmap: surf_rec.lightmap,
+                    vertices: patch_mesh.vertices,
+                    indices: patch_mesh.indices,
+                },
+                patch_src,
+            )
+        } else {
+            let Ok(Some(mesh)) = lit.geometry.surface_mesh(idx, 4) else {
+                continue;
+            };
+            (mesh, None)
         };
         if mesh.indices.is_empty() || mesh.vertices.is_empty() {
             continue;
@@ -7258,6 +7354,7 @@ where
             tesla_layers: tesla_materials.get(mesh.texture_info).copied().flatten(),
             fog: usize::try_from(lit.geometry.surfaces[idx].fog).ok()
                 .and_then(|i| fog_volumes.get(i).copied().flatten()),
+            patch_source,
             tint: tints.get(mesh.texture_info).copied().unwrap_or([1.0; 4]),
             lava_animation: lava_animations.get(mesh.texture_info).copied().unwrap_or(false),
             vertices: mesh.vertices,
@@ -7995,6 +8092,7 @@ where
             .enumerate()
             .map(|(i, info)| (info.flags & 4) != 0 || sky_materials.get(i).copied().unwrap_or(false))
             .collect(),
+        world_detail,
         impact_anims,
         map_effect_flares,
         break_spray,
@@ -8224,12 +8322,74 @@ impl LoadedMap {
     }
     /// Change the filtering of textures owned by this map, without affecting UI textures.
     pub fn set_texture_filter(&self, linear: bool) {
-        let filter = if linear { GL_LINEAR } else { 0x2600 }; // GL_NEAREST
+        self.set_texture_filter_options(linear, false, false, false);
+    }
+
+    /// Apply texture filtering, mipmap mode, and anisotropic filtering to map-owned textures,
+    /// matching OG `SetTextureFilterByName` (`0x200805e0`).
+    pub fn set_texture_filter_options(
+        &self,
+        linear: bool,
+        mip_mapping: bool,
+        trilinear: bool,
+        anisotropic: bool,
+    ) {
+        const GL_NEAREST: c_int = 0x2600;
+        const GL_NEAREST_MIPMAP_NEAREST: c_int = 0x2700;
+        const GL_LINEAR_MIPMAP_NEAREST: c_int = 0x2701;
+        const GL_LINEAR_MIPMAP_LINEAR: c_int = 0x2703;
+        const GL_TEXTURE_MAX_ANISOTROPY_EXT: u32 = 0x84FE;
+        let min_filter = if mip_mapping {
+            if trilinear {
+                GL_LINEAR_MIPMAP_LINEAR
+            } else if linear {
+                GL_LINEAR_MIPMAP_NEAREST
+            } else {
+                GL_NEAREST_MIPMAP_NEAREST
+            }
+        } else if linear {
+            GL_LINEAR
+        } else {
+            GL_NEAREST
+        };
+        let mag_filter = if linear || trilinear { GL_LINEAR } else { GL_NEAREST };
+        let aniso = if anisotropic { 2.0f32 } else { 1.0f32 };
         unsafe {
             for &id in &self.owned_textures {
+                if self.lightmap_ids.contains(&id) {
+                    continue;
+                }
                 glBindTexture(GL_TEXTURE_2D, id);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, min_filter);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, mag_filter);
+                glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, aniso);
+            }
+        }
+    }
+
+    /// Rebuild curved Bezier patch meshes when `world_detail` (`0`=High, `1`=Medium, `2`=Low) changes.
+    pub fn set_world_detail(&mut self, world_detail: u8) {
+        if self.world_detail == world_detail {
+            return;
+        }
+        self.world_detail = world_detail;
+        let threshold = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_subdivisions(world_detail);
+        for surf in &mut self.surfaces {
+            let Some(src) = &mut surf.patch_source else {
+                continue;
+            };
+            if let Ok(mesh) = crate::renderer::formats::slv_geometry::Geometry::tessellate_patch_grid_adaptive(
+                src.width,
+                src.height,
+                &src.control,
+                threshold,
+            ) {
+                src.grid_width = mesh.grid_width;
+                src.grid_height = mesh.grid_height;
+                src.row_lod_errors = mesh.row_lod_errors;
+                src.col_lod_errors = mesh.col_lod_errors;
+                surf.vertices = mesh.vertices;
+                surf.indices = mesh.indices;
             }
         }
     }
@@ -11565,6 +11725,10 @@ impl LoadedMap {
             }
             }
             glClearColor(0.05, 0.07, 0.10, 1.0);
+            let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);
+            let (cam_sp, cam_cp) = pitch_deg.to_radians().sin_cos();
+            let (cam_sy, cam_cy) = yaw_deg.to_radians().sin_cos();
+            let cam_forward = [-cam_sy * cam_cp, cam_cy * cam_cp, -cam_sp];
             if opts.enhanced_shadows {
                 glClearStencil(0);
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
@@ -11676,7 +11840,8 @@ impl LoadedMap {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
-                draw_surface_animated_base(surf, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
+                let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
                 glPopMatrix();
             }
             glDisable(GL_ALPHA_TEST);
@@ -11744,7 +11909,8 @@ impl LoadedMap {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
-                draw_surface_animated_base(surf, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
+                let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
                 glPopMatrix();
             }
             glDepthFunc(GL_LEQUAL);
@@ -11775,8 +11941,9 @@ impl LoadedMap {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
+                let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                 glBegin(GL_TRIANGLES);
-                for &idx in &surf.indices {
+                for &idx in lod_indices.as_ref() {
                     let v = &surf.vertices[idx as usize];
                     glTexCoord2f(v.lightmap_uv[0], v.lightmap_uv[1]);
                     glVertex3f(v.position[0], v.position[1], v.position[2]);
@@ -11906,8 +12073,9 @@ impl LoadedMap {
                         glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                         glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                     }
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                     glBegin(GL_TRIANGLES);
-                    for tri in surf.indices.chunks_exact(3) {
+                    for tri in lod_indices.chunks_exact(3) {
                         let verts = [
                             &surf.vertices[tri[0] as usize],
                             &surf.vertices[tri[1] as usize],
@@ -12730,8 +12898,9 @@ impl LoadedMap {
                                 glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                                 glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                             }
+                            let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                             glBegin(GL_TRIANGLES);
-                            for tri in surf.indices.chunks_exact(3) {
+                            for tri in lod_indices.chunks_exact(3) {
                                 let vs = [
                                     &surf.vertices[tri[0] as usize],
                                     &surf.vertices[tri[1] as usize],
@@ -12905,7 +13074,8 @@ impl LoadedMap {
                 } else if !surf.additive_env_layers.is_empty() {
                     self.draw_additive_env_layers(surf, cam_pos, time_sec);
                 } else {
-                    draw_surface_animated_base(surf, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
                 }
                 if !surf.extra_wall_layers.is_empty() {
                     draw_extra_wall_layers(
@@ -14518,9 +14688,35 @@ unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
     }
 }
 
-unsafe fn draw_surface_base(surf: &LoadedSurface) {
+fn surface_lod_indices<'a>(
+    surf: &'a LoadedSurface,
+    cam_pos: [f32; 3],
+    cam_forward: [f32; 3],
+    lod_bias: f32,
+) -> std::borrow::Cow<'a, [u32]> {
+    let Some(src) = &surf.patch_source else {
+        return std::borrow::Cow::Borrowed(&surf.indices);
+    };
+    let dot = (surf.center[0] - cam_pos[0]) * cam_forward[0]
+        + (surf.center[1] - cam_pos[1]) * cam_forward[1]
+        + (surf.center[2] - cam_pos[2]) * cam_forward[2];
+    let depth = (dot.abs() - src.radius).max(1.0);
+    match crate::renderer::formats::slv_geometry::Geometry::filter_patch_lod_indices(
+        src.grid_width,
+        src.grid_height,
+        &src.row_lod_errors,
+        &src.col_lod_errors,
+        lod_bias,
+        depth,
+    ) {
+        Some(filtered) => std::borrow::Cow::Owned(filtered),
+        None => std::borrow::Cow::Borrowed(&surf.indices),
+    }
+}
+
+unsafe fn draw_surface_base(surf: &LoadedSurface, indices: &[u32]) {
     glBegin(GL_TRIANGLES);
-    for &idx in &surf.indices {
+    for &idx in indices {
         let v = &surf.vertices[idx as usize];
         glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
         glVertex3f(v.position[0], v.position[1], v.position[2]);
@@ -14582,6 +14778,7 @@ fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -
 
 unsafe fn draw_surface_animated_base(
     surf: &LoadedSurface,
+    indices: &[u32],
     cam_pos: [f32; 3],
     rot: Option<&RotatingBrush>,
     time: f32,
@@ -14596,7 +14793,7 @@ unsafe fn draw_surface_animated_base(
         && surf.rgb_mode == ShaderColorMode::Identity
         && surf.alpha_mode == ShaderColorMode::Identity
     {
-        unsafe { draw_surface_base(surf) };
+        unsafe { draw_surface_base(surf, indices) };
         return;
     }
     unsafe {
@@ -14630,7 +14827,7 @@ unsafe fn draw_surface_animated_base(
             glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
         }
         glBegin(GL_TRIANGLES);
-        for &idx in &surf.indices {
+        for &idx in indices {
             let v = &surf.vertices[idx as usize];
             if per_vertex_color {
                 let vc = [
@@ -16230,6 +16427,7 @@ mod tests {
             sun_dir: [0.441835, 0.56807, 0.694313],
             sun_flare: Vec::new(),
             sky_texture_infos: Vec::new(),
+            world_detail: 1,
             impact_anims: ImpactAnimSet::default(),
             map_effect_flares: Vec::new(),
             break_spray: None,

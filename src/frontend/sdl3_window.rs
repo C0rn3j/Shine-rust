@@ -836,30 +836,30 @@ fn parse_ini_flag(bytes: &[u8], default: bool) -> bool {
 struct AdvancedGraphicsSettings {
     // Top 9 rows x 2 columns (Yes/No) matching RendWnd / Interface.ini RWL1..RWL24
     sky_texture: bool,          // [Render] SkyFlat (0=Yes, 1=No)
-    lens_flares: bool,          // [Render] SunFlares (1=Yes, 0=No) [unimplemented]
+    lens_flares: bool,          // [Render] SunFlares (1=Yes, 0=No)
     coronas: bool,              // [Render] Coronas (1=Yes, 0=No)
-    bump_mapping: bool,         // [Render] UseBumpmap (1=Yes, 0=No) [unimplemented]
-    portals: bool,              // [Render] NoPortals (0=Yes, 1=No) [unimplemented]
+    bump_mapping: bool,         // [Render] UseBumpmap (1=Yes, 0=No)
+    portals: bool,              // [Render] NoPortals (0=Yes, 1=No)
     light_styles: bool,         // [Render] nolightstyles (0=Yes, 1=No)
     tex_procedures: bool,       // [Render] texprocedures (1=Yes, 0=No)
     show_fog: bool,             // [Render] NoFog (0=Yes, 1=No)
     detail_textures: bool,      // [Render] DetailTextures (1=Yes, 0=No)
-    dynamic_lights: bool,       // [Render] DynamicLights (1=Yes, 0=No) [unimplemented]
-    model_lighting: bool,       // [Render] nolightcalc (0=Yes, 1=No) [unimplemented]
-    mip_mapping: bool,          // [Direct3D] usemipmapping / [OpenGL] texturefilter [unimplemented]
-    compressed_textures: bool,  // [Render] CompressTextures (1=Yes, 0=No) [unimplemented]
-    enhanced_shadows: bool,     // [Render] Shadows (1=Yes, 0=No) [unimplemented]
-    anisotropic_filtering: bool,// [Render] Texture_Filter_Anisotropic (1=Yes, 0=No) [unimplemented]
+    dynamic_lights: bool,       // [Render] DynamicLights (1=Yes, 0=No)
+    model_lighting: bool,       // [Render] nolightcalc (0=Yes, 1=No)
+    mip_mapping: bool,          // [Direct3D] usemipmapping / [OpenGL] texturefilter
+    compressed_textures: bool,  // [Render] CompressTextures (1=Yes, 0=No)
+    enhanced_shadows: bool,     // [Render] Shadows (1=Yes, 0=No)
+    anisotropic_filtering: bool,// [Render] Texture_Filter_Anisotropic (1=Yes, 0=No)
     particles: bool,            // [Render] NoParticles (0=Yes, 1=No)
-    trees: bool,                // [Render] Trees (1=Yes, 0=No) [unimplemented]
-    hw_lights: bool,            // [Render] HWLights (1=Yes, 0=No) [unimplemented]
+    trees: bool,                // [Render] Trees (1=Yes, 0=No)
+    hw_lights: bool,            // [Render] HWLights (1=Yes, 0=No)
     // Bottom 6 rows (multi-choice)
-    mipmap_quality_high: bool,  // [Render] SimpleMipmaps (0=High, 1=Low) [unimplemented]
-    texture_quality_high: bool, // [Render] texresolution (1=High, 0=Low) [unimplemented]
-    trilinear_filter: bool,     // [OpenGL] texturefilter == GL_LINEAR_MIPMAP_LINEAR [unimplemented]
-    world_detail: u8,           // [Render] CurveSubdivisions (6=High/0, 4=Medium/1, 2=Low/2) [unimplemented]
+    mipmap_quality_high: bool,  // [Render] SimpleMipmaps (0=High, 1=Low)
+    texture_quality_high: bool, // [Render] texresolution (1=High, 0=Low)
+    trilinear_filter: bool,     // [OpenGL] texturefilter == GL_LINEAR_MIPMAP_LINEAR
+    world_detail: u8,           // [Render] CurveSubdivisions (2=High/0, 4=Medium/1, 6=Low/2)
     fog_quality_high: bool,     // [Render] FogNoTess (0=High, 1=Low)
-    sky_quality_high: bool,     // [Render] SkyQuality (1=High, 0=Low) [unimplemented]
+    sky_quality_high: bool,     // [Render] SkyQuality (1=High, 0=Low)
 }
 
 impl Default for AdvancedGraphicsSettings {
@@ -920,11 +920,11 @@ impl AdvancedGraphicsSettings {
         if let Some(tf) = cfg.get(b"OpenGL", b"texturefilter").and_then(|v| std::str::from_utf8(v).ok()) {
             s.trilinear_filter = tf.trim().eq_ignore_ascii_case("GL_LINEAR_MIPMAP_LINEAR");
         }
-        let subdiv = parse_ini_f32(cfg, b"Render", b"CurveSubdivisions", 6.0).round() as i32;
+        let subdiv = parse_ini_f32(cfg, b"Render", b"CurveSubdivisions", 4.0).round() as i32;
         s.world_detail = match subdiv {
-            2 => 2,
+            2 => 0,
             4 => 1,
-            _ => 0,
+            _ => 2,
         };
         s.fog_quality_high = !flag(b"Render", b"FogNoTess", !s.fog_quality_high);
         s.sky_quality_high = flag(b"Render", b"SkyQuality", s.sky_quality_high);
@@ -1949,7 +1949,92 @@ fn load_menu_layout(win_h_px: i32) -> MenuLayout {
     }
 }
 
+#[derive(Clone, Copy)]
+struct TextureUploadOptions {
+    half_resolution: bool,
+    generate_mipmaps: bool,
+    simple_mipmaps: bool,
+    compressed: bool,
+}
+
+fn downsample_rgba_2x2(pixels: &[[u8; 4]], width: u32, height: u32) -> (Vec<[u8; 4]>, u32, u32) {
+    let w = width as usize;
+    let h = height as usize;
+    let nw = (w >> 1).max(1);
+    let nh = (h >> 1).max(1);
+    let mut out = vec![[0u8; 4]; nw * nh];
+    for y in 0..nh {
+        let sy = (y * 2).min(h - 1);
+        let sy1 = (sy + 1).min(h - 1);
+        for x in 0..nw {
+            let sx = (x * 2).min(w - 1);
+            let sx1 = (sx + 1).min(w - 1);
+            let p00 = pixels[sy * w + sx];
+            let p10 = pixels[sy * w + sx1];
+            let p01 = pixels[sy1 * w + sx];
+            let p11 = pixels[sy1 * w + sx1];
+            let dst = &mut out[y * nw + x];
+            for c in 0..4 {
+                let sum = u16::from(p00[c]) + u16::from(p10[c]) + u16::from(p01[c]) + u16::from(p11[c]);
+                dst[c] = (sum >> 2) as u8;
+            }
+        }
+    }
+    (out, nw as u32, nh as u32)
+}
+
+fn downsample_rgba_3x3_weighted(pixels: &[[u8; 4]], width: u32, height: u32) -> (Vec<[u8; 4]>, u32, u32) {
+    const KERNEL: [u32; 9] = [1, 2, 1, 2, 4, 2, 1, 2, 1];
+    let w = width as usize;
+    let h = height as usize;
+    let nw = (w >> 1).max(1);
+    let nh = (h >> 1).max(1);
+    let mut out = vec![[0u8; 4]; nw * nh];
+    for y in 0..nh {
+        for x in 0..nw {
+            let mut acc = [0u32; 4];
+            let mut ki = 0usize;
+            for dy in 0..3 {
+                let sy = (h + y * 2 + dy - 1) % h;
+                for dx in 0..3 {
+                    let sx = (w + x * 2 + dx - 1) % w;
+                    let p = pixels[sy * w + sx];
+                    let kw = KERNEL[ki];
+                    ki += 1;
+                    for c in 0..4 {
+                        acc[c] += u32::from(p[c]) * kw;
+                    }
+                }
+            }
+            let dst = &mut out[y * nw + x];
+            for c in 0..4 {
+                dst[c] = (acc[c] >> 4) as u8;
+            }
+        }
+    }
+    (out, nw as u32, nh as u32)
+}
+
 fn upload_rgba_texture(textures_dir: &Path, name: &[u8], repeat: bool) -> Option<GlTexture> {
+    upload_rgba_texture_with_options(
+        textures_dir,
+        name,
+        repeat,
+        TextureUploadOptions {
+            half_resolution: false,
+            generate_mipmaps: false,
+            simple_mipmaps: false,
+            compressed: false,
+        },
+    )
+}
+
+fn upload_rgba_texture_with_options(
+    textures_dir: &Path,
+    name: &[u8],
+    repeat: bool,
+    opts: TextureUploadOptions,
+) -> Option<GlTexture> {
     const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
     const TEXTURE_LIMIT: usize = 8 * 1024 * 1024;
     let tex = match load_named_texture_source(textures_dir, name, ARCHIVE_LIMIT, TEXTURE_LIMIT) {
@@ -1959,7 +2044,15 @@ fn upload_rgba_texture(textures_dir: &Path, name: &[u8], repeat: bool) -> Option
             return None;
         }
     };
+    let (mut pixels, mut w, mut h) = if opts.half_resolution && (tex.width > 1 || tex.height > 1) {
+        downsample_rgba_2x2(&tex.pixels, tex.width, tex.height)
+    } else {
+        (tex.pixels, tex.width, tex.height)
+    };
+    let out_w = w;
+    let out_h = h;
     let mut id = 0u32;
+    let internal_format = if opts.compressed { 0x84EE } else { GL_RGBA as c_int }; // GL_COMPRESSED_RGBA
     unsafe {
         glGenTextures(1, &mut id);
         if id == 0 {
@@ -1975,19 +2068,44 @@ fn upload_rgba_texture(textures_dir: &Path, name: &[u8], repeat: bool) -> Option
         glTexImage2D(
             GL_TEXTURE_2D,
             0,
-            GL_RGBA as c_int,
-            tex.width as c_int,
-            tex.height as c_int,
+            internal_format,
+            w as c_int,
+            h as c_int,
             0,
             GL_RGBA,
             GL_UNSIGNED_BYTE,
-            tex.pixels.as_ptr().cast(),
+            pixels.as_ptr().cast(),
         );
+        if opts.generate_mipmaps {
+            let mut level = 1 as c_int;
+            while w > 1 || h > 1 {
+                let (next_pixels, nw, nh) = if opts.simple_mipmaps {
+                    downsample_rgba_2x2(&pixels, w, h)
+                } else {
+                    downsample_rgba_3x3_weighted(&pixels, w, h)
+                };
+                pixels = next_pixels;
+                w = nw;
+                h = nh;
+                glTexImage2D(
+                    GL_TEXTURE_2D,
+                    level,
+                    internal_format,
+                    w as c_int,
+                    h as c_int,
+                    0,
+                    GL_RGBA,
+                    GL_UNSIGNED_BYTE,
+                    pixels.as_ptr().cast(),
+                );
+                level += 1;
+            }
+        }
     }
     Some(GlTexture {
         id,
-        width: tex.width,
-        height: tex.height,
+        width: out_w,
+        height: out_h,
     })
 }
 
@@ -4804,16 +4922,35 @@ impl Sdl3Window {
         };
         let data_dir = maps_dir.parent().map(Path::to_path_buf);
         let tex_dir = self.textures_dir.clone();
-        match super::map_view::load_slv_map(
+        let world_tex_opts = TextureUploadOptions {
+            half_resolution: !self.advanced_graphics.texture_quality_high,
+            generate_mipmaps: true,
+            simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
+            compressed: self.advanced_graphics.compressed_textures,
+        };
+        let sky_tex_opts = TextureUploadOptions {
+            half_resolution: !self.advanced_graphics.sky_quality_high,
+            generate_mipmaps: true,
+            simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
+            compressed: self.advanced_graphics.compressed_textures,
+        };
+        match super::map_view::load_slv_map_with_sky_uploader(
             map_name,
             &maps_dir,
             data_dir.as_deref(),
             |tex_name| {
                 tex_dir
                     .as_deref()
-                    .and_then(|d| upload_rgba_texture(d, tex_name, true))
+                    .and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts))
                     .map(|t| t.id)
             },
+            Some(|tex_name: &[u8]| {
+                tex_dir
+                    .as_deref()
+                    .and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, sky_tex_opts))
+                    .map(|t| t.id)
+            }),
+            self.advanced_graphics.world_detail,
         ) {
             Ok(mut loaded) => {
                 let matched_mission = mission_index.and_then(|i| self.sub_menu.missions.get(i));
@@ -4846,10 +4983,10 @@ impl Sdl3Window {
                         &player_model,
                         team_game,
                         team_game.then_some(b"1"),
-                        |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id),
+                        |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts)).map(|t| t.id),
                     );
                     let warnings = loaded.spawn_bot_previews(data, &roster, team_game, |tex_name| {
-                        tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id)
+                        tex_dir.as_deref().and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts)).map(|t| t.id)
                     });
                     for warning in warnings { self.push_console_line(warning); }
                 }
@@ -4978,7 +5115,12 @@ impl Sdl3Window {
                     pain_sound_cooldown: 0.0,
                     brass_sound_timer: None,
                 });
-                loaded.set_texture_filter(self.display_settings.linear_filter);
+                loaded.set_texture_filter_options(
+                    self.display_settings.linear_filter,
+                    self.advanced_graphics.mip_mapping,
+                    self.advanced_graphics.trilinear_filter,
+                    self.advanced_graphics.anisotropic_filtering,
+                );
                 self.active_map = Some(loaded);
                 self.sfx.play("misc/spawn.wav");
                 self.sfx.play_variant(&["coment/fight.wav", "coment/start.wav", "coment/gamebegin.wav"]);
@@ -6049,7 +6191,18 @@ impl Sdl3Window {
                                         4 => { self.advanced_graphics.detail_textures = val; changed = true; }
                                         5 => { self.advanced_graphics.model_lighting = val; changed = true; }
                                         6 => { self.advanced_graphics.compressed_textures = val; changed = true; }
-                                        7 => { self.advanced_graphics.anisotropic_filtering = val; changed = true; }
+                                        7 => {
+                                            self.advanced_graphics.anisotropic_filtering = val;
+                                            if let Some(map) = &self.active_map {
+                                                map.set_texture_filter_options(
+                                                    self.display_settings.linear_filter,
+                                                    self.advanced_graphics.mip_mapping,
+                                                    self.advanced_graphics.trilinear_filter,
+                                                    val,
+                                                );
+                                            }
+                                            changed = true;
+                                        }
                                         8 => { self.advanced_graphics.trees = val; changed = true; }
                                         _ => {}
                                     }
@@ -6064,7 +6217,12 @@ impl Sdl3Window {
                                         5 => {
                                             self.advanced_graphics.mip_mapping = val;
                                             if let Some(map) = &self.active_map {
-                                                map.set_texture_filter(val);
+                                                map.set_texture_filter_options(
+                                                    self.display_settings.linear_filter,
+                                                    val,
+                                                    self.advanced_graphics.trilinear_filter,
+                                                    self.advanced_graphics.anisotropic_filtering,
+                                                );
                                             }
                                             changed = true;
                                         }
@@ -6105,12 +6263,21 @@ impl Sdl3Window {
                                     11 if high || low => {
                                         self.advanced_graphics.trilinear_filter = high;
                                         if let Some(map) = &self.active_map {
-                                            map.set_texture_filter(high || self.advanced_graphics.mip_mapping);
+                                            map.set_texture_filter_options(
+                                                self.display_settings.linear_filter,
+                                                self.advanced_graphics.mip_mapping,
+                                                high,
+                                                self.advanced_graphics.anisotropic_filtering,
+                                            );
                                         }
                                         saved = true;
                                     }
                                     12 if high || low || third => {
-                                        self.advanced_graphics.world_detail = if high { 0 } else if low { 1 } else { 2 };
+                                        let detail = if high { 0 } else if low { 1 } else { 2 };
+                                        self.advanced_graphics.world_detail = detail;
+                                        if let Some(map) = &mut self.active_map {
+                                            map.set_world_detail(detail);
+                                        }
                                         saved = true;
                                     }
                                     13 if high || low => {
@@ -6289,7 +6456,12 @@ impl Sdl3Window {
                             3 => {
                                 self.display_settings.linear_filter = !self.display_settings.linear_filter;
                                 if let Some(map) = &self.active_map {
-                                    map.set_texture_filter(self.display_settings.linear_filter);
+                                    map.set_texture_filter_options(
+                                        self.display_settings.linear_filter,
+                                        self.advanced_graphics.mip_mapping,
+                                        self.advanced_graphics.trilinear_filter,
+                                        self.advanced_graphics.anisotropic_filtering,
+                                    );
                                 }
                             }
                             4 => self.display_settings.lightmaps = !self.display_settings.lightmaps,

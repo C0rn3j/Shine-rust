@@ -154,6 +154,10 @@ pub struct TextureInfo {
 pub struct PatchMesh {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
+    pub grid_width: usize,
+    pub grid_height: usize,
+    pub row_lod_errors: Vec<f32>,
+    pub col_lod_errors: Vec<f32>,
 }
 
 /// One drawable surface with indices local to its vertex array.
@@ -335,7 +339,244 @@ impl Geometry {
                 indices.extend_from_slice(&[a, b, a+1, a+1, b, b+1]);
             }
         }
-        Ok(PatchMesh { vertices, indices })
+        Ok(PatchMesh {
+            vertices,
+            indices,
+            grid_width: columns,
+            grid_height: rows,
+            row_lod_errors: vec![0.0; columns],
+            col_lod_errors: vec![0.0; rows],
+        })
+    }
+
+    /// Map `world_detail` (`0` = High, `1` = Medium, `2` = Low) to OG `r_CurveLodBias`.
+    pub fn world_detail_curve_lod_bias(world_detail: u8) -> f32 {
+        match world_detail {
+            0 => 200.0,
+            1 => 300.0,
+            _ => 350.0,
+        }
+    }
+
+    /// Filter curve patch triangle indices at render time matching OG `RenderCurvePatchElement`
+    /// (`0x2002b380`): keeps endpoints and interior indices with `lod_error <= lod_bias / depth.max(1.0)`.
+    /// Returns `None` when all columns and rows pass (caller can draw the full prebuilt index buffer).
+    pub fn filter_patch_lod_indices(
+        grid_width: usize,
+        grid_height: usize,
+        row_lod_errors: &[f32],
+        col_lod_errors: &[f32],
+        lod_bias: f32,
+        depth: f32,
+    ) -> Option<Vec<u32>> {
+        if grid_width < 2 || grid_height < 2
+            || row_lod_errors.len() != grid_width
+            || col_lod_errors.len() != grid_height
+        {
+            return None;
+        }
+        let threshold = lod_bias / depth.max(1.0);
+        let needs_filter = row_lod_errors[1..grid_width - 1].iter().any(|&e| e > threshold)
+            || col_lod_errors[1..grid_height - 1].iter().any(|&e| e > threshold);
+        if !needs_filter {
+            return None;
+        }
+        let mut cols = Vec::with_capacity(grid_width);
+        cols.push(0usize);
+        for (i, &err) in row_lod_errors.iter().enumerate().take(grid_width - 1).skip(1) {
+            if err <= threshold {
+                cols.push(i);
+            }
+        }
+        cols.push(grid_width - 1);
+
+        let mut rows = Vec::with_capacity(grid_height);
+        rows.push(0usize);
+        for (j, &err) in col_lod_errors.iter().enumerate().take(grid_height - 1).skip(1) {
+            if err <= threshold {
+                rows.push(j);
+            }
+        }
+        rows.push(grid_height - 1);
+
+        let mut indices = Vec::with_capacity((rows.len() - 1) * (cols.len() - 1) * 6);
+        for r in 0..rows.len() - 1 {
+            let y0 = rows[r] * grid_width;
+            let y1 = rows[r + 1] * grid_width;
+            for c in 0..cols.len() - 1 {
+                let x0 = cols[c];
+                let x1 = cols[c + 1];
+                let a = (y0 + x0) as u32;
+                let b = (y1 + x0) as u32;
+                let c_idx = (y0 + x1) as u32;
+                let d = (y1 + x1) as u32;
+                indices.extend_from_slice(&[a, b, c_idx, c_idx, b, d]);
+            }
+        }
+        Some(indices)
+    }
+
+    /// Map `world_detail` (`0` = High, `1` = Medium, `2` = Low) to OG `r_CurveSubdivisions`.
+    pub fn world_detail_curve_subdivisions(world_detail: u8) -> f32 {
+        match world_detail {
+            0 => 2.0,
+            1 => 4.0,
+            _ => 6.0,
+        }
+    }
+
+    /// Adaptive quadratic Bezier patch tessellation matching OG `SubdivideCurvePatchToRenderElement`
+    /// (`0x2004d330`), using `error_threshold` (`r_CurveSubdivisions`: High=2.0, Medium=4.0, Low=6.0).
+    pub fn tessellate_patch_adaptive(&self, surface_index: usize, error_threshold: f32)
+        -> Result<PatchMesh, GeometryError>
+    {
+        let surface = self.surfaces.get(surface_index).ok_or(GeometryError::BadRange("surface"))?;
+        if surface.kind != 2 { return Err(GeometryError::BadLump("patch")); }
+        let width = word(&surface.disk_record, 128) as usize;
+        let height = word(&surface.disk_record, 132) as usize;
+        let control = self.vertices.get(surface.vertex_range.clone())
+            .ok_or(GeometryError::BadRange("patch vertices"))?;
+        Self::tessellate_patch_grid_adaptive(width, height, control, error_threshold)
+    }
+
+    /// Adaptive quadratic Bezier patch tessellation from a raw control grid.
+    pub fn tessellate_patch_grid_adaptive(
+        width: usize,
+        height: usize,
+        control: &[Vertex],
+        error_threshold: f32,
+    ) -> Result<PatchMesh, GeometryError> {
+        if width < 3 || height < 3 || width > 65 || height > 65 || width % 2 == 0 || height % 2 == 0
+            || width.checked_mul(height) != Some(control.len())
+        {
+            return Err(GeometryError::BadLump("patch dimensions"));
+        }
+        fn avg_vertex(a: &Vertex, b: &Vertex) -> Vertex {
+            Vertex {
+                position: std::array::from_fn(|k| (a.position[k] + b.position[k]) * 0.5),
+                texture_uv: std::array::from_fn(|k| (a.texture_uv[k] + b.texture_uv[k]) * 0.5),
+                lightmap_uv: std::array::from_fn(|k| (a.lightmap_uv[k] + b.lightmap_uv[k]) * 0.5),
+                normal: std::array::from_fn(|k| (a.normal[k] + b.normal[k]) * 0.5),
+                color: std::array::from_fn(|k| ((u16::from(a.color[k]) + u16::from(b.color[k])) / 2) as u8),
+            }
+        }
+        fn chord_error(p0: [f32; 3], p1: [f32; 3], p2: [f32; 3]) -> f32 {
+            let mid: [f32; 3] = std::array::from_fn(|k| (p0[k] + 2.0 * p1[k] + p2[k]) * 0.25);
+            let chord = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+            let len = (chord[0] * chord[0] + chord[1] * chord[1] + chord[2] * chord[2]).sqrt();
+            let dir = if len != 0.0 { [chord[0] / len, chord[1] / len, chord[2] / len] } else { [0.0; 3] };
+            let delta = [mid[0] - p0[0], mid[1] - p0[1], mid[2] - p0[2]];
+            let proj = delta[0] * dir[0] + delta[1] * dir[1] + delta[2] * dir[2];
+            let perp = [delta[0] - dir[0] * proj, delta[1] - dir[1] * proj, delta[2] - dir[2] * proj];
+            (perp[0] * perp[0] + perp[1] * perp[1] + perp[2] * perp[2]).sqrt()
+        }
+
+        let mut grid: Vec<Vec<Vertex>> = (0..height)
+            .map(|y| control[y * width..(y + 1) * width].to_vec())
+            .collect();
+        let mut row_lod_errors = vec![0.0f32; width];
+        let mut col_lod_errors = vec![0.0f32; height];
+
+        // Pass 1: subdivide along columns (X)
+        let mut x = 2usize;
+        while x < grid[0].len() {
+            let max_err = grid.iter().fold(0.0f32, |acc, row| {
+                acc.max(chord_error(row[x - 2].position, row[x - 1].position, row[x].position))
+            });
+            if max_err >= 0.1 && grid[0].len() + 2 <= 65 && max_err > error_threshold {
+                let lod_val = 1.0 / max_err;
+                for row in &mut grid {
+                    let left = avg_vertex(&row[x - 2], &row[x - 1]);
+                    let right = avg_vertex(&row[x - 1], &row[x]);
+                    let mid = avg_vertex(&left, &right);
+                    row[x - 1] = left;
+                    row.splice(x..x, [mid, right]);
+                }
+                row_lod_errors[x - 1] = lod_val;
+                row_lod_errors.splice(x..x, [lod_val, lod_val]);
+            } else {
+                x += 2;
+            }
+        }
+
+        // Pass 2: subdivide along rows (Y)
+        let mut y = 2usize;
+        let cur_w = grid[0].len();
+        while y < grid.len() {
+            let max_err = (0..cur_w).fold(0.0f32, |acc, col| {
+                acc.max(chord_error(grid[y - 2][col].position, grid[y - 1][col].position, grid[y][col].position))
+            });
+            if max_err >= 0.1 && grid.len() + 2 <= 65 && max_err > error_threshold {
+                let lod_val = 1.0 / max_err;
+                let mut row_left = Vec::with_capacity(cur_w);
+                let mut row_mid = Vec::with_capacity(cur_w);
+                let mut row_right = Vec::with_capacity(cur_w);
+                for col in 0..cur_w {
+                    let left = avg_vertex(&grid[y - 2][col], &grid[y - 1][col]);
+                    let right = avg_vertex(&grid[y - 1][col], &grid[y][col]);
+                    let mid = avg_vertex(&left, &right);
+                    row_left.push(left);
+                    row_mid.push(mid);
+                    row_right.push(right);
+                }
+                grid[y - 1] = row_left;
+                grid.splice(y..y, [row_mid, row_right]);
+                col_lod_errors[y - 1] = lod_val;
+                col_lod_errors.splice(y..y, [lod_val, lod_val]);
+            } else {
+                y += 2;
+            }
+        }
+
+        // Evaluate odd midpoint vertices onto the quadratic curve.
+        let cur_h = grid.len();
+        for col in 0..cur_w {
+            let mut row = 1usize;
+            while row + 1 < cur_h {
+                let left = avg_vertex(&grid[row - 1][col], &grid[row][col]);
+                let right = avg_vertex(&grid[row][col], &grid[row + 1][col]);
+                grid[row][col] = avg_vertex(&left, &right);
+                row += 2;
+            }
+        }
+        for row in &mut grid {
+            let mut col = 1usize;
+            while col + 1 < cur_w {
+                let left = avg_vertex(&row[col - 1], &row[col]);
+                let right = avg_vertex(&row[col], &row[col + 1]);
+                row[col] = avg_vertex(&left, &right);
+                col += 2;
+            }
+        }
+
+        let mut vertices = Vec::with_capacity(cur_w * cur_h);
+        for mut row in grid {
+            for v in &mut row {
+                let len = (v.normal[0] * v.normal[0] + v.normal[1] * v.normal[1] + v.normal[2] * v.normal[2]).sqrt();
+                if len > 0.0 {
+                    v.normal[0] /= len;
+                    v.normal[1] /= len;
+                    v.normal[2] /= len;
+                }
+            }
+            vertices.extend(row);
+        }
+        let mut indices = Vec::with_capacity((cur_h - 1) * (cur_w - 1) * 6);
+        for ry in 0..cur_h - 1 {
+            for rx in 0..cur_w - 1 {
+                let a = (ry * cur_w + rx) as u32;
+                let b = a + cur_w as u32;
+                indices.extend_from_slice(&[a, b, a + 1, a + 1, b, b + 1]);
+            }
+        }
+        Ok(PatchMesh {
+            vertices,
+            indices,
+            grid_width: cur_w,
+            grid_height: cur_h,
+            row_lod_errors,
+            col_lod_errors,
+        })
     }
 
     pub fn parse(bytes: &[u8]) -> Result<Self, GeometryError> {
@@ -467,6 +708,52 @@ mod tests {
         assert_eq!(mesh.vertices[4].position, [1., 1., 1.]);
         assert_eq!(mesh.vertices[4].color, [191; 4]);
         assert_eq!(mesh.vertices[8].position, [2., 2., 0.]);
+    }
+
+    #[test]
+    fn adaptive_patch_subdivides_more_for_high_world_detail() {
+        let vertices = (0..9).map(|i| Vertex {
+            position: [(i % 3) as f32 * 32.0, (i / 3) as f32 * 32.0, if i == 4 { 32.0 } else { 0.0 }],
+            texture_uv: [0.; 2], lightmap_uv: [0.; 2], normal: [0., 0., 1.],
+            color: [255; 4],
+        }).collect();
+        let mut disk = [0; 136];
+        disk[128..132].copy_from_slice(&3u32.to_le_bytes());
+        disk[132..136].copy_from_slice(&3u32.to_le_bytes());
+        let geometry = Geometry { texture_info: vec![], vertices, indices: vec![],
+            surfaces: vec![Surface { texture_info: 0, fog: 0, kind: 2, vertex_range: 0..9,
+                index_range: 0..0, lightmap: 0, disk_record: disk }], leaf_faces: vec![] };
+        let high = geometry.tessellate_patch_adaptive(0, Geometry::world_detail_curve_subdivisions(0)).unwrap();
+        let med = geometry.tessellate_patch_adaptive(0, Geometry::world_detail_curve_subdivisions(1)).unwrap();
+        let low = geometry.tessellate_patch_adaptive(0, Geometry::world_detail_curve_subdivisions(2)).unwrap();
+        assert!(high.vertices.len() > med.vertices.len());
+        assert!(med.vertices.len() >= low.vertices.len());
+    }
+
+    #[test]
+    fn patch_lod_filters_distant_subdivisions_and_keeps_corners() {
+        let vertices = (0..9).map(|i| Vertex {
+            position: [(i % 3) as f32 * 32.0, (i / 3) as f32 * 32.0, if i == 4 { 32.0 } else { 0.0 }],
+            texture_uv: [0.; 2], lightmap_uv: [0.; 2], normal: [0., 0., 1.],
+            color: [255; 4],
+        }).collect();
+        let mut disk = [0; 136];
+        disk[128..132].copy_from_slice(&3u32.to_le_bytes());
+        disk[132..136].copy_from_slice(&3u32.to_le_bytes());
+        let geometry = Geometry { texture_info: vec![], vertices, indices: vec![],
+            surfaces: vec![Surface { texture_info: 0, fog: 0, kind: 2, vertex_range: 0..9,
+                index_range: 0..0, lightmap: 0, disk_record: disk }], leaf_faces: vec![] };
+        let high = geometry.tessellate_patch_adaptive(0, Geometry::world_detail_curve_subdivisions(0)).unwrap();
+        let lod_bias = Geometry::world_detail_curve_lod_bias(0);
+        assert!(Geometry::filter_patch_lod_indices(
+            high.grid_width, high.grid_height, &high.row_lod_errors, &high.col_lod_errors, lod_bias, 1.0,
+        ).is_none());
+        let far = Geometry::filter_patch_lod_indices(
+            high.grid_width, high.grid_height, &high.row_lod_errors, &high.col_lod_errors, lod_bias, 5000.0,
+        ).expect("distant patch should filter subdivided vertices");
+        assert!(far.len() < high.indices.len());
+        assert!(far.contains(&0));
+        assert!(far.contains(&((high.grid_width * high.grid_height - 1) as u32)));
     }
 
     #[test]
