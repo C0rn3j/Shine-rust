@@ -4108,6 +4108,25 @@ fn play_player_pain_sound(sfx: &mut SfxPlayer, sess: &mut ActiveGameSession) {
     }
 }
 
+fn normalize_player_model_name(raw: Option<&[u8]>) -> Vec<u8> {
+    let Some(raw) = raw else { return b"baster".to_vec(); };
+    let text = String::from_utf8_lossy(raw);
+    let mut name = text.trim();
+    if let Some(rest) = name.strip_prefix("players/").or_else(|| name.strip_prefix("players\\"))
+        .or_else(|| name.strip_prefix("Players/")).or_else(|| name.strip_prefix("Players\\"))
+    {
+        name = rest;
+    }
+    if let Some(stem) = name.strip_suffix(".smd").or_else(|| name.strip_suffix(".SMD")) {
+        name = stem;
+    }
+    if !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        name.as_bytes().to_vec()
+    } else {
+        b"baster".to_vec()
+    }
+}
+
 fn is_team_game(task_type: &str) -> bool {
     task_type.eq_ignore_ascii_case("Team")
         || task_type.eq_ignore_ascii_case("CTF")
@@ -4160,6 +4179,7 @@ pub struct Sdl3Window {
     display_settings: DisplaySettings,
     advanced_graphics: AdvancedGraphicsSettings,
     game_options: GameOptionsSettings,
+    preferred_player_model: Vec<u8>,
     audio_settings: AudioSettings,
     controls_settings: ControlsSettings,
     bindings_open: bool,
@@ -4264,6 +4284,7 @@ impl Sdl3Window {
                 .and_then(|path| std::fs::read(path).ok())
                 .map(|bytes| GameOptionsSettings::parse_with_default(&bytes, game_default))
                 .unwrap_or(game_default);
+            let preferred_player_model = normalize_player_model_name(shine_ini.get(b"Client", b"model"));
             let controls_settings = native_controls_settings_path()
                 .and_then(|path| std::fs::read(path).ok())
                 .map(|bytes| ControlsSettings::parse(&bytes))
@@ -4325,6 +4346,7 @@ impl Sdl3Window {
                 display_settings,
                 advanced_graphics,
                 game_options,
+                preferred_player_model,
                 audio_settings,
                 controls_settings,
                 bindings_open: false,
@@ -4446,7 +4468,7 @@ impl Sdl3Window {
                 if roster.len() != bots.len() {
                     self.push_console_line("Some mission bot entries could not be parsed".to_string());
                 }
-                let player_model = b"baster".to_vec();
+                let player_model = self.preferred_player_model.clone();
                 if let Some(data) = data_dir.as_deref() {
                     let team_game = is_team_game(&task_type);
                     if team_game { loaded.select_blue_team_spawn(); }
@@ -4819,6 +4841,26 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Not in a map.".to_string());
             }
+        } else if lower.starts_with("model ") {
+            let model = normalize_player_model_name(Some(cmd[6..].as_bytes()));
+            self.preferred_player_model = model.clone();
+            let model_str = String::from_utf8_lossy(&model).into_owned();
+            if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
+                sess.player_model = model.clone();
+                let team_game = is_team_game(&sess.task_type);
+                let data_dir = find_data_subdir("Maps").and_then(|p| p.parent().map(Path::to_path_buf));
+                let tex_dir = self.textures_dir.clone();
+                if let Some(data) = data_dir.as_deref() {
+                    map.load_local_player_model(
+                        data,
+                        &model,
+                        team_game,
+                        team_game.then_some(b"1"),
+                        |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id),
+                    );
+                }
+            }
+            self.push_console_line(format!("Player model set to {model_str}"));
         } else if lower == "drop" || lower.starts_with("drop ") {
             let arg = cmd.get(4..).map(str::trim).filter(|s| !s.is_empty());
             let msg = self.drop_weapon_command(arg);
@@ -5927,10 +5969,13 @@ impl Sdl3Window {
                     map.drop_weapon_at(sess.feet_pos, sess.active_weapon, sess.ammo[sess.active_weapon]);
                     let kpos = map.bots[attacker].feet;
                     let killer_yaw = (kpos[1] - sess.feet_pos[1]).atan2(kpos[0] - sess.feet_pos[0]).to_degrees() - 90.0;
+                    if sess.health <= -40 && self.game_options.gibs {
+                        map.spawn_player_gibs(sess.feet_pos);
+                    }
+                    play_player_death_sound(&mut self.sfx, sess);
                     sess.velocity = [0.0; 3];
                     sess.health = 0;
                     sess.death_cam = Some((2.0, killer_yaw));
-                    play_player_death_sound(&mut self.sfx, sess);
                     death_msg = Some("Killed by a bot.");
                     map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
                     break;
@@ -6995,15 +7040,22 @@ impl Sdl3Window {
                 }
             }
             self.sfx.update_ambient_loops(&ambient_loops);
+            let mut gib_positions = Vec::new();
             for bot in &mut map.bots {
                 let source = [bot.feet[0], bot.feet[1], bot.feet[2] + super::map_view::PLAYER_EYE_HEIGHT];
                 if bot.take_gibbed() {
                     self.sfx.play_variant_at(&["misc/gib_sound.wav", "misc/gib_sound_2.wav"], source, 1.0);
+                    if self.game_options.gibs {
+                        gib_positions.push(bot.feet);
+                    }
                 }
                 if let Some(voice) = bot.take_voice() {
                     let model = bot.roster.option(b"m").unwrap_or(&bot.roster.logic);
                     self.sfx.play_bot_voice_at(model, voice, source);
                 }
+            }
+            for pos in gib_positions {
+                map.spawn_player_gibs(pos);
             }
             if let Some(msg) = death_msg {
                 self.push_console_line(msg.to_string());
@@ -8574,6 +8626,9 @@ mod tests {
         assert_eq!(super::player_pain_filename(40), "pain50.wav");
         assert_eq!(super::player_pain_filename(60), "pain75.wav");
         assert_eq!(super::player_pain_filename(90), "pain100.wav");
+        assert_eq!(super::normalize_player_model_name(Some(b"players/fatman")), b"fatman");
+        assert_eq!(super::normalize_player_model_name(Some(b"Players\\lr300.smd")), b"lr300");
+        assert_eq!(super::normalize_player_model_name(None), b"baster");
         if let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") {
             let sounds = std::path::Path::new(&data).join("Sounds");
             for path in [
@@ -8589,6 +8644,7 @@ mod tests {
                 "player/water_in.wav",
                 "player/water_out.wav",
                 "player/player_underwater.wav",
+                "player/stepwade.wav",
                 "player/beton_jump.wav",
                 "player/beton_run_1_l.wav",
                 "player/beton_run_1_r.wav",

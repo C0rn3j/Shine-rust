@@ -1940,6 +1940,7 @@ struct BreakableBrush {
 enum DebrisKind {
     Debris,
     Cartridge,
+    Gib(usize),
 }
 
 #[derive(Clone, Debug)]
@@ -4189,6 +4190,7 @@ pub struct LoadedMap {
     last_break_sound: Option<String>,
     powerup_respawned: bool,
     debris_model: Option<LoadedPickupModel>,
+    gib_models: Vec<LoadedPickupModel>,
     cartridge_model: Option<LoadedPickupModel>,
     grenade_model: Option<LoadedPickupModel>,
     rocket_model: Option<LoadedPickupModel>,
@@ -7821,6 +7823,13 @@ where
         Some(LoadedPickupModel { mesh, texture_id })
     };
     let debris_model = load_simple_smd(&["models", "grenadeDebris.smd"]);
+    let gib_models = [
+        "gib1.smd", "gib2.smd", "gib3.smd", "gib4.smd", "gib5.smd",
+        "head.smd", "body.smd", "hand.smd", "leg.smd", "elbow.smd", "shoulder.smd",
+    ]
+    .iter()
+    .filter_map(|name| load_simple_smd(&["models", "gibs", name]))
+    .collect::<Vec<_>>();
     let cartridge_model = load_simple_smd(&["models", "cartridge.smd"]);
     let grenade_model = load_simple_smd(&["models", "level", "grenade.smd"]);
     let rocket_model = load_simple_smd(&["models", "level", "rocket.smd"]);
@@ -7984,6 +7993,7 @@ where
         last_light_styles_opt: std::cell::Cell::new(true),
         breakables,
         debris_model,
+        gib_models,
         cartridge_model,
         grenade_model,
         rocket_model,
@@ -9580,6 +9590,46 @@ impl LoadedMap {
         std::mem::take(&mut *self.pending_brass_sounds.borrow_mut())
     }
 
+    fn spawn_randomized_fragments(&self, origin: [f32; 3], count: usize, mut kind_fn: impl FnMut(usize) -> DebrisKind) {
+        let mut frags = self.debris_fragments.borrow_mut();
+        let mut seed = self.break_seed.get();
+        let mut next_unit = || -> f32 {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (((seed >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
+        };
+        for i in 0..count {
+            if frags.len() >= 128 {
+                frags.remove(0);
+            }
+            let z_off = (next_unit() * 4.0) + 3.0;
+            let vx = (next_unit() * 2.0) * 400.0;
+            let vy = (next_unit() * 2.0) * 400.0;
+            let vz = (next_unit() * 2.0) * 400.0 + 300.0;
+            let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
+            frags.push(DebrisFragment {
+                kind: kind_fn(i),
+                pos: [origin[0], origin[1], origin[2] + z_off],
+                vel: [vx, vy, vz],
+                angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
+                avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
+                ttl,
+                trail_accum: 0.06,
+                bounced_once: false,
+            });
+        }
+        self.break_seed.set(seed);
+    }
+
+    /// Spawn player gib fragments (`PlayerDie` `0x10116d40`, `ClientSpawnRandomizedModelFragments` `0x100178f0`).
+    pub fn spawn_player_gibs(&self, feet: [f32; 3]) {
+        let n = self.gib_models.len();
+        if n == 0 {
+            return;
+        }
+        let origin = [feet[0], feet[1], feet[2] + 24.0];
+        self.spawn_randomized_fragments(origin, 6, |i| DebrisKind::Gib(i % n));
+    }
+
     /// Spawn `PulserRibbon` curved sprite and project media `0x14` surface mark (`radius = 16.0`)
     /// when `frame % 3 != 0`, matching `ClientSpawnRandomCurvedSpriteAndMark` (`0x10017ef0`).
     pub fn spawn_pulser_ribbon_and_mark(
@@ -10357,30 +10407,7 @@ impl LoadedMap {
                 center
             };
             // ClientSpawnRandomizedModelFragments (0x100178f0) + ClientSpawnType6ModelFragment (0x100176b0).
-            let mut frags = self.debris_fragments.borrow_mut();
-            let mut seed = self.break_seed.get();
-            let mut next_unit = || -> f32 {
-                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                (((seed >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
-            };
-            for _ in 0..debris_count {
-                let z_off = (next_unit() * 4.0) + 3.0;
-                let vx = (next_unit() * 2.0) * 400.0;
-                let vy = (next_unit() * 2.0) * 400.0;
-                let vz = (next_unit() * 2.0) * 400.0 + 300.0;
-                let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
-                frags.push(DebrisFragment {
-                    kind: DebrisKind::Debris,
-                    pos: [spawn_origin[0], spawn_origin[1], spawn_origin[2] + z_off],
-                    vel: [vx, vy, vz],
-                    angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
-                    avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
-                    ttl,
-                    trail_accum: 0.06,
-                    bounced_once: false,
-                });
-            }
-            self.break_seed.set(seed);
+            self.spawn_randomized_fragments(spawn_origin, debris_count, |_| DebrisKind::Debris);
         }
         if let Some(target) = break_target {
             self.trigger_targets(&target);
@@ -13182,6 +13209,7 @@ impl LoadedMap {
                         let frag_model = match f.kind {
                             DebrisKind::Debris => self.debris_model.as_ref(),
                             DebrisKind::Cartridge => self.cartridge_model.as_ref(),
+                            DebrisKind::Gib(idx) => self.gib_models.get(idx),
                         };
                         if let Some(model) = frag_model {
                             let (amb, dir_col, _) = self.sample_light_grid_and_dlights(f.pos, &dlights);
@@ -15858,6 +15886,7 @@ mod tests {
             last_light_styles_opt: std::cell::Cell::new(true),
             breakables,
             debris_model: None,
+            gib_models: Vec::new(),
             cartridge_model: None,
             grenade_model: None,
             rocket_model: None,
@@ -17193,5 +17222,18 @@ mod tests {
         assert!(uploaded.iter().any(|t| t.to_ascii_lowercase().contains("blue")), "expected blue team skin, got {uploaded:?}");
         assert!(super::is_robotic_player_model(b"lr300"));
         assert!(!super::is_robotic_player_model(b"baster"));
+    }
+
+    #[test]
+    fn spawn_player_gibs_creates_type6_gib_fragments() {
+        let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+        let maps_dir = data_dir.join("Maps");
+        let Ok(map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+        assert!(!map.gib_models.is_empty(), "shipped gibs/ models should load");
+        assert!(map.debris_fragments.borrow().is_empty());
+        map.spawn_player_gibs(map.spawn_pos);
+        let frags = map.debris_fragments.borrow();
+        assert_eq!(frags.len(), 6);
+        assert!(frags.iter().all(|f| matches!(f.kind, super::DebrisKind::Gib(i) if i < map.gib_models.len())));
     }
 }
