@@ -2958,3 +2958,11 @@ fn target_bot_under_crosshair_and_telefrag_work_as_expected() {
     assert_eq!(map.bots[0].health, 0);
     assert_eq!(map.bots[0].deaths, 1);
 }
+
+#[test]
+fn armor_pickups_cap_at_200_even_from_197() {
+    let (_, combat) = pickup_spec_for_classname("item_armor_combat").unwrap();
+    let (_, jacket) = pickup_spec_for_classname("item_armor_jacket").unwrap();
+    assert_eq!(combat, PickupKind::Armor { amount: 50, max_armor: 200 });
+    assert_eq!(jacket, PickupKind::Armor { amount: 25, max_armor: 200 });
+}

@@ -1328,9 +1328,9 @@ pub(super) fn pickup_spec_for_classname(classname: &str) -> Option<(&'static str
         "item_health_large" => Some(("level/health50.smd", PickupKind::Health { amount: 50, overheal: false })),
         "item_health_mega" => Some(("level/health100.smd", PickupKind::Health { amount: 100, overheal: true })),
         "item_armor_jacket" | "item_armor_shard" => {
-            Some(("level/armor_kevlar.smd", PickupKind::Armor { amount: 25, max_armor: 100 }))
+            Some(("level/armor_kevlar.smd", PickupKind::Armor { amount: 25, max_armor: 200 }))
         }
-        "item_armor_combat" => Some(("level/armor_kevlar.smd", PickupKind::Armor { amount: 50, max_armor: 150 })),
+        "item_armor_combat" => Some(("level/armor_kevlar.smd", PickupKind::Armor { amount: 50, max_armor: 200 })),
         "item_armor_body" => Some(("level/armor_titanium.smd", PickupKind::Armor { amount: 100, max_armor: 200 })),
         "weapon_pistol" => Some(("level/pistol.smd", PickupKind::Weapon { weapon_idx: 0, ammo_amount: 12 })),
         "weapon_machinegun" => Some(("level/machinegun.smd", PickupKind::Weapon { weapon_idx: 1, ammo_amount: 30 })),

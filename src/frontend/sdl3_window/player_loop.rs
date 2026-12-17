@@ -24,6 +24,25 @@ fn apply_player_respawn_telefrags(
     }
 }
 
+/// Plays `weapon/noammo.wav` and holsters to the highest-priority usable weapon.
+fn trigger_empty_weapon_switch(
+    sess: &mut ActiveGameSession,
+    sfx: &mut SfxPlayer,
+    widx: usize,
+) {
+    sess.fire_cooldown = 0.25;
+    sfx.play("weapon/noammo.wav");
+    if let Some(next_w) = best_available_weapon_on_empty(
+        &sess.owned_weapons,
+        &sess.ammo,
+        widx,
+        &sess.weapon_rules,
+    ) {
+        sess.weapon_fire_animation = None;
+        sess.weapon_switch = Some(WeaponSwitchState::Holster { target: next_w, elapsed: 0.0 });
+    }
+}
+
 impl Sdl3Window {
     pub(super) fn update_player_movement(&mut self, dt: f32) {
         if self.active_map.is_none() || self.console_open {
@@ -817,21 +836,27 @@ impl Sdl3Window {
                 self.sfx.play("weapon/hyperblaster/start_1.wav");
             }
             if sess.weapon_switch.is_none() && self.mouse_left_held && sess.active_weapon == 1 && sess.fire_cooldown <= 0.0
-                && sess.ammo[1] >= crate::frontend::map_view::WEAPONS[1].ammo_per_shot
                 && !sess.weapon_fire_animation.is_some_and(|(w, _)| w == 1)
             {
-                sess.weapon_fire_animation = Some((1, 0.0));
-                sess.machinegun_events = Some(MachinegunEvents::default());
-                sess.machinegun_release_elapsed = None;
+                if sess.ammo[1] >= crate::frontend::map_view::WEAPONS[1].ammo_per_shot {
+                    sess.weapon_fire_animation = Some((1, 0.0));
+                    sess.machinegun_events = Some(MachinegunEvents::default());
+                    sess.machinegun_release_elapsed = None;
+                } else {
+                    trigger_empty_weapon_switch(sess, &mut self.sfx, 1);
+                }
             }
             if sess.weapon_switch.is_none() && self.mouse_left_held && sess.active_weapon == 7 && sess.fire_cooldown <= 0.0
-                && sess.ammo[7] >= crate::frontend::map_view::WEAPONS[7].ammo_per_shot
                 && !sess.weapon_fire_animation.is_some_and(|(w, _)| w == 7)
             {
-                let ft = map.view_weapon_frame_time(7);
-                sess.weapon_fire_animation = Some((7, 0.0));
-                sess.elektra_events = Some(ElektraEvents::new(ft));
-                sess.elektra_release_elapsed = None;
+                if sess.ammo[7] >= crate::frontend::map_view::WEAPONS[7].ammo_per_shot {
+                    let ft = map.view_weapon_frame_time(7);
+                    sess.weapon_fire_animation = Some((7, 0.0));
+                    sess.elektra_events = Some(ElektraEvents::new(ft));
+                    sess.elektra_release_elapsed = None;
+                } else {
+                    trigger_empty_weapon_switch(sess, &mut self.sfx, 7);
+                }
             }
             if sess.weapon_switch.is_none() && self.mouse_left_held && !matches!(sess.active_weapon, 1 | 6 | 7) && sess.fire_cooldown <= 0.0 {
                 let widx = sess.active_weapon.min(crate::frontend::map_view::WEAPONS.len() - 1);
@@ -859,14 +884,7 @@ impl Sdl3Window {
                         self.sfx.play("weapon/supersonic/shot.wav");
                     }
                 } else {
-                    sess.fire_cooldown = 0.25;
-                    self.sfx.play("weapon/noammo.wav");
-                    if let Some(next_w) = best_available_weapon_on_empty(
-                        &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
-                    ) {
-                        sess.weapon_fire_animation = None;
-                        sess.weapon_switch = Some(WeaponSwitchState::Holster { target: next_w, elapsed: 0.0 });
-                    }
+                    trigger_empty_weapon_switch(sess, &mut self.sfx, widx);
                 }
             }
             let hyperblaster_shots = if sess.active_weapon == 6 {
@@ -1165,15 +1183,13 @@ impl Sdl3Window {
                         sess.hyperblaster_events = None;
                         sess.hyperblaster_release_elapsed = Some(0.0);
                         self.sfx.play("weapon/hyperblaster/stop.wav");
+                        if let Some(next_w) = best_available_weapon_on_empty(
+                            &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
+                        ) {
+                            sess.weapon_switch = Some(WeaponSwitchState::Holster { target: next_w, elapsed: 0.0 });
+                        }
                     } else {
-                        sess.fire_cooldown = 0.25;
-                        self.sfx.play("weapon/noammo.wav");
-                    }
-                    if let Some(next_w) = best_available_weapon_on_empty(
-                        &sess.owned_weapons, &sess.ammo, widx, &sess.weapon_rules,
-                    ) {
-                        sess.weapon_fire_animation = None;
-                        sess.weapon_switch = Some(WeaponSwitchState::Holster { target: next_w, elapsed: 0.0 });
+                        trigger_empty_weapon_switch(sess, &mut self.sfx, widx);
                     }
                     break;
                 }
@@ -1181,13 +1197,7 @@ impl Sdl3Window {
             if self.mouse_left_held && sess.active_weapon == 6 && sess.weapon_fire_animation.is_none()
                 && sess.ammo[6] < crate::frontend::map_view::WEAPONS[6].ammo_per_shot && sess.fire_cooldown <= 0.0
                 && hyperblaster_shots == 0 {
-                sess.fire_cooldown = 0.25;
-                self.sfx.play("weapon/noammo.wav");
-                if let Some(next_w) = best_available_weapon_on_empty(
-                    &sess.owned_weapons, &sess.ammo, 6, &sess.weapon_rules,
-                ) {
-                    sess.weapon_switch = Some(WeaponSwitchState::Holster { target: next_w, elapsed: 0.0 });
-                }
+                trigger_empty_weapon_switch(sess, &mut self.sfx, 6);
             }
 
             let now_sec = self.start_time.elapsed().as_secs_f32();

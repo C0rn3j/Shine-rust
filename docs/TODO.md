@@ -19,6 +19,8 @@ Fixing bugs is fine though.
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
 - [x] OG blood splatter - on getting hit, on hitting enemy, onto nearby walls, when enemy is eviscerated... (`trigger_screen_blood` + `splatter_blood_nearby` across player/bot hits, gibs, explosions, and telefrags)
 - [ ] Grenade launcher explosion
+- [ ] IIRC grenade launcher projectile should generate smoke
+- [ ] Grenade launcher projectile and possibly others can enter a teleporter in the OG game
 - [ ] Grenade launcher shell does instant bounce when on the floor triggering an avalanche of banshee sounds, implement OG bounce
 - [ ] OG inaccuracy - probably on a toggle decided by a server that switches between accurate shots and OG accuracy
 - [ ] All console commands, documented in a file
@@ -27,9 +29,9 @@ Fixing bugs is fine though.
 - [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
 - [ ] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original
 - [ ] Shooting out screens is one bullet only again instead of correct damage calc
-- [ ] `give all` debug command does not give max health (200) and possibly max armor (200) - are those the actual max values from OG game?
-- [ ] Picking up armor at 197 armor does not bump it to 200 and ignores the pickup
-- [ ] Running out of SMG ammo doesn't switch to pistol - does OG game do that?
+- [x] `give all` debug command does not give max health (200) and possibly max armor (200) - are those the actual max values from OG game? (Verified in `CmdGiveItem` `0x10140540`: OG `give all` only tops up health to `100` if `< 100` and does not grant armor; updated `console.rs` not to clamp `> 100` health down to `100`.)
+- [x] Picking up armor at 197 armor does not bump it to 200 and ignores the pickup (Verified in `PickupArmorItem` `0x10119220`: all armor pickups cap at `200`; updated `item_armor_jacket` and `item_armor_combat` `max_armor` in `loader.rs` to `200`.)
+- [x] Running out of SMG ammo doesn't switch to pistol - does OG game do that? (Verified in `SwitchToBestAvailableWeaponOnEmpty` `0x1011ad90`: OG plays `weapon/noammo.wav` and switches to the highest-index owned weapon with ammo; wired empty-ammo auto-switch for SMG and Elektra in `player_loop.rs`.)
 - [ ] Getting stuck in the wall on metal refinery is still a thing
 - [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example (`bot.fire_cooldown` enforced in `sim.rs`)
 - [ ] Pickup respawn times likely do not match original
