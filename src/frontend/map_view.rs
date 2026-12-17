@@ -4210,7 +4210,7 @@ pub struct LoadedMap {
     last_light_styles_opt: std::cell::Cell<bool>,
     breakables: Vec<BreakableBrush>,
     target_speakers: Vec<TargetSpeaker>,
-    surface_materials: Vec<SurfaceMaterial>,
+    surface_materials: Vec<Option<SurfaceMaterial>>,
     last_break_sound: Option<String>,
     powerup_respawned: bool,
     debris_model: Option<LoadedPickupModel>,
@@ -6423,10 +6423,16 @@ where
     let mut surface_materials = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
-        let surf_mat = scripts
-            .as_ref()
-            .and_then(|index| std::str::from_utf8(&info.name).ok().map(|n| effector_surface_material(n, index)))
-            .unwrap_or_default();
+        let surf_mat = if info.flags & SURF_NODRAW != 0 {
+            None
+        } else {
+            Some(
+                scripts
+                    .as_ref()
+                    .and_then(|index| std::str::from_utf8(&info.name).ok().map(|n| effector_surface_material(n, index)))
+                    .unwrap_or_default(),
+            )
+        };
         surface_materials.push(surf_mat);
         let mut load_cached_tex = |name: &[u8]| -> u32 {
             let key = name.to_ascii_lowercase();
@@ -10279,7 +10285,7 @@ impl LoadedMap {
         }
         best_tex
             .and_then(|ti| usize::try_from(ti).ok())
-            .and_then(|idx| self.surface_materials.get(idx).copied())
+            .and_then(|idx| self.surface_materials.get(idx).copied().flatten())
     }
 
     pub fn take_rotator_sounds(&mut self) -> (Vec<(String, [f32; 3])>, Vec<(String, [f32; 3])>) {
@@ -17516,6 +17522,8 @@ mod tests {
         assert_eq!(map.lifts[0].waypoint_wait, 0.0);
         assert_eq!(map.lifts[0].waypoint_idx, 2, "should teleport to c3");
         assert!((map.lifts[0].bounds_min[0] - 300.0).abs() < 1e-4, "train bounds_min should align to c3 origin");
+        let enter_map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        assert_eq!(enter_map.ground_surface_material([137.0, 900.0, 31.0]), None);
     }
 
     #[test]
