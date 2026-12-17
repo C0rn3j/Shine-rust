@@ -2367,6 +2367,7 @@ pub enum PickupKind {
     Weapon { weapon_idx: usize, ammo_amount: i32 },
     Ammo { weapon_idx: usize, amount: i32 },
     Powerup(PowerupKind),
+    Medipack,
 }
 
 fn pickup_visual_yaw(kind: PickupKind, yaw: f32, time_sec: f32) -> f32 {
@@ -2471,6 +2472,7 @@ pub struct WeaponRulesOverrides {
     pub tct_healthitem_in_tactical: bool,
     pub tct_knockback_factor: f32,
     pub tct_self_radius_damage_factor: f32,
+    pub tct_buhhh_kick_factor: f32,
 }
 
 impl Default for WeaponRulesOverrides {
@@ -2505,6 +2507,7 @@ impl Default for WeaponRulesOverrides {
             tct_healthitem_in_tactical: false,
             tct_knockback_factor: 1.0,
             tct_self_radius_damage_factor: 1.0,
+            tct_buhhh_kick_factor: 1.0,
         }
     }
 }
@@ -2579,6 +2582,95 @@ pub fn apply_armor_absorption(damage: i32, armor: &mut i32, tactical: bool, hit_
     };
     *armor = (armor_f - armor_used).max(0.0) as i32;
     absorbed
+}
+
+/// Tactical medipack healing matching `ApplyMedipackTacticalHealing` (`0x101187d0`).
+/// Stops critical bleeding (`> tct_critical_piersing`) first, then general bleeding,
+/// and splits remaining power 50/50 between HP (up to `max_health`, capped at 100) and organ damage.
+pub fn apply_medipack_tactical_healing(
+    health: &mut i32,
+    max_health: i32,
+    organ_damage: &mut [i16; 4],
+    organ_bleed: &mut [i8; 4],
+    rules: &WeaponRulesOverrides,
+) {
+    if *health <= 0 {
+        return;
+    }
+    let mut power = rules.tct_medipack_power;
+    let pierce_factor = rules.tct_medipack_piersing_factor.max(0.1);
+    let damage_factor = rules.tct_medipack_damage_factor;
+    let crit_pierce = rules.tct_critical_piersing;
+
+    let total_bleed: f32 = organ_bleed.iter().map(|&b| f32::from(b).max(0.0)).sum();
+    let total_organ_dmg: f32 = organ_damage.iter().map(|&d| f32::from(d).max(0.0)).sum();
+    let organ_cost = total_organ_dmg * damage_factor;
+
+    if total_bleed * pierce_factor > power {
+        for b in organ_bleed.iter_mut() {
+            let val = f32::from(*b);
+            if val > crit_pierce && power > 0.0 {
+                let excess = val - crit_pierce;
+                let max_clear = power / pierce_factor;
+                let cleared = excess.min(max_clear);
+                power = (power - cleared * pierce_factor).max(0.0);
+                *b = (val - cleared).round().max(0.0) as i8;
+            }
+        }
+    }
+    if power > 0.0 {
+        for b in organ_bleed.iter_mut() {
+            let val = f32::from(*b);
+            if val > 0.0 && power > 0.0 {
+                let max_clear = power / pierce_factor;
+                let cleared = val.min(max_clear);
+                power = (power - cleared * pierce_factor).max(0.0);
+                *b = (val - cleared).round().max(0.0) as i8;
+            }
+        }
+    }
+
+    if power <= 0.0 {
+        return;
+    }
+    let half = power * 0.5;
+    let mut hp_budget = half;
+    let mut organ_budget = half;
+    if organ_cost < half {
+        hp_budget += half - organ_cost;
+    }
+    if *health > 100 {
+        organ_budget += hp_budget;
+        hp_budget = 0.0;
+    }
+    let missing_hp = (max_health - *health).max(0) as f32;
+    if missing_hp < hp_budget {
+        organ_budget += hp_budget - missing_hp;
+        hp_budget = missing_hp;
+    }
+    *health = (*health + hp_budget.round() as i32).min(max_health);
+
+    if organ_budget > 0.0 && damage_factor > 0.0 {
+        let per_organ_cap = organ_budget / (4.0 * damage_factor);
+        for d in organ_damage.iter_mut() {
+            let val = f32::from(*d);
+            if val > 0.0 && organ_budget > 0.0 {
+                let heal = val.min(per_organ_cap).min(organ_budget / damage_factor);
+                organ_budget = (organ_budget - heal * damage_factor).max(0.0);
+                *d = (val - heal).round().max(0.0) as i16;
+            }
+        }
+        if organ_budget > 0.0 {
+            for d in organ_damage.iter_mut() {
+                let val = f32::from(*d);
+                if val > 0.0 && organ_budget > 0.0 {
+                    let heal = val.min(organ_budget / damage_factor);
+                    organ_budget = (organ_budget - heal * damage_factor).max(0.0);
+                    *d = (val - heal).round().max(0.0) as i16;
+                }
+            }
+        }
+    }
 }
 
 pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRulesOverrides {
@@ -2657,6 +2749,7 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "tct_medipack_damage_factor" if fv >= 0.0 => out.tct_medipack_damage_factor = fv,
                     "tct_knockback_factor" if fv >= 0.0 => out.tct_knockback_factor = fv,
                     "tct_self_radius_damage_factor" if fv >= 0.0 => out.tct_self_radius_damage_factor = fv,
+                    "tct_buhhh_kick_factor" if fv >= 0.0 => out.tct_buhhh_kick_factor = fv,
                     "tct_min_leg_damage" if fv >= 0.0 => out.tct_min_leg_damage = fv,
                     "tct_max_leg_damage" if fv > 0.0 => out.tct_max_leg_damage = fv,
                     "tct_min_jump_speed" if fv >= 0.0 => out.tct_min_jump_speed = fv,
@@ -3063,6 +3156,11 @@ pub struct BotActor {
     hit_location_bleed: [i8; 4],
     bleed_drop_timer: f32,
     bleed_accum: f32,
+    pub boomer_timer: f32,
+    pub protector_timer: f32,
+    pub protector_regen_timer: f32,
+    pub fatality_timer: f32,
+    pub medipacks: i32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -3214,6 +3312,13 @@ impl BotActor {
                 let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
                 self.ammo[slot] = self.ammo[slot].saturating_add(amount);
             }
+            PickupKind::Powerup(PowerupKind::Boomer) => self.boomer_timer = 20.0,
+            PickupKind::Powerup(PowerupKind::Protector) => {
+                self.protector_timer = 20.0;
+                self.protector_regen_timer = 0.0;
+            }
+            PickupKind::Powerup(PowerupKind::Fatality) => self.fatality_timer = 20.0,
+            PickupKind::Medipack => self.medipacks += 1,
             _ => {}
         }
     }
@@ -5341,6 +5446,7 @@ fn pickup_spec_for_classname(classname: &str) -> Option<(&'static str, PickupKin
         "item_protector" => Some(("level/protector.smd", PickupKind::Powerup(PowerupKind::Protector))),
         "item_boomerang" => Some(("level/boomerang.smd", PickupKind::Powerup(PowerupKind::Boomer))),
         "item_pack" => Some(("level/ete_pack.smd", PickupKind::Powerup(PowerupKind::Pack))),
+        "item_medipack" => Some(("level/medipack.smd", PickupKind::Medipack)),
         _ => None,
     }
 }
@@ -8203,7 +8309,12 @@ impl LoadedMap {
                 hit_location_damage: [0; 4],
                 hit_location_bleed: [0; 4],
                 bleed_drop_timer: 0.0,
-                bleed_accum: 0.0 });
+                bleed_accum: 0.0,
+                boomer_timer: 0.0,
+                protector_timer: 0.0,
+                protector_regen_timer: 0.0,
+                fatality_timer: 0.0,
+                medipacks: 0 });
             used.push(feet);
         }
         warnings
@@ -8252,14 +8363,15 @@ impl LoadedMap {
             bot.velocity[2] += dir[2] * scale;
         }
         if let Some(rules) = rules {
+            let scaled_damage = if bot.boomer_timer > 0.0 { damage * 2 } else { damage };
             let view_height = if bot.crouching { 24.0 } else { PLAYER_EYE_HEIGHT };
             let (loc, mult) = if rules.tactical_mode {
                 tactical_hit_location_and_multiplier(hit_pos[2], bot.feet[2], view_height)
             } else {
                 (0, 1.0)
             };
-            let absorbed = apply_armor_absorption(damage, &mut bot.armor, rules.tactical_mode, loc);
-            let take = (damage - absorbed).max(0);
+            let absorbed = apply_armor_absorption(scaled_damage, &mut bot.armor, rules.tactical_mode, loc);
+            let take = (scaled_damage - absorbed).max(0);
             let final_damage = if rules.tactical_mode {
                 if !robotic && take > 0 {
                     let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
@@ -8326,23 +8438,29 @@ impl LoadedMap {
                 let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
                 if !distance.is_finite() || distance >= radius { return None; }
                 if distance > 1e-4 && self.trace_ray(origin, delta.map(|v| v / distance), distance).is_some() { return None; }
-                let falloff = 1.0 - distance / radius;
+                let dist_sq = distance * distance;
+                let rad_sq = radius * radius;
+                let falloff = (rad_sq - dist_sq) / rad_sq;
                 let mut raw = falloff * damage as f32;
                 let is_self = attacker_bot == Some(index);
                 if is_self {
                     raw *= rules.tct_self_radius_damage_factor;
                 }
+                if bot.boomer_timer > 0.0 && !is_self {
+                    raw *= 2.0;
+                }
+                let kb = raw * rules.tct_buhhh_kick_factor;
                 let dir = if distance > 1e-4 {
                     delta.map(|v| v / distance)
                 } else {
                     [0.0, 0.0, 1.0]
                 };
-                Some((index, raw.ceil() as i32, dir, is_self))
+                Some((index, raw.ceil() as i32, kb, dir, is_self))
             }).collect();
-        for (index, amount, dir, is_self) in hits {
+        for (index, amount, kb, dir, is_self) in hits {
             let bot = &mut self.bots[index];
             let push_scale = if is_self && !rules.tactical_mode { 1600.0 } else { 500.0 };
-            let accel = (rules.tct_knockback_factor * amount as f32 * push_scale) / 200.0;
+            let accel = (rules.tct_knockback_factor * kb * push_scale) / 200.0;
             bot.velocity[0] += dir[0] * accel;
             bot.velocity[1] += dir[1] * accel;
             bot.velocity[2] += dir[2] * accel;
@@ -8515,8 +8633,34 @@ impl LoadedMap {
                     bot.hit_location_bleed = [0; 4];
                     bot.bleed_drop_timer = 0.0;
                     bot.bleed_accum = 0.0;
+                    bot.boomer_timer = 0.0;
+                    bot.protector_timer = 0.0;
+                    bot.protector_regen_timer = 0.0;
+                    bot.fatality_timer = 0.0;
+                    bot.medipacks = 0;
                 }
                 continue;
+            }
+            bot.boomer_timer = (bot.boomer_timer - dt).max(0.0);
+            bot.fatality_timer = (bot.fatality_timer - dt).max(0.0);
+            if bot.protector_timer > 0.0 {
+                bot.protector_timer = (bot.protector_timer - dt).max(0.0);
+                bot.protector_regen_timer += dt;
+                if bot.protector_regen_timer >= 1.0 {
+                    bot.protector_regen_timer -= 1.0;
+                    bot.health = (bot.health + 5).min(200);
+                    bot.armor = (bot.armor + 5).min(200);
+                }
+            }
+            if bot.medipacks > 0 && ((rules.tactical_mode && bot.hit_location_bleed.iter().any(|&b| b > 0)) || bot.health < 70) {
+                bot.medipacks -= 1;
+                apply_medipack_tactical_healing(
+                    &mut bot.health,
+                    100,
+                    &mut bot.hit_location_damage,
+                    &mut bot.hit_location_bleed,
+                    rules,
+                );
             }
             if rules.tactical_mode && !bot.is_robotic() {
                 let bleed_dmg = tactical_bleed_dps(&bot.hit_location_bleed, rules) * dt;
@@ -8648,7 +8792,8 @@ impl LoadedMap {
                     } else {
                         (rules.damages[weapon_idx] / 3).max(base_damage)
                     };
-                    let damage = if impossible { weapon_damage * 3 / 2 } else { weapon_damage };
+                    let base_dmg = if impossible { weapon_damage * 3 / 2 } else { weapon_damage };
+                    let damage = if bot.boomer_timer > 0.0 { base_dmg * 4 } else { base_dmg };
                     if wdef.is_projectile && target_dist > 1e-4 {
                         let dir = delta.map(|v| v / target_dist);
                         let now_sec = self.last_time.get();
@@ -10444,7 +10589,7 @@ impl LoadedMap {
                         health < cap
                     }
                     PickupKind::Armor { max_armor, .. } => armor < max_armor,
-                    PickupKind::Weapon { .. } | PickupKind::Ammo { .. } | PickupKind::Powerup(_) => true,
+                    PickupKind::Weapon { .. } | PickupKind::Ammo { .. } | PickupKind::Powerup(_) | PickupKind::Medipack => true,
                 };
             if overlaps(feet) && can_take(player_health, player_armor) {
                 match p.kind {
@@ -11575,6 +11720,132 @@ impl LoadedMap {
                 glEnd();
                 if let (Some(matrix), Some(weapon)) = (
                     weapon_matrix,
+                    self.hand_models.get(bot.active_weapon).and_then(|w| w.as_ref()).or(self.hand_models[0].as_ref()),
+                ) {
+                    let weapon_name = WEAPONS.get(bot.active_weapon).map_or(WEAPONS[0].hand_smd, |w| w.hand_smd);
+                    if let Some((mesh, hidden)) = weapon.attachment.as_ref().and_then(|mesh|
+                        mesh.skeleton.as_ref()
+                            .and_then(|s| s.shipped_hand_flash_range(weapon_name.as_bytes()))
+                            .map(|hidden| (mesh, hidden))) {
+                        if weapon.texture_id != 0 {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, weapon.texture_id);
+                            glColor4f(1.0, 1.0, 1.0, 1.0);
+                        } else {
+                            glDisable(GL_TEXTURE_2D);
+                            glColor4f(0.75, 0.75, 0.75, 1.0);
+                        }
+                        glPushMatrix();
+                        glMultMatrixf(matrix.as_ptr());
+                        glBegin(GL_TRIANGLES);
+                        for (verts, uvs) in &mesh.faces {
+                            if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
+                                continue;
+                            }
+                            for k in 0..3 {
+                                let v = mesh.vertices[verts[k] as usize];
+                                let uv = mesh.texcoords[uvs[k] as usize];
+                                glTexCoord2f(uv[0], uv[1]);
+                                glVertex3f(v[0], v[1], v[2]);
+                            }
+                        }
+                        glEnd();
+                        if bot.fire_animation_remaining > 0.0 {
+                            if weapon.flash_texture_id != 0 {
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, weapon.flash_texture_id);
+                                glColor4f(1.0, 1.0, 1.0, 1.0);
+                            } else {
+                                glDisable(GL_TEXTURE_2D);
+                                let c = WEAPONS.get(bot.active_weapon).map_or(WEAPONS[0].color, |w| w.color);
+                                glColor4f(c[0], c[1], c[2], 0.85);
+                            }
+                            glEnable(GL_BLEND);
+                            glBlendFunc(weapon.flash_blend.0, weapon.flash_blend.1);
+                            glDepthMask(0);
+                            glBegin(GL_TRIANGLES);
+                            for (verts, uvs) in &mesh.faces {
+                                if !crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
+                                    continue;
+                                }
+                                for k in 0..3 {
+                                    let v = mesh.vertices[verts[k] as usize];
+                                    let uv = mesh.texcoords[uvs[k] as usize];
+                                    glTexCoord2f(uv[0], uv[1]);
+                                    glVertex3f(v[0], v[1], v[2]);
+                                }
+                            }
+                            glEnd();
+                            glDepthMask(1);
+                            glDisable(GL_BLEND);
+                        }
+                        glPopMatrix();
+                    }
+                }
+                glPopMatrix();
+            }
+
+            // Dynamic lights attached to active effect objects (`dwEffects & 0x100` in ShineEng 0x1000ec40)
+            // and carried CTF flags (`ClientEmitPlayerFlagTrailEffects` 0x1000efe0).
+            if opts.dynamic_lights && !dlights.is_empty() {
+                {
+                    glEnable(GL_TEXTURE_2D);
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_ONE, GL_ONE);
+                    glDepthMask(0);
+                    glDepthFunc(GL_LEQUAL);
+                    for &(lpos, lrad, lcol) in &dlights {
+                        let inv_rad = 1.0 / lrad;
+                        for surf in &self.surfaces {
+                            if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                                || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                            {
+                                continue;
+                            }
+                            if lpos[0] + lrad < surf.bounds_min[0] || lpos[0] - lrad > surf.bounds_max[0]
+                                || lpos[1] + lrad < surf.bounds_min[1] || lpos[1] - lrad > surf.bounds_max[1]
+                                || lpos[2] + lrad < surf.bounds_min[2] || lpos[2] - lrad > surf.bounds_max[2]
+                            {
+                                continue;
+                            }
+                            let lift = surf.mover.and_then(|i| self.lifts.get(i));
+                            let rot = surf.rotator.and_then(|i| self.rotators.get(i));
+                            let mut local_lpos = lpos;
+                            if let Some(lift) = lift {
+                                for i in 0..3 { local_lpos[i] -= lift.direction[i] * lift.offset; }
+                            }
+                            if let Some(rot) = rot {
+                                local_lpos = rot.local_point(local_lpos, time_sec);
+                            }
+                            let tex_id = surf.texture_id;
+                            if tex_id != 0 {
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, tex_id);
+                            } else {
+                                glDisable(GL_TEXTURE_2D);
+                            }
+                            glPushMatrix();
+                            if let Some(lift) = lift {
+                                glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                            }
+                            if let Some(rot) = rot {
+                                glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                                glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                            }
+                            glBegin(GL_TRIANGLES);
+                            for tri in surf.indices.chunks_exact(3) {
+                                let vs = [
+                                    &surf.vertices[tri[0] as usize],
+                                    &surf.vertices[tri[1] as usize],
+                                    &surf.vertices[tri[2] as usize],
+                                ];
+                                let attens = vs.map(|v| {
+                                    let dx = v.position[0] - local_lpos[0];
+                                    let dy = v.position[1] - local_lpos[1];
+                                    let dz = v.position[2] - local_lpos[2];
+                                    let d = (dx * dx + dy * dy + dz * dz).sqrt();
+                                    let a = (1.0 - d * inv_rad).clamp(0.0, 1.0);
+                                    a * a
                                 });
                                 if attens[0] <= 0.0 && attens[1] <= 0.0 && attens[2] <= 0.0 {
                                     continue;
@@ -14382,6 +14653,11 @@ mod tests {
             bleed_drop_timer: 0.0,
             bleed_accum: 0.0,
             patrol_turn: 0,
+            boomer_timer: 0.0,
+            protector_timer: 0.0,
+            protector_regen_timer: 0.0,
+            fatality_timer: 0.0,
+            medipacks: 0,
         };
         let mut rules = WeaponRulesOverrides::default();
         rules.tct_self_radius_damage_factor = 0.5;
@@ -14450,6 +14726,22 @@ mod tests {
         let mut slow = [-11.6, 0.0, 16.3];
         apply_ground_friction(&mut slow, normal, settings, 0.1);
         assert!((slow[0] + 12.0).abs() < 0.001 && (slow[2] - 16.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn medipack_tactical_healing_and_buhhh_kick_match_og() {
+        let scr = b".ModGame 'Tactical'\n(\ntct_buhhh_kick_factor = 0.5\ntct_medipack_power = 100\ntct_medipack_piersing_factor = 0.1\ntct_medipack_damage_factor = 0.2\n)\n";
+        let rules = parse_weapon_rules_from_script(scr, "Tactical");
+        assert!((rules.tct_buhhh_kick_factor - 0.5).abs() < 1e-4);
+
+        let mut health = 60;
+        let mut organ_dmg = [0, 0, 50, 0];
+        let mut organ_bleed = [30, 0, 20, 0];
+        apply_medipack_tactical_healing(&mut health, 100, &mut organ_dmg, &mut organ_bleed, &rules);
+        // 50 bleed * 0.1 = 5 power -> clears all bleed, 95 power left -> 47.5 HP (capped to 100) + rest heals leg damage.
+        assert_eq!(organ_bleed, [0, 0, 0, 0]);
+        assert_eq!(health, 100);
+        assert_eq!(organ_dmg[2], 0);
     }
 
     #[test]

@@ -3800,6 +3800,11 @@ struct ActiveGameSession {
     tactical_bleed_drop_timer: f32,
     tactical_leg_damage: i16,
     view_weapon_spring: ViewWeaponSpring,
+    medipacks: i32,
+    boomer_timer: f32,
+    protector_timer: f32,
+    protector_regen_timer: f32,
+    fatality_timer: f32,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -3911,6 +3916,11 @@ impl ActiveGameSession {
         self.tactical_bleed_drop_timer = 0.0;
         self.tactical_leg_damage = 0;
         self.view_weapon_spring = ViewWeaponSpring::default();
+        self.medipacks = 0;
+        self.boomer_timer = 0.0;
+        self.protector_timer = 0.0;
+        self.protector_regen_timer = 0.0;
+        self.fatality_timer = 0.0;
     }
 }
 
@@ -4383,6 +4393,11 @@ impl Sdl3Window {
                     tactical_bleed_drop_timer: 0.0,
                     tactical_leg_damage: 0,
                     view_weapon_spring: ViewWeaponSpring::default(),
+                    medipacks: 0,
+                    boomer_timer: 0.0,
+                    protector_timer: 0.0,
+                    protector_regen_timer: 0.0,
+                    fatality_timer: 0.0,
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -4524,6 +4539,25 @@ impl Sdl3Window {
                 }
                 let name = ["v_Gun_X", "v_Gun_Y", "v_Gun_Z"][axis];
                 self.push_console_line(format!("{name} = {val}"));
+            }
+        } else if lower == "usemedipack" {
+            if let Some(ref mut sess) = self.game_session {
+                if sess.medipacks > 0 && sess.health > 0 {
+                    sess.medipacks -= 1;
+                    let mut organ_dmg = [0, 0, sess.tactical_leg_damage, 0];
+                    super::map_view::apply_medipack_tactical_healing(
+                        &mut sess.health,
+                        100,
+                        &mut organ_dmg,
+                        &mut sess.tactical_bleed,
+                        &sess.weapon_rules,
+                    );
+                    sess.tactical_leg_damage = organ_dmg[2];
+                    self.sfx.play("items/m_use.wav");
+                    self.push_console_line("Used Medipack.".to_string());
+                } else {
+                    self.push_console_line("No medipack available.".to_string());
+                }
             }
         } else if lower == "help" {
             self.push_console_line("Commands: help, clear, status, version, echo <t>, map <slv>, playdemo <path>, quit".to_string());
@@ -5583,13 +5617,14 @@ impl Sdl3Window {
             }
             for (attacker, bot_damage) in bot_attacks.player_damage {
                 map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
+                let scaled_bot_dmg = if sess.boomer_timer > 0.0 { bot_damage * 2 } else { bot_damage };
                 let absorbed = super::map_view::apply_armor_absorption(
-                    bot_damage,
+                    scaled_bot_dmg,
                     &mut sess.armor,
                     sess.weapon_rules.tactical_mode,
                     0,
                 );
-                let take = (bot_damage - absorbed).max(0);
+                let take = (scaled_bot_dmg - absorbed).max(0);
                 sess.health -= take;
                 if sess.weapon_rules.tactical_mode && take > 0 {
                     let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
@@ -5771,6 +5806,15 @@ impl Sdl3Window {
                         }
                     }
                     super::map_view::PickupKind::Powerup(kind) => {
+                        match kind {
+                            super::map_view::PowerupKind::Fatality => sess.fatality_timer = 20.0,
+                            super::map_view::PowerupKind::Protector => {
+                                sess.protector_timer = 20.0;
+                                sess.protector_regen_timer = 0.0;
+                            }
+                            super::map_view::PowerupKind::Boomer => sess.boomer_timer = 20.0,
+                            super::map_view::PowerupKind::Pack => sess.medipacks += 1,
+                        }
                         let wav = match kind {
                             super::map_view::PowerupKind::Fatality => "items/fatality.wav",
                             super::map_view::PowerupKind::Protector => "items/protector.wav",
@@ -5779,12 +5823,27 @@ impl Sdl3Window {
                         };
                         self.sfx.play(wav);
                     }
+                    super::map_view::PickupKind::Medipack => {
+                        sess.medipacks += 1;
+                        self.sfx.play("items/am_pickup.wav");
+                    }
                 }
             }
 
             // Weapon cooldowns, firing, projectiles, and impact sparks
             let alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
             sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
+            sess.boomer_timer = (sess.boomer_timer - dt).max(0.0);
+            sess.fatality_timer = (sess.fatality_timer - dt).max(0.0);
+            if sess.protector_timer > 0.0 {
+                sess.protector_timer = (sess.protector_timer - dt).max(0.0);
+                sess.protector_regen_timer += dt;
+                if sess.protector_regen_timer >= 1.0 && sess.health > 1 {
+                    sess.protector_regen_timer -= 1.0;
+                    sess.health = (sess.health + 5).min(200);
+                    sess.armor = (sess.armor + 5).min(200);
+                }
+            }
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
             sess.view_weapon_spring.step(self.cam_yaw, self.cam_pitch, sess.velocity[2], dt);
             if let Some(sw) = sess.weapon_switch {
@@ -5973,7 +6032,8 @@ impl Sdl3Window {
                 let wdef = super::map_view::WEAPONS[widx];
                 let slot = weapon_ammo_slot(widx);
                 let cost = weapon_ammo_cost(widx, &sess.weapon_rules);
-                let dmg = sess.weapon_rules.damages[widx];
+                let base_dmg = sess.weapon_rules.damages[widx];
+                let dmg = if sess.boomer_timer > 0.0 { base_dmg * 4 } else { base_dmg };
                 if cost == 0 || sess.ammo[slot] >= cost {
                     if cost > 0 {
                         sess.ammo[slot] -= cost;
@@ -6320,7 +6380,8 @@ impl Sdl3Window {
                 {
                     let hit = std::array::from_fn(|i| proj.pos[i] + proj_dir[i] * player_dist);
                     if !matches!(proj.weapon_idx, 3 | 5 | 8) {
-                        let dmg = (sess.weapon_rules.damages[proj.weapon_idx] / 3).max(6);
+                        let raw_dmg = (sess.weapon_rules.damages[proj.weapon_idx] / 3).max(6);
+                        let dmg = if sess.boomer_timer > 0.0 { raw_dmg * 2 } else { raw_dmg };
                         let view_height = super::map_view::PLAYER_EYE_HEIGHT;
                         let (loc, mult) = if sess.weapon_rules.tactical_mode {
                             super::map_view::tactical_hit_location_and_multiplier(hit[2], sess.feet_pos[2], view_height)
@@ -6469,7 +6530,8 @@ impl Sdl3Window {
                         let falloff = 1.0 - dist / radius;
                         let inv = if dist > 1.0 { 1.0 / dist } else { 0.0 };
                         let mode_kb = if sess.weapon_rules.tactical_mode { 500.0 / 1600.0 } else { 1.0 };
-                        let push = 620.0 * falloff * sess.weapon_rules.tct_knockback_factor * mode_kb;
+                        let sonic_kb = if widx == 8 { sess.weapon_rules.tct_buhhh_kick_factor } else { 1.0 };
+                        let push = 620.0 * falloff * sess.weapon_rules.tct_knockback_factor * sonic_kb * mode_kb;
                         sess.velocity[0] += dx * inv * push;
                         sess.velocity[1] += dy * inv * push;
                         sess.velocity[2] += (dz * inv * push).max(220.0 * falloff * mode_kb);
