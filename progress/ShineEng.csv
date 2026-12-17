@@ -559,6 +559,8 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 10030250,30250,UIServerBrowserSelectMasterTab,/undefined,,,unknown,unknown,unknown,,,
 100307f0,307f0,UIServerBrowserConnectMasterEntry,/undefined,,,unknown,unknown,unknown,,,
 100309d0,309d0,UIRefreshDemoFileList,/undefined,,,unknown,unknown,unknown,,,
+10030be0,30be0,UIOnDemoPlayClicked,/undefined,,"Plays selected .sdm demo from DMWnd list (DAT_1029cb94): appends ""play %s"" or ""timedemo %s"" (when timedemo checkbox DAT_1029ca54+0x44c is set).",unknown,unknown,unknown,,,
+10030c60,30c60,UIOnDemoDeleteClicked,/undefined,,Deletes selected .sdm demo file from Data/Demos and calls UIRefreshDemoFileList().,unknown,unknown,unknown,,,
 10030cb0,30cb0,UIBuildDemoWindow,/undefined,,,unknown,unknown,unknown,,,
 10030e80,30e80,UIBuildMultiplayerBrowserWindow,/undefined,,,unknown,unknown,unknown,,,
 10031580,31580,UIBuildInGameMenuWindow,/undefined,,,unknown,unknown,unknown,,,

@@ -5552,6 +5552,7 @@ impl Sdl3Window {
                                     match row {
                                         0 => { self.advanced_graphics.sky_texture = val; changed = true; }
                                         1 => { self.advanced_graphics.coronas = val; changed = true; }
+                                        2 => { self.advanced_graphics.portals = val; changed = true; }
                                         3 => { self.advanced_graphics.tex_procedures = val; changed = true; }
                                         4 => { self.advanced_graphics.detail_textures = val; changed = true; }
                                         5 => { self.advanced_graphics.model_lighting = val; changed = true; }
@@ -5560,6 +5561,7 @@ impl Sdl3Window {
                                 } else if right_yes || right_no {
                                     let val = right_yes;
                                     match row {
+                                        0 => { self.advanced_graphics.lens_flares = val; changed = true; }
                                         2 => { self.advanced_graphics.light_styles = val; changed = true; }
                                         3 => { self.advanced_graphics.show_fog = val; changed = true; }
                                         4 => { self.advanced_graphics.dynamic_lights = val; changed = true; }
@@ -5855,6 +5857,21 @@ impl Sdl3Window {
                     self.settings_sub = Some(cat_idx);
                     self.advanced_graphics_open = false;
                     self.sub_menu.status_line.clear();
+                }
+            }
+            3 => {
+                // Demos ([DMWnd])
+                for (i, d) in self.sub_menu.demos.clone().into_iter().enumerate().take(10) {
+                    let ry = py + 32.0 + i as f32 * 22.0;
+                    if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= ry && vy <= ry + 20.0 {
+                        if let Some(demos_dir) = find_data_subdir("Demos") {
+                            let path = demos_dir.join(&d);
+                            self.start_demo(&path);
+                        } else {
+                            self.sub_menu.status_line = "Data/Demos directory not found".into();
+                        }
+                        break;
+                    }
                 }
             }
             4 => {
@@ -7500,9 +7517,9 @@ impl Sdl3Window {
                 let yr = self.cam_yaw.to_radians();
                 let pr = self.cam_pitch.to_radians();
                 let cam_fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
-                if let Some((_, name_bytes, team)) = map.aimed_bot_index(self.cam_pos, cam_fwd) {
+                if let Some((_, name_bytes, team, health)) = map.aimed_bot_index(self.cam_pos, cam_fwd) {
                     let name = String::from_utf8_lossy(name_bytes).into_owned();
-                    sess.target_player_hint = Some((name, team, now_hud));
+                    sess.target_player_hint = Some((format!("{health} | {name}"), team, now_hud));
                 }
             } else if !self.game_options.target_id {
                 sess.target_player_hint = None;
@@ -7592,10 +7609,12 @@ impl Sdl3Window {
                 super::map_view::RenderOptions {
                     lightmaps: self.display_settings.lightmaps,
                     sky_texture: self.advanced_graphics.sky_texture,
+                    lens_flares: self.advanced_graphics.lens_flares,
                     coronas: self.advanced_graphics.coronas,
                     light_styles: self.advanced_graphics.light_styles,
                     tex_procedures: self.advanced_graphics.tex_procedures,
                     detail_textures: self.advanced_graphics.detail_textures,
+                    portals: self.advanced_graphics.portals,
                     show_fog: self.advanced_graphics.show_fog,
                     fog_quality_high: self.advanced_graphics.fog_quality_high,
                     dynamic_lights: self.advanced_graphics.dynamic_lights,
@@ -7605,6 +7624,7 @@ impl Sdl3Window {
                     show_weapon: self.game_options.show_weapon && tp_player.is_none(),
                     bullet_marks: self.game_options.bullet_marks,
                     simple_items: self.game_options.simple_items,
+                    brass_trail: true,
                     water_splashes: self.game_options.water_splashes,
                     show_shadows: self.game_options.show_shadows,
                     smoke_trails: self.game_options.smoke_trails,
@@ -8210,7 +8230,7 @@ impl Sdl3Window {
                                             let left_rows: [(&[u8], bool, bool); 9] = [
                                                 (b"Sky Texture", adv.sky_texture, true),
                                                 (b"Coronas", adv.coronas, true),
-                                                (b"Portals", adv.portals, false),
+                                                (b"Portals", adv.portals, true),
                                                 (b"Texture Procedures", adv.tex_procedures, true),
                                                 (b"Detail Textures", adv.detail_textures, true),
                                                 (b"Model Lighting", adv.model_lighting, true),
@@ -8219,7 +8239,7 @@ impl Sdl3Window {
                                                 (b"Trees", adv.trees, false),
                                             ];
                                             let right_rows: [(&[u8], bool, bool); 9] = [
-                                                (b"Lens Flares", adv.lens_flares, false),
+                                                (b"Lens Flares", adv.lens_flares, true),
                                                 (b"Bump-mapping", adv.bump_mapping, false),
                                                 (b"Light Styles", adv.light_styles, true),
                                                 (b"Show Fog", adv.show_fog, true),
@@ -8389,7 +8409,18 @@ impl Sdl3Window {
                                 draw_bitmap_text_colored(font, b"No .sdm files in Data/Demos", px + 14.0, py + 38.0, 1.0, 1.0, black);
                             } else {
                                 for (i, d) in self.sub_menu.demos.iter().enumerate().take(10) {
-                                    draw_bitmap_text_colored(font, d.as_bytes(), px + 14.0, py + 38.0 + i as f32 * 22.0, 1.0, 1.0, black);
+                                    let ry = py + 32.0 + i as f32 * 22.0;
+                                    let hovered = !self.console_open
+                                        && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + pw - 12.0
+                                        && self.mouse_vy >= ry && self.mouse_vy <= ry + 20.0;
+                                    let fill = if hovered {
+                                        [0.32, 0.48, 0.72, 0.95]
+                                    } else {
+                                        [0.82, 0.84, 0.87, 0.90]
+                                    };
+                                    draw_bevel_box(px + 12.0, ry, pw - 24.0, 20.0, fill, hovered);
+                                    let tc = if hovered { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                    draw_bitmap_text_colored(font, d.as_bytes(), px + 18.0, ry + 3.0, 1.0, 1.0, tc);
                                 }
                             }
                         }

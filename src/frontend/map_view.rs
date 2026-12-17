@@ -8082,10 +8082,12 @@ where
 pub struct RenderOptions {
     pub lightmaps: bool,
     pub sky_texture: bool,
+    pub lens_flares: bool,
     pub coronas: bool,
     pub light_styles: bool,
     pub tex_procedures: bool,
     pub detail_textures: bool,
+    pub portals: bool,
     pub show_fog: bool,
     pub fog_quality_high: bool,
     pub dynamic_lights: bool,
@@ -8095,6 +8097,7 @@ pub struct RenderOptions {
     pub show_weapon: bool,
     pub bullet_marks: bool,
     pub simple_items: bool,
+    pub brass_trail: bool,
     pub water_splashes: bool,
     pub show_shadows: bool,
     pub smoke_trails: bool,
@@ -8113,10 +8116,12 @@ impl Default for RenderOptions {
         Self {
             lightmaps: true,
             sky_texture: true,
+            lens_flares: true,
             coronas: true,
             light_styles: true,
             tex_procedures: true,
             detail_textures: true,
+            portals: true,
             show_fog: true,
             fog_quality_high: false,
             dynamic_lights: true,
@@ -8126,6 +8131,7 @@ impl Default for RenderOptions {
             show_weapon: true,
             bullet_marks: true,
             simple_items: false,
+            brass_trail: true,
             water_splashes: true,
             show_shadows: true,
             smoke_trails: false,
@@ -8765,11 +8771,11 @@ impl LoadedMap {
     }
 
     /// Raycast against living bots for `ClientDrawTargetPlayerNames` (`0x10022140`).
-    pub fn aimed_bot_index(&self, cam_pos: [f32; 3], cam_forward: [f32; 3]) -> Option<(usize, &[u8], u8)> {
+    pub fn aimed_bot_index(&self, cam_pos: [f32; 3], cam_forward: [f32; 3]) -> Option<(usize, &[u8], u8, i32)> {
         let max_dist = self.trace_ray(cam_pos, cam_forward, 8192.0)
             .map(|hit| ((hit[0] - cam_pos[0]).powi(2) + (hit[1] - cam_pos[1]).powi(2) + (hit[2] - cam_pos[2]).powi(2)).sqrt())
             .unwrap_or(8192.0);
-        let mut best: Option<(f32, usize, &[u8], u8)> = None;
+        let mut best: Option<(f32, usize, &[u8], u8, i32)> = None;
         for (idx, bot) in self.bots.iter().enumerate() {
             if bot.health <= 0 { continue; }
             let bmin = [bot.feet[0] - 16.0, bot.feet[1] - 16.0, bot.feet[2]];
@@ -8794,12 +8800,12 @@ impl LoadedMap {
                     if tmin > tmax { hit = false; break; }
                 }
             }
-            if hit && tmin > 0.0 && best.is_none_or(|(bt, _, _, _)| tmin < bt) {
+            if hit && tmin > 0.0 && best.is_none_or(|(bt, _, _, _, _)| tmin < bt) {
                 let team = if bot.roster.option(b"t") == Some(b"2") { 2 } else { 1 };
-                best = Some((tmin, idx, bot.roster.logic.as_slice(), team));
+                best = Some((tmin, idx, bot.roster.logic.as_slice(), team, bot.health));
             }
         }
-        best.map(|(_, idx, name, team)| (idx, name, team))
+        best.map(|(_, idx, name, team, health)| (idx, name, team, health))
     }
 }
 
@@ -9490,13 +9496,17 @@ impl LoadedMap {
 
     /// True BSP cluster + area portal visibility check (`SVisibility` PVS bitset + `WorldAreAreasConnected`).
     pub fn clusters_visible(&self, from_pos: [f32; 3], to_pos: [f32; 3]) -> bool {
+        self.clusters_visible_with_portals(from_pos, to_pos, true)
+    }
+
+    pub fn clusters_visible_with_portals(&self, from_pos: [f32; 3], to_pos: [f32; 3], use_portals: bool) -> bool {
         let Some(vis) = &self.visibility else { return true; };
         let Ok(leaf1) = self.collision.find_point_leaf(from_pos, self.first_node) else { return true; };
         let Ok(leaf2) = self.collision.find_point_leaf(to_pos, self.first_node) else { return true; };
         let (Some(l1), Some(l2)) = (self.collision.leaves.get(leaf1), self.collision.leaves.get(leaf2)) else {
             return true;
         };
-        vis.is_visible(l1.cluster, l2.cluster) && self.area_portals.areas_connected(l1.area, l2.area)
+        vis.is_visible(l1.cluster, l2.cluster) && (!use_portals || self.area_portals.areas_connected(l1.area, l2.area))
     }
 
     pub fn trigger_sonic_preshot(&self, time_sec: f32) {
@@ -13317,7 +13327,9 @@ impl LoadedMap {
                             for axis in 0..3 {
                                 frags[i].angles[axis] += frags[i].avel[axis] * step_dt;
                             }
-                            if opts.smoke_trails && frags[i].kind == DebrisKind::Debris && frags[i].vel != [0.0; 3] {
+                            let emit_cartridge = opts.smoke_trails && opts.brass_trail && frags[i].kind == DebrisKind::Cartridge && frags[i].vel != [0.0; 3];
+                            let emit_debris = opts.smoke_trails && frags[i].kind == DebrisKind::Debris && frags[i].vel != [0.0; 3];
+                            if emit_cartridge || emit_debris {
                                 frags[i].trail_accum += step_dt;
                                 if frags[i].trail_accum >= 0.06 {
                                     frags[i].trail_accum -= 0.06;
@@ -13325,12 +13337,13 @@ impl LoadedMap {
                                     seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                                     self.break_seed.set(seed);
                                     let angle_deg = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 720.0;
+                                    let (radius, life) = if emit_cartridge { (5.0, 0.5) } else { (30.0, 0.4) };
                                     self.smoke_puffs.borrow_mut().push(SmokeTrailPuff {
                                         pos: frags[i].pos,
-                                        radius: 30.0,
+                                        radius,
                                         angle_rad: angle_deg.to_radians(),
                                         start_time: time_sec,
-                                        end_time: time_sec + 0.4,
+                                        end_time: time_sec + life,
                                         alpha: 0.4,
                                         is_bubble: false,
                                     });
@@ -13450,7 +13463,7 @@ impl LoadedMap {
                     glEnable(GL_TEXTURE_2D);
                     if opts.bullet_marks {
                         for mark in marks.iter() {
-                        if mark.tex_id == 0 || !self.clusters_visible(cam_pos, mark.origin) {
+                        if mark.tex_id == 0 || !self.clusters_visible_with_portals(cam_pos, mark.origin, opts.portals) {
                             continue;
                         }
                         let remaining = (mark.spawn_time + mark.lifetime) - time_sec;
