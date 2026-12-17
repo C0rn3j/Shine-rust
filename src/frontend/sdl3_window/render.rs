@@ -1358,8 +1358,11 @@ impl Sdl3Window {
                                         } else {
                                             format!("Name: {}", self.player_setup.name)
                                         };
-                                        draw_bitmap_text_colored(font, prof.as_bytes(), px + 14.0, py + 44.0, 1.0, 1.0, black);
-                                        draw_bitmap_text_colored(font, lang.as_bytes(), px + 14.0, py + 66.0, 1.0, 1.0, black);
+                                        draw_bitmap_text_colored(font, prof.as_bytes(), px + 14.0, py + 38.0, 1.0, 1.0, black);
+                                        let lang_hovered = !self.console_open
+                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
+                                            && self.mouse_vy >= py + 56.0 && self.mouse_vy <= py + 78.0;
+                                        draw_og_button(px + 12.0, py + 56.0, 248.0, 20.0, lang.as_bytes(), lang_hovered, Some(font));
                                         let name_hovered = !self.console_open
                                             && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
                                             && self.mouse_vy >= py + 80.0 && self.mouse_vy <= py + 104.0;

@@ -766,8 +766,10 @@ pub(super) unsafe fn draw_bitmap_text_colored(
     let mut x = origin_x;
     let y = y.round();
     let mut cur_color = color;
-    let inv_w = 1.0 / font.texture.width.max(1) as f32;
-    let inv_h = 1.0 / font.texture.height.max(1) as f32;
+    let max_gx = font.glyphs.iter().map(|g| g.x + g.width).max().unwrap_or(0) as u32;
+    let max_gy = font.glyphs.iter().map(|g| g.y + g.height).max().unwrap_or(0) as u32;
+    let inv_w = 1.0 / if max_gx > font.texture.width { 256.0 } else { font.texture.width.max(1) as f32 };
+    let inv_h = 1.0 / if max_gy > font.texture.height { 256.0 } else { font.texture.height.max(1) as f32 };
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, font.texture.id);
     glColor4f(cur_color[0], cur_color[1], cur_color[2], cur_color[3]);

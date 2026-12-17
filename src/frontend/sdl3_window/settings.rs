@@ -169,6 +169,7 @@ pub(super) struct SubMenuData {
     pub(super) profiles: Vec<String>,
     pub(super) active_profile: String,
     pub(super) language: String,
+    pub(super) available_languages: Vec<String>,
     pub(super) fullscreen: bool,
     pub(super) status_line: String,
 }
@@ -881,6 +882,27 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         .get(b"Engine", b"Language")
         .map(|v| String::from_utf8_lossy(v).into_owned())
         .unwrap_or_else(|| "English".to_string());
+    let mut available_languages: Vec<String> = Vec::new();
+    for path in ["Strings.ini", "Bin/Strings.ini", "../Bin/Strings.ini"] {
+        if let Ok(text) = std::fs::read_to_string(path) {
+            for line in text.lines() {
+                let t = line.trim();
+                if let Some(sec) = t.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+                    let s = sec.trim().to_string();
+                    if !s.is_empty() && !available_languages.iter().any(|x| x.eq_ignore_ascii_case(&s)) {
+                        available_languages.push(s);
+                    }
+                }
+            }
+            break;
+        }
+    }
+    if available_languages.is_empty() {
+        available_languages.push("English".to_string());
+    }
+    if !available_languages.iter().any(|x| x.eq_ignore_ascii_case(&language)) {
+        available_languages.push(language.clone());
+    }
 
     let scripts_dir = find_data_subdir("Scripts");
     let mut missions = parse_single_missions(scripts_dir.as_deref());
@@ -927,6 +949,7 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         profiles,
         active_profile,
         language,
+        available_languages,
         fullscreen,
         status_line: String::new(),
     }

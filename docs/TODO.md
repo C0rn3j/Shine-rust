@@ -21,7 +21,8 @@
 - [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
 - [ ] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original
 - [ ] Shooting out screens is one bullet only again instead of correct damage calc
-- [ ] `give all` debug command does not give max health and possibly max armor
+- [ ] `give all` debug command does not give max health (200) and possibly max armor (200) - are those the actual max values from OG game?
+- [ ] Picking up armor at 197 armor does not bump it to 200 and ignores the pickup
 - [ ] Running out of SMG ammo doesn't switch to pistol - does OG game do that?
 - [ ] Getting stuck in the wall on metal refinery is still a thing
 - [ ] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example
@@ -30,6 +31,8 @@
 - [ ] That one 3th map has shining lights through the walls
 - [ ] On that 3th map the water level meeting the air seems to have acouple brown pixels that shouldn't be there?
 - [ ] 4th map (Archaic Future) has lava instead of the green sludge
+- [ ] 4th map (Archaic Future) has a ceiling that rocket launcher hits is that normal...
+- [ ] CTF flags kinda flicker, especially visible on the large top part
 - [ ] The mirror on Enter is screwed up
 - [ ] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment
 - [ ] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch

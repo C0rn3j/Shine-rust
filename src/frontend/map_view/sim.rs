@@ -1857,6 +1857,21 @@ impl LoadedMap {
 
     /// Project a surface decal onto world BSP faces (`ClientProjectSurfaceMark` `0x1000ad30`,
     /// `ProjectClippedDecalOntoWorld` `0x10128cd0`).
+    /// Project blood/oil splatter decals onto nearby walls behind `origin` along `dir` and onto the floor below.
+    pub fn splatter_blood_nearby(&mut self, origin: [f32; 3], dir: [f32; 3], is_oil: bool) {
+        let kind = if is_oil { SurfaceMarkKind::Oil } else { SurfaceMarkKind::Blood };
+        let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
+        if len > 1e-4 {
+            let ndir = [dir[0] / len, dir[1] / len, dir[2] / len];
+            if let Some(wall_hit) = self.trace_ray(origin, ndir, 96.0) {
+                self.project_surface_mark(wall_hit, [-ndir[0], -ndir[1], -ndir[2]], 18.0, kind, [1.0; 4]);
+            }
+        }
+        if let Some(floor_hit) = self.trace_ray(origin, [0.0, 0.0, -1.0], 96.0) {
+            self.project_surface_mark(floor_hit, [0.0, 0.0, 1.0], 16.0, kind, [1.0; 4]);
+        }
+    }
+
     pub fn project_surface_mark(
         &self,
         origin: [f32; 3],

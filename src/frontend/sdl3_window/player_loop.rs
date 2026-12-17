@@ -378,6 +378,15 @@ impl Sdl3Window {
                     sess.damage_indicator = Some((pk, rk, 0.75));
                 }
                 sess.health -= take;
+                if take > 0 {
+                    let hit_pos = [sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 32.0];
+                    let dir_from_bot = [
+                        sess.feet_pos[0] - map.bots[attacker].feet[0],
+                        sess.feet_pos[1] - map.bots[attacker].feet[1],
+                        sess.feet_pos[2] - map.bots[attacker].feet[2],
+                    ];
+                    map.splatter_blood_nearby(hit_pos, dir_from_bot, false);
+                }
                 if sess.weapon_rules.tactical_mode && take > 0 {
                     let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
                     sess.tactical_bleed[0] = (f32::from(sess.tactical_bleed[0]) + take as f32).min(max_bleed) as i8;
@@ -393,6 +402,7 @@ impl Sdl3Window {
                     let gibbed = sess.health <= -40;
                     if gibbed && self.game_options.gibs {
                         map.spawn_player_gibs(sess.feet_pos);
+                        map.splatter_blood_nearby([sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 24.0], [0.0, 0.0, -1.0], false);
                     }
                     play_player_death_sound(&mut self.sfx, sess);
                     sess.velocity = [0.0; 3];
@@ -936,6 +946,7 @@ impl Sdl3Window {
                                 } else if !broke_now {
                                     let kind = if oil { crate::frontend::map_view::SurfaceMarkKind::Oil } else { crate::frontend::map_view::SurfaceMarkKind::Blood };
                                     map.project_surface_mark(hit, [0.0, 0.0, 1.0], 14.0, kind, [1.0; 4]);
+                                    map.splatter_blood_nearby(hit, pdir, oil);
                                     if !oil {
                                         map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::BloodTrail, hit, None, self.start_time.elapsed().as_secs_f32());
                                     }
@@ -987,6 +998,7 @@ impl Sdl3Window {
                         } else if !broke_now {
                             let kind = if oil { crate::frontend::map_view::SurfaceMarkKind::Oil } else { crate::frontend::map_view::SurfaceMarkKind::Blood };
                             map.project_surface_mark(hit, [0.0, 0.0, 1.0], 14.0, kind, [1.0; 4]);
+                            map.splatter_blood_nearby(hit, dir, oil);
                             if !oil {
                                 map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::BloodTrail, hit, None, self.start_time.elapsed().as_secs_f32());
                             }

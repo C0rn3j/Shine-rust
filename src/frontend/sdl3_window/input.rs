@@ -768,6 +768,31 @@ impl Sdl3Window {
                     if cat == 4 {
                         let rx = vx - px;
                         let ry = vy - py;
+                        if (12.0..=260.0).contains(&rx) && (56.0..=78.0).contains(&ry) {
+                            let langs = &self.sub_menu.available_languages;
+                            if !langs.is_empty() {
+                                let cur = langs.iter().position(|l| l.eq_ignore_ascii_case(&self.sub_menu.language)).unwrap_or(0);
+                                let next = (cur + 1) % langs.len();
+                                self.sub_menu.language = langs[next].clone();
+                                let ini_path = std::path::PathBuf::from("Shine.ini");
+                                let mut out = std::fs::read_to_string(&ini_path).unwrap_or_default();
+                                let line = format!("Language={}", self.sub_menu.language);
+                                if let Some(pos) = out.find("Language=") {
+                                    let end = out[pos..].find('\n').map_or(out.len(), |i| pos + i);
+                                    out.replace_range(pos..end, &line);
+                                } else {
+                                    if !out.is_empty() && !out.ends_with('\n') {
+                                        out.push('\n');
+                                    }
+                                    out.push_str("[Engine]\n");
+                                    out.push_str(&line);
+                                    out.push('\n');
+                                }
+                                let _ = std::fs::write(&ini_path, out);
+                            }
+                            self.sub_menu.status_line = format!("Language: {}", self.sub_menu.language);
+                            return;
+                        }
                         if (12.0..=260.0).contains(&rx) && (80.0..=104.0).contains(&ry) {
                             self.player_name_editing = !self.player_name_editing;
                             if !self.player_name_editing {
