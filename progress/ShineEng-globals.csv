@@ -334,6 +334,8 @@ address,rva,name,type,size,xref_count,comment
 10172140,172140,_Str2_10172140,/char *,4,2,_Str2 parameter of _stricmp\n
 10172524,172524,_Mode_10172524,/char *,4,11,_Mode parameter of fopen\n
 101728d4,1728d4,_Format_101728d4,/char *,4,5,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+10172a48,172a48,g_nCvar_scr_GraphVelocity,/undefined4,4,4,
+10172a70,172a70,g_nCvar_scr_GraphFrameTime,/undefined4,4,2,
 10172ca0,172ca0,g_Cvar_s_NoSound,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172cc8,172cc8,g_Cvar_s_NoMusic,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172cf0,172cf0,g_Cvar_s_Frequency,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -584,6 +586,7 @@ address,rva,name,type,size,xref_count,comment
 1028ff9c,28ff9c,g_nDemo_fps_override,/int,4,8,Forced FPS integer override used during demo/AVI capture; overrides g_flMax_fps in AdvanceEngineFrameClock.
 10299ae4,299ae4,g_nHud_blink_state,/int,4,6,
 10299ae8,299ae8,g_flHud_blink_last_time,/float,4,4,
+10299b18,299b18,g_nDebug_graph_write_index,/undefined4,4,21,
 10299b28,299b28,g_flHud_fps_value,/float,4,7,
 1029a1f8,29a1f8,g_nWeapon_hud_icons_loaded,/int,4,2,
 1029a1fc,29a1fc,g_aWeapon_hud_icons,/void *[9],36,2,

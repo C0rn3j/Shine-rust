@@ -4341,6 +4341,17 @@ pub struct Sdl3Window {
     welcome_show_next: bool,
     console_open: bool,
     player_name_editing: bool,
+    taunt_menu_open: bool,
+    radio_menu_stage: Option<u8>,
+    radio_target_name: String,
+    scr_drawfps: bool,
+    scr_graph_frametime: bool,
+    scr_graph_velocity: bool,
+    scr_printspeed: bool,
+    scr_centertime: f32,
+    frame_time_samples: Vec<f32>,
+    velocity_samples: Vec<f32>,
+    hud_feed: Vec<(String, f32)>,
     console_input: String,
     console_lines: Vec<String>,
     mouse_vx: f32,
@@ -4551,6 +4562,17 @@ impl Sdl3Window {
                 welcome_show_next,
                 console_open: false,
                 player_name_editing: false,
+                taunt_menu_open: false,
+                radio_menu_stage: None,
+                radio_target_name: String::new(),
+                scr_drawfps: false,
+                scr_graph_frametime: false,
+                scr_graph_velocity: false,
+                scr_printspeed: false,
+                scr_centertime: 3.5,
+                frame_time_samples: Vec::with_capacity(256),
+                velocity_samples: Vec::with_capacity(256),
+                hud_feed: Vec::new(),
                 console_input: String::new(),
                 console_lines: vec![
                     "Shine 2 Native Linux Console".to_string(),
@@ -4615,6 +4637,9 @@ impl Sdl3Window {
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
         self.pause_menu_open = false;
+        self.taunt_menu_open = false;
+        self.radio_menu_stage = None;
+        self.hud_feed.clear();
         self.selected_button = None;
         self.settings_sub = None;
         self.advanced_graphics_open = false;
@@ -5198,6 +5223,29 @@ impl Sdl3Window {
                 self.push_console_line("Data/Demos directory not found.".to_string());
             }
         } else if let Some((cvar, val_str)) = lower.split_once(' ')
+            && matches!(cvar, "scr_drawfps" | "scr_graphframetime" | "scr_graphvelocity" | "scr_printspeed" | "scr_centertime")
+        {
+            if cvar == "scr_centertime" {
+                if let Ok(v) = val_str.trim().parse::<f32>() {
+                    self.scr_centertime = v.clamp(0.5, 30.0);
+                    self.push_console_line(format!("scr_centertime set to {:.1}", self.scr_centertime));
+                } else {
+                    self.push_console_line("Usage: scr_centertime <seconds>".to_string());
+                }
+            } else if let Ok(v) = val_str.trim().parse::<i32>() {
+                let on = v != 0;
+                match cvar {
+                    "scr_drawfps" => self.scr_drawfps = on,
+                    "scr_graphframetime" => self.scr_graph_frametime = on,
+                    "scr_graphvelocity" => self.scr_graph_velocity = on,
+                    "scr_printspeed" => self.scr_printspeed = on,
+                    _ => {}
+                }
+                self.push_console_line(format!("{cvar} set to {v}"));
+            } else {
+                self.push_console_line(format!("Usage: {cvar} <0|1>"));
+            }
+        } else if let Some((cvar, val_str)) = lower.split_once(' ')
             && matches!(cvar, "cg_nomarks" | "cg_noshadows" | "cg_nosplash" | "cg_smoketrail" | "cl_autoswitch" | "cl_identitytarget" | "cg_brasstrail")
         {
             if let Ok(v) = val_str.trim().parse::<i32>() {
@@ -5393,6 +5441,9 @@ impl Sdl3Window {
                                     }
                                 } else {
                                     self.pause_menu_open = false;
+        self.taunt_menu_open = false;
+        self.radio_menu_stage = None;
+        self.hud_feed.clear();
                                     self.set_relative_mouse(self.controls_settings.capture_mouse);
                                 }
                             } else {
@@ -5429,6 +5480,99 @@ impl Sdl3Window {
                         }
                     }
                     if !self.console_open && self.active_map.is_some() && !self.pause_menu_open {
+                        if key == b't' as u32 && self.game_session.is_some() {
+                            self.taunt_menu_open = !self.taunt_menu_open;
+                            self.radio_menu_stage = None;
+                            continue;
+                        }
+                        if key == b'r' as u32 && let Some(ref sess) = self.game_session {
+                            let team_game = is_team_game(&sess.task_type);
+                            if team_game {
+                                if self.radio_menu_stage.is_some() {
+                                    self.radio_menu_stage = None;
+                                } else {
+                                    self.radio_menu_stage = Some(1);
+                                    self.radio_target_name.clear();
+                                }
+                                self.taunt_menu_open = false;
+                            }
+                            continue;
+                        }
+                        if self.taunt_menu_open && (key == b'0' as u32 || (b'1' as u32..=b'5' as u32).contains(&key)) {
+                            self.taunt_menu_open = false;
+                            if key != b'0' as u32 {
+                                const TAUNTS: [&str; 5] = [
+                                    "Nice shot!",
+                                    "You're dead!",
+                                    "Come get some!",
+                                    "Too slow!",
+                                    "Good game!",
+                                ];
+                                let idx = (key - b'1' as u32) as usize;
+                                let msg = format!("{}: {}", self.player_setup.name, TAUNTS[idx]);
+                                self.push_console_line(msg.clone());
+                                self.hud_feed.push((msg, self.scr_centertime));
+                                if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
+                                if let Some(ref sess) = self.game_session {
+                                    self.sfx.play_player_model_sound(&sess.player_model, "pain100.wav", 0.9);
+                                }
+                            }
+                            continue;
+                        }
+                        if let Some(stage) = self.radio_menu_stage && (key == b'0' as u32 || (b'1' as u32..=b'9' as u32).contains(&key)) {
+                            if key == b'0' as u32 {
+                                self.radio_menu_stage = None;
+                                continue;
+                            }
+                            let num = (key - b'1' as u32) as usize;
+                            if stage == 1 {
+                                let mut targets = vec!["Everyone".to_string()];
+                                if let Some(ref map) = self.active_map {
+                                    for bot in &map.bots {
+                                        if bot.roster.option(b"t") != Some(b"2") {
+                                            let bname = String::from_utf8_lossy(bot.roster.option(b"n").unwrap_or(&bot.roster.logic)).into_owned();
+                                            targets.push(bname);
+                                        }
+                                    }
+                                }
+                                if let Some(t) = targets.get(num) {
+                                    self.radio_target_name = t.clone();
+                                    self.radio_menu_stage = Some(2);
+                                }
+                            } else {
+                                let orders = match self.game_session.as_ref().map(|s| s.task_type.as_str()) {
+                                    Some(t) if t.eq_ignore_ascii_case("CTF") => [
+                                        "Defend the flag!",
+                                        "Attack enemy flag!",
+                                        "Get their flag!",
+                                        "Cover me!",
+                                        "Return our flag!",
+                                    ],
+                                    Some(t) if t.eq_ignore_ascii_case("Domination") => [
+                                        "Defend the point!",
+                                        "Capture the point!",
+                                        "Hold position!",
+                                        "Cover me!",
+                                        "Regroup!",
+                                    ],
+                                    _ => [
+                                        "Guard the base!",
+                                        "Attack!",
+                                        "Follow me!",
+                                        "Cover me!",
+                                        "Regroup!",
+                                    ],
+                                };
+                                if let Some(order) = orders.get(num) {
+                                    let msg = format!("{} -> {}: {}", self.player_setup.name, self.radio_target_name, order);
+                                    self.push_console_line(msg.clone());
+                                    self.hud_feed.push((msg, self.scr_centertime));
+                                    if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
+                                }
+                                self.radio_menu_stage = None;
+                            }
+                            continue;
+                        }
                         if let Some(ref mut sess) = self.game_session {
                             if (b'1' as u32..=b'9' as u32).contains(&key) {
                                 let idx = (key - b'1' as u32) as usize;
@@ -5546,6 +5690,9 @@ impl Sdl3Window {
                         match idx {
                             0 => {
                                 self.pause_menu_open = false;
+        self.taunt_menu_open = false;
+        self.radio_menu_stage = None;
+        self.hud_feed.clear();
                                 self.set_relative_mouse(self.controls_settings.capture_mouse);
                             }
                             1 => {
@@ -7561,6 +7708,9 @@ impl Sdl3Window {
             for (was_alive, bot) in alive_before_player_fire.into_iter().zip(&map.bots) {
                 if was_alive && bot.health <= 0 {
                     sess.frags = sess.frags.saturating_add(player_frag_delta(team_game, bot.roster.option(b"t")));
+                    let bname = String::from_utf8_lossy(bot.roster.option(b"n").unwrap_or(&bot.roster.logic)).into_owned();
+                    self.hud_feed.push((format!("You fragged {bname}"), self.scr_centertime));
+                    if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
                 }
             }
 
@@ -8096,6 +8246,122 @@ impl Sdl3Window {
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    // Update debug telemetry ring buffers & timed HUD feed
+                    if self.frame_time_samples.len() >= 256 {
+                        self.frame_time_samples.remove(0);
+                    }
+                    self.frame_time_samples.push(dt * 1000.0);
+                    let speed_ups = self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1]));
+                    if self.velocity_samples.len() >= 256 {
+                        self.velocity_samples.remove(0);
+                    }
+                    self.velocity_samples.push(speed_ups);
+                    for (_, rem) in &mut self.hud_feed {
+                        *rem -= dt;
+                    }
+                    self.hud_feed.retain(|(_, rem)| *rem > 0.0);
+
+                    if self.scr_drawfps || self.scr_printspeed {
+                        let mut y_dbg = 56.0;
+                        if self.scr_drawfps {
+                            let fps_line = format!("FPS: {:.0}", self.fps_smoothed);
+                            draw_bitmap_text_colored(font, fps_line.as_bytes(), 12.0, y_dbg, 1.0, 1.0, [0.804, 0.196, 0.0, 0.90]);
+                            y_dbg += 16.0;
+                        }
+                        if self.scr_printspeed {
+                            let spd_line = format!("SPEED: {:.0} ups", speed_ups);
+                            draw_bitmap_text_colored(font, spd_line.as_bytes(), 12.0, y_dbg, 1.0, 1.0, [0.35, 0.90, 0.45, 0.90]);
+                        }
+                    }
+
+                    // Timed center-print / kill-feed / taunt-radio HUD (`ClientDrawTimedOverlayText` 0x10045ea0)
+                    for (i, (msg, rem)) in self.hud_feed.iter().enumerate() {
+                        let alpha = (*rem).min(1.0).clamp(0.0, 1.0);
+                        let mw = measure_bitmap_text_width(font, msg.as_bytes(), 1.0);
+                        draw_bitmap_text_colored(font, msg.as_bytes(), (w - mw) * 0.5, 60.0 + i as f32 * 16.0, 1.0, 1.0, [1.0, 0.95, 0.65, alpha]);
+                    }
+
+                    // Frametime & Velocity Debug Graphs (`ClientDrawFrameTimeGraph` 0x10021860 / `ClientDrawVelocityGraphs` 0x10021610)
+                    if self.scr_graph_frametime {
+                        let gx = (w - 270.0).max(12.0);
+                        let gy = h - 180.0;
+                        draw_solid_rect(gx, gy, 256.0, 64.0, 0.03, 0.05, 0.09, 0.72);
+                        draw_bitmap_text_colored(font, b"Frame Time", gx + 6.0, gy + 4.0, 1.0, 1.0, [0.98, 0.98, 0.98, 1.0]);
+                        for (i, &ms) in self.frame_time_samples.iter().enumerate() {
+                            let bh = (ms * 1.5).clamp(1.0, 56.0);
+                            draw_solid_rect(gx + i as f32, gy + 62.0 - bh, 1.0, bh, 0.0, 1.0, 0.0, 0.85);
+                        }
+                    }
+                    if self.scr_graph_velocity {
+                        let gx = (w - 270.0).max(12.0);
+                        let gy = if self.scr_graph_frametime { h - 252.0 } else { h - 180.0 };
+                        draw_solid_rect(gx, gy, 256.0, 64.0, 0.03, 0.05, 0.09, 0.72);
+                        draw_bitmap_text_colored(font, b"Client Velocity", gx + 6.0, gy + 4.0, 1.0, 1.0, [0.98, 0.98, 0.98, 1.0]);
+                        for (i, &vel) in self.velocity_samples.iter().enumerate() {
+                            let bh = (vel / 10.0).clamp(1.0, 56.0);
+                            draw_solid_rect(gx + i as f32, gy + 62.0 - bh, 1.0, bh, 1.0, 0.0, 0.0, 0.85);
+                        }
+                    }
+
+                    // In-game Taunt & Team Radio Command Menus (`ClientDrawAndHandleTauntMenu` 0x10025980 / `CommandMenuDrawAndHandleSelection` 0x10024ff0)
+                    if self.taunt_menu_open {
+                        let mx = (w * 0.5 - 120.0).max(12.0);
+                        let my = 100.0;
+                        draw_solid_rect(mx, my, 240.0, 128.0, 0.03, 0.05, 0.09, 0.88);
+                        draw_bitmap_text_colored(font, b"TAUNT MENU", mx + 12.0, my + 8.0, 1.0, 1.0, [1.0, 0.9, 0.3, 1.0]);
+                        for (i, line) in ["1. Nice shot!", "2. You're dead!", "3. Come get some!", "4. Too slow!", "5. Good game!", "0. Cancel"].iter().enumerate() {
+                            draw_bitmap_text(font, line.as_bytes(), mx + 12.0, my + 26.0 + i as f32 * 16.0, 1.0, 1.0);
+                        }
+                    } else if let Some(stage) = self.radio_menu_stage {
+                        let mx = (w * 0.5 - 130.0).max(12.0);
+                        let my = 100.0;
+                        draw_solid_rect(mx, my, 260.0, 148.0, 0.03, 0.05, 0.09, 0.88);
+                        if stage == 1 {
+                            draw_bitmap_text_colored(font, b"SELECT TEAMMATE", mx + 12.0, my + 8.0, 1.0, 1.0, [0.4, 0.8, 1.0, 1.0]);
+                            draw_bitmap_text(font, b"1. Everyone", mx + 12.0, my + 28.0, 1.0, 1.0);
+                            let mut row = 2usize;
+                            for bot in &map.bots {
+                                if bot.roster.option(b"t") != Some(b"2") && row <= 8 {
+                                    let bname = String::from_utf8_lossy(bot.roster.option(b"n").unwrap_or(&bot.roster.logic));
+                                    let line = format!("{row}. {bname}");
+                                    draw_bitmap_text(font, line.as_bytes(), mx + 12.0, my + 28.0 + (row - 1) as f32 * 16.0, 1.0, 1.0);
+                                    row += 1;
+                                }
+                            }
+                            draw_bitmap_text(font, b"0. Cancel", mx + 12.0, my + 126.0, 1.0, 1.0);
+                        } else {
+                            let title = format!("ORDER -> {}", self.radio_target_name);
+                            draw_bitmap_text_colored(font, title.as_bytes(), mx + 12.0, my + 8.0, 1.0, 1.0, [0.4, 0.8, 1.0, 1.0]);
+                            let orders = match self.game_session.as_ref().map(|s| s.task_type.as_str()) {
+                                Some(t) if t.eq_ignore_ascii_case("CTF") => [
+                                    "1. Defend the flag!",
+                                    "2. Attack enemy flag!",
+                                    "3. Get their flag!",
+                                    "4. Cover me!",
+                                    "5. Return our flag!",
+                                ],
+                                Some(t) if t.eq_ignore_ascii_case("Domination") => [
+                                    "1. Defend the point!",
+                                    "2. Capture the point!",
+                                    "3. Hold position!",
+                                    "4. Cover me!",
+                                    "5. Regroup!",
+                                ],
+                                _ => [
+                                    "1. Guard the base!",
+                                    "2. Attack!",
+                                    "3. Follow me!",
+                                    "4. Cover me!",
+                                    "5. Regroup!",
+                                ],
+                            };
+                            for (i, line) in orders.iter().enumerate() {
+                                draw_bitmap_text(font, line.as_bytes(), mx + 12.0, my + 28.0 + i as f32 * 16.0, 1.0, 1.0);
+                            }
+                            draw_bitmap_text(font, b"0. Cancel", mx + 12.0, my + 118.0, 1.0, 1.0);
                         }
                     }
 
