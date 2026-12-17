@@ -365,6 +365,7 @@ address,rva,name,type,size,xref_count,comment
 101767f0,1767f0,_Format_101767f0,/char *,4,11,_Format parameter of fprintf\n
 101767f4,1767f4,_Format_101767f4,/char *,4,9,_Format parameter of fprintf\n
 10176f3c,176f3c,g_flW_missile_speed,/float,4,8,w_missile_speed float value used by InitializeRocketProjectile and AI rocket lead checks.
+101775b8,1775b8,g_cvar_w_sonicpreparebuhhhtime,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable w_sonicpreparebuhhhtime (default ""0.7""); integer_value read via FILD at 0x10061c71 for sonic shockwave prepare delay."
 10177884,177884,_Format_10177884,/char *,4,2,_Format parameter of sscanf\n\n_Format parameter of sprintf\n
 10177b30,177b30,g_cvar_tct_medipack_power,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_medipack_power (default 100.0f)
 10177b58,177b58,g_cvar_tct_medipack_piersing_factor,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_medipack_piersing_factor (default 0.1f)

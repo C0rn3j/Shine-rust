@@ -2453,6 +2453,7 @@ pub struct WeaponRulesOverrides {
     pub rifle_delay: f32,
     pub sonic_shot_size: i32,
     pub sonic_life_time: f32,
+    pub sonic_prepare_buhhh_time: f32,
     pub sonic_cloud_radius: f32,
     pub sonic_cloud_max_damage: f32,
     pub sonic_max_wind_speed: f32,
@@ -2488,6 +2489,7 @@ impl Default for WeaponRulesOverrides {
             rifle_delay: 2.12,
             sonic_shot_size: 100,
             sonic_life_time: 3.0,
+            sonic_prepare_buhhh_time: 0.7,
             sonic_cloud_radius: 150.0,
             sonic_cloud_max_damage: 120.0,
             sonic_max_wind_speed: 1000.0,
@@ -2554,6 +2556,26 @@ pub fn tactical_bleed_dps(bleed: &[i8; 4], rules: &WeaponRulesOverrides) -> f32 
         }
     }
     dps
+}
+
+/// Packs `nOrgan_state` bitfield matching `CEntity::GetEntityInventoryItemFlags` (`0x1005c320`).
+/// Bits `0..2` torso, `3..5` arms, `6..8` legs, `9..11` head; bit `14` (`0x4000`) auto-heal active.
+pub fn tactical_organ_state_bits(
+    organ_damage: [i16; 4],
+    organ_bleed: [i8; 4],
+    critical_piercing: f32,
+    auto_heal_active: bool,
+) -> u32 {
+    let mut flags = if auto_heal_active { 0x4000u32 } else { 0 };
+    for i in 0..4 {
+        let dmg = organ_damage[i];
+        let mut region = if dmg >= 50 { 2 } else if dmg >= 15 { 1 } else { 0 };
+        if f32::from(organ_bleed[i]) > critical_piercing {
+            region |= 4;
+        }
+        flags |= region << (i * 3);
+    }
+    flags
 }
 
 /// Armor damage absorption matching `ApplyArmorDamageAbsorption` (`0x10113cf0`).
@@ -2735,6 +2757,7 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "w_missile_damage_radius" if fv > 0.0 => out.missile_radius = fv,
                     "w_rifle_delay" if fv > 0.0 => out.rifle_delay = fv,
                     "w_sonic_life_time" if fv > 0.0 => out.sonic_life_time = fv,
+                    "w_sonicpreparebuhhhtime" if fv >= 0.0 => out.sonic_prepare_buhhh_time = fv,
                     "w_sonicdamagecloudradius" if fv > 0.0 => out.sonic_cloud_radius = fv,
                     "w_soniccloudmaxdamage" if fv >= 0.0 => out.sonic_cloud_max_damage = fv,
                     "w_sonicmaxwindspeed" if fv >= 0.0 => out.sonic_max_wind_speed = fv,
@@ -7972,6 +7995,7 @@ pub struct RenderOptions {
     pub particles: bool,
     pub show_blood: bool,
     pub show_weapon: bool,
+    pub player_powerup_bits: u32,
 }
 
 impl Default for RenderOptions {
@@ -7989,6 +8013,7 @@ impl Default for RenderOptions {
             particles: true,
             show_blood: true,
             show_weapon: true,
+            player_powerup_bits: 0,
         }
     }
 }
@@ -11355,6 +11380,19 @@ impl LoadedMap {
                     ];
                     let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
                     list.push((mpos, pulse, muzzle_col));
+                }
+                if (opts.player_powerup_bits & (0x40 | 0x80 | 0x100)) != 0 {
+                    // `ClientEmitPlayerFlagTrailEffects` (0x1000efe0): priority 0x40 Fatality > 0x80 Boomer > 0x100 Protector.
+                    let col = if (opts.player_powerup_bits & 0x40) != 0 {
+                        [0.4, 0.93, 0.91]
+                    } else if (opts.player_powerup_bits & 0x80) != 0 {
+                        [0.95, 0.82, 0.35]
+                    } else {
+                        [0.3, 0.92, 0.45]
+                    };
+                    let radius = 200.0 + ((time_sec * 1000.0) as u32 & 0x1f) as f32;
+                    let origin = [cam_pos[0], cam_pos[1], cam_pos[2] - PLAYER_EYE_HEIGHT + 25.0];
+                    list.push((origin, radius, col));
                 }
                 for bot in &self.bots {
                     if bot.health > 0 && bot.fire_animation_remaining > 0.112 {
@@ -14753,6 +14791,21 @@ mod tests {
         assert_eq!(settings.air_acceleration, 4.0);
         assert_eq!(settings.max_air_speed, 100.0);
         assert_eq!(settings.jump_speed, 300.0);
+    }
+
+    #[test]
+    fn tactical_organ_state_bits_and_sonic_prepare_cvar_match_og() {
+        // Torso=20 (lvl 1), Arms=55 (lvl 2 + bleed), Legs=10 (lvl 0 + bleed), Head=0 (lvl 0), auto_heal=true.
+        let bits = tactical_organ_state_bits([20, 55, 10, 0], [5, 25, 21, 0], 20.0, true);
+        assert_eq!(bits & 0x7, 1);
+        assert_eq!((bits >> 3) & 0x7, 2 | 4);
+        assert_eq!((bits >> 6) & 0x7, 4);
+        assert_eq!((bits >> 9) & 0x7, 0);
+        assert_ne!(bits & 0x4000, 0);
+
+        let scr = b".ModGame 'Tactical'\n(\nw_sonicpreparebuhhhtime = 0.7\n)\n";
+        let rules = parse_weapon_rules_from_script(scr, "Tactical");
+        assert!((rules.sonic_prepare_buhhh_time - 0.7).abs() < 1e-4);
     }
 
     #[test]

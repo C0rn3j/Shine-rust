@@ -1922,6 +1922,69 @@ unsafe fn draw_ctf_hud_flag_icon(iface: GlTexture, x: f32, y: f32, size_scale: f
     );
 }
 
+/// Tactical body-region HUD diagram and medipack active icon (`ClientDrawHudAtlasIcon` `0x10022ff0`).
+unsafe fn draw_tactical_body_diagram_hud(
+    iface: GlTexture,
+    win_w: f32,
+    win_h: f32,
+    organ_bits: u32,
+    tactical_mode: bool,
+    blink_on: bool,
+) {
+    let tw = iface.width.max(1) as f32;
+    let th = iface.height.max(1) as f32;
+    let draw_part = |dx: f32, dy: f32, sx: f32, sy: f32, pw: f32, ph: f32, color: [f32; 4]| {
+        draw_tinted_textured_rect(
+            iface,
+            dx,
+            dy,
+            pw,
+            ph,
+            sx / tw,
+            sy / th,
+            (sx + pw) / tw,
+            (sy + ph) / th,
+            color,
+        );
+    };
+    if tactical_mode {
+        let x_base = win_w - 60.0;
+        let y_base = 100.0;
+        let region_style = |bits: u32| -> Option<[f32; 4]> {
+            let v = bits & 7;
+            if !blink_on && v >= 4 {
+                return None;
+            }
+            let color = if (v & 1) != 0 {
+                [0.3, 0.3, 0.0, 0.4]
+            } else if (v & 2) != 0 {
+                [0.3, 0.0, 0.0, 0.4]
+            } else {
+                [0.3, 0.3, 0.3, 0.4]
+            };
+            Some(color)
+        };
+        if let Some(col) = region_style(organ_bits >> 9) {
+            draw_part(win_w - 41.0, y_base, 194.0, 63.0, 19.0, 22.0, col);
+        }
+        if let Some(col) = region_style(organ_bits) {
+            draw_part(x_base + 5.0, y_base + 20.0, 180.0, 85.0, 47.0, 39.0, col);
+            draw_part(x_base + 14.0, y_base + 59.0, 189.0, 125.0, 29.0, 19.0, col);
+        }
+        if let Some(col) = region_style(organ_bits >> 3) {
+            draw_part(x_base, y_base + 34.0, 158.0, 102.0, 12.0, 57.0, col);
+            draw_part(x_base + 43.0, y_base + 34.0, 243.0, 102.0, 12.0, 57.0, col);
+        }
+        if let Some(col) = region_style(organ_bits >> 6) {
+            draw_part(x_base + 8.0, y_base + 66.0, 170.0, 134.0, 19.0, 87.0, col);
+            draw_part(x_base + 29.0, y_base + 66.0, 220.0, 134.0, 23.0, 87.0, col);
+        }
+    }
+    if (organ_bits & 0x4000) != 0 {
+        draw_part(21.0, win_h - 130.0, 21.0, 125.0, 18.0, 18.0, [0.8039, 0.1961, 0.0, 0.85]);
+    }
+}
+
 unsafe fn draw_solid_rect(x: f32, y: f32, w: f32, h: f32, r: f32, g: f32, b: f32, a: f32) {
     glColor4f(r, g, b, a);
     glBegin(GL_QUADS);
@@ -2657,6 +2720,7 @@ struct SfxPlayer {
     hyperblaster_loop: LoopStream,
     rocket_fly_loop: LoopStream,
     supersonic_fly_loop: LoopStream,
+    powerup_loop: LoopStream,
     ambient_loops: Vec<(String, LoopStream, f32)>,
     listener_pos: [f32; 3],
     listener_right: [f32; 3],
@@ -2717,6 +2781,7 @@ impl SfxPlayer {
             hyperblaster_loop: LoopStream::default(),
             rocket_fly_loop: LoopStream::default(),
             supersonic_fly_loop: LoopStream::default(),
+            powerup_loop: LoopStream::default(),
             ambient_loops: Vec::new(),
             listener_pos: [0.0; 3],
             listener_right: [1.0, 0.0, 0.0],
@@ -3083,6 +3148,7 @@ impl SfxPlayer {
         Self::destroy_loop_stream(&mut self.hyperblaster_loop);
         Self::destroy_loop_stream(&mut self.rocket_fly_loop);
         Self::destroy_loop_stream(&mut self.supersonic_fly_loop);
+        Self::destroy_loop_stream(&mut self.powerup_loop);
         for (_, mut lp, _) in self.ambient_loops.drain(..) {
             Self::destroy_loop_stream(&mut lp);
         }
@@ -3205,6 +3271,19 @@ impl SfxPlayer {
             self.volume,
             s_gain,
             s_pan,
+        );
+    }
+
+    fn update_powerup_loop(&mut self, wav: Option<&str>) {
+        Self::update_loop_stream(
+            self.sounds_dir.as_deref(),
+            &mut self.cache,
+            &mut self.powerup_loop,
+            wav.unwrap_or("items/protector.wav"),
+            wav.is_some(),
+            self.volume,
+            0.7,
+            None,
         );
     }
 
@@ -3798,7 +3877,7 @@ struct ActiveGameSession {
     tactical_bleed: [i8; 4],
     tactical_bleed_accum: f32,
     tactical_bleed_drop_timer: f32,
-    tactical_leg_damage: i16,
+    tactical_organ_damage: [i16; 4],
     view_weapon_spring: ViewWeaponSpring,
     medipacks: i32,
     boomer_timer: f32,
@@ -3914,7 +3993,7 @@ impl ActiveGameSession {
         self.tactical_bleed = [0; 4];
         self.tactical_bleed_accum = 0.0;
         self.tactical_bleed_drop_timer = 0.0;
-        self.tactical_leg_damage = 0;
+        self.tactical_organ_damage = [0; 4];
         self.view_weapon_spring = ViewWeaponSpring::default();
         self.medipacks = 0;
         self.boomer_timer = 0.0;
@@ -4391,7 +4470,7 @@ impl Sdl3Window {
                     tactical_bleed: [0; 4],
                     tactical_bleed_accum: 0.0,
                     tactical_bleed_drop_timer: 0.0,
-                    tactical_leg_damage: 0,
+                    tactical_organ_damage: [0; 4],
                     view_weapon_spring: ViewWeaponSpring::default(),
                     medipacks: 0,
                     boomer_timer: 0.0,
@@ -4544,15 +4623,13 @@ impl Sdl3Window {
             if let Some(ref mut sess) = self.game_session {
                 if sess.medipacks > 0 && sess.health > 0 {
                     sess.medipacks -= 1;
-                    let mut organ_dmg = [0, 0, sess.tactical_leg_damage, 0];
                     super::map_view::apply_medipack_tactical_healing(
                         &mut sess.health,
                         100,
-                        &mut organ_dmg,
+                        &mut sess.tactical_organ_damage,
                         &mut sess.tactical_bleed,
                         &sess.weapon_rules,
                     );
-                    sess.tactical_leg_damage = organ_dmg[2];
                     self.sfx.play("items/m_use.wav");
                     self.push_console_line("Used Medipack.".to_string());
                 } else {
@@ -4815,15 +4892,13 @@ impl Sdl3Window {
                                 }
                             } else if key == b'h' as u32 && sess.medipacks > 0 && sess.health > 0 {
                                 sess.medipacks -= 1;
-                                let mut organ_dmg = [0, 0, sess.tactical_leg_damage, 0];
                                 super::map_view::apply_medipack_tactical_healing(
                                     &mut sess.health,
                                     100,
-                                    &mut organ_dmg,
+                                    &mut sess.tactical_organ_damage,
                                     &mut sess.tactical_bleed,
                                     &sess.weapon_rules,
                                 );
-                                sess.tactical_leg_damage = organ_dmg[2];
                                 self.sfx.play("items/m_use.wav");
                             }
                         }
@@ -5433,10 +5508,10 @@ impl Sdl3Window {
                 dt,
             );
             if jump && was_on_ground && !sess.on_ground {
-                if sess.weapon_rules.tactical_mode && sess.tactical_leg_damage > 0 {
+                if sess.weapon_rules.tactical_mode && sess.tactical_organ_damage[2] > 0 {
                     sess.velocity[2] = super::map_view::tactical_jump_speed(
                         sess.velocity[2],
-                        sess.tactical_leg_damage,
+                        sess.tactical_organ_damage[2],
                         &sess.weapon_rules,
                     );
                 }
@@ -5642,7 +5717,8 @@ impl Sdl3Window {
                     let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
                     sess.tactical_bleed[0] = (f32::from(sess.tactical_bleed[0]) + take as f32).min(max_bleed) as i8;
                     let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
-                    sess.tactical_leg_damage = (f32::from(sess.tactical_leg_damage) + (take / 3) as f32).min(max_dmg) as i16;
+                    sess.tactical_organ_damage[0] = (f32::from(sess.tactical_organ_damage[0]) + take as f32).min(max_dmg) as i16;
+                    sess.tactical_organ_damage[2] = (f32::from(sess.tactical_organ_damage[2]) + (take / 3) as f32).min(max_dmg) as i16;
                 }
                 if sess.health <= 0 {
                     sess.deaths = sess.deaths.saturating_add(1);
@@ -5785,7 +5861,7 @@ impl Sdl3Window {
                             sess.tactical_bleed = [0; 4];
                             sess.tactical_bleed_accum = 0.0;
                             sess.tactical_bleed_drop_timer = 0.0;
-                            sess.tactical_leg_damage = 0;
+                            sess.tactical_organ_damage = [0; 4];
                         }
                         let wav = if amount >= 100 {
                             "items/mega_pickup.wav"
@@ -5825,15 +5901,11 @@ impl Sdl3Window {
                                 sess.protector_regen_timer = 0.0;
                             }
                             super::map_view::PowerupKind::Boomer => sess.boomer_timer = 20.0,
-                            super::map_view::PowerupKind::Pack => sess.medipacks += 1,
+                            super::map_view::PowerupKind::Pack => {
+                                sess.medipacks += 1;
+                                self.sfx.play("items/am_pickup.wav");
+                            }
                         }
-                        let wav = match kind {
-                            super::map_view::PowerupKind::Fatality => "items/fatality.wav",
-                            super::map_view::PowerupKind::Protector => "items/protector.wav",
-                            super::map_view::PowerupKind::Boomer => "items/boomer.wav",
-                            super::map_view::PowerupKind::Pack => "items/am_pickup.wav",
-                        };
-                        self.sfx.play(wav);
                     }
                     super::map_view::PickupKind::Medipack => {
                         sess.medipacks += 1;
@@ -6413,6 +6485,12 @@ impl Sdl3Window {
                             take
                         };
                         sess.health -= final_dmg;
+                        if sess.weapon_rules.tactical_mode && take > 0 && loc < 4 {
+                            let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                            let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
+                            sess.tactical_organ_damage[loc] = (f32::from(sess.tactical_organ_damage[loc]) + take as f32).min(max_dmg) as i16;
+                            sess.tactical_bleed[loc] = (f32::from(sess.tactical_bleed[loc]) + take as f32).min(max_bleed) as i8;
+                        }
                         map.trigger_screen_blood(now_sec);
                         if sess.health <= 0 {
                             sess.deaths = sess.deaths.saturating_add(1);
@@ -6797,6 +6875,36 @@ impl Sdl3Window {
             })
             .unwrap_or((None, None));
         self.sfx.update_projectile_fly_loops(rocket_pos, supersonic_pos);
+        let powerup_wav = self.game_session.as_ref()
+            .filter(|s| self.active_map.is_some() && !self.console_open && s.match_result.is_none() && s.health > 0)
+            .and_then(|s| {
+                if s.protector_timer > 0.0 { Some("items/protector.wav") }
+                else if s.boomer_timer > 0.0 { Some("items/boomer.wav") }
+                else if s.fatality_timer > 0.0 { Some("items/fatality.wav") }
+                else { None }
+            });
+        self.sfx.update_powerup_loop(powerup_wav);
+        let player_powerup_bits = self.game_session.as_ref().map_or(0, |s| {
+            (if s.fatality_timer > 0.0 { 0x40 } else { 0 })
+                | (if s.boomer_timer > 0.0 { 0x80 } else { 0 })
+                | (if s.protector_timer > 0.0 { 0x100 } else { 0 })
+        });
+        if let Some(ref sess) = self.game_session
+            && sess.weapon_rules.tactical_mode
+            && sess.health > 0
+            && sess.tactical_organ_damage[3] >= 15
+        {
+            // `ClientUpdateViewBobAndAngles` (`0x1001cd60`): head damage causes occasional view jitter.
+            let tick = (time_sec * 60.0) as u32;
+            let hash = tick.wrapping_mul(2654435761);
+            if (hash & 0xff) < 8 {
+                let amp = if sess.tactical_organ_damage[3] >= 50 { 0.8 } else { 0.35 };
+                let jx = (((hash >> 8) & 0xff) as f32 / 127.5 - 1.0) * amp;
+                let jy = (((hash >> 16) & 0xff) as f32 / 127.5 - 1.0) * amp;
+                self.cam_yaw += jx;
+                self.cam_pitch = (self.cam_pitch + jy).clamp(-89.0, 89.0);
+            }
+        }
 
         let w = self.width as f32;
         let h = self.height as f32;
@@ -6859,6 +6967,7 @@ impl Sdl3Window {
                     particles: self.advanced_graphics.particles,
                     show_blood: self.game_options.show_blood,
                     show_weapon: self.game_options.show_weapon,
+                    player_powerup_bits,
                 },
             );
             unsafe {
@@ -6976,10 +7085,22 @@ impl Sdl3Window {
                     }
 
                     // Bottom-left Health / Armor HUD (+ Tactical Medipack indicator)
-                    if let Some(ref sess) = self.game_session && sess.medipacks > 0 {
-                        draw_solid_rect(12.0, h - 82.0, 145.0, 24.0, 0.03, 0.05, 0.09, 0.72);
-                        let medi_text = format!("MEDI: {} [H]", sess.medipacks);
-                        draw_bitmap_text_colored(font, medi_text.as_bytes(), 20.0, h - 75.0, 1.0, 1.0, [0.95, 0.85, 0.35, 1.0]);
+                    if let Some(ref sess) = self.game_session {
+                        if sess.medipacks > 0 {
+                            draw_solid_rect(12.0, h - 82.0, 145.0, 24.0, 0.03, 0.05, 0.09, 0.72);
+                            let medi_text = format!("MEDI: {} [H]", sess.medipacks);
+                            draw_bitmap_text_colored(font, medi_text.as_bytes(), 20.0, h - 75.0, 1.0, 1.0, [0.95, 0.85, 0.35, 1.0]);
+                        }
+                        if let Some(iface) = self.iface_tex {
+                            let organ_bits = super::map_view::tactical_organ_state_bits(
+                                sess.tactical_organ_damage,
+                                sess.tactical_bleed,
+                                sess.weapon_rules.tct_critical_piersing,
+                                sess.medipacks > 0,
+                            );
+                            let blink_on = ((time_sec / 0.3) as u64).is_multiple_of(2);
+                            draw_tactical_body_diagram_hud(iface, w, h, organ_bits, sess.weapon_rules.tactical_mode, blink_on);
+                        }
                     }
                     draw_solid_rect(12.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
                     let hp_text = format!("HP: {health:3}   ARMOR: {armor:3}");
