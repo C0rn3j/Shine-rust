@@ -1270,17 +1270,19 @@ impl Sdl3Window {
                                                 (b"Particles", adv.particles, true),
                                                 (b"Hardware Lights", adv.hw_lights, true),
                                             ];
+                                            let yes_lbl = self.sub_menu.localization.get_or("Yes", b"Yes");
+                                            let no_lbl = self.sub_menu.localization.get_or("No", b"No");
                                             for (row, ((llabel, lval, lenabled), (rlabel, rval, renabled))) in left_rows.iter().zip(right_rows.iter()).enumerate() {
                                                 let y = py + 28.0 + row as f32 * 20.0;
                                                 let lc = if *lenabled { black } else { disabled_col };
                                                 draw_bitmap_text_colored(font, llabel, px + 12.0, y + 1.0, 1.0, 1.0, lc);
-                                                draw_og_checkbox_state(px + 178.0, y, *lval, *lenabled, b"Yes", Some(font));
-                                                draw_og_checkbox_state(px + 236.0, y, !*lval, *lenabled, b"No", Some(font));
+                                                draw_og_checkbox_state(px + 178.0, y, *lval, *lenabled, yes_lbl, Some(font));
+                                                draw_og_checkbox_state(px + 236.0, y, !*lval, *lenabled, no_lbl, Some(font));
 
                                                 let rc = if *renabled { black } else { disabled_col };
                                                 draw_bitmap_text_colored(font, rlabel, px + 298.0, y + 1.0, 1.0, 1.0, rc);
-                                                draw_og_checkbox_state(px + 464.0, y, *rval, *renabled, b"Yes", Some(font));
-                                                draw_og_checkbox_state(px + 522.0, y, !*rval, *renabled, b"No", Some(font));
+                                                draw_og_checkbox_state(px + 464.0, y, *rval, *renabled, yes_lbl, Some(font));
+                                                draw_og_checkbox_state(px + 522.0, y, !*rval, *renabled, no_lbl, Some(font));
                                             }
                                             let bottom_rows: [(&[u8], &[(&[u8], bool)]); 6] = [
                                                 (b"Mip-Map Quality", &[
@@ -1467,18 +1469,38 @@ impl Sdl3Window {
                             }
                         }
                         4 => {
-                            // Profiles / About ([AboutWnd])
-                            for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(4) {
-                                let ry = py + 32.0 + i as f32 * 22.0;
+                            // Profiles / About ([AboutWnd], UIBuildCreditsWindow 0x10037390)
+                            for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(2) {
+                                let ry = py + 30.0 + i as f32 * 20.0;
                                 let is_act = *prof == self.sub_menu.active_profile;
                                 let fill = if is_act {
                                     [0.32, 0.48, 0.72, 0.95]
                                 } else {
                                     [0.82, 0.84, 0.87, 0.90]
                                 };
-                                draw_bevel_box(px + 12.0, ry, pw - 24.0, 20.0, fill, is_act);
+                                draw_bevel_box(px + 12.0, ry, pw - 24.0, 18.0, fill, is_act);
                                 let tc = if is_act { [0.96, 0.98, 1.0, 1.0] } else { black };
-                                draw_bitmap_text_colored(font, prof.as_bytes(), px + 18.0, ry + 3.0, 1.0, 1.0, tc);
+                                draw_bitmap_text_colored(font, prof.as_bytes(), px + 18.0, ry + 2.0, 1.0, 1.0, tc);
+                            }
+                            if !self.sub_menu.credits.is_empty() {
+                                let t = self.start_time.elapsed().as_secs_f32();
+                                let idx = (t / 3.5) as usize % self.sub_menu.credits.len();
+                                let entry = &self.sub_menu.credits[idx];
+                                let cy = py + 76.0;
+                                for (row, line) in [&entry.name, &entry.j1, &entry.j2].iter().enumerate() {
+                                    if !line.is_empty() {
+                                        let lw = measure_bitmap_text_width(font, line, 1.0);
+                                        draw_bitmap_text_colored(
+                                            font,
+                                            line,
+                                            px + ((pw - lw) * 0.5).max(12.0),
+                                            cy + row as f32 * 16.0,
+                                            1.0,
+                                            1.0,
+                                            black,
+                                        );
+                                    }
+                                }
                             }
                         }
                         _ => {}

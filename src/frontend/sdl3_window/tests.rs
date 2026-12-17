@@ -639,3 +639,15 @@ fn localization_table_parses_section_and_falls_back_to_english() {
     assert_eq!(fr.get_or("EASY", b"fallback"), b"Easy");
     assert_eq!(fr.get_or("MissingKey", b"Fallback"), b"Fallback");
 }
+
+#[test]
+fn credits_ini_parses_entries_from_total_count() {
+    let ini = b"[Total]\nNums = 2\n[0]\nName = Alice\nJ1 = Lead\nJ2 = Engine\n[1]\nName = Bob\nJ1 = Art\nJ2 =\n";
+    let credits = super::settings::parse_credits_ini(ini);
+    assert_eq!(credits.len(), 2);
+    assert_eq!(credits[0].name, b"Alice");
+    assert_eq!(credits[0].j1, b"Lead");
+    assert_eq!(credits[0].j2, b"Engine");
+    assert_eq!(credits[1].name, b"Bob");
+    assert_eq!(credits[1].j2, b"");
+}

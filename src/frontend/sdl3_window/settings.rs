@@ -237,6 +237,30 @@ pub(super) fn resolve_localized_data_subpath(rel_path: &str, language: &str) -> 
     None
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct CreditEntry {
+    pub(super) name: Vec<u8>,
+    pub(super) j1: Vec<u8>,
+    pub(super) j2: Vec<u8>,
+}
+
+pub(super) fn parse_credits_ini(bytes: &[u8]) -> Vec<CreditEntry> {
+    let cfg = Config::parse_text_lenient(bytes);
+    let total = parse_ini_i32(&cfg, b"Total", b"Nums", 0).max(0) as usize;
+    let mut out = Vec::with_capacity(total);
+    for i in 0..total {
+        let sec = i.to_string();
+        let sec_b = sec.as_bytes();
+        let name = cfg.get(sec_b, b"Name").unwrap_or(b"").to_vec();
+        let j1 = cfg.get(sec_b, b"J1").unwrap_or(b"").to_vec();
+        let j2 = cfg.get(sec_b, b"J2").unwrap_or(b"").to_vec();
+        if !name.is_empty() || !j1.is_empty() || !j2.is_empty() {
+            out.push(CreditEntry { name, j1, j2 });
+        }
+    }
+    out
+}
+
 pub(super) struct SubMenuData {
     pub(super) maps: Vec<String>,
     pub(super) missions: Vec<SingleMission>,
@@ -252,6 +276,7 @@ pub(super) struct SubMenuData {
     pub(super) language: String,
     pub(super) available_languages: Vec<String>,
     pub(super) localization: LocalizationTable,
+    pub(super) credits: Vec<CreditEntry>,
     pub(super) fullscreen: bool,
     pub(super) status_line: String,
 }
@@ -1019,6 +1044,7 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
     }
 
     let localization = LocalizationTable::load(&language);
+    let credits = parse_credits_ini(&read_localized_bin_file("credits.ini", &language));
     SubMenuData {
         maps,
         missions,
@@ -1034,6 +1060,7 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         language,
         available_languages,
         localization,
+        credits,
         fullscreen,
         status_line: String::new(),
     }

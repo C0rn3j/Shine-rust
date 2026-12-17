@@ -684,6 +684,17 @@ impl SfxPlayer {
         }
     }
 
+    pub(super) fn has_sound(&mut self, rel: &str) -> bool {
+        let key = rel.to_ascii_lowercase();
+        if !self.cache.contains_key(&key) {
+            let loaded = self.localized_sounds_dir.as_deref()
+                .and_then(|loc| Self::load_wav(loc, rel))
+                .or_else(|| self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, rel)));
+            self.cache.insert(key.clone(), loaded);
+        }
+        self.cache.get(&key).is_some_and(|opt| opt.is_some())
+    }
+
     pub(super) fn play_with_gain_panned(&mut self, rel: &str, gain: f32, pan: Option<(f32, f32)>) {
         if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 {
             return;

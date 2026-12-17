@@ -202,7 +202,12 @@ impl Sdl3Window {
                                 self.hud_feed.push((msg, self.scr_centertime));
                                 if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
                                 if let Some(ref sess) = self.game_session {
-                                    self.sfx.play_player_model_sound(&sess.player_model, "pain100.wav", 0.9);
+                                    let taunt_wav = format!("taunts/taunt{}.wav", idx + 1);
+                                    if self.sfx.has_sound(&taunt_wav) {
+                                        self.sfx.play_with_gain(&taunt_wav, 0.9);
+                                    } else {
+                                        self.sfx.play_player_model_sound(&sess.player_model, "pain100.wav", 0.9);
+                                    }
                                 }
                             }
                             continue;
@@ -793,6 +798,9 @@ impl Sdl3Window {
                                 }
                                 let _ = std::fs::write(&ini_path, out);
                                 self.sub_menu.localization = super::settings::LocalizationTable::load(&self.sub_menu.language);
+                                self.sub_menu.credits = super::settings::parse_credits_ini(
+                                    &super::settings::read_localized_bin_file("credits.ini", &self.sub_menu.language),
+                                );
                                 self.sfx.set_language(&self.sub_menu.language);
                                 self.layout = super::settings::load_menu_layout_for_language(
                                     self.height,
