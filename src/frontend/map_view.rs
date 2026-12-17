@@ -109,6 +109,7 @@ unsafe extern "system" {
     fn glBindTexture(target: u32, texture: u32);
     fn glTexParameteri(target: u32, pname: u32, param: c_int);
     fn glTexParameterf(target: u32, pname: u32, param: f32);
+    fn glGetString(name: u32) -> *const u8;
     #[cfg(not(target_os = "emscripten"))]
     fn glGetTexLevelParameteriv(target: u32, level: c_int, pname: u32, params: *mut c_int);
     #[cfg(not(target_os = "emscripten"))]
@@ -8360,6 +8361,7 @@ pub struct RenderOptions {
     pub detail_scale: f32,
     pub detail_nums: u32,
     pub portals: bool,
+    pub portals_recursive: bool,
     pub trees: bool,
     pub show_fog: bool,
     pub fog_quality_high: bool,
@@ -8414,6 +8416,7 @@ impl Default for RenderOptions {
             detail_scale: 8.0,
             detail_nums: 2,
             portals: true,
+            portals_recursive: false,
             trees: true,
             show_fog: true,
             fog_quality_high: false,
@@ -8491,6 +8494,14 @@ impl LoadedMap {
         };
         let mag_filter = if linear || trilinear { GL_LINEAR } else { GL_NEAREST };
         let aniso = if anisotropic { 2.0f32 } else { 1.0f32 };
+        let supports_aniso = unsafe {
+            let ext_ptr = glGetString(0x1F03); // GL_EXTENSIONS
+            !ext_ptr.is_null()
+                && std::ffi::CStr::from_ptr(ext_ptr.cast())
+                    .to_string_lossy()
+                    .split_whitespace()
+                    .any(|e| e == "GL_EXT_texture_filter_anisotropic")
+        };
         let lava_id = self.lava.as_ref().map(|c| c.borrow().0);
         let purple_id = self.purple_fire.as_ref().map(|c| c.borrow().0);
         let blue_id = self.blue_fire.as_ref().map(|c| c.borrow().0);
@@ -8525,7 +8536,9 @@ impl LoadedMap {
                 };
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, effective_min);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, mag_filter);
-                glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, aniso);
+                if supports_aniso {
+                    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, aniso);
+                }
             }
         }
     }

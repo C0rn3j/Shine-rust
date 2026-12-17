@@ -4672,6 +4672,7 @@ pub struct Sdl3Window {
     wave_scale: f32,
     smooth_dlights: bool,
     full_bright: bool,
+    portals_recursive: bool,
     game_options: GameOptionsSettings,
     skins: Vec<SkinDefinition>,
     player_setup: PlayerSetupSettings,
@@ -4855,6 +4856,9 @@ impl Sdl3Window {
             let full_bright = shine_ini
                 .get(b"Render", b"FullBright")
                 .map_or(false, |v| parse_ini_flag(v, false));
+            let portals_recursive = shine_ini
+                .get(b"Render", b"PortalsRecursive")
+                .map_or(false, |v| parse_ini_flag(v, false));
             let detail_distance = shine_ini
                 .get(b"Render", b"DetailDistance")
                 .and_then(|v| std::str::from_utf8(v).ok())
@@ -4990,6 +4994,7 @@ impl Sdl3Window {
                 wave_scale,
                 smooth_dlights,
                 full_bright,
+                portals_recursive,
                 game_options,
                 skins,
                 player_setup,
@@ -8587,6 +8592,7 @@ impl Sdl3Window {
                     detail_scale: self.detail_scale,
                     detail_nums: self.detail_nums,
                     portals: self.advanced_graphics.portals,
+                    portals_recursive: self.portals_recursive,
                     trees: self.advanced_graphics.trees,
                     show_fog: self.advanced_graphics.show_fog,
                     fog_quality_high: self.advanced_graphics.fog_quality_high,
