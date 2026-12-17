@@ -1015,12 +1015,12 @@ struct GameOptionsSettings {
     show_blood: bool,         // [ClientGame] Blood
     simple_items: bool,       // [ClientGame] IconItems [unimplemented]
     show_weapon: bool,        // [View] DrawGun
-    shell_ejection: bool,     // [ClientGame] cartridgeCaseTime (!=0 = Yes) [unimplemented]
-    gibs: bool,               // [ClientGame] Gibs [unimplemented]
-    water_splashes: bool,     // [ClientGame] nosplash (0=Yes, 1=No) [unimplemented]
-    show_shadows: bool,       // [ClientGame] noshadows (0=Yes, 1=No) [unimplemented]
-    smoke_trails: bool,       // [ClientGame] smoketrail (!=0 = Yes) [unimplemented]
-    auto_switch_weapon: bool, // [Client] autoswitch [unimplemented]
+    shell_ejection: bool,     // [ClientGame] cartridgeCaseTime (!=0 = Yes)
+    gibs: bool,               // [ClientGame] Gibs
+    water_splashes: bool,     // [ClientGame] nosplash (0=Yes, 1=No)
+    show_shadows: bool,       // [ClientGame] noshadows (0=Yes, 1=No)
+    smoke_trails: bool,       // [ClientGame] smoketrail (!=0 = Yes)
+    auto_switch_weapon: bool, // [Client] autoswitch
 }
 
 impl Default for GameOptionsSettings {
@@ -1151,6 +1151,7 @@ struct PlayerSetupSettings {
     name: String,
     model: Vec<u8>,
     color: i32,
+    crosshair_type: u8,
 }
 
 impl PlayerSetupSettings {
@@ -1166,7 +1167,12 @@ impl PlayerSetupSettings {
             .and_then(|v| std::str::from_utf8(v).ok())
             .and_then(|v| v.parse::<i32>().ok())
             .unwrap_or(0);
-        Self { name, model, color }
+        let crosshair_type = cfg.get(b"Client", b"crosshairetype")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.trim().parse::<u8>().ok())
+            .unwrap_or(3)
+            .min(12);
+        Self { name, model, color, crosshair_type }
     }
 
     fn parse_with_default(bytes: &[u8], defaults: Self) -> Self {
@@ -1184,15 +1190,21 @@ impl PlayerSetupSettings {
             .and_then(|v| std::str::from_utf8(v).ok())
             .and_then(|v| v.parse::<i32>().ok())
             .unwrap_or(defaults.color);
-        Self { name, model, color }
+        let crosshair_type = cfg.get(b"Client", b"crosshairetype")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.trim().parse::<u8>().ok())
+            .unwrap_or(defaults.crosshair_type)
+            .min(12);
+        Self { name, model, color, crosshair_type }
     }
 
     fn serialize(&self) -> String {
         format!(
-            "[Client]\nname={}\nmodel={}\ncolor={}\n",
+            "[Client]\nname={}\nmodel={}\ncolor={}\ncrosshairetype={}\n",
             self.name,
             String::from_utf8_lossy(&self.model),
-            self.color
+            self.color,
+            self.crosshair_type
         )
     }
 }
@@ -4260,6 +4272,8 @@ pub struct Sdl3Window {
     textures_dir: Option<PathBuf>,
     mission_preview: Option<GlTexture>,
     iface_tex: Option<GlTexture>,
+    crosshair_tex: Option<GlTexture>,
+    crosshair_ring_tex: Option<GlTexture>,
     font: Option<BitmapFont>,
     layout: MenuLayout,
     sub_menu: SubMenuData,
@@ -4392,6 +4406,8 @@ impl Sdl3Window {
             glViewport(0, 0, width, height);
             let tex_dir = find_data_subdir("Textures");
             let iface_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"Interface/iface", false));
+            let crosshair_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"crosshairs/cross.tga", false));
+            let crosshair_ring_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"crosshairs/outer_ring32_1.tga", false));
             let sys_dir = find_data_subdir("System");
             let models_dir = find_data_subdir("models");
             let effectors_dir = find_data_subdir("Effectors");
@@ -4435,6 +4451,8 @@ impl Sdl3Window {
                 textures_dir: tex_dir,
                 mission_preview: None,
                 iface_tex,
+                crosshair_tex,
+                crosshair_ring_tex,
                 font,
                 layout: load_menu_layout(height),
                 sub_menu: load_sub_menu_data(fullscreen),
@@ -4949,6 +4967,16 @@ impl Sdl3Window {
                     .ok_or_else(|| std::io::Error::other("no user data directory"))
                     .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
                 self.push_console_line(format!("Player name set to {}", self.player_setup.name));
+            }
+        } else if lower.starts_with("cl_crosshairetype ") {
+            if let Ok(val) = cmd[18..].trim().parse::<u8>() {
+                self.player_setup.crosshair_type = val.min(12);
+                let _ = native_player_setup_path()
+                    .ok_or_else(|| std::io::Error::other("no user data directory"))
+                    .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                self.push_console_line(format!("cl_crosshairetype set to {}", self.player_setup.crosshair_type));
+            } else {
+                self.push_console_line("Usage: cl_crosshairetype <0..12>".to_string());
             }
         } else if lower.starts_with("model ") {
             let model = normalize_player_model_name(Some(cmd[6..].as_bytes()));
@@ -5553,7 +5581,12 @@ impl Sdl3Window {
                                     2 => { self.game_options.show_fps = val; true }
                                     4 => { self.game_options.show_blood = val; true }
                                     6 => { self.game_options.show_weapon = val; true }
+                                    7 => { self.game_options.shell_ejection = val; true }
                                     8 => { self.game_options.gibs = val; true }
+                                    9 => { self.game_options.water_splashes = val; true }
+                                    10 => { self.game_options.show_shadows = val; true }
+                                    11 => { self.game_options.smoke_trails = val; true }
+                                    12 => { self.game_options.auto_switch_weapon = val; true }
                                     _ => false,
                                 };
                                 if changed {
@@ -5567,6 +5600,23 @@ impl Sdl3Window {
                                     return;
                                 }
                             }
+                        }
+                    }
+                    if cat == 4 {
+                        let rx = vx - px;
+                        let ry = vy - py;
+                        if (12.0..=260.0).contains(&rx) && (140.0..=166.0).contains(&ry) {
+                            let next = rx >= 136.0;
+                            self.player_setup.crosshair_type = if next {
+                                (self.player_setup.crosshair_type + 1) % 13
+                            } else {
+                                (self.player_setup.crosshair_type + 12) % 13
+                            };
+                            let _ = native_player_setup_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                            self.sub_menu.status_line.clear();
+                            return;
                         }
                     }
                     if cat == 4 && !self.skins.is_empty() {
@@ -6073,7 +6123,7 @@ impl Sdl3Window {
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
             for ((source, weapon_idx), shot_yaw) in bot_attacks.shots.into_iter().zip(bot_attacks.shot_yaws) {
                 play_weapon_fire_sound(&mut self.sfx, weapon_idx, Some(source));
-                if matches!(weapon_idx, 0 | 1 | 2 | 4) {
+                if self.game_options.shell_ejection && matches!(weapon_idx, 0 | 1 | 2 | 4) {
                     let (sy, cy) = shot_yaw.to_radians().sin_cos();
                     let fwd = [cy, sy, 0.0];
                     let right = [sy, -cy, 0.0];
@@ -6547,7 +6597,7 @@ impl Sdl3Window {
                     if widx != 8 {
                         play_weapon_fire_sound(&mut self.sfx, widx, None);
                     }
-                    if matches!(widx, 0 | 1 | 2 | 4) {
+                    if self.game_options.shell_ejection && matches!(widx, 0 | 1 | 2 | 4) {
                         sess.brass_sound_timer = Some(0.32);
                     }
 
@@ -6609,7 +6659,9 @@ impl Sdl3Window {
                             -yaw_rad.cos() * pitch_rad.sin(),
                             pitch_rad.cos(),
                         ];
-                        map.spawn_shell_casing(eye_pos, dir, right, up, true);
+                        if self.game_options.shell_ejection {
+                            map.spawn_shell_casing(eye_pos, dir, right, up, true);
+                        }
                         let nlead = sess.weapon_rules.shotgun_pellets.max(1);
                         let h_amp = sess.weapon_rules.shotgun_hspread as f32 / 8192.0;
                         let v_amp = sess.weapon_rules.shotgun_vspread as f32 / 8192.0;
@@ -6663,7 +6715,7 @@ impl Sdl3Window {
                             }
                         }
                     } else {
-                        if matches!(widx, 0 | 1 | 4) {
+                        if self.game_options.shell_ejection && matches!(widx, 0 | 1 | 4) {
                             let right = [yaw_rad.cos() * hand_sign, yaw_rad.sin() * hand_sign, 0.0];
                             let up = [
                                 yaw_rad.sin() * pitch_rad.sin(),
@@ -6824,7 +6876,7 @@ impl Sdl3Window {
                 if matches!(proj.weapon_idx, 3 | 5) && now_sec >= proj.next_trail_time {
                     if proj.in_water {
                         map.spawn_bubble_puff(proj.pos, now_sec);
-                    } else {
+                    } else if self.game_options.smoke_trails {
                         let (radius, life) = if proj.weapon_idx == 3 { (50.0, 1.5) } else { (64.0, 2.0) };
                         map.spawn_smoke_puff(proj.pos, radius, now_sec, life);
                     }
@@ -7461,6 +7513,9 @@ impl Sdl3Window {
                     particles: self.advanced_graphics.particles,
                     show_blood: self.game_options.show_blood,
                     show_weapon: self.game_options.show_weapon && tp_player.is_none(),
+                    water_splashes: self.game_options.water_splashes,
+                    show_shadows: self.game_options.show_shadows,
+                    smoke_trails: self.game_options.smoke_trails,
                     player_powerup_bits,
                     team_game: self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type)),
                     domination_active: self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination")),
@@ -7491,11 +7546,28 @@ impl Sdl3Window {
                     draw_solid_rect(0.0, 0.0, w, h, color, color, color, brightness.abs());
                 }
 
-                // Crosshair
+                // Crosshair (`ClientDrawCrosshair` 0x10021da0)
                 let cx = w * 0.5;
                 let cy = h * 0.5;
-                draw_solid_rect(cx - 7.0, cy - 1.0, 14.0, 2.0, 0.25, 0.95, 0.45, 0.85);
-                draw_solid_rect(cx - 1.0, cy - 7.0, 2.0, 14.0, 0.25, 0.95, 0.45, 0.85);
+                if self.game_session.as_ref().is_some_and(|s| s.active_weapon == 4)
+                    && let Some(ring) = self.crosshair_ring_tex
+                {
+                    let on_cd = self.game_session.as_ref().is_some_and(|s| s.fire_cooldown > 0.0);
+                    let col = if on_cd { [1.0, 0.0, 0.0, 1.0] } else { [0.0, 1.0, 0.0, 0.75] };
+                    draw_tinted_textured_rect(ring, cx - 16.0, cy - 16.0, 32.0, 32.0, 0.0, 0.0, 1.0, 1.0, col);
+                }
+                let ch_type = self.player_setup.crosshair_type;
+                if (1..=12).contains(&ch_type) {
+                    if let Some(tex) = self.crosshair_tex {
+                        let tile_w = 32.0 / tex.width.max(1) as f32;
+                        let u0 = f32::from(ch_type - 1) * tile_w;
+                        let u1 = f32::from(ch_type) * tile_w;
+                        draw_tinted_textured_rect(tex, cx - 16.0, cy - 16.0, 32.0, 32.0, u0, 0.0, u1, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                    } else {
+                        draw_solid_rect(cx - 7.0, cy - 1.0, 14.0, 2.0, 0.25, 0.95, 0.45, 0.85);
+                        draw_solid_rect(cx - 1.0, cy - 7.0, 2.0, 14.0, 0.25, 0.95, 0.45, 0.85);
+                    }
+                }
 
                 // Top-left mission info
                 draw_solid_rect(8.0, 8.0, (w - 16.0).min(640.0), 42.0, 0.03, 0.05, 0.09, 0.68);
@@ -8146,12 +8218,12 @@ impl Sdl3Window {
                                             (b"Show Blood", go.show_blood, true),
                                             (b"Simple Items", go.simple_items, false),
                                             (b"Show Weapon", go.show_weapon, true),
-                                            (b"Shell Ejection", go.shell_ejection, false),
+                                            (b"Shell Ejection", go.shell_ejection, true),
                                             (b"Gibs", go.gibs, true),
-                                            (b"Water Splashes", go.water_splashes, false),
-                                            (b"Show Shadows", go.show_shadows, false),
-                                            (b"Smoke Trails", go.smoke_trails, false),
-                                            (b"Auto Switch Weapon", go.auto_switch_weapon, false),
+                                            (b"Water Splashes", go.water_splashes, true),
+                                            (b"Show Shadows", go.show_shadows, true),
+                                            (b"Smoke Trails", go.smoke_trails, true),
+                                            (b"Auto Switch Weapon", go.auto_switch_weapon, true),
                                         ];
                                         for (row, (label, val, enabled)) in rows.iter().enumerate() {
                                             let y = py + 28.0 + row as f32 * 20.0;
@@ -8177,6 +8249,24 @@ impl Sdl3Window {
                                             && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
                                             && self.mouse_vy >= py + 108.0 && self.mouse_vy <= py + 134.0;
                                         draw_og_button(px + 12.0, py + 108.0, 248.0, 24.0, skin_label.as_bytes(), hovered, Some(font));
+                                        let ch_type = self.player_setup.crosshair_type;
+                                        let ch_label = if ch_type == 0 {
+                                            "Crosshair: < Off >".to_string()
+                                        } else {
+                                            format!("Crosshair: < {ch_type} >")
+                                        };
+                                        let ch_hovered = !self.console_open
+                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
+                                            && self.mouse_vy >= py + 140.0 && self.mouse_vy <= py + 166.0;
+                                        draw_og_button(px + 12.0, py + 140.0, 248.0, 24.0, ch_label.as_bytes(), ch_hovered, Some(font));
+                                        if (1..=12).contains(&ch_type)
+                                            && let Some(tex) = self.crosshair_tex
+                                        {
+                                            let tile_w = 32.0 / tex.width.max(1) as f32;
+                                            let u0 = f32::from(ch_type - 1) * tile_w;
+                                            let u1 = f32::from(ch_type) * tile_w;
+                                            draw_tinted_textured_rect(tex, px + 272.0, py + 136.0, 32.0, 32.0, u0, 0.0, u1, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                                        }
                                     }
                                     _ => {
                                         draw_bitmap_text_colored(font, b"Not implemented yet", px + 14.0, py + 60.0, 1.0, 1.0, black);
@@ -9099,6 +9189,19 @@ DrawGun = 1
 
         let go_round = super::GameOptionsSettings::parse_with_default(go.serialize().as_bytes(), Default::default());
         assert_eq!(go_round, go);
+    }
+
+    #[test]
+    fn player_setup_roundtrips_crosshair_type_and_clamps_range() {
+        let cfg = crate::engine::startup::Config::parse_text_lenient(
+            b"[Client]\nname = Tester\nmodel = players/fatman\ncolor = 3\ncrosshairetype = 7\n",
+        );
+        let setup = super::PlayerSetupSettings::from_shine_ini(&cfg);
+        assert_eq!(setup.crosshair_type, 7);
+        let round = super::PlayerSetupSettings::parse_with_default(setup.serialize().as_bytes(), setup.clone());
+        assert_eq!(round.crosshair_type, 7);
+        let clamped = super::PlayerSetupSettings::parse_with_default(b"[Client]\ncrosshairetype = 99\n", setup);
+        assert_eq!(clamped.crosshair_type, 12);
     }
 
     #[test]

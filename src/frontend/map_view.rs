@@ -8092,6 +8092,9 @@ pub struct RenderOptions {
     pub particles: bool,
     pub show_blood: bool,
     pub show_weapon: bool,
+    pub water_splashes: bool,
+    pub show_shadows: bool,
+    pub smoke_trails: bool,
     pub player_powerup_bits: u32,
     pub team_game: bool,
     pub domination_active: bool,
@@ -8117,6 +8120,9 @@ impl Default for RenderOptions {
             particles: true,
             show_blood: true,
             show_weapon: true,
+            water_splashes: true,
+            show_shadows: true,
+            smoke_trails: false,
             player_powerup_bits: 0,
             team_game: false,
             domination_active: false,
@@ -11727,10 +11733,6 @@ impl LoadedMap {
             // FogN52's static world geometry receives a white fog overlay.
             // Detail microtextures (r_DetailScale = 8, 2x modulate via GL_DST_COLOR, GL_SRC_COLOR).
             if opts.detail_textures {
-                const DETAIL_DISTANCE: f32 = 512.0;
-                glEnable(GL_TEXTURE_2D);
-                glEnable(GL_BLEND);
-                glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
                 glDepthFunc(GL_EQUAL);
                 glDepthMask(0);
                 #[cfg(not(target_os = "emscripten"))]
@@ -13267,7 +13269,7 @@ impl LoadedMap {
                             for axis in 0..3 {
                                 frags[i].angles[axis] += frags[i].avel[axis] * step_dt;
                             }
-                            if frags[i].kind == DebrisKind::Debris && frags[i].vel != [0.0; 3] {
+                            if opts.smoke_trails && frags[i].kind == DebrisKind::Debris && frags[i].vel != [0.0; 3] {
                                 frags[i].trail_accum += step_dt;
                                 if frags[i].trail_accum >= 0.06 {
                                     frags[i].trail_accum -= 0.06;
@@ -13445,8 +13447,39 @@ impl LoadedMap {
                             }
                         }
                     }
-                    if has_shadow {
+                    if has_shadow && opts.show_shadows {
                         glBindTexture(GL_TEXTURE_2D, self.impact_anims.mark_shadow);
+                        let draw_shadow = |x: f32, y: f32, z: f32, f: f32, yaw_deg: f32| {
+                            let (sy, cy) = yaw_deg.to_radians().sin_cos();
+                            let r = 34.0f32;
+                            let rx = cy * r;
+                            let ry = sy * r;
+                            let ux = -sy * r;
+                            let uy = cy * r;
+                            glColor4f(f, f, f, 1.0);
+                            glBegin(GL_QUADS);
+                            glTexCoord2f(0.0, 0.0);
+                            glVertex3f(x - rx - ux, y - ry - uy, z);
+                            glTexCoord2f(1.0, 0.0);
+                            glVertex3f(x + rx - ux, y + ry - uy, z);
+                            glTexCoord2f(1.0, 1.0);
+                            glVertex3f(x + rx + ux, y + ry + uy, z);
+                            glTexCoord2f(0.0, 1.0);
+                            glVertex3f(x - rx + ux, y - ry + uy, z);
+                            glEnd();
+                        };
+                        if opts.third_person_player_death.is_none() {
+                            let start = [cam_pos[0], cam_pos[1], cam_pos[2]];
+                            let end = [cam_pos[0], cam_pos[1], cam_pos[2] - 183.0];
+                            if let Ok(hit) = self.trace_world_box(start, end, [-15.0, -15.0, 0.0], [15.0, 15.0, 2.0])
+                                && hit.fraction < 1.0
+                            {
+                                let z = start[2] + (end[2] - start[2]) * hit.fraction + 1.0;
+                                let f = (1.0 - hit.fraction).clamp(0.0, 1.0);
+                                let yaw = opts.third_person_player.map_or(0.0, |(_, y, _, _)| y);
+                                draw_shadow(cam_pos[0], cam_pos[1], z, f, yaw);
+                            }
+                        }
                         for bot in &self.bots {
                             if bot.health <= 0 { continue; }
                             let start = [bot.feet[0], bot.feet[1], bot.feet[2] + 2.0];
@@ -13456,27 +13489,11 @@ impl LoadedMap {
                             {
                                 let z = start[2] + (end[2] - start[2]) * hit.fraction + 1.0;
                                 let f = (1.0 - hit.fraction).clamp(0.0, 1.0);
-                                let (sy, cy) = bot.yaw.to_radians().sin_cos();
-                                let r = 34.0f32;
-                                let rx = cy * r;
-                                let ry = sy * r;
-                                let ux = -sy * r;
-                                let uy = cy * r;
-                                glColor4f(f, f, f, 1.0);
-                                glBegin(GL_QUADS);
-                                glTexCoord2f(0.0, 0.0);
-                                glVertex3f(bot.feet[0] - rx - ux, bot.feet[1] - ry - uy, z);
-                                glTexCoord2f(1.0, 0.0);
-                                glVertex3f(bot.feet[0] + rx - ux, bot.feet[1] + ry - uy, z);
-                                glTexCoord2f(1.0, 1.0);
-                                glVertex3f(bot.feet[0] + rx + ux, bot.feet[1] + ry + uy, z);
-                                glTexCoord2f(0.0, 1.0);
-                                glVertex3f(bot.feet[0] - rx + ux, bot.feet[1] - ry + uy, z);
-                                glEnd();
+                                draw_shadow(bot.feet[0], bot.feet[1], z, f, bot.yaw);
                             }
                         }
                     }
-                    if has_wake {
+                    if has_wake && opts.water_splashes {
                         glBindTexture(GL_TEXTURE_2D, self.impact_anims.mark_wake);
                         glColor4f(1.0, 1.0, 1.0, 1.0);
                         let player_feet = [cam_pos[0], cam_pos[1], cam_pos[2] - 50.0];

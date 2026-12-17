@@ -1,0 +1,15 @@
+# Gameplay & Render Next Handoff (Completed)
+
+All three items have been reversed in `/ShineEng.dll`, annotated/saved in Ghidra, and implemented in `ShineNative`:
+
+1. **Remaining Game Options toggles (`Shell Ejection`, `Water Splashes`, `Show Shadows`, `Smoke Trails`, `Auto Switch Weapon`)**:
+   - **Ghidra (`/ShineEng.dll`)**: Reversed `UISaveGameOptionsSettings` (`0x10035460`, created function), `UILoadGameOptionsIntoControls` (`0x100358a0`), `ClientPlayWeaponFireEffects` (`0x10015fb0`, `cg_cartridgeCaseTime` at `DAT_1016e124`), `ClientEmitPlayerMuzzleOrWaterEffect` (`0x1000f840`, `cg_NoSplash` at `DAT_1016c7a8`), `ClientProjectObjectShadowMark` (`0x1000f5d0`, `cg_NoShadows` at `DAT_1016c7d0`), and `ClientSpawnProjectileSmokeTrail` / `ClientUpdateTrajectoryTrailEffects` (`0x10007ce0` / `0x10007f60`, `cg_SmokeTrail` at `DAT_10169ed0`). Added plate comments and saved `/ShineEng.dll`.
+   - **`ShineNative`**: Enabled rows `7`, `9`, `10`, `11`, `12` in `GameOptionsSettings` (`src/frontend/sdl3_window.rs`), wired `shell_ejection` (`spawn_shell_casing` + `brass_sound_timer`), `water_splashes` (`RenderOptions::water_splashes` gating `WakeMark`), `show_shadows` (`RenderOptions::show_shadows` gating `ShadowMark`), `smoke_trails` (`spawn_smoke_puff` + `RenderOptions::smoke_trails` gating debris smoke trails while preserving underwater bubble trails), and `auto_switch_weapon` in `src/frontend/sdl3_window.rs` and `src/frontend/map_view.rs`.
+
+2. **Crosshair style selection (`[Client] crosshairetype`, `UIUpdateCrosshairPreview`, `crosshairs.stx`)**:
+   - **Ghidra (`/ShineEng.dll`)**: Reversed `UIUpdateCrosshairPreview` (`0x10036830`), `UIOnCrosshairScrollbarChanged` (`0x100368e0`, created function), `SavePlayerSetupSettings` (`0x10036650`), and `ClientDrawCrosshair` (`0x10021da0`). `cl_CrosshaireType` in `1..=12` selects the 32x32 tile at `x = (type - 1) * 32` from `crosshairs/cross.tga` (`0` hides crosshair); weapon `4` additionally draws `crosshairs/outer_ring32_1.tga` (green `[0, 1, 0, 0.75]` when ready, red `[1, 0, 0, 1]` on cooldown).
+   - **`ShineNative`**: Extended `PlayerSetupSettings` (`player.ini`, defaulting from `Shine.ini [Client] crosshairetype`) with `crosshair_type: u8` (`0..=12`), added `Crosshair: < N >` selector + 32x32 preview in `settings_sub == Some(4)`, added `cl_crosshairetype <0..12>` console command, and rendered `crosshairs/cross.tga` + `crosshairs/outer_ring32_1.tga` in the HUD (`src/frontend/sdl3_window.rs`).
+
+3. **Player & bot shadow decals (`ShadowMark.ses`, `ClientDispatchSnapshotEvent`)**:
+   - **Ghidra (`/ShineEng.dll`)**: Reversed `ClientProjectObjectShadowMark` (`0x1000f5d0`), which traces down `183.0` units for the local player (`g_nClient_player_entity_num`) and `128.0` units for other players/bots with `mins(-15, -15, 0)..maxs(15, 15, 2)` and projects `ShadowMark.ses` (`0x40`, radius `34.0`, fade `1.0 - fraction`) when alive and `cg_NoShadows == 0`.
+   - **`ShineNative`**: Added local-player `ShadowMark` projection alongside bot shadows in `LoadedMap::render` (`src/frontend/map_view.rs`), gated by `opts.show_shadows` and `opts.third_person_player_death.is_none()`.
