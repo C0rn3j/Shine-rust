@@ -184,6 +184,7 @@ unsafe extern "C" {
     fn SDL_GL_DestroyContext(context: *mut c_void) -> bool;
     fn SDL_GL_SetSwapInterval(interval: c_int) -> bool;
     fn SDL_GL_SwapWindow(window: *mut c_void) -> bool;
+    fn SDL_GL_GetProcAddress(proc: *const c_char) -> *mut c_void;
     fn SDL_PollEvent(event: *mut RawSdlEvent) -> bool;
     fn SDL_OpenAudioDeviceStream(
         devid: u32,
@@ -254,6 +255,7 @@ mod win_sdl3 {
         pub gl_destroy_context: unsafe extern "C" fn(*mut c_void) -> bool,
         pub gl_set_swap_interval: unsafe extern "C" fn(c_int) -> bool,
         pub gl_swap_window: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub gl_get_proc_address: unsafe extern "C" fn(*const c_char) -> *mut c_void,
         pub poll_event: unsafe extern "C" fn(*mut RawSdlEvent) -> bool,
         pub open_audio_device_stream: unsafe extern "C" fn(
             u32,
@@ -309,6 +311,7 @@ mod win_sdl3 {
                     gl_destroy_context: sym(dll, b"SDL_GL_DestroyContext\0")?,
                     gl_set_swap_interval: sym(dll, b"SDL_GL_SetSwapInterval\0")?,
                     gl_swap_window: sym(dll, b"SDL_GL_SwapWindow\0")?,
+                    gl_get_proc_address: sym(dll, b"SDL_GL_GetProcAddress\0")?,
                     poll_event: sym(dll, b"SDL_PollEvent\0")?,
                     open_audio_device_stream: sym(dll, b"SDL_OpenAudioDeviceStream\0")?,
                     put_audio_stream_data: sym(dll, b"SDL_PutAudioStreamData\0")?,
@@ -456,6 +459,12 @@ unsafe fn SDL_DestroyAudioStream(stream: *mut c_void) {
     if let Ok(a) = win_sdl3::api() { (a.destroy_audio_stream)(stream); }
 }
 
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe fn SDL_GL_GetProcAddress(proc_name: *const c_char) -> *mut c_void {
+    win_sdl3::api().map(|a| (a.gl_get_proc_address)(proc_name)).unwrap_or(std::ptr::null_mut())
+}
+
 #[cfg_attr(target_os = "linux", link(name = "GL"))]
 #[cfg_attr(target_os = "windows", link(name = "opengl32"))]
 unsafe extern "system" {
@@ -493,6 +502,7 @@ unsafe extern "system" {
     fn glVertex2f(x: f32, y: f32);
     fn glVertex3f(x: f32, y: f32, z: f32);
     fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32);
+    fn glGetString(name: u32) -> *const u8;
 }
 
 fn sdl_error_string() -> String {
@@ -2015,6 +2025,35 @@ fn downsample_rgba_3x3_weighted(pixels: &[[u8; 4]], width: u32, height: u32) -> 
     (out, nw as u32, nh as u32)
 }
 
+type GlCompressedTexImage2DFn = unsafe extern "system" fn(
+    target: u32,
+    level: c_int,
+    internalformat: c_int,
+    width: c_int,
+    height: c_int,
+    border: c_int,
+    image_size: c_int,
+    data: *const c_void,
+);
+
+unsafe fn compressed_tex_image_2d_fn() -> Option<GlCompressedTexImage2DFn> {
+    let ext_ptr = unsafe { glGetString(0x1F03) }; // GL_EXTENSIONS
+    if ext_ptr.is_null() {
+        return None;
+    }
+    let exts = unsafe { CStr::from_ptr(ext_ptr.cast()) }.to_string_lossy();
+    if !exts.split_whitespace().any(|e| e == "GL_EXT_texture_compression_s3tc") {
+        return None;
+    }
+    for name in [b"glCompressedTexImage2D\0".as_slice(), b"glCompressedTexImage2DARB\0".as_slice()] {
+        let ptr = unsafe { SDL_GL_GetProcAddress(name.as_ptr().cast()) };
+        if !ptr.is_null() {
+            return Some(unsafe { std::mem::transmute::<*mut c_void, GlCompressedTexImage2DFn>(ptr) });
+        }
+    }
+    None
+}
+
 fn upload_rgba_texture(textures_dir: &Path, name: &[u8], repeat: bool) -> Option<GlTexture> {
     upload_rgba_texture_with_options(
         textures_dir,
@@ -2065,40 +2104,79 @@ fn upload_rgba_texture_with_options(
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         }
-        glTexImage2D(
-            GL_TEXTURE_2D,
-            0,
-            internal_format,
-            w as c_int,
-            h as c_int,
-            0,
-            GL_RGBA,
-            GL_UNSIGNED_BYTE,
-            pixels.as_ptr().cast(),
-        );
-        if opts.generate_mipmaps {
-            let mut level = 1 as c_int;
-            while w > 1 || h > 1 {
-                let (next_pixels, nw, nh) = if opts.simple_mipmaps {
-                    downsample_rgba_2x2(&pixels, w, h)
-                } else {
-                    downsample_rgba_3x3_weighted(&pixels, w, h)
-                };
-                pixels = next_pixels;
-                w = nw;
-                h = nh;
-                glTexImage2D(
-                    GL_TEXTURE_2D,
-                    level,
-                    internal_format,
-                    w as c_int,
-                    h as c_int,
-                    0,
-                    GL_RGBA,
-                    GL_UNSIGNED_BYTE,
-                    pixels.as_ptr().cast(),
-                );
-                level += 1;
+        let mut uploaded_compressed = false;
+        if let Some(comp) = tex.compressed.as_ref().filter(|_| !opts.half_resolution) {
+            if let Some(gl_compressed_tex_image_2d) = compressed_tex_image_2d_fn() {
+                let mut offset = 0usize;
+                let mut cw = tex.width as i32;
+                let mut ch = tex.height as i32;
+                let mut level = 0 as c_int;
+                let block_bytes = comp.format.block_bytes();
+                let gl_fmt = comp.format.gl_internal_format() as c_int;
+                while (cw > 0 || ch > 0) && offset < comp.mip_data.len() {
+                    let mw = cw.max(1);
+                    let mh = ch.max(1);
+                    let size = ((mw as usize + 3) >> 2) * ((mh as usize + 3) >> 2) * block_bytes;
+                    if offset + size > comp.mip_data.len() {
+                        break;
+                    }
+                    gl_compressed_tex_image_2d(
+                        GL_TEXTURE_2D,
+                        level,
+                        gl_fmt,
+                        mw,
+                        mh,
+                        0,
+                        size as c_int,
+                        comp.mip_data[offset..offset + size].as_ptr().cast(),
+                    );
+                    uploaded_compressed = true;
+                    if !opts.generate_mipmaps || comp.no_mipmaps {
+                        break;
+                    }
+                    offset += size;
+                    level += 1;
+                    cw >>= 1;
+                    ch >>= 1;
+                }
+            }
+        }
+        if !uploaded_compressed {
+            glTexImage2D(
+                GL_TEXTURE_2D,
+                0,
+                internal_format,
+                w as c_int,
+                h as c_int,
+                0,
+                GL_RGBA,
+                GL_UNSIGNED_BYTE,
+                pixels.as_ptr().cast(),
+            );
+            if opts.generate_mipmaps {
+                let mut level = 1 as c_int;
+                while w > 1 || h > 1 {
+                    let (next_pixels, nw, nh) = if opts.simple_mipmaps {
+                        downsample_rgba_2x2(&pixels, w, h)
+                    } else {
+                        downsample_rgba_3x3_weighted(&pixels, w, h)
+                    };
+                    pixels = next_pixels;
+                    w = nw;
+                    h = nh;
+                    glTexImage2D(
+                        GL_TEXTURE_2D,
+                        level,
+                        internal_format,
+                        w as c_int,
+                        h as c_int,
+                        0,
+                        GL_RGBA,
+                        GL_UNSIGNED_BYTE,
+                        pixels.as_ptr().cast(),
+                    );
+                    level += 1;
+                }
             }
         }
     }
@@ -4578,6 +4656,10 @@ pub struct Sdl3Window {
     settings_sub: Option<usize>,
     display_settings: DisplaySettings,
     advanced_graphics: AdvancedGraphicsSettings,
+    sky_rend_type: bool,
+    detail_distance: f32,
+    detail_scale: f32,
+    detail_nums: u32,
     game_options: GameOptionsSettings,
     skins: Vec<SkinDefinition>,
     player_setup: PlayerSetupSettings,
@@ -4697,6 +4779,26 @@ impl Sdl3Window {
                 .and_then(|path| std::fs::read(path).ok())
                 .map(|bytes| AdvancedGraphicsSettings::parse_with_default(&bytes, adv_default))
                 .unwrap_or(adv_default);
+            let sky_rend_type = shine_ini
+                .get(b"Render", b"SkyRendType")
+                .map_or(true, |v| parse_ini_flag(v, true));
+            let detail_distance = shine_ini
+                .get(b"Render", b"DetailDistance")
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .unwrap_or(200.0);
+            let detail_scale = shine_ini
+                .get(b"Render", b"DetailScale")
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .unwrap_or(8.0);
+            let detail_nums = shine_ini
+                .get(b"Render", b"DetailNums")
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|s| s.trim().parse::<u32>().ok())
+                .unwrap_or(2);
             let game_default = GameOptionsSettings::from_shine_ini(&shine_ini);
             let game_options = native_game_options_path()
                 .and_then(|path| std::fs::read(path).ok())
@@ -4799,6 +4901,10 @@ impl Sdl3Window {
                 settings_sub: None,
                 display_settings,
                 advanced_graphics,
+                sky_rend_type,
+                detail_distance,
+                detail_scale,
+                detail_nums,
                 game_options,
                 skins,
                 player_setup,
@@ -8378,11 +8484,15 @@ impl Sdl3Window {
                 super::map_view::RenderOptions {
                     lightmaps: self.display_settings.lightmaps,
                     sky_texture: self.advanced_graphics.sky_texture,
+                    sky_rend_type: self.sky_rend_type,
                     lens_flares: self.advanced_graphics.lens_flares,
                     coronas: self.advanced_graphics.coronas,
                     light_styles: self.advanced_graphics.light_styles,
                     tex_procedures: self.advanced_graphics.tex_procedures,
                     detail_textures: self.advanced_graphics.detail_textures,
+                    detail_distance: self.detail_distance,
+                    detail_scale: self.detail_scale,
+                    detail_nums: self.detail_nums,
                     portals: self.advanced_graphics.portals,
                     trees: self.advanced_graphics.trees,
                     show_fog: self.advanced_graphics.show_fog,

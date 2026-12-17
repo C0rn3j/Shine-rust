@@ -8270,11 +8270,15 @@ fn collect_stencil_silhouette_edges(
 pub struct RenderOptions {
     pub lightmaps: bool,
     pub sky_texture: bool,
+    pub sky_rend_type: bool,
     pub lens_flares: bool,
     pub coronas: bool,
     pub light_styles: bool,
     pub tex_procedures: bool,
     pub detail_textures: bool,
+    pub detail_distance: f32,
+    pub detail_scale: f32,
+    pub detail_nums: u32,
     pub portals: bool,
     pub trees: bool,
     pub show_fog: bool,
@@ -8309,11 +8313,15 @@ impl Default for RenderOptions {
         Self {
             lightmaps: true,
             sky_texture: true,
+            sky_rend_type: true,
             lens_flares: true,
             coronas: true,
             light_styles: true,
             tex_procedures: true,
             detail_textures: true,
+            detail_distance: 200.0,
+            detail_scale: 8.0,
+            detail_nums: 2,
             portals: true,
             trees: true,
             show_fog: true,
@@ -11788,10 +11796,6 @@ impl LoadedMap {
             let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);
             let (cam_sp, cam_cp) = pitch_deg.to_radians().sin_cos();
             let (cam_sy, cam_cy) = yaw_deg.to_radians().sin_cos();
-            let cam_forward = [-cam_sy * cam_cp, cam_cy * cam_cp, -cam_sp];
-            if opts.enhanced_shadows {
-                glClearStencil(0);
-                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
             } else {
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             }
@@ -11832,7 +11836,7 @@ impl LoadedMap {
                 glDepthMask(0);
                 glPushMatrix();
                 glTranslatef(cam_pos[0], cam_pos[1], cam_pos[2]);
-                draw_sky_preview(sky, time_sec);
+                draw_sky_preview(sky, time_sec, opts.sky_rend_type);
                 glPopMatrix();
                 if !self.sky_planets.is_empty() {
                     let yr = yaw_deg.to_radians();
@@ -12078,9 +12082,9 @@ impl LoadedMap {
             glDisable(GL_BLEND);
 
             // FogN52's static world geometry receives a white fog overlay.
-            // Detail microtextures (r_DetailScale = 8, 2x modulate via GL_DST_COLOR, GL_SRC_COLOR).
-            if opts.detail_textures {
-                const DETAIL_DISTANCE: f32 = 300.0;
+            // Detail microtextures (r_DetailScale, r_DetailDistance, r_DetailNums,
+            // 2x modulate via GL_DST_COLOR, GL_SRC_COLOR; each layer scales distance by 0.25x and UV scale by 4.0x).
+            if opts.detail_textures && opts.detail_nums > 0 && opts.detail_distance > 0.0 {
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
                 glDepthFunc(GL_EQUAL);
@@ -12099,73 +12103,80 @@ impl LoadedMap {
                     glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND2_RGB, GL_SRC_ALPHA as i32);
                 }
                 glColor4f(1.0, 1.0, 1.0, 1.0);
-                for surf in &self.surfaces {
-                    if surf.detail_texture_id == 0
-                        || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                        || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                    {
-                        continue;
-                    }
-                    let lift = surf.mover.and_then(|i| self.lifts.get(i));
-                    let rot = surf.rotator.and_then(|i| self.rotators.get(i));
-                    let mut local_cam = cam_pos;
-                    if let Some(lift) = lift {
-                        for i in 0..3 { local_cam[i] -= lift.direction[i] * lift.offset; }
-                    }
-                    if let Some(rot) = rot {
-                        local_cam = rot.local_point(local_cam, time_sec);
-                    }
-                    let mut any_visible = false;
-                    for &idx in &surf.indices {
-                        let p = surf.vertices[idx as usize].position;
-                        let dx = p[0] - local_cam[0];
-                        let dy = p[1] - local_cam[1];
-                        let dz = p[2] - local_cam[2];
-                        if dx * dx + dy * dy + dz * dz < DETAIL_DISTANCE * DETAIL_DISTANCE {
-                            any_visible = true;
-                            break;
+                let mut layer_dist = opts.detail_distance;
+                let mut layer_scale = opts.detail_scale;
+                for _layer in 0..opts.detail_nums.min(8) {
+                    let layer_dist_sq = layer_dist * layer_dist;
+                    for surf in &self.surfaces {
+                        if surf.detail_texture_id == 0
+                            || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                            || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                        {
+                            continue;
                         }
-                    }
-                    if !any_visible {
-                        continue;
-                    }
-                    glBindTexture(GL_TEXTURE_2D, surf.detail_texture_id);
-                    glPushMatrix();
-                    if let Some(lift) = lift {
-                        glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
-                    }
-                    if let Some(rot) = rot {
-                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                    }
-                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                    glBegin(GL_TRIANGLES);
-                    for tri in lod_indices.chunks_exact(3) {
-                        let verts = [
-                            &surf.vertices[tri[0] as usize],
-                            &surf.vertices[tri[1] as usize],
-                            &surf.vertices[tri[2] as usize],
-                        ];
-                        let fades = verts.map(|v| {
-                            let p = v.position;
+                        let lift = surf.mover.and_then(|i| self.lifts.get(i));
+                        let rot = surf.rotator.and_then(|i| self.rotators.get(i));
+                        let mut local_cam = cam_pos;
+                        if let Some(lift) = lift {
+                            for i in 0..3 { local_cam[i] -= lift.direction[i] * lift.offset; }
+                        }
+                        if let Some(rot) = rot {
+                            local_cam = rot.local_point(local_cam, time_sec);
+                        }
+                        let mut any_visible = false;
+                        for &idx in &surf.indices {
+                            let p = surf.vertices[idx as usize].position;
                             let dx = p[0] - local_cam[0];
                             let dy = p[1] - local_cam[1];
                             let dz = p[2] - local_cam[2];
-                            let dist = (dx * dx + dy * dy + dz * dz).sqrt();
-                            (1.0 - dist / DETAIL_DISTANCE).clamp(0.0, 1.0)
-                        });
-                        if fades[0] <= 0.0 && fades[1] <= 0.0 && fades[2] <= 0.0 {
+                            if dx * dx + dy * dy + dz * dz < layer_dist_sq {
+                                any_visible = true;
+                                break;
+                            }
+                        }
+                        if !any_visible {
                             continue;
                         }
-                        for (v, fade) in verts.into_iter().zip(fades) {
-                            let pos = wave_deformed_position(v, surf.wave_deform, time_sec);
-                            glColor4f(1.0, 1.0, 1.0, fade);
-                            glTexCoord2f(v.texture_uv[0] * 8.0, v.texture_uv[1] * 8.0);
-                            glVertex3f(pos[0], pos[1], pos[2]);
+                        glBindTexture(GL_TEXTURE_2D, surf.detail_texture_id);
+                        glPushMatrix();
+                        if let Some(lift) = lift {
+                            glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
                         }
+                        if let Some(rot) = rot {
+                            glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                            glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                        }
+                        let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                        glBegin(GL_TRIANGLES);
+                        for tri in lod_indices.chunks_exact(3) {
+                            let verts = [
+                                &surf.vertices[tri[0] as usize],
+                                &surf.vertices[tri[1] as usize],
+                                &surf.vertices[tri[2] as usize],
+                            ];
+                            let fades = verts.map(|v| {
+                                let p = v.position;
+                                let dx = p[0] - local_cam[0];
+                                let dy = p[1] - local_cam[1];
+                                let dz = p[2] - local_cam[2];
+                                let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+                                (1.0 - dist / layer_dist).clamp(0.0, 1.0)
+                            });
+                            if fades[0] <= 0.0 && fades[1] <= 0.0 && fades[2] <= 0.0 {
+                                continue;
+                            }
+                            for (v, fade) in verts.into_iter().zip(fades) {
+                                let pos = wave_deformed_position(v, surf.wave_deform, time_sec);
+                                glColor4f(1.0, 1.0, 1.0, fade);
+                                glTexCoord2f(v.texture_uv[0] * layer_scale, v.texture_uv[1] * layer_scale);
+                                glVertex3f(pos[0], pos[1], pos[2]);
+                            }
+                        }
+                        glEnd();
+                        glPopMatrix();
                     }
-                    glEnd();
-                    glPopMatrix();
+                    layer_dist *= 0.25;
+                    layer_scale *= 4.0;
                 }
                 #[cfg(not(target_os = "emscripten"))]
                 {
@@ -14660,7 +14671,7 @@ impl LoadedMap {
     }
 }
 
-unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
+unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type: bool) {
     // Archive faces and a scrolling cloud ceiling. Face orientation and
     // cloud projection are approximations pending renderer parity.
     let d = 1024.0;
@@ -14680,7 +14691,19 @@ unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
     });
     let cloud_boost = if active_lightning.is_some() { 1.5 } else { 1.0 };
     unsafe {
-        glDisable(GL_BLEND);
+        glDisable(GL_CULL_FACE);
+        // Match DrawSkyAndCloudLayers (0x20070250) r_SkyRendType state:
+        // nonzero -> 0x40000100 (opaque + GL_ALPHA_TEST GL_GEQUAL 0.5)
+        // zero    -> 0x165      (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA + alpha test off)
+        if sky_rend_type {
+            glDisable(GL_BLEND);
+            glEnable(GL_ALPHA_TEST);
+            glAlphaFunc(GL_GEQUAL, 0.5);
+        } else {
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glDisable(GL_ALPHA_TEST);
+        }
         for (texture, vertices) in sky.faces.iter().zip(faces) {
             if *texture == 0 { continue; }
             glEnable(GL_TEXTURE_2D);
@@ -14694,6 +14717,8 @@ unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
             glEnd();
         }
         if sky.cloud != 0 {
+            glDisable(GL_ALPHA_TEST);
+            glDisable(GL_BLEND);
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, sky.cloud);
             let quad = cloud_preview_quad(sky.depth, sky.size, sky.speed, time);
@@ -14751,6 +14776,8 @@ unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
                 glDisable(GL_BLEND);
             }
         }
+        glDisable(GL_ALPHA_TEST);
+        glDisable(GL_BLEND);
         glColor4f(1.0, 1.0, 1.0, 1.0);
     }
 }

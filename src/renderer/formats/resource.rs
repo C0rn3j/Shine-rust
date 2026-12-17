@@ -933,6 +933,50 @@ pub fn decode_lzss(input: &[u8], expected: usize, limit: usize) -> Result<Vec<u8
     Ok(output)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DxtFormat {
+    Dxt1,
+    Dxt3,
+    Dxt5,
+}
+
+impl DxtFormat {
+    /// Map `OGLTextureInfo::flags` (`0x400000`/`0x800000`/`0x1000000`) from `CreateOrUpdateTextureFromPixels` (`0x2007d6a0`).
+    pub fn from_stx_flags(flags: u32) -> Option<Self> {
+        if (flags & 0x400000) != 0 {
+            Some(Self::Dxt1)
+        } else if (flags & 0x800000) != 0 {
+            Some(Self::Dxt3)
+        } else if (flags & 0x1000000) != 0 {
+            Some(Self::Dxt5)
+        } else {
+            None
+        }
+    }
+
+    pub fn gl_internal_format(self) -> u32 {
+        match self {
+            Self::Dxt1 => 0x83f1, // GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
+            Self::Dxt3 => 0x83f2, // GL_COMPRESSED_RGBA_S3TC_DXT3_EXT
+            Self::Dxt5 => 0x83f3, // GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
+        }
+    }
+
+    pub fn block_bytes(self) -> usize {
+        match self {
+            Self::Dxt1 => 8,
+            Self::Dxt3 | Self::Dxt5 => 16,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompressedTextureData {
+    pub format: DxtFormat,
+    pub mip_data: Vec<u8>,
+    pub no_mipmaps: bool,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct ArchivedTexture {
     pub width: u32,
@@ -944,6 +988,8 @@ pub struct ArchivedTexture {
     /// Original palette and indices for format 0, before the renderer's
     /// conditional palette channel swap and other upload processing.
     pub indexed: Option<IndexedTextureSource>,
+    /// Pre-compressed DXT1/DXT3/DXT5 mipmap chain when `flags & 0x1c00000 != 0`.
+    pub compressed: Option<CompressedTextureData>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -1064,51 +1110,194 @@ pub fn decode_archived_texture(bytes: &[u8], shared_palette: Option<&[u8]>)
     let flags = word(bytes, 0x54);
     let mut pixels = Vec::new();
     let mut indexed = None;
-    match format {
-        0 => {
-            let (palette, pixel_start) = if flags & 1 != 0 {
-                let end = start.checked_add(1024).ok_or(ResourceError::InvalidPayload)?;
-                (bytes.get(start..end).ok_or(ResourceError::InvalidPayload)?, end)
-            } else {
-                (shared_palette.filter(|p| p.len() >= 1024).ok_or(ResourceError::MissingPalette)?, start)
-            };
-            let end = pixel_start.checked_add(count).ok_or(ResourceError::InvalidPayload)?;
-            let indices = bytes.get(pixel_start..end).ok_or(ResourceError::InvalidPayload)?;
-            pixels.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
-            for &index in indices {
-                let offset = index as usize * 4;
-                pixels.push(palette[offset..offset + 4].try_into().unwrap());
+    let mut compressed = None;
+    if let Some(dxt) = DxtFormat::from_stx_flags(flags) {
+        let mip_data = bytes.get(start..).ok_or(ResourceError::InvalidPayload)?.to_vec();
+        pixels = decode_dxt_to_rgba(dxt, width, height, &mip_data)?;
+        compressed = Some(CompressedTextureData {
+            format: dxt,
+            mip_data,
+            no_mipmaps: (flags & 0xa) != 0,
+        });
+    } else {
+        match format {
+            0 => {
+                let (palette, pixel_start) = if flags & 1 != 0 {
+                    let end = start.checked_add(1024).ok_or(ResourceError::InvalidPayload)?;
+                    (bytes.get(start..end).ok_or(ResourceError::InvalidPayload)?, end)
+                } else {
+                    (shared_palette.filter(|p| p.len() >= 1024).ok_or(ResourceError::MissingPalette)?, start)
+                };
+                let end = pixel_start.checked_add(count).ok_or(ResourceError::InvalidPayload)?;
+                let indices = bytes.get(pixel_start..end).ok_or(ResourceError::InvalidPayload)?;
+                pixels.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
+                for &index in indices {
+                    let offset = index as usize * 4;
+                    pixels.push(palette[offset..offset + 4].try_into().unwrap());
+                }
+                let mut retained_palette = [[0u8; 4]; 256];
+                for (dst, src) in retained_palette.iter_mut().zip(palette.chunks_exact(4)) {
+                    dst.copy_from_slice(src);
+                }
+                let mut retained_indices = Vec::new();
+                retained_indices.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
+                retained_indices.extend_from_slice(indices);
+                indexed = Some(IndexedTextureSource {
+                    has_nonopaque_palette_entry: retained_palette.iter().any(|entry| entry[3] != 255),
+                    palette: retained_palette,
+                    indices: retained_indices,
+                });
             }
-            let mut retained_palette = [[0u8; 4]; 256];
-            for (dst, src) in retained_palette.iter_mut().zip(palette.chunks_exact(4)) {
-                dst.copy_from_slice(src);
+            2 => {
+                let len = count.checked_mul(3).ok_or(ResourceError::InvalidPayload)?;
+                let end = start.checked_add(len).ok_or(ResourceError::InvalidPayload)?;
+                let rgb = bytes.get(start..end).ok_or(ResourceError::InvalidPayload)?;
+                pixels.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
+                for pixel in rgb.chunks_exact(3) { pixels.push([pixel[0], pixel[1], pixel[2], 255]); }
             }
-            let mut retained_indices = Vec::new();
-            retained_indices.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
-            retained_indices.extend_from_slice(indices);
-            indexed = Some(IndexedTextureSource {
-                has_nonopaque_palette_entry: retained_palette.iter().any(|entry| entry[3] != 255),
-                palette: retained_palette,
-                indices: retained_indices,
-            });
+            3 => {
+                let len = count.checked_mul(4).ok_or(ResourceError::InvalidPayload)?;
+                let end = start.checked_add(len).ok_or(ResourceError::InvalidPayload)?;
+                let rgba = bytes.get(start..end).ok_or(ResourceError::InvalidPayload)?;
+                pixels.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
+                for pixel in rgba.chunks_exact(4) { pixels.push(pixel.try_into().unwrap()); }
+            }
+            _ => return Err(ResourceError::UnsupportedTextureFormat(format)),
         }
-        2 => {
-            let len = count.checked_mul(3).ok_or(ResourceError::InvalidPayload)?;
-            let end = start.checked_add(len).ok_or(ResourceError::InvalidPayload)?;
-            let rgb = bytes.get(start..end).ok_or(ResourceError::InvalidPayload)?;
-            pixels.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
-            for pixel in rgb.chunks_exact(3) { pixels.push([pixel[0], pixel[1], pixel[2], 255]); }
-        }
-        3 => {
-            let len = count.checked_mul(4).ok_or(ResourceError::InvalidPayload)?;
-            let end = start.checked_add(len).ok_or(ResourceError::InvalidPayload)?;
-            let rgba = bytes.get(start..end).ok_or(ResourceError::InvalidPayload)?;
-            pixels.try_reserve_exact(count).map_err(|_| ResourceError::InvalidPayload)?;
-            for pixel in rgba.chunks_exact(4) { pixels.push(pixel.try_into().unwrap()); }
-        }
-        _ => return Err(ResourceError::UnsupportedTextureFormat(format)),
     }
-    Ok(ArchivedTexture { width, height, payload_format: format, pixels, indexed })
+    Ok(ArchivedTexture { width, height, payload_format: format, pixels, indexed, compressed })
+}
+
+/// Software fallback decoder for pre-compressed DXT1/DXT3/DXT5 level-0 payloads
+/// (matching `DecodeCompressedTextureViaDdsMemory` at `0x20059a10`).
+pub fn decode_dxt_to_rgba(
+    format: DxtFormat,
+    width: u32,
+    height: u32,
+    data: &[u8],
+) -> Result<Vec<[u8; 4]>, ResourceError> {
+    if width == 0 || height == 0 {
+        return Err(ResourceError::InvalidPayload);
+    }
+    let bw = (width as usize).div_ceil(4);
+    let bh = (height as usize).div_ceil(4);
+    let needed = bw
+        .checked_mul(bh)
+        .and_then(|n| n.checked_mul(format.block_bytes()))
+        .ok_or(ResourceError::InvalidPayload)?;
+    if data.len() < needed {
+        return Err(ResourceError::InvalidPayload);
+    }
+    let w = width as usize;
+    let h = height as usize;
+    let mut out = vec![[0u8; 4]; w * h];
+    let rgb565 = |c: u16| -> [u8; 3] {
+        let r = (((c >> 11) & 0x1f) * 255 / 31) as u8;
+        let g = (((c >> 5) & 0x3f) * 255 / 63) as u8;
+        let b = ((c & 0x1f) * 255 / 31) as u8;
+        [r, g, b]
+    };
+    for by in 0..bh {
+        for bx in 0..bw {
+            let block = &data[(by * bw + bx) * format.block_bytes()..];
+            let color_block = match format {
+                DxtFormat::Dxt1 => &block[0..8],
+                DxtFormat::Dxt3 | DxtFormat::Dxt5 => &block[8..16],
+            };
+            let c0 = u16::from_le_bytes([color_block[0], color_block[1]]);
+            let c1 = u16::from_le_bytes([color_block[2], color_block[3]]);
+            let bits = u32::from_le_bytes([color_block[4], color_block[5], color_block[6], color_block[7]]);
+            let p0 = rgb565(c0);
+            let p1 = rgb565(c1);
+            let colors: [[u8; 4]; 4] = if format != DxtFormat::Dxt1 || c0 > c1 {
+                [
+                    [p0[0], p0[1], p0[2], 255],
+                    [p1[0], p1[1], p1[2], 255],
+                    [
+                        ((2 * p0[0] as u16 + p1[0] as u16) / 3) as u8,
+                        ((2 * p0[1] as u16 + p1[1] as u16) / 3) as u8,
+                        ((2 * p0[2] as u16 + p1[2] as u16) / 3) as u8,
+                        255,
+                    ],
+                    [
+                        ((p0[0] as u16 + 2 * p1[0] as u16) / 3) as u8,
+                        ((p0[1] as u16 + 2 * p1[1] as u16) / 3) as u8,
+                        ((p0[2] as u16 + 2 * p1[2] as u16) / 3) as u8,
+                        255,
+                    ],
+                ]
+            } else {
+                [
+                    [p0[0], p0[1], p0[2], 255],
+                    [p1[0], p1[1], p1[2], 255],
+                    [
+                        ((p0[0] as u16 + p1[0] as u16) / 2) as u8,
+                        ((p0[1] as u16 + p1[1] as u16) / 2) as u8,
+                        ((p0[2] as u16 + p1[2] as u16) / 2) as u8,
+                        255,
+                    ],
+                    [0, 0, 0, 0],
+                ]
+            };
+
+            let dxt5_alphas = if format == DxtFormat::Dxt5 {
+                let a0 = block[0] as u16;
+                let a1 = block[1] as u16;
+                let mut lut = [0u8; 8];
+                lut[0] = a0 as u8;
+                lut[1] = a1 as u8;
+                if a0 > a1 {
+                    for i in 1..=6 {
+                        lut[i + 1] = (((7 - i as u16) * a0 + (i as u16) * a1) / 7) as u8;
+                    }
+                } else {
+                    for i in 1..=4 {
+                        lut[i + 1] = (((5 - i as u16) * a0 + (i as u16) * a1) / 5) as u8;
+                    }
+                    lut[6] = 0;
+                    lut[7] = 255;
+                }
+                let mut alpha_bits = 0u64;
+                for i in 0..6 {
+                    alpha_bits |= u64::from(block[2 + i]) << (i * 8);
+                }
+                Some((lut, alpha_bits))
+            } else {
+                None
+            };
+
+            for py in 0..4 {
+                let y = by * 4 + py;
+                if y >= h {
+                    continue;
+                }
+                for px in 0..4 {
+                    let x = bx * 4 + px;
+                    if x >= w {
+                        continue;
+                    }
+                    let idx = py * 4 + px;
+                    let mut rgba = colors[((bits >> (idx * 2)) & 3) as usize];
+                    match format {
+                        DxtFormat::Dxt1 => {}
+                        DxtFormat::Dxt3 => {
+                            let byte = block[idx >> 1];
+                            let nibble = if (idx & 1) == 0 { byte & 0x0f } else { byte >> 4 };
+                            rgba[3] = nibble * 17;
+                        }
+                        DxtFormat::Dxt5 => {
+                            if let Some((lut, alpha_bits)) = dxt5_alphas {
+                                let a_idx = ((alpha_bits >> (idx * 3)) & 7) as usize;
+                                rgba[3] = lut[a_idx];
+                            }
+                        }
+                    }
+                    out[y * w + x] = rgba;
+                }
+            }
+        }
+    }
+    Ok(out)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -3136,5 +3325,31 @@ mod tests {
         assert!((w.eval(0.125) - 0.75).abs() < 1e-5);
         let c = parse_named_or_numeric_color("Yellow*0.1").unwrap();
         assert!((c[0] - 0.1).abs() < 1e-5 && (c[1] - 0.1).abs() < 1e-5 && c[2] == 0.0);
+    }
+
+    #[test]
+    fn decode_dxt1_dxt3_dxt5_blocks_match_og_formats() {
+        let dxt1 = [0x00, 0xf8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]; // pure red, c0 > c1, all idx 0
+        let px1 = decode_dxt_to_rgba(DxtFormat::Dxt1, 4, 4, &dxt1).unwrap();
+        assert_eq!(px1.len(), 16);
+        assert_eq!(px1[0], [255, 0, 0, 255]);
+
+        let mut dxt3 = [0u8; 16];
+        dxt3[0] = 0xf0; // pixel 0 alpha=0, pixel 1 alpha=15*17=255
+        dxt3[8] = 0xe0;
+        dxt3[9] = 0x07; // pure green
+        let px3 = decode_dxt_to_rgba(DxtFormat::Dxt3, 4, 4, &dxt3).unwrap();
+        assert_eq!(px3[0], [0, 255, 0, 0]);
+        assert_eq!(px3[1], [0, 255, 0, 255]);
+
+        let mut dxt5 = [0u8; 16];
+        dxt5[0] = 200;
+        dxt5[1] = 100;
+        dxt5[2] = 0b001_000; // pixel 0 -> a0 (200), pixel 1 -> a1 (100)
+        dxt5[8] = 0x1f;
+        dxt5[9] = 0x00; // pure blue
+        let px5 = decode_dxt_to_rgba(DxtFormat::Dxt5, 4, 4, &dxt5).unwrap();
+        assert_eq!(px5[0], [0, 0, 255, 200]);
+        assert_eq!(px5[1], [0, 0, 255, 100]);
     }
 }
