@@ -5478,6 +5478,48 @@ impl Sdl3Window {
         }
     }
 
+    fn save_render_cvars_to_shine_ini(&self) -> std::io::Result<PathBuf> {
+        let path = PathBuf::from("Shine.ini");
+        let existing = std::fs::read_to_string(&path).unwrap_or_default();
+        let entries: [(&str, String); 13] = [
+            ("NoDraw", i32::from(self.no_draw).to_string()),
+            ("DrawWorld", i32::from(self.draw_world).to_string()),
+            ("NoCull", i32::from(self.no_cull).to_string()),
+            ("LockPVS", i32::from(self.lock_pvs).to_string()),
+            ("ShowLines", i32::from(self.show_lines).to_string()),
+            ("ShowNormals", i32::from(self.show_normals).to_string()),
+            ("FullBright", i32::from(self.full_bright).to_string()),
+            ("NoBindTextures", i32::from(self.no_bind_textures).to_string()),
+            ("NoMeshModel", i32::from(self.no_mesh_model).to_string()),
+            ("PortalsRecursive", i32::from(self.portals_recursive).to_string()),
+            ("TwoPartFog", i32::from(self.two_part_fog).to_string()),
+            ("SmoothDlights", i32::from(self.smooth_dlights).to_string()),
+            ("SkyAlways", i32::from(self.sky_always).to_string()),
+        ];
+        let mut out = existing;
+        if !out.contains("[Render]") {
+            if !out.is_empty() && !out.ends_with('\n') {
+                out.push('\n');
+            }
+            out.push_str("[Render]\n");
+        }
+        for (k, v) in entries {
+            let line = format!("{k}={v}");
+            if let Some(pos) = out.find(&format!("{k}=")) {
+                let end = out[pos..].find('\n').map_or(out.len(), |i| pos + i);
+                out.replace_range(pos..end, &line);
+            } else {
+                if !out.ends_with('\n') {
+                    out.push('\n');
+                }
+                out.push_str(&line);
+                out.push('\n');
+            }
+        }
+        std::fs::write(&path, out)?;
+        Ok(path)
+    }
+
     fn query_renderer_cvar(&self, name: &str) -> Option<String> {
         Some(match name {
             "r_nodraw" => i32::from(self.no_draw).to_string(),
@@ -5957,6 +5999,12 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Usage: cd volume <0.0-1.0>".to_string());
             }
+        } else if lower == "writeconfig" {
+            let saved = self.save_render_cvars_to_shine_ini();
+            self.push_console_line(match saved {
+                Ok(path) => format!("Wrote renderer config to '{}'.", path.display()),
+                Err(e) => format!("writeconfig failed: {e}"),
+            });
         } else if let Some(val) = self.query_renderer_cvar(&lower) {
             self.push_console_line(format!("\"{lower}\" is \"{val}\""));
         } else {

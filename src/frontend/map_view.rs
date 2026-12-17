@@ -12291,6 +12291,108 @@ impl LoadedMap {
                             glPopMatrix();
                         }
                     }
+                    if !opts.no_mesh_model {
+                        if let Some((pfeet, pyaw, pvel, pweapon)) = opts.third_person_player
+                            && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
+                            && let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
+                        {
+                            let slots = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
+                                bot_death_slot(&model.actions, death_age, death_variant).map(|s| vec![s])
+                            } else {
+                                bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0)
+                            };
+                            let pose = slots.and_then(|slots| {
+                                let skeleton = model.model.mesh.skeleton.as_ref()?;
+                                let source = model.model.mesh.rigid_source_vertices.as_deref()?;
+                                let matrices = skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots, true, &[]).ok()
+                                    .or_else(|| skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, &[]).ok())?;
+                                skeleton.rigid_vertices_from_matrices(source, &matrices).ok()
+                            });
+                            let model = &model.model;
+                            let vertices = pose.as_deref().unwrap_or(&model.mesh.vertices);
+                            if model.texture_id != 0 && !opts.no_bind_textures {
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                                glColor4f(1.0, 1.0, 1.0, 1.0);
+                            } else {
+                                glDisable(GL_TEXTURE_2D);
+                                glColor4f(0.55, 0.58, 0.62, 1.0);
+                            }
+                            glPushMatrix();
+                            glTranslatef(pfeet[0], pfeet[1], pfeet[2]);
+                            glRotatef(pyaw + 90.0, 0.0, 0.0, 1.0);
+                            glBegin(GL_TRIANGLES);
+                            for (verts, uvs) in &model.mesh.faces {
+                                for k in 0..3 {
+                                    let [x, y, z] = vertices[verts[k] as usize];
+                                    let uv = model.mesh.texcoords[uvs[k] as usize];
+                                    glTexCoord2f(uv[0], uv[1]);
+                                    glVertex3f(x, y, z);
+                                }
+                            }
+                            glEnd();
+                            glPopMatrix();
+                        }
+                        for (bot, model) in self.bots.iter().zip(&self.bot_models) {
+                            if (bot.health <= 0 && bot.gibbed)
+                                || !self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals)
+                            {
+                                continue;
+                            }
+                            let Some(model) = model.as_ref() else {
+                                continue;
+                            };
+                            let fire_age = (bot.fire_animation_remaining > 0.0)
+                                .then_some(0.132 - bot.fire_animation_remaining);
+                            let slots = if bot.health <= 0 {
+                                bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant)
+                                    .map(|s| vec![s])
+                            } else {
+                                bot_animation_slots(
+                                    &model.actions,
+                                    bot.velocity,
+                                    time_sec,
+                                    fire_age,
+                                    bot.active_weapon,
+                                    bot.pain_animation_remaining,
+                                )
+                            };
+                            let pose = slots.and_then(|slots| {
+                                let skeleton = model.model.mesh.skeleton.as_ref()?;
+                                let source = model.model.mesh.rigid_source_vertices.as_deref()?;
+                                let matrices = skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots, true, &[]).ok()
+                                    .or_else(|| skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, &[]).ok())?;
+                                skeleton.rigid_vertices_from_matrices(source, &matrices).ok()
+                            });
+                            if bot.health <= 0 && pose.is_none() {
+                                continue;
+                            }
+                            let model = &model.model;
+                            let vertices = pose.as_deref().unwrap_or(&model.mesh.vertices);
+                            if model.texture_id != 0 && !opts.no_bind_textures {
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                                glColor4f(1.0, 1.0, 1.0, 1.0);
+                            } else {
+                                glDisable(GL_TEXTURE_2D);
+                                glColor4f(0.75, 0.75, 0.75, 1.0);
+                            }
+                            glPushMatrix();
+                            glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
+                            glRotatef(bot.yaw, 0.0, 0.0, 1.0);
+                            glBegin(GL_TRIANGLES);
+                            for (verts, uvs) in &model.mesh.faces {
+                                for k in 0..3 {
+                                    let [x, y, z] = vertices[verts[k] as usize];
+                                    let uv = model.mesh.texcoords[uvs[k] as usize];
+                                    glTexCoord2f(uv[0], uv[1]);
+                                    glVertex3f(x, y, z);
+                                }
+                            }
+                            glEnd();
+                            glPopMatrix();
+                        }
+                    }
 
                     glDisable(GL_CLIP_PLANE0);
                     glFrontFace(GL_CCW);
