@@ -45,6 +45,7 @@ pub struct Sdl3Window {
     textures_dir: Option<PathBuf>,
     mission_preview: Option<GlTexture>,
     iface_tex: Option<GlTexture>,
+    console_logo_tex: Option<GlTexture>,
     crosshair_tex: Option<GlTexture>,
     crosshair_ring_tex: Option<GlTexture>,
     weapon_hud_icons: [Option<GlTexture>; 9],
@@ -97,6 +98,7 @@ pub struct Sdl3Window {
     welcome_open: bool,
     welcome_show_next: bool,
     console_open: bool,
+    console_ac_index: Option<usize>,
     player_name_editing: bool,
     taunt_menu_open: bool,
     radio_menu_stage: Option<u8>,
@@ -342,6 +344,7 @@ impl Sdl3Window {
             glViewport(0, 0, width, height);
             let tex_dir = find_data_subdir("Textures");
             let iface_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"Interface/iface", false));
+            let console_logo_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"Interface/logo", false));
             let crosshair_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"crosshairs/cross.tga", false));
             let crosshair_ring_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"crosshairs/outer_ring32_1.tga", false));
             let weapon_hud_icons: [Option<GlTexture>; 9] = [
@@ -412,6 +415,7 @@ impl Sdl3Window {
                 textures_dir: tex_dir,
                 mission_preview: None,
                 iface_tex,
+                console_logo_tex,
                 crosshair_tex,
                 crosshair_ring_tex,
                 weapon_hud_icons,
@@ -464,6 +468,7 @@ impl Sdl3Window {
                 welcome_open: welcome_show_next,
                 welcome_show_next,
                 console_open: false,
+                console_ac_index: None,
                 player_name_editing: false,
                 taunt_menu_open: false,
                 radio_menu_stage: None,

@@ -7,6 +7,81 @@ use super::session::*;
 use super::settings::*;
 use super::*;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ConsoleItemKind {
+    Command,
+    ArchiveCvar,
+    ClientCvar,
+}
+
+impl ConsoleItemKind {
+    pub(super) fn color(self) -> [f32; 4] {
+        // GetConsoleAutocompleteItemColor (0x10145950)
+        match self {
+            Self::Command => [1.0, 1.0, 0.0, 1.0],
+            Self::ArchiveCvar => [0.0, 1.0, 0.0, 1.0],
+            Self::ClientCvar => [0.588235, 1.0, 0.392157, 1.0],
+        }
+    }
+}
+
+const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
+    ("clear", ConsoleItemKind::Command),
+    ("cl_color", ConsoleItemKind::ArchiveCvar),
+    ("cl_crosshairetype", ConsoleItemKind::ArchiveCvar),
+    ("disconnect", ConsoleItemKind::Command),
+    ("exit", ConsoleItemKind::Command),
+    ("give", ConsoleItemKind::Command),
+    ("god", ConsoleItemKind::Command),
+    ("help", ConsoleItemKind::Command),
+    ("kill", ConsoleItemKind::Command),
+    ("map", ConsoleItemKind::Command),
+    ("model", ConsoleItemKind::ArchiveCvar),
+    ("name", ConsoleItemKind::ArchiveCvar),
+    ("noclip", ConsoleItemKind::Command),
+    ("playdemo", ConsoleItemKind::Command),
+    ("quit", ConsoleItemKind::Command),
+    ("record", ConsoleItemKind::Command),
+    ("r_ambient_light_scale", ConsoleItemKind::ClientCvar),
+    ("r_detail_distance", ConsoleItemKind::ClientCvar),
+    ("r_detail_nums", ConsoleItemKind::ClientCvar),
+    ("r_detail_scale", ConsoleItemKind::ClientCvar),
+    ("r_direct_light_scale", ConsoleItemKind::ClientCvar),
+    ("r_draw_world", ConsoleItemKind::ClientCvar),
+    ("r_drawworld", ConsoleItemKind::ClientCvar),
+    ("r_fullbright", ConsoleItemKind::ClientCvar),
+    ("r_lockpvs", ConsoleItemKind::ClientCvar),
+    ("r_nobindtextures", ConsoleItemKind::ClientCvar),
+    ("r_nocull", ConsoleItemKind::ClientCvar),
+    ("r_nodraw", ConsoleItemKind::ClientCvar),
+    ("r_nomeshmodel", ConsoleItemKind::ClientCvar),
+    ("r_portalsrecursive", ConsoleItemKind::ArchiveCvar),
+    ("r_showlines", ConsoleItemKind::ClientCvar),
+    ("r_shownormals", ConsoleItemKind::ClientCvar),
+    ("r_skyalways", ConsoleItemKind::ClientCvar),
+    ("r_smoothdlights", ConsoleItemKind::ClientCvar),
+    ("r_twopartfog", ConsoleItemKind::ClientCvar),
+    ("r_wave_scale", ConsoleItemKind::ClientCvar),
+    ("r_zfar", ConsoleItemKind::ClientCvar),
+    ("r_znear", ConsoleItemKind::ClientCvar),
+    ("stop", ConsoleItemKind::Command),
+    ("timedemo", ConsoleItemKind::Command),
+    ("writeconfig", ConsoleItemKind::Command),
+];
+
+pub(super) fn console_autocomplete_matches(input: &str) -> Vec<(&'static str, ConsoleItemKind)> {
+    let trimmed = input.trim();
+    if trimmed.is_empty() || trimmed.contains(' ') {
+        return Vec::new();
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    CONSOLE_AUTOCOMPLETE_ITEMS
+        .iter()
+        .copied()
+        .filter(|(name, _)| name.starts_with(&lower))
+        .collect()
+}
+
 type BoolRenderCvar = (
     &'static str,
     &'static str,
@@ -518,11 +593,27 @@ impl Sdl3Window {
     }
 
 
+    pub(super) fn complete_console_input(&mut self) {
+        let matches = console_autocomplete_matches(&self.console_input);
+        if matches.is_empty() {
+            return;
+        }
+        let next = match self.console_ac_index {
+            Some(i) => (i + 1) % matches.len(),
+            None => 0,
+        };
+        self.console_ac_index = Some(next);
+        self.console_input = format!("{} ", matches[next].0);
+    }
+
     pub(super) unsafe fn draw_console_overlay(&self, w: f32) {
         if !self.console_open {
             return;
         }
         draw_solid_rect(0.0, 0.0, w, 240.0, 0.03, 0.05, 0.09, 0.92);
+        if let Some(logo) = self.console_logo_tex {
+            draw_tinted_textured_rect(logo, 0.0, 0.0, w, 240.0, 0.0, 0.0, 1.0, 1.0, [1.0, 1.0, 1.0, 0.25]);
+        }
         draw_solid_rect(0.0, 238.0, w, 2.0, 0.22, 0.42, 0.68, 0.96);
         let font = self.fonts[0].as_ref().or(self.font.as_ref());
         if let Some(font) = font {
@@ -548,6 +639,26 @@ impl Sdl3Window {
                 format!("sh> {}", self.console_input)
             };
             draw_bitmap_text(font, prompt.as_bytes(), 12.0, 214.0, 1.0, 1.0);
+
+            // RenderConsoleAutocompletePopup (0x101459e0)
+            let matches = console_autocomplete_matches(&self.console_input);
+            if !matches.is_empty() {
+                let shown = matches.len().min(8);
+                let pop_w = matches[..shown]
+                    .iter()
+                    .map(|(n, _)| measure_bitmap_text_width(font, n.as_bytes(), 1.0))
+                    .fold(120.0f32, f32::max)
+                    + 20.0;
+                let pop_h = shown as f32 * 18.0 + 8.0;
+                draw_solid_rect(12.0, 242.0, pop_w, pop_h, 0.03, 0.05, 0.09, 0.94);
+                for (row, &(name, kind)) in matches[..shown].iter().enumerate() {
+                    let ry = 246.0 + row as f32 * 18.0;
+                    if self.console_ac_index == Some(row) {
+                        draw_solid_rect(14.0, ry - 1.0, pop_w - 4.0, 17.0, 0.5, 0.0, 0.0, 1.0);
+                    }
+                    draw_bitmap_text_colored(font, name.as_bytes(), 20.0, ry, 1.0, 1.0, kind.color());
+                }
+            }
         }
     }
 

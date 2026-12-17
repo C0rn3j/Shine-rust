@@ -386,9 +386,19 @@ impl Sdl3Window {
                     draw_bitmap_text(font, line1.as_bytes(), 16.0, 14.0, 1.0, 1.0);
                     draw_bitmap_text(font, line2.as_bytes(), 16.0, 32.0, 1.0, 1.0);
                     if self.game_options.show_fps {
-                        let fps_txt = format!("FPS: {:.0}", self.fps_smoothed.round());
-                        let fw = measure_bitmap_text_width(font, fps_txt.as_bytes(), 1.0);
-                        draw_bitmap_text_colored(font, fps_txt.as_bytes(), (w - fw - 16.0).max(16.0), 14.0, 1.0, 1.0, [0.95, 0.95, 0.35, 1.0]);
+                        let fps_val = self.fps_smoothed.round();
+                        if let Some(iface) = self.iface_tex {
+                            let fps_txt = if fps_val <= 100.0 {
+                                format!("{fps_val:2.0}")
+                            } else {
+                                format!("{fps_val:3.0}")
+                            };
+                            draw_iface_hud_number(iface, 2.0, 2.0, &fps_txt, false, false, [0.804, 0.196, 0.0, 0.85]);
+                        } else {
+                            let fps_txt = format!("FPS: {fps_val:.0}");
+                            let fw = measure_bitmap_text_width(font, fps_txt.as_bytes(), 1.0);
+                            draw_bitmap_text_colored(font, fps_txt.as_bytes(), (w - fw - 16.0).max(16.0), 14.0, 1.0, 1.0, [0.95, 0.95, 0.35, 1.0]);
+                        }
                     }
 
                     if let Some(sess) = &self.game_session {
@@ -667,6 +677,74 @@ impl Sdl3Window {
                         );
                         if health > 25 || blink_on {
                             draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{health:3}"), true, false, hp_col);
+                        }
+                        if let Some(ref sess) = self.game_session {
+                            for idx in 0..9 {
+                                let owned = sess.owned_weapons[idx];
+                                let col = if owned {
+                                    [0.804, 0.196, 0.0, 0.85]
+                                } else {
+                                    [0.196, 0.082, 0.0, 0.2]
+                                };
+                                draw_iface_hud_number(iface, 12.0 + idx as f32 * 16.0, h - 22.0, &format!("{}", idx + 1), false, false, col);
+                            }
+                            if weapon_idx > 0 && (ammo_cnt >= 10 || blink_on) {
+                                let ammo_col = if ammo_cnt < 10 {
+                                    [1.0, 0.08, 0.0, 1.0]
+                                } else {
+                                    [0.804, 0.196, 0.0, 0.85]
+                                };
+                                draw_iface_hud_number(iface, 20.0, h - 57.0, &format!("{ammo_cnt:3}"), false, false, ammo_col);
+                            }
+                            // Tactical body-region diagram (`ClientDrawHudAtlasIcon` 0x10022ff0)
+                            let bx = w - 60.0;
+                            let by = 100.0;
+                            let organ_col = if health >= 75 {
+                                [0.3, 0.3, 0.3, 0.4]
+                            } else if health >= 40 {
+                                [0.3, 0.3, 0.0, 0.4]
+                            } else {
+                                [0.3, 0.0, 0.0, 0.4]
+                            };
+                            if health >= 25 || blink_on {
+                                let regions: [(f32, f32, f32, f32, f32, f32); 7] = [
+                                    (bx + 19.0, by,        194.0, 63.0,  19.0, 22.0), // head
+                                    (bx + 5.0,  by + 20.0, 180.0, 85.0,  47.0, 39.0), // torso
+                                    (bx + 14.0, by + 59.0, 189.0, 125.0, 29.0, 19.0), // pelvis
+                                    (bx,        by + 34.0, 158.0, 102.0, 12.0, 57.0), // left arm
+                                    (bx + 43.0, by + 34.0, 243.0, 102.0, 12.0, 57.0), // right arm
+                                    (bx + 8.0,  by + 66.0, 170.0, 134.0, 19.0, 87.0), // left leg
+                                    (bx + 29.0, by + 66.0, 220.0, 134.0, 23.0, 87.0), // right leg
+                                ];
+                                for (dx, dy, sx, sy, sw, sh) in regions {
+                                    draw_tinted_textured_rect(
+                                        iface,
+                                        dx,
+                                        dy,
+                                        sw,
+                                        sh,
+                                        sx / tw,
+                                        sy / th,
+                                        (sx + sw) / tw,
+                                        (sy + sh) / th,
+                                        organ_col,
+                                    );
+                                }
+                            }
+                            if sess.medipacks > 0 {
+                                draw_tinted_textured_rect(
+                                    iface,
+                                    21.0,
+                                    h - 130.0,
+                                    18.0,
+                                    18.0,
+                                    21.0 / tw,
+                                    125.0 / th,
+                                    39.0 / tw,
+                                    143.0 / th,
+                                    [0.804, 0.196, 0.0, 0.85],
+                                );
+                            }
                         }
                         if armor > 0 && (armor >= 25 || blink_on) {
                             draw_iface_hud_number(iface, 83.0, h - 60.0, &format!("{armor:3}"), true, false, ar_col);

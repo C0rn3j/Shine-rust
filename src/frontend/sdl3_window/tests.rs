@@ -603,3 +603,11 @@ fn measure_and_wrap_font_text_respects_pixel_width_and_escapes() {
     // Color escapes do not add to measured pixel width.
     assert_eq!(measure_bitmap_text_width(&font, b"\\c7/0/0/7|ab cd", 1.0), 44.0);
 }
+
+#[test]
+fn console_autocomplete_matches_prefix_and_color_codes() {
+    let matches = super::console::console_autocomplete_matches("r_port");
+    assert_eq!(matches, vec![("r_portalsrecursive", super::console::ConsoleItemKind::ArchiveCvar)]);
+    assert_eq!(super::console::ConsoleItemKind::Command.color(), [1.0, 1.0, 0.0, 1.0]);
+    assert_eq!(super::console::ConsoleItemKind::ArchiveCvar.color(), [0.0, 1.0, 0.0, 1.0]);
+}

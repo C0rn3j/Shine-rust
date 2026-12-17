@@ -304,7 +304,11 @@ impl Sdl3Window {
                     if self.console_open {
                         if key == SDLK_BACKSPACE {
                             self.console_input.pop();
+                            self.console_ac_index = None;
+                        } else if key == SDLK_TAB {
+                            self.complete_console_input();
                         } else if key == SDLK_RETURN {
+                            self.console_ac_index = None;
                             self.execute_console_line(loop_state, engine_state);
                         } else if (0x20..=0x7e).contains(&key) {
                             let shift = (raw.key.r#mod & 0x0003) != 0;
@@ -320,6 +324,7 @@ impl Sdl3Window {
                             };
                             if self.console_input.len() < 72 {
                                 self.console_input.push(out);
+                                self.console_ac_index = None;
                             }
                         }
                         continue;
