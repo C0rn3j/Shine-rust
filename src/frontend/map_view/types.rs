@@ -271,6 +271,13 @@ pub(super) struct PatchSource {
     pub(super) radius: f32,
 }
 
+#[derive(Clone, Debug)]
+pub(super) struct PortalCamera {
+    pub(super) target_origin: [f32; 3],
+    pub(super) target_angles: [f32; 3],
+    pub(super) rotate_speed: f32,
+}
+
 pub(super) struct LoadedSurface {
     pub(super) texture_id: u32,
     pub(super) decal_texture_id: u32,
@@ -306,7 +313,9 @@ pub(super) struct LoadedSurface {
     pub(super) fog: Option<BspFogVolume>,
     pub(super) patch_source: Option<PatchSource>,
     pub(super) cull_mode: u8,
+    pub(super) texture_info: usize,
     pub(super) is_mirror: bool,
+    pub(super) portal_camera: Option<PortalCamera>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -667,6 +676,10 @@ pub(super) struct WallAnimation {
 impl LoadedSurface {
     pub(super) fn texture_at(&self, time: f32) -> u32 {
         animated_wall_texture(self.texture_id, self.animation.as_deref(), time)
+    }
+
+    pub(super) fn is_portal_surface(&self) -> bool {
+        self.is_mirror || self.portal_camera.is_some()
     }
 }
 

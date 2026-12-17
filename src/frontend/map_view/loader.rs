@@ -651,6 +651,64 @@ pub(super) fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::rendere
     }).collect()
 }
 
+pub(super) fn parse_portal_cameras(
+    entities: &[ParsedEntity<'_>],
+    submodels: &[crate::renderer::formats::slv::Submodel],
+) -> Vec<(usize, PortalCamera)> {
+    let mut targets: std::collections::HashMap<String, ([f32; 3], [f32; 3])> =
+        std::collections::HashMap::new();
+    for ent in entities {
+        let Some(classname) = ent.get("classname") else { continue };
+        if !classname.eq_ignore_ascii_case("target_portal") {
+            continue;
+        }
+        let Some(name) = ent.get("targetname") else { continue };
+        let origin = ent.get("origin").and_then(|s| parse_vec3(s)).unwrap_or([0.0; 3]);
+        let angles = ent
+            .get("angles")
+            .and_then(|s| parse_vec3(s))
+            .unwrap_or_else(|| {
+                let yaw = ent
+                    .get("angle")
+                    .and_then(|s| s.trim().parse::<f32>().ok())
+                    .filter(|v| v.is_finite())
+                    .unwrap_or(0.0);
+                [0.0, yaw, 0.0]
+            });
+        targets.insert(name.to_ascii_lowercase(), (origin, angles));
+    }
+
+    entities
+        .iter()
+        .filter_map(|ent| {
+            let classname = ent.get("classname")?;
+            if !classname.eq_ignore_ascii_case("func_portal") {
+                return None;
+            }
+            let model = ent.get("model")?.trim().strip_prefix('*')?.parse::<usize>().ok()?;
+            if model == 0 || model >= submodels.len() {
+                return None;
+            }
+            let target = ent.get("target")?.to_ascii_lowercase();
+            let &(target_origin, target_angles) = targets.get(&target)?;
+            let rotate_speed = ent
+                .get("rotate")
+                .or_else(|| ent.get("speed"))
+                .and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .unwrap_or(0.0);
+            Some((
+                model,
+                PortalCamera {
+                    target_origin,
+                    target_angles,
+                    rotate_speed,
+                },
+            ))
+        })
+        .collect()
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct EffectTrigger {
     pub(super) bounds_min: [f32; 3],
@@ -2190,6 +2248,7 @@ where
     let trigger_relays = parse_trigger_relays(&entities);
     let light_styles = parse_light_styles(&entities);
     let breakables = parse_breakables(&entities, &metadata.submodels);
+    let portal_cameras = parse_portal_cameras(&entities, &metadata.submodels);
     let mut target_speakers = parse_target_speakers(&entities);
     let teleporter_sprays: Vec<TeleporterSpray> = parse_teleporter_effects(&entities)
         .into_iter()
@@ -3175,6 +3234,7 @@ where
                 .and_then(|i| fog_volumes.get(i).copied().flatten()),
             patch_source,
             cull_mode: cull_modes.get(mesh.texture_info).copied().unwrap_or(0),
+            texture_info: mesh.texture_info,
             tint: tints.get(mesh.texture_info).copied().unwrap_or([1.0; 4]),
             lava_animation: lava_animations.get(mesh.texture_info).copied().unwrap_or(false),
             vertices: mesh.vertices,
@@ -3198,6 +3258,12 @@ where
                 start.checked_add(count).is_some_and(|end| idx >= start && idx < end)
             }),
             is_mirror,
+            portal_camera: portal_cameras.iter().find_map(|(model, cam)| {
+                let words = metadata.submodels[*model].source_words;
+                let Ok(start) = usize::try_from(words[1]) else { return None };
+                let Ok(count) = usize::try_from(words[2]) else { return None };
+                start.checked_add(count).is_some_and(|end| idx >= start && idx < end).then(|| cam.clone())
+            }),
         });
     }
     assign_decay_group_maxima(&mut surfaces);

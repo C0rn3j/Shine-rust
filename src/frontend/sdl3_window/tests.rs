@@ -589,3 +589,17 @@ fn menu_music_player_clamps_volume_and_respects_disabled_flag() {
     player.set_volume(0.4);
     assert!((player.volume - 0.4).abs() < 1e-6);
 }
+
+#[test]
+fn measure_and_wrap_font_text_respects_pixel_width_and_escapes() {
+    let font = BitmapFont {
+        texture: GlTexture { id: 0, width: 256, height: 256 },
+        glyphs: vec![crate::renderer::formats::font::FontGlyph32 { x: 0, y: 0, width: 8, height: 12 }; 96],
+    };
+    // Each glyph is 8 + 2 = 10px, space is 4px.
+    // "abcd efgh" = 40 + 4 + 40 = 84px -> wraps at space when max_width = 60.0.
+    let lines = measure_and_wrap_font_text(&font, b"\\b255/0/0/255|abcd efgh", 60.0);
+    assert_eq!(lines, vec![b"\\b255/0/0/255|abcd".to_vec(), b"efgh".to_vec()]);
+    // Color escapes do not add to measured pixel width.
+    assert_eq!(measure_bitmap_text_width(&font, b"\\c7/0/0/7|ab cd", 1.0), 44.0);
+}

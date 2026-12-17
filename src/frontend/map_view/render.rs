@@ -221,6 +221,458 @@ impl LoadedMap {
         (cam, yaw_deg - angle_deg, out_pitch)
     }
 
+    unsafe fn render_portal_surfaces_recursive(
+        &self,
+        opts: &RenderOptions,
+        cam_pos: [f32; 3],
+        cam_forward: [f32; 3],
+        pvs_cam_pos: [f32; 3],
+        time_sec: f32,
+        lightmaps: bool,
+        curve_lod_bias: f32,
+        depth: u8,
+        skip_surface: Option<usize>,
+    ) {
+        if depth >= 3 || (depth > 0 && !opts.portals_recursive) {
+            return;
+        }
+        const GL_CW: u32 = 0x0900;
+        const GL_CCW: u32 = 0x0901;
+        const GL_CLIP_PLANE0: u32 = 0x3000;
+        const GL_ALWAYS_STENCIL: u32 = 0x0207;
+        const GL_EQUAL_STENCIL: u32 = 0x0202;
+        const GL_KEEP: u32 = 0x1E00;
+        const GL_REPLACE: u32 = 0x1E01;
+        const GL_INCR: u32 = 0x1E02;
+        const GL_DECR: u32 = 0x1E03;
+
+        let active_stencil = i32::from(depth) + 1;
+        for m_idx in 0..self.surfaces.len() {
+            if skip_surface == Some(m_idx) {
+                continue;
+            }
+            let mirror = &self.surfaces[m_idx];
+            if !mirror.is_portal_surface()
+                || mirror.vertices.is_empty()
+                || mirror.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+            {
+                continue;
+            }
+            let mut p = mirror.vertices[0].position;
+            let mut n = mirror.vertices[0].normal;
+            if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
+                p = rot.transform_point(p, time_sec);
+                let origin_world = rot.transform_point([0.0, 0.0, 0.0], time_sec);
+                let tip_world = rot.transform_point(n, time_sec);
+                n = [
+                    tip_world[0] - origin_world[0],
+                    tip_world[1] - origin_world[1],
+                    tip_world[2] - origin_world[2],
+                ];
+            }
+            if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
+                let t = lift.translation();
+                p[0] += t[0];
+                p[1] += t[1];
+                p[2] += t[2];
+            }
+            let n_len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+            if n_len <= 1e-5 {
+                continue;
+            }
+            n[0] /= n_len;
+            n[1] /= n_len;
+            n[2] /= n_len;
+            let cam_dist = (cam_pos[0] - p[0]) * n[0]
+                + (cam_pos[1] - p[1]) * n[1]
+                + (cam_pos[2] - p[2]) * n[2];
+            if cam_dist <= 0.1 {
+                continue;
+            }
+
+            glEnable(GL_STENCIL_TEST);
+            if depth == 0 {
+                glClear(GL_STENCIL_BUFFER_BIT);
+                glStencilFunc(GL_ALWAYS_STENCIL, 1, 0xFF);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+            } else {
+                glStencilFunc(GL_EQUAL_STENCIL, i32::from(depth), 0xFF);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_INCR);
+            }
+            glColorMask(0, 0, 0, 0);
+            glDepthMask(0);
+            apply_cull_mode(mirror.cull_mode);
+            glPushMatrix();
+            if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
+                let t = lift.translation();
+                glTranslatef(t[0], t[1], t[2]);
+            }
+            if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
+                glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+            }
+            glBegin(GL_TRIANGLES);
+            for &idx in &mirror.indices {
+                let v = &mirror.vertices[idx as usize];
+                glVertex3f(v.position[0], v.position[1], v.position[2]);
+            }
+            glEnd();
+            glPopMatrix();
+
+            // Clear depth buffer only within the stenciled portal mask.
+            glStencilFunc(GL_EQUAL_STENCIL, active_stencil, 0xFF);
+            glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+            glDepthMask(1);
+            glDepthFunc(GL_ALWAYS_STENCIL);
+            glMatrixMode(GL_PROJECTION);
+            glPushMatrix();
+            glLoadIdentity();
+            glMatrixMode(GL_MODELVIEW);
+            glPushMatrix();
+            glLoadIdentity();
+            glBegin(GL_QUADS);
+            glVertex3f(-1.0, -1.0, 1.0);
+            glVertex3f(1.0, -1.0, 1.0);
+            glVertex3f(1.0, 1.0, 1.0);
+            glVertex3f(-1.0, 1.0, 1.0);
+            glEnd();
+            glPopMatrix();
+            glMatrixMode(GL_PROJECTION);
+            glPopMatrix();
+            glMatrixMode(GL_MODELVIEW);
+            glDepthFunc(GL_LEQUAL);
+            glColorMask(1, 1, 1, 1);
+
+            let (view_mat, clip_eq, flip_front_face, child_cam_pos, child_cam_fwd, child_pvs_pos) =
+                if let Some(ref pc) = mirror.portal_camera {
+                    // Portal-camera surface (dwFlags & 0x20 != 0 in BuildPortalOrMirrorCoordinateFrames 0x2004aa00)
+                    let center = mirror.center;
+                    let (fwd, mut right, mut up) = portal_angles_to_basis(pc.target_angles);
+                    if pc.rotate_speed != 0.0 {
+                        let ang = (pc.rotate_speed * time_sec).to_radians();
+                        let (s, c) = ang.sin_cos();
+                        let new_r = [
+                            right[0] * c + up[0] * s,
+                            right[1] * c + up[1] * s,
+                            right[2] * c + up[2] * s,
+                        ];
+                        let new_u = [
+                            up[0] * c - right[0] * s,
+                            up[1] * c - right[1] * s,
+                            up[2] * c - right[2] * s,
+                        ];
+                        right = new_r;
+                        up = new_u;
+                    }
+                    let (src_u, src_v) = build_perp_basis(n);
+                    let dst_z = [-fwd[0], -fwd[1], -fwd[2]];
+                    let o = pc.target_origin;
+                    // M = T(center) * R_src * R_dst^T * T(-o)
+                    let r_src = [src_u, src_v, n];
+                    let r_dst = [right, up, dst_z];
+                    let mut rot3 = [[0.0f32; 3]; 3];
+                    for row in 0..3 {
+                        for col in 0..3 {
+                            rot3[row][col] = r_src[0][row] * r_dst[0][col]
+                                + r_src[1][row] * r_dst[1][col]
+                                + r_src[2][row] * r_dst[2][col];
+                        }
+                    }
+                    let tx = center[0] - (rot3[0][0] * o[0] + rot3[0][1] * o[1] + rot3[0][2] * o[2]);
+                    let ty = center[1] - (rot3[1][0] * o[0] + rot3[1][1] * o[1] + rot3[1][2] * o[2]);
+                    let tz = center[2] - (rot3[2][0] * o[0] + rot3[2][1] * o[1] + rot3[2][2] * o[2]);
+                    let mat: [f32; 16] = [
+                        rot3[0][0], rot3[1][0], rot3[2][0], 0.0,
+                        rot3[0][1], rot3[1][1], rot3[2][1], 0.0,
+                        rot3[0][2], rot3[1][2], rot3[2][2], 0.0,
+                        tx,         ty,         tz,         1.0,
+                    ];
+                    let d_clip = -(fwd[0] * o[0] + fwd[1] * o[1] + fwd[2] * o[2]);
+                    let clip = [f64::from(fwd[0]), f64::from(fwd[1]), f64::from(fwd[2]), f64::from(d_clip)];
+                    (mat, clip, false, o, fwd, o)
+                } else {
+                    // Mirror surface (dwFlags & 0x20 == 0)
+                    let d = -(n[0] * p[0] + n[1] * p[1] + n[2] * p[2]);
+                    let refl: [f32; 16] = [
+                        1.0 - 2.0 * n[0] * n[0], -2.0 * n[0] * n[1],       -2.0 * n[0] * n[2],       0.0,
+                        -2.0 * n[0] * n[1],       1.0 - 2.0 * n[1] * n[1], -2.0 * n[1] * n[2],       0.0,
+                        -2.0 * n[0] * n[2],       -2.0 * n[1] * n[2],       1.0 - 2.0 * n[2] * n[2], 0.0,
+                        -2.0 * d * n[0],          -2.0 * d * n[1],          -2.0 * d * n[2],          1.0,
+                    ];
+                    let clip = [f64::from(n[0]), f64::from(n[1]), f64::from(n[2]), f64::from(d)];
+                    let refl_cam = [
+                        cam_pos[0] - 2.0 * cam_dist * n[0],
+                        cam_pos[1] - 2.0 * cam_dist * n[1],
+                        cam_pos[2] - 2.0 * cam_dist * n[2],
+                    ];
+                    let fwd_dot = cam_forward[0] * n[0] + cam_forward[1] * n[1] + cam_forward[2] * n[2];
+                    let refl_fwd = [
+                        cam_forward[0] - 2.0 * fwd_dot * n[0],
+                        cam_forward[1] - 2.0 * fwd_dot * n[1],
+                        cam_forward[2] - 2.0 * fwd_dot * n[2],
+                    ];
+                    let vis_pos = [
+                        cam_pos[0] + (refl_cam[0] - cam_pos[0]) * 0.499,
+                        cam_pos[1] + (refl_cam[1] - cam_pos[1]) * 0.499,
+                        cam_pos[2] + (refl_cam[2] - cam_pos[2]) * 0.499,
+                    ];
+                    (refl, clip, true, refl_cam, refl_fwd, vis_pos)
+                };
+
+            glPushMatrix();
+            glMultMatrixf(view_mat.as_ptr());
+            if flip_front_face {
+                glFrontFace(GL_CW);
+            }
+            glClipPlane(GL_CLIP_PLANE0, clip_eq.as_ptr());
+            glEnable(GL_CLIP_PLANE0);
+
+            if opts.portals_recursive && depth + 1 < 3 {
+                self.render_portal_surfaces_recursive(
+                    opts,
+                    child_cam_pos,
+                    child_cam_fwd,
+                    child_pvs_pos,
+                    time_sec,
+                    lightmaps,
+                    curve_lod_bias,
+                    depth + 1,
+                    Some(m_idx),
+                );
+                glEnable(GL_STENCIL_TEST);
+                glStencilFunc(GL_EQUAL_STENCIL, active_stencil, 0xFF);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+                if flip_front_face {
+                    glFrontFace(GL_CW);
+                }
+                glEnable(GL_CLIP_PLANE0);
+            }
+
+            for (s_idx, surf) in self.surfaces.iter().enumerate() {
+                if s_idx == m_idx
+                    || surf.is_portal_surface()
+                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                {
+                    continue;
+                }
+                apply_cull_mode(surf.cull_mode);
+                let texture_id = surf.texture_at(time_sec);
+                if texture_id != 0 && !opts.no_bind_textures {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, texture_id);
+                    glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                    glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
+                }
+                glPushMatrix();
+                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                    let t = lift.translation();
+                    glTranslatef(t[0], t[1], t[2]);
+                }
+                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                }
+                let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
+                draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
+                glPopMatrix();
+            }
+            if lightmaps {
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_DST_COLOR, GL_ZERO);
+                glDepthMask(0);
+                glDepthFunc(GL_EQUAL);
+                glEnable(GL_TEXTURE_2D);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                for (s_idx, surf) in self.surfaces.iter().enumerate() {
+                    if s_idx == m_idx
+                        || surf.is_portal_surface()
+                        || surf.lightmap_id == 0
+                        || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                        || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                    {
+                        continue;
+                    }
+                    apply_cull_mode(surf.cull_mode);
+                    glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
+                    glPushMatrix();
+                    if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                        let t = lift.translation();
+                        glTranslatef(t[0], t[1], t[2]);
+                    }
+                    if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                    }
+                    let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
+                    glBegin(GL_TRIANGLES);
+                    for &idx in lod_indices.as_ref() {
+                        let v = &surf.vertices[idx as usize];
+                        glTexCoord2f(v.lightmap_uv[0], v.lightmap_uv[1]);
+                        glVertex3f(v.position[0], v.position[1], v.position[2]);
+                    }
+                    glEnd();
+                    glPopMatrix();
+                }
+                glDepthFunc(GL_LEQUAL);
+                glDepthMask(1);
+                glDisable(GL_BLEND);
+            }
+            if let Some(ref model) = self.torch_model {
+                for &(origin, pitch, yaw) in &self.torches {
+                    if model.texture_id != 0 && !opts.no_bind_textures {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                        glColor4f(0.85, 0.7, 0.4, 1.0);
+                    }
+                    glPushMatrix();
+                    glTranslatef(origin[0], origin[1], origin[2]);
+                    glRotatef(yaw, 0.0, 0.0, 1.0);
+                    if pitch != 0.0 {
+                        glRotatef(pitch, 0.0, 1.0, 0.0);
+                    }
+                    draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                    glPopMatrix();
+                }
+            }
+            if !opts.no_mesh_model && !opts.simple_items {
+                let spin_yaw = (time_sec * 180.0).rem_euclid(360.0);
+                for p in &self.pickups {
+                    if p.respawn_timer > 0.0 {
+                        continue;
+                    }
+                    let Some(model) = self.pickup_models.get(p.model_index) else {
+                        continue;
+                    };
+                    if model.texture_id != 0 && !opts.no_bind_textures {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                        glColor4f(0.8, 0.8, 0.8, 1.0);
+                    }
+                    glPushMatrix();
+                    glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
+                    glRotatef(spin_yaw, 0.0, 0.0, 1.0);
+                    draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                    glPopMatrix();
+                }
+            }
+            if !opts.no_mesh_model {
+                if let Some((pfeet, pyaw, pvel, pweapon)) = opts.third_person_player
+                    && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
+                    && let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
+                {
+                    let slots = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
+                        bot_death_slot(&model.actions, death_age, death_variant).map(|s| vec![s])
+                    } else {
+                        bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0)
+                    };
+                    let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
+                    let model = &model.model;
+                    let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
+                    if model.texture_id != 0 && !opts.no_bind_textures {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                        glColor4f(0.55, 0.58, 0.62, 1.0);
+                    }
+                    glPushMatrix();
+                    glTranslatef(pfeet[0], pfeet[1], pfeet[2]);
+                    glRotatef(pyaw + 90.0, 0.0, 0.0, 1.0);
+                    draw_smd_triangles(vertices, &model.mesh);
+                    glPopMatrix();
+                }
+                for (bot, model) in self.bots.iter().zip(&self.bot_models) {
+                    if (bot.health <= 0 && bot.gibbed)
+                        || !self.clusters_visible_with_portals(child_pvs_pos, bot.feet, opts.portals)
+                    {
+                        continue;
+                    }
+                    let Some(model) = model.as_ref() else {
+                        continue;
+                    };
+                    let fire_age = (bot.fire_animation_remaining > 0.0)
+                        .then_some(0.132 - bot.fire_animation_remaining);
+                    let slots = if bot.health <= 0 {
+                        bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant)
+                            .map(|s| vec![s])
+                    } else {
+                        bot_animation_slots(
+                            &model.actions,
+                            bot.velocity,
+                            time_sec,
+                            fire_age,
+                            bot.active_weapon,
+                            bot.pain_animation_remaining,
+                        )
+                    };
+                    let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
+                    if bot.health <= 0 && pose.is_none() {
+                        continue;
+                    }
+                    let model = &model.model;
+                    let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
+                    if model.texture_id != 0 && !opts.no_bind_textures {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                        glColor4f(0.75, 0.75, 0.75, 1.0);
+                    }
+                    glPushMatrix();
+                    glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
+                    glRotatef(bot.yaw, 0.0, 0.0, 1.0);
+                    draw_smd_triangles(vertices, &model.mesh);
+                    glPopMatrix();
+                }
+            }
+
+            glDisable(GL_CLIP_PLANE0);
+            glFrontFace(GL_CCW);
+            glPopMatrix();
+
+            if depth > 0 {
+                // Restore parent stencil value on the nested portal mask.
+                glStencilFunc(GL_EQUAL_STENCIL, active_stencil, 0xFF);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
+                glColorMask(0, 0, 0, 0);
+                glDepthMask(0);
+                apply_cull_mode(mirror.cull_mode);
+                glPushMatrix();
+                if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
+                    let t = lift.translation();
+                    glTranslatef(t[0], t[1], t[2]);
+                }
+                if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                }
+                glBegin(GL_TRIANGLES);
+                for &idx in &mirror.indices {
+                    let v = &mirror.vertices[idx as usize];
+                    glVertex3f(v.position[0], v.position[1], v.position[2]);
+                }
+                glEnd();
+                glPopMatrix();
+                glColorMask(1, 1, 1, 1);
+                glDepthMask(1);
+            } else {
+                glDisable(GL_STENCIL_TEST);
+            }
+            glDisable(GL_CULL_FACE);
+        }
+    }
+
     pub fn render(
         &self,
         cam_pos: [f32; 3],
@@ -459,312 +911,19 @@ impl LoadedMap {
             }
 
             // Live mirror/portal reflection pass (BuildPortalOrMirrorCoordinateFrames 0x2004aa00 +
-            // RenderPortalViewAndSurfaces 0x20075380) when opts.portals is enabled.
+            // RenderPortalViewAndSurfaces 0x20075380 + ProcessLeadingPortalSurfaces 0x2004b3a0).
             if opts.portals {
-                const GL_CW: u32 = 0x0900;
-                const GL_CCW: u32 = 0x0901;
-                const GL_CLIP_PLANE0: u32 = 0x3000;
-                const GL_ALWAYS_STENCIL: u32 = 0x0207;
-                const GL_EQUAL_STENCIL: u32 = 0x0202;
-                const GL_KEEP: u32 = 0x1E00;
-                const GL_REPLACE: u32 = 0x1E01;
-                for m_idx in 0..self.surfaces.len() {
-                    let mirror = &self.surfaces[m_idx];
-                    if !mirror.is_mirror
-                        || mirror.vertices.is_empty()
-                        || mirror.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                    {
-                        continue;
-                    }
-                    let mut p = mirror.vertices[0].position;
-                    let mut n = mirror.vertices[0].normal;
-                    if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
-                        p = rot.transform_point(p, time_sec);
-                        let origin_world = rot.transform_point([0.0, 0.0, 0.0], time_sec);
-                        let tip_world = rot.transform_point(n, time_sec);
-                        n = [
-                            tip_world[0] - origin_world[0],
-                            tip_world[1] - origin_world[1],
-                            tip_world[2] - origin_world[2],
-                        ];
-                    }
-                    if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
-                        let t = lift.translation();
-                        p[0] += t[0];
-                        p[1] += t[1];
-                        p[2] += t[2];
-                    }
-                    let n_len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
-                    if n_len <= 1e-5 {
-                        continue;
-                    }
-                    n[0] /= n_len;
-                    n[1] /= n_len;
-                    n[2] /= n_len;
-                    let cam_dist = (cam_pos[0] - p[0]) * n[0]
-                        + (cam_pos[1] - p[1]) * n[1]
-                        + (cam_pos[2] - p[2]) * n[2];
-                    if cam_dist <= 0.1 {
-                        continue;
-                    }
-
-                    glEnable(GL_STENCIL_TEST);
-                    glClear(GL_STENCIL_BUFFER_BIT);
-                    glColorMask(0, 0, 0, 0);
-                    glDepthMask(0);
-                    glStencilFunc(GL_ALWAYS_STENCIL, 1, 0xFF);
-                    glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
-                    apply_cull_mode(mirror.cull_mode);
-                    glPushMatrix();
-                    if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
-                        let t = lift.translation();
-                        glTranslatef(t[0], t[1], t[2]);
-                    }
-                    if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
-                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                    }
-                    glBegin(GL_TRIANGLES);
-                    for &idx in &mirror.indices {
-                        let v = &mirror.vertices[idx as usize];
-                        glVertex3f(v.position[0], v.position[1], v.position[2]);
-                    }
-                    glEnd();
-                    glPopMatrix();
-
-                    // Clear depth buffer only within the stenciled mirror mask.
-                    glStencilFunc(GL_EQUAL_STENCIL, 1, 0xFF);
-                    glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-                    glDepthMask(1);
-                    glDepthFunc(GL_ALWAYS_STENCIL);
-                    glMatrixMode(GL_PROJECTION);
-                    glPushMatrix();
-                    glLoadIdentity();
-                    glMatrixMode(GL_MODELVIEW);
-                    glPushMatrix();
-                    glLoadIdentity();
-                    glBegin(GL_QUADS);
-                    glVertex3f(-1.0, -1.0, 1.0);
-                    glVertex3f(1.0, -1.0, 1.0);
-                    glVertex3f(1.0, 1.0, 1.0);
-                    glVertex3f(-1.0, 1.0, 1.0);
-                    glEnd();
-                    glPopMatrix();
-                    glMatrixMode(GL_PROJECTION);
-                    glPopMatrix();
-                    glMatrixMode(GL_MODELVIEW);
-                    glDepthFunc(GL_LEQUAL);
-                    glColorMask(1, 1, 1, 1);
-
-                    let d = -(n[0] * p[0] + n[1] * p[1] + n[2] * p[2]);
-                    let refl: [f32; 16] = [
-                        1.0 - 2.0 * n[0] * n[0], -2.0 * n[0] * n[1],       -2.0 * n[0] * n[2],       0.0,
-                        -2.0 * n[0] * n[1],       1.0 - 2.0 * n[1] * n[1], -2.0 * n[1] * n[2],       0.0,
-                        -2.0 * n[0] * n[2],       -2.0 * n[1] * n[2],       1.0 - 2.0 * n[2] * n[2], 0.0,
-                        -2.0 * d * n[0],          -2.0 * d * n[1],          -2.0 * d * n[2],          1.0,
-                    ];
-                    glPushMatrix();
-                    glMultMatrixf(refl.as_ptr());
-                    glFrontFace(GL_CW);
-                    let clip_eq = [f64::from(n[0]), f64::from(n[1]), f64::from(n[2]), f64::from(d)];
-                    glClipPlane(GL_CLIP_PLANE0, clip_eq.as_ptr());
-                    glEnable(GL_CLIP_PLANE0);
-
-                    for (s_idx, surf) in self.surfaces.iter().enumerate() {
-                        if s_idx == m_idx
-                            || surf.is_mirror
-                            || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                            || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                        {
-                            continue;
-                        }
-                        apply_cull_mode(surf.cull_mode);
-                        let texture_id = surf.texture_at(time_sec);
-                        if texture_id != 0 && !opts.no_bind_textures {
-                            glEnable(GL_TEXTURE_2D);
-                            glBindTexture(GL_TEXTURE_2D, texture_id);
-                            glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
-                        } else {
-                            glDisable(GL_TEXTURE_2D);
-                            glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
-                        }
-                        glPushMatrix();
-                        if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                            let t = lift.translation();
-                            glTranslatef(t[0], t[1], t[2]);
-                        }
-                        if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
-                            glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                            glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                        }
-                        let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                        draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
-                        glPopMatrix();
-                    }
-                    if lightmaps {
-                        glEnable(GL_BLEND);
-                        glBlendFunc(GL_DST_COLOR, GL_ZERO);
-                        glDepthMask(0);
-                        glDepthFunc(GL_EQUAL);
-                        glEnable(GL_TEXTURE_2D);
-                        glColor4f(1.0, 1.0, 1.0, 1.0);
-                        for (s_idx, surf) in self.surfaces.iter().enumerate() {
-                            if s_idx == m_idx
-                                || surf.is_mirror
-                                || surf.lightmap_id == 0
-                                || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                                || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                            {
-                                continue;
-                            }
-                            apply_cull_mode(surf.cull_mode);
-                            glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
-                            glPushMatrix();
-                            if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                                let t = lift.translation();
-                                glTranslatef(t[0], t[1], t[2]);
-                            }
-                            if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
-                                glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                                glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                            }
-                            let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                            glBegin(GL_TRIANGLES);
-                            for &idx in lod_indices.as_ref() {
-                                let v = &surf.vertices[idx as usize];
-                                glTexCoord2f(v.lightmap_uv[0], v.lightmap_uv[1]);
-                                glVertex3f(v.position[0], v.position[1], v.position[2]);
-                            }
-                            glEnd();
-                            glPopMatrix();
-                        }
-                        glDepthFunc(GL_LEQUAL);
-                        glDepthMask(1);
-                        glDisable(GL_BLEND);
-                    }
-                    if let Some(ref model) = self.torch_model {
-                        for &(origin, pitch, yaw) in &self.torches {
-                            if model.texture_id != 0 && !opts.no_bind_textures {
-                                glEnable(GL_TEXTURE_2D);
-                                glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                                glColor4f(1.0, 1.0, 1.0, 1.0);
-                            } else {
-                                glDisable(GL_TEXTURE_2D);
-                                glColor4f(0.85, 0.7, 0.4, 1.0);
-                            }
-                            glPushMatrix();
-                            glTranslatef(origin[0], origin[1], origin[2]);
-                            glRotatef(yaw, 0.0, 0.0, 1.0);
-                            if pitch != 0.0 {
-                                glRotatef(pitch, 0.0, 1.0, 0.0);
-                            }
-                            draw_smd_triangles(&model.mesh.vertices, &model.mesh);
-                            glPopMatrix();
-                        }
-                    }
-                    if !opts.no_mesh_model && !opts.simple_items {
-                        let spin_yaw = (time_sec * 180.0).rem_euclid(360.0);
-                        for p in &self.pickups {
-                            if p.respawn_timer > 0.0 {
-                                continue;
-                            }
-                            let Some(model) = self.pickup_models.get(p.model_index) else {
-                                continue;
-                            };
-                            if model.texture_id != 0 && !opts.no_bind_textures {
-                                glEnable(GL_TEXTURE_2D);
-                                glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                                glColor4f(1.0, 1.0, 1.0, 1.0);
-                            } else {
-                                glDisable(GL_TEXTURE_2D);
-                                glColor4f(0.8, 0.8, 0.8, 1.0);
-                            }
-                            glPushMatrix();
-                            glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
-                            glRotatef(spin_yaw, 0.0, 0.0, 1.0);
-                            draw_smd_triangles(&model.mesh.vertices, &model.mesh);
-                            glPopMatrix();
-                        }
-                    }
-                    if !opts.no_mesh_model {
-                        if let Some((pfeet, pyaw, pvel, pweapon)) = opts.third_person_player
-                            && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
-                            && let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
-                        {
-                            let slots = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
-                                bot_death_slot(&model.actions, death_age, death_variant).map(|s| vec![s])
-                            } else {
-                                bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0)
-                            };
-                            let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
-                            let model = &model.model;
-                            let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
-                            if model.texture_id != 0 && !opts.no_bind_textures {
-                                glEnable(GL_TEXTURE_2D);
-                                glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                                glColor4f(1.0, 1.0, 1.0, 1.0);
-                            } else {
-                                glDisable(GL_TEXTURE_2D);
-                                glColor4f(0.55, 0.58, 0.62, 1.0);
-                            }
-                            glPushMatrix();
-                            glTranslatef(pfeet[0], pfeet[1], pfeet[2]);
-                            glRotatef(pyaw + 90.0, 0.0, 0.0, 1.0);
-                            draw_smd_triangles(vertices, &model.mesh);
-                            glPopMatrix();
-                        }
-                        for (bot, model) in self.bots.iter().zip(&self.bot_models) {
-                            if (bot.health <= 0 && bot.gibbed)
-                                || !self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals)
-                            {
-                                continue;
-                            }
-                            let Some(model) = model.as_ref() else {
-                                continue;
-                            };
-                            let fire_age = (bot.fire_animation_remaining > 0.0)
-                                .then_some(0.132 - bot.fire_animation_remaining);
-                            let slots = if bot.health <= 0 {
-                                bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant)
-                                    .map(|s| vec![s])
-                            } else {
-                                bot_animation_slots(
-                                    &model.actions,
-                                    bot.velocity,
-                                    time_sec,
-                                    fire_age,
-                                    bot.active_weapon,
-                                    bot.pain_animation_remaining,
-                                )
-                            };
-                            let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
-                            if bot.health <= 0 && pose.is_none() {
-                                continue;
-                            }
-                            let model = &model.model;
-                            let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
-                            if model.texture_id != 0 && !opts.no_bind_textures {
-                                glEnable(GL_TEXTURE_2D);
-                                glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                                glColor4f(1.0, 1.0, 1.0, 1.0);
-                            } else {
-                                glDisable(GL_TEXTURE_2D);
-                                glColor4f(0.75, 0.75, 0.75, 1.0);
-                            }
-                            glPushMatrix();
-                            glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
-                            glRotatef(bot.yaw, 0.0, 0.0, 1.0);
-                            draw_smd_triangles(vertices, &model.mesh);
-                            glPopMatrix();
-                        }
-                    }
-
-                    glDisable(GL_CLIP_PLANE0);
-                    glFrontFace(GL_CCW);
-                    glPopMatrix();
-                    glDisable(GL_STENCIL_TEST);
-                    glDisable(GL_CULL_FACE);
-                }
+                self.render_portal_surfaces_recursive(
+                    &opts,
+                    cam_pos,
+                    cam_forward,
+                    pvs_cam_pos,
+                    time_sec,
+                    lightmaps,
+                    curve_lod_bias,
+                    0,
+                    None,
+                );
             }
 
             // Pass 1: Opaque surfaces (base texture)
@@ -2462,6 +2621,7 @@ impl LoadedMap {
             }
 
             // Global SunFlares lens-flare chain (RendOGL.dll RenderGlobalSunFlareElements 0x20071d40)
+            let mut sun_flare_dot = 0.0f32;
             if opts.lens_flares && !self.sun_flare.is_empty() {
                 let yr = yaw_deg.to_radians();
                 let pr = pitch_deg.to_radians();
@@ -2500,6 +2660,7 @@ impl LoadedMap {
                         Err(_) => true,
                     };
                     if visible {
+                        sun_flare_dot = dot;
                         let inv_dot = 1.0 / dot;
                         let sun_pt = [
                             cam_pos[0] + self.sun_dir[0] * inv_dot * 5.0,
@@ -3507,6 +3668,84 @@ impl LoadedMap {
                 glMatrixMode(GL_MODELVIEW);
             }
 
+            // Environmental underwater tint & sun-flare blinding overlay (DrawViewEnvironmentalOverlay 0x20056b90)
+            {
+                let cam_contents = self.point_contents(cam_pos);
+                let mut env_rgba: Option<[f32; 4]> = None;
+                if (cam_contents & CONTENTS_LIQUID_MASK) != 0 {
+                    let fallback = if (cam_contents & CONTENTS_LAVA) != 0 {
+                        [0.6, 0.15, 0.05]
+                    } else if (cam_contents & CONTENTS_SLIME) != 0 {
+                        [0.1, 0.4, 0.1]
+                    } else {
+                        [0.1, 0.25, 0.45]
+                    };
+                    let end_z = [cam_pos[0], cam_pos[1], cam_pos[2] + 500.0];
+                    let surface_rgb = self
+                        .collision
+                        .trace_world_brush_texture_info(
+                            cam_pos,
+                            end_z,
+                            [0.0; 3],
+                            [0.0; 3],
+                            self.first_node,
+                            CONTENTS_LIQUID_MASK,
+                        )
+                        .ok()
+                        .and_then(|(tr, texinfo)| {
+                            if tr.fraction < 1.0 {
+                                texinfo
+                                    .and_then(|ti| usize::try_from(ti).ok())
+                                    .and_then(|ti| self.surfaces.iter().find(|s| s.texture_info == ti))
+                                    .map(|s| [s.tint[0], s.tint[1], s.tint[2]])
+                            } else {
+                                None
+                            }
+                        })
+                        .unwrap_or(fallback);
+                    env_rgba = Some([surface_rgb[0], surface_rgb[1], surface_rgb[2], 0.4]);
+                }
+                if sun_flare_dot >= 0.75 {
+                    let flare_alpha = 2.0 * sun_flare_dot - 1.5;
+                    env_rgba = Some(match env_rgba {
+                        Some([r, g, b, a]) => [r + 0.6, g + 0.6, b + 0.6, a + flare_alpha],
+                        None => [0.847059, 0.847059, 0.74902, flare_alpha],
+                    });
+                }
+                if let Some(rgba) = env_rgba {
+                    glMatrixMode(GL_PROJECTION);
+                    glPushMatrix();
+                    glLoadIdentity();
+                    glOrtho(0.0, 1.0, 1.0, 0.0, -1.0, 1.0);
+                    glMatrixMode(GL_MODELVIEW);
+                    glPushMatrix();
+                    glLoadIdentity();
+                    glDisable(GL_DEPTH_TEST);
+                    glDisable(GL_CULL_FACE);
+                    glDisable(GL_TEXTURE_2D);
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                    glColor4f(
+                        rgba[0].clamp(0.0, 1.0),
+                        rgba[1].clamp(0.0, 1.0),
+                        rgba[2].clamp(0.0, 1.0),
+                        rgba[3].clamp(0.0, 1.0),
+                    );
+                    glBegin(GL_QUADS);
+                    glVertex3f(0.0, 0.0, 0.0);
+                    glVertex3f(1.0, 0.0, 0.0);
+                    glVertex3f(1.0, 1.0, 0.0);
+                    glVertex3f(0.0, 1.0, 0.0);
+                    glEnd();
+                    glDisable(GL_BLEND);
+                    glEnable(GL_DEPTH_TEST);
+                    glPopMatrix();
+                    glMatrixMode(GL_PROJECTION);
+                    glPopMatrix();
+                    glMatrixMode(GL_MODELVIEW);
+                }
+            }
+
             // Stencil shadow volumes + fullscreen darkening overlay
             // (BuildAndRenderStencilShadowVolume 0x200762a0 + DrawStencilShadowFullscreenOverlay 0x20076670)
             if opts.enhanced_shadows && !stencil_shadow_volumes.is_empty() {
@@ -4232,4 +4471,43 @@ pub(super) unsafe fn draw_glow_box(c: [f32; 3], r: f32, cr: f32, cg: f32, cb: f3
         }
         glEnd();
     }
+}
+
+fn build_perp_basis(n: [f32; 3]) -> ([f32; 3], [f32; 3]) {
+    let ref_axis = if n[2].abs() < 0.9 {
+        [0.0, 0.0, 1.0]
+    } else {
+        [1.0, 0.0, 0.0]
+    };
+    let u = [
+        ref_axis[1] * n[2] - ref_axis[2] * n[1],
+        ref_axis[2] * n[0] - ref_axis[0] * n[2],
+        ref_axis[0] * n[1] - ref_axis[1] * n[0],
+    ];
+    let u_len = (u[0] * u[0] + u[1] * u[1] + u[2] * u[2]).sqrt().max(1e-6);
+    let u = [u[0] / u_len, u[1] / u_len, u[2] / u_len];
+    let v = [
+        n[1] * u[2] - n[2] * u[1],
+        n[2] * u[0] - n[0] * u[2],
+        n[0] * u[1] - n[1] * u[0],
+    ];
+    (u, v)
+}
+
+fn portal_angles_to_basis(angles: [f32; 3]) -> ([f32; 3], [f32; 3], [f32; 3]) {
+    let (sp, cp) = angles[0].to_radians().sin_cos();
+    let (sy, cy) = angles[1].to_radians().sin_cos();
+    let (sr, cr) = angles[2].to_radians().sin_cos();
+    let forward = [cp * cy, cp * sy, -sp];
+    let right = [
+        -sr * sp * cy + cr * sy,
+        -sr * sp * sy - cr * cy,
+        -sr * cp,
+    ];
+    let up = [
+        cr * sp * cy + sr * sy,
+        cr * sp * sy - sr * cy,
+        cr * cp,
+    ];
+    (forward, right, up)
 }

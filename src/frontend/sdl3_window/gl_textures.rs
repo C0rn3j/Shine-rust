@@ -500,24 +500,178 @@ pub(super) fn format_local_hhmmss() -> String {
     }
 }
 
-pub(super) fn measure_bitmap_text_width(font: &BitmapFont, text: &[u8], scale_x: f32) -> f32 {
-    let mut w = 0.0f32;
-    for &ch in text {
-        if ch == b' ' {
-            w += 5.0 * scale_x;
-            continue;
+const FONT_GLYPH_SPACING: f32 = 2.0;
+const FONT_SPACE_ADVANCE: f32 = 4.0;
+
+fn parse_font_color_escape(bytes: &[u8], scale: f32) -> Option<([f32; 4], usize)> {
+    let end = bytes.iter().position(|&b| b == b'|')?;
+    let s = std::str::from_utf8(&bytes[..end]).ok()?;
+    let mut parts = s.split('/');
+    let r: f32 = parts.next()?.trim().parse().ok()?;
+    let g: f32 = parts.next()?.trim().parse().ok()?;
+    let b: f32 = parts.next()?.trim().parse().ok()?;
+    let a: f32 = parts.next()?.trim().parse().ok()?;
+    Some((
+        [
+            (r * scale).clamp(0.0, 1.0),
+            (g * scale).clamp(0.0, 1.0),
+            (b * scale).clamp(0.0, 1.0),
+            (a * scale).clamp(0.0, 1.0),
+        ],
+        end + 1,
+    ))
+}
+
+fn skip_font_color_escape(bytes: &[u8]) -> usize {
+    for (idx, &b) in bytes.iter().enumerate() {
+        if b == b'|' {
+            return idx + 1;
         }
-        let Some(idx) = ch.checked_sub(33).map(usize::from) else {
-            w += 5.0 * scale_x;
-            continue;
-        };
-        if let Some(g) = font.glyphs.get(idx) {
-            if g.width > 0 && g.height > 0 {
-                w += (g.width as f32 + 1.0) * scale_x;
-            }
+        if b < 0x0b {
+            return idx;
         }
     }
-    w
+    bytes.len()
+}
+
+fn font_glyph_for_byte(font: &BitmapFont, ch: u8) -> Option<&FontGlyph32> {
+    let idx = usize::from(ch.wrapping_sub(0x21));
+    font.glyphs.get(idx).or_else(|| font.glyphs.first())
+}
+
+/// Pixel-accurate line wrapping matching `RendOGL.dll` `MeasureAndWrapFontText` (`0x20045550`).
+pub(super) fn measure_and_wrap_font_text(font: &BitmapFont, text: &[u8], max_width: f32) -> Vec<Vec<u8>> {
+    let mut lines = Vec::new();
+    if text.is_empty() {
+        return lines;
+    }
+    let mut line_start = 0usize;
+    let mut i = 0usize;
+    let mut cur_x = 0.0f32;
+    let mut last_space_idx: Option<usize> = None;
+
+    while i < text.len() {
+        let ch = text[i];
+        if ch == b'\n' {
+            lines.push(text[line_start..i].to_vec());
+            i += 1;
+            line_start = i;
+            cur_x = 0.0;
+            last_space_idx = None;
+            continue;
+        }
+        if ch == b'\r' {
+            i += 1;
+            continue;
+        }
+        if ch == b'\\' && i + 1 < text.len() {
+            let kind = text[i + 1];
+            if kind == b't' {
+                let mut j = i + 2;
+                let mut tab_x = 0i32;
+                while j < text.len() && text[j].is_ascii_digit() {
+                    tab_x = tab_x.saturating_mul(10).saturating_add(i32::from(text[j] - b'0'));
+                    j += 1;
+                }
+                if j < text.len() && text[j] == b'|' {
+                    j += 1;
+                }
+                if tab_x > 0 {
+                    cur_x = tab_x as f32;
+                }
+                i = j;
+                continue;
+            }
+            if kind == b'b' || kind == b'c' {
+                let consumed = skip_font_color_escape(&text[i + 2..]);
+                i += 2 + consumed;
+                continue;
+            }
+        }
+        if ch == b' ' {
+            last_space_idx = Some(i);
+            cur_x += FONT_SPACE_ADVANCE;
+            i += 1;
+            continue;
+        }
+        let adv = font_glyph_for_byte(font, ch)
+            .map(|g| g.width.max(0) as f32 + FONT_GLYPH_SPACING)
+            .unwrap_or(FONT_SPACE_ADVANCE);
+        let next_x = cur_x + adv;
+        if next_x > max_width && i > line_start {
+            if let Some(sp) = last_space_idx {
+                lines.push(text[line_start..sp].to_vec());
+                line_start = sp + 1;
+                i = line_start;
+            } else {
+                lines.push(text[line_start..i].to_vec());
+                line_start = i;
+            }
+            cur_x = 0.0;
+            last_space_idx = None;
+            continue;
+        }
+        cur_x = next_x;
+        i += 1;
+    }
+    if line_start < text.len() {
+        lines.push(text[line_start..].to_vec());
+    }
+    lines
+}
+
+pub(super) fn measure_bitmap_text_width(font: &BitmapFont, text: &[u8], scale_x: f32) -> f32 {
+    let mut w = 0.0f32;
+    let mut max_w = 0.0f32;
+    let mut i = 0usize;
+    while i < text.len() {
+        let ch = text[i];
+        if ch == b'\n' {
+            max_w = max_w.max(w);
+            w = 0.0;
+            i += 1;
+            continue;
+        }
+        if ch == b'\r' {
+            i += 1;
+            continue;
+        }
+        if ch == b'\\' && i + 1 < text.len() {
+            let kind = text[i + 1];
+            if kind == b't' {
+                let mut j = i + 2;
+                let mut tab_x = 0i32;
+                while j < text.len() && text[j].is_ascii_digit() {
+                    tab_x = tab_x.saturating_mul(10).saturating_add(i32::from(text[j] - b'0'));
+                    j += 1;
+                }
+                if j < text.len() && text[j] == b'|' {
+                    j += 1;
+                }
+                if tab_x > 0 {
+                    w = tab_x as f32 * scale_x;
+                }
+                i = j;
+                continue;
+            }
+            if kind == b'b' || kind == b'c' {
+                i += 2 + skip_font_color_escape(&text[i + 2..]);
+                continue;
+            }
+        }
+        if ch == b' ' {
+            w += FONT_SPACE_ADVANCE * scale_x;
+            i += 1;
+            continue;
+        }
+        if let Some(g) = font_glyph_for_byte(font, ch) {
+            w += (g.width.max(0) as f32 + FONT_GLYPH_SPACING) * scale_x;
+        } else {
+            w += FONT_SPACE_ADVANCE * scale_x;
+        }
+        i += 1;
+    }
+    max_w.max(w)
 }
 
 pub(super) unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], x: f32, y: f32, scale_x: f32, scale_y: f32) {
@@ -533,29 +687,66 @@ pub(super) unsafe fn draw_bitmap_text_colored(
     scale_y: f32,
     color: [f32; 4],
 ) {
-    let mut x = x.round();
+    let origin_x = x.round();
+    let mut x = origin_x;
     let y = y.round();
+    let mut cur_color = color;
     let inv_w = 1.0 / font.texture.width.max(1) as f32;
     let inv_h = 1.0 / font.texture.height.max(1) as f32;
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, font.texture.id);
-    glColor4f(color[0], color[1], color[2], color[3]);
+    glColor4f(cur_color[0], cur_color[1], cur_color[2], cur_color[3]);
     glBegin(GL_QUADS);
-    for &ch in text {
-        if ch == b' ' {
-            x += 5.0 * scale_x;
+    let mut i = 0usize;
+    while i < text.len() {
+        let ch = text[i];
+        if ch == b'\r' {
+            i += 1;
             continue;
         }
-        let Some(idx) = ch.checked_sub(33).map(usize::from) else {
-            x += 5.0 * scale_x;
+        if ch == b'\\' && i + 1 < text.len() {
+            let kind = text[i + 1];
+            if kind == b'b' || kind == b'c' {
+                let scale = if kind == b'b' { 1.0 / 255.0 } else { 1.0 / 7.0 };
+                if let Some((new_col, consumed)) = parse_font_color_escape(&text[i + 2..], scale) {
+                    cur_color = new_col;
+                    glColor4f(cur_color[0], cur_color[1], cur_color[2], cur_color[3]);
+                    i += 2 + consumed;
+                    continue;
+                }
+                i += 2 + skip_font_color_escape(&text[i + 2..]);
+                continue;
+            }
+            if kind == b't' {
+                let mut j = i + 2;
+                let mut tab_x = 0i32;
+                while j < text.len() && text[j].is_ascii_digit() {
+                    tab_x = tab_x.saturating_mul(10).saturating_add(i32::from(text[j] - b'0'));
+                    j += 1;
+                }
+                if j < text.len() && text[j] == b'|' {
+                    j += 1;
+                }
+                if tab_x > 0 {
+                    x = origin_x + tab_x as f32 * scale_x;
+                }
+                i = j;
+                continue;
+            }
+        }
+        if ch == b' ' {
+            x += FONT_SPACE_ADVANCE * scale_x;
+            i += 1;
             continue;
-        };
-        let Some(g) = font.glyphs.get(idx) else {
-            x += 5.0 * scale_x;
+        }
+        let Some(g) = font_glyph_for_byte(font, ch) else {
+            x += FONT_SPACE_ADVANCE * scale_x;
+            i += 1;
             continue;
         };
         if g.width <= 0 || g.height <= 0 {
-            x += 5.0 * scale_x;
+            x += (g.width.max(0) as f32 + FONT_GLYPH_SPACING) * scale_x;
+            i += 1;
             continue;
         }
         let u0 = g.x as f32 * inv_w;
@@ -572,7 +763,8 @@ pub(super) unsafe fn draw_bitmap_text_colored(
         glVertex2f(x + dw, y + dh);
         glTexCoord2f(u0, v1);
         glVertex2f(x, y + dh);
-        x += dw + 1.0 * scale_x;
+        x += dw + FONT_GLYPH_SPACING * scale_x;
+        i += 1;
     }
     glEnd();
     glDisable(GL_TEXTURE_2D);

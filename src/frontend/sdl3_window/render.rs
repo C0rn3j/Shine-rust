@@ -962,12 +962,10 @@ impl Sdl3Window {
                 if let Some(font) = &self.font {
                     let black = [0.05, 0.05, 0.06, 1.0];
                     draw_bitmap_text_colored(font, &wel.heading, wel.heading_x, wel.heading_y, 1.0, 1.0, black);
-                    let max_chars = ((wel.text1_w / 7.5) as usize).max(36);
-                    for (row, line) in wrap_text_lines(&wel.text1, max_chars).iter().enumerate() {
+                    for (row, line) in measure_and_wrap_font_text(font, &wel.text1, wel.text1_w).iter().enumerate() {
                         draw_bitmap_text_colored(font, line, wel.text1_x, wel.text1_y + row as f32 * 16.0, 1.0, 1.0, black);
                     }
-                    let max_chars2 = ((wel.text2_w / 7.5) as usize).max(36);
-                    for (row, line) in wrap_text_lines(&wel.text2, max_chars2).iter().enumerate() {
+                    for (row, line) in measure_and_wrap_font_text(font, &wel.text2, wel.text2_w).iter().enumerate() {
                         draw_bitmap_text_colored(font, line, wel.text2_x, wel.text2_y + row as f32 * 16.0, 1.0, 1.0, black);
                     }
                     draw_og_checkbox(wel.cb_x, wel.cb_y, self.welcome_show_next, &wel.cb_label, Some(font));
@@ -1068,9 +1066,8 @@ impl Sdl3Window {
                                 sub.extend_from_slice(&m.task_type);
                                 draw_bitmap_text_colored(font, &sub, sp.type_x + 20.0, sp.type_y, 1.0, 1.0, black);
 
-                                let max_chars = ((sp.desc_w / 7.5) as usize).max(32);
                                 draw_bevel_box(sp.desc_x, sp.desc_y, sp.desc_w, 185.0, [0.88, 0.90, 0.92, 0.92], true);
-                                let mut lines = wrap_text_lines(&m.description, max_chars);
+                                let mut lines = measure_and_wrap_font_text(font, &m.description, (sp.desc_w - 12.0).max(64.0));
                                 let bots = mission_bot_roster(m, self.sub_menu.bot_skill);
                                 if !bots.is_empty() {
                                     lines.push(Vec::new());

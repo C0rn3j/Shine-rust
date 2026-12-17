@@ -2878,3 +2878,33 @@ fn frustum_aabb_culling_rejects_behind_and_outside_bounds() {
     // Far to the right (+X) outside 45-deg half-FOV should be culled
     assert!(aabb_outside_frustum(&planes, [100.0, 10.0, -5.0], [120.0, 20.0, 5.0]));
 }
+
+#[test]
+fn parse_portal_cameras_resolves_target_portal_and_rotation() {
+    let ents = parse_entities(
+        r#"
+        {
+            "classname" "target_portal"
+            "targetname" "cam_dest"
+            "origin" "100 200 300"
+            "angles" "10 90 0"
+        }
+        {
+            "classname" "func_portal"
+            "model" "*1"
+            "target" "cam_dest"
+            "rotate" "25"
+        }
+        "#,
+    );
+    let submodels = vec![
+        crate::renderer::formats::slv::Submodel { bounds_min: [0.0; 3], bounds_max: [0.0; 3], origin: [0.0; 3], radius: 0.0, source_words: [0; 3] },
+        crate::renderer::formats::slv::Submodel { bounds_min: [0.0; 3], bounds_max: [10.0; 3], origin: [0.0; 3], radius: 10.0, source_words: [0, 0, 1] },
+    ];
+    let cams = parse_portal_cameras(&ents, &submodels);
+    assert_eq!(cams.len(), 1);
+    assert_eq!(cams[0].0, 1);
+    assert_eq!(cams[0].1.target_origin, [100.0, 200.0, 300.0]);
+    assert_eq!(cams[0].1.target_angles, [10.0, 90.0, 0.0]);
+    assert_eq!(cams[0].1.rotate_speed, 25.0);
+}
