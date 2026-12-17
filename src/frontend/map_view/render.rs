@@ -1235,6 +1235,9 @@ impl LoadedMap {
 
             // Camera-dependent environment layers are drawn after the base
             // lightmap. Equal depth keeps them on their opaque base surfaces.
+            glEnable(GL_TEXTURE_2D);
+            glEnable(GL_BLEND);
+            glDepthMask(0);
             glDepthFunc(GL_EQUAL);
             for surf in &self.surfaces {
                 if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
