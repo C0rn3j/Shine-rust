@@ -631,10 +631,19 @@ impl Sdl3Window {
                     .map(|t| t.id)
             },
             Some(|tex_name: &[u8]| {
-                tex_dir
-                    .as_deref()
-                    .and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, sky_tex_opts))
-                    .map(|t| t.id)
+                let d = tex_dir.as_deref()?;
+                match try_upload_rgba_texture_with_options(d, tex_name, true, sky_tex_opts) {
+                    Ok(t) => Some(t.id),
+                    Err(err) => {
+                        let is_optional_up = tex_name.len() >= 3
+                            && tex_name[tex_name.len() - 3..].eq_ignore_ascii_case(b"_up")
+                            && err.starts_with("texture entry missing:");
+                        if !is_optional_up {
+                            eprintln!("Shine: texture '{}' load failed: {err}", String::from_utf8_lossy(tex_name));
+                        }
+                        None
+                    }
+                }
             }),
             self.advanced_graphics.world_detail,
             self.lightmap_shift,
@@ -944,6 +953,7 @@ impl Drop for Sdl3Window {
             }
             self.exit_to_menu();
             self.music.stop();
+            self.sfx.shutdown();
             if !self.gl_context.is_null() {
                 SDL_GL_DestroyContext(self.gl_context);
             }

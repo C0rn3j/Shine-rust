@@ -124,15 +124,24 @@ pub(super) fn upload_rgba_texture_with_options(
     repeat: bool,
     opts: TextureUploadOptions,
 ) -> Option<GlTexture> {
-    const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
-    const TEXTURE_LIMIT: usize = 8 * 1024 * 1024;
-    let tex = match load_named_texture_source(textures_dir, name, ARCHIVE_LIMIT, TEXTURE_LIMIT) {
-        Ok(tex) => tex,
+    match try_upload_rgba_texture_with_options(textures_dir, name, repeat, opts) {
+        Ok(tex) => Some(tex),
         Err(err) => {
             eprintln!("Shine: texture '{}' load failed: {err}", String::from_utf8_lossy(name));
-            return None;
+            None
         }
-    };
+    }
+}
+
+pub(super) fn try_upload_rgba_texture_with_options(
+    textures_dir: &Path,
+    name: &[u8],
+    repeat: bool,
+    opts: TextureUploadOptions,
+) -> Result<GlTexture, String> {
+    const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
+    const TEXTURE_LIMIT: usize = 8 * 1024 * 1024;
+    let tex = load_named_texture_source(textures_dir, name, ARCHIVE_LIMIT, TEXTURE_LIMIT)?;
     let (mut pixels, mut w, mut h) = if opts.half_resolution && (tex.width > 1 || tex.height > 1) {
         downsample_rgba_2x2(&tex.pixels, tex.width, tex.height)
     } else {
@@ -145,7 +154,7 @@ pub(super) fn upload_rgba_texture_with_options(
     unsafe {
         glGenTextures(1, &mut id);
         if id == 0 {
-            return None;
+            return Err("glGenTextures returned 0".to_string());
         }
         glBindTexture(GL_TEXTURE_2D, id);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -230,7 +239,7 @@ pub(super) fn upload_rgba_texture_with_options(
             }
         }
     }
-    Some(GlTexture {
+    Ok(GlTexture {
         id,
         width: out_w,
         height: out_h,

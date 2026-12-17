@@ -409,6 +409,10 @@ impl Sdl3Window {
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && self.pause_menu_open && !self.console_open && raw.button.button == 1 {
                     let vx = raw.button.x;
                     let vy = raw.button.y;
+                    if self.quit_confirm_open {
+                        self.handle_quit_confirm_click(vx, vy, loop_state);
+                        continue;
+                    }
                     if let Some(active) = self.selected_button {
                         self.handle_sub_menu_click(active, vx, vy, engine_state);
                     } else if let Some((idx, _)) = self.layout.pause_menu.buttons.iter().enumerate().find(|(_, b)| {
@@ -460,13 +464,7 @@ impl Sdl3Window {
                         continue;
                     }
                     if self.quit_confirm_open {
-                        let qx = ((self.width.max(1) as f32) - 440.0) * 0.5;
-                        let qy = ((self.height.max(1) as f32) - 90.0) * 0.5;
-                        if vx >= qx + 96.0 && vx <= qx + 196.0 && vy >= qy + 58.0 && vy <= qy + 80.0 {
-                            loop_state.quit_requested = true;
-                        } else if vx >= qx + 244.0 && vx <= qx + 344.0 && vy >= qy + 58.0 && vy <= qy + 80.0 {
-                            self.quit_confirm_open = false;
-                        }
+                        self.handle_quit_confirm_click(vx, vy, loop_state);
                         continue;
                     }
                     if self.welcome_open {
@@ -504,6 +502,16 @@ impl Sdl3Window {
                 }
                 apply_sdl3_event(&raw, loop_state, &mut engine_state.input_queue);
             }
+        }
+    }
+
+    fn handle_quit_confirm_click(&mut self, vx: f32, vy: f32, loop_state: &mut MainLoopState) {
+        let qx = ((self.width.max(1) as f32) - 440.0) * 0.5;
+        let qy = ((self.height.max(1) as f32) - 90.0) * 0.5;
+        if vx >= qx + 96.0 && vx <= qx + 196.0 && vy >= qy + 58.0 && vy <= qy + 80.0 {
+            loop_state.quit_requested = true;
+        } else if vx >= qx + 244.0 && vx <= qx + 344.0 && vy >= qy + 58.0 && vy <= qy + 80.0 {
+            self.quit_confirm_open = false;
         }
     }
 

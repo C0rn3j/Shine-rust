@@ -1005,12 +1005,18 @@ impl SfxPlayer {
     }
 }
 
-impl Drop for SfxPlayer {
-    fn drop(&mut self) {
+impl SfxPlayer {
+    pub(super) fn shutdown(&mut self) {
         self.stop_all_loops();
         for (s, _) in self.streams.drain(..) {
             unsafe { SDL_DestroyAudioStream(s); }
         }
+    }
+}
+
+impl Drop for SfxPlayer {
+    fn drop(&mut self) {
+        self.shutdown();
     }
 }
 
