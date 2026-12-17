@@ -524,7 +524,8 @@ impl Sdl3Window {
         }
         draw_solid_rect(0.0, 0.0, w, 240.0, 0.03, 0.05, 0.09, 0.92);
         draw_solid_rect(0.0, 238.0, w, 2.0, 0.22, 0.42, 0.68, 0.96);
-        if let Some(font) = &self.font {
+        let font = self.fonts[0].as_ref().or(self.font.as_ref());
+        if let Some(font) = font {
             let max_w = (w - 24.0).max(64.0);
             let mut wrapped = Vec::new();
             for line in &self.console_lines {
@@ -540,7 +541,12 @@ impl Sdl3Window {
             for (row, line) in wrapped[start..].iter().enumerate() {
                 draw_bitmap_text(font, line, 12.0, 10.0 + row as f32 * 20.0, 1.0, 1.0);
             }
-            let prompt = format!("> {}_", self.console_input);
+            let blink = ((self.start_time.elapsed().as_millis() / 333) % 2) == 0;
+            let prompt = if blink {
+                format!("sh> {}_", self.console_input)
+            } else {
+                format!("sh> {}", self.console_input)
+            };
             draw_bitmap_text(font, prompt.as_bytes(), 12.0, 214.0, 1.0, 1.0);
         }
     }

@@ -182,8 +182,8 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::load_slv_map", "src/frontend/map_view.rs::render", "src/frontend/map_view.rs::view_weapon_pose"],
-      "evidence": ["src/frontend/map_view.rs::shipped_first_person_weapons_have_arm_and_weapon_materials", "src/frontend/map_view.rs::loaded_map_uses_dedicated_first_person_weapon_meshes", "src/frontend/map_view.rs::shipped_weapon_chrome_layers_are_recognized_without_false_base_matches", "src/frontend/map_view.rs::view_weapon_ranges_match_selected_engine_descriptors_when_available", "src/frontend/map_view.rs::view_weapon_animation_clock_uses_idle_and_bounded_fire_ranges"],
+      "rust": ["src/frontend/map_view/loader.rs::load_slv_map", "src/frontend/map_view/render.rs::render", "src/frontend/map_view/types.rs::view_weapon_pose"],
+      "evidence": ["src/frontend/map_view/tests.rs::shipped_first_person_weapons_have_arm_and_weapon_materials", "src/frontend/map_view/tests.rs::loaded_map_uses_dedicated_first_person_weapon_meshes", "src/frontend/map_view/types.rs::shipped_weapon_chrome_layers_are_recognized_without_false_base_matches", "src/frontend/map_view/types.rs::view_weapon_ranges_match_selected_engine_descriptors_when_available", "src/frontend/map_view/types.rs::view_weapon_animation_clock_uses_idle_and_bounded_fire_ranges"],
       "notes": "Native uses dedicated first-person meshes with per-bone base textures, a flat-normal approximation of the shipped 20% sphere-mapped chrome layer and samples original standing and fire descriptor ranges. Shotgun firing transitions to 70..115 when ammo remains; grenade launcher follows with 70..87 even when empty. Both play reload sounds only with ammo remaining. Rifle approximates the 59..61 post-fire action at the default delay; no rifle reload sound trigger has been verified. MachineGun approximates 20..23 startup, 31..45 held and 24..30 release poses; HyperBlaster approximates 23..33 startup, 34..46 held and 170..200 stop poses and plays start_1 and stop sounds and a managed rotation loop. HyperBlaster firing follows loop events 34, 37, 40, 43 and 46; loop re-entry and its corresponding pose are update-quantized. Its projectile speed uses the DLL default 1400 and damage uses shipped Arcade rules value 17; an 8-unit Arcade-size box is swept against native world geometry and approximate standing bot bounds, ordered against the first world hit; trace-error fallback is a sampled center ray. Default-view blaster spawn uses eye minus 8 units vertically plus 6 units view-right, rounded to whole coordinates; special aiming modes remain unimplemented. Blaster expiry uses the statically scheduled 60 seconds and a generic impact effect; original event visuals and effective radius damage remain unimplemented. Rules/config overrides, Tactical value 75, knockback and damage modifiers are not implemented. Elektra approximates 20..30 startup, 30..50 held loop and 50..60 release poses, with one looping audio stream while held; damage begins immediately. Automatic weapon release interruption is approximate. These transitions and audio are not in-game verified. Other fire intervals are static estimates, not runtime-verified rates; automatic weapon startup, release, event timing and Elektra beam damage are not fully modeled. Other long fire tracks are compressed to the native shot interval. Lighting, other material effects and muzzle flashes remain incomplete; original also applies v_Gun_X/Y/Z."
     },
     "0x18f90": {
@@ -483,8 +483,8 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::load_slv_map", "src/frontend/map_view.rs::select_blue_team_spawn", "src/frontend/map_view.rs::spawn_bot_previews"],
-      "evidence": ["src/frontend/map_view.rs::ctf_maps_provide_team_spawns_and_create_bots"],
+      "rust": ["src/frontend/map_view/loader.rs::load_slv_map", "src/frontend/map_view/sim.rs::select_blue_team_spawn", "src/frontend/map_view/sim.rs::spawn_bot_previews"],
+      "evidence": ["src/frontend/map_view/tests.rs::ctf_maps_provide_team_spawns_and_create_bots"],
       "notes": "Native preview parses team 1 and team 2 spawn entities and prefers team-matching distinct positions. It assumes the player is team 1; original spawn selection and fallback behavior are not modeled."
     },
     "0x4a0f0": {
@@ -523,16 +523,16 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window.rs::parse_single_missions", "src/frontend/sdl3_window.rs::mission_bot_roster"],
-      "evidence": ["src/frontend/sdl3_window.rs", "docs/TODO_AI.md"],
+      "rust": ["src/frontend/sdl3_window/settings.rs::parse_single_missions", "src/frontend/sdl3_window/settings.rs::mission_bot_roster"],
+      "evidence": ["src/frontend/sdl3_window/mod.rs", "docs/TODO_AI.md"],
       "notes": "Partial native task parser reads mission metadata and roster strings, not full RuleTaskParse semantics. Static dispatch at 0x1002c9c4 selects the Hard list and sets bot_damage_factor to 1.5 for difficulty index 3. Native AI damage is approximate and no DLL equivalence or runtime behavior is verified."
     },
     "0x516a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::update_match_state_and_limits", "src/frontend/sdl3_window.rs::team_match_result", "src/frontend/sdl3_window.rs::deathmatch_result", "src/engine/ctf.rs::step"],
-      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll", "src/frontend/sdl3_window.rs::team_limit_ends_match_without_unlocking_a_tie", "src/frontend/sdl3_window.rs::deathmatch_limit_requires_a_unique_player_lead_to_win", "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions", "src/engine/ctf.rs::team_score_audio_leads_and_limit_warnings", "src/engine/ctf.rs::deathmatch_warning_distinguishes_player_and_bots"],
+      "rust": ["src/engine/runtime.rs::update_match_state_and_limits", "src/frontend/sdl3_window/session.rs::team_match_result", "src/frontend/sdl3_window/session.rs::deathmatch_result", "src/engine/ctf.rs::step"],
+      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll", "src/frontend/sdl3_window/tests.rs::team_limit_ends_match_without_unlocking_a_tie", "src/frontend/sdl3_window/tests.rs::deathmatch_limit_requires_a_unique_player_lead_to_win", "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions", "src/engine/ctf.rs::team_score_audio_leads_and_limit_warnings", "src/engine/ctf.rs::deathmatch_warning_distinguishes_player_and_bots"],
       "notes": "Native CTF preview approximates delayed lead/tie audio; Team Deathmatch uses immediate transitions. Both approximate delayed once-per-team one-from-limit warnings. Deathmatch approximates the separate delayed client and immediate bot one-frag warnings for one local player. Frontend ends single-player previews immediately on score limit using approximate scores. Original audio and intermission timing and progression remain runtime unverified."
     },
     "0x530f0": {
@@ -565,8 +565,8 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::load_slv_map", "src/frontend/map_view.rs::worldspawn_gravity"],
-      "evidence": ["src/frontend/map_view.rs::worldspawn_gravity_uses_map_value_and_default", "src/frontend/map_view.rs::shipped_worldspawn_gravity_values"],
+      "rust": ["src/frontend/map_view/loader.rs::load_slv_map", "src/frontend/map_view/loader.rs::worldspawn_gravity"],
+      "evidence": ["src/frontend/map_view/tests.rs::worldspawn_gravity_uses_map_value_and_default", "src/frontend/map_view/tests.rs::shipped_worldspawn_gravity_values"],
       "notes": "ServerSpawnMap resets sv_gravity to 800 before loading entities. The native preview reads the initial worldspawn value, including Leonova 170 and Enter 800, but does not implement full server initialization, cvar changes or gravity triggers. Movement integration remains approximate and has not been compared against the original runtime."
     },
     "0x56d80": {
@@ -589,16 +589,16 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::trace_player_box", "src/frontend/map_view.rs::trace_actor_box", "src/frontend/map_view.rs::step_bots"],
-      "evidence": ["src/frontend/map_view.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact", "src/frontend/map_view.rs::live_player_movement_collides_with_living_bot_but_not_dead_bot", "docs/PHYSICS-RE.md"],
+      "rust": ["src/frontend/map_view/sim.rs::trace_player_box", "src/frontend/map_view/types.rs::trace_actor_box", "src/frontend/map_view/sim.rs::step_bots"],
+      "evidence": ["src/frontend/map_view/tests.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact", "src/frontend/map_view/tests.rs::live_player_movement_collides_with_living_bot_but_not_dead_bot", "docs/PHYSICS-RE.md"],
       "notes": "Native preview traces living actors as standing box hulls, excludes the moving bot and updates other bot positions sequentially. Original object filtering, lifecycle, touches, model collision and runtime equivalence remain incomplete."
     },
     "0x59a80": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::trace_player_box"],
-      "evidence": ["src/frontend/map_view.rs::shipped_enter_world_brush_trace_runs_at_spawn", "src/frontend/map_view.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact"],
+      "rust": ["src/frontend/map_view/sim.rs::trace_player_box"],
+      "evidence": ["src/frontend/map_view/tests.rs::shipped_enter_world_brush_trace_runs_at_spawn", "src/frontend/map_view/tests.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact"],
       "notes": "Combines world-brush, patch, translated-lift, rotated-brush and living actor box traces for native movement. Rotated boxes use a conservative local AABB; actor lifecycle, patch bevels, other entity types and original surface rules are incomplete. Not validated against the original runtime."
     },
     "0x5a0d0": {
@@ -631,7 +631,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::drop_pickup_to_world"],
+      "rust": ["src/frontend/map_view/types.rs::drop_pickup_to_world"],
       "evidence": ["README.md"],
       "notes": "Original traces the item's bounds downward 2000 units with mask 0x103, preserving the origin on start-solid or no hit; the post-spawn callback skips this when spawnflags include 0x1000. Native uses conservative swept world-brush AABB overlap and posed mesh bounds rather than the original continuous trace and model bounds; moving objects and curved patches are omitted. Armor and weapon rotation are approximations based on reported behavior, not a recovered animation evaluator; ammo and health remain stationary. No original runtime comparison has been performed."
     },
@@ -639,7 +639,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::step_lifts", "src/frontend/sdl3_window.rs::update_door_sounds"],
+      "rust": ["src/frontend/map_view/sim.rs::step_lifts", "src/frontend/sdl3_window/audio.rs::update_door_sounds"],
       "evidence": ["README.md", "captures/shine-rust.log"],
       "notes": "Approximate native door motion and audio based on two captured Enter cycles. Static server path and client dispatch differ; no complete DLL behavior equivalence is claimed."
     },
@@ -647,7 +647,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::step_lifts", "src/frontend/sdl3_window.rs::update_door_sounds"],
+      "rust": ["src/frontend/map_view/sim.rs::step_lifts", "src/frontend/sdl3_window/audio.rs::update_door_sounds"],
       "evidence": ["README.md", "captures/shine-rust.log"],
       "notes": "Approximate native door motion and audio based on two captured Enter cycles. Static server path and client dispatch differ; no complete DLL behavior equivalence is claimed."
     },
@@ -655,24 +655,24 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::parse_rotating_brushes"],
-      "evidence": ["src/frontend/map_view.rs", "docs/TODO_AI.md"],
+      "rust": ["src/frontend/map_view/loader.rs::parse_rotating_brushes"],
+      "evidence": ["src/frontend/map_view/mod.rs", "docs/TODO_AI.md"],
       "notes": "Static Ghidra analysis identifies spawnflags selecting axis, reversal and initial activation, plus the default speed and damage. Native preview adds directly linked trigger_multiple entry toggles and approximate player pushing and blocked damage; collision boxes are conservative and bot interaction, original trigger timing, full swept pushing, and runtime equivalence remain unimplemented."
     },
     "0x717f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::step_rotators"],
-      "evidence": ["src/frontend/map_view.rs::rotator_trigger_toggles_once_per_entry_and_preserves_angle", "docs/TODO_AI.md"],
+      "rust": ["src/frontend/map_view/sim.rs::step_rotators"],
+      "evidence": ["src/frontend/map_view/tests.rs::rotator_trigger_toggles_once_per_entry_and_preserves_angle", "docs/TODO_AI.md"],
       "notes": "Original use callback toggles angular velocity and network and sound state. Native preview preserves orientation and toggles only on player entry to directly linked trigger_multiple volumes; trigger repeat timing, sound and full target dispatch are not implemented."
     },
     "0x71a20": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::step_rotators"],
-      "evidence": ["src/frontend/map_view.rs::rotator_pushes_or_damages_when_blocked", "docs/TODO_AI.md"],
+      "rust": ["src/frontend/map_view/sim.rs::step_rotators"],
+      "evidence": ["src/frontend/map_view/tests.rs::rotator_pushes_or_damages_when_blocked", "docs/TODO_AI.md"],
       "notes": "Static original blocked callback applies positive configured damage for most objects and has a special case for object type 0x37. Native player-only approximation attempts tangential displacement and applies damage on failed displacement with an assumed half-second cooldown; no original timing, damage routing or swept collision equivalence is established."
     },
     "0xe8c90": {
@@ -687,8 +687,8 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::step_bots", "src/engine/bot_logic.rs::update_command_button", "src/engine/bot_logic.rs::consume_attack_command"],
-      "evidence": ["docs/TODO_AI.md", "src/frontend/map_view.rs"],
+      "rust": ["src/frontend/map_view/sim.rs::step_bots", "src/engine/bot_logic.rs::update_command_button", "src/engine/bot_logic.rs::consume_attack_command"],
+      "evidence": ["docs/TODO_AI.md", "src/frontend/map_view/mod.rs"],
       "notes": "Static trace: AI flag 0x1000 maps through a button-state record into user-command bit 0 at 0x100f7d50; the server's dead-player branch checks that bit strictly after a death deadline set to host time + 2.0f at 0x10116dc1. Native scaffold models the attack-button state and deadline but assumes the request is held while dead; it does not implement AI event scheduling, force respawn, or original spawn selection. The native local player resets to its initial pistol loadout on death; this is a scaffold behavior, not a verified original loadout. Its sequential bot damage, frag attribution, and environmental death penalties are preview approximations, not original scoring rules. Runtime equivalence is unverified."
     },
     "0xf82f0": {
@@ -729,64 +729,64 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::slide_move_candidate"],
-      "evidence": ["src/frontend/map_view.rs::slide_candidate_integrates_gravity_without_collision", "src/frontend/map_view.rs::slide_candidate_preserves_motion_along_wall", "src/frontend/map_view.rs::slide_candidate_stops_at_two_wall_corner"],
+      "rust": ["src/frontend/map_view/loader.rs::slide_move_candidate"],
+      "evidence": ["src/frontend/map_view/tests.rs::slide_candidate_integrates_gravity_without_collision", "src/frontend/map_view/tests.rs::slide_candidate_preserves_motion_along_wall", "src/frontend/map_view/tests.rs::slide_candidate_stops_at_two_wall_corner"],
       "notes": "Live native candidate for gravity integration and multi-plane sliding, driven by approximate world and object traces. Does not implement original stuck recovery, special movement state or collision callbacks; no original-runtime comparison."
     },
     "0x11f300": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::step_slide_candidate"],
-      "evidence": ["src/frontend/map_view.rs::step_slide_candidate_retries_from_raised_origin", "src/frontend/map_view.rs::step_slide_candidate_does_not_step_upward_without_ground", "src/frontend/map_view.rs::step_slide_candidate_climbs_swept_brush", "src/frontend/map_view.rs::enter_live_swept_movement_walks_and_stays_grounded"],
+      "rust": ["src/frontend/map_view/loader.rs::step_slide_candidate"],
+      "evidence": ["src/frontend/map_view/tests.rs::step_slide_candidate_retries_from_raised_origin", "src/frontend/map_view/tests.rs::step_slide_candidate_does_not_step_upward_without_ground", "src/frontend/map_view/tests.rs::step_slide_candidate_climbs_swept_brush", "src/frontend/map_view/tests.rs::enter_live_swept_movement_walks_and_stays_grounded"],
       "notes": "Live native candidate for the original slide-first, raised-position and downward-trace retry, including all-solid fallback. Synthetic scripted and convex-brush tests plus shipped map movement tests; uses incomplete slide and trace candidates and is not DLL-oracle verified."
     },
     "0x11f9f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::apply_ground_friction", "src/frontend/map_view.rs::step_player"],
-      "evidence": ["src/frontend/map_view.rs::ground_friction_scales_slope_tangent_but_preserves_normal_velocity", "src/frontend/map_view.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
+      "rust": ["src/frontend/map_view/loader.rs::apply_ground_friction", "src/frontend/map_view/sim.rs::step_player"],
+      "evidence": ["src/frontend/map_view/tests.rs::ground_friction_scales_slope_tangent_but_preserves_normal_velocity", "src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
       "notes": "Dry-ground candidate separates ground-normal and tangent velocity and scales the tangent. Native ground normals come from approximate traces; surface flags, water, flight and runtime parity remain unverified."
     },
     "0x11fc40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::accelerate_horizontal"],
-      "evidence": ["src/frontend/map_view.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
+      "rust": ["src/frontend/map_view/loader.rs::accelerate_horizontal"],
+      "evidence": ["src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
       "notes": "Models normal-mode horizontal acceleration only; VirtuSphere mode and slope movement are not implemented."
     },
     "0x1204d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::step_player"],
-      "evidence": ["src/frontend/map_view.rs::enter_held_jump_repeats_after_landing_and_stops_on_release"],
+      "rust": ["src/frontend/map_view/sim.rs::step_player"],
+      "evidence": ["src/frontend/map_view/tests.rs::enter_held_jump_repeats_after_landing_and_stops_on_release"],
       "notes": "Native movement adds the configured jump impulse on ground. The frontend deliberately repeats jumps while space is held, unlike the inferred original input latch; exact original movement parity is not claimed."
     },
     "0x121200": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::project_ground_velocity", "src/frontend/map_view.rs::step_player"],
-      "evidence": ["src/frontend/map_view.rs::ground_slope_projection_preserves_speed_through_slide"],
+      "rust": ["src/frontend/map_view/loader.rs::project_ground_velocity", "src/frontend/map_view/sim.rs::step_player"],
+      "evidence": ["src/frontend/map_view/tests.rs::ground_slope_projection_preserves_speed_through_slide"],
       "notes": "Native ground movement projects velocity into walkable ground and restores its speed before sweeping. Ground-relative wish directions, friction, state transitions and runtime equivalence remain incomplete."
     },
     "0x1221a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::box_contents", "src/frontend/map_view.rs::step_player"],
-      "evidence": ["src/frontend/map_view.rs::sampled_step_cannot_pass_through_ceiling", "src/frontend/map_view.rs::sampled_step_climbs_obstacle_and_stops_above_it"],
+      "rust": ["src/frontend/map_view/sim.rs::box_contents", "src/frontend/map_view/sim.rs::step_player"],
+      "evidence": ["src/frontend/map_view/tests.rs::sampled_step_cannot_pass_through_ceiling", "src/frontend/map_view/tests.rs::sampled_step_climbs_obstacle_and_stops_above_it"],
       "notes": "Uses the original default standing dimensions, 32 by 32 by 64. Native preview uses approximate overlap collision and samples the step-up ascent in two-unit increments; thin obstacles may still be missed. Original facet bevels, swept movement and material rules are missing, and this is not DLL-oracle verified. Crouching and movement-bound overrides are not implemented."
     },
     "0x123a90": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::accelerate_horizontal"],
-      "evidence": ["src/frontend/map_view.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
+      "rust": ["src/frontend/map_view/loader.rs::accelerate_horizontal"],
+      "evidence": ["src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
       "notes": "Models the original directional air speed cap and acceleration on horizontal wishes. Input conversion, collision, variable updates and full player movement are not equivalent or runtime verified."
     },
     "0x123c80": {
@@ -934,8 +934,8 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/slv.rs::point_contents_in_leaf", "src/frontend/map_view.rs::point_contents"],
-      "evidence": ["src/renderer/formats/slv.rs", "src/frontend/map_view.rs"],
+      "rust": ["src/renderer/formats/slv.rs::point_contents_in_leaf", "src/frontend/map_view/sim.rs::point_contents"],
+      "evidence": ["src/renderer/formats/slv.rs", "src/frontend/map_view/mod.rs"],
       "notes": "Native preview samples point contents and conservatively intersects player boxes with BSP brushes, including the translated Enter lift. Bevelled corner accuracy, moving entity transforms, other mover types and DLL equivalence remain unverified."
     },
     "0x129c00": {
@@ -951,7 +951,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/renderer/formats/slv.rs::trace_world_brushes"],
-      "evidence": ["src/renderer/formats/slv.rs::bsp_brush_trace_uses_mask_and_deduplicates", "src/frontend/map_view.rs::shipped_enter_world_brush_trace_runs_at_spawn"],
+      "evidence": ["src/renderer/formats/slv.rs::bsp_brush_trace_uses_mask_and_deduplicates", "src/frontend/map_view/tests.rs::shipped_enter_world_brush_trace_runs_at_spawn"],
       "notes": "Conservative swept-bounds BSP traversal gathers and deduplicates masked brushes and aggregates the earliest trace. Used by native player movement via the combined trace; original recursive traversal ordering and material filters are not modeled."
     },
     "0x12c150": {
@@ -1291,8 +1291,8 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view.rs::parse_gravity_triggers", "src/frontend/map_view.rs::gravity_trigger_velocity_delta", "src/frontend/map_view.rs::step_player"],
-      "evidence": ["src/frontend/map_view.rs::gravity_trigger_uses_original_default_and_additive_touch_correction", "src/frontend/map_view.rs::gravity_trigger_modifies_live_player_velocity_after_movement", "src/frontend/map_view.rs::gravity_controls_toggle_on_entry_and_respect_initial_run"],
+      "rust": ["src/frontend/map_view/loader.rs::parse_gravity_triggers", "src/frontend/map_view/loader.rs::gravity_trigger_velocity_delta", "src/frontend/map_view/sim.rs::step_player"],
+      "evidence": ["src/frontend/map_view/tests.rs::gravity_trigger_uses_original_default_and_additive_touch_correction", "src/frontend/map_view/tests.rs::gravity_trigger_modifies_live_player_velocity_after_movement", "src/frontend/map_view/tests.rs::gravity_controls_toggle_on_entry_and_respect_initial_run"],
       "notes": "Native player preview applies the post-movement velocity correction in overlapping bounding boxes, with run state and entry-triggered toggling. Other activation sources, exact volumes, filtering, dynamic cvars, timing and original runtime parity remain unverified."
     },
     "0x14c9f0": {

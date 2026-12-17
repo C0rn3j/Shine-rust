@@ -649,10 +649,34 @@ impl Sdl3Window {
                     } else {
                         [1.0, 0.64, 0.24, 0.85]
                     };
-                    let hp_str = format!("HP: {health:3}");
-                    let ar_str = format!("ARMOR: {armor:3}");
-                    draw_bitmap_text_colored(font, hp_str.as_bytes(), 22.0, h - 40.0, 1.0, 1.0, hp_col);
-                    draw_bitmap_text_colored(font, ar_str.as_bytes(), 106.0, h - 40.0, 1.0, 1.0, ar_col);
+                    if let Some(iface) = self.iface_tex {
+                        // Bottom-left status HUD background (`ClientDrawStatusHud` 0x10022430: (1,144,155,110) at (0, h-110))
+                        let tw = iface.width.max(1) as f32;
+                        let th = iface.height.max(1) as f32;
+                        draw_tinted_textured_rect(
+                            iface,
+                            0.0,
+                            h - 110.0,
+                            155.0,
+                            110.0,
+                            1.0 / tw,
+                            144.0 / th,
+                            156.0 / tw,
+                            254.0 / th,
+                            [1.0, 1.0, 1.0, 1.0],
+                        );
+                        if health > 25 || blink_on {
+                            draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{health:3}"), true, false, hp_col);
+                        }
+                        if armor > 0 && (armor >= 25 || blink_on) {
+                            draw_iface_hud_number(iface, 83.0, h - 60.0, &format!("{armor:3}"), true, false, ar_col);
+                        }
+                    } else {
+                        let hp_str = format!("HP: {health:3}");
+                        let ar_str = format!("ARMOR: {armor:3}");
+                        draw_bitmap_text_colored(font, hp_str.as_bytes(), 22.0, h - 40.0, 1.0, 1.0, hp_col);
+                        draw_bitmap_text_colored(font, ar_str.as_bytes(), 106.0, h - 40.0, 1.0, 1.0, ar_col);
+                    }
 
                     // Right-side active powerup timers (`ClientDrawTimedHudAndTeamIndicators`)
                     if let Some(ref sess) = self.game_session {
@@ -934,13 +958,14 @@ impl Sdl3Window {
             }
 
             if self.selected_button.is_none() {
+                let title_font = self.fonts[3].as_ref().or(self.font.as_ref());
                 draw_og_window(
                     self.layout.win_x,
                     self.layout.win_y,
                     self.layout.win_w,
                     self.layout.win_h,
                     &self.layout.win_title,
-                    self.font.as_ref(),
+                    title_font,
                 );
 
                 for btn in &self.layout.buttons {

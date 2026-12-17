@@ -237,14 +237,19 @@ pub(super) fn upload_rgba_texture_with_options(
     })
 }
 
-pub(super) fn load_bitmap_font(textures_dir: &Path, system_dir: &Path) -> Option<BitmapFont> {
-    let texture = upload_rgba_texture(textures_dir, b"interface/font_menu", false)?;
+pub(super) fn load_bitmap_font_named(
+    textures_dir: &Path,
+    system_dir: &Path,
+    tex_name: &[u8],
+    ofs_name: &str,
+) -> Option<BitmapFont> {
+    let texture = upload_rgba_texture(textures_dir, tex_name, false)?;
     unsafe {
         glBindTexture(GL_TEXTURE_2D, texture.id);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     }
-    let ofs_bytes = std::fs::read(system_dir.join("font_menu.ofs")).ok()?;
+    let ofs_bytes = std::fs::read(system_dir.join(ofs_name)).ok()?;
     let metrics = FontMetrics::parse(&ofs_bytes).ok()?;
     let glyphs = metrics
         .glyphs
@@ -257,6 +262,19 @@ pub(super) fn load_bitmap_font(textures_dir: &Path, system_dir: &Path) -> Option
         })
         .collect();
     Some(BitmapFont { texture, glyphs })
+}
+
+pub(super) fn load_all_renderer_fonts(textures_dir: &Path, system_dir: &Path) -> [Option<BitmapFont>; 4] {
+    [
+        load_bitmap_font_named(textures_dir, system_dir, b"interface/font_medium", "font_medium.ofs"),
+        load_bitmap_font_named(textures_dir, system_dir, b"interface/font_large", "font_large.ofs"),
+        load_bitmap_font_named(textures_dir, system_dir, b"interface/font_menu", "font_menu.ofs"),
+        load_bitmap_font_named(textures_dir, system_dir, b"interface/font_boldmenu", "font_boldmenu.ofs"),
+    ]
+}
+
+pub(super) fn load_bitmap_font(textures_dir: &Path, system_dir: &Path) -> Option<BitmapFont> {
+    load_bitmap_font_named(textures_dir, system_dir, b"interface/font_menu", "font_menu.ofs")
 }
 
 pub(super) unsafe fn draw_tinted_textured_rect(
@@ -289,6 +307,63 @@ pub(super) unsafe fn draw_tinted_textured_rect(
 
 pub(super) unsafe fn draw_textured_rect(tex: GlTexture, x: f32, y: f32, w: f32, h: f32, u0: f32, v0: f32, u1: f32, v1: f32, alpha: f32) {
     draw_tinted_textured_rect(tex, x, y, w, h, u0, v0, u1, v1, [1.0, 1.0, 1.0, alpha]);
+}
+
+pub(super) unsafe fn draw_iface_hud_number(
+    iface: GlTexture,
+    x: f32,
+    y: f32,
+    text: &str,
+    large: bool,
+    right_align: bool,
+    color: [f32; 4],
+) {
+    // Subrects from Interface/iface (`ClientDrawFormattedLargeHudNumber` 0x10023580
+    // and `ClientDrawFormattedSmallHudNumber` 0x100237c0).
+    let glyph_rect = |b: u8| -> Option<(f32, f32, f32, f32)> {
+        if large {
+            match b {
+                b'0' => Some((172.0, 30.0, 19.0, 16.0)),
+                b'1'..=b'9' => Some((1.0 + f32::from(b - b'1') * 19.0, 30.0, 19.0, 16.0)),
+                b'-' => Some((194.0, 30.0, 19.0, 16.0)),
+                _ => None,
+            }
+        } else {
+            match b {
+                b'0' => Some((127.0, 46.0, 14.0, 12.0)),
+                b'1'..=b'9' => Some((1.0 + f32::from(b - b'1') * 14.0, 46.0, 14.0, 12.0)),
+                b'-' => Some((141.0, 46.0, 14.0, 12.0)),
+                _ => None,
+            }
+        }
+    };
+    let default_w = if large { 19.0 } else { 14.0 };
+    let total_w: f32 = text
+        .bytes()
+        .map(|b| glyph_rect(b).map(|(_, _, w, _)| w).unwrap_or(default_w) + 2.0)
+        .sum();
+    let mut cx = if right_align { x - total_w } else { x };
+    let tw = iface.width.max(1) as f32;
+    let th = iface.height.max(1) as f32;
+    for b in text.bytes() {
+        if let Some((sx, sy, sw, sh)) = glyph_rect(b) {
+            draw_tinted_textured_rect(
+                iface,
+                cx,
+                y,
+                sw,
+                sh,
+                sx / tw,
+                sy / th,
+                (sx + sw) / tw,
+                (sy + sh) / th,
+                color,
+            );
+            cx += sw + 2.0;
+        } else {
+            cx += default_w + 2.0;
+        }
+    }
 }
 
 pub(super) unsafe fn draw_ctf_hud_flag_icon(iface: GlTexture, x: f32, y: f32, size_scale: f32, color: [f32; 4]) {

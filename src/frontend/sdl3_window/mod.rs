@@ -50,6 +50,7 @@ pub struct Sdl3Window {
     weapon_hud_icons: [Option<GlTexture>; 9],
     player_portraits: Vec<(&'static str, GlTexture)>,
     font: Option<BitmapFont>,
+    fonts: [Option<BitmapFont>; 4],
     layout: MenuLayout,
     sub_menu: SubMenuData,
     selected_button: Option<usize>,
@@ -377,10 +378,11 @@ impl Sdl3Window {
                     .or_else(|| upload_rgba_texture(d, b"T00/notex", false))
             });
             let desk_logo_3d = load_desk_logo_3d(models_dir.as_deref(), tex_dir.as_deref(), effectors_dir.as_deref());
-            let font = match (tex_dir.as_deref(), sys_dir.as_deref()) {
-                (Some(t), Some(s)) => load_bitmap_font(t, s),
-                _ => None,
+            let mut fonts = match (tex_dir.as_deref(), sys_dir.as_deref()) {
+                (Some(t), Some(s)) => load_all_renderer_fonts(t, s),
+                _ => [None, None, None, None],
             };
+            let font = fonts[2].take().or_else(|| fonts[0].clone());
             let welcome_show_next = parse_ini_i32(&shine_ini, b"Player", b"WelcomeWin", 1) != 0;
             let no_cd_arg = std::env::args_os().any(|arg| {
                 let s = arg.to_string_lossy();
@@ -415,6 +417,7 @@ impl Sdl3Window {
                 weapon_hud_icons,
                 player_portraits,
                 font,
+                fonts,
                 layout: load_menu_layout(height),
                 sub_menu: load_sub_menu_data(fullscreen),
                 selected_button: None,

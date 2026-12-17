@@ -12,6 +12,7 @@ pub(super) struct GlTexture {
     pub(super) height: u32,
 }
 
+#[derive(Clone)]
 pub(super) struct BitmapFont {
     pub(super) texture: GlTexture,
     pub(super) glyphs: Vec<FontGlyph32>,
