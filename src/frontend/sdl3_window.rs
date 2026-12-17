@@ -6468,8 +6468,7 @@ impl Sdl3Window {
                     self.sfx.play_player_model_sound(&sess.player_model, "pain_2.wav", 1.0);
                 } else if fall_dmg > 7.0 {
                     self.sfx.play_player_model_sound(&sess.player_model, "pain_1.wav", 1.0);
-                } else {
-                    let mat = map.ground_surface_material(sess.feet_pos);
+                } else if let Some(mat) = map.ground_surface_material(sess.feet_pos) {
                     self.sfx.play(mat.jump_sound());
                 }
             }
@@ -6537,11 +6536,13 @@ impl Sdl3Window {
                             self.sfx.play("player/stepwade.wav");
                         } else {
                             let mat = if super::map_view::is_robotic_player_model(&sess.player_model) {
-                                super::map_view::SurfaceMaterial::Metal
+                                Some(super::map_view::SurfaceMaterial::Metal)
                             } else {
                                 map.ground_surface_material(sess.feet_pos)
                             };
-                            self.sfx.play_variant(mat.footstep_sounds());
+                            if let Some(mat) = mat {
+                                self.sfx.play_variant(mat.footstep_sounds());
+                            }
                         }
                     }
                 }

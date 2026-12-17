@@ -9410,9 +9410,11 @@ impl LoadedMap {
                         if new_wl >= 1 {
                             surface_sounds.push(("player/stepwade.wav", bot.feet));
                         } else {
-                            let mat = if bot.is_robotic() { SurfaceMaterial::Metal } else { self.ground_surface_material(bot.feet) };
-                            let sounds = mat.footstep_sounds();
-                            surface_sounds.push((sounds[(new_half as usize) & 1], bot.feet));
+                            let mat = if bot.is_robotic() { Some(SurfaceMaterial::Metal) } else { self.ground_surface_material(bot.feet) };
+                            if let Some(mat) = mat {
+                                let sounds = mat.footstep_sounds();
+                                surface_sounds.push((sounds[(new_half as usize) & 1], bot.feet));
+                            }
                         }
                     }
                 }
@@ -10239,7 +10241,7 @@ impl LoadedMap {
         (amb, dir_col, ldir)
     }
 
-    pub fn ground_surface_material(&self, feet: [f32; 3]) -> SurfaceMaterial {
+    pub fn ground_surface_material(&self, feet: [f32; 3]) -> Option<SurfaceMaterial> {
         let start = [feet[0], feet[1], feet[2] + 2.0];
         let end = [feet[0], feet[1], feet[2] - 24.0];
         let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 0.0];
@@ -10254,8 +10256,16 @@ impl LoadedMap {
                 best_tex = tex;
             }
         }
+        for patch in &self.patch_collision {
+            if let Some(hit) = patch.trace_box(start, end, min, max)
+                && hit.fraction < best_frac
+            {
+                best_frac = hit.fraction;
+                best_tex = None;
+            }
+        }
         for lift in &self.lifts {
-            let shift: [f32; 3] = std::array::from_fn(|i| lift.direction[i] * lift.offset);
+            let shift = lift.translation();
             let ls = std::array::from_fn(|i| start[i] - shift[i]);
             let le = std::array::from_fn(|i| end[i] - shift[i]);
             if let Ok((hit, tex)) = self.collision.trace_world_brush_texture_info(
@@ -10270,7 +10280,6 @@ impl LoadedMap {
         best_tex
             .and_then(|ti| usize::try_from(ti).ok())
             .and_then(|idx| self.surface_materials.get(idx).copied())
-            .unwrap_or_default()
     }
 
     pub fn take_rotator_sounds(&mut self) -> (Vec<(String, [f32; 3])>, Vec<(String, [f32; 3])>) {
