@@ -12229,6 +12229,68 @@ impl LoadedMap {
                         glDepthMask(1);
                         glDisable(GL_BLEND);
                     }
+                    if let Some(ref model) = self.torch_model {
+                        for &(origin, pitch, yaw) in &self.torches {
+                            if model.texture_id != 0 && !opts.no_bind_textures {
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                                glColor4f(1.0, 1.0, 1.0, 1.0);
+                            } else {
+                                glDisable(GL_TEXTURE_2D);
+                                glColor4f(0.85, 0.7, 0.4, 1.0);
+                            }
+                            glPushMatrix();
+                            glTranslatef(origin[0], origin[1], origin[2]);
+                            glRotatef(yaw, 0.0, 0.0, 1.0);
+                            if pitch != 0.0 {
+                                glRotatef(pitch, 0.0, 1.0, 0.0);
+                            }
+                            glBegin(GL_TRIANGLES);
+                            for (verts, uvs) in &model.mesh.faces {
+                                for k in 0..3 {
+                                    let v = model.mesh.vertices[verts[k] as usize];
+                                    let uv = model.mesh.texcoords[uvs[k] as usize];
+                                    glTexCoord2f(uv[0], uv[1]);
+                                    glVertex3f(v[0], v[1], v[2]);
+                                }
+                            }
+                            glEnd();
+                            glPopMatrix();
+                        }
+                    }
+                    if !opts.no_mesh_model && !opts.simple_items {
+                        let spin_yaw = (time_sec * 180.0).rem_euclid(360.0);
+                        for p in &self.pickups {
+                            if p.respawn_timer > 0.0 {
+                                continue;
+                            }
+                            let Some(model) = self.pickup_models.get(p.model_index) else {
+                                continue;
+                            };
+                            if model.texture_id != 0 && !opts.no_bind_textures {
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                                glColor4f(1.0, 1.0, 1.0, 1.0);
+                            } else {
+                                glDisable(GL_TEXTURE_2D);
+                                glColor4f(0.8, 0.8, 0.8, 1.0);
+                            }
+                            glPushMatrix();
+                            glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
+                            glRotatef(spin_yaw, 0.0, 0.0, 1.0);
+                            glBegin(GL_TRIANGLES);
+                            for (verts, uvs) in &model.mesh.faces {
+                                for k in 0..3 {
+                                    let v = model.mesh.vertices[verts[k] as usize];
+                                    let uv = model.mesh.texcoords[uvs[k] as usize];
+                                    glTexCoord2f(uv[0], uv[1]);
+                                    glVertex3f(v[0], v[1], v[2]);
+                                }
+                            }
+                            glEnd();
+                            glPopMatrix();
+                        }
+                    }
 
                     glDisable(GL_CLIP_PLANE0);
                     glFrontFace(GL_CCW);

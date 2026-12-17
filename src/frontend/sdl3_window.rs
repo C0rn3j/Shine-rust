@@ -5478,6 +5478,34 @@ impl Sdl3Window {
         }
     }
 
+    fn query_renderer_cvar(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "r_nodraw" => i32::from(self.no_draw).to_string(),
+            "r_drawworld" => i32::from(self.draw_world).to_string(),
+            "r_nocull" => i32::from(self.no_cull).to_string(),
+            "r_lockpvs" => i32::from(self.lock_pvs).to_string(),
+            "r_showlines" => i32::from(self.show_lines).to_string(),
+            "r_shownormals" => i32::from(self.show_normals).to_string(),
+            "r_fullbright" => i32::from(self.full_bright).to_string(),
+            "r_nobindtextures" => i32::from(self.no_bind_textures).to_string(),
+            "r_nomeshmodel" => i32::from(self.no_mesh_model).to_string(),
+            "r_portalsrecursive" => i32::from(self.portals_recursive).to_string(),
+            "r_twopartfog" => i32::from(self.two_part_fog).to_string(),
+            "r_smoothdlights" => i32::from(self.smooth_dlights).to_string(),
+            "r_skyalways" => i32::from(self.sky_always).to_string(),
+            "r_ambientlightscale" => format!("{:.3}", self.ambient_light_scale),
+            "r_directlightscale" => format!("{:.3}", self.direct_light_scale),
+            "r_wavescale" => format!("{:.3}", self.wave_scale),
+            "r_znear" => format!("{:.3}", self.z_near),
+            "r_zfar" => format!("{:.1}", self.z_far),
+            "r_coronafade" => format!("{:.3}", self.corona_fade),
+            "r_meshmodellodbias" => format!("{:.1}", self.mesh_model_lod_bias),
+            "r_detaildistance" => format!("{:.1}", self.detail_distance),
+            "r_detailscale" => format!("{:.3}", self.detail_scale),
+            _ => return None,
+        })
+    }
+
     fn push_console_line(&mut self, line: String) {
         self.console_lines.push(line);
         if self.console_lines.len() > 64 {
@@ -5929,6 +5957,8 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Usage: cd volume <0.0-1.0>".to_string());
             }
+        } else if let Some(val) = self.query_renderer_cvar(&lower) {
+            self.push_console_line(format!("\"{lower}\" is \"{val}\""));
         } else {
             engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
             engine_state.command_buffer.push(b'\n');
