@@ -88,6 +88,16 @@ const GL_PROJECTION_MATRIX: u32 = 0x0BA7;
 const GL_VIEWPORT: u32 = 0x0BA2;
 const GL_DEPTH_COMPONENT: u32 = 0x1902;
 const GL_FLOAT: u32 = 0x1406;
+const GL_STENCIL_BUFFER_BIT: u32 = 0x0400;
+const GL_STENCIL_TEST: u32 = 0x0B90;
+const GL_KEEP: u32 = 0x1E00;
+const GL_INCR: u32 = 0x1E02;
+const GL_DECR: u32 = 0x1E03;
+const GL_NOTEQUAL: u32 = 0x0205;
+const GL_ALWAYS: u32 = 0x0207;
+const GL_CULL_FACE: u32 = 0x0B44;
+const GL_FRONT: u32 = 0x0404;
+const GL_BACK: u32 = 0x0405;
 
 #[cfg_attr(target_os = "linux", link(name = "GL"))]
 #[cfg_attr(target_os = "windows", link(name = "opengl32"))]
@@ -122,6 +132,11 @@ unsafe extern "system" {
     fn glDepthFunc(func: u32);
     fn glDepthMask(flag: u8);
     fn glColorMask(red: u8, green: u8, blue: u8, alpha: u8);
+    fn glClearStencil(s: c_int);
+    fn glStencilFunc(func: u32, r#ref: c_int, mask: u32);
+    fn glStencilOp(fail: u32, zfail: u32, zpass: u32);
+    fn glStencilMask(mask: u32);
+    fn glCullFace(mode: u32);
     fn glAlphaFunc(func: u32, reference: f32);
     fn glBlendFunc(sfactor: u32, dfactor: u32);
     fn glMatrixMode(mode: u32);
@@ -8078,6 +8093,37 @@ where
     Ok(map)
 }
 
+fn collect_stencil_silhouette_edges(
+    vertices: &[[f32; 3]],
+    faces: &[([u16; 3], [u16; 3])],
+    local_ldir: [f32; 3],
+) -> Vec<([f32; 3], [f32; 3])> {
+    let mut front_edges: std::collections::HashSet<(u16, u16)> = std::collections::HashSet::with_capacity(faces.len() * 2);
+    let mut ordered_front_edges: Vec<(u16, u16)> = Vec::with_capacity(faces.len() * 2);
+    for (verts, _) in faces {
+        let p0 = vertices[verts[0] as usize];
+        let p1 = vertices[verts[1] as usize];
+        let p2 = vertices[verts[2] as usize];
+        let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+        let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+        let nx = e1[1] * e2[2] - e1[2] * e2[1];
+        let ny = e1[2] * e2[0] - e1[0] * e2[2];
+        let nz = e1[0] * e2[1] - e1[1] * e2[0];
+        if nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2] > 0.0 {
+            let tri_edges = [(verts[0], verts[1]), (verts[1], verts[2]), (verts[2], verts[0])];
+            for edge in tri_edges {
+                front_edges.insert(edge);
+                ordered_front_edges.push(edge);
+            }
+        }
+    }
+    ordered_front_edges
+        .into_iter()
+        .filter(|&(a, b)| !front_edges.contains(&(b, a)))
+        .map(|(a, b)| (vertices[a as usize], vertices[b as usize]))
+        .collect()
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct RenderOptions {
     pub lightmaps: bool,
@@ -8101,6 +8147,10 @@ pub struct RenderOptions {
     pub brass_trail: bool,
     pub water_splashes: bool,
     pub show_shadows: bool,
+    pub enhanced_shadows: bool,
+    pub bump_mapping: bool,
+    pub compressed_textures: bool,
+    pub hw_lights: bool,
     pub smoke_trails: bool,
     pub player_powerup_bits: u32,
     pub team_game: bool,
@@ -8136,6 +8186,10 @@ impl Default for RenderOptions {
             brass_trail: true,
             water_splashes: true,
             show_shadows: true,
+            enhanced_shadows: false,
+            bump_mapping: false,
+            compressed_textures: false,
+            hw_lights: false,
             smoke_trails: false,
             player_powerup_bits: 0,
             team_game: false,
@@ -11472,7 +11526,13 @@ impl LoadedMap {
             }
             }
             glClearColor(0.05, 0.07, 0.10, 1.0);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            if opts.enhanced_shadows {
+                glClearStencil(0);
+                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+            } else {
+                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            }
+            let mut stencil_shadow_volumes: Vec<([f32; 3], f32, [f32; 3], Vec<([f32; 3], [f32; 3])>)> = Vec::new();
 
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
@@ -12448,11 +12508,15 @@ impl LoadedMap {
                     let ny = e1[2] * e2[0] - e1[0] * e2[2];
                     let nz = e1[0] * e2[1] - e1[1] * e2[0];
                     let len = (nx * nx + ny * ny + nz * nz).sqrt();
-                    let dot = if len > 1e-6 {
+                    let raw_dot = if len > 1e-6 {
                         ((nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2]) / len).max(0.0)
                     } else {
                         0.0
                     };
+                    let mut dot = if opts.hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
+                    if opts.bump_mapping {
+                        dot = (dot * 1.12 - 0.04).max(0.0);
+                    }
                     glColor4f(
                         ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
                         ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
@@ -12467,6 +12531,15 @@ impl LoadedMap {
                     }
                 }
                 glEnd();
+                if opts.enhanced_shadows
+                    && bot.health > 0
+                    && self.clusters_visible_with_portals(cam_pos, bot.feet, opts.portals)
+                {
+                    let edges = collect_stencil_silhouette_edges(vertices, &model.mesh.faces, local_ldir);
+                    if !edges.is_empty() {
+                        stencil_shadow_volumes.push((bot.feet, bot.yaw, local_ldir, edges));
+                    }
+                }
                 if let (Some(matrix), Some(weapon)) = (
                     weapon_matrix,
                     self.hand_models.get(bot.active_weapon).and_then(|w| w.as_ref()).or(self.hand_models[0].as_ref()),
@@ -14069,6 +14142,76 @@ impl LoadedMap {
                 glMatrixMode(GL_PROJECTION);
                 glPopMatrix();
                 glMatrixMode(GL_MODELVIEW);
+            }
+
+            // Stencil shadow volumes + fullscreen darkening overlay
+            // (BuildAndRenderStencilShadowVolume 0x200762a0 + DrawStencilShadowFullscreenOverlay 0x20076670)
+            if opts.enhanced_shadows && !stencil_shadow_volumes.is_empty() {
+                glColorMask(0, 0, 0, 0);
+                glDepthMask(0);
+                glDisable(GL_TEXTURE_2D);
+                glEnable(GL_STENCIL_TEST);
+                glStencilMask(0xff);
+                glStencilFunc(GL_ALWAYS, 1, 0xff);
+                glEnable(GL_CULL_FACE);
+
+                for pass in 0..2 {
+                    if pass == 0 {
+                        glCullFace(GL_BACK);
+                        glStencilOp(GL_KEEP, GL_KEEP, GL_INCR);
+                    } else {
+                        glCullFace(GL_FRONT);
+                        glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
+                    }
+                    for (feet, yaw, ldir, edges) in &stencil_shadow_volumes {
+                        let ex = -ldir[0] * 512.0;
+                        let ey = -ldir[1] * 512.0;
+                        let ez = -ldir[2] * 512.0;
+                        glPushMatrix();
+                        glTranslatef(feet[0], feet[1], feet[2]);
+                        glRotatef(*yaw, 0.0, 0.0, 1.0);
+                        glBegin(GL_QUADS);
+                        for (a, b) in edges {
+                            glVertex3f(a[0], a[1], a[2]);
+                            glVertex3f(b[0], b[1], b[2]);
+                            glVertex3f(b[0] + ex, b[1] + ey, b[2] + ez);
+                            glVertex3f(a[0] + ex, a[1] + ey, a[2] + ez);
+                        }
+                        glEnd();
+                        glPopMatrix();
+                    }
+                }
+
+                glDisable(GL_CULL_FACE);
+                glColorMask(1, 1, 1, 1);
+                glStencilFunc(GL_NOTEQUAL, 0, 0xff);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+                glDisable(GL_DEPTH_TEST);
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_DST_COLOR, GL_ZERO);
+                glMatrixMode(GL_PROJECTION);
+                glPushMatrix();
+                glLoadIdentity();
+                glOrtho(0.0, 1.0, 1.0, 0.0, -1.0, 1.0);
+                glMatrixMode(GL_MODELVIEW);
+                glPushMatrix();
+                glLoadIdentity();
+                glColor4f(0.6, 0.6, 0.6, 1.0);
+                glBegin(GL_QUADS);
+                glVertex3f(0.0, 0.0, 0.0);
+                glVertex3f(1.0, 0.0, 0.0);
+                glVertex3f(1.0, 1.0, 0.0);
+                glVertex3f(0.0, 1.0, 0.0);
+                glEnd();
+                glPopMatrix();
+                glMatrixMode(GL_PROJECTION);
+                glPopMatrix();
+                glMatrixMode(GL_MODELVIEW);
+                glDisable(GL_BLEND);
+                glDisable(GL_STENCIL_TEST);
+                glEnable(GL_DEPTH_TEST);
+                glDepthMask(1);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
             }
 
             // Pass 6: First-person weapon viewmodel

@@ -567,7 +567,11 @@ address,rva,name,type,size,xref_count,comment
 101ebc04,1ebc04,_Str2_101ebc04,/char *,4,1,_Str2 parameter of _stricmp\n
 101ebc84,1ebc84,_Dest_101ebc84,/char *,4,5,_Dest parameter of strncpy\n
 101ebcd0,1ebcd0,g_bClient_enabled,/int,4,70,
+101ec598,1ec598,g_nDemo_recording,/undefined4,4,8,
+101ec59c,1ec59c,g_nDemo_playing,/undefined4,4,14,
+101ec5a0,1ec5a0,g_nDemo_timedemo,/undefined4,4,3,
 101ec5a4,1ec5a4,_DstBuf_101ec5a4,/void *,4,5,_DstBuf parameter of fread\n
+101ec5ac,1ec5ac,g_nTimedemo_frame_count,/undefined4,4,3,
 101ec5e4,1ec5e4,g_nClient_conn_state,/int,4,20,
 101ec5e8,1ec5e8,g_pClientConnection,/ghidra-mcp/ShineNetworkSocket *,4,71,Active client network socket (ShineNetworkSocket *)
 101ec618,1ec618,g_nClient_snapshot_num,/int,4,2,
@@ -586,6 +590,10 @@ address,rva,name,type,size,xref_count,comment
 1029a260,29a260,g_ppMaterials,/ghidra-mcp/CMaterial * *,4,9,Dynamic array of CMaterial* entries populated by MaterialFindOrCreateByName (0x10025e60).
 1029a264,29a264,g_nMaterial_count,/int,4,6,Number of entries currently in g_ppMaterials.
 1029a268,29a268,g_nMaterial_capacity,/int,4,4,Allocated capacity (in elements) of g_ppMaterials.
+1029ca54,29ca54,g_pUI_demo_timedemo_checkbox,/void *,4,2,DMWnd Timedemo checkbox control pointer (+0x44c checked flag).
+1029cb94,29cb94,g_pUI_demo_list,/void *,4,6,DMWnd demo file list control pointer.
+1029cbb0,29cbb0,g_pUI_demo_delete_button,/void *,4,5,DMWnd Delete button control pointer.
+1029cbb4,29cbb4,g_pUI_demo_play_button,/void *,4,4,DMWnd Play button control pointer.
 1029cd2c,29cd2c,_Str1_1029cd2c,/char *,4,8,_Str1 parameter of _stricmp\n
 1029ebc0,29ebc0,_Dest_1029ebc0,/char *,4,3,_Dest parameter of strncpy\n
 1029f3f4,29f3f4,g_pWave_chunk_search_start,/void *,4,3,RIFF/WAVE chunk parser start pointer

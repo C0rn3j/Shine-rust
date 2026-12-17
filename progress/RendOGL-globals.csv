@@ -241,6 +241,8 @@ address,rva,name,type,size,xref_count,comment
 200a4368,a4368,g_nRender_hand,/int,4,2,
 200a4480,a4480,g_nDraw_entities_enabled,/int,4,1,
 200a4700,a4700,g_nEnable_stencil_shadows,/int,4,9,
+200a4728,a4728,g_nCvar_r_HWLights,/undefined4,4,4,
+200a4750,a4750,g_nCvar_r_CompressTextures,/undefined4,4,1,
 200a4868,a4868,g_nCvar_r_TwoPartFog,/int,4,1,Value of r_TwoPartFog cvar.
 200a4890,a4890,g_nCvar_r_NoFog,/int,4,3,Value of r_NoFog cvar.
 200a48e0,a48e0,g_nCvar_r_FogNoTess,/int,4,10,Value of r_FogNoTess cvar.
@@ -309,6 +311,7 @@ address,rva,name,type,size,xref_count,comment
 204bd5fc,4bd5fc,g_pCurrent_ogl_model,/ghidra-mcp/OGLModelBase *,4,8,Pointer to OGLModelBase currently being occluded/queued in OccludeAndQueueSceneObjects.
 204bd600,4bd600,g_nScript_color_bgr_swap,/int,4,26,
 204bd608,4bd608,g_pCvar_scr_printrenderstatus,/void *,4,3,
+204bded8,4bded8,g_nLast_stencil_shadow_frame,/undefined4,4,2,
 204bdef0,4bdef0,g_pActive_renderer,/ghidra-mcp/OGLRenderer *,4,49,
 204bdf08,4bdf08,g_OGLObjectTransformState,/ghidra-mcp/OGLObjectTransformState,160,28,
 204bdfa8,4bdfa8,g_OGLSavedViewState,/ghidra-mcp/OGLViewState,420,4,Saved primary OGLViewState copy preserved when rendering secondary views.

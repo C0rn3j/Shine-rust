@@ -736,6 +736,8 @@ struct SubMenuData {
     bot_skill: usize,
     bot_names: Vec<String>,
     demos: Vec<String>,
+    selected_demo: usize,
+    demo_timedemo: bool,
     profiles: Vec<String>,
     active_profile: String,
     language: String,
@@ -1462,6 +1464,8 @@ fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         bot_skill: 1,
         bot_names,
         demos,
+        selected_demo: 0,
+        demo_timedemo: false,
         profiles,
         active_profile,
         language,
@@ -4306,7 +4310,9 @@ pub struct Sdl3Window {
     sfx: SfxPlayer,
     active_map: Option<super::map_view::LoadedMap>,
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
+    demo_playing_name: Option<String>,
     demo_recorder: Option<(crate::engine::demo::DemoRecorder, Instant)>,
+    demo_recording_info: Option<(String, PathBuf)>,
     demo_timedemo: Option<(Instant, u32)>,
     game_session: Option<ActiveGameSession>,
     relative_mouse: bool,
@@ -4353,7 +4359,7 @@ impl Sdl3Window {
             }
             SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
             SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, depth_bits.max(16));
-            SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, stencil_bits.max(0));
+            SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, stencil_bits.max(8));
             let mut flags = SDL_WINDOW_OPENGL;
             if fullscreen {
                 flags |= SDL_WINDOW_FULLSCREEN;
@@ -4491,7 +4497,9 @@ impl Sdl3Window {
                 sfx: SfxPlayer::new(find_data_subdir("Sounds"), audio_settings.effective(audio_settings.effects)),
                 active_map: None,
                 demo_player: None,
+                demo_playing_name: None,
                 demo_recorder: None,
+                demo_recording_info: None,
                 demo_timedemo: None,
                 game_session: None,
                 relative_mouse: false,
@@ -4539,10 +4547,12 @@ impl Sdl3Window {
         self.advanced_graphics_open = false;
         self.bindings_open = false;
         self.demo_player = None;
+        self.demo_playing_name = None;
         if let Some((rec, _)) = self.demo_recorder.take() {
             let _ = rec.finish();
             self.sub_menu.demos = scan_extension(find_data_subdir("Demos"), ".sdm");
         }
+        self.demo_recording_info = None;
         self.demo_timedemo = None;
         self.game_session = None;
         self.keys_held.clear();
@@ -4756,6 +4766,7 @@ impl Sdl3Window {
             Ok(player) => {
                 self.exit_to_menu();
                 self.demo_player = Some(player);
+                self.demo_playing_name = path.file_name().and_then(|n| n.to_str()).map(|s| s.to_string());
                 self.console_open = false;
                 self.push_console_line(format!("Playing demo: {}", path.display()));
             }
@@ -4797,10 +4808,12 @@ impl Sdl3Window {
                     self.last_frame_time = Instant::now();
                     if self.active_map.is_none() {
                         self.demo_player = None;
+        self.demo_playing_name = None;
         if let Some((rec, _)) = self.demo_recorder.take() {
             let _ = rec.finish();
             self.sub_menu.demos = scan_extension(find_data_subdir("Demos"), ".sdm");
         }
+        self.demo_recording_info = None;
         self.demo_timedemo = None;
                         return;
                     }
@@ -5041,6 +5054,7 @@ impl Sdl3Window {
             }
             self.push_console_line(format!("Player model set to {model_str}"));
         } else if lower == "stop" {
+            self.demo_recording_info = None;
             if let Some((rec, _)) = self.demo_recorder.take() {
                 match rec.finish() {
                     Ok(()) => {
@@ -5074,7 +5088,9 @@ impl Sdl3Window {
                             }
                             match crate::engine::demo::DemoRecorder::create(&path, &map_name) {
                                 Ok(rec) => {
+                                    let disp_name = path.file_name().and_then(|n| n.to_str()).unwrap_or(demo_arg).to_string();
                                     self.demo_recorder = Some((rec, Instant::now()));
+                                    self.demo_recording_info = Some((disp_name, path.clone()));
                                     self.push_console_line(format!("Recording to '{}'", path.display()));
                                 }
                                 Err(e) => self.push_console_line(format!("ERROR: Couldn't open for writing: {e}")),
@@ -5667,6 +5683,7 @@ impl Sdl3Window {
                                         3 => { self.advanced_graphics.tex_procedures = val; changed = true; }
                                         4 => { self.advanced_graphics.detail_textures = val; changed = true; }
                                         5 => { self.advanced_graphics.model_lighting = val; changed = true; }
+                                        6 => { self.advanced_graphics.compressed_textures = val; changed = true; }
                                         7 => { self.advanced_graphics.anisotropic_filtering = val; changed = true; }
                                         8 => { self.advanced_graphics.trees = val; changed = true; }
                                         _ => {}
@@ -5675,6 +5692,7 @@ impl Sdl3Window {
                                     let val = right_yes;
                                     match row {
                                         0 => { self.advanced_graphics.lens_flares = val; changed = true; }
+                                        1 => { self.advanced_graphics.bump_mapping = val; changed = true; }
                                         2 => { self.advanced_graphics.light_styles = val; changed = true; }
                                         3 => { self.advanced_graphics.show_fog = val; changed = true; }
                                         4 => { self.advanced_graphics.dynamic_lights = val; changed = true; }
@@ -5685,7 +5703,9 @@ impl Sdl3Window {
                                             }
                                             changed = true;
                                         }
+                                        6 => { self.advanced_graphics.enhanced_shadows = val; changed = true; }
                                         7 => { self.advanced_graphics.particles = val; changed = true; }
+                                        8 => { self.advanced_graphics.hw_lights = val; changed = true; }
                                         _ => {}
                                     }
                                 }
@@ -5983,17 +6003,55 @@ impl Sdl3Window {
                 }
             }
             3 => {
-                // Demos ([DMWnd])
-                for (i, d) in self.sub_menu.demos.clone().into_iter().enumerate().take(10) {
+                // Demos ([DMWnd]: UIBuildDemoWindow 0x10030cb0, UIOnDemoPlayClicked 0x10030be0, UIOnDemoDeleteClicked 0x10030c60)
+                for (i, _) in self.sub_menu.demos.iter().enumerate().take(9) {
                     let ry = py + 32.0 + i as f32 * 22.0;
                     if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= ry && vy <= ry + 20.0 {
+                        self.sub_menu.selected_demo = i;
+                        self.sub_menu.status_line.clear();
+                        return;
+                    }
+                }
+                let ph = win.h;
+                let td_y = py + ph - 52.0;
+                if vx >= px + 14.0 && vx <= px + 140.0 && vy >= td_y && vy <= td_y + 18.0 {
+                    self.sub_menu.demo_timedemo = !self.sub_menu.demo_timedemo;
+                    return;
+                }
+                let btn_y = py + ph - 28.0;
+                if vy >= btn_y && vy <= btn_y + 22.0 {
+                    if vx >= px + 14.0 && vx <= px + 104.0 {
+                        if let Some(d) = self.sub_menu.demos.get(self.sub_menu.selected_demo).cloned() {
+                            if let Some(demos_dir) = find_data_subdir("Demos") {
+                                let path = demos_dir.join(&d);
+                                self.start_demo(&path);
+                                if self.sub_menu.demo_timedemo && self.demo_player.is_some() {
+                                    self.demo_timedemo = Some((Instant::now(), 0));
+                                }
+                            } else {
+                                self.sub_menu.status_line = "Data/Demos directory not found".into();
+                            }
+                        }
+                    } else if vx >= px + 114.0 && vx <= px + 204.0
+                        && let Some(d) = self.sub_menu.demos.get(self.sub_menu.selected_demo).cloned()
+                    {
                         if let Some(demos_dir) = find_data_subdir("Demos") {
                             let path = demos_dir.join(&d);
-                            self.start_demo(&path);
+                            match std::fs::remove_file(&path) {
+                                Ok(()) => {
+                                    self.sub_menu.demos = scan_extension(Some(demos_dir), ".sdm");
+                                    if !self.sub_menu.demos.is_empty() {
+                                        self.sub_menu.selected_demo = self.sub_menu.selected_demo.min(self.sub_menu.demos.len() - 1);
+                                    } else {
+                                        self.sub_menu.selected_demo = 0;
+                                    }
+                                    self.sub_menu.status_line = format!("Deleted {d}");
+                                }
+                                Err(e) => self.sub_menu.status_line = format!("Delete failed: {e}"),
+                            }
                         } else {
                             self.sub_menu.status_line = "Data/Demos directory not found".into();
                         }
-                        break;
                     }
                 }
             }
@@ -7762,6 +7820,10 @@ impl Sdl3Window {
                     brass_trail: true,
                     water_splashes: self.game_options.water_splashes,
                     show_shadows: self.game_options.show_shadows,
+                    enhanced_shadows: self.advanced_graphics.enhanced_shadows,
+                    bump_mapping: self.advanced_graphics.bump_mapping,
+                    compressed_textures: self.advanced_graphics.compressed_textures,
+                    hw_lights: self.advanced_graphics.hw_lights,
                     smoke_trails: self.game_options.smoke_trails,
                     player_powerup_bits,
                     team_game: self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type)),
@@ -7931,6 +7993,29 @@ impl Sdl3Window {
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    // Demo recording / playback HUD (`ClientDrawDemoAndConnectionStatus` 0x10021080)
+                    if let Some((ref name, ref path)) = self.demo_recording_info {
+                        let line1 = format!("Recording demo file \"{name}\"...");
+                        let kb = std::fs::metadata(path).map(|m| m.len() / 1024).unwrap_or(0);
+                        let line2 = format!("File size: {kb} kb");
+                        let w1 = measure_bitmap_text_width(font, line1.as_bytes(), 1.0);
+                        let w2 = measure_bitmap_text_width(font, line2.as_bytes(), 1.0);
+                        draw_bitmap_text_colored(font, line1.as_bytes(), (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        draw_bitmap_text_colored(font, line2.as_bytes(), (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                    } else if self.demo_player.is_some()
+                        && let Some(ref name) = self.demo_playing_name
+                    {
+                        let line1 = format!("Playback demo file \"{name}\"...");
+                        let w1 = measure_bitmap_text_width(font, line1.as_bytes(), 1.0);
+                        draw_bitmap_text_colored(font, line1.as_bytes(), (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        if let Some((start, frames)) = self.demo_timedemo {
+                            let secs = start.elapsed().as_secs_f32().max(0.001);
+                            let line2 = format!("Current frame: {frames}  Avg. FPS: {:.2}", frames as f32 / secs);
+                            let w2 = measure_bitmap_text_width(font, line2.as_bytes(), 1.0);
+                            draw_bitmap_text_colored(font, line2.as_bytes(), (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
                         }
                     }
 
@@ -8369,20 +8454,20 @@ impl Sdl3Window {
                                                 (b"Texture Procedures", adv.tex_procedures, true),
                                                 (b"Detail Textures", adv.detail_textures, true),
                                                 (b"Model Lighting", adv.model_lighting, true),
-                                                (b"Compressed Textures", adv.compressed_textures, false),
+                                                (b"Compressed Textures", adv.compressed_textures, true),
                                                 (b"Anisotropic Filter", adv.anisotropic_filtering, true),
                                                 (b"Trees", adv.trees, true),
                                             ];
                                             let right_rows: [(&[u8], bool, bool); 9] = [
                                                 (b"Lens Flares", adv.lens_flares, true),
-                                                (b"Bump-mapping", adv.bump_mapping, false),
+                                                (b"Bump-mapping", adv.bump_mapping, true),
                                                 (b"Light Styles", adv.light_styles, true),
                                                 (b"Show Fog", adv.show_fog, true),
                                                 (b"Dynamic Lights", adv.dynamic_lights, true),
                                                 (b"Mip-mapping", adv.mip_mapping, true),
-                                                (b"Enhanced Shadows", adv.enhanced_shadows, false),
+                                                (b"Enhanced Shadows", adv.enhanced_shadows, true),
                                                 (b"Particles", adv.particles, true),
-                                                (b"Hardware Lights", adv.hw_lights, false),
+                                                (b"Hardware Lights", adv.hw_lights, true),
                                             ];
                                             for (row, ((llabel, lval, lenabled), (rlabel, rval, renabled))) in left_rows.iter().zip(right_rows.iter()).enumerate() {
                                                 let y = py + 28.0 + row as f32 * 20.0;
@@ -8539,24 +8624,38 @@ impl Sdl3Window {
                             }
                         }
                         3 => {
-                            // Demos ([DMWnd])
+                            // Demos ([DMWnd]: UIBuildDemoWindow 0x10030cb0)
                             if self.sub_menu.demos.is_empty() {
                                 draw_bitmap_text_colored(font, b"No .sdm files in Data/Demos", px + 14.0, py + 38.0, 1.0, 1.0, black);
                             } else {
-                                for (i, d) in self.sub_menu.demos.iter().enumerate().take(10) {
+                                for (i, d) in self.sub_menu.demos.iter().enumerate().take(9) {
                                     let ry = py + 32.0 + i as f32 * 22.0;
+                                    let selected = i == self.sub_menu.selected_demo;
                                     let hovered = !self.console_open
                                         && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + pw - 12.0
                                         && self.mouse_vy >= ry && self.mouse_vy <= ry + 20.0;
-                                    let fill = if hovered {
-                                        [0.32, 0.48, 0.72, 0.95]
+                                    let fill = if selected {
+                                        [0.24, 0.42, 0.70, 0.95]
+                                    } else if hovered {
+                                        [0.38, 0.54, 0.76, 0.95]
                                     } else {
                                         [0.82, 0.84, 0.87, 0.90]
                                     };
-                                    draw_bevel_box(px + 12.0, ry, pw - 24.0, 20.0, fill, hovered);
-                                    let tc = if hovered { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                    draw_bevel_box(px + 12.0, ry, pw - 24.0, 20.0, fill, selected || hovered);
+                                    let tc = if selected || hovered { [0.96, 0.98, 1.0, 1.0] } else { black };
                                     draw_bitmap_text_colored(font, d.as_bytes(), px + 18.0, ry + 3.0, 1.0, 1.0, tc);
                                 }
+                            }
+                            draw_og_checkbox_state(px + 14.0, py + ph - 52.0, self.sub_menu.demo_timedemo, true, b"Timedemo", Some(font));
+                            let btn_y = py + ph - 28.0;
+                            for (bx, label) in [(px + 14.0, b"Play".as_slice()), (px + 114.0, b"Delete".as_slice())] {
+                                let hov = !self.console_open
+                                    && self.mouse_vx >= bx && self.mouse_vx <= bx + 90.0
+                                    && self.mouse_vy >= btn_y && self.mouse_vy <= btn_y + 22.0;
+                                let fill = if hov { [0.32, 0.48, 0.72, 0.95] } else { [0.82, 0.84, 0.87, 0.95] };
+                                draw_bevel_box(bx, btn_y, 90.0, 22.0, fill, hov);
+                                let tc = if hov { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                draw_bitmap_text_colored(font, label, bx + 20.0, btn_y + 4.0, 1.0, 1.0, tc);
                             }
                         }
                         4 => {
