@@ -48,6 +48,8 @@ Data/
 ### 2. Audio Files (`Data/Sounds/` or `Data/Localization/<Language>/Sounds/`)
 - **Announcer (`Sounds/coment/*.wav` — 15 files)**:
   `1flag.wav`, `1frag.wav`, `1min.wav`, `bluecap.wav`, `blueleads.wav`, `blueret.wav`, `fight.wav`, `gamebegin.wav`, `nowin.wav`, `redcap.wav`, `redleads.wav`, `redret.wav`, `start.wav`, `wecapflag.wav`, `weretflag.wav`.
+- **Taunts (`Sounds/taunts/taunt1.wav`..`taunt5.wav` — 5 files, optional)**:
+  Precached by `PrecacheWorldspawnResources` (`0x10111f9b`) if present.
 - **Character voice grunts (`Sounds/player/{baster,cat,default,lr300,ron}/*.wav`)**:
   `death1..4.wav`, `drown.wav`, `gurp1..2.wav`, `jump.wav`, `pain100.wav`, `pain75.wav`, `pain50.wav`, `pain25.wav`, `pain_1.wav`, `pain_2.wav` (non-verbal in most releases, optional per-language dubbing).
 

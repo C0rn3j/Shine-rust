@@ -186,15 +186,18 @@ impl Sdl3Window {
                         if self.taunt_menu_open && (key == b'0' as u32 || (b'1' as u32..=b'5' as u32).contains(&key)) {
                             self.taunt_menu_open = false;
                             if key != b'0' as u32 {
-                                const TAUNTS: [&str; 5] = [
-                                    "Nice shot!",
-                                    "You're dead!",
-                                    "Come get some!",
-                                    "Too slow!",
-                                    "Good game!",
+                                const TAUNT_KEYS: [&str; 5] = ["TAU_STR1", "TAU_STR2", "TAU_STR3", "TAU_STR4", "TAU_STR5"];
+                                const TAUNT_FALLBACKS: [&[u8]; 5] = [
+                                    b"Nice shot!",
+                                    b"You're dead!",
+                                    b"Come get some!",
+                                    b"Too slow!",
+                                    b"Good game!",
                                 ];
                                 let idx = (key - b'1' as u32) as usize;
-                                let msg = format!("{}: {}", self.player_setup.name, TAUNTS[idx]);
+                                let taunt = self.sub_menu.localization.get_or(TAUNT_KEYS[idx], TAUNT_FALLBACKS[idx]);
+                                let taunt_text = String::from_utf8_lossy(taunt);
+                                let msg = format!("{}: {}", self.player_setup.name, taunt_text);
                                 self.push_console_line(msg.clone());
                                 self.hud_feed.push((msg, self.scr_centertime));
                                 if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
@@ -790,6 +793,12 @@ impl Sdl3Window {
                                 }
                                 let _ = std::fs::write(&ini_path, out);
                                 self.sub_menu.localization = super::settings::LocalizationTable::load(&self.sub_menu.language);
+                                self.sfx.set_language(&self.sub_menu.language);
+                                self.layout = super::settings::load_menu_layout_for_language(
+                                    self.height,
+                                    &self.sub_menu.language,
+                                    &self.sub_menu.localization,
+                                );
                             }
                             self.sub_menu.status_line = format!("Language: {}", self.sub_menu.language);
                             return;

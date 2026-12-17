@@ -560,8 +560,17 @@ impl Sdl3Window {
                         let my = 100.0;
                         draw_solid_rect(mx, my, 240.0, 128.0, 0.03, 0.05, 0.09, 0.88);
                         draw_bitmap_text_colored(font, b"TAUNT MENU", mx + 12.0, my + 8.0, 1.0, 1.0, [1.0, 0.9, 0.3, 1.0]);
-                        for (i, line) in ["1. Nice shot!", "2. You're dead!", "3. Come get some!", "4. Too slow!", "5. Good game!", "0. Cancel"].iter().enumerate() {
-                            draw_bitmap_text(font, line.as_bytes(), mx + 12.0, my + 26.0 + i as f32 * 16.0, 1.0, 1.0);
+                        let loc = &self.sub_menu.localization;
+                        let taunts = [
+                            [b"1. ".as_slice(), loc.get_or("TAU_STR1", b"Nice shot!")].concat(),
+                            [b"2. ".as_slice(), loc.get_or("TAU_STR2", b"You're dead!")].concat(),
+                            [b"3. ".as_slice(), loc.get_or("TAU_STR3", b"Come get some!")].concat(),
+                            [b"4. ".as_slice(), loc.get_or("TAU_STR4", b"Too slow!")].concat(),
+                            [b"5. ".as_slice(), loc.get_or("TAU_STR5", b"Good game!")].concat(),
+                            [b"0. ".as_slice(), loc.get_or("COM_Cancel", b"Cancel")].concat(),
+                        ];
+                        for (i, line) in taunts.iter().enumerate() {
+                            draw_bitmap_text(font, line, mx + 12.0, my + 26.0 + i as f32 * 16.0, 1.0, 1.0);
                         }
                     } else if let Some(stage) = self.radio_menu_stage {
                         let mx = (w * 0.5 - 130.0).max(12.0);
@@ -1349,12 +1358,14 @@ impl Sdl3Window {
                                             (b"Smoke Trails", go.smoke_trails, true),
                                             (b"Auto Switch Weapon", go.auto_switch_weapon, true),
                                         ];
+                                        let yes_lbl = self.sub_menu.localization.get_or("Yes", b"Yes");
+                                        let no_lbl = self.sub_menu.localization.get_or("No", b"No");
                                         for (row, (label, val, enabled)) in rows.iter().enumerate() {
                                             let y = py + 28.0 + row as f32 * 20.0;
                                             let lc = if *enabled { black } else { disabled_col };
                                             draw_bitmap_text_colored(font, label, px + 12.0, y + 1.0, 1.0, 1.0, lc);
-                                            draw_og_checkbox_state(px + 232.0, y, *val, *enabled, b"Yes", Some(font));
-                                            draw_og_checkbox_state(px + 292.0, y, !*val, *enabled, b"No", Some(font));
+                                            draw_og_checkbox_state(px + 232.0, y, *val, *enabled, yes_lbl, Some(font));
+                                            draw_og_checkbox_state(px + 292.0, y, !*val, *enabled, no_lbl, Some(font));
                                         }
                                     }
                                     4 => {

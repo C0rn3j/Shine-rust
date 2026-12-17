@@ -368,6 +368,7 @@ pub(super) struct LoopStream {
 
 pub(super) struct SfxPlayer {
     pub(super) sounds_dir: Option<PathBuf>,
+    pub(super) localized_sounds_dir: Option<PathBuf>,
     pub(super) cache: std::collections::HashMap<String, Option<CachedWav>>,
     pub(super) streams: Vec<(*mut c_void, f32)>,
     pub(super) door_loop: LoopStream,
@@ -431,6 +432,7 @@ impl SfxPlayer {
     pub(super) fn new(sounds_dir: Option<PathBuf>, volume: f32) -> Self {
         Self {
             sounds_dir,
+            localized_sounds_dir: None,
             cache: std::collections::HashMap::new(),
             streams: Vec::new(),
             door_loop: LoopStream::default(),
@@ -672,17 +674,29 @@ impl SfxPlayer {
         self.play_with_gain_panned(rel, gain, None);
     }
 
+    pub(super) fn set_language(&mut self, language: &str) {
+        let next = self.sounds_dir.as_deref().and_then(|s| s.parent()).map(|data_dir| {
+            data_dir.join("Localization").join(language).join("Sounds")
+        }).filter(|p| p.is_dir());
+        if next != self.localized_sounds_dir {
+            self.localized_sounds_dir = next;
+            self.cache.clear();
+        }
+    }
+
     pub(super) fn play_with_gain_panned(&mut self, rel: &str, gain: f32, pan: Option<(f32, f32)>) {
         if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 {
             return;
         }
         let gain = gain.min(1.0);
-        let Some(ref dir) = self.sounds_dir else {
+        if self.sounds_dir.is_none() && self.localized_sounds_dir.is_none() {
             return;
-        };
+        }
         let key = rel.to_ascii_lowercase();
         if !self.cache.contains_key(&key) {
-            let loaded = Self::load_wav(dir, rel);
+            let loaded = self.localized_sounds_dir.as_deref()
+                .and_then(|loc| Self::load_wav(loc, rel))
+                .or_else(|| self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, rel)));
             self.cache.insert(key.clone(), loaded);
         }
         let Some(Some(wav)) = self.cache.get(&key) else {

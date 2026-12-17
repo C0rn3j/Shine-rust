@@ -410,6 +410,9 @@ impl Sdl3Window {
                 !no_cd_arg && !no_sound_ini,
                 audio_settings.effective_music(),
             );
+            let sub_menu = load_sub_menu_data(fullscreen);
+            let language = sub_menu.language.clone();
+            let layout = load_menu_layout_for_language(height, &language, &sub_menu.localization);
             Ok(Self {
                 window,
                 gl_context,
@@ -429,8 +432,8 @@ impl Sdl3Window {
                 player_portraits,
                 font,
                 fonts,
-                layout: load_menu_layout(height),
-                sub_menu: load_sub_menu_data(fullscreen),
+                layout,
+                sub_menu,
                 selected_button: None,
                 settings_sub: None,
                 display_settings,
@@ -509,6 +512,7 @@ impl Sdl3Window {
                     let mut s = SfxPlayer::new(find_data_subdir("Sounds"), audio_settings.effective(audio_settings.effects));
                     s.sound_3d = audio_settings.sound_3d;
                     s.reverse_stereo = audio_settings.reverse_stereo;
+                    s.set_language(&language);
                     s
                 },
                 active_map: None,

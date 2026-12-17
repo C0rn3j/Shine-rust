@@ -987,7 +987,7 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
     }
 
     let scripts_dir = find_data_subdir("Scripts");
-    let mut missions = parse_single_missions(scripts_dir.as_deref());
+    let mut missions = parse_single_missions_for_language(scripts_dir.as_deref(), &language);
     if missions.is_empty() {
         for map_file in &maps {
             let map = map_file
@@ -1095,9 +1095,26 @@ pub(super) fn strip_comment_bytes(line: &[u8]) -> &[u8] {
     trim_ascii_bytes(line)
 }
 
+pub(super) fn read_script_file_ci_for_language(scripts_dir: &Path, filename: &str, language: &str) -> Option<Vec<u8>> {
+    if let Some(data_dir) = scripts_dir.parent() {
+        let loc_scripts = data_dir.join("Localization").join(language).join("Scripts");
+        if loc_scripts.is_dir() {
+            if let Some(bytes) = read_script_file_ci(&loc_scripts, filename) {
+                return Some(bytes);
+            }
+        }
+    }
+    read_script_file_ci(scripts_dir, filename)
+}
+
+#[allow(dead_code)]
 pub(super) fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
+    parse_single_missions_for_language(scripts_dir, "English")
+}
+
+pub(super) fn parse_single_missions_for_language(scripts_dir: Option<&Path>, language: &str) -> Vec<SingleMission> {
     let Some(dir) = scripts_dir else { return Vec::new() };
-    let Some(bytes) = read_script_file_ci(dir, "SingleRules.scr") else { return Vec::new() };
+    let Some(bytes) = read_script_file_ci_for_language(dir, "SingleRules.scr", language) else { return Vec::new() };
     let profiles = parse_mission_limits(&bytes);
     let mut missions = Vec::new();
     let mut current: Option<SingleMission> = None;
@@ -1138,7 +1155,7 @@ pub(super) fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMis
             if let Some(rest) = line.strip_prefix(b"Description") {
                 if let Some(file) = extract_quoted_or_eq_bytes(rest) {
                     let file_str = String::from_utf8_lossy(file);
-                    if let Some(desc_bytes) = read_script_file_ci(dir, &file_str) {
+                    if let Some(desc_bytes) = read_script_file_ci_for_language(dir, &file_str, language) {
                         let cleaned: Vec<u8> = desc_bytes.into_iter().filter(|&b| b != b'\r').collect();
                         m.description = trim_ascii_bytes(&cleaned).to_vec();
                     }
@@ -1272,36 +1289,58 @@ pub(super) fn read_bin_file(name: &str) -> Vec<u8> {
     Vec::new()
 }
 
+pub(super) fn read_localized_bin_file(name: &str, language: &str) -> Vec<u8> {
+    if let Some(loc_path) = resolve_localized_data_subpath(name, language) {
+        if let Ok(bytes) = std::fs::read(loc_path) {
+            return bytes;
+        }
+    }
+    read_bin_file(name)
+}
 pub(super) fn load_menu_layout(win_h_px: i32) -> MenuLayout {
-    let bytes = read_bin_file("Interface.ini");
+    load_menu_layout_for_language(win_h_px, "English", &LocalizationTable::default())
+}
+
+pub(super) fn load_menu_layout_for_language(
+    win_h_px: i32,
+    language: &str,
+    loc: &LocalizationTable,
+) -> MenuLayout {
+    let bytes = read_localized_bin_file("Interface.ini", language);
     let cfg = Config::parse_text_lenient(&bytes);
-    let strings_bytes = read_bin_file("Strings.ini");
+    let strings_bytes = read_localized_bin_file("Strings.ini", language);
     let strings_cfg = Config::parse_text_lenient(&strings_bytes);
 
     let win_x = parse_ini_i32(&cfg, b"MainWnd", b"X", 22) as f32;
     let win_y = parse_ini_i32(&cfg, b"MainWnd", b"Y", 22) as f32;
     let win_w = parse_ini_i32(&cfg, b"MainWnd", b"W", 167) as f32;
     let win_h = parse_ini_i32(&cfg, b"MainWnd", b"H", 181) as f32;
-    let win_title = cfg.get(b"MainWnd", b"Text").unwrap_or(b"Hired Team OS v1.0g").to_vec();
+    let win_title = cfg
+        .get(b"MainWnd", b"Text")
+        .unwrap_or_else(|| loc.get_or("Desktop", b"Hired Team OS v1.0g"))
+        .to_vec();
 
-    let defs: [(&[u8], &[u8], i32, i32, bool); 6] = [
-        (b"MBSingle", b"Single Player", 10, 0, false),
-        (b"MBMulti", b"Multiplayer", 10, 25, false),
-        (b"MBSet", b"Settings", 10, 50, false),
-        (b"MBDemos", b"Demos", 10, 75, false),
-        (b"MBUsers", b"Profile", 10, 100, false),
-        (b"MBQuit", b"Quit", 10, 125, true),
+    let defs: [(&[u8], &str, &[u8], i32, i32, bool); 6] = [
+        (b"MBSingle", "Single", b"Single Player", 10, 0, false),
+        (b"MBMulti", "Multi", b"Multiplayer", 10, 25, false),
+        (b"MBSet", "Setup", b"Settings", 10, 50, false),
+        (b"MBDemos", "Demos", b"Demos", 10, 75, false),
+        (b"MBUsers", "Prof", b"Profile", 10, 100, false),
+        (b"MBQuit", "Quit", b"Quit", 10, 125, true),
     ];
     let buttons = defs
         .iter()
-        .map(|&(sec, fallback, dx, dy, is_quit)| {
+        .map(|&(sec, loc_key, fallback, dx, dy, is_quit)| {
             let rel_x = parse_ini_i32(&cfg, sec, b"X", dx) as f32;
             let x = win_x + rel_x;
             let y = win_y + 20.0 + parse_ini_i32(&cfg, sec, b"Y", dy) as f32;
             let raw_w = parse_ini_i32(&cfg, sec, b"W", 172) as f32;
             let w = raw_w.min((win_w - rel_x * 2.0).max(40.0));
             let h = parse_ini_i32(&cfg, sec, b"H", 21) as f32;
-            let label = cfg.get(sec, b"Text").unwrap_or(fallback).to_vec();
+            let label = cfg
+                .get(sec, b"Text")
+                .unwrap_or_else(|| loc.get_or(loc_key, fallback))
+                .to_vec();
             MenuButton { x, y, w, h, label, is_quit }
         })
         .collect();
