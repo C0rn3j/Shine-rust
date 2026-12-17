@@ -529,10 +529,12 @@ address,rva,name,type,size,xref_count,comment
 101a335c,1a335c,g_nAssault_blue_flag_item_index,/int,4,2,Assault blue flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3360,1a3360,g_pAssault_red_flag_entity,/ghidra-mcp/CEntity *,4,10,Assault red flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
 101a3364,1a3364,g_pAssault_blue_flag_entity,/ghidra-mcp/CEntity *,4,13,Assault blue flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
+101a3368,1a3368,g_pAssault_dropped_flag_entity,/ghidra-mcp/CEntity *,4,6,Pointer to the currently dropped Assault flag entity on the server (cleared on pickup/return).
 101a3380,1a3380,g_nCtf_red_flag_item_index,/int,4,1,CTF red flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3384,1a3384,g_nCtf_blue_flag_item_index,/int,4,1,CTF blue flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3388,1a3388,g_pCtf_red_flag_entity,/ghidra-mcp/CEntity *,4,15,"CTF red flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
 101a338c,1a338c,g_pCtf_blue_flag_entity,/ghidra-mcp/CEntity *,4,20,"CTF blue flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
+101a3394,1a3394,g_pDom_cpoint_list_head,/ghidra-mcp/CEntity *,4,12,Head of the linked list of team_cpoint Domination control point entities (linked via pTarget_obj).
 101a33a0,1a33a0,g_abThunder_schedule_volumes,/byte[6],6,1,"Scheduled thunder sound volumes (0..255, 6 slots) paired with g_flThunder_schedule_times."
 101a33a8,1a33a8,g_flThunder_schedule_times,/float[6],24,6,Scheduled thunder sound timestamps (6 slots) populated by ClientUpdateScheduledThunderSounds.
 101a33c0,1a33c0,g_flLightning_flash_end_time,/float,4,6,End timestamp for RF_LIGHTNING_FLASH_ACTIVE (0x8) in ClientUpdateScheduledThunderSounds.

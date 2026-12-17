@@ -138,6 +138,7 @@ impl DeathmatchScoreAudio {
 
 #[derive(Clone, Debug)]
 pub struct CtfMatch {
+    pub assault: bool,
     pub bases: [[f32; 3]; 2],
     pub flags: [FlagState; 2],
     pub captures: [i32; 2],
@@ -152,7 +153,12 @@ fn near(a: [f32; 3], b: [f32; 3]) -> bool {
 
 impl CtfMatch {
     pub fn new(blue: [f32; 3], red: [f32; 3]) -> Self {
-        Self { bases: [blue, red], flags: [FlagState::Home; 2], captures: [0; 2], personal_captures: Default::default(), announced_leader: None, pending_leader: None }
+        Self { assault: false, bases: [blue, red], flags: [FlagState::Home; 2], captures: [0; 2], personal_captures: Default::default(), announced_leader: None, pending_leader: None }
+    }
+
+    /// Assault mode (`CtfHandleFlagPickupOrCapture` 0x10005ef0): Blue attacks Red's flag for +25 team points.
+    pub fn new_assault(blue: [f32; 3], red: [f32; 3]) -> Self {
+        Self { assault: true, ..Self::new(blue, red) }
     }
 
     pub fn position(&self, team: Team) -> [f32; 3] {
@@ -167,6 +173,18 @@ impl CtfMatch {
     /// Goal selection is intentionally simple; collision-aware navigation is
     /// provided by the native bot movement, not the original AI graph.
     pub fn goal(&self, actor: Actor) -> [f32; 3] {
+        if self.assault {
+            return match actor.team {
+                Team::Blue => {
+                    if matches!(self.flags[1], FlagState::Carried { actor: id, .. } if id == actor.id) {
+                        self.bases[0]
+                    } else {
+                        self.position(Team::Red)
+                    }
+                }
+                Team::Red => self.position(Team::Red),
+            };
+        }
         let enemy = actor.team.enemy().index();
         if matches!(self.flags[enemy], FlagState::Carried { actor: id, .. } if id == actor.id) {
             self.bases[actor.team.index()]
@@ -207,6 +225,9 @@ impl CtfMatch {
                     events.push(CtfAudioEvent::FlagReturned(actor.team));
                 }
             }
+            if self.assault && actor.team == Team::Red {
+                continue;
+            }
             let enemy_position = self.position(actor.team.enemy());
             if !matches!(self.flags[enemy], FlagState::Carried { .. }) && near(actor.position, enemy_position) {
                 self.flags[enemy] = FlagState::Carried { actor: actor.id, deaths: actor.deaths, last_position: actor.position };
@@ -216,7 +237,8 @@ impl CtfMatch {
                 && matches!(self.flags[enemy], FlagState::Carried { actor: id, .. } if id == actor.id)
             {
                 self.flags[enemy] = FlagState::Home;
-                self.captures[own] = self.captures[own].saturating_add(1);
+                let pts = if self.assault { 25 } else { 1 };
+                self.captures[own] = self.captures[own].saturating_add(pts);
                 let score = self.personal_captures.entry(actor.id).or_default();
                 *score = score.saturating_add(1);
                 events.push(CtfAudioEvent::FlagCaptured(actor.team));
@@ -382,5 +404,21 @@ mod tests {
         game.step(&[], 0.1);
         assert_eq!(game.step(&[], 30.0), vec![CtfAudioEvent::FlagReturned(Team::Red)]);
         assert!(game.step(&[], 1.0).is_empty());
+    }
+
+    #[test]
+    fn assault_mode_allows_blue_capture_for_25_points_and_blocks_red_pickup() {
+        let mut game = CtfMatch::new_assault([0.0; 3], [300.0, 0.0, 0.0]);
+        let red_at_blue = actor(1, Team::Red, 0.0);
+        assert!(game.step(&[red_at_blue], 0.1).is_empty());
+        assert_eq!(game.flags[0], FlagState::Home);
+
+        let mut blue = actor(0, Team::Blue, 300.0);
+        assert_eq!(game.step(&[blue], 0.1), vec![CtfAudioEvent::FlagTaken]);
+        assert_eq!(game.goal(blue), [0.0; 3]);
+
+        blue.position[0] = 0.0;
+        assert_eq!(game.step(&[blue], 0.1), vec![CtfAudioEvent::FlagCaptured(Team::Blue)]);
+        assert_eq!(game.captures, [25, 0]);
     }
 }

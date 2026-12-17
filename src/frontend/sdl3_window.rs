@@ -4447,11 +4447,15 @@ impl Sdl3Window {
                     "Loaded '{}' [{}] ({} surfaces, {} tris, {} approximate bots, skill {})",
                     mission_title, task_type, loaded.surface_count, loaded.triangle_count, loaded.bots.len(), skill
                 );
-                let ctf = if task_type.eq_ignore_ascii_case("CTF") {
+                let ctf = if task_type.eq_ignore_ascii_case("CTF") || task_type.eq_ignore_ascii_case("Assault") {
                     if let Some([blue, red]) = loaded.ctf_bases {
-                        Some(crate::engine::ctf::CtfMatch::new(blue, red))
+                        Some(if task_type.eq_ignore_ascii_case("Assault") {
+                            crate::engine::ctf::CtfMatch::new_assault(blue, red)
+                        } else {
+                            crate::engine::ctf::CtfMatch::new(blue, red)
+                        })
                     } else {
-                        self.push_console_line("CTF flag bases missing; capture mode unavailable".to_string());
+                        self.push_console_line("Flag bases missing; flag objective mode unavailable".to_string());
                         None
                     }
                 } else { None };
@@ -7022,15 +7026,18 @@ impl Sdl3Window {
         let w = self.width as f32;
         let h = self.height as f32;
         if let Some(ref map) = self.active_map {
-            let (widx, recoil, dmg_pitch, projs, imps) = if let Some(sess) = &self.game_session {
-                let dp = if sess.damage_view_kick.2 > 0.0 {
-                    sess.damage_view_kick.0 * (sess.damage_view_kick.2 / 0.5) * 0.35
+            let (widx, recoil, dmg_pitch, dmg_roll, projs, imps) = if let Some(sess) = &self.game_session {
+                let factor = if sess.damage_view_kick.2 > 0.0 {
+                    let elapsed = (0.5 - sess.damage_view_kick.2).max(0.0);
+                    if elapsed < 0.1 { elapsed * 10.0 } else { (1.0 - (elapsed - 0.1) * 2.5).max(0.0) }
                 } else {
                     0.0
                 };
-                (sess.active_weapon, sess.recoil_kick, dp, sess.projectiles.as_slice(), sess.impacts.as_slice())
+                let dp = sess.damage_view_kick.0 * factor * 0.35;
+                let dr = sess.damage_view_kick.1 * factor * 0.35;
+                (sess.active_weapon, sess.recoil_kick, dp, dr, sess.projectiles.as_slice(), sess.impacts.as_slice())
             } else {
-                (0, 0.0, 0.0, &[][..], &[][..])
+                (0, 0.0, 0.0, 0.0, &[][..], &[][..])
             };
             map.render(
                 self.cam_pos,
@@ -7092,6 +7099,8 @@ impl Sdl3Window {
                             || s.task_type.eq_ignore_ascii_case("Domination")
                             || s.task_type.eq_ignore_ascii_case("Assault")
                     }),
+                    domination_active: self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination")),
+                    damage_roll_deg: dmg_roll,
                 },
             );
             unsafe {
@@ -7157,9 +7166,9 @@ impl Sdl3Window {
 
                     if let Some(sess) = &self.game_session {
                         let dom = sess.task_type.eq_ignore_ascii_case("Domination");
-                        let ctf = sess.task_type.eq_ignore_ascii_case("CTF");
+                        let ctf = sess.task_type.eq_ignore_ascii_case("CTF")
+                            || sess.task_type.eq_ignore_ascii_case("Assault");
                         let team_game = sess.task_type.eq_ignore_ascii_case("Team")
-                            || sess.task_type.eq_ignore_ascii_case("Assault")
                             || ctf
                             || dom;
                         let (red, blue) = if ctf {

@@ -4197,6 +4197,7 @@ pub struct LoadedMap {
     torches: Vec<([f32; 3], f32, f32)>,
     trees: Vec<TreeMesh>,
     ctf_flag_models: [Option<LoadedFlagModel>; 2],
+    dom_mark_models: [Option<LoadedFlagModel>; 3],
     hand_models: [Option<HeldWeaponModel>; 9],
     bot_models: Vec<Option<LoadedBotModel>>,
     pub bots: Vec<BotActor>,
@@ -7853,6 +7854,11 @@ where
         load_ctf_flag("blueflag.smd", [0.0, 0.0, 1.0, 1.0]),
         load_ctf_flag("redflag.smd", [1.0, 0.0, 0.0, 1.0]),
     ];
+    let dom_mark_models = [
+        load_ctf_flag("whitemark.smd", [1.0, 1.0, 1.0, 1.0]),
+        load_ctf_flag("bluemark.smd", [16.0 / 255.0, 16.0 / 255.0, 1.0, 1.0]),
+        load_ctf_flag("redmark.smd", [1.0, 16.0 / 255.0, 16.0 / 255.0, 1.0]),
+    ];
 
     let smoke_trail_texture = resolve_smd_texture_name(b"smtrail1_sp", scripts.as_ref())
         .map(|tex_name| {
@@ -7984,6 +7990,7 @@ where
         torches,
         trees,
         ctf_flag_models,
+        dom_mark_models,
         hand_models,
         bot_models: Vec::new(),
         bots: Vec::new(),
@@ -8056,6 +8063,8 @@ pub struct RenderOptions {
     pub show_weapon: bool,
     pub player_powerup_bits: u32,
     pub team_game: bool,
+    pub domination_active: bool,
+    pub damage_roll_deg: f32,
 }
 
 impl Default for RenderOptions {
@@ -8075,6 +8084,8 @@ impl Default for RenderOptions {
             show_weapon: true,
             player_powerup_bits: 0,
             team_game: false,
+            domination_active: false,
+            damage_roll_deg: 0.0,
         }
     }
 }
@@ -9060,6 +9071,27 @@ impl LoadedMap {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 Some(ctf.goal(crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths }))
             }) {
+                let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
+                let distance = delta[0].hypot(delta[1]);
+                if distance > 20.0 {
+                    wish = [delta[0] / distance, delta[1] / distance];
+                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                }
+            } else if team_game && !self.dom_points.is_empty() && let Some(goal) = {
+                let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
+                self.dom_points.iter()
+                    .filter(|pt| pt.owner_team != bot_team)
+                    .min_by(|a, b| {
+                        let da = (a.origin[0] - bot.feet[0]).powi(2)
+                            + (a.origin[1] - bot.feet[1]).powi(2)
+                            + (a.origin[2] - bot.feet[2]).powi(2);
+                        let db = (b.origin[0] - bot.feet[0]).powi(2)
+                            + (b.origin[1] - bot.feet[1]).powi(2)
+                            + (b.origin[2] - bot.feet[2]).powi(2);
+                        da.total_cmp(&db)
+                    })
+                    .map(|pt| pt.origin)
+            } {
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 20.0 {
@@ -11135,7 +11167,7 @@ impl LoadedMap {
             } else {
                 (0.0, 0.0)
             };
-            glRotatef(bob_tilt.1, 0.0, 0.0, 1.0);
+            glRotatef(bob_tilt.1 + opts.damage_roll_deg, 0.0, 0.0, 1.0);
             glRotatef(-(pitch_deg + bob_tilt.0), 1.0, 0.0, 0.0);
             glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
             // SLV world coordinates are Z-up; rotate -90 deg around X to map +Z -> +Y and +Y -> -Z.
@@ -11545,6 +11577,15 @@ impl LoadedMap {
                         }
                     }
                 }
+                if opts.domination_active {
+                    for pt in &self.dom_points {
+                        if pt.owner_team == 1 {
+                            list.push((pt.origin, 300.0, [16.0 / 255.0, 16.0 / 255.0, 1.0]));
+                        } else if pt.owner_team == 2 {
+                            list.push((pt.origin, 300.0, [1.0, 16.0 / 255.0, 16.0 / 255.0]));
+                        }
+                    }
+                }
                 for proj in projectiles {
                     let dl = match proj.weapon_idx {
                         3 => Some((proj.pos, 300.0, [1.0, 0.498, 0.0])),
@@ -11615,6 +11656,67 @@ impl LoadedMap {
             } else {
                 Vec::new()
             };
+            let draw_loaded_flag = |model: &LoadedFlagModel, origin: [f32; 3], yaw: f32| {
+                let (amb, dir_col, _) = self.sample_light_grid_and_dlights(origin, &dlights);
+                let shade = [
+                    (amb[0] + dir_col[0] * 0.5).clamp(0.15, 1.0),
+                    (amb[1] + dir_col[1] * 0.5).clamp(0.15, 1.0),
+                    (amb[2] + dir_col[2] * 0.5).clamp(0.15, 1.0),
+                ];
+                glPushMatrix();
+                glTranslatef(origin[0], origin[1], origin[2]);
+                glRotatef(yaw, 0.0, 0.0, 1.0);
+                // Layer 0 (`EQU.ses`): Map = $whiteimage, RGBGen 'Fixed', AlphaGen 'Fixed' = 1
+                glDisable(GL_TEXTURE_2D);
+                glColor4f(model.color[0] * shade[0], model.color[1] * shade[1], model.color[2] * shade[2], model.color[3]);
+                glBegin(GL_TRIANGLES);
+                for (verts, _) in &model.mesh.faces {
+                    for k in 0..3 {
+                        let v = model.mesh.vertices[verts[k] as usize];
+                        glVertex3f(v[0], v[1], v[2]);
+                    }
+                }
+                glEnd();
+                // Layer 1 (`EQU.ses`): Map = env/chrome, TexGen = SphereMapEnvironment, Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA', AlphaGen 'Fixed' (0.2)
+                #[cfg(not(target_os = "emscripten"))]
+                if model.chrome_texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, model.chrome_texture_id);
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                    glDepthFunc(GL_EQUAL);
+                    glDepthMask(0);
+                    glEnable(GL_TEXTURE_GEN_S);
+                    glEnable(GL_TEXTURE_GEN_T);
+                    glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
+                    glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
+                    glColor4f(1.0, 1.0, 1.0, model.chrome_alpha);
+                    glBegin(GL_TRIANGLES);
+                    for (verts, _) in &model.mesh.faces {
+                        let p0 = model.mesh.vertices[verts[0] as usize];
+                        let p1 = model.mesh.vertices[verts[1] as usize];
+                        let p2 = model.mesh.vertices[verts[2] as usize];
+                        let u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+                        let w = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+                        let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+                        let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+                        if len > 1e-8 {
+                            glNormal3f(n[0] / len, n[1] / len, n[2] / len);
+                        }
+                        for k in 0..3 {
+                            let v = model.mesh.vertices[verts[k] as usize];
+                            glVertex3f(v[0], v[1], v[2]);
+                        }
+                    }
+                    glEnd();
+                    glDisable(GL_TEXTURE_GEN_S);
+                    glDisable(GL_TEXTURE_GEN_T);
+                    glDepthMask(1);
+                    glDepthFunc(GL_LEQUAL);
+                    glDisable(GL_BLEND);
+                }
+                glPopMatrix();
+            };
             // CTF flags (`CSFlagObject::InitializeFlagOnSpawn` 0x10064df0,
             // `ClientEmitPlayerFlagTrailEffects` 0x1000efe0,
             // `CCObject::QueueClientFrameMediaObject` 0x1000f210).
@@ -11624,65 +11726,7 @@ impl LoadedMap {
                         continue;
                     }
                     if let Some(model) = self.ctf_flag_models[team_idx].as_ref() {
-                        let (amb, dir_col, _) = self.sample_light_grid_and_dlights(visual.origin, &dlights);
-                        let shade = [
-                            (amb[0] + dir_col[0] * 0.5).clamp(0.15, 1.0),
-                            (amb[1] + dir_col[1] * 0.5).clamp(0.15, 1.0),
-                            (amb[2] + dir_col[2] * 0.5).clamp(0.15, 1.0),
-                        ];
-                        glPushMatrix();
-                        glTranslatef(visual.origin[0], visual.origin[1], visual.origin[2]);
-                        glRotatef(visual.yaw, 0.0, 0.0, 1.0);
-                        // Layer 0 (`EQU.ses`): Map = $whiteimage, RGBGen 'Fixed' (0 0 1) / (1 0 0), AlphaGen 'Fixed' = 1
-                        glDisable(GL_TEXTURE_2D);
-                        glColor4f(model.color[0] * shade[0], model.color[1] * shade[1], model.color[2] * shade[2], model.color[3]);
-                        glBegin(GL_TRIANGLES);
-                        for (verts, _) in &model.mesh.faces {
-                            for k in 0..3 {
-                                let v = model.mesh.vertices[verts[k] as usize];
-                                glVertex3f(v[0], v[1], v[2]);
-                            }
-                        }
-                        glEnd();
-                        // Layer 1 (`EQU.ses`): Map = env/chrome, TexGen = SphereMapEnvironment, Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA', AlphaGen 'Fixed' (0.2)
-                        #[cfg(not(target_os = "emscripten"))]
-                        if model.chrome_texture_id != 0 {
-                            glEnable(GL_TEXTURE_2D);
-                            glBindTexture(GL_TEXTURE_2D, model.chrome_texture_id);
-                            glEnable(GL_BLEND);
-                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                            glDepthFunc(GL_EQUAL);
-                            glDepthMask(0);
-                            glEnable(GL_TEXTURE_GEN_S);
-                            glEnable(GL_TEXTURE_GEN_T);
-                            glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
-                            glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
-                            glColor4f(1.0, 1.0, 1.0, model.chrome_alpha);
-                            glBegin(GL_TRIANGLES);
-                            for (verts, _) in &model.mesh.faces {
-                                let p0 = model.mesh.vertices[verts[0] as usize];
-                                let p1 = model.mesh.vertices[verts[1] as usize];
-                                let p2 = model.mesh.vertices[verts[2] as usize];
-                                let u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
-                                let w = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
-                                let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-                                let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
-                                if len > 1e-8 {
-                                    glNormal3f(n[0] / len, n[1] / len, n[2] / len);
-                                }
-                                for k in 0..3 {
-                                    let v = model.mesh.vertices[verts[k] as usize];
-                                    glVertex3f(v[0], v[1], v[2]);
-                                }
-                            }
-                            glEnd();
-                            glDisable(GL_TEXTURE_GEN_S);
-                            glDisable(GL_TEXTURE_GEN_T);
-                            glDepthMask(1);
-                            glDepthFunc(GL_LEQUAL);
-                            glDisable(GL_BLEND);
-                        }
-                        glPopMatrix();
+                        draw_loaded_flag(model, visual.origin, visual.yaw);
                     } else {
                         glDisable(GL_TEXTURE_2D);
                         let c = if team_idx == 0 { [0.2, 0.4, 1.0] } else { [1.0, 0.2, 0.2] };
@@ -11693,6 +11737,21 @@ impl LoadedMap {
                         glVertex3f(p[0], p[1], p[2] + 70.0);
                         glVertex3f(p[0] + 28.0, p[1], p[2] + 55.0);
                         glEnd();
+                    }
+                }
+            }
+            // Domination 3D control-point markers (`TeamControlPointSpawn` 0x1006bb30,
+            // `TeamControlPointHandleTouch` 0x1006bc80).
+            if opts.domination_active {
+                let mark_yaw = (time_sec * 180.0).rem_euclid(360.0);
+                for pt in &self.dom_points {
+                    let model_idx = match pt.owner_team {
+                        1 => 1,
+                        2 => 2,
+                        _ => 0,
+                    };
+                    if let Some(model) = self.dom_mark_models[model_idx].as_ref() {
+                        draw_loaded_flag(model, pt.origin, mark_yaw);
                     }
                 }
             }
@@ -15536,6 +15595,7 @@ mod tests {
             trees: Vec::new(),
             pickups: Vec::new(),
             ctf_flag_models: [None, None],
+            dom_mark_models: [None, None, None],
             hand_models: Default::default(),
             bot_models: Vec::new(),
             bots: Vec::new(),
