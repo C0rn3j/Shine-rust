@@ -4318,6 +4318,8 @@ pub struct Sdl3Window {
     iface_tex: Option<GlTexture>,
     crosshair_tex: Option<GlTexture>,
     crosshair_ring_tex: Option<GlTexture>,
+    weapon_hud_icons: [Option<GlTexture>; 9],
+    player_portraits: Vec<(&'static str, GlTexture)>,
     font: Option<BitmapFont>,
     layout: MenuLayout,
     sub_menu: SubMenuData,
@@ -4457,6 +4459,30 @@ impl Sdl3Window {
             let iface_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"Interface/iface", false));
             let crosshair_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"crosshairs/cross.tga", false));
             let crosshair_ring_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"crosshairs/outer_ring32_1.tga", false));
+            let weapon_hud_icons: [Option<GlTexture>; 9] = [
+                b"iweapon/pistol.tga".as_slice(),
+                b"iweapon/machineGun.tga".as_slice(),
+                b"iweapon/shotgun.tga".as_slice(),
+                b"iweapon/glauncher.tga".as_slice(),
+                b"iweapon/rifle.tga".as_slice(),
+                b"iweapon/rlauncher.tga".as_slice(),
+                b"iweapon/hyperblaster.tga".as_slice(),
+                b"iweapon/elektra.tga".as_slice(),
+                b"iweapon/sonic.tga".as_slice(),
+            ].map(|p| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, p, false)));
+            let player_portraits: Vec<(&'static str, GlTexture)> = [
+                ("baster", b"interface/baster_hi.tga".as_slice()),
+                ("cat", b"interface/cat_hi.tga".as_slice()),
+                ("fatman", b"interface/fatman_hi.tga".as_slice()),
+                ("kc_301f", b"interface/KC_301F_hi.tga".as_slice()),
+                ("lr300", b"interface/lr300_hi.tga".as_slice()),
+                ("paul", b"interface/paul_hi.tga".as_slice()),
+                ("rd_600m", b"interface/RD_600M_hi.tga".as_slice()),
+                ("rock_ray", b"interface/Rock_Ray_hi.tga".as_slice()),
+                ("ron", b"interface/ron_hi.tga".as_slice()),
+            ].into_iter().filter_map(|(k, p)| {
+                tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, p, false)).map(|t| (k, t))
+            }).collect();
             let sys_dir = find_data_subdir("System");
             let models_dir = find_data_subdir("models");
             let effectors_dir = find_data_subdir("Effectors");
@@ -4502,6 +4528,8 @@ impl Sdl3Window {
                 iface_tex,
                 crosshair_tex,
                 crosshair_ring_tex,
+                weapon_hud_icons,
+                player_portraits,
                 font,
                 layout: load_menu_layout(height),
                 sub_menu: load_sub_menu_data(fullscreen),
@@ -8113,8 +8141,25 @@ impl Sdl3Window {
                         }
                     }
                     draw_solid_rect(12.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
-                    let hp_text = format!("HP: {health:3}   ARMOR: {armor:3}");
-                    draw_bitmap_text_colored(font, hp_text.as_bytes(), 22.0, h - 40.0, 1.0, 1.0, [0.30, 0.95, 0.45, 1.0]);
+                    let blink_on = ((time_sec / 0.3) as u64).is_multiple_of(2);
+                    let hp_col = if health < 25 {
+                        if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
+                    } else if health <= 100 {
+                        [0.804, 0.196, 0.0, 0.85]
+                    } else {
+                        [1.0, 0.64, 0.24, 0.85]
+                    };
+                    let ar_col = if armor > 0 && armor < 25 {
+                        if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
+                    } else if armor <= 100 {
+                        [0.804, 0.196, 0.0, 0.85]
+                    } else {
+                        [1.0, 0.64, 0.24, 0.85]
+                    };
+                    let hp_str = format!("HP: {health:3}");
+                    let ar_str = format!("ARMOR: {armor:3}");
+                    draw_bitmap_text_colored(font, hp_str.as_bytes(), 22.0, h - 40.0, 1.0, 1.0, hp_col);
+                    draw_bitmap_text_colored(font, ar_str.as_bytes(), 106.0, h - 40.0, 1.0, 1.0, ar_col);
 
                     // Right-side active powerup timers (`ClientDrawTimedHudAndTeamIndicators`)
                     if let Some(ref sess) = self.game_session {
@@ -8133,12 +8178,46 @@ impl Sdl3Window {
                         }
                     }
 
-                    // Bottom-right Weapon & Ammo HUD
+                    // In-game Player Portrait & Team Frame (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20)
+                    if let Some(ref sess) = self.game_session {
+                        let model_lc = String::from_utf8_lossy(&sess.player_model).to_ascii_lowercase();
+                        let portrait = self.player_portraits.iter()
+                            .find(|(k, _)| model_lc.contains(k))
+                            .or_else(|| self.player_portraits.first())
+                            .map(|(_, t)| *t);
+                        if let Some(ptex) = portrait {
+                            let px = (w * 0.5 - 220.0).max(240.0);
+                            let py = h - 70.0;
+                            let team_game = sess.task_type.eq_ignore_ascii_case("Team")
+                                || sess.task_type.eq_ignore_ascii_case("CTF")
+                                || sess.task_type.eq_ignore_ascii_case("Domination")
+                                || sess.task_type.eq_ignore_ascii_case("Assault");
+                            if team_game {
+                                draw_solid_rect(px - 2.0, py - 2.0, 68.0, 68.0, 0.15, 0.40, 1.0, 0.90);
+                            }
+                            draw_tinted_textured_rect(ptex, px, py, 64.0, 64.0, 0.0, 0.0, 1.0, 1.0, [0.988_235, 0.988_235, 0.988_235, 1.0]);
+                        }
+                    }
+
+                    // Bottom-right Weapon & Ammo HUD + 85x64 Weapon HUD Icon (`ClientDrawCurrentWeaponHudIcon` 0x10023a70)
                     let wep = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
-                    draw_solid_rect(w - 282.0, h - 54.0, 270.0, 42.0, 0.03, 0.05, 0.09, 0.72);
+                    let has_wep_icon = self.game_session.is_some()
+                        && self.weapon_hud_icons.get(weapon_idx).and_then(|o| *o).is_some();
+                    let box_right = if has_wep_icon { w - 92.0 } else { w - 12.0 };
+                    draw_solid_rect((box_right - 270.0).max(0.0), h - 54.0, 270.0, 42.0, 0.03, 0.05, 0.09, 0.72);
                     let ammo_str = if weapon_idx == 0 { "INF".to_string() } else { format!("{ammo_cnt:3}") };
                     let wep_text = format!("[{}] {}  ({})", weapon_idx + 1, wep, ammo_str);
-                    draw_bitmap_text_colored(font, wep_text.as_bytes(), w - 270.0, h - 40.0, 1.0, 1.0, [0.95, 0.85, 0.35, 1.0]);
+                    let ammo_col = if weapon_idx > 0 && ammo_cnt < 10 {
+                        if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
+                    } else {
+                        [0.95, 0.85, 0.35, 1.0]
+                    };
+                    draw_bitmap_text_colored(font, wep_text.as_bytes(), (box_right - 258.0).max(0.0), h - 40.0, 1.0, 1.0, ammo_col);
+                    if self.game_session.is_some()
+                        && let Some(Some(wtex)) = self.weapon_hud_icons.get(weapon_idx)
+                    {
+                        draw_tinted_textured_rect(*wtex, w - 85.0, h - 64.0, 85.0, 64.0, 0.0, 0.0, 1.0, 1.0, [0.753, 0.753, 0.753, 1.0]);
+                    }
 
                     // Directional damage indicator flash
                     if let Some((pk, rk, rem)) = self.game_session.as_ref().and_then(|s| s.damage_indicator) {

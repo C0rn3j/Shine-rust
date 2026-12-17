@@ -12002,6 +12002,18 @@ impl LoadedMap {
                     let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
                     list.push((mpos, pulse, muzzle_col));
                 }
+                for bot in &self.bots {
+                    if bot.health > 0 && bot.fire_animation_remaining > 0.0 && (0.132 - bot.fire_animation_remaining) <= 0.02 {
+                        let muzzle_col = match bot.active_weapon {
+                            0 | 1 | 2 | 4 => [0.988_235, 0.988_235, 0.988_235],
+                            3 => [1.0, 0.498_039, 0.0],
+                            5 | 6 | 7 | 8 => [1.0, 0.75, 0.0],
+                            _ => [1.0, 0.9, 0.7],
+                        };
+                        let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
+                        list.push(([bot.feet[0], bot.feet[1], bot.feet[2] + 36.0], pulse, muzzle_col));
+                    }
+                }
                 if (opts.player_powerup_bits & (0x40 | 0x80 | 0x100)) != 0 {
                     // `ClientEmitPlayerFlagTrailEffects` (0x1000efe0): priority 0x40 Fatality > 0x80 Boomer > 0x100 Protector.
                     let col = if (opts.player_powerup_bits & 0x40) != 0 {
