@@ -2469,6 +2469,8 @@ pub struct WeaponRulesOverrides {
     pub tct_max_leg_damage: f32,
     pub tct_min_jump_speed: f32,
     pub tct_healthitem_in_tactical: bool,
+    pub tct_knockback_factor: f32,
+    pub tct_self_radius_damage_factor: f32,
 }
 
 impl Default for WeaponRulesOverrides {
@@ -2501,6 +2503,8 @@ impl Default for WeaponRulesOverrides {
             tct_max_leg_damage: 100.0,
             tct_min_jump_speed: 120.0,
             tct_healthitem_in_tactical: false,
+            tct_knockback_factor: 1.0,
+            tct_self_radius_damage_factor: 1.0,
         }
     }
 }
@@ -2547,6 +2551,34 @@ pub fn tactical_bleed_dps(bleed: &[i8; 4], rules: &WeaponRulesOverrides) -> f32 
         }
     }
     dps
+}
+
+/// Armor damage absorption matching `ApplyArmorDamageAbsorption` (`0x10113cf0`).
+/// Returns the damage absorbed; deducts armor points from `*armor`.
+pub fn apply_armor_absorption(damage: i32, armor: &mut i32, tactical: bool, hit_location: usize) -> i32 {
+    if damage <= 0 || *armor <= 0 {
+        return 0;
+    }
+    let dmg_f = damage as f32;
+    let armor_f = *armor as f32;
+    let (absorbed, armor_used) = if !tactical {
+        let abs = (dmg_f * 0.7).min(armor_f) as i32;
+        let used = (dmg_f * 0.7 - 2.0).max(0.0);
+        (abs, used)
+    } else if hit_location == 0 {
+        let factor = 0.75 + armor_f * 0.01 * 0.05;
+        let abs = (dmg_f * factor).min(armor_f) as i32;
+        let used = (dmg_f * 0.25 - 1.0).max(0.0);
+        (abs, used)
+    } else if matches!(hit_location, 1..=3) || hit_location == usize::MAX {
+        let abs = (dmg_f * 0.15).min(armor_f) as i32;
+        let used = (dmg_f * 0.1 - 0.5).max(0.0);
+        (abs, used)
+    } else {
+        return damage;
+    };
+    *armor = (armor_f - armor_used).max(0.0) as i32;
+    absorbed
 }
 
 pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRulesOverrides {
@@ -2623,6 +2655,8 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "tct_medipack_power" if fv > 0.0 => out.tct_medipack_power = fv,
                     "tct_medipack_piersing_factor" if fv > 0.0 => out.tct_medipack_piersing_factor = fv,
                     "tct_medipack_damage_factor" if fv >= 0.0 => out.tct_medipack_damage_factor = fv,
+                    "tct_knockback_factor" if fv >= 0.0 => out.tct_knockback_factor = fv,
+                    "tct_self_radius_damage_factor" if fv >= 0.0 => out.tct_self_radius_damage_factor = fv,
                     "tct_min_leg_damage" if fv >= 0.0 => out.tct_min_leg_damage = fv,
                     "tct_max_leg_damage" if fv > 0.0 => out.tct_max_leg_damage = fv,
                     "tct_min_jump_speed" if fv >= 0.0 => out.tct_min_jump_speed = fv,
@@ -3051,6 +3085,7 @@ impl BotActor {
 pub struct BotStepResult {
     pub player_damage: Vec<(usize, i32)>,
     pub shots: Vec<([f32; 3], usize)>,
+    pub shot_yaws: Vec<f32>,
     pub spawns: Vec<[f32; 3]>,
     pub projectiles: Vec<Projectile>,
 }
@@ -3059,11 +3094,32 @@ pub struct BotStepResult {
 pub enum BotVoice { Pain(i32), Death }
 
 impl BotActor {
-    fn apply_combat_damage(&mut self, damage: i32) {
+    /// Whether this bot can perform a rocket jump (`CheckBotCanRocketJump` `0x100e1a30`).
+    pub fn can_rocket_jump(&self, skill: u8, rules: &WeaponRulesOverrides) -> bool {
+        if rules.tactical_mode || skill < 5 {
+            return false;
+        }
+        if !self.owned_weapons[5] || self.ammo[5] < 1 {
+            return false;
+        }
+        if !self.on_ground || self.crouching || self.health < 40 {
+            return false;
+        }
+        let self_factor = rules.tct_self_radius_damage_factor;
+        if self_factor > 0.7 {
+            return false;
+        }
+        let effective_hp = if self.armor > 0 {
+            self.health as f32 * 3.333
+        } else {
+            self.health as f32
+        };
+        effective_hp - 15.0 >= rules.damages[5] as f32 * self_factor
+    }
+
+    fn apply_raw_health_damage(&mut self, take: i32) {
         let previous = self.health;
-        let absorbed = self.armor.min(damage / 2);
-        self.armor -= absorbed;
-        let raw_health = self.health - (damage - absorbed);
+        let raw_health = self.health - take;
         self.health = raw_health.max(0);
         if previous > 0 && raw_health <= -40 {
             self.gibbed_now = true;
@@ -3074,6 +3130,12 @@ impl BotActor {
             self.pain_animation_remaining = 0.25;
         }
         self.queue_damage_voice(previous);
+    }
+
+    fn apply_combat_damage(&mut self, damage: i32) {
+        let absorbed = self.armor.min(damage / 2);
+        self.armor -= absorbed;
+        self.apply_raw_health_damage(damage - absorbed);
     }
 
     fn queue_damage_voice(&mut self, previous_health: i32) {
@@ -8183,24 +8245,40 @@ impl LoadedMap {
         let robotic = self.bots[index].is_robotic();
         let bot = &mut self.bots[index];
         if knockback > 0 {
-            let scale = (knockback as f32 * 500.0) / 200.0;
+            let kb_factor = rules.map_or(1.0, |r| r.tct_knockback_factor);
+            let scale = (kb_factor * knockback as f32 * 500.0) / 200.0;
             bot.velocity[0] += dir[0] * scale;
             bot.velocity[1] += dir[1] * scale;
             bot.velocity[2] += dir[2] * scale;
         }
-        let mut final_damage = damage;
-        if let Some(rules) = rules && rules.tactical_mode {
+        if let Some(rules) = rules {
             let view_height = if bot.crouching { 24.0 } else { PLAYER_EYE_HEIGHT };
-            let (loc, mult) = tactical_hit_location_and_multiplier(hit_pos[2], bot.feet[2], view_height);
-            final_damage = ((damage as f32) * mult).round().max(1.0) as i32;
-            if !robotic {
-                let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
-                let max_bleed = rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
-                bot.hit_location_damage[loc] = (f32::from(bot.hit_location_damage[loc]) + damage as f32).min(max_dmg) as i16;
-                bot.hit_location_bleed[loc] = (f32::from(bot.hit_location_bleed[loc]) + damage as f32).min(max_bleed) as i8;
-            }
+            let (loc, mult) = if rules.tactical_mode {
+                tactical_hit_location_and_multiplier(hit_pos[2], bot.feet[2], view_height)
+            } else {
+                (0, 1.0)
+            };
+            let absorbed = apply_armor_absorption(damage, &mut bot.armor, rules.tactical_mode, loc);
+            let take = (damage - absorbed).max(0);
+            let final_damage = if rules.tactical_mode {
+                if !robotic && take > 0 {
+                    let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                    let max_bleed = rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
+                    bot.hit_location_damage[loc] = (f32::from(bot.hit_location_damage[loc]) + take as f32).min(max_dmg) as i16;
+                    bot.hit_location_bleed[loc] = (f32::from(bot.hit_location_bleed[loc]) + take as f32).min(max_bleed) as i8;
+                }
+                if take > 0 {
+                    ((take as f32) * mult).round().max(1.0) as i32
+                } else {
+                    0
+                }
+            } else {
+                take
+            };
+            bot.apply_raw_health_damage(final_damage);
+        } else {
+            bot.apply_combat_damage(damage);
         }
-        bot.apply_combat_damage(final_damage);
         if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
         Some((hit_pos, robotic))
     }
@@ -8228,6 +8306,18 @@ impl LoadedMap {
 
     /// Approximate explosive falloff; walls block damage to bot centers.
     pub fn damage_bots_splash(&mut self, origin: [f32; 3], radius: f32, damage: i32) {
+        self.damage_bots_splash_with_rules(origin, radius, damage, None, &WeaponRulesOverrides::default());
+    }
+
+    /// Explosive splash damage and knockback matching `ApplyRadiusDamageToEntities` (`0x10113e50`).
+    pub fn damage_bots_splash_with_rules(
+        &mut self,
+        origin: [f32; 3],
+        radius: f32,
+        damage: i32,
+        attacker_bot: Option<usize>,
+        rules: &WeaponRulesOverrides,
+    ) {
         if !radius.is_finite() || radius <= 0.0 || damage <= 0 { return; }
         let hits: Vec<_> = self.bots.iter().enumerate().filter(|(_, b)| b.health > 0)
             .filter_map(|(index, bot)| {
@@ -8236,11 +8326,31 @@ impl LoadedMap {
                 let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
                 if !distance.is_finite() || distance >= radius { return None; }
                 if distance > 1e-4 && self.trace_ray(origin, delta.map(|v| v / distance), distance).is_some() { return None; }
-                Some((index, ((1.0 - distance / radius) * damage as f32).ceil() as i32))
+                let falloff = 1.0 - distance / radius;
+                let mut raw = falloff * damage as f32;
+                let is_self = attacker_bot == Some(index);
+                if is_self {
+                    raw *= rules.tct_self_radius_damage_factor;
+                }
+                let dir = if distance > 1e-4 {
+                    delta.map(|v| v / distance)
+                } else {
+                    [0.0, 0.0, 1.0]
+                };
+                Some((index, raw.ceil() as i32, dir, is_self))
             }).collect();
-        for (index, amount) in hits {
+        for (index, amount, dir, is_self) in hits {
             let bot = &mut self.bots[index];
-            bot.apply_combat_damage(amount);
+            let push_scale = if is_self && !rules.tactical_mode { 1600.0 } else { 500.0 };
+            let accel = (rules.tct_knockback_factor * amount as f32 * push_scale) / 200.0;
+            bot.velocity[0] += dir[0] * accel;
+            bot.velocity[1] += dir[1] * accel;
+            bot.velocity[2] += dir[2] * accel;
+            if accel > 50.0 {
+                bot.on_ground = false;
+            }
+            let absorbed = apply_armor_absorption(amount, &mut bot.armor, rules.tactical_mode, 0);
+            bot.apply_raw_health_damage((amount - absorbed).max(0));
             if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
         }
     }
@@ -8363,6 +8473,7 @@ impl LoadedMap {
         let mut bot_damage = Vec::new();
         let mut player_damage = Vec::new();
         let mut shots = Vec::new();
+        let mut shot_yaws = Vec::new();
         let mut spawns = Vec::new();
         let mut projectiles = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
@@ -8564,6 +8675,7 @@ impl LoadedMap {
                         player_damage.push((index, damage));
                     }
                     shots.push((start, weapon_idx));
+                    shot_yaws.push(bot.yaw);
                     bot.fire_cooldown = if weapon_idx == 0 {
                         1.5 - f32::from(skill) * 0.08
                     } else if weapon_idx == 4 {
@@ -8608,6 +8720,38 @@ impl LoadedMap {
                 } else if distance > 1.0 {
                     wish = [delta[0] / distance, delta[1] / distance];
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                    // Bot rocket jump (`CheckBotCanRocketJump` `0x100e1a30` + `StepBotNavigationPath` case 9).
+                    let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                        .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                    if goal[2] - bot.feet[2] > 48.0
+                        && distance < 256.0
+                        && bot.fire_cooldown <= 0.0
+                        && bot.can_rocket_jump(skill, rules)
+                    {
+                        bot.active_weapon = 5;
+                        bot.ammo[5] = (bot.ammo[5] - 1).max(0);
+                        bot.velocity[2] = 270.0;
+                        bot.on_ground = false;
+                        let now_sec = self.last_time.get();
+                        let wdef = WEAPONS[5];
+                        projectiles.push(Projectile {
+                            weapon_idx: 5,
+                            pos: [bot.feet[0], bot.feet[1], bot.feet[2] + 16.0],
+                            vel: [0.0, 0.0, -wdef.projectile_speed],
+                            gravity: wdef.projectile_gravity,
+                            bounce: false,
+                            color: wdef.color,
+                            ttl: Projectile::initial_lifetime(5),
+                            in_water: false,
+                            spawn_time: now_sec,
+                            next_trail_time: now_sec + 0.05,
+                            owner_bot: Some(index),
+                        });
+                        shots.push((start, 5));
+                        shot_yaws.push(bot.yaw);
+                        bot.fire_cooldown = wdef.fire_interval.max(0.35);
+                        bot.fire_animation_remaining = 0.132;
+                    }
                 }
             } else if !self.bot_spawns.is_empty() {
                 // Fallback patrol, not the original navigation graph.
@@ -8657,7 +8801,7 @@ impl LoadedMap {
             }
         }
         self.bots = bots;
-        BotStepResult { player_damage, shots, spawns, projectiles }
+        BotStepResult { player_damage, shots, shot_yaws, spawns, projectiles }
     }
 
     pub fn point_contents(&self, point: [f32; 3]) -> u32 {
@@ -11044,15 +11188,26 @@ impl LoadedMap {
                         list.push(dl);
                     }
                 }
-                if opts.show_weapon && (muzzle_flash || weapon_fire_elapsed.is_some_and(|e| e <= 0.06)) {
+                if opts.show_weapon && (muzzle_flash || weapon_fire_elapsed.is_some_and(|e| e <= 0.02)) {
                     let muzzle_col = match active_weapon {
                         0 | 1 | 2 | 4 => [0.988_235, 0.988_235, 0.988_235],
                         3 => [1.0, 0.498_039, 0.0],
                         5 | 6 | 7 | 8 => [1.0, 0.75, 0.0],
                         _ => [1.0, 0.9, 0.7],
                     };
+                    let yaw_r = yaw_deg.to_radians();
+                    let pitch_r = pitch_deg.to_radians();
+                    let fwd = [-yaw_r.sin() * pitch_r.cos(), yaw_r.cos() * pitch_r.cos(), pitch_r.sin()];
+                    let right = [yaw_r.cos(), yaw_r.sin(), 0.0];
+                    let up = [yaw_r.sin() * pitch_r.sin(), -yaw_r.cos() * pitch_r.sin(), pitch_r.cos()];
+                    let hand_sign = match weapon_hand { 1 => -1.0, 2 => 0.0, _ => 1.0 };
+                    let mpos = [
+                        cam_pos[0] + fwd[0] * 16.0 + right[0] * (6.0 * hand_sign) + up[0] * -4.0,
+                        cam_pos[1] + fwd[1] * 16.0 + right[1] * (6.0 * hand_sign) + up[1] * -4.0,
+                        cam_pos[2] + fwd[2] * 16.0 + right[2] * (6.0 * hand_sign) + up[2] * -4.0,
+                    ];
                     let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
-                    list.push((cam_pos, pulse, muzzle_col));
+                    list.push((mpos, pulse, muzzle_col));
                 }
                 for bot in &self.bots {
                     if bot.health > 0 && bot.fire_animation_remaining > 0.112 {
@@ -11063,10 +11218,12 @@ impl LoadedMap {
                             _ => [1.0, 0.9, 0.7],
                         };
                         let (sy, cy) = bot.yaw.to_radians().sin_cos();
+                        let fwd = [cy, sy, 0.0];
+                        let right = [sy, -cy, 0.0];
                         let mpos = [
-                            bot.feet[0] + cy * 16.0,
-                            bot.feet[1] + sy * 16.0,
-                            bot.feet[2] + PLAYER_EYE_HEIGHT - 6.0,
+                            bot.feet[0] + fwd[0] * 20.0 + right[0] * 6.0,
+                            bot.feet[1] + fwd[1] * 20.0 + right[1] * 6.0,
+                            bot.feet[2] + PLAYER_EYE_HEIGHT - 8.0,
                         ];
                         let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
                         list.push((mpos, pulse, muzzle_col));
@@ -11418,132 +11575,6 @@ impl LoadedMap {
                 glEnd();
                 if let (Some(matrix), Some(weapon)) = (
                     weapon_matrix,
-                    self.hand_models.get(bot.active_weapon).and_then(|w| w.as_ref()).or(self.hand_models[0].as_ref()),
-                ) {
-                    let weapon_name = WEAPONS.get(bot.active_weapon).map_or(WEAPONS[0].hand_smd, |w| w.hand_smd);
-                    if let Some((mesh, hidden)) = weapon.attachment.as_ref().and_then(|mesh|
-                        mesh.skeleton.as_ref()
-                            .and_then(|s| s.shipped_hand_flash_range(weapon_name.as_bytes()))
-                            .map(|hidden| (mesh, hidden))) {
-                        if weapon.texture_id != 0 {
-                            glEnable(GL_TEXTURE_2D);
-                            glBindTexture(GL_TEXTURE_2D, weapon.texture_id);
-                            glColor4f(1.0, 1.0, 1.0, 1.0);
-                        } else {
-                            glDisable(GL_TEXTURE_2D);
-                            glColor4f(0.75, 0.75, 0.75, 1.0);
-                        }
-                        glPushMatrix();
-                        glMultMatrixf(matrix.as_ptr());
-                        glBegin(GL_TRIANGLES);
-                        for (verts, uvs) in &mesh.faces {
-                            if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
-                                continue;
-                            }
-                            for k in 0..3 {
-                                let v = mesh.vertices[verts[k] as usize];
-                                let uv = mesh.texcoords[uvs[k] as usize];
-                                glTexCoord2f(uv[0], uv[1]);
-                                glVertex3f(v[0], v[1], v[2]);
-                            }
-                        }
-                        glEnd();
-                        if bot.fire_animation_remaining > 0.0 {
-                            if weapon.flash_texture_id != 0 {
-                                glEnable(GL_TEXTURE_2D);
-                                glBindTexture(GL_TEXTURE_2D, weapon.flash_texture_id);
-                                glColor4f(1.0, 1.0, 1.0, 1.0);
-                            } else {
-                                glDisable(GL_TEXTURE_2D);
-                                let c = WEAPONS.get(bot.active_weapon).map_or(WEAPONS[0].color, |w| w.color);
-                                glColor4f(c[0], c[1], c[2], 0.85);
-                            }
-                            glEnable(GL_BLEND);
-                            glBlendFunc(weapon.flash_blend.0, weapon.flash_blend.1);
-                            glDepthMask(0);
-                            glBegin(GL_TRIANGLES);
-                            for (verts, uvs) in &mesh.faces {
-                                if !crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
-                                    continue;
-                                }
-                                for k in 0..3 {
-                                    let v = mesh.vertices[verts[k] as usize];
-                                    let uv = mesh.texcoords[uvs[k] as usize];
-                                    glTexCoord2f(uv[0], uv[1]);
-                                    glVertex3f(v[0], v[1], v[2]);
-                                }
-                            }
-                            glEnd();
-                            glDepthMask(1);
-                            glDisable(GL_BLEND);
-                        }
-                        glPopMatrix();
-                    }
-                }
-                glPopMatrix();
-            }
-
-            // Dynamic lights attached to active effect objects (`dwEffects & 0x100` in ShineEng 0x1000ec40)
-            // and carried CTF flags (`ClientEmitPlayerFlagTrailEffects` 0x1000efe0).
-            if opts.dynamic_lights && !dlights.is_empty() {
-                {
-                    glEnable(GL_TEXTURE_2D);
-                    glEnable(GL_BLEND);
-                    glBlendFunc(GL_ONE, GL_ONE);
-                    glDepthMask(0);
-                    glDepthFunc(GL_LEQUAL);
-                    for &(lpos, lrad, lcol) in &dlights {
-                        let inv_rad = 1.0 / lrad;
-                        for surf in &self.surfaces {
-                            if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                                || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                            {
-                                continue;
-                            }
-                            if lpos[0] + lrad < surf.bounds_min[0] || lpos[0] - lrad > surf.bounds_max[0]
-                                || lpos[1] + lrad < surf.bounds_min[1] || lpos[1] - lrad > surf.bounds_max[1]
-                                || lpos[2] + lrad < surf.bounds_min[2] || lpos[2] - lrad > surf.bounds_max[2]
-                            {
-                                continue;
-                            }
-                            let lift = surf.mover.and_then(|i| self.lifts.get(i));
-                            let rot = surf.rotator.and_then(|i| self.rotators.get(i));
-                            let mut local_lpos = lpos;
-                            if let Some(lift) = lift {
-                                for i in 0..3 { local_lpos[i] -= lift.direction[i] * lift.offset; }
-                            }
-                            if let Some(rot) = rot {
-                                local_lpos = rot.local_point(local_lpos, time_sec);
-                            }
-                            let tex_id = surf.texture_id;
-                            if tex_id != 0 {
-                                glEnable(GL_TEXTURE_2D);
-                                glBindTexture(GL_TEXTURE_2D, tex_id);
-                            } else {
-                                glDisable(GL_TEXTURE_2D);
-                            }
-                            glPushMatrix();
-                            if let Some(lift) = lift {
-                                glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
-                            }
-                            if let Some(rot) = rot {
-                                glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                                glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                            }
-                            glBegin(GL_TRIANGLES);
-                            for tri in surf.indices.chunks_exact(3) {
-                                let vs = [
-                                    &surf.vertices[tri[0] as usize],
-                                    &surf.vertices[tri[1] as usize],
-                                    &surf.vertices[tri[2] as usize],
-                                ];
-                                let attens = vs.map(|v| {
-                                    let dx = v.position[0] - local_lpos[0];
-                                    let dy = v.position[1] - local_lpos[1];
-                                    let dz = v.position[2] - local_lpos[2];
-                                    let d = (dx * dx + dy * dy + dz * dz).sqrt();
-                                    let a = (1.0 - d * inv_rad).clamp(0.0, 1.0);
-                                    a * a
                                 });
                                 if attens[0] <= 0.0 && attens[1] <= 0.0 && attens[2] <= 0.0 {
                                     continue;
@@ -14290,6 +14321,77 @@ mod tests {
         assert!((tactical_jump_speed(270.0, 65, &rules) - 195.0).abs() < 1e-4);
         assert!((tactical_jump_speed(270.0, 120, &rules) - 120.0).abs() < 1e-4);
         assert_ne!(viewmodel_bob_angles(0.5, 200.0, true, 0), [0.0; 3]);
+    }
+
+    #[test]
+    fn armor_absorption_and_bot_rocket_jump_match_og() {
+        // Arcade armor: absorbs 0.7x damage, consumes (0.7*dmg - 2.0).
+        let mut armor = 50;
+        let absorbed = apply_armor_absorption(20, &mut armor, false, 0);
+        assert_eq!(absorbed, 14);
+        assert_eq!(armor, 38);
+
+        // Tactical torso (loc=0): absorbs 0.75 + armor*0.0005, consumes 0.25*dmg - 1.0.
+        let mut armor_tct = 100;
+        let abs_torso = apply_armor_absorption(40, &mut armor_tct, true, 0);
+        assert_eq!(abs_torso, 32); // 40 * 0.80 = 32
+        assert_eq!(armor_tct, 91); // 100 - (10 - 1) = 91
+
+        // Tactical head/limbs (loc=3): absorbs 0.15x, consumes 0.1*dmg - 0.5.
+        let mut armor_head = 100;
+        let abs_head = apply_armor_absorption(40, &mut armor_head, true, 3);
+        assert_eq!(abs_head, 6);
+        assert_eq!(armor_head, 96);
+
+        // Bot rocket jump conditions (CheckBotCanRocketJump 0x100e1a30).
+        let mut bot = BotActor {
+            roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300 s=5").unwrap(),
+            logic: Vec::new(),
+            feet: [0.0; 3],
+            yaw: 0.0,
+            health: 80,
+            armor: 50,
+            owned_weapons: [true, false, false, false, false, true, false, false, false],
+            ammo: [999, 0, 0, 0, 0, 4, 0, 0, 0],
+            frags: 0,
+            deaths: 0,
+            respawn_timer: 0.0,
+            velocity: [0.0; 3],
+            on_ground: true,
+            fire_cooldown: 0.0,
+            fire_animation_remaining: 0.0,
+            active_weapon: 5,
+            crouching: false,
+            pain_animation_remaining: 0.0,
+            death_variant: 0,
+            pending_voice: None,
+            gibbed_now: false,
+            pain_voice_cooldown: 0.0,
+            patrol_index: 0,
+            stuck_time: 0.0,
+            patrol_target: None,
+            patrol_previous: None,
+            strafe_side: false,
+            strafe_timer: 0.0,
+            teleport_cooldown: 0.0,
+            jumppad_cooldown: 0.0,
+            hurt_cooldown: 0.0,
+            respawn_button_state: 0,
+            hit_location_damage: [0; 4],
+            hit_location_bleed: [0; 4],
+            bleed_drop_timer: 0.0,
+            bleed_accum: 0.0,
+            patrol_turn: 0,
+        };
+        let mut rules = WeaponRulesOverrides::default();
+        rules.tct_self_radius_damage_factor = 0.5;
+        assert!(bot.can_rocket_jump(5, &rules));
+        assert!(!bot.can_rocket_jump(4, &rules));
+        rules.tactical_mode = true;
+        assert!(!bot.can_rocket_jump(5, &rules));
+        rules.tactical_mode = false;
+        bot.health = 39;
+        assert!(!bot.can_rocket_jump(5, &rules));
     }
 
     #[test]

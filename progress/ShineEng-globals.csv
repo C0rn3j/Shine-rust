@@ -417,9 +417,12 @@ address,rva,name,type,size,xref_count,comment
 10188798,188798,g_cvar_tct_piersing_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_piersing_damage base Tactical bleed rate per second.
 101887c0,1887c0,g_cvar_tct_piersing_factor,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_piersing_factor scaling Tactical bleed per piercing point.
 101887e8,1887e8,g_cvar_tct_drop_of_blood,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_drop_of_blood threshold for spawning Tactical floor blood drops.
+10188810,188810,g_cvar_tct_self_radius_damage_factor,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_self_radius_damage_factor (default 1.0f)
+10188860,188860,g_cvar_tct_knockback_factor,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_knockback_factor (default 1.0f)
 10188888,188888,g_cvar_tct_max_organ_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_max_organ_damage capping per-limb Tactical damage accumulation.
 101888b0,1888b0,g_cvar_tct_max_organ_piersing,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_max_organ_piersing capping per-limb Tactical piercing accumulation.
 101888d8,1888d8,g_cvar_tct_healthitem_in_tactical,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_healthitem_in_tactical controlling health item spawning in Tactical mode.
+10188900,188900,g_cvar_bot_damage_factor,/ghidra-mcp/ShineConsoleVariable,40,2,Console variable bot_damage_factor (default 1.0f)
 10188a28,188a28,g_cvar_tct_min_leg_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_min_leg_damage threshold before Tactical jump penalty begins.
 10188a50,188a50,g_cvar_tct_max_leg_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_max_leg_damage threshold at which Tactical jump speed reaches minimum.
 10188a78,188a78,g_cvar_tct_min_jump_speed,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_min_jump_speed minimum jump velocity at max Tactical leg damage.

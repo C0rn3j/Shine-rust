@@ -5567,15 +5567,14 @@ impl Sdl3Window {
             sess.projectiles.extend(bot_attacks.projectiles);
             let listener = [sess.feet_pos[0], sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT];
-            for (source, weapon_idx) in bot_attacks.shots {
+            for ((source, weapon_idx), shot_yaw) in bot_attacks.shots.into_iter().zip(bot_attacks.shot_yaws) {
                 play_weapon_fire_sound(&mut self.sfx, weapon_idx, Some(source));
                 if matches!(weapon_idx, 0 | 1 | 2 | 4) {
-                    let dx = listener[0] - source[0];
-                    let dy = listener[1] - source[1];
-                    let dlen = dx.hypot(dy).max(1e-4);
-                    let fwd = [dx / dlen, dy / dlen, 0.0];
-                    let right = [fwd[1], -fwd[0], 0.0];
-                    map.spawn_shell_casing(source, fwd, right, [0.0, 0.0, 1.0], weapon_idx == 2);
+                    let (sy, cy) = shot_yaw.to_radians().sin_cos();
+                    let fwd = [cy, sy, 0.0];
+                    let right = [sy, -cy, 0.0];
+                    let casing_origin = [source[0], source[1], source[2] - 6.0];
+                    map.spawn_shell_casing(casing_origin, fwd, right, [0.0, 0.0, 1.0], weapon_idx == 2);
                 }
             }
             for source in bot_attacks.spawns {
@@ -5584,14 +5583,19 @@ impl Sdl3Window {
             }
             for (attacker, bot_damage) in bot_attacks.player_damage {
                 map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
-                let absorbed = sess.armor.min(bot_damage / 2);
-                sess.armor -= absorbed;
-                sess.health -= bot_damage - absorbed;
-                if sess.weapon_rules.tactical_mode && bot_damage > absorbed {
+                let absorbed = super::map_view::apply_armor_absorption(
+                    bot_damage,
+                    &mut sess.armor,
+                    sess.weapon_rules.tactical_mode,
+                    0,
+                );
+                let take = (bot_damage - absorbed).max(0);
+                sess.health -= take;
+                if sess.weapon_rules.tactical_mode && take > 0 {
                     let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
-                    sess.tactical_bleed[0] = (f32::from(sess.tactical_bleed[0]) + (bot_damage - absorbed) as f32).min(max_bleed) as i8;
+                    sess.tactical_bleed[0] = (f32::from(sess.tactical_bleed[0]) + take as f32).min(max_bleed) as i8;
                     let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
-                    sess.tactical_leg_damage = (f32::from(sess.tactical_leg_damage) + ((bot_damage - absorbed) / 3) as f32).min(max_dmg) as i16;
+                    sess.tactical_leg_damage = (f32::from(sess.tactical_leg_damage) + (take / 3) as f32).min(max_dmg) as i16;
                 }
                 if sess.health <= 0 {
                     sess.deaths = sess.deaths.saturating_add(1);
@@ -6039,7 +6043,7 @@ impl Sdl3Window {
                         });
                     } else if widx == 2 {
                         // Shotgun: `w_shotgun_nlead` pellets with `w_shotgun_hspread` / `w_shotgun_vspread`.
-                        let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                        let right = [yaw_rad.cos() * hand_sign, yaw_rad.sin() * hand_sign, 0.0];
                         let up = [
                             yaw_rad.sin() * pitch_rad.sin(),
                             -yaw_rad.cos() * pitch_rad.sin(),
@@ -6100,7 +6104,7 @@ impl Sdl3Window {
                         }
                     } else {
                         if matches!(widx, 0 | 1 | 4) {
-                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                            let right = [yaw_rad.cos() * hand_sign, yaw_rad.sin() * hand_sign, 0.0];
                             let up = [
                                 yaw_rad.sin() * pitch_rad.sin(),
                                 -yaw_rad.cos() * pitch_rad.sin(),
@@ -6247,7 +6251,7 @@ impl Sdl3Window {
 
             let now_sec = self.start_time.elapsed().as_secs_f32();
             let mut next_projectiles = Vec::with_capacity(sess.projectiles.len());
-            let mut explosions: Vec<(usize, [f32; 3], [f32; 3])> = Vec::new();
+            let mut explosions: Vec<(usize, [f32; 3], [f32; 3], Option<usize>)> = Vec::new();
             let drained_projectiles = std::mem::take(&mut sess.projectiles);
             for mut proj in drained_projectiles {
                 let (step_dt, blaster_expired) = if proj.weapon_idx == 6 {
@@ -6269,7 +6273,7 @@ impl Sdl3Window {
                 proj.vel[2] -= proj.gravity * step_dt;
                 if proj.weapon_idx != 6 && proj.ttl <= 0.0 {
                     if proj.bounce {
-                        explosions.push((proj.weapon_idx, proj.pos, proj.color));
+                        explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
                     }
                     continue;
                 }
@@ -6317,9 +6321,25 @@ impl Sdl3Window {
                     let hit = std::array::from_fn(|i| proj.pos[i] + proj_dir[i] * player_dist);
                     if !matches!(proj.weapon_idx, 3 | 5 | 8) {
                         let dmg = (sess.weapon_rules.damages[proj.weapon_idx] / 3).max(6);
-                        let absorbed = sess.armor.min(dmg / 2);
-                        sess.armor -= absorbed;
-                        sess.health -= dmg - absorbed;
+                        let view_height = super::map_view::PLAYER_EYE_HEIGHT;
+                        let (loc, mult) = if sess.weapon_rules.tactical_mode {
+                            super::map_view::tactical_hit_location_and_multiplier(hit[2], sess.feet_pos[2], view_height)
+                        } else {
+                            (0, 1.0)
+                        };
+                        let absorbed = super::map_view::apply_armor_absorption(
+                            dmg,
+                            &mut sess.armor,
+                            sess.weapon_rules.tactical_mode,
+                            loc,
+                        );
+                        let take = (dmg - absorbed).max(0);
+                        let final_dmg = if sess.weapon_rules.tactical_mode && take > 0 {
+                            ((take as f32) * mult).round().max(1.0) as i32
+                        } else {
+                            take
+                        };
+                        sess.health -= final_dmg;
                         map.trigger_screen_blood(now_sec);
                         if sess.health <= 0 {
                             sess.deaths = sess.deaths.saturating_add(1);
@@ -6338,7 +6358,7 @@ impl Sdl3Window {
                             play_player_pain_sound(&mut self.sfx, sess);
                         }
                     }
-                    explosions.push((proj.weapon_idx, hit, proj.color));
+                    explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                     continue;
                 }
                 let _ = map.damage_button_ray(proj.pos, proj_dir, bot_distance, direct_damage);
@@ -6354,16 +6374,16 @@ impl Sdl3Window {
                         oil: robotic,
                         weapon_idx: Some(proj.weapon_idx),
                     });
-                    explosions.push((proj.weapon_idx, hit, proj.color));
+                    explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                 } else if let Some((hit, broke)) = breakable_hit {
                     if broke {
                         play_breakable_sound(&mut self.sfx, map, hit);
                     }
-                    explosions.push((proj.weapon_idx, hit, proj.color));
+                    explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                 } else if let Some(hit) = wall_hit {
                     map.trigger_surface_flare_at_point(hit, 30.0, self.start_time.elapsed().as_secs_f32());
                     map.project_surface_mark(hit, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], 16.0, super::map_view::SurfaceMarkKind::HyperBlaster, [1.0; 4]);
-                    explosions.push((proj.weapon_idx, hit, proj.color));
+                    explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                 } else if map.point_solid(next_pos) {
                     if proj.bounce {
                         for axis in 0..3 {
@@ -6388,11 +6408,11 @@ impl Sdl3Window {
                         };
                         map.project_surface_mark(proj.pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], mark_rad, mark_kind, [1.0; 4]);
                         map.spawn_explosion_sprays(proj.pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], proj.weapon_idx, now_sec);
-                        explosions.push((proj.weapon_idx, proj.pos, proj.color));
+                        explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
                     }
                 } else if blaster_expired {
                     map.spawn_explosion_sprays(next_pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
-                    explosions.push((proj.weapon_idx, next_pos, proj.color));
+                    explosions.push((proj.weapon_idx, next_pos, proj.color, proj.owner_bot));
                 } else {
                     proj.pos = next_pos;
                     next_projectiles.push(proj);
@@ -6403,14 +6423,14 @@ impl Sdl3Window {
                 self.sfx.play_at("weapon/brass.wav", pos, 0.7);
             }
 
-            for (widx, exp_pos, color) in explosions {
+            for (widx, exp_pos, color, owner_bot) in explosions {
                 if matches!(widx, 3 | 5 | 8) {
                     let splash_r = match widx {
                         3 => sess.weapon_rules.grenade_radius,
                         5 => sess.weapon_rules.missile_radius,
                         _ => sess.weapon_rules.sonic_cloud_radius,
                     };
-                    map.damage_bots_splash(exp_pos, splash_r, sess.weapon_rules.damages[widx]);
+                    map.damage_bots_splash_with_rules(exp_pos, splash_r, sess.weapon_rules.damages[widx], owner_bot, &sess.weapon_rules);
                     map.spawn_world_effect(super::map_view::WorldEffectKind::ShockWave, exp_pos, None, now_sec);
                     if widx == 8 {
                         sess.sonic_clouds.push((exp_pos, sess.weapon_rules.sonic_life_time));
@@ -6448,12 +6468,20 @@ impl Sdl3Window {
                     if dist < radius {
                         let falloff = 1.0 - dist / radius;
                         let inv = if dist > 1.0 { 1.0 / dist } else { 0.0 };
-                        let push = 620.0 * falloff;
+                        let mode_kb = if sess.weapon_rules.tactical_mode { 500.0 / 1600.0 } else { 1.0 };
+                        let push = 620.0 * falloff * sess.weapon_rules.tct_knockback_factor * mode_kb;
                         sess.velocity[0] += dx * inv * push;
                         sess.velocity[1] += dy * inv * push;
-                        sess.velocity[2] += (dz * inv * push).max(220.0 * falloff);
+                        sess.velocity[2] += (dz * inv * push).max(220.0 * falloff * mode_kb);
                         sess.on_ground = false;
-                        let splash_dmg = (35.0 * falloff).round() as i32;
+                        let raw_splash = (35.0 * falloff * sess.weapon_rules.tct_self_radius_damage_factor).round() as i32;
+                        let absorbed = super::map_view::apply_armor_absorption(
+                            raw_splash,
+                            &mut sess.armor,
+                            sess.weapon_rules.tactical_mode,
+                            0,
+                        );
+                        let splash_dmg = (raw_splash - absorbed).max(0);
                         if splash_dmg > 0 {
                             sess.health -= splash_dmg;
                             if sess.health <= 0 {
