@@ -8356,6 +8356,9 @@ pub struct RenderOptions {
     pub light_styles: bool,
     pub tex_procedures: bool,
     pub no_bind_textures: bool,
+    pub show_lines: bool,
+    pub show_normals: bool,
+    pub no_vis: bool,
     pub wave_scale: f32,
     pub detail_textures: bool,
     pub detail_distance: f32,
@@ -8412,6 +8415,9 @@ impl Default for RenderOptions {
             light_styles: true,
             tex_procedures: true,
             no_bind_textures: false,
+            show_lines: false,
+            show_normals: false,
+            no_vis: false,
             wave_scale: 1.0,
             detail_textures: true,
             detail_distance: 200.0,
@@ -12146,6 +12152,59 @@ impl LoadedMap {
             glDisable(GL_CULL_FACE);
             glDepthFunc(GL_LEQUAL);
 
+            // Debug render overlays: r_ShowLines (DrawMeshUntexturedWhite 0x200723b0) and
+            // r_ShowNormals (DrawMeshNormalLines 0x20072510).
+            if opts.show_lines || opts.show_normals {
+                glDisable(GL_BLEND);
+                glDisable(GL_TEXTURE_2D);
+                glDepthMask(0);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                for surf in &self.surfaces {
+                    if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                        || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                    {
+                        continue;
+                    }
+                    glPushMatrix();
+                    if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                        let t = lift.translation();
+                        glTranslatef(t[0], t[1], t[2]);
+                    }
+                    if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                    }
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                    if opts.show_lines {
+                        glBegin(GL_LINES);
+                        for tri in lod_indices.as_ref().chunks_exact(3) {
+                            let p0 = surf.vertices[tri[0] as usize].position;
+                            let p1 = surf.vertices[tri[1] as usize].position;
+                            let p2 = surf.vertices[tri[2] as usize].position;
+                            glVertex3f(p0[0], p0[1], p0[2]); glVertex3f(p1[0], p1[1], p1[2]);
+                            glVertex3f(p1[0], p1[1], p1[2]); glVertex3f(p2[0], p2[1], p2[2]);
+                            glVertex3f(p2[0], p2[1], p2[2]); glVertex3f(p0[0], p0[1], p0[2]);
+                        }
+                        glEnd();
+                    }
+                    if opts.show_normals {
+                        glBegin(GL_LINES);
+                        for v in &surf.vertices {
+                            glVertex3f(v.position[0], v.position[1], v.position[2]);
+                            glVertex3f(
+                                v.position[0] + v.normal[0],
+                                v.position[1] + v.normal[1],
+                                v.position[2] + v.normal[2],
+                            );
+                        }
+                        glEnd();
+                    }
+                    glPopMatrix();
+                }
+                glEnable(GL_TEXTURE_2D);
+                glEnable(GL_BLEND);
+            }
+
             // Camera-dependent environment layers are drawn after the base
             // lightmap. Equal depth keeps them on their opaque base surfaces.
             glDepthFunc(GL_EQUAL);
@@ -12203,6 +12262,59 @@ impl LoadedMap {
             }
             glDisable(GL_CULL_FACE);
             glDepthFunc(GL_LEQUAL);
+
+            // Debug render overlays: r_ShowLines (DrawMeshUntexturedWhite 0x200723b0) and
+            // r_ShowNormals (DrawMeshNormalLines 0x20072510).
+            if opts.show_lines || opts.show_normals {
+                glDisable(GL_BLEND);
+                glDisable(GL_TEXTURE_2D);
+                glDepthMask(0);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                for surf in &self.surfaces {
+                    if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                        || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                    {
+                        continue;
+                    }
+                    glPushMatrix();
+                    if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                        let t = lift.translation();
+                        glTranslatef(t[0], t[1], t[2]);
+                    }
+                    if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                    }
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                    if opts.show_lines {
+                        glBegin(GL_LINES);
+                        for tri in lod_indices.as_ref().chunks_exact(3) {
+                            let p0 = surf.vertices[tri[0] as usize].position;
+                            let p1 = surf.vertices[tri[1] as usize].position;
+                            let p2 = surf.vertices[tri[2] as usize].position;
+                            glVertex3f(p0[0], p0[1], p0[2]); glVertex3f(p1[0], p1[1], p1[2]);
+                            glVertex3f(p1[0], p1[1], p1[2]); glVertex3f(p2[0], p2[1], p2[2]);
+                            glVertex3f(p2[0], p2[1], p2[2]); glVertex3f(p0[0], p0[1], p0[2]);
+                        }
+                        glEnd();
+                    }
+                    if opts.show_normals {
+                        glBegin(GL_LINES);
+                        for v in &surf.vertices {
+                            glVertex3f(v.position[0], v.position[1], v.position[2]);
+                            glVertex3f(
+                                v.position[0] + v.normal[0],
+                                v.position[1] + v.normal[1],
+                                v.position[2] + v.normal[2],
+                            );
+                        }
+                        glEnd();
+                    }
+                    glPopMatrix();
+                }
+                glEnable(GL_TEXTURE_2D);
+                glEnable(GL_BLEND);
+            }
             glDepthMask(1);
             glDisable(GL_BLEND);
 
@@ -12979,7 +13091,7 @@ impl LoadedMap {
                 glEnd();
                 if opts.enhanced_shadows
                     && bot.health > 0
-                    && self.clusters_visible_with_portals(cam_pos, bot.feet, opts.portals)
+                    && (opts.no_vis || self.clusters_visible_with_portals(cam_pos, bot.feet, opts.portals))
                 {
                     let edges = collect_stencil_silhouette_edges(vertices, &model.mesh.faces, local_ldir);
                     if !edges.is_empty() {
@@ -14048,7 +14160,7 @@ impl LoadedMap {
                     glEnable(GL_TEXTURE_2D);
                     if opts.bullet_marks {
                         for mark in marks.iter() {
-                        if mark.tex_id == 0 || !self.clusters_visible_with_portals(cam_pos, mark.origin, opts.portals) {
+                        if mark.tex_id == 0 || (!opts.no_vis && !self.clusters_visible_with_portals(cam_pos, mark.origin, opts.portals)) {
                             continue;
                         }
                         let remaining = (mark.spawn_time + mark.lifetime) - time_sec;

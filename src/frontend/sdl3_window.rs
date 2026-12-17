@@ -4674,6 +4674,9 @@ pub struct Sdl3Window {
     full_bright: bool,
     portals_recursive: bool,
     no_bind_textures: bool,
+    show_lines: bool,
+    show_normals: bool,
+    no_vis: bool,
     game_options: GameOptionsSettings,
     skins: Vec<SkinDefinition>,
     player_setup: PlayerSetupSettings,
@@ -4863,6 +4866,15 @@ impl Sdl3Window {
             let no_bind_textures = shine_ini
                 .get(b"Render", b"NoBindTextures")
                 .map_or(false, |v| parse_ini_flag(v, false));
+            let show_lines = shine_ini
+                .get(b"Render", b"ShowLines")
+                .map_or(false, |v| parse_ini_flag(v, false));
+            let show_normals = shine_ini
+                .get(b"Render", b"ShowNormals")
+                .map_or(false, |v| parse_ini_flag(v, false));
+            let no_vis = shine_ini
+                .get(b"Render", b"NoVis")
+                .map_or(false, |v| parse_ini_flag(v, false));
             let detail_distance = shine_ini
                 .get(b"Render", b"DetailDistance")
                 .and_then(|v| std::str::from_utf8(v).ok())
@@ -5000,6 +5012,9 @@ impl Sdl3Window {
                 full_bright,
                 portals_recursive,
                 no_bind_textures,
+                show_lines,
+                show_normals,
+                no_vis,
                 game_options,
                 skins,
                 player_setup,
@@ -8592,6 +8607,9 @@ impl Sdl3Window {
                     light_styles: self.advanced_graphics.light_styles,
                     tex_procedures: self.advanced_graphics.tex_procedures,
                     no_bind_textures: self.no_bind_textures,
+                    show_lines: self.show_lines,
+                    show_normals: self.show_normals,
+                    no_vis: self.no_vis,
                     wave_scale: self.wave_scale,
                     detail_textures: self.advanced_graphics.detail_textures,
                     detail_distance: self.detail_distance,
