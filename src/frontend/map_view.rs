@@ -8348,6 +8348,7 @@ pub struct RenderOptions {
     pub sky_always: bool,
     pub lens_flares: bool,
     pub coronas: bool,
+    pub corona_fade: f32,
     pub light_styles: bool,
     pub tex_procedures: bool,
     pub detail_textures: bool,
@@ -8397,6 +8398,7 @@ impl Default for RenderOptions {
             sky_always: false,
             lens_flares: true,
             coronas: true,
+            corona_fade: 8.0,
             light_styles: true,
             tex_procedures: true,
             detail_textures: true,
@@ -13362,7 +13364,7 @@ impl LoadedMap {
                 0.016
             };
             self.last_flare_time.set(time_sec);
-            let fade_step = (flare_dt * 4.0).clamp(0.02, 1.0);
+            let fade_step = (flare_dt * opts.corona_fade.max(0.0)).clamp(0.02, 1.0);
             let right = [view[0], view[4], view[8]];
             let up = [view[1], view[5], view[9]];
             glEnable(GL_BLEND);
