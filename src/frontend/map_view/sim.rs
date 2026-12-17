@@ -603,6 +603,7 @@ impl LoadedMap {
     }
 
     /// Explosive splash damage and knockback matching `ApplyRadiusDamageToEntities` (`0x10113e50`).
+    /// Returns `(attacker_bot, victim_bot)` pairs for bot-vs-bot kills.
     pub fn damage_bots_splash_with_rules(
         &mut self,
         origin: [f32; 3],
@@ -610,8 +611,8 @@ impl LoadedMap {
         damage: i32,
         attacker_bot: Option<usize>,
         rules: &WeaponRulesOverrides,
-    ) {
-        if !radius.is_finite() || radius <= 0.0 || damage <= 0 { return; }
+    ) -> Vec<(usize, usize)> {
+        if !radius.is_finite() || radius <= 0.0 || damage <= 0 { return Vec::new(); }
         let hits: Vec<_> = self.bots.iter().enumerate().filter(|(_, b)| b.health > 0)
             .filter_map(|(index, bot)| {
                 let center = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_HEIGHT * 0.5];
@@ -639,6 +640,7 @@ impl LoadedMap {
                 Some((index, raw.ceil() as i32, kb, dir, is_self))
             }).collect();
         let mut splatters = Vec::new();
+        let mut bot_kills = Vec::new();
         for (index, amount, kb, dir, is_self) in hits {
             let robotic = self.bots[index].is_robotic();
             let bot = &mut self.bots[index];
@@ -659,12 +661,19 @@ impl LoadedMap {
                     bot.gibbed = true;
                     bot.gibbed_now = true;
                 }
+                if let Some(att) = attacker_bot && att != index {
+                    bot_kills.push((att, index));
+                }
                 splatters.push((bot.feet, dir, robotic));
             }
+        }
+        for &(att, _) in &bot_kills {
+            self.bots[att].frags = self.bots[att].frags.saturating_add(1);
         }
         for (feet, dir, robotic) in splatters {
             self.splatter_blood_nearby([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5], dir, robotic);
         }
+        bot_kills
     }
 
     /// Continuous `VolumeBuhhUpdateObjectForces` (`0x10062090`) cloud damage to bots.

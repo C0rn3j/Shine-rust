@@ -1370,7 +1370,25 @@ impl Sdl3Window {
                         5 => sess.weapon_rules.missile_radius,
                         _ => sess.weapon_rules.sonic_cloud_radius,
                     };
-                    map.damage_bots_splash_with_rules(exp_pos, splash_r, sess.weapon_rules.damages[widx], owner_bot, &sess.weapon_rules);
+                    let splash_kills = map.damage_bots_splash_with_rules(exp_pos, splash_r, sess.weapon_rules.damages[widx], owner_bot, &sess.weapon_rules);
+                    for (attacker, target) in splash_kills {
+                        let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
+                        let vname = map.bots[target].roster.option(b"n").unwrap_or(&map.bots[target].roster.logic);
+                        let mod_key = match widx {
+                            3 => "MOD6",
+                            5 => "MOD8",
+                            _ => "MOD2",
+                        };
+                        let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or(mod_key, b"killed"));
+                        let msg = format!(
+                            "{} {} ({})",
+                            String::from_utf8_lossy(kname),
+                            mod_txt,
+                            String::from_utf8_lossy(vname),
+                        );
+                        self.hud_feed.push((msg, self.scr_centertime));
+                        if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
+                    }
                     map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave, exp_pos, None, now_sec);
                     if widx == 8 {
                         sess.sonic_clouds.push((exp_pos, sess.weapon_rules.sonic_life_time));

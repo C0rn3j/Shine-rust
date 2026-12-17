@@ -1174,7 +1174,7 @@ impl Sdl3Window {
                 let title: &[u8] = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open {
                     b"Advanced Graphics"
                 } else if idx == 2 && self.settings_sub == Some(3) {
-                    b"Game Options"
+                    self.sub_menu.localization.get_or("GameOpt", b"Game Options")
                 } else {
                     &win.title
                 };
@@ -1515,7 +1515,7 @@ impl Sdl3Window {
                                         draw_bitmap_text_colored(font, b"Not implemented yet", px + 14.0, py + 60.0, 1.0, 1.0, black);
                                     }
                                 }
-                                draw_og_button(px + 12.0, py + ph - 32.0, 100.0, 22.0, b"Back", false, Some(font));
+                                draw_og_button(px + 12.0, py + ph - 32.0, 100.0, 22.0, self.sub_menu.localization.get_or("Cancel", b"Back"), false, Some(font));
                             } else {
                                 for btn in &self.layout.settings_buttons {
                                     let hovered = !self.console_open
@@ -1551,8 +1551,10 @@ impl Sdl3Window {
                                 }
                             }
                             draw_og_checkbox_state(px + 14.0, py + ph - 52.0, self.sub_menu.demo_timedemo, true, b"Timedemo", Some(font));
+                            let play_lbl = self.sub_menu.localization.get_or("Ok", b"Play");
+                            let del_lbl = self.sub_menu.localization.get_or("DelP", b"Delete");
                             let btn_y = py + ph - 28.0;
-                            for (bx, label) in [(px + 14.0, b"Play".as_slice()), (px + 114.0, b"Delete".as_slice())] {
+                            for (bx, label) in [(px + 14.0, play_lbl), (px + 114.0, del_lbl)] {
                                 let hov = !self.console_open
                                     && self.mouse_vx >= bx && self.mouse_vx <= bx + 90.0
                                     && self.mouse_vy >= btn_y && self.mouse_vy <= btn_y + 22.0;

@@ -31,6 +31,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("cl_crosshairetype", ConsoleItemKind::ArchiveCvar),
     ("disconnect", ConsoleItemKind::Command),
     ("exit", ConsoleItemKind::Command),
+    ("fraglimit", ConsoleItemKind::ClientCvar),
     ("give", ConsoleItemKind::Command),
     ("god", ConsoleItemKind::Command),
     ("help", ConsoleItemKind::Command),
@@ -66,6 +67,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("r_znear", ConsoleItemKind::ClientCvar),
     ("stop", ConsoleItemKind::Command),
     ("timedemo", ConsoleItemKind::Command),
+    ("timelimit", ConsoleItemKind::ClientCvar),
     ("writeconfig", ConsoleItemKind::Command),
 ];
 
@@ -379,6 +381,36 @@ impl Sdl3Window {
                     .ok_or_else(|| std::io::Error::other("no user data directory"))
                     .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
                 self.push_console_line(format!("Player name set to {}", self.player_setup.name));
+            }
+        } else if lower == "fraglimit" || lower.starts_with("fraglimit ") {
+            let arg = cmd[9..].trim();
+            if arg.is_empty() {
+                let cur = self.game_session.as_ref().and_then(|s| s.score_limit).unwrap_or(0);
+                self.push_console_line(format!("fraglimit is {cur}"));
+            } else if let Ok(v) = arg.parse::<i32>() {
+                if let Some(sess) = self.game_session.as_mut() {
+                    sess.score_limit = (v > 0).then_some(v);
+                }
+                self.push_console_line(format!("fraglimit set to {}", v.max(0)));
+            } else {
+                self.push_console_line("Usage: fraglimit <int>".to_string());
+            }
+        } else if lower == "timelimit" || lower.starts_with("timelimit ") {
+            let arg = cmd[9..].trim();
+            if arg.is_empty() {
+                let cur = self
+                    .game_session
+                    .as_ref()
+                    .and_then(|s| s.time_limit_secs)
+                    .map_or(0.0, |s| s / 60.0);
+                self.push_console_line(format!("timelimit is {cur:.1} min"));
+            } else if let Ok(v) = arg.parse::<f32>() {
+                if let Some(sess) = self.game_session.as_mut() {
+                    sess.time_limit_secs = (v.is_finite() && v > 0.0).then_some(v * 60.0);
+                }
+                self.push_console_line(format!("timelimit set to {} min", v.max(0.0)));
+            } else {
+                self.push_console_line("Usage: timelimit <minutes>".to_string());
             }
         } else if lower.starts_with("cl_color ") {
             if let Ok(val) = cmd[9..].trim().parse::<i32>() {
