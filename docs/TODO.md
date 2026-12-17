@@ -1,6 +1,8 @@
 # TODO
 
 - [ ] Things in [TODO_AI.md](./TODO_AI.md)
+- [ ] Resolve or document Rust warnings
+- [ ] Restructure/cleanup the codebase when things are relatively done to not have single-file behemots spanning XXk lines
 - [ ] Port the game to run on macOS
 - [ ] Port the game to run in a browser without massive artifacting (i.e. newer OpenGL or send a PR to implement misisng/broken features)
 - [ ] Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
