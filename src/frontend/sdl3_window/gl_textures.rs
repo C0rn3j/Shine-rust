@@ -1,0 +1,757 @@
+use std::ffi::{c_int, c_void, CStr};
+use std::path::Path;
+use crate::renderer::fire::DeskFire;
+use crate::renderer::formats::font::{FontGlyph32, FontMetrics};
+use crate::renderer::formats::resource::load_named_texture_source;
+use crate::renderer::formats::smd::SmdModelData;
+use super::ffi::*;
+#[cfg(target_os = "windows")]
+use super::ffi::win_sdl3::*;
+use super::settings::*;
+
+#[derive(Clone, Copy)]
+pub(super) struct TextureUploadOptions {
+    pub(super) half_resolution: bool,
+    pub(super) generate_mipmaps: bool,
+    pub(super) simple_mipmaps: bool,
+    pub(super) compressed: bool,
+}
+
+pub(super) fn downsample_rgba_2x2(pixels: &[[u8; 4]], width: u32, height: u32) -> (Vec<[u8; 4]>, u32, u32) {
+    let w = width as usize;
+    let h = height as usize;
+    let nw = (w >> 1).max(1);
+    let nh = (h >> 1).max(1);
+    let mut out = vec![[0u8; 4]; nw * nh];
+    for y in 0..nh {
+        let sy = (y * 2).min(h - 1);
+        let sy1 = (sy + 1).min(h - 1);
+        for x in 0..nw {
+            let sx = (x * 2).min(w - 1);
+            let sx1 = (sx + 1).min(w - 1);
+            let p00 = pixels[sy * w + sx];
+            let p10 = pixels[sy * w + sx1];
+            let p01 = pixels[sy1 * w + sx];
+            let p11 = pixels[sy1 * w + sx1];
+            let dst = &mut out[y * nw + x];
+            for c in 0..4 {
+                let sum = u16::from(p00[c]) + u16::from(p10[c]) + u16::from(p01[c]) + u16::from(p11[c]);
+                dst[c] = (sum >> 2) as u8;
+            }
+        }
+    }
+    (out, nw as u32, nh as u32)
+}
+
+pub(super) fn downsample_rgba_3x3_weighted(pixels: &[[u8; 4]], width: u32, height: u32) -> (Vec<[u8; 4]>, u32, u32) {
+    const KERNEL: [u32; 9] = [1, 2, 1, 2, 4, 2, 1, 2, 1];
+    let w = width as usize;
+    let h = height as usize;
+    let nw = (w >> 1).max(1);
+    let nh = (h >> 1).max(1);
+    let mut out = vec![[0u8; 4]; nw * nh];
+    for y in 0..nh {
+        for x in 0..nw {
+            let mut acc = [0u32; 4];
+            let mut ki = 0usize;
+            for dy in 0..3 {
+                let sy = (h + y * 2 + dy - 1) % h;
+                for dx in 0..3 {
+                    let sx = (w + x * 2 + dx - 1) % w;
+                    let p = pixels[sy * w + sx];
+                    let kw = KERNEL[ki];
+                    ki += 1;
+                    for c in 0..4 {
+                        acc[c] += u32::from(p[c]) * kw;
+                    }
+                }
+            }
+            let dst = &mut out[y * nw + x];
+            for c in 0..4 {
+                dst[c] = (acc[c] >> 4) as u8;
+            }
+        }
+    }
+    (out, nw as u32, nh as u32)
+}
+
+pub(super) type GlCompressedTexImage2DFn = unsafe extern "system" fn(
+    target: u32,
+    level: c_int,
+    internalformat: c_int,
+    width: c_int,
+    height: c_int,
+    border: c_int,
+    image_size: c_int,
+    data: *const c_void,
+);
+
+pub(super) unsafe fn compressed_tex_image_2d_fn() -> Option<GlCompressedTexImage2DFn> {
+    let ext_ptr = unsafe { glGetString(0x1F03) }; // GL_EXTENSIONS
+    if ext_ptr.is_null() {
+        return None;
+    }
+    let exts = unsafe { CStr::from_ptr(ext_ptr.cast()) }.to_string_lossy();
+    if !exts.split_whitespace().any(|e| e == "GL_EXT_texture_compression_s3tc") {
+        return None;
+    }
+    for name in [b"glCompressedTexImage2D\0".as_slice(), b"glCompressedTexImage2DARB\0".as_slice()] {
+        let ptr = unsafe { SDL_GL_GetProcAddress(name.as_ptr().cast()) };
+        if !ptr.is_null() {
+            return Some(unsafe { std::mem::transmute::<*mut c_void, GlCompressedTexImage2DFn>(ptr) });
+        }
+    }
+    None
+}
+
+pub(super) fn upload_rgba_texture(textures_dir: &Path, name: &[u8], repeat: bool) -> Option<GlTexture> {
+    upload_rgba_texture_with_options(
+        textures_dir,
+        name,
+        repeat,
+        TextureUploadOptions {
+            half_resolution: false,
+            generate_mipmaps: false,
+            simple_mipmaps: false,
+            compressed: false,
+        },
+    )
+}
+
+pub(super) fn upload_rgba_texture_with_options(
+    textures_dir: &Path,
+    name: &[u8],
+    repeat: bool,
+    opts: TextureUploadOptions,
+) -> Option<GlTexture> {
+    const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
+    const TEXTURE_LIMIT: usize = 8 * 1024 * 1024;
+    let tex = match load_named_texture_source(textures_dir, name, ARCHIVE_LIMIT, TEXTURE_LIMIT) {
+        Ok(tex) => tex,
+        Err(err) => {
+            eprintln!("Shine: texture '{}' load failed: {err}", String::from_utf8_lossy(name));
+            return None;
+        }
+    };
+    let (mut pixels, mut w, mut h) = if opts.half_resolution && (tex.width > 1 || tex.height > 1) {
+        downsample_rgba_2x2(&tex.pixels, tex.width, tex.height)
+    } else {
+        (tex.pixels, tex.width, tex.height)
+    };
+    let out_w = w;
+    let out_h = h;
+    let mut id = 0u32;
+    let internal_format = if opts.compressed { 0x84EE } else { GL_RGBA as c_int }; // GL_COMPRESSED_RGBA
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 {
+            return None;
+        }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        if repeat {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        }
+        let mut uploaded_compressed = false;
+        if let Some(comp) = tex.compressed.as_ref().filter(|_| !opts.half_resolution) {
+            if let Some(gl_compressed_tex_image_2d) = compressed_tex_image_2d_fn() {
+                let mut offset = 0usize;
+                let mut cw = tex.width as i32;
+                let mut ch = tex.height as i32;
+                let mut level = 0 as c_int;
+                let block_bytes = comp.format.block_bytes();
+                let gl_fmt = comp.format.gl_internal_format() as c_int;
+                while (cw > 0 || ch > 0) && offset < comp.mip_data.len() {
+                    let mw = cw.max(1);
+                    let mh = ch.max(1);
+                    let size = ((mw as usize + 3) >> 2) * ((mh as usize + 3) >> 2) * block_bytes;
+                    if offset + size > comp.mip_data.len() {
+                        break;
+                    }
+                    gl_compressed_tex_image_2d(
+                        GL_TEXTURE_2D,
+                        level,
+                        gl_fmt,
+                        mw,
+                        mh,
+                        0,
+                        size as c_int,
+                        comp.mip_data[offset..offset + size].as_ptr().cast(),
+                    );
+                    uploaded_compressed = true;
+                    if !opts.generate_mipmaps || comp.no_mipmaps {
+                        break;
+                    }
+                    offset += size;
+                    level += 1;
+                    cw >>= 1;
+                    ch >>= 1;
+                }
+            }
+        }
+        if !uploaded_compressed {
+            glTexImage2D(
+                GL_TEXTURE_2D,
+                0,
+                internal_format,
+                w as c_int,
+                h as c_int,
+                0,
+                GL_RGBA,
+                GL_UNSIGNED_BYTE,
+                pixels.as_ptr().cast(),
+            );
+            if opts.generate_mipmaps {
+                let mut level = 1 as c_int;
+                while w > 1 || h > 1 {
+                    let (next_pixels, nw, nh) = if opts.simple_mipmaps {
+                        downsample_rgba_2x2(&pixels, w, h)
+                    } else {
+                        downsample_rgba_3x3_weighted(&pixels, w, h)
+                    };
+                    pixels = next_pixels;
+                    w = nw;
+                    h = nh;
+                    glTexImage2D(
+                        GL_TEXTURE_2D,
+                        level,
+                        internal_format,
+                        w as c_int,
+                        h as c_int,
+                        0,
+                        GL_RGBA,
+                        GL_UNSIGNED_BYTE,
+                        pixels.as_ptr().cast(),
+                    );
+                    level += 1;
+                }
+            }
+        }
+    }
+    Some(GlTexture {
+        id,
+        width: out_w,
+        height: out_h,
+    })
+}
+
+pub(super) fn load_bitmap_font(textures_dir: &Path, system_dir: &Path) -> Option<BitmapFont> {
+    let texture = upload_rgba_texture(textures_dir, b"interface/font_menu", false)?;
+    unsafe {
+        glBindTexture(GL_TEXTURE_2D, texture.id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    }
+    let ofs_bytes = std::fs::read(system_dir.join("font_menu.ofs")).ok()?;
+    let metrics = FontMetrics::parse(&ofs_bytes).ok()?;
+    let glyphs = metrics
+        .glyphs
+        .iter()
+        .map(|g| FontGlyph32 {
+            x: i16::from_le_bytes([g[0], g[1]]),
+            y: i16::from_le_bytes([g[2], g[3]]),
+            width: i16::from_le_bytes([g[4], g[5]]),
+            height: i16::from_le_bytes([g[6], g[7]]),
+        })
+        .collect();
+    Some(BitmapFont { texture, glyphs })
+}
+
+pub(super) unsafe fn draw_tinted_textured_rect(
+    tex: GlTexture,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    u0: f32,
+    v0: f32,
+    u1: f32,
+    v1: f32,
+    color: [f32; 4],
+) {
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, tex.id);
+    glColor4f(color[0], color[1], color[2], color[3]);
+    glBegin(GL_QUADS);
+    glTexCoord2f(u0, v0);
+    glVertex2f(x, y);
+    glTexCoord2f(u1, v0);
+    glVertex2f(x + w, y);
+    glTexCoord2f(u1, v1);
+    glVertex2f(x + w, y + h);
+    glTexCoord2f(u0, v1);
+    glVertex2f(x, y + h);
+    glEnd();
+    glDisable(GL_TEXTURE_2D);
+}
+
+pub(super) unsafe fn draw_textured_rect(tex: GlTexture, x: f32, y: f32, w: f32, h: f32, u0: f32, v0: f32, u1: f32, v1: f32, alpha: f32) {
+    draw_tinted_textured_rect(tex, x, y, w, h, u0, v0, u1, v1, [1.0, 1.0, 1.0, alpha]);
+}
+
+pub(super) unsafe fn draw_ctf_hud_flag_icon(iface: GlTexture, x: f32, y: f32, size_scale: f32, color: [f32; 4]) {
+    // Source rect (7, 94, 29, 28) in Interface/iface (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20).
+    let tw = iface.width.max(1) as f32;
+    let th = iface.height.max(1) as f32;
+    draw_tinted_textured_rect(
+        iface,
+        x,
+        y,
+        29.0 * size_scale,
+        28.0 * size_scale,
+        7.0 / tw,
+        94.0 / th,
+        36.0 / tw,
+        122.0 / th,
+        color,
+    );
+}
+
+/// Tactical body-region HUD diagram and medipack active icon (`ClientDrawHudAtlasIcon` `0x10022ff0`).
+pub(super) unsafe fn draw_tactical_body_diagram_hud(
+    iface: GlTexture,
+    win_w: f32,
+    win_h: f32,
+    organ_bits: u32,
+    tactical_mode: bool,
+    blink_on: bool,
+) {
+    let tw = iface.width.max(1) as f32;
+    let th = iface.height.max(1) as f32;
+    let draw_part = |dx: f32, dy: f32, sx: f32, sy: f32, pw: f32, ph: f32, color: [f32; 4]| {
+        draw_tinted_textured_rect(
+            iface,
+            dx,
+            dy,
+            pw,
+            ph,
+            sx / tw,
+            sy / th,
+            (sx + pw) / tw,
+            (sy + ph) / th,
+            color,
+        );
+    };
+    if tactical_mode {
+        let x_base = win_w - 60.0;
+        let y_base = 100.0;
+        let region_style = |bits: u32| -> Option<[f32; 4]> {
+            let v = bits & 7;
+            if !blink_on && v >= 4 {
+                return None;
+            }
+            let color = if (v & 1) != 0 {
+                [0.3, 0.3, 0.0, 0.4]
+            } else if (v & 2) != 0 {
+                [0.3, 0.0, 0.0, 0.4]
+            } else {
+                [0.3, 0.3, 0.3, 0.4]
+            };
+            Some(color)
+        };
+        if let Some(col) = region_style(organ_bits >> 9) {
+            draw_part(win_w - 41.0, y_base, 194.0, 63.0, 19.0, 22.0, col);
+        }
+        if let Some(col) = region_style(organ_bits) {
+            draw_part(x_base + 5.0, y_base + 20.0, 180.0, 85.0, 47.0, 39.0, col);
+            draw_part(x_base + 14.0, y_base + 59.0, 189.0, 125.0, 29.0, 19.0, col);
+        }
+        if let Some(col) = region_style(organ_bits >> 3) {
+            draw_part(x_base, y_base + 34.0, 158.0, 102.0, 12.0, 57.0, col);
+            draw_part(x_base + 43.0, y_base + 34.0, 243.0, 102.0, 12.0, 57.0, col);
+        }
+        if let Some(col) = region_style(organ_bits >> 6) {
+            draw_part(x_base + 8.0, y_base + 66.0, 170.0, 134.0, 19.0, 87.0, col);
+            draw_part(x_base + 29.0, y_base + 66.0, 220.0, 134.0, 23.0, 87.0, col);
+        }
+    }
+    if (organ_bits & 0x4000) != 0 {
+        draw_part(21.0, win_h - 130.0, 21.0, 125.0, 18.0, 18.0, [0.8039, 0.1961, 0.0, 0.85]);
+    }
+}
+
+/// Domination control-point HUD indicator (`ClientDrawTimedHudAndTeamIndicators` `0x10023e20`).
+pub(super) unsafe fn draw_domination_hud_point_icon(iface: GlTexture, x: f32, y: f32, color: [f32; 4]) {
+    let tw = iface.width.max(1) as f32;
+    let th = iface.height.max(1) as f32;
+    draw_tinted_textured_rect(
+        iface,
+        x,
+        y,
+        29.0,
+        28.0,
+        37.0 / tw,
+        94.0 / th,
+        66.0 / tw,
+        122.0 / th,
+        color,
+    );
+}
+
+pub(super) unsafe fn draw_solid_rect(x: f32, y: f32, w: f32, h: f32, r: f32, g: f32, b: f32, a: f32) {
+    glColor4f(r, g, b, a);
+    glBegin(GL_QUADS);
+    glVertex2f(x, y);
+    glVertex2f(x + w, y);
+    glVertex2f(x + w, y + h);
+    glVertex2f(x, y + h);
+    glEnd();
+}
+
+pub(super) unsafe fn draw_bevel_box(x: f32, y: f32, w: f32, h: f32, fill: [f32; 4], sunken: bool) {
+    draw_solid_rect(x, y, w, h, fill[0], fill[1], fill[2], fill[3]);
+    // Outer 1px black border
+    draw_solid_rect(x, y, w, 1.0, 0.04, 0.05, 0.07, 0.95);
+    draw_solid_rect(x, y + h - 1.0, w, 1.0, 0.04, 0.05, 0.07, 0.95);
+    draw_solid_rect(x, y, 1.0, h, 0.04, 0.05, 0.07, 0.95);
+    draw_solid_rect(x + w - 1.0, y, 1.0, h, 0.04, 0.05, 0.07, 0.95);
+    let (tl, br) = if sunken {
+        ([0.32, 0.34, 0.38, 0.92], [0.94, 0.95, 0.97, 0.92])
+    } else {
+        ([0.94, 0.95, 0.97, 0.92], [0.32, 0.34, 0.38, 0.92])
+    };
+    draw_solid_rect(x + 1.0, y + 1.0, (w - 2.0).max(0.0), 1.0, tl[0], tl[1], tl[2], tl[3]);
+    draw_solid_rect(x + 1.0, y + 1.0, 1.0, (h - 2.0).max(0.0), tl[0], tl[1], tl[2], tl[3]);
+    draw_solid_rect(x + 1.0, y + h - 2.0, (w - 2.0).max(0.0), 1.0, br[0], br[1], br[2], br[3]);
+    draw_solid_rect(x + w - 2.0, y + 1.0, 1.0, (h - 2.0).max(0.0), br[0], br[1], br[2], br[3]);
+}
+
+pub(super) unsafe fn draw_og_window(x: f32, y: f32, w: f32, h: f32, title: &[u8], font: Option<&BitmapFont>) {
+    draw_bevel_box(x, y, w, h, [0.76, 0.78, 0.81, 0.88], false);
+    draw_solid_rect(x + 2.0, y + 2.0, (w - 4.0).max(0.0), 18.0, 0.24, 0.28, 0.34, 0.92);
+    if let Some(font) = font {
+        draw_bitmap_text_colored(font, title, x + 6.0, y + 4.0, 1.0, 1.0, [0.95, 0.97, 1.0, 1.0]);
+    }
+}
+
+pub(super) unsafe fn draw_og_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], hovered: bool, font: Option<&BitmapFont>) {
+    let fill = if hovered {
+        [0.88, 0.90, 0.94, 0.96]
+    } else {
+        [0.80, 0.82, 0.85, 0.92]
+    };
+    draw_bevel_box(x, y, w, h, fill, false);
+    if let Some(font) = font {
+        let tw = measure_bitmap_text_width(font, label, 1.0);
+        let tx = x + ((w - tw) * 0.5).max(4.0);
+        let ty = y + ((h - 14.0) * 0.5).max(2.0);
+        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.05, 0.05, 0.06, 1.0]);
+    }
+}
+
+pub(super) unsafe fn draw_desk_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], active_or_hovered: bool, font: Option<&BitmapFont>) {
+    let fill = if active_or_hovered {
+        [0.14, 0.20, 0.28, 0.84]
+    } else {
+        [0.05, 0.07, 0.11, 0.68]
+    };
+    draw_solid_rect(x, y, w, h, fill[0], fill[1], fill[2], fill[3]);
+    draw_solid_rect(x, y, w, 1.0, 0.72, 0.76, 0.82, 0.85);
+    draw_solid_rect(x, y + h - 1.0, w, 1.0, 0.72, 0.76, 0.82, 0.85);
+    draw_solid_rect(x, y, 1.0, h, 0.72, 0.76, 0.82, 0.85);
+    draw_solid_rect(x + w - 1.0, y, 1.0, h, 0.72, 0.76, 0.82, 0.85);
+    if let Some(font) = font {
+        let tw = measure_bitmap_text_width(font, label, 1.0);
+        let tx = x + ((w - tw) * 0.5).max(4.0);
+        let ty = y + ((h - 14.0) * 0.5).max(2.0);
+        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.92, 0.96, 1.0, 1.0]);
+    }
+}
+
+pub(super) unsafe fn draw_og_checkbox_state(x: f32, y: f32, checked: bool, enabled: bool, label: &[u8], font: Option<&BitmapFont>) {
+    let box_fill = if enabled { [0.92, 0.93, 0.95, 0.95] } else { [0.76, 0.77, 0.79, 0.85] };
+    let check_col = if enabled { [0.06, 0.07, 0.09, 1.0] } else { [0.46, 0.47, 0.49, 0.90] };
+    let text_col = if enabled { [0.05, 0.05, 0.06, 1.0] } else { [0.45, 0.46, 0.48, 1.0] };
+    draw_bevel_box(x, y + 2.0, 12.0, 12.0, box_fill, true);
+    if checked {
+        draw_solid_rect(x + 3.0, y + 5.0, 6.0, 6.0, check_col[0], check_col[1], check_col[2], check_col[3]);
+    }
+    if let Some(font) = font {
+        draw_bitmap_text_colored(font, label, x + 18.0, y + 1.0, 1.0, 1.0, text_col);
+    }
+}
+
+pub(super) unsafe fn draw_og_checkbox(x: f32, y: f32, checked: bool, label: &[u8], font: Option<&BitmapFont>) {
+    draw_og_checkbox_state(x, y, checked, true, label, font);
+}
+
+pub(super) fn format_local_hhmmss() -> String {
+    #[repr(C)]
+    struct CTm {
+        pub(super) tm_sec: c_int,
+        pub(super) tm_min: c_int,
+        pub(super) tm_hour: c_int,
+        pub(super) _rest: [c_int; 6],
+    }
+    unsafe extern "C" {
+        fn time(t: *mut i64) -> i64;
+        fn localtime(t: *const i64) -> *const CTm;
+    }
+    unsafe {
+        let mut now: i64 = 0;
+        time(&mut now);
+        let tm = localtime(&now);
+        if tm.is_null() {
+            return "00:00:00".to_string();
+        }
+        format!("{:02}:{:02}:{:02}", (*tm).tm_hour, (*tm).tm_min, (*tm).tm_sec)
+    }
+}
+
+pub(super) fn measure_bitmap_text_width(font: &BitmapFont, text: &[u8], scale_x: f32) -> f32 {
+    let mut w = 0.0f32;
+    for &ch in text {
+        if ch == b' ' {
+            w += 5.0 * scale_x;
+            continue;
+        }
+        let Some(idx) = ch.checked_sub(33).map(usize::from) else {
+            w += 5.0 * scale_x;
+            continue;
+        };
+        if let Some(g) = font.glyphs.get(idx) {
+            if g.width > 0 && g.height > 0 {
+                w += (g.width as f32 + 1.0) * scale_x;
+            }
+        }
+    }
+    w
+}
+
+pub(super) unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], x: f32, y: f32, scale_x: f32, scale_y: f32) {
+    draw_bitmap_text_colored(font, text, x, y, scale_x, scale_y, [0.92, 0.96, 1.0, 1.0]);
+}
+
+pub(super) unsafe fn draw_bitmap_text_colored(
+    font: &BitmapFont,
+    text: &[u8],
+    x: f32,
+    y: f32,
+    scale_x: f32,
+    scale_y: f32,
+    color: [f32; 4],
+) {
+    let mut x = x.round();
+    let y = y.round();
+    let inv_w = 1.0 / font.texture.width.max(1) as f32;
+    let inv_h = 1.0 / font.texture.height.max(1) as f32;
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, font.texture.id);
+    glColor4f(color[0], color[1], color[2], color[3]);
+    glBegin(GL_QUADS);
+    for &ch in text {
+        if ch == b' ' {
+            x += 5.0 * scale_x;
+            continue;
+        }
+        let Some(idx) = ch.checked_sub(33).map(usize::from) else {
+            x += 5.0 * scale_x;
+            continue;
+        };
+        let Some(g) = font.glyphs.get(idx) else {
+            x += 5.0 * scale_x;
+            continue;
+        };
+        if g.width <= 0 || g.height <= 0 {
+            x += 5.0 * scale_x;
+            continue;
+        }
+        let u0 = g.x as f32 * inv_w;
+        let v0 = g.y as f32 * inv_h;
+        let u1 = (g.x + g.width) as f32 * inv_w;
+        let v1 = (g.y + g.height) as f32 * inv_h;
+        let dw = g.width as f32 * scale_x;
+        let dh = g.height as f32 * scale_y;
+        glTexCoord2f(u0, v0);
+        glVertex2f(x, y);
+        glTexCoord2f(u1, v0);
+        glVertex2f(x + dw, y);
+        glTexCoord2f(u1, v1);
+        glVertex2f(x + dw, y + dh);
+        glTexCoord2f(u0, v1);
+        glVertex2f(x, y + dh);
+        x += dw + 1.0 * scale_x;
+    }
+    glEnd();
+    glDisable(GL_TEXTURE_2D);
+}
+
+pub(super) struct DeskLogo3D {
+    pub(super) model: SmdModelData,
+    pub(super) texture: GlTexture,
+    pub(super) fire: Option<DeskFire>,
+    pub(super) fire_texture_id: u32,
+}
+
+pub(super) fn default_fire_palette() -> [[u8; 4]; 256] {
+    std::array::from_fn(|i| {
+        let v = i as u8;
+        if i < 64 {
+            [(v * 4).min(255), 0, 0, 255]
+        } else if i < 128 {
+            [255, ((i - 64) * 4).min(255) as u8, 0, 255]
+        } else if i < 192 {
+            [255, 255, ((i - 128) * 4).min(255) as u8, 255]
+        } else {
+            [255, 255, 255, 255]
+        }
+    })
+}
+
+pub(super) fn load_desk_logo_3d(
+    models_dir: Option<&Path>,
+    tex_dir: Option<&Path>,
+    effectors_dir: Option<&Path>,
+) -> Option<DeskLogo3D> {
+    let bytes = std::fs::read(models_dir?.join("DeskLogo.smd")).ok()?;
+    let model = SmdModelData::parse(&bytes).ok()?;
+    let texture = upload_rgba_texture(tex_dir?, b"interface2/desklogo", false)?;
+    let fire = effectors_dir
+        .and_then(|d| std::fs::read(d.join("RudyBear/Procedures4.ses")).ok())
+        .and_then(|script| DeskFire::from_script(&script, default_fire_palette()).ok());
+    let mut fire_texture_id = 0u32;
+    if fire.is_some() {
+        unsafe {
+            glGenTextures(1, &mut fire_texture_id);
+            if fire_texture_id != 0 {
+                glBindTexture(GL_TEXTURE_2D, fire_texture_id);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            }
+        }
+    }
+    Some(DeskLogo3D {
+        model,
+        texture,
+        fire,
+        fire_texture_id,
+    })
+}
+
+pub(super) fn fire_uv_for_face(
+    v0: [f32; 3],
+    v1: [f32; 3],
+    v2: [f32; 3],
+    tc: [[f32; 2]; 3],
+    inv_span: f32,
+) -> [[f32; 2]; 3] {
+    let e1 = [v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2]];
+    let e2 = [v2[0] - v0[0], v2[1] - v0[1], v2[2] - v0[2]];
+    let n = [
+        e1[1] * e2[2] - e1[2] * e2[1],
+        e1[2] * e2[0] - e1[0] * e2[2],
+        e1[0] * e2[1] - e1[1] * e2[0],
+    ];
+    let area_3d = 0.5 * (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+    let uv_area = 0.5
+        * ((tc[1][0] - tc[0][0]) * (tc[2][1] - tc[0][1])
+            - (tc[2][0] - tc[0][0]) * (tc[1][1] - tc[0][1]))
+            .abs();
+    let expected_uv_area = area_3d * inv_span * inv_span;
+    if expected_uv_area > 0.0 && uv_area >= expected_uv_area * 0.2 {
+        return tc;
+    }
+    let ax = n[0].abs();
+    let ay = n[1].abs();
+    let az = n[2].abs();
+    let project = |v: [f32; 3]| -> [f32; 2] {
+        if ax >= ay && ax >= az {
+            [v[2] * inv_span, v[1] * inv_span]
+        } else if ay >= ax && ay >= az {
+            [v[0] * inv_span, v[2] * inv_span]
+        } else {
+            [v[0] * inv_span, v[1] * inv_span]
+        }
+    };
+    [project(v0), project(v1), project(v2)]
+}
+
+pub(super) unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elapsed_s: f32) {
+    let (bmin, bmax) = (logo.model.bounds_min, logo.model.bounds_max);
+    let cx = (bmin[0] + bmax[0]) * 0.5;
+    let cy = (bmin[1] + bmax[1]) * 0.5;
+    let cz = (bmin[2] + bmax[2]) * 0.5;
+    let half_w = (bmax[0] - bmin[0]) * 0.5;
+    let half_h = (bmax[1] - bmin[1]) * 0.5;
+    let half_d = (bmax[2] - bmin[2]) * 0.5;
+    let extent = half_w.max(half_h).max(half_d).max(1.0);
+
+
+    let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
+    let near = 0.5f64;
+    let top = near * 0.55;
+    let right = top * aspect;
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glFrustum(-right, right, -top, top, near, 500.0);
+
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glTranslatef(0.0, -extent * 0.08, -extent * 2.15);
+    glRotatef(elapsed_s * 45.0, 0.0, 1.0, 0.0);
+    glRotatef(180.0, 0.0, 0.0, 1.0);
+    glTranslatef(-cx, -cy, -cz);
+
+    glDisable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LEQUAL);
+    glEnable(GL_TEXTURE_2D);
+    glColor4f(1.0, 1.0, 1.0, 1.0);
+
+    if let Some(fire) = &mut logo.fire {
+        if logo.fire_texture_id != 0 {
+            let target_frame = (elapsed_s * 30.0) as u32;
+            let pixels = fire.advance(target_frame);
+            glBindTexture(GL_TEXTURE_2D, logo.fire_texture_id);
+            glTexImage2D(
+                GL_TEXTURE_2D,
+                0,
+                GL_RGBA as c_int,
+                128,
+                128,
+                0,
+                GL_RGBA,
+                GL_UNSIGNED_BYTE,
+                pixels.as_ptr().cast(),
+            );
+            let inv_span = 0.5 / extent;
+            glBegin(GL_TRIANGLES);
+            for &(vi, ti) in &logo.model.faces {
+                let v0 = logo.model.vertices[vi[0] as usize];
+                let v1 = logo.model.vertices[vi[1] as usize];
+                let v2 = logo.model.vertices[vi[2] as usize];
+                let tc0 = logo.model.texcoords[ti[0] as usize];
+                let tc1 = logo.model.texcoords[ti[1] as usize];
+                let tc2 = logo.model.texcoords[ti[2] as usize];
+                let fire_tcs = fire_uv_for_face(v0, v1, v2, [tc0, tc1, tc2], inv_span);
+                let verts = [v0, v1, v2];
+                for k in 0..3 {
+                    glTexCoord2f(fire_tcs[k][0] * 4.0, fire_tcs[k][1] * 4.0);
+                    glVertex3f(verts[k][0], verts[k][1], verts[k][2]);
+                }
+            }
+            glEnd();
+        }
+    }
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glBindTexture(GL_TEXTURE_2D, logo.texture.id);
+    glBegin(GL_TRIANGLES);
+    for &(vi, ti) in &logo.model.faces {
+        for k in 0..3 {
+            let v = logo.model.vertices[vi[k] as usize];
+            let tc = logo.model.texcoords[ti[k] as usize];
+            glTexCoord2f(tc[0], tc[1]);
+            glVertex3f(v[0], v[1], v[2]);
+        }
+    }
+    glEnd();
+    glDepthFunc(GL_LESS);
+    glDisable(GL_TEXTURE_2D);
+    glDisable(GL_DEPTH_TEST);
+}

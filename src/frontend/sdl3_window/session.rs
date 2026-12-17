@@ -1,0 +1,944 @@
+use std::path::Path;
+use super::audio::*;
+use super::settings::*;
+
+pub(super) fn handed_right_sign(weapon_hand: u8) -> f32 {
+    match weapon_hand {
+        1 => -1.0,
+        2 => 0.0,
+        _ => 1.0,
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) enum WeaponSwitchState {
+    Holster { target: usize, elapsed: f32 },
+    Draw { elapsed: f32 },
+}
+
+pub(super) fn weapon_ammo_slot(widx: usize) -> usize {
+    if widx == 8 { 6 } else { widx }
+}
+
+pub(super) fn weapon_ammo_cost(widx: usize, rules: &crate::frontend::map_view::WeaponRulesOverrides) -> i32 {
+    if widx == 8 {
+        rules.sonic_shot_size
+    } else {
+        crate::frontend::map_view::WEAPONS[widx].ammo_per_shot
+    }
+}
+
+/// Priority order from `SwitchToBestAvailableWeaponOnEmpty` (`0x1011ad90`):
+/// highest-index owned weapon (`8` down to `0`) with sufficient ammo.
+pub(super) fn best_available_weapon_on_empty(
+    owned: &[bool; 9],
+    ammo: &[i32; 9],
+    current: usize,
+    rules: &crate::frontend::map_view::WeaponRulesOverrides,
+) -> Option<usize> {
+    for idx in (0..9).rev() {
+        if idx == current || !owned[idx] {
+            continue;
+        }
+        let cost = weapon_ammo_cost(idx, rules);
+        if cost == 0 || ammo[weapon_ammo_slot(idx)] >= cost {
+            return Some(idx);
+        }
+    }
+    None
+}
+
+pub(super) fn elektra_loop_should_play(in_game: bool, held: bool, console_open: bool,
+                            finished: bool, noclip: bool, weapon: usize, ammo: i32,
+                            fire: Option<(usize, f32)>, frame_time: f32) -> bool {
+    in_game && held && !console_open && !finished && !noclip && weapon == 7 && ammo > 0
+        && fire.is_some_and(|(active, elapsed)| active == 7 && elapsed >= 10.0 * frame_time)
+}
+
+pub(super) fn hyperblaster_loop_should_play(in_game: bool, console_open: bool, finished: bool, noclip: bool,
+                                weapon: usize, fire: Option<(usize, f32)>,
+                                events: Option<&HyperblasterEvents>) -> bool {
+    in_game && !console_open && !finished && !noclip && weapon == 6
+        && fire.is_some_and(|(active, _)| active == 6)
+        && events.is_some_and(|events| events.loop_start.is_some())
+}
+
+#[test]
+pub(super) fn hyperblaster_rotation_loop_tracks_firing_state() {
+    let startup = HyperblasterEvents::default();
+    let looping = HyperblasterEvents { loop_start: Some(0.33), next_event: 0 };
+    let active = |in_game, console, finished, noclip, weapon, fire, events| {
+        hyperblaster_loop_should_play(in_game, console, finished, noclip, weapon, fire, events)
+    };
+    assert!(active(true, false, false, false, 6, Some((6, 0.4)), Some(&looping)));
+    assert!(!active(true, false, false, false, 6, Some((6, 0.2)), Some(&startup)));
+    assert!(!active(true, false, false, false, 6, None, Some(&looping)));
+    assert!(!active(true, false, false, false, 7, Some((6, 0.4)), Some(&looping)));
+    assert!(!active(false, false, false, false, 6, Some((6, 0.4)), Some(&looping)));
+    assert!(!active(true, true, false, false, 6, Some((6, 0.4)), Some(&looping)));
+    assert!(!active(true, false, true, false, 6, Some((6, 0.4)), Some(&looping)));
+    assert!(!active(true, false, false, true, 6, Some((6, 0.4)), Some(&looping)));
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), "weapon/hyperblaster/rotate.wav").unwrap();
+        assert!(!wav.pcm.is_empty());
+    }
+}
+
+pub(super) fn start_weapon_fire_animation(current: Option<(usize, f32)>, weapon: usize) -> Option<(usize, f32)> {
+    if matches!(weapon, 1 | 6 | 7) && current.is_some_and(|(active, _)| active == weapon) {
+        current
+    } else {
+        Some((weapon, 0.0))
+    }
+}
+
+pub(super) fn advance_elektra_release(fire: &mut Option<(usize, f32)>, release: &mut Option<f32>,
+                           active: usize, held: bool, ammo: i32, dt: f32, frame_time: f32) {
+    if active != 7 {
+        *release = None;
+    } else if let Some(elapsed) = release {
+        *elapsed += dt;
+        if *elapsed >= 10.0 * frame_time { *release = None; }
+    }
+    if fire.is_some_and(|(weapon, _)| weapon == 7) && (!held || active != 7 || ammo <= 0) {
+        *fire = None;
+        if active == 7 { *release = Some(0.0); }
+    }
+}
+
+pub(super) fn advance_machinegun_release(fire: &mut Option<(usize, f32)>, release: &mut Option<f32>,
+                              active: usize, held: bool, ammo: i32, dt: f32, frame_time: f32) {
+    if active != 1 {
+        *release = None;
+    } else if let Some(elapsed) = release {
+        *elapsed += dt;
+        if *elapsed >= 6.0 * frame_time { *release = None; }
+    }
+    if fire.is_some_and(|(weapon, _)| weapon == 1) && (!held || active != 1 || ammo <= 0) {
+        *fire = None;
+        if active == 1 { *release = Some(0.0); }
+    }
+}
+
+#[test]
+pub(super) fn machinegun_release_starts_once_finishes_and_is_cleared_on_switch() {
+    let mut fire = Some((1, 0.6));
+    let mut release = None;
+    advance_machinegun_release(&mut fire, &mut release, 1, false, 4, 0.1, 0.05);
+    assert_eq!((fire, release), (None, Some(0.0)));
+    advance_machinegun_release(&mut fire, &mut release, 1, false, 4, 0.1, 0.05);
+    assert_eq!(release, Some(0.1));
+    advance_machinegun_release(&mut fire, &mut release, 1, false, 4, 0.3, 0.05);
+    assert_eq!(release, None);
+    fire = Some((1, 0.6));
+    advance_machinegun_release(&mut fire, &mut release, 1, true, 0, 0.1, 0.05);
+    assert_eq!((fire, release), (None, Some(0.0)));
+    advance_machinegun_release(&mut fire, &mut release, 2, false, 0, 0.1, 0.05);
+    assert_eq!(release, None);
+}
+
+#[test]
+pub(super) fn elektra_release_starts_once_finishes_and_is_cleared_on_switch() {
+    let mut fire = Some((7, 0.6));
+    let mut release = None;
+    advance_elektra_release(&mut fire, &mut release, 7, false, 4, 0.1, 0.05);
+    assert_eq!((fire, release), (None, Some(0.0)));
+    advance_elektra_release(&mut fire, &mut release, 7, false, 4, 0.1, 0.05);
+    assert_eq!(release, Some(0.1));
+    advance_elektra_release(&mut fire, &mut release, 7, true, 4, 0.5, 0.05);
+    assert_eq!(release, None);
+    fire = Some((7, 0.6));
+    advance_elektra_release(&mut fire, &mut release, 7, true, 0, 0.1, 0.05);
+    assert_eq!((fire, release), (None, Some(0.0)));
+    advance_elektra_release(&mut fire, &mut release, 2, false, 0, 0.1, 0.05);
+    assert_eq!(release, None);
+}
+
+#[test]
+pub(super) fn elektra_ticks_preserve_animation_clock_but_new_firing_restarts() {
+    assert_eq!(start_weapon_fire_animation(None, 7), Some((7, 0.0)));
+    assert_eq!(start_weapon_fire_animation(Some((7, 0.4)), 7), Some((7, 0.4)));
+    assert_eq!(start_weapon_fire_animation(Some((6, 0.4)), 7), Some((7, 0.0)));
+    assert_eq!(start_weapon_fire_animation(Some((6, 0.4)), 6), Some((6, 0.4)));
+    assert_eq!(start_weapon_fire_animation(Some((1, 0.4)), 1), Some((1, 0.4)));
+    assert_eq!(start_weapon_fire_animation(Some((0, 0.4)), 0), Some((0, 0.0)));
+}
+
+pub(super) fn advance_hyperblaster_release(fire: &mut Option<(usize, f32)>, release: &mut Option<f32>,
+                               active: usize, held: bool, ammo: i32, dt: f32, frame_time: f32) -> bool {
+    if active != 6 {
+        *release = None;
+    } else if let Some(elapsed) = release {
+        *elapsed += dt;
+        if *elapsed >= 30.0 * frame_time { *release = None; }
+    }
+    let _ = ammo;
+    if fire.is_some_and(|(weapon, elapsed)| weapon == 6 &&
+        (active != 6 || (!held && elapsed >= crate::frontend::map_view::hyperblaster_startup_duration(frame_time)))) {
+        *fire = None;
+        if active == 6 {
+            *release = Some(0.0);
+            return true;
+        }
+    }
+    false
+}
+
+#[derive(Debug, Default)]
+pub(super) struct MachinegunEvents {
+    pub(super) startup_fired: bool,
+    pub(super) loop_start: Option<f32>,
+    pub(super) next_event: usize,
+}
+
+impl MachinegunEvents {
+    pub(super) fn advance(&mut self, elapsed: f32, frame_time: f32) -> usize {
+        let mut shots = 0;
+        if !self.startup_fired && elapsed >= frame_time {
+            self.startup_fired = true;
+            shots += 1;
+        }
+        let startup = 3.0 * frame_time;
+        if self.loop_start.is_none() {
+            if elapsed >= startup {
+                self.loop_start = Some(elapsed);
+            }
+            return shots;
+        }
+        let loop_ft = frame_time * 1.5;
+        let start = self.loop_start.unwrap();
+        let offsets = [0.0, 3.0, 6.0, 9.0, 12.0];
+        while self.next_event < offsets.len()
+            && elapsed >= start + offsets[self.next_event] * loop_ft
+        {
+            shots += 1;
+            self.next_event += 1;
+        }
+        if self.next_event == offsets.len() {
+            self.loop_start = Some(elapsed);
+            self.next_event = 0;
+        }
+        shots
+    }
+}
+
+#[derive(Debug)]
+pub(super) struct ElektraEvents {
+    pub(super) next_tick: f32,
+}
+
+impl ElektraEvents {
+    pub(super) fn new(frame_time: f32) -> Self {
+        Self { next_tick: 10.0 * frame_time }
+    }
+
+    pub(super) fn advance(&mut self, elapsed: f32, frame_time: f32) -> usize {
+        let ft = frame_time.max(0.001);
+        let mut shots = 0;
+        while elapsed >= self.next_tick {
+            shots += 1;
+            self.next_tick += ft;
+            if shots >= 4 {
+                self.next_tick = elapsed + ft;
+                break;
+            }
+        }
+        shots
+    }
+}
+
+#[derive(Debug, Default)]
+pub(super) struct HyperblasterEvents {
+    pub(super) loop_start: Option<f32>,
+    pub(super) next_event: usize,
+}
+
+impl HyperblasterEvents {
+    // Completion installs a new action; its first-frame event is delivered by
+    // a later action update. Loop completion similarly re-enters at that update's
+    // time instead of carrying the previous loop's overshoot forward.
+    pub(super) fn advance(&mut self, elapsed: f32, frame_time: f32) -> usize {
+        let frame_time = crate::frontend::map_view::hyperblaster_startup_duration(frame_time) / 10.0;
+        if self.loop_start.is_none() {
+            if elapsed >= 10.0 * frame_time { self.loop_start = Some(elapsed); }
+            return 0;
+        }
+        let start = self.loop_start.unwrap();
+        let offsets = [0.0, 3.0, 6.0, 9.0, 12.0];
+        let mut shots = 0;
+        while self.next_event < offsets.len()
+            && elapsed >= start + offsets[self.next_event] * frame_time {
+            shots += 1;
+            self.next_event += 1;
+        }
+        if self.next_event == offsets.len() {
+            self.loop_start = Some(elapsed);
+            self.next_event = 0;
+        }
+        shots
+    }
+
+    pub(super) fn pose_elapsed(&self, elapsed: f32, frame_time: f32) -> f32 {
+        self.loop_start.map_or(elapsed, |start|
+            crate::frontend::map_view::hyperblaster_startup_duration(frame_time) + (elapsed - start).max(0.0))
+    }
+}
+
+#[test]
+pub(super) fn hyperblaster_events_follow_descriptor_frames_and_loop_reentry() {
+    let mut events = HyperblasterEvents::default();
+    assert_eq!(events.advance(0.49, 0.05), 0);
+    assert_eq!(events.advance(0.50, 0.05), 0);
+    assert_eq!(events.advance(0.51, 0.05), 1);
+    assert_eq!(events.advance(0.64, 0.05), 0);
+    assert_eq!(events.advance(0.66, 0.05), 1);
+    assert_eq!(events.advance(1.11, 0.05), 3);
+    assert!((events.pose_elapsed(1.11, 0.05) - 0.5).abs() < 0.0001);
+    assert_eq!(events.advance(1.12, 0.05), 1);
+    assert_eq!(events.advance(1.12, 0.05), 0);
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum HyperblasterFireGate { Start, Wait, Ready }
+
+pub(super) fn hyperblaster_fire_gate(current: Option<(usize, f32)>, frame_time: f32) -> HyperblasterFireGate {
+    match current {
+        Some((6, elapsed)) if elapsed >= crate::frontend::map_view::hyperblaster_startup_duration(frame_time) =>
+            HyperblasterFireGate::Ready,
+        Some((6, _)) => HyperblasterFireGate::Wait,
+        _ => HyperblasterFireGate::Start,
+    }
+}
+
+#[test]
+pub(super) fn hyperblaster_release_starts_once_finishes_and_is_cleared_on_switch() {
+    let mut fire = Some((6, 0.6));
+    let mut release = None;
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 6, true, 1, 0.1, 0.05));
+    assert_eq!((fire, release), (Some((6, 0.6)), None));
+    assert!(advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 0.1, 0.05));
+    assert_eq!((fire, release), (None, Some(0.0)));
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 0.1, 0.05));
+    assert_eq!(release, Some(0.1));
+    advance_hyperblaster_release(&mut fire, &mut release, 6, false, 1, 1.5, 0.05);
+    assert_eq!(release, None);
+    fire = Some((6, 0.4));
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 6, true, 0, 0.1, 0.05));
+    assert_eq!((fire, release), (Some((6, 0.4)), None));
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 2, false, 0, 0.1, 0.05));
+    assert_eq!(release, None);
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let sounds = Path::new(&data).join("Sounds");
+        for path in ["weapon/hyperblaster/start_1.wav", "weapon/hyperblaster/stop.wav"] {
+            assert!(!SfxPlayer::load_wav(&sounds, path).unwrap().pcm.is_empty(), "{path}");
+        }
+    }
+}
+
+#[test]
+pub(super) fn hyperblaster_firing_waits_for_startup_and_restarts_after_interruption() {
+    let frame_time = 0.05;
+    let mut fire = None;
+    let mut release = None;
+    let mut ammo = 3;
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Start);
+    fire = start_weapon_fire_animation(fire, 6);
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Wait);
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 6, false, ammo, 0.01, frame_time));
+    assert_eq!(fire, Some((6, 0.0)));
+    fire = Some((6, 0.499));
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Wait);
+    assert_eq!(ammo, 3);
+    fire = Some((6, 0.5));
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Ready);
+    ammo -= 1;
+    assert_eq!(ammo, 2);
+    assert_eq!(hyperblaster_fire_gate(Some((6, 0.75)), frame_time), HyperblasterFireGate::Ready);
+    assert!(advance_hyperblaster_release(&mut fire, &mut release, 6, false, ammo, 0.01, frame_time));
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Start);
+    fire = start_weapon_fire_animation(fire, 6);
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Wait);
+    assert!(!advance_hyperblaster_release(&mut fire, &mut release, 2, true, ammo, 0.01, frame_time));
+    assert_eq!(fire, None);
+    assert_eq!(hyperblaster_fire_gate(fire, frame_time), HyperblasterFireGate::Start);
+    assert_eq!(hyperblaster_fire_gate(Some((6, 0.329)), f32::NAN), HyperblasterFireGate::Wait);
+    assert_eq!(hyperblaster_fire_gate(Some((6, 0.34)), f32::NAN), HyperblasterFireGate::Ready);
+}
+
+#[test]
+pub(super) fn elektra_loop_requires_active_firing_and_ammunition() {
+    let active = |in_game, held, console, finished, noclip, weapon, ammo, fire| {
+        elektra_loop_should_play(in_game, held, console, finished, noclip, weapon, ammo, fire, 0.033)
+    };
+    assert!(active(true, true, false, false, false, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, true, false, false, false, 7, 1, Some((7, 0.1))));
+    assert!(!active(false, true, false, false, false, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, false, false, false, false, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, true, true, false, false, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, true, false, true, false, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, true, false, false, true, 7, 1, Some((7, 0.4))));
+    assert!(!active(true, true, false, false, false, 6, 1, Some((7, 0.4))));
+    assert!(!active(true, true, false, false, false, 7, 0, Some((7, 0.4))));
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), "weapon/elektra/elektra_fire_loop.wav").unwrap();
+        assert!(!wav.pcm.is_empty());
+    }
+}
+
+#[test]
+pub(super) fn machinegun_elektra_and_sonic_ammo_slot_match_og() {
+    assert_eq!(weapon_ammo_slot(6), 6);
+    assert_eq!(weapon_ammo_slot(8), 6);
+    assert_eq!(weapon_ammo_slot(7), 7);
+
+    let mut mg = MachinegunEvents::default();
+    assert_eq!(mg.advance(0.01, 0.033), 0);
+    assert_eq!(mg.advance(0.033, 0.033), 1); // frame 21
+    assert_eq!(mg.advance(0.099, 0.033), 0); // enters loop at 3 * 0.033
+    assert_eq!(mg.advance(0.100, 0.033), 1); // loop frame 31
+    assert_eq!(mg.advance(0.100 + 3.0 * 0.033 * 1.5, 0.033), 1); // loop frame 34
+
+    let mut el = ElektraEvents::new(0.033);
+    assert_eq!(el.advance(0.10, 0.033), 0); // startup 20..30
+    assert_eq!(el.advance(0.32, 0.033), 0);
+    assert_eq!(el.advance(0.33, 0.033), 1); // frame 30
+    assert_eq!(el.advance(0.363, 0.033), 1);
+
+    let rules = crate::frontend::map_view::WeaponRulesOverrides::default();
+    let owned = [true, true, false, false, false, false, true, false, true];
+    let mut ammo = [999, 10, 0, 0, 0, 0, 100, 0, 0];
+    assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 1, &rules), Some(8));
+    ammo[6] = 50; // enough for HyperBlaster (6), not Sonic (8)
+    assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 1, &rules), Some(6));
+    ammo[6] = 0;
+    assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 6, &rules), Some(1));
+    ammo[1] = 0;
+    assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 1, &rules), Some(0));
+
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let dm = std::fs::read(Path::new(&data).join("Scripts/DMRules.scr")).unwrap();
+        let arcade = crate::frontend::map_view::parse_weapon_rules_from_script(&dm, "Arcade");
+        let tactical = crate::frontend::map_view::parse_weapon_rules_from_script(&dm, "Tactical");
+        assert_eq!(arcade.damages[6], 17);
+        assert_eq!(tactical.damages[6], 75);
+        assert_eq!(arcade.sonic_shot_size, 100);
+    }
+}
+
+#[cfg(test)]
+pub(super) fn bot_shot_gain(source: [f32; 3], listener: [f32; 3]) -> f32 {
+    let distance = source.iter().zip(listener).map(|(a, b)| (a - b).powi(2)).sum::<f32>().sqrt();
+    if !distance.is_finite() { return 0.0; }
+    (1.0 - (distance - 128.0).max(0.0) / 1920.0).clamp(0.0, 1.0)
+}
+
+pub(super) const HUD_WEAPONS: [&str; 9] = [
+    "Pistol",
+    "MachineGun",
+    "Shotgun",
+    "Grenade Launcher",
+    "Rifle",
+    "Rocket Launcher",
+    "HyperBlaster",
+    "Elektra",
+    "Sonic",
+];
+
+// Preview scoring: a player frag is credited on a bot's alive-to-dead
+// transition during player weapon processing; team kills subtract one.
+pub(super) fn player_frag_delta(team_game: bool, victim_team: Option<&[u8]>) -> i32 {
+    if team_game && victim_team == Some(b"1") { -1 } else { 1 }
+}
+
+pub(super) fn preview_team_scores(player_frags: i32, bots: &[(Option<&[u8]>, i32)]) -> (i32, i32) {
+    let mut scores = (player_frags, 0i32);
+    for (team, frags) in bots {
+        match *team {
+            Some(b"1") => scores.0 = scores.0.saturating_add(*frags),
+            Some(b"2") => scores.1 = scores.1.saturating_add(*frags),
+            _ => {}
+        }
+    }
+    scores
+}
+
+// Stable ties retain roster order (local player first); this is a preview
+// ordering, not a claim about the original game's tie-break rules.
+pub(super) fn preview_standings(scores: &[(i32, u32)]) -> Vec<usize> {
+    let mut order: Vec<_> = (0..scores.len()).collect();
+    order.sort_by(|&a, &b| scores[b].0.cmp(&scores[a].0).then(scores[a].1.cmp(&scores[b].1)));
+    order
+}
+
+pub(super) fn visible_standings(total: usize, capacity: usize) -> (usize, usize) {
+    if total <= capacity { (total, 0) }
+    else if capacity == 0 { (0, total) }
+    else { (capacity - 1, total - (capacity - 1)) }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum MatchResult { Win, Loss, Draw }
+
+pub(super) fn team_match_result(limit: Option<i32>, blue: i32, red: i32) -> Option<MatchResult> {
+    let limit = limit.filter(|&n| n > 0)?;
+    if blue < limit && red < limit { return None; }
+    Some(match blue.cmp(&red) {
+        std::cmp::Ordering::Greater => MatchResult::Win,
+        std::cmp::Ordering::Less => MatchResult::Loss,
+        std::cmp::Ordering::Equal => MatchResult::Draw,
+    })
+}
+
+pub(super) fn deathmatch_result(limit: Option<i32>, player: i32, bots: impl Iterator<Item = i32>) -> Option<MatchResult> {
+    let limit = limit.filter(|&n| n > 0)?;
+    let best_bot = bots.max();
+    if player < limit && best_bot.is_none_or(|score| score < limit) { return None; }
+    Some(match best_bot {
+        Some(score) if score > player => MatchResult::Loss,
+        Some(score) if score == player => MatchResult::Draw,
+        _ => MatchResult::Win,
+    })
+}
+
+pub(super) struct ActiveGameSession {
+    pub(super) mission_title: String,
+    pub(super) task_type: String,
+    pub(super) score_limit: Option<i32>,
+    pub(super) mission_index: Option<usize>,
+    pub(super) match_result: Option<MatchResult>,
+    pub(super) ctf: Option<crate::engine::ctf::CtfMatch>,
+    pub(super) team_score_audio: crate::engine::ctf::TeamScoreAudio,
+    pub(super) deathmatch_score_audio: crate::engine::ctf::DeathmatchScoreAudio,
+    pub(super) bot_skill: usize,
+    pub(super) feet_pos: [f32; 3],
+    pub(super) velocity: [f32; 3],
+    pub(super) on_ground: bool,
+    pub(super) noclip: bool,
+    pub(super) health: i32,
+    pub(super) deaths: u32,
+    pub(super) frags: i32,
+    pub(super) armor: i32,
+    pub(super) active_weapon: usize,
+    pub(super) owned_weapons: [bool; 9],
+    pub(super) ammo: [i32; 9],
+    pub(super) fire_cooldown: f32,
+    pub(super) recoil_kick: f32,
+    pub(super) weapon_fire_animation: Option<(usize, f32)>,
+    pub(super) elektra_release_elapsed: Option<f32>,
+    pub(super) machinegun_release_elapsed: Option<f32>,
+    pub(super) hyperblaster_release_elapsed: Option<f32>,
+    pub(super) hyperblaster_events: Option<HyperblasterEvents>,
+    pub(super) machinegun_events: Option<MachinegunEvents>,
+    pub(super) elektra_events: Option<ElektraEvents>,
+    pub(super) muzzle_flash_timer: f32,
+    pub(super) projectiles: Vec<crate::frontend::map_view::Projectile>,
+    pub(super) impacts: Vec<crate::frontend::map_view::ImpactEffect>,
+    pub(super) hurt_cooldown: f32,
+    pub(super) teleport_cooldown: f32,
+    pub(super) jumppad_cooldown: f32,
+    pub(super) player_model: Vec<u8>,
+    pub(super) water_level: u8,
+    pub(super) underwater_sound_timer: f32,
+    pub(super) air_timer: f32,
+    pub(super) drown_tick_timer: f32,
+    pub(super) drown_damage: i32,
+    pub(super) step_sound_cooldown: f32,
+    pub(super) pain_sound_cooldown: f32,
+    pub(super) brass_sound_timer: Option<f32>,
+    pub(super) weapon_rules: crate::frontend::map_view::WeaponRulesOverrides,
+    pub(super) sonic_clouds: Vec<([f32; 3], f32)>,
+    pub(super) weapon_switch: Option<WeaponSwitchState>,
+    pub(super) weapon_hand: u8,
+    pub(super) v_gun_offset: [f32; 3],
+    pub(super) tactical_bleed: [i8; 4],
+    pub(super) tactical_bleed_accum: f32,
+    pub(super) tactical_bleed_drop_timer: f32,
+    pub(super) tactical_organ_damage: [i16; 4],
+    pub(super) view_weapon_spring: ViewWeaponSpring,
+    pub(super) medipacks: i32,
+    pub(super) boomer_timer: f32,
+    pub(super) protector_timer: f32,
+    pub(super) protector_regen_timer: f32,
+    pub(super) fatality_timer: f32,
+    pub(super) target_player_hint: Option<(String, u8, f32)>,
+    pub(super) damage_view_kick: (f32, f32, f32),
+    pub(super) damage_indicator: Option<(f32, f32, f32)>,
+    pub(super) weapon_bar_highlight_timer: f32,
+    pub(super) match_elapsed: f32,
+    pub(super) third_person: bool,
+    pub(super) bob_cycle: f32,
+    pub(super) bob_xy_speed: f32,
+    pub(super) view_origin_spring: ViewOriginSpring,
+    pub(super) view_origin_spring_offset: [f32; 3],
+    pub(super) death_cam: Option<(f32, f32)>,
+    pub(super) death_gibbed: bool,
+}
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct ViewWeaponSpring {
+    pub(super) offset: [f32; 3],
+    pub(super) vel: [f32; 3],
+    pub(super) prev_yaw: f32,
+    pub(super) prev_pitch: f32,
+    pub(super) initialized: bool,
+}
+
+impl ViewWeaponSpring {
+    /// Damped 3-axis viewmodel lag matching `ClientCalculateViewWeaponTransform` (`0x10014650`)
+    /// and `StepDampedSpringVector3` (`0x1001bdc0`) using `v_mViewKolbasa_*` defaults.
+    pub(super) fn step(
+        &mut self,
+        yaw_deg: f32,
+        pitch_deg: f32,
+        vel_z: f32,
+        dt: f32,
+        tactical_mode: bool,
+        leg_damage: i16,
+        arm_damage: i16,
+        time_sec: f32,
+    ) -> [f32; 3] {
+        if !self.initialized {
+            self.prev_yaw = yaw_deg;
+            self.prev_pitch = pitch_deg;
+            self.initialized = true;
+            return [0.0; 3];
+        }
+        let mut dyaw = yaw_deg - self.prev_yaw;
+        if dyaw > 180.0 { dyaw -= 360.0; }
+        if dyaw < -180.0 { dyaw += 360.0; }
+        let dpitch = pitch_deg - self.prev_pitch;
+        self.prev_yaw = yaw_deg;
+        self.prev_pitch = pitch_deg;
+
+        self.offset[1] = (self.offset[1] + dyaw * 0.12).clamp(-8.0, 8.0);
+        let z_limit = if tactical_mode { 4.0 } else { 16.0 };
+        self.offset[2] = (self.offset[2] - dpitch * 0.12 - vel_z * 0.002 * dt).clamp(-z_limit, z_limit);
+        self.offset[0] = self.offset[0].clamp(-8.0, 8.0);
+
+        let mut remaining = dt.clamp(0.001, 0.25);
+        // `ClientUpdateViewBobAndAngles` (`0x1001cd60`): Tactical leg damage scales spring stiffness/damping.
+        let (impulse_scale, damping, base_stiffness) = if tactical_mode && leg_damage >= 50 {
+            (2.5 * 0.6, 0.015f32, 3.8f32)
+        } else if tactical_mode && leg_damage >= 15 {
+            (2.5 * 0.8, 0.015f32, 4.2f32)
+        } else {
+            (2.5f32, 0.0002f32, 5.95f32)
+        };
+        while remaining > 0.0 {
+            let sub = remaining.min(0.02);
+            remaining -= sub;
+            let follow_rate = 1.7f32;
+            for i in 0..3 {
+                let stiffness = if i == 2 && self.offset[2] > 0.0 { base_stiffness + 5.5 } else { base_stiffness };
+                let accel = -self.offset[i] * follow_rate - self.vel[i] * impulse_scale;
+                self.vel[i] = (self.vel[i] + accel * sub * stiffness) / (1.0 + sub * damping);
+                self.offset[i] += self.vel[i] * sub;
+            }
+        }
+        if tactical_mode && arm_damage >= 15 {
+            let amp = if arm_damage >= 50 { 0.85 } else { 0.4 };
+            self.offset[0] = (self.offset[0] + (time_sec * 4.7).sin() * amp * dt * 8.0).clamp(-8.0, 8.0);
+            self.offset[1] = (self.offset[1] + (time_sec * 3.9).cos() * amp * dt * 8.0).clamp(-8.0, 8.0);
+        }
+        for axis in &mut self.offset {
+            if *axis > 0.02 {
+                *axis -= 0.02;
+            } else if *axis < -0.02 {
+                *axis += 0.02;
+            } else {
+                *axis = 0.0;
+            }
+        }
+        self.offset
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct ViewOriginSpring {
+    pub(super) offset: [f32; 3],
+    pub(super) vel: [f32; 3],
+    pub(super) prev_origin: [f32; 3],
+    pub(super) prev_vel: [f32; 3],
+    pub(super) initialized: bool,
+}
+
+impl ViewOriginSpring {
+    pub(super) fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    /// Damped 3-axis view-origin spring matching `g_Client_view_origin_spring` in
+    /// `ClientApplyFirstPersonViewOffsets` (`0x10015030`) and `StepDampedSpringVector3` (`0x1001bdc0`).
+    pub(super) fn step(&mut self, origin: [f32; 3], vel: [f32; 3], dt: f32) -> [f32; 3] {
+        if !self.initialized || dt <= 0.0 {
+            self.prev_origin = origin;
+            self.prev_vel = vel;
+            self.initialized = true;
+            return [0.0; 3];
+        }
+        let mut delta = [
+            origin[0] - (self.prev_origin[0] + self.prev_vel[0] * dt),
+            origin[1] - (self.prev_origin[1] + self.prev_vel[1] * dt),
+            origin[2] - (self.prev_origin[2] + self.prev_vel[2] * dt),
+        ];
+        self.prev_origin = origin;
+        self.prev_vel = vel;
+
+        let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
+        if dist > 0.1 {
+            let speed = (vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]).sqrt();
+            if speed > 0.0 && dist < speed * dt {
+                let inv_d = 1.0 / dist;
+                let inv_s = 1.0 / speed;
+                let dot = (delta[0] * inv_d) * (vel[0] * inv_s)
+                    + (delta[1] * inv_d) * (vel[1] * inv_s)
+                    + (delta[2] * inv_d) * (vel[2] * inv_s);
+                if dot > 0.0 {
+                    let scale = dot - 1.0;
+                    delta[0] *= scale;
+                    delta[1] *= scale;
+                    delta[2] *= scale;
+                }
+            }
+        }
+        delta[0] *= 0.2;
+        delta[1] *= 0.2;
+        for i in 0..3 {
+            self.offset[i] = (self.offset[i] - delta[i]).clamp(-32.0, 32.0);
+        }
+        self.offset[0] = self.offset[0].clamp(-10.0, 10.0);
+        self.offset[1] = self.offset[1].clamp(-10.0, 10.0);
+        self.offset[2] = self.offset[2].clamp(-30.0, 30.0);
+        if self.offset[2] > 7.0 {
+            self.offset[2] = 7.0;
+            if self.vel[2] > 0.0 {
+                self.vel[2] *= 0.1;
+            }
+        }
+
+        let mut remaining = dt.clamp(0.001, 1.0);
+        while remaining > 0.0 {
+            let sub = remaining.min(0.02);
+            remaining -= sub;
+            let impulse_scale = 0.7f32;
+            let damping = 4.0f32;
+            let base_stiffness = 0.0002f32;
+            for i in 0..3 {
+                let stiffness = if i == 2 && self.offset[2] > 0.0 {
+                    base_stiffness + 5.5
+                } else {
+                    base_stiffness
+                };
+                let old_off = self.offset[i];
+                self.offset[i] -= self.vel[i] * impulse_scale * sub;
+                let d = damping * sub;
+                self.offset[i] /= 1.0 + d + d * d * d;
+                let s = (stiffness + 1e-5) * sub;
+                if self.offset[i] <= 0.0 {
+                    self.offset[i] = (self.offset[i] + s).min(0.0);
+                } else {
+                    self.offset[i] = (self.offset[i] - s).max(0.0);
+                }
+                self.vel[i] += sub * 50.0 * (old_off + self.offset[i]) * 0.5;
+            }
+        }
+        for axis in &mut self.offset {
+            if *axis > 0.12 {
+                *axis -= 0.12;
+            } else if *axis < -0.12 {
+                *axis += 0.12;
+            } else {
+                *axis = 0.0;
+            }
+        }
+        [
+            self.offset[0].clamp(-10.0, 10.0),
+            self.offset[1].clamp(-10.0, 10.0),
+            self.offset[2].clamp(-25.0, 25.0),
+        ]
+    }
+}
+
+#[test]
+pub(super) fn view_origin_spring_smooths_step_up_and_decays_to_zero() {
+    let mut spring = ViewOriginSpring::default();
+    assert_eq!(spring.step([0.0, 0.0, 50.0], [0.0, 0.0, 0.0], 1.0 / 60.0), [0.0; 3]);
+    // Sudden +16 unit step-up produces a negative Z offset that pulls the eye down toward the old height.
+    let off = spring.step([0.0, 0.0, 66.0], [0.0, 0.0, 0.0], 1.0 / 60.0);
+    assert!(off[2] < -10.0 && off[2] >= -25.0, "unexpected step-up offset: {off:?}");
+    let mut settled = off;
+    for _ in 0..120 {
+        settled = spring.step([0.0, 0.0, 66.0], [0.0, 0.0, 0.0], 1.0 / 60.0);
+    }
+    assert!(settled[2].abs() < 0.01, "spring did not settle: {settled:?}");
+}
+
+pub(super) fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
+    let (fire_end, _) = crate::frontend::map_view::shotgun_cycle_times(frame_time);
+    previous < fire_end && current >= fire_end
+}
+
+pub(super) fn grenade_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
+    let (fire_end, _) = crate::frontend::map_view::grenade_cycle_times(frame_time);
+    previous < fire_end && current >= fire_end
+}
+
+#[test]
+pub(super) fn grenade_reload_sound_crosses_boundary_once_even_on_long_frames() {
+    let (fire_end, _) = crate::frontend::map_view::grenade_cycle_times(0.033);
+    assert!(!grenade_reload_event_crossed(0.0, fire_end - 0.001, 0.033));
+    assert!(grenade_reload_event_crossed(fire_end - 0.01, fire_end + 0.5, 0.033));
+    assert!(!grenade_reload_event_crossed(fire_end, fire_end + 0.5, 0.033));
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), "weapon/gl/reload.wav").unwrap();
+        assert!(!wav.pcm.is_empty());
+    }
+}
+
+#[test]
+pub(super) fn shotgun_reload_sound_crosses_boundary_once_even_on_long_frames() {
+    let (fire_end, _) = crate::frontend::map_view::shotgun_cycle_times(0.033);
+    assert!(!shotgun_reload_event_crossed(0.0, fire_end - 0.001, 0.033));
+    assert!(shotgun_reload_event_crossed(fire_end - 0.01, fire_end + 0.1, 0.033));
+    assert!(!shotgun_reload_event_crossed(fire_end, fire_end + 0.1, 0.033));
+    if let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") {
+        let sounds = Path::new(&data).join("Sounds");
+        let wav = SfxPlayer::load_wav(&sounds, "weapon/shotgun/shotgun_reload.wav").unwrap();
+        assert!(!wav.pcm.is_empty());
+    }
+}
+
+impl ActiveGameSession {
+    pub(super) fn reset_death_loadout(&mut self) {
+        self.active_weapon = 0;
+        self.owned_weapons = [true, false, false, false, false, false, false, false, false];
+        self.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];
+        self.fire_cooldown = 0.0;
+        self.recoil_kick = 0.0;
+        self.weapon_fire_animation = None;
+        self.elektra_release_elapsed = None;
+        self.machinegun_release_elapsed = None;
+        self.hyperblaster_release_elapsed = None;
+        self.hyperblaster_events = None;
+        self.muzzle_flash_timer = 0.0;
+        self.water_level = 0;
+        self.underwater_sound_timer = 0.0;
+        self.air_timer = 20.0;
+        self.drown_tick_timer = 0.0;
+        self.drown_damage = 2;
+        self.step_sound_cooldown = 0.0;
+        self.pain_sound_cooldown = 0.0;
+        self.brass_sound_timer = None;
+        self.tactical_bleed = [0; 4];
+        self.tactical_bleed_accum = 0.0;
+        self.tactical_bleed_drop_timer = 0.0;
+        self.tactical_organ_damage = [0; 4];
+        self.view_weapon_spring = ViewWeaponSpring::default();
+        self.medipacks = 0;
+        self.boomer_timer = 0.0;
+        self.protector_timer = 0.0;
+        self.protector_regen_timer = 0.0;
+        self.fatality_timer = 0.0;
+        self.target_player_hint = None;
+        self.damage_view_kick = (0.0, 0.0, 0.0);
+        self.bob_cycle = 0.0;
+        self.bob_xy_speed = 0.0;
+        self.view_origin_spring.reset();
+        self.view_origin_spring_offset = [0.0; 3];
+        self.death_cam = None;
+        self.death_gibbed = false;
+    }
+}
+
+pub(super) fn weapon_fire_sound_candidates(weapon_idx: usize) -> &'static [&'static str] {
+    match weapon_idx {
+        0 => &["weapon/pistol/shot_2.wav"],
+        1 => &["weapon/mg/mg_1.wav", "weapon/mg/mg_2.wav"],
+        2 => &["weapon/shotgun/shot_1.wav"],
+        3 => &["weapon/gl/shot.wav"],
+        4 => &["weapon/rifle/shot.wav"],
+        5 => &["weapon/rl/rl_6_1.wav", "weapon/rl/rl_4_1.wav", "weapon/rl/rl_1_1.wav"],
+        6 => &["weapon/hyperblaster/shot.wav"],
+        7 => &["weapon/elektra/elektra_fire_loop.wav"],
+        _ => &["weapon/supersonic/shot.wav"],
+    }
+}
+
+pub(super) fn play_weapon_fire_sound(sfx: &mut SfxPlayer, weapon_idx: usize, source: Option<[f32; 3]>) {
+    if weapon_idx == 7 && source.is_none() {
+        return;
+    }
+    let candidates = weapon_fire_sound_candidates(weapon_idx);
+    match source {
+        Some(pos) => {
+            let gain = if weapon_idx == 7 { 0.8 } else { 1.0 };
+            sfx.play_variant_at(candidates, pos, gain);
+        }
+        None => sfx.play_variant(candidates),
+    }
+}
+
+pub(super) fn play_breakable_sound(sfx: &mut SfxPlayer, map: &mut crate::frontend::map_view::LoadedMap, pos: [f32; 3]) {
+    if let Some(custom) = map.take_last_break_sound() {
+        sfx.play_at(&custom, pos, 1.0);
+    } else {
+        sfx.play_variant_at(&["misc/glass_1.wav", "misc/glass_2.wav"], pos, 1.0);
+    }
+}
+
+pub(super) fn play_player_pain_sound(sfx: &mut SfxPlayer, sess: &mut ActiveGameSession) {
+    if sess.pain_sound_cooldown <= 0.0 {
+        sfx.play_player_model_sound(&sess.player_model, player_pain_filename(sess.health), 1.0);
+        sess.pain_sound_cooldown = 0.5;
+    }
+}
+
+pub(super) fn normalize_player_model_name(raw: Option<&[u8]>) -> Vec<u8> {
+    let Some(raw) = raw else { return b"baster".to_vec(); };
+    let text = String::from_utf8_lossy(raw);
+    let mut name = text.trim();
+    if let Some(rest) = name.strip_prefix("players/").or_else(|| name.strip_prefix("players\\"))
+        .or_else(|| name.strip_prefix("Players/")).or_else(|| name.strip_prefix("Players\\"))
+    {
+        name = rest;
+    }
+    if let Some(stem) = name.strip_suffix(".smd").or_else(|| name.strip_suffix(".SMD")) {
+        name = stem;
+    }
+    if !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        name.as_bytes().to_vec()
+    } else {
+        b"baster".to_vec()
+    }
+}
+
+pub(super) fn is_team_game(task_type: &str) -> bool {
+    task_type.eq_ignore_ascii_case("Team")
+        || task_type.eq_ignore_ascii_case("CTF")
+        || task_type.eq_ignore_ascii_case("Domination")
+        || task_type.eq_ignore_ascii_case("Assault")
+}
+
+pub(super) fn play_player_death_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSession) {
+    if sess.health <= -40 {
+        sfx.play_variant(&["misc/gib_sound.wav", "misc/gib_sound_2.wav"]);
+    }
+    let variants = ["death1.wav", "death2.wav", "death3.wav"];
+    let idx = (sess.deaths as usize) % variants.len();
+    sfx.play_player_model_sound(&sess.player_model, variants[idx], 1.0);
+}
+
+pub(super) fn play_player_death_and_spawn_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSession) {
+    play_player_death_sound(sfx, sess);
+    sfx.play("misc/spawn.wav");
+}
+
+// SDL mouse coordinates are window-relative, with the origin at the top left.
+// OpenGL viewport coordinates are framebuffer pixels, with the origin at the bottom left.
+pub(super) fn game_viewport(game: (i32, i32), window: (i32, i32), pixels: (i32, i32)) -> (i32, i32, i32, i32) {
+    let scale_x = pixels.0 as f64 / window.0.max(1) as f64;
+    let scale_y = pixels.1 as f64 / window.1.max(1) as f64;
+    let width = (game.0.max(1) as f64 * scale_x).round() as i32;
+    let height = (game.1.max(1) as f64 * scale_y).round() as i32;
+    (0, pixels.1 - height, width, height)
+}

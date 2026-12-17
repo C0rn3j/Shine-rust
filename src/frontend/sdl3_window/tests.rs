@@ -1,0 +1,597 @@
+use super::*;
+use super::audio::*;
+use super::ffi::*;
+use super::gl_textures::*;
+use super::session::*;
+use super::settings::*;
+
+#[test]
+fn demo_sound_paths_stay_under_sounds_directory() {
+    assert_eq!(super::demo_sound_path("Sounds\\Weapon\\shot.wav").as_deref(), Some("Weapon/shot.wav"));
+    assert_eq!(super::demo_sound_path("weapon/shot").as_deref(), Some("weapon/shot.wav"));
+    for path in ["../secret.wav", "/tmp/file.wav", "x/../../file.wav", "C:\\file.wav", "x.ogg"] {
+        assert!(super::demo_sound_path(path).is_none(), "{path}");
+    }
+}
+
+#[test]
+fn supplied_demo_sound_resolves_to_decodable_asset_when_available() {
+    let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let sounds = std::path::Path::new(&data).join("Sounds");
+    let mut player = crate::engine::demo::DemoPlayer::new(std::io::BufReader::new(file)).unwrap();
+    let mut found = false;
+    for _ in 0..300 {
+        let (events, done) = player.advance(1.0).unwrap();
+        for event in events {
+            if let crate::engine::demo::PlaybackEvent::Sound { name, .. } = event {
+                if let Some(path) = super::demo_sound_path(&name) {
+                    if super::SfxPlayer::load_wav(&sounds, &path).is_some() { found = true; break; }
+                }
+            }
+        }
+        if found || done { break; }
+    }
+    assert!(found, "recorded sound must resolve to a decodable asset");
+}
+#[test]
+fn bot_voice_selection_uses_original_model_groups_and_thresholds() {
+    use crate::frontend::map_view::BotVoice;
+    for (model, expected) in [(b"LR300".as_slice(), "lr300"), (b"rd_600m", "lr300"),
+        (b"kc_301f", "lr300"), (b"fatman", "ron"), (b"rock_ray", "baster"),
+        (b"paul", "baster"), (b"cat", "cat"), (b"../bad", "default")] {
+        assert_eq!(super::player_voice_directory(model), expected);
+    }
+    for (value, file) in [(24, "pain25.wav"), (25, "pain50.wav"),
+        (49, "pain50.wav"), (50, "pain75.wav"), (74, "pain75.wav"), (75, "pain100.wav"),
+        (76, "pain100.wav")] {
+        assert_eq!(super::bot_voice_filename(BotVoice::Pain(value)), file);
+    }
+    assert_eq!(super::bot_voice_filename(BotVoice::Death), "death1.wav");
+}
+
+#[test]
+fn spatial_pan_and_attenuation_match_og_formula() {
+    let mut sfx = super::SfxPlayer::new(None, 1.0);
+    sfx.set_listener([0.0, 0.0, 0.0], 0.0);
+    // Dead ahead (+Y): equal left/right, attenuated by dist/1000.
+    let (l, r) = sfx.spatial_gains([0.0, 500.0, 0.0], 1000.0);
+    assert!((l - 0.5).abs() < 1e-5 && (r - 0.5).abs() < 1e-5, "ahead: l={l} r={r}");
+    // Directly to the right (+X): left=0, right=atten.
+    let (l, r) = sfx.spatial_gains([500.0, 0.0, 0.0], 1000.0);
+    assert!(l.abs() < 1e-5 && (r - 0.5).abs() < 1e-5, "right: l={l} r={r}");
+    // Directly to the left (-X): left=atten, right=0.
+    let (l, r) = sfx.spatial_gains([-500.0, 0.0, 0.0], 1000.0);
+    assert!((l - 0.5).abs() < 1e-5 && r.abs() < 1e-5, "left: l={l} r={r}");
+    // Beyond clip distance (1000.0): silent.
+    let (l, r) = sfx.spatial_gains([1000.0, 0.0, 0.0], 1000.0);
+    assert!(l == 0.0 && r == 0.0);
+    // Mono S16 sample 1000 panned (0.25, 0.75) -> stereo (250, 750).
+    let mono = 1000i16.to_le_bytes();
+    let stereo = super::SfxPlayer::pan_pcm_to_stereo(&mono, 1, 0.25, 0.75);
+    assert_eq!(stereo.len(), 4);
+    assert_eq!(i16::from_le_bytes([stereo[0], stereo[1]]), 250);
+    assert_eq!(i16::from_le_bytes([stereo[2], stereo[3]]), 750);
+}
+
+#[test]
+fn newly_wired_sound_helpers_and_assets_are_valid() {
+    assert_eq!(super::player_pain_filename(10), "pain25.wav");
+    assert_eq!(super::player_pain_filename(40), "pain50.wav");
+    assert_eq!(super::player_pain_filename(60), "pain75.wav");
+    assert_eq!(super::player_pain_filename(90), "pain100.wav");
+    assert_eq!(super::normalize_player_model_name(Some(b"players/fatman")), b"fatman");
+    assert_eq!(super::normalize_player_model_name(Some(b"Players\\lr300.smd")), b"lr300");
+    assert_eq!(super::normalize_player_model_name(None), b"baster");
+    let skins = super::parse_skins_ini(b"[TotalSkins]\nNum=2\n[Skin0]\nModel=players/baster\nColor=0\n[Skin1]\nModel=players/lr300\nColor=2\n");
+    assert_eq!(skins.len(), 2);
+    assert_eq!(skins[1].model, b"lr300");
+    assert_eq!(skins[1].color, 2);
+    if let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") {
+        let sounds = std::path::Path::new(&data).join("Sounds");
+        for path in [
+            "misc/glass_1.wav",
+            "misc/glass_2.wav",
+            "misc/gib_sound.wav",
+            "misc/gib_sound_2.wav",
+            "weapon/brass.wav",
+            "misc/spawn.wav",
+            "coment/fight.wav",
+            "coment/start.wav",
+            "coment/gamebegin.wav",
+            "player/water_in.wav",
+            "player/water_out.wav",
+            "player/player_underwater.wav",
+            "player/stepwade.wav",
+            "player/beton_jump.wav",
+            "player/beton_run_1_l.wav",
+            "player/beton_run_1_r.wav",
+            "player/metal_jump.wav",
+            "player/metal_run_1_l.wav",
+            "player/metal_run_1_r.wav",
+            "player/wood_jump.wav",
+            "player/wood_run_1_l.wav",
+            "player/wood_run_1_r.wav",
+            "player/sand_jump.wav",
+            "player/sand_run_1_l.wav",
+            "player/sand_run_1_r.wav",
+            "player/mud_jump.wav",
+            "player/mud_run_1_l.wav",
+            "player/mud_run_1_r.wav",
+            "player/baster/pain_1.wav",
+            "player/baster/pain_2.wav",
+            "player/baster/gurp1.wav",
+            "player/baster/gurp2.wav",
+            "player/baster/drown.wav",
+            "player/baster/death2.wav",
+            "player/baster/death3.wav",
+            "player/stepladder.wav",
+            "player/stepwade.wav",
+            "weapon/mg/mg_1.wav",
+            "weapon/mg/mg_2.wav",
+            "weapon/gl/Hgrenb1a.wav",
+            "weapon/gl/Hgrenb2a.wav",
+            "weapon/gl/expl.wav",
+            "weapon/gl/expl_1.wav",
+            "weapon/rl/rl_expl_1.wav",
+            "weapon/rl/rl_expl_2.wav",
+            "weapon/rl/rl_4_1.wav",
+            "weapon/rl/rl_6_1.wav",
+            "weapon/rl/fly.wav",
+            "weapon/supersonic/fly1.wav",
+            "weapon/hyperblaster/expl.wav",
+            "weapon/hyperblaster/expl_2.wav",
+            "ambient/dsthund1.wav",
+            "ambient/dsthund2.wav",
+            "ambient/dsthund3.wav",
+            "items/fatality.wav",
+            "items/protector.wav",
+            "items/boomer.wav",
+            "items/poweruprespawn.wav",
+            "items/poweruprespawn1.wav",
+            "coment/blueret.wav",
+            "coment/redret.wav",
+            "weapon/ricochet1.wav",
+            "weapon/ricochet2.wav",
+            "elevator/big_start.wav",
+            "elevator/big_go.wav",
+            "elevator/big_end.wav",
+            "elevator/slow_platf_start.wav",
+            "elevator/slow_platf_go.wav",
+            "elevator/slow_platf_end.wav",
+        ] {
+            assert!(
+                !super::SfxPlayer::load_wav(&sounds, path).unwrap_or_else(|| panic!("missing {path}")).pcm.is_empty(),
+                "{path}"
+            );
+        }
+        for weapon_idx in 0..9 {
+            for path in super::weapon_fire_sound_candidates(weapon_idx) {
+                assert!(
+                    !super::SfxPlayer::load_wav(&sounds, path).unwrap_or_else(|| panic!("missing {path}")).pcm.is_empty(),
+                    "weapon {weapon_idx}: {path}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn bot_shot_attenuation_is_bounded_and_distance_based() {
+    let listener = [0.0; 3];
+    assert_eq!(super::bot_shot_gain([0.0; 3], listener), 1.0);
+    assert_eq!(super::bot_shot_gain([128.0, 0.0, 0.0], listener), 1.0);
+    assert_eq!(super::bot_shot_gain([1088.0, 0.0, 0.0], listener), 0.5);
+    assert_eq!(super::bot_shot_gain([2048.0, 0.0, 0.0], listener), 0.0);
+    assert_eq!(super::bot_shot_gain([f32::NAN, 0.0, 0.0], listener), 0.0);
+    if let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") {
+        let sounds = std::path::Path::new(&data).join("Sounds");
+        let wav = super::SfxPlayer::load_wav(&sounds, "weapon/pistol/shot_2.wav").unwrap();
+        assert!(!wav.pcm.is_empty());
+        for path in ["player/lr300/pain25.wav", "player/lr300/pain50.wav",
+            "player/lr300/pain75.wav", "player/lr300/pain100.wav", "player/lr300/death1.wav",
+            "player/default/pain25.wav", "player/default/death1.wav"] {
+            assert!(!super::SfxPlayer::load_wav(&sounds, path).unwrap().pcm.is_empty(), "{path}");
+        }
+    }
+}
+
+#[test]
+fn mouse_controls_round_trip_and_transform_both_axes() {
+    let settings = super::ControlsSettings { sensitivity: 200, invert_y: true, capture_mouse: false, ..Default::default() };
+    let loaded = super::ControlsSettings::parse(settings.serialize().as_bytes());
+    assert_eq!((loaded.sensitivity, loaded.invert_y, loaded.capture_mouse), (200, true, false));
+    let (yaw, pitch) = loaded.look(0.0, 0.0, 10.0, 10.0);
+    assert!((yaw + 4.4).abs() < 0.0001);
+    assert!((pitch - 4.4).abs() < 0.0001);
+    assert_eq!(loaded.look(0.0, 88.0, 0.0, 100.0).1, 89.0);
+    let defaults = super::ControlsSettings::parse(b"[Controls]\nSensitivity=0\nInvertY=2\nCaptureMouse=no\n");
+    assert_eq!((defaults.sensitivity, defaults.invert_y, defaults.capture_mouse), (100, false, true));
+}
+
+#[test]
+fn movement_bindings_swap_conflicts_and_reject_invalid_saved_layouts() {
+    let mut settings = super::ControlsSettings::default();
+    settings.rebind(0, super::SDLK_S);
+    assert_eq!(settings.keys[0], super::SDLK_S);
+    assert_eq!(settings.keys[1], super::SDLK_W);
+    settings.rebind(4, b'q' as u32);
+    let restored = super::ControlsSettings::parse(settings.serialize().as_bytes());
+    assert_eq!(restored.keys, settings.keys);
+    let duplicate = super::ControlsSettings::parse(b"[Controls]\nForward=115\n");
+    assert_eq!(duplicate.keys, super::DEFAULT_BINDINGS);
+    assert!(!super::bindable_key(super::SDLK_ESCAPE));
+    assert!(!super::bindable_key(super::SDLK_TAB));
+    assert!(!super::bindable_key(b'1' as u32));
+    assert!(super::bindable_key(super::SDLK_SPACE));
+}
+
+#[test]
+fn audio_settings_validate_values_and_mute_without_losing_volumes() {
+    let defaults = super::AudioSettings { music: 75, effects: 65, muted: false, sound_3d: true, reverse_stereo: false, cd_audio: true };
+    let settings = super::AudioSettings::parse(b"[Audio]\nMusic=20\nEffects=90\nMute=1\n", defaults);
+    assert_eq!((settings.music, settings.effects, settings.muted), (20, 90, true));
+    assert_eq!(settings.effective(settings.music), 0.0);
+    let restored = super::AudioSettings::parse(settings.serialize().as_bytes(), defaults);
+    assert_eq!((restored.music, restored.effects, restored.muted), (20, 90, true));
+    let invalid = super::AudioSettings::parse(b"[Audio]\nMusic=101\nEffects=-1\nMute=maybe\n", defaults);
+    assert_eq!((invalid.music, invalid.effects, invalid.muted), (75, 65, false));
+    assert!((invalid.effective(invalid.effects) - 0.65).abs() < 0.001);
+}
+
+#[test]
+fn sound_rows_match_controls_and_exclude_gaps() {
+    for row in 0..3 {
+        let y = 60.0 + row as f32 * 28.0;
+        assert_eq!(super::audio_row(12.0, y), Some((row, false)));
+        assert_eq!(super::audio_row(248.0, y + 24.0), Some((row, true)));
+        assert_eq!(super::audio_row(20.0, y + 26.0), None);
+    }
+    assert_eq!(super::audio_row(20.0, 144.0), None);
+    assert_eq!(super::audio_row(11.0, 60.0), None);
+}
+
+#[test]
+fn display_rows_match_visible_controls_and_exclude_gaps() {
+    for row in 0..7 {
+        let y = 32.0 + row as f32 * 28.0;
+        assert_eq!(super::display_row(12.0, y), Some((row, false)));
+        assert_eq!(super::display_row(248.0, y + 24.0), Some((row, true)));
+        assert_eq!(super::display_row(20.0, y + 26.0), None);
+    }
+    assert_eq!(super::display_row(11.0, 32.0), None);
+    assert_eq!(super::display_row(249.0, 32.0), None);
+    assert_eq!(super::display_row(20.0, 228.0), None);
+}
+
+#[test]
+fn display_settings_round_trip_and_reject_invalid_values() {
+    let settings = super::DisplaySettings {
+        vsync: false, linear_filter: false, lightmaps: false, fov: 110, brightness: 130,
+    };
+    let restored = super::DisplaySettings::parse(settings.serialize().as_bytes());
+    assert!(!restored.vsync);
+    assert!(!restored.linear_filter);
+    assert!(!restored.lightmaps);
+    assert_eq!(restored.fov, 110);
+    assert_eq!(restored.brightness, 130);
+    let invalid = super::DisplaySettings::parse(b"[Display]\nVSync=2\nLinearFilter=no\nFOV=900\nBrightness=-1\n");
+    assert!(invalid.vsync);
+    assert!(invalid.linear_filter);
+    assert_eq!(invalid.fov, 75);
+    assert_eq!(invalid.brightness, 100);
+}
+
+#[test]
+fn display_settings_are_written_to_the_requested_file() {
+    let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("shine-display-{}-{unique}", std::process::id()));
+    let path = dir.join("display.ini");
+    let settings = super::DisplaySettings { brightness: 70, ..Default::default() };
+    super::save_display_settings(&path, settings).unwrap();
+    let restored = super::DisplaySettings::parse(&std::fs::read(&path).unwrap());
+    assert_eq!(restored.brightness, 70);
+    std::fs::remove_file(path).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn shine_ini_loads_advanced_graphics_and_game_options_with_og_polarities() {
+    let ini = br#"
+[Render]
+SkyFlat = 1.000000
+SunFlares = 1.000000
+Coronas = 0.000000
+UseBumpmap = 0.000000
+NoPortals = 1.000000
+nolightstyles = 1.000000
+texprocedures = 1.000000
+NoFog = 0.000000
+DetailTextures = 0.000000
+DynamicLights = 1.000000
+nolightcalc = 1.000000
+CompressTextures = 0.000000
+Shadows = 0.000000
+SimpleMipmaps = 0.000000
+texresolution = 1.000000
+CurveSubdivisions = 4.000000
+FogNoTess = 1.000000
+SkyQuality = 0.000000
+Texture_Filter_Anisotropic = 0.000000
+NoParticles = 0.000000
+Trees = 0.000000
+HWLights = 0.000000
+[OpenGL]
+texturefilter = GL_LINEAR_MIPMAP_LINEAR
+[Direct3D]
+usemipmapping = 1
+[Screen]
+drawfps = 1
+[Client]
+Identitytarget = 1
+AlwaysRun = 1
+autoswitch = 0
+[ClientGame]
+NoMarks = 0
+Blood = 1
+IconItems = 0
+cartridgeCaseTime = 3.500000
+Gibs = 1
+nosplash = 0
+noshadows = 0
+smoketrail = 0.000000
+[View]
+DrawGun = 1
+"#;
+    let cfg = crate::engine::startup::Config::parse_text_lenient(ini);
+    let adv = super::AdvancedGraphicsSettings::from_shine_ini(&cfg);
+    assert!(!adv.sky_texture);
+    assert!(adv.lens_flares);
+    assert!(!adv.coronas);
+    assert!(!adv.portals);
+    assert!(!adv.light_styles);
+    assert!(adv.tex_procedures);
+    assert!(adv.show_fog);
+    assert!(!adv.detail_textures);
+    assert!(adv.dynamic_lights);
+    assert!(!adv.model_lighting);
+    assert!(adv.mip_mapping);
+    assert!(adv.particles);
+    assert!(adv.mipmap_quality_high);
+    assert!(adv.texture_quality_high);
+    assert!(adv.trilinear_filter);
+    assert_eq!(adv.world_detail, 1);
+    assert!(!adv.fog_quality_high);
+    assert!(!adv.sky_quality_high);
+
+    let adv_round = super::AdvancedGraphicsSettings::parse_with_default(adv.serialize().as_bytes(), Default::default());
+    assert_eq!(adv_round, adv);
+
+    let go = super::GameOptionsSettings::from_shine_ini(&cfg);
+    assert!(go.target_id);
+    assert!(go.bullet_marks);
+    assert!(go.show_fps);
+    assert!(go.always_run);
+    assert!(go.show_blood);
+    assert!(!go.simple_items);
+    assert!(go.show_weapon);
+    assert!(go.shell_ejection);
+    assert!(go.gibs);
+    assert!(go.water_splashes);
+    assert!(go.show_shadows);
+    assert!(!go.smoke_trails);
+    assert!(!go.auto_switch_weapon);
+
+    let go_round = super::GameOptionsSettings::parse_with_default(go.serialize().as_bytes(), Default::default());
+    assert_eq!(go_round, go);
+}
+
+#[test]
+fn player_setup_roundtrips_crosshair_type_and_clamps_range() {
+    let cfg = crate::engine::startup::Config::parse_text_lenient(
+        b"[Client]\nname = Tester\nmodel = players/fatman\ncolor = 3\ncrosshairetype = 7\n",
+    );
+    let setup = super::PlayerSetupSettings::from_shine_ini(&cfg);
+    assert_eq!(setup.crosshair_type, 7);
+    let round = super::PlayerSetupSettings::parse_with_default(setup.serialize().as_bytes(), setup.clone());
+    assert_eq!(round.crosshair_type, 7);
+    let clamped = super::PlayerSetupSettings::parse_with_default(b"[Client]\ncrosshairetype = 99\n", setup);
+    assert_eq!(clamped.crosshair_type, 12);
+}
+
+#[test]
+fn team_limit_ends_match_without_unlocking_a_tie() {
+    use super::MatchResult::*;
+    assert_eq!(super::team_match_result(None, 100, 0), None);
+    assert_eq!(super::team_match_result(Some(0), 0, 0), None);
+    assert_eq!(super::team_match_result(Some(10), 9, 9), None);
+    assert_eq!(super::team_match_result(Some(10), 10, 9), Some(Win));
+    assert_eq!(super::team_match_result(Some(10), 9, 10), Some(Loss));
+    assert_eq!(super::team_match_result(Some(10), 10, 10), Some(Draw));
+}
+
+#[test]
+fn deathmatch_limit_requires_a_unique_player_lead_to_win() {
+    use super::MatchResult::*;
+    assert_eq!(super::deathmatch_result(Some(10), 9, [8, 9].into_iter()), None);
+    assert_eq!(super::deathmatch_result(Some(10), 10, [8, 9].into_iter()), Some(Win));
+    assert_eq!(super::deathmatch_result(Some(10), 9, [10, 4].into_iter()), Some(Loss));
+    assert_eq!(super::deathmatch_result(Some(10), 10, [10].into_iter()), Some(Draw));
+}
+
+#[test]
+fn mission_unlock_paths_are_safe_and_distinct() {
+    let dir = std::path::Path::new("/progress");
+    assert_eq!(super::mission_unlock_path(dir, b"../x"), dir.join("2e2e2f78.unlocked"));
+    assert_ne!(super::mission_unlock_path(dir, b"Mission1"), super::mission_unlock_path(dir, b"Mission2"));
+}
+#[test]
+fn mission_limits_parse_inline_and_multiline_profiles() {
+    let limits = super::parse_mission_limits(b".Profile 'One'\n(\n Vars (FragLimit = 10)\n)\n.Task 'One'\n{}\n.Profile 'Two'\n(\n Vars\n (\n CaptureLimit = 5\n )\n)\n");
+    assert_eq!(limits, vec![(b"One".to_vec(), Some(10), None), (b"Two".to_vec(), None, Some(5))]);
+}
+#[test]
+fn preview_standings_sort_stably_and_reserve_overflow_row() {
+    assert_eq!(super::preview_standings(&[(2, 4), (5, 2), (5, 1), (5, 1)]), [2, 3, 1, 0]);
+    assert_eq!(super::visible_standings(4, 4), (4, 0));
+    assert_eq!(super::visible_standings(5, 4), (3, 2));
+    assert_eq!(super::visible_standings(5, 1), (0, 5));
+    assert_eq!(super::visible_standings(5, 0), (0, 5));
+}
+#[test]
+fn preview_scores_distinguish_team_kills_and_unknown_teams() {
+    assert_eq!(super::player_frag_delta(true, Some(b"1")), -1);
+    assert_eq!(super::player_frag_delta(true, Some(b"2")), 1);
+    assert_eq!(super::player_frag_delta(false, Some(b"1")), 1);
+    assert_eq!(super::preview_team_scores(2, &[(Some(b"1"), 3), (Some(b"2"), 4), (None, 99)]), (5, 4));
+}
+#[test]
+fn viewport_tracks_top_left_and_pixel_scaling() {
+    assert_eq!(super::game_viewport((800, 600), (1920, 1080), (1920, 1080)), (0, 480, 800, 600));
+    assert_eq!(super::game_viewport((800, 600), (1920, 1080), (3840, 2160)), (0, 960, 1600, 1200));
+    assert_eq!(super::game_viewport((800, 600), (800, 600), (800, 600)), (0, 0, 800, 600));
+}
+
+#[test]
+fn mission_unlock_marker_is_persistent_and_idempotent() {
+    let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("shine-unlock-{}-{unique}", std::process::id()));
+    super::persist_mission_unlock(&dir, b"Mission2").unwrap();
+    super::persist_mission_unlock(&dir, b"Mission2").unwrap();
+    assert!(super::mission_unlock_path(&dir, b"Mission2").is_file());
+    assert!(!super::mission_unlock_path(&dir, b"Mission3").exists());
+    std::fs::remove_file(super::mission_unlock_path(&dir, b"Mission2")).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn shipped_mission_rosters_parse() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let missions = super::parse_single_missions(Some(&std::path::Path::new(&dir).join("Scripts")));
+    assert!(!missions.is_empty());
+    assert_eq!(missions[0].score_limit, Some(10));
+    assert_eq!(missions[3].score_limit, Some(5));
+    assert_eq!(missions[5].score_limit, Some(5));
+    for mission in missions {
+        assert_eq!(super::mission_bot_roster(&mission, 3), super::mission_bot_roster(&mission, 2));
+        for entry in mission.bots.iter().flatten() {
+            assert!(crate::engine::bot_logic::BotRosterEntry::parse(entry).is_some(),
+                "invalid roster entry: {:?}", String::from_utf8_lossy(entry));
+        }
+    }
+}
+
+use super::*;
+use super::audio::*;
+use super::ffi::*;
+use super::gl_textures::*;
+use super::session::*;
+use super::settings::*;
+
+#[test]
+fn shipped_default_door_sounds_are_loadable() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    for path in ["elevator/fast_platf_start.wav", "elevator/fast_platf_go.wav", "elevator/fast_platf_end.wav"] {
+        let wav = SfxPlayer::load_wav(&Path::new(&data).join("Sounds"), path)
+            .expect("default door sound");
+        assert!(wav.freq > 0 && wav.channels > 0 && !wav.pcm.is_empty());
+    }
+}
+
+#[test]
+fn translates_sdl3_quit_window_and_input_events() {
+    let mut loop_state = MainLoopState::default();
+    let mut queue = InputEventQueue::default();
+
+    let key = RawSdlEvent {
+        key: SdlKeyboardEvent {
+            r#type: SDL_EVENT_KEY_DOWN,
+            reserved: 0,
+            timestamp: 0,
+            window_id: 1,
+            which: 0,
+            scancode: 0,
+            key: b'w' as u32,
+            r#mod: 1,
+            raw: 0,
+            down: true,
+            repeat: false,
+        },
+    };
+    apply_sdl3_event(&key, &mut loop_state, &mut queue);
+    assert_eq!(
+        queue.events,
+        vec![QueuedInputEvent::KeyDown { key: b'w' as u32, modifiers: 1 }]
+    );
+
+    let min = RawSdlEvent {
+        padding: {
+            let mut buf = [0u8; 128];
+            buf[..4].copy_from_slice(&SDL_EVENT_WINDOW_MINIMIZED.to_le_bytes());
+            buf
+        },
+    };
+    apply_sdl3_event(&min, &mut loop_state, &mut queue);
+    assert!(loop_state.minimized);
+
+    let quit = RawSdlEvent {
+        padding: {
+            let mut buf = [0u8; 128];
+            buf[..4].copy_from_slice(&SDL_EVENT_QUIT.to_le_bytes());
+            buf
+        },
+    };
+    apply_sdl3_event(&quit, &mut loop_state, &mut queue);
+    assert!(loop_state.quit_requested);
+}
+
+#[test]
+fn fire_uv_for_face_fixes_degenerate_side_walls_and_preserves_front_faces() {
+    let front_tc = [[0.0, 0.0], [0.5, 0.0], [0.0, 0.5]];
+    let kept = fire_uv_for_face([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], front_tc, 0.5);
+    assert_eq!(kept, front_tc);
+
+    // Extruded X-facing side wall where front/back share (u, v) = (0.25, 0.25)/(0.25, 0.75)
+    let side_tc = [[0.25, 0.25], [0.25, 0.25], [0.25, 0.75]];
+    let fixed = fire_uv_for_face([1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [1.0, 1.0, 0.0], side_tc, 0.5);
+    let area = 0.5
+        * ((fixed[1][0] - fixed[0][0]) * (fixed[2][1] - fixed[0][1])
+            - (fixed[2][0] - fixed[0][0]) * (fixed[1][1] - fixed[0][1]))
+            .abs();
+    assert!(area > 0.05, "expected non-zero 2D UV area on side wall, got {area}");
+}
+
+#[test]
+fn wrap_text_lines_preserves_cp1250_bytes_verbatim() {
+    // "Souboj začal. Úkolem mise je zabít nepřítele" in Windows-1250
+    let cp1250 = b"Souboj za\xe8al. \xdakolem mise je zab\xedt nep\xf8\xedtele";
+    let lines = wrap_text_lines(cp1250, 20);
+    assert_eq!(
+        lines,
+        vec![
+            b"Souboj za\xe8al. \xdakolem".to_vec(),
+            b"mise je zab\xedt".to_vec(),
+            b"nep\xf8\xedtele".to_vec(),
+        ]
+    );
+}
+
+#[test]
+fn menu_music_player_clamps_volume_and_respects_disabled_flag() {
+    let cfg = Config::parse_text(b"[Sound]\ncdvolume = 0.75\nNoSound = 0\n").unwrap();
+    let vol = parse_ini_f32(&cfg, b"Sound", b"cdvolume", 1.0);
+    assert!((vol - 0.75).abs() < 1e-6);
+
+    let mut disabled = MenuMusicPlayer::new(Some(PathBuf::from("Data/Music")), false, 2.5);
+    assert!((disabled.volume - 1.0).abs() < 1e-6);
+    disabled.play(2, true);
+    assert_eq!(disabled.current_track, None);
+    assert!(disabled.pending_decode.is_none());
+
+    let mut player = MenuMusicPlayer::new(Some(PathBuf::from("Data/Music")), true, -0.5);
+    assert_eq!(player.volume, 0.0);
+    player.play(1, true); // track 1 is data track, not audio
+    assert_eq!(player.current_track, None);
+    player.set_volume(0.4);
+    assert!((player.volume - 0.4).abs() < 1e-6);
+}

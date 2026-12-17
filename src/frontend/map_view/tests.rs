@@ -1,0 +1,2880 @@
+use std::collections::HashMap;
+use std::path::Path;
+
+use crate::renderer::formats::effector::EffectorScriptIndex;
+use crate::renderer::formats::resource::*;
+use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
+use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
+
+use super::*;
+use super::gl::*;
+use super::types::*;
+use super::loader::*;
+use super::sim::*;
+use super::render::*;
+
+#[test]
+fn shipped_first_person_weapons_have_arm_and_weapon_materials() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    for w in WEAPONS {
+        let name = w.hand_smd.trim_start_matches("hands/").trim_end_matches(".smd");
+        let root = Path::new(&data).join("models").join(name);
+        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&std::fs::read(root.join(format!("{name}.smd"))).unwrap()).unwrap();
+        assert!(mesh.prepare_rigid_player_preview(), "{name}");
+        let s = mesh.skeleton.as_ref().unwrap();
+        assert_eq!(s.bone_materials.len(), s.vertex_ranges.len(), "{name}");
+        assert!(s.vertex_ranges.iter().zip(&s.bone_materials).any(|(r,m)| r.1 > 0 && m.is_some()), "{name}");
+        assert!(s.vertex_ranges.iter().zip(&s.bone_materials).any(|(r,m)| r.1 > 0 && m.is_none()), "{name}");
+        assert!(mesh.faces.iter().all(|(face, _)| s.vertex_ranges.iter().any(|&range|
+            crate::renderer::formats::smd::face_in_vertex_range(*face, range))), "{name}");
+    }
+}
+
+#[test]
+fn loaded_map_uses_dedicated_first_person_weapon_meshes() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    for (index, weapon) in WEAPONS.iter().enumerate() {
+        let model = map.hand_models[index].as_ref().unwrap();
+        let view = model.view.as_ref().unwrap();
+        assert!(!view.groups.is_empty(), "{}", weapon.name);
+        assert!(view.groups.iter().all(|group| group.texture != 0 && !group.corners.is_empty()), "{}", weapon.name);
+        if [2, 5, 6].contains(&index) {
+            assert!(view.groups.iter().any(|group| group.chrome_texture != 0), "{}", weapon.name);
+        }
+        let idle = view_weapon_pose(view, index, None, false).expect("shipped idle pose");
+        let (_, first, last) = VIEW_WEAPON_FRAMES[index];
+        let duration = (last - first) as f32 * view.action.as_ref().unwrap().frame_time.unwrap();
+        let time = duration.min(weapon.fire_interval) * 0.5;
+        let firing = view_weapon_pose(view, index, Some(time), false).expect("shipped firing pose");
+        assert_eq!(idle.len(), view.mesh.vertices.len());
+        assert!(idle.iter().zip(&firing).any(|(a, b)| a != b), "{}", weapon.name);
+    }
+}
+
+#[test]
+fn shotgun_reload_moves_rendered_mesh_vertices_when_available() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    let view = map.hand_models[2].as_ref().unwrap().view.as_ref().unwrap();
+    let frame_time = map.view_weapon_frame_time(2);
+    let idle = view_weapon_pose(view, 2, None, true).unwrap();
+    let reload = view_weapon_pose(view, 2, Some(shotgun_cycle_times(frame_time).0 + 10.0 * frame_time * 0.8), true).unwrap();
+    let max_movement = view.groups.iter().flat_map(|group| &group.corners)
+        .map(|&(index, _)| {
+            let i = index as usize;
+            (0..3).map(|axis| (idle[i][axis] - reload[i][axis]).powi(2)).sum::<f32>().sqrt()
+        }).fold(0.0_f32, f32::max);
+    assert!(max_movement > 1.0, "reload moved rendered vertices only {max_movement}");
+}
+#[test]
+fn grenade_post_fire_moves_rendered_mesh_vertices_when_available() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    let view = map.hand_models[3].as_ref().unwrap().view.as_ref().unwrap();
+    let frame_time = map.view_weapon_frame_time(3);
+    let idle = view_weapon_pose(view, 3, None, false).unwrap();
+    let reload = view_weapon_pose(view, 3, Some(grenade_cycle_times(frame_time).0 + 8.0 * frame_time), false).unwrap();
+    let max_movement = view.groups.iter().flat_map(|group| &group.corners)
+        .map(|&(index, _)| {
+            let i = index as usize;
+            (0..3).map(|axis| (idle[i][axis] - reload[i][axis]).powi(2)).sum::<f32>().sqrt()
+        }).fold(0.0_f32, f32::max);
+    assert!(max_movement > 1.0, "post-fire moved rendered vertices only {max_movement}");
+}
+#[test]
+fn elektra_release_moves_rendered_mesh_vertices_when_available() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    let view = map.hand_models[7].as_ref().unwrap().view.as_ref().unwrap();
+    let frame_time = map.view_weapon_frame_time(7);
+    let start = release_weapon_pose(view, 7, 0.0).unwrap();
+    let later = release_weapon_pose(view, 7, 5.0 * frame_time).unwrap();
+    let max_movement = view.groups.iter().flat_map(|group| &group.corners)
+        .map(|&(index, _)| {
+            let i = index as usize;
+            (0..3).map(|axis| (start[i][axis] - later[i][axis]).powi(2)).sum::<f32>().sqrt()
+        }).fold(0.0_f32, f32::max);
+    assert!(max_movement > 0.01, "release moved rendered vertices only {max_movement}");
+}
+#[test]
+fn hyperblaster_release_moves_rendered_mesh_vertices_when_available() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    let view = map.hand_models[6].as_ref().unwrap().view.as_ref().unwrap();
+    let frame_time = map.view_weapon_frame_time(6);
+    let start = release_weapon_pose(view, 6, 0.0).unwrap();
+    let later = release_weapon_pose(view, 6, 15.0 * frame_time).unwrap();
+    let max_movement = view.groups.iter().flat_map(|group| &group.corners)
+        .map(|&(index, _)| {
+            let i = index as usize;
+            (0..3).map(|axis| (start[i][axis] - later[i][axis]).powi(2)).sum::<f32>().sqrt()
+        }).fold(0.0_f32, f32::max);
+    assert!(max_movement > 0.01, "release moved rendered vertices only {max_movement}");
+}
+#[test]
+fn blaster_box_hits_nearest_bot_without_crossing_world_impact() {
+    let start = [0.0, 19.0, 32.0];
+    let end = [200.0, 19.0, 32.0];
+    let actors = [(0, [140.0, 0.0, 0.0]), (1, [80.0, 0.0, 0.0])];
+    // The center ray misses, but the four-unit projectile extent grazes.
+    assert!(player_ray_distance(start, [1.0, 0.0, 0.0], actors[1].1, 200.0).is_none());
+    let (index, fraction) = nearest_projectile_actor(start, end, 1.0, actors.into_iter()).unwrap();
+    assert_eq!(index, 1);
+    assert!((fraction - (60.0 - 0.0125) / 200.0).abs() < 0.00001);
+    assert!(nearest_projectile_actor(start, end, fraction, actors.into_iter()).is_none());
+    assert!(nearest_projectile_actor(start, end, 0.2, actors.into_iter()).is_none());
+    let overlap = nearest_projectile_actor([80.0, 0.0, 32.0], end, 1.0, actors.into_iter()).unwrap();
+    assert_eq!(overlap, (1, 0.0));
+}
+
+#[test]
+fn actor_box_sweep_blocks_slides_and_supports_vertical_contact() {
+    use super::{slide_move_candidate, trace_actor_box};
+    use crate::renderer::formats::slv::BrushTrace;
+    let target = [100.0, 0.0, 0.0];
+    let hit = trace_actor_box([0.0, 0.0, 0.0], [200.0, 0.0, 0.0], target).unwrap();
+    assert_eq!(hit.normal, [-1.0, 0.0, 0.0]);
+    assert!((hit.fraction - (68.0 - 0.0125) / 200.0).abs() < 0.00001);
+    assert!(trace_actor_box([0.0, 0.0, 100.0], [200.0, 0.0, 100.0], target).is_none());
+    let landing = trace_actor_box([100.0, 0.0, 100.0], [100.0, 0.0, 0.0], target).unwrap();
+    assert_eq!(landing.normal, [0.0, 0.0, 1.0]);
+    assert!(trace_actor_box(target, target, target).unwrap().all_solid);
+    let escaping = trace_actor_box(target, [200.0, 0.0, 0.0], target).unwrap();
+    assert!(escaping.start_solid && !escaping.all_solid);
+    let mut position = [0.0, 0.0, 0.0];
+    let mut velocity = [200.0, 50.0, 0.0];
+    slide_move_candidate(&mut position, &mut velocity, 0.5, 0.0, None, |start, end| {
+        trace_actor_box(start, end, target).unwrap_or(BrushTrace {
+            fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false,
+        })
+    });
+    assert!(position[0] < 68.0 && position[0] > 67.0, "{position:?}");
+    assert!(position[1] > 20.0, "{position:?}");
+}
+
+#[test]
+fn live_player_movement_collides_with_living_bot_but_not_dead_bot() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = std::path::Path::new(&dir);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+    map.spawn_bot_previews(data, &entries, false, |_| None);
+    map.gravity = 0.0;
+    let start = map.spawn_pos;
+    let direction = [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0]]
+        .into_iter().find(|dir| {
+            let end = [start[0] + dir[0] * 120.0, start[1] + dir[1] * 120.0, start[2]];
+            map.trace_player_box(start, end, &[]).is_ok_and(|hit| hit.fraction == 1.0 && !hit.start_solid)
+        }).expect("spawn needs an unobstructed direction for this test");
+    map.bots[0].feet = [start[0] + direction[0] * 80.0, start[1] + direction[1] * 80.0, start[2]];
+    let run = |map: &LoadedMap| {
+        let mut feet = start;
+        let mut velocity = [direction[0] * 320.0, direction[1] * 320.0, 0.0];
+        let mut ground = false;
+        map.step_player(&mut feet, &mut velocity, &mut ground, [0.0; 2], false, false, 0.0, 0.25);
+        (feet[0] - start[0]) * direction[0] + (feet[1] - start[1]) * direction[1]
+    };
+    let blocked = run(&map);
+    map.bots[0].health = 0;
+    let unblocked = run(&map);
+    assert!(blocked < 49.0 && blocked > 47.0, "blocked={blocked}");
+    assert!(unblocked > 79.0, "unblocked={unblocked}");
+    let player = [start[0] + direction[0] * 80.0, start[1] + direction[1] * 80.0, start[2]];
+    map.bots[0].feet = start;
+    map.bots[0].velocity = [direction[0] * 320.0, direction[1] * 320.0, 0.0];
+    map.bots[0].on_ground = false;
+    map.bots[0].health = 100;
+    map.step_bots(player, false, false, 0.25, None);
+    let feet = map.bots[0].feet;
+    let bot_travel = (feet[0] - start[0]) * direction[0] + (feet[1] - start[1]) * direction[1];
+    assert!(bot_travel < 49.0 && bot_travel > 47.0, "bot travel={bot_travel}");
+}
+
+#[test]
+fn ground_slope_projection_preserves_speed_through_slide() {
+    let normal = [-0.6, 0.0, 0.8];
+    let mut velocity = [200.0, 0.0, 0.0];
+    super::project_ground_velocity(&mut velocity, normal);
+    assert!(velocity[2] > 100.0, "{velocity:?}");
+    assert!((velocity.iter().map(|v| v * v).sum::<f32>().sqrt() - 200.0).abs() < 0.001);
+    let projected = velocity;
+    let mut position = [0.0; 3];
+    super::slide_move_candidate(&mut position, &mut velocity, 0.1, 0.0, Some(normal), |_, _| {
+        crate::renderer::formats::slv::BrushTrace {
+            fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false,
+        }
+    });
+    assert!(position[2] > 0.0);
+    assert_eq!(velocity, projected);
+    let mut separating = [-100.0, 0.0, 0.0];
+    super::project_ground_velocity(&mut separating, normal);
+    assert_eq!(separating, [-100.0, 0.0, 0.0]);
+}
+
+#[test]
+fn gravity_trigger_uses_original_default_and_additive_touch_correction() {
+    let objects = br#"
+      { "classname" "trigger_gravity" "origin" "0 0 0" "gravity" "170" }
+      { "classname" "trigger_gravity" "origin" "0 0 0" "gravity" "0" }
+      { "classname" "trigger_gravity" "origin" "1000 0 0" "gravity" "300" }
+    "#;
+    let triggers = super::parse_gravity_triggers(objects, &[]);
+    assert_eq!(triggers.len(), 3);
+    assert_eq!(triggers[1].gravity, 400.0);
+    let delta = super::gravity_trigger_velocity_delta(&triggers, [0.0; 3], 800.0, 0.1);
+    assert!((delta - 103.0).abs() < 0.001);
+    assert_eq!(super::gravity_trigger_velocity_delta(&triggers, [500.0, 0.0, 0.0], 800.0, 0.1), 0.0);
+}
+
+#[test]
+fn gravity_trigger_modifies_live_player_velocity_after_movement() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+    let mut feet = map.spawn_pos;
+    let mut velocity = [0.0; 3];
+    let mut grounded = false;
+    let mut baseline_feet = feet;
+    let mut baseline_velocity = velocity;
+    let mut baseline_grounded = grounded;
+    map.step_player(&mut baseline_feet, &mut baseline_velocity, &mut baseline_grounded, [0.0; 2], false, false, 0.0, 0.01);
+    map.gravity_triggers.push(super::GravityTrigger {
+        bounds_min: [-100000.0; 3], bounds_max: [100000.0; 3], gravity: 170.0,
+        active: true, targetname: None,
+    });
+    map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, 0.01);
+    assert_eq!(feet, baseline_feet);
+    assert!((velocity[2] - baseline_velocity[2] - (map.gravity - 170.0) * 0.01).abs() < 0.001);
+}
+
+#[test]
+fn gravity_controls_toggle_on_entry_and_respect_initial_run() {
+    let objects = br#"
+      { "classname" "trigger_gravity" "targetname" "lowgrav" "origin" "0 0 0" "gravity" "200" "run" "0" }
+      { "classname" "trigger_multiple" "target" "LOWGRAV" "origin" "0 0 0" }
+    "#;
+    let mut triggers = super::parse_gravity_triggers(objects, &[]);
+    let mut controls = super::parse_gravity_controls(objects, &[], &triggers);
+    assert_eq!(controls.len(), 1);
+    assert_eq!(super::gravity_trigger_velocity_delta(&triggers, [0.0; 3], 800.0, 0.1), 0.0);
+    super::update_gravity_controls(&mut controls, &mut triggers, [0.0; 3]);
+    assert!((super::gravity_trigger_velocity_delta(&triggers, [0.0; 3], 800.0, 0.1) - 60.0).abs() < 0.001);
+    super::update_gravity_controls(&mut controls, &mut triggers, [0.0; 3]);
+    assert!(triggers[0].active);
+    super::update_gravity_controls(&mut controls, &mut triggers, [1000.0, 0.0, 0.0]);
+    super::update_gravity_controls(&mut controls, &mut triggers, [0.0; 3]);
+    assert!(!triggers[0].active);
+}
+
+#[test]
+fn step_slide_candidate_climbs_swept_brush() {
+    use crate::renderer::formats::slv::{BrushTrace, Plane, trace_convex_brush};
+    fn box_planes(min: [f32; 3], max: [f32; 3]) -> Vec<Plane> {
+        (0..3).flat_map(|axis| {
+            let mut n = [0.0; 3];
+            n[axis] = 1.0;
+            let mut neg = [0.0; 3];
+            neg[axis] = -1.0;
+            [Plane { normal: n, distance: max[axis], source_type: 0, sign_bits: 0 },
+             Plane { normal: neg, distance: -min[axis], source_type: 0, sign_bits: 0 }]
+        }).collect()
+    }
+    let floor = box_planes([-100.0, -100.0, -100.0], [100.0, 100.0, 0.0]);
+    let step = box_planes([5.0, -100.0, 0.0], [20.0, 100.0, 8.0]);
+    let mut p = [0.0, 0.0, 1.0];
+    let mut v = [10.0, 0.0, 0.0];
+    super::step_slide_candidate(&mut p, &mut v, 1.0, 0.0, None, |start, end| {
+        let mut out = BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false };
+        for planes in [&floor, &step] {
+            if let Some(hit) = trace_convex_brush(planes, start, end, [0.0; 3], [0.0; 3]) {
+                out.all_solid |= hit.all_solid;
+                out.start_solid |= hit.start_solid;
+                if hit.fraction < out.fraction { out.fraction = hit.fraction; out.normal = hit.normal; }
+            }
+        }
+        out
+    });
+    assert!((p[0] - 10.0).abs() < 0.01, "{p:?}");
+    assert!((p[2] - 8.0125).abs() < 0.01, "{p:?}");
+}
+
+#[test]
+fn step_slide_candidate_retries_from_raised_origin() {
+    use crate::renderer::formats::slv::BrushTrace;
+    let clear = BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false };
+    let wall = BrushTrace { fraction: 0.5, normal: [-1.0, 0.0, 0.0], ..clear };
+    let floor = BrushTrace { fraction: 0.5, normal: [0.0, 0.0, 1.0], ..clear };
+    let mut calls = Vec::new();
+    let mut p = [0.0; 3];
+    let mut v = [10.0, 0.0, 0.0];
+    super::step_slide_candidate(&mut p, &mut v, 1.0, 0.0, None, |start, end| {
+        calls.push((start, end));
+        match calls.len() { 1 => wall, 2 => clear, 3 => floor, 4 => clear, 5 => clear, 6 => floor, _ => panic!("unexpected trace") }
+    });
+    assert_eq!(calls.len(), 6);
+    assert_eq!(calls[3], ([0.0, 0.0, 18.0], [0.0, 0.0, 18.0]));
+    assert_eq!(calls[4].0, [0.0, 0.0, 18.0]);
+    assert_eq!(p, [10.0, 0.0, 9.0]);
+}
+
+#[test]
+fn step_slide_candidate_does_not_step_upward_without_ground() {
+    use crate::renderer::formats::slv::BrushTrace;
+    let clear = BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false };
+    let mut count = 0;
+    let mut p = [0.0; 3];
+    let mut v = [10.0, 0.0, 10.0];
+    super::step_slide_candidate(&mut p, &mut v, 1.0, 0.0, None, |_, _| {
+        count += 1;
+        if count == 1 { BrushTrace { fraction: 0.5, normal: [-1.0, 0.0, 0.0], ..clear } } else { clear }
+    });
+    assert_eq!(count, 3);
+    assert!((p[0] - 5.0).abs() < 0.01);
+    assert_eq!(p[2], 10.0);
+}
+
+#[test]
+fn slide_candidate_integrates_gravity_without_collision() {
+    use crate::renderer::formats::slv::BrushTrace;
+    let mut p = [0.0; 3];
+    let mut v = [10.0, 0.0, 20.0];
+    let blocked = super::slide_move_candidate(&mut p, &mut v, 0.5, 40.0, None,
+        |_, _| BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false });
+    assert!(!blocked);
+    assert_eq!(p, [5.0, 0.0, 5.0]);
+    assert_eq!(v, [10.0, 0.0, 0.0]);
+}
+
+#[test]
+fn slide_candidate_preserves_motion_along_wall() {
+    use crate::renderer::formats::slv::BrushTrace;
+    let mut p = [0.0; 3];
+    let mut v = [10.0, 4.0, 0.0];
+    let blocked = super::slide_move_candidate(&mut p, &mut v, 1.0, 0.0, None, |start, end| {
+        let fraction = if end[0] > 5.0 { (5.0 - start[0]) / (end[0] - start[0]) } else { 1.0 };
+        BrushTrace { fraction, normal: [-1.0, 0.0, 0.0], start_solid: false, all_solid: false }
+    });
+    assert!(blocked);
+    assert!(p[0] <= 5.0 && p[0] > 4.9);
+    assert!((p[1] - 4.0).abs() < 0.001);
+    assert!(v[0].abs() < 0.02);
+    assert_eq!(v[1], 4.0);
+}
+
+#[test]
+fn slide_candidate_stops_at_two_wall_corner() {
+    use crate::renderer::formats::slv::BrushTrace;
+    let mut p = [0.0; 3];
+    let mut v = [10.0, 10.0, 2.0];
+    let blocked = super::slide_move_candidate(&mut p, &mut v, 1.0, 0.0, None, |start, end| {
+        let mut hit = BrushTrace { fraction: 1.0, normal: [0.0; 3], start_solid: false, all_solid: false };
+        for axis in 0..2 {
+            if end[axis] > 5.0 {
+                let fraction = ((5.0 - start[axis]) / (end[axis] - start[axis])).max(0.0);
+                if fraction < hit.fraction {
+                    hit.fraction = fraction;
+                    hit.normal = if axis == 0 { [-1.0, 0.0, 0.0] } else { [0.0, -1.0, 0.0] };
+                }
+            }
+        }
+        hit
+    });
+    assert!(blocked);
+    assert!(p[0] <= 5.0 && p[1] <= 5.0);
+    assert!((p[2] - 2.0).abs() < 0.01);
+    assert!(v[0].abs() < 0.02 && v[1].abs() < 0.02);
+}
+
+#[test]
+fn sampled_step_cannot_pass_through_ceiling() {
+    let hit = super::try_sampled_step([0.0; 3], 0, 4.0, 18.0, |p|
+        (p[0] < 1.0 && p[2] >= 6.0 && p[2] <= 12.0) || (p[0] >= 1.0 && p[2] < 8.0));
+    assert_eq!(hit, None);
+}
+
+#[test]
+fn sampled_step_climbs_obstacle_and_stops_above_it() {
+    let hit = super::try_sampled_step([0.0; 3], 0, 4.0, 18.0, |p|
+        p[0] >= 1.0 && p[2] < 8.0);
+    assert_eq!(hit, Some([4.0, 0.0, 8.0]));
+}
+
+#[test]
+fn archaic_future_red_base_patches_stop_player() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert!(!map.patch_collision.is_empty());
+    for xy in [[2000., 31.], [2090., -111.]] {
+        let mut feet = [xy[0], xy[1], 303.];
+        let mut velocity = [0.; 3];
+        let mut ground = false;
+        for _ in 0..120 {
+            map.step_player(&mut feet, &mut velocity, &mut ground, [0.; 2], false, false, 0., 1. / 60.);
+        }
+        assert!(ground && feet[2] >= 254., "fell through at {xy:?}: {feet:?}");
+    }
+    assert!(map.patch_collision.iter().any(|p| p.overlaps([2080., -145., 280.], [2100., -120., 340.])));
+}
+
+#[test]
+fn static_world_patch_collision_is_not_map_specific() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    for name in ["af", "enter"] {
+        let map = load_slv_map(name, &data.join("Maps"), Some(data), |_| None).unwrap();
+        assert!(!map.patch_collision.is_empty(), "{name} has no static patch collision");
+    }
+}
+#[test]
+fn bots_collect_pickups_and_armor_absorbs_combat_damage() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+    map.spawn_bot_previews(data, &entries, false, |_| None);
+    let bot = &mut map.bots[0];
+    bot.feet = [100.0, 100.0, 0.0];
+    bot.health = 60;
+    let make = |kind| PickupItem { origin: [100.0, 100.0, 0.0], yaw: 0.0, kind,
+        model_index: 0, respawn_timer: 0.0, despawn_timer: None, drop_to_floor: false };
+    map.pickups = vec![make(PickupKind::Health { amount: 25, overheal: false }),
+        make(PickupKind::Armor { amount: 50, max_armor: 100 }),
+        make(PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 }),
+        make(PickupKind::Ammo { weapon_idx: 2, amount: 5 })];
+    assert!(map.step_pickups([0.0; 3], 100, 0, 0.1).is_empty());
+    assert_eq!((map.bots[0].health, map.bots[0].armor), (85, 50));
+    assert!(map.bots[0].owned_weapons[2]);
+    assert_eq!(map.bots[0].ammo[2], 15);
+    assert!(map.pickups.iter().all(|p| p.respawn_timer == 20.0));
+    map.bots[0].apply_combat_damage(20);
+    assert_eq!((map.bots[0].health, map.bots[0].armor), (75, 40));
+    map.bots[0].apply_combat_damage(2);
+    assert_eq!(map.bots[0].take_voice(), Some(BotVoice::Pain(74)));
+    assert_eq!(map.bots[0].take_voice(), None);
+    map.bots[0].apply_combat_damage(2);
+    assert_eq!(map.bots[0].take_voice(), None, "pain sounds are rate-limited");
+    map.bots[0].apply_combat_damage(999);
+    assert_eq!(map.bots[0].take_voice(), Some(BotVoice::Death));
+    map.bots[0].health = 0;
+    map.pickups[0].respawn_timer = 0.0;
+    map.step_pickups([0.0; 3], 100, 0, 0.1);
+    assert_eq!(map.pickups[0].respawn_timer, 0.0);
+}
+
+#[test]
+fn player_team_materials_preserve_default_outside_team_games() {
+    let mut scripts = EffectorScriptIndex::default();
+    scripts.add_script_bytes(b".Effector 'kc_301f_blue0' ( Layer '0' ( Map = player/blue ) ) .Effector 'kc_301f_red0' ( Layer '0' ( Map = player/red ) )").unwrap();
+    let select = |mode, team| player_team_texture_name(b"kc_301f_default0", mode, team, Some(&scripts));
+    assert_eq!(select(true, Some(b"1")), Some(b"player/blue".to_vec()));
+    assert_eq!(select(true, Some(b"2")), Some(b"player/red".to_vec()));
+    assert_eq!(select(false, Some(b"1")), None);
+    assert_eq!(select(true, None), None);
+    assert_eq!(select(true, Some(b"3")), None);
+    assert_eq!(player_team_texture_name(b"unknown_default0", true, Some(b"1"), Some(&scripts)), None);
+}
+
+#[test]
+fn shipped_player_team_materials_resolve() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let scripts = EffectorScriptIndex::scan_directory(Path::new(&dir)).unwrap();
+    for model in ["ron", "cat", "baster", "robot", "fatman", "kc_301f", "paul", "rock_ray", "rd_600m"] {
+        let default = format!("{model}_default0");
+        for team in [b"1".as_slice(), b"2".as_slice()] {
+            assert!(player_team_texture_name(default.as_bytes(), true, Some(team), Some(&scripts)).is_some(), "{model}");
+        }
+    }
+}
+
+#[test]
+fn ctf_maps_provide_team_spawns_and_create_bots() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert!(!map.team_spawns[0].is_empty() && !map.team_spawns[1].is_empty());
+    assert!(map.ctf_bases.is_some(), "CTF flag bases are missing");
+    assert!(map.ctf_flag_models[0].is_some() && map.ctf_flag_models[1].is_some(), "CTF flag SMD models are missing");
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    let data_scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    assert!(additive_wall_sequence(data_scripts.get("FireN04").unwrap()).is_some());
+    let slv_bytes = std::fs::read(data.join("Maps/af.slv")).unwrap();
+    let meta = SlvMetadata::parse(&slv_bytes).unwrap();
+    let obj_text = String::from_utf8_lossy(&meta.objects);
+    let ents = parse_entities(&obj_text);
+    let mut cache = HashMap::new();
+    let mut owned = Vec::new();
+    let map_flares = parse_map_effect_flares(&ents, Some(&data_scripts), &mut cache, &mut owned, |_| Some(1));
+    assert_eq!(map_flares.len(), 20, "AF should load 20 LampFlareN90 map_effect flares");
+    assert!((blue_base[2] - 276.0).abs() < 0.25, "blue base should drop to stand: {blue_base:?}");
+    assert!((red_base[2] - 276.0).abs() < 0.25, "red base should drop to stand: {red_base:?}");
+    assert_eq!(map.ctf_flag_models[0].as_ref().unwrap().color, [0.0, 0.0, 1.0, 1.0]);
+    assert_eq!(map.ctf_flag_models[1].as_ref().unwrap().color, [1.0, 0.0, 0.0, 1.0]);
+    // Archaic Future flag stand top (`wreck` effector) must be opaque, not alpha-blended.
+    let stand_top = map.surfaces.iter().find(|s| {
+        s.bounds_min[0] <= blue_base[0] && s.bounds_max[0] >= blue_base[0]
+            && s.bounds_min[1] <= blue_base[1] && s.bounds_max[1] >= blue_base[1]
+            && (s.bounds_max[2] - 260.0).abs() < 0.5
+    }).expect("AF blue flag stand top");
+    assert!(matches!(stand_top.blend, SurfaceBlend::Opaque), "stand top blend={:?}", stand_top.blend);
+    map.select_blue_team_spawn();
+    let bots = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Ron n=Ron").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Cat n=Cat").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=2 s=0 m=Paul n=Paul").unwrap(),
+    ];
+    let warnings = map.spawn_bot_previews(data, &bots, true, |_| None);
+    assert_eq!(map.bots.len(), 5, "{warnings:?}");
+}
+
+#[test]
+fn ctf_flag_visuals_match_og_rotation_carried_offset_and_dlights() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let bots = [crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Ron n=Ron").unwrap()];
+    map.spawn_bot_previews(data, &bots, true, |_| None);
+    map.bots[0].feet = [100.0, 200.0, 50.0];
+    map.bots[0].yaw = 90.0;
+
+    let mut ctf = crate::engine::ctf::CtfMatch::new([10.0, 20.0, 30.0], [300.0, 400.0, 30.0]);
+    let home = map.ctf_flag_visuals(&ctf, 1.0);
+    assert_eq!(home[0].origin, [10.0, 20.0, 30.0]);
+    assert!((home[0].yaw - 230.0).abs() < 1e-4);
+    assert!(home[0].visible_in_first_person);
+    assert!(home[0].dlight.is_none());
+
+    // Local player carrying Red flag: hidden in first person, emits red dlight at z+25.
+    ctf.flags[1] = crate::engine::ctf::FlagState::Carried {
+        actor: 0,
+        deaths: 0,
+        last_position: [50.0, 60.0, 70.0],
+    };
+    // Bot 0 (actor=1) carrying Blue flag: behind back (-10 forward, +16 Z), yaw + 45, blue dlight.
+    ctf.flags[0] = crate::engine::ctf::FlagState::Carried {
+        actor: 1,
+        deaths: 0,
+        last_position: [0.0; 3],
+    };
+    let carried = map.ctf_flag_visuals(&ctf, 0.5);
+    assert!(carried[0].visible_in_first_person);
+    assert!((carried[0].origin[0] - 100.0).abs() < 1e-4);
+    assert!((carried[0].origin[1] - 190.0).abs() < 1e-4);
+    assert!((carried[0].origin[2] - 66.0).abs() < 1e-4);
+    assert!((carried[0].yaw - 135.0).abs() < 1e-4);
+    let (b_pos, b_rad, b_col) = carried[0].dlight.unwrap();
+    assert_eq!(b_pos, [100.0, 200.0, 75.0]);
+    assert!((200.0..=231.0).contains(&b_rad));
+    assert_eq!(b_col, [0.2, 0.2, 1.0]);
+
+    assert!(!carried[1].visible_in_first_person);
+    let (r_pos, r_rad, r_col) = carried[1].dlight.unwrap();
+    assert_eq!(r_pos, [50.0, 60.0, 95.0]);
+    assert!((200.0..=231.0).contains(&r_rad));
+    assert_eq!(r_col, [1.0, 0.2, 0.2]);
+}
+use super::*;
+
+#[test]
+fn ray_intersects_only_standing_player_bounds() {
+    assert_eq!(player_ray_distance([-40.0, 0.0, 32.0], [1.0, 0.0, 0.0], [0.0; 3], 100.0), Some(24.0));
+    assert_eq!(player_ray_distance([-40.0, 20.0, 32.0], [1.0, 0.0, 0.0], [0.0; 3], 100.0), None);
+    assert_eq!(player_ray_distance([-40.0, 0.0, 70.0], [1.0, 0.0, 0.0], [0.0; 3], 100.0), None);
+    assert_eq!(player_ray_distance([-40.0, 0.0, 32.0], [1.0, 0.0, 0.0], [0.0; 3], 20.0), None);
+}
+
+#[test]
+fn bot_triggers_apply_cooldowns_and_respawn_damage() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+    map.spawn_bot_previews(data, &entries, false, |_| None);
+    let mut bot = map.bots.pop().expect("shipped bot");
+    let origin = bot.feet;
+    let bounds_min = origin.map(|x| x - 100.0);
+    let bounds_max = origin.map(|x| x + 100.0);
+    map.teleports = vec![TeleportTrigger { bounds_min, bounds_max, dest_origin: origin,
+        dest_yaw: 90.0, max_speed: Some(50.0) }];
+    map.jumppads.clear();
+    map.hurts.clear();
+    bot.velocity = [100.0, 0.0, 0.0];
+    map.step_bot_triggers(&mut bot, 0.01);
+    assert!((bot.velocity[1] - 50.0).abs() < 0.001);
+    assert_eq!(bot.yaw, 90.0);
+    bot.velocity = [10.0, 0.0, 0.0];
+    map.step_bot_triggers(&mut bot, 0.01);
+    assert_eq!(bot.velocity, [10.0, 0.0, 0.0], "teleport cooldown");
+    map.teleports.clear();
+    map.jumppads = vec![JumpPadTrigger { bounds_min, bounds_max,
+        velocity: [0.0, 0.0, 500.0], continuous_push: false }];
+    map.hurts = vec![HurtTrigger { bounds_min, bounds_max, damage: 60, interval: 0.5, active: true, targetname: None, toggleable: false }];
+    map.step_bot_triggers(&mut bot, 0.01);
+    assert_eq!(bot.velocity, [0.0, 0.0, 500.0]);
+    assert_eq!(bot.health, 40);
+    assert_eq!(bot.take_voice(), Some(BotVoice::Pain(40)));
+    map.step_bot_triggers(&mut bot, 0.01);
+    assert_eq!(bot.health, 40, "hazard cooldown");
+    assert_eq!(bot.take_voice(), None);
+    map.step_bot_triggers(&mut bot, 0.5);
+    assert_eq!(bot.health, 0);
+    assert_eq!(bot.take_voice(), Some(BotVoice::Death));
+    assert_eq!(bot.respawn_timer, BOT_RESPAWN_DELAY);
+    assert_eq!(bot.deaths, 1);
+    assert_eq!(bot.frags, -1);
+}
+
+#[test]
+fn enter_loads_first_mission_bot_previews() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let entries = [
+        b"Mario t=1 s=9 m=lr300 n=Instructor c=1".as_slice(),
+        b"Baster t=2 s=0 m=Fatman n=Fatman c=2".as_slice(),
+    ].map(|s| crate::engine::bot_logic::BotRosterEntry::parse(s).unwrap());
+    let warnings = map.spawn_bot_previews(data, &entries, true, |_| None);
+    assert_eq!(map.bots.len(), 2, "{warnings:?}; spawns: {:?}", map.bot_spawns);
+    assert_eq!(map.bot_patrol_graph.len(), 551);
+    assert_ne!(map.bots[0].feet, map.bots[1].feet);
+    assert!(!map.bots[0].logic.is_empty());
+    map.bots[0].feet = map.spawn_pos;
+    let eye = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + PLAYER_EYE_HEIGHT];
+    assert!(map.damage_bot_ray(eye, [1.0, 0.0, 0.0], 100.0, 100).is_some());
+    assert_eq!(map.bots[0].health, 0);
+    map.step_bots(map.spawn_pos, true, false, 2.0, None);
+    assert_eq!(map.bots[0].health, 0, "deadline is strictly after death + 2 seconds");
+    map.step_bots(map.spawn_pos, true, false, 0.01, None);
+    assert_eq!(map.bots[0].health, 100);
+    assert!(map.bot_spawns.iter().any(|spawn| spawn.0 == map.bots[0].feet)
+        || map.team_spawns[0].iter().any(|spawn| spawn.0 == map.bots[0].feet));
+    // Put both teams within unobstructed view near the real player spawn.
+    let origin = map.spawn_pos;
+    let eye = [origin[0], origin[1], origin[2] + PLAYER_EYE_HEIGHT];
+    let second = [[48.0, 0.0], [-48.0, 0.0], [0.0, 48.0], [0.0, -48.0]]
+        .into_iter().map(|d| [origin[0] + d[0], origin[1] + d[1], origin[2]])
+        .find(|p| {
+            let delta = [p[0] - origin[0], p[1] - origin[1], 0.0];
+            !map.box_solid(*p, PLAYER_RADIUS, PLAYER_HEIGHT)
+                && map.trace_ray(eye, [delta[0] / 48.0, delta[1] / 48.0, 0.0], 48.0).is_none()
+        }).expect("open position near player spawn");
+    map.bots[0].feet = origin;
+    map.bots[1].feet = second;
+    map.bots[0].fire_cooldown = 0.0;
+    map.bots[1].fire_cooldown = 0.0;
+    let result = map.step_bots(origin, true, false, 0.01, None);
+    assert_eq!(result.shots.len(), 2, "both attacks, including bot-on-bot fire, emit a sound event");
+    assert!(result.shots.iter().all(|&(pos, _)| pos[2].is_finite()));
+    let quiet = map.step_bots(origin, true, false, 0.01, None);
+    assert!(quiet.shots.is_empty(), "cooldown must not repeat sound events");
+    map.bots[0].owned_weapons[5] = true;
+    map.bots[0].ammo[5] = 3;
+    assert_eq!(map.bots[0].select_combat_weapon(400.0), 5);
+    assert_eq!(map.bots[0].select_combat_weapon(100.0), 0, "avoid rocket launcher at point-blank");
+    let damage: i32 = result.player_damage.iter().map(|(_, damage)| damage).sum();
+    assert!(damage > 0, "enemy bot should attack the player");
+    assert!(map.bots[1].health < 100, "friendly bot should attack the enemy");
+    assert!(matches!(map.bots[1].take_voice(), Some(BotVoice::Pain(_))));
+    map.bots[0].feet = origin;
+    map.bots[1].feet = second;
+    map.bots[0].fire_cooldown = 0.0;
+    map.bots[1].fire_cooldown = 0.0;
+    let impossible_damage: i32 = map.step_bots(origin, true, true, 0.01, None).player_damage.iter().map(|(_, damage)| damage).sum();
+    assert_eq!(impossible_damage, damage * 3 / 2);
+    map.bots[0].feet = origin;
+    map.bots[1].feet = second;
+    map.bots[0].fire_cooldown = 0.0;
+    map.bots[1].health = 1;
+    let deaths = map.bots[1].deaths;
+    let frags = map.bots[0].frags;
+    map.step_bots(origin, true, false, 0.01, None);
+    assert_eq!(map.bots[1].deaths, deaths + 1);
+    assert_eq!(map.bots[0].frags, frags + 1);
+    assert_eq!(map.bots[1].take_voice(), Some(BotVoice::Death));
+    map.bots[1].health = 100;
+    map.bots[1].pain_voice_cooldown = 0.0;
+    let before = map.bots[1].health;
+    let center = [map.bots[1].feet[0], map.bots[1].feet[1], map.bots[1].feet[2] + PLAYER_HEIGHT * 0.5];
+    map.damage_bots_splash(center, 100.0, 10);
+    assert_eq!(map.bots[1].health, before - 10);
+    assert!(matches!(map.bots[1].take_voice(), Some(BotVoice::Pain(_))));
+
+    // Sonic (8) shares HyperBlaster cell ammo (slot 6) and requires >= 100.
+    map.bots[0].owned_weapons[8] = true;
+    map.bots[0].ammo[6] = 50;
+    assert_ne!(map.bots[0].select_combat_weapon(1200.0), 8);
+    map.bots[0].ammo[6] = 100;
+    assert_eq!(map.bots[0].select_combat_weapon(1200.0), 8);
+}
+
+#[test]
+fn tactical_hit_location_and_bleed_rules_match_og() {
+    assert_eq!(tactical_hit_location_and_multiplier(10.0, 0.0, PLAYER_EYE_HEIGHT), (2, 0.5));
+    assert_eq!(tactical_hit_location_and_multiplier(40.0, 0.0, PLAYER_EYE_HEIGHT), (0, 1.0));
+    assert_eq!(tactical_hit_location_and_multiplier(60.0, 0.0, PLAYER_EYE_HEIGHT), (3, 1.4));
+
+    let mut rules = WeaponRulesOverrides::default();
+    rules.tactical_mode = true;
+    assert_eq!(tactical_bleed_dps(&[20, 0, 0, 0], &rules), 0.0);
+    let dps = tactical_bleed_dps(&[40, 0, 0, 0], &rules);
+    assert!((dps - 1.4).abs() < 1e-4);
+
+    let scr = b".ModGame 'Tactical'\n(\ntct_critical_piersing = 20\ntct_piersing_damage = 1\ntct_piersing_factor = 0.02\ntct_drop_of_blood = 0.1\n)\n";
+    let parsed = parse_weapon_rules_from_script(scr, "Tactical");
+    assert!(parsed.tactical_mode);
+    assert!((parsed.tct_critical_piersing - 20.0).abs() < 1e-4);
+    assert!((parsed.tct_piersing_factor - 0.02).abs() < 1e-4);
+
+    assert!((tactical_jump_speed(270.0, 20, &rules) - 270.0).abs() < 1e-4);
+    assert!((tactical_jump_speed(270.0, 65, &rules) - 195.0).abs() < 1e-4);
+    assert!((tactical_jump_speed(270.0, 120, &rules) - 120.0).abs() < 1e-4);
+    assert_ne!(viewmodel_bob_angles(0.5, 200.0, true, 0), [0.0; 3]);
+}
+
+#[test]
+fn armor_absorption_and_bot_rocket_jump_match_og() {
+    // Arcade armor: absorbs 0.7x damage, consumes (0.7*dmg - 2.0).
+    let mut armor = 50;
+    let absorbed = apply_armor_absorption(20, &mut armor, false, 0);
+    assert_eq!(absorbed, 14);
+    assert_eq!(armor, 38);
+
+    // Tactical torso (loc=0): absorbs 0.75 + armor*0.0005, consumes 0.25*dmg - 1.0.
+    let mut armor_tct = 100;
+    let abs_torso = apply_armor_absorption(40, &mut armor_tct, true, 0);
+    assert_eq!(abs_torso, 32); // 40 * 0.80 = 32
+    assert_eq!(armor_tct, 91); // 100 - (10 - 1) = 91
+
+    // Tactical head/limbs (loc=3): absorbs 0.15x, consumes 0.1*dmg - 0.5.
+    let mut armor_head = 100;
+    let abs_head = apply_armor_absorption(40, &mut armor_head, true, 3);
+    assert_eq!(abs_head, 6);
+    assert_eq!(armor_head, 96);
+
+    // Bot rocket jump conditions (CheckBotCanRocketJump 0x100e1a30).
+    let mut bot = BotActor {
+        roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300 s=5").unwrap(),
+        logic: Vec::new(),
+        feet: [0.0; 3],
+        yaw: 0.0,
+        health: 80,
+        armor: 50,
+        owned_weapons: [true, false, false, false, false, true, false, false, false],
+        ammo: [999, 0, 0, 0, 0, 4, 0, 0, 0],
+        frags: 0,
+        deaths: 0,
+        respawn_timer: 0.0,
+        velocity: [0.0; 3],
+        on_ground: true,
+        fire_cooldown: 0.0,
+        fire_animation_remaining: 0.0,
+        active_weapon: 5,
+        crouching: false,
+        pain_animation_remaining: 0.0,
+        death_variant: 0,
+        pending_voice: None,
+        gibbed_now: false,
+        gibbed: false,
+        drop_weapon_pending: false,
+        water_level: 0,
+        air_timer: 20.0,
+        drown_tick_timer: 0.0,
+        underwater_sound_timer: 0.0,
+        step_sound_cooldown: 0.0,
+        bob_cycle: 0.0,
+        pain_voice_cooldown: 0.0,
+        patrol_index: 0,
+        stuck_time: 0.0,
+        patrol_target: None,
+        patrol_previous: None,
+        strafe_side: false,
+        strafe_timer: 0.0,
+        teleport_cooldown: 0.0,
+        jumppad_cooldown: 0.0,
+        hurt_cooldown: 0.0,
+        respawn_button_state: 0,
+        hit_location_damage: [0; 4],
+        hit_location_bleed: [0; 4],
+        bleed_drop_timer: 0.0,
+        bleed_accum: 0.0,
+        patrol_turn: 0,
+        boomer_timer: 0.0,
+        protector_timer: 0.0,
+        protector_regen_timer: 0.0,
+        fatality_timer: 0.0,
+        medipacks: 0,
+    };
+    let mut rules = WeaponRulesOverrides::default();
+    rules.tct_self_radius_damage_factor = 0.5;
+    assert!(bot.can_rocket_jump(5, &rules));
+    assert!(!bot.can_rocket_jump(4, &rules));
+    rules.tactical_mode = true;
+    assert!(!bot.can_rocket_jump(5, &rules));
+    rules.tactical_mode = false;
+    bot.health = 39;
+    assert!(!bot.can_rocket_jump(5, &rules));
+}
+
+#[test]
+fn respawns_rotate_avoid_occupants_and_respect_teams() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let point = |x| ([x, 0.0, 0.0], x);
+    map.bot_spawns = vec![point(0.0), point(100.0), point(200.0)];
+    map.team_spawns = [vec![point(300.0), point(400.0)], vec![point(500.0), point(600.0)]];
+    assert_eq!(map.choose_spawn(false, Some(b"2"), &[]), point(0.0));
+    assert_eq!(map.choose_spawn(false, None, &[[100.0, 0.0, 0.0]]), point(200.0));
+    assert_eq!(map.choose_spawn(false, None, &[]), point(0.0));
+    assert_eq!(map.choose_spawn(true, Some(b"1"), &[]), point(300.0));
+    assert_eq!(map.choose_spawn(true, Some(b"1"), &[]), point(400.0));
+    assert_eq!(map.choose_spawn(true, Some(b"2"), &[[500.0, 0.0, 0.0]]), point(600.0));
+    assert_eq!(map.choose_spawn(true, Some(b"2"), &[[500.0, 0.0, 0.0], [600.0, 0.0, 0.0]]), point(500.0));
+}
+
+#[test]
+fn worldspawn_gravity_uses_map_value_and_default() {
+    let text = r#"{ "classname" "trigger_gravity" "sv_gravity" "12" }
+                  { "SV_GRAVITY" "170" "classname" "WorldSpawn" }"#;
+    assert_eq!(worldspawn_gravity(&parse_entities(text)), 170.0);
+    assert_eq!(worldspawn_gravity(&parse_entities(r#"{ "classname" "worldspawn" }"#)), 800.0);
+    assert_eq!(worldspawn_gravity(&parse_entities(r#"{ "classname" "worldspawn" "sv_gravity" "NaN" }"#)), 800.0);
+}
+
+#[test]
+fn movement_friction_and_acceleration_preserve_strafe_momentum() {
+    let settings = MovementSettings::from_worldspawn(&[]);
+    let mut velocity = [320.0, 0.0, 0.0];
+    apply_ground_friction(&mut velocity, [0.0, 0.0, 1.0], settings, 0.1);
+    assert!((velocity[0] - 128.0).abs() < 0.001);
+    accelerate_horizontal(&mut velocity, [0.0, 1.0], 320.0, 2.0, 0.1);
+    assert!((velocity[1] - 64.0).abs() < 0.001);
+    let mut airborne = [320.0, 0.0, 0.0];
+    accelerate_horizontal(&mut airborne, [0.0, 1.0], 320.0, 2.0, 0.1);
+    assert!(airborne[0].hypot(airborne[1]) > 320.0);
+    accelerate_horizontal(&mut airborne, [1.0, 0.0], 320.0, 2.0, 0.1);
+    assert_eq!(airborne[0], 320.0);
+}
+
+#[test]
+fn ground_friction_scales_slope_tangent_but_preserves_normal_velocity() {
+    let settings = MovementSettings::from_worldspawn(&[]);
+    let normal = [-0.6, 0.0, 0.8];
+    let mut velocity = [68.0, 0.0, 76.0]; // tangent [80, 0, 60] plus 20 along normal
+    let total_speed = (68.0_f32.powi(2) + 76.0_f32.powi(2)).sqrt();
+    let expected_tangent = 100.0 - total_speed * 0.1 * settings.friction;
+    apply_ground_friction(&mut velocity, normal, settings, 0.1);
+    let along_normal = velocity[0] * normal[0] + velocity[2] * normal[2];
+    assert!((along_normal - 20.0).abs() < 0.001, "{velocity:?}");
+    assert!((velocity[0] - (-12.0 + expected_tangent * 0.8)).abs() < 0.001);
+    assert!((velocity[2] - (16.0 + expected_tangent * 0.6)).abs() < 0.001);
+    let mut slow = [-11.6, 0.0, 16.3];
+    apply_ground_friction(&mut slow, normal, settings, 0.1);
+    assert!((slow[0] + 12.0).abs() < 0.001 && (slow[2] - 16.0).abs() < 0.001);
+}
+
+#[test]
+fn medipack_tactical_healing_and_buhhh_kick_match_og() {
+    let scr = b".ModGame 'Tactical'\n(\ntct_buhhh_kick_factor = 0.5\ntct_medipack_power = 100\ntct_medipack_piersing_factor = 0.1\ntct_medipack_damage_factor = 0.2\n)\n";
+    let rules = parse_weapon_rules_from_script(scr, "Tactical");
+    assert!((rules.tct_buhhh_kick_factor - 0.5).abs() < 1e-4);
+
+    let mut health = 60;
+    let mut organ_dmg = [0, 0, 50, 0];
+    let mut organ_bleed = [30, 0, 20, 0];
+    apply_medipack_tactical_healing(&mut health, 100, &mut organ_dmg, &mut organ_bleed, &rules);
+    // 50 bleed * 0.1 = 5 power -> clears all bleed, 95 power left -> 47.5 HP (capped to 100) + rest heals leg damage.
+    assert_eq!(organ_bleed, [0, 0, 0, 0]);
+    assert_eq!(health, 100);
+    assert_eq!(organ_dmg[2], 0);
+}
+
+#[test]
+fn worldspawn_movement_settings_override_defaults_case_insensitively() {
+    let entities = parse_entities(r#"{ "classname" "worldspawn" "pl_AirAccelerate" "4" "pl_maxairspeed" "100" }"#);
+    let settings = MovementSettings::from_worldspawn(&entities);
+    assert_eq!(settings.air_acceleration, 4.0);
+    assert_eq!(settings.max_air_speed, 100.0);
+    assert_eq!(settings.jump_speed, 300.0);
+}
+
+#[test]
+fn tactical_organ_state_bits_and_sonic_prepare_cvar_match_og() {
+    // Torso=20 (lvl 1), Arms=55 (lvl 2 + bleed), Legs=10 (lvl 0 + bleed), Head=0 (lvl 0), auto_heal=true.
+    let bits = tactical_organ_state_bits([20, 55, 10, 0], [5, 25, 21, 0], 20.0, true);
+    assert_eq!(bits & 0x7, 1);
+    assert_eq!((bits >> 3) & 0x7, 2 | 4);
+    assert_eq!((bits >> 6) & 0x7, 4);
+    assert_eq!((bits >> 9) & 0x7, 0);
+    assert_ne!(bits & 0x4000, 0);
+
+    let scr = b".ModGame 'Tactical'\n(\nw_sonicpreparebuhhhtime = 0.7\n)\n";
+    let rules = parse_weapon_rules_from_script(scr, "Tactical");
+    assert!((rules.sonic_prepare_buhhh_time - 0.7).abs() < 1e-4);
+}
+
+#[test]
+fn sonic_shockwave_impulse_matches_og() {
+    let scr = b".ModGame 'Tactical'\n(\nw_sonicmaxquakeamplitude = 350\nw_sonicquakewavelength = 128\nw_sonicquake_h_waveamplitude = 0.5\nw_sonicmaxwindspeed = 800\n)\n";
+    let rules = parse_weapon_rules_from_script(scr, "Tactical");
+    assert_eq!(rules.sonic_max_quake_amplitude, 350.0);
+    assert_eq!(rules.sonic_quake_wavelength, 128.0);
+    assert!((rules.sonic_quake_h_wave_amplitude - 0.5).abs() < 1e-4);
+    assert_eq!(rules.sonic_max_wind_speed, 800.0);
+
+    let mut bot = BotActor {
+        roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300 s=5").unwrap(),
+        logic: Vec::new(),
+        feet: [32.0, 0.0, 0.0],
+        yaw: 0.0,
+        health: 80,
+        armor: 50,
+        owned_weapons: [true; 9],
+        ammo: [999; 9],
+        frags: 0,
+        deaths: 0,
+        respawn_timer: 0.0,
+        velocity: [0.0; 3],
+        on_ground: true,
+        fire_cooldown: 0.0,
+        fire_animation_remaining: 0.0,
+        active_weapon: 0,
+        crouching: false,
+        pain_animation_remaining: 0.0,
+        death_variant: 0,
+        pending_voice: None,
+        gibbed_now: false,
+        gibbed: false,
+        drop_weapon_pending: false,
+        water_level: 0,
+        air_timer: 20.0,
+        drown_tick_timer: 0.0,
+        underwater_sound_timer: 0.0,
+        step_sound_cooldown: 0.0,
+        bob_cycle: 0.0,
+        pain_voice_cooldown: 0.0,
+        patrol_index: 0,
+        stuck_time: 0.0,
+        patrol_target: None,
+        patrol_previous: None,
+        strafe_side: false,
+        strafe_timer: 0.0,
+        teleport_cooldown: 0.0,
+        jumppad_cooldown: 0.0,
+        hurt_cooldown: 0.0,
+        respawn_button_state: 0,
+        hit_location_damage: [0; 4],
+        hit_location_bleed: [0; 4],
+        bleed_drop_timer: 0.0,
+        bleed_accum: 0.0,
+        patrol_turn: 0,
+        boomer_timer: 0.0,
+        protector_timer: 0.0,
+        protector_regen_timer: 0.0,
+        fatality_timer: 0.0,
+        medipacks: 0,
+    };
+    apply_sonic_cloud_impulse_to_bots(
+        std::slice::from_mut(&mut bot),
+        [0.0, 0.0, PLAYER_HEIGHT * 0.5],
+        150.0,
+        &rules,
+        0.1,
+    );
+    assert!(bot.velocity[2] > 0.0);
+}
+
+#[test]
+fn directional_damage_kick_matches_og() {
+    // Unknown attacker -> negative pitch kick, zero roll.
+    let (p0, r0) = compute_directional_damage_kick(80, 10, None, [0.0; 3], 0.0, 0.0);
+    assert_eq!((p0, r0), (-5.0, 0.0));
+
+    // Attacker directly ahead (cam_yaw=0 -> forward is +Y) -> negative pitch kick.
+    let (p1, r1) = compute_directional_damage_kick(20, 8, Some([0.0, 100.0, 0.0]), [0.0; 3], 0.0, 0.0);
+    assert!((p1 + 8.0).abs() < 1e-4);
+    assert!(r1.abs() < 1e-4);
+}
+
+#[test]
+fn shipped_worldspawn_gravity_values() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let maps = Path::new(&dir).join("Maps");
+    for (name, expected) in [("leonova", 170.0), ("enter", 800.0)] {
+        let path = find_map_file_ci(&maps, name).unwrap();
+        let metadata = SlvMetadata::parse(&std::fs::read(path).unwrap()).unwrap();
+        let text = String::from_utf8_lossy(&metadata.objects);
+        assert_eq!(worldspawn_gravity(&parse_entities(&text)), expected);
+    }
+}
+
+#[test]
+fn airborne_acceleration_and_gravity_are_applied_to_player() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let mut feet = map.spawn_pos;
+    let mut velocity = [320.0, 0.0, 0.0];
+    let mut grounded = true;
+    map.step_player(&mut feet, &mut velocity, &mut grounded,
+                    [0.0, 1.0], true, false, 0.0, 0.01);
+    assert!(!grounded);
+    assert!((velocity[2] - 292.0).abs() < 0.001);
+    assert!((velocity[1] - 6.4).abs() < 0.001);
+}
+
+#[test]
+fn shipped_enter_world_brush_trace_runs_at_spawn() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let start = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + 8.0];
+    let end = [start[0], start[1], start[2] - 256.0];
+    let hit = map.collision.trace_world_brushes(start, end,
+        [-PLAYER_RADIUS, -PLAYER_RADIUS, 1.0], [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT - 1.0],
+        map.first_node, CONTENTS_SOLID_MASK).unwrap();
+    assert!(hit.fraction >= 0.0 && hit.fraction < 1.0, "{hit:?}");
+    assert!(hit.normal[2] >= 0.7, "{hit:?}");
+    let combined = map.trace_player_box(start, end, &[]).unwrap();
+    assert!(combined.fraction <= hit.fraction, "{combined:?}");
+    assert!(combined.normal.iter().all(|v| v.is_finite()));
+}
+
+#[test]
+fn hyperblaster_swept_box_hits_enter_floor_before_its_center() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let start = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + 48.0];
+    let end = [start[0], start[1], start[2] - 256.0];
+    let point = map.trace_world_box(start, end, [0.0; 3], [0.0; 3]).unwrap();
+    let blaster = map.trace_world_box(start, end, [-4.0; 3], [4.0; 3]).unwrap();
+    assert!(!blaster.start_solid, "{blaster:?}");
+    assert!(blaster.fraction < point.fraction && point.fraction < 1.0, "{blaster:?} {point:?}");
+    assert!(((point.fraction - blaster.fraction) * 256.0 - 4.0).abs() < 0.1);
+}
+
+#[test]
+fn parses_info_player_start_from_sobjects() {
+    let objects = br#"
+    {
+        "classname" "worldspawn"
+        "message" "Entering to Trial"
+    }
+    {
+        "classname" "info_player_deathmatch"
+        "origin" "100 200 300"
+        "angle" "90"
+    }
+    {
+        "classname" "info_player_start"
+        "origin" "-128.5 64 256.25"
+        "angle" "180"
+    }
+    "#;
+    let (pos, angle) = parse_spawn_point(objects).expect("spawn point");
+    assert_eq!(pos, [-128.5, 64.0, 256.25]);
+    assert_eq!(angle, 180.0);
+}
+
+#[test]
+fn finds_shipped_enter_map_case_insensitively() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() {
+        return;
+    }
+    let found = find_map_file_ci(&data, "Enter").expect("enter.SLV");
+    assert!(found.is_file());
+}
+
+#[test]
+fn enter_slv_spawn_lands_on_solid_floor_and_does_not_fall_through() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() {
+        return;
+    }
+    let map = load_slv_map("Enter", &data, data.parent(), |_| None).expect("load enter.SLV");
+    let mut feet = map.spawn_pos;
+    let mut vel = [0.0f32; 3];
+    let mut on_ground = false;
+    // Simulate 2 seconds of gravity (120 frames at 60 Hz)
+    for _ in 0..120 {
+        map.step_player(&mut feet, &mut vel, &mut on_ground, [0.0, 0.0], false, false, 0.0, 1.0 / 60.0);
+    }
+    assert!(on_ground, "player should land on solid floor, feet={feet:?}");
+    assert!(feet[2] >= -4.0 && feet[2] <= 40.0, "unexpected floor height feet={feet:?}");
+}
+
+#[test]
+fn enter_stationary_player_remains_at_rest_after_landing() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+    for dt in [1.0 / 30.0, 1.0 / 60.0, 1.0 / 144.0] {
+        let mut feet = map.spawn_pos;
+        let mut velocity = [0.0; 3];
+        let mut grounded = false;
+        for _ in 0..600 {
+            map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, dt);
+        }
+        let start = feet;
+        for frame in 0..300 {
+            map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, dt);
+            assert!((feet[2] - start[2]).abs() < 0.001,
+                "dt={dt} frame={frame} start={start:?} feet={feet:?} velocity={velocity:?} grounded={grounded}");
+        }
+    }
+}
+
+#[test]
+fn enter_live_swept_movement_walks_and_stays_grounded() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+    let mut feet = map.spawn_pos;
+    let mut velocity = [0.0; 3];
+    let mut grounded = false;
+    for _ in 0..120 {
+        map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, 1.0 / 60.0);
+    }
+    assert!(grounded, "{feet:?}");
+    let start = feet;
+    for _ in 0..12 {
+        map.step_player(&mut feet, &mut velocity, &mut grounded, [1.0, 0.0], false, false, 0.0, 1.0 / 60.0);
+    }
+    assert!(feet.iter().all(|v| v.is_finite()));
+    assert!((feet[0] - start[0]).abs() > 0.1, "start={start:?}, end={feet:?}");
+    assert!(grounded, "start={start:?}, end={feet:?}");
+}
+
+#[test]
+fn enter_held_jump_repeats_after_landing_and_stops_on_release() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+    let mut feet = map.spawn_pos;
+    let mut velocity = [0.0; 3];
+    let mut grounded = false;
+    for _ in 0..120 {
+        map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, 1.0 / 60.0);
+    }
+    assert!(grounded);
+    let mut jumps = 0;
+    for _ in 0..360 {
+        let was_grounded = grounded;
+        map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], true, false, 0.0, 1.0 / 60.0);
+        if was_grounded && !grounded && velocity[2] > 0.0 { jumps += 1; }
+    }
+    assert!(jumps >= 2, "held jump should repeat, got {jumps}");
+    for _ in 0..180 {
+        map.step_player(&mut feet, &mut velocity, &mut grounded, [0.0; 2], false, false, 0.0, 1.0 / 60.0);
+    }
+    assert!(grounded, "released jump should leave player grounded");
+}
+
+#[test]
+fn skips_nodraw_clgauge_and_resolves_scripted_textures() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+    if !data.is_dir() {
+        return;
+    }
+    let scripts = EffectorScriptIndex::scan_directory(&data).unwrap();
+    assert!(classify_material(b"T00/CLGAUGE", SURF_NODRAW, Some(&scripts)).is_none());
+    assert!(classify_material(b"T00/CLIP", 0x200010, Some(&scripts)).is_none());
+    assert!(classify_material(b"T00/TRIGGER", 0, Some(&scripts)).is_none());
+    let (tex, _) = classify_material(b"FireCtfBlueN01", 0x200000, Some(&scripts)).expect("FireCtfBlueN01");
+    assert_eq!(tex, b"test/bluegradient1");
+}
+
+#[test]
+fn masked_and_flare_materials_keep_their_wall_rendering_modes() {
+    let mut scripts = EffectorScriptIndex::default();
+    scripts.add_script_bytes(br#"
+        .Effector 'grate' (
+          ShineMap ( TransHole LMRes = 16 LFType = alpha LFPerPixel )
+          Params ( )
+          Layer '0' ( Map = test/grate Blend 'ONE ZERO' AlphaFunc = GE128 DepthMask RgbGen = identity )
+          Layer '1' ( Map = $lightmap RgbGen = identity Blend 'DST_COLOR ZERO' DepthFunc = equal )
+        )
+        .Effector 'lamp' (
+          ShineMap ( SurfLight = 100 ) Params ( )
+          Flare ( Flare = lensflaren06 RgbStyle 'Fixed' ( .2 .2 1 1 ) ColorScale = 1 )
+          Layer '0' ( Map = $lightmap )
+          Layer '1' ( Map = probe/light_001 Blend 'DST_COLOR ZERO' )
+        )
+    "#).unwrap();
+    assert_eq!(classify_material(b"grate", 0, Some(&scripts)),
+        Some((b"test/grate".to_vec(), SurfaceBlend::Cutout)));
+    assert_eq!(classify_material(b"lamp", 0, Some(&scripts)),
+        Some((b"probe/light_001".to_vec(), SurfaceBlend::Opaque)));
+}
+
+#[test]
+fn fixed_corona_preview_is_bounded_and_requires_the_expected_effect() {
+    let mut scripts = EffectorScriptIndex::default();
+    scripts.add_script_bytes(br#"
+      .Effector 'LensFlareN06' (
+        ClientEffect 'PolyBlend' ( Trace Scale = -1.5 Orients (0) )
+        Layer '0' ( Map = lens/6 Blend 'ONE ONE' )
+      )
+      .Effector 'lamp' (
+        ShineMap ( SurfLight = 100 ) Params ( )
+        Flare ( Flare = lensflaren06 RgbStyle 'Fixed' ( .2 .2 1 1 ) ColorScale = 1 )
+        Layer '0' ( Map = $lightmap )
+        Layer '1' ( Map = probe/light_001 Blend 'DST_COLOR ZERO' )
+      )
+    "#).unwrap();
+    let lamp = scripts.get("lamp").unwrap();
+    assert_eq!(fixed_corona_color(lamp, &scripts), Some([0.2, 0.2, 1.0]));
+    assert_eq!(fixed_corona_color(lamp, &EffectorScriptIndex::default()), None);
+    let mut invalid = lamp.to_vec();
+    let i = invalid.iter().position(|t| t == ".2").unwrap();
+    invalid[i] = "2".into();
+    assert_eq!(fixed_corona_color(&invalid, &scripts), None);
+    assert!(corona_geometry(&[]).is_none());
+}
+
+#[test]
+fn shipped_blue_corona_is_recognized_when_available() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
+    assert_eq!(fixed_corona_color(scripts.get("flare22").unwrap(), &scripts), Some([0.2, 0.2, 1.0]));
+    let texture = crate::renderer::formats::resource::load_named_texture_source(
+        &Path::new(&data).join("Textures"), b"lens/6", 32 * 1024 * 1024, 8 * 1024 * 1024,
+    ).unwrap();
+    assert!(texture.width > 0 && texture.height > 0);
+}
+
+#[test]
+fn flare_parser_supports_offset_identity_lightstyle_and_emit_type() {
+    let mut scripts = EffectorScriptIndex::default();
+    scripts.add_script_bytes(br#"
+        .Effector 'LensFlareN06' (
+          ClientEffect PolyBlend ( Layer '0' ( Map = lens/6 ) )
+        )
+        .Effector 'lamp_ext' (
+          ShineMap ( SurfLight = 100 ) Params ( )
+          Flare ( Flare = lensflaren06 RgbStyle 'Identity' ColorScale = 0.5 Offset = 4.5 EmitType = Point )
+        )
+        .Effector 'lamp_style' (
+          ShineMap ( SurfLight = 100 ) Params ( )
+          Flare ( Flare = lensflaren06 RgbStyle 'LightStyle' 33 ColorScale = 0.75 )
+        )
+    "#).unwrap();
+    let ext = parse_surface_flare(scripts.get("lamp_ext").unwrap(), &scripts).unwrap();
+    assert_eq!(ext.color, [0.5, 0.5, 0.5]);
+    assert_eq!(ext.offset, 4.5);
+    assert!(ext.emit_point);
+    assert_eq!(ext.light_style, None);
+
+    let styled = parse_surface_flare(scripts.get("lamp_style").unwrap(), &scripts).unwrap();
+    assert_eq!(styled.color, [0.75, 0.75, 0.75]);
+    assert_eq!(styled.offset, 0.0);
+    assert!(!styled.emit_point);
+    assert_eq!(styled.light_style, Some(33));
+}
+
+#[test]
+fn enter_corona_n01_and_lighting_n10_n11_scripts_parse_when_available() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
+
+    let n05 = parse_surface_flare(scripts.get("LampFlareN05").unwrap(), &scripts).unwrap();
+    assert_eq!(n05.texture, b"lens/14");
+    assert_eq!(n05.scale, -1.0);
+    assert_eq!(n05.color, [0.0, 0.0, 2.0]);
+
+    let cor = parse_surface_flare(scripts.get("CorLamp").unwrap(), &scripts).unwrap();
+    assert_eq!(cor.texture, b"lens/6");
+    assert_eq!(cor.scale, -1.5);
+    assert!((cor.color[2] - 1.0).abs() < 1e-6);
+
+    let n10 = lighting_n10_layers(scripts.get("LightingN10").unwrap()).unwrap();
+    assert_eq!(n10.len(), 4);
+    assert_eq!(n10[0].rotate_deg_per_sec, 10.0);
+    assert_eq!(n10[3].alpha, 0.4);
+
+    let (tex, tint, wave, overlay) = lighting_n11_script(scripts.get("LightingN11").unwrap()).unwrap();
+    assert_eq!(tex, b"t50/wyell01");
+    assert_eq!(tint, [0.8, 0.9, 0.1, 1.0]);
+    assert_eq!(wave.amp, 2.0);
+    assert_eq!(overlay.name, b"t98/lasr02g5");
+    assert_eq!(overlay.scale, [-1.0, -1.0]);
+
+    for n in ["LightingN12", "LightingN13", "LightingN16"] {
+        assert!(lighting_n11_script(scripts.get(n).unwrap()).is_some(), "{n}");
+    }
+    let n22 = lighting_n10_layers(scripts.get("LightingN22").unwrap()).unwrap();
+    assert_eq!(n22.len(), 1);
+    assert!(n22[0].turbulence);
+    assert!(red_ctf_script(scripts.get("FireCtfRedN01").unwrap()));
+    assert_eq!(
+        single_layer_additive_tcmod(scripts.get("LightingN14").unwrap()),
+        Some((b"t98/lasr04g4".to_vec(), [0.5, 0.5], 1000.0)),
+    );
+    assert_eq!(
+        single_layer_additive_tcmod(scripts.get("LightingN15").unwrap()),
+        Some((b"t98/lasr04g4".to_vec(), [0.5, 0.5], -1000.0)),
+    );
+}
+
+#[test]
+fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
+    let entities = parse_entities(
+        "{ \"classname\" \"light\" \"targetname\" \"lamp_a\" \"style\" \"32\" \"spawnflags\" \"0\" }\n\
+         { \"classname\" \"func_breakable\" \"model\" \"*1\" \"inithealth\" \"25\" \"target\" \"lamp_a\" }\n"
+    );
+    let submodels = vec![
+        crate::renderer::formats::slv::Submodel { bounds_min: [-512.0; 3], bounds_max: [512.0; 3], origin: [0.0; 3], radius: 512.0, source_words: [0; 3] },
+        crate::renderer::formats::slv::Submodel { bounds_min: [32.0, -8.0, 0.0], bounds_max: [48.0, 8.0, 16.0], origin: [0.0; 3], radius: 16.0, source_words: [0; 3] },
+    ];
+    let light_styles = parse_light_styles(&entities);
+    let breakables = parse_breakables(&entities, &submodels);
+    assert_eq!(light_styles.len(), 1);
+    assert!(light_styles[0].on);
+    assert_eq!(breakables.len(), 1);
+
+    let mut map = LoadedMap {
+        name: "test".into(),
+        gravity: 800.0,
+        movement: MovementSettings::from_worldspawn(&entities),
+        surfaces: Vec::new(),
+        sky: None,
+        owned_textures: Vec::new(),
+        purple_fire: None,
+        blue_fire: None,
+        red_fire: None,
+        spark_procedures: std::cell::RefCell::new(Vec::new()),
+        water_procedures: std::cell::RefCell::new(Vec::new()),
+        lava: None,
+        collision: CollisionData {
+            planes: Vec::new(),
+            brush_sides: Vec::new(),
+            brushes: Vec::new(),
+            leaf_brushes: Vec::new(),
+            leaves: Vec::new(),
+            nodes: Vec::new(),
+        },
+        patch_collision: Vec::new(),
+        first_node: 0,
+        spawn_pos: [0.0; 3],
+        spawn_yaw: 0.0,
+        bot_spawns: Vec::new(),
+        team_spawns: [Vec::new(), Vec::new()],
+        spawn_cursors: std::array::from_fn(|_| std::cell::Cell::new(0)),
+        ctf_bases: None,
+        dom_points: Vec::new(),
+        dom_scores: [0, 0],
+        bot_patrol_graph: Vec::new(),
+        surface_count: 0,
+        triangle_count: 0,
+        jumppads: Vec::new(),
+        teleports: Vec::new(),
+        teleporter_sprays: std::cell::RefCell::new(Vec::new()),
+        teleporter_effect_texture: 0,
+        particle_sprays: std::cell::RefCell::new(Vec::new()),
+        poly_blends: Vec::new(),
+        sky_planets: Vec::new(),
+        sun_dir: [0.441835, 0.56807, 0.694313],
+        sun_flare: Vec::new(),
+        sky_texture_infos: Vec::new(),
+        world_detail: 1,
+        impact_anims: ImpactAnimSet::default(),
+        map_effect_flares: Vec::new(),
+        break_spray: None,
+        break_flashes: std::cell::RefCell::new(Vec::new()),
+        break_seed: std::cell::Cell::new(1),
+        last_break_sound: None,
+        target_speakers: Vec::new(),
+        surface_materials: Vec::new(),
+        powerup_respawned: false,
+        hurts: Vec::new(),
+        gravity_triggers: Vec::new(),
+        gravity_controls: Vec::new(),
+        lifts: Vec::new(),
+        rotators: Vec::new(),
+        rotator_time: 0.0,
+        rotator_triggers: Vec::new(),
+        effect_triggers: Vec::new(),
+        trigger_relays: Vec::new(),
+        pending_triggers: Vec::new(),
+        rotator_damage_cooldown: 0.0,
+        rotator_one_shots: Vec::new(),
+        area_portals: AreaPortalGraph::default(),
+        locked_pvs_pos: std::cell::Cell::new(None),
+        sonic_preshot_start: std::cell::Cell::new(None),
+        light_styles,
+        base_lightmaps: Vec::new(),
+        lightmap_ids: Vec::new(),
+        no_mipmaps_textures: Vec::new(),
+        style_atlases: None,
+        lightmap_style_refs: Vec::new(),
+        lightmaps_dirty: std::cell::Cell::new(false),
+        last_light_styles_opt: std::cell::Cell::new(true),
+        breakables,
+        debris_model: None,
+        gib_models: Vec::new(),
+        cartridge_model: None,
+        grenade_model: None,
+        rocket_model: None,
+        debris_fragments: std::cell::RefCell::new(Vec::new()),
+        pending_brass_sounds: std::cell::RefCell::new(Vec::new()),
+        world_effects: std::cell::RefCell::new(Vec::new()),
+        curved_effects: std::cell::RefCell::new(Vec::new()),
+        screen_blood_until: std::cell::Cell::new(0.0),
+        smoke_trail_texture: 0,
+        dlight_spot_texture: 0,
+        smoke_puffs: std::cell::RefCell::new(Vec::new()),
+        last_flare_time: std::cell::Cell::new(0.0),
+        pickup_models: Vec::new(),
+        torch_model: None,
+        torches: Vec::new(),
+        trees: Vec::new(),
+        pickups: Vec::new(),
+        ctf_flag_models: [None, None],
+        dom_mark_models: [None, None, None],
+        hand_models: Default::default(),
+        local_player_model: None,
+        bot_models: Vec::new(),
+        bots: Vec::new(),
+        visibility: None,
+        light_grid: None,
+        surface_marks: std::cell::RefCell::new(Vec::new()),
+        last_time: std::cell::Cell::new(0.0),
+    };
+
+    let (hit1, broke1) = map.damage_breakable_ray([0.0, 0.0, 8.0], [1.0, 0.0, 0.0], 128.0, 10).unwrap();
+    assert!((hit1[0] - 32.0).abs() < 1e-4);
+    assert!(!broke1);
+    assert!(map.light_styles[0].on);
+
+    let (_hit2, broke2) = map.damage_breakable_ray([0.0, 0.0, 8.0], [1.0, 0.0, 0.0], 128.0, 20).unwrap();
+    assert!(broke2);
+    assert!(map.breakables[0].broken);
+    assert!(!map.light_styles[0].on);
+    assert!(map.damage_breakable_ray([0.0, 0.0, 8.0], [1.0, 0.0, 0.0], 128.0, 20).is_none());
+}
+
+#[test]
+fn shipped_lightflows_use_the_low_opacity_preview_when_available() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
+    for (name, texture, top) in [
+        ("flown01", b"t22/fire01v0".as_slice(), 25),
+        ("lightflown01", b"t10/watr02c4".as_slice(), 25),
+        ("lightflown02", b"t10/watr02cf".as_slice(), 25),
+        ("lightflown03", b"t10/watr02c8".as_slice(), 25),
+        ("lightflown04", b"t22/fire02r0".as_slice(), 30),
+        ("lightflown05", b"t09/lite11e0".as_slice(), 30),
+    ] {
+        assert_eq!(classify_material(name.as_bytes(), 0, Some(&scripts)),
+            Some((texture.to_vec(), SurfaceBlend::VertDecay(VertDecay { top, bottom: 0, height: 1 }))));
+    }
+}
+
+#[test]
+fn lightflow_preview_rejects_unmodeled_decay_and_layers() {
+    let script = "ShineMap ( NoLightmap ) Params ( NoSpots Cull = None ) \
+        Layer '0' ( Map = t10/watr02cf Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' \
+        AlphaGen 'VertDecay' (0.1 0 1) )";
+    let tokenize = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+    assert_eq!(lightflow_wall_preview(&tokenize(script)), Some((b"t10/watr02cf".to_vec(),
+        VertDecay { top: 25, bottom: 0, height: 1 })));
+    assert!(lightflow_wall_preview(&tokenize(&script.replace("NoSpots ", ""))).is_some());
+    assert!(lightflow_wall_preview(&tokenize(&script.replace("0.1 0 1", "0.1 0 0"))).is_none());
+    assert!(lightflow_wall_preview(&tokenize(&script.replace("Cull = None", "Cull = Front"))).is_none());
+    assert!(lightflow_wall_preview(&tokenize(&format!("{script} Layer '1' ( Map = t00/x )"))).is_none());
+}
+
+#[test]
+fn vert_decay_fades_from_batch_maximum_to_bottom_alpha() {
+    let decay = VertDecay { top: 200, bottom: 20, height: 10 };
+    assert_eq!(vert_decay_alpha(decay, 100.0, 100.0), Some(200));
+    assert_eq!(vert_decay_alpha(decay, 100.0, 95.0), Some(110));
+    assert_eq!(vert_decay_alpha(decay, 100.0, 90.0), Some(20));
+    assert_eq!(vert_decay_alpha(decay, 100.0, 80.0), Some(20));
+    assert_eq!(vert_decay_alpha(decay, 100.0, 101.0), Some(200));
+    assert_eq!(vert_decay_alpha(decay, f32::NAN, 1.0), None);
+}
+
+#[test]
+fn sky_script_recognizes_cloudless_and_colored_sky() {
+    let tokens = |s: &str| crate::renderer::formats::effector::tokenize_effector_script(s.as_bytes()).unwrap();
+    let bare = tokens("Params ( SkyBox = t99/sky50 )");
+    let (_, name, gradient, _, _, _) = sky_script(&bare).unwrap();
+    assert!(name.is_empty());
+    assert_eq!(gradient.colors, [[1.0; 3]; 4]);
+    let cloud = tokens("Params ( SkyBox = t99/sky01 ) Layer '0' ( Map = t99/cloud_up CloudsDepth = 2048 CloudsSize = 4 CloudsSpeed = 0.25 SkyPointColor ( 0.9 0.5 0.2 ) )");
+    let (base, texture, gradient, speed, depth, size) = sky_script(&cloud).unwrap();
+    assert_eq!((base, texture), (b"t99/sky01".to_vec(), b"t99/cloud_up".to_vec()));
+    assert_eq!(gradient.colors, [[0.9, 0.5, 0.2]; 4]);
+    assert_eq!((speed, depth, size), (0.25, 2048.0, 4.0));
+    assert!(sky_script(&tokens("Params ( SkyBox = ../invalid )")).is_none());
+}
+
+#[test]
+fn cloud_plane_uses_original_extent_and_script_parameters() {
+    let quad = cloud_preview_quad(2048.0, 4.0, 0.25, 0.0);
+    assert_eq!(quad[0], ([-1024.0, -1024.0, 128.0], [0.0, 0.0]));
+    assert_eq!(quad[2], ([1024.0, 1024.0, 128.0], [8.0, 8.0]));
+    let animated = cloud_preview_quad(2100.0, 2.0, 0.25, 20.0);
+    assert_eq!(animated[0], ([-1024.0, -1024.0, 131.25], [0.25, -0.25]));
+    assert_eq!(animated[2].1, [4.25, 3.75]);
+}
+
+#[test]
+fn shipped_sky_materials_and_archaic_future_surfaces_are_detected() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let (base, cloud, gradient, speed, depth, size) = sky_script(scripts.get("EveYellowGal").unwrap()).unwrap();
+    assert_eq!(base, b"t99/sky01");
+    assert_eq!(cloud, b"t99/cloud_up");
+    assert_eq!(gradient.colors, [[0.98, 0.54, 0.20], [0.50, 0.32, 0.15], [0.15, 0.10, 0.08], [0.0; 3]]);
+    assert_eq!(sky_gradient_color(gradient, 3500.0, 2000.0), gradient.colors[0]);
+    assert_eq!(sky_gradient_color(gradient, 7500.0, 2000.0), gradient.colors[1]);
+    assert_eq!(sky_gradient_color(gradient, 9500.0, 2000.0), gradient.colors[2]);
+    assert_eq!(speed, 0.25);
+    assert_eq!((depth, size), (2048.0, 4.0));
+    for suffix in ["_ft", "_bk", "_lf", "_rt", "_dn"] {
+        let name = format!("t99/sky01{suffix}");
+        crate::renderer::formats::resource::load_named_texture_source(
+            &data.join("Textures"), name.as_bytes(), 32 * 1024 * 1024, 8 * 1024 * 1024,
+        ).unwrap();
+    }
+    let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert!(map.sky.is_some());
+    assert!(map.surfaces.iter().any(|s| s.blend == SurfaceBlend::Sky));
+
+    let mut sky_maps = 0;
+    let mut unsupported = std::collections::BTreeSet::new();
+    for entry in std::fs::read_dir(data.join("Maps")).unwrap().flatten() {
+        let path = entry.path();
+        if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("slv")) { continue; }
+        let bytes = std::fs::read(&path).unwrap();
+        let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
+        for info in &lit.geometry.texture_info {
+            let name = String::from_utf8_lossy(&info.name);
+            if let Some(tokens) = scripts.get(&name) {
+                if tokens.iter().any(|t| t == "skybox") {
+                    sky_maps += 1;
+                    if sky_script(tokens).is_none() {
+                        unsupported.insert(name.to_string());
+                    }
+                }
+            }
+        }
+    }
+    assert!(sky_maps > 1);
+    assert!(unsupported.is_empty(), "unsupported sky scripts: {unsupported:?}");
+}
+
+#[test]
+fn shipped_sky_and_spark_lightning_scripts_are_recognized() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    for (sky_name, expected_bolt, expected_tex) in [
+        ("InfRedGalLi", "li03", b"lightning/lightning_r01".as_slice()),
+        ("NightBlueLi", "li02", b"lightning/lightning_b01".as_slice()),
+        ("StormBlueLi", "li03", b"lightning/lightning_r01".as_slice()),
+    ] {
+        let spec = sky_lightning_script(scripts.get(sky_name).unwrap()).unwrap();
+        assert_eq!(spec.effector_name, expected_bolt);
+        assert_eq!(spec.distance, [3200.0, 32000.0]);
+        assert_eq!(spec.delay, [5.0, 9.0]);
+        let (tex, depth, size) = sky_lightning_bolt_layer(scripts.get(&spec.effector_name).unwrap()).unwrap();
+        assert_eq!(tex, expected_tex);
+        assert_eq!((depth, size), (2048.0, 1.0));
+        let mut rt = SkyLightningRuntime::new(1, depth, size, spec);
+        assert!(rt.update(0.1).is_none());
+        let mut flashed = false;
+        for step in 1..200 {
+            if rt.update(step as f32 * 0.1).is_some() {
+                flashed = true;
+                break;
+            }
+        }
+        assert!(flashed, "{sky_name} should trigger a flash within 20s");
+    }
+    assert_eq!(
+        generic_spark_proc_spec(scripts.get("Hell10").unwrap()),
+        Some((b"test/firegradient10".to_vec(), "sparks::hellfire10")),
+    );
+    assert_eq!(
+        generic_spark_proc_spec(scripts.get("HellBlue01").unwrap()),
+        Some((b"test/hellbluegradient01".to_vec(), "sparks::helllightning01")),
+    );
+    assert_eq!(
+        generic_spark_proc_spec(scripts.get("HellRed01").unwrap()),
+        Some((b"test/hellredgradient01".to_vec(), "sparks::helllightning01")),
+    );
+}
+
+#[test]
+fn shipped_map_vert_decay_materials_are_recognized() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let mut found = std::collections::BTreeSet::new();
+    let mut unsupported = std::collections::BTreeSet::new();
+    for entry in std::fs::read_dir(data.join("Maps")).unwrap().flatten() {
+        let path = entry.path();
+        if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("slv")) { continue; }
+        let name = path.file_stem().unwrap().to_string_lossy();
+        let bytes = std::fs::read(&path).unwrap();
+        let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
+        for info in &lit.geometry.texture_info {
+            let material = String::from_utf8_lossy(&info.name);
+            if let Some(tokens) = scripts.get(&material) {
+                if tokens.iter().any(|token| token == "vertdecay") {
+                    found.insert(material.to_ascii_lowercase());
+                    if lightflow_wall_preview(tokens).is_none() {
+                        unsupported.insert(format!("{name}: {material}"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(found.contains("flown01"));
+    assert!(unsupported.is_empty(), "unsupported map VertDecay scripts: {unsupported:?}");
+}
+
+#[test]
+fn enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let bottom = map.surfaces.iter().find(|surf| {
+        matches!(surf.blend, SurfaceBlend::VertDecay(_))
+            && surf.vertices.iter().all(|v| v.position[2] == -24.0)
+            && surf.vertices.iter().any(|v| v.position[0] == 1080.0 && v.position[1] == 520.0)
+    }).expect("fluorescent fixture lightflow bottom");
+    assert_eq!(bottom.decay_max_z, 156.0);
+    let SurfaceBlend::VertDecay(decay) = bottom.blend else { unreachable!() };
+    assert!(bottom.vertices.iter().all(|v| vert_decay_alpha(decay, bottom.decay_max_z, v.position[2]) == Some(0)));
+}
+
+#[test]
+fn archaic_future_purple_lightflow_bottom_fades() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let bottoms: Vec<_> = map.surfaces.iter().filter(|s|
+        matches!(s.blend, SurfaceBlend::VertDecay(_))
+            && s.vertices.iter().all(|v| v.position[2] == 0.0)).collect();
+    assert_eq!(bottoms.len(), 2);
+    for surface in bottoms {
+        assert_eq!(surface.decay_max_z, 304.0);
+        let SurfaceBlend::VertDecay(decay) = surface.blend else { unreachable!() };
+        assert!(surface.vertices.iter().all(|v|
+            vert_decay_alpha(decay, surface.decay_max_z, v.position[2]) == Some(0)));
+    }
+}
+
+#[test]
+fn blood_preview_is_bounded_and_expires() {
+    let origin = [10.0, 20.0, 30.0];
+    assert_eq!(blood_preview_particles(origin, 0.5), vec![origin; 5]);
+    let later = blood_preview_particles(origin, 0.25);
+    assert_eq!(later.len(), 5);
+    assert_ne!(later[0], origin);
+    assert_eq!(later, blood_preview_particles(origin, 0.25));
+    assert!(blood_preview_particles(origin, 0.0).is_empty());
+    assert!(blood_preview_particles(origin, f32::NAN).is_empty());
+    assert!(blood_preview_particles([f32::INFINITY, 0.0, 0.0], 0.5).is_empty());
+}
+
+#[test]
+fn shipped_held_weapons_separate_body_and_flash_faces() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let models = Path::new(&data).join("models");
+    for weapon in WEAPONS {
+        let bytes = std::fs::read(models.join(weapon.hand_smd)).unwrap();
+        let mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).unwrap();
+        let (triangles, flash_triangles) = held_weapon_triangles(&mesh, weapon.hand_smd).unwrap();
+        let body = mesh.skeleton.as_ref().unwrap().vertex_ranges[0];
+        let body_faces = mesh.faces.iter().filter(|(face, _)|
+            crate::renderer::formats::smd::face_in_vertex_range(*face, body)).count();
+        assert!(body_faces > 0);
+        assert_eq!(triangles.len(), body_faces * 3);
+        let flash = mesh.skeleton.as_ref().unwrap().shipped_hand_flash_range(weapon.hand_smd.as_bytes()).unwrap();
+        let flash_faces = mesh.faces.iter().filter(|(face, _)|
+            crate::renderer::formats::smd::face_in_vertex_range(*face, flash)).count();
+        assert_eq!(flash_triangles.len(), flash_faces * 3);
+        if weapon.hand_smd == "hands/pistol.smd" {
+            assert!(flash_faces > 0);
+            assert!(body_faces < mesh.faces.len());
+            // In the shipped pistol, vertex 47 is the muzzle lip and
+            // vertex 0 is the heel of the grip. Both must survive.
+            let point = |vertex| {
+                let corner = mesh.faces.iter().flat_map(|(face, _)| face)
+                    .position(|&i| i == vertex).unwrap();
+                triangles[corner].0
+            };
+            let (muzzle, grip) = (point(47), point(0));
+            assert!(muzzle[1] > grip[1] + 10.0 && muzzle[2] > grip[2]);
+        }
+    }
+}
+
+#[test]
+fn pickup_visual_rotation_distinguishes_weapons_and_ammo() {
+    let weapon = PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 };
+    let armor = PickupKind::Armor { amount: 25, max_armor: 100 };
+    let ammo = PickupKind::Ammo { weapon_idx: 2, amount: 10 };
+    let health = PickupKind::Health { amount: 25, overheal: false };
+    assert_eq!(pickup_visual_yaw(weapon, 30.0, 1.0), 120.0);
+    assert_eq!(pickup_visual_yaw(armor, 30.0, 1.0), 120.0);
+    assert_eq!(pickup_visual_yaw(ammo, 30.0, 1.0), 30.0);
+    assert_eq!(pickup_visual_yaw(health, 30.0, 1.0), 30.0);
+}
+
+#[test]
+fn pickup_drop_uses_box_extent_and_keeps_start_solid_or_missing_floor() {
+    use crate::renderer::formats::slv::{BrushSide, Leaf, Plane};
+    let planes: Vec<_> = [
+        ([1., 0., 0.], 100.), ([-1., 0., 0.], 100.),
+        ([0., 1., 0.], 100.), ([0., -1., 0.], 100.),
+        ([0., 0., 1.], 0.), ([0., 0., -1.], 10.),
+    ].into_iter().map(|(normal, distance)| Plane { normal, distance, source_type: 3, sign_bits: 0 }).collect();
+    let leaf = Leaf { cluster: 0, area: 0, bounds_min: [-1000; 3], bounds_max: [1000; 3],
+        first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 1, source_2c: 0 };
+    let collision = CollisionData { planes, brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1 }).collect(),
+        brushes: vec![[0, 6, 1]], leaf_brushes: vec![0], leaves: vec![leaf], nodes: vec![] };
+    let min = [-2., -2., -5.];
+    let max = [2., 2., 5.];
+    let dropped = drop_pickup_to_world(&collision, !0, [0., 0., 100.], min, max);
+    assert!((dropped[2] - 5.).abs() < 0.02, "{dropped:?}");
+    assert_eq!(drop_pickup_to_world(&collision, !0, [0., 0., 2.], min, max), [0., 0., 2.]);
+    assert_eq!(drop_pickup_to_world(&collision, !0, [300., 0., 100.], min, max), [300., 0., 100.]);
+}
+
+#[test]
+fn enter_slv_pickups_use_their_model_bind_orientation() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+    if !data.is_dir() {
+        return;
+    }
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).unwrap();
+    let health = map.pickups.iter().find(|p| matches!(p.kind, PickupKind::Health { amount: 25, .. })).unwrap();
+    let shotgun = map.pickups.iter().find(|p| matches!(p.kind, PickupKind::Weapon { weapon_idx: 2, .. })).unwrap();
+    let health = &map.pickup_models[health.model_index].mesh;
+    let shotgun = &map.pickup_models[shotgun.model_index].mesh;
+    // health25 stands on its base; the shotgun barrel runs along world X at zero yaw.
+    assert!(health.bounds_min[2].abs() < 0.1);
+    assert!((health.bounds_max[2] - 26.03).abs() < 0.1);
+    assert!((shotgun.bounds_max[0] - shotgun.bounds_min[0] - 80.41).abs() < 0.1);
+    assert!((shotgun.bounds_max[2] - shotgun.bounds_min[2] - 23.39).abs() < 0.1);
+}
+
+#[test]
+fn enter_slv_parses_jumppad_teleports_and_hurt_triggers() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() {
+        return;
+    }
+    let map = load_slv_map("Enter", &data, data.parent(), |_| None).expect("load enter.SLV");
+    assert_eq!(map.jumppads.len(), 1);
+    assert!(map.jumppads[0].velocity[2] > 700.0, "jumppad should launch upward: {:?}", map.jumppads[0].velocity);
+    assert_eq!(map.teleports.len(), 2);
+    assert_eq!(map.hurts.len(), 1);
+    assert_eq!(map.hurts[0].damage, 101);
+    assert!(map.pickups.len() >= 18, "expected pickups in enter.SLV, got {}", map.pickups.len());
+}
+
+#[test]
+fn enter_rotating_brushes_are_positioned_and_assigned_to_surfaces() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert_eq!(map.rotators.len(), 2);
+    let mirror = &map.rotators[0];
+    assert_eq!(mirror.origin, [224.0, -1664.0, 64.0]);
+    assert_eq!(mirror.axis, [0.0, 0.0, 1.0]);
+    assert_eq!(mirror.speed, 35.0);
+    assert!(mirror.starts_on);
+    assert!(map.surfaces.iter().any(|s| s.rotator == Some(0)));
+    assert!(map.surfaces.iter().any(|s| s.rotator == Some(1)));
+    let p = mirror.transform_point([10.0, 0.0, 0.0], 90.0 / 35.0);
+    assert!((p[0] - 224.0).abs() < 0.001 && (p[1] + 1654.0).abs() < 0.001);
+    assert_eq!(map.rotators[1].axis, [0.0, 0.0, -1.0]);
+}
+
+#[test]
+fn refinery_grinder_pitch_rotators_match_engine_axis_sign() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert_eq!(map.rotators.len(), 2);
+    // spawnflags 9 (START_ON | pitch): AnglesToForwardRightUpVectors maps +pitch to +Y rotation
+    // (forward (1,0,0) -> (cos a, 0, -sin a)).
+    assert_eq!(map.rotators[0].axis, [0.0, 1.0, 0.0]);
+    let p0 = map.rotators[0].rotate_vector([1.0, 0.0, 0.0], 90.0 / map.rotators[0].speed, false);
+    assert!(p0[0].abs() < 0.001 && p0[1].abs() < 0.001 && (p0[2] + 1.0).abs() < 0.001);
+    // spawnflags 11 (START_ON | REVERSE | pitch): -Y rotation.
+    assert_eq!(map.rotators[1].axis, [0.0, -1.0, 0.0]);
+    let p1 = map.rotators[1].rotate_vector([1.0, 0.0, 0.0], 90.0 / map.rotators[1].speed, false);
+    assert!(p1[0].abs() < 0.001 && p1[1].abs() < 0.001 && (p1[2] - 1.0).abs() < 0.001);
+}
+
+#[test]
+fn enter_and_refinery_spark_client_effects_parse_and_step() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+
+    let enter = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let enter_sprays = enter.particle_sprays.borrow();
+    let enter_sparks: Vec<_> = enter_sprays
+        .iter()
+        .filter(|s| s.config.mode != ParticleSprayMode::PolySegs)
+        .collect();
+    assert_eq!(enter_sparks.len(), 1);
+    assert_eq!(enter_sparks[0].emitter_origin, [-397.0, -127.0, 96.0]);
+    assert_eq!(enter_sparks[0].config.mode, ParticleSprayMode::Lines);
+    assert_eq!(enter_sparks[0].config.total_particles, 30);
+    assert_eq!(enter_sparks[0].config.blend_src, GL_SRC_ALPHA);
+    assert_eq!(enter_sparks[0].config.blend_dst, GL_ONE_MINUS_SRC_ALPHA);
+    drop(enter_sprays);
+    enter.particle_sprays.borrow_mut()[0].step(0.1);
+    assert!(!enter.particle_sprays.borrow()[0].particles.is_empty());
+
+    let refinery = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let ref_sprays = refinery.particle_sprays.borrow();
+    let ref_spark = ref_sprays
+        .iter()
+        .find(|s| s.emitter_origin == [478.0, 165.0, 444.0])
+        .expect("Refinery should have SparksN* spray at [478, 165, 444]");
+    assert_eq!(ref_spark.config.mode, ParticleSprayMode::Lines);
+    assert_eq!(ref_spark.config.blend_src, GL_ONE);
+    assert_eq!(ref_spark.config.blend_dst, GL_ONE);
+    drop(ref_sprays);
+    refinery.particle_sprays.borrow_mut()[0].step(0.1);
+    assert!(!refinery.particle_sprays.borrow()[0].particles.is_empty());
+}
+
+#[test]
+fn enter_rotating_brush_collision_follows_visual_pose() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let rot = &map.rotators[0];
+    let mut point = None;
+    for x in (-48..=48).step_by(4) {
+        for y in (-8..=8).step_by(2) {
+            for z in (-52..=60).step_by(4) {
+                let p = [x as f32, y as f32, z as f32];
+                if map.collision.find_point_leaf(p, rot.first_node).ok()
+                    .and_then(|leaf| map.collision.point_contents_in_leaf(leaf, p).ok())
+                    .is_some_and(|c| c & CONTENTS_SOLID_MASK != 0) {
+                    point = Some(p);
+                    break;
+                }
+            }
+            if point.is_some() { break; }
+        }
+        if point.is_some() { break; }
+    }
+    let local = point.expect("rotator has solid BSP");
+    let time = 90.0 / rot.speed;
+    let world = rot.transform_point(local, time);
+    map.set_rotator_time(time);
+    assert!(map.point_solid(world));
+    assert!(map.box_solid([world[0], world[1], world[2] - 2.0], 0.1, 4.0));
+    let round_trip = map.rotators[0].local_point(world, time);
+    assert!((0..3).all(|i| (round_trip[i] - local[i]).abs() < 0.001));
+}
+
+#[test]
+fn enter_mirror_surface_has_a_texture_fallback() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let (texture, _) = classify_material(b"MirrorN03", 0x800, Some(&scripts))
+        .expect("portal mirror should have a visible fallback");
+    assert_eq!(texture.to_ascii_lowercase(), b"t07/glas02e0");
+    let source = crate::renderer::formats::resource::load_named_texture_source(
+        &data.join("Textures"), &texture, 32 * 1024 * 1024, 8 * 1024 * 1024,
+    );
+    assert!(source.is_ok());
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    assert!(map.surfaces.iter().filter(|s| s.rotator == Some(0)).count() >= 18);
+}
+
+#[test]
+fn rotator_trigger_toggles_once_per_entry_and_preserves_angle() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let bytes = std::fs::read(data.join("Maps/enter.SLV")).unwrap();
+    let metadata = SlvMetadata::parse(&bytes).unwrap();
+    let objects = br#"
+      { "classname" "func_rotating" "model" "*1" "targetname" "Fan" "speed" "90" }
+      { "classname" "trigger_multiple" "target" "fan" "origin" "10000 10000 10000" }
+    "#;
+    let parsed = parse_rotating_brushes(objects, &metadata.submodels);
+    let triggers = parse_rotator_triggers(objects, &metadata.submodels, &parsed);
+    assert_eq!(triggers.len(), 1);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    map.rotators = parsed.into_iter().map(|(_, r)| r).collect();
+    map.rotator_triggers = triggers;
+    let mut feet = [10000.0, 10000.0, 10000.0];
+    map.set_rotator_time(10.0);
+    map.step_rotators(&mut feet, 0.1);
+    assert!(map.rotators[0].active);
+    map.set_rotator_time(11.0);
+    map.step_rotators(&mut feet, 0.1);
+    assert_eq!(map.rotators[0].angle(11.0), 90.0);
+    feet[0] += 200.0;
+    map.step_rotators(&mut feet, 0.1);
+    feet[0] -= 200.0;
+    map.set_rotator_time(12.0);
+    map.step_rotators(&mut feet, 0.1);
+    assert!(!map.rotators[0].active);
+    assert_eq!(map.rotators[0].angle(20.0), 180.0);
+}
+
+#[test]
+fn rotator_pushes_or_damages_when_blocked() {
+    use crate::renderer::formats::slv::{BrushSide, Leaf, Plane};
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let leaf = |cluster, first, count, contents| Leaf { cluster, area: 0,
+        bounds_min: [-1000; 3], bounds_max: [1000; 3], first_leaf_face: 0,
+        leaf_face_count: 0, source_28: first, source_2a: count, source_2c: contents };
+    let planes: Vec<_> = [
+        ([1., 0., 0.], 30.), ([-1., 0., 0.], 30.),
+        ([0., 1., 0.], 3.), ([0., -1., 0.], 3.),
+        ([0., 0., 1.], 40.), ([0., 0., -1.], 40.),
+    ].into_iter().map(|(normal, distance)| Plane { normal, distance, source_type: 3, sign_bits: 0 }).collect();
+    map.collision = CollisionData { planes, brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1 }).collect(),
+        brushes: vec![[0, 6, 1]], leaf_brushes: vec![0],
+        leaves: vec![leaf(0, 0, 0, 0), leaf(0, 0, 1, 0)], nodes: vec![] };
+    map.first_node = !0;
+    map.rotators = vec![RotatingBrush { targetname: None, origin: [0.; 3], axis: [0., 0., 1.], speed: 90.,
+        starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 7,
+        first_node: !1, bounds_min: [-31., -4., -41.], bounds_max: [31., 4., 41.],
+        sounds: MoverSoundSet::default(), door_target_angle: None, door_wait: 0., door_phase: LiftPhase::Bottom,
+        door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3],
+        portal_areas: None, portal_open: false }];
+    map.rotator_triggers.clear();
+    map.set_rotator_time(0.1);
+    let mut feet = [25., 10., -32.];
+    let original = feet;
+    assert_eq!(map.step_rotators(&mut feet, 0.1), 0);
+    assert_ne!(feet, original);
+    assert!(!map.box_solid(feet, PLAYER_RADIUS, PLAYER_HEIGHT));
+    map.collision.leaves[0] = leaf(-1, 0, 0, 1);
+    let mut blocked = original;
+    assert_eq!(map.step_rotators(&mut blocked, 0.1), 7);
+    assert_eq!(blocked, original);
+    assert_eq!(map.step_rotators(&mut blocked, 0.1), 0);
+    assert_eq!(map.step_rotators(&mut blocked, 0.5), 7);
+}
+
+#[test]
+fn enter_lava_preview_uses_script_color_and_texture_alpha() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let tokens = scripts.get("LavaRed01").expect("shipped lava script");
+    assert_eq!(lava_wall_preview(tokens), Some((b"liquids/lava01".to_vec(), [1.0, 0.66, 0.05, 1.0])));
+    assert_eq!(classify_material(b"LavaRed01", 0, Some(&scripts)),
+        Some((b"liquids/lava01".to_vec(), SurfaceBlend::Alpha(1.0))));
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert!(map.surfaces.iter().any(|surface|
+        surface.tint == [1.0, 0.66, 0.05, 1.0] && surface.blend == SurfaceBlend::Alpha(1.0)));
+    let mut changed = tokens.to_vec();
+    let blend = changed.iter_mut().find(|t| t.as_str() == "src_alpha one_minus_src_alpha").unwrap();
+    *blend = "one one".into();
+    assert!(lava_wall_preview(&changed).is_none());
+}
+
+#[test]
+fn lava_preview_uv_animates_and_handles_invalid_inputs() {
+    let uv = [0.25, 0.75];
+    let position = [128.0, 256.0, 0.0];
+    let first = lava_preview_uv(uv, position, 0.0);
+    assert_ne!(first, lava_preview_uv(uv, position, 5.0));
+    assert_ne!(first, lava_preview_uv(uv, [0.0; 3], 0.0));
+    assert_eq!(first, lava_preview_uv(uv, position, 1000.0));
+    assert_eq!(uv, lava_preview_uv(uv, position, f32::NAN));
+    assert_eq!(uv, lava_preview_uv(uv, [f32::INFINITY, 0.0, 0.0], 0.0));
+}
+
+#[test]
+fn purple_floor_preview_is_script_gated() {
+    use crate::renderer::formats::effector::tokenize_effector_script;
+    let script = b"ShineMap ( NoLightMap ) Params ( Cull = TwoSided NoSpots ) Layer '0' ( Map = test/purplegradient05 Procedure = HellFire05 )";
+    let tokens = tokenize_effector_script(script).unwrap();
+    assert!(purple_floor_script(&tokens));
+    let mut changed = tokens.clone();
+    changed.push("unknown".into());
+    assert!(!purple_floor_script(&changed));
+}
+
+#[test]
+fn enter_purple_floor_uses_the_recognized_procedural_script() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    assert!(purple_floor_script(scripts.get("Hell05_purple").unwrap()));
+    let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(
+        &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
+    let floors = geometry.surfaces.iter().filter(|surface| {
+        usize::try_from(surface.texture_info).ok().and_then(|i| geometry.texture_info.get(i))
+            .is_some_and(|info| info.name.eq_ignore_ascii_case(b"Hell05_purple"))
+            && surface.kind == 1
+            && geometry.vertices[surface.vertex_range.clone()].iter().all(|v| v.position[2] == -16.0)
+    }).count();
+    assert_eq!(floors, 3);
+    assert!(geometry.surfaces.iter().filter_map(|surface| {
+        let info = usize::try_from(surface.texture_info).ok().and_then(|i| geometry.texture_info.get(i))?;
+        if !info.name.eq_ignore_ascii_case(b"Hell05_purple") { return None; }
+        Some(geometry.vertices[surface.vertex_range.clone()].iter()
+            .map(|v| v.texture_uv[1]).fold(f32::NEG_INFINITY, f32::max))
+    }).any(|max_v| max_v > 16.0));
+    let texture = crate::renderer::formats::resource::load_named_texture_source(
+        &data.join("Textures"), b"test/purplegradient05", 64 * 1024 * 1024, 4 * 1024 * 1024).unwrap();
+    assert!(texture.indexed.is_some());
+}
+
+#[test]
+fn enter_blue_ctf_panels_use_recognized_procedure() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let tokens = scripts.get("FireCtfBlueN01").unwrap();
+    assert!(blue_ctf_script(tokens));
+    assert!(classify_material(b"FireCtfBlueN01", 0, Some(&scripts)).is_some());
+    let mut changed = tokens.to_vec();
+    changed.push("unknown".into());
+    assert!(!blue_ctf_script(&changed));
+    let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(
+        &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
+    assert!(geometry.texture_info.iter().any(|info| info.name.eq_ignore_ascii_case(b"FireCtfBlueN01")));
+    let texture = crate::renderer::formats::resource::load_named_texture_source(
+        &data.join("Textures"), b"test/bluegradient1", 64 * 1024 * 1024, 4 * 1024 * 1024).unwrap();
+    assert!(texture.indexed.is_some());
+}
+
+#[test]
+fn enter_tesla_ceiling_script_and_assets() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let tokens = scripts.get("tesla0").unwrap();
+    assert_eq!(
+        tesla_script_spec(tokens),
+        Some(TeslaScriptSpec {
+            base_opaque: None,
+            use_lightmap_env: true,
+            electric: ["sfx/electric3", "sfx/electric1"],
+            grid: None,
+        })
+    );
+    let mut changed = tokens.to_vec();
+    changed.push("unknown".into());
+    assert!(tesla_script_spec(&changed).is_none());
+    let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(
+        &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
+    assert!(geometry.surfaces.iter().any(|s| {
+        let Some(info) = usize::try_from(s.texture_info).ok().and_then(|i| geometry.texture_info.get(i)) else { return false };
+        info.name.eq_ignore_ascii_case(b"tesla0") && s.lightmap == 8 && geometry.vertices[s.vertex_range.clone()].iter()
+            .any(|v| v.position[1] < -1000.0 && v.position[2] > 64.0)
+    }));
+    for name in [b"sfx/electric3".as_slice(), b"sfx/electric1".as_slice()] {
+        assert!(crate::renderer::formats::resource::load_named_texture_source(
+            &data.join("Textures"), name, 64 * 1024 * 1024, 4 * 1024 * 1024).is_ok());
+    }
+    assert_ne!(tesla_uv([0.2, 0.3], [0.0; 3], 0, 0.0), tesla_uv([0.2, 0.3], [0.0; 3], 0, 0.2));
+    assert!(tesla_brightness(0, 0.1) > 0.0);
+}
+
+#[test]
+fn shipped_tesla_family_scripts_and_assets() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    for name in ["tesla0", "tesla1", "tesla2", "tesla3", "tesla4", "tesla5", "tesla6", "tesla7"] {
+        let tokens = scripts.get(name).unwrap_or_else(|| panic!("missing {name}"));
+        let spec = tesla_script_spec(tokens).unwrap_or_else(|| panic!("failed to match {name}"));
+        for tex in spec.base_opaque.into_iter().chain(spec.electric).chain(spec.grid) {
+            assert!(
+                crate::renderer::formats::resource::load_named_texture_source(
+                    &data.join("Textures"), tex.as_bytes(), 64 * 1024 * 1024, 4 * 1024 * 1024
+                ).is_ok(),
+                "missing texture {tex} for {name}"
+            );
+        }
+    }
+    let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(
+        &std::fs::read(data.join("Maps/enter.SLV")).unwrap()).unwrap();
+    assert!(geometry.surfaces.iter().any(|s| {
+        let Some(info) = usize::try_from(s.texture_info).ok().and_then(|i| geometry.texture_info.get(i)) else { return false };
+        info.name.eq_ignore_ascii_case(b"tesla4")
+    }));
+}
+
+#[test]
+fn enter_and_refinery_fog_volumes_and_rays() {
+    let fog = BspFogVolume {
+        min: [0.0; 3],
+        max: [100.0; 3],
+        color: [1.0, 1.0, 1.0],
+        density: 300.0,
+        axis: -1,
+        fog_gen: None,
+    };
+    assert_eq!(fog.alpha([-10.0, -10.0, -50.0], [50.0, 50.0, -1.0], false, 0.0), 0.0);
+    assert!((fog.alpha([50.0, 50.0, -100.0], [50.0, 50.0, 100.0], false, 0.0)
+        - (100.0f32 / 300.0).sqrt()).abs() < 1e-5);
+    assert!(fog.alpha([50.0, 50.0, -100.0], [50.0, 50.0, 100.0], true, 0.0) > 0.0);
+    // A corner on a side wall still has fog when viewed from outside it.
+    assert!(fog.alpha([-100.0, 50.0, -100.0], [0.0, 0.0, 100.0], false, 0.0) > 0.0);
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+
+    let enter_bytes = std::fs::read(data.join("Maps/enter.SLV")).unwrap();
+    let enter_col = CollisionData::parse(&enter_bytes).unwrap();
+    let enter_fogs = parse_bsp_fog_volumes(&enter_bytes, &enter_col, Some(&scripts));
+    assert_eq!(enter_fogs.len(), 2);
+    let fog_n02 = enter_fogs[0].expect("FogN02 in enter.SLV");
+    assert_eq!(fog_n02.axis, 1);
+    assert_eq!(fog_n02.density, 2500.0);
+    assert!(fog_n02.fog_gen.is_some());
+    assert!(fog_n02.alpha([-256.0, -146.0, 51.0], [-256.0, -250.0, -256.0], true, 0.0) > 0.5);
+    let fan = enter_fogs[1].expect("FogN52 in enter.SLV");
+    assert_eq!(fan.min, [-368.0, -448.0, 416.0]);
+    assert_eq!(fan.max, [-144.0, -224.0, 656.0]);
+    assert_eq!(fan.axis, -1);
+    assert_eq!(fan.density, 300.0);
+    let geometry = crate::renderer::formats::slv_geometry::Geometry::parse(&enter_bytes).unwrap();
+    assert!(geometry.surfaces.iter().any(|s| s.fog == 1 && s.kind == 1
+        && geometry.vertices[s.vertex_range.clone()].iter().any(|v| v.position[2] == 656.0)));
+    assert!(parse_bsp_fog_volumes(&enter_bytes, &enter_col, None).iter().all(Option::is_none));
+
+    let ref_bytes = std::fs::read(data.join("Maps/Refinery.SLV")).unwrap();
+    let ref_col = CollisionData::parse(&ref_bytes).unwrap();
+    let ref_fogs = parse_bsp_fog_volumes(&ref_bytes, &ref_col, Some(&scripts));
+    assert!(!ref_fogs.is_empty());
+    let lava_fog = ref_fogs[0].expect("FogLavaGreen01 in Refinery.SLV");
+    assert!(lava_fog.color[1] > lava_fog.color[0] && lava_fog.color[1] > lava_fog.color[2]);
+}
+
+#[test]
+fn refinery_smoke_client_effects_parse_and_step() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let bytes = std::fs::read(data.join("Maps/Refinery.SLV")).unwrap();
+    let meta = SlvMetadata::parse(&bytes).unwrap();
+    let objects_text = String::from_utf8_lossy(&meta.objects);
+    let entities = parse_entities(&objects_text);
+    let sprays = parse_client_effect_sprays(&entities, Some(&scripts));
+    let mut smokes: Vec<_> = sprays
+        .into_iter()
+        .filter(|s| s.config.mode == ParticleSprayMode::PolySegs)
+        .collect();
+    assert!(!smokes.is_empty(), "Refinery.SLV should have SmokeN1* PolySegs sprays");
+    assert!(smokes[0].config.texture_name.is_some());
+    smokes[0].step(0.05);
+    assert!(!smokes[0].particles.is_empty());
+}
+
+#[test]
+fn enter_burn_client_effects_parse_and_step() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let bytes = std::fs::read(data.join("Maps/enter.SLV")).unwrap();
+    let meta = SlvMetadata::parse(&bytes).unwrap();
+    let objects_text = String::from_utf8_lossy(&meta.objects);
+    let entities = parse_entities(&objects_text);
+    let sprays = parse_client_effect_sprays(&entities, Some(&scripts));
+    let mut burns: Vec<_> = sprays
+        .into_iter()
+        .filter(|s| s.config.mode == ParticleSprayMode::PolySegs)
+        .collect();
+    assert!(!burns.is_empty(), "enter.SLV should have Burn* PolySegs sprays");
+    assert!(burns.iter().any(|b| b.config.texture_name.as_deref() == Some(b"lens/31".as_slice())));
+    burns[0].step(0.05);
+    assert!(!burns[0].particles.is_empty());
+}
+
+#[test]
+fn leonova_trigger_submodels_are_hidden_exposing_tesla3_solar_panels() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("Leonova", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    assert!(map.surfaces.iter().any(|s| s.tesla_layers.is_some()));
+    // Trigger hurt submodels (*7, *8) sit over the solar panels with `env7`
+    // (`y in 200..824` or `1096..1720`, `z in -2896..-2824`); verify their
+    // flat `z = -2824` cap surfaces are not loaded as visible geometry.
+    assert!(!map.surfaces.iter().any(|s| {
+        s.tesla_layers.is_none()
+            && s.overlay.is_some()
+            && (s.center[2] - (-2824.0)).abs() < 1.0
+            && s.center[0] < -600.0
+            && s.center[0] > -1450.0
+            && ((s.center[1] - 512.0).abs() < 10.0 || (s.center[1] - 1408.0).abs() < 10.0)
+    }));
+}
+
+#[test]
+fn animated_wall_uses_available_texture_when_first_frame_is_missing() {
+    let animation = WallAnimation { frames: vec![0, 7, 0, 9], frame_seconds: 1.0 };
+    assert_eq!(animated_wall_texture(0, Some(&animation), 0.0), 7);
+    assert_eq!(animated_wall_texture(0, Some(&animation), 1.0), 7);
+    assert_eq!(animated_wall_texture(0, Some(&animation), 2.0), 7);
+    assert_eq!(animated_wall_texture(0, Some(&animation), 3.0), 9);
+    assert_eq!(animated_wall_texture(5, Some(&animation), 2.0), 5);
+    assert_eq!(animated_wall_texture(0, Some(&animation), f32::NAN), 7);
+    let missing = WallAnimation { frames: vec![0, 0], frame_seconds: 1.0 };
+    assert_eq!(animated_wall_texture(0, Some(&missing), 0.0), 0);
+    assert_eq!(animated_wall_texture(5, None, 0.0), 5);
+}
+
+#[test]
+fn recognized_opaque_materials_respect_no_lightmap() {
+    let mut scripts = EffectorScriptIndex::default();
+    scripts.add_script_bytes(br#"
+      .Effector 'unlit' (
+        ShineMap ( NoLightmap ) Params ( ) Layer '0' ( Map = test/unlit )
+      )
+      .Effector 'lit' (
+        Params ( ) Layer '0' ( Map = $lightmap )
+        Layer '1' ( Map = test/lit Blend 'DST_COLOR ZERO' )
+      )
+      .Effector 'unknown' (
+        ShineMap ( NoLightmap ) Layer '0' ( Map = test/unlit UnknownDirective )
+      )
+    "#).unwrap();
+    assert_eq!(recognized_wall_uses_lightmap(scripts.get("unlit").unwrap()), Some(false));
+    assert_eq!(recognized_wall_uses_lightmap(scripts.get("lit").unwrap()), Some(true));
+    assert_eq!(recognized_wall_uses_lightmap(scripts.get("unknown").unwrap()), None);
+}
+
+#[test]
+fn additive_fallback_preserves_source_blend_factor() {
+    let tokens = |blend: &str| vec!["layer".into(), "(".into(), "map".into(), "=".into(),
+        "t00/test".into(), "blend".into(), blend.into(), ")".into()];
+    let (_, one) = fallback_script_texture(&tokens("ONE ONE")).unwrap();
+    let (_, alpha) = fallback_script_texture(&tokens("SRC_ALPHA ONE")).unwrap();
+    assert_eq!(additive_blend_factors(one), Some((GL_ONE, GL_ONE)));
+    assert_eq!(additive_blend_factors(alpha), Some((GL_SRC_ALPHA, GL_ONE)));
+    assert_eq!(additive_blend_factors(SurfaceBlend::Alpha(0.5)), None);
+}
+
+#[test]
+fn enter_environment_overlays_load_and_missing_textures_are_omitted() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut next = 1;
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| {
+        let id = next;
+        next += 1;
+        Some(id)
+    }).unwrap();
+    assert!(map.surfaces.iter().any(|s| s.overlay.is_some_and(|o| o.additive && o.turbulence)));
+    assert!(map.surfaces.iter().any(|s| s.overlay.is_some_and(|o| !o.additive)));
+    let missing = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert!(missing.surfaces.iter().all(|s| s.overlay.is_none()));
+}
+
+#[test]
+fn translucent_depth_uses_view_and_moving_brush_transforms() {
+    let view = [1., 0., 0., 0., 0., 1., 1., 0., 0., 0., 1., 0., 0., 0., -5., 1.];
+    let rot = RotatingBrush { targetname: None, origin: [0., 10., 0.], axis: [0., 0., 1.], speed: 90.,
+        starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 0,
+        first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3],
+        sounds: MoverSoundSet::default(), door_target_angle: None, door_wait: 0., door_phase: LiftPhase::Bottom,
+        door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3],
+        portal_areas: None, portal_open: false };
+    let lift = Lift { targetname: None, target: None, spawnflags: 0, first_node: 0, initial_bounds_min: [0.; 3], bounds_min: [0.; 3], bounds_max: [0.; 3],
+        trigger_min: [0.; 3], trigger_max: [0.; 3], distance: 0.,
+        direction: [0., 1., 0.], automatic: false, speed: 0., offset: 3.,
+        phase: LiftPhase::Bottom, sounds: MoverSoundSet::default(),
+        waypoints: Vec::new(), waypoint_idx: 0, waypoint_wait: 0.,
+        portal_areas: None, portal_open: false };
+    let depth = surface_eye_depth([2., 0., 1.], Some(&rot), Some(&lift), 1., &view);
+    assert!((depth - 11.).abs() < 0.0001);
+    let mut items = [(depth, "near"), (-20., "far"), (depth, "same")];
+    sort_back_to_front(&mut items);
+    assert_eq!(items.map(|(_, name)| name), ["far", "near", "same"]);
+}
+
+#[test]
+fn enter_additive_sequences_advance_and_wrap() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut next = 1;
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| {
+        let id = next;
+        next += 1;
+        Some(id)
+    }).unwrap();
+    let surface = map.surfaces.iter().find(|s| matches!(s.blend, SurfaceBlend::Additive)
+        && s.animation.as_ref().is_some_and(|a| a.frames.len() > 1))
+        .expect("animated additive surface");
+    let animation = surface.animation.as_ref().unwrap();
+    assert_ne!(surface.texture_at(0.0), surface.texture_at(animation.frame_seconds * 1.1));
+    assert_eq!(surface.texture_at(0.0),
+        surface.texture_at(animation.frame_seconds * (animation.frames.len() as f32 + 0.1)));
+    assert_eq!(surface.texture_at(f32::NAN), surface.texture_id);
+}
+
+#[test]
+fn enter_lightmapped_sequences_advance_and_wrap() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut next = 1;
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| {
+        let id = next;
+        next += 1;
+        Some(id)
+    }).unwrap();
+    let surface = map.surfaces.iter().find(|s| matches!(s.blend, SurfaceBlend::Opaque)
+        && s.animation.as_ref().is_some_and(|a| a.frames.len() > 1))
+        .expect("animated lightmapped surface");
+    let animation = surface.animation.as_ref().unwrap();
+    assert_ne!(surface.texture_at(0.0), surface.texture_at(animation.frame_seconds * 1.1));
+    assert_eq!(surface.texture_at(0.0),
+        surface.texture_at(animation.frame_seconds * (animation.frames.len() as f32 + 0.1)));
+    assert_eq!(surface.texture_at(f32::NAN), surface.texture_id);
+}
+
+#[test]
+fn enter_doors_move_and_remain_solid() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Enter", &data, None, |_| None).unwrap();
+    assert_eq!(map.lifts.len(), 3);
+    assert!(map.surfaces.iter().any(|s| s.mover == Some(0)));
+    assert!(map.surfaces.iter().any(|s| s.mover == Some(1)));
+    let closed = [-336.0, -568.0, 64.0];
+    assert!(map.point_solid(closed));
+    assert!(map.box_solid([-336.0, -568.0, 0.0], PLAYER_RADIUS, PLAYER_HEIGHT));
+    let mut feet = [-288.0, -610.0, 0.0];
+    let mut velocity = [0.0; 3];
+    let sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
+    assert!(sound.started && !sound.stopped && !sound.moving);
+    assert!(map.lifts[0].offset > 70.0 && map.lifts[1].offset > 70.0);
+    assert!(!map.point_solid(closed));
+    assert!(map.point_solid([-416.0, -568.0, 64.0]));
+    assert_eq!(map.step_lifts(&mut feet, &mut velocity, 0.1), DoorSounds::default());
+    feet = [0.0, 0.0, 0.0];
+    let sound = map.step_lifts(&mut feet, &mut velocity, 3.1);
+    assert!(!sound.started && sound.moving && !sound.stopped);
+    let sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
+    assert!(!sound.started && !sound.moving && sound.stopped);
+    assert!(map.point_solid(closed));
+    feet = [-288.0, -610.0, 0.0];
+    let sound = map.step_lifts(&mut feet, &mut velocity, 0.1);
+    assert!(sound.started && sound.moving && !sound.stopped);
+}
+
+#[test]
+fn enter_lift_moves_its_brush_and_carries_player_both_ways() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Enter", &data, None, |_| None).unwrap();
+    assert_eq!(map.lifts.len(), 3);
+    assert!((map.lifts[2].distance - 180.0).abs() < 0.1);
+    assert!(map.surfaces.iter().any(|s| s.mover == Some(2)));
+    let mut feet = [1376.0, 928.0, -249.0];
+    let mut velocity = [0.0; 3];
+    assert!(map.point_solid([1376.0, 928.0, -252.0]));
+    let start_sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
+    assert!(start_sound.started && start_sound.moving && !start_sound.stopped);
+    assert!(start_sound.one_shots.iter().any(|(p, _)| p == "elevator/fast_platf_start.wav"));
+    assert!(start_sound.active_loops.iter().any(|(p, _)| p == "elevator/fast_platf_go.wav"));
+    assert!((feet[2] + 149.0).abs() < 0.1);
+    assert!(!map.point_solid([1376.0, 928.0, -252.0]));
+    assert!(map.point_solid([1376.0, 928.0, -152.0]));
+    let top_sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
+    assert!(top_sound.stopped);
+    assert!(top_sound.one_shots.iter().any(|(p, _)| p == "elevator/fast_platf_end.wav"));
+    assert!((feet[2] + 69.0).abs() < 0.1);
+    let down_start = map.step_lifts(&mut feet, &mut velocity, 3.0);
+    assert!(down_start.started);
+    let down_stop = map.step_lifts(&mut feet, &mut velocity, 1.0);
+    assert!(down_stop.stopped);
+    assert!((feet[2] + 249.0).abs() < 0.1);
+}
+
+#[test]
+fn bots_trigger_and_ride_lifts_without_advancing_them_multiple_times() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+    map.spawn_bot_previews(data, &entries, false, |_| None);
+    assert_eq!(map.bots.len(), 1);
+    map.bots[0].feet = [1376.0, 928.0, -247.0];
+    map.bots[0].velocity = [0.0; 3];
+    let mut player = [0.0, 0.0, 0.0];
+    let mut velocity = [0.0; 3];
+    map.step_lifts(&mut player, &mut velocity, 0.5);
+    assert!((map.bots[0].feet[2] + 147.0).abs() < 0.1);
+    assert!((map.lifts[2].offset - 100.0).abs() < 0.1);
+    map.step_lifts(&mut player, &mut velocity, 0.5);
+    map.step_lifts(&mut player, &mut velocity, 3.0);
+    map.step_lifts(&mut player, &mut velocity, 1.0);
+    assert!((map.bots[0].feet[2] + 247.0).abs() < 0.1);
+    map.bots[0].health = 0;
+    map.step_lifts(&mut player, &mut velocity, 0.5);
+    assert_eq!(map.lifts[2].offset, 0.0);
+}
+
+#[test]
+fn enter_lift_works_with_player_physics() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Enter", &data, None, |_| None).unwrap();
+    let mut feet = [1376.0, 928.0, -247.0];
+    let mut velocity = [0.0; 3];
+    let mut grounded = true;
+    let mut high = feet[2];
+    let mut returned = false;
+    let mut grounded_frames = 0usize;
+    for frame in 0..360 {
+        map.step_lifts(&mut feet, &mut velocity, 1.0 / 60.0);
+        map.step_player(&mut feet, &mut velocity, &mut grounded,
+            [0.0; 2], false, false, 0.0, 1.0 / 60.0);
+        if frame >= 10 && grounded {
+            grounded_frames += 1;
+        }
+        high = high.max(feet[2]);
+        returned |= high > -75.0 && feet[2] < -220.0;
+    }
+    assert!(high > -75.0, "player did not ascend: {high}");
+    assert!(returned, "player did not descend: {feet:?}");
+    assert!(grounded_frames >= 340, "player should stay grounded while riding lift, got {grounded_frames}/350");
+
+    // Falling onto the lift from top + 5.0 must land quickly instead of slowly sinking.
+    let mut drop_feet = [1376.0, 928.0, -243.0];
+    let mut drop_vel = [0.0, 0.0, -50.0];
+    let mut drop_grounded = false;
+    for _ in 0..8 {
+        map.step_lifts(&mut drop_feet, &mut drop_vel, 1.0 / 60.0);
+        map.step_player(&mut drop_feet, &mut drop_vel, &mut drop_grounded,
+            [0.0; 2], false, false, 0.0, 1.0 / 60.0);
+    }
+    assert!(drop_grounded, "player landing on lift from +5 units should ground within 8 frames: feet={drop_feet:?}");
+}
+
+#[test]
+fn enter_lift_does_not_pass_through_player_holding_jump() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Enter", &data, None, |_| None).unwrap();
+    let mut feet = [1376.0, 928.0, -247.0];
+    let mut velocity = [0.0; 3];
+    let mut grounded = true;
+    for frame in 0..180 {
+        map.step_lifts(&mut feet, &mut velocity, 1.0 / 60.0);
+        map.step_player(&mut feet, &mut velocity, &mut grounded,
+            [0.0; 2], true, false, 0.0, 1.0 / 60.0);
+        let top = map.lifts[2].bounds_max[2] - 1.0 + map.lifts[2].offset;
+        assert!(feet[2] >= top - 2.0,
+            "frame {frame}: feet {feet:?}, platform top {top}, velocity {velocity:?}");
+    }
+}
+
+#[test]
+fn enter_teleporter_railing_intersects_whole_player_box() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let map = load_slv_map("Enter", &data, None, |_| None).unwrap();
+    let feet = [722.0, 962.0, -192.0];
+    // This solid post sits between all nine old XY samples.
+    assert!(map.point_solid([728.0, 976.0, -143.0]));
+    for dx in [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS] {
+        for dy in [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS] {
+            for z in (1..64).step_by(8) {
+                assert!(!map.point_solid([feet[0] + dx, feet[1] + dy, feet[2] + z as f32]));
+            }
+        }
+    }
+    assert!(map.box_solid(feet, PLAYER_RADIUS, PLAYER_HEIGHT));
+
+    let mut feet = [722.0, 950.0, -192.0];
+    let mut velocity = [0.0, 360.0, 0.0];
+    let mut grounded = false;
+    map.step_player(&mut feet, &mut velocity, &mut grounded,
+        [0.0, 1.0], false, true, 0.0, 0.1);
+    assert!(feet[1] < 960.0, "walked through the post: {feet:?}");
+}
+
+#[test]
+fn enter_breakable_lights_composite_lightmap_styles() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let bytes = std::fs::read(data.join("enter.SLV")).unwrap();
+    let metadata = SlvMetadata::parse(&bytes).unwrap();
+    let entities_text = String::from_utf8_lossy(&metadata.objects);
+    let entities = parse_entities(&entities_text);
+    let light_styles = parse_light_styles(&entities);
+    let breakables = parse_breakables(&entities, &metadata.submodels);
+let mut target_speakers = parse_target_speakers(&entities);
+    let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
+    let corlamp_styles: Vec<i32> = lit.geometry.surfaces.iter().filter_map(|surf| {
+        let ti = surf.texture_info as usize;
+        let name = String::from_utf8_lossy(&lit.geometry.texture_info[ti].name);
+        if !name.eq_ignore_ascii_case("corlamp") { return None; }
+        let flare_idx = usize::try_from(i32::from_le_bytes(surf.disk_record[128..132].try_into().unwrap())).ok()?;
+        if flare_idx == 0 { return None; }
+        let fs = lit.geometry.surfaces.get(flare_idx)?;
+        let style = i32::from_le_bytes(fs.disk_record[132..136].try_into().unwrap());
+        (style >= 128).then_some(style)
+    }).collect();
+    assert!(!corlamp_styles.is_empty(), "enter.SLV CorLamp surfaces should reference breakable flare lightstyles >= 128");
+    assert!((flare_fade_factor(0.0, 0.0, 10.0) - 1.0).abs() < 1e-6);
+    assert!((flare_fade_factor(10.0, 30.0, 10.0) - 0.0).abs() < 1e-6);
+    assert!((flare_fade_factor(10.0, 30.0, 15.0) - 0.0).abs() < 1e-6);
+    assert!((flare_fade_factor(10.0, 30.0, 9.0) - 1.0).abs() < 1e-6);
+    assert!((flare_fade_factor(10.0, 30.0, 30.0) - 1.0).abs() < 1e-6);
+    assert!(!light_styles.is_empty(), "enter.SLV should have toggled light_styles");
+    assert!(!breakables.is_empty(), "enter.SLV should have func_breakable entities");
+    let base_maps = lit.static_lightmaps.as_ref().expect("enter.SLV static lightmaps");
+    let atlases = lit.style_atlases.as_ref().expect("enter.SLV SLStyles");
+    assert!(!atlases.placements.is_empty());
+
+    let (lm_idx, refs) = lit.geometry.surfaces.iter().find_map(|surf| {
+        let lm = lightmap::surface_lightmap(surf.lightmap, base_maps.len())?;
+        let range = surf.style_range(atlases.placements.len());
+        if range.is_empty() { return None; }
+        Some((lm, range.collect::<Vec<_>>()))
+    }).expect("enter.SLV surface with SLStyles");
+
+    let mut on_rgba = vec![0u8; lightmap::RGBA_BYTES];
+    let mut off_rgba = vec![0u8; lightmap::RGBA_BYTES];
+    lightmap::composite_lightmap_styles(
+        &base_maps[lm_idx],
+        &mut on_rgba,
+        &atlases.placements,
+        &refs,
+        &atlases.images,
+        |_| [1.0, 1.0, 1.0],
+    );
+    lightmap::composite_lightmap_styles(
+        &base_maps[lm_idx],
+        &mut off_rgba,
+        &atlases.placements,
+        &refs,
+        &atlases.images,
+        |_| [0.0, 0.0, 0.0],
+    );
+    assert_eq!(off_rgba, base_maps[lm_idx]);
+    assert_ne!(on_rgba, off_rgba, "SLStyles should brighten the lightmap when enabled");
+}
+
+#[test]
+fn part_break0_parses_polysegs_and_one_shot_budget() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+    if !data.is_dir() { return; }
+    let scripts = EffectorScriptIndex::scan_directory(&data).unwrap();
+    let tokens = scripts.get("partBreak0").expect("partBreak0 effector");
+    let cfg = parse_particle_spray_config(tokens).expect("partBreak0 ParticleSpray config");
+    assert_eq!(cfg.mode, ParticleSprayMode::PolySegs);
+    assert_eq!(cfg.total_particles, 40);
+    assert_eq!(cfg.emitter_life, Some(-1.0));
+    assert!((cfg.segm_offs - 0.25).abs() < 1e-6);
+    assert_eq!(cfg.segms_max, 4);
+
+    let mut spray = ParticleSprayInstance::new([0.0; 3], 0.0, cfg, 1);
+    assert_eq!(spray.max_total_emits, Some(40));
+    assert!(!spray.finished());
+    for _ in 0..10 {
+        spray.step(1.0 / 60.0);
+    }
+    assert_eq!(spray.emitted_total, 40);
+    for _ in 0..40 {
+        spray.step(1.0 / 60.0);
+    }
+    assert!(spray.finished());
+}
+
+#[test]
+fn target_speaker_parses_and_steps_loops_and_periodic_sounds() {
+    let entities = parse_entities(concat!(
+        r#"{ "classname" "target_speaker" "origin" "0 0 0" "noise0" "ambient\torch1.wav" "spawnflags" "1" "volume" "256" }"#,
+        "\n",
+        r#"{ "classname" "target_speaker" "origin" "100 0 0" "noise0" "ambient/wind1.wav" "noise1" "ambient/wind3.wav" "tradius" "1.0" "randomwait" "0.0" "spawnflags" "4" }"#,
+    ));
+    let mut speakers = parse_target_speakers(&entities);
+    assert_eq!(speakers.len(), 2);
+    assert!((speakers[0].volume - 0.5).abs() < 1e-6);
+
+    let mut saw_one_shot = false;
+    let mut saw_loop = false;
+    for _ in 0..10 {
+        let (one_shots, loops) = step_target_speaker_list(&mut speakers, [0.0, 0.0, 0.0], 0.2);
+        if !one_shots.is_empty() {
+            saw_one_shot = true;
+        }
+        if loops.iter().any(|(p, g, _)| p == "ambient/torch1.wav" && (*g - 0.5).abs() < 1e-4) {
+            saw_loop = true;
+        }
+    }
+    assert!(saw_loop, "looping target_speaker should emit active loop");
+    assert!(saw_one_shot, "periodic target_speaker should emit weighted one-shot");
+    let (_, far_loops) = step_target_speaker_list(&mut speakers, [1050.0, 0.0, 0.0], 0.2);
+    assert!(
+        !far_loops.iter().any(|(p, _, _)| p == "ambient/torch1.wav"),
+        "positional target_speaker must clip at g_flSound_nominal_clip_dist (1000.0)"
+    );
+}
+
+#[test]
+fn trigger_hurt_start_off_and_toggle_respects_spawnflags() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let submodels = vec![
+        crate::renderer::formats::slv::Submodel {
+            bounds_min: [-32.0, -32.0, -32.0],
+            bounds_max: [32.0, 32.0, 32.0],
+            origin: [0.0; 3],
+            radius: 32.0,
+            source_words: [0; 3],
+        },
+        crate::renderer::formats::slv::Submodel {
+            bounds_min: [-16.0, -16.0, 0.0],
+            bounds_max: [16.0, 16.0, 64.0],
+            origin: [0.0; 3],
+            radius: 16.0,
+            source_words: [0; 3],
+        },
+    ];
+    let entities = concat!(
+        r#"{ "classname" "trigger_hurt" "model" "*1" "dmg" "25" "spawnflags" "3" "targetname" "hurt_toggle" }"#,
+    );
+    let (_, _, hurts) = parse_map_triggers(entities.as_bytes(), &submodels);
+    map.hurts = hurts;
+    assert_eq!(map.hurts.len(), 1);
+    assert!(!map.hurts[0].active, "START_OFF (1) should disable trigger_hurt initially");
+    assert!(map.check_hurt([0.0, 0.0, 8.0]).is_none());
+
+    map.trigger_targets("hurt_toggle");
+    assert_eq!(map.check_hurt([0.0, 0.0, 8.0]), Some((25, 0.1)));
+
+    map.trigger_targets("hurt_toggle");
+    assert!(map.check_hurt([0.0, 0.0, 8.0]).is_none(), "TOGGLE (2) should allow toggling off again");
+}
+
+#[test]
+fn func_train_waits_and_teleports_on_path_corner_flags() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let submodels = vec![
+        crate::renderer::formats::slv::Submodel {
+            bounds_min: [-1000.0; 3],
+            bounds_max: [1000.0; 3],
+            origin: [0.0; 3],
+            radius: 1000.0,
+            source_words: [0; 3],
+        },
+        crate::renderer::formats::slv::Submodel {
+            bounds_min: [-10.0, -10.0, -10.0],
+            bounds_max: [10.0, 10.0, 10.0],
+            origin: [0.0; 3],
+            radius: 10.0,
+            source_words: [0; 3],
+        },
+    ];
+    let entities = concat!(
+        r#"{ "classname" "func_train" "model" "*1" "target" "c1" "speed" "100" }"#, "\n",
+        r#"{ "classname" "path_corner" "targetname" "c1" "origin" "0 0 0" "target" "c2" }"#, "\n",
+        r#"{ "classname" "path_corner" "targetname" "c2" "origin" "100 0 0" "wait" "0.5" "target" "c3" }"#, "\n",
+        r#"{ "classname" "path_corner" "targetname" "c3" "origin" "300 0 0" "spawnflags" "1" "target" "c1" }"#, "\n",
+    );
+    map.lifts = parse_lifts(entities.as_bytes(), &submodels).into_iter().map(|(_, l)| l).collect();
+    assert_eq!(map.lifts.len(), 1);
+    let mut feet = [0.0, 0.0, 500.0];
+    let mut vel = [0.0; 3];
+    map.step_lifts(&mut feet, &mut vel, 1.0);
+    // Reached c2 (wait=0.5), should now be waiting at c2.
+    assert!(map.lifts[0].waypoint_wait > 0.4, "train should pause at c2 wait=0.5");
+    map.step_lifts(&mut feet, &mut vel, 0.6);
+    // Wait expired -> advances past teleport c3 back to c1!
+    assert_eq!(map.lifts[0].waypoint_wait, 0.0);
+    assert_eq!(map.lifts[0].waypoint_idx, 2, "should teleport to c3");
+    assert!((map.lifts[0].bounds_min[0] - 300.0).abs() < 1e-4, "train bounds_min should align to c3 origin");
+    let enter_map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert_eq!(enter_map.ground_surface_material([137.0, 900.0, 31.0]), None);
+    let mut down_vel = [0.0f32, 0.0, -300.0];
+    project_ground_velocity(&mut down_vel, [0.0, 0.0, 1.0]);
+    assert!(down_vel[2].abs() < 1e-4, "project_ground_velocity must not reflect downward velocity upward: {down_vel:?}");
+
+    let mut seed = 0x1234_5678u32;
+    let mut next_u32 = || {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        seed
+    };
+    let mut feet = [-224.0f32, -384.0, 3.0];
+    let mut vel = [0.0f32; 3];
+    let mut grounded = false;
+    let mut hold_left = 0u32;
+    let mut wait_left = 5u32;
+    let mut wish = [0.0f32, 0.0];
+    for step in 0..3_000 {
+        if step % 37 == 0 {
+            let ang = ((next_u32() >> 16) as f32 / 65535.0) * std::f32::consts::TAU;
+            wish = if (next_u32() & 3) == 0 { [0.0, 0.0] } else { [ang.cos(), ang.sin()] };
+        }
+        if hold_left > 0 {
+            hold_left -= 1;
+        } else if wait_left > 0 {
+            wait_left -= 1;
+            if wait_left == 0 {
+                hold_left = 1 + (next_u32() % 12);
+                wait_left = 20 + (next_u32() % 60);
+            }
+        }
+        let jump = hold_left > 0;
+        let dt = 0.004 + ((next_u32() >> 16) as f32 / 65535.0) * 0.025;
+        let pre_vz = vel[2];
+        enter_map.step_player(&mut feet, &mut vel, &mut grounded, wish, jump, false, 0.0, dt);
+        assert!(
+            jump || vel[2] <= pre_vz + 20.0 || vel[2] <= 5.0,
+            "unexpected upward bounce without jump at step={step}: pre_vz={pre_vz} -> vz={} feet={feet:?}",
+            vel[2]
+        );
+    }
+}
+
+#[test]
+fn refinery_crane_moves_between_waypoints_and_door_frame_does_not_stick() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert!(!map.lifts.is_empty());
+    let mut feet = [342.0f32, -379.0, -1.0];
+    let mut vel = [0.0f32; 3];
+    let mut grounded = false;
+    let (sy, cy) = 105.0f32.to_radians().sin_cos();
+    for frame in 0..60 {
+        let jump = frame == 3 || frame == 4;
+        map.step_player(&mut feet, &mut vel, &mut grounded, [cy, sy], jump, false, 0.0, 1.0 / 60.0);
+    }
+    let mid = feet;
+    for _ in 0..45 {
+        map.step_player(&mut feet, &mut vel, &mut grounded, [-cy, -sy], false, false, 0.0, 1.0 / 60.0);
+    }
+    let moved_back = ((feet[0] - mid[0]).powi(2) + (feet[1] - mid[1]).powi(2)).sqrt();
+    assert!(feet[2] < 5.0 && moved_back > 20.0, "jumping into Refinery door frame should not freeze in mid-air: mid={mid:?} feet={feet:?} moved_back={moved_back}");
+
+    // Crane (func_train) should stay above z=24 and smoothly move back up after its 5s wait.
+    let mut dummy_feet = [0.0f32; 3];
+    let mut dummy_vel = [0.0f32; 3];
+    let mut min_z = f32::INFINITY;
+    for _ in 0..50 {
+        map.step_lifts(&mut dummy_feet, &mut dummy_vel, 0.1);
+        min_z = min_z.min(map.lifts[0].bounds_min[2] + map.lifts[0].direction[2] * map.lifts[0].offset);
+    }
+    assert!(min_z >= 30.0, "Refinery crane should not go through the floor: min_z={min_z}");
+    // Wait 5s at bottom, then verify it moves back upward smoothly (not snapping).
+    for _ in 0..55 {
+        map.step_lifts(&mut dummy_feet, &mut dummy_vel, 0.1);
+    }
+    let z_after_wait = map.lifts[0].bounds_min[2] + map.lifts[0].direction[2] * map.lifts[0].offset;
+    assert!(z_after_wait > 32.0 && z_after_wait < 120.0, "Refinery crane should move back up smoothly: z={z_after_wait}");
+}
+
+#[test]
+fn area_portal_graph_toggles_connectivity_with_ref_counts() {
+    let mut graph = AreaPortalGraph {
+        num_areas: 3,
+        connections: vec![0; 9],
+        area_flood: vec![0; 3],
+    };
+    graph.rebuild_flood();
+    assert!(!graph.areas_connected(0, 1));
+    assert!(!graph.areas_connected(1, 2));
+    graph.set_portal(0, 1, true);
+    graph.set_portal(1, 2, true);
+    assert!(graph.areas_connected(0, 2));
+    graph.set_portal(0, 1, false);
+    assert!(!graph.areas_connected(0, 1));
+    assert!(graph.areas_connected(1, 2));
+}
+
+#[test]
+fn third_person_camera_clamps_pitch_and_backs_off() {
+    let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+    let maps_dir = data_dir.join("Maps");
+    let Ok(map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+    let eye = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + super::PLAYER_EYE_HEIGHT];
+    let (cam, out_yaw, out_pitch) = map.calculate_third_person_camera(eye, map.spawn_yaw - 90.0, 80.0, 50.0, 0.0);
+    assert!((out_yaw - (map.spawn_yaw - 90.0)).abs() < 1e-4);
+    assert!(out_pitch.is_finite() && out_pitch.abs() <= 89.0);
+    assert_ne!(cam, eye);
+}
+
+#[test]
+fn drop_weapon_at_spawns_one_shot_pickup_and_despawns_after_45s() {
+    let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+    let maps_dir = data_dir.join("Maps");
+    let Ok(mut map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+    let before = map.pickups.len();
+    map.drop_weapon_at(map.spawn_pos, 0, 99);
+    assert_eq!(map.pickups.len(), before);
+    map.drop_weapon_at(map.spawn_pos, 2, 10);
+    assert_eq!(map.pickups.len(), before + 1);
+    assert!(matches!(map.pickups.last().unwrap().kind, super::PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 }));
+    assert!(map.step_pickups([0.0; 3], 100, 0, 45.0).is_empty());
+    assert_eq!(map.pickups.len(), before);
+}
+
+#[test]
+fn load_local_player_model_resolves_model_and_team_skin() {
+    let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+    let maps_dir = data_dir.join("Maps");
+    let Ok(mut map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+    let mut uploaded = Vec::new();
+    assert!(map.load_local_player_model(&data_dir, b"lr300", true, Some(b"1"), |tex| {
+        uploaded.push(String::from_utf8_lossy(tex).into_owned());
+        Some(42)
+    }));
+    let model = map.local_player_model.as_ref().expect("local player model loaded");
+    assert_eq!(model.model.texture_id, 42);
+    assert!(uploaded.iter().any(|t| t.to_ascii_lowercase().contains("blue")), "expected blue team skin, got {uploaded:?}");
+    assert!(super::is_robotic_player_model(b"lr300"));
+    assert!(!super::is_robotic_player_model(b"baster"));
+}
+
+#[test]
+fn spawn_player_gibs_creates_type6_gib_fragments() {
+    let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+    let maps_dir = data_dir.join("Maps");
+    let Ok(map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+    assert!(!map.gib_models.is_empty(), "shipped gibs/ models should load");
+    assert!(map.debris_fragments.borrow().is_empty());
+    map.spawn_player_gibs(map.spawn_pos);
+    let frags = map.debris_fragments.borrow();
+    assert_eq!(frags.len(), 6);
+    assert!(frags.iter().all(|f| matches!(f.kind, super::DebrisKind::Gib(i) if i < map.gib_models.len())));
+}
+
+#[test]
+fn frustum_aabb_culling_rejects_behind_and_outside_bounds() {
+    let planes = super::frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 90.0, 1.0);
+    // Directly in front (+Y) should be visible
+    assert!(!super::aabb_outside_frustum(&planes, [-10.0, 50.0, -10.0], [10.0, 70.0, 10.0]));
+    // Completely behind (-Y) should be culled
+    assert!(super::aabb_outside_frustum(&planes, [-10.0, -70.0, -10.0], [10.0, -50.0, 10.0]));
+    // Far to the right (+X) outside 45-deg half-FOV should be culled
+    assert!(super::aabb_outside_frustum(&planes, [100.0, 10.0, -5.0], [120.0, 20.0, 5.0]));
+}

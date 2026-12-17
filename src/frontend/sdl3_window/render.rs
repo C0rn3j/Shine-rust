@@ -1,0 +1,1432 @@
+use std::ffi::{c_char, c_int, c_void, CStr, CString};
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use crate::engine::runtime::{
+    EngineFrameState, InputEventQueue, MainLoopState, QueuedInputEvent, load_bot_definitions,
+    run_main_loop,
+};
+use crate::engine::startup::Config;
+use crate::renderer::fire::DeskFire;
+use crate::renderer::formats::font::{FontGlyph32, FontMetrics};
+use crate::renderer::formats::resource::load_named_texture_source;
+use crate::renderer::formats::smd::SmdModelData;
+
+use super::ffi::*;
+#[cfg(target_os = "windows")]
+use super::ffi::win_sdl3::*;
+use super::settings::*;
+use super::gl_textures::*;
+use super::audio::*;
+use super::session::*;
+use super::*;
+
+impl Sdl3Window {
+    pub fn clear_and_swap(&mut self) {
+        unsafe { self.set_game_viewport(); }
+        let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
+        self.last_frame_time = Instant::now();
+        if dt > 0.0001 {
+            let inst_fps = 1.0 / dt;
+            self.fps_smoothed = if self.fps_smoothed <= 0.0 {
+                inst_fps
+            } else {
+                self.fps_smoothed * 0.9 + inst_fps * 0.1
+            };
+        }
+        let time_sec = self.start_time.elapsed().as_secs_f32();
+        let elektra_ft = self.active_map.as_ref().map_or(0.033, |m| m.view_weapon_frame_time(7));
+        let elektra_firing = self.game_session.as_ref().is_some_and(|s| {
+            elektra_loop_should_play(self.active_map.is_some(), self.mouse_left_held,
+                self.console_open, s.match_result.is_some(), s.noclip, s.active_weapon, s.ammo[7],
+                s.weapon_fire_animation, elektra_ft)
+        });
+        if let Some(map) = self.active_map.as_mut() { map.set_rotator_time(time_sec); }
+        if !self.pause_menu_open && !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some()) {
+            self.update_player_movement(dt);
+        }
+        let finished = if let (Some(sess), Some(map)) = (&self.game_session, &self.active_map) {
+            if sess.match_result.is_none() && sess.mission_index.is_some() {
+                let result = if sess.task_type.eq_ignore_ascii_case("Team") {
+                    let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
+                    let (blue, red) = preview_team_scores(sess.frags, &bots);
+                    team_match_result(sess.score_limit, blue, red)
+                } else if sess.task_type.eq_ignore_ascii_case("Deathmatch") || sess.task_type.eq_ignore_ascii_case("DM") {
+                    deathmatch_result(sess.score_limit, sess.frags, map.bots.iter().map(|bot| bot.frags))
+                } else if sess.task_type.eq_ignore_ascii_case("CTF") {
+                    sess.ctf.as_ref().and_then(|ctf| team_match_result(sess.score_limit, ctf.captures[0], ctf.captures[1]))
+                } else { None };
+                result.map(|result| (result, sess.mission_index.unwrap()))
+            } else { None }
+        } else { None };
+        if let Some((result, mission)) = finished {
+            self.game_session.as_mut().unwrap().match_result = Some(result);
+            self.keys_held.clear();
+            self.mouse_left_held = false;
+            self.mouse_look_dragging = false;
+            self.console_open = false;
+            self.set_relative_mouse(false);
+            self.sfx.stop_all_loops();
+            if result == MatchResult::Win {
+                if let Some(next) = self.sub_menu.missions.get(mission + 1) {
+                    let key = mission_progress_key(next).to_vec();
+                    self.sub_menu.unlocked_missions.insert(key.clone());
+                    self.sub_menu.selected_mission = mission + 1;
+                    let saved = native_progress_dir().ok_or_else(|| std::io::Error::other("no user data directory"))
+                        .and_then(|dir| persist_mission_unlock(&dir, &key));
+                    self.sub_menu.status_line = match saved {
+                        Ok(()) => "Next mission unlocked.".to_string(),
+                        Err(e) => format!("Next mission unlocked for this session; saving failed: {e}"),
+                    };
+                }
+            }
+        }
+        self.sfx.update_elektra_loop(elektra_firing && self.game_session.as_ref()
+            .is_some_and(|s| s.match_result.is_none() && s.active_weapon == 7));
+        let hyperblaster_firing = self.game_session.as_ref().is_some_and(|s| {
+            hyperblaster_loop_should_play(self.active_map.is_some(), self.console_open,
+                s.match_result.is_some(), s.noclip, s.active_weapon, s.weapon_fire_animation,
+                s.hyperblaster_events.as_ref())
+        });
+        self.sfx.update_hyperblaster_loop(hyperblaster_firing);
+        self.sfx.set_listener(self.cam_pos, self.cam_yaw);
+        let (rocket_pos, supersonic_pos) = self.game_session.as_ref()
+            .filter(|s| self.active_map.is_some() && !self.console_open && s.match_result.is_none())
+            .map(|s| {
+                let listener = self.cam_pos;
+                let dist_sq = |p: [f32; 3]| -> f32 {
+                    (p[0] - listener[0]).powi(2) + (p[1] - listener[1]).powi(2) + (p[2] - listener[2]).powi(2)
+                };
+                let mut best_rocket: Option<(f32, [f32; 3])> = None;
+                let mut best_supersonic: Option<(f32, [f32; 3])> = None;
+                for p in &s.projectiles {
+                    let d2 = dist_sq(p.pos);
+                    if p.weapon_idx == 5 && best_rocket.is_none_or(|(bd, _)| d2 < bd) {
+                        best_rocket = Some((d2, p.pos));
+                    } else if p.weapon_idx == 8 && best_supersonic.is_none_or(|(bd, _)| d2 < bd) {
+                        best_supersonic = Some((d2, p.pos));
+                    }
+                }
+                (best_rocket.map(|(_, p)| p), best_supersonic.map(|(_, p)| p))
+            })
+            .unwrap_or((None, None));
+        self.sfx.update_projectile_fly_loops(rocket_pos, supersonic_pos);
+        let powerup_wav = self.game_session.as_ref()
+            .filter(|s| self.active_map.is_some() && !self.console_open && s.match_result.is_none() && s.health > 0)
+            .and_then(|s| {
+                if s.protector_timer > 0.0 { Some("items/protector.wav") }
+                else if s.boomer_timer > 0.0 { Some("items/boomer.wav") }
+                else if s.fatality_timer > 0.0 { Some("items/fatality.wav") }
+                else { None }
+            });
+        self.sfx.update_powerup_loop(powerup_wav);
+        let player_powerup_bits = self.game_session.as_ref().map_or(0, |s| {
+            (if s.fatality_timer > 0.0 { 0x40 } else { 0 })
+                | (if s.boomer_timer > 0.0 { 0x80 } else { 0 })
+                | (if s.protector_timer > 0.0 { 0x100 } else { 0 })
+        });
+        if let Some(ref sess) = self.game_session
+            && sess.weapon_rules.tactical_mode
+            && sess.health > 0
+            && sess.tactical_organ_damage[3] >= 15
+        {
+            // `ClientUpdateViewBobAndAngles` (`0x1001cd60`): head damage causes occasional view jitter.
+            let tick = (time_sec * 60.0) as u32;
+            let hash = tick.wrapping_mul(2654435761);
+            if (hash & 0xff) < 8 {
+                let amp = if sess.tactical_organ_damage[3] >= 50 { 0.8 } else { 0.35 };
+                let jx = (((hash >> 8) & 0xff) as f32 / 127.5 - 1.0) * amp;
+                let jy = (((hash >> 16) & 0xff) as f32 / 127.5 - 1.0) * amp;
+                self.cam_yaw += jx;
+                self.cam_pitch = (self.cam_pitch + jy).clamp(-89.0, 89.0);
+            }
+        }
+
+        if let Some(ref mut sess) = self.game_session {
+            let now_hud = self.start_time.elapsed().as_secs_f32();
+            if self.game_options.target_id && let Some(ref map) = self.active_map && sess.health > 0 {
+                let yr = self.cam_yaw.to_radians();
+                let pr = self.cam_pitch.to_radians();
+                let cam_fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+                if let Some((_, name_bytes, team, health)) = map.aimed_bot_index(self.cam_pos, cam_fwd) {
+                    let name = String::from_utf8_lossy(name_bytes).into_owned();
+                    sess.target_player_hint = Some((format!("{health} | {name}"), team, now_hud));
+                }
+            } else if !self.game_options.target_id {
+                sess.target_player_hint = None;
+            }
+            if let Some((_, _, seen_at)) = &sess.target_player_hint
+                && now_hud >= *seen_at + 1.0
+            {
+                sess.target_player_hint = None;
+            }
+        }
+        if let Some((ref mut rec, rec_start)) = self.demo_recorder
+            && let Some(ref sess) = self.game_session
+        {
+            let vh = (self.cam_pos[2] - sess.feet_pos[2]).round() as i32;
+            let _ = rec.record_snapshot(
+                rec_start.elapsed().as_secs_f32(),
+                sess.feet_pos,
+                [self.cam_pitch, self.cam_yaw + 90.0, 0.0],
+                vh,
+            );
+        }
+        let w = self.width as f32;
+        let h = self.height as f32;
+        if let Some(ref map) = self.active_map {
+            let (widx, recoil, dmg_pitch, dmg_roll, origin_spring, bob_pru, run_pr, tp_player, projs, imps) = if let Some(sess) = &self.game_session {
+                let factor = if sess.damage_view_kick.2 > 0.0 {
+                    let elapsed = (0.5 - sess.damage_view_kick.2).max(0.0);
+                    if elapsed < 0.1 { elapsed * 10.0 } else { (1.0 - (elapsed - 0.1) * 2.5).max(0.0) }
+                } else {
+                    0.0
+                };
+                let dp = sess.damage_view_kick.0 * factor * 0.35;
+                let dr = sess.damage_view_kick.1 * factor * 0.35;
+                let bob_sin = ((sess.bob_cycle * 2.0).fract() * std::f32::consts::PI).sin().abs();
+                let bob_side = if sess.bob_cycle >= 0.5 { -1.0 } else { 1.0 };
+                let bob_speed = sess.bob_xy_speed.max(200.0);
+                let crouch_scale = if self.keys_held.contains(&SDLK_C) { 3.0 } else { 1.0 };
+                let bob_pru = [
+                    0.002 * bob_sin * bob_speed * crouch_scale,
+                    0.002 * bob_sin * bob_speed * crouch_scale * bob_side,
+                    (0.005 * bob_sin * sess.bob_xy_speed).min(6.0),
+                ];
+                let (sy, cy) = self.cam_yaw.to_radians().sin_cos();
+                let fwd_spd = -sy * sess.velocity[0] + cy * sess.velocity[1];
+                let right_spd = cy * sess.velocity[0] + sy * sess.velocity[1];
+                let rpr = [0.002 * fwd_spd, -0.005 * right_spd];
+                let tp = if let Some((_, kyaw)) = sess.death_cam {
+                    Some((sess.feet_pos, kyaw, [0.0; 3], sess.active_weapon))
+                } else if sess.third_person {
+                    Some((sess.feet_pos, self.cam_yaw, sess.velocity, sess.active_weapon))
+                } else {
+                    None
+                };
+                (sess.active_weapon, sess.recoil_kick, dp, dr, sess.view_origin_spring_offset, bob_pru, rpr, tp, sess.projectiles.as_slice(), sess.impacts.as_slice())
+            } else {
+                (0, 0.0, 0.0, 0.0, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], &[][..])
+            };
+            let base_pitch = (self.cam_pitch + recoil * 0.4 + dmg_pitch).clamp(-89.0, 89.0);
+            let base_eye = [
+                self.cam_pos[0] + origin_spring[0],
+                self.cam_pos[1] + origin_spring[1],
+                self.cam_pos[2] + origin_spring[2],
+            ];
+            let (render_cam_pos, render_cam_yaw, render_cam_pitch) = if let Some((_, tp_yaw, _, _)) = tp_player {
+                let tp_pitch = if self.game_session.as_ref().is_some_and(|s| s.death_cam.is_some()) { 20.0 } else { base_pitch };
+                map.calculate_third_person_camera(base_eye, tp_yaw, tp_pitch, 50.0, 0.0)
+            } else {
+                (base_eye, self.cam_yaw, base_pitch)
+            };
+            map.render(
+                render_cam_pos,
+                render_cam_yaw,
+                render_cam_pitch,
+                self.width,
+                self.height,
+                time_sec,
+                widx,
+                recoil,
+                self.game_session.as_ref().and_then(|s| s.weapon_fire_animation)
+                    .and_then(|(weapon, elapsed)| (weapon == widx).then(|| {
+                        if weapon == 6 {
+                            self.game_session.as_ref().and_then(|s| s.hyperblaster_events.as_ref())
+                                .map_or(elapsed, |events| events.pose_elapsed(elapsed, map.view_weapon_frame_time(6)))
+                        } else { elapsed }
+                    })),
+                self.game_session.as_ref().and_then(|s| match widx {
+                    1 => s.machinegun_release_elapsed,
+                    6 => s.hyperblaster_release_elapsed,
+                    7 => s.elektra_release_elapsed,
+                    _ => None,
+                }),
+                self.game_session.as_ref().and_then(|s| s.weapon_switch.map(|sw| match sw {
+                    WeaponSwitchState::Holster { elapsed, .. } => (false, elapsed),
+                    WeaponSwitchState::Draw { elapsed } => (true, elapsed),
+                })),
+                self.game_session.as_ref().map_or(0, |s| s.weapon_hand),
+                self.game_session.as_ref().map_or([0.0; 3], |s| [
+                    s.v_gun_offset[0] + s.view_weapon_spring.offset[0],
+                    s.v_gun_offset[1] + s.view_weapon_spring.offset[1],
+                    s.v_gun_offset[2] + s.view_weapon_spring.offset[2],
+                ]),
+                self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0),
+                self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
+                self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
+                self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
+                projs,
+                imps,
+                self.game_session.as_ref().and_then(|s| s.ctf.as_ref()),
+                self.display_settings.fov as f32,
+                crate::frontend::map_view::RenderOptions {
+                    lightmaps: self.display_settings.lightmaps,
+                    full_bright: self.full_bright,
+                    sky_texture: self.advanced_graphics.sky_texture,
+                    sky_rend_type: self.sky_rend_type,
+                    sky_color: self.sky_color,
+                    sky_always: self.sky_always,
+                    lens_flares: self.advanced_graphics.lens_flares,
+                    coronas: self.advanced_graphics.coronas,
+                    corona_fade: self.corona_fade,
+                    z_near: self.z_near,
+                    z_far: self.z_far,
+                    light_styles: self.advanced_graphics.light_styles,
+                    tex_procedures: self.advanced_graphics.tex_procedures,
+                    no_bind_textures: self.no_bind_textures,
+                    show_lines: self.show_lines,
+                    show_normals: self.show_normals,
+                    no_vis: self.no_vis,
+                    lock_pvs: self.lock_pvs,
+                    mesh_model_lod_bias: self.mesh_model_lod_bias,
+                    no_mesh_model: self.no_mesh_model,
+                    no_cull: self.no_cull,
+                    draw_world: self.draw_world,
+                    no_draw: self.no_draw,
+                    wave_scale: self.wave_scale,
+                    detail_textures: self.advanced_graphics.detail_textures,
+                    detail_distance: self.detail_distance,
+                    detail_scale: self.detail_scale,
+                    detail_nums: self.detail_nums,
+                    portals: self.advanced_graphics.portals,
+                    portals_recursive: self.portals_recursive,
+                    trees: self.advanced_graphics.trees,
+                    show_fog: self.advanced_graphics.show_fog,
+                    fog_quality_high: self.advanced_graphics.fog_quality_high,
+                    two_part_fog: self.two_part_fog,
+                    dynamic_lights: self.advanced_graphics.dynamic_lights,
+                    smooth_dlights: self.smooth_dlights,
+                    model_lighting: self.advanced_graphics.model_lighting,
+                    ambient_light_scale: self.ambient_light_scale,
+                    direct_light_scale: self.direct_light_scale,
+                    particles: self.advanced_graphics.particles,
+                    show_blood: self.game_options.show_blood,
+                    show_weapon: self.game_options.show_weapon && tp_player.is_none(),
+                    bullet_marks: self.game_options.bullet_marks,
+                    simple_items: self.game_options.simple_items,
+                    brass_trail: true,
+                    water_splashes: self.game_options.water_splashes,
+                    show_shadows: self.game_options.show_shadows,
+                    enhanced_shadows: self.advanced_graphics.enhanced_shadows,
+                    bump_mapping: self.advanced_graphics.bump_mapping,
+                    compressed_textures: self.advanced_graphics.compressed_textures,
+                    hw_lights: self.advanced_graphics.hw_lights,
+                    smoke_trails: self.game_options.smoke_trails,
+                    player_powerup_bits,
+                    team_game: self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type)),
+                    domination_active: self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination")),
+                    damage_roll_deg: dmg_roll,
+                    view_bob_pitch_roll_up: bob_pru,
+                    view_run_pitch_roll: run_pr,
+                    third_person_player: tp_player,
+                    third_person_player_death: self.game_session.as_ref().and_then(|s| {
+                        s.death_cam.map(|(rem, _)| ((2.0 - rem).max(0.0), (s.deaths as usize) % 6, s.death_gibbed))
+                    }),
+                },
+            );
+            unsafe {
+                glDisable(GL_DEPTH_TEST);
+                glDisable(GL_TEXTURE_2D);
+                glMatrixMode(GL_PROJECTION);
+                glLoadIdentity();
+                glOrtho(0.0, f64::from(w), f64::from(h), 0.0, -1.0, 1.0);
+                glMatrixMode(GL_MODELVIEW);
+                glLoadIdentity();
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+                // A framebuffer overlay is an approximation, not hardware gamma.
+                let brightness = (self.display_settings.brightness - 100) as f32 / 100.0;
+                if brightness != 0.0 {
+                    let color = if brightness > 0.0 { 1.0 } else { 0.0 };
+                    draw_solid_rect(0.0, 0.0, w, h, color, color, color, brightness.abs());
+                }
+
+                // Crosshair (`ClientDrawCrosshair` 0x10021da0, `crosshairs.ses` Blend ONE ONE)
+                let cx = w * 0.5;
+                let cy = h * 0.5;
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                if self.game_session.as_ref().is_some_and(|s| s.active_weapon == 4)
+                    && let Some(ring) = self.crosshair_ring_tex
+                {
+                    let on_cd = self.game_session.as_ref().is_some_and(|s| s.fire_cooldown > 0.0);
+                    let col = if on_cd { [1.0, 0.0, 0.0, 1.0] } else { [0.0, 1.0, 0.0, 0.75] };
+                    draw_tinted_textured_rect(ring, cx - 16.0, cy - 16.0, 32.0, 32.0, 0.0, 0.0, 1.0, 1.0, col);
+                }
+                let ch_type = self.player_setup.crosshair_type;
+                if (1..=12).contains(&ch_type) {
+                    if let Some(tex) = self.crosshair_tex {
+                        let tile_w = 32.0 / tex.width.max(1) as f32;
+                        let u0 = f32::from(ch_type - 1) * tile_w;
+                        let u1 = f32::from(ch_type) * tile_w;
+                        draw_tinted_textured_rect(tex, cx - 16.0, cy - 16.0, 32.0, 32.0, u0, 0.0, u1, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                    } else {
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        draw_solid_rect(cx - 7.0, cy - 1.0, 14.0, 2.0, 0.25, 0.95, 0.45, 0.85);
+                        draw_solid_rect(cx - 1.0, cy - 7.0, 2.0, 14.0, 0.25, 0.95, 0.45, 0.85);
+                    }
+                }
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+                // Top-left mission info
+                draw_solid_rect(8.0, 8.0, (w - 16.0).min(640.0), 42.0, 0.03, 0.05, 0.09, 0.68);
+                if let Some(font) = &self.font {
+                    let (title, mode, skill, bots_n, noclip, health, armor, weapon_idx, ammo_cnt, flash) = if let Some(ref sess) = self.game_session {
+                        let widx = sess.active_weapon.min(HUD_WEAPONS.len() - 1);
+                        (
+                            sess.mission_title.as_str(),
+                            sess.task_type.as_str(),
+                            sess.bot_skill,
+                            map.bots.len(),
+                            sess.noclip,
+                            sess.health,
+                            sess.armor,
+                            widx,
+                            sess.ammo[weapon_ammo_slot(widx)],
+                            sess.muzzle_flash_timer > 0.0,
+                        )
+                    } else {
+                        (map.name.as_str(), "Free", 1, 0, false, 100, 0, 0, 999, false)
+                    };
+                    if flash {
+                        draw_solid_rect(cx - 10.0, cy - 10.0, 20.0, 20.0, 1.0, 0.85, 0.35, 0.25);
+                    }
+                    let line1 = format!(
+                        "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  Pos ({:.0}, {:.0}, {:.0})",
+                        if noclip { "NOCLIP" } else { "WALK" },
+                        self.cam_pos[0], self.cam_pos[1], self.cam_pos[2]
+                    );
+                    let line2 = "WASD + Space: Move/Jump  |  LMB: Fire  |  Tab: Roster  |  ~/F1: Console  |  ESC: Menu";
+                    draw_bitmap_text(font, line1.as_bytes(), 16.0, 14.0, 1.0, 1.0);
+                    draw_bitmap_text(font, line2.as_bytes(), 16.0, 32.0, 1.0, 1.0);
+                    if self.game_options.show_fps {
+                        let fps_txt = format!("FPS: {:.0}", self.fps_smoothed.round());
+                        let fw = measure_bitmap_text_width(font, fps_txt.as_bytes(), 1.0);
+                        draw_bitmap_text_colored(font, fps_txt.as_bytes(), (w - fw - 16.0).max(16.0), 14.0, 1.0, 1.0, [0.95, 0.95, 0.35, 1.0]);
+                    }
+
+                    if let Some(sess) = &self.game_session {
+                        let dom = sess.task_type.eq_ignore_ascii_case("Domination");
+                        let ctf = sess.task_type.eq_ignore_ascii_case("CTF")
+                            || sess.task_type.eq_ignore_ascii_case("Assault");
+                        let team_game = sess.task_type.eq_ignore_ascii_case("Team")
+                            || ctf
+                            || dom;
+                        let (red, blue) = if ctf {
+                            sess.ctf.as_ref().map(|c| (c.captures[1].to_string(), c.captures[0].to_string()))
+                                .unwrap_or_else(|| ("--".to_string(), "--".to_string()))
+                        } else if dom {
+                            (map.dom_scores[1].to_string(), map.dom_scores[0].to_string())
+                        } else if team_game {
+                            let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
+                            let (one, two) = preview_team_scores(sess.frags, &bots);
+                            (two.to_string(), one.to_string())
+                        } else {
+                            ("--".to_string(), "--".to_string())
+                        };
+                        if dom && let Some(iface) = self.iface_tex {
+                            for (idx, pt) in map.dom_points.iter().enumerate() {
+                                let col = match pt.owner_team {
+                                    1 => [0.0, 0.0, 1.0, 1.0],
+                                    2 => [1.0, 0.0, 0.0, 1.0],
+                                    _ => [0.988_235, 0.988_235, 0.988_235, 1.0],
+                                };
+                                draw_domination_hud_point_icon(iface, (w - 40.0 - idx as f32 * 30.0).max(0.0), 48.0, col);
+                            }
+                        }
+                        if let Some((ref target_name, target_team, seen_at)) = sess.target_player_hint {
+                            let now_hud = self.start_time.elapsed().as_secs_f32();
+                            let alpha = (1.0 - (now_hud - seen_at).max(0.0)).clamp(0.0, 1.0);
+                            if alpha > 0.01 {
+                                let col = if team_game {
+                                    if target_team == 1 { [0.35, 0.65, 1.0, alpha] } else { [1.0, 0.35, 0.35, alpha] }
+                                } else {
+                                    [1.0, 1.0, 1.0, alpha]
+                                };
+                                let tw = measure_bitmap_text_width(font, target_name.as_bytes(), 1.0);
+                                draw_bitmap_text_colored(font, target_name.as_bytes(), (w - tw) * 0.5, (h - 120.0).max(40.0), 1.0, 1.0, col);
+                            }
+                        }
+                        let target = sess.score_limit.map(|n| n.to_string()).unwrap_or_else(|| "--".to_string());
+                        let personal = if ctf {
+                            sess.ctf.as_ref().map(|c| c.personal_captures.get(&0).copied().unwrap_or(0).to_string())
+                                .unwrap_or_else(|| "--".to_string())
+                        } else { sess.frags.to_string() };
+                        let x = (w - 220.0).max(0.0);
+                        let mins = (sess.match_elapsed as u32) / 60;
+                        let secs = (sess.match_elapsed as u32) % 60;
+                        let timer_str = format!("{mins:02}:{secs:02}");
+                        draw_solid_rect(x, 58.0, w.min(212.0), if ctf { 60.0 } else { 42.0 }, 0.03, 0.05, 0.09, 0.8);
+                        for (index, (text, color)) in [
+                            (target, [0.30, 0.95, 0.35, 1.0]),
+                            (red, [1.0, 0.25, 0.25, 1.0]),
+                            (blue, [0.30, 0.55, 1.0, 1.0]),
+                            (personal, [0.30, 0.55, 1.0, 1.0]),
+                        ].into_iter().enumerate() {
+                            draw_bitmap_text_colored(font, text.as_bytes(), x + 8.0 + index as f32 * 50.0, 65.0, 1.0, 1.0, color);
+                        }
+                        draw_bitmap_text_colored(font, timer_str.as_bytes(), x + 8.0, if ctf { 99.0 } else { 83.0 }, 1.0, 1.0, [0.85, 0.88, 0.92, 1.0]);
+                        if let Some(game) = sess.ctf.as_ref() {
+                            let status = |flag| match flag {
+                                crate::engine::ctf::FlagState::Home => "HOME",
+                                crate::engine::ctf::FlagState::Carried { .. } => "TAKEN",
+                                crate::engine::ctf::FlagState::Dropped { .. } => "DROPPED",
+                            };
+                            let line = format!("BLUE {} RED {}", status(game.flags[0]), status(game.flags[1]));
+                            draw_bitmap_text(font, line.as_bytes(), x + 8.0, 83.0, 1.0, 1.0);
+                            if let Some(iface) = self.iface_tex {
+                                let blink_on = time_sec.fract() < 0.5;
+                                if let crate::engine::ctf::FlagState::Carried { actor, .. } = game.flags[1] {
+                                    if actor == 0 || blink_on {
+                                        draw_ctf_hud_flag_icon(iface, (w - 128.0).max(0.0), 30.0, 1.0, [1.0, 0.0, 0.0, 1.0]);
+                                    }
+                                }
+                                if let crate::engine::ctf::FlagState::Carried { actor, .. } = game.flags[0] {
+                                    if actor == 0 || blink_on {
+                                        draw_ctf_hud_flag_icon(iface, (w - 40.0).max(0.0), 30.0, 1.0, [0.0, 0.0, 1.0, 1.0]);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Update debug telemetry ring buffers & timed HUD feed
+                    if self.frame_time_samples.len() >= 256 {
+                        self.frame_time_samples.remove(0);
+                    }
+                    self.frame_time_samples.push(dt * 1000.0);
+                    let speed_ups = self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1]));
+                    if self.velocity_samples.len() >= 256 {
+                        self.velocity_samples.remove(0);
+                    }
+                    self.velocity_samples.push(speed_ups);
+                    for (_, rem) in &mut self.hud_feed {
+                        *rem -= dt;
+                    }
+                    self.hud_feed.retain(|(_, rem)| *rem > 0.0);
+
+                    if self.scr_drawfps || self.scr_printspeed {
+                        let mut y_dbg = 56.0;
+                        if self.scr_drawfps {
+                            let fps_line = format!("FPS: {:.0}", self.fps_smoothed);
+                            draw_bitmap_text_colored(font, fps_line.as_bytes(), 12.0, y_dbg, 1.0, 1.0, [0.804, 0.196, 0.0, 0.90]);
+                            y_dbg += 16.0;
+                        }
+                        if self.scr_printspeed {
+                            let spd_line = format!("SPEED: {:.0} ups", speed_ups);
+                            draw_bitmap_text_colored(font, spd_line.as_bytes(), 12.0, y_dbg, 1.0, 1.0, [0.35, 0.90, 0.45, 0.90]);
+                        }
+                    }
+
+                    // Timed center-print / kill-feed / taunt-radio HUD (`ClientDrawTimedOverlayText` 0x10045ea0)
+                    for (i, (msg, rem)) in self.hud_feed.iter().enumerate() {
+                        let alpha = (*rem).min(1.0).clamp(0.0, 1.0);
+                        let mw = measure_bitmap_text_width(font, msg.as_bytes(), 1.0);
+                        draw_bitmap_text_colored(font, msg.as_bytes(), (w - mw) * 0.5, 60.0 + i as f32 * 16.0, 1.0, 1.0, [1.0, 0.95, 0.65, alpha]);
+                    }
+
+                    // Frametime & Velocity Debug Graphs (`ClientDrawFrameTimeGraph` 0x10021860 / `ClientDrawVelocityGraphs` 0x10021610)
+                    if self.scr_graph_frametime {
+                        let gx = (w - 270.0).max(12.0);
+                        let gy = h - 180.0;
+                        draw_solid_rect(gx, gy, 256.0, 64.0, 0.03, 0.05, 0.09, 0.72);
+                        draw_bitmap_text_colored(font, b"Frame Time", gx + 6.0, gy + 4.0, 1.0, 1.0, [0.98, 0.98, 0.98, 1.0]);
+                        for (i, &ms) in self.frame_time_samples.iter().enumerate() {
+                            let bh = (ms * 1.5).clamp(1.0, 56.0);
+                            draw_solid_rect(gx + i as f32, gy + 62.0 - bh, 1.0, bh, 0.0, 1.0, 0.0, 0.85);
+                        }
+                    }
+                    if self.scr_graph_velocity {
+                        let gx = (w - 270.0).max(12.0);
+                        let gy = if self.scr_graph_frametime { h - 252.0 } else { h - 180.0 };
+                        draw_solid_rect(gx, gy, 256.0, 64.0, 0.03, 0.05, 0.09, 0.72);
+                        draw_bitmap_text_colored(font, b"Client Velocity", gx + 6.0, gy + 4.0, 1.0, 1.0, [0.98, 0.98, 0.98, 1.0]);
+                        for (i, &vel) in self.velocity_samples.iter().enumerate() {
+                            let bh = (vel / 10.0).clamp(1.0, 56.0);
+                            draw_solid_rect(gx + i as f32, gy + 62.0 - bh, 1.0, bh, 1.0, 0.0, 0.0, 0.85);
+                        }
+                    }
+
+                    // In-game Taunt & Team Radio Command Menus (`ClientDrawAndHandleTauntMenu` 0x10025980 / `CommandMenuDrawAndHandleSelection` 0x10024ff0)
+                    if self.taunt_menu_open {
+                        let mx = (w * 0.5 - 120.0).max(12.0);
+                        let my = 100.0;
+                        draw_solid_rect(mx, my, 240.0, 128.0, 0.03, 0.05, 0.09, 0.88);
+                        draw_bitmap_text_colored(font, b"TAUNT MENU", mx + 12.0, my + 8.0, 1.0, 1.0, [1.0, 0.9, 0.3, 1.0]);
+                        for (i, line) in ["1. Nice shot!", "2. You're dead!", "3. Come get some!", "4. Too slow!", "5. Good game!", "0. Cancel"].iter().enumerate() {
+                            draw_bitmap_text(font, line.as_bytes(), mx + 12.0, my + 26.0 + i as f32 * 16.0, 1.0, 1.0);
+                        }
+                    } else if let Some(stage) = self.radio_menu_stage {
+                        let mx = (w * 0.5 - 130.0).max(12.0);
+                        let my = 100.0;
+                        draw_solid_rect(mx, my, 260.0, 148.0, 0.03, 0.05, 0.09, 0.88);
+                        if stage == 1 {
+                            draw_bitmap_text_colored(font, b"SELECT TEAMMATE", mx + 12.0, my + 8.0, 1.0, 1.0, [0.4, 0.8, 1.0, 1.0]);
+                            draw_bitmap_text(font, b"1. Everyone", mx + 12.0, my + 28.0, 1.0, 1.0);
+                            let mut row = 2usize;
+                            for bot in &map.bots {
+                                if bot.roster.option(b"t") != Some(b"2") && row <= 8 {
+                                    let bname = String::from_utf8_lossy(bot.roster.option(b"n").unwrap_or(&bot.roster.logic));
+                                    let line = format!("{row}. {bname}");
+                                    draw_bitmap_text(font, line.as_bytes(), mx + 12.0, my + 28.0 + (row - 1) as f32 * 16.0, 1.0, 1.0);
+                                    row += 1;
+                                }
+                            }
+                            draw_bitmap_text(font, b"0. Cancel", mx + 12.0, my + 126.0, 1.0, 1.0);
+                        } else {
+                            let title = format!("ORDER -> {}", self.radio_target_name);
+                            draw_bitmap_text_colored(font, title.as_bytes(), mx + 12.0, my + 8.0, 1.0, 1.0, [0.4, 0.8, 1.0, 1.0]);
+                            let orders = match self.game_session.as_ref().map(|s| s.task_type.as_str()) {
+                                Some(t) if t.eq_ignore_ascii_case("CTF") => [
+                                    "1. Defend the flag!",
+                                    "2. Attack enemy flag!",
+                                    "3. Get their flag!",
+                                    "4. Cover me!",
+                                    "5. Return our flag!",
+                                ],
+                                Some(t) if t.eq_ignore_ascii_case("Domination") => [
+                                    "1. Defend the point!",
+                                    "2. Capture the point!",
+                                    "3. Hold position!",
+                                    "4. Cover me!",
+                                    "5. Regroup!",
+                                ],
+                                _ => [
+                                    "1. Guard the base!",
+                                    "2. Attack!",
+                                    "3. Follow me!",
+                                    "4. Cover me!",
+                                    "5. Regroup!",
+                                ],
+                            };
+                            for (i, line) in orders.iter().enumerate() {
+                                draw_bitmap_text(font, line.as_bytes(), mx + 12.0, my + 28.0 + i as f32 * 16.0, 1.0, 1.0);
+                            }
+                            draw_bitmap_text(font, b"0. Cancel", mx + 12.0, my + 118.0, 1.0, 1.0);
+                        }
+                    }
+
+                    // Demo recording / playback HUD (`ClientDrawDemoAndConnectionStatus` 0x10021080)
+                    if let Some((ref name, ref path)) = self.demo_recording_info {
+                        let line1 = format!("Recording demo file \"{name}\"...");
+                        let kb = std::fs::metadata(path).map(|m| m.len() / 1024).unwrap_or(0);
+                        let line2 = format!("File size: {kb} kb");
+                        let w1 = measure_bitmap_text_width(font, line1.as_bytes(), 1.0);
+                        let w2 = measure_bitmap_text_width(font, line2.as_bytes(), 1.0);
+                        draw_bitmap_text_colored(font, line1.as_bytes(), (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        draw_bitmap_text_colored(font, line2.as_bytes(), (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                    } else if self.demo_player.is_some()
+                        && let Some(ref name) = self.demo_playing_name
+                    {
+                        let line1 = format!("Playback demo file \"{name}\"...");
+                        let w1 = measure_bitmap_text_width(font, line1.as_bytes(), 1.0);
+                        draw_bitmap_text_colored(font, line1.as_bytes(), (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        if let Some((start, frames)) = self.demo_timedemo {
+                            let secs = start.elapsed().as_secs_f32().max(0.001);
+                            let line2 = format!("Current frame: {frames}  Avg. FPS: {:.2}", frames as f32 / secs);
+                            let w2 = measure_bitmap_text_width(font, line2.as_bytes(), 1.0);
+                            draw_bitmap_text_colored(font, line2.as_bytes(), (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        }
+                    }
+
+                    // Bottom-left Health / Armor HUD (+ Tactical Medipack indicator)
+                    if let Some(ref sess) = self.game_session {
+                        if sess.medipacks > 0 {
+                            draw_solid_rect(12.0, h - 82.0, 145.0, 24.0, 0.03, 0.05, 0.09, 0.72);
+                            let medi_text = format!("MEDI: {} [H]", sess.medipacks);
+                            draw_bitmap_text_colored(font, medi_text.as_bytes(), 20.0, h - 75.0, 1.0, 1.0, [0.95, 0.85, 0.35, 1.0]);
+                        }
+                        if let Some(iface) = self.iface_tex {
+                            let organ_bits = crate::frontend::map_view::tactical_organ_state_bits(
+                                sess.tactical_organ_damage,
+                                sess.tactical_bleed,
+                                sess.weapon_rules.tct_critical_piersing,
+                                sess.medipacks > 0,
+                            );
+                            let blink_on = ((time_sec / 0.3) as u64).is_multiple_of(2);
+                            draw_tactical_body_diagram_hud(iface, w, h, organ_bits, sess.weapon_rules.tactical_mode, blink_on);
+                        }
+                    }
+                    draw_solid_rect(12.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
+                    let blink_on = ((time_sec / 0.3) as u64).is_multiple_of(2);
+                    let hp_col = if health < 25 {
+                        if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
+                    } else if health <= 100 {
+                        [0.804, 0.196, 0.0, 0.85]
+                    } else {
+                        [1.0, 0.64, 0.24, 0.85]
+                    };
+                    let ar_col = if armor > 0 && armor < 25 {
+                        if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
+                    } else if armor <= 100 {
+                        [0.804, 0.196, 0.0, 0.85]
+                    } else {
+                        [1.0, 0.64, 0.24, 0.85]
+                    };
+                    let hp_str = format!("HP: {health:3}");
+                    let ar_str = format!("ARMOR: {armor:3}");
+                    draw_bitmap_text_colored(font, hp_str.as_bytes(), 22.0, h - 40.0, 1.0, 1.0, hp_col);
+                    draw_bitmap_text_colored(font, ar_str.as_bytes(), 106.0, h - 40.0, 1.0, 1.0, ar_col);
+
+                    // Right-side active powerup timers (`ClientDrawTimedHudAndTeamIndicators`)
+                    if let Some(ref sess) = self.game_session {
+                        let mut py = h * 0.5 + 20.0;
+                        for (label, timer, col) in [
+                            ("FATALITY", sess.fatality_timer, [1.0, 0.35, 0.25, 1.0]),
+                            ("BOOMER", sess.boomer_timer, [0.35, 0.75, 1.0, 1.0]),
+                            ("PROTECT", sess.protector_timer, [0.35, 0.95, 0.45, 1.0]),
+                        ] {
+                            if timer > 0.0 {
+                                draw_solid_rect(w - 132.0, py, 120.0, 24.0, 0.03, 0.05, 0.09, 0.75);
+                                let txt = format!("{label}: {:2.0}s", timer.ceil());
+                                draw_bitmap_text_colored(font, txt.as_bytes(), w - 124.0, py + 6.0, 1.0, 1.0, col);
+                                py += 30.0;
+                            }
+                        }
+                    }
+
+                    // In-game Player Portrait & Team Frame (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20)
+                    if let Some(ref sess) = self.game_session {
+                        let model_lc = String::from_utf8_lossy(&sess.player_model).to_ascii_lowercase();
+                        let portrait = self.player_portraits.iter()
+                            .find(|(k, _)| model_lc.contains(k))
+                            .or_else(|| self.player_portraits.first())
+                            .map(|(_, t)| *t);
+                        if let Some(ptex) = portrait {
+                            let px = (w * 0.5 - 220.0).max(240.0);
+                            let py = h - 70.0;
+                            let team_game = sess.task_type.eq_ignore_ascii_case("Team")
+                                || sess.task_type.eq_ignore_ascii_case("CTF")
+                                || sess.task_type.eq_ignore_ascii_case("Domination")
+                                || sess.task_type.eq_ignore_ascii_case("Assault");
+                            if team_game {
+                                draw_solid_rect(px - 2.0, py - 2.0, 68.0, 68.0, 0.15, 0.40, 1.0, 0.90);
+                            }
+                            draw_tinted_textured_rect(ptex, px, py, 64.0, 64.0, 0.0, 0.0, 1.0, 1.0, [0.988_235, 0.988_235, 0.988_235, 1.0]);
+                        }
+                    }
+
+                    // Bottom-right Weapon & Ammo HUD + 85x64 Weapon HUD Icon (`ClientDrawCurrentWeaponHudIcon` 0x10023a70)
+                    let wep = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
+                    let has_wep_icon = self.game_session.is_some()
+                        && self.weapon_hud_icons.get(weapon_idx).and_then(|o| *o).is_some();
+                    let box_right = if has_wep_icon { w - 92.0 } else { w - 12.0 };
+                    draw_solid_rect((box_right - 270.0).max(0.0), h - 54.0, 270.0, 42.0, 0.03, 0.05, 0.09, 0.72);
+                    let ammo_str = if weapon_idx == 0 { "INF".to_string() } else { format!("{ammo_cnt:3}") };
+                    let wep_text = format!("[{}] {}  ({})", weapon_idx + 1, wep, ammo_str);
+                    let ammo_col = if weapon_idx > 0 && ammo_cnt < 10 {
+                        if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
+                    } else {
+                        [0.95, 0.85, 0.35, 1.0]
+                    };
+                    draw_bitmap_text_colored(font, wep_text.as_bytes(), (box_right - 258.0).max(0.0), h - 40.0, 1.0, 1.0, ammo_col);
+                    if self.game_session.is_some()
+                        && let Some(Some(wtex)) = self.weapon_hud_icons.get(weapon_idx)
+                    {
+                        draw_tinted_textured_rect(*wtex, w - 85.0, h - 64.0, 85.0, 64.0, 0.0, 0.0, 1.0, 1.0, [0.753, 0.753, 0.753, 1.0]);
+                    }
+
+                    // Directional damage indicator flash
+                    if let Some((pk, rk, rem)) = self.game_session.as_ref().and_then(|s| s.damage_indicator) {
+                        let alpha = (rem / 0.75).clamp(0.0, 1.0) * 0.45;
+                        if rk < -0.5 {
+                            draw_solid_rect(0.0, h * 0.2, 18.0, h * 0.6, 0.95, 0.08, 0.08, alpha);
+                        } else if rk > 0.5 {
+                            draw_solid_rect(w - 18.0, h * 0.2, 18.0, h * 0.6, 0.95, 0.08, 0.08, alpha);
+                        }
+                        if pk > 0.5 {
+                            draw_solid_rect(w * 0.2, 0.0, w * 0.6, 18.0, 0.95, 0.08, 0.08, alpha);
+                        } else if pk < -0.5 {
+                            draw_solid_rect(w * 0.2, h - 18.0, w * 0.6, 18.0, 0.95, 0.08, 0.08, alpha);
+                        }
+                    }
+
+                    // Bottom-center 1-9 Weapon Slots Bar (`ClientDrawStatusHud` 0x10022430)
+                    if let Some(ref sess) = self.game_session {
+                        let slot_w = 24.0f32;
+                        let gap = 4.0f32;
+                        let bar_w = 9.0 * slot_w + 8.0 * gap;
+                        let bar_x = (w - bar_w) * 0.5;
+                        let bar_y = h - 42.0;
+                        let highlight_t = (sess.weapon_bar_highlight_timer / 1.5).clamp(0.0, 1.0);
+                        if highlight_t > 0.01 {
+                            let label = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
+                            let lw = measure_bitmap_text_width(font, label.as_bytes(), 1.0);
+                            draw_bitmap_text_colored(font, label.as_bytes(), (w - lw) * 0.5, bar_y - 18.0, 1.0, 1.0, [1.0, 0.92, 0.40, highlight_t]);
+                        }
+                        for idx in 0..9 {
+                            let sx = bar_x + idx as f32 * (slot_w + gap);
+                            let owned = sess.owned_weapons[idx];
+                            let active = idx == weapon_idx;
+                            let (bg, fg) = if active {
+                                let boost = highlight_t * 0.25;
+                                ([0.22 + boost, 0.42 + boost, 0.68, 0.92], [1.0, 0.92, 0.40, 1.0])
+                            } else if owned {
+                                ([0.05, 0.10, 0.16, 0.75], [0.804, 0.196, 0.0, 0.85])
+                            } else {
+                                ([0.03, 0.04, 0.06, 0.50], [0.196, 0.082, 0.0, 0.45])
+                            };
+                            if active && highlight_t > 0.01 {
+                                draw_solid_rect(sx - 2.0, bar_y - 2.0, slot_w + 4.0, 30.0, 1.0, 0.85, 0.25, highlight_t * 0.65);
+                            }
+                            draw_solid_rect(sx, bar_y, slot_w, 26.0, bg[0], bg[1], bg[2], bg[3]);
+                            let num = format!("{}", idx + 1);
+                            draw_bitmap_text_colored(font, num.as_bytes(), sx + 7.0, bar_y + 6.0, 1.0, 1.0, fg);
+                        }
+                    }
+                    let show_scoreboard = (self.keys_held.contains(&SDLK_TAB) && !self.console_open)
+                        || self.game_session.as_ref().is_some_and(|s| s.match_result.is_some());
+                    if show_scoreboard {
+                        if let Some(sess) = &self.game_session {
+                            let team_game = sess.task_type.eq_ignore_ascii_case("Team")
+                                || sess.task_type.eq_ignore_ascii_case("CTF")
+                                || sess.task_type.eq_ignore_ascii_case("Domination")
+                                || sess.task_type.eq_ignore_ascii_case("Assault");
+                            let x = (w * 0.1).max(0.0);
+                            let y = 64.0;
+                            let width = w * 0.8;
+                            let rows = ((h - y - 70.0).max(0.0) / 20.0) as usize;
+                            draw_solid_rect(x, y, width, (h - y - 58.0).max(0.0), 0.03, 0.05, 0.09, 0.90);
+                            let mins = (sess.match_elapsed as u32) / 60;
+                            let secs = (sess.match_elapsed as u32) % 60;
+                            let header = format!("SCORE    PING   TIME     NAME                          AI/TYPE   ({mins:02}:{secs:02})");
+                            draw_bitmap_text_colored(font, header.as_bytes(), x + 12.0, y + 8.0, 1.0, 1.0, [1.0, 1.0, 0.25, 1.0]);
+                            let mut scores = vec![(sess.frags, sess.deaths)];
+                            scores.extend(map.bots.iter().map(|bot| (bot.frags, bot.deaths)));
+                            let order = preview_standings(&scores);
+                            if let Some(result) = sess.match_result {
+                                let banner = match result {
+                                    MatchResult::Win => "MATCH OVER - VICTORY (ENTER / ESC: MENU)",
+                                    MatchResult::Loss => "MATCH OVER - DEFEAT (ENTER / ESC: MENU)",
+                                    MatchResult::Draw => "MATCH OVER - DRAW (ENTER / ESC: MENU)",
+                                };
+                                draw_bitmap_text_colored(font, banner.as_bytes(), x + 12.0, y + 26.0, 1.0, 1.0, [0.30, 0.95, 0.45, 1.0]);
+                            } else if team_game {
+                                let (blue_s, red_s) = if let Some(ctf) = &sess.ctf {
+                                    (ctf.captures[0], ctf.captures[1])
+                                } else {
+                                    let mut b = sess.frags;
+                                    let mut r = 0;
+                                    for bot in &map.bots {
+                                        if bot.roster.option(b"t") == Some(b"2") { r += bot.frags; } else { b += bot.frags; }
+                                    }
+                                    (b, r)
+                                };
+                                let lead = if blue_s > red_s {
+                                    format!("BLUE LEAD: {blue_s} - {red_s}")
+                                } else if red_s > blue_s {
+                                    format!("RED LEAD: {red_s} - {blue_s}")
+                                } else {
+                                    format!("DEUCE: {blue_s} - {red_s}")
+                                };
+                                draw_bitmap_text_colored(font, lead.as_bytes(), x + 12.0, y + 26.0, 1.0, 1.0, [0.65, 0.85, 1.0, 1.0]);
+                            }
+                            let (shown, omitted) = visible_standings(order.len(), rows.saturating_sub(2));
+                            for (row, &index) in order.iter().take(shown).enumerate() {
+                                let row_y = y + 46.0 + row as f32 * 20.0;
+                                let (is_local, team_num) = if index == 0 {
+                                    (true, 1u8)
+                                } else {
+                                    let t = if map.bots[index - 1].roster.option(b"t") == Some(b"2") { 2 } else { 1 };
+                                    (false, t)
+                                };
+                                let bar_col = if team_game {
+                                    if team_num == 1 {
+                                        [0.0, 0.0, 1.0, if is_local { 0.50 } else { 0.25 }]
+                                    } else {
+                                        [1.0, 0.0, 0.0, if is_local { 0.50 } else { 0.25 }]
+                                    }
+                                } else if is_local {
+                                    [0.64, 0.64, 0.64, 0.45]
+                                } else {
+                                    [0.30, 0.30, 0.30, 0.35]
+                                };
+                                draw_solid_rect(x + 8.0, row_y - 2.0, width - 16.0, 18.0, bar_col[0], bar_col[1], bar_col[2], bar_col[3]);
+                                let mut line = Vec::new();
+                                if index == 0 {
+                                    line.extend_from_slice(format!("{:<8} {:<6} {:02}:{:02}    ", sess.frags, 0, mins, secs).as_bytes());
+                                    line.extend_from_slice(self.player_setup.name.as_bytes());
+                                    line.extend_from_slice(b"  | Human");
+                                } else {
+                                    let bot = &map.bots[index - 1];
+                                    line.extend_from_slice(format!("{:<8} {:<6} {:02}:{:02}    ", bot.frags, 0, mins, secs).as_bytes());
+                                    line.extend_from_slice(bot.roster.option(b"n").unwrap_or(&bot.roster.logic));
+                                    line.extend_from_slice(if bot.health > 0 { b"  | Bot" } else { b"  | Bot (Dead)" });
+                                }
+                                if let Some(game) = sess.ctf.as_ref() {
+                                    let carrying_red = matches!(game.flags[1], crate::engine::ctf::FlagState::Carried { actor, .. } if actor == index);
+                                    let carrying_blue = matches!(game.flags[0], crate::engine::ctf::FlagState::Carried { actor, .. } if actor == index);
+                                    if carrying_red || carrying_blue {
+                                        let color = if carrying_red { [1.0, 0.0, 0.0, 1.0] } else { [0.0, 0.0, 1.0, 1.0] };
+                                        if let Some(iface) = self.iface_tex {
+                                            draw_ctf_hud_flag_icon(iface, (x - 22.0).max(2.0), row_y - 2.0, 0.65, color);
+                                        } else {
+                                            line.extend_from_slice(if carrying_red { b" [RED FLAG]" } else { b" [BLUE FLAG]" });
+                                        }
+                                    }
+                                }
+                                draw_bitmap_text(font, &line, x + 12.0, row_y, 1.0, 1.0);
+                            }
+                            if omitted > 0 && rows > 2 {
+                                let line = format!("... {omitted} more");
+                                draw_bitmap_text(font, line.as_bytes(), x + 12.0, y + 46.0 + shown as f32 * 20.0, 1.0, 1.0);
+                            }
+                        }
+                    }
+                }
+                if let Some(result) = self.game_session.as_ref().and_then(|s| s.match_result) {
+                    let x = w * 0.2;
+                    let y = h * 0.3;
+                    draw_solid_rect(x, y, w * 0.6, 125.0, 0.03, 0.05, 0.09, 0.96);
+                    if let Some(font) = &self.font {
+                        let (label, color): (&[u8], [f32; 4]) = match result {
+                            MatchResult::Win => (b"VICTORY", [0.3, 0.95, 0.45, 1.0]),
+                            MatchResult::Loss => (b"DEFEAT", [1.0, 0.3, 0.3, 1.0]),
+                            MatchResult::Draw => (b"DRAW", [1.0, 0.9, 0.4, 1.0]),
+                        };
+                        draw_bitmap_text_colored(font, label, x + 20.0, y + 20.0, 1.0, 1.0, color);
+                        if result == MatchResult::Win && !self.sub_menu.status_line.is_empty() {
+                            draw_bitmap_text(font, self.sub_menu.status_line.as_bytes(), x + 20.0, y + 48.0, 1.0, 1.0);
+                        }
+                        draw_bitmap_text(font, b"ENTER / ESC: SINGLE PLAYER MENU", x + 20.0, y + 78.0, 1.0, 1.0);
+                    }
+                }
+                if self.pause_menu_open {
+                    if let Some(idx) = self.selected_button {
+                        self.draw_sub_window_ui(idx);
+                    } else {
+                        let pm = &self.layout.pause_menu;
+                        draw_og_window(pm.x, pm.y, pm.w, pm.h, &pm.title, self.font.as_ref());
+                        for btn in &pm.buttons {
+                            let hovered = !self.console_open
+                                && self.mouse_vx >= btn.x
+                                && self.mouse_vx <= btn.x + btn.w
+                                && self.mouse_vy >= btn.y
+                                && self.mouse_vy <= btn.y + btn.h;
+                            draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, self.font.as_ref());
+                        }
+                    }
+                }
+                self.draw_console_overlay(w);
+                glDisable(GL_BLEND);
+                SDL_GL_SwapWindow(self.window);
+            }
+            return;
+        }
+
+        let t = self.start_time.elapsed().as_secs_f32();
+        unsafe {
+            glClearColor(0.02, 0.03, 0.05, 1.0);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+            glMatrixMode(GL_PROJECTION);
+            glLoadIdentity();
+            glOrtho(0.0, f64::from(w), f64::from(h), 0.0, -1.0, 1.0);
+            glMatrixMode(GL_MODELVIEW);
+            glLoadIdentity();
+
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+            if let Some(sky) = self.sky {
+                draw_textured_rect(sky, 0.0, 0.0, w, h, 0.0, 0.0, 1.0, 1.0, 1.0);
+            }
+            if let Some(clouds) = self.clouds {
+                draw_textured_rect(clouds, 0.0, 0.0, w, h, t * 0.01, t * 0.03, t * 0.01 + 2.5, t * 0.03 + 2.5, 0.24);
+                draw_textured_rect(clouds, 0.0, 0.0, w, h, t * 0.04, t * 0.01, t * 0.04 + 2.0, t * 0.01 + 2.0, 0.18);
+            }
+            if let Some(tex) = self.backdrop {
+                draw_textured_rect(tex, 0.0, 0.0, w, h, 0.0, 0.0, 1.0, 1.0, 1.0);
+            }
+            if let Some(logo) = &mut self.desk_logo_3d {
+                draw_desk_logo_3d(logo, self.width, self.height, t);
+                glMatrixMode(GL_PROJECTION);
+                glLoadIdentity();
+                glOrtho(0.0, f64::from(w), f64::from(h), 0.0, -1.0, 1.0);
+                glMatrixMode(GL_MODELVIEW);
+                glLoadIdentity();
+            }
+
+            if self.selected_button.is_none() {
+                draw_og_window(
+                    self.layout.win_x,
+                    self.layout.win_y,
+                    self.layout.win_w,
+                    self.layout.win_h,
+                    &self.layout.win_title,
+                    self.font.as_ref(),
+                );
+
+                for btn in &self.layout.buttons {
+                    let hovered = !self.console_open
+                        && !self.welcome_open
+                        && self.mouse_vx >= btn.x
+                        && self.mouse_vx <= btn.x + btn.w
+                        && self.mouse_vy >= btn.y
+                        && self.mouse_vy <= btn.y + btn.h;
+                    draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, self.font.as_ref());
+                }
+            } else if let Some(idx) = self.selected_button {
+                self.draw_sub_window_ui(idx);
+            }
+
+            if self.welcome_open {
+                let wel = &self.layout.welcome;
+                draw_og_window(wel.x, wel.y, wel.w, wel.h, &wel.title, self.font.as_ref());
+                if let Some(font) = &self.font {
+                    let black = [0.05, 0.05, 0.06, 1.0];
+                    draw_bitmap_text_colored(font, &wel.heading, wel.heading_x, wel.heading_y, 1.0, 1.0, black);
+                    let max_chars = ((wel.text1_w / 7.5) as usize).max(36);
+                    for (row, line) in wrap_text_lines(&wel.text1, max_chars).iter().enumerate() {
+                        draw_bitmap_text_colored(font, line, wel.text1_x, wel.text1_y + row as f32 * 16.0, 1.0, 1.0, black);
+                    }
+                    let max_chars2 = ((wel.text2_w / 7.5) as usize).max(36);
+                    for (row, line) in wrap_text_lines(&wel.text2, max_chars2).iter().enumerate() {
+                        draw_bitmap_text_colored(font, line, wel.text2_x, wel.text2_y + row as f32 * 16.0, 1.0, 1.0, black);
+                    }
+                    draw_og_checkbox(wel.cb_x, wel.cb_y, self.welcome_show_next, &wel.cb_label, Some(font));
+                    let ok = &wel.ok_btn;
+                    let hovered = !self.console_open
+                        && self.mouse_vx >= ok.x
+                        && self.mouse_vx <= ok.x + ok.w
+                        && self.mouse_vy >= ok.y
+                        && self.mouse_vy <= ok.y + ok.h;
+                    draw_og_button(ok.x, ok.y, ok.w, ok.h, &ok.label, hovered, Some(font));
+                }
+            }
+
+            // Bottom-left Console button (UIInitializeMenuSystem: X=20, Y=h-51, W=100, H=21)
+            {
+                let cb = &self.layout.console_button;
+                let hovered = self.mouse_vx >= cb.x
+                    && self.mouse_vx <= cb.x + cb.w
+                    && self.mouse_vy >= cb.y
+                    && self.mouse_vy <= cb.y + cb.h;
+                draw_desk_button(cb.x, cb.y, cb.w, cb.h, &cb.label, self.console_open || hovered, self.font.as_ref());
+            }
+
+            // Bottom-right keyboard/language indicator & clock (UIBuildMainMenu: w-100, w-60, h-20)
+            if let Some(font) = &self.font {
+                let lang_code = if self.sub_menu.language.eq_ignore_ascii_case("czech") {
+                    b"CZ"
+                } else {
+                    b"EN"
+                };
+                draw_bitmap_text(font, lang_code, w - 100.0, h - 20.0, 1.0, 1.0);
+                let clock = format_local_hhmmss();
+                draw_bitmap_text(font, clock.as_bytes(), w - 60.0, h - 20.0, 1.0, 1.0);
+            }
+
+            self.draw_console_overlay(w);
+
+            glDisable(GL_BLEND);
+            SDL_GL_SwapWindow(self.window);
+        }
+    }
+
+    pub(super) unsafe fn draw_sub_window_ui(&self, idx: usize) {
+        let win = &self.layout.sub_windows[idx.min(4)];
+                let px = win.x;
+                let py = win.y;
+                let pw = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open { 580.0 }
+                    else if idx == 2 && self.settings_sub == Some(3) { 360.0 }
+                    else { win.w };
+                let ph = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open { 372.0 }
+                    else if idx == 2 && self.settings_sub == Some(2) { 316.0 }
+                    else if idx == 2 && self.settings_sub == Some(3) { 332.0 }
+                    else if idx == 2 && self.settings_sub == Some(0) { if self.bindings_open { 260.0 } else { 240.0 } }
+                    else { win.h };
+                let title: &[u8] = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open {
+                    b"Advanced Graphics"
+                } else if idx == 2 && self.settings_sub == Some(3) {
+                    b"Game Options"
+                } else {
+                    &win.title
+                };
+                draw_og_window(px, py, pw, ph, title, self.font.as_ref());
+                draw_og_button(px + pw - 20.0, py + 3.0, 16.0, 16.0, b"X", false, self.font.as_ref());
+                if let Some(font) = &self.font {
+                    let black = [0.05, 0.05, 0.06, 1.0];
+                    match idx {
+                        0 => {
+                            // Single Player ([SGWnd]): OG mission card
+                            let sp = &self.layout.single_player;
+                            draw_bitmap_text_colored(font, &sp.mission_label, sp.mission_label_x, sp.mission_label_y, 1.0, 1.0, black);
+                            draw_bitmap_text_colored(font, &sp.skill_label, sp.skill_label_x, sp.skill_label_y, 1.0, 1.0, black);
+
+                            if let Some(tex) = self.mission_preview {
+                                draw_textured_rect(tex, sp.preview_x, sp.preview_y, 96.0, 96.0, 0.0, 0.0, 1.0, 1.0, 1.0);
+                            } else {
+                                draw_bevel_box(sp.preview_x, sp.preview_y, 96.0, 96.0, [0.12, 0.14, 0.18, 0.90], true);
+                            }
+
+                            if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
+                                let mut header = m.desc_map.clone();
+                                header.extend_from_slice(
+                                    format!(
+                                        " ({}/{})",
+                                        self.sub_menu.selected_mission + 1,
+                                        self.sub_menu.missions.len()
+                                    )
+                                    .as_bytes(),
+                                );
+                                header.extend_from_slice(if self.sub_menu.unlocked_missions.contains(mission_progress_key(m)) {
+                                    b" [UNLOCKED]"
+                                } else {
+                                    b" [TEST ACCESS]"
+                                });
+                                draw_bitmap_text_colored(font, &header, sp.name_x, sp.name_y, 1.0, 1.0, black);
+                                let mut sub = b"Map: ".to_vec();
+                                sub.extend_from_slice(&m.map);
+                                sub.extend_from_slice(b"  Mode: ");
+                                sub.extend_from_slice(&m.task_type);
+                                draw_bitmap_text_colored(font, &sub, sp.type_x + 20.0, sp.type_y, 1.0, 1.0, black);
+
+                                let max_chars = ((sp.desc_w / 7.5) as usize).max(32);
+                                draw_bevel_box(sp.desc_x, sp.desc_y, sp.desc_w, 185.0, [0.88, 0.90, 0.92, 0.92], true);
+                                let mut lines = wrap_text_lines(&m.description, max_chars);
+                                let bots = mission_bot_roster(m, self.sub_menu.bot_skill);
+                                if !bots.is_empty() {
+                                    lines.push(Vec::new());
+                                    lines.push(format!("Bots ({}): {}", bots.len(), self.sub_menu.bot_names.len()).into_bytes());
+                                }
+                                for (row, line) in lines.iter().take(9).enumerate() {
+                                    draw_bitmap_text_colored(
+                                        font,
+                                        line,
+                                        sp.desc_x + 6.0,
+                                        sp.desc_y + 6.0 + row as f32 * 19.0,
+                                        1.0,
+                                        1.0,
+                                        black,
+                                    );
+                                }
+                            }
+
+                            let skills = ["Easy", "Medium", "Hard", "Impossible"];
+                            for (i, label) in skills.iter().enumerate() {
+                                let ry = sp.skill_y + i as f32 * 18.0;
+                                let selected = self.sub_menu.bot_skill == i;
+                                let fill = if selected {
+                                    [0.32, 0.48, 0.72, 0.95]
+                                } else {
+                                    [0.82, 0.84, 0.87, 0.90]
+                                };
+                                draw_bevel_box(sp.skill_x, ry, sp.skill_w, 16.0, fill, selected);
+                                let tc = if selected { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                draw_bitmap_text_colored(font, label.as_bytes(), sp.skill_x + 8.0, ry + 1.0, 1.0, 1.0, tc);
+                            }
+
+                            for btn in [&sp.prev_btn, &sp.next_btn, &sp.start_btn, &sp.close_btn] {
+                                let hovered = !self.console_open
+                                    && self.mouse_vx >= btn.x
+                                    && self.mouse_vx <= btn.x + btn.w
+                                    && self.mouse_vy >= btn.y
+                                    && self.mouse_vy <= btn.y + btn.h;
+                                draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, Some(font));
+                            }
+                        }
+                        1 => {
+                            // Multiplayer ([MGWnd])
+                            draw_bitmap_text_colored(font, b"Network: UDP port 27960", px + 14.0, py + 38.0, 1.0, 1.0, black);
+                            draw_bitmap_text_colored(font, b"Modes: Deathmatch, TeamDM, CTF", px + 14.0, py + 62.0, 1.0, 1.0, black);
+                            draw_og_button(px + 12.0, py + 100.0, 168.0, 24.0, b"Host Server", false, Some(font));
+                            draw_og_button(px + 196.0, py + 100.0, 168.0, 24.0, b"Find Servers", false, Some(font));
+                        }
+                        2 => {
+                            // Settings ([SetWnd]): 7 OG category buttons or active category
+                            if let Some(cat) = self.settings_sub {
+                                let cat_name = self.layout.settings_buttons.get(cat).map(|b| b.label.as_slice()).unwrap_or(b"Settings");
+                                if cat != 1 && cat != 2 && cat != 3 && !(cat == 0 && self.bindings_open) {
+                                    draw_bitmap_text_colored(font, cat_name, px + 14.0, py + 32.0, 1.0, 1.0, black);
+                                }
+                                match cat {
+                                    0 => {
+                                        if self.bindings_open {
+                                            for (i, name) in BIND_NAMES.iter().enumerate() {
+                                                let label = format!("{name}: {}", binding_label(self.controls_settings.keys[i]));
+                                                let y = py + 32.0 + i as f32 * 28.0;
+                                                let hovered = !self.console_open && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                            }
+                                        } else {
+                                            let rows = [
+                                                format!("Sensitivity: <  {}%  >", self.controls_settings.sensitivity),
+                                                format!("Invert Y: {}", if self.controls_settings.invert_y { "On" } else { "Off" }),
+                                                format!("Mouse: {}", if self.controls_settings.capture_mouse { "Captured" } else { "Drag to look" }),
+                                            ];
+                                            for (i, label) in rows.iter().enumerate() {
+                                                let y = py + 60.0 + i as f32 * 28.0;
+                                                let hovered = !self.console_open && audio_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                            }
+                                            draw_og_button(px + 12.0, py + 144.0, 236.0, 24.0, b"Movement keys", false, Some(font));
+                                        }
+                                    }
+                                    1 => {
+                                        let aud: &[u8] = if self.music.enabled { b"System default output" } else { b"Music disabled by startup" };
+                                        draw_bitmap_text_colored(font, aud, px + 14.0, py + 32.0, 1.0, 1.0, black);
+                                        let rows = [
+                                            format!("Music: <  {}%  >", self.audio_settings.music),
+                                            format!("Effects: <  {}%  >", self.audio_settings.effects),
+                                            format!("Mute: {}", if self.audio_settings.muted { "On" } else { "Off" }),
+                                            format!("3D Sound: {}", if self.audio_settings.sound_3d { "On" } else { "Off" }),
+                                            format!("Reverse Stereo: {}", if self.audio_settings.reverse_stereo { "On" } else { "Off" }),
+                                            format!("CD Audio: {}", if self.audio_settings.cd_audio { "On" } else { "Off" }),
+                                        ];
+                                        for (i, label) in rows.iter().enumerate() {
+                                            let y = py + 60.0 + i as f32 * 28.0;
+                                            let hovered = !self.console_open && sound_settings_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                            draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                        }
+                                    }
+                                    2 => {
+                                        if self.advanced_graphics_open {
+                                            let disabled_col = [0.45, 0.46, 0.48, 1.0];
+                                            let adv = &self.advanced_graphics;
+                                            let left_rows: [(&[u8], bool, bool); 9] = [
+                                                (b"Sky Texture", adv.sky_texture, true),
+                                                (b"Coronas", adv.coronas, true),
+                                                (b"Portals", adv.portals, true),
+                                                (b"Texture Procedures", adv.tex_procedures, true),
+                                                (b"Detail Textures", adv.detail_textures, true),
+                                                (b"Model Lighting", adv.model_lighting, true),
+                                                (b"Compressed Textures", adv.compressed_textures, true),
+                                                (b"Anisotropic Filter", adv.anisotropic_filtering, true),
+                                                (b"Trees", adv.trees, true),
+                                            ];
+                                            let right_rows: [(&[u8], bool, bool); 9] = [
+                                                (b"Lens Flares", adv.lens_flares, true),
+                                                (b"Bump-mapping", adv.bump_mapping, true),
+                                                (b"Light Styles", adv.light_styles, true),
+                                                (b"Show Fog", adv.show_fog, true),
+                                                (b"Dynamic Lights", adv.dynamic_lights, true),
+                                                (b"Mip-mapping", adv.mip_mapping, true),
+                                                (b"Enhanced Shadows", adv.enhanced_shadows, true),
+                                                (b"Particles", adv.particles, true),
+                                                (b"Hardware Lights", adv.hw_lights, true),
+                                            ];
+                                            for (row, ((llabel, lval, lenabled), (rlabel, rval, renabled))) in left_rows.iter().zip(right_rows.iter()).enumerate() {
+                                                let y = py + 28.0 + row as f32 * 20.0;
+                                                let lc = if *lenabled { black } else { disabled_col };
+                                                draw_bitmap_text_colored(font, llabel, px + 12.0, y + 1.0, 1.0, 1.0, lc);
+                                                draw_og_checkbox_state(px + 178.0, y, *lval, *lenabled, b"Yes", Some(font));
+                                                draw_og_checkbox_state(px + 236.0, y, !*lval, *lenabled, b"No", Some(font));
+
+                                                let rc = if *renabled { black } else { disabled_col };
+                                                draw_bitmap_text_colored(font, rlabel, px + 298.0, y + 1.0, 1.0, 1.0, rc);
+                                                draw_og_checkbox_state(px + 464.0, y, *rval, *renabled, b"Yes", Some(font));
+                                                draw_og_checkbox_state(px + 522.0, y, !*rval, *renabled, b"No", Some(font));
+                                            }
+                                            let bottom_rows: [(&[u8], &[(&[u8], bool)]); 6] = [
+                                                (b"Mip-Map Quality", &[
+                                                    (b"High", adv.mipmap_quality_high),
+                                                    (b"Low", !adv.mipmap_quality_high),
+                                                ]),
+                                                (b"Texture Quality", &[
+                                                    (b"High", adv.texture_quality_high),
+                                                    (b"Low", !adv.texture_quality_high),
+                                                ]),
+                                                (b"Texture Filtering", &[
+                                                    (b"Trilinear", adv.trilinear_filter),
+                                                    (b"Bilinear", !adv.trilinear_filter),
+                                                ]),
+                                                (b"World Detail", &[
+                                                    (b"High", adv.world_detail == 0),
+                                                    (b"Medium", adv.world_detail == 1),
+                                                    (b"Low", adv.world_detail == 2),
+                                                ]),
+                                                (b"Fog Quality", &[
+                                                    (b"High", adv.fog_quality_high),
+                                                    (b"Low", !adv.fog_quality_high),
+                                                ]),
+                                                (b"Sky Quality", &[
+                                                    (b"High", adv.sky_quality_high),
+                                                    (b"Low", !adv.sky_quality_high),
+                                                ]),
+                                            ];
+                                            for (i, (label, opts)) in bottom_rows.iter().enumerate() {
+                                                let y = py + 28.0 + (9 + i) as f32 * 20.0;
+                                                let enabled = true;
+                                                let col = black;
+                                                draw_bitmap_text_colored(font, label, px + 12.0, y + 1.0, 1.0, 1.0, col);
+                                                for (j, (opt_label, selected)) in opts.iter().enumerate() {
+                                                    draw_og_checkbox_state(px + 178.0 + j as f32 * 88.0, y, *selected, enabled, opt_label, Some(font));
+                                                }
+                                            }
+                                        } else {
+                                            let on_off = |value| if value { "On" } else { "Off" };
+                                            let rows = [
+                                                format!("Fullscreen: {}", on_off(self.sub_menu.fullscreen)),
+                                                format!("<  {}x{}  >", self.width, self.height),
+                                                format!("VSync: {}", on_off(self.display_settings.vsync)),
+                                                format!("Map filter: {}", if self.display_settings.linear_filter { "Linear" } else { "Nearest" }),
+                                                format!("Lightmaps: {}", on_off(self.display_settings.lightmaps)),
+                                                format!("FOV: <  {}  >", self.display_settings.fov),
+                                                format!("Brightness: <  {}%  >", self.display_settings.brightness),
+                                            ];
+                                            for (i, label) in rows.iter().enumerate() {
+                                                let y = py + 32.0 + i as f32 * 28.0;
+                                                let hovered = !self.console_open && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                            }
+                                            let adv_hovered = !self.console_open
+                                                && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 248.0
+                                                && self.mouse_vy >= py + 234.0 && self.mouse_vy <= py + 258.0;
+                                            draw_og_button(px + 12.0, py + 234.0, 236.0, 24.0, b"Advanced...", adv_hovered, Some(font));
+                                        }
+                                    }
+                                    3 => {
+                                        let disabled_col = [0.45, 0.46, 0.48, 1.0];
+                                        let go = &self.game_options;
+                                        let rows: [(&[u8], bool, bool); 13] = [
+                                            (b"Target ID", go.target_id, true),
+                                            (b"Bullet Marks", go.bullet_marks, true),
+                                            (b"Show FPS", go.show_fps, true),
+                                            (b"Always Run", go.always_run, true),
+                                            (b"Show Blood", go.show_blood, true),
+                                            (b"Simple Items", go.simple_items, true),
+                                            (b"Show Weapon", go.show_weapon, true),
+                                            (b"Shell Ejection", go.shell_ejection, true),
+                                            (b"Gibs", go.gibs, true),
+                                            (b"Water Splashes", go.water_splashes, true),
+                                            (b"Show Shadows", go.show_shadows, true),
+                                            (b"Smoke Trails", go.smoke_trails, true),
+                                            (b"Auto Switch Weapon", go.auto_switch_weapon, true),
+                                        ];
+                                        for (row, (label, val, enabled)) in rows.iter().enumerate() {
+                                            let y = py + 28.0 + row as f32 * 20.0;
+                                            let lc = if *enabled { black } else { disabled_col };
+                                            draw_bitmap_text_colored(font, label, px + 12.0, y + 1.0, 1.0, 1.0, lc);
+                                            draw_og_checkbox_state(px + 232.0, y, *val, *enabled, b"Yes", Some(font));
+                                            draw_og_checkbox_state(px + 292.0, y, !*val, *enabled, b"No", Some(font));
+                                        }
+                                    }
+                                    4 => {
+                                        let prof = format!("Profile: {}", self.sub_menu.active_profile);
+                                        let lang = format!("Language: {}", self.sub_menu.language);
+                                        let pname = if self.player_name_editing {
+                                            format!("Name: {}_", self.player_setup.name)
+                                        } else {
+                                            format!("Name: {}", self.player_setup.name)
+                                        };
+                                        draw_bitmap_text_colored(font, prof.as_bytes(), px + 14.0, py + 44.0, 1.0, 1.0, black);
+                                        draw_bitmap_text_colored(font, lang.as_bytes(), px + 14.0, py + 66.0, 1.0, 1.0, black);
+                                        let name_hovered = !self.console_open
+                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
+                                            && self.mouse_vy >= py + 80.0 && self.mouse_vy <= py + 104.0;
+                                        draw_og_button(px + 12.0, py + 82.0, 248.0, 22.0, pname.as_bytes(), name_hovered || self.player_name_editing, Some(font));
+                                        let skin_label = format!(
+                                            "Skin: < {} ({}) >",
+                                            String::from_utf8_lossy(&self.player_setup.model),
+                                            self.player_setup.color
+                                        );
+                                        let hovered = !self.console_open
+                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
+                                            && self.mouse_vy >= py + 108.0 && self.mouse_vy <= py + 134.0;
+                                        draw_og_button(px + 12.0, py + 108.0, 248.0, 24.0, skin_label.as_bytes(), hovered, Some(font));
+                                        let ch_type = self.player_setup.crosshair_type;
+                                        let ch_label = if ch_type == 0 {
+                                            "Crosshair: < Off >".to_string()
+                                        } else {
+                                            format!("Crosshair: < {ch_type} >")
+                                        };
+                                        let ch_hovered = !self.console_open
+                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
+                                            && self.mouse_vy >= py + 140.0 && self.mouse_vy <= py + 166.0;
+                                        draw_og_button(px + 12.0, py + 140.0, 248.0, 24.0, ch_label.as_bytes(), ch_hovered, Some(font));
+                                        if (1..=12).contains(&ch_type)
+                                            && let Some(tex) = self.crosshair_tex
+                                        {
+                                            let tile_w = 32.0 / tex.width.max(1) as f32;
+                                            let u0 = f32::from(ch_type - 1) * tile_w;
+                                            let u1 = f32::from(ch_type) * tile_w;
+                                            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                                            draw_tinted_textured_rect(tex, px + 272.0, py + 136.0, 32.0, 32.0, u0, 0.0, u1, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                                        }
+                                    }
+                                    _ => {
+                                        draw_bitmap_text_colored(font, b"Not implemented yet", px + 14.0, py + 60.0, 1.0, 1.0, black);
+                                    }
+                                }
+                                draw_og_button(px + 12.0, py + ph - 32.0, 100.0, 22.0, b"Back", false, Some(font));
+                            } else {
+                                for btn in &self.layout.settings_buttons {
+                                    let hovered = !self.console_open
+                                        && self.mouse_vx >= btn.x
+                                        && self.mouse_vx <= btn.x + btn.w
+                                        && self.mouse_vy >= btn.y
+                                        && self.mouse_vy <= btn.y + btn.h;
+                                    draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, Some(font));
+                                }
+                            }
+                        }
+                        3 => {
+                            // Demos ([DMWnd]: UIBuildDemoWindow 0x10030cb0)
+                            if self.sub_menu.demos.is_empty() {
+                                draw_bitmap_text_colored(font, b"No .sdm files in Data/Demos", px + 14.0, py + 38.0, 1.0, 1.0, black);
+                            } else {
+                                for (i, d) in self.sub_menu.demos.iter().enumerate().take(9) {
+                                    let ry = py + 32.0 + i as f32 * 22.0;
+                                    let selected = i == self.sub_menu.selected_demo;
+                                    let hovered = !self.console_open
+                                        && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + pw - 12.0
+                                        && self.mouse_vy >= ry && self.mouse_vy <= ry + 20.0;
+                                    let fill = if selected {
+                                        [0.24, 0.42, 0.70, 0.95]
+                                    } else if hovered {
+                                        [0.38, 0.54, 0.76, 0.95]
+                                    } else {
+                                        [0.82, 0.84, 0.87, 0.90]
+                                    };
+                                    draw_bevel_box(px + 12.0, ry, pw - 24.0, 20.0, fill, selected || hovered);
+                                    let tc = if selected || hovered { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                    draw_bitmap_text_colored(font, d.as_bytes(), px + 18.0, ry + 3.0, 1.0, 1.0, tc);
+                                }
+                            }
+                            draw_og_checkbox_state(px + 14.0, py + ph - 52.0, self.sub_menu.demo_timedemo, true, b"Timedemo", Some(font));
+                            let btn_y = py + ph - 28.0;
+                            for (bx, label) in [(px + 14.0, b"Play".as_slice()), (px + 114.0, b"Delete".as_slice())] {
+                                let hov = !self.console_open
+                                    && self.mouse_vx >= bx && self.mouse_vx <= bx + 90.0
+                                    && self.mouse_vy >= btn_y && self.mouse_vy <= btn_y + 22.0;
+                                let fill = if hov { [0.32, 0.48, 0.72, 0.95] } else { [0.82, 0.84, 0.87, 0.95] };
+                                draw_bevel_box(bx, btn_y, 90.0, 22.0, fill, hov);
+                                let tc = if hov { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                draw_bitmap_text_colored(font, label, bx + 20.0, btn_y + 4.0, 1.0, 1.0, tc);
+                            }
+                        }
+                        4 => {
+                            // Profiles / About ([AboutWnd])
+                            for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(4) {
+                                let ry = py + 32.0 + i as f32 * 22.0;
+                                let is_act = *prof == self.sub_menu.active_profile;
+                                let fill = if is_act {
+                                    [0.32, 0.48, 0.72, 0.95]
+                                } else {
+                                    [0.82, 0.84, 0.87, 0.90]
+                                };
+                                draw_bevel_box(px + 12.0, ry, pw - 24.0, 20.0, fill, is_act);
+                                let tc = if is_act { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                draw_bitmap_text_colored(font, prof.as_bytes(), px + 18.0, ry + 3.0, 1.0, 1.0, tc);
+                            }
+                        }
+                        _ => {}
+                    }
+                    if !self.sub_menu.status_line.is_empty() {
+                        draw_bitmap_text_colored(
+                            font,
+                            self.sub_menu.status_line.as_bytes(),
+                            px + 14.0,
+                            py + ph - if idx == 2 && (self.settings_sub == Some(2) || self.bindings_open) { 50.0 }
+                                else if idx == 2 && matches!(self.settings_sub, Some(0 | 1)) { 52.0 } else { 18.0 },
+                            1.0,
+                            1.0,
+                            black,
+                        );
+                    }
+                }
+            }
+}

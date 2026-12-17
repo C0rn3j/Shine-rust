@@ -1,0 +1,1375 @@
+use std::path::{Path, PathBuf};
+use crate::engine::runtime::load_bot_definitions;
+use crate::engine::startup::Config;
+use crate::renderer::formats::font::FontGlyph32;
+use super::ffi::*;
+use super::session::normalize_player_model_name;
+
+#[derive(Clone, Copy)]
+pub(super) struct GlTexture {
+    pub(super) id: u32,
+    pub(super) width: u32,
+    pub(super) height: u32,
+}
+
+pub(super) struct BitmapFont {
+    pub(super) texture: GlTexture,
+    pub(super) glyphs: Vec<FontGlyph32>,
+}
+
+#[derive(Clone)]
+pub(super) struct MenuButton {
+    pub(super) x: f32,
+    pub(super) y: f32,
+    pub(super) w: f32,
+    pub(super) h: f32,
+    pub(super) label: Vec<u8>,
+    pub(super) is_quit: bool,
+}
+
+#[derive(Clone)]
+pub(super) struct SubWindowRect {
+    pub(super) x: f32,
+    pub(super) y: f32,
+    pub(super) w: f32,
+    pub(super) h: f32,
+    pub(super) title: Vec<u8>,
+}
+
+pub(super) struct SingleMission {
+    pub(super) map: Vec<u8>,
+    pub(super) desc_map: Vec<u8>,
+    pub(super) task_type: Vec<u8>,
+    pub(super) profile: Vec<u8>,
+    pub(super) score_limit: Option<i32>,
+    pub(super) description: Vec<u8>,
+    pub(super) bots: [Vec<Vec<u8>>; 4],
+}
+
+pub(super) fn mission_progress_key(mission: &SingleMission) -> &[u8] {
+    if mission.profile.is_empty() { &mission.map } else { &mission.profile }
+}
+
+pub(super) fn native_progress_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    #[cfg(not(target_os = "windows"))]
+    let base = std::env::var_os("XDG_DATA_HOME").filter(|p| Path::new(p).is_absolute())
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share")));
+    base.map(|p| p.join("ShineNative").join("mission-unlocks"))
+}
+
+pub(super) fn mission_unlock_path(dir: &Path, key: &[u8]) -> PathBuf {
+    let hex: String = key.iter().map(|b| format!("{b:02x}")).collect();
+    dir.join(format!("{hex}.unlocked"))
+}
+
+pub(super) fn persist_mission_unlock(dir: &Path, key: &[u8]) -> std::io::Result<()> {
+    use std::io::ErrorKind;
+    std::fs::create_dir_all(dir)?;
+    match std::fs::OpenOptions::new().write(true).create_new(true).open(mission_unlock_path(dir, key)) {
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+// ShineEng 0x1002c9c4 dispatches index 3 to the Hard roster and sets
+// bot_damage_factor to 1.5. See RuleTaskParse for the three source lists.
+pub(super) fn mission_bot_roster(mission: &SingleMission, skill: usize) -> &[Vec<u8>] {
+    &mission.bots[skill.min(2)]
+}
+
+pub(super) struct SinglePlayerLayout {
+    pub(super) mission_label_x: f32,
+    pub(super) mission_label_y: f32,
+    pub(super) mission_label: Vec<u8>,
+    pub(super) preview_x: f32,
+    pub(super) preview_y: f32,
+    pub(super) name_x: f32,
+    pub(super) name_y: f32,
+    pub(super) type_x: f32,
+    pub(super) type_y: f32,
+    pub(super) skill_label_x: f32,
+    pub(super) skill_label_y: f32,
+    pub(super) skill_label: Vec<u8>,
+    pub(super) skill_x: f32,
+    pub(super) skill_y: f32,
+    pub(super) skill_w: f32,
+    pub(super) desc_x: f32,
+    pub(super) desc_y: f32,
+    pub(super) desc_w: f32,
+    pub(super) prev_btn: MenuButton,
+    pub(super) next_btn: MenuButton,
+    pub(super) start_btn: MenuButton,
+    pub(super) close_btn: MenuButton,
+}
+
+pub(super) struct WelcomeLayout {
+    pub(super) x: f32,
+    pub(super) y: f32,
+    pub(super) w: f32,
+    pub(super) h: f32,
+    pub(super) title: Vec<u8>,
+    pub(super) heading_x: f32,
+    pub(super) heading_y: f32,
+    pub(super) heading: Vec<u8>,
+    pub(super) text1_x: f32,
+    pub(super) text1_y: f32,
+    pub(super) text1_w: f32,
+    pub(super) text1: Vec<u8>,
+    pub(super) text2_x: f32,
+    pub(super) text2_y: f32,
+    pub(super) text2_w: f32,
+    pub(super) text2: Vec<u8>,
+    pub(super) cb_x: f32,
+    pub(super) cb_y: f32,
+    pub(super) cb_w: f32,
+    pub(super) cb_h: f32,
+    pub(super) cb_label: Vec<u8>,
+    pub(super) ok_btn: MenuButton,
+}
+
+pub(super) struct PauseMenuLayout {
+    pub(super) x: f32,
+    pub(super) y: f32,
+    pub(super) w: f32,
+    pub(super) h: f32,
+    pub(super) title: Vec<u8>,
+    pub(super) buttons: [MenuButton; 4], // 0: Resume, 1: To Menu, 2: Settings, 3: Quit
+}
+
+pub(super) struct MenuLayout {
+    pub(super) win_x: f32,
+    pub(super) win_y: f32,
+    pub(super) win_w: f32,
+    pub(super) win_h: f32,
+    pub(super) win_title: Vec<u8>,
+    pub(super) buttons: Vec<MenuButton>,
+    pub(super) console_button: MenuButton,
+    pub(super) sub_windows: [SubWindowRect; 5],
+    pub(super) settings_buttons: Vec<MenuButton>,
+    pub(super) single_player: SinglePlayerLayout,
+    pub(super) welcome: WelcomeLayout,
+    pub(super) pause_menu: PauseMenuLayout,
+}
+
+pub(super) struct SubMenuData {
+    pub(super) maps: Vec<String>,
+    pub(super) missions: Vec<SingleMission>,
+    pub(super) selected_mission: usize,
+    pub(super) unlocked_missions: std::collections::HashSet<Vec<u8>>,
+    pub(super) bot_skill: usize,
+    pub(super) bot_names: Vec<String>,
+    pub(super) demos: Vec<String>,
+    pub(super) selected_demo: usize,
+    pub(super) demo_timedemo: bool,
+    pub(super) profiles: Vec<String>,
+    pub(super) active_profile: String,
+    pub(super) language: String,
+    pub(super) fullscreen: bool,
+    pub(super) status_line: String,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct DisplaySettings {
+    pub(super) vsync: bool,
+    pub(super) linear_filter: bool,
+    pub(super) lightmaps: bool,
+    pub(super) fov: i32,
+    pub(super) brightness: i32,
+}
+
+impl Default for DisplaySettings {
+    fn default() -> Self {
+        Self { vsync: true, linear_filter: true, lightmaps: true, fov: 75, brightness: 100 }
+    }
+}
+
+impl DisplaySettings {
+    pub(super) fn from_shine_ini(cfg: &Config) -> Self {
+        let mut settings = Self::default();
+        if let Some(swap) = cfg.get(b"OpenGL", b"EXT_swapcontrol") {
+            settings.vsync = parse_ini_flag(swap, settings.vsync);
+        }
+        if let Some(filter) = cfg.get(b"OpenGL", b"texturefilter")
+            && let Ok(s) = std::str::from_utf8(filter)
+        {
+            let lower = s.trim().to_ascii_lowercase();
+            if lower.contains("nearest") && !lower.starts_with("gl_linear") {
+                settings.linear_filter = false;
+            } else if lower.contains("linear") {
+                settings.linear_filter = true;
+            }
+        }
+        if let Some(gamma) = cfg.get(b"Video", b"gamma")
+            && let Ok(s) = std::str::from_utf8(gamma)
+            && let Ok(g) = s.trim().parse::<f32>()
+            && g.is_finite()
+        {
+            // Shine.ini gamma defaults around 1.0..1.8; map 1.0 -> 100%, 1.8 -> 120%, clamped to 50..150.
+            let pct = (100.0 + (g - 1.0) * 25.0).round() as i32;
+            settings.brightness = pct.clamp(50, 150);
+        }
+        settings
+    }
+
+    pub(super) fn parse(bytes: &[u8]) -> Self {
+        Self::parse_with_default(bytes, Self::default())
+    }
+
+    pub(super) fn parse_with_default(bytes: &[u8], mut settings: Self) -> Self {
+        let Ok(cfg) = Config::parse_text(bytes) else { return settings };
+        let bool_value = |key: &[u8], default| match cfg.get(b"Display", key) {
+            Some(b"0") => false,
+            Some(b"1") => true,
+            _ => default,
+        };
+        let bounded = |key: &[u8], default, min, max| {
+            cfg.get(b"Display", key)
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|v| v.parse::<i32>().ok())
+                .filter(|&v| (min..=max).contains(&v))
+                .unwrap_or(default)
+        };
+        settings.vsync = bool_value(b"VSync", settings.vsync);
+        settings.linear_filter = bool_value(b"LinearFilter", settings.linear_filter);
+        settings.lightmaps = bool_value(b"Lightmaps", settings.lightmaps);
+        settings.fov = bounded(b"FOV", settings.fov, 50, 120);
+        settings.brightness = bounded(b"Brightness", settings.brightness, 50, 150);
+        settings
+    }
+
+    pub(super) fn serialize(self) -> String {
+        format!("[Display]\nVSync={}\nLinearFilter={}\nLightmaps={}\nFOV={}\nBrightness={}\n",
+            u8::from(self.vsync), u8::from(self.linear_filter), u8::from(self.lightmaps),
+            self.fov, self.brightness)
+    }
+}
+
+pub(super) fn parse_ini_flag(bytes: &[u8], default: bool) -> bool {
+    let Ok(s) = std::str::from_utf8(bytes) else { return default };
+    let trimmed = s.trim();
+    if let Ok(v) = trimmed.parse::<f32>() && v.is_finite() {
+        return v != 0.0;
+    }
+    default
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct AdvancedGraphicsSettings {
+    // Top 9 rows x 2 columns (Yes/No) matching RendWnd / Interface.ini RWL1..RWL24
+    pub(super) sky_texture: bool,          // [Render] SkyFlat (0=Yes, 1=No)
+    pub(super) lens_flares: bool,          // [Render] SunFlares (1=Yes, 0=No)
+    pub(super) coronas: bool,              // [Render] Coronas (1=Yes, 0=No)
+    pub(super) bump_mapping: bool,         // [Render] UseBumpmap (1=Yes, 0=No)
+    pub(super) portals: bool,              // [Render] NoPortals (0=Yes, 1=No)
+    pub(super) light_styles: bool,         // [Render] nolightstyles (0=Yes, 1=No)
+    pub(super) tex_procedures: bool,       // [Render] texprocedures (1=Yes, 0=No)
+    pub(super) show_fog: bool,             // [Render] NoFog (0=Yes, 1=No)
+    pub(super) detail_textures: bool,      // [Render] DetailTextures (1=Yes, 0=No)
+    pub(super) dynamic_lights: bool,       // [Render] DynamicLights (1=Yes, 0=No)
+    pub(super) model_lighting: bool,       // [Render] nolightcalc (0=Yes, 1=No)
+    pub(super) mip_mapping: bool,          // [Direct3D] usemipmapping / [OpenGL] texturefilter
+    pub(super) compressed_textures: bool,  // [Render] CompressTextures (1=Yes, 0=No)
+    pub(super) enhanced_shadows: bool,     // [Render] Shadows (1=Yes, 0=No)
+    pub(super) anisotropic_filtering: bool,// [Render] Texture_Filter_Anisotropic (1=Yes, 0=No)
+    pub(super) particles: bool,            // [Render] NoParticles (0=Yes, 1=No)
+    pub(super) trees: bool,                // [Render] Trees (1=Yes, 0=No)
+    pub(super) hw_lights: bool,            // [Render] HWLights (1=Yes, 0=No)
+    // Bottom 6 rows (multi-choice)
+    pub(super) mipmap_quality_high: bool,  // [Render] SimpleMipmaps (0=High, 1=Low)
+    pub(super) texture_quality_high: bool, // [Render] texresolution (1=High, 0=Low)
+    pub(super) trilinear_filter: bool,     // [OpenGL] texturefilter == GL_LINEAR_MIPMAP_LINEAR
+    pub(super) world_detail: u8,           // [Render] CurveSubdivisions (2=High/0, 4=Medium/1, 6=Low/2)
+    pub(super) fog_quality_high: bool,     // [Render] FogNoTess (0=High, 1=Low)
+    pub(super) sky_quality_high: bool,     // [Render] SkyQuality (1=High, 0=Low)
+}
+
+impl Default for AdvancedGraphicsSettings {
+    fn default() -> Self {
+        Self {
+            sky_texture: true,
+            lens_flares: true,
+            coronas: true,
+            bump_mapping: false,
+            portals: true,
+            light_styles: true,
+            tex_procedures: true,
+            show_fog: true,
+            detail_textures: true,
+            dynamic_lights: true,
+            model_lighting: true,
+            mip_mapping: true,
+            compressed_textures: false,
+            enhanced_shadows: false,
+            anisotropic_filtering: false,
+            particles: true,
+            trees: false,
+            hw_lights: false,
+            mipmap_quality_high: true,
+            texture_quality_high: true,
+            trilinear_filter: false,
+            world_detail: 0,
+            fog_quality_high: false,
+            sky_quality_high: false,
+        }
+    }
+}
+
+impl AdvancedGraphicsSettings {
+    pub(super) fn from_shine_ini(cfg: &Config) -> Self {
+        let mut s = Self::default();
+        let flag = |sec: &[u8], key: &[u8], cur: bool| cfg.get(sec, key).map_or(cur, |v| parse_ini_flag(v, cur));
+        s.sky_texture = !flag(b"Render", b"SkyFlat", !s.sky_texture);
+        s.lens_flares = flag(b"Render", b"SunFlares", s.lens_flares);
+        s.coronas = flag(b"Render", b"Coronas", s.coronas);
+        s.bump_mapping = flag(b"Render", b"UseBumpmap", s.bump_mapping);
+        s.portals = !flag(b"Render", b"NoPortals", !s.portals);
+        s.light_styles = !flag(b"Render", b"nolightstyles", !s.light_styles);
+        s.tex_procedures = flag(b"Render", b"texprocedures", s.tex_procedures);
+        s.show_fog = !flag(b"Render", b"NoFog", !s.show_fog);
+        s.detail_textures = flag(b"Render", b"DetailTextures", s.detail_textures);
+        s.dynamic_lights = flag(b"Render", b"DynamicLights", s.dynamic_lights);
+        s.model_lighting = !flag(b"Render", b"nolightcalc", !s.model_lighting);
+        s.mip_mapping = flag(b"Direct3D", b"usemipmapping", s.mip_mapping);
+        s.compressed_textures = flag(b"Render", b"CompressTextures", s.compressed_textures);
+        s.enhanced_shadows = flag(b"Render", b"Shadows", s.enhanced_shadows);
+        s.anisotropic_filtering = flag(b"Render", b"Texture_Filter_Anisotropic", s.anisotropic_filtering);
+        s.particles = !flag(b"Render", b"NoParticles", !s.particles);
+        s.trees = flag(b"Render", b"Trees", s.trees);
+        s.hw_lights = flag(b"Render", b"HWLights", s.hw_lights);
+        s.mipmap_quality_high = !flag(b"Render", b"SimpleMipmaps", !s.mipmap_quality_high);
+        s.texture_quality_high = flag(b"Render", b"texresolution", s.texture_quality_high);
+        if let Some(tf) = cfg.get(b"OpenGL", b"texturefilter").and_then(|v| std::str::from_utf8(v).ok()) {
+            s.trilinear_filter = tf.trim().eq_ignore_ascii_case("GL_LINEAR_MIPMAP_LINEAR");
+        }
+        let subdiv = parse_ini_f32(cfg, b"Render", b"CurveSubdivisions", 4.0).round() as i32;
+        s.world_detail = match subdiv {
+            2 => 0,
+            4 => 1,
+            _ => 2,
+        };
+        s.fog_quality_high = !flag(b"Render", b"FogNoTess", !s.fog_quality_high);
+        s.sky_quality_high = flag(b"Render", b"SkyQuality", s.sky_quality_high);
+        s
+    }
+
+    pub(super) fn parse_with_default(bytes: &[u8], mut s: Self) -> Self {
+        let Ok(cfg) = Config::parse_text(bytes) else { return s };
+        let b = |key: &[u8], cur: bool| match cfg.get(b"AdvancedGraphics", key) {
+            Some(b"0") => false,
+            Some(b"1") => true,
+            _ => cur,
+        };
+        s.sky_texture = b(b"SkyTexture", s.sky_texture);
+        s.lens_flares = b(b"LensFlares", s.lens_flares);
+        s.coronas = b(b"Coronas", s.coronas);
+        s.bump_mapping = b(b"BumpMapping", s.bump_mapping);
+        s.portals = b(b"Portals", s.portals);
+        s.light_styles = b(b"LightStyles", s.light_styles);
+        s.tex_procedures = b(b"TexProcedures", s.tex_procedures);
+        s.show_fog = b(b"ShowFog", s.show_fog);
+        s.detail_textures = b(b"DetailTextures", s.detail_textures);
+        s.dynamic_lights = b(b"DynamicLights", s.dynamic_lights);
+        s.model_lighting = b(b"ModelLighting", s.model_lighting);
+        s.mip_mapping = b(b"MipMapping", s.mip_mapping);
+        s.compressed_textures = b(b"CompressedTextures", s.compressed_textures);
+        s.enhanced_shadows = b(b"EnhancedShadows", s.enhanced_shadows);
+        s.anisotropic_filtering = b(b"AnisotropicFiltering", s.anisotropic_filtering);
+        s.particles = b(b"Particles", s.particles);
+        s.trees = b(b"Trees", s.trees);
+        s.hw_lights = b(b"HWLights", s.hw_lights);
+        s.mipmap_quality_high = b(b"MipmapQualityHigh", s.mipmap_quality_high);
+        s.texture_quality_high = b(b"TextureQualityHigh", s.texture_quality_high);
+        s.trilinear_filter = b(b"TrilinearFilter", s.trilinear_filter);
+        if let Some(wd) = cfg.get(b"AdvancedGraphics", b"WorldDetail").and_then(|v| std::str::from_utf8(v).ok())
+            && let Ok(v) = wd.trim().parse::<u8>()
+            && v <= 2
+        {
+            s.world_detail = v;
+        }
+        s.fog_quality_high = b(b"FogQualityHigh", s.fog_quality_high);
+        s.sky_quality_high = b(b"SkyQualityHigh", s.sky_quality_high);
+        s
+    }
+
+    pub(super) fn serialize(self) -> String {
+        format!(
+            "[AdvancedGraphics]\nSkyTexture={}\nLensFlares={}\nCoronas={}\nBumpMapping={}\nPortals={}\nLightStyles={}\nTexProcedures={}\nShowFog={}\nDetailTextures={}\nDynamicLights={}\nModelLighting={}\nMipMapping={}\nCompressedTextures={}\nEnhancedShadows={}\nAnisotropicFiltering={}\nParticles={}\nTrees={}\nHWLights={}\nMipmapQualityHigh={}\nTextureQualityHigh={}\nTrilinearFilter={}\nWorldDetail={}\nFogQualityHigh={}\nSkyQualityHigh={}\n",
+            u8::from(self.sky_texture),
+            u8::from(self.lens_flares),
+            u8::from(self.coronas),
+            u8::from(self.bump_mapping),
+            u8::from(self.portals),
+            u8::from(self.light_styles),
+            u8::from(self.tex_procedures),
+            u8::from(self.show_fog),
+            u8::from(self.detail_textures),
+            u8::from(self.dynamic_lights),
+            u8::from(self.model_lighting),
+            u8::from(self.mip_mapping),
+            u8::from(self.compressed_textures),
+            u8::from(self.enhanced_shadows),
+            u8::from(self.anisotropic_filtering),
+            u8::from(self.particles),
+            u8::from(self.trees),
+            u8::from(self.hw_lights),
+            u8::from(self.mipmap_quality_high),
+            u8::from(self.texture_quality_high),
+            u8::from(self.trilinear_filter),
+            self.world_detail,
+            u8::from(self.fog_quality_high),
+            u8::from(self.sky_quality_high),
+        )
+    }
+}
+
+pub(super) fn native_advanced_graphics_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("advanced_graphics.ini"))
+}
+
+pub(super) fn save_advanced_graphics_settings(path: &Path, settings: AdvancedGraphicsSettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct GameOptionsSettings {
+    pub(super) target_id: bool,          // [Client] Identitytarget
+    pub(super) bullet_marks: bool,       // [ClientGame] NoMarks (0=Yes, 1=No)
+    pub(super) show_fps: bool,           // [Screen] drawfps
+    pub(super) always_run: bool,         // [Client] AlwaysRun
+    pub(super) show_blood: bool,         // [ClientGame] Blood
+    pub(super) simple_items: bool,       // [ClientGame] IconItems
+    pub(super) show_weapon: bool,        // [View] DrawGun
+    pub(super) shell_ejection: bool,     // [ClientGame] cartridgeCaseTime (!=0 = Yes)
+    pub(super) gibs: bool,               // [ClientGame] Gibs
+    pub(super) water_splashes: bool,     // [ClientGame] nosplash (0=Yes, 1=No)
+    pub(super) show_shadows: bool,       // [ClientGame] noshadows (0=Yes, 1=No)
+    pub(super) smoke_trails: bool,       // [ClientGame] smoketrail (!=0 = Yes)
+    pub(super) auto_switch_weapon: bool, // [Client] autoswitch
+}
+
+impl Default for GameOptionsSettings {
+    fn default() -> Self {
+        Self {
+            target_id: true,
+            bullet_marks: true,
+            show_fps: false,
+            always_run: true,
+            show_blood: true,
+            simple_items: false,
+            show_weapon: true,
+            shell_ejection: true,
+            gibs: true,
+            water_splashes: true,
+            show_shadows: true,
+            smoke_trails: false,
+            auto_switch_weapon: false,
+        }
+    }
+}
+
+impl GameOptionsSettings {
+    pub(super) fn from_shine_ini(cfg: &Config) -> Self {
+        let mut s = Self::default();
+        let flag = |sec: &[u8], key: &[u8], cur: bool| cfg.get(sec, key).map_or(cur, |v| parse_ini_flag(v, cur));
+        s.target_id = flag(b"Client", b"Identitytarget", s.target_id);
+        s.bullet_marks = !flag(b"ClientGame", b"NoMarks", !s.bullet_marks);
+        s.show_fps = flag(b"Screen", b"drawfps", s.show_fps);
+        s.always_run = flag(b"Client", b"AlwaysRun", s.always_run);
+        s.show_blood = flag(b"ClientGame", b"Blood", s.show_blood);
+        s.simple_items = flag(b"ClientGame", b"IconItems", s.simple_items);
+        s.show_weapon = flag(b"View", b"DrawGun", s.show_weapon);
+        s.shell_ejection = flag(b"ClientGame", b"cartridgeCaseTime", s.shell_ejection);
+        s.gibs = flag(b"ClientGame", b"Gibs", s.gibs);
+        s.water_splashes = !flag(b"ClientGame", b"nosplash", !s.water_splashes);
+        s.show_shadows = !flag(b"ClientGame", b"noshadows", !s.show_shadows);
+        s.smoke_trails = flag(b"ClientGame", b"smoketrail", s.smoke_trails);
+        s.auto_switch_weapon = flag(b"Client", b"autoswitch", s.auto_switch_weapon);
+        s
+    }
+
+    pub(super) fn parse_with_default(bytes: &[u8], mut s: Self) -> Self {
+        let Ok(cfg) = Config::parse_text(bytes) else { return s };
+        let b = |key: &[u8], cur: bool| match cfg.get(b"GameOptions", key) {
+            Some(b"0") => false,
+            Some(b"1") => true,
+            _ => cur,
+        };
+        s.target_id = b(b"TargetId", s.target_id);
+        s.bullet_marks = b(b"BulletMarks", s.bullet_marks);
+        s.show_fps = b(b"ShowFps", s.show_fps);
+        s.always_run = b(b"AlwaysRun", s.always_run);
+        s.show_blood = b(b"ShowBlood", s.show_blood);
+        s.simple_items = b(b"SimpleItems", s.simple_items);
+        s.show_weapon = b(b"ShowWeapon", s.show_weapon);
+        s.shell_ejection = b(b"ShellEjection", s.shell_ejection);
+        s.gibs = b(b"Gibs", s.gibs);
+        s.water_splashes = b(b"WaterSplashes", s.water_splashes);
+        s.show_shadows = b(b"ShowShadows", s.show_shadows);
+        s.smoke_trails = b(b"SmokeTrails", s.smoke_trails);
+        s.auto_switch_weapon = b(b"AutoSwitchWeapon", s.auto_switch_weapon);
+        s
+    }
+
+    pub(super) fn serialize(self) -> String {
+        format!(
+            "[GameOptions]\nTargetId={}\nBulletMarks={}\nShowFps={}\nAlwaysRun={}\nShowBlood={}\nSimpleItems={}\nShowWeapon={}\nShellEjection={}\nGibs={}\nWaterSplashes={}\nShowShadows={}\nSmokeTrails={}\nAutoSwitchWeapon={}\n",
+            u8::from(self.target_id),
+            u8::from(self.bullet_marks),
+            u8::from(self.show_fps),
+            u8::from(self.always_run),
+            u8::from(self.show_blood),
+            u8::from(self.simple_items),
+            u8::from(self.show_weapon),
+            u8::from(self.shell_ejection),
+            u8::from(self.gibs),
+            u8::from(self.water_splashes),
+            u8::from(self.show_shadows),
+            u8::from(self.smoke_trails),
+            u8::from(self.auto_switch_weapon),
+        )
+    }
+}
+
+pub(super) fn native_game_options_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("game_options.ini"))
+}
+
+pub(super) fn save_game_options_settings(path: &Path, settings: GameOptionsSettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
+pub(super) fn native_display_settings_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("display.ini"))
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct SkinDefinition {
+    pub(super) model: Vec<u8>,
+    pub(super) color: i32,
+}
+
+pub(super) fn parse_skins_ini(bytes: &[u8]) -> Vec<SkinDefinition> {
+    let cfg = Config::parse_text_lenient(bytes);
+    let total = cfg.get(b"TotalSkins", b"Num")
+        .and_then(|v| std::str::from_utf8(v).ok())
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(0)
+        .min(128);
+    let mut skins = Vec::new();
+    for i in 0..total {
+        let sec = format!("Skin{i}");
+        let Some(raw_model) = cfg.get(sec.as_bytes(), b"Model") else { continue };
+        let model = normalize_player_model_name(Some(raw_model));
+        let color = cfg.get(sec.as_bytes(), b"Color")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.parse::<i32>().ok())
+            .unwrap_or(0);
+        skins.push(SkinDefinition { model, color });
+    }
+    skins
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct PlayerSetupSettings {
+    pub(super) name: String,
+    pub(super) model: Vec<u8>,
+    pub(super) color: i32,
+    pub(super) crosshair_type: u8,
+}
+
+impl PlayerSetupSettings {
+    pub(super) fn from_shine_ini(cfg: &Config) -> Self {
+        let name = cfg.get(b"Client", b"name")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("Player")
+            .to_string();
+        let model = normalize_player_model_name(cfg.get(b"Client", b"model"));
+        let color = cfg.get(b"Client", b"color")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.parse::<i32>().ok())
+            .unwrap_or(0);
+        let crosshair_type = cfg.get(b"Client", b"crosshairetype")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.trim().parse::<u8>().ok())
+            .unwrap_or(3)
+            .min(12);
+        Self { name, model, color, crosshair_type }
+    }
+
+    pub(super) fn parse_with_default(bytes: &[u8], defaults: Self) -> Self {
+        let Ok(cfg) = Config::parse_text(bytes) else { return defaults };
+        let name = cfg.get(b"Client", b"name")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .unwrap_or(defaults.name);
+        let model = cfg.get(b"Client", b"model")
+            .map(|v| normalize_player_model_name(Some(v)))
+            .unwrap_or(defaults.model);
+        let color = cfg.get(b"Client", b"color")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.parse::<i32>().ok())
+            .unwrap_or(defaults.color);
+        let crosshair_type = cfg.get(b"Client", b"crosshairetype")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.trim().parse::<u8>().ok())
+            .unwrap_or(defaults.crosshair_type)
+            .min(12);
+        Self { name, model, color, crosshair_type }
+    }
+
+    pub(super) fn serialize(&self) -> String {
+        format!(
+            "[Client]\nname={}\nmodel={}\ncolor={}\ncrosshairetype={}\n",
+            self.name,
+            String::from_utf8_lossy(&self.model),
+            self.color,
+            self.crosshair_type
+        )
+    }
+}
+
+pub(super) fn native_player_setup_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("player.ini"))
+}
+
+pub(super) fn save_player_setup_settings(path: &Path, settings: &PlayerSetupSettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
+pub(super) fn save_display_settings(path: &Path, settings: DisplaySettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct AudioSettings {
+    pub(super) music: u8,
+    pub(super) effects: u8,
+    pub(super) muted: bool,
+    pub(super) sound_3d: bool,
+    pub(super) reverse_stereo: bool,
+    pub(super) cd_audio: bool,
+}
+
+impl AudioSettings {
+    pub(super) fn parse(bytes: &[u8], defaults: Self) -> Self {
+        let Ok(cfg) = Config::parse_text(bytes) else { return defaults };
+        let volume = |key: &[u8], default| cfg.get(b"Audio", key)
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.parse::<u8>().ok())
+            .filter(|&v| v <= 100)
+            .unwrap_or(default);
+        let flag = |key: &[u8], default| match cfg.get(b"Audio", key) {
+            Some(b"0") => false,
+            Some(b"1") => true,
+            _ => default,
+        };
+        Self {
+            music: volume(b"Music", defaults.music),
+            effects: volume(b"Effects", defaults.effects),
+            muted: flag(b"Mute", defaults.muted),
+            sound_3d: flag(b"Sound3D", defaults.sound_3d),
+            reverse_stereo: flag(b"ReverseStereo", defaults.reverse_stereo),
+            cd_audio: flag(b"CDAudio", defaults.cd_audio),
+        }
+    }
+
+    pub(super) fn serialize(self) -> String {
+        format!(
+            "[Audio]\nMusic={}\nEffects={}\nMute={}\nSound3D={}\nReverseStereo={}\nCDAudio={}\n",
+            self.music,
+            self.effects,
+            u8::from(self.muted),
+            u8::from(self.sound_3d),
+            u8::from(self.reverse_stereo),
+            u8::from(self.cd_audio),
+        )
+    }
+
+    pub(super) fn effective(self, volume: u8) -> f32 {
+        if self.muted { 0.0 } else { f32::from(volume) / 100.0 }
+    }
+
+    pub(super) fn effective_music(self) -> f32 {
+        if self.muted || !self.cd_audio { 0.0 } else { f32::from(self.music) / 100.0 }
+    }
+}
+
+pub(super) fn sound_settings_row(x: f32, y: f32) -> Option<(usize, bool)> {
+    if !(12.0..=248.0).contains(&x) || y < 60.0 { return None; }
+    let row = ((y - 60.0) / 28.0) as usize;
+    if row >= 6 || (y - 60.0) % 28.0 > 24.0 { return None; }
+    Some((row, x >= 130.0))
+}
+
+pub(super) fn native_audio_settings_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("audio.ini"))
+}
+
+pub(super) fn save_audio_settings(path: &Path, settings: AudioSettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
+pub(super) fn audio_row(x: f32, y: f32) -> Option<(usize, bool)> {
+    if !(12.0..=248.0).contains(&x) || y < 60.0 { return None; }
+    let row = ((y - 60.0) / 28.0) as usize;
+    if row >= 3 || (y - 60.0) % 28.0 > 24.0 { return None; }
+    Some((row, x >= 130.0))
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct ControlsSettings {
+    pub(super) sensitivity: u16,
+    pub(super) invert_y: bool,
+    pub(super) capture_mouse: bool,
+    pub(super) keys: [u32; 6],
+}
+
+pub(super) const BIND_NAMES: [&str; 6] = ["Forward", "Backward", "Left", "Right", "Jump", "Fly down"];
+pub(super) const BIND_KEYS: [&[u8]; 6] = [b"Forward", b"Backward", b"Left", b"Right", b"Jump", b"FlyDown"];
+pub(super) const DEFAULT_BINDINGS: [u32; 6] = [SDLK_W, SDLK_S, SDLK_A, SDLK_D, SDLK_SPACE, SDLK_C];
+
+pub(super) fn bindable_key(key: u32) -> bool {
+    (u32::from(b'a')..=u32::from(b'z')).contains(&key) || key == SDLK_SPACE
+}
+
+pub(super) fn binding_label(key: u32) -> String {
+    if key == SDLK_SPACE { "Space".into() } else { (key as u8 as char).to_ascii_uppercase().to_string() }
+}
+
+impl Default for ControlsSettings {
+    fn default() -> Self {
+        Self { sensitivity: 100, invert_y: false, capture_mouse: true, keys: DEFAULT_BINDINGS }
+    }
+}
+
+impl ControlsSettings {
+    pub(super) fn parse(bytes: &[u8]) -> Self {
+        let defaults = Self::default();
+        let Ok(cfg) = Config::parse_text(bytes) else { return defaults };
+        let sensitivity = cfg.get(b"Controls", b"Sensitivity")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.parse::<u16>().ok())
+            .filter(|&v| (25..=300).contains(&v))
+            .unwrap_or(defaults.sensitivity);
+        let boolean = |key: &[u8], default| match cfg.get(b"Controls", key) {
+            Some(b"0") => false,
+            Some(b"1") => true,
+            _ => default,
+        };
+        let mut keys = defaults.keys;
+        for (i, key) in BIND_KEYS.iter().enumerate() {
+            if let Some(value) = cfg.get(b"Controls", key) {
+                keys[i] = std::str::from_utf8(value).ok()
+                    .and_then(|v| v.parse::<u32>().ok())
+                    .filter(|&v| bindable_key(v))
+                    .unwrap_or(defaults.keys[i]);
+            }
+        }
+        if keys.iter().enumerate().any(|(i, key)| keys[..i].contains(key)) { keys = defaults.keys; }
+        Self {
+            sensitivity,
+            invert_y: boolean(b"InvertY", defaults.invert_y),
+            capture_mouse: boolean(b"CaptureMouse", defaults.capture_mouse),
+            keys,
+        }
+    }
+
+    pub(super) fn serialize(self) -> String {
+        let mut text = format!("[Controls]\nSensitivity={}\nInvertY={}\nCaptureMouse={}\n",
+            self.sensitivity, u8::from(self.invert_y), u8::from(self.capture_mouse));
+        for (name, key) in BIND_KEYS.iter().zip(self.keys) {
+            text.push_str(&format!("{}={key}\n", std::str::from_utf8(name).unwrap()));
+        }
+        text
+    }
+
+    pub(super) fn rebind(&mut self, action: usize, key: u32) {
+        if let Some(other) = self.keys.iter().position(|&old| old == key) {
+            self.keys.swap(action, other);
+        } else {
+            self.keys[action] = key;
+        }
+    }
+
+    pub(super) fn look(self, yaw: f32, pitch: f32, dx: f32, dy: f32) -> (f32, f32) {
+        let scale = 0.22 * f32::from(self.sensitivity) / 100.0;
+        let vertical = if self.invert_y { -dy } else { dy };
+        ((yaw - dx * scale) % 360.0, (pitch - vertical * scale).clamp(-89.0, 89.0))
+    }
+}
+
+pub(super) fn native_controls_settings_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("controls.ini"))
+}
+
+pub(super) fn save_controls_settings(path: &Path, settings: ControlsSettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
+// The display panel has seven 24-pixel rows, each with a small gap.
+pub(super) fn display_row(x: f32, y: f32) -> Option<(usize, bool)> {
+    if !(12.0..=248.0).contains(&x) || y < 32.0 { return None; }
+    let row = ((y - 32.0) / 28.0) as usize;
+    if row >= 7 || (y - 32.0) % 28.0 > 24.0 { return None; }
+    Some((row, x >= 130.0))
+}
+
+pub(super) fn scan_extension(dir: Option<PathBuf>, ext: &str) -> Vec<String> {
+    let Some(dir) = dir else { return Vec::new() };
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    let mut items: Vec<String> = entries
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if name.to_ascii_lowercase().ends_with(ext) {
+                Some(name)
+            } else {
+                None
+            }
+        })
+        .collect();
+    items.sort_by_key(|a| a.to_ascii_lowercase());
+    items
+}
+
+pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
+    let maps = scan_extension(find_data_subdir("Maps"), ".slv");
+    let demos = scan_extension(find_data_subdir("Demos"), ".sdm");
+    let bots_bytes = std::fs::read("bots.ini").ok();
+    let (_, bots) = load_bot_definitions(bots_bytes.as_deref());
+    let bot_names = bots
+        .into_iter()
+        .map(|b| String::from_utf8_lossy(&b.name).into_owned())
+        .collect();
+
+    let profiles_bytes = std::fs::read("Profiles.ini").unwrap_or_default();
+    let profiles_cfg = Config::parse_text(&profiles_bytes).unwrap_or_else(|_| Config::parse_text(b"").unwrap());
+    let active_profile = profiles_cfg
+        .get(b"CurProfile", b"Profile")
+        .map(|v| String::from_utf8_lossy(v).into_owned())
+        .unwrap_or_else(|| "Shine".to_string());
+    let mut profiles: Vec<String> = profiles_cfg
+        .entries(b"Users")
+        .map(|(k, _)| String::from_utf8_lossy(k).into_owned())
+        .collect();
+    if profiles.is_empty() {
+        profiles.push(active_profile.clone());
+    }
+
+    let profile_file = format!("{active_profile}.ini");
+    let shine_bytes = std::fs::read(&profile_file)
+        .or_else(|_| std::fs::read("Shine.ini"))
+        .unwrap_or_default();
+    let shine_cfg = Config::parse_text(&shine_bytes).unwrap_or_else(|_| Config::parse_text(b"").unwrap());
+    let language = shine_cfg
+        .get(b"Engine", b"Language")
+        .map(|v| String::from_utf8_lossy(v).into_owned())
+        .unwrap_or_else(|| "English".to_string());
+
+    let scripts_dir = find_data_subdir("Scripts");
+    let mut missions = parse_single_missions(scripts_dir.as_deref());
+    if missions.is_empty() {
+        for map_file in &maps {
+            let map = map_file
+                .strip_suffix(".slv")
+                .or_else(|| map_file.strip_suffix(".SLV"))
+                .unwrap_or(map_file)
+                .as_bytes()
+                .to_vec();
+            missions.push(SingleMission {
+                map: map.clone(),
+                desc_map: map,
+                task_type: b"Deathmatch".to_vec(),
+                profile: Vec::new(),
+                score_limit: None,
+                description: Vec::new(),
+                bots: Default::default(),
+            });
+        }
+    }
+
+    let mut unlocked_missions = std::collections::HashSet::new();
+    if let Some(first) = missions.first() { unlocked_missions.insert(mission_progress_key(first).to_vec()); }
+    if let Some(dir) = native_progress_dir() {
+        for mission in &missions {
+            if mission_unlock_path(&dir, mission_progress_key(mission)).is_file() {
+                unlocked_missions.insert(mission_progress_key(mission).to_vec());
+            }
+        }
+    }
+
+    SubMenuData {
+        maps,
+        missions,
+        selected_mission: 0,
+        unlocked_missions,
+        bot_skill: 1,
+        bot_names,
+        demos,
+        selected_demo: 0,
+        demo_timedemo: false,
+        profiles,
+        active_profile,
+        language,
+        fullscreen,
+        status_line: String::new(),
+    }
+}
+
+pub(super) fn read_script_file_ci(scripts_dir: &Path, filename: &str) -> Option<Vec<u8>> {
+    let direct = scripts_dir.join(filename);
+    if let Ok(bytes) = std::fs::read(&direct) {
+        return Some(bytes);
+    }
+    let target = filename.trim();
+    let Ok(entries) = std::fs::read_dir(scripts_dir) else { return None };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.eq_ignore_ascii_case(target) {
+            return std::fs::read(entry.path()).ok();
+        }
+    }
+    None
+}
+
+pub(super) fn trim_ascii_bytes(mut bytes: &[u8]) -> &[u8] {
+    while let Some(&b) = bytes.first() {
+        if b.is_ascii_whitespace() {
+            bytes = &bytes[1..];
+        } else {
+            break;
+        }
+    }
+    while let Some(&b) = bytes.last() {
+        if b.is_ascii_whitespace() {
+            bytes = &bytes[..bytes.len() - 1];
+        } else {
+            break;
+        }
+    }
+    bytes
+}
+
+pub(super) fn extract_quoted_or_eq_bytes(line: &[u8]) -> Option<&[u8]> {
+    if let Some(q1) = line.iter().position(|&b| b == b'\'') {
+        let rest = &line[q1 + 1..];
+        if let Some(q2) = rest.iter().position(|&b| b == b'\'') {
+            return Some(&rest[..q2]);
+        }
+    }
+    if let Some(eq) = line.iter().position(|&b| b == b'=') {
+        return Some(trim_ascii_bytes(&line[eq + 1..]));
+    }
+    None
+}
+
+pub(super) fn strip_comment_bytes(line: &[u8]) -> &[u8] {
+    for i in 0..line.len().saturating_sub(1) {
+        if line[i] == b'/' && line[i + 1] == b'/' {
+            return trim_ascii_bytes(&line[..i]);
+        }
+    }
+    trim_ascii_bytes(line)
+}
+
+pub(super) fn parse_single_missions(scripts_dir: Option<&Path>) -> Vec<SingleMission> {
+    let Some(dir) = scripts_dir else { return Vec::new() };
+    let Some(bytes) = read_script_file_ci(dir, "SingleRules.scr") else { return Vec::new() };
+    let profiles = parse_mission_limits(&bytes);
+    let mut missions = Vec::new();
+    let mut current: Option<SingleMission> = None;
+
+    for raw_line in bytes.split(|&b| b == b'\n') {
+        let line = strip_comment_bytes(raw_line);
+        if line.is_empty() {
+            continue;
+        }
+        if line.starts_with(b".Task") {
+            current = Some(SingleMission {
+                map: Vec::new(),
+                desc_map: Vec::new(),
+                task_type: b"Deathmatch".to_vec(),
+                profile: Vec::new(),
+                score_limit: None,
+                description: Vec::new(),
+                bots: Default::default(),
+            });
+            continue;
+        }
+        if let Some(m) = &mut current {
+            if line == b"}" {
+                if !m.map.is_empty() {
+                    if m.desc_map.is_empty() {
+                        m.desc_map = m.map.clone();
+                    }
+                    let limits = profiles.iter().find(|(name, _, _)| name.eq_ignore_ascii_case(&m.profile));
+                    m.score_limit = limits.and_then(|(_, frag, capture)| {
+                        if m.task_type.eq_ignore_ascii_case(b"CTF") { *capture } else { *frag }
+                    });
+                    missions.push(current.take().unwrap());
+                } else {
+                    current = None;
+                }
+                continue;
+            }
+            if let Some(rest) = line.strip_prefix(b"Description") {
+                if let Some(file) = extract_quoted_or_eq_bytes(rest) {
+                    let file_str = String::from_utf8_lossy(file);
+                    if let Some(desc_bytes) = read_script_file_ci(dir, &file_str) {
+                        let cleaned: Vec<u8> = desc_bytes.into_iter().filter(|&b| b != b'\r').collect();
+                        m.description = trim_ascii_bytes(&cleaned).to_vec();
+                    }
+                }
+            } else if let Some(rest) = line.strip_prefix(b"TaskType") {
+                if let Some(tt) = extract_quoted_or_eq_bytes(rest) {
+                    m.task_type = tt.to_vec();
+                }
+            } else if let Some(rest) = line.strip_prefix(b"Profile") {
+                if let Some(profile) = extract_quoted_or_eq_bytes(rest) {
+                    m.profile = profile.to_vec();
+                }
+            } else if let Some(rest) = line.strip_prefix(b"Map") {
+                if let Some(map) = extract_quoted_or_eq_bytes(rest) {
+                    m.map = map.to_vec();
+                }
+            } else if let Some(rest) = line.strip_prefix(b"DescMap") {
+                if let Some(dm) = extract_quoted_or_eq_bytes(rest) {
+                    m.desc_map = dm.to_vec();
+                }
+            } else if let Some(rest) = line.strip_prefix(b"BotEasy") {
+                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
+                    m.bots[0].push(b.to_vec());
+                }
+            } else if let Some(rest) = line.strip_prefix(b"BotMedium") {
+                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
+                    m.bots[1].push(b.to_vec());
+                }
+            } else if let Some(rest) = line.strip_prefix(b"BotHard") {
+                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
+                    m.bots[2].push(b.to_vec());
+                }
+            } else if let Some(rest) = line.strip_prefix(b"BotImpossible") {
+                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
+                    m.bots[3].push(b.to_vec());
+                }
+            }
+        }
+    }
+    missions
+}
+
+// Profile sections use both inline and multiline Vars (...) forms.
+pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<(Vec<u8>, Option<i32>, Option<i32>)> {
+    let mut profiles: Vec<(Vec<u8>, Option<i32>, Option<i32>)> = Vec::new();
+    let mut current: Option<usize> = None;
+    for raw in bytes.split(|&b| b == b'\n') {
+        let line = strip_comment_bytes(raw);
+        if let Some(rest) = line.strip_prefix(b".Profile") {
+            current = extract_quoted_or_eq_bytes(rest).map(|name| {
+                profiles.push((name.to_vec(), None, None));
+                profiles.len() - 1
+            });
+        } else if line.starts_with(b".Task") {
+            current = None;
+        } else if let Some(index) = current {
+            let words: Vec<_> = line.split(|b: &u8| b.is_ascii_whitespace() || matches!(b, b'(' | b')' | b'='))
+                .filter(|s| !s.is_empty()).collect();
+            for pair in words.windows(2) {
+                let value = std::str::from_utf8(pair[1]).ok().and_then(|s| s.parse::<i32>().ok()).filter(|v| *v > 0);
+                if pair[0].eq_ignore_ascii_case(b"FragLimit") { profiles[index].1 = value; }
+                if pair[0].eq_ignore_ascii_case(b"CaptureLimit") { profiles[index].2 = value; }
+            }
+        }
+    }
+    profiles
+}
+
+pub(super) fn wrap_text_lines(text: &[u8], max_chars: usize) -> Vec<Vec<u8>> {
+    let mut lines = Vec::new();
+    for para in text.split(|&b| b == b'\n') {
+        let trimmed = trim_ascii_bytes(para);
+        if trimmed.is_empty() {
+            lines.push(Vec::new());
+            continue;
+        }
+        let mut cur: Vec<u8> = Vec::new();
+        for word in trimmed.split(|&b| b.is_ascii_whitespace()).filter(|w| !w.is_empty()) {
+            if cur.is_empty() {
+                cur.extend_from_slice(word);
+            } else if cur.len() + 1 + word.len() <= max_chars {
+                cur.push(b' ');
+                cur.extend_from_slice(word);
+            } else {
+                lines.push(cur);
+                cur = word.to_vec();
+            }
+        }
+        if !cur.is_empty() {
+            lines.push(cur);
+        }
+    }
+    lines
+}
+
+pub(super) fn find_data_subdir(sub: &str) -> Option<PathBuf> {
+    for root in ["Data", "../Data"] {
+        let path = Path::new(root).join(sub);
+        if path.is_dir() {
+            return Some(path);
+        }
+    }
+    None
+}
+
+pub(super) fn parse_ini_i32(cfg: &Config, section: &[u8], key: &[u8], default: i32) -> i32 {
+    cfg.get(section, key)
+        .and_then(|v| std::str::from_utf8(v).ok())
+        .and_then(|s| s.trim().parse::<i32>().ok())
+        .unwrap_or(default)
+}
+
+pub(super) fn parse_ini_f32(cfg: &Config, section: &[u8], key: &[u8], default: f32) -> f32 {
+    cfg.get(section, key)
+        .and_then(|v| std::str::from_utf8(v).ok())
+        .and_then(|s| s.trim().parse::<f32>().ok())
+        .filter(|v| v.is_finite())
+        .unwrap_or(default)
+}
+
+pub(super) fn read_bin_file(name: &str) -> Vec<u8> {
+    for candidate in [
+        PathBuf::from(name),
+        PathBuf::from("Bin").join(name),
+        PathBuf::from("../Bin").join(name),
+    ] {
+        if let Ok(bytes) = std::fs::read(&candidate) {
+            return bytes;
+        }
+    }
+    Vec::new()
+}
+
+pub(super) fn load_menu_layout(win_h_px: i32) -> MenuLayout {
+    let bytes = read_bin_file("Interface.ini");
+    let cfg = Config::parse_text_lenient(&bytes);
+    let strings_bytes = read_bin_file("Strings.ini");
+    let strings_cfg = Config::parse_text_lenient(&strings_bytes);
+
+    let win_x = parse_ini_i32(&cfg, b"MainWnd", b"X", 22) as f32;
+    let win_y = parse_ini_i32(&cfg, b"MainWnd", b"Y", 22) as f32;
+    let win_w = parse_ini_i32(&cfg, b"MainWnd", b"W", 167) as f32;
+    let win_h = parse_ini_i32(&cfg, b"MainWnd", b"H", 181) as f32;
+    let win_title = cfg.get(b"MainWnd", b"Text").unwrap_or(b"Hired Team OS v1.0g").to_vec();
+
+    let defs: [(&[u8], &[u8], i32, i32, bool); 6] = [
+        (b"MBSingle", b"Single Player", 10, 0, false),
+        (b"MBMulti", b"Multiplayer", 10, 25, false),
+        (b"MBSet", b"Settings", 10, 50, false),
+        (b"MBDemos", b"Demos", 10, 75, false),
+        (b"MBUsers", b"Profile", 10, 100, false),
+        (b"MBQuit", b"Quit", 10, 125, true),
+    ];
+    let buttons = defs
+        .iter()
+        .map(|&(sec, fallback, dx, dy, is_quit)| {
+            let rel_x = parse_ini_i32(&cfg, sec, b"X", dx) as f32;
+            let x = win_x + rel_x;
+            let y = win_y + 20.0 + parse_ini_i32(&cfg, sec, b"Y", dy) as f32;
+            let raw_w = parse_ini_i32(&cfg, sec, b"W", 172) as f32;
+            let w = raw_w.min((win_w - rel_x * 2.0).max(40.0));
+            let h = parse_ini_i32(&cfg, sec, b"H", 21) as f32;
+            let label = cfg.get(sec, b"Text").unwrap_or(fallback).to_vec();
+            MenuButton { x, y, w, h, label, is_quit }
+        })
+        .collect();
+
+    let load_win = |sec: &[u8], fx: i32, fy: i32, fw: i32, fh: i32, ftitle: &[u8]| SubWindowRect {
+        x: parse_ini_i32(&cfg, sec, b"X", fx) as f32,
+        y: parse_ini_i32(&cfg, sec, b"Y", fy) as f32,
+        w: parse_ini_i32(&cfg, sec, b"W", fw) as f32,
+        h: parse_ini_i32(&cfg, sec, b"H", fh) as f32,
+        title: cfg.get(sec, b"Text").unwrap_or(ftitle).to_vec(),
+    };
+    let sub_windows = [
+        load_win(b"SGWnd", 62, 32, 490, 420, b"Single Player"),
+        load_win(b"MGWnd", 20, 20, 600, 440, b"Multiplayer"),
+        load_win(b"SetWnd", 62, 32, 270, 200, b"Settings"),
+        load_win(b"DMWnd", 32, 62, 310, 310, b"Demos"),
+        load_win(b"AboutWnd", 100, 100, 300, 140, b"About / Profile"),
+    ];
+    let set_win = &sub_windows[2];
+    let set_defs: [(&[u8], &[u8], i32); 7] = [
+        (b"SBCont", b"Controls", 0),
+        (b"SBSound", b"Sound", 25),
+        (b"SBDisp", b"Display", 50),
+        (b"SBGameOpt", b"Game Options", 75),
+        (b"SBPlSet", b"Player Setup", 100),
+        (b"NetworkSetup", b"Network", 125),
+        (b"CGSB", b"GS Calibration", 150),
+    ];
+    let settings_buttons = set_defs
+        .iter()
+        .map(|&(sec, fallback, dy)| MenuButton {
+            x: set_win.x + parse_ini_i32(&cfg, sec, b"X", 10) as f32,
+            y: set_win.y + 24.0 + parse_ini_i32(&cfg, sec, b"Y", dy) as f32,
+            w: parse_ini_i32(&cfg, sec, b"W", 250) as f32,
+            h: parse_ini_i32(&cfg, sec, b"H", 21) as f32,
+            label: cfg.get(sec, b"Text").unwrap_or(fallback).to_vec(),
+            is_quit: false,
+        })
+        .collect();
+
+    // UIInitializeMenuSystem (0x10038a80): bottom-left Console button at (20, win_h - 51, 100, 21)
+    let console_label = cfg.get(b"P41", b"Name").unwrap_or(b"Console").to_vec();
+    let console_button = MenuButton {
+        x: 20.0,
+        y: (win_h_px - 51).max(0) as f32,
+        w: 100.0,
+        h: 21.0,
+        label: console_label,
+        is_quit: false,
+    };
+
+    let sg_win = &sub_windows[0];
+    let sg_btn = |sec: &[u8], fallback: &[u8], fx: i32, fy: i32, fw: i32, fh: i32| MenuButton {
+        x: sg_win.x + parse_ini_i32(&cfg, sec, b"X", fx) as f32,
+        y: sg_win.y + 24.0 + parse_ini_i32(&cfg, sec, b"Y", fy) as f32,
+        w: parse_ini_i32(&cfg, sec, b"W", fw) as f32,
+        h: parse_ini_i32(&cfg, sec, b"H", fh) as f32,
+        label: cfg.get(sec, b"Text").unwrap_or(fallback).to_vec(),
+        is_quit: false,
+    };
+    let close_w = parse_ini_i32(&cfg, b"Standart", b"CloseW", 60) as f32;
+    let close_x_off = parse_ini_i32(&cfg, b"Standart", b"CloseX", 71) as f32;
+    let single_player = SinglePlayerLayout {
+        mission_label_x: sg_win.x + parse_ini_i32(&cfg, b"MM", b"X", 10) as f32,
+        mission_label_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MM", b"Y", 0) as f32,
+        mission_label: cfg.get(b"MM", b"Text").unwrap_or(b"Mission").to_vec(),
+        preview_x: sg_win.x + parse_ini_i32(&cfg, b"MP", b"X", 10) as f32,
+        preview_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MP", b"Y", 20) as f32,
+        name_x: sg_win.x + parse_ini_i32(&cfg, b"MN", b"X", 120) as f32,
+        name_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MN", b"Y", 20) as f32,
+        type_x: sg_win.x + parse_ini_i32(&cfg, b"MA", b"X", 100) as f32,
+        type_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MA", b"Y", 40) as f32,
+        skill_label_x: sg_win.x + parse_ini_i32(&cfg, b"GL", b"X", 320) as f32,
+        skill_label_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"GL", b"Y", 0) as f32,
+        skill_label: cfg.get(b"GL", b"Text").unwrap_or(b"Bot Skill").to_vec(),
+        skill_x: sg_win.x + parse_ini_i32(&cfg, b"GLRB", b"X", 320) as f32,
+        skill_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"GLRB", b"Y", 15) as f32,
+        skill_w: parse_ini_i32(&cfg, b"GLRB", b"W", 100) as f32,
+        desc_x: sg_win.x + parse_ini_i32(&cfg, b"MMiss", b"X", 10) as f32,
+        desc_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MMiss", b"Y", 120) as f32,
+        desc_w: parse_ini_i32(&cfg, b"MMiss", b"W", 460) as f32,
+        prev_btn: sg_btn(b"PM", b"Previous", 10, 335, 150, 21),
+        next_btn: sg_btn(b"NM", b"Next", 170, 335, 150, 21),
+        start_btn: sg_btn(b"SGSB", b"Start", 10, 370, 400, 21),
+        close_btn: MenuButton {
+            x: sg_win.x + sg_win.w - close_x_off,
+            y: sg_win.y + sg_win.h - 27.0,
+            w: close_w,
+            h: 21.0,
+            label: b"Close".to_vec(),
+            is_quit: false,
+        },
+    };
+
+    let wel_x = parse_ini_i32(&cfg, b"WelWindow", b"X", 100) as f32;
+    let wel_y = parse_ini_i32(&cfg, b"WelWindow", b"Y", 120) as f32;
+    let wel_w = parse_ini_i32(&cfg, b"WelWindow", b"W", 480) as f32;
+    let wel_h = parse_ini_i32(&cfg, b"WelWindow", b"H", 360) as f32;
+    let ok_label = strings_cfg.get(b"English", b"Ok").unwrap_or(b"Ok").to_vec();
+    let os_w = parse_ini_i32(&cfg, b"Standart", b"OS", 60) as f32;
+    let co_x_off = parse_ini_i32(&cfg, b"Standart", b"CO", 71) as f32;
+    let welcome = WelcomeLayout {
+        x: wel_x,
+        y: wel_y,
+        w: wel_w,
+        h: wel_h,
+        title: cfg.get(b"WelWindow", b"Text").unwrap_or(b"Welcome!").to_vec(),
+        heading_x: wel_x + parse_ini_i32(&cfg, b"WelWel", b"X", 160) as f32,
+        heading_y: wel_y + 24.0 + parse_ini_i32(&cfg, b"WelWel", b"Y", 0) as f32,
+        heading: cfg.get(b"WelWel", b"Text").unwrap_or(b"Congratulations!").to_vec(),
+        text1_x: wel_x + parse_ini_i32(&cfg, b"WelText1", b"X", 10) as f32,
+        text1_y: wel_y + 24.0 + parse_ini_i32(&cfg, b"WelText1", b"Y", 20) as f32,
+        text1_w: parse_ini_i32(&cfg, b"WelText1", b"W", 450) as f32,
+        text1: cfg.get(b"WelText1", b"Text").unwrap_or_default().to_vec(),
+        text2_x: wel_x + parse_ini_i32(&cfg, b"WelText2", b"X", 10) as f32,
+        text2_y: wel_y + 24.0 + parse_ini_i32(&cfg, b"WelText2", b"Y", 110) as f32,
+        text2_w: parse_ini_i32(&cfg, b"WelText2", b"W", 450) as f32,
+        text2: cfg.get(b"WelText2", b"Text").unwrap_or_default().to_vec(),
+        cb_x: wel_x + parse_ini_i32(&cfg, b"WWCB", b"X", 10) as f32,
+        cb_y: wel_y + 24.0 + parse_ini_i32(&cfg, b"WWCB", b"Y", 280) as f32,
+        cb_w: parse_ini_i32(&cfg, b"WWCB", b"W", 280) as f32,
+        cb_h: parse_ini_i32(&cfg, b"WWCB", b"H", 16) as f32,
+        cb_label: cfg.get(b"WWCB", b"Text").unwrap_or(b"Show this window next time").to_vec(),
+        ok_btn: MenuButton {
+            x: wel_x + wel_w - co_x_off,
+            y: wel_y + wel_h - 51.0,
+            w: os_w,
+            h: 21.0,
+            label: ok_label,
+            is_quit: false,
+        },
+    };
+
+    let ig_x = parse_ini_i32(&cfg, b"IGWnd", b"X", 100) as f32;
+    let ig_y = parse_ini_i32(&cfg, b"IGWnd", b"Y", 100) as f32;
+    let ig_w = parse_ini_i32(&cfg, b"IGWnd", b"W", 200).max(200) as f32;
+    let ig_h = 152.0f32;
+    let ig_title = cfg.get(b"IGWnd", b"Text").unwrap_or(b"Menu hry").to_vec();
+    let ig_btn = |sec: &[u8], fallback: &[u8], row: usize, is_quit: bool| {
+        let bx = ig_x + 16.0;
+        let bw = (ig_w - 32.0).max(160.0);
+        let by = ig_y + 28.0 + row as f32 * 28.0;
+        MenuButton {
+            x: bx,
+            y: by,
+            w: bw,
+            h: 22.0,
+            label: cfg.get(sec, b"Text").unwrap_or(fallback).to_vec(),
+            is_quit,
+        }
+    };
+    let pause_menu = PauseMenuLayout {
+        x: ig_x,
+        y: ig_y,
+        w: ig_w,
+        h: ig_h,
+        title: ig_title,
+        buttons: [
+            ig_btn(b"IGRB", b"Zp\xect do hry", 0, false),
+            ig_btn(b"IGRL", b"Do Menu", 1, false),
+            ig_btn(b"IGRC", b"Nastaven\xed", 2, false),
+            ig_btn(b"IGRQ", b"P\xf8eru\x9ait", 3, true),
+        ],
+    };
+
+    MenuLayout {
+        win_x,
+        win_y,
+        win_w,
+        win_h,
+        win_title,
+        buttons,
+        console_button,
+        sub_windows,
+        settings_buttons,
+        single_player,
+        welcome,
+        pause_menu,
+    }
+}

@@ -1,0 +1,578 @@
+use std::ffi::{c_char, c_int, c_void, CStr};
+use crate::engine::runtime::{InputEventQueue, MainLoopState, QueuedInputEvent};
+
+pub(super) const SDL_INIT_AUDIO: u32 = 0x0000_0010;
+pub(super) const SDL_INIT_VIDEO: u32 = 0x0000_0020;
+pub(super) const SDL_AUDIO_S16: u32 = 0x8010;
+pub(super) const SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK: u32 = 0xFFFF_FFFF;
+pub(super) const SDL_WINDOW_FULLSCREEN: u64 = 0x0000_0000_0000_0001;
+pub(super) const SDL_WINDOW_OPENGL: u64 = 0x0000_0000_0000_0002;
+
+pub(super) const SDL_GL_DOUBLEBUFFER: c_int = 5;
+pub(super) const SDL_GL_DEPTH_SIZE: c_int = 6;
+pub(super) const SDL_GL_STENCIL_SIZE: c_int = 7;
+
+pub(super) const SDL_EVENT_QUIT: u32 = 0x100;
+pub(super) const SDL_EVENT_WINDOW_MINIMIZED: u32 = 0x20a;
+pub(super) const SDL_EVENT_WINDOW_RESTORED: u32 = 0x20c;
+pub(super) const SDL_EVENT_WINDOW_FOCUS_GAINED: u32 = 0x20f;
+pub(super) const SDL_EVENT_WINDOW_FOCUS_LOST: u32 = 0x210;
+pub(super) const SDL_EVENT_WINDOW_CLOSE_REQUESTED: u32 = 0x211;
+pub(super) const SDL_EVENT_KEY_DOWN: u32 = 0x300;
+pub(super) const SDL_EVENT_KEY_UP: u32 = 0x301;
+pub(super) const SDL_EVENT_MOUSE_MOTION: u32 = 0x400;
+pub(super) const SDL_EVENT_MOUSE_BUTTON_DOWN: u32 = 0x401;
+pub(super) const SDL_EVENT_MOUSE_BUTTON_UP: u32 = 0x402;
+pub(super) const SDL_EVENT_MOUSE_WHEEL: u32 = 0x403;
+
+pub(super) const SDLK_BACKSPACE: u32 = 0x08;
+pub(super) const SDLK_RETURN: u32 = 0x0d;
+pub(super) const SDLK_TAB: u32 = 0x09;
+pub(super) const SDLK_ESCAPE: u32 = 0x1b;
+pub(super) const SDLK_SPACE: u32 = 0x20;
+pub(super) const SDLK_GRAVE: u32 = 0x60;
+pub(super) const SDLK_A: u32 = b'a' as u32;
+pub(super) const SDLK_C: u32 = b'c' as u32;
+pub(super) const SDLK_D: u32 = b'd' as u32;
+pub(super) const SDLK_G: u32 = b'g' as u32;
+pub(super) const SDLK_S: u32 = b's' as u32;
+pub(super) const SDLK_W: u32 = b'w' as u32;
+pub(super) const SDLK_F1: u32 = 0x4000_003a;
+pub(super) const SDLK_F6: u32 = 0x4000_003f;
+pub(super) const SDLK_RIGHT: u32 = 0x4000_004f;
+pub(super) const SDLK_LEFT: u32 = 0x4000_0050;
+pub(super) const SDLK_DOWN: u32 = 0x4000_0051;
+pub(super) const SDLK_UP: u32 = 0x4000_0052;
+pub(super) const SDLK_LSHIFT: u32 = 0x4000_00e1;
+pub(super) const SDLK_RSHIFT: u32 = 0x4000_00e5;
+pub(super) const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
+pub(super) const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
+pub(super) const GL_TRIANGLES: u32 = 0x0004;
+pub(super) const GL_QUADS: u32 = 0x0007;
+pub(super) const GL_TEXTURE_2D: u32 = 0x0DE1;
+pub(super) const GL_DEPTH_TEST: u32 = 0x0B71;
+pub(super) const GL_LEQUAL: u32 = 0x0203;
+pub(super) const GL_LESS: u32 = 0x0201;
+pub(super) const GL_BLEND: u32 = 0x0BE2;
+pub(super) const GL_ONE: u32 = 1;
+pub(super) const GL_SRC_ALPHA: u32 = 0x0302;
+pub(super) const GL_ONE_MINUS_SRC_ALPHA: u32 = 0x0303;
+pub(super) const GL_RGBA: u32 = 0x1908;
+pub(super) const GL_UNSIGNED_BYTE: u32 = 0x1401;
+pub(super) const GL_TEXTURE_MIN_FILTER: u32 = 0x2801;
+pub(super) const GL_TEXTURE_MAG_FILTER: u32 = 0x2800;
+pub(super) const GL_TEXTURE_WRAP_S: u32 = 0x2802;
+pub(super) const GL_TEXTURE_WRAP_T: u32 = 0x2803;
+pub(super) const GL_REPEAT: i32 = 0x2901;
+pub(super) const GL_NEAREST: i32 = 0x2600;
+pub(super) const GL_LINEAR: i32 = 0x2601;
+pub(super) const GL_MODELVIEW: u32 = 0x1700;
+pub(super) const GL_PROJECTION: u32 = 0x1701;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union RawSdlEvent {
+    pub r#type: u32,
+    pub key: SdlKeyboardEvent,
+    pub motion: SdlMouseMotionEvent,
+    pub button: SdlMouseButtonEvent,
+    pub wheel: SdlMouseWheelEvent,
+    pub padding: [u8; 128],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SdlKeyboardEvent {
+    pub r#type: u32,
+    pub reserved: u32,
+    pub timestamp: u64,
+    pub window_id: u32,
+    pub which: u32,
+    pub scancode: u32,
+    pub key: u32,
+    pub r#mod: u16,
+    pub raw: u16,
+    pub down: bool,
+    pub repeat: bool,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SdlMouseMotionEvent {
+    pub r#type: u32,
+    pub reserved: u32,
+    pub timestamp: u64,
+    pub window_id: u32,
+    pub which: u32,
+    pub state: u32,
+    pub x: f32,
+    pub y: f32,
+    pub xrel: f32,
+    pub yrel: f32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SdlMouseButtonEvent {
+    pub r#type: u32,
+    pub reserved: u32,
+    pub timestamp: u64,
+    pub window_id: u32,
+    pub which: u32,
+    pub button: u8,
+    pub down: bool,
+    pub clicks: u8,
+    pub padding: u8,
+    pub x: f32,
+    pub y: f32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SdlMouseWheelEvent {
+    pub r#type: u32,
+    pub reserved: u32,
+    pub timestamp: u64,
+    pub window_id: u32,
+    pub which: u32,
+    pub x: f32,
+    pub y: f32,
+    pub direction: u32,
+    pub mouse_x: f32,
+    pub mouse_y: f32,
+    pub integer_x: i32,
+    pub integer_y: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub(super) struct SdlAudioSpec {
+    pub(super) format: u32,
+    pub(super) channels: c_int,
+    pub(super) freq: c_int,
+}
+
+#[cfg(any(target_os = "linux", target_os = "emscripten"))]
+#[cfg_attr(target_os = "linux", link(name = "SDL3"))]
+#[cfg_attr(target_os = "emscripten", link(name = "SDL3", kind = "static"))]
+unsafe extern "C" {
+    pub(super) fn SDL_Init(flags: u32) -> bool;
+    pub(super) fn SDL_Quit();
+    pub(super) fn SDL_GetError() -> *const c_char;
+    pub(super) fn SDL_GL_SetAttribute(attr: c_int, value: c_int) -> bool;
+    pub(super) fn SDL_CreateWindow(title: *const c_char, w: c_int, h: c_int, flags: u64) -> *mut c_void;
+    pub(super) fn SDL_DestroyWindow(window: *mut c_void);
+    pub(super) fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool;
+    pub(super) fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool;
+    pub(super) fn SDL_GetWindowSize(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool;
+    pub(super) fn SDL_GetWindowSizeInPixels(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool;
+    pub(super) fn SDL_SetWindowRelativeMouseMode(window: *mut c_void, enabled: bool) -> bool;
+    pub(super) fn SDL_GL_CreateContext(window: *mut c_void) -> *mut c_void;
+    pub(super) fn SDL_GL_DestroyContext(context: *mut c_void) -> bool;
+    pub(super) fn SDL_GL_SetSwapInterval(interval: c_int) -> bool;
+    pub(super) fn SDL_GL_SwapWindow(window: *mut c_void) -> bool;
+    pub(super) fn SDL_GL_GetProcAddress(proc: *const c_char) -> *mut c_void;
+    pub(super) fn SDL_PollEvent(event: *mut RawSdlEvent) -> bool;
+    pub(super) fn SDL_OpenAudioDeviceStream(
+        devid: u32,
+        spec: *const SdlAudioSpec,
+        callback: *const c_void,
+        userdata: *mut c_void,
+    ) -> *mut c_void;
+    pub(super) fn SDL_PutAudioStreamData(stream: *mut c_void, buf: *const c_void, len: c_int) -> bool;
+    pub(super) fn SDL_GetAudioStreamQueued(stream: *mut c_void) -> c_int;
+    pub(super) fn SDL_ClearAudioStream(stream: *mut c_void) -> bool;
+    pub(super) fn SDL_SetAudioStreamGain(stream: *mut c_void, gain: f32) -> bool;
+    pub(super) fn SDL_PauseAudioStreamDevice(stream: *mut c_void) -> bool;
+    pub(super) fn SDL_ResumeAudioStreamDevice(stream: *mut c_void) -> bool;
+    pub(super) fn SDL_DestroyAudioStream(stream: *mut c_void);
+}
+
+pub(super) const WINDOW_RESOLUTIONS: &[(i32, i32)] = &[
+    (640, 480), (800, 600), (1024, 768), (1280, 720),
+    (1280, 1024), (1600, 900), (1600, 1200), (1920, 1080),
+    (2560, 1440), (3840, 2160),
+];
+
+pub(super) fn next_window_resolution(width: i32, height: i32, forward: bool) -> (i32, i32) {
+    let current = WINDOW_RESOLUTIONS.iter().position(|&mode| mode == (width, height));
+    let index = match (current, forward) {
+        (Some(i), true) => (i + 1) % WINDOW_RESOLUTIONS.len(),
+        (Some(i), false) => (i + WINDOW_RESOLUTIONS.len() - 1) % WINDOW_RESOLUTIONS.len(),
+        (None, true) => 0,
+        (None, false) => WINDOW_RESOLUTIONS.len() - 1,
+    };
+    WINDOW_RESOLUTIONS[index]
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn window_resolution_selection_wraps_and_handles_custom_sizes() {
+    assert_eq!(next_window_resolution(640, 480, true), (800, 600));
+    assert_eq!(next_window_resolution(640, 480, false), (3840, 2160));
+    assert_eq!(next_window_resolution(3840, 2160, true), (640, 480));
+    assert_eq!(next_window_resolution(1234, 567, true), (640, 480));
+    assert_eq!(next_window_resolution(1234, 567, false), (3840, 2160));
+}
+
+#[cfg(target_os = "windows")]
+pub(super) mod win_sdl3 {
+    use super::*;
+    use std::sync::OnceLock;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn LoadLibraryA(lp_lib_file_name: *const c_char) -> *mut c_void;
+        fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const c_char) -> *mut c_void;
+    }
+
+    pub struct Sdl3Api {
+        pub init: unsafe extern "C" fn(u32) -> bool,
+        pub quit: unsafe extern "C" fn(),
+        pub get_error: unsafe extern "C" fn() -> *const c_char,
+        pub gl_set_attribute: unsafe extern "C" fn(c_int, c_int) -> bool,
+        pub create_window: unsafe extern "C" fn(*const c_char, c_int, c_int, u64) -> *mut c_void,
+        pub destroy_window: unsafe extern "C" fn(*mut c_void),
+        pub set_window_fullscreen: unsafe extern "C" fn(*mut c_void, bool) -> bool,
+        pub set_window_size: unsafe extern "C" fn(*mut c_void, c_int, c_int) -> bool,
+        pub get_window_size: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> bool,
+        pub get_window_size_in_pixels: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> bool,
+        pub set_window_relative_mouse_mode: unsafe extern "C" fn(*mut c_void, bool) -> bool,
+        pub gl_create_context: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
+        pub gl_destroy_context: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub gl_set_swap_interval: unsafe extern "C" fn(c_int) -> bool,
+        pub gl_swap_window: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub gl_get_proc_address: unsafe extern "C" fn(*const c_char) -> *mut c_void,
+        pub poll_event: unsafe extern "C" fn(*mut RawSdlEvent) -> bool,
+        pub open_audio_device_stream: unsafe extern "C" fn(
+            u32,
+            *const SdlAudioSpec,
+            *const c_void,
+            *mut c_void,
+        ) -> *mut c_void,
+        pub put_audio_stream_data: unsafe extern "C" fn(*mut c_void, *const c_void, c_int) -> bool,
+        pub get_audio_stream_queued: unsafe extern "C" fn(*mut c_void) -> c_int,
+        pub clear_audio_stream: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub set_audio_stream_gain: unsafe extern "C" fn(*mut c_void, f32) -> bool,
+        pub pause_audio_stream_device: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub resume_audio_stream_device: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub destroy_audio_stream: unsafe extern "C" fn(*mut c_void),
+    }
+
+    unsafe impl Sync for Sdl3Api {}
+    unsafe impl Send for Sdl3Api {}
+
+    static SDL3_API: OnceLock<Result<Sdl3Api, String>> = OnceLock::new();
+
+    pub(super) unsafe fn sym<T: Copy>(dll: *mut c_void, name: &[u8]) -> Result<T, String> {
+        let ptr = GetProcAddress(dll, name.as_ptr().cast());
+        if ptr.is_null() {
+            return Err(format!(
+                "SDL3.dll missing export {}",
+                String::from_utf8_lossy(&name[..name.len().saturating_sub(1)])
+            ));
+        }
+        Ok(std::mem::transmute_copy(&ptr))
+    }
+
+    pub fn api() -> Result<&'static Sdl3Api, String> {
+        SDL3_API
+            .get_or_init(|| unsafe {
+                let dll = LoadLibraryA(b"SDL3.dll\0".as_ptr().cast());
+                if dll.is_null() {
+                    return Err("failed to load SDL3.dll (place SDL3.dll next to ShineNative.exe)".to_string());
+                }
+                Ok(Sdl3Api {
+                    init: sym(dll, b"SDL_Init\0")?,
+                    quit: sym(dll, b"SDL_Quit\0")?,
+                    get_error: sym(dll, b"SDL_GetError\0")?,
+                    gl_set_attribute: sym(dll, b"SDL_GL_SetAttribute\0")?,
+                    create_window: sym(dll, b"SDL_CreateWindow\0")?,
+                    destroy_window: sym(dll, b"SDL_DestroyWindow\0")?,
+                    set_window_fullscreen: sym(dll, b"SDL_SetWindowFullscreen\0")?,
+                    set_window_size: sym(dll, b"SDL_SetWindowSize\0")?,
+                    get_window_size: sym(dll, b"SDL_GetWindowSize\0")?,
+                    get_window_size_in_pixels: sym(dll, b"SDL_GetWindowSizeInPixels\0")?,
+                    set_window_relative_mouse_mode: sym(dll, b"SDL_SetWindowRelativeMouseMode\0")?,
+                    gl_create_context: sym(dll, b"SDL_GL_CreateContext\0")?,
+                    gl_destroy_context: sym(dll, b"SDL_GL_DestroyContext\0")?,
+                    gl_set_swap_interval: sym(dll, b"SDL_GL_SetSwapInterval\0")?,
+                    gl_swap_window: sym(dll, b"SDL_GL_SwapWindow\0")?,
+                    gl_get_proc_address: sym(dll, b"SDL_GL_GetProcAddress\0")?,
+                    poll_event: sym(dll, b"SDL_PollEvent\0")?,
+                    open_audio_device_stream: sym(dll, b"SDL_OpenAudioDeviceStream\0")?,
+                    put_audio_stream_data: sym(dll, b"SDL_PutAudioStreamData\0")?,
+                    get_audio_stream_queued: sym(dll, b"SDL_GetAudioStreamQueued\0")?,
+                    clear_audio_stream: sym(dll, b"SDL_ClearAudioStream\0")?,
+                    set_audio_stream_gain: sym(dll, b"SDL_SetAudioStreamGain\0")?,
+                    pause_audio_stream_device: sym(dll, b"SDL_PauseAudioStreamDevice\0")?,
+                    resume_audio_stream_device: sym(dll, b"SDL_ResumeAudioStreamDevice\0")?,
+                    destroy_audio_stream: sym(dll, b"SDL_DestroyAudioStream\0")?,
+                })
+            })
+            .as_ref()
+            .map_err(Clone::clone)
+    }
+}
+
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_Init(flags: u32) -> bool {
+    win_sdl3::api().map(|a| (a.init)(flags)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_Quit() {
+    if let Ok(a) = win_sdl3::api() { (a.quit)(); }
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetError() -> *const c_char {
+    match win_sdl3::api() {
+        Ok(a) => (a.get_error)(),
+        Err(_) => b"SDL3.dll not loaded\0".as_ptr().cast(),
+    }
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GL_SetAttribute(attr: c_int, value: c_int) -> bool {
+    win_sdl3::api().map(|a| (a.gl_set_attribute)(attr, value)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_CreateWindow(title: *const c_char, w: c_int, h: c_int, flags: u64) -> *mut c_void {
+    win_sdl3::api().map(|a| (a.create_window)(title, w, h, flags)).unwrap_or(std::ptr::null_mut())
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_DestroyWindow(window: *mut c_void) {
+    if let Ok(a) = win_sdl3::api() { (a.destroy_window)(window); }
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool {
+    win_sdl3::api().map(|a| (a.set_window_fullscreen)(window, fullscreen)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool {
+    win_sdl3::api().map(|a| (a.set_window_size)(window, w, h)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetWindowSize(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool {
+    win_sdl3::api().map(|a| (a.get_window_size)(window, w, h)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetWindowSizeInPixels(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool {
+    win_sdl3::api().map(|a| (a.get_window_size_in_pixels)(window, w, h)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_SetWindowRelativeMouseMode(window: *mut c_void, enabled: bool) -> bool {
+    win_sdl3::api().map(|a| (a.set_window_relative_mouse_mode)(window, enabled)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GL_CreateContext(window: *mut c_void) -> *mut c_void {
+    win_sdl3::api().map(|a| (a.gl_create_context)(window)).unwrap_or(std::ptr::null_mut())
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GL_DestroyContext(context: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.gl_destroy_context)(context)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GL_SetSwapInterval(interval: c_int) -> bool {
+    win_sdl3::api().map(|a| (a.gl_set_swap_interval)(interval)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GL_SwapWindow(window: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.gl_swap_window)(window)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_PollEvent(event: *mut RawSdlEvent) -> bool {
+    win_sdl3::api().map(|a| (a.poll_event)(event)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_OpenAudioDeviceStream(
+    devid: u32,
+    spec: *const SdlAudioSpec,
+    callback: *const c_void,
+    userdata: *mut c_void,
+) -> *mut c_void {
+    win_sdl3::api()
+        .map(|a| (a.open_audio_device_stream)(devid, spec, callback, userdata))
+        .unwrap_or(std::ptr::null_mut())
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_PutAudioStreamData(stream: *mut c_void, buf: *const c_void, len: c_int) -> bool {
+    win_sdl3::api().map(|a| (a.put_audio_stream_data)(stream, buf, len)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetAudioStreamQueued(stream: *mut c_void) -> c_int {
+    win_sdl3::api().map(|a| (a.get_audio_stream_queued)(stream)).unwrap_or(0)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_ClearAudioStream(stream: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.clear_audio_stream)(stream)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_SetAudioStreamGain(stream: *mut c_void, gain: f32) -> bool {
+    win_sdl3::api().map(|a| (a.set_audio_stream_gain)(stream, gain)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_PauseAudioStreamDevice(stream: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.pause_audio_stream_device)(stream)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_ResumeAudioStreamDevice(stream: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.resume_audio_stream_device)(stream)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_DestroyAudioStream(stream: *mut c_void) {
+    if let Ok(a) = win_sdl3::api() { (a.destroy_audio_stream)(stream); }
+}
+
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GL_GetProcAddress(proc_name: *const c_char) -> *mut c_void {
+    win_sdl3::api().map(|a| (a.gl_get_proc_address)(proc_name)).unwrap_or(std::ptr::null_mut())
+}
+
+#[cfg_attr(target_os = "linux", link(name = "GL"))]
+#[cfg_attr(target_os = "windows", link(name = "opengl32"))]
+unsafe extern "system" {
+    pub(super) fn glViewport(x: c_int, y: c_int, width: c_int, height: c_int);
+    pub(super) fn glClearColor(red: f32, green: f32, blue: f32, alpha: f32);
+    pub(super) fn glClear(mask: u32);
+    pub(super) fn glGenTextures(n: c_int, textures: *mut u32);
+    pub(super) fn glDeleteTextures(n: c_int, textures: *const u32);
+    pub(super) fn glBindTexture(target: u32, texture: u32);
+    pub(super) fn glTexParameteri(target: u32, pname: u32, param: c_int);
+    pub(super) fn glTexImage2D(
+        target: u32,
+        level: c_int,
+        internalformat: c_int,
+        width: c_int,
+        height: c_int,
+        border: c_int,
+        format: u32,
+        r#type: u32,
+        pixels: *const c_void,
+    );
+    pub(super) fn glEnable(cap: u32);
+    pub(super) fn glDisable(cap: u32);
+    pub(super) fn glDepthFunc(func: u32);
+    pub(super) fn glBlendFunc(sfactor: u32, dfactor: u32);
+    pub(super) fn glMatrixMode(mode: u32);
+    pub(super) fn glLoadIdentity();
+    pub(super) fn glOrtho(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
+    pub(super) fn glFrustum(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
+    pub(super) fn glTranslatef(x: f32, y: f32, z: f32);
+    pub(super) fn glRotatef(angle: f32, x: f32, y: f32, z: f32);
+    pub(super) fn glBegin(mode: u32);
+    pub(super) fn glEnd();
+    pub(super) fn glTexCoord2f(s: f32, t: f32);
+    pub(super) fn glVertex2f(x: f32, y: f32);
+    pub(super) fn glVertex3f(x: f32, y: f32, z: f32);
+    pub(super) fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32);
+    pub(super) fn glGetString(name: u32) -> *const u8;
+}
+
+pub(super) fn sdl_error_string() -> String {
+    unsafe {
+        let ptr = SDL_GetError();
+        if ptr.is_null() {
+            "unknown SDL3 error".to_string()
+        } else {
+            CStr::from_ptr(ptr).to_string_lossy().into_owned()
+        }
+    }
+}
+
+/// Translates one raw `SDL_Event` into `MainLoopState` and `InputEventQueue` updates.
+pub fn apply_sdl3_event(
+    event: &RawSdlEvent,
+    loop_state: &mut MainLoopState,
+    input_queue: &mut InputEventQueue,
+) {
+    unsafe {
+        match event.r#type {
+            SDL_EVENT_QUIT | SDL_EVENT_WINDOW_CLOSE_REQUESTED => {
+                loop_state.quit_requested = true;
+            }
+            SDL_EVENT_WINDOW_MINIMIZED => {
+                loop_state.minimized = true;
+            }
+            SDL_EVENT_WINDOW_RESTORED => {
+                loop_state.minimized = false;
+            }
+            SDL_EVENT_WINDOW_FOCUS_GAINED => {
+                loop_state.active = true;
+            }
+            SDL_EVENT_WINDOW_FOCUS_LOST => {
+                loop_state.active = false;
+            }
+            SDL_EVENT_KEY_DOWN => {
+                if event.key.key == SDLK_ESCAPE {
+                    loop_state.quit_requested = true;
+                }
+                input_queue.events.push(QueuedInputEvent::KeyDown {
+                    key: event.key.key,
+                    modifiers: u32::from(event.key.r#mod & 0x7),
+                });
+            }
+            SDL_EVENT_KEY_UP => {
+                input_queue.events.push(QueuedInputEvent::KeyUp {
+                    key: event.key.key,
+                    modifiers: u32::from(event.key.r#mod & 0x7),
+                });
+            }
+            SDL_EVENT_MOUSE_MOTION => {
+                input_queue.events.push(QueuedInputEvent::MouseMove {
+                    dx: event.motion.xrel as i32,
+                    dy: event.motion.yrel as i32,
+                });
+            }
+            SDL_EVENT_MOUSE_BUTTON_DOWN => {
+                input_queue.events.push(QueuedInputEvent::MouseButtonDown {
+                    x: event.button.x as i32,
+                    y: event.button.y as i32,
+                    button: u32::from(event.button.button.saturating_sub(1)),
+                    modifiers: 0,
+                });
+            }
+            SDL_EVENT_MOUSE_BUTTON_UP => {
+                input_queue.events.push(QueuedInputEvent::MouseButtonUp {
+                    x: event.button.x as i32,
+                    y: event.button.y as i32,
+                    button: u32::from(event.button.button.saturating_sub(1)),
+                    modifiers: 0,
+                });
+            }
+            SDL_EVENT_MOUSE_WHEEL => {
+                let x = event.wheel.mouse_x as i32;
+                let y = event.wheel.mouse_y as i32;
+                if event.wheel.y >= 0.0 {
+                    input_queue.events.push(QueuedInputEvent::WheelUp { x, y, wheel: 0 });
+                } else {
+                    input_queue.events.push(QueuedInputEvent::WheelDown { x, y, wheel: 0 });
+                }
+            }
+            _ => {}
+        }
+    }
+}
