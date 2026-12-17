@@ -10428,7 +10428,7 @@ impl LoadedMap {
                     && feet[2] >= top - 2.0 && feet[2] <= top + 5.0;
                 let caught = direction == [0.0, 0.0, 1.0] && overlaps && offset > old
                     && feet[2] >= top - 2.0 && feet[2] <= top + offset - old;
-                let z = if riding { feet[2] + offset - old } else { feet[2].max(top + offset - old) };
+                let z = if riding { feet[2] + offset - old } else { feet[2].max(top - 0.95 + offset - old) };
                 (riding || caught, z)
             };
             // Do not carry a rider into static world geometry. The preview
@@ -17288,15 +17288,20 @@ mod tests {
         let mut grounded = true;
         let mut high = feet[2];
         let mut returned = false;
-        for _ in 0..360 {
+        let mut grounded_frames = 0usize;
+        for frame in 0..360 {
             map.step_lifts(&mut feet, &mut velocity, 1.0 / 60.0);
             map.step_player(&mut feet, &mut velocity, &mut grounded,
                 [0.0; 2], false, false, 0.0, 1.0 / 60.0);
+            if frame >= 10 && grounded {
+                grounded_frames += 1;
+            }
             high = high.max(feet[2]);
             returned |= high > -75.0 && feet[2] < -220.0;
         }
         assert!(high > -75.0, "player did not ascend: {high}");
         assert!(returned, "player did not descend: {feet:?}");
+        assert!(grounded_frames >= 340, "player should stay grounded while riding lift, got {grounded_frames}/350");
     }
 
     #[test]
