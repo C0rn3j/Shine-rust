@@ -47,6 +47,7 @@ const SDLK_GRAVE: u32 = 0x60;
 const SDLK_A: u32 = b'a' as u32;
 const SDLK_C: u32 = b'c' as u32;
 const SDLK_D: u32 = b'd' as u32;
+const SDLK_G: u32 = b'g' as u32;
 const SDLK_S: u32 = b's' as u32;
 const SDLK_W: u32 = b'w' as u32;
 const SDLK_F1: u32 = 0x4000_003a;
@@ -4107,13 +4108,24 @@ fn play_player_pain_sound(sfx: &mut SfxPlayer, sess: &mut ActiveGameSession) {
     }
 }
 
-fn play_player_death_and_spawn_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSession) {
+fn is_team_game(task_type: &str) -> bool {
+    task_type.eq_ignore_ascii_case("Team")
+        || task_type.eq_ignore_ascii_case("CTF")
+        || task_type.eq_ignore_ascii_case("Domination")
+        || task_type.eq_ignore_ascii_case("Assault")
+}
+
+fn play_player_death_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSession) {
     if sess.health <= -40 {
         sfx.play_variant(&["misc/gib_sound.wav", "misc/gib_sound_2.wav"]);
     }
     let variants = ["death1.wav", "death2.wav", "death3.wav"];
     let idx = (sess.deaths as usize) % variants.len();
     sfx.play_player_model_sound(&sess.player_model, variants[idx], 1.0);
+}
+
+fn play_player_death_and_spawn_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSession) {
+    play_player_death_sound(sfx, sess);
     sfx.play("misc/spawn.wav");
 }
 
@@ -4434,9 +4446,17 @@ impl Sdl3Window {
                 if roster.len() != bots.len() {
                     self.push_console_line("Some mission bot entries could not be parsed".to_string());
                 }
+                let player_model = b"baster".to_vec();
                 if let Some(data) = data_dir.as_deref() {
-                    let team_game = task_type.eq_ignore_ascii_case("Team") || task_type.eq_ignore_ascii_case("CTF");
+                    let team_game = is_team_game(&task_type);
                     if team_game { loaded.select_blue_team_spawn(); }
+                    loaded.load_local_player_model(
+                        data,
+                        &player_model,
+                        team_game,
+                        team_game.then_some(b"1"),
+                        |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id),
+                    );
                     let warnings = loaded.spawn_bot_previews(data, &roster, team_game, |tex_name| {
                         tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id)
                     });
@@ -4551,7 +4571,7 @@ impl Sdl3Window {
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
-                    player_model: b"baster".to_vec(),
+                    player_model,
                     water_level: 0,
                     underwater_sound_timer: 0.0,
                     air_timer: 20.0,
@@ -4657,6 +4677,45 @@ impl Sdl3Window {
         }
     }
 
+    fn drop_weapon_command(&mut self, arg: Option<&str>) -> String {
+        let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) else {
+            return "Not in a map.".to_string();
+        };
+        if sess.health <= 0 {
+            return "Cannot drop weapon while dead.".to_string();
+        }
+        if let Some(name) = arg {
+            let needle = name.trim().to_ascii_lowercase();
+            let Some(idx) = super::map_view::WEAPONS.iter().position(|w| {
+                w.name.to_ascii_lowercase().contains(&needle) || w.hand_smd.to_ascii_lowercase().contains(&needle)
+            }) else {
+                return format!("Unknown weapon: {name}");
+            };
+            if idx == sess.active_weapon && sess.owned_weapons[idx] {
+                return "Can't drop - Weapon is in use".to_string();
+            }
+            if idx == 0 || !sess.owned_weapons[idx] || sess.ammo[idx] <= 0 {
+                return format!("Cannot drop {}", super::map_view::WEAPONS[idx].name);
+            }
+            map.drop_weapon_at(sess.feet_pos, idx, sess.ammo[idx]);
+            sess.owned_weapons[idx] = false;
+            sess.ammo[idx] = 0;
+            return format!("Dropped {}", super::map_view::WEAPONS[idx].name);
+        }
+        let idx = sess.active_weapon;
+        if idx == 0 || !sess.owned_weapons[idx] || sess.ammo[idx] <= 0 {
+            return "Can't drop - Weapon is in use".to_string();
+        }
+        map.drop_weapon_at(sess.feet_pos, idx, sess.ammo[idx]);
+        sess.owned_weapons[idx] = false;
+        sess.ammo[idx] = 0;
+        let next = (1..9).rev().find(|&i| sess.owned_weapons[i]).unwrap_or(0);
+        sess.active_weapon = next;
+        sess.weapon_fire_animation = None;
+        sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
+        format!("Dropped {}", super::map_view::WEAPONS[idx].name)
+    }
+
     fn execute_console_line(
         &mut self,
         loop_state: &mut MainLoopState,
@@ -4760,9 +4819,13 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Not in a map.".to_string());
             }
+        } else if lower == "drop" || lower.starts_with("drop ") {
+            let arg = cmd.get(4..).map(str::trim).filter(|s| !s.is_empty());
+            let msg = self.drop_weapon_command(arg);
+            self.push_console_line(msg);
         } else if lower == "respawn" || lower == "spawn" {
             if let (Some(map), Some(sess)) = (&self.active_map, &mut self.game_session) {
-                let team_game = sess.task_type.eq_ignore_ascii_case("Team") || sess.task_type.eq_ignore_ascii_case("CTF");
+                let team_game = is_team_game(&sess.task_type);
                 let (feet, yaw) = map.select_player_respawn(team_game);
                 sess.feet_pos = feet;
                 sess.velocity = [0.0; 3];
@@ -4896,6 +4959,13 @@ impl Sdl3Window {
                         && let Some(sess) = &mut self.game_session
                     {
                         sess.third_person = !sess.third_person;
+                        continue;
+                    }
+                    if key == SDLK_G && !self.console_open && !self.pause_menu_open
+                        && self.game_session.as_ref().is_some_and(|s| s.health > 0)
+                    {
+                        let msg = self.drop_weapon_command(None);
+                        self.push_console_line(msg);
                         continue;
                     }
                     if key == SDLK_ESCAPE {
@@ -5707,7 +5777,11 @@ impl Sdl3Window {
                         if new_water_level >= 1 {
                             self.sfx.play("player/stepwade.wav");
                         } else {
-                            let mat = map.ground_surface_material(sess.feet_pos);
+                            let mat = if super::map_view::is_robotic_player_model(&sess.player_model) {
+                                super::map_view::SurfaceMaterial::Metal
+                            } else {
+                                map.ground_surface_material(sess.feet_pos)
+                            };
                             self.sfx.play_variant(mat.footstep_sounds());
                         }
                     }
@@ -5856,7 +5930,7 @@ impl Sdl3Window {
                     sess.velocity = [0.0; 3];
                     sess.health = 0;
                     sess.death_cam = Some((2.0, killer_yaw));
-                    self.sfx.play_player_model_sound(&sess.player_model, "death_1.wav", 1.0);
+                    play_player_death_sound(&mut self.sfx, sess);
                     death_msg = Some("Killed by a bot.");
                     map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
                     break;
@@ -7181,12 +7255,7 @@ impl Sdl3Window {
                     show_blood: self.game_options.show_blood,
                     show_weapon: self.game_options.show_weapon && tp_player.is_none(),
                     player_powerup_bits,
-                    team_game: self.game_session.as_ref().is_some_and(|s| {
-                        s.task_type.eq_ignore_ascii_case("Team")
-                            || s.task_type.eq_ignore_ascii_case("CTF")
-                            || s.task_type.eq_ignore_ascii_case("Domination")
-                            || s.task_type.eq_ignore_ascii_case("Assault")
-                    }),
+                    team_game: self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type)),
                     domination_active: self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination")),
                     damage_roll_deg: dmg_roll,
                     bob_crouch_scale: if self.keys_held.contains(&SDLK_C) { 3.0 } else { 1.0 },

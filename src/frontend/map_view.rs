@@ -3249,8 +3249,12 @@ pub enum SurfaceMarkKind {
 impl BotActor {
     pub fn is_robotic(&self) -> bool {
         let model = self.roster.option(b"m").unwrap_or(&self.roster.logic);
-        model.windows(5).any(|w| w.eq_ignore_ascii_case(b"lr300"))
+        is_robotic_player_model(model)
     }
+}
+
+pub fn is_robotic_player_model(model: &[u8]) -> bool {
+    model.windows(5).any(|w| w.eq_ignore_ascii_case(b"lr300"))
 }
 
 #[derive(Default)]
@@ -4204,6 +4208,7 @@ pub struct LoadedMap {
     ctf_flag_models: [Option<LoadedFlagModel>; 2],
     dom_mark_models: [Option<LoadedFlagModel>; 3],
     hand_models: [Option<HeldWeaponModel>; 9],
+    local_player_model: Option<LoadedBotModel>,
     bot_models: Vec<Option<LoadedBotModel>>,
     pub bots: Vec<BotActor>,
     visibility: Option<crate::renderer::formats::slv::BspVisibility>,
@@ -7998,6 +8003,7 @@ where
         ctf_flag_models,
         dom_mark_models,
         hand_models,
+        local_player_model: None,
         bot_models: Vec::new(),
         bots: Vec::new(),
         visibility,
@@ -8318,6 +8324,72 @@ impl LoadedMap {
         }
         0
     }
+}
+
+fn load_player_model_for_team<F>(
+    data: &Path,
+    model: &[u8],
+    team_game: bool,
+    team: Option<&[u8]>,
+    scripts: Option<&EffectorScriptIndex>,
+    upload_texture: &mut F,
+) -> Option<(LoadedBotModel, u32)>
+where
+    F: FnMut(&[u8]) -> Option<u32>,
+{
+    let safe_name = !model.is_empty() && model.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_');
+    if !safe_name {
+        return None;
+    }
+    let filename = format!("{}.smd", String::from_utf8_lossy(model));
+    let mut mesh = find_relative_file_ci(data, &["models", "players", &filename])
+        .and_then(|p| std::fs::read(p).ok())
+        .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())?;
+    mesh.prepare_rigid_player_preview();
+    let weapon_bone = mesh.skeleton.as_ref()
+        .and_then(|s| player_weapon_bone(data, model, &s.bone_names));
+    let actions = player_animation_actions(data, model);
+    let texture_id = player_team_texture_name(&mesh.default_effector, team_game, team, scripts)
+        .and_then(|name| upload_texture(&name))
+        .filter(|&id| id != 0)
+        .or_else(|| resolve_smd_texture_name(&mesh.default_effector, scripts)
+            .and_then(|name| upload_texture(&name)))
+        .unwrap_or(0);
+    Some((LoadedBotModel { model: LoadedPickupModel { mesh, texture_id }, actions, weapon_bone }, texture_id))
+}
+
+impl LoadedMap {
+    /// Load the local player's selected model (`baster`, `lr300`, etc.) and team skin
+    /// for third-person rendering (`ClientInitPlayerAppearanceAndTeamSkin` `0x100ed090`).
+    pub fn load_local_player_model<F>(
+        &mut self,
+        data: &Path,
+        model: &[u8],
+        team_game: bool,
+        team: Option<&[u8]>,
+        mut upload_texture: F,
+    ) -> bool
+    where
+        F: FnMut(&[u8]) -> Option<u32>,
+    {
+        let scripts = EffectorScriptIndex::scan_directory(data).ok();
+        let Some((loaded_model, texture_id)) = load_player_model_for_team(
+            data,
+            model,
+            team_game,
+            team,
+            scripts.as_ref(),
+            &mut upload_texture,
+        ) else {
+            self.local_player_model = None;
+            return false;
+        };
+        if texture_id != 0 {
+            self.owned_textures.push(texture_id);
+        }
+        self.local_player_model = Some(loaded_model);
+        true
+    }
 
     /// Load roster-selected models and logic. Behavior is approximate and does
     /// not implement the original bot instruction interpreter.
@@ -8381,29 +8453,19 @@ impl LoadedMap {
                 continue;
             };
             let model = entry.option(b"m").unwrap_or(&entry.logic);
-            let mesh = if safe_name(model) {
-                let filename = format!("{}.smd", String::from_utf8_lossy(model));
-                find_relative_file_ci(data, &["models", "players", &filename])
-                    .and_then(|p| std::fs::read(p).ok())
-                    .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())
-            } else { None };
-            let Some(mut mesh) = mesh else {
+            let Some((loaded_model, texture_id)) = load_player_model_for_team(
+                data,
+                model,
+                team_game,
+                entry.option(b"t"),
+                scripts.as_ref(),
+                &mut upload_texture,
+            ) else {
                 warnings.push(format!("Cannot load bot model {}", String::from_utf8_lossy(model)));
                 continue;
             };
-            mesh.prepare_rigid_player_preview();
-            let weapon_bone = mesh.skeleton.as_ref()
-                .and_then(|s| player_weapon_bone(data, model, &s.bone_names));
-            let actions = player_animation_actions(data, model);
-            let texture_id = player_team_texture_name(&mesh.default_effector, team_game, entry.option(b"t"), scripts.as_ref())
-                .and_then(|name| upload_texture(&name))
-                .filter(|&id| id != 0)
-                .or_else(|| resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
-                    .and_then(|name| upload_texture(&name))).unwrap_or(0);
             if texture_id != 0 { self.owned_textures.push(texture_id); }
-            self.bot_models.push(Some(LoadedBotModel {
-                model: LoadedPickupModel { mesh, texture_id }, actions, weapon_bone,
-            }));
+            self.bot_models.push(Some(loaded_model));
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
@@ -12061,7 +12123,7 @@ impl LoadedMap {
                 glPopMatrix();
             }
             if let Some((pfeet, pyaw, pvel, pweapon)) = opts.third_person_player
-                && let Some(Some(model)) = self.bot_models.iter().find(|m| m.is_some())
+                && let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
             {
                 let slots = bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0);
                 let pose = slots.and_then(|slots| {
@@ -15815,6 +15877,7 @@ mod tests {
             ctf_flag_models: [None, None],
             dom_mark_models: [None, None, None],
             hand_models: Default::default(),
+            local_player_model: None,
             bot_models: Vec::new(),
             bots: Vec::new(),
             visibility: None,
@@ -17113,5 +17176,22 @@ mod tests {
         assert!(matches!(map.pickups.last().unwrap().kind, super::PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 }));
         assert!(map.step_pickups([0.0; 3], 100, 0, 45.0).is_empty());
         assert_eq!(map.pickups.len(), before);
+    }
+
+    #[test]
+    fn load_local_player_model_resolves_model_and_team_skin() {
+        let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+        let maps_dir = data_dir.join("Maps");
+        let Ok(mut map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+        let mut uploaded = Vec::new();
+        assert!(map.load_local_player_model(&data_dir, b"lr300", true, Some(b"1"), |tex| {
+            uploaded.push(String::from_utf8_lossy(tex).into_owned());
+            Some(42)
+        }));
+        let model = map.local_player_model.as_ref().expect("local player model loaded");
+        assert_eq!(model.model.texture_id, 42);
+        assert!(uploaded.iter().any(|t| t.to_ascii_lowercase().contains("blue")), "expected blue team skin, got {uploaded:?}");
+        assert!(super::is_robotic_player_model(b"lr300"));
+        assert!(!super::is_robotic_player_model(b"baster"));
     }
 }
