@@ -4306,6 +4306,7 @@ pub struct Sdl3Window {
     sfx: SfxPlayer,
     active_map: Option<super::map_view::LoadedMap>,
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
+    demo_recorder: Option<(crate::engine::demo::DemoRecorder, Instant)>,
     demo_timedemo: Option<(Instant, u32)>,
     game_session: Option<ActiveGameSession>,
     relative_mouse: bool,
@@ -4490,6 +4491,7 @@ impl Sdl3Window {
                 sfx: SfxPlayer::new(find_data_subdir("Sounds"), audio_settings.effective(audio_settings.effects)),
                 active_map: None,
                 demo_player: None,
+                demo_recorder: None,
                 demo_timedemo: None,
                 game_session: None,
                 relative_mouse: false,
@@ -4537,6 +4539,10 @@ impl Sdl3Window {
         self.advanced_graphics_open = false;
         self.bindings_open = false;
         self.demo_player = None;
+        if let Some((rec, _)) = self.demo_recorder.take() {
+            let _ = rec.finish();
+            self.sub_menu.demos = scan_extension(find_data_subdir("Demos"), ".sdm");
+        }
         self.demo_timedemo = None;
         self.game_session = None;
         self.keys_held.clear();
@@ -4791,6 +4797,10 @@ impl Sdl3Window {
                     self.last_frame_time = Instant::now();
                     if self.active_map.is_none() {
                         self.demo_player = None;
+        if let Some((rec, _)) = self.demo_recorder.take() {
+            let _ = rec.finish();
+            self.sub_menu.demos = scan_extension(find_data_subdir("Demos"), ".sdm");
+        }
         self.demo_timedemo = None;
                         return;
                     }
@@ -5030,6 +5040,53 @@ impl Sdl3Window {
                 }
             }
             self.push_console_line(format!("Player model set to {model_str}"));
+        } else if lower == "stop" {
+            if let Some((rec, _)) = self.demo_recorder.take() {
+                match rec.finish() {
+                    Ok(()) => {
+                        self.sub_menu.demos = scan_extension(find_data_subdir("Demos"), ".sdm");
+                        self.push_console_line("Completed demo".to_string());
+                    }
+                    Err(e) => self.push_console_line(format!("Error closing demo: {e}")),
+                }
+            } else {
+                self.push_console_line("Not recording a demo.".to_string());
+            }
+        } else if lower.starts_with("record ") {
+            if self.demo_recorder.is_some() {
+                self.push_console_line("Already recording".to_string());
+            } else {
+                let parts: Vec<&str> = cmd.split_whitespace().collect();
+                if parts.len() < 2 {
+                    self.push_console_line("Usage: record <demoname> [map]".to_string());
+                } else {
+                    let demo_arg = parts[1];
+                    if parts.len() >= 3 {
+                        self.load_map(parts[2], None, engine_state);
+                    }
+                    if let Some(map_name) = self.active_map.as_ref().map(|m| m.name.clone()) {
+                        let demos_dir = find_data_subdir("Demos")
+                            .or_else(|| find_data_subdir("Maps").and_then(|p| p.parent().map(|d| d.join("Demos"))));
+                        if let Some(dir) = demos_dir {
+                            let mut path = dir.join(demo_arg);
+                            if path.extension().is_none() {
+                                path.set_extension("sdm");
+                            }
+                            match crate::engine::demo::DemoRecorder::create(&path, &map_name) {
+                                Ok(rec) => {
+                                    self.demo_recorder = Some((rec, Instant::now()));
+                                    self.push_console_line(format!("Recording to '{}'", path.display()));
+                                }
+                                Err(e) => self.push_console_line(format!("ERROR: Couldn't open for writing: {e}")),
+                            }
+                        } else {
+                            self.push_console_line("Data/Demos directory not found.".to_string());
+                        }
+                    } else {
+                        self.push_console_line("Not in a map. Usage: record <demoname> <map>".to_string());
+                    }
+                }
+            }
         } else if lower.starts_with("play ") || lower.starts_with("timedemo ") {
             let is_timedemo = lower.starts_with("timedemo ");
             let arg = cmd.split_once(' ').map(|(_, r)| r.trim()).unwrap_or("");
@@ -5610,6 +5667,8 @@ impl Sdl3Window {
                                         3 => { self.advanced_graphics.tex_procedures = val; changed = true; }
                                         4 => { self.advanced_graphics.detail_textures = val; changed = true; }
                                         5 => { self.advanced_graphics.model_lighting = val; changed = true; }
+                                        7 => { self.advanced_graphics.anisotropic_filtering = val; changed = true; }
+                                        8 => { self.advanced_graphics.trees = val; changed = true; }
                                         _ => {}
                                     }
                                 } else if right_yes || right_no {
@@ -5644,32 +5703,42 @@ impl Sdl3Window {
                         } else if (208.0..328.0).contains(&ry) {
                             let row = ((ry - 28.0) / 20.0) as usize;
                             let row_y = ry - (28.0 + row as f32 * 20.0);
-                            if row == 12 && row_y <= 16.0 {
-                                let detail = if (178.0..=258.0).contains(&rx) {
-                                    Some(0u8)
-                                } else if (266.0..=346.0).contains(&rx) {
-                                    Some(1u8)
-                                } else if (354.0..=434.0).contains(&rx) {
-                                    Some(2u8)
-                                } else {
-                                    None
-                                };
-                                if let Some(d) = detail {
-                                    self.advanced_graphics.world_detail = d;
-                                    self.sub_menu.status_line.clear();
-                                    let result = native_advanced_graphics_path()
-                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                        .and_then(|path| save_advanced_graphics_settings(&path, self.advanced_graphics));
-                                    if result.is_err() {
-                                        self.sub_menu.status_line = "Could not save advanced graphics".into();
-                                    }
-                                    return;
-                                }
-                            } else if row == 13 && row_y <= 16.0 {
+                            if matches!(row, 9..=14) && row_y <= 16.0 {
                                 let high = (178.0..=258.0).contains(&rx);
                                 let low = (266.0..=346.0).contains(&rx);
-                                if high || low {
-                                    self.advanced_graphics.fog_quality_high = high;
+                                let third = (354.0..=434.0).contains(&rx);
+                                let mut saved = false;
+                                match row {
+                                    9 if high || low => {
+                                        self.advanced_graphics.mipmap_quality_high = high;
+                                        saved = true;
+                                    }
+                                    10 if high || low => {
+                                        self.advanced_graphics.texture_quality_high = high;
+                                        saved = true;
+                                    }
+                                    11 if high || low => {
+                                        self.advanced_graphics.trilinear_filter = high;
+                                        if let Some(map) = &self.active_map {
+                                            map.set_texture_filter(high || self.advanced_graphics.mip_mapping);
+                                        }
+                                        saved = true;
+                                    }
+                                    12 if high || low || third => {
+                                        self.advanced_graphics.world_detail = if high { 0 } else if low { 1 } else { 2 };
+                                        saved = true;
+                                    }
+                                    13 if high || low => {
+                                        self.advanced_graphics.fog_quality_high = high;
+                                        saved = true;
+                                    }
+                                    14 if high || low => {
+                                        self.advanced_graphics.sky_quality_high = high;
+                                        saved = true;
+                                    }
+                                    _ => {}
+                                }
+                                if saved {
                                     self.sub_menu.status_line.clear();
                                     let result = native_advanced_graphics_path()
                                         .ok_or_else(|| std::io::Error::other("no user data directory"))
@@ -7584,6 +7653,17 @@ impl Sdl3Window {
                 sess.target_player_hint = None;
             }
         }
+        if let Some((ref mut rec, rec_start)) = self.demo_recorder
+            && let Some(ref sess) = self.game_session
+        {
+            let vh = (self.cam_pos[2] - sess.feet_pos[2]).round() as i32;
+            let _ = rec.record_snapshot(
+                rec_start.elapsed().as_secs_f32(),
+                sess.feet_pos,
+                [self.cam_pitch, self.cam_yaw + 90.0, 0.0],
+                vh,
+            );
+        }
         let w = self.width as f32;
         let h = self.height as f32;
         if let Some(ref map) = self.active_map {
@@ -7669,6 +7749,7 @@ impl Sdl3Window {
                     tex_procedures: self.advanced_graphics.tex_procedures,
                     detail_textures: self.advanced_graphics.detail_textures,
                     portals: self.advanced_graphics.portals,
+                    trees: self.advanced_graphics.trees,
                     show_fog: self.advanced_graphics.show_fog,
                     fog_quality_high: self.advanced_graphics.fog_quality_high,
                     dynamic_lights: self.advanced_graphics.dynamic_lights,
@@ -8289,8 +8370,8 @@ impl Sdl3Window {
                                                 (b"Detail Textures", adv.detail_textures, true),
                                                 (b"Model Lighting", adv.model_lighting, true),
                                                 (b"Compressed Textures", adv.compressed_textures, false),
-                                                (b"Anisotropic Filter", adv.anisotropic_filtering, false),
-                                                (b"Trees", adv.trees, false),
+                                                (b"Anisotropic Filter", adv.anisotropic_filtering, true),
+                                                (b"Trees", adv.trees, true),
                                             ];
                                             let right_rows: [(&[u8], bool, bool); 9] = [
                                                 (b"Lens Flares", adv.lens_flares, true),

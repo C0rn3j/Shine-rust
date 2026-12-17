@@ -8088,6 +8088,7 @@ pub struct RenderOptions {
     pub tex_procedures: bool,
     pub detail_textures: bool,
     pub portals: bool,
+    pub trees: bool,
     pub show_fog: bool,
     pub fog_quality_high: bool,
     pub dynamic_lights: bool,
@@ -8122,6 +8123,7 @@ impl Default for RenderOptions {
             tex_procedures: true,
             detail_textures: true,
             portals: true,
+            trees: true,
             show_fog: true,
             fog_quality_high: false,
             dynamic_lights: true,
@@ -12111,6 +12113,7 @@ impl LoadedMap {
                     glPopMatrix();
                 }
             }
+            if opts.trees {
             for tree in &self.trees {
                 glPushMatrix();
                 if let Some(lift) = tree.attached_lift.and_then(|i| self.lifts.get(i)) {
@@ -12186,6 +12189,7 @@ impl LoadedMap {
                     }
                 }
                 glPopMatrix();
+            }
             }
             // Pass 3: Active pickup SMD models write depth before translucent walls.
             for p in &self.pickups {
