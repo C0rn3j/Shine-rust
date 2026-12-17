@@ -4667,6 +4667,8 @@ pub struct Sdl3Window {
     ambient_light_scale: f32,
     direct_light_scale: f32,
     corona_fade: f32,
+    z_near: f32,
+    z_far: f32,
     smooth_dlights: bool,
     game_options: GameOptionsSettings,
     skins: Vec<SkinDefinition>,
@@ -4827,6 +4829,18 @@ impl Sdl3Window {
                 .and_then(|s| s.trim().parse::<f32>().ok())
                 .filter(|v| v.is_finite() && *v >= 0.0)
                 .unwrap_or(8.0);
+            let z_near = shine_ini
+                .get(b"Render", b"ZNear")
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v >= 0.1)
+                .unwrap_or(4.0);
+            let z_far = shine_ini
+                .get(b"Render", b"ZFar")
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v > z_near)
+                .unwrap_or(8192.0);
             let smooth_dlights = shine_ini
                 .get(b"Render", b"SmoothDlights")
                 .map_or(false, |v| parse_ini_flag(v, false));
@@ -4960,6 +4974,8 @@ impl Sdl3Window {
                 ambient_light_scale,
                 direct_light_scale,
                 corona_fade,
+                z_near,
+                z_far,
                 smooth_dlights,
                 game_options,
                 skins,
@@ -8547,6 +8563,8 @@ impl Sdl3Window {
                     lens_flares: self.advanced_graphics.lens_flares,
                     coronas: self.advanced_graphics.coronas,
                     corona_fade: self.corona_fade,
+                    z_near: self.z_near,
+                    z_far: self.z_far,
                     light_styles: self.advanced_graphics.light_styles,
                     tex_procedures: self.advanced_graphics.tex_procedures,
                     detail_textures: self.advanced_graphics.detail_textures,

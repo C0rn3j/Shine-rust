@@ -8349,6 +8349,8 @@ pub struct RenderOptions {
     pub lens_flares: bool,
     pub coronas: bool,
     pub corona_fade: f32,
+    pub z_near: f32,
+    pub z_far: f32,
     pub light_styles: bool,
     pub tex_procedures: bool,
     pub detail_textures: bool,
@@ -8399,6 +8401,8 @@ impl Default for RenderOptions {
             lens_flares: true,
             coronas: true,
             corona_fade: 8.0,
+            z_near: 4.0,
+            z_far: 8192.0,
             light_styles: true,
             tex_procedures: true,
             detail_textures: true,
@@ -11831,8 +11835,8 @@ impl LoadedMap {
             self.lightmaps_dirty.set(false);
         }
         let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
-        let near = 2.0f64;
-        let far = 8192.0f64;
+        let near = f64::from(opts.z_near.max(0.1));
+        let far = f64::from(opts.z_far.max(opts.z_near + 1.0));
         let top = near * (f64::from(fov.clamp(50.0, 120.0)) * 0.5).to_radians().tan();
         let right = top * aspect;
 
