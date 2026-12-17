@@ -2794,8 +2794,9 @@ where
         for ent in &entities {
             let Some(classname) = ent.get("classname") else { continue };
             let is_planet = classname.eq_ignore_ascii_case("planet");
-            let is_effect = classname.eq_ignore_ascii_case("client_effect")
-                || classname.eq_ignore_ascii_case("map_effect");
+            // `SpawnMapEffectEntity` (0x1011e100) marks `map_effect` entities `nRemoved_or_invalid = 1`
+            // on spawn; only `client_effect` (`SpawnMiscEffectorEntity` 0x1011e360) spawns live.
+            let is_effect = classname.eq_ignore_ascii_case("client_effect");
             if !is_planet && !is_effect {
                 continue;
             }
