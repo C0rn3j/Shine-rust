@@ -5773,6 +5773,81 @@ impl Sdl3Window {
                 self.push_console_line(format!("Usage: {cvar} <0|1>"));
             }
         } else if let Some((cvar, val_str)) = lower.split_once(' ')
+            && matches!(
+                cvar,
+                "r_nodraw"
+                    | "r_drawworld"
+                    | "r_nocull"
+                    | "r_lockpvs"
+                    | "r_showlines"
+                    | "r_shownormals"
+                    | "r_fullbright"
+                    | "r_nobindtextures"
+                    | "r_nomeshmodel"
+                    | "r_portalsrecursive"
+                    | "r_twopartfog"
+                    | "r_smoothdlights"
+                    | "r_skyalways"
+                    | "r_ambientlightscale"
+                    | "r_directlightscale"
+                    | "r_wavescale"
+                    | "r_znear"
+                    | "r_zfar"
+                    | "r_coronafade"
+                    | "r_meshmodellodbias"
+                    | "r_detaildistance"
+                    | "r_detailscale"
+            )
+        {
+            let trimmed = val_str.trim();
+            match cvar {
+                "r_ambientlightscale" | "r_directlightscale" | "r_wavescale" | "r_znear"
+                | "r_zfar" | "r_coronafade" | "r_meshmodellodbias" | "r_detaildistance"
+                | "r_detailscale" => {
+                    if let Some(v) = trimmed.parse::<f32>().ok().filter(|v| v.is_finite()) {
+                        match cvar {
+                            "r_ambientlightscale" => self.ambient_light_scale = v.clamp(0.0, 4.0),
+                            "r_directlightscale" => self.direct_light_scale = v.clamp(0.0, 4.0),
+                            "r_wavescale" => self.wave_scale = v.max(0.0),
+                            "r_znear" => self.z_near = v.max(0.1).min(self.z_far - 1.0),
+                            "r_zfar" => self.z_far = v.max(self.z_near + 1.0),
+                            "r_coronafade" => self.corona_fade = v.max(0.0),
+                            "r_meshmodellodbias" => self.mesh_model_lod_bias = v.max(1.0),
+                            "r_detaildistance" => self.detail_distance = v.max(1.0),
+                            "r_detailscale" => self.detail_scale = v.max(0.1),
+                            _ => {}
+                        }
+                        self.push_console_line(format!("{cvar} set to {v}"));
+                    } else {
+                        self.push_console_line(format!("Usage: {cvar} <float>"));
+                    }
+                }
+                _ => {
+                    if let Ok(v) = trimmed.parse::<i32>() {
+                        let on = v != 0;
+                        match cvar {
+                            "r_nodraw" => self.no_draw = on,
+                            "r_drawworld" => self.draw_world = on,
+                            "r_nocull" => self.no_cull = on,
+                            "r_lockpvs" => self.lock_pvs = on,
+                            "r_showlines" => self.show_lines = on,
+                            "r_shownormals" => self.show_normals = on,
+                            "r_fullbright" => self.full_bright = on,
+                            "r_nobindtextures" => self.no_bind_textures = on,
+                            "r_nomeshmodel" => self.no_mesh_model = on,
+                            "r_portalsrecursive" => self.portals_recursive = on,
+                            "r_twopartfog" => self.two_part_fog = on,
+                            "r_smoothdlights" => self.smooth_dlights = on,
+                            "r_skyalways" => self.sky_always = on,
+                            _ => {}
+                        }
+                        self.push_console_line(format!("{cvar} set to {}", i32::from(on)));
+                    } else {
+                        self.push_console_line(format!("Usage: {cvar} <0|1>"));
+                    }
+                }
+            }
+        } else if let Some((cvar, val_str)) = lower.split_once(' ')
             && matches!(cvar, "cg_nomarks" | "cg_noshadows" | "cg_nosplash" | "cg_smoketrail" | "cl_autoswitch" | "cl_identitytarget" | "cg_brasstrail")
         {
             if let Ok(v) = val_str.trim().parse::<i32>() {
