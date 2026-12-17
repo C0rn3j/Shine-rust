@@ -1433,7 +1433,15 @@ impl Sdl3Window {
                                             let adv_hovered = !self.console_open
                                                 && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 248.0
                                                 && self.mouse_vy >= py + 234.0 && self.mouse_vy <= py + 258.0;
-                                            draw_og_button(px + 12.0, py + 234.0, 236.0, 24.0, b"Advanced...", adv_hovered, Some(font));
+                                            draw_og_button(
+                                                px + 12.0,
+                                                py + 234.0,
+                                                236.0,
+                                                24.0,
+                                                self.sub_menu.localization.get_or("VCustom", b"Advanced..."),
+                                                adv_hovered,
+                                                Some(font),
+                                            );
                                         }
                                     }
                                     3 => {

@@ -3157,6 +3157,7 @@ pub struct BotStepResult {
     pub projectiles: Vec<Projectile>,
     pub surface_sounds: Vec<(&'static str, [f32; 3])>,
     pub bot_kills: Vec<(usize, usize, usize)>,
+    pub bot_env_deaths: Vec<usize>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

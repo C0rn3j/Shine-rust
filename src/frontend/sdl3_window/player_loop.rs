@@ -355,6 +355,13 @@ impl Sdl3Window {
                 self.sfx.play_at("misc/spawn.wav", source, 1.0);
                 map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::PlayerSpawn, source, None, self.start_time.elapsed().as_secs_f32());
             }
+            for target in bot_attacks.bot_env_deaths {
+                let vname = map.bots[target].roster.option(b"n").unwrap_or(&map.bots[target].roster.logic);
+                let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD1", b"died"));
+                let msg = format!("{} {}", String::from_utf8_lossy(vname), mod_txt);
+                self.hud_feed.push((msg, self.scr_centertime));
+                if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
+            }
             for (attacker, target, weapon_idx) in bot_attacks.bot_kills {
                 let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
                 let vname = map.bots[target].roster.option(b"n").unwrap_or(&map.bots[target].roster.logic);
@@ -1373,19 +1380,24 @@ impl Sdl3Window {
                     let splash_kills = map.damage_bots_splash_with_rules(exp_pos, splash_r, sess.weapon_rules.damages[widx], owner_bot, &sess.weapon_rules);
                     for (attacker, target) in splash_kills {
                         let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
-                        let vname = map.bots[target].roster.option(b"n").unwrap_or(&map.bots[target].roster.logic);
-                        let mod_key = match widx {
-                            3 => "MOD6",
-                            5 => "MOD8",
-                            _ => "MOD2",
+                        let msg = if attacker == target {
+                            let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD19", b"killed self"));
+                            format!("{} {}", String::from_utf8_lossy(kname), mod_txt)
+                        } else {
+                            let vname = map.bots[target].roster.option(b"n").unwrap_or(&map.bots[target].roster.logic);
+                            let mod_key = match widx {
+                                3 => "MOD6",
+                                5 => "MOD8",
+                                _ => "MOD2",
+                            };
+                            let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or(mod_key, b"killed"));
+                            format!(
+                                "{} {} ({})",
+                                String::from_utf8_lossy(kname),
+                                mod_txt,
+                                String::from_utf8_lossy(vname),
+                            )
                         };
-                        let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or(mod_key, b"killed"));
-                        let msg = format!(
-                            "{} {} ({})",
-                            String::from_utf8_lossy(kname),
-                            mod_txt,
-                            String::from_utf8_lossy(vname),
-                        );
                         self.hud_feed.push((msg, self.scr_centertime));
                         if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
                     }

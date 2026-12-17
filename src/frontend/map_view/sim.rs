@@ -661,14 +661,19 @@ impl LoadedMap {
                     bot.gibbed = true;
                     bot.gibbed_now = true;
                 }
-                if let Some(att) = attacker_bot && att != index {
+                if let Some(att) = attacker_bot {
+                    if att == index {
+                        bot.frags = bot.frags.saturating_sub(1);
+                    }
                     bot_kills.push((att, index));
                 }
                 splatters.push((bot.feet, dir, robotic));
             }
         }
-        for &(att, _) in &bot_kills {
-            self.bots[att].frags = self.bots[att].frags.saturating_add(1);
+        for &(att, victim) in &bot_kills {
+            if att != victim {
+                self.bots[att].frags = self.bots[att].frags.saturating_add(1);
+            }
         }
         for (feet, dir, robotic) in splatters {
             self.splatter_blood_nearby([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5], dir, robotic);
@@ -945,6 +950,7 @@ impl LoadedMap {
         let mut dropped_weapons = Vec::new();
         let mut death_splatters = Vec::new();
         let mut bot_kills = Vec::new();
+        let mut bot_env_deaths = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
             bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
             if bot.drop_weapon_pending {
@@ -1047,6 +1053,7 @@ impl LoadedMap {
                             bot.respawn_timer = BOT_RESPAWN_DELAY;
                             bot.deaths = bot.deaths.saturating_add(1);
                             death_splatters.push((bot.feet, bot.is_robotic()));
+                            bot_env_deaths.push(index);
                             continue;
                         }
                     }
@@ -1329,6 +1336,7 @@ impl LoadedMap {
                             bot.respawn_timer = BOT_RESPAWN_DELAY;
                             bot.deaths = bot.deaths.saturating_add(1);
                             death_splatters.push((bot.feet, bot.is_robotic()));
+                            bot_env_deaths.push(index);
                         }
                     }
                 }
@@ -1411,7 +1419,7 @@ impl LoadedMap {
         for (feet, weapon_idx, ammo) in dropped_weapons {
             self.drop_weapon_at(feet, weapon_idx, ammo);
         }
-        BotStepResult { player_damage, shots, shot_yaws, spawns, projectiles, surface_sounds, bot_kills }
+        BotStepResult { player_damage, shots, shot_yaws, spawns, projectiles, surface_sounds, bot_kills, bot_env_deaths }
     }
 
     pub fn point_contents(&self, point: [f32; 3]) -> u32 {

@@ -651,3 +651,15 @@ fn credits_ini_parses_entries_from_total_count() {
     assert_eq!(credits[1].name, b"Bob");
     assert_eq!(credits[1].j2, b"");
 }
+
+#[test]
+fn console_autocomplete_includes_fraglimit_and_timelimit() {
+    assert_eq!(
+        super::console::console_autocomplete_matches("fraglim"),
+        vec![("fraglimit", super::console::ConsoleItemKind::ClientCvar)],
+    );
+    assert_eq!(
+        super::console::console_autocomplete_matches("timelim"),
+        vec![("timelimit", super::console::ConsoleItemKind::ClientCvar)],
+    );
+}
