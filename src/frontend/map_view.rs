@@ -4496,11 +4496,13 @@ fn project_ground_velocity(velocity: &mut [f32; 3], normal: [f32; 3]) {
     let speed = velocity.iter().map(|v| v * v).sum::<f32>().sqrt();
     let dot = (0..3).map(|i| velocity[i] * normal[i]).sum::<f32>();
     if dot < 0.0 {
-        for i in 0..3 { velocity[i] -= dot * 1.001 * normal[i]; }
+        for i in 0..3 { velocity[i] -= dot * normal[i]; }
     }
     let clipped_speed = velocity.iter().map(|v| v * v).sum::<f32>().sqrt();
-    if clipped_speed > 0.0 {
+    if clipped_speed > 1e-4 {
         for v in velocity { *v *= speed / clipped_speed; }
+    } else {
+        *velocity = [0.0; 3];
     }
 }
 
@@ -11045,13 +11047,15 @@ impl LoadedMap {
         if !trace_failed && !ground.all_solid {
             if !jump
                 && !on_ladder
-                && velocity[2] <= 0.0
-                && ground.fraction < 1.0
-                && ground.normal[2] >= 0.7
+                && (*on_ground || velocity[2] <= 0.0)
                 && swept_velocity[2] > 0.0
             {
-                project_ground_velocity(&mut swept_velocity, ground.normal);
-                if swept_velocity[2] > 0.0 {
+                if ground.fraction < 1.0 && ground.normal[2] >= 0.7 && ground.normal[2] < 0.99 {
+                    project_ground_velocity(&mut swept_velocity, ground.normal);
+                    if swept_velocity[2] > 0.0 {
+                        swept_velocity[2] = 0.0;
+                    }
+                } else if ground.fraction >= 1.0 || ground.normal[2] >= 0.99 {
                     swept_velocity[2] = 0.0;
                 }
             }
@@ -17536,6 +17540,45 @@ mod tests {
         assert!((map.lifts[0].bounds_min[0] - 300.0).abs() < 1e-4, "train bounds_min should align to c3 origin");
         let enter_map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
         assert_eq!(enter_map.ground_surface_material([137.0, 900.0, 31.0]), None);
+        let mut down_vel = [0.0f32, 0.0, -300.0];
+        project_ground_velocity(&mut down_vel, [0.0, 0.0, 1.0]);
+        assert!(down_vel[2].abs() < 1e-4, "project_ground_velocity must not reflect downward velocity upward: {down_vel:?}");
+
+        let mut seed = 0x1234_5678u32;
+        let mut next_u32 = || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            seed
+        };
+        let mut feet = [-224.0f32, -384.0, 3.0];
+        let mut vel = [0.0f32; 3];
+        let mut grounded = false;
+        let mut hold_left = 0u32;
+        let mut wait_left = 5u32;
+        let mut wish = [0.0f32, 0.0];
+        for step in 0..3_000 {
+            if step % 37 == 0 {
+                let ang = ((next_u32() >> 16) as f32 / 65535.0) * std::f32::consts::TAU;
+                wish = if (next_u32() & 3) == 0 { [0.0, 0.0] } else { [ang.cos(), ang.sin()] };
+            }
+            if hold_left > 0 {
+                hold_left -= 1;
+            } else if wait_left > 0 {
+                wait_left -= 1;
+                if wait_left == 0 {
+                    hold_left = 1 + (next_u32() % 12);
+                    wait_left = 20 + (next_u32() % 60);
+                }
+            }
+            let jump = hold_left > 0;
+            let dt = 0.004 + ((next_u32() >> 16) as f32 / 65535.0) * 0.025;
+            let pre_vz = vel[2];
+            enter_map.step_player(&mut feet, &mut vel, &mut grounded, wish, jump, false, 0.0, dt);
+            assert!(
+                jump || vel[2] <= pre_vz + 20.0 || vel[2] <= 5.0,
+                "unexpected upward bounce without jump at step={step}: pre_vz={pre_vz} -> vz={} feet={feet:?}",
+                vel[2]
+            );
+        }
     }
 
     #[test]
