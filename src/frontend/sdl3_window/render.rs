@@ -583,33 +583,35 @@ impl Sdl3Window {
                         } else {
                             let title = format!("ORDER -> {}", self.radio_target_name);
                             draw_bitmap_text_colored(font, title.as_bytes(), mx + 12.0, my + 8.0, 1.0, 1.0, [0.4, 0.8, 1.0, 1.0]);
-                            let orders = match self.game_session.as_ref().map(|s| s.task_type.as_str()) {
-                                Some(t) if t.eq_ignore_ascii_case("CTF") => [
-                                    "1. Defend the flag!",
-                                    "2. Attack enemy flag!",
-                                    "3. Get their flag!",
-                                    "4. Cover me!",
-                                    "5. Return our flag!",
+                            let loc = &self.sub_menu.localization;
+                            let orders: Vec<Vec<u8>> = match self.game_session.as_ref().map(|s| s.task_type.as_str()) {
+                                Some(t) if t.eq_ignore_ascii_case("CTF") => vec![
+                                    [b"1. ".as_slice(), loc.get_or("CTF_COM_DefendFlag", b"Defend the flag!")].concat(),
+                                    [b"2. ".as_slice(), loc.get_or("CTF_COM_GetFlag", b"Get enemy flag!")].concat(),
+                                    [b"3. ".as_slice(), loc.get_or("CTF_COM_ReturnFlag", b"Return our flag!")].concat(),
+                                    [b"4. ".as_slice(), loc.get_or("CTF_COM_CoverMyButt", b"Cover me!")].concat(),
+                                    [b"5. ".as_slice(), loc.get_or("CTF_COM_DefendCarrier", b"Defend flag carrier!")].concat(),
                                 ],
-                                Some(t) if t.eq_ignore_ascii_case("Domination") => [
-                                    "1. Defend the point!",
-                                    "2. Capture the point!",
-                                    "3. Hold position!",
-                                    "4. Cover me!",
-                                    "5. Regroup!",
+                                Some(t) if t.eq_ignore_ascii_case("Domination") => vec![
+                                    [b"1. ".as_slice(), loc.get_or("DOM_COM_DefendPoint", b"Defend the point!")].concat(),
+                                    [b"2. ".as_slice(), loc.get_or("DOM_COM_AttackPoints", b"Capture the points!")].concat(),
+                                    [b"3. ".as_slice(), loc.get_or("DOM_COM_FreeHunt", b"Free hunt!")].concat(),
+                                    [b"4. ".as_slice(), loc.get_or("DOM_COM_CoverMyButt", b"Cover me!")].concat(),
+                                    b"5. Regroup!".to_vec(),
                                 ],
-                                _ => [
-                                    "1. Guard the base!",
-                                    "2. Attack!",
-                                    "3. Follow me!",
-                                    "4. Cover me!",
-                                    "5. Regroup!",
+                                _ => vec![
+                                    [b"1. ".as_slice(), loc.get_or("ASS_COM_GuardBase", b"Guard the base!")].concat(),
+                                    [b"2. ".as_slice(), loc.get_or("ASS_COM_GetFlag", b"Attack!")].concat(),
+                                    [b"3. ".as_slice(), loc.get_or("ASS_COM_FollowMe", b"Follow me!")].concat(),
+                                    [b"4. ".as_slice(), loc.get_or("ASS_COM_FreeHunt", b"Free hunt!")].concat(),
+                                    b"5. Regroup!".to_vec(),
                                 ],
                             };
                             for (i, line) in orders.iter().enumerate() {
-                                draw_bitmap_text(font, line.as_bytes(), mx + 12.0, my + 28.0 + i as f32 * 16.0, 1.0, 1.0);
+                                draw_bitmap_text(font, line, mx + 12.0, my + 28.0 + i as f32 * 16.0, 1.0, 1.0);
                             }
-                            draw_bitmap_text(font, b"0. Cancel", mx + 12.0, my + 118.0, 1.0, 1.0);
+                            let cancel_line = [b"0. ".as_slice(), loc.get_or("COM_Cancel", b"Cancel")].concat();
+                            draw_bitmap_text(font, &cancel_line, mx + 12.0, my + 118.0, 1.0, 1.0);
                         }
                     }
 
@@ -1151,7 +1153,12 @@ impl Sdl3Window {
                                 }
                             }
 
-                            let skills = ["Easy", "Medium", "Hard", "Impossible"];
+                            let skills = [
+                                self.sub_menu.localization.get_or("EASY", b"Easy"),
+                                self.sub_menu.localization.get_or("MEDIUM", b"Medium"),
+                                self.sub_menu.localization.get_or("HARD", b"Hard"),
+                                self.sub_menu.localization.get_or("Impossible", b"Impossible"),
+                            ];
                             for (i, label) in skills.iter().enumerate() {
                                 let ry = sp.skill_y + i as f32 * 18.0;
                                 let selected = self.sub_menu.bot_skill == i;
@@ -1162,7 +1169,7 @@ impl Sdl3Window {
                                 };
                                 draw_bevel_box(sp.skill_x, ry, sp.skill_w, 16.0, fill, selected);
                                 let tc = if selected { [0.96, 0.98, 1.0, 1.0] } else { black };
-                                draw_bitmap_text_colored(font, label.as_bytes(), sp.skill_x + 8.0, ry + 1.0, 1.0, 1.0, tc);
+                                draw_bitmap_text_colored(font, label, sp.skill_x + 8.0, ry + 1.0, 1.0, 1.0, tc);
                             }
 
                             for btn in [&sp.prev_btn, &sp.next_btn, &sp.start_btn, &sp.close_btn] {

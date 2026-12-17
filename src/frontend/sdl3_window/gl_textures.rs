@@ -264,17 +264,45 @@ pub(super) fn load_bitmap_font_named(
     Some(BitmapFont { texture, glyphs })
 }
 
-pub(super) fn load_all_renderer_fonts(textures_dir: &Path, system_dir: &Path) -> [Option<BitmapFont>; 4] {
-    [
-        load_bitmap_font_named(textures_dir, system_dir, b"interface/font_medium", "font_medium.ofs"),
-        load_bitmap_font_named(textures_dir, system_dir, b"interface/font_large", "font_large.ofs"),
-        load_bitmap_font_named(textures_dir, system_dir, b"interface/font_menu", "font_menu.ofs"),
-        load_bitmap_font_named(textures_dir, system_dir, b"interface/font_boldmenu", "font_boldmenu.ofs"),
-    ]
+pub(super) fn resolve_font_effector_texture(
+    data_dir: Option<&Path>,
+    effector_name: &str,
+    fallback_tex: &'static [u8],
+) -> Vec<u8> {
+    if let Some(dir) = data_dir {
+        if let Ok(index) = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(dir) {
+            if let Some(body) = index.get(effector_name) {
+                if let Ok(parsed) = crate::renderer::formats::effector::parse_ui_effector_body(body) {
+                    if let Some(tex) = parsed.texture_name {
+                        return tex;
+                    }
+                }
+            }
+        }
+    }
+    fallback_tex.to_vec()
 }
 
+pub(super) fn load_all_renderer_fonts(
+    textures_dir: &Path,
+    system_dir: &Path,
+    effectors_dir: Option<&Path>,
+) -> [Option<BitmapFont>; 4] {
+    let slots = [
+        ("Font_medium", b"interface/font_menu".as_slice(), "font_medium.ofs"),
+        ("Font_large", b"interface/font_large".as_slice(), "font_large.ofs"),
+        ("Font_menu", b"interface/stfont1".as_slice(), "font_menu.ofs"),
+        ("Font_boldmenu", b"interface/stfont2".as_slice(), "font_boldmenu.ofs"),
+    ];
+    slots.map(|(eff_name, fallback_tex, ofs_name)| {
+        let tex_name = resolve_font_effector_texture(effectors_dir, eff_name, fallback_tex);
+        load_bitmap_font_named(textures_dir, system_dir, &tex_name, ofs_name)
+    })
+}
+
+#[allow(dead_code)]
 pub(super) fn load_bitmap_font(textures_dir: &Path, system_dir: &Path) -> Option<BitmapFont> {
-    load_bitmap_font_named(textures_dir, system_dir, b"interface/font_menu", "font_menu.ofs")
+    load_bitmap_font_named(textures_dir, system_dir, b"interface/stfont1", "font_menu.ofs")
 }
 
 pub(super) unsafe fn draw_tinted_textured_rect(

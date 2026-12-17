@@ -611,3 +611,31 @@ fn console_autocomplete_matches_prefix_and_color_codes() {
     assert_eq!(super::console::ConsoleItemKind::Command.color(), [1.0, 1.0, 0.0, 1.0]);
     assert_eq!(super::console::ConsoleItemKind::ArchiveCvar.color(), [0.0, 1.0, 0.0, 1.0]);
 }
+
+#[test]
+fn font_effector_texture_names_match_shipped_effectors() {
+    let Ok(data_dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data_path = std::path::Path::new(&data_dir);
+    assert_eq!(
+        super::gl_textures::resolve_font_effector_texture(Some(data_path), "Font_medium", b"fallback"),
+        b"interface/font_menu"
+    );
+    assert_eq!(
+        super::gl_textures::resolve_font_effector_texture(Some(data_path), "Font_menu", b"fallback"),
+        b"interface/stfont1"
+    );
+    assert_eq!(
+        super::gl_textures::resolve_font_effector_texture(Some(data_path), "Font_boldmenu", b"fallback"),
+        b"interface/stfont2"
+    );
+}
+
+#[test]
+fn localization_table_parses_section_and_falls_back_to_english() {
+    let ini = b"[English]\nEASY = Easy\nQuit = Quit\n[Czech]\nEASY = Lehka\n";
+    let cz = super::settings::LocalizationTable::parse_section(ini, "Czech");
+    assert_eq!(cz.get_or("easy", b"fallback"), b"Lehka");
+    let fr = super::settings::LocalizationTable::parse_section(ini, "French");
+    assert_eq!(fr.get_or("EASY", b"fallback"), b"Easy");
+    assert_eq!(fr.get_or("MissingKey", b"Fallback"), b"Fallback");
+}

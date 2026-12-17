@@ -1,5 +1,10 @@
 # TODO
 
+Things for the hooman to do, not AI, AI TODO is over at TODO_AI.md.
+
+Fixing bugs is fine though.
+
+# General
 - [ ] Things in [TODO_AI.md](./TODO_AI.md)
 - [ ] Resolve or document Rust warnings
 - [ ] Restructure/cleanup the codebase when things are relatively done to not have single-file behemots spanning XXk lines
@@ -14,6 +19,7 @@
 - [ ] Language selection
 - [ ] OG blood splatter - on getting hit, on hitting enemy, onto nearby walls, when enemy is eviscerated...
 - [ ] Grenade launcher explosion
+- [ ] Grenade launcher shell does instant bounce when on the floor triggering an avalanche of banshee sounds, implement OG bounce
 - [ ] OG inaccuracy - probably on a toggle decided by a server that switches between accurate shots and OG accuracy
 - [ ] All console commands, documented in a file
 

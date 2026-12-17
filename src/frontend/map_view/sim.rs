@@ -562,7 +562,11 @@ impl LoadedMap {
         } else {
             bot.apply_combat_damage(damage);
         }
-        if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
+        if bot.health == 0 {
+            bot.respawn_timer = BOT_RESPAWN_DELAY;
+            bot.deaths = bot.deaths.saturating_add(1);
+            self.splatter_blood_nearby(hit_pos, dir, robotic);
+        }
         Some((hit_pos, robotic))
     }
 
@@ -583,8 +587,14 @@ impl LoadedMap {
         let robotic = self.bots[index].is_robotic();
         let bot = &mut self.bots[index];
         bot.apply_combat_damage(damage);
-        if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
-        Some((std::array::from_fn(|i| start[i] + (end[i] - start[i]) * fraction), robotic))
+        let hit_pos = std::array::from_fn(|i| start[i] + (end[i] - start[i]) * fraction);
+        let dir = std::array::from_fn(|i| end[i] - start[i]);
+        let died = bot.health == 0;
+        if died { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
+        if died {
+            self.splatter_blood_nearby(hit_pos, dir, robotic);
+        }
+        Some((hit_pos, robotic))
     }
 
     /// Approximate explosive falloff; walls block damage to bot centers.
@@ -628,7 +638,9 @@ impl LoadedMap {
                 };
                 Some((index, raw.ceil() as i32, kb, dir, is_self))
             }).collect();
+        let mut splatters = Vec::new();
         for (index, amount, kb, dir, is_self) in hits {
+            let robotic = self.bots[index].is_robotic();
             let bot = &mut self.bots[index];
             let push_scale = if is_self && !rules.tactical_mode { 1600.0 } else { 500.0 };
             let accel = (rules.tct_knockback_factor * kb * push_scale) / 200.0;
@@ -640,7 +652,18 @@ impl LoadedMap {
             }
             let absorbed = apply_armor_absorption(amount, &mut bot.armor, rules.tactical_mode, 0);
             bot.apply_raw_health_damage((amount - absorbed).max(0));
-            if bot.health == 0 { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
+            if bot.health == 0 {
+                bot.respawn_timer = BOT_RESPAWN_DELAY;
+                bot.deaths = bot.deaths.saturating_add(1);
+                if amount >= 50 {
+                    bot.gibbed = true;
+                    bot.gibbed_now = true;
+                }
+                splatters.push((bot.feet, dir, robotic));
+            }
+        }
+        for (feet, dir, robotic) in splatters {
+            self.splatter_blood_nearby([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5], dir, robotic);
         }
     }
 
@@ -649,10 +672,12 @@ impl LoadedMap {
         if !radius.is_finite() || radius <= 0.0 || max_damage <= 0.0 || dt <= 0.0 {
             return;
         }
+        let mut splatters = Vec::new();
         for bot in &mut self.bots {
             if bot.health <= 0 {
                 continue;
             }
+            let robotic = bot.is_robotic();
             let center = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_HEIGHT * 0.5];
             let dx = center[0] - origin[0];
             let dy = center[1] - origin[1];
@@ -667,9 +692,13 @@ impl LoadedMap {
                     if bot.health == 0 {
                         bot.respawn_timer = BOT_RESPAWN_DELAY;
                         bot.deaths = bot.deaths.saturating_add(1);
+                        splatters.push((center, [dx, dy, dz], robotic));
                     }
                 }
             }
+        }
+        for (center, dir, robotic) in splatters {
+            self.splatter_blood_nearby(center, dir, robotic);
         }
     }
 
@@ -905,6 +934,7 @@ impl LoadedMap {
         let mut projectiles = Vec::new();
         let mut surface_sounds = Vec::new();
         let mut dropped_weapons = Vec::new();
+        let mut death_splatters = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
             bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
             if bot.drop_weapon_pending {
@@ -1006,6 +1036,7 @@ impl LoadedMap {
                         if bot.health == 0 {
                             bot.respawn_timer = BOT_RESPAWN_DELAY;
                             bot.deaths = bot.deaths.saturating_add(1);
+                            death_splatters.push((bot.feet, bot.is_robotic()));
                             continue;
                         }
                     }
@@ -1287,6 +1318,7 @@ impl LoadedMap {
                         if bot.health == 0 {
                             bot.respawn_timer = BOT_RESPAWN_DELAY;
                             bot.deaths = bot.deaths.saturating_add(1);
+                            death_splatters.push((bot.feet, bot.is_robotic()));
                         }
                     }
                 }
@@ -1352,6 +1384,7 @@ impl LoadedMap {
                             bot.drop_weapon_pending = false;
                             dropped_weapons.push((bot.feet, bot.active_weapon, bot.ammo[bot.active_weapon]));
                         }
+                        death_splatters.push((bot.feet, bot.is_robotic()));
                         died = true;
                     }
                 }
@@ -1361,6 +1394,9 @@ impl LoadedMap {
             }
         }
         self.bots = bots;
+        for (feet, robotic) in death_splatters {
+            self.splatter_blood_nearby([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5], [0.0, 0.0, -1.0], robotic);
+        }
         for (feet, weapon_idx, ammo) in dropped_weapons {
             self.drop_weapon_at(feet, weapon_idx, ammo);
         }

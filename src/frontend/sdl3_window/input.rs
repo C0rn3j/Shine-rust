@@ -789,6 +789,7 @@ impl Sdl3Window {
                                     out.push('\n');
                                 }
                                 let _ = std::fs::write(&ini_path, out);
+                                self.sub_menu.localization = super::settings::LocalizationTable::load(&self.sub_menu.language);
                             }
                             self.sub_menu.status_line = format!("Language: {}", self.sub_menu.language);
                             return;

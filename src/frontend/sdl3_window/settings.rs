@@ -156,6 +156,87 @@ pub(super) struct MenuLayout {
     pub(super) pause_menu: PauseMenuLayout,
 }
 
+#[derive(Clone, Debug, Default)]
+pub(super) struct LocalizationTable {
+    entries: std::collections::HashMap<String, Vec<u8>>,
+}
+
+impl LocalizationTable {
+    pub(super) fn parse_section(bytes: &[u8], language: &str) -> Self {
+        let mut selected = std::collections::HashMap::new();
+        let mut english = std::collections::HashMap::new();
+        let mut current_section = String::new();
+        for raw_line in bytes.split(|&b| b == b'\n') {
+            let line = raw_line.strip_suffix(b"\r").unwrap_or(raw_line);
+            let trimmed = trim_ascii_bytes(line);
+            if trimmed.is_empty() || trimmed.starts_with(b";") || trimmed.starts_with(b"//") {
+                continue;
+            }
+            if trimmed.starts_with(b"[") && trimmed.ends_with(b"]") {
+                current_section = String::from_utf8_lossy(&trimmed[1..trimmed.len() - 1]).trim().to_string();
+                continue;
+            }
+            let Some(eq) = trimmed.iter().position(|&b| b == b'=') else {
+                continue;
+            };
+            let key = String::from_utf8_lossy(trim_ascii_bytes(&trimmed[..eq])).trim().to_ascii_lowercase();
+            if key.is_empty() {
+                continue;
+            }
+            let val = trim_ascii_bytes(&trimmed[eq + 1..]).to_vec();
+            if current_section.eq_ignore_ascii_case(language) {
+                selected.insert(key, val);
+            } else if current_section.eq_ignore_ascii_case("English") {
+                english.insert(key, val);
+            }
+        }
+        Self {
+            entries: if selected.is_empty() { english } else { selected },
+        }
+    }
+
+    pub(super) fn load(language: &str) -> Self {
+        let loc_rel = format!("Localization/{language}/Strings.ini");
+        if let Some(loc_path) = resolve_localized_data_subpath(&loc_rel, language) {
+            if let Ok(bytes) = std::fs::read(loc_path) {
+                let tbl = Self::parse_section(&bytes, language);
+                if !tbl.entries.is_empty() {
+                    return tbl;
+                }
+            }
+        }
+        let bytes = read_bin_file("Strings.ini");
+        if bytes.is_empty() {
+            return Self::default();
+        }
+        Self::parse_section(&bytes, language)
+    }
+
+    pub(super) fn get_or<'a>(&'a self, key: &str, fallback: &'a [u8]) -> &'a [u8] {
+        self.entries
+            .get(&key.to_ascii_lowercase())
+            .map(|v| v.as_slice())
+            .unwrap_or(fallback)
+    }
+}
+
+/// Resolves a data-relative path checking `Data/Localization/<language>/<rel_path>` first,
+/// then falling back to `Data/<rel_path>`.
+#[allow(dead_code)]
+pub(super) fn resolve_localized_data_subpath(rel_path: &str, language: &str) -> Option<PathBuf> {
+    let data_dir = find_data_subdir(".")?;
+    let loc_dir = data_dir.join("Localization").join(language);
+    let loc_candidate = loc_dir.join(rel_path);
+    if loc_candidate.is_file() {
+        return Some(loc_candidate);
+    }
+    let direct = data_dir.join(rel_path);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    None
+}
+
 pub(super) struct SubMenuData {
     pub(super) maps: Vec<String>,
     pub(super) missions: Vec<SingleMission>,
@@ -170,6 +251,7 @@ pub(super) struct SubMenuData {
     pub(super) active_profile: String,
     pub(super) language: String,
     pub(super) available_languages: Vec<String>,
+    pub(super) localization: LocalizationTable,
     pub(super) fullscreen: bool,
     pub(super) status_line: String,
 }
@@ -936,6 +1018,7 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         }
     }
 
+    let localization = LocalizationTable::load(&language);
     SubMenuData {
         maps,
         missions,
@@ -950,6 +1033,7 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         active_profile,
         language,
         available_languages,
+        localization,
         fullscreen,
         status_line: String::new(),
     }

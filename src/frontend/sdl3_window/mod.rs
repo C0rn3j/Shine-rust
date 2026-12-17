@@ -387,8 +387,9 @@ impl Sdl3Window {
                     .or_else(|| upload_rgba_texture(d, b"T00/notex", false))
             });
             let desk_logo_3d = load_desk_logo_3d(models_dir.as_deref(), tex_dir.as_deref(), effectors_dir.as_deref());
+            let data_root = effectors_dir.as_deref().and_then(|d| d.parent());
             let mut fonts = match (tex_dir.as_deref(), sys_dir.as_deref()) {
-                (Some(t), Some(s)) => load_all_renderer_fonts(t, s),
+                (Some(t), Some(s)) => load_all_renderer_fonts(t, s, data_root),
                 _ => [None, None, None, None],
             };
             let font = fonts[2].take().or_else(|| fonts[0].clone());
