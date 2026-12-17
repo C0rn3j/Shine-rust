@@ -3998,7 +3998,6 @@ struct ActiveGameSession {
     feet_pos: [f32; 3],
     velocity: [f32; 3],
     on_ground: bool,
-    jump_held: bool,
     noclip: bool,
     health: i32,
     deaths: u32,
@@ -4787,7 +4786,6 @@ impl Sdl3Window {
                     feet_pos: feet,
                     velocity: [0.0; 3],
                     on_ground: false,
-                    jump_held: false,
                     noclip: false,
                     health: 100,
                     deaths: 0,
@@ -6429,11 +6427,7 @@ impl Sdl3Window {
                 wish[0] /= len;
                 wish[1] /= len;
             }
-            let jump_down = self.keys_held.contains(&self.controls_settings.keys[4]);
-            if !jump_down {
-                sess.jump_held = false;
-            }
-            let jump = jump_down && !sess.jump_held;
+            let jump = self.keys_held.contains(&self.controls_settings.keys[4]);
             let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
             let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt);
             map.step_breakables(dt);
@@ -6452,7 +6446,6 @@ impl Sdl3Window {
                 dt,
             );
             if jump && was_on_ground && !sess.on_ground {
-                sess.jump_held = true;
                 if sess.weapon_rules.tactical_mode && sess.tactical_organ_damage[2] > 0 {
                     sess.velocity[2] = super::map_view::tactical_jump_speed(
                         sess.velocity[2],
@@ -9017,8 +9010,8 @@ impl Sdl3Window {
                                             ];
                                             for (i, (label, opts)) in bottom_rows.iter().enumerate() {
                                                 let y = py + 28.0 + (9 + i) as f32 * 20.0;
-                                                let enabled = i == 4;
-                                                let col = if enabled { black } else { disabled_col };
+                                                let enabled = true;
+                                                let col = black;
                                                 draw_bitmap_text_colored(font, label, px + 12.0, y + 1.0, 1.0, 1.0, col);
                                                 for (j, (opt_label, selected)) in opts.iter().enumerate() {
                                                     draw_og_checkbox_state(px + 178.0 + j as f32 * 88.0, y, *selected, enabled, opt_label, Some(font));
