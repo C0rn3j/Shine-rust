@@ -1119,6 +1119,93 @@ fn native_display_settings_path() -> Option<PathBuf> {
     native_progress_dir()?.parent().map(|dir| dir.join("display.ini"))
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SkinDefinition {
+    model: Vec<u8>,
+    color: i32,
+}
+
+fn parse_skins_ini(bytes: &[u8]) -> Vec<SkinDefinition> {
+    let cfg = Config::parse_text_lenient(bytes);
+    let total = cfg.get(b"TotalSkins", b"Num")
+        .and_then(|v| std::str::from_utf8(v).ok())
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(0)
+        .min(128);
+    let mut skins = Vec::new();
+    for i in 0..total {
+        let sec = format!("Skin{i}");
+        let Some(raw_model) = cfg.get(sec.as_bytes(), b"Model") else { continue };
+        let model = normalize_player_model_name(Some(raw_model));
+        let color = cfg.get(sec.as_bytes(), b"Color")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.parse::<i32>().ok())
+            .unwrap_or(0);
+        skins.push(SkinDefinition { model, color });
+    }
+    skins
+}
+
+#[derive(Clone, Debug)]
+struct PlayerSetupSettings {
+    name: String,
+    model: Vec<u8>,
+    color: i32,
+}
+
+impl PlayerSetupSettings {
+    fn from_shine_ini(cfg: &Config) -> Self {
+        let name = cfg.get(b"Client", b"name")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("Player")
+            .to_string();
+        let model = normalize_player_model_name(cfg.get(b"Client", b"model"));
+        let color = cfg.get(b"Client", b"color")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.parse::<i32>().ok())
+            .unwrap_or(0);
+        Self { name, model, color }
+    }
+
+    fn parse_with_default(bytes: &[u8], defaults: Self) -> Self {
+        let Ok(cfg) = Config::parse_text(bytes) else { return defaults };
+        let name = cfg.get(b"Client", b"name")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .unwrap_or(defaults.name);
+        let model = cfg.get(b"Client", b"model")
+            .map(|v| normalize_player_model_name(Some(v)))
+            .unwrap_or(defaults.model);
+        let color = cfg.get(b"Client", b"color")
+            .and_then(|v| std::str::from_utf8(v).ok())
+            .and_then(|v| v.parse::<i32>().ok())
+            .unwrap_or(defaults.color);
+        Self { name, model, color }
+    }
+
+    fn serialize(&self) -> String {
+        format!(
+            "[Client]\nname={}\nmodel={}\ncolor={}\n",
+            self.name,
+            String::from_utf8_lossy(&self.model),
+            self.color
+        )
+    }
+}
+
+fn native_player_setup_path() -> Option<PathBuf> {
+    native_progress_dir()?.parent().map(|dir| dir.join("player.ini"))
+}
+
+fn save_player_setup_settings(path: &Path, settings: &PlayerSetupSettings) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
+    std::fs::write(path, settings.serialize())
+}
+
 fn save_display_settings(path: &Path, settings: DisplaySettings) -> std::io::Result<()> {
     if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
     std::fs::write(path, settings.serialize())
@@ -3910,6 +3997,7 @@ struct ActiveGameSession {
     third_person: bool,
     bob_cycle: f32,
     death_cam: Option<(f32, f32)>,
+    death_gibbed: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -4062,6 +4150,7 @@ impl ActiveGameSession {
         self.land_dip = (0.0, 0.0);
         self.bob_cycle = 0.0;
         self.death_cam = None;
+        self.death_gibbed = false;
     }
 }
 
@@ -4179,6 +4268,8 @@ pub struct Sdl3Window {
     display_settings: DisplaySettings,
     advanced_graphics: AdvancedGraphicsSettings,
     game_options: GameOptionsSettings,
+    skins: Vec<SkinDefinition>,
+    player_setup: PlayerSetupSettings,
     preferred_player_model: Vec<u8>,
     audio_settings: AudioSettings,
     controls_settings: ControlsSettings,
@@ -4284,7 +4375,13 @@ impl Sdl3Window {
                 .and_then(|path| std::fs::read(path).ok())
                 .map(|bytes| GameOptionsSettings::parse_with_default(&bytes, game_default))
                 .unwrap_or(game_default);
-            let preferred_player_model = normalize_player_model_name(shine_ini.get(b"Client", b"model"));
+            let skins = parse_skins_ini(&read_bin_file("skins.ini"));
+            let player_default = PlayerSetupSettings::from_shine_ini(&shine_ini);
+            let player_setup = native_player_setup_path()
+                .and_then(|path| std::fs::read(path).ok())
+                .map(|bytes| PlayerSetupSettings::parse_with_default(&bytes, player_default.clone()))
+                .unwrap_or(player_default);
+            let preferred_player_model = player_setup.model.clone();
             let controls_settings = native_controls_settings_path()
                 .and_then(|path| std::fs::read(path).ok())
                 .map(|bytes| ControlsSettings::parse(&bytes))
@@ -4346,6 +4443,8 @@ impl Sdl3Window {
                 display_settings,
                 advanced_graphics,
                 game_options,
+                skins,
+                player_setup,
                 preferred_player_model,
                 audio_settings,
                 controls_settings,
@@ -4590,6 +4689,7 @@ impl Sdl3Window {
                     third_person: false,
                     bob_cycle: 0.0,
                     death_cam: None,
+                    death_gibbed: false,
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -4841,9 +4941,22 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Not in a map.".to_string());
             }
+        } else if lower.starts_with("name ") {
+            let new_name = cmd[5..].trim();
+            if !new_name.is_empty() {
+                self.player_setup.name = new_name.to_string();
+                let _ = native_player_setup_path()
+                    .ok_or_else(|| std::io::Error::other("no user data directory"))
+                    .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                self.push_console_line(format!("Player name set to {}", self.player_setup.name));
+            }
         } else if lower.starts_with("model ") {
             let model = normalize_player_model_name(Some(cmd[6..].as_bytes()));
             self.preferred_player_model = model.clone();
+            self.player_setup.model = model.clone();
+            let _ = native_player_setup_path()
+                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
             let model_str = String::from_utf8_lossy(&model).into_owned();
             if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
                 sess.player_model = model.clone();
@@ -5440,6 +5553,7 @@ impl Sdl3Window {
                                     2 => { self.game_options.show_fps = val; true }
                                     4 => { self.game_options.show_blood = val; true }
                                     6 => { self.game_options.show_weapon = val; true }
+                                    8 => { self.game_options.gibs = val; true }
                                     _ => false,
                                 };
                                 if changed {
@@ -5453,6 +5567,42 @@ impl Sdl3Window {
                                     return;
                                 }
                             }
+                        }
+                    }
+                    if cat == 4 && !self.skins.is_empty() {
+                        let rx = vx - px;
+                        let ry = vy - py;
+                        if (12.0..=260.0).contains(&rx) && (108.0..=134.0).contains(&ry) {
+                            let next = rx >= 136.0;
+                            let cur = self.skins.iter().position(|s| {
+                                s.model.eq_ignore_ascii_case(&self.player_setup.model) && s.color == self.player_setup.color
+                            }).or_else(|| self.skins.iter().position(|s| s.model.eq_ignore_ascii_case(&self.player_setup.model)))
+                            .unwrap_or(0);
+                            let idx = if next { (cur + 1) % self.skins.len() } else { (cur + self.skins.len() - 1) % self.skins.len() };
+                            let skin = self.skins[idx].clone();
+                            self.player_setup.model = skin.model.clone();
+                            self.player_setup.color = skin.color;
+                            self.preferred_player_model = skin.model.clone();
+                            let _ = native_player_setup_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                            if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
+                                sess.player_model = skin.model.clone();
+                                let team_game = is_team_game(&sess.task_type);
+                                let data_dir = find_data_subdir("Maps").and_then(|p| p.parent().map(Path::to_path_buf));
+                                let tex_dir = self.textures_dir.clone();
+                                if let Some(data) = data_dir.as_deref() {
+                                    map.load_local_player_model(
+                                        data,
+                                        &skin.model,
+                                        team_game,
+                                        team_game.then_some(b"1"),
+                                        |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id),
+                                    );
+                                }
+                            }
+                            self.sub_menu.status_line.clear();
+                            return;
                         }
                     }
                     if cat == 2 && let Some((row, next)) = display_row(vx - px, vy - py) {
@@ -5969,12 +6119,14 @@ impl Sdl3Window {
                     map.drop_weapon_at(sess.feet_pos, sess.active_weapon, sess.ammo[sess.active_weapon]);
                     let kpos = map.bots[attacker].feet;
                     let killer_yaw = (kpos[1] - sess.feet_pos[1]).atan2(kpos[0] - sess.feet_pos[0]).to_degrees() - 90.0;
-                    if sess.health <= -40 && self.game_options.gibs {
+                    let gibbed = sess.health <= -40;
+                    if gibbed && self.game_options.gibs {
                         map.spawn_player_gibs(sess.feet_pos);
                     }
                     play_player_death_sound(&mut self.sfx, sess);
                     sess.velocity = [0.0; 3];
                     sess.health = 0;
+                    sess.death_gibbed = gibbed;
                     sess.death_cam = Some((2.0, killer_yaw));
                     death_msg = Some("Killed by a bot.");
                     map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
@@ -7057,6 +7209,9 @@ impl Sdl3Window {
             for pos in gib_positions {
                 map.spawn_player_gibs(pos);
             }
+            for (path, pos) in bot_attacks.surface_sounds {
+                self.sfx.play_at(path, pos, 0.85);
+            }
             if let Some(msg) = death_msg {
                 self.push_console_line(msg.to_string());
             }
@@ -7313,6 +7468,9 @@ impl Sdl3Window {
                     bob_crouch_scale: if self.keys_held.contains(&SDLK_C) { 3.0 } else { 1.0 },
                     view_run_pitch_roll: run_pr,
                     third_person_player: tp_player,
+                    third_person_player_death: self.game_session.as_ref().and_then(|s| {
+                        s.death_cam.map(|(rem, _)| ((2.0 - rem).max(0.0), (s.deaths as usize) % 6, s.death_gibbed))
+                    }),
                 },
             );
             unsafe {
@@ -7989,7 +8147,7 @@ impl Sdl3Window {
                                             (b"Simple Items", go.simple_items, false),
                                             (b"Show Weapon", go.show_weapon, true),
                                             (b"Shell Ejection", go.shell_ejection, false),
-                                            (b"Gibs", go.gibs, false),
+                                            (b"Gibs", go.gibs, true),
                                             (b"Water Splashes", go.water_splashes, false),
                                             (b"Show Shadows", go.show_shadows, false),
                                             (b"Smoke Trails", go.smoke_trails, false),
@@ -8006,8 +8164,19 @@ impl Sdl3Window {
                                     4 => {
                                         let prof = format!("Profile: {}", self.sub_menu.active_profile);
                                         let lang = format!("Language: {}", self.sub_menu.language);
-                                        draw_bitmap_text_colored(font, prof.as_bytes(), px + 14.0, py + 60.0, 1.0, 1.0, black);
-                                        draw_bitmap_text_colored(font, lang.as_bytes(), px + 14.0, py + 84.0, 1.0, 1.0, black);
+                                        let pname = format!("Name: {}", self.player_setup.name);
+                                        draw_bitmap_text_colored(font, prof.as_bytes(), px + 14.0, py + 44.0, 1.0, 1.0, black);
+                                        draw_bitmap_text_colored(font, lang.as_bytes(), px + 14.0, py + 66.0, 1.0, 1.0, black);
+                                        draw_bitmap_text_colored(font, pname.as_bytes(), px + 14.0, py + 88.0, 1.0, 1.0, black);
+                                        let skin_label = format!(
+                                            "Skin: < {} ({}) >",
+                                            String::from_utf8_lossy(&self.player_setup.model),
+                                            self.player_setup.color
+                                        );
+                                        let hovered = !self.console_open
+                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
+                                            && self.mouse_vy >= py + 108.0 && self.mouse_vy <= py + 134.0;
+                                        draw_og_button(px + 12.0, py + 108.0, 248.0, 24.0, skin_label.as_bytes(), hovered, Some(font));
                                     }
                                     _ => {
                                         draw_bitmap_text_colored(font, b"Not implemented yet", px + 14.0, py + 60.0, 1.0, 1.0, black);
@@ -8629,6 +8798,10 @@ mod tests {
         assert_eq!(super::normalize_player_model_name(Some(b"players/fatman")), b"fatman");
         assert_eq!(super::normalize_player_model_name(Some(b"Players\\lr300.smd")), b"lr300");
         assert_eq!(super::normalize_player_model_name(None), b"baster");
+        let skins = super::parse_skins_ini(b"[TotalSkins]\nNum=2\n[Skin0]\nModel=players/baster\nColor=0\n[Skin1]\nModel=players/lr300\nColor=2\n");
+        assert_eq!(skins.len(), 2);
+        assert_eq!(skins[1].model, b"lr300");
+        assert_eq!(skins[1].color, 2);
         if let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") {
             let sounds = std::path::Path::new(&data).join("Sounds");
             for path in [

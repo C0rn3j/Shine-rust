@@ -3214,7 +3214,14 @@ pub struct BotActor {
     death_variant: usize,
     pending_voice: Option<BotVoice>,
     gibbed_now: bool,
+    gibbed: bool,
     drop_weapon_pending: bool,
+    water_level: u8,
+    air_timer: f32,
+    drown_tick_timer: f32,
+    underwater_sound_timer: f32,
+    step_sound_cooldown: f32,
+    bob_cycle: f32,
     pain_voice_cooldown: f32,
     patrol_index: usize,
     stuck_time: f32,
@@ -3265,6 +3272,7 @@ pub struct BotStepResult {
     pub shot_yaws: Vec<f32>,
     pub spawns: Vec<[f32; 3]>,
     pub projectiles: Vec<Projectile>,
+    pub surface_sounds: Vec<(&'static str, [f32; 3])>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -3300,6 +3308,7 @@ impl BotActor {
         self.health = raw_health.max(0);
         if previous > 0 && raw_health <= -40 {
             self.gibbed_now = true;
+            self.gibbed = true;
         }
         if previous > 0 && self.health == 0 {
             self.death_variant = (raw_health.unsigned_abs() as usize + self.deaths as usize) % 5;
@@ -8090,6 +8099,7 @@ pub struct RenderOptions {
     pub bob_crouch_scale: f32,
     pub view_run_pitch_roll: [f32; 2],
     pub third_person_player: Option<([f32; 3], f32, [f32; 3], usize)>,
+    pub third_person_player_death: Option<(f32, usize, bool)>,
 }
 
 impl Default for RenderOptions {
@@ -8114,6 +8124,7 @@ impl Default for RenderOptions {
             bob_crouch_scale: 1.0,
             view_run_pitch_roll: [0.0, 0.0],
             third_person_player: None,
+            third_person_player_death: None,
         }
     }
 }
@@ -8481,7 +8492,9 @@ impl LoadedMap {
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0,
                 active_weapon: 0, crouching: false, pain_animation_remaining: 0.0, death_variant: 0,
-                pending_voice: None, gibbed_now: false, drop_weapon_pending: false, pain_voice_cooldown: 0.0,
+                pending_voice: None, gibbed_now: false, gibbed: false, drop_weapon_pending: false,
+                water_level: 0, air_timer: 20.0, drown_tick_timer: 0.0, underwater_sound_timer: 0.0,
+                step_sound_cooldown: 0.0, bob_cycle: 0.0, pain_voice_cooldown: 0.0,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 strafe_side: (index & 1) != 0, strafe_timer: 0.0,
@@ -8913,6 +8926,7 @@ impl LoadedMap {
         let mut shot_yaws = Vec::new();
         let mut spawns = Vec::new();
         let mut projectiles = Vec::new();
+        let mut surface_sounds = Vec::new();
         let mut dropped_weapons = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
             bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
@@ -8962,6 +8976,13 @@ impl LoadedMap {
                     bot.protector_regen_timer = 0.0;
                     bot.fatality_timer = 0.0;
                     bot.medipacks = 0;
+                    bot.gibbed = false;
+                    bot.water_level = 0;
+                    bot.air_timer = 20.0;
+                    bot.drown_tick_timer = 0.0;
+                    bot.underwater_sound_timer = 0.0;
+                    bot.step_sound_cooldown = 0.0;
+                    bot.bob_cycle = 0.0;
                 }
                 continue;
             }
@@ -9264,6 +9285,64 @@ impl LoadedMap {
             self.step_player_with_actors(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground,
                 wish, false, false, 0.0, dt, &solid_actors);
             self.step_bot_triggers(bot, dt);
+            let new_wl = self.player_water_level(bot.feet);
+            let old_wl = bot.water_level;
+            if (old_wl == 0 && new_wl > 0) || (old_wl < 3 && new_wl == 3) {
+                surface_sounds.push(("player/water_in.wav", bot.feet));
+            } else if (old_wl > 0 && new_wl == 0) || (old_wl == 3 && new_wl < 3) {
+                surface_sounds.push(("player/water_out.wav", bot.feet));
+            }
+            bot.water_level = new_wl;
+            if self.player_eyes_in_water(bot.feet) {
+                bot.underwater_sound_timer -= dt;
+                if bot.underwater_sound_timer <= 0.0 {
+                    surface_sounds.push(("player/player_underwater.wav", bot.feet));
+                    bot.underwater_sound_timer = 12.0;
+                }
+                bot.air_timer -= dt;
+                if bot.air_timer <= 0.0 {
+                    bot.drown_tick_timer -= dt;
+                    if bot.drown_tick_timer <= 0.0 {
+                        bot.drown_tick_timer = 1.0;
+                        bot.apply_raw_health_damage(2);
+                        if bot.health == 0 {
+                            bot.respawn_timer = BOT_RESPAWN_DELAY;
+                            bot.deaths = bot.deaths.saturating_add(1);
+                        }
+                    }
+                }
+            } else {
+                bot.air_timer = 20.0;
+                bot.drown_tick_timer = 0.0;
+                bot.underwater_sound_timer = 0.0;
+            }
+            bot.step_sound_cooldown = (bot.step_sound_cooldown - dt).max(0.0);
+            if self.player_on_ladder(bot.feet) {
+                if bot.step_sound_cooldown <= 0.0 && (wish != [0.0, 0.0] || bot.velocity[2].abs() > 40.0) {
+                    surface_sounds.push(("Player/StepLadder.wav", bot.feet));
+                    bot.step_sound_cooldown = 0.35;
+                }
+            } else if bot.on_ground {
+                let speed = (bot.velocity[0] * bot.velocity[0] + bot.velocity[1] * bot.velocity[1] + bot.velocity[2] * bot.velocity[2]).sqrt();
+                if speed < 5.0 {
+                    bot.bob_cycle = 0.0;
+                } else {
+                    let prev_half = (bot.bob_cycle * 2.0).floor() as u32 & 1;
+                    bot.bob_cycle = (bot.bob_cycle + speed * dt * 0.0055).fract();
+                    let new_half = (bot.bob_cycle * 2.0).floor() as u32 & 1;
+                    if prev_half != new_half && speed >= 120.0 {
+                        if new_wl >= 1 {
+                            surface_sounds.push(("player/stepwade.wav", bot.feet));
+                        } else {
+                            let mat = if bot.is_robotic() { SurfaceMaterial::Metal } else { self.ground_surface_material(bot.feet) };
+                            let sounds = mat.footstep_sounds();
+                            surface_sounds.push((sounds[(new_half as usize) & 1], bot.feet));
+                        }
+                    }
+                }
+            } else {
+                bot.bob_cycle = 0.0;
+            }
             snapshot[index].0 = bot.feet;
             snapshot[index].1 = bot.health > 0;
             let moved = (bot.feet[0] - previous[0]).hypot(bot.feet[1] - previous[1]);
@@ -9304,7 +9383,7 @@ impl LoadedMap {
         for (feet, weapon_idx, ammo) in dropped_weapons {
             self.drop_weapon_at(feet, weapon_idx, ammo);
         }
-        BotStepResult { player_damage, shots, shot_yaws, spawns, projectiles }
+        BotStepResult { player_damage, shots, shot_yaws, spawns, projectiles, surface_sounds }
     }
 
     pub fn point_contents(&self, point: [f32; 3]) -> u32 {
@@ -12150,9 +12229,14 @@ impl LoadedMap {
                 glPopMatrix();
             }
             if let Some((pfeet, pyaw, pvel, pweapon)) = opts.third_person_player
+                && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
                 && let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
             {
-                let slots = bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0);
+                let slots = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
+                    bot_death_slot(&model.actions, death_age, death_variant).map(|s| vec![s])
+                } else {
+                    bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0)
+                };
                 let pose = slots.and_then(|slots| {
                     let skeleton = model.model.mesh.skeleton.as_ref()?;
                     let source = model.model.mesh.rigid_source_vertices.as_deref()?;
@@ -12243,8 +12327,8 @@ impl LoadedMap {
                 } else {
                     bot_animation_slots(&model.actions, bot.velocity, time_sec, fire_age, bot.active_weapon, bot.pain_animation_remaining)
                 };
-                // Avoid showing an upright static corpse when no death action exists.
-                if bot.health <= 0 && slots.is_none() { continue; }
+                // Avoid showing an upright static corpse when no death action exists or when gibbed.
+                if bot.health <= 0 && (bot.gibbed || slots.is_none()) { continue; }
                 let pose = slots
                     .and_then(|slots| {
                         let skeleton = model.model.mesh.skeleton.as_ref()?;
@@ -15264,7 +15348,14 @@ mod tests {
             death_variant: 0,
             pending_voice: None,
             gibbed_now: false,
+            gibbed: false,
             drop_weapon_pending: false,
+            water_level: 0,
+            air_timer: 20.0,
+            drown_tick_timer: 0.0,
+            underwater_sound_timer: 0.0,
+            step_sound_cooldown: 0.0,
+            bob_cycle: 0.0,
             pain_voice_cooldown: 0.0,
             patrol_index: 0,
             stuck_time: 0.0,
@@ -15427,7 +15518,14 @@ mod tests {
             death_variant: 0,
             pending_voice: None,
             gibbed_now: false,
+            gibbed: false,
             drop_weapon_pending: false,
+            water_level: 0,
+            air_timer: 20.0,
+            drown_tick_timer: 0.0,
+            underwater_sound_timer: 0.0,
+            step_sound_cooldown: 0.0,
+            bob_cycle: 0.0,
             pain_voice_cooldown: 0.0,
             patrol_index: 0,
             stuck_time: 0.0,
