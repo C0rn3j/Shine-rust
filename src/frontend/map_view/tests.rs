@@ -3008,3 +3008,19 @@ fn bot_animation_slots_use_weapon_specific_standing_and_running_actions() {
     let run = bot_animation_slots(&actions, [200.0, 0.0, 0.0], 0.25, None, 2, 0.0).unwrap();
     assert!(actions[run[1].action_index].name.eq_ignore_ascii_case(b"running_shotgun2"));
 }
+
+#[test]
+fn lava_wall_preview_parses_green_sludge_tint() {
+    let tokens: Vec<String> = [
+        "shinemap", "(", "nolightmap", ")", "params", "(", "sort", "=", "water",
+        "cull", "=", "twosided", ")", "layer", "0", "(", "map", "=", "liquids/lava01",
+        "procedure", "=", "lava01", "blend", "src_alpha one_minus_src_alpha",
+        "rgbgen", "fixed", "(", "0.01", "1", "0.01", "1", ")",
+        "texcoordmod", "(", "turbulence", "(", "const", "=", "0", "scale", "=", "0.2",
+        "start", "=", "0", "freq", "=", "0.02", ")", "stretch", "(", "form", "=", "1",
+        "const", "=", "1", "scale", "=", "0.1", "start", "=", "64", "freq", "=", "0.05", ")", ")", ")",
+    ].into_iter().map(str::to_string).collect();
+    let (tex, tint) = crate::renderer::formats::resource::lava_wall_preview(&tokens).unwrap();
+    assert_eq!(tex, b"liquids/lava01");
+    assert_eq!(tint, [0.01, 1.0, 0.01, 1.0]);
+}

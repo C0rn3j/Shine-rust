@@ -26,7 +26,7 @@ Fixing bugs is fine though.
 - [ ] All console commands, documented in a file
 
 ## Bugs
-- [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
+- [x] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes (Matched `ApplyPlayerGroundFriction` `0x10121710`: zeroed residual horizontal landing speed `<= 20.0` when `wish_xy == [0.0, 0.0]` on landing in `sim.rs`.)
 - [ ] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original
 - [x] Shooting out screens is one bullet only again instead of correct damage calc (Verified in `InitializeBreakableOrMoverOnSpawn` `0x1006c8a0`: default `func_breakable` `inithealth` is `30.0`; `SingleRules.scr` sets Tactical `w_pistol_damage = 30` / `w_machinegun_damage = 50` (1-shot) vs Arcade `10` / `14` (3-shot).)
 - [x] `give all` debug command does not give max health (200) and possibly max armor (200) - are those the actual max values from OG game? (Verified in `CmdGiveItem` `0x10140540`: OG `give all` only tops up health to `100` if `< 100` and does not grant armor; updated `console.rs` not to clamp `> 100` health down to `100`.)
@@ -38,8 +38,8 @@ Fixing bugs is fine though.
 - [x] Pickups likely do not match original values - weapon pickups & ammo pickups seem to give too much ammo (Matched `CItemDef` table in `loader.rs` and clamped to `CItemDef.field_0x40` max ammo in `player_loop.rs`.)
 - [ ] That one 3th map has shining lights through the walls
 - [ ] On that 3th map the water level meeting the air seems to have acouple brown pixels that shouldn't be there?
-- [ ] 4th map (Archaic Future) has lava instead of the green sludge
-- [ ] 4th map (Archaic Future) has a ceiling that rocket launcher hits is that normal...
+- [x] 4th map (Archaic Future) has lava instead of the green sludge (Updated `lava_wall_preview` in `resource.rs` to match `LavaGreen01` `Form = 1` and parse `RgbGen 'Fixed'` green tint `[0.01, 1.0, 0.01, 1.0]`.)
+- [x] 4th map (Archaic Future) has a ceiling that rocket launcher hits is that normal... (Added `trace_world_sky_hit` in `sim.rs` so non-bouncing projectiles vanish silently on `SURF_SKY` ceilings in `player_loop.rs`.)
 - [ ] CTF flags kinda flicker, especially visible on the large top part
 - [ ] The mirror on Enter is screwed up
 - [x] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment (Matched `PlayPlayerStandingWeaponAnim` `0x10115c00` and `PlayPlayerRunningWeaponAnim` `0x10115d40` in `bot_animation_slots` in `types.rs`.)

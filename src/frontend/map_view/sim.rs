@@ -2860,6 +2860,23 @@ impl LoadedMap {
         None
     }
 
+    /// Returns `true` if a swept trace from `start` to `end` hits a `SURF_SKY` brush surface.
+    pub fn trace_world_sky_hit(&self, start: [f32; 3], end: [f32; 3]) -> bool {
+        self.collision
+            .trace_world_brush_texture_info(
+                start, end, [-1.0; 3], [1.0; 3], self.first_node, CONTENTS_SOLID_MASK,
+            )
+            .ok()
+            .and_then(|(hit, tex)| {
+                (hit.fraction < 1.0 && !hit.start_solid)
+                    .then_some(tex)
+                    .flatten()
+                    .and_then(|ti| usize::try_from(ti).ok())
+                    .and_then(|idx| self.sky_texture_infos.get(idx).copied())
+            })
+            .unwrap_or(false)
+    }
+
     pub(super) fn resolve_spawn_feet(&self, raw: [f32; 3]) -> [f32; 3] {
         let mut feet = raw;
         for _ in 0..16 {
@@ -3105,7 +3122,12 @@ impl LoadedMap {
                 (0..3).map(|i| swept_velocity[i] * ground.normal[i]).sum::<f32>() > 10.0;
             *on_ground = !on_ladder && ground.fraction < 1.0 && ground.normal[2] >= 0.7 && !separating;
             if !was_on_ground && *on_ground && wish_xy == [0.0, 0.0] {
-                apply_ground_friction(velocity, ground.normal, self.movement, dt);
+                if velocity[0].hypot(velocity[1]) <= 20.0 {
+                    velocity[0] = 0.0;
+                    velocity[1] = 0.0;
+                } else {
+                    apply_ground_friction(velocity, ground.normal, self.movement, dt);
+                }
             }
             velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
             return;

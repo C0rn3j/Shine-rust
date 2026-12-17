@@ -707,13 +707,20 @@ pub fn lava_wall_preview(tokens: &[String]) -> Option<(Vec<u8>, [f32; 4])> {
     let ["shinemap", "(", "nolightmap", ")", "params", "(", "sort", "=", "water",
         "cull", "=", "twosided", ")", "layer", "0", "(", "map", "=", "liquids/lava01",
         "procedure", "=", "lava01", "blend", blend, "rgbgen", "fixed", "(",
-        "1", "0.66", "0.05", "1", ")", "texcoordmod", "(", "turbulence", "(",
+        r, g, b, a, ")", "texcoordmod", "(", "turbulence", "(",
         "const", "=", "0", "scale", "=", "0.2", "start", "=", "0", "freq", "=",
-        "0.02", ")", "stretch", "(", "form", "=", "7", "const", "=", "1",
+        "0.02", ")", "stretch", "(", "form", "=", form, "const", "=", "1",
         "scale", "=", "0.1", "start", "=", "64", "freq", "=", "0.05", ")", ")", ")"] =
         words.as_slice() else { return None };
+    if !matches!(*form, "1" | "7") { return None; }
     if !blend.split_whitespace().eq(["src_alpha", "one_minus_src_alpha"]) { return None; }
-    Some((b"liquids/lava01".to_vec(), [1.0, 0.66, 0.05, 1.0]))
+    let tint = [
+        r.parse::<f32>().ok()?,
+        g.parse::<f32>().ok()?,
+        b.parse::<f32>().ok()?,
+        a.parse::<f32>().ok()?,
+    ];
+    Some((b"liquids/lava01".to_vec(), tint))
 }
 
 /// Visual approximation of turbulence and stretch on already-normalized UVs.

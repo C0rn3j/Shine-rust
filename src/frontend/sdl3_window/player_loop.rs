@@ -1386,6 +1386,9 @@ impl Sdl3Window {
                     map.project_surface_mark(hit, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], 16.0, crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, [1.0; 4]);
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                 } else if map.point_solid(next_pos) {
+                    if !proj.bounce && map.trace_world_sky_hit(proj.pos, next_pos) {
+                        continue;
+                    }
                     if proj.bounce {
                         let mut max_impact_speed = 0.0f32;
                         let mut hit_floor = false;
