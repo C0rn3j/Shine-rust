@@ -3094,6 +3094,7 @@ unsafe extern "thiscall" fn rust_renderer_create_dynamic_texture(
         payload_format: 2,
         pixels: vec![[0, 0, 0, 255]; (w as usize) * (h as usize)],
         indexed: None,
+        compressed: None,
     };
     let result = RUST_ENGINE_CONTEXT.with(|slot| {
         let mut slot = slot.try_borrow_mut().map_err(|_| "reentrant renderer context".to_string())?;
@@ -4661,6 +4662,7 @@ unsafe extern "thiscall" fn rust_renderer_texture_load(
                         payload_format: 3,
                         pixels: vec![[0, 0, 0, 0]; 4],
                         indexed: None,
+                        compressed: None,
                     }
                 }
             };
@@ -5276,7 +5278,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                                     &script, source.width, source.height, &source.pixels).ok_or("unsupported lava procedure")?;
                                                 let pixels = lava.advance(0.0).ok_or("lava initial frame unavailable")?.to_vec();
                                                 let texture = shine_launcher::renderer::formats::resource::ArchivedTexture {
-                                                    width: 128, height: 128, payload_format: 0, pixels, indexed: None,
+                                                    width: 128, height: 128, payload_format: 0, pixels, indexed: None, compressed: None,
                                                 };
                                                 let handle = context.upload_registry_texture(&texture)?;
                                                 Ok((handle, lava))
@@ -5316,6 +5318,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         width: 128, height: 128, payload_format: 0,
                                         pixels: map.chunks_exact(4).map(|p| [p[0], p[1], p[2], p[3]]).collect(),
                                         indexed: None,
+                                        compressed: None,
                                     };
                                     match context.upload_registry_texture(&source) {
                                         Ok(handle) => model.slv_lightmap_handles.push(handle),
@@ -5457,6 +5460,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         payload_format: 0,
                                         pixels: procedure.advance(0),
                                         indexed: None,
+                                        compressed: None,
                                     };
                                     fire = Some(procedure);
                                     context.upload_registry_texture(&source)?

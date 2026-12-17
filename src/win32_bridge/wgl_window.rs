@@ -1729,7 +1729,7 @@ unsafe fn probe_with_class(width: i32, height: i32, color: u8, depth: u8, alpha:
     if std::env::var_os("SHINE_TEST_RUST_RENDERER_VISIBLE").is_some() {
         let source = shine_launcher::renderer::formats::resource::ArchivedTexture {
             width: 1, height: 1, payload_format: 3,
-            pixels: vec![[255, 0, 0, 255]], indexed: None,
+            pixels: vec![[255, 0, 0, 255]], indexed: None, compressed: None,
         };
         let cursor_texture = state.upload_registry_texture(&source)?;
         (gl.disable)(0x0b60); // fog
