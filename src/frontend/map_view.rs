@@ -4220,6 +4220,7 @@ pub struct LoadedMap {
     light_styles: Vec<LightStyleState>,
     base_lightmaps: Vec<Vec<u8>>,
     lightmap_ids: Vec<u32>,
+    no_mipmaps_textures: Vec<u32>,
     style_atlases: Option<lightmap::StyleAtlases>,
     lightmap_style_refs: Vec<Vec<usize>>,
     lightmaps_dirty: std::cell::Cell<bool>,
@@ -6418,6 +6419,7 @@ where
     let mut particle_sprays = parse_client_effect_sprays(&entities, scripts.as_ref());
     let fog_volumes = parse_bsp_fog_volumes(&bytes, &collision, scripts.as_ref());
     let mut owned_textures = Vec::new();
+    let mut no_mipmaps_textures = Vec::new();
     let mut texture_cache: HashMap<Vec<u8>, u32> = HashMap::new();
     let mut materials: Vec<Option<(u32, SurfaceBlend)>> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut corona_colors = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -6706,6 +6708,15 @@ where
                 texture_cache.insert(key, id);
                 id
             };
+            if tex_id != 0 {
+                let has_nomipmaps = scripts.as_ref().is_some_and(|index| {
+                    std::str::from_utf8(&info.name).ok().and_then(|n| index.get(n))
+                        .is_some_and(|tokens| tokens.iter().any(|t| t.eq_ignore_ascii_case("nomipmaps")))
+                });
+                if has_nomipmaps && !no_mipmaps_textures.contains(&tex_id) {
+                    no_mipmaps_textures.push(tex_id);
+                }
+            }
             (tex_id, blend)
         });
         materials.push(resolved);
@@ -8121,6 +8132,7 @@ where
         light_styles,
         base_lightmaps,
         lightmap_ids,
+        no_mipmaps_textures,
         style_atlases,
         lightmap_style_refs,
         lightmaps_dirty: std::cell::Cell::new(false),
@@ -8372,7 +8384,8 @@ impl LoadedMap {
                     || blue_id == Some(id)
                     || red_id == Some(id)
                     || sparks.iter().any(|(pid, _)| *pid == id)
-                    || waters.iter().any(|(pid, _)| *pid == id);
+                    || waters.iter().any(|(pid, _)| *pid == id)
+                    || self.no_mipmaps_textures.contains(&id);
                 glBindTexture(GL_TEXTURE_2D, id);
                 let effective_min = if is_procedural {
                     mag_filter
@@ -16481,6 +16494,7 @@ mod tests {
             light_styles,
             base_lightmaps: Vec::new(),
             lightmap_ids: Vec::new(),
+            no_mipmaps_textures: Vec::new(),
             style_atlases: None,
             lightmap_style_refs: Vec::new(),
             lightmaps_dirty: std::cell::Cell::new(false),
