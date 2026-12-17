@@ -77,6 +77,7 @@ const GL_TEXTURE_MAG_FILTER: u32 = 0x2800;
 const GL_TEXTURE_WRAP_S: u32 = 0x2802;
 const GL_TEXTURE_WRAP_T: u32 = 0x2803;
 const GL_REPEAT: i32 = 0x2901;
+const GL_NEAREST: i32 = 0x2600;
 const GL_LINEAR: i32 = 0x2601;
 const GL_MODELVIEW: u32 = 0x1700;
 const GL_PROJECTION: u32 = 0x1701;
@@ -1992,6 +1993,11 @@ fn upload_rgba_texture(textures_dir: &Path, name: &[u8], repeat: bool) -> Option
 
 fn load_bitmap_font(textures_dir: &Path, system_dir: &Path) -> Option<BitmapFont> {
     let texture = upload_rgba_texture(textures_dir, b"interface/font_menu", false)?;
+    unsafe {
+        glBindTexture(GL_TEXTURE_2D, texture.id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    }
     let ofs_bytes = std::fs::read(system_dir.join("font_menu.ofs")).ok()?;
     let metrics = FontMetrics::parse(&ofs_bytes).ok()?;
     let glyphs = metrics
@@ -2275,12 +2281,14 @@ unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], x: f32, y: f32, scale
 unsafe fn draw_bitmap_text_colored(
     font: &BitmapFont,
     text: &[u8],
-    mut x: f32,
+    x: f32,
     y: f32,
     scale_x: f32,
     scale_y: f32,
     color: [f32; 4],
 ) {
+    let mut x = x.round();
+    let y = y.round();
     let inv_w = 1.0 / font.texture.width.max(1) as f32;
     let inv_h = 1.0 / font.texture.height.max(1) as f32;
     glEnable(GL_TEXTURE_2D);
