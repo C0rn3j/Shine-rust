@@ -96,5 +96,3 @@ relevant findings and uncertainty.
    `Shine` with exact selected DLL identity and byte checks, preserving ABI and
    unrelated behavior. Add tests, update the appropriate progress manifest,
    run the prescribed builds and tests, and record supported findings in Ghidra.
-
-The unrelated untracked `demos/` directory is user work; preserve it.

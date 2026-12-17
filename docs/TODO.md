@@ -18,7 +18,6 @@
 ## Bugs
 - [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
 - [ ] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original
-  - [ ] Landing sometimes gives a broken frame (as LR300 at least), as if camera jerked upwards - happens near the same commit as the above
 - [ ] Shooting out screens is one bullet only again instead of correct damage calc
 - [ ] `give all` debug command does not give max health and possibly max armor
 - [ ] Running out of SMG ammo doesn't switch to pistol - does OG game do that?
