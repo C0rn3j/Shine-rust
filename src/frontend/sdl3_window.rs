@@ -1008,12 +1008,12 @@ fn save_advanced_graphics_settings(path: &Path, settings: AdvancedGraphicsSettin
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct GameOptionsSettings {
-    target_id: bool,          // [Client] Identitytarget [unimplemented]
-    bullet_marks: bool,       // [ClientGame] NoMarks (0=Yes, 1=No) [unimplemented]
+    target_id: bool,          // [Client] Identitytarget
+    bullet_marks: bool,       // [ClientGame] NoMarks (0=Yes, 1=No)
     show_fps: bool,           // [Screen] drawfps
-    always_run: bool,         // [Client] AlwaysRun [unimplemented]
+    always_run: bool,         // [Client] AlwaysRun
     show_blood: bool,         // [ClientGame] Blood
-    simple_items: bool,       // [ClientGame] IconItems [unimplemented]
+    simple_items: bool,       // [ClientGame] IconItems
     show_weapon: bool,        // [View] DrawGun
     shell_ejection: bool,     // [ClientGame] cartridgeCaseTime (!=0 = Yes)
     gibs: bool,               // [ClientGame] Gibs
@@ -4294,6 +4294,7 @@ pub struct Sdl3Window {
     welcome_open: bool,
     welcome_show_next: bool,
     console_open: bool,
+    player_name_editing: bool,
     console_input: String,
     console_lines: Vec<String>,
     mouse_vx: f32,
@@ -4473,6 +4474,7 @@ impl Sdl3Window {
                 welcome_open: welcome_show_next,
                 welcome_show_next,
                 console_open: false,
+                player_name_editing: false,
                 console_input: String::new(),
                 console_lines: vec![
                     "Shine 2 Native Linux Console".to_string(),
@@ -4968,6 +4970,16 @@ impl Sdl3Window {
                     .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
                 self.push_console_line(format!("Player name set to {}", self.player_setup.name));
             }
+        } else if lower.starts_with("cl_color ") {
+            if let Ok(val) = cmd[9..].trim().parse::<i32>() {
+                self.player_setup.color = val;
+                let _ = native_player_setup_path()
+                    .ok_or_else(|| std::io::Error::other("no user data directory"))
+                    .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                self.push_console_line(format!("cl_color set to {val}"));
+            } else {
+                self.push_console_line("Usage: cl_color <int>".to_string());
+            }
         } else if lower.starts_with("cl_crosshairetype ") {
             if let Ok(val) = cmd[18..].trim().parse::<u8>() {
                 self.player_setup.crosshair_type = val.min(12);
@@ -5233,6 +5245,33 @@ impl Sdl3Window {
                             }
                         }
                         self.keys_held.insert(key);
+                        continue;
+                    }
+                    if self.player_name_editing && !self.console_open && self.settings_sub == Some(4) {
+                        if key == SDLK_BACKSPACE {
+                            self.player_setup.name.pop();
+                        } else if key == SDLK_RETURN || key == SDLK_ESCAPE {
+                            if self.player_setup.name.trim().is_empty() {
+                                self.player_setup.name = "Player".to_string();
+                            }
+                            self.player_name_editing = false;
+                            let _ = native_player_setup_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                        } else if (0x20..=0x7e).contains(&key) {
+                            let shift = (raw.key.r#mod & 0x0003) != 0;
+                            let ch = (key as u8) as char;
+                            let out = if shift && ch.is_ascii_lowercase() {
+                                ch.to_ascii_uppercase()
+                            } else if shift && ch == '-' {
+                                '_'
+                            } else {
+                                ch
+                            };
+                            if self.player_setup.name.len() < 24 {
+                                self.player_setup.name.push(out);
+                            }
+                        }
                         continue;
                     }
                     if self.console_open {
@@ -5515,6 +5554,7 @@ impl Sdl3Window {
                                         1 => { self.advanced_graphics.coronas = val; changed = true; }
                                         3 => { self.advanced_graphics.tex_procedures = val; changed = true; }
                                         4 => { self.advanced_graphics.detail_textures = val; changed = true; }
+                                        5 => { self.advanced_graphics.model_lighting = val; changed = true; }
                                         _ => {}
                                     }
                                 } else if right_yes || right_no {
@@ -5522,6 +5562,14 @@ impl Sdl3Window {
                                     match row {
                                         2 => { self.advanced_graphics.light_styles = val; changed = true; }
                                         3 => { self.advanced_graphics.show_fog = val; changed = true; }
+                                        4 => { self.advanced_graphics.dynamic_lights = val; changed = true; }
+                                        5 => {
+                                            self.advanced_graphics.mip_mapping = val;
+                                            if let Some(map) = &self.active_map {
+                                                map.set_texture_filter(val);
+                                            }
+                                            changed = true;
+                                        }
                                         7 => { self.advanced_graphics.particles = val; changed = true; }
                                         _ => {}
                                     }
@@ -5540,7 +5588,28 @@ impl Sdl3Window {
                         } else if (208.0..328.0).contains(&ry) {
                             let row = ((ry - 28.0) / 20.0) as usize;
                             let row_y = ry - (28.0 + row as f32 * 20.0);
-                            if row == 13 && row_y <= 16.0 {
+                            if row == 12 && row_y <= 16.0 {
+                                let detail = if (178.0..=258.0).contains(&rx) {
+                                    Some(0u8)
+                                } else if (266.0..=346.0).contains(&rx) {
+                                    Some(1u8)
+                                } else if (354.0..=434.0).contains(&rx) {
+                                    Some(2u8)
+                                } else {
+                                    None
+                                };
+                                if let Some(d) = detail {
+                                    self.advanced_graphics.world_detail = d;
+                                    self.sub_menu.status_line.clear();
+                                    let result = native_advanced_graphics_path()
+                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                        .and_then(|path| save_advanced_graphics_settings(&path, self.advanced_graphics));
+                                    if result.is_err() {
+                                        self.sub_menu.status_line = "Could not save advanced graphics".into();
+                                    }
+                                    return;
+                                }
+                            } else if row == 13 && row_y <= 16.0 {
                                 let high = (178.0..=258.0).contains(&rx);
                                 let low = (266.0..=346.0).contains(&rx);
                                 if high || low {
@@ -5578,8 +5647,12 @@ impl Sdl3Window {
                             if row < 13 && row_y <= 16.0 && (yes || no) {
                                 let val = yes;
                                 let changed = match row {
+                                    0 => { self.game_options.target_id = val; true }
+                                    1 => { self.game_options.bullet_marks = val; true }
                                     2 => { self.game_options.show_fps = val; true }
+                                    3 => { self.game_options.always_run = val; true }
                                     4 => { self.game_options.show_blood = val; true }
+                                    5 => { self.game_options.simple_items = val; true }
                                     6 => { self.game_options.show_weapon = val; true }
                                     7 => { self.game_options.shell_ejection = val; true }
                                     8 => { self.game_options.gibs = val; true }
@@ -5605,6 +5678,19 @@ impl Sdl3Window {
                     if cat == 4 {
                         let rx = vx - px;
                         let ry = vy - py;
+                        if (12.0..=260.0).contains(&rx) && (80.0..=104.0).contains(&ry) {
+                            self.player_name_editing = !self.player_name_editing;
+                            if !self.player_name_editing {
+                                if self.player_setup.name.trim().is_empty() {
+                                    self.player_setup.name = "Player".to_string();
+                                }
+                                let _ = native_player_setup_path()
+                                    .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                    .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                            }
+                            self.sub_menu.status_line.clear();
+                            return;
+                        }
                         if (12.0..=260.0).contains(&rx) && (140.0..=166.0).contains(&ry) {
                             let next = rx >= 136.0;
                             self.player_setup.crosshair_type = if next {
@@ -5814,7 +5900,8 @@ impl Sdl3Window {
             self.cam_pitch = (self.cam_pitch - turn_speed).clamp(-89.0, 89.0);
         }
 
-        let sprint = self.keys_held.contains(&SDLK_LSHIFT) || self.keys_held.contains(&SDLK_RSHIFT);
+        let shift_held = self.keys_held.contains(&SDLK_LSHIFT) || self.keys_held.contains(&SDLK_RSHIFT);
+        let sprint = self.game_options.always_run ^ shift_held;
         let yaw_rad = self.cam_yaw.to_radians();
 
         if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
@@ -7409,7 +7496,7 @@ impl Sdl3Window {
 
         if let Some(ref mut sess) = self.game_session {
             let now_hud = self.start_time.elapsed().as_secs_f32();
-            if let Some(ref map) = self.active_map && sess.health > 0 {
+            if self.game_options.target_id && let Some(ref map) = self.active_map && sess.health > 0 {
                 let yr = self.cam_yaw.to_radians();
                 let pr = self.cam_pitch.to_radians();
                 let cam_fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
@@ -7417,6 +7504,8 @@ impl Sdl3Window {
                     let name = String::from_utf8_lossy(name_bytes).into_owned();
                     sess.target_player_hint = Some((name, team, now_hud));
                 }
+            } else if !self.game_options.target_id {
+                sess.target_player_hint = None;
             }
             if let Some((_, _, seen_at)) = &sess.target_player_hint
                 && now_hud >= *seen_at + 1.0
@@ -7510,9 +7599,12 @@ impl Sdl3Window {
                     show_fog: self.advanced_graphics.show_fog,
                     fog_quality_high: self.advanced_graphics.fog_quality_high,
                     dynamic_lights: self.advanced_graphics.dynamic_lights,
+                    model_lighting: self.advanced_graphics.model_lighting,
                     particles: self.advanced_graphics.particles,
                     show_blood: self.game_options.show_blood,
                     show_weapon: self.game_options.show_weapon && tp_player.is_none(),
+                    bullet_marks: self.game_options.bullet_marks,
+                    simple_items: self.game_options.simple_items,
                     water_splashes: self.game_options.water_splashes,
                     show_shadows: self.game_options.show_shadows,
                     smoke_trails: self.game_options.smoke_trails,
@@ -8121,7 +8213,7 @@ impl Sdl3Window {
                                                 (b"Portals", adv.portals, false),
                                                 (b"Texture Procedures", adv.tex_procedures, true),
                                                 (b"Detail Textures", adv.detail_textures, true),
-                                                (b"Model Lighting", adv.model_lighting, false),
+                                                (b"Model Lighting", adv.model_lighting, true),
                                                 (b"Compressed Textures", adv.compressed_textures, false),
                                                 (b"Anisotropic Filter", adv.anisotropic_filtering, false),
                                                 (b"Trees", adv.trees, false),
@@ -8131,8 +8223,8 @@ impl Sdl3Window {
                                                 (b"Bump-mapping", adv.bump_mapping, false),
                                                 (b"Light Styles", adv.light_styles, true),
                                                 (b"Show Fog", adv.show_fog, true),
-                                                (b"Dynamic Lights", adv.dynamic_lights, false),
-                                                (b"Mip-mapping", adv.mip_mapping, false),
+                                                (b"Dynamic Lights", adv.dynamic_lights, true),
+                                                (b"Mip-mapping", adv.mip_mapping, true),
                                                 (b"Enhanced Shadows", adv.enhanced_shadows, false),
                                                 (b"Particles", adv.particles, true),
                                                 (b"Hardware Lights", adv.hw_lights, false),
@@ -8211,12 +8303,12 @@ impl Sdl3Window {
                                         let disabled_col = [0.45, 0.46, 0.48, 1.0];
                                         let go = &self.game_options;
                                         let rows: [(&[u8], bool, bool); 13] = [
-                                            (b"Target ID", go.target_id, false),
-                                            (b"Bullet Marks", go.bullet_marks, false),
+                                            (b"Target ID", go.target_id, true),
+                                            (b"Bullet Marks", go.bullet_marks, true),
                                             (b"Show FPS", go.show_fps, true),
-                                            (b"Always Run", go.always_run, false),
+                                            (b"Always Run", go.always_run, true),
                                             (b"Show Blood", go.show_blood, true),
-                                            (b"Simple Items", go.simple_items, false),
+                                            (b"Simple Items", go.simple_items, true),
                                             (b"Show Weapon", go.show_weapon, true),
                                             (b"Shell Ejection", go.shell_ejection, true),
                                             (b"Gibs", go.gibs, true),
@@ -8236,10 +8328,17 @@ impl Sdl3Window {
                                     4 => {
                                         let prof = format!("Profile: {}", self.sub_menu.active_profile);
                                         let lang = format!("Language: {}", self.sub_menu.language);
-                                        let pname = format!("Name: {}", self.player_setup.name);
+                                        let pname = if self.player_name_editing {
+                                            format!("Name: {}_", self.player_setup.name)
+                                        } else {
+                                            format!("Name: {}", self.player_setup.name)
+                                        };
                                         draw_bitmap_text_colored(font, prof.as_bytes(), px + 14.0, py + 44.0, 1.0, 1.0, black);
                                         draw_bitmap_text_colored(font, lang.as_bytes(), px + 14.0, py + 66.0, 1.0, 1.0, black);
-                                        draw_bitmap_text_colored(font, pname.as_bytes(), px + 14.0, py + 88.0, 1.0, 1.0, black);
+                                        let name_hovered = !self.console_open
+                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
+                                            && self.mouse_vy >= py + 80.0 && self.mouse_vy <= py + 104.0;
+                                        draw_og_button(px + 12.0, py + 82.0, 248.0, 22.0, pname.as_bytes(), name_hovered || self.player_name_editing, Some(font));
                                         let skin_label = format!(
                                             "Skin: < {} ({}) >",
                                             String::from_utf8_lossy(&self.player_setup.model),

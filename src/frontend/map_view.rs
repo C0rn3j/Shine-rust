@@ -8089,9 +8089,12 @@ pub struct RenderOptions {
     pub show_fog: bool,
     pub fog_quality_high: bool,
     pub dynamic_lights: bool,
+    pub model_lighting: bool,
     pub particles: bool,
     pub show_blood: bool,
     pub show_weapon: bool,
+    pub bullet_marks: bool,
+    pub simple_items: bool,
     pub water_splashes: bool,
     pub show_shadows: bool,
     pub smoke_trails: bool,
@@ -8117,9 +8120,12 @@ impl Default for RenderOptions {
             show_fog: true,
             fog_quality_high: false,
             dynamic_lights: true,
+            model_lighting: true,
             particles: true,
             show_blood: true,
             show_weapon: true,
+            bullet_marks: true,
+            simple_items: false,
             water_splashes: true,
             show_shadows: true,
             smoke_trails: false,
@@ -11733,6 +11739,7 @@ impl LoadedMap {
             // FogN52's static world geometry receives a white fog overlay.
             // Detail microtextures (r_DetailScale = 8, 2x modulate via GL_DST_COLOR, GL_SRC_COLOR).
             if opts.detail_textures {
+                const DETAIL_DISTANCE: f32 = 300.0;
                 glDepthFunc(GL_EQUAL);
                 glDepthMask(0);
                 #[cfg(not(target_os = "emscripten"))]
@@ -12178,6 +12185,43 @@ impl LoadedMap {
                 let Some(model) = self.pickup_models.get(p.model_index) else {
                     continue;
                 };
+                if opts.simple_items {
+                    let dx = p.origin[0] - cam_pos[0];
+                    let dy = p.origin[1] - cam_pos[1];
+                    let len = dx.hypot(dy).max(1e-4);
+                    let right = [-dy / len, dx / len, 0.0];
+                    let up = [0.0, 0.0, 1.0];
+                    let tint = match p.kind {
+                        PickupKind::Health { .. } => [0.25f32, 0.95, 0.35],
+                        PickupKind::Armor { .. } => [0.30, 0.65, 1.0],
+                        PickupKind::Weapon { .. } => [1.0, 0.82, 0.25],
+                        PickupKind::Ammo { .. } => [1.0, 0.55, 0.20],
+                        PickupKind::Powerup(_) => [0.85, 0.35, 1.0],
+                        PickupKind::Medipack => [0.95, 0.95, 0.95],
+                    };
+                    let c = [p.origin[0], p.origin[1], p.origin[2] + 12.0];
+                    let half = 11.0f32;
+                    if model.texture_id != 0 {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                    }
+                    glColor4f(tint[0], tint[1], tint[2], 1.0);
+                    glBegin(GL_QUADS);
+                    for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                        let lx = (u * 2.0 - 1.0) * half;
+                        let ly = (v * 2.0 - 1.0) * half;
+                        glTexCoord2f(u, v);
+                        glVertex3f(
+                            c[0] + right[0] * lx + up[0] * ly,
+                            c[1] + right[1] * lx + up[1] * ly,
+                            c[2] + right[2] * lx + up[2] * ly,
+                        );
+                    }
+                    glEnd();
+                    continue;
+                }
                 let base_tint = if model.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, model.texture_id);
@@ -12188,7 +12232,11 @@ impl LoadedMap {
                 };
                 // Approximate rotation; original timing remains unknown.
                 let spin = pickup_visual_yaw(p.kind, p.yaw, time_sec);
-                let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights(p.origin, &dlights);
+                let (amb, dir_col, ldir) = if opts.model_lighting {
+                    self.sample_light_grid_and_dlights(p.origin, &dlights)
+                } else {
+                    ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                };
                 let (sy, cy) = spin.to_radians().sin_cos();
                 let local_ldir = [
                     ldir[0] * cy + ldir[1] * sy,
@@ -13395,12 +13443,13 @@ impl LoadedMap {
                 marks.retain(|m| time_sec <= m.spawn_time + m.lifetime);
                 let has_shadow = self.impact_anims.mark_shadow != 0;
                 let has_wake = self.impact_anims.mark_wake != 0;
-                if !marks.is_empty() || has_shadow || has_wake {
+                if (opts.bullet_marks && !marks.is_empty()) || has_shadow || has_wake {
                     glEnable(GL_BLEND);
                     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                     glDepthMask(0);
                     glEnable(GL_TEXTURE_2D);
-                    for mark in marks.iter() {
+                    if opts.bullet_marks {
+                        for mark in marks.iter() {
                         if mark.tex_id == 0 || !self.clusters_visible(cam_pos, mark.origin) {
                             continue;
                         }
@@ -13445,6 +13494,7 @@ impl LoadedMap {
                             if has_xform {
                                 glPopMatrix();
                             }
+                        }
                         }
                     }
                     if has_shadow && opts.show_shadows {
