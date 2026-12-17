@@ -305,7 +305,7 @@ impl Sdl3Window {
 
             let team_game = sess.task_type.eq_ignore_ascii_case("Team")
                 || sess.task_type.eq_ignore_ascii_case("CTF");
-            let mut death_msg: Option<&'static str> = None;
+            let mut death_msg: Option<String> = None;
             if rotator_damage > 0 {
                 if sess.weapon_rules.tactical_mode {
                     let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
@@ -326,7 +326,7 @@ impl Sdl3Window {
                     self.cam_yaw = yaw - 90.0;
                     self.cam_pitch = 0.0;
                     play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                    death_msg = Some("Crushed by rotating machinery. Respawned.");
+                    death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD12", b"Crushed by rotating machinery. Respawned.")).into_owned());
                 } else {
                     play_player_pain_sound(&mut self.sfx, sess);
                 }
@@ -409,7 +409,7 @@ impl Sdl3Window {
                     sess.health = 0;
                     sess.death_gibbed = gibbed;
                     sess.death_cam = Some((2.0, killer_yaw));
-                    death_msg = Some("Killed by a bot.");
+                    death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD2", b"Killed by a bot.")).into_owned());
                     map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
                     break;
                 } else {
@@ -448,7 +448,7 @@ impl Sdl3Window {
                             self.cam_yaw = yaw - 90.0;
                             self.cam_pitch = 0.0;
                             play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                            death_msg = Some("Bled out. Respawned.");
+                            death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD1", b"Bled out. Respawned.")).into_owned());
                         }
                     }
                 }
@@ -477,7 +477,7 @@ impl Sdl3Window {
                         self.cam_yaw = yaw - 90.0;
                         self.cam_pitch = 0.0;
                         play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                        death_msg = Some("Died in hazard. Respawned.");
+                        death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD1", b"Died in hazard. Respawned.")).into_owned());
                     } else {
                         play_player_pain_sound(&mut self.sfx, sess);
                     }
@@ -508,7 +508,7 @@ impl Sdl3Window {
                             self.cam_pitch = 0.0;
                             self.sfx.play_player_model_sound(&sess.player_model, "drown.wav", 1.0);
                             self.sfx.play("misc/spawn.wav");
-                            death_msg = Some("Drowned. Respawned.");
+                            death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD1", b"Drowned. Respawned.")).into_owned());
                         } else {
                             let gurp = if (dmg / 2) % 2 == 0 { "gurp2.wav" } else { "gurp1.wav" };
                             self.sfx.play_player_model_sound(&sess.player_model, gurp, 1.0);
@@ -1244,7 +1244,7 @@ impl Sdl3Window {
                             self.cam_yaw = yaw - 90.0;
                             self.cam_pitch = 0.0;
                             play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                            death_msg = Some("Killed by a bot. Respawned.");
+                            death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD2", b"Killed by a bot. Respawned.")).into_owned());
                         } else {
                             play_player_pain_sound(&mut self.sfx, sess);
                         }
@@ -1403,7 +1403,7 @@ impl Sdl3Window {
                                 self.cam_yaw = yaw - 90.0;
                                 self.cam_pitch = 0.0;
                                 play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                                death_msg = Some("Killed by own explosion. Respawned.");
+                                death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD19", b"Killed by own explosion. Respawned.")).into_owned());
                             }
                         }
                     }

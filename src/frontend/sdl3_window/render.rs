@@ -850,7 +850,16 @@ impl Sdl3Window {
                             draw_solid_rect(x, y, width, (h - y - 58.0).max(0.0), 0.03, 0.05, 0.09, 0.90);
                             let mins = (sess.match_elapsed as u32) / 60;
                             let secs = (sess.match_elapsed as u32) % 60;
-                            let header = format!("SCORE    PING   TIME     NAME                          AI/TYPE   ({mins:02}:{secs:02})");
+                            let loc = &self.sub_menu.localization;
+                            let sb_score = String::from_utf8_lossy(loc.get_or("SB_Score", b"SCORE"));
+                            let sb_ping = String::from_utf8_lossy(loc.get_or("SB_Ping", b"PING"));
+                            let sb_time = String::from_utf8_lossy(loc.get_or("SB_Time", b"TIME"));
+                            let sb_name = String::from_utf8_lossy(loc.get_or("SB_Name", b"NAME"));
+                            let sb_ai = String::from_utf8_lossy(loc.get_or("SB_AI", b"AI/TYPE"));
+                            let header = format!(
+                                "{:<8} {:<6} {:<8} {:<29} {:<9} ({mins:02}:{secs:02})",
+                                sb_score, sb_ping, sb_time, sb_name, sb_ai
+                            );
                             draw_bitmap_text_colored(font, header.as_bytes(), x + 12.0, y + 8.0, 1.0, 1.0, [1.0, 1.0, 0.25, 1.0]);
                             let mut scores = vec![(sess.frags, sess.deaths)];
                             scores.extend(map.bots.iter().map(|bot| (bot.frags, bot.deaths)));
@@ -874,11 +883,19 @@ impl Sdl3Window {
                                     (b, r)
                                 };
                                 let lead = if blue_s > red_s {
-                                    format!("BLUE LEAD: {blue_s} - {red_s}")
+                                    format!(
+                                        "{} {}: {blue_s} - {red_s}",
+                                        String::from_utf8_lossy(loc.get_or("SB_Blue", b"BLUE")),
+                                        String::from_utf8_lossy(loc.get_or("SB_Lead", b"LEAD")),
+                                    )
                                 } else if red_s > blue_s {
-                                    format!("RED LEAD: {red_s} - {blue_s}")
+                                    format!(
+                                        "{} {}: {red_s} - {blue_s}",
+                                        String::from_utf8_lossy(loc.get_or("SB_Red", b"RED")),
+                                        String::from_utf8_lossy(loc.get_or("SB_Lead", b"LEAD")),
+                                    )
                                 } else {
-                                    format!("DEUCE: {blue_s} - {red_s}")
+                                    format!("{}: {blue_s} - {red_s}", String::from_utf8_lossy(loc.get_or("SB_Deuce", b"DEUCE")))
                                 };
                                 draw_bitmap_text_colored(font, lead.as_bytes(), x + 12.0, y + 26.0, 1.0, 1.0, [0.65, 0.85, 1.0, 1.0]);
                             }
@@ -907,12 +924,17 @@ impl Sdl3Window {
                                 if index == 0 {
                                     line.extend_from_slice(format!("{:<8} {:<6} {:02}:{:02}    ", sess.frags, 0, mins, secs).as_bytes());
                                     line.extend_from_slice(self.player_setup.name.as_bytes());
-                                    line.extend_from_slice(b"  | Human");
+                                    line.extend_from_slice(b"  | ");
+                                    line.extend_from_slice(loc.get_or("IAmHuman", b"Human"));
                                 } else {
                                     let bot = &map.bots[index - 1];
                                     line.extend_from_slice(format!("{:<8} {:<6} {:02}:{:02}    ", bot.frags, 0, mins, secs).as_bytes());
                                     line.extend_from_slice(bot.roster.option(b"n").unwrap_or(&bot.roster.logic));
-                                    line.extend_from_slice(if bot.health > 0 { b"  | Bot" } else { b"  | Bot (Dead)" });
+                                    line.extend_from_slice(b"  | ");
+                                    line.extend_from_slice(loc.get_or("IAmBot", b"Bot"));
+                                    if bot.health <= 0 {
+                                        line.extend_from_slice(b" (Dead)");
+                                    }
                                 }
                                 if let Some(game) = sess.ctf.as_ref() {
                                     let carrying_red = matches!(game.flags[1], crate::engine::ctf::FlagState::Carried { actor, .. } if actor == index);
@@ -967,6 +989,9 @@ impl Sdl3Window {
                             draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, self.font.as_ref());
                         }
                     }
+                }
+                if self.quit_confirm_open {
+                    self.draw_quit_confirm_dialog(w, h);
                 }
                 self.draw_console_overlay(w);
                 glDisable(GL_BLEND);
@@ -1055,6 +1080,9 @@ impl Sdl3Window {
                 }
             }
 
+            if self.quit_confirm_open {
+                self.draw_quit_confirm_dialog(w, h);
+            }
             // Bottom-left Console button (UIInitializeMenuSystem: X=20, Y=h-51, W=100, H=21)
             {
                 let cb = &self.layout.console_button;
@@ -1519,4 +1547,35 @@ impl Sdl3Window {
                     }
                 }
             }
+
+    /// Modal quit confirmation matching `UIShowQuitConfirmation` (`0x10028af0`, 440x90).
+    unsafe fn draw_quit_confirm_dialog(&self, w: f32, h: f32) {
+        let qx = (w - 440.0) * 0.5;
+        let qy = (h - 90.0) * 0.5;
+        let loc = &self.sub_menu.localization;
+        let title = loc.get_or("QuitC", b"Quit");
+        let msg = loc.get_or("QuitMes", b"Are you sure you want to quit?");
+        let yes_lbl = loc.get_or("Yes", b"Yes");
+        let no_lbl = loc.get_or("No", b"No");
+        let font = self.font.as_ref();
+        draw_og_window(qx, qy, 440.0, 90.0, title, font);
+        if let Some(f) = font {
+            let mw = measure_bitmap_text_width(f, msg, 1.0);
+            draw_bitmap_text_colored(
+                f,
+                msg,
+                qx + ((440.0 - mw) * 0.5).max(12.0),
+                qy + 30.0,
+                1.0,
+                1.0,
+                [0.05, 0.05, 0.05, 1.0],
+            );
+        }
+        let yes_hov = self.mouse_vx >= qx + 96.0 && self.mouse_vx <= qx + 196.0
+            && self.mouse_vy >= qy + 58.0 && self.mouse_vy <= qy + 80.0;
+        let no_hov = self.mouse_vx >= qx + 244.0 && self.mouse_vx <= qx + 344.0
+            && self.mouse_vy >= qy + 58.0 && self.mouse_vy <= qy + 80.0;
+        draw_og_button(qx + 96.0, qy + 58.0, 100.0, 22.0, yes_lbl, yes_hov, font);
+        draw_og_button(qx + 244.0, qy + 58.0, 100.0, 22.0, no_lbl, no_hov, font);
+    }
 }

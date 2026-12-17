@@ -56,7 +56,15 @@ impl Sdl3Window {
                 } else if raw.r#type == SDL_EVENT_KEY_DOWN {
                     let key = raw.key.key;
                     if let Some(action) = self.binding_wait {
+                        if self.quit_confirm_open {
                         if key == SDLK_ESCAPE {
+                            self.quit_confirm_open = false;
+                        } else if key == SDLK_RETURN {
+                            loop_state.quit_requested = true;
+                        }
+                        continue;
+                    }
+                    if key == SDLK_ESCAPE {
                             self.binding_wait = None;
                             self.sub_menu.status_line.clear();
                         } else if bindable_key(key) {
@@ -91,6 +99,14 @@ impl Sdl3Window {
                     {
                         let msg = self.drop_weapon_command(None);
                         self.push_console_line(msg);
+                        continue;
+                    }
+                    if self.quit_confirm_open {
+                        if key == SDLK_ESCAPE {
+                            self.quit_confirm_open = false;
+                        } else if key == SDLK_RETURN {
+                            loop_state.quit_requested = true;
+                        }
                         continue;
                     }
                     if key == SDLK_ESCAPE {
@@ -419,7 +435,7 @@ impl Sdl3Window {
                                 self.sub_menu.status_line.clear();
                             }
                             3 => {
-                                loop_state.quit_requested = true;
+                                self.quit_confirm_open = true;
                             }
                             _ => {}
                         }
@@ -444,6 +460,16 @@ impl Sdl3Window {
                     if self.console_open {
                         continue;
                     }
+                    if self.quit_confirm_open {
+                        let qx = ((self.width.max(1) as f32) - 440.0) * 0.5;
+                        let qy = ((self.height.max(1) as f32) - 90.0) * 0.5;
+                        if vx >= qx + 96.0 && vx <= qx + 196.0 && vy >= qy + 58.0 && vy <= qy + 80.0 {
+                            loop_state.quit_requested = true;
+                        } else if vx >= qx + 244.0 && vx <= qx + 344.0 && vy >= qy + 58.0 && vy <= qy + 80.0 {
+                            self.quit_confirm_open = false;
+                        }
+                        continue;
+                    }
                     if self.welcome_open {
                         let wel = &self.layout.welcome;
                         if vx >= wel.cb_x && vx <= wel.cb_x + wel.cb_w && vy >= wel.cb_y && vy <= wel.cb_y + wel.cb_h {
@@ -465,7 +491,7 @@ impl Sdl3Window {
                         vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h
                     }) {
                         if btn.is_quit {
-                            loop_state.quit_requested = true;
+                            self.quit_confirm_open = true;
                         } else {
                             self.selected_button = Some(idx);
                             self.settings_sub = None;
