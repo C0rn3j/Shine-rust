@@ -1130,6 +1130,9 @@ impl Sdl3Window {
                 proj.vel[2] -= proj.gravity * step_dt;
                 if proj.weapon_idx != 6 && proj.ttl <= 0.0 {
                     if proj.bounce {
+                        map.trigger_surface_flare_at_point(proj.pos, 30.0, now_sec);
+                        map.project_surface_mark(proj.pos, [0.0, 0.0, 1.0], 30.0, crate::frontend::map_view::SurfaceMarkKind::Burn, [1.0; 4]);
+                        map.spawn_explosion_sprays(proj.pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
                         explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
                     }
                     continue;

@@ -27,8 +27,9 @@
 - [ ] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example
 - [ ] Pickup respawn times likely do not match original
 - [ ] Pickups likely do not match original values - weapon pickups & ammo pickups seem to give too much ammo
-- [ ] That one 4th map has shining lights through the walls
-- [ ] On that 4th map the water level meeting the air seems to have acouple brown pixels that shouldn't be there?
+- [ ] That one 3th map has shining lights through the walls
+- [ ] On that 3th map the water level meeting the air seems to have acouple brown pixels that shouldn't be there?
+- [ ] 4th map (Archaic Future) has lava instead of the green sludge
 - [ ] The mirror on Enter is screwed up
 - [ ] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment
 - [ ] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch

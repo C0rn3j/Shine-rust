@@ -2956,11 +2956,15 @@ impl LoadedMap {
                     swept_velocity[2] = 0.0;
                 }
             }
+            let was_on_ground = *on_ground;
             *feet = swept_feet;
             *velocity = swept_velocity;
             let separating = swept_velocity[2] > 0.0 &&
                 (0..3).map(|i| swept_velocity[i] * ground.normal[i]).sum::<f32>() > 10.0;
             *on_ground = !on_ladder && ground.fraction < 1.0 && ground.normal[2] >= 0.7 && !separating;
+            if !was_on_ground && *on_ground && wish_xy == [0.0, 0.0] {
+                apply_ground_friction(velocity, ground.normal, self.movement, dt);
+            }
             velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
             return;
         }
