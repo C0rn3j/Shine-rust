@@ -1230,6 +1230,9 @@ struct AudioSettings {
     music: u8,
     effects: u8,
     muted: bool,
+    sound_3d: bool,
+    reverse_stereo: bool,
+    cd_audio: bool,
 }
 
 impl AudioSettings {
@@ -1240,21 +1243,47 @@ impl AudioSettings {
             .and_then(|v| v.parse::<u8>().ok())
             .filter(|&v| v <= 100)
             .unwrap_or(default);
-        let muted = match cfg.get(b"Audio", b"Mute") {
+        let flag = |key: &[u8], default| match cfg.get(b"Audio", key) {
             Some(b"0") => false,
             Some(b"1") => true,
-            _ => defaults.muted,
+            _ => default,
         };
-        Self { music: volume(b"Music", defaults.music), effects: volume(b"Effects", defaults.effects), muted }
+        Self {
+            music: volume(b"Music", defaults.music),
+            effects: volume(b"Effects", defaults.effects),
+            muted: flag(b"Mute", defaults.muted),
+            sound_3d: flag(b"Sound3D", defaults.sound_3d),
+            reverse_stereo: flag(b"ReverseStereo", defaults.reverse_stereo),
+            cd_audio: flag(b"CDAudio", defaults.cd_audio),
+        }
     }
 
     fn serialize(self) -> String {
-        format!("[Audio]\nMusic={}\nEffects={}\nMute={}\n", self.music, self.effects, u8::from(self.muted))
+        format!(
+            "[Audio]\nMusic={}\nEffects={}\nMute={}\nSound3D={}\nReverseStereo={}\nCDAudio={}\n",
+            self.music,
+            self.effects,
+            u8::from(self.muted),
+            u8::from(self.sound_3d),
+            u8::from(self.reverse_stereo),
+            u8::from(self.cd_audio),
+        )
     }
 
     fn effective(self, volume: u8) -> f32 {
         if self.muted { 0.0 } else { f32::from(volume) / 100.0 }
     }
+
+    fn effective_music(self) -> f32 {
+        if self.muted || !self.cd_audio { 0.0 } else { f32::from(self.music) / 100.0 }
+    }
+}
+
+fn sound_settings_row(x: f32, y: f32) -> Option<(usize, bool)> {
+    if !(12.0..=248.0).contains(&x) || y < 60.0 { return None; }
+    let row = ((y - 60.0) / 28.0) as usize;
+    if row >= 6 || (y - 60.0) % 28.0 > 24.0 { return None; }
+    Some((row, x >= 130.0))
 }
 
 fn native_audio_settings_path() -> Option<PathBuf> {
@@ -2848,6 +2877,8 @@ struct SfxPlayer {
     listener_pos: [f32; 3],
     listener_right: [f32; 3],
     volume: f32,
+    sound_3d: bool,
+    reverse_stereo: bool,
     variant_seq: u32,
 }
 
@@ -2909,6 +2940,8 @@ impl SfxPlayer {
             listener_pos: [0.0; 3],
             listener_right: [1.0, 0.0, 0.0],
             volume: volume.clamp(0.0, 1.0),
+            sound_3d: true,
+            reverse_stereo: false,
             variant_seq: 0,
         }
     }
@@ -2922,6 +2955,9 @@ impl SfxPlayer {
     /// Equal-loudness linear pan `(left, right)` in `[0.0, 1.0]` matching
     /// `UpdateSoundChannelVolume` (`0x1012e720`) projection onto listener right.
     fn spatial_pan(&self, pos: [f32; 3]) -> (f32, f32) {
+        if !self.sound_3d {
+            return (1.0, 1.0);
+        }
         let dx = pos[0] - self.listener_pos[0];
         let dy = pos[1] - self.listener_pos[1];
         let dz = pos[2] - self.listener_pos[2];
@@ -2930,7 +2966,8 @@ impl SfxPlayer {
             return (1.0, 1.0);
         }
         let dot = ((dx * self.listener_right[0] + dy * self.listener_right[1]) / dist).clamp(-1.0, 1.0);
-        ((1.0 - dot).clamp(0.0, 1.0), (1.0 + dot).clamp(0.0, 1.0))
+        let (l, r) = ((1.0 - dot).clamp(0.0, 1.0), (1.0 + dot).clamp(0.0, 1.0));
+        if self.reverse_stereo { (r, l) } else { (l, r) }
     }
 
     /// Linear distance attenuation (`1 - dist / clip_dist`) and stereo pan.
@@ -4009,6 +4046,9 @@ struct ActiveGameSession {
     fatality_timer: f32,
     target_player_hint: Option<(String, u8, f32)>,
     damage_view_kick: (f32, f32, f32),
+    damage_indicator: Option<(f32, f32, f32)>,
+    weapon_bar_highlight_timer: f32,
+    match_elapsed: f32,
     land_dip: (f32, f32),
     third_person: bool,
     bob_cycle: f32,
@@ -4441,12 +4481,12 @@ impl Sdl3Window {
             let default_music = if cd_volume.is_finite() { (cd_volume.clamp(0.0, 1.0) * 100.0).round() as u8 } else { 100 };
             let audio_settings = native_audio_settings_path()
                 .and_then(|path| std::fs::read(path).ok())
-                .map(|bytes| AudioSettings::parse(&bytes, AudioSettings { music: default_music, effects: 65, muted: false }))
-                .unwrap_or(AudioSettings { music: default_music, effects: 65, muted: false });
+                .map(|bytes| AudioSettings::parse(&bytes, AudioSettings { music: default_music, effects: 65, muted: false, sound_3d: true, reverse_stereo: false, cd_audio: true }))
+                .unwrap_or(AudioSettings { music: default_music, effects: 65, muted: false, sound_3d: true, reverse_stereo: false, cd_audio: true });
             let music = MenuMusicPlayer::new(
                 find_data_subdir("Music"),
                 !no_cd_arg && !no_sound_ini,
-                audio_settings.effective(audio_settings.music),
+                audio_settings.effective_music(),
             );
             Ok(Self {
                 window,
@@ -4494,7 +4534,12 @@ impl Sdl3Window {
                 last_frame_time: Instant::now(),
                 fps_smoothed: 0.0,
                 music,
-                sfx: SfxPlayer::new(find_data_subdir("Sounds"), audio_settings.effective(audio_settings.effects)),
+                sfx: {
+                    let mut s = SfxPlayer::new(find_data_subdir("Sounds"), audio_settings.effective(audio_settings.effects));
+                    s.sound_3d = audio_settings.sound_3d;
+                    s.reverse_stereo = audio_settings.reverse_stereo;
+                    s
+                },
                 active_map: None,
                 demo_player: None,
                 demo_playing_name: None,
@@ -4724,6 +4769,9 @@ impl Sdl3Window {
                     fatality_timer: 0.0,
                     target_player_hint: None,
                     damage_view_kick: (0.0, 0.0, 0.0),
+                    damage_indicator: None,
+                    weapon_bar_highlight_timer: 0.0,
+                    match_elapsed: 0.0,
                     land_dip: (0.0, 0.0),
                     third_person: false,
                     bob_cycle: 0.0,
@@ -4894,6 +4942,7 @@ impl Sdl3Window {
         sess.active_weapon = next;
         sess.weapon_fire_animation = None;
         sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
+        sess.weapon_bar_highlight_timer = 1.5;
         format!("Dropped {}", super::map_view::WEAPONS[idx].name)
     }
 
@@ -5189,7 +5238,7 @@ impl Sdl3Window {
             if let Ok(vol) = arg.trim().parse::<f32>() {
                 let vol = if vol.is_finite() { vol.clamp(0.0, 1.0) } else { 0.0 };
                 self.audio_settings.music = (vol * 100.0).round() as u8;
-                self.music.set_volume(self.audio_settings.effective(self.audio_settings.music));
+                self.music.set_volume(self.audio_settings.effective_music());
                 let saved = native_audio_settings_path()
                     .ok_or_else(|| std::io::Error::other("no user data directory"))
                     .and_then(|path| save_audio_settings(&path, self.audio_settings));
@@ -5358,6 +5407,7 @@ impl Sdl3Window {
                                 if sess.owned_weapons[idx] && sess.active_weapon != idx {
                                     sess.weapon_fire_animation = None;
                                     sess.weapon_switch = Some(WeaponSwitchState::Holster { target: idx, elapsed: 0.0 });
+                                    sess.weapon_bar_highlight_timer = 1.5;
                                 }
                             } else if key == b'h' as u32 && sess.medipacks > 0 && sess.health > 0 {
                                 sess.medipacks -= 1;
@@ -5435,6 +5485,7 @@ impl Sdl3Window {
                                     if sess.active_weapon != cand {
                                         sess.weapon_fire_animation = None;
                                         sess.weapon_switch = Some(WeaponSwitchState::Holster { target: cand, elapsed: 0.0 });
+                                        sess.weapon_bar_highlight_timer = 1.5;
                                     }
                                     break;
                                 }
@@ -5961,7 +6012,7 @@ impl Sdl3Window {
                             .ok_or_else(|| std::io::Error::other("no user data directory"))
                             .and_then(|path| save_controls_settings(&path, self.controls_settings));
                         if result.is_err() { self.sub_menu.status_line = "Could not save controls".into(); }
-                    } else if cat == 1 && let Some((row, next)) = audio_row(vx - px, vy - py) {
+                    } else if cat == 1 && let Some((row, next)) = sound_settings_row(vx - px, vy - py) {
                         match row {
                             0 => self.audio_settings.music = if next {
                                 self.audio_settings.music.saturating_add(10).min(100)
@@ -5970,10 +6021,15 @@ impl Sdl3Window {
                                 self.audio_settings.effects.saturating_add(10).min(100)
                             } else { self.audio_settings.effects.saturating_sub(10) },
                             2 => self.audio_settings.muted = !self.audio_settings.muted,
+                            3 => self.audio_settings.sound_3d = !self.audio_settings.sound_3d,
+                            4 => self.audio_settings.reverse_stereo = !self.audio_settings.reverse_stereo,
+                            5 => self.audio_settings.cd_audio = !self.audio_settings.cd_audio,
                             _ => unreachable!(),
                         }
-                        self.music.set_volume(self.audio_settings.effective(self.audio_settings.music));
+                        self.music.set_volume(self.audio_settings.effective_music());
                         self.sfx.set_volume(self.audio_settings.effective(self.audio_settings.effects));
+                        self.sfx.sound_3d = self.audio_settings.sound_3d;
+                        self.sfx.reverse_stereo = self.audio_settings.reverse_stereo;
                         self.sub_menu.status_line.clear();
                         let result = native_audio_settings_path()
                             .ok_or_else(|| std::io::Error::other("no user data directory"))
@@ -6440,6 +6496,7 @@ impl Sdl3Window {
                         self.cam_pitch,
                     );
                     sess.damage_view_kick = (pk, rk, 0.5);
+                    sess.damage_indicator = Some((pk, rk, 0.75));
                 }
                 sess.health -= take;
                 if sess.weapon_rules.tactical_mode && take > 0 {
@@ -6660,6 +6717,18 @@ impl Sdl3Window {
                 }
             }
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
+            if sess.match_result.is_none() {
+                sess.match_elapsed += dt;
+            }
+            if sess.weapon_bar_highlight_timer > 0.0 {
+                sess.weapon_bar_highlight_timer = (sess.weapon_bar_highlight_timer - dt).max(0.0);
+            }
+            if let Some((_, _, ref mut rem)) = sess.damage_indicator {
+                *rem = (*rem - dt).max(0.0);
+                if *rem <= 0.0 {
+                    sess.damage_indicator = None;
+                }
+            }
             if sess.damage_view_kick.2 > 0.0 {
                 sess.damage_view_kick.2 = (sess.damage_view_kick.2 - dt).max(0.0);
             }
@@ -6692,6 +6761,7 @@ impl Sdl3Window {
                             sess.active_weapon = target;
                             sess.weapon_fire_animation = None;
                             sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
+        sess.weapon_bar_highlight_timer = 1.5;
                             self.sfx.play("weapon/change.wav");
                         } else {
                             sess.weapon_switch = Some(WeaponSwitchState::Holster { target, elapsed });
@@ -7248,6 +7318,7 @@ impl Sdl3Window {
                                 self.cam_pitch,
                             );
                             sess.damage_view_kick = (pk, rk, 0.5);
+                    sess.damage_indicator = Some((pk, rk, 0.75));
                         }
                         if sess.weapon_rules.tactical_mode && take > 0 && loc < 4 {
                             let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
@@ -7963,7 +8034,10 @@ impl Sdl3Window {
                                 .unwrap_or_else(|| "--".to_string())
                         } else { sess.frags.to_string() };
                         let x = (w - 220.0).max(0.0);
-                        draw_solid_rect(x, 58.0, w.min(212.0), if ctf { 45.0 } else { 27.0 }, 0.03, 0.05, 0.09, 0.8);
+                        let mins = (sess.match_elapsed as u32) / 60;
+                        let secs = (sess.match_elapsed as u32) % 60;
+                        let timer_str = format!("{mins:02}:{secs:02}");
+                        draw_solid_rect(x, 58.0, w.min(212.0), if ctf { 60.0 } else { 42.0 }, 0.03, 0.05, 0.09, 0.8);
                         for (index, (text, color)) in [
                             (target, [0.30, 0.95, 0.35, 1.0]),
                             (red, [1.0, 0.25, 0.25, 1.0]),
@@ -7972,6 +8046,7 @@ impl Sdl3Window {
                         ].into_iter().enumerate() {
                             draw_bitmap_text_colored(font, text.as_bytes(), x + 8.0 + index as f32 * 50.0, 65.0, 1.0, 1.0, color);
                         }
+                        draw_bitmap_text_colored(font, timer_str.as_bytes(), x + 8.0, if ctf { 99.0 } else { 83.0 }, 1.0, 1.0, [0.85, 0.88, 0.92, 1.0]);
                         if let Some(game) = sess.ctf.as_ref() {
                             let status = |flag| match flag {
                                 crate::engine::ctf::FlagState::Home => "HOME",
@@ -8065,60 +8140,133 @@ impl Sdl3Window {
                     let wep_text = format!("[{}] {}  ({})", weapon_idx + 1, wep, ammo_str);
                     draw_bitmap_text_colored(font, wep_text.as_bytes(), w - 270.0, h - 40.0, 1.0, 1.0, [0.95, 0.85, 0.35, 1.0]);
 
-                    // Bottom-center 1-9 Weapon Slots Bar
+                    // Directional damage indicator flash
+                    if let Some((pk, rk, rem)) = self.game_session.as_ref().and_then(|s| s.damage_indicator) {
+                        let alpha = (rem / 0.75).clamp(0.0, 1.0) * 0.45;
+                        if rk < -0.5 {
+                            draw_solid_rect(0.0, h * 0.2, 18.0, h * 0.6, 0.95, 0.08, 0.08, alpha);
+                        } else if rk > 0.5 {
+                            draw_solid_rect(w - 18.0, h * 0.2, 18.0, h * 0.6, 0.95, 0.08, 0.08, alpha);
+                        }
+                        if pk > 0.5 {
+                            draw_solid_rect(w * 0.2, 0.0, w * 0.6, 18.0, 0.95, 0.08, 0.08, alpha);
+                        } else if pk < -0.5 {
+                            draw_solid_rect(w * 0.2, h - 18.0, w * 0.6, 18.0, 0.95, 0.08, 0.08, alpha);
+                        }
+                    }
+
+                    // Bottom-center 1-9 Weapon Slots Bar (`ClientDrawStatusHud` 0x10022430)
                     if let Some(ref sess) = self.game_session {
                         let slot_w = 24.0f32;
                         let gap = 4.0f32;
                         let bar_w = 9.0 * slot_w + 8.0 * gap;
                         let bar_x = (w - bar_w) * 0.5;
                         let bar_y = h - 42.0;
+                        let highlight_t = (sess.weapon_bar_highlight_timer / 1.5).clamp(0.0, 1.0);
+                        if highlight_t > 0.01 {
+                            let label = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
+                            let lw = measure_bitmap_text_width(font, label.as_bytes(), 1.0);
+                            draw_bitmap_text_colored(font, label.as_bytes(), (w - lw) * 0.5, bar_y - 18.0, 1.0, 1.0, [1.0, 0.92, 0.40, highlight_t]);
+                        }
                         for idx in 0..9 {
                             let sx = bar_x + idx as f32 * (slot_w + gap);
                             let owned = sess.owned_weapons[idx];
                             let active = idx == weapon_idx;
                             let (bg, fg) = if active {
-                                ([0.22, 0.42, 0.68, 0.88], [1.0, 0.92, 0.40, 1.0])
+                                let boost = highlight_t * 0.25;
+                                ([0.22 + boost, 0.42 + boost, 0.68, 0.92], [1.0, 0.92, 0.40, 1.0])
                             } else if owned {
-                                ([0.05, 0.10, 0.16, 0.75], [0.80, 0.90, 0.95, 1.0])
+                                ([0.05, 0.10, 0.16, 0.75], [0.804, 0.196, 0.0, 0.85])
                             } else {
-                                ([0.03, 0.04, 0.06, 0.50], [0.35, 0.38, 0.44, 0.70])
+                                ([0.03, 0.04, 0.06, 0.50], [0.196, 0.082, 0.0, 0.45])
                             };
+                            if active && highlight_t > 0.01 {
+                                draw_solid_rect(sx - 2.0, bar_y - 2.0, slot_w + 4.0, 30.0, 1.0, 0.85, 0.25, highlight_t * 0.65);
+                            }
                             draw_solid_rect(sx, bar_y, slot_w, 26.0, bg[0], bg[1], bg[2], bg[3]);
                             let num = format!("{}", idx + 1);
                             draw_bitmap_text_colored(font, num.as_bytes(), sx + 7.0, bar_y + 6.0, 1.0, 1.0, fg);
                         }
                     }
-                    if self.keys_held.contains(&SDLK_TAB) && !self.console_open {
+                    let show_scoreboard = (self.keys_held.contains(&SDLK_TAB) && !self.console_open)
+                        || self.game_session.as_ref().is_some_and(|s| s.match_result.is_some());
+                    if show_scoreboard {
                         if let Some(sess) = &self.game_session {
                             let team_game = sess.task_type.eq_ignore_ascii_case("Team")
-                                || sess.task_type.eq_ignore_ascii_case("CTF");
+                                || sess.task_type.eq_ignore_ascii_case("CTF")
+                                || sess.task_type.eq_ignore_ascii_case("Domination")
+                                || sess.task_type.eq_ignore_ascii_case("Assault");
                             let x = (w * 0.1).max(0.0);
                             let y = 64.0;
                             let width = w * 0.8;
-                            let rows = ((h - y - 70.0).max(0.0) / 18.0) as usize;
-                            draw_solid_rect(x, y, width, (h - y - 58.0).max(0.0), 0.03, 0.05, 0.09, 0.92);
-                            draw_bitmap_text(font, b"STANDINGS: FRAGS / DEATHS (PREVIEW)", x + 10.0, y + 8.0, 1.0, 1.0);
+                            let rows = ((h - y - 70.0).max(0.0) / 20.0) as usize;
+                            draw_solid_rect(x, y, width, (h - y - 58.0).max(0.0), 0.03, 0.05, 0.09, 0.90);
+                            let mins = (sess.match_elapsed as u32) / 60;
+                            let secs = (sess.match_elapsed as u32) % 60;
+                            let header = format!("SCORE    PING   TIME     NAME                          AI/TYPE   ({mins:02}:{secs:02})");
+                            draw_bitmap_text_colored(font, header.as_bytes(), x + 12.0, y + 8.0, 1.0, 1.0, [1.0, 1.0, 0.25, 1.0]);
                             let mut scores = vec![(sess.frags, sess.deaths)];
                             scores.extend(map.bots.iter().map(|bot| (bot.frags, bot.deaths)));
                             let order = preview_standings(&scores);
-                            let (shown, omitted) = visible_standings(order.len(), rows.saturating_sub(1));
+                            if let Some(result) = sess.match_result {
+                                let banner = match result {
+                                    MatchResult::Win => "MATCH OVER - VICTORY (ENTER / ESC: MENU)",
+                                    MatchResult::Loss => "MATCH OVER - DEFEAT (ENTER / ESC: MENU)",
+                                    MatchResult::Draw => "MATCH OVER - DRAW (ENTER / ESC: MENU)",
+                                };
+                                draw_bitmap_text_colored(font, banner.as_bytes(), x + 12.0, y + 26.0, 1.0, 1.0, [0.30, 0.95, 0.45, 1.0]);
+                            } else if team_game {
+                                let (blue_s, red_s) = if let Some(ctf) = &sess.ctf {
+                                    (ctf.captures[0], ctf.captures[1])
+                                } else {
+                                    let mut b = sess.frags;
+                                    let mut r = 0;
+                                    for bot in &map.bots {
+                                        if bot.roster.option(b"t") == Some(b"2") { r += bot.frags; } else { b += bot.frags; }
+                                    }
+                                    (b, r)
+                                };
+                                let lead = if blue_s > red_s {
+                                    format!("BLUE LEAD: {blue_s} - {red_s}")
+                                } else if red_s > blue_s {
+                                    format!("RED LEAD: {red_s} - {blue_s}")
+                                } else {
+                                    format!("DEUCE: {blue_s} - {red_s}")
+                                };
+                                draw_bitmap_text_colored(font, lead.as_bytes(), x + 12.0, y + 26.0, 1.0, 1.0, [0.65, 0.85, 1.0, 1.0]);
+                            }
+                            let (shown, omitted) = visible_standings(order.len(), rows.saturating_sub(2));
                             for (row, &index) in order.iter().take(shown).enumerate() {
-                                let mut line = format!("{} ", row + 1).into_bytes();
+                                let row_y = y + 46.0 + row as f32 * 20.0;
+                                let (is_local, team_num) = if index == 0 {
+                                    (true, 1u8)
+                                } else {
+                                    let t = if map.bots[index - 1].roster.option(b"t") == Some(b"2") { 2 } else { 1 };
+                                    (false, t)
+                                };
+                                let bar_col = if team_game {
+                                    if team_num == 1 {
+                                        [0.0, 0.0, 1.0, if is_local { 0.50 } else { 0.25 }]
+                                    } else {
+                                        [1.0, 0.0, 0.0, if is_local { 0.50 } else { 0.25 }]
+                                    }
+                                } else if is_local {
+                                    [0.64, 0.64, 0.64, 0.45]
+                                } else {
+                                    [0.30, 0.30, 0.30, 0.35]
+                                };
+                                draw_solid_rect(x + 8.0, row_y - 2.0, width - 16.0, 18.0, bar_col[0], bar_col[1], bar_col[2], bar_col[3]);
+                                let mut line = Vec::new();
                                 if index == 0 {
-                                    line.extend_from_slice(b"Player");
-                                    line.extend_from_slice(if team_game { b" | Team 1 (assumed)" } else { b" | Free" });
-                                    line.extend_from_slice(format!(" | {} / {}", sess.frags, sess.deaths).as_bytes());
+                                    line.extend_from_slice(format!("{:<8} {:<6} {:02}:{:02}    ", sess.frags, 0, mins, secs).as_bytes());
+                                    line.extend_from_slice(self.player_setup.name.as_bytes());
+                                    line.extend_from_slice(b"  | Human");
                                 } else {
                                     let bot = &map.bots[index - 1];
-                                    // Bitmap font consumes the original game encoding, not UTF-8.
+                                    line.extend_from_slice(format!("{:<8} {:<6} {:02}:{:02}    ", bot.frags, 0, mins, secs).as_bytes());
                                     line.extend_from_slice(bot.roster.option(b"n").unwrap_or(&bot.roster.logic));
-                                    if team_game {
-                                        line.extend_from_slice(b" | Team ");
-                                        line.extend_from_slice(bot.roster.option(b"t").unwrap_or(b"?"));
-                                    }
-                                    line.extend_from_slice(format!(" | {} / {} | {}", bot.frags, bot.deaths, if bot.health > 0 { "Alive" } else { "Respawning" }).as_bytes());
+                                    line.extend_from_slice(if bot.health > 0 { b"  | Bot" } else { b"  | Bot (Dead)" });
                                 }
-                                let row_y = y + 26.0 + row as f32 * 18.0;
                                 if let Some(game) = sess.ctf.as_ref() {
                                     let carrying_red = matches!(game.flags[1], crate::engine::ctf::FlagState::Carried { actor, .. } if actor == index);
                                     let carrying_blue = matches!(game.flags[0], crate::engine::ctf::FlagState::Carried { actor, .. } if actor == index);
@@ -8131,11 +8279,11 @@ impl Sdl3Window {
                                         }
                                     }
                                 }
-                                draw_bitmap_text(font, &line, x + 10.0, row_y, 1.0, 1.0);
+                                draw_bitmap_text(font, &line, x + 12.0, row_y, 1.0, 1.0);
                             }
-                            if omitted > 0 && rows > 1 {
+                            if omitted > 0 && rows > 2 {
                                 let line = format!("... {omitted} more");
-                                draw_bitmap_text(font, line.as_bytes(), x + 10.0, y + 26.0 + shown as f32 * 18.0, 1.0, 1.0);
+                                draw_bitmap_text(font, line.as_bytes(), x + 12.0, y + 46.0 + shown as f32 * 20.0, 1.0, 1.0);
                             }
                         }
                     }
@@ -8436,10 +8584,13 @@ impl Sdl3Window {
                                             format!("Music: <  {}%  >", self.audio_settings.music),
                                             format!("Effects: <  {}%  >", self.audio_settings.effects),
                                             format!("Mute: {}", if self.audio_settings.muted { "On" } else { "Off" }),
+                                            format!("3D Sound: {}", if self.audio_settings.sound_3d { "On" } else { "Off" }),
+                                            format!("Reverse Stereo: {}", if self.audio_settings.reverse_stereo { "On" } else { "Off" }),
+                                            format!("CD Audio: {}", if self.audio_settings.cd_audio { "On" } else { "Off" }),
                                         ];
                                         for (i, label) in rows.iter().enumerate() {
                                             let y = py + 60.0 + i as f32 * 28.0;
-                                            let hovered = !self.console_open && audio_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                            let hovered = !self.console_open && sound_settings_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
                                             draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
                                         }
                                     }
@@ -9397,7 +9548,7 @@ mod tests {
 
     #[test]
     fn audio_settings_validate_values_and_mute_without_losing_volumes() {
-        let defaults = super::AudioSettings { music: 75, effects: 65, muted: false };
+        let defaults = super::AudioSettings { music: 75, effects: 65, muted: false, sound_3d: true, reverse_stereo: false, cd_audio: true };
         let settings = super::AudioSettings::parse(b"[Audio]\nMusic=20\nEffects=90\nMute=1\n", defaults);
         assert_eq!((settings.music, settings.effects, settings.muted), (20, 90, true));
         assert_eq!(settings.effective(settings.music), 0.0);
