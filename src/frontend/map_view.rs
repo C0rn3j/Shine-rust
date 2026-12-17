@@ -110,6 +110,8 @@ unsafe extern "system" {
     fn glTexParameteri(target: u32, pname: u32, param: c_int);
     fn glTexParameterf(target: u32, pname: u32, param: f32);
     #[cfg(not(target_os = "emscripten"))]
+    fn glGetTexLevelParameteriv(target: u32, level: c_int, pname: u32, params: *mut c_int);
+    #[cfg(not(target_os = "emscripten"))]
     fn glTexEnvi(target: u32, pname: u32, param: c_int);
     #[cfg(not(target_os = "emscripten"))]
     fn glTexEnvfv(target: u32, pname: u32, params: *const f32);
@@ -8354,13 +8356,38 @@ impl LoadedMap {
         };
         let mag_filter = if linear || trilinear { GL_LINEAR } else { GL_NEAREST };
         let aniso = if anisotropic { 2.0f32 } else { 1.0f32 };
+        let lava_id = self.lava.as_ref().map(|c| c.borrow().0);
+        let purple_id = self.purple_fire.as_ref().map(|c| c.borrow().0);
+        let blue_id = self.blue_fire.as_ref().map(|c| c.borrow().0);
+        let red_id = self.red_fire.as_ref().map(|c| c.borrow().0);
+        let sparks = self.spark_procedures.borrow();
+        let waters = self.water_procedures.borrow();
         unsafe {
             for &id in &self.owned_textures {
                 if self.lightmap_ids.contains(&id) {
                     continue;
                 }
+                let is_procedural = lava_id == Some(id)
+                    || purple_id == Some(id)
+                    || blue_id == Some(id)
+                    || red_id == Some(id)
+                    || sparks.iter().any(|(pid, _)| *pid == id)
+                    || waters.iter().any(|(pid, _)| *pid == id);
                 glBindTexture(GL_TEXTURE_2D, id);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, min_filter);
+                let effective_min = if is_procedural {
+                    mag_filter
+                } else {
+                    #[cfg(not(target_os = "emscripten"))]
+                    let has_mips = {
+                        let mut mip1_w: c_int = 0;
+                        glGetTexLevelParameteriv(GL_TEXTURE_2D, 1, 0x1000, &mut mip1_w);
+                        mip1_w > 0
+                    };
+                    #[cfg(target_os = "emscripten")]
+                    let has_mips = true;
+                    if has_mips { min_filter } else { mag_filter }
+                };
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, effective_min);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, mag_filter);
                 glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, aniso);
             }
