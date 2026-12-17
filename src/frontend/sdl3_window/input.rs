@@ -548,16 +548,6 @@ impl Sdl3Window {
                     self.sub_menu.status_line = "LAN/Master browser ready".to_string();
                 }
             }
-            3 => {
-                if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= py + 38.0 {
-                    let index = ((vy - py - 38.0) / 22.0) as usize;
-                    if index < 10 {
-                        if let (Some(dir), Some(name)) = (find_data_subdir("Demos"), self.sub_menu.demos.get(index)) {
-                            self.start_demo(&dir.join(name));
-                        }
-                    }
-                }
-            }
             2 => {
                 // Settings ([SetWnd]): 7 OG category buttons or active category panel
                 if let Some(cat) = self.settings_sub {

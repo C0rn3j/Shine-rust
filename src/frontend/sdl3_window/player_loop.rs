@@ -336,8 +336,6 @@ impl Sdl3Window {
                 &sess.projectiles,
             );
             sess.projectiles.extend(bot_attacks.projectiles);
-            let listener = [sess.feet_pos[0], sess.feet_pos[1],
-                sess.feet_pos[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT];
             for ((source, weapon_idx), shot_yaw) in bot_attacks.shots.into_iter().zip(bot_attacks.shot_yaws) {
                 play_weapon_fire_sound(&mut self.sfx, weapon_idx, Some(source));
                 if self.game_options.shell_ejection && matches!(weapon_idx, 0 | 1 | 2 | 4) {

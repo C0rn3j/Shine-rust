@@ -2040,14 +2040,6 @@ impl LoadedMap {
     }
 
     /// Sample `SLightGrid` + active `dlights` (`SampleWorldAndDynamicLightingAtPoint` `0x20049420`).
-    pub(super) fn sample_light_grid_and_dlights(
-        &self,
-        pos: [f32; 3],
-        dlights: &[([f32; 3], f32, [f32; 3])],
-    ) -> ([f32; 3], [f32; 3], [f32; 3]) {
-        self.sample_light_grid_and_dlights_scaled(pos, dlights, 0.5, 1.0)
-    }
-
     pub(super) fn sample_light_grid_and_dlights_scaled(
         &self,
         pos: [f32; 3],

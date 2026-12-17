@@ -3899,11 +3899,6 @@ pub(super) unsafe fn draw_surface_base(surf: &LoadedSurface, indices: &[u32]) {
 }
 
 #[inline]
-pub(super) fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -> [f32; 3] {
-    wave_deformed_position_scaled(v, wave, time, 1.0)
-}
-
-#[inline]
 pub(super) fn wave_deformed_position_scaled(
     v: &Vertex,
     wave: Option<WaveDeformSpec>,
