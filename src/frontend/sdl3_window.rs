@@ -4657,11 +4657,16 @@ pub struct Sdl3Window {
     display_settings: DisplaySettings,
     advanced_graphics: AdvancedGraphicsSettings,
     sky_rend_type: bool,
+    sky_color: [f32; 3],
+    sky_always: bool,
     two_part_fog: bool,
     lightmap_shift: u32,
     detail_distance: f32,
     detail_scale: f32,
     detail_nums: u32,
+    ambient_light_scale: f32,
+    direct_light_scale: f32,
+    smooth_dlights: bool,
     game_options: GameOptionsSettings,
     skins: Vec<SkinDefinition>,
     player_setup: PlayerSetupSettings,
@@ -4784,6 +4789,15 @@ impl Sdl3Window {
             let sky_rend_type = shine_ini
                 .get(b"Render", b"SkyRendType")
                 .map_or(true, |v| parse_ini_flag(v, true));
+            let sky_color = shine_ini
+                .get(b"Render", b"SkyColor")
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|s| crate::renderer::formats::resource::parse_named_or_numeric_color(s.trim()))
+                .map(|c| [c[0], c[1], c[2]])
+                .unwrap_or([0.0, 0.0, 0.0]);
+            let sky_always = shine_ini
+                .get(b"Render", b"SkyAlways")
+                .map_or(false, |v| parse_ini_flag(v, false));
             let two_part_fog = shine_ini
                 .get(b"Render", b"TwoPartFog")
                 .map_or(false, |v| parse_ini_flag(v, false));
@@ -4794,6 +4808,21 @@ impl Sdl3Window {
                 .unwrap_or(2);
             // ShineNative does not install a Win32 hardware gamma ramp (overbright_bits = 0).
             let lightmap_shift = map_overbright_bits.clamp(0, 15) as u32;
+            let ambient_light_scale = shine_ini
+                .get(b"Render", b"AmbientLightScale")
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v >= 0.0)
+                .unwrap_or(0.5);
+            let direct_light_scale = shine_ini
+                .get(b"Render", b"DirectLightScale")
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v >= 0.0)
+                .unwrap_or(1.0);
+            let smooth_dlights = shine_ini
+                .get(b"Render", b"SmoothDlights")
+                .map_or(false, |v| parse_ini_flag(v, false));
             let detail_distance = shine_ini
                 .get(b"Render", b"DetailDistance")
                 .and_then(|v| std::str::from_utf8(v).ok())
@@ -4914,11 +4943,16 @@ impl Sdl3Window {
                 display_settings,
                 advanced_graphics,
                 sky_rend_type,
+                sky_color,
+                sky_always,
                 two_part_fog,
                 lightmap_shift,
                 detail_distance,
                 detail_scale,
                 detail_nums,
+                ambient_light_scale,
+                direct_light_scale,
+                smooth_dlights,
                 game_options,
                 skins,
                 player_setup,
@@ -8500,6 +8534,8 @@ impl Sdl3Window {
                     lightmaps: self.display_settings.lightmaps,
                     sky_texture: self.advanced_graphics.sky_texture,
                     sky_rend_type: self.sky_rend_type,
+                    sky_color: self.sky_color,
+                    sky_always: self.sky_always,
                     lens_flares: self.advanced_graphics.lens_flares,
                     coronas: self.advanced_graphics.coronas,
                     light_styles: self.advanced_graphics.light_styles,
@@ -8514,7 +8550,10 @@ impl Sdl3Window {
                     fog_quality_high: self.advanced_graphics.fog_quality_high,
                     two_part_fog: self.two_part_fog,
                     dynamic_lights: self.advanced_graphics.dynamic_lights,
+                    smooth_dlights: self.smooth_dlights,
                     model_lighting: self.advanced_graphics.model_lighting,
+                    ambient_light_scale: self.ambient_light_scale,
+                    direct_light_scale: self.direct_light_scale,
                     particles: self.advanced_graphics.particles,
                     show_blood: self.game_options.show_blood,
                     show_weapon: self.game_options.show_weapon && tp_player.is_none(),

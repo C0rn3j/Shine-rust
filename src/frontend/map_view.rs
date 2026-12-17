@@ -8344,6 +8344,8 @@ pub struct RenderOptions {
     pub lightmaps: bool,
     pub sky_texture: bool,
     pub sky_rend_type: bool,
+    pub sky_color: [f32; 3],
+    pub sky_always: bool,
     pub lens_flares: bool,
     pub coronas: bool,
     pub light_styles: bool,
@@ -8358,7 +8360,10 @@ pub struct RenderOptions {
     pub fog_quality_high: bool,
     pub two_part_fog: bool,
     pub dynamic_lights: bool,
+    pub smooth_dlights: bool,
     pub model_lighting: bool,
+    pub ambient_light_scale: f32,
+    pub direct_light_scale: f32,
     pub particles: bool,
     pub show_blood: bool,
     pub show_weapon: bool,
@@ -8388,6 +8393,8 @@ impl Default for RenderOptions {
             lightmaps: true,
             sky_texture: true,
             sky_rend_type: true,
+            sky_color: [0.0, 0.0, 0.0],
+            sky_always: false,
             lens_flares: true,
             coronas: true,
             light_styles: true,
@@ -8402,7 +8409,10 @@ impl Default for RenderOptions {
             fog_quality_high: false,
             two_part_fog: false,
             dynamic_lights: true,
+            smooth_dlights: false,
             model_lighting: true,
+            ambient_light_scale: 0.5,
+            direct_light_scale: 1.0,
             particles: true,
             show_blood: true,
             show_weapon: true,
@@ -10455,6 +10465,16 @@ impl LoadedMap {
         pos: [f32; 3],
         dlights: &[([f32; 3], f32, [f32; 3])],
     ) -> ([f32; 3], [f32; 3], [f32; 3]) {
+        self.sample_light_grid_and_dlights_scaled(pos, dlights, 0.5, 1.0)
+    }
+
+    fn sample_light_grid_and_dlights_scaled(
+        &self,
+        pos: [f32; 3],
+        dlights: &[([f32; 3], f32, [f32; 3])],
+        ambient_scale: f32,
+        direct_scale: f32,
+    ) -> ([f32; 3], [f32; 3], [f32; 3]) {
         let (mut amb, mut dir_col, mut ldir) = if let Some(grid) = &self.light_grid {
             let mut idx = [0usize; 3];
             let mut step = [1usize; 3];
@@ -10512,10 +10532,10 @@ impl LoadedMap {
                     d[k] *= inv;
                 }
             }
-            // r_AmbientLightScale = 0.5, r_DirectLightScale = 1.0 (normalized to 0..1)
+            // r_AmbientLightScale, r_DirectLightScale (normalized to 0..1)
             for k in 0..3 {
-                a[k] = (a[k] * 0.5 + 32.0) / 255.0;
-                d[k] = d[k] / 255.0;
+                a[k] = (a[k] * ambient_scale + 32.0) / 255.0;
+                d[k] = (d[k] * direct_scale) / 255.0;
             }
             let dlen = (dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]).sqrt();
             let dir_n = if dlen > 1e-4 {
@@ -11867,7 +11887,7 @@ impl LoadedMap {
                 }
             }
             }
-            glClearColor(0.05, 0.07, 0.10, 1.0);
+            glClearColor(opts.sky_color[0], opts.sky_color[1], opts.sky_color[2], 1.0);
             let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);
             let (cam_sp, cam_cp) = pitch_deg.to_radians().sin_cos();
             let (cam_sy, cam_cy) = yaw_deg.to_radians().sin_cos();
@@ -11910,7 +11930,7 @@ impl LoadedMap {
             glDisable(GL_BLEND);
 
             if opts.sky_texture && let Some(sky) = self.sky.as_ref().filter(|_|
-                self.surfaces.iter().any(|s| s.blend == SurfaceBlend::Sky)) {
+                opts.sky_always || self.surfaces.iter().any(|s| s.blend == SurfaceBlend::Sky)) {
                 glDisable(GL_DEPTH_TEST);
                 glDepthMask(0);
                 glPushMatrix();
@@ -12438,7 +12458,7 @@ impl LoadedMap {
                 Vec::new()
             };
             let draw_loaded_flag = |model: &LoadedFlagModel, origin: [f32; 3], yaw: f32| {
-                let (amb, dir_col, _) = self.sample_light_grid_and_dlights(origin, &dlights);
+                let (amb, dir_col, _) = self.sample_light_grid_and_dlights_scaled(origin, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
                 let shade = [
                     (amb[0] + dir_col[0] * 0.5).clamp(0.15, 1.0),
                     (amb[1] + dir_col[1] * 0.5).clamp(0.15, 1.0),
@@ -12538,7 +12558,7 @@ impl LoadedMap {
             }
             if let Some(ref model) = self.torch_model {
                 for &(origin, pitch, yaw) in &self.torches {
-                    let (amb, dir_col, _) = self.sample_light_grid_and_dlights(origin, &dlights);
+                    let (amb, dir_col, _) = self.sample_light_grid_and_dlights_scaled(origin, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
                     let shade = [
                         (amb[0] + dir_col[0] * 0.5).clamp(0.15, 1.0),
                         (amb[1] + dir_col[1] * 0.5).clamp(0.15, 1.0),
@@ -12582,7 +12602,7 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                     glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
                 }
-                let (ambient, direct, light_dir) = self.sample_light_grid_and_dlights(tree.origin, &dlights);
+                let (ambient, direct, light_dir) = self.sample_light_grid_and_dlights_scaled(tree.origin, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
                 let shade_tri = |p0: [f32; 3], p1: [f32; 3], p2: [f32; 3], tint: [f32; 3]| -> [f32; 3] {
                     let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
                     let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
@@ -12705,7 +12725,7 @@ impl LoadedMap {
                 // Approximate rotation; original timing remains unknown.
                 let spin = pickup_visual_yaw(p.kind, p.yaw, time_sec);
                 let (amb, dir_col, ldir) = if opts.model_lighting {
-                    self.sample_light_grid_and_dlights(p.origin, &dlights)
+                    self.sample_light_grid_and_dlights_scaled(p.origin, &dlights, opts.ambient_light_scale, opts.direct_light_scale)
                 } else {
                     ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
                 };
@@ -12770,9 +12790,11 @@ impl LoadedMap {
                 let weapon_matrix = pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)));
                 let model = &model.model;
                 let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
-                let (amb, dir_col, dir_vec) = self.sample_light_grid_and_dlights(
+                let (amb, dir_col, dir_vec) = self.sample_light_grid_and_dlights_scaled(
                     [pfeet[0], pfeet[1], pfeet[2] + PLAYER_EYE_HEIGHT * 0.5],
                     &dlights,
+                    opts.ambient_light_scale,
+                    opts.direct_light_scale,
                 );
                 let light = [
                     (amb[0] + dir_col[0] * (0.5 + 0.5 * dir_vec[2].abs())).clamp(0.15, 1.0),
@@ -12876,7 +12898,7 @@ impl LoadedMap {
                 } else { None };
                 let model = &model.model;
                 let vertices = pose.as_ref().map(|(vertices, _)| vertices.as_slice()).unwrap_or(&model.mesh.vertices);
-                let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights(bot.feet, &dlights);
+                let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights_scaled(bot.feet, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
                 let yaw_rad = bot.yaw.to_radians();
                 let (sy, cy) = yaw_rad.sin_cos();
                 let local_ldir = [
@@ -13120,6 +13142,52 @@ impl LoadedMap {
                     glDepthMask(1);
                     glDisable(GL_BLEND);
                 }
+            }
+
+            if opts.smooth_dlights && opts.dynamic_lights && !dlights.is_empty() {
+                // DrawDynamicLightDebugMarker (0x20056280) / RenderViewAndCollectVisibleScene (0x20057135):
+                // 16-segment additive GL_TRIANGLE_FAN glow facing camera.
+                let yr = yaw_deg.to_radians();
+                let pr = pitch_deg.to_radians();
+                let fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+                let right = [yr.cos(), yr.sin(), 0.0];
+                let up = [
+                    right[1] * fwd[2] - right[2] * fwd[1],
+                    right[2] * fwd[0] - right[0] * fwd[2],
+                    right[0] * fwd[1] - right[1] * fwd[0],
+                ];
+                glDisable(GL_TEXTURE_2D);
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_ONE, GL_ONE);
+                glDepthMask(0);
+                for &(lpos, lrad, lcol) in &dlights {
+                    if lrad <= 0.0 {
+                        continue;
+                    }
+                    let center = [
+                        lpos[0] - fwd[0] * (lrad * 0.35),
+                        lpos[1] - fwd[1] * (lrad * 0.35),
+                        lpos[2] - fwd[2] * (lrad * 0.35),
+                    ];
+                    glBegin(0x0006); // GL_TRIANGLE_FAN
+                    glColor4f(lcol[0] * 0.2, lcol[1] * 0.2, lcol[2] * 0.2, 1.0);
+                    glVertex3f(center[0], center[1], center[2]);
+                    glColor4f(0.0, 0.0, 0.0, 1.0);
+                    for i in (0..=16).rev() {
+                        let angle = (i as f32) * (std::f32::consts::TAU / 16.0);
+                        let (s, c) = angle.sin_cos();
+                        glVertex3f(
+                            lpos[0] + (up[0] * s - right[0] * c) * lrad,
+                            lpos[1] + (up[1] * s - right[1] * c) * lrad,
+                            lpos[2] + (up[2] * s - right[2] * c) * lrad,
+                        );
+                    }
+                    glEnd();
+                }
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                glDepthMask(1);
+                glDisable(GL_BLEND);
+                glEnable(GL_TEXTURE_2D);
             }
 
             // Pass 4: Sort translucent and additive surfaces by their
@@ -13849,7 +13917,7 @@ impl LoadedMap {
                             DebrisKind::Gib(idx) => self.gib_models.get(idx),
                         };
                         if let Some(model) = frag_model {
-                            let (amb, dir_col, _) = self.sample_light_grid_and_dlights(f.pos, &dlights);
+                            let (amb, dir_col, _) = self.sample_light_grid_and_dlights_scaled(f.pos, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
                             let shade = [
                                 (amb[0] + dir_col[0] * 0.5).clamp(0.15, 1.0),
                                 (amb[1] + dir_col[1] * 0.5).clamp(0.15, 1.0),
@@ -14666,7 +14734,7 @@ impl LoadedMap {
                             view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload)
                         });
                     let vertices = posed.as_deref().unwrap_or(&view.mesh.vertices);
-                    let (vm_amb, vm_dir, _) = self.sample_light_grid_and_dlights(cam_pos, &dlights);
+                    let (vm_amb, vm_dir, _) = self.sample_light_grid_and_dlights_scaled(cam_pos, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
                     let vm_rgb = [
                         (vm_amb[0] + vm_dir[0] * 0.5).clamp(0.2, 1.0),
                         (vm_amb[1] + vm_dir[1] * 0.5).clamp(0.2, 1.0),
