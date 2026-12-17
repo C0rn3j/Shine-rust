@@ -291,6 +291,9 @@ impl LoadedMap {
             }
 
             glEnable(GL_STENCIL_TEST);
+            glDisable(GL_BLEND);
+            glDisable(GL_ALPHA_TEST);
+            glDepthFunc(GL_LEQUAL);
             if depth == 0 {
                 glClear(GL_STENCIL_BUFFER_BIT);
                 glStencilFunc(GL_ALWAYS_STENCIL, 1, 0xFF);
@@ -321,6 +324,9 @@ impl LoadedMap {
 
             // Clear depth buffer only within the stenciled portal mask.
             glDisable(GL_CULL_FACE);
+            glDisable(GL_TEXTURE_2D);
+            glDisable(GL_ALPHA_TEST);
+            glDisable(GL_BLEND);
             glStencilFunc(GL_EQUAL_STENCIL, active_stencil, 0xFF);
             glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
             glDepthMask(1);
@@ -459,6 +465,12 @@ impl LoadedMap {
                 }
                 apply_cull_mode(surf.cull_mode);
                 let texture_id = surf.texture_at(time_sec);
+                if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
+                    glEnable(GL_ALPHA_TEST);
+                    glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
+                } else {
+                    glDisable(GL_ALPHA_TEST);
+                }
                 if texture_id != 0 && !opts.no_bind_textures {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, texture_id);
@@ -480,6 +492,7 @@ impl LoadedMap {
                 draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
                 glPopMatrix();
             }
+            glDisable(GL_ALPHA_TEST);
             if lightmaps {
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_DST_COLOR, GL_ZERO);
@@ -1004,6 +1017,12 @@ impl LoadedMap {
                 }
                 apply_cull_mode(surf.cull_mode);
                 let texture_id = surf.texture_at(time_sec);
+                if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
+                    glEnable(GL_ALPHA_TEST);
+                    glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
+                } else {
+                    glDisable(GL_ALPHA_TEST);
+                }
                 if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
                     glEnable(GL_ALPHA_TEST);
                     glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
@@ -2210,6 +2229,7 @@ impl LoadedMap {
                             if lpos[0] + lrad < surf.bounds_min[0] || lpos[0] - lrad > surf.bounds_max[0]
                                 || lpos[1] + lrad < surf.bounds_min[1] || lpos[1] - lrad > surf.bounds_max[1]
                                 || lpos[2] + lrad < surf.bounds_min[2] || lpos[2] - lrad > surf.bounds_max[2]
+                                || !self.clusters_visible_with_portals(lpos, surf.center, opts.portals)
                             {
                                 continue;
                             }
@@ -2362,6 +2382,12 @@ impl LoadedMap {
                 };
                 apply_cull_mode(surf.cull_mode);
                 let texture_id = surf.texture_at(time_sec);
+                if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
+                    glEnable(GL_ALPHA_TEST);
+                    glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
+                } else {
+                    glDisable(GL_ALPHA_TEST);
+                }
                 if texture_id != 0 && !opts.no_bind_textures {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, texture_id);

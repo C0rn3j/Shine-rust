@@ -32,7 +32,7 @@
 - [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example (`bot.fire_cooldown` enforced in `sim.rs`)
 - [x] Pickup respawn times likely do not match original (Matched `GetItemRespawnDurationById` `0x10064760`: armor `20s`, health/ammo/weapons `30s`, rocket launcher `10s`, supersonic `90s`, megahealth/powerups `120s`.)
 - [x] Pickups likely do not match original values - weapon pickups & ammo pickups seem to give too much ammo (Matched `CItemDef` table in `loader.rs` and clamped to `CItemDef.field_0x40` max ammo in `player_loop.rs`.)
-- [ ] That one 3th map has shining lights through the walls
+- [x] That one 3th map has shining lights through the walls (Added PVS cluster visibility check `clusters_visible_with_portals` to `dlights` surface projection in `map_view/render.rs`.)
 - [ ] On that 3th map the water level meeting the air seems to have acouple brown pixels that shouldn't be there?
 - [ ] 4th map (Archaic Future) has lava instead of the green sludge (Updated `lava_wall_preview` in `resource.rs` to match `LavaGreen01` `Form = 1` and parse `RgbGen 'Fixed'` green tint `[0.01, 1.0, 0.01, 1.0]`.) - It was not enough, reverse OG behavior and implement it
 - [x] 4th map (Archaic Future) has a ceiling that rocket launcher hits is that normal... (Added `trace_world_sky_hit` in `sim.rs` so non-bouncing projectiles vanish silently on `SURF_SKY` ceilings in `player_loop.rs`.)
