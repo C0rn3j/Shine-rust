@@ -3035,13 +3035,31 @@ pub(super) fn bot_animation_slots(actions: &[crate::renderer::formats::sma::Acti
         7 | 8 => b"firing_sonic",
         _ => b"firing_pistol",
     };
-    let name: &[u8] = if firing { fire_name }
-        else if moving { b"running_pistol2" } else { b"staying_pistol" };
+    let run_name: &[u8] = match active_weapon {
+        1 => b"running_machinegun",
+        2 => b"running_shotgun2",
+        3 => b"running_glauncher",
+        4 => b"running_rifle",
+        5 => b"running_rlauncher",
+        6 => b"running_blaster",
+        7 | 8 => b"running_sonic",
+        _ => b"running_pistol2",
+    };
+    let stay_name: &[u8] = match active_weapon {
+        1 => b"staying_machinegun3",
+        2 => b"staying_shotgun2",
+        3 => b"staying_glauncher",
+        4 => b"staying_rifle",
+        5 => b"staying_rlauncher",
+        6 => b"staying_blaster",
+        7 | 8 => b"staying_sonic",
+        _ => b"staying_pistol",
+    };
+    let name: &[u8] = if firing { fire_name } else if moving { run_name } else { stay_name };
+    let fallback: &[u8] = if firing { b"firing_pistol" } else if moving { b"running_pistol2" } else { b"staying_pistol" };
     if let Some((action_index, action)) = actions.iter().enumerate()
         .find(|(_, action)| action.name.eq_ignore_ascii_case(name))
-        .or_else(|| if firing {
-            actions.iter().enumerate().find(|(_, action)| action.name.eq_ignore_ascii_case(b"firing_pistol"))
-        } else { None })
+        .or_else(|| actions.iter().enumerate().find(|(_, action)| action.name.eq_ignore_ascii_case(fallback)))
     {
         let last = if moving && !firing { 20u16 } else { 5u16 };
         if let Some(frame_time) = action.frame_time.filter(|v| v.is_finite() && *v > 0.0) {

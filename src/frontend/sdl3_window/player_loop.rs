@@ -1227,7 +1227,12 @@ impl Sdl3Window {
                     }
                     proj.next_trail_time = now_sec + 0.05;
                 }
-                proj.vel[2] -= proj.gravity * step_dt;
+                let settled = proj.bounce
+                    && proj.vel == [0.0; 3]
+                    && map.point_solid([proj.pos[0], proj.pos[1], proj.pos[2] - 1.0]);
+                if !settled {
+                    proj.vel[2] -= proj.gravity * step_dt;
+                }
                 if proj.weapon_idx != 6 && proj.ttl <= 0.0 {
                     if proj.bounce {
                         map.trigger_surface_flare_at_point(proj.pos, 30.0, now_sec);
@@ -1235,6 +1240,10 @@ impl Sdl3Window {
                         map.spawn_explosion_sprays(proj.pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
                         explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
                     }
+                    continue;
+                }
+                if settled {
+                    next_projectiles.push(proj);
                     continue;
                 }
                 let next_pos = [
@@ -1378,16 +1387,24 @@ impl Sdl3Window {
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                 } else if map.point_solid(next_pos) {
                     if proj.bounce {
+                        let mut max_impact_speed = 0.0f32;
+                        let mut hit_floor = false;
                         for axis in 0..3 {
                             let mut probe = proj.pos;
                             probe[axis] = next_pos[axis];
                             if map.point_solid(probe) {
+                                max_impact_speed = max_impact_speed.max(proj.vel[axis].abs());
+                                if axis == 2 && proj.vel[2] < 0.0 {
+                                    hit_floor = true;
+                                }
                                 proj.vel[axis] = -proj.vel[axis] * 0.55;
                             } else {
                                 proj.pos[axis] = next_pos[axis];
                             }
                         }
-                        if proj.vel[0].abs() + proj.vel[1].abs() + proj.vel[2].abs() > 40.0 {
+                        if hit_floor && proj.vel[2].abs() < 40.0 {
+                            proj.vel = [0.0; 3];
+                        } else if max_impact_speed > 40.0 {
                             self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
                         }
                         next_projectiles.push(proj);

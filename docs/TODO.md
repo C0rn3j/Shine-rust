@@ -21,7 +21,7 @@ Fixing bugs is fine though.
 - [ ] Grenade launcher explosion
 - [ ] IIRC grenade launcher projectile should generate smoke
 - [ ] Grenade launcher projectile and possibly others can enter a teleporter in the OG game
-- [ ] Grenade launcher shell does instant bounce when on the floor triggering an avalanche of banshee sounds, implement OG bounce
+- [x] Grenade launcher shell does instant bounce when on the floor triggering an avalanche of banshee sounds, implement OG bounce (Settled floor-resting grenades when vertical bounce speed `< 40` and gated `Hgrenb1a.wav`/`Hgrenb2a.wav` on `max_impact_speed > 40.0` in `player_loop.rs`.)
 - [ ] OG inaccuracy - probably on a toggle decided by a server that switches between accurate shots and OG accuracy
 - [ ] All console commands, documented in a file
 
@@ -32,7 +32,7 @@ Fixing bugs is fine though.
 - [x] `give all` debug command does not give max health (200) and possibly max armor (200) - are those the actual max values from OG game? (Verified in `CmdGiveItem` `0x10140540`: OG `give all` only tops up health to `100` if `< 100` and does not grant armor; updated `console.rs` not to clamp `> 100` health down to `100`.)
 - [x] Picking up armor at 197 armor does not bump it to 200 and ignores the pickup (Verified in `PickupArmorItem` `0x10119220`: all armor pickups cap at `200`; updated `item_armor_jacket` and `item_armor_combat` `max_armor` in `loader.rs` to `200`.)
 - [x] Running out of SMG ammo doesn't switch to pistol - does OG game do that? (Verified in `SwitchToBestAvailableWeaponOnEmpty` `0x1011ad90`: OG plays `weapon/noammo.wav` and switches to the highest-index owned weapon with ammo; wired empty-ammo auto-switch for SMG and Elektra in `player_loop.rs`.)
-- [ ] Getting stuck in the wall on metal refinery is still a thing
+- [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example (`bot.fire_cooldown` enforced in `sim.rs`)
 - [x] Pickup respawn times likely do not match original (Matched `GetItemRespawnDurationById` `0x10064760`: armor `20s`, health/ammo/weapons `30s`, rocket launcher `10s`, supersonic `90s`, megahealth/powerups `120s`.)
 - [x] Pickups likely do not match original values - weapon pickups & ammo pickups seem to give too much ammo (Matched `CItemDef` table in `loader.rs` and clamped to `CItemDef.field_0x40` max ammo in `player_loop.rs`.)
@@ -42,7 +42,7 @@ Fixing bugs is fine though.
 - [ ] 4th map (Archaic Future) has a ceiling that rocket launcher hits is that normal...
 - [ ] CTF flags kinda flicker, especially visible on the large top part
 - [ ] The mirror on Enter is screwed up
-- [ ] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment
+- [x] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment (Matched `PlayPlayerStandingWeaponAnim` `0x10115c00` and `PlayPlayerRunningWeaponAnim` `0x10115d40` in `bot_animation_slots` in `types.rs`.)
 - [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
 
 ## Notes

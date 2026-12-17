@@ -3038,6 +3038,20 @@ impl LoadedMap {
         // Sweep as a single vector, allowing the candidate slide solver to
         // preserve tangential velocity rather than blocking each axis in turn.
         // Keep the sampled fallback for invalid/unavailable collision data.
+        if self.box_solid(*feet, PLAYER_RADIUS, PLAYER_HEIGHT) {
+            'unstuck: for dist in [1.0f32, 2.0, 4.0] {
+                for (dx, dy, dz) in [
+                    (dist, 0.0, 0.0), (-dist, 0.0, 0.0), (0.0, dist, 0.0), (0.0, -dist, 0.0),
+                    (0.0, 0.0, dist), (dist, dist, 0.0), (-dist, dist, 0.0), (dist, -dist, 0.0), (-dist, -dist, 0.0),
+                ] {
+                    let cand = [feet[0] + dx, feet[1] + dy, feet[2] + dz];
+                    if !self.box_solid(cand, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                        *feet = cand;
+                        break 'unstuck;
+                    }
+                }
+            }
+        }
         let mut swept_feet = *feet;
         let mut swept_velocity = *velocity;
         let mut trace_failed = false;

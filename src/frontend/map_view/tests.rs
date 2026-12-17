@@ -2981,3 +2981,30 @@ fn pickup_respawn_delays_and_ammo_values_match_original() {
     assert_eq!(pickup_spec_for_classname("ammo_bullets").unwrap().1, PickupKind::Ammo { weapon_idx: 1, amount: 50 });
     assert_eq!(pickup_spec_for_classname("ammo_rockets").unwrap().1, PickupKind::Ammo { weapon_idx: 5, amount: 5 });
 }
+
+#[test]
+fn bot_animation_slots_use_weapon_specific_standing_and_running_actions() {
+    let make_action = |name: &[u8]| crate::renderer::formats::sma::Action {
+        name: name.to_vec(),
+        frame_time: Some(0.1),
+        track_count: 1,
+        tracks: vec![crate::renderer::formats::sma::BoneTrack {
+            bone_name: b"Legs".to_vec(),
+            keys: vec![crate::renderer::formats::sma::KeyFrame {
+                frame: 5, flags: 0, rotation: [0.0; 3], translation: [0.0; 3],
+            }],
+        }],
+    };
+    let actions = vec![
+        make_action(b"staying_legs"),
+        make_action(b"running_legs"),
+        make_action(b"staying_pistol"),
+        make_action(b"running_pistol2"),
+        make_action(b"staying_shotgun2"),
+        make_action(b"running_shotgun2"),
+    ];
+    let stay = bot_animation_slots(&actions, [0.0, 0.0, 0.0], 0.25, None, 2, 0.0).unwrap();
+    assert!(actions[stay[1].action_index].name.eq_ignore_ascii_case(b"staying_shotgun2"));
+    let run = bot_animation_slots(&actions, [200.0, 0.0, 0.0], 0.25, None, 2, 0.0).unwrap();
+    assert!(actions[run[1].action_index].name.eq_ignore_ascii_case(b"running_shotgun2"));
+}
