@@ -32,7 +32,7 @@ impl Sdl3Window {
         }
         let finished = if let (Some(sess), Some(map)) = (&self.game_session, &self.active_map) {
             if sess.match_result.is_none() && sess.mission_index.is_some() {
-                let result = if sess.task_type.eq_ignore_ascii_case("Team") {
+                let limit_result = if sess.task_type.eq_ignore_ascii_case("Team") {
                     let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
                     let (blue, red) = preview_team_scores(sess.frags, &bots);
                     team_match_result(sess.score_limit, blue, red)
@@ -41,11 +41,41 @@ impl Sdl3Window {
                 } else if sess.task_type.eq_ignore_ascii_case("CTF") {
                     sess.ctf.as_ref().and_then(|ctf| team_match_result(sess.score_limit, ctf.captures[0], ctf.captures[1]))
                 } else { None };
-                result.map(|result| (result, sess.mission_index.unwrap()))
+                if let Some(res) = limit_result {
+                    Some((res, "FragLimitHit", sess.mission_index.unwrap()))
+                } else if sess.time_limit_secs.is_some_and(|tl| tl > 0.0 && sess.match_elapsed >= tl) {
+                    let res = if sess.task_type.eq_ignore_ascii_case("Team") {
+                        let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
+                        let (blue, red) = preview_team_scores(sess.frags, &bots);
+                        match blue.cmp(&red) {
+                            std::cmp::Ordering::Greater => MatchResult::Win,
+                            std::cmp::Ordering::Less => MatchResult::Loss,
+                            std::cmp::Ordering::Equal => MatchResult::Draw,
+                        }
+                    } else if sess.task_type.eq_ignore_ascii_case("CTF") {
+                        sess.ctf.as_ref().map_or(MatchResult::Draw, |ctf| match ctf.captures[0].cmp(&ctf.captures[1]) {
+                            std::cmp::Ordering::Greater => MatchResult::Win,
+                            std::cmp::Ordering::Less => MatchResult::Loss,
+                            std::cmp::Ordering::Equal => MatchResult::Draw,
+                        })
+                    } else {
+                        let best_bot = map.bots.iter().map(|bot| bot.frags).max().unwrap_or(i32::MIN);
+                        match sess.frags.cmp(&best_bot) {
+                            std::cmp::Ordering::Greater => MatchResult::Win,
+                            std::cmp::Ordering::Less => MatchResult::Loss,
+                            std::cmp::Ordering::Equal => MatchResult::Draw,
+                        }
+                    };
+                    Some((res, "TimeLimitHit", sess.mission_index.unwrap()))
+                } else {
+                    None
+                }
             } else { None }
         } else { None };
-        if let Some((result, mission)) = finished {
-            self.game_session.as_mut().unwrap().match_result = Some(result);
+        if let Some((result, reason_key, mission)) = finished {
+            let sess = self.game_session.as_mut().unwrap();
+            sess.match_result = Some(result);
+            sess.match_end_reason = Some(reason_key);
             self.keys_held.clear();
             self.mouse_left_held = false;
             self.mouse_look_dragging = false;
@@ -626,9 +656,11 @@ impl Sdl3Window {
 
                     // Demo recording / playback HUD (`ClientDrawDemoAndConnectionStatus` 0x10021080)
                     if let Some((ref name, ref path)) = self.demo_recording_info {
-                        let line1 = format!("Recording demo file \"{name}\"...");
+                        let rec_lbl = String::from_utf8_lossy(self.sub_menu.localization.get_or("DemoRec", b"Recording demo file"));
+                        let size_lbl = String::from_utf8_lossy(self.sub_menu.localization.get_or("DemoSize", b"File size:"));
+                        let line1 = format!("{rec_lbl} \"{name}\"...");
                         let kb = std::fs::metadata(path).map(|m| m.len() / 1024).unwrap_or(0);
-                        let line2 = format!("File size: {kb} kb");
+                        let line2 = format!("{size_lbl} {kb} kb");
                         let w1 = measure_bitmap_text_width(font, line1.as_bytes(), 1.0);
                         let w2 = measure_bitmap_text_width(font, line2.as_bytes(), 1.0);
                         draw_bitmap_text_colored(font, line1.as_bytes(), (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
@@ -636,12 +668,14 @@ impl Sdl3Window {
                     } else if self.demo_player.is_some()
                         && let Some(ref name) = self.demo_playing_name
                     {
-                        let line1 = format!("Playback demo file \"{name}\"...");
+                        let play_lbl = String::from_utf8_lossy(self.sub_menu.localization.get_or("DemoPlay", b"Playback demo file"));
+                        let line1 = format!("{play_lbl} \"{name}\"...");
                         let w1 = measure_bitmap_text_width(font, line1.as_bytes(), 1.0);
                         draw_bitmap_text_colored(font, line1.as_bytes(), (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
                         if let Some((start, frames)) = self.demo_timedemo {
                             let secs = start.elapsed().as_secs_f32().max(0.001);
-                            let line2 = format!("Current frame: {frames}  Avg. FPS: {:.2}", frames as f32 / secs);
+                            let frm_lbl = String::from_utf8_lossy(self.sub_menu.localization.get_or("DemoFrame", b"Current frame:"));
+                            let line2 = format!("{frm_lbl} {frames}  Avg. FPS: {:.2}", frames as f32 / secs);
                             let w2 = measure_bitmap_text_width(font, line2.as_bytes(), 1.0);
                             draw_bitmap_text_colored(font, line2.as_bytes(), (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
                         }
@@ -865,7 +899,8 @@ impl Sdl3Window {
                             scores.extend(map.bots.iter().map(|bot| (bot.frags, bot.deaths)));
                             let order = preview_standings(&scores);
                             if let Some(result) = sess.match_result {
-                                let reason = loc.get_or("FragLimitHit", b"Frag limit hit");
+                                let rkey = sess.match_end_reason.unwrap_or("FragLimitHit");
+                                let reason = loc.get_or(rkey, if rkey == "TimeLimitHit" { b"Time limit hit" } else { b"Frag limit hit" });
                                 let outcome = match result {
                                     MatchResult::Win => "VICTORY",
                                     MatchResult::Loss => "DEFEAT",
@@ -976,7 +1011,11 @@ impl Sdl3Window {
                         if result == MatchResult::Win && !self.sub_menu.status_line.is_empty() {
                             draw_bitmap_text(font, self.sub_menu.status_line.as_bytes(), x + 20.0, y + 48.0, 1.0, 1.0);
                         } else {
-                            let reason = self.sub_menu.localization.get_or("FragLimitHit", b"Frag limit hit");
+                            let rkey = self.game_session.as_ref().and_then(|s| s.match_end_reason).unwrap_or("FragLimitHit");
+                            let reason = self.sub_menu.localization.get_or(
+                                rkey,
+                                if rkey == "TimeLimitHit" { b"Time limit hit" } else { b"Frag limit hit" },
+                            );
                             draw_bitmap_text(font, reason, x + 20.0, y + 48.0, 1.0, 1.0);
                         }
                         draw_bitmap_text(font, b"ENTER / ESC: SINGLE PLAYER MENU", x + 20.0, y + 78.0, 1.0, 1.0);

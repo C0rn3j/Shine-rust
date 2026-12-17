@@ -935,6 +935,7 @@ impl LoadedMap {
         let mut surface_sounds = Vec::new();
         let mut dropped_weapons = Vec::new();
         let mut death_splatters = Vec::new();
+        let mut bot_kills = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
             bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
             if bot.drop_weapon_pending {
@@ -1391,6 +1392,7 @@ impl LoadedMap {
             }
             if died {
                 bots[attacker].frags = bots[attacker].frags.saturating_add(1);
+                bot_kills.push((attacker, target, bots[attacker].active_weapon));
             }
         }
         self.bots = bots;
@@ -1400,7 +1402,7 @@ impl LoadedMap {
         for (feet, weapon_idx, ammo) in dropped_weapons {
             self.drop_weapon_at(feet, weapon_idx, ammo);
         }
-        BotStepResult { player_damage, shots, shot_yaws, spawns, projectiles, surface_sounds }
+        BotStepResult { player_damage, shots, shot_yaws, spawns, projectiles, surface_sounds, bot_kills }
     }
 
     pub fn point_contents(&self, point: [f32; 3]) -> u32 {

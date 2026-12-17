@@ -43,6 +43,7 @@ pub(super) struct SingleMission {
     pub(super) task_type: Vec<u8>,
     pub(super) profile: Vec<u8>,
     pub(super) score_limit: Option<i32>,
+    pub(super) time_limit_minutes: Option<i32>,
     pub(super) description: Vec<u8>,
     pub(super) bots: [Vec<Vec<u8>>; 4],
 }
@@ -1027,6 +1028,7 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
                 task_type: b"Deathmatch".to_vec(),
                 profile: Vec::new(),
                 score_limit: None,
+                time_limit_minutes: None,
                 description: Vec::new(),
                 bots: Default::default(),
             });
@@ -1158,6 +1160,7 @@ pub(super) fn parse_single_missions_for_language(scripts_dir: Option<&Path>, lan
                 task_type: b"Deathmatch".to_vec(),
                 profile: Vec::new(),
                 score_limit: None,
+                time_limit_minutes: None,
                 description: Vec::new(),
                 bots: Default::default(),
             });
@@ -1169,10 +1172,11 @@ pub(super) fn parse_single_missions_for_language(scripts_dir: Option<&Path>, lan
                     if m.desc_map.is_empty() {
                         m.desc_map = m.map.clone();
                     }
-                    let limits = profiles.iter().find(|(name, _, _)| name.eq_ignore_ascii_case(&m.profile));
-                    m.score_limit = limits.and_then(|(_, frag, capture)| {
+                    let limits = profiles.iter().find(|(name, _, _, _)| name.eq_ignore_ascii_case(&m.profile));
+                    m.score_limit = limits.and_then(|(_, frag, capture, _)| {
                         if m.task_type.eq_ignore_ascii_case(b"CTF") { *capture } else { *frag }
                     });
+                    m.time_limit_minutes = limits.and_then(|(_, _, _, tl)| *tl);
                     missions.push(current.take().unwrap());
                 } else {
                     current = None;
@@ -1226,14 +1230,14 @@ pub(super) fn parse_single_missions_for_language(scripts_dir: Option<&Path>, lan
 }
 
 // Profile sections use both inline and multiline Vars (...) forms.
-pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<(Vec<u8>, Option<i32>, Option<i32>)> {
-    let mut profiles: Vec<(Vec<u8>, Option<i32>, Option<i32>)> = Vec::new();
+pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<(Vec<u8>, Option<i32>, Option<i32>, Option<i32>)> {
+    let mut profiles: Vec<(Vec<u8>, Option<i32>, Option<i32>, Option<i32>)> = Vec::new();
     let mut current: Option<usize> = None;
     for raw in bytes.split(|&b| b == b'\n') {
         let line = strip_comment_bytes(raw);
         if let Some(rest) = line.strip_prefix(b".Profile") {
             current = extract_quoted_or_eq_bytes(rest).map(|name| {
-                profiles.push((name.to_vec(), None, None));
+                profiles.push((name.to_vec(), None, None, None));
                 profiles.len() - 1
             });
         } else if line.starts_with(b".Task") {
@@ -1245,6 +1249,7 @@ pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<(Vec<u8>, Option<i32>, O
                 let value = std::str::from_utf8(pair[1]).ok().and_then(|s| s.parse::<i32>().ok()).filter(|v| *v > 0);
                 if pair[0].eq_ignore_ascii_case(b"FragLimit") { profiles[index].1 = value; }
                 if pair[0].eq_ignore_ascii_case(b"CaptureLimit") { profiles[index].2 = value; }
+                if pair[0].eq_ignore_ascii_case(b"TimeLimit") { profiles[index].3 = value; }
             }
         }
     }

@@ -723,8 +723,12 @@ impl Sdl3Window {
                     mission_title,
                     task_type,
                     score_limit,
+                    time_limit_secs: mission_index
+                        .and_then(|i| self.sub_menu.missions.get(i)?.time_limit_minutes)
+                        .map(|m| m as f32 * 60.0),
                     mission_index,
                     match_result: None,
+                    match_end_reason: None,
                     ctf,
                     team_score_audio: Default::default(),
                     deathmatch_score_audio: Default::default(),

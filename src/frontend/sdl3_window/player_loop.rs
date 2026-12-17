@@ -355,6 +355,30 @@ impl Sdl3Window {
                 self.sfx.play_at("misc/spawn.wav", source, 1.0);
                 map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::PlayerSpawn, source, None, self.start_time.elapsed().as_secs_f32());
             }
+            for (attacker, target, weapon_idx) in bot_attacks.bot_kills {
+                let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
+                let vname = map.bots[target].roster.option(b"n").unwrap_or(&map.bots[target].roster.logic);
+                let mod_key = match weapon_idx {
+                    1 => "MOD3",
+                    2 => "MOD4",
+                    3 => "MOD6",
+                    4 => "MOD5",
+                    5 => "MOD8",
+                    6 => "MOD9",
+                    7 => "MOD11",
+                    8 => "MOD10",
+                    _ => "MOD2",
+                };
+                let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or(mod_key, b"killed"));
+                let msg = format!(
+                    "{} {} ({})",
+                    String::from_utf8_lossy(kname),
+                    mod_txt,
+                    String::from_utf8_lossy(vname),
+                );
+                self.hud_feed.push((msg, self.scr_centertime));
+                if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
+            }
             for (attacker, bot_damage) in bot_attacks.player_damage {
                 map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
                 let scaled_bot_dmg = if sess.boomer_timer > 0.0 { bot_damage * 2 } else { bot_damage };

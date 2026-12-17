@@ -428,8 +428,8 @@ fn mission_unlock_paths_are_safe_and_distinct() {
 }
 #[test]
 fn mission_limits_parse_inline_and_multiline_profiles() {
-    let limits = super::parse_mission_limits(b".Profile 'One'\n(\n Vars (FragLimit = 10)\n)\n.Task 'One'\n{}\n.Profile 'Two'\n(\n Vars\n (\n CaptureLimit = 5\n )\n)\n");
-    assert_eq!(limits, vec![(b"One".to_vec(), Some(10), None), (b"Two".to_vec(), None, Some(5))]);
+    let limits = super::parse_mission_limits(b".Profile 'One'\n(\n Vars (FragLimit = 10 TimeLimit = 5)\n)\n.Task 'One'\n{}\n.Profile 'Two'\n(\n Vars\n (\n CaptureLimit = 5\n )\n)\n");
+    assert_eq!(limits, vec![(b"One".to_vec(), Some(10), None, Some(5)), (b"Two".to_vec(), None, Some(5), None)]);
 }
 #[test]
 fn preview_standings_sort_stably_and_reserve_overflow_row() {
