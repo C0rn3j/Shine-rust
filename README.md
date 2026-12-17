@@ -38,24 +38,7 @@ Liberties taken:
 * Main menu background and fog were made more high res
 * Main menu spinning logo was fixed to render the fire correctly on all of its edges
 
-TODO for `Shine.exe`:
-* Fix missing [Input] crash - DMP is there
-* Fix crash on loading up Requiem in MP - reimplemented RendOGL.dll should do it without explicitly fixing it in the og renderer
-* Add normal OS-detected resolution modes, og game maxes out at 1600x1200 - maybe don't show 16-bit colors modes either :D
-* Rework the netcode - currently it's very prone to being axed by NAT/firewall due to the stupid way ports get assigned
-* Implement a dedicated server mode
-* Implement language selection
-* Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
-* Log everything to `Shine.log` currently networking logs are only in GUI console but not the actual log file... and some things possibly only in the ingame console???
-* (maybe) Fully reimplement ShineEng.dll in Rust
-* (maybe) Fully reimplement RendOGL.dll in Rust
-* Looks like 3dfxogl.dll might be needed too and comes wrongly capitalized in the source files, should be 3dfxOGL.dll
-
-TODO (general):
-* Port the game to run on Linux & macOS
-* Port the game to run in a browser
-* Figure out how to fuzz things to reveal any serious issues in the original `Shine.exe`
-* An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.
+TODO: [here](./docs/TODO.md)
 
 # Game files
 

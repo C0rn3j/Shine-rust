@@ -1,13 +1,5 @@
 # Hired Team: Trial Gold — research handoff
 
-## Instructions from user
-
-Ghidra MCP allows to rename functions, add comments to them, define structs (also with comments) and so on.
-
-Make use of this functionality, the Ghidra project DB is the canonical source of information.
-
-Git commit your work in between runs, if it fails on signatures set `gpgsign = false` in ~/.gitconfig and retry.
-
 ## Context and preservation
 
 - User owns an original game copy and a 2.20 patch executable, plus `ShineTools.exe` and `StxPack.exe`. The extracted game is at `/home/c0rn3j/_MOUNT_AI/HTT/NMG/HTT/`. The user cautions that the extract may contain older versions or modified files. Do not assume it is pristine or that any particular file comes from the original disc or 2.20 patch.

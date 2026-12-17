@@ -1,0 +1,38 @@
+# TODO
+
+- [ ] Things in [TODO_AI.md](./TODO_AI.md)
+- [ ] Port the game to run on macOS
+- [ ] Port the game to run in a browser without massive artifacting (i.e. newer OpenGL or send a PR to implement misisng/broken features)
+- [ ] Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
+- [ ] An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.
+
+# ShineNative
+## Implementation
+- [ ] Dedicated server mode
+- [ ] Language selection
+- [ ] OG blood splatter - on getting hit, on hitting enemy, when enemy is eviscerated....
+- [ ] Grenade launcher explosion
+- [ ] OG inaccuracy - probably on a toggle decided by a server that switches between accurate shots and OG accuracy
+- [ ] All console commands, documented in a file
+
+## Bugs
+- [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
+- [ ] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original
+  - [ ] Landing sometimes gives a broken frame (as LR300 at least), as if camera jerked upwards - happens near the same commit as the above
+- [ ] Shooting out screens is one bullet only again instead of correct damage calc
+- [ ] `give all` debug command does not give max health and possibly max armor
+- [ ] Running out of SMG ammo doesn't switch to pistol - does OG game do that?
+- [ ] Getting stuck in the wall on metal refinery is still a thing
+
+## Notes
+- [ ] Shooting out screens does audio which the OG game does not do, but it sounds good, decide whether to keep it, if so, note it in Liberties Taken section
+
+# Shine.exe
+- [ ] Fix missing [Input] crash - DMP is there
+- [ ] Fix crash on loading up Requiem in MP - reimplemented RendOGL.dll should do it without explicitly fixing it in the og renderer
+- [ ] Add normal OS-detected resolution modes, og game maxes out at 1600x1200 - maybe don't show 16-bit colors modes either :D
+- [ ] Log everything to `Shine.log` currently networking logs are only in GUI console but not the actual log file... and some things possibly only in the ingame console???
+- [ ] Looks like 3dfxogl.dll might be needed too and comes wrongly capitalized in the source files, should be 3dfxOGL.dll
+- [ ] (maybe) Rework the netcode - currently it's very prone to being axed by NAT/firewall due to the stupid way ports get assigned
+- [ ] (maybe) Fully reimplement ShineEng.dll in Rust
+- [ ] (maybe) Fully reimplement RendOGL.dll in Rust
