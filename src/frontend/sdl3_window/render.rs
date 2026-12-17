@@ -347,6 +347,15 @@ impl Sdl3Window {
                     third_person_player_death: self.game_session.as_ref().and_then(|s| {
                         s.death_cam.map(|(rem, _)| ((2.0 - rem).max(0.0), (s.deaths as usize) % 6, s.death_gibbed))
                     }),
+                    mirror_player: self.game_session.as_ref().map(|s| {
+                        if let Some((_, kyaw)) = s.death_cam {
+                            (s.feet_pos, kyaw, [0.0; 3], s.active_weapon)
+                        } else {
+                            (s.feet_pos, self.cam_yaw, s.velocity, s.active_weapon)
+                        }
+                    }),
+                    mirror_player_fire_age: self.game_session.as_ref()
+                        .and_then(|s| s.weapon_fire_animation.filter(|(w, _)| *w == s.active_weapon).map(|(_, e)| e)),
                 },
             );
             unsafe {

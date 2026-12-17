@@ -566,14 +566,15 @@ impl LoadedMap {
                 }
             }
             if !opts.no_mesh_model {
-                if let Some((pfeet, pyaw, pvel, pweapon)) = opts.third_person_player
+                glDisable(GL_CULL_FACE);
+                if let Some((pfeet, pyaw, pvel, pweapon)) = opts.mirror_player.or(opts.third_person_player)
                     && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
                     && let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
                 {
                     let slots = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
                         bot_death_slot(&model.actions, death_age, death_variant).map(|s| vec![s])
                     } else {
-                        bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0)
+                        bot_animation_slots(&model.actions, pvel, time_sec, opts.mirror_player_fire_age, pweapon, 0.0)
                     };
                     let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
                     let model = &model.model;
@@ -638,9 +639,82 @@ impl LoadedMap {
                 }
             }
 
+            // Translucent / additive animated surfaces inside the portal/mirror.
+            glDepthMask(0);
+            glEnable(GL_BLEND);
+            for (s_idx, surf) in self.surfaces.iter().enumerate() {
+                if s_idx == m_idx
+                    || surf.is_portal_surface()
+                    || matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky)
+                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                {
+                    continue;
+                }
+                apply_cull_mode(surf.cull_mode);
+                match surf.blend {
+                    SurfaceBlend::Additive | SurfaceBlend::AdditiveAlpha | SurfaceBlend::VertDecay(_) => {
+                        glBlendFunc(GL_ONE, GL_ONE);
+                    }
+                    SurfaceBlend::Alpha(_) => glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA),
+                    _ => {}
+                }
+                let texture_id = surf.texture_at(time_sec);
+                if texture_id != 0 && !opts.no_bind_textures {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, texture_id);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                }
+                let alpha = match surf.blend {
+                    SurfaceBlend::Alpha(a) => a,
+                    _ => surf.tint[3],
+                };
+                glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], alpha);
+                glPushMatrix();
+                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                    let t = lift.translation();
+                    glTranslatef(t[0], t[1], t[2]);
+                }
+                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                }
+                let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
+                draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
+                glPopMatrix();
+            }
+            glDisable(GL_BLEND);
+            glDepthMask(1);
+
             glDisable(GL_CLIP_PLANE0);
             glFrontFace(GL_CCW);
             glPopMatrix();
+
+            // Restore the mirror surface's own depth so later passes occlude against the mirror plane.
+            glStencilFunc(GL_EQUAL_STENCIL, active_stencil, 0xFF);
+            glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+            glColorMask(0, 0, 0, 0);
+            glDepthMask(1);
+            glDepthFunc(GL_ALWAYS_STENCIL);
+            apply_cull_mode(mirror.cull_mode);
+            glPushMatrix();
+            if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
+                let t = lift.translation();
+                glTranslatef(t[0], t[1], t[2]);
+            }
+            if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
+                glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+            }
+            glBegin(GL_TRIANGLES);
+            for &idx in &mirror.indices {
+                let v = &mirror.vertices[idx as usize];
+                glVertex3f(v.position[0], v.position[1], v.position[2]);
+            }
+            glEnd();
+            glPopMatrix();
+            glDepthFunc(GL_LEQUAL);
+            glColorMask(1, 1, 1, 1);
 
             if depth > 0 {
                 // Restore parent stencil value on the nested portal mask.
@@ -911,25 +985,11 @@ impl LoadedMap {
                 glColorMask(1, 1, 1, 1);
             }
 
-            // Live mirror/portal reflection pass (BuildPortalOrMirrorCoordinateFrames 0x2004aa00 +
-            // RenderPortalViewAndSurfaces 0x20075380 + ProcessLeadingPortalSurfaces 0x2004b3a0).
-            if opts.portals {
-                self.render_portal_surfaces_recursive(
-                    &opts,
-                    cam_pos,
-                    cam_forward,
-                    pvs_cam_pos,
-                    time_sec,
-                    lightmaps,
-                    curve_lod_bias,
-                    0,
-                    None,
-                );
-            }
-
             // Pass 1: Opaque surfaces (base texture)
             for surf in &self.surfaces {
-                if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                if surf.is_portal_surface()
+                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                {
                     continue;
                 }
                 if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
@@ -1054,7 +1114,9 @@ impl LoadedMap {
             glEnable(GL_TEXTURE_2D);
             glColor4f(1.0, 1.0, 1.0, 1.0);
             for surf in &self.surfaces {
-                if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                if surf.is_portal_surface()
+                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                {
                     continue;
                 }
                 if !lightmaps || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) || surf.lightmap_id == 0 {
@@ -1135,6 +1197,21 @@ impl LoadedMap {
                 }
                 glEnable(GL_TEXTURE_2D);
                 glEnable(GL_BLEND);
+            }
+
+            // Live mirror/portal reflection pass after Pass 1+2 so walls occlude mirror pixels.
+            if opts.portals {
+                self.render_portal_surfaces_recursive(
+                    &opts,
+                    cam_pos,
+                    cam_forward,
+                    pvs_cam_pos,
+                    time_sec,
+                    lightmaps,
+                    curve_lod_bias,
+                    0,
+                    None,
+                );
             }
 
             // Camera-dependent environment layers are drawn after the base
@@ -1246,6 +1323,21 @@ impl LoadedMap {
                 }
                 glEnable(GL_TEXTURE_2D);
                 glEnable(GL_BLEND);
+            }
+
+            // Live mirror/portal reflection pass after Pass 1+2 so walls occlude mirror pixels.
+            if opts.portals {
+                self.render_portal_surfaces_recursive(
+                    &opts,
+                    cam_pos,
+                    cam_forward,
+                    pvs_cam_pos,
+                    time_sec,
+                    lightmaps,
+                    curve_lod_bias,
+                    0,
+                    None,
+                );
             }
             glDepthMask(1);
             glDisable(GL_BLEND);

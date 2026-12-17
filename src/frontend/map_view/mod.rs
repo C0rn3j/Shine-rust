@@ -236,6 +236,8 @@ pub struct RenderOptions {
     pub view_run_pitch_roll: [f32; 2],
     pub third_person_player: Option<([f32; 3], f32, [f32; 3], usize)>,
     pub third_person_player_death: Option<(f32, usize, bool)>,
+    pub mirror_player: Option<([f32; 3], f32, [f32; 3], usize)>,
+    pub mirror_player_fire_age: Option<f32>,
 }
 
 impl Default for RenderOptions {
@@ -301,6 +303,8 @@ impl Default for RenderOptions {
             view_run_pitch_roll: [0.0, 0.0],
             third_person_player: None,
             third_person_player_death: None,
+            mirror_player: None,
+            mirror_player_fire_age: None,
         }
     }
 }
