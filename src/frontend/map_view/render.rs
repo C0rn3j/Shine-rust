@@ -1,25 +1,12 @@
 use std::collections::HashMap;
-use std::ffi::c_void;
 use std::os::raw::c_int;
-use std::path::{Path, PathBuf};
 
-use crate::renderer::formats::effector::{parse_ui_effector_body, EffectorScriptIndex};
 use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
 use crate::renderer::formats::resource::{
-    additive_wall_sequence, apply_texcoord_mods, cutout_wall_script, direct_wall_texture_name,
-    environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
-    flare_wall_script_base, invisible_clip_wall_script, layered_wreck_wall_script,
-    lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
-    lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name,
-    parse_orient_table, parse_poly_blend_spec, parse_sun_flares, parse_tree_spec,
-    single_layer_additive_tcmod, surface_detail_texture,
-    translucent_glass_wall_script, vert_decay_alpha, wall_effect_spec, wall_script_texture,
-    wall_sequence_frame, wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend,
-    OrientBasis, PolyBlendSpec, ShaderColorMode, ShaderWave, TexCoordMod, TexGenMode, TreeSpec,
-    VertDecay, WallEffectBlend, WaveDeformSpec,
+    apply_texcoord_mods, lava_preview_uv, vert_decay_alpha,
+    ShaderColorMode, TexGenMode, WaveDeformSpec,
 };
-use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
-use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
+use crate::renderer::formats::slv_geometry::Vertex;
 
 use super::gl::*;
 use super::types::*;
@@ -100,6 +87,38 @@ pub(super) fn aabb_outside_frustum(planes: &[[f32; 4]; 4], bmin: [f32; 3], bmax:
         }
     }
     false
+}
+
+unsafe fn draw_smd_triangles(vertices: &[[f32; 3]], mesh: &crate::renderer::formats::smd::SmdModelData) {
+    glBegin(GL_TRIANGLES);
+    for (verts, uvs) in &mesh.faces {
+        for k in 0..3 {
+            let [x, y, z] = vertices[verts[k] as usize];
+            let uv = mesh.texcoords[uvs[k] as usize];
+            glTexCoord2f(uv[0], uv[1]);
+            glVertex3f(x, y, z);
+        }
+    }
+    glEnd();
+}
+
+fn pose_bot_model(
+    model: &LoadedBotModel,
+    slots: &[crate::renderer::formats::sma::PoseSlot],
+    rotations: &[(usize, [f32; 3])],
+) -> Option<(Vec<[f32; 3]>, Vec<[f32; 16]>)> {
+    let skeleton = model.model.mesh.skeleton.as_ref()?;
+    let source = model.model.mesh.rigid_source_vertices.as_deref()?;
+    let matrices = skeleton
+        .layered_pose_matrices_with_rotations(&model.actions, slots, true, rotations)
+        .ok()
+        .or_else(|| {
+            skeleton
+                .layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, rotations)
+                .ok()
+        })?;
+    let vertices = skeleton.rigid_vertices_from_matrices(source, &matrices).ok()?;
+    Some((vertices, matrices))
 }
 
 impl LoadedMap {
@@ -639,16 +658,7 @@ impl LoadedMap {
                             if pitch != 0.0 {
                                 glRotatef(pitch, 0.0, 1.0, 0.0);
                             }
-                            glBegin(GL_TRIANGLES);
-                            for (verts, uvs) in &model.mesh.faces {
-                                for k in 0..3 {
-                                    let v = model.mesh.vertices[verts[k] as usize];
-                                    let uv = model.mesh.texcoords[uvs[k] as usize];
-                                    glTexCoord2f(uv[0], uv[1]);
-                                    glVertex3f(v[0], v[1], v[2]);
-                                }
-                            }
-                            glEnd();
+                            draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                             glPopMatrix();
                         }
                     }
@@ -672,16 +682,7 @@ impl LoadedMap {
                             glPushMatrix();
                             glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
                             glRotatef(spin_yaw, 0.0, 0.0, 1.0);
-                            glBegin(GL_TRIANGLES);
-                            for (verts, uvs) in &model.mesh.faces {
-                                for k in 0..3 {
-                                    let v = model.mesh.vertices[verts[k] as usize];
-                                    let uv = model.mesh.texcoords[uvs[k] as usize];
-                                    glTexCoord2f(uv[0], uv[1]);
-                                    glVertex3f(v[0], v[1], v[2]);
-                                }
-                            }
-                            glEnd();
+                            draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                             glPopMatrix();
                         }
                     }
@@ -695,15 +696,9 @@ impl LoadedMap {
                             } else {
                                 bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0)
                             };
-                            let pose = slots.and_then(|slots| {
-                                let skeleton = model.model.mesh.skeleton.as_ref()?;
-                                let source = model.model.mesh.rigid_source_vertices.as_deref()?;
-                                let matrices = skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots, true, &[]).ok()
-                                    .or_else(|| skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, &[]).ok())?;
-                                skeleton.rigid_vertices_from_matrices(source, &matrices).ok()
-                            });
+                            let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
                             let model = &model.model;
-                            let vertices = pose.as_deref().unwrap_or(&model.mesh.vertices);
+                            let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
                             if model.texture_id != 0 && !opts.no_bind_textures {
                                 glEnable(GL_TEXTURE_2D);
                                 glBindTexture(GL_TEXTURE_2D, model.texture_id);
@@ -715,16 +710,7 @@ impl LoadedMap {
                             glPushMatrix();
                             glTranslatef(pfeet[0], pfeet[1], pfeet[2]);
                             glRotatef(pyaw + 90.0, 0.0, 0.0, 1.0);
-                            glBegin(GL_TRIANGLES);
-                            for (verts, uvs) in &model.mesh.faces {
-                                for k in 0..3 {
-                                    let [x, y, z] = vertices[verts[k] as usize];
-                                    let uv = model.mesh.texcoords[uvs[k] as usize];
-                                    glTexCoord2f(uv[0], uv[1]);
-                                    glVertex3f(x, y, z);
-                                }
-                            }
-                            glEnd();
+                            draw_smd_triangles(vertices, &model.mesh);
                             glPopMatrix();
                         }
                         for (bot, model) in self.bots.iter().zip(&self.bot_models) {
@@ -751,18 +737,12 @@ impl LoadedMap {
                                     bot.pain_animation_remaining,
                                 )
                             };
-                            let pose = slots.and_then(|slots| {
-                                let skeleton = model.model.mesh.skeleton.as_ref()?;
-                                let source = model.model.mesh.rigid_source_vertices.as_deref()?;
-                                let matrices = skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots, true, &[]).ok()
-                                    .or_else(|| skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, &[]).ok())?;
-                                skeleton.rigid_vertices_from_matrices(source, &matrices).ok()
-                            });
+                            let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
                             if bot.health <= 0 && pose.is_none() {
                                 continue;
                             }
                             let model = &model.model;
-                            let vertices = pose.as_deref().unwrap_or(&model.mesh.vertices);
+                            let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
                             if model.texture_id != 0 && !opts.no_bind_textures {
                                 glEnable(GL_TEXTURE_2D);
                                 glBindTexture(GL_TEXTURE_2D, model.texture_id);
@@ -774,16 +754,7 @@ impl LoadedMap {
                             glPushMatrix();
                             glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
                             glRotatef(bot.yaw, 0.0, 0.0, 1.0);
-                            glBegin(GL_TRIANGLES);
-                            for (verts, uvs) in &model.mesh.faces {
-                                for k in 0..3 {
-                                    let [x, y, z] = vertices[verts[k] as usize];
-                                    let uv = model.mesh.texcoords[uvs[k] as usize];
-                                    glTexCoord2f(uv[0], uv[1]);
-                                    glVertex3f(x, y, z);
-                                }
-                            }
-                            glEnd();
+                            draw_smd_triangles(vertices, &model.mesh);
                             glPopMatrix();
                         }
                     }
@@ -1517,16 +1488,7 @@ impl LoadedMap {
                     if pitch != 0.0 {
                         glRotatef(pitch, 0.0, 1.0, 0.0);
                     }
-                    glBegin(GL_TRIANGLES);
-                    for (verts, uvs) in &model.mesh.faces {
-                        for k in 0..3 {
-                            let v = model.mesh.vertices[verts[k] as usize];
-                            let uv = model.mesh.texcoords[uvs[k] as usize];
-                            glTexCoord2f(uv[0], uv[1]);
-                            glVertex3f(v[0], v[1], v[2]);
-                        }
-                    }
-                    glEnd();
+                    draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                     glPopMatrix();
                 }
             }
@@ -1718,14 +1680,7 @@ impl LoadedMap {
                 } else {
                     bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0)
                 };
-                let pose = slots.and_then(|slots| {
-                    let skeleton = model.model.mesh.skeleton.as_ref()?;
-                    let source = model.model.mesh.rigid_source_vertices.as_deref()?;
-                    let matrices = skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots, true, &[]).ok()
-                        .or_else(|| skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, &[]).ok())?;
-                    let vertices = skeleton.rigid_vertices_from_matrices(source, &matrices).ok()?;
-                    Some((vertices, matrices))
-                });
+                let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
                 let weapon_matrix = pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)));
                 let model = &model.model;
                 let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
@@ -1751,16 +1706,7 @@ impl LoadedMap {
                     glDisable(GL_TEXTURE_2D);
                     glColor4f(0.55 * light[0], 0.58 * light[1], 0.62 * light[2], 1.0);
                 }
-                glBegin(GL_TRIANGLES);
-                for (verts, uvs) in &model.mesh.faces {
-                    for k in 0..3 {
-                        let [x, y, z] = vertices[verts[k] as usize];
-                        let uv = model.mesh.texcoords[uvs[k] as usize];
-                        glTexCoord2f(uv[0], uv[1]);
-                        glVertex3f(x, y, z);
-                    }
-                }
-                glEnd();
+                draw_smd_triangles(vertices, &model.mesh);
                 if let (Some(matrix), Some(weapon)) = (
                     weapon_matrix,
                     self.hand_models.get(pweapon).and_then(|w| w.as_ref()).or(self.hand_models[0].as_ref()),
@@ -1815,7 +1761,6 @@ impl LoadedMap {
                 let pose = slots
                     .and_then(|slots| {
                         let skeleton = model.model.mesh.skeleton.as_ref()?;
-                        let source = model.model.mesh.rigid_source_vertices.as_deref()?;
                         let waist_override = bot.health > 0
                             && (bot.fire_animation_remaining > 0.0
                                 || (bot.crouching && bot.velocity[0].hypot(bot.velocity[1]) >= 10.0));
@@ -1826,10 +1771,7 @@ impl LoadedMap {
                         } else {
                             Vec::new()
                         };
-                        let matrices = skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots, true, &rotations).ok()
-                            .or_else(|| skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, &rotations).ok())?;
-                        let vertices = skeleton.rigid_vertices_from_matrices(source, &matrices).ok()?;
-                        Some((vertices, matrices))
+                        pose_bot_model(model, &slots, &rotations)
                     });
                 if bot.health <= 0 && pose.is_none() { continue; }
                 let weapon_matrix = if bot.health > 0 {

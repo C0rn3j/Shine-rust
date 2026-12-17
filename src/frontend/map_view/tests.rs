@@ -2870,11 +2870,11 @@ fn spawn_player_gibs_creates_type6_gib_fragments() {
 
 #[test]
 fn frustum_aabb_culling_rejects_behind_and_outside_bounds() {
-    let planes = super::frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 90.0, 1.0);
+    let planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 90.0, 1.0);
     // Directly in front (+Y) should be visible
-    assert!(!super::aabb_outside_frustum(&planes, [-10.0, 50.0, -10.0], [10.0, 70.0, 10.0]));
+    assert!(!aabb_outside_frustum(&planes, [-10.0, 50.0, -10.0], [10.0, 70.0, 10.0]));
     // Completely behind (-Y) should be culled
-    assert!(super::aabb_outside_frustum(&planes, [-10.0, -70.0, -10.0], [10.0, -50.0, 10.0]));
+    assert!(aabb_outside_frustum(&planes, [-10.0, -70.0, -10.0], [10.0, -50.0, 10.0]));
     // Far to the right (+X) outside 45-deg half-FOV should be culled
-    assert!(super::aabb_outside_frustum(&planes, [100.0, 10.0, -5.0], [120.0, 20.0, 5.0]));
+    assert!(aabb_outside_frustum(&planes, [100.0, 10.0, -5.0], [120.0, 20.0, 5.0]));
 }

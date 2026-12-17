@@ -1,6 +1,6 @@
+#[cfg(test)]
 use std::path::Path;
 use super::audio::*;
-use super::settings::*;
 
 pub(super) fn handed_right_sign(weapon_hand: u8) -> f32 {
     match weapon_hand {
@@ -84,6 +84,7 @@ pub(super) fn hyperblaster_rotation_loop_tracks_firing_state() {
     }
 }
 
+#[cfg(test)]
 pub(super) fn start_weapon_fire_animation(current: Option<(usize, f32)>, weapon: usize) -> Option<(usize, f32)> {
     if matches!(weapon, 1 | 6 | 7) && current.is_some_and(|(active, _)| active == weapon) {
         current

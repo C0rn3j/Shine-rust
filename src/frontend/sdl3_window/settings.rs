@@ -215,6 +215,7 @@ impl DisplaySettings {
         settings
     }
 
+    #[cfg(test)]
     pub(super) fn parse(bytes: &[u8]) -> Self {
         Self::parse_with_default(bytes, Self::default())
     }

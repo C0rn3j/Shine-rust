@@ -1,25 +1,7 @@
-use std::collections::HashMap;
-use std::ffi::c_void;
 use std::os::raw::c_int;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use crate::renderer::formats::effector::{parse_ui_effector_body, EffectorScriptIndex};
-use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
-use crate::renderer::formats::resource::{
-    additive_wall_sequence, apply_texcoord_mods, cutout_wall_script, direct_wall_texture_name,
-    environment_wall_script, first_frame_environment_wall_sequence, first_frame_wall_sequence,
-    flare_wall_script_base, invisible_clip_wall_script, layered_wreck_wall_script,
-    lightflow_wall_preview, lava_wall_preview, lava_preview_uv,
-    lighting_n10_layers, lighting_n11_script, normalize_archive_texture_name,
-    parse_orient_table, parse_poly_blend_spec, parse_sun_flares, parse_tree_spec,
-    single_layer_additive_tcmod, surface_detail_texture,
-    translucent_glass_wall_script, vert_decay_alpha, wall_effect_spec, wall_script_texture,
-    wall_sequence_frame, wall_texture_sequence, fallback_wall_script_texture, FallbackWallBlend,
-    OrientBasis, PolyBlendSpec, ShaderColorMode, ShaderWave, TexCoordMod, TexGenMode, TreeSpec,
-    VertDecay, WallEffectBlend, WaveDeformSpec,
-};
-use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
-use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
+use crate::renderer::formats::effector::EffectorScriptIndex;
 
 use super::gl::*;
 use super::types::*;

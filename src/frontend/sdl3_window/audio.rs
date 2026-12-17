@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 use super::ffi::*;
 #[cfg(target_os = "windows")]
 use super::ffi::win_sdl3::*;
-use super::settings::*;
 
 #[cfg(not(target_os = "emscripten"))]
 pub(super) const MUSIC_TARGET_QUEUE_BYTES: usize = 512 * 1024;

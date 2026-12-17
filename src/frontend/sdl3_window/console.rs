@@ -1,45 +1,39 @@
-use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::path::{Path, PathBuf};
-use std::time::Instant;
 
-use crate::engine::runtime::{
-    EngineFrameState, InputEventQueue, MainLoopState, QueuedInputEvent, load_bot_definitions,
-    run_main_loop,
-};
-use crate::engine::startup::Config;
-use crate::renderer::fire::DeskFire;
-use crate::renderer::formats::font::{FontGlyph32, FontMetrics};
-use crate::renderer::formats::resource::load_named_texture_source;
-use crate::renderer::formats::smd::SmdModelData;
+use crate::engine::runtime::{EngineFrameState, MainLoopState};
 
-use super::ffi::*;
-#[cfg(target_os = "windows")]
-use super::ffi::win_sdl3::*;
-use super::settings::*;
 use super::gl_textures::*;
-use super::audio::*;
 use super::session::*;
+use super::settings::*;
 use super::*;
+
+type BoolRenderCvar = (
+    &'static str,
+    &'static str,
+    fn(&Sdl3Window) -> bool,
+    fn(&mut Sdl3Window) -> &mut bool,
+);
+
+const BOOL_RENDER_CVARS: &[BoolRenderCvar] = &[
+    ("r_nodraw", "NoDraw", |s| s.no_draw, |s| &mut s.no_draw),
+    ("r_drawworld", "DrawWorld", |s| s.draw_world, |s| &mut s.draw_world),
+    ("r_nocull", "NoCull", |s| s.no_cull, |s| &mut s.no_cull),
+    ("r_lockpvs", "LockPVS", |s| s.lock_pvs, |s| &mut s.lock_pvs),
+    ("r_showlines", "ShowLines", |s| s.show_lines, |s| &mut s.show_lines),
+    ("r_shownormals", "ShowNormals", |s| s.show_normals, |s| &mut s.show_normals),
+    ("r_fullbright", "FullBright", |s| s.full_bright, |s| &mut s.full_bright),
+    ("r_nobindtextures", "NoBindTextures", |s| s.no_bind_textures, |s| &mut s.no_bind_textures),
+    ("r_nomeshmodel", "NoMeshModel", |s| s.no_mesh_model, |s| &mut s.no_mesh_model),
+    ("r_portalsrecursive", "PortalsRecursive", |s| s.portals_recursive, |s| &mut s.portals_recursive),
+    ("r_twopartfog", "TwoPartFog", |s| s.two_part_fog, |s| &mut s.two_part_fog),
+    ("r_smoothdlights", "SmoothDlights", |s| s.smooth_dlights, |s| &mut s.smooth_dlights),
+    ("r_skyalways", "SkyAlways", |s| s.sky_always, |s| &mut s.sky_always),
+];
 
 impl Sdl3Window {
     pub(super) fn save_render_cvars_to_shine_ini(&self) -> std::io::Result<PathBuf> {
         let path = PathBuf::from("Shine.ini");
         let existing = std::fs::read_to_string(&path).unwrap_or_default();
-        let entries: [(&str, String); 13] = [
-            ("NoDraw", i32::from(self.no_draw).to_string()),
-            ("DrawWorld", i32::from(self.draw_world).to_string()),
-            ("NoCull", i32::from(self.no_cull).to_string()),
-            ("LockPVS", i32::from(self.lock_pvs).to_string()),
-            ("ShowLines", i32::from(self.show_lines).to_string()),
-            ("ShowNormals", i32::from(self.show_normals).to_string()),
-            ("FullBright", i32::from(self.full_bright).to_string()),
-            ("NoBindTextures", i32::from(self.no_bind_textures).to_string()),
-            ("NoMeshModel", i32::from(self.no_mesh_model).to_string()),
-            ("PortalsRecursive", i32::from(self.portals_recursive).to_string()),
-            ("TwoPartFog", i32::from(self.two_part_fog).to_string()),
-            ("SmoothDlights", i32::from(self.smooth_dlights).to_string()),
-            ("SkyAlways", i32::from(self.sky_always).to_string()),
-        ];
         let mut out = existing;
         if !out.contains("[Render]") {
             if !out.is_empty() && !out.ends_with('\n') {
@@ -47,9 +41,9 @@ impl Sdl3Window {
             }
             out.push_str("[Render]\n");
         }
-        for (k, v) in entries {
-            let line = format!("{k}={v}");
-            if let Some(pos) = out.find(&format!("{k}=")) {
+        for &(_, ini_key, get, _) in BOOL_RENDER_CVARS {
+            let line = format!("{ini_key}={}", i32::from(get(self)));
+            if let Some(pos) = out.find(&format!("{ini_key}=")) {
                 let end = out[pos..].find('\n').map_or(out.len(), |i| pos + i);
                 out.replace_range(pos..end, &line);
             } else {
@@ -65,20 +59,10 @@ impl Sdl3Window {
     }
 
     pub(super) fn query_renderer_cvar(&self, name: &str) -> Option<String> {
+        if let Some(&(_, _, get, _)) = BOOL_RENDER_CVARS.iter().find(|&&(c, _, _, _)| c == name) {
+            return Some(i32::from(get(self)).to_string());
+        }
         Some(match name {
-            "r_nodraw" => i32::from(self.no_draw).to_string(),
-            "r_drawworld" => i32::from(self.draw_world).to_string(),
-            "r_nocull" => i32::from(self.no_cull).to_string(),
-            "r_lockpvs" => i32::from(self.lock_pvs).to_string(),
-            "r_showlines" => i32::from(self.show_lines).to_string(),
-            "r_shownormals" => i32::from(self.show_normals).to_string(),
-            "r_fullbright" => i32::from(self.full_bright).to_string(),
-            "r_nobindtextures" => i32::from(self.no_bind_textures).to_string(),
-            "r_nomeshmodel" => i32::from(self.no_mesh_model).to_string(),
-            "r_portalsrecursive" => i32::from(self.portals_recursive).to_string(),
-            "r_twopartfog" => i32::from(self.two_part_fog).to_string(),
-            "r_smoothdlights" => i32::from(self.smooth_dlights).to_string(),
-            "r_skyalways" => i32::from(self.sky_always).to_string(),
             "r_ambientlightscale" => format!("{:.3}", self.ambient_light_scale),
             "r_directlightscale" => format!("{:.3}", self.direct_light_scale),
             "r_wavescale" => format!("{:.3}", self.wave_scale),
@@ -90,6 +74,53 @@ impl Sdl3Window {
             "r_detailscale" => format!("{:.3}", self.detail_scale),
             _ => return None,
         })
+    }
+
+    fn try_set_renderer_cvar(&mut self, cvar: &str, val_str: &str) -> bool {
+        let trimmed = val_str.trim();
+        if let Some(&(_, _, _, get_mut)) = BOOL_RENDER_CVARS.iter().find(|&&(c, _, _, _)| c == cvar) {
+            if let Ok(v) = trimmed.parse::<i32>() {
+                let on = v != 0;
+                *get_mut(self) = on;
+                self.push_console_line(format!("{cvar} set to {}", i32::from(on)));
+            } else {
+                self.push_console_line(format!("Usage: {cvar} <0|1>"));
+            }
+            return true;
+        }
+        let is_float = matches!(
+            cvar,
+            "r_ambientlightscale"
+                | "r_directlightscale"
+                | "r_wavescale"
+                | "r_znear"
+                | "r_zfar"
+                | "r_coronafade"
+                | "r_meshmodellodbias"
+                | "r_detaildistance"
+                | "r_detailscale"
+        );
+        if !is_float {
+            return false;
+        }
+        if let Some(v) = trimmed.parse::<f32>().ok().filter(|v| v.is_finite()) {
+            match cvar {
+                "r_ambientlightscale" => self.ambient_light_scale = v.clamp(0.0, 4.0),
+                "r_directlightscale" => self.direct_light_scale = v.clamp(0.0, 4.0),
+                "r_wavescale" => self.wave_scale = v.max(0.0),
+                "r_znear" => self.z_near = v.max(0.1).min(self.z_far - 1.0),
+                "r_zfar" => self.z_far = v.max(self.z_near + 1.0),
+                "r_coronafade" => self.corona_fade = v.max(0.0),
+                "r_meshmodellodbias" => self.mesh_model_lod_bias = v.max(1.0),
+                "r_detaildistance" => self.detail_distance = v.max(1.0),
+                "r_detailscale" => self.detail_scale = v.max(0.1),
+                _ => {}
+            }
+            self.push_console_line(format!("{cvar} set to {v}"));
+        } else {
+            self.push_console_line(format!("Usage: {cvar} <float>"));
+        }
+        true
     }
 
     pub(super) fn push_console_line(&mut self, line: String) {
@@ -387,80 +418,8 @@ impl Sdl3Window {
                 self.push_console_line(format!("Usage: {cvar} <0|1>"));
             }
         } else if let Some((cvar, val_str)) = lower.split_once(' ')
-            && matches!(
-                cvar,
-                "r_nodraw"
-                    | "r_drawworld"
-                    | "r_nocull"
-                    | "r_lockpvs"
-                    | "r_showlines"
-                    | "r_shownormals"
-                    | "r_fullbright"
-                    | "r_nobindtextures"
-                    | "r_nomeshmodel"
-                    | "r_portalsrecursive"
-                    | "r_twopartfog"
-                    | "r_smoothdlights"
-                    | "r_skyalways"
-                    | "r_ambientlightscale"
-                    | "r_directlightscale"
-                    | "r_wavescale"
-                    | "r_znear"
-                    | "r_zfar"
-                    | "r_coronafade"
-                    | "r_meshmodellodbias"
-                    | "r_detaildistance"
-                    | "r_detailscale"
-            )
+            && self.try_set_renderer_cvar(cvar, val_str)
         {
-            let trimmed = val_str.trim();
-            match cvar {
-                "r_ambientlightscale" | "r_directlightscale" | "r_wavescale" | "r_znear"
-                | "r_zfar" | "r_coronafade" | "r_meshmodellodbias" | "r_detaildistance"
-                | "r_detailscale" => {
-                    if let Some(v) = trimmed.parse::<f32>().ok().filter(|v| v.is_finite()) {
-                        match cvar {
-                            "r_ambientlightscale" => self.ambient_light_scale = v.clamp(0.0, 4.0),
-                            "r_directlightscale" => self.direct_light_scale = v.clamp(0.0, 4.0),
-                            "r_wavescale" => self.wave_scale = v.max(0.0),
-                            "r_znear" => self.z_near = v.max(0.1).min(self.z_far - 1.0),
-                            "r_zfar" => self.z_far = v.max(self.z_near + 1.0),
-                            "r_coronafade" => self.corona_fade = v.max(0.0),
-                            "r_meshmodellodbias" => self.mesh_model_lod_bias = v.max(1.0),
-                            "r_detaildistance" => self.detail_distance = v.max(1.0),
-                            "r_detailscale" => self.detail_scale = v.max(0.1),
-                            _ => {}
-                        }
-                        self.push_console_line(format!("{cvar} set to {v}"));
-                    } else {
-                        self.push_console_line(format!("Usage: {cvar} <float>"));
-                    }
-                }
-                _ => {
-                    if let Ok(v) = trimmed.parse::<i32>() {
-                        let on = v != 0;
-                        match cvar {
-                            "r_nodraw" => self.no_draw = on,
-                            "r_drawworld" => self.draw_world = on,
-                            "r_nocull" => self.no_cull = on,
-                            "r_lockpvs" => self.lock_pvs = on,
-                            "r_showlines" => self.show_lines = on,
-                            "r_shownormals" => self.show_normals = on,
-                            "r_fullbright" => self.full_bright = on,
-                            "r_nobindtextures" => self.no_bind_textures = on,
-                            "r_nomeshmodel" => self.no_mesh_model = on,
-                            "r_portalsrecursive" => self.portals_recursive = on,
-                            "r_twopartfog" => self.two_part_fog = on,
-                            "r_smoothdlights" => self.smooth_dlights = on,
-                            "r_skyalways" => self.sky_always = on,
-                            _ => {}
-                        }
-                        self.push_console_line(format!("{cvar} set to {}", i32::from(on)));
-                    } else {
-                        self.push_console_line(format!("Usage: {cvar} <0|1>"));
-                    }
-                }
-            }
         } else if let Some((cvar, val_str)) = lower.split_once(' ')
             && matches!(cvar, "cg_nomarks" | "cg_noshadows" | "cg_nosplash" | "cg_smoketrail" | "cl_autoswitch" | "cl_identitytarget" | "cg_brasstrail")
         {

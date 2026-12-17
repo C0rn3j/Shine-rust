@@ -1,0 +1,1012 @@
+use std::path::Path;
+
+use crate::engine::runtime::{EngineFrameState, MainLoopState};
+
+use super::ffi::*;
+use super::gl_textures::*;
+use super::settings::*;
+use super::*;
+
+impl Sdl3Window {
+    pub fn poll_events(
+        &mut self,
+        loop_state: &mut MainLoopState,
+        engine_state: &mut EngineFrameState,
+    ) {
+        let mut raw = RawSdlEvent { padding: [0; 128] };
+        unsafe {
+            while SDL_PollEvent(&mut raw) {
+                if self.demo_player.is_some() && matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP | SDL_EVENT_MOUSE_MOTION | SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP | SDL_EVENT_MOUSE_WHEEL) {
+                    if raw.r#type == SDL_EVENT_KEY_DOWN && raw.key.key == SDLK_ESCAPE {
+                        self.exit_to_menu();
+                        engine_state.server_active = false;
+                    }
+                    continue;
+                }
+                if self.game_session.as_ref().is_some_and(|s| s.match_result.is_some())
+                    && matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP | SDL_EVENT_MOUSE_MOTION | SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP | SDL_EVENT_MOUSE_WHEEL)
+                {
+                    if raw.r#type == SDL_EVENT_KEY_DOWN && matches!(raw.key.key, SDLK_RETURN | SDLK_ESCAPE) {
+                        self.exit_to_menu();
+                        engine_state.server_active = false;
+                        self.selected_button = Some(0);
+                        self.refresh_mission_preview();
+                    }
+                    continue;
+                }
+                if raw.r#type == SDL_EVENT_MOUSE_MOTION {
+                    if self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
+                        let (dx, dy) = if self.relative_mouse {
+                            (raw.motion.xrel, raw.motion.yrel)
+                        } else if self.mouse_look_dragging {
+                            (raw.motion.x - self.last_mouse_x, raw.motion.y - self.last_mouse_y)
+                        } else {
+                            (0.0, 0.0)
+                        };
+                        if dx != 0.0 || dy != 0.0 {
+                            (self.cam_yaw, self.cam_pitch) = self.controls_settings.look(self.cam_yaw, self.cam_pitch, dx, dy);
+                        }
+                    }
+                    self.last_mouse_x = raw.motion.x;
+                    self.last_mouse_y = raw.motion.y;
+                    self.mouse_vx = raw.motion.x;
+                    self.mouse_vy = raw.motion.y;
+                } else if raw.r#type == SDL_EVENT_KEY_UP {
+                    self.keys_held.remove(&raw.key.key);
+                } else if raw.r#type == SDL_EVENT_KEY_DOWN {
+                    let key = raw.key.key;
+                    if let Some(action) = self.binding_wait {
+                        if key == SDLK_ESCAPE {
+                            self.binding_wait = None;
+                            self.sub_menu.status_line.clear();
+                        } else if bindable_key(key) {
+                            self.controls_settings.rebind(action, key);
+                            self.binding_wait = None;
+                            let result = native_controls_settings_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_controls_settings(&path, self.controls_settings));
+                            self.sub_menu.status_line = if result.is_err() { "Could not save controls".into() } else { String::new() };
+                        } else {
+                            self.sub_menu.status_line = "Use A-Z or Space; Esc cancels".into();
+                        }
+                        continue;
+                    }
+                    if key == SDLK_GRAVE || key == SDLK_F1 {
+                        self.console_open = !self.console_open;
+                        self.keys_held.clear();
+                        self.mouse_look_dragging = false;
+                        if self.active_map.is_some() {
+                            self.set_relative_mouse(!self.console_open && !self.pause_menu_open && self.controls_settings.capture_mouse);
+                        }
+                        continue;
+                    }
+                    if key == SDLK_F6 && !self.console_open && !self.pause_menu_open
+                        && let Some(sess) = &mut self.game_session
+                    {
+                        sess.third_person = !sess.third_person;
+                        continue;
+                    }
+                    if key == SDLK_G && !self.console_open && !self.pause_menu_open
+                        && self.game_session.as_ref().is_some_and(|s| s.health > 0)
+                    {
+                        let msg = self.drop_weapon_command(None);
+                        self.push_console_line(msg);
+                        continue;
+                    }
+                    if key == SDLK_ESCAPE {
+                        if self.console_open {
+                            self.console_open = false;
+                            if self.active_map.is_some() {
+                                self.set_relative_mouse(!self.pause_menu_open && self.controls_settings.capture_mouse);
+                            }
+                            continue;
+                        }
+                        if self.active_map.is_some() {
+                            if self.pause_menu_open {
+                                if self.selected_button.is_some() {
+                                    if self.settings_sub.is_some() {
+                                        if self.bindings_open {
+                                            self.bindings_open = false;
+                                        } else if self.advanced_graphics_open {
+                                            self.advanced_graphics_open = false;
+                                        } else {
+                                            self.settings_sub = None;
+                                        }
+                                        self.sub_menu.status_line.clear();
+                                    } else {
+                                        self.selected_button = None;
+                                        self.sub_menu.status_line.clear();
+                                    }
+                                } else {
+                                    self.pause_menu_open = false;
+        self.taunt_menu_open = false;
+        self.radio_menu_stage = None;
+        self.hud_feed.clear();
+                                    self.set_relative_mouse(self.controls_settings.capture_mouse);
+                                }
+                            } else {
+                                self.pause_menu_open = true;
+                                self.selected_button = None;
+                                self.settings_sub = None;
+                                self.advanced_graphics_open = false;
+                                self.bindings_open = false;
+                                self.sub_menu.status_line.clear();
+                                self.keys_held.clear();
+                                self.mouse_look_dragging = false;
+                                self.mouse_left_held = false;
+                                self.set_relative_mouse(false);
+                            }
+                            continue;
+                        }
+                        if self.welcome_open {
+                            self.welcome_open = false;
+                            continue;
+                        }
+                        if self.settings_sub.is_some() {
+                            if self.bindings_open {
+                                self.bindings_open = false;
+                            } else {
+                                self.settings_sub = None;
+                            }
+                            self.sub_menu.status_line.clear();
+                            continue;
+                        }
+                        if self.selected_button.is_some() {
+                            self.selected_button = None;
+                            self.sub_menu.status_line.clear();
+                            continue;
+                        }
+                    }
+                    if !self.console_open && self.active_map.is_some() && !self.pause_menu_open {
+                        if key == b't' as u32 && self.game_session.is_some() {
+                            self.taunt_menu_open = !self.taunt_menu_open;
+                            self.radio_menu_stage = None;
+                            continue;
+                        }
+                        if key == b'r' as u32 && let Some(ref sess) = self.game_session {
+                            let team_game = is_team_game(&sess.task_type);
+                            if team_game {
+                                if self.radio_menu_stage.is_some() {
+                                    self.radio_menu_stage = None;
+                                } else {
+                                    self.radio_menu_stage = Some(1);
+                                    self.radio_target_name.clear();
+                                }
+                                self.taunt_menu_open = false;
+                            }
+                            continue;
+                        }
+                        if self.taunt_menu_open && (key == b'0' as u32 || (b'1' as u32..=b'5' as u32).contains(&key)) {
+                            self.taunt_menu_open = false;
+                            if key != b'0' as u32 {
+                                const TAUNTS: [&str; 5] = [
+                                    "Nice shot!",
+                                    "You're dead!",
+                                    "Come get some!",
+                                    "Too slow!",
+                                    "Good game!",
+                                ];
+                                let idx = (key - b'1' as u32) as usize;
+                                let msg = format!("{}: {}", self.player_setup.name, TAUNTS[idx]);
+                                self.push_console_line(msg.clone());
+                                self.hud_feed.push((msg, self.scr_centertime));
+                                if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
+                                if let Some(ref sess) = self.game_session {
+                                    self.sfx.play_player_model_sound(&sess.player_model, "pain100.wav", 0.9);
+                                }
+                            }
+                            continue;
+                        }
+                        if let Some(stage) = self.radio_menu_stage && (key == b'0' as u32 || (b'1' as u32..=b'9' as u32).contains(&key)) {
+                            if key == b'0' as u32 {
+                                self.radio_menu_stage = None;
+                                continue;
+                            }
+                            let num = (key - b'1' as u32) as usize;
+                            if stage == 1 {
+                                let mut targets = vec!["Everyone".to_string()];
+                                if let Some(ref map) = self.active_map {
+                                    for bot in &map.bots {
+                                        if bot.roster.option(b"t") != Some(b"2") {
+                                            let bname = String::from_utf8_lossy(bot.roster.option(b"n").unwrap_or(&bot.roster.logic)).into_owned();
+                                            targets.push(bname);
+                                        }
+                                    }
+                                }
+                                if let Some(t) = targets.get(num) {
+                                    self.radio_target_name = t.clone();
+                                    self.radio_menu_stage = Some(2);
+                                }
+                            } else {
+                                let orders = match self.game_session.as_ref().map(|s| s.task_type.as_str()) {
+                                    Some(t) if t.eq_ignore_ascii_case("CTF") => [
+                                        "Defend the flag!",
+                                        "Attack enemy flag!",
+                                        "Get their flag!",
+                                        "Cover me!",
+                                        "Return our flag!",
+                                    ],
+                                    Some(t) if t.eq_ignore_ascii_case("Domination") => [
+                                        "Defend the point!",
+                                        "Capture the point!",
+                                        "Hold position!",
+                                        "Cover me!",
+                                        "Regroup!",
+                                    ],
+                                    _ => [
+                                        "Guard the base!",
+                                        "Attack!",
+                                        "Follow me!",
+                                        "Cover me!",
+                                        "Regroup!",
+                                    ],
+                                };
+                                if let Some(order) = orders.get(num) {
+                                    let msg = format!("{} -> {}: {}", self.player_setup.name, self.radio_target_name, order);
+                                    self.push_console_line(msg.clone());
+                                    self.hud_feed.push((msg, self.scr_centertime));
+                                    if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
+                                }
+                                self.radio_menu_stage = None;
+                            }
+                            continue;
+                        }
+                        if let Some(ref mut sess) = self.game_session {
+                            if (b'1' as u32..=b'9' as u32).contains(&key) {
+                                let idx = (key - b'1' as u32) as usize;
+                                if sess.owned_weapons[idx] && sess.active_weapon != idx {
+                                    sess.weapon_fire_animation = None;
+                                    sess.weapon_switch = Some(WeaponSwitchState::Holster { target: idx, elapsed: 0.0 });
+                                    sess.weapon_bar_highlight_timer = 1.5;
+                                }
+                            } else if key == b'h' as u32 && sess.medipacks > 0 && sess.health > 0 {
+                                sess.medipacks -= 1;
+                                crate::frontend::map_view::apply_medipack_tactical_healing(
+                                    &mut sess.health,
+                                    100,
+                                    &mut sess.tactical_organ_damage,
+                                    &mut sess.tactical_bleed,
+                                    &sess.weapon_rules,
+                                );
+                                self.sfx.play("items/m_use.wav");
+                            }
+                        }
+                        self.keys_held.insert(key);
+                        continue;
+                    }
+                    if self.player_name_editing && !self.console_open && self.settings_sub == Some(4) {
+                        if key == SDLK_BACKSPACE {
+                            self.player_setup.name.pop();
+                        } else if key == SDLK_RETURN || key == SDLK_ESCAPE {
+                            if self.player_setup.name.trim().is_empty() {
+                                self.player_setup.name = "Player".to_string();
+                            }
+                            self.player_name_editing = false;
+                            let _ = native_player_setup_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                        } else if (0x20..=0x7e).contains(&key) {
+                            let shift = (raw.key.r#mod & 0x0003) != 0;
+                            let ch = (key as u8) as char;
+                            let out = if shift && ch.is_ascii_lowercase() {
+                                ch.to_ascii_uppercase()
+                            } else if shift && ch == '-' {
+                                '_'
+                            } else {
+                                ch
+                            };
+                            if self.player_setup.name.len() < 24 {
+                                self.player_setup.name.push(out);
+                            }
+                        }
+                        continue;
+                    }
+                    if self.console_open {
+                        if key == SDLK_BACKSPACE {
+                            self.console_input.pop();
+                        } else if key == SDLK_RETURN {
+                            self.execute_console_line(loop_state, engine_state);
+                        } else if (0x20..=0x7e).contains(&key) {
+                            let shift = (raw.key.r#mod & 0x0003) != 0;
+                            let ch = (key as u8) as char;
+                            let out = if shift && ch.is_ascii_lowercase() {
+                                ch.to_ascii_uppercase()
+                            } else if shift && ch == '-' {
+                                '_'
+                            } else if shift && ch == '=' {
+                                '+'
+                            } else {
+                                ch
+                            };
+                            if self.console_input.len() < 72 {
+                                self.console_input.push(out);
+                            }
+                        }
+                        continue;
+                    }
+                } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.active_map.is_some() && !self.pause_menu_open {
+                    if let Some(ref mut sess) = self.game_session {
+                        let len = HUD_WEAPONS.len();
+                        let step = if raw.wheel.y > 0.0 { 1 } else if raw.wheel.y < 0.0 { len - 1 } else { 0 };
+                        if step != 0 {
+                            for off in 1..=len {
+                                let cand = (sess.active_weapon + off * step) % len;
+                                if sess.owned_weapons[cand] {
+                                    if sess.active_weapon != cand {
+                                        sess.weapon_fire_animation = None;
+                                        sess.weapon_switch = Some(WeaponSwitchState::Holster { target: cand, elapsed: 0.0 });
+                                        sess.weapon_bar_highlight_timer = 1.5;
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.selected_button == Some(0) {
+                    let count = self.sub_menu.missions.len();
+                    if count > 0 {
+                        if raw.wheel.y < 0.0 {
+                            self.sub_menu.selected_mission = (self.sub_menu.selected_mission + 1) % count;
+                        } else if raw.wheel.y > 0.0 {
+                            self.sub_menu.selected_mission = (self.sub_menu.selected_mission + count - 1) % count;
+                        }
+                        self.refresh_mission_preview();
+                    }
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP && self.active_map.is_some() && !self.pause_menu_open {
+                    self.mouse_look_dragging = false;
+                    if raw.button.button == 1 {
+                        self.mouse_left_held = false;
+                    }
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && self.pause_menu_open && !self.console_open && raw.button.button == 1 {
+                    let vx = raw.button.x;
+                    let vy = raw.button.y;
+                    if let Some(active) = self.selected_button {
+                        self.handle_sub_menu_click(active, vx, vy, engine_state);
+                    } else if let Some((idx, _)) = self.layout.pause_menu.buttons.iter().enumerate().find(|(_, b)| {
+                        vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h
+                    }) {
+                        match idx {
+                            0 => {
+                                self.pause_menu_open = false;
+        self.taunt_menu_open = false;
+        self.radio_menu_stage = None;
+        self.hud_feed.clear();
+                                self.set_relative_mouse(self.controls_settings.capture_mouse);
+                            }
+                            1 => {
+                                self.exit_to_menu();
+                                engine_state.server_active = false;
+                            }
+                            2 => {
+                                self.selected_button = Some(2);
+                                self.settings_sub = None;
+                                self.advanced_graphics_open = false;
+                                self.bindings_open = false;
+                                self.sub_menu.status_line.clear();
+                            }
+                            3 => {
+                                loop_state.quit_requested = true;
+                            }
+                            _ => {}
+                        }
+                    }
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
+                    self.mouse_look_dragging = true;
+                    if raw.button.button == 1 {
+                        self.mouse_left_held = true;
+                    }
+                    self.last_mouse_x = raw.button.x;
+                    self.last_mouse_y = raw.button.y;
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
+                    let vx = raw.button.x;
+                    let vy = raw.button.y;
+                    let cb = &self.layout.console_button;
+                    if vx >= cb.x && vx <= cb.x + cb.w && vy >= cb.y && vy <= cb.y + cb.h {
+                        self.binding_wait = None;
+                        self.sub_menu.status_line.clear();
+                        self.console_open = !self.console_open;
+                        continue;
+                    }
+                    if self.console_open {
+                        continue;
+                    }
+                    if self.welcome_open {
+                        let wel = &self.layout.welcome;
+                        if vx >= wel.cb_x && vx <= wel.cb_x + wel.cb_w && vy >= wel.cb_y && vy <= wel.cb_y + wel.cb_h {
+                            self.welcome_show_next = !self.welcome_show_next;
+                            continue;
+                        }
+                        let ok = &wel.ok_btn;
+                        if vx >= ok.x && vx <= ok.x + ok.w && vy >= ok.y && vy <= ok.y + ok.h {
+                            self.welcome_open = false;
+                            continue;
+                        }
+                        if vx >= wel.x && vx <= wel.x + wel.w && vy >= wel.y && vy <= wel.y + wel.h {
+                            continue;
+                        }
+                    }
+                    if let Some(active) = self.selected_button {
+                        self.handle_sub_menu_click(active, vx, vy, engine_state);
+                    } else if let Some((idx, btn)) = self.layout.buttons.iter().enumerate().find(|(_, b)| {
+                        vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h
+                    }) {
+                        if btn.is_quit {
+                            loop_state.quit_requested = true;
+                        } else {
+                            self.selected_button = Some(idx);
+                            self.settings_sub = None;
+                            self.advanced_graphics_open = false;
+                            self.sub_menu.status_line.clear();
+                            if idx == 0 {
+                                self.refresh_mission_preview();
+                            }
+                        }
+                    }
+                }
+                apply_sdl3_event(&raw, loop_state, &mut engine_state.input_queue);
+            }
+        }
+    }
+
+    pub(super) fn refresh_mission_preview(&mut self) {
+        if let Some(old) = self.mission_preview.take() {
+            unsafe {
+                glDeleteTextures(1, &old.id);
+            }
+        }
+        let Some(tex_dir) = self.textures_dir.as_deref() else { return };
+        let Some(mission) = self.sub_menu.missions.get(self.sub_menu.selected_mission) else { return };
+        let mut candidates = Vec::new();
+        let lower_map = String::from_utf8_lossy(&mission.map).to_ascii_lowercase();
+        candidates.push(format!("interface/lev{lower_map}"));
+        if lower_map == "dem_dom" {
+            candidates.push("interface/levdem".to_string());
+        } else if lower_map == "tmm_ctf" || lower_map == "tmm_dom" {
+            candidates.push("interface/levtmm".to_string());
+        } else if lower_map == "run_ctf" {
+            candidates.push("interface/levblade".to_string());
+        }
+        candidates.push("interface/nomap".to_string());
+        for cand in candidates {
+            if let Some(tex) = upload_rgba_texture(tex_dir, cand.as_bytes(), false) {
+                self.mission_preview = Some(tex);
+                return;
+            }
+        }
+    }
+
+    pub(super) fn handle_sub_menu_click(
+        &mut self,
+        active: usize,
+        vx: f32,
+        vy: f32,
+        engine_state: &mut EngineFrameState,
+    ) {
+        let win = &self.layout.sub_windows[active.min(4)];
+        let px = win.x;
+        let py = win.y;
+        let pw = if active == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open { 580.0 }
+            else if active == 2 && self.settings_sub == Some(3) { 360.0 }
+            else { win.w };
+        // Close [X] button in top-right of sub-menu title bar
+        if vx >= px + pw - 22.0 && vx <= px + pw - 2.0 && vy >= py + 2.0 && vy <= py + 18.0 {
+            if active == 2 && self.settings_sub.is_some() {
+                if self.bindings_open {
+                    self.bindings_open = false;
+                    self.binding_wait = None;
+                } else if self.advanced_graphics_open {
+                    self.advanced_graphics_open = false;
+                } else {
+                    self.settings_sub = None;
+                }
+            } else {
+                self.selected_button = None;
+            }
+            self.sub_menu.status_line.clear();
+            return;
+        }
+        match active {
+            0 => {
+                // Single Player ([SGWnd]): Previous, Next, Bot Skill ([GLRB]), Start ([SGSB]), Close
+                let sp = &self.layout.single_player;
+                let hit = |b: &MenuButton| vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h;
+                let count = self.sub_menu.missions.len();
+                if hit(&sp.prev_btn) && count > 0 {
+                    self.sub_menu.selected_mission = (self.sub_menu.selected_mission + count - 1) % count;
+                    self.refresh_mission_preview();
+                    self.sub_menu.status_line.clear();
+                } else if hit(&sp.next_btn) && count > 0 {
+                    self.sub_menu.selected_mission = (self.sub_menu.selected_mission + 1) % count;
+                    self.refresh_mission_preview();
+                    self.sub_menu.status_line.clear();
+                } else if hit(&sp.close_btn) {
+                    self.selected_button = None;
+                    self.sub_menu.status_line.clear();
+                } else if hit(&sp.start_btn) {
+                    if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
+                        let map_name = String::from_utf8_lossy(&m.map).into_owned();
+                        let cmd = format!("map {map_name}\n");
+                        engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
+                        self.load_map(&map_name, Some(self.sub_menu.selected_mission), engine_state);
+                    }
+                } else {
+                    for skill_idx in 0..4usize {
+                        let ry = sp.skill_y + skill_idx as f32 * 18.0;
+                        if vx >= sp.skill_x && vx <= sp.skill_x + sp.skill_w && vy >= ry && vy <= ry + 16.0 {
+                            self.sub_menu.bot_skill = skill_idx;
+                            break;
+                        }
+                    }
+                }
+            }
+            1 => {
+                // Multiplayer Host / Join buttons ([MGWnd])
+                if vx >= px + 12.0 && vx <= px + 180.0 && vy >= py + 100.0 && vy <= py + 124.0 {
+                    engine_state.command_buffer.extend_from_slice(b"listen 1\n");
+                    self.sub_menu.status_line = "Queued: listen 1 (Host)".to_string();
+                } else if vx >= px + 196.0 && vx <= px + 364.0 && vy >= py + 100.0 && vy <= py + 124.0 {
+                    self.sub_menu.status_line = "LAN/Master browser ready".to_string();
+                }
+            }
+            3 => {
+                if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= py + 38.0 {
+                    let index = ((vy - py - 38.0) / 22.0) as usize;
+                    if index < 10 {
+                        if let (Some(dir), Some(name)) = (find_data_subdir("Demos"), self.sub_menu.demos.get(index)) {
+                            self.start_demo(&dir.join(name));
+                        }
+                    }
+                }
+            }
+            2 => {
+                // Settings ([SetWnd]): 7 OG category buttons or active category panel
+                if let Some(cat) = self.settings_sub {
+                    let panel_h = if cat == 2 && self.advanced_graphics_open { 372.0 }
+                        else if cat == 2 { 316.0 }
+                        else if cat == 3 { 332.0 }
+                        else if cat == 0 { if self.bindings_open { 260.0 } else { 240.0 } }
+                        else { win.h };
+                    if cat == 2 && self.advanced_graphics_open {
+                        let rx = vx - px;
+                        let ry = vy - py;
+                        if (28.0..208.0).contains(&ry) {
+                            let row = ((ry - 28.0) / 20.0) as usize;
+                            let row_y = ry - (28.0 + row as f32 * 20.0);
+                            if row < 9 && row_y <= 16.0 {
+                                let left_yes = (178.0..=230.0).contains(&rx);
+                                let left_no = (236.0..=288.0).contains(&rx);
+                                let right_yes = (464.0..=516.0).contains(&rx);
+                                let right_no = (522.0..=574.0).contains(&rx);
+                                let mut changed = false;
+                                if left_yes || left_no {
+                                    let val = left_yes;
+                                    match row {
+                                        0 => { self.advanced_graphics.sky_texture = val; changed = true; }
+                                        1 => { self.advanced_graphics.coronas = val; changed = true; }
+                                        2 => { self.advanced_graphics.portals = val; changed = true; }
+                                        3 => { self.advanced_graphics.tex_procedures = val; changed = true; }
+                                        4 => { self.advanced_graphics.detail_textures = val; changed = true; }
+                                        5 => { self.advanced_graphics.model_lighting = val; changed = true; }
+                                        6 => { self.advanced_graphics.compressed_textures = val; changed = true; }
+                                        7 => {
+                                            self.advanced_graphics.anisotropic_filtering = val;
+                                            if let Some(map) = &self.active_map {
+                                                map.set_texture_filter_options(
+                                                    self.display_settings.linear_filter,
+                                                    self.advanced_graphics.mip_mapping,
+                                                    self.advanced_graphics.trilinear_filter,
+                                                    val,
+                                                );
+                                            }
+                                            changed = true;
+                                        }
+                                        8 => { self.advanced_graphics.trees = val; changed = true; }
+                                        _ => {}
+                                    }
+                                } else if right_yes || right_no {
+                                    let val = right_yes;
+                                    match row {
+                                        0 => { self.advanced_graphics.lens_flares = val; changed = true; }
+                                        1 => { self.advanced_graphics.bump_mapping = val; changed = true; }
+                                        2 => { self.advanced_graphics.light_styles = val; changed = true; }
+                                        3 => { self.advanced_graphics.show_fog = val; changed = true; }
+                                        4 => { self.advanced_graphics.dynamic_lights = val; changed = true; }
+                                        5 => {
+                                            self.advanced_graphics.mip_mapping = val;
+                                            if let Some(map) = &self.active_map {
+                                                map.set_texture_filter_options(
+                                                    self.display_settings.linear_filter,
+                                                    val,
+                                                    self.advanced_graphics.trilinear_filter,
+                                                    self.advanced_graphics.anisotropic_filtering,
+                                                );
+                                            }
+                                            changed = true;
+                                        }
+                                        6 => { self.advanced_graphics.enhanced_shadows = val; changed = true; }
+                                        7 => { self.advanced_graphics.particles = val; changed = true; }
+                                        8 => { self.advanced_graphics.hw_lights = val; changed = true; }
+                                        _ => {}
+                                    }
+                                }
+                                if changed {
+                                    self.sub_menu.status_line.clear();
+                                    let result = native_advanced_graphics_path()
+                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                        .and_then(|path| save_advanced_graphics_settings(&path, self.advanced_graphics));
+                                    if result.is_err() {
+                                        self.sub_menu.status_line = "Could not save advanced graphics".into();
+                                    }
+                                    return;
+                                }
+                            }
+                        } else if (208.0..328.0).contains(&ry) {
+                            let row = ((ry - 28.0) / 20.0) as usize;
+                            let row_y = ry - (28.0 + row as f32 * 20.0);
+                            if matches!(row, 9..=14) && row_y <= 16.0 {
+                                let high = (178.0..=258.0).contains(&rx);
+                                let low = (266.0..=346.0).contains(&rx);
+                                let third = (354.0..=434.0).contains(&rx);
+                                let mut saved = false;
+                                match row {
+                                    9 if high || low => {
+                                        self.advanced_graphics.mipmap_quality_high = high;
+                                        saved = true;
+                                    }
+                                    10 if high || low => {
+                                        self.advanced_graphics.texture_quality_high = high;
+                                        saved = true;
+                                    }
+                                    11 if high || low => {
+                                        self.advanced_graphics.trilinear_filter = high;
+                                        if let Some(map) = &self.active_map {
+                                            map.set_texture_filter_options(
+                                                self.display_settings.linear_filter,
+                                                self.advanced_graphics.mip_mapping,
+                                                high,
+                                                self.advanced_graphics.anisotropic_filtering,
+                                            );
+                                        }
+                                        saved = true;
+                                    }
+                                    12 if high || low || third => {
+                                        let detail = if high { 0 } else if low { 1 } else { 2 };
+                                        self.advanced_graphics.world_detail = detail;
+                                        if let Some(map) = &mut self.active_map {
+                                            map.set_world_detail(detail);
+                                        }
+                                        saved = true;
+                                    }
+                                    13 if high || low => {
+                                        self.advanced_graphics.fog_quality_high = high;
+                                        saved = true;
+                                    }
+                                    14 if high || low => {
+                                        self.advanced_graphics.sky_quality_high = high;
+                                        saved = true;
+                                    }
+                                    _ => {}
+                                }
+                                if saved {
+                                    self.sub_menu.status_line.clear();
+                                    let result = native_advanced_graphics_path()
+                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                        .and_then(|path| save_advanced_graphics_settings(&path, self.advanced_graphics));
+                                    if result.is_err() {
+                                        self.sub_menu.status_line = "Could not save advanced graphics".into();
+                                    }
+                                    return;
+                                }
+                            }
+                        }
+                        if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + panel_h - 32.0 && vy <= py + panel_h - 10.0 {
+                            self.advanced_graphics_open = false;
+                            self.sub_menu.status_line.clear();
+                        }
+                        return;
+                    }
+                    if cat == 2 && vx >= px + 12.0 && vx <= px + 248.0 && vy >= py + 234.0 && vy <= py + 258.0 {
+                        self.advanced_graphics_open = true;
+                        self.sub_menu.status_line.clear();
+                        return;
+                    }
+                    if cat == 3 {
+                        let rx = vx - px;
+                        let ry = vy - py;
+                        if (28.0..288.0).contains(&ry) {
+                            let row = ((ry - 28.0) / 20.0) as usize;
+                            let row_y = ry - (28.0 + row as f32 * 20.0);
+                            let yes = (232.0..=284.0).contains(&rx);
+                            let no = (292.0..=344.0).contains(&rx);
+                            if row < 13 && row_y <= 16.0 && (yes || no) {
+                                let val = yes;
+                                let changed = match row {
+                                    0 => { self.game_options.target_id = val; true }
+                                    1 => { self.game_options.bullet_marks = val; true }
+                                    2 => { self.game_options.show_fps = val; true }
+                                    3 => { self.game_options.always_run = val; true }
+                                    4 => { self.game_options.show_blood = val; true }
+                                    5 => { self.game_options.simple_items = val; true }
+                                    6 => { self.game_options.show_weapon = val; true }
+                                    7 => { self.game_options.shell_ejection = val; true }
+                                    8 => { self.game_options.gibs = val; true }
+                                    9 => { self.game_options.water_splashes = val; true }
+                                    10 => { self.game_options.show_shadows = val; true }
+                                    11 => { self.game_options.smoke_trails = val; true }
+                                    12 => { self.game_options.auto_switch_weapon = val; true }
+                                    _ => false,
+                                };
+                                if changed {
+                                    self.sub_menu.status_line.clear();
+                                    let result = native_game_options_path()
+                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                        .and_then(|path| save_game_options_settings(&path, self.game_options));
+                                    if result.is_err() {
+                                        self.sub_menu.status_line = "Could not save game options".into();
+                                    }
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                    if cat == 4 {
+                        let rx = vx - px;
+                        let ry = vy - py;
+                        if (12.0..=260.0).contains(&rx) && (80.0..=104.0).contains(&ry) {
+                            self.player_name_editing = !self.player_name_editing;
+                            if !self.player_name_editing {
+                                if self.player_setup.name.trim().is_empty() {
+                                    self.player_setup.name = "Player".to_string();
+                                }
+                                let _ = native_player_setup_path()
+                                    .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                    .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                            }
+                            self.sub_menu.status_line.clear();
+                            return;
+                        }
+                        if (12.0..=260.0).contains(&rx) && (140.0..=166.0).contains(&ry) {
+                            let next = rx >= 136.0;
+                            self.player_setup.crosshair_type = if next {
+                                (self.player_setup.crosshair_type + 1) % 13
+                            } else {
+                                (self.player_setup.crosshair_type + 12) % 13
+                            };
+                            let _ = native_player_setup_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                            self.sub_menu.status_line.clear();
+                            return;
+                        }
+                    }
+                    if cat == 4 && !self.skins.is_empty() {
+                        let rx = vx - px;
+                        let ry = vy - py;
+                        if (12.0..=260.0).contains(&rx) && (108.0..=134.0).contains(&ry) {
+                            let next = rx >= 136.0;
+                            let cur = self.skins.iter().position(|s| {
+                                s.model.eq_ignore_ascii_case(&self.player_setup.model) && s.color == self.player_setup.color
+                            }).or_else(|| self.skins.iter().position(|s| s.model.eq_ignore_ascii_case(&self.player_setup.model)))
+                            .unwrap_or(0);
+                            let idx = if next { (cur + 1) % self.skins.len() } else { (cur + self.skins.len() - 1) % self.skins.len() };
+                            let skin = self.skins[idx].clone();
+                            self.player_setup.model = skin.model.clone();
+                            self.player_setup.color = skin.color;
+                            self.preferred_player_model = skin.model.clone();
+                            let _ = native_player_setup_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                            if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
+                                sess.player_model = skin.model.clone();
+                                let team_game = is_team_game(&sess.task_type);
+                                let data_dir = find_data_subdir("Maps").and_then(|p| p.parent().map(Path::to_path_buf));
+                                let tex_dir = self.textures_dir.clone();
+                                if let Some(data) = data_dir.as_deref() {
+                                    map.load_local_player_model(
+                                        data,
+                                        &skin.model,
+                                        team_game,
+                                        team_game.then_some(b"1"),
+                                        |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id),
+                                    );
+                                }
+                            }
+                            self.sub_menu.status_line.clear();
+                            return;
+                        }
+                    }
+                    if cat == 2 && let Some((row, next)) = display_row(vx - px, vy - py) {
+                        self.sub_menu.status_line.clear();
+                        match row {
+                            0 => {
+                                let fullscreen = !self.sub_menu.fullscreen;
+                                if unsafe { SDL_SetWindowFullscreen(self.window, fullscreen) } {
+                                    self.sub_menu.fullscreen = fullscreen;
+                                    engine_state.display_mode.fullscreen = fullscreen;
+                                } else {
+                                    self.sub_menu.status_line = "Could not change fullscreen".into();
+                                }
+                            }
+                            1 => {
+                                if self.sub_menu.fullscreen {
+                                    self.sub_menu.status_line = "Use windowed mode first".into();
+                                } else {
+                                    let (width, height) = next_window_resolution(self.width, self.height, next);
+                                    if unsafe { SDL_SetWindowSize(self.window, width, height) } {
+                                        self.width = width;
+                                        self.height = height;
+                                        engine_state.display_mode.width = width;
+                                        engine_state.display_mode.height = height;
+                                    } else {
+                                        self.sub_menu.status_line = "Could not change resolution".into();
+                                    }
+                                }
+                            }
+                            2 => {
+                                let enabled = !self.display_settings.vsync;
+                                if unsafe { SDL_GL_SetSwapInterval(i32::from(enabled)) } {
+                                    self.display_settings.vsync = enabled;
+                                } else {
+                                    self.sub_menu.status_line = "VSync change not supported".into();
+                                }
+                            }
+                            3 => {
+                                self.display_settings.linear_filter = !self.display_settings.linear_filter;
+                                if let Some(map) = &self.active_map {
+                                    map.set_texture_filter_options(
+                                        self.display_settings.linear_filter,
+                                        self.advanced_graphics.mip_mapping,
+                                        self.advanced_graphics.trilinear_filter,
+                                        self.advanced_graphics.anisotropic_filtering,
+                                    );
+                                }
+                            }
+                            4 => self.display_settings.lightmaps = !self.display_settings.lightmaps,
+                            5 => self.display_settings.fov = (self.display_settings.fov + if next { 5 } else { -5 }).clamp(50, 120),
+                            6 => self.display_settings.brightness = (self.display_settings.brightness + if next { 10 } else { -10 }).clamp(50, 150),
+                            _ => unreachable!(),
+                        }
+                        if row >= 2 && self.sub_menu.status_line.is_empty() {
+                            let result = native_display_settings_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_display_settings(&path, self.display_settings));
+                            if result.is_err() {
+                                self.sub_menu.status_line = "Could not save display settings".into();
+                            }
+                        }
+                    } else if cat == 0 && self.bindings_open && let Some((row, _)) = display_row(vx - px, vy - py) && row < 6 {
+                        self.binding_wait = Some(row);
+                        self.sub_menu.status_line = "Press A-Z or Space; Esc cancels".into();
+                    } else if cat == 0 && !self.bindings_open && vx >= px + 12.0 && vx <= px + 248.0
+                        && vy >= py + 144.0 && vy <= py + 168.0 {
+                        self.bindings_open = true;
+                        self.sub_menu.status_line.clear();
+                    } else if cat == 0 && !self.bindings_open && let Some((row, next)) = audio_row(vx - px, vy - py) {
+                        match row {
+                            0 => self.controls_settings.sensitivity = if next {
+                                self.controls_settings.sensitivity.saturating_add(25).min(300)
+                            } else { self.controls_settings.sensitivity.saturating_sub(25).max(25) },
+                            1 => self.controls_settings.invert_y = !self.controls_settings.invert_y,
+                            2 => self.controls_settings.capture_mouse = !self.controls_settings.capture_mouse,
+                            _ => unreachable!(),
+                        }
+                        self.sub_menu.status_line.clear();
+                        let result = native_controls_settings_path()
+                            .ok_or_else(|| std::io::Error::other("no user data directory"))
+                            .and_then(|path| save_controls_settings(&path, self.controls_settings));
+                        if result.is_err() { self.sub_menu.status_line = "Could not save controls".into(); }
+                    } else if cat == 1 && let Some((row, next)) = sound_settings_row(vx - px, vy - py) {
+                        match row {
+                            0 => self.audio_settings.music = if next {
+                                self.audio_settings.music.saturating_add(10).min(100)
+                            } else { self.audio_settings.music.saturating_sub(10) },
+                            1 => self.audio_settings.effects = if next {
+                                self.audio_settings.effects.saturating_add(10).min(100)
+                            } else { self.audio_settings.effects.saturating_sub(10) },
+                            2 => self.audio_settings.muted = !self.audio_settings.muted,
+                            3 => self.audio_settings.sound_3d = !self.audio_settings.sound_3d,
+                            4 => self.audio_settings.reverse_stereo = !self.audio_settings.reverse_stereo,
+                            5 => self.audio_settings.cd_audio = !self.audio_settings.cd_audio,
+                            _ => unreachable!(),
+                        }
+                        self.music.set_volume(self.audio_settings.effective_music());
+                        self.sfx.set_volume(self.audio_settings.effective(self.audio_settings.effects));
+                        self.sfx.sound_3d = self.audio_settings.sound_3d;
+                        self.sfx.reverse_stereo = self.audio_settings.reverse_stereo;
+                        self.sub_menu.status_line.clear();
+                        let result = native_audio_settings_path()
+                            .ok_or_else(|| std::io::Error::other("no user data directory"))
+                            .and_then(|path| save_audio_settings(&path, self.audio_settings));
+                        if result.is_err() { self.sub_menu.status_line = "Could not save audio settings".into(); }
+                    } else if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + panel_h - 32.0 && vy <= py + panel_h - 10.0 {
+                        if cat == 0 && self.bindings_open {
+                            self.bindings_open = false;
+                            self.binding_wait = None;
+                        } else if cat == 2 && self.advanced_graphics_open {
+                            self.advanced_graphics_open = false;
+                        } else {
+                            self.settings_sub = None;
+                        }
+                        self.sub_menu.status_line.clear();
+                    }
+                } else if let Some((cat_idx, _)) = self
+                    .layout
+                    .settings_buttons
+                    .iter()
+                    .enumerate()
+                    .find(|(_, b)| vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h)
+                {
+                    self.settings_sub = Some(cat_idx);
+                    self.advanced_graphics_open = false;
+                    self.sub_menu.status_line.clear();
+                }
+            }
+            3 => {
+                // Demos ([DMWnd]: UIBuildDemoWindow 0x10030cb0, UIOnDemoPlayClicked 0x10030be0, UIOnDemoDeleteClicked 0x10030c60)
+                for (i, _) in self.sub_menu.demos.iter().enumerate().take(9) {
+                    let ry = py + 32.0 + i as f32 * 22.0;
+                    if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= ry && vy <= ry + 20.0 {
+                        self.sub_menu.selected_demo = i;
+                        self.sub_menu.status_line.clear();
+                        return;
+                    }
+                }
+                let ph = win.h;
+                let td_y = py + ph - 52.0;
+                if vx >= px + 14.0 && vx <= px + 140.0 && vy >= td_y && vy <= td_y + 18.0 {
+                    self.sub_menu.demo_timedemo = !self.sub_menu.demo_timedemo;
+                    return;
+                }
+                let btn_y = py + ph - 28.0;
+                if vy >= btn_y && vy <= btn_y + 22.0 {
+                    if vx >= px + 14.0 && vx <= px + 104.0 {
+                        if let Some(d) = self.sub_menu.demos.get(self.sub_menu.selected_demo).cloned() {
+                            if let Some(demos_dir) = find_data_subdir("Demos") {
+                                let path = demos_dir.join(&d);
+                                self.start_demo(&path);
+                                if self.sub_menu.demo_timedemo && self.demo_player.is_some() {
+                                    self.demo_timedemo = Some((Instant::now(), 0));
+                                }
+                            } else {
+                                self.sub_menu.status_line = "Data/Demos directory not found".into();
+                            }
+                        }
+                    } else if vx >= px + 114.0 && vx <= px + 204.0
+                        && let Some(d) = self.sub_menu.demos.get(self.sub_menu.selected_demo).cloned()
+                    {
+                        if let Some(demos_dir) = find_data_subdir("Demos") {
+                            let path = demos_dir.join(&d);
+                            match std::fs::remove_file(&path) {
+                                Ok(()) => {
+                                    self.sub_menu.demos = scan_extension(Some(demos_dir), ".sdm");
+                                    if !self.sub_menu.demos.is_empty() {
+                                        self.sub_menu.selected_demo = self.sub_menu.selected_demo.min(self.sub_menu.demos.len() - 1);
+                                    } else {
+                                        self.sub_menu.selected_demo = 0;
+                                    }
+                                    self.sub_menu.status_line = format!("Deleted {d}");
+                                }
+                                Err(e) => self.sub_menu.status_line = format!("Delete failed: {e}"),
+                            }
+                        } else {
+                            self.sub_menu.status_line = "Data/Demos directory not found".into();
+                        }
+                    }
+                }
+            }
+            4 => {
+                // Profiles / About ([AboutWnd])
+                for (i, prof) in self.sub_menu.profiles.iter().enumerate().take(4) {
+                    let ry = py + 32.0 + i as f32 * 22.0;
+                    if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= ry && vy <= ry + 20.0 {
+                        self.sub_menu.active_profile = prof.clone();
+                        self.sub_menu.status_line = format!("Active profile: {prof}");
+                        break;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+}

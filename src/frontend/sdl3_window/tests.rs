@@ -1,3 +1,4 @@
+use crate::engine::runtime::{InputEventQueue, QueuedInputEvent};
 use super::*;
 use super::audio::*;
 use super::ffi::*;
@@ -480,13 +481,6 @@ fn shipped_mission_rosters_parse() {
         }
     }
 }
-
-use super::*;
-use super::audio::*;
-use super::ffi::*;
-use super::gl_textures::*;
-use super::session::*;
-use super::settings::*;
 
 #[test]
 fn shipped_default_door_sounds_are_loadable() {

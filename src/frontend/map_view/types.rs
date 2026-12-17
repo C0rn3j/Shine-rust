@@ -2,8 +2,8 @@ use std::path::Path;
 use crate::renderer::formats::effector::{parse_ui_effector_body, EffectorScriptIndex};
 use crate::renderer::formats::resource::{
     normalize_archive_texture_name, wall_sequence_frame,
-    OrientBasis, PolyBlendSpec, ShaderColorMode, ShaderWave, TexCoordMod, TexGenMode, TreeSpec,
-    VertDecay, WallEffectBlend, WaveDeformSpec,
+    PolyBlendSpec, ShaderColorMode, ShaderWave, TexCoordMod, TexGenMode, TreeSpec,
+    VertDecay, WaveDeformSpec,
 };
 use crate::renderer::formats::slv::CollisionData;
 use crate::renderer::formats::slv_geometry::Vertex;
