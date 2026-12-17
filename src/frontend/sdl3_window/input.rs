@@ -212,8 +212,7 @@ impl Sdl3Window {
                                 ];
                                 let idx = (key - b'1' as u32) as usize;
                                 let taunt = self.sub_menu.localization.get_or(TAUNT_KEYS[idx], TAUNT_FALLBACKS[idx]);
-                                let taunt_text = String::from_utf8_lossy(taunt);
-                                let msg = format!("{}: {}", self.player_setup.name, taunt_text);
+                                let msg = concat_bytes(&[self.player_setup.name.as_bytes(), b": ", taunt]);
                                 self.push_console_line(msg.clone());
                                 self.hud_feed.push((msg, self.scr_centertime));
                                 if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
@@ -275,7 +274,7 @@ impl Sdl3Window {
                                 if let Some(order) = orders.get(num) {
                                     let msg = format!("{} -> {}: {}", self.player_setup.name, self.radio_target_name, order);
                                     self.push_console_line(msg.clone());
-                                    self.hud_feed.push((msg, self.scr_centertime));
+                                    self.hud_feed.push((msg.into_bytes(), self.scr_centertime));
                                     if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
                                 }
                                 self.radio_menu_stage = None;

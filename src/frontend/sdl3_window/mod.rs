@@ -27,6 +27,16 @@ use gl_textures::*;
 use session::*;
 use settings::*;
 
+/// Concatenates raw 8-bit game text slices without UTF-8 lossy replacement.
+pub(super) fn concat_bytes(parts: &[&[u8]]) -> Vec<u8> {
+    let cap = parts.iter().map(|p| p.len()).sum();
+    let mut out = Vec::with_capacity(cap);
+    for part in parts {
+        out.extend_from_slice(part);
+    }
+    out
+}
+
 pub use ffi::{
     RawSdlEvent, SdlKeyboardEvent, SdlMouseButtonEvent, SdlMouseMotionEvent, SdlMouseWheelEvent,
     apply_sdl3_event,
@@ -111,15 +121,15 @@ pub struct Sdl3Window {
     scr_centertime: f32,
     frame_time_samples: Vec<f32>,
     velocity_samples: Vec<f32>,
-    hud_feed: Vec<(String, f32)>,
+    hud_feed: Vec<(Vec<u8>, f32)>,
     console_input: String,
     console_cursor: usize,
     console_ac_dismissed: bool,
-    console_lines: Vec<String>,
+    console_lines: Vec<Vec<u8>>,
     console_history: Vec<String>,
     console_history_pos: Option<usize>,
     console_scroll_offset: usize,
-    console_notify: Vec<(String, f32)>,
+    console_notify: Vec<(Vec<u8>, f32)>,
     mouse_vx: f32,
     mouse_vy: f32,
     start_time: Instant,
@@ -497,8 +507,8 @@ impl Sdl3Window {
                 console_cursor: 0,
                 console_ac_dismissed: false,
                 console_lines: vec![
-                    "Shine 2 Native Linux Console".to_string(),
-                    "Type 'help' for commands.".to_string(),
+                    b"Shine 2 Native Linux Console".to_vec(),
+                    b"Type 'help' for commands.".to_vec(),
                 ],
                 console_history: Vec::new(),
                 console_history_pos: None,

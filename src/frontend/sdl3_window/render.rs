@@ -565,8 +565,8 @@ impl Sdl3Window {
                     // Timed center-print / kill-feed / taunt-radio HUD (`ClientDrawTimedOverlayText` 0x10045ea0)
                     for (i, (msg, rem)) in self.hud_feed.iter().enumerate() {
                         let alpha = (*rem).min(1.0).clamp(0.0, 1.0);
-                        let mw = measure_bitmap_text_width(font, msg.as_bytes(), 1.0);
-                        draw_bitmap_text_colored(font, msg.as_bytes(), (w - mw) * 0.5, 60.0 + i as f32 * 16.0, 1.0, 1.0, [1.0, 0.95, 0.65, alpha]);
+                        let mw = measure_bitmap_text_width(font, msg, 1.0);
+                        draw_bitmap_text_colored(font, msg, (w - mw) * 0.5, 60.0 + i as f32 * 16.0, 1.0, 1.0, [1.0, 0.95, 0.65, alpha]);
                     }
                     // Closed-console timed notify lines (`RenderConsoleOverlay` 0x101466b0)
                     if !self.console_open {
@@ -580,9 +580,10 @@ impl Sdl3Window {
                                 let is_team = self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type));
                                 let friendly = is_team && bot.roster.option(b"t") != Some(b"2");
                                 let label = if friendly {
-                                    format!("{} [{} HP]", String::from_utf8_lossy(bname), bot.health)
+                                    let hp_sfx = format!(" [{} HP]", bot.health);
+                                    concat_bytes(&[bname, hp_sfx.as_bytes()])
                                 } else {
-                                    String::from_utf8_lossy(bname).into_owned()
+                                    bname.to_vec()
                                 };
                                 let col = if bot.roster.option(b"t") == Some(b"2") {
                                     [1.0, 0.45, 0.45, 1.0]
@@ -591,15 +592,15 @@ impl Sdl3Window {
                                 } else {
                                     [0.96, 0.96, 0.96, 1.0]
                                 };
-                                let tw = measure_bitmap_text_width(font, label.as_bytes(), 1.0);
-                                draw_bitmap_text_colored(font, label.as_bytes(), (w - tw) * 0.5, h * 0.5 + 24.0, 1.0, 1.0, col);
+                                let tw = measure_bitmap_text_width(font, &label, 1.0);
+                                draw_bitmap_text_colored(font, &label, (w - tw) * 0.5, h * 0.5 + 24.0, 1.0, 1.0, col);
                             }
                         }
                         let notify_font = self.fonts[0].as_ref().unwrap_or(font);
                         let mut row = 0usize;
                         for (line, ts) in &self.console_notify {
                             if time_sec < *ts + 3.0 {
-                                draw_bitmap_text(notify_font, line.as_bytes(), 12.0, 5.0 + row as f32 * 18.0, 1.0, 1.0);
+                                draw_bitmap_text(notify_font, line, 12.0, 5.0 + row as f32 * 18.0, 1.0, 1.0);
                                 row += 1;
                             }
                         }
@@ -699,28 +700,30 @@ impl Sdl3Window {
 
                     // Demo recording / playback HUD (`ClientDrawDemoAndConnectionStatus` 0x10021080)
                     if let Some((ref name, ref path)) = self.demo_recording_info {
-                        let rec_lbl = String::from_utf8_lossy(self.sub_menu.localization.get_or("DemoRec", b"Recording demo file"));
-                        let size_lbl = String::from_utf8_lossy(self.sub_menu.localization.get_or("DemoSize", b"File size:"));
-                        let line1 = format!("{rec_lbl} \"{name}\"...");
+                        let rec_lbl = self.sub_menu.localization.get_or("DemoRec", b"Recording demo file");
+                        let size_lbl = self.sub_menu.localization.get_or("DemoSize", b"File size:");
+                        let line1 = concat_bytes(&[rec_lbl, b" \"", name.as_bytes(), b"\"..."]);
                         let kb = std::fs::metadata(path).map(|m| m.len() / 1024).unwrap_or(0);
-                        let line2 = format!("{size_lbl} {kb} kb");
-                        let w1 = measure_bitmap_text_width(font, line1.as_bytes(), 1.0);
-                        let w2 = measure_bitmap_text_width(font, line2.as_bytes(), 1.0);
-                        draw_bitmap_text_colored(font, line1.as_bytes(), (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
-                        draw_bitmap_text_colored(font, line2.as_bytes(), (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        let kb_sfx = format!(" {kb} kb");
+                        let line2 = concat_bytes(&[size_lbl, kb_sfx.as_bytes()]);
+                        let w1 = measure_bitmap_text_width(font, &line1, 1.0);
+                        let w2 = measure_bitmap_text_width(font, &line2, 1.0);
+                        draw_bitmap_text_colored(font, &line1, (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        draw_bitmap_text_colored(font, &line2, (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
                     } else if self.demo_player.is_some()
                         && let Some(ref name) = self.demo_playing_name
                     {
-                        let play_lbl = String::from_utf8_lossy(self.sub_menu.localization.get_or("DemoPlay", b"Playback demo file"));
-                        let line1 = format!("{play_lbl} \"{name}\"...");
-                        let w1 = measure_bitmap_text_width(font, line1.as_bytes(), 1.0);
-                        draw_bitmap_text_colored(font, line1.as_bytes(), (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        let play_lbl = self.sub_menu.localization.get_or("DemoPlay", b"Playback demo file");
+                        let line1 = concat_bytes(&[play_lbl, b" \"", name.as_bytes(), b"\"..."]);
+                        let w1 = measure_bitmap_text_width(font, &line1, 1.0);
+                        draw_bitmap_text_colored(font, &line1, (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
                         if let Some((start, frames)) = self.demo_timedemo {
                             let secs = start.elapsed().as_secs_f32().max(0.001);
-                            let frm_lbl = String::from_utf8_lossy(self.sub_menu.localization.get_or("DemoFrame", b"Current frame:"));
-                            let line2 = format!("{frm_lbl} {frames}  Avg. FPS: {:.2}", frames as f32 / secs);
-                            let w2 = measure_bitmap_text_width(font, line2.as_bytes(), 1.0);
-                            draw_bitmap_text_colored(font, line2.as_bytes(), (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                            let frm_lbl = self.sub_menu.localization.get_or("DemoFrame", b"Current frame:");
+                            let frm_sfx = format!(" {frames}  Avg. FPS: {:.2}", frames as f32 / secs);
+                            let line2 = concat_bytes(&[frm_lbl, frm_sfx.as_bytes()]);
+                            let w2 = measure_bitmap_text_width(font, &line2, 1.0);
+                            draw_bitmap_text_colored(font, &line2, (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
                         }
                     }
 
@@ -742,7 +745,6 @@ impl Sdl3Window {
                             draw_tactical_body_diagram_hud(iface, w, h, organ_bits, sess.weapon_rules.tactical_mode, blink_on);
                         }
                     }
-                    draw_solid_rect(12.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
                     let blink_on = ((time_sec / 0.3) as u64).is_multiple_of(2);
                     let hp_col = if health < 25 {
                         if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
@@ -800,6 +802,7 @@ impl Sdl3Window {
                             draw_iface_hud_number(iface, 83.0, h - 60.0, &format!("{armor:3}"), true, false, ar_col);
                         }
                     } else {
+                        draw_solid_rect(12.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
                         let hp_str = format!("HP: {health:3}");
                         let ar_str = format!("ARMOR: {armor:3}");
                         draw_bitmap_text_colored(font, hp_str.as_bytes(), 22.0, h - 40.0, 1.0, 1.0, hp_col);
@@ -928,16 +931,23 @@ impl Sdl3Window {
                             let mins = (sess.match_elapsed as u32) / 60;
                             let secs = (sess.match_elapsed as u32) % 60;
                             let loc = &self.sub_menu.localization;
-                            let sb_score = String::from_utf8_lossy(loc.get_or("SB_Score", b"SCORE"));
-                            let sb_ping = String::from_utf8_lossy(loc.get_or("SB_Ping", b"PING"));
-                            let sb_time = String::from_utf8_lossy(loc.get_or("SB_Time", b"TIME"));
-                            let sb_name = String::from_utf8_lossy(loc.get_or("SB_Name", b"NAME"));
-                            let sb_ai = String::from_utf8_lossy(loc.get_or("SB_AI", b"AI/TYPE"));
-                            let header = format!(
-                                "{:<8} {:<6} {:<8} {:<29} {:<9} ({mins:02}:{secs:02})",
-                                sb_score, sb_ping, sb_time, sb_name, sb_ai
-                            );
-                            draw_bitmap_text_colored(font, header.as_bytes(), x + 12.0, y + 8.0, 1.0, 1.0, [1.0, 1.0, 0.25, 1.0]);
+                            let mut header = Vec::with_capacity(72);
+                            for (col, pad) in [
+                                (loc.get_or("SB_Score", b"SCORE"), 9usize),
+                                (loc.get_or("SB_Ping", b"PING"), 7),
+                                (loc.get_or("SB_Time", b"TIME"), 9),
+                                (loc.get_or("SB_Name", b"NAME"), 30),
+                                (loc.get_or("SB_AI", b"AI/TYPE"), 10),
+                            ] {
+                                header.extend_from_slice(col);
+                                if col.len() < pad {
+                                    header.resize(header.len() + (pad - col.len()), b' ');
+                                } else {
+                                    header.push(b' ');
+                                }
+                            }
+                            header.extend_from_slice(format!("({mins:02}:{secs:02})").as_bytes());
+                            draw_bitmap_text_colored(font, &header, x + 12.0, y + 8.0, 1.0, 1.0, [1.0, 1.0, 0.25, 1.0]);
                             let mut scores = vec![(sess.frags, sess.deaths)];
                             scores.extend(map.bots.iter().map(|bot| (bot.frags, bot.deaths)));
                             let order = preview_standings(&scores);
@@ -949,11 +959,8 @@ impl Sdl3Window {
                                     MatchResult::Loss => "DEFEAT",
                                     MatchResult::Draw => "DRAW",
                                 };
-                                let banner = format!(
-                                    "{} - {outcome} (ENTER / ESC: MENU)",
-                                    String::from_utf8_lossy(reason),
-                                );
-                                draw_bitmap_text_colored(font, banner.as_bytes(), x + 12.0, y + 26.0, 1.0, 1.0, [0.30, 0.95, 0.45, 1.0]);
+                                let banner = concat_bytes(&[reason, format!(" - {outcome} (ENTER / ESC: MENU)").as_bytes()]);
+                                draw_bitmap_text_colored(font, &banner, x + 12.0, y + 26.0, 1.0, 1.0, [0.30, 0.95, 0.45, 1.0]);
                             } else if team_game {
                                 let (blue_s, red_s) = if let Some(ctf) = &sess.ctf {
                                     (ctf.captures[0], ctf.captures[1])
@@ -966,21 +973,26 @@ impl Sdl3Window {
                                     (b, r)
                                 };
                                 let lead = if blue_s > red_s {
-                                    format!(
-                                        "{} {}: {blue_s} - {red_s}",
-                                        String::from_utf8_lossy(loc.get_or("SB_Blue", b"BLUE")),
-                                        String::from_utf8_lossy(loc.get_or("SB_Lead", b"LEAD")),
-                                    )
+                                    concat_bytes(&[
+                                        loc.get_or("SB_Blue", b"BLUE"),
+                                        b" ",
+                                        loc.get_or("SB_Lead", b"LEAD"),
+                                        format!(": {blue_s} - {red_s}").as_bytes(),
+                                    ])
                                 } else if red_s > blue_s {
-                                    format!(
-                                        "{} {}: {red_s} - {blue_s}",
-                                        String::from_utf8_lossy(loc.get_or("SB_Red", b"RED")),
-                                        String::from_utf8_lossy(loc.get_or("SB_Lead", b"LEAD")),
-                                    )
+                                    concat_bytes(&[
+                                        loc.get_or("SB_Red", b"RED"),
+                                        b" ",
+                                        loc.get_or("SB_Lead", b"LEAD"),
+                                        format!(": {red_s} - {blue_s}").as_bytes(),
+                                    ])
                                 } else {
-                                    format!("{}: {blue_s} - {red_s}", String::from_utf8_lossy(loc.get_or("SB_Deuce", b"DEUCE")))
+                                    concat_bytes(&[
+                                        loc.get_or("SB_Deuce", b"DEUCE"),
+                                        format!(": {blue_s} - {red_s}").as_bytes(),
+                                    ])
                                 };
-                                draw_bitmap_text_colored(font, lead.as_bytes(), x + 12.0, y + 26.0, 1.0, 1.0, [0.65, 0.85, 1.0, 1.0]);
+                                draw_bitmap_text_colored(font, &lead, x + 12.0, y + 26.0, 1.0, 1.0, [0.65, 0.85, 1.0, 1.0]);
                             }
                             let (shown, omitted) = visible_standings(order.len(), rows.saturating_sub(2));
                             for (row, &index) in order.iter().take(shown).enumerate() {

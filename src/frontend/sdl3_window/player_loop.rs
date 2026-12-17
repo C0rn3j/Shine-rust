@@ -6,17 +6,17 @@ fn apply_player_respawn_telefrags(
     map: &mut crate::frontend::map_view::LoadedMap,
     sess: &mut ActiveGameSession,
     loc: &LocalizationTable,
-    hud_feed: &mut Vec<(String, f32)>,
+    hud_feed: &mut Vec<(Vec<u8>, f32)>,
     centertime: f32,
     feet: [f32; 3],
 ) {
     let telefrags = map.telefrag_bots_at(feet);
     if !telefrags.is_empty() {
         sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
-        let mod_txt = String::from_utf8_lossy(loc.get_or("MOD16", b"was telefragged"));
+        let mod_txt = loc.get_or("MOD16", b"was telefragged");
         for idx in telefrags {
             let bname = map.bots[idx].roster.option(b"n").unwrap_or(&map.bots[idx].roster.logic);
-            hud_feed.push((format!("{} {}", String::from_utf8_lossy(bname), mod_txt), centertime));
+            hud_feed.push((concat_bytes(&[bname, b" ", mod_txt]), centertime));
             if hud_feed.len() > 4 {
                 hud_feed.remove(0);
             }
@@ -348,7 +348,7 @@ impl Sdl3Window {
 
             let team_game = sess.task_type.eq_ignore_ascii_case("Team")
                 || sess.task_type.eq_ignore_ascii_case("CTF");
-            let mut death_msg: Option<String> = None;
+            let mut death_msg: Option<Vec<u8>> = None;
             if rotator_damage > 0 {
                 if sess.weapon_rules.tactical_mode {
                     let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
@@ -370,7 +370,7 @@ impl Sdl3Window {
                     self.cam_yaw = yaw - 90.0;
                     self.cam_pitch = 0.0;
                     play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                    death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD12", b"Crushed by rotating machinery. Respawned.")).into_owned());
+                    death_msg = Some(self.sub_menu.localization.get_or("MOD12", b"Crushed by rotating machinery. Respawned.").to_vec());
                 } else {
                     play_player_pain_sound(&mut self.sfx, sess);
                 }
@@ -401,8 +401,8 @@ impl Sdl3Window {
             }
             for target in bot_attacks.bot_env_deaths {
                 let vname = map.bots[target].roster.option(b"n").unwrap_or(&map.bots[target].roster.logic);
-                let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD1", b"died"));
-                let msg = format!("{} {}", String::from_utf8_lossy(vname), mod_txt);
+                let mod_txt = self.sub_menu.localization.get_or("MOD1", b"died");
+                let msg = concat_bytes(&[vname, b" ", mod_txt]);
                 self.hud_feed.push((msg, self.scr_centertime));
                 if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
             }
@@ -420,13 +420,8 @@ impl Sdl3Window {
                     8 => "MOD10",
                     _ => "MOD2",
                 };
-                let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or(mod_key, b"killed"));
-                let msg = format!(
-                    "{} {} ({})",
-                    String::from_utf8_lossy(kname),
-                    mod_txt,
-                    String::from_utf8_lossy(vname),
-                );
+                let mod_txt = self.sub_menu.localization.get_or(mod_key, b"killed");
+                let msg = concat_bytes(&[kname, b" ", mod_txt, b" (", vname, b")"]);
                 self.hud_feed.push((msg, self.scr_centertime));
                 if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
             }
@@ -496,8 +491,8 @@ impl Sdl3Window {
                         8 => "MOD10",
                         _ => "MOD2",
                     };
-                    let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or(mod_key, b"killed"));
-                    death_msg = Some(format!("{} {}", String::from_utf8_lossy(kname), mod_txt));
+                    let mod_txt = self.sub_menu.localization.get_or(mod_key, b"killed");
+                    death_msg = Some(concat_bytes(&[kname, b" ", mod_txt]));
                     map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
                     break;
                 } else {
@@ -537,7 +532,7 @@ impl Sdl3Window {
                             self.cam_yaw = yaw - 90.0;
                             self.cam_pitch = 0.0;
                             play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                            death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD1", b"Bled out. Respawned.")).into_owned());
+                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Bled out. Respawned.").to_vec());
                         }
                     }
                 }
@@ -567,7 +562,7 @@ impl Sdl3Window {
                         self.cam_yaw = yaw - 90.0;
                         self.cam_pitch = 0.0;
                         play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                        death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD1", b"Died in hazard. Respawned.")).into_owned());
+                        death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Died in hazard. Respawned.").to_vec());
                     } else {
                         play_player_pain_sound(&mut self.sfx, sess);
                     }
@@ -599,7 +594,7 @@ impl Sdl3Window {
                             self.cam_pitch = 0.0;
                             self.sfx.play_player_model_sound(&sess.player_model, "drown.wav", 1.0);
                             self.sfx.play("misc/spawn.wav");
-                            death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD1", b"Drowned. Respawned.")).into_owned());
+                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Drowned. Respawned.").to_vec());
                         } else {
                             let gurp = if (dmg / 2) % 2 == 0 { "gurp2.wav" } else { "gurp1.wav" };
                             self.sfx.play_player_model_sound(&sess.player_model, gurp, 1.0);
@@ -1374,8 +1369,8 @@ impl Sdl3Window {
                                 8 => "MOD10",
                                 _ => "MOD2",
                             };
-                            let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or(mod_key, b"Killed by a bot."));
-                            death_msg = Some(mod_txt.into_owned());
+                            let mod_txt = self.sub_menu.localization.get_or(mod_key, b"Killed by a bot.");
+                            death_msg = Some(mod_txt.to_vec());
                         } else {
                             play_player_pain_sound(&mut self.sfx, sess);
                         }
@@ -1467,8 +1462,8 @@ impl Sdl3Window {
                     for (attacker, target) in splash_kills {
                         let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
                         let msg = if attacker == target {
-                            let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD19", b"killed self"));
-                            format!("{} {}", String::from_utf8_lossy(kname), mod_txt)
+                            let mod_txt = self.sub_menu.localization.get_or("MOD19", b"killed self");
+                            concat_bytes(&[kname, b" ", mod_txt])
                         } else {
                             let vname = map.bots[target].roster.option(b"n").unwrap_or(&map.bots[target].roster.logic);
                             let mod_key = match widx {
@@ -1476,13 +1471,8 @@ impl Sdl3Window {
                                 5 => "MOD8",
                                 _ => "MOD2",
                             };
-                            let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or(mod_key, b"killed"));
-                            format!(
-                                "{} {} ({})",
-                                String::from_utf8_lossy(kname),
-                                mod_txt,
-                                String::from_utf8_lossy(vname),
-                            )
+                            let mod_txt = self.sub_menu.localization.get_or(mod_key, b"killed");
+                            concat_bytes(&[kname, b" ", mod_txt, b" (", vname, b")"])
                         };
                         self.hud_feed.push((msg, self.scr_centertime));
                         if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
@@ -1569,7 +1559,7 @@ impl Sdl3Window {
                                 self.cam_yaw = yaw - 90.0;
                                 self.cam_pitch = 0.0;
                                 play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                                death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD19", b"Killed by own explosion. Respawned.")).into_owned());
+                                death_msg = Some(self.sub_menu.localization.get_or("MOD19", b"Killed by own explosion. Respawned.").to_vec());
                             }
                         }
                     }
@@ -1618,8 +1608,8 @@ impl Sdl3Window {
             for (was_alive, bot) in alive_before_player_fire.into_iter().zip(&map.bots) {
                 if was_alive && bot.health <= 0 {
                     sess.frags = sess.frags.saturating_add(player_frag_delta(team_game, bot.roster.option(b"t")));
-                    let bname = String::from_utf8_lossy(bot.roster.option(b"n").unwrap_or(&bot.roster.logic)).into_owned();
-                    self.hud_feed.push((format!("You fragged {bname}"), self.scr_centertime));
+                    let bname = bot.roster.option(b"n").unwrap_or(&bot.roster.logic);
+                    self.hud_feed.push((concat_bytes(&[b"You fragged ", bname]), self.scr_centertime));
                     if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
                 }
             }
@@ -1717,7 +1707,7 @@ impl Sdl3Window {
                 self.sfx.play_at(path, pos, 0.85);
             }
             if let Some(msg) = death_msg {
-                self.push_console_line(msg.to_string());
+                self.push_console_line(msg);
             }
         }
     }

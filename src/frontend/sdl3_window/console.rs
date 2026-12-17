@@ -201,7 +201,8 @@ impl Sdl3Window {
         true
     }
 
-    pub(super) fn push_console_line(&mut self, line: String) {
+    pub(super) fn push_console_line(&mut self, line: impl Into<Vec<u8>>) {
+        let line = line.into();
         if self.active_map.is_some() && !self.console_open {
             let now_sec = self.start_time.elapsed().as_secs_f32();
             self.console_notify.push((line.clone(), now_sec));
@@ -796,7 +797,7 @@ impl Sdl3Window {
             let max_w = (w - 24.0).max(64.0);
             let mut wrapped = Vec::new();
             for line in &self.console_lines {
-                let parts = measure_and_wrap_font_text(font, line.as_bytes(), max_w);
+                let parts = measure_and_wrap_font_text(font, line, max_w);
                 if parts.is_empty() {
                     wrapped.push(Vec::new());
                 } else {
