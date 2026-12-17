@@ -3898,7 +3898,17 @@ struct ViewWeaponSpring {
 impl ViewWeaponSpring {
     /// Damped 3-axis viewmodel lag matching `ClientCalculateViewWeaponTransform` (`0x10014650`)
     /// and `StepDampedSpringVector3` (`0x1001bdc0`) using `v_mViewKolbasa_*` defaults.
-    fn step(&mut self, yaw_deg: f32, pitch_deg: f32, vel_z: f32, dt: f32) -> [f32; 3] {
+    fn step(
+        &mut self,
+        yaw_deg: f32,
+        pitch_deg: f32,
+        vel_z: f32,
+        dt: f32,
+        tactical_mode: bool,
+        leg_damage: i16,
+        arm_damage: i16,
+        time_sec: f32,
+    ) -> [f32; 3] {
         if !self.initialized {
             self.prev_yaw = yaw_deg;
             self.prev_pitch = pitch_deg;
@@ -3917,18 +3927,29 @@ impl ViewWeaponSpring {
         self.offset[0] = self.offset[0].clamp(-8.0, 8.0);
 
         let mut remaining = dt.clamp(0.001, 0.25);
+        // `ClientUpdateViewBobAndAngles` (`0x1001cd60`): Tactical leg damage scales spring stiffness/damping.
+        let (impulse_scale, damping, base_stiffness) = if tactical_mode && leg_damage >= 50 {
+            (2.5 * 0.6, 0.015f32, 3.8f32)
+        } else if tactical_mode && leg_damage >= 15 {
+            (2.5 * 0.8, 0.015f32, 4.2f32)
+        } else {
+            (2.5f32, 0.0002f32, 5.95f32)
+        };
         while remaining > 0.0 {
             let sub = remaining.min(0.02);
             remaining -= sub;
             let follow_rate = 1.7f32;
-            let impulse_scale = 2.5f32;
-            let damping = 0.0002f32;
             for i in 0..3 {
-                let stiffness = if i == 2 && self.offset[2] > 0.0 { 5.95 + 5.5 } else { 5.95 };
+                let stiffness = if i == 2 && self.offset[2] > 0.0 { base_stiffness + 5.5 } else { base_stiffness };
                 let accel = -self.offset[i] * follow_rate - self.vel[i] * impulse_scale;
                 self.vel[i] = (self.vel[i] + accel * sub * stiffness) / (1.0 + sub * damping);
                 self.offset[i] += self.vel[i] * sub;
             }
+        }
+        if tactical_mode && arm_damage >= 15 {
+            let amp = if arm_damage >= 50 { 0.85 } else { 0.4 };
+            self.offset[0] = (self.offset[0] + (time_sec * 4.7).sin() * amp * dt * 8.0).clamp(-8.0, 8.0);
+            self.offset[1] = (self.offset[1] + (time_sec * 3.9).cos() * amp * dt * 8.0).clamp(-8.0, 8.0);
         }
         self.offset
     }
@@ -5929,7 +5950,16 @@ impl Sdl3Window {
                 }
             }
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
-            sess.view_weapon_spring.step(self.cam_yaw, self.cam_pitch, sess.velocity[2], dt);
+            sess.view_weapon_spring.step(
+                self.cam_yaw,
+                self.cam_pitch,
+                sess.velocity[2],
+                dt,
+                sess.weapon_rules.tactical_mode,
+                sess.tactical_organ_damage[2],
+                sess.tactical_organ_damage[1],
+                self.start_time.elapsed().as_secs_f32(),
+            );
             if let Some(sw) = sess.weapon_switch {
                 match sw {
                     WeaponSwitchState::Holster { target, mut elapsed } => {
@@ -6659,26 +6689,38 @@ impl Sdl3Window {
             let cloud_r = sess.weapon_rules.sonic_cloud_radius;
             let cloud_dmg = sess.weapon_rules.sonic_cloud_max_damage;
             let wind_max = sess.weapon_rules.sonic_max_wind_speed;
+            let max_quake = sess.weapon_rules.sonic_max_quake_amplitude;
+            let wavelength = sess.weapon_rules.sonic_quake_wavelength.max(1.0);
+            let h_amp = sess.weapon_rules.sonic_quake_h_wave_amplitude;
+            let r2 = cloud_r * cloud_r;
             sess.sonic_clouds.retain_mut(|(cpos, ttl)| {
                 *ttl -= dt;
                 if *ttl <= 0.0 {
                     return false;
                 }
                 map.apply_sonic_cloud_damage(*cpos, cloud_r, cloud_dmg, dt);
+                map.apply_sonic_cloud_impulse(*cpos, cloud_r, &sess.weapon_rules, dt);
                 let center = [
                     sess.feet_pos[0],
                     sess.feet_pos[1],
                     sess.feet_pos[2] + super::map_view::PLAYER_HEIGHT * 0.5,
                 ];
-                let dx = center[0] - cpos[0];
-                let dy = center[1] - cpos[1];
-                let dz = center[2] - cpos[2];
-                let dist = (dx * dx + dy * dy + dz * dz).sqrt();
-                if dist < cloud_r && dist > 1.0 {
-                    let push = (1.0 - dist / cloud_r) * wind_max * dt;
-                    sess.velocity[0] += dx / dist * push;
-                    sess.velocity[1] += dy / dist * push;
-                    sess.velocity[2] += dz / dist * push;
+                let dx = cpos[0] - center[0];
+                let dy = cpos[1] - center[1];
+                let dz = cpos[2] - center[2];
+                let dist_sq = dx * dx + dy * dy + dz * dz;
+                if r2 > 0.0 && dist_sq < r2 {
+                    let dist = dist_sq.sqrt();
+                    let impulse_z = ((r2 - dist_sq) * wind_max / r2).min(max_quake);
+                    let horiz_wave = h_amp * impulse_z * (dist * std::f32::consts::TAU / wavelength).sin();
+                    let h_dist = dx.hypot(dy);
+                    let (hx, hy) = if h_dist > 1e-4 { (dx / h_dist, dy / h_dist) } else { (0.0, 0.0) };
+                    sess.velocity[0] += hx * horiz_wave * dt;
+                    sess.velocity[1] += hy * horiz_wave * dt;
+                    sess.velocity[2] += impulse_z * dt;
+                    if sess.weapon_rules.tactical_mode {
+                        sess.recoil_kick = sess.recoil_kick.max((impulse_z * 0.02).min(8.0));
+                    }
                 }
                 true
             });
@@ -6968,6 +7010,10 @@ impl Sdl3Window {
                     show_blood: self.game_options.show_blood,
                     show_weapon: self.game_options.show_weapon,
                     player_powerup_bits,
+                    team_game: self.game_session.as_ref().is_some_and(|s| {
+                        s.task_type.eq_ignore_ascii_case("Team")
+                            || s.task_type.eq_ignore_ascii_case("CTF")
+                    }),
                 },
             );
             unsafe {

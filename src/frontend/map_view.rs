@@ -873,6 +873,7 @@ struct ImpactAnimSet {
     screen_blood: Option<(PolyBlendSpec, Vec<u32>)>,
     blood_trail: Vec<(PolyBlendSpec, Vec<u32>)>,
     pulser_ribbon: Option<(PolyBlendSpec, Vec<u32>)>,
+    friend_sprite: Option<(PolyBlendSpec, Vec<u32>)>,
 }
 
 #[derive(Clone, Debug)]
@@ -2457,6 +2458,9 @@ pub struct WeaponRulesOverrides {
     pub sonic_cloud_radius: f32,
     pub sonic_cloud_max_damage: f32,
     pub sonic_max_wind_speed: f32,
+    pub sonic_max_quake_amplitude: f32,
+    pub sonic_quake_wavelength: f32,
+    pub sonic_quake_h_wave_amplitude: f32,
     pub tactical_mode: bool,
     pub tct_critical_piersing: f32,
     pub tct_piersing_damage: f32,
@@ -2493,6 +2497,9 @@ impl Default for WeaponRulesOverrides {
             sonic_cloud_radius: 150.0,
             sonic_cloud_max_damage: 120.0,
             sonic_max_wind_speed: 1000.0,
+            sonic_max_quake_amplitude: 500.0,
+            sonic_quake_wavelength: 256.0,
+            sonic_quake_h_wave_amplitude: 0.8,
             tactical_mode: false,
             tct_critical_piersing: 20.0,
             tct_piersing_damage: 1.0,
@@ -2761,6 +2768,9 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "w_sonicdamagecloudradius" if fv > 0.0 => out.sonic_cloud_radius = fv,
                     "w_soniccloudmaxdamage" if fv >= 0.0 => out.sonic_cloud_max_damage = fv,
                     "w_sonicmaxwindspeed" if fv >= 0.0 => out.sonic_max_wind_speed = fv,
+                    "w_sonicmaxquakeamplitude" if fv >= 0.0 => out.sonic_max_quake_amplitude = fv,
+                    "w_sonicquakewavelength" if fv > 0.0 => out.sonic_quake_wavelength = fv,
+                    "w_sonicquake_h_waveamplitude" if fv >= 0.0 => out.sonic_quake_h_wave_amplitude = fv,
                     "tct_critical_piersing" if fv >= 0.0 => out.tct_critical_piersing = fv,
                     "tct_piersing_damage" if fv >= 0.0 => out.tct_piersing_damage = fv,
                     "tct_piersing_factor" if fv >= 0.0 => out.tct_piersing_factor = fv,
@@ -7503,6 +7513,7 @@ where
         }
         impact_anims.sonic_cloud = load_anim("SonicCloud");
         impact_anims.sonic_preshot = load_anim("SonicPreShot");
+        impact_anims.friend_sprite = load_anim("PlSprFriend");
         impact_anims.water_bubble = load_anim("waterBubble0");
         impact_anims.shock_wave = load_anim("ShockWave");
         impact_anims.tele_out = load_anim("tele_out");
@@ -7996,6 +8007,7 @@ pub struct RenderOptions {
     pub show_blood: bool,
     pub show_weapon: bool,
     pub player_powerup_bits: u32,
+    pub team_game: bool,
 }
 
 impl Default for RenderOptions {
@@ -8014,6 +8026,7 @@ impl Default for RenderOptions {
             show_blood: true,
             show_weapon: true,
             player_powerup_bits: 0,
+            team_game: false,
         }
     }
 }
@@ -8526,6 +8539,59 @@ impl LoadedMap {
             }
         }
     }
+
+    /// Radial wind & quake impulse matching `VolumeBuhhApplyNearbyImpulse` (`0x10061cc0`).
+    pub fn apply_sonic_cloud_impulse(
+        &mut self,
+        origin: [f32; 3],
+        radius: f32,
+        rules: &WeaponRulesOverrides,
+        dt: f32,
+    ) {
+        apply_sonic_cloud_impulse_to_bots(&mut self.bots, origin, radius, rules, dt);
+    }
+}
+
+pub(crate) fn apply_sonic_cloud_impulse_to_bots(
+    bots: &mut [BotActor],
+    origin: [f32; 3],
+    radius: f32,
+    rules: &WeaponRulesOverrides,
+    dt: f32,
+) {
+    if !radius.is_finite() || radius <= 0.0 || dt <= 0.0 {
+        return;
+    }
+    let r2 = radius * radius;
+    let wavelength = rules.sonic_quake_wavelength.max(1.0);
+    for bot in bots {
+        if bot.health <= 0 {
+            continue;
+        }
+        let dx = origin[0] - bot.feet[0];
+        let dy = origin[1] - bot.feet[1];
+        let dz = origin[2] - (bot.feet[2] + PLAYER_HEIGHT * 0.5);
+        let dist_sq = dx * dx + dy * dy + dz * dz;
+        if dist_sq < r2 {
+            let dist = dist_sq.sqrt();
+            let impulse_z = ((r2 - dist_sq) * rules.sonic_max_wind_speed / r2)
+                .min(rules.sonic_max_quake_amplitude);
+            let horiz_wave = rules.sonic_quake_h_wave_amplitude
+                * impulse_z
+                * (dist * std::f32::consts::TAU / wavelength).sin();
+            let h_dist = dx.hypot(dy);
+            let (hx, hy) = if h_dist > 1e-4 { (dx / h_dist, dy / h_dist) } else { (0.0, 0.0) };
+            bot.velocity[0] += hx * horiz_wave * dt;
+            bot.velocity[1] += hy * horiz_wave * dt;
+            bot.velocity[2] += impulse_z * dt;
+            if impulse_z * dt > 50.0 {
+                bot.on_ground = false;
+            }
+        }
+    }
+}
+
+impl LoadedMap {
 
     /// Apply the same approximate trigger rules used by the local player.
     fn step_bot_triggers(&self, bot: &mut BotActor, dt: f32) {
@@ -11823,6 +11889,31 @@ impl LoadedMap {
                     }
                 }
                 glPopMatrix();
+                if bot.health > 0
+                    && (opts.team_game || ctf.is_some())
+                    && bot.roster.option(b"t") == Some(b"1")
+                    && let Some((spec, frames)) = &self.impact_anims.friend_sprite
+                {
+                    let inst = PolyBlendInstance {
+                        origin: [bot.feet[0], bot.feet[1], bot.feet[2] + 70.0],
+                        end_origin: None,
+                        spec: spec.clone(),
+                        frames: frames.clone(),
+                        start_time: 0.0,
+                        is_sky: false,
+                        sky_sun_dir: false,
+                        attached_lift: None,
+                        attached_rotator: None,
+                        targetname: None,
+                        enabled: true,
+                    };
+                    let (yr, pr) = (yaw_deg.to_radians(), pitch_deg.to_radians());
+                    let bot_cam_right = [yr.cos(), yr.sin(), 0.0];
+                    let bot_cam_up = [yr.sin() * pr.sin(), -yr.cos() * pr.sin(), pr.cos()];
+                    glEnable(GL_BLEND);
+                    draw_poly_blend_instance(&inst, cam_pos, bot_cam_right, bot_cam_up, self.sun_dir, time_sec);
+                    glDisable(GL_BLEND);
+                }
             }
 
             // Dynamic lights attached to active effect objects (`dwEffects & 0x100` in ShineEng 0x1000ec40)
@@ -14806,6 +14897,69 @@ mod tests {
         let scr = b".ModGame 'Tactical'\n(\nw_sonicpreparebuhhhtime = 0.7\n)\n";
         let rules = parse_weapon_rules_from_script(scr, "Tactical");
         assert!((rules.sonic_prepare_buhhh_time - 0.7).abs() < 1e-4);
+    }
+
+    #[test]
+    fn sonic_shockwave_impulse_matches_og() {
+        let scr = b".ModGame 'Tactical'\n(\nw_sonicmaxquakeamplitude = 350\nw_sonicquakewavelength = 128\nw_sonicquake_h_waveamplitude = 0.5\nw_sonicmaxwindspeed = 800\n)\n";
+        let rules = parse_weapon_rules_from_script(scr, "Tactical");
+        assert_eq!(rules.sonic_max_quake_amplitude, 350.0);
+        assert_eq!(rules.sonic_quake_wavelength, 128.0);
+        assert!((rules.sonic_quake_h_wave_amplitude - 0.5).abs() < 1e-4);
+        assert_eq!(rules.sonic_max_wind_speed, 800.0);
+
+        let mut bot = BotActor {
+            roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300 s=5").unwrap(),
+            logic: Vec::new(),
+            feet: [32.0, 0.0, 0.0],
+            yaw: 0.0,
+            health: 80,
+            armor: 50,
+            owned_weapons: [true; 9],
+            ammo: [999; 9],
+            frags: 0,
+            deaths: 0,
+            respawn_timer: 0.0,
+            velocity: [0.0; 3],
+            on_ground: true,
+            fire_cooldown: 0.0,
+            fire_animation_remaining: 0.0,
+            active_weapon: 0,
+            crouching: false,
+            pain_animation_remaining: 0.0,
+            death_variant: 0,
+            pending_voice: None,
+            gibbed_now: false,
+            pain_voice_cooldown: 0.0,
+            patrol_index: 0,
+            stuck_time: 0.0,
+            patrol_target: None,
+            patrol_previous: None,
+            strafe_side: false,
+            strafe_timer: 0.0,
+            teleport_cooldown: 0.0,
+            jumppad_cooldown: 0.0,
+            hurt_cooldown: 0.0,
+            respawn_button_state: 0,
+            hit_location_damage: [0; 4],
+            hit_location_bleed: [0; 4],
+            bleed_drop_timer: 0.0,
+            bleed_accum: 0.0,
+            patrol_turn: 0,
+            boomer_timer: 0.0,
+            protector_timer: 0.0,
+            protector_regen_timer: 0.0,
+            fatality_timer: 0.0,
+            medipacks: 0,
+        };
+        apply_sonic_cloud_impulse_to_bots(
+            std::slice::from_mut(&mut bot),
+            [0.0, 0.0, PLAYER_HEIGHT * 0.5],
+            150.0,
+            &rules,
+            0.1,
+        );
+        assert!(bot.velocity[2] > 0.0);
     }
 
     #[test]
