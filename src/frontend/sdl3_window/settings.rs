@@ -1392,23 +1392,26 @@ pub(super) fn load_menu_layout_for_language(
         load_win(b"AboutWnd", 100, 100, 300, 140, b"About / Profile"),
     ];
     let set_win = &sub_windows[2];
-    let set_defs: [(&[u8], &[u8], i32); 7] = [
-        (b"SBCont", b"Controls", 0),
-        (b"SBSound", b"Sound", 25),
-        (b"SBDisp", b"Display", 50),
-        (b"SBGameOpt", b"Game Options", 75),
-        (b"SBPlSet", b"Player Setup", 100),
-        (b"NetworkSetup", b"Network", 125),
-        (b"CGSB", b"GS Calibration", 150),
+    let set_defs: [(&[u8], Option<&str>, &[u8], i32); 7] = [
+        (b"SBCont", Some("Controls"), b"Controls", 0),
+        (b"SBSound", Some("SoundSet"), b"Sound", 25),
+        (b"SBDisp", Some("Dispset"), b"Display", 50),
+        (b"SBGameOpt", Some("GameOpt"), b"Game Options", 75),
+        (b"SBPlSet", Some("PlSet"), b"Player Setup", 100),
+        (b"NetworkSetup", None, b"Network", 125),
+        (b"CGSB", None, b"GS Calibration", 150),
     ];
     let settings_buttons = set_defs
         .iter()
-        .map(|&(sec, fallback, dy)| MenuButton {
+        .map(|&(sec, loc_key, fallback, dy)| MenuButton {
             x: set_win.x + parse_ini_i32(&cfg, sec, b"X", 10) as f32,
             y: set_win.y + 24.0 + parse_ini_i32(&cfg, sec, b"Y", dy) as f32,
             w: parse_ini_i32(&cfg, sec, b"W", 250) as f32,
             h: parse_ini_i32(&cfg, sec, b"H", 21) as f32,
-            label: cfg.get(sec, b"Text").unwrap_or(fallback).to_vec(),
+            label: cfg
+                .get(sec, b"Text")
+                .unwrap_or_else(|| loc_key.map_or(fallback, |k| loc.get_or(k, fallback)))
+                .to_vec(),
             is_quit: false,
         })
         .collect();

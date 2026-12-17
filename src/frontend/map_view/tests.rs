@@ -2908,3 +2908,36 @@ fn parse_portal_cameras_resolves_target_portal_and_rotation() {
     assert_eq!(cams[0].1.target_angles, [10.0, 90.0, 0.0]);
     assert_eq!(cams[0].1.rotate_speed, 25.0);
 }
+
+#[test]
+fn damage_bots_splash_tracks_bot_vs_bot_kills_and_self_suicide() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let entries = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Gregor m=ron").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &entries, false, |_| None);
+    let spawn = map.bots[0].feet;
+    map.bots[0].health = 50;
+    map.bots[0].armor = 0;
+    map.bots[1].feet = [spawn[0] + 20.0, spawn[1], spawn[2]];
+    map.bots[1].health = 40;
+    map.bots[1].armor = 0;
+
+    let kills = map.damage_bots_splash_with_rules(
+        [spawn[0] + 10.0, spawn[1], spawn[2] + 24.0],
+        120.0,
+        150,
+        Some(0),
+        &WeaponRulesOverrides::default(),
+    );
+    assert_eq!(kills, vec![(0, 0), (0, 1)]);
+    assert_eq!(map.bots[0].health, 0);
+    assert_eq!(map.bots[1].health, 0);
+    // Bot 0 suicided (-1) and killed bot 1 (+1) -> net 0 frags, 1 death each.
+    assert_eq!(map.bots[0].frags, 0);
+    assert_eq!(map.bots[0].deaths, 1);
+    assert_eq!(map.bots[1].deaths, 1);
+}

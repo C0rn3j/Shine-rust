@@ -1378,31 +1378,34 @@ impl Sdl3Window {
                                                 draw_og_checkbox_state(px + 464.0, y, *rval, *renabled, yes_lbl, Some(font));
                                                 draw_og_checkbox_state(px + 522.0, y, !*rval, *renabled, no_lbl, Some(font));
                                             }
+                                            let low_lbl = self.sub_menu.localization.get_or("VSmall", b"Low");
+                                            let med_lbl = self.sub_menu.localization.get_or("VMed", b"Medium");
+                                            let high_lbl = self.sub_menu.localization.get_or("VHigh", b"High");
                                             let bottom_rows: [(&[u8], &[(&[u8], bool)]); 6] = [
                                                 (b"Mip-Map Quality", &[
-                                                    (b"High", adv.mipmap_quality_high),
-                                                    (b"Low", !adv.mipmap_quality_high),
+                                                    (high_lbl, adv.mipmap_quality_high),
+                                                    (low_lbl, !adv.mipmap_quality_high),
                                                 ]),
                                                 (b"Texture Quality", &[
-                                                    (b"High", adv.texture_quality_high),
-                                                    (b"Low", !adv.texture_quality_high),
+                                                    (high_lbl, adv.texture_quality_high),
+                                                    (low_lbl, !adv.texture_quality_high),
                                                 ]),
                                                 (b"Texture Filtering", &[
                                                     (b"Trilinear", adv.trilinear_filter),
                                                     (b"Bilinear", !adv.trilinear_filter),
                                                 ]),
                                                 (b"World Detail", &[
-                                                    (b"High", adv.world_detail == 0),
-                                                    (b"Medium", adv.world_detail == 1),
-                                                    (b"Low", adv.world_detail == 2),
+                                                    (high_lbl, adv.world_detail == 0),
+                                                    (med_lbl, adv.world_detail == 1),
+                                                    (low_lbl, adv.world_detail == 2),
                                                 ]),
                                                 (b"Fog Quality", &[
-                                                    (b"High", adv.fog_quality_high),
-                                                    (b"Low", !adv.fog_quality_high),
+                                                    (high_lbl, adv.fog_quality_high),
+                                                    (low_lbl, !adv.fog_quality_high),
                                                 ]),
                                                 (b"Sky Quality", &[
-                                                    (b"High", adv.sky_quality_high),
-                                                    (b"Low", !adv.sky_quality_high),
+                                                    (high_lbl, adv.sky_quality_high),
+                                                    (low_lbl, !adv.sky_quality_high),
                                                 ]),
                                             ];
                                             for (i, (label, opts)) in bottom_rows.iter().enumerate() {
