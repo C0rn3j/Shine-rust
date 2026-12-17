@@ -8166,7 +8166,7 @@ pub struct RenderOptions {
     pub team_game: bool,
     pub domination_active: bool,
     pub damage_roll_deg: f32,
-    pub bob_crouch_scale: f32,
+    pub view_bob_pitch_roll_up: [f32; 3],
     pub view_run_pitch_roll: [f32; 2],
     pub third_person_player: Option<([f32; 3], f32, [f32; 3], usize)>,
     pub third_person_player_death: Option<(f32, usize, bool)>,
@@ -8205,7 +8205,7 @@ impl Default for RenderOptions {
             team_game: false,
             domination_active: false,
             damage_roll_deg: 0.0,
-            bob_crouch_scale: 1.0,
+            view_bob_pitch_roll_up: [0.0, 0.0, 0.0],
             view_run_pitch_roll: [0.0, 0.0],
             third_person_player: None,
             third_person_player_death: None,
@@ -11579,16 +11579,14 @@ impl LoadedMap {
 
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
-            let (bob_tilt, bob_up) = if opts.third_person_player.is_none() && on_ground {
-                let phase = time_sec * 10.0;
-                let bob_sin = phase.sin().abs();
-                let side = if phase.sin() < 0.0 { -1.0 } else { 1.0 };
-                let bob_speed = if horizontal_speed < 10.0 { 0.0 } else { horizontal_speed };
-                let crouch_scale = if opts.bob_crouch_scale > 0.0 { opts.bob_crouch_scale } else { 1.0 };
-                let bp = 0.002 * bob_sin * bob_speed * crouch_scale;
-                let br = 0.002 * bob_sin * bob_speed * crouch_scale * side;
-                let bu = (0.002 * bob_sin * horizontal_speed).min(6.0);
-                ((bp + opts.view_run_pitch_roll[0], br + opts.view_run_pitch_roll[1]), bu)
+            let (bob_tilt, bob_up) = if opts.third_person_player.is_none() {
+                (
+                    (
+                        opts.view_bob_pitch_roll_up[0] + opts.view_run_pitch_roll[0],
+                        opts.view_bob_pitch_roll_up[1] + opts.view_run_pitch_roll[1],
+                    ),
+                    opts.view_bob_pitch_roll_up[2],
+                )
             } else {
                 ((0.0, 0.0), 0.0)
             };

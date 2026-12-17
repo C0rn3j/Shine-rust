@@ -4058,9 +4058,11 @@ struct ActiveGameSession {
     damage_indicator: Option<(f32, f32, f32)>,
     weapon_bar_highlight_timer: f32,
     match_elapsed: f32,
-    land_dip: (f32, f32),
     third_person: bool,
     bob_cycle: f32,
+    bob_xy_speed: f32,
+    view_origin_spring: ViewOriginSpring,
+    view_origin_spring_offset: [f32; 3],
     death_cam: Option<(f32, f32)>,
     death_gibbed: bool,
 }
@@ -4144,6 +4146,126 @@ impl ViewWeaponSpring {
     }
 }
 
+#[derive(Clone, Copy, Default)]
+struct ViewOriginSpring {
+    offset: [f32; 3],
+    vel: [f32; 3],
+    prev_origin: [f32; 3],
+    prev_vel: [f32; 3],
+    initialized: bool,
+}
+
+impl ViewOriginSpring {
+    fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    /// Damped 3-axis view-origin spring matching `g_Client_view_origin_spring` in
+    /// `ClientApplyFirstPersonViewOffsets` (`0x10015030`) and `StepDampedSpringVector3` (`0x1001bdc0`).
+    fn step(&mut self, origin: [f32; 3], vel: [f32; 3], dt: f32) -> [f32; 3] {
+        if !self.initialized || dt <= 0.0 {
+            self.prev_origin = origin;
+            self.prev_vel = vel;
+            self.initialized = true;
+            return [0.0; 3];
+        }
+        let mut delta = [
+            origin[0] - (self.prev_origin[0] + self.prev_vel[0] * dt),
+            origin[1] - (self.prev_origin[1] + self.prev_vel[1] * dt),
+            origin[2] - (self.prev_origin[2] + self.prev_vel[2] * dt),
+        ];
+        self.prev_origin = origin;
+        self.prev_vel = vel;
+
+        let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
+        if dist > 0.1 {
+            let speed = (vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]).sqrt();
+            if speed > 0.0 && dist < speed * dt {
+                let inv_d = 1.0 / dist;
+                let inv_s = 1.0 / speed;
+                let dot = (delta[0] * inv_d) * (vel[0] * inv_s)
+                    + (delta[1] * inv_d) * (vel[1] * inv_s)
+                    + (delta[2] * inv_d) * (vel[2] * inv_s);
+                if dot > 0.0 {
+                    let scale = dot - 1.0;
+                    delta[0] *= scale;
+                    delta[1] *= scale;
+                    delta[2] *= scale;
+                }
+            }
+        }
+        delta[0] *= 0.2;
+        delta[1] *= 0.2;
+        for i in 0..3 {
+            self.offset[i] = (self.offset[i] - delta[i]).clamp(-32.0, 32.0);
+        }
+        self.offset[0] = self.offset[0].clamp(-10.0, 10.0);
+        self.offset[1] = self.offset[1].clamp(-10.0, 10.0);
+        self.offset[2] = self.offset[2].clamp(-30.0, 30.0);
+        if self.offset[2] > 7.0 {
+            self.offset[2] = 7.0;
+            if self.vel[2] > 0.0 {
+                self.vel[2] *= 0.1;
+            }
+        }
+
+        let mut remaining = dt.clamp(0.001, 1.0);
+        while remaining > 0.0 {
+            let sub = remaining.min(0.02);
+            remaining -= sub;
+            let impulse_scale = 0.7f32;
+            let damping = 4.0f32;
+            let base_stiffness = 0.0002f32;
+            for i in 0..3 {
+                let stiffness = if i == 2 && self.offset[2] > 0.0 {
+                    base_stiffness + 5.5
+                } else {
+                    base_stiffness
+                };
+                let old_off = self.offset[i];
+                self.offset[i] -= self.vel[i] * impulse_scale * sub;
+                let d = damping * sub;
+                self.offset[i] /= 1.0 + d + d * d * d;
+                let s = (stiffness + 1e-5) * sub;
+                if self.offset[i] <= 0.0 {
+                    self.offset[i] = (self.offset[i] + s).min(0.0);
+                } else {
+                    self.offset[i] = (self.offset[i] - s).max(0.0);
+                }
+                self.vel[i] += sub * 50.0 * (old_off + self.offset[i]) * 0.5;
+            }
+        }
+        for axis in &mut self.offset {
+            if *axis > 0.12 {
+                *axis -= 0.12;
+            } else if *axis < -0.12 {
+                *axis += 0.12;
+            } else {
+                *axis = 0.0;
+            }
+        }
+        [
+            self.offset[0].clamp(-10.0, 10.0),
+            self.offset[1].clamp(-10.0, 10.0),
+            self.offset[2].clamp(-25.0, 25.0),
+        ]
+    }
+}
+
+#[test]
+fn view_origin_spring_smooths_step_up_and_decays_to_zero() {
+    let mut spring = ViewOriginSpring::default();
+    assert_eq!(spring.step([0.0, 0.0, 50.0], [0.0, 0.0, 0.0], 1.0 / 60.0), [0.0; 3]);
+    // Sudden +16 unit step-up produces a negative Z offset that pulls the eye down toward the old height.
+    let off = spring.step([0.0, 0.0, 66.0], [0.0, 0.0, 0.0], 1.0 / 60.0);
+    assert!(off[2] < -10.0 && off[2] >= -25.0, "unexpected step-up offset: {off:?}");
+    let mut settled = off;
+    for _ in 0..120 {
+        settled = spring.step([0.0, 0.0, 66.0], [0.0, 0.0, 0.0], 1.0 / 60.0);
+    }
+    assert!(settled[2].abs() < 0.01, "spring did not settle: {settled:?}");
+}
+
 fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
     let (fire_end, _) = super::map_view::shotgun_cycle_times(frame_time);
     previous < fire_end && current >= fire_end
@@ -4212,8 +4334,10 @@ impl ActiveGameSession {
         self.fatality_timer = 0.0;
         self.target_player_hint = None;
         self.damage_view_kick = (0.0, 0.0, 0.0);
-        self.land_dip = (0.0, 0.0);
         self.bob_cycle = 0.0;
+        self.bob_xy_speed = 0.0;
+        self.view_origin_spring.reset();
+        self.view_origin_spring_offset = [0.0; 3];
         self.death_cam = None;
         self.death_gibbed = false;
     }
@@ -4834,9 +4958,11 @@ impl Sdl3Window {
                     damage_indicator: None,
                     weapon_bar_highlight_timer: 0.0,
                     match_elapsed: 0.0,
-                    land_dip: (0.0, 0.0),
                     third_person: false,
                     bob_cycle: 0.0,
+                    bob_xy_speed: 0.0,
+                    view_origin_spring: ViewOriginSpring::default(),
+                    view_origin_spring_offset: [0.0; 3],
                     death_cam: None,
                     death_gibbed: false,
                     hurt_cooldown: 0.0,
@@ -5286,6 +5412,10 @@ impl Sdl3Window {
                 sess.feet_pos = feet;
                 sess.velocity = [0.0; 3];
                 sess.on_ground = false;
+                sess.bob_cycle = 0.0;
+                sess.bob_xy_speed = 0.0;
+                sess.view_origin_spring.reset();
+                sess.view_origin_spring_offset = [0.0; 3];
                 self.cam_pos = [
                     sess.feet_pos[0],
                     sess.feet_pos[1],
@@ -6464,7 +6594,6 @@ impl Sdl3Window {
                 self.sfx.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
             }
             if !was_on_ground && sess.on_ground && pre_step_vel_z < -200.0 {
-                sess.land_dip = ((pre_step_vel_z * 0.04).clamp(-18.0, 0.0), 0.1);
                 let speed = -pre_step_vel_z;
                 // CalculateFallDamageFromSpeed (0x10114480) + ClientDispatchSnapshotEvent case 0x35.
                 let fall_dmg = if speed * speed > 330_000.0 {
@@ -6554,8 +6683,6 @@ impl Sdl3Window {
                         }
                     }
                 }
-            } else {
-                sess.bob_cycle = 0.0;
             }
 
             if sess.teleport_cooldown <= 0.0 {
@@ -6563,6 +6690,8 @@ impl Sdl3Window {
                     let old_pos = sess.feet_pos;
                     sess.feet_pos = tp.dest_origin;
                     sess.on_ground = false;
+                    sess.view_origin_spring.reset();
+                    sess.view_origin_spring_offset = [0.0; 3];
                     self.cam_yaw = tp.dest_yaw - 90.0;
                     if let Some(max_spd) = tp.max_speed.filter(|&s| s > 0.0) {
                         let cur_spd = (sess.velocity[0] * sess.velocity[0]
@@ -6916,9 +7045,6 @@ impl Sdl3Window {
             }
             if sess.damage_view_kick.2 > 0.0 {
                 sess.damage_view_kick.2 = (sess.damage_view_kick.2 - dt).max(0.0);
-            }
-            if sess.land_dip.1 > 0.0 {
-                sess.land_dip.1 = (sess.land_dip.1 - dt).max(0.0);
             }
             if sess.task_type.eq_ignore_ascii_case("Domination")
                 && map.step_domination(sess.feet_pos, sess.health > 0, dt)
@@ -7769,6 +7895,14 @@ impl Sdl3Window {
                 sess.feet_pos[1],
                 sess.feet_pos[2] + super::map_view::PLAYER_EYE_HEIGHT,
             ];
+            let xy_speed = sess.velocity[0].hypot(sess.velocity[1]);
+            sess.bob_xy_speed = (xy_speed + sess.bob_xy_speed) * 0.5;
+            sess.view_origin_spring_offset = if sess.noclip || sess.death_cam.is_some() {
+                sess.view_origin_spring.reset();
+                [0.0; 3]
+            } else {
+                sess.view_origin_spring.step(self.cam_pos, sess.velocity, dt)
+            };
             self.sfx.set_listener(self.cam_pos, self.cam_yaw);
             let listener = self.cam_pos;
             let (ambient_one_shots, mut ambient_loops) = map.step_target_speakers(listener, dt);
@@ -7984,7 +8118,7 @@ impl Sdl3Window {
         let w = self.width as f32;
         let h = self.height as f32;
         if let Some(ref map) = self.active_map {
-            let (widx, recoil, dmg_pitch, dmg_roll, land_z, run_pr, tp_player, projs, imps) = if let Some(sess) = &self.game_session {
+            let (widx, recoil, dmg_pitch, dmg_roll, origin_spring, bob_pru, run_pr, tp_player, projs, imps) = if let Some(sess) = &self.game_session {
                 let factor = if sess.damage_view_kick.2 > 0.0 {
                     let elapsed = (0.5 - sess.damage_view_kick.2).max(0.0);
                     if elapsed < 0.1 { elapsed * 10.0 } else { (1.0 - (elapsed - 0.1) * 2.5).max(0.0) }
@@ -7993,11 +8127,19 @@ impl Sdl3Window {
                 };
                 let dp = sess.damage_view_kick.0 * factor * 0.35;
                 let dr = sess.damage_view_kick.1 * factor * 0.35;
-                let lz = sess.land_dip.1 * sess.land_dip.0 * 10.0;
+                let bob_sin = ((sess.bob_cycle * 2.0).fract() * std::f32::consts::PI).sin().abs();
+                let bob_side = if sess.bob_cycle >= 0.5 { -1.0 } else { 1.0 };
+                let bob_speed = sess.bob_xy_speed.max(200.0);
+                let crouch_scale = if self.keys_held.contains(&SDLK_C) { 3.0 } else { 1.0 };
+                let bob_pru = [
+                    0.002 * bob_sin * bob_speed * crouch_scale,
+                    0.002 * bob_sin * bob_speed * crouch_scale * bob_side,
+                    (0.005 * bob_sin * sess.bob_xy_speed).min(6.0),
+                ];
                 let (sy, cy) = self.cam_yaw.to_radians().sin_cos();
                 let fwd_spd = -sy * sess.velocity[0] + cy * sess.velocity[1];
                 let right_spd = cy * sess.velocity[0] + sy * sess.velocity[1];
-                let rpr = [0.005 * fwd_spd, -0.002 * right_spd];
+                let rpr = [0.002 * fwd_spd, -0.005 * right_spd];
                 let tp = if let Some((_, kyaw)) = sess.death_cam {
                     Some((sess.feet_pos, kyaw, [0.0; 3], sess.active_weapon))
                 } else if sess.third_person {
@@ -8005,12 +8147,16 @@ impl Sdl3Window {
                 } else {
                     None
                 };
-                (sess.active_weapon, sess.recoil_kick, dp, dr, lz, rpr, tp, sess.projectiles.as_slice(), sess.impacts.as_slice())
+                (sess.active_weapon, sess.recoil_kick, dp, dr, sess.view_origin_spring_offset, bob_pru, rpr, tp, sess.projectiles.as_slice(), sess.impacts.as_slice())
             } else {
-                (0, 0.0, 0.0, 0.0, 0.0, [0.0, 0.0], None, &[][..], &[][..])
+                (0, 0.0, 0.0, 0.0, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], &[][..])
             };
             let base_pitch = (self.cam_pitch + recoil * 0.4 + dmg_pitch).clamp(-89.0, 89.0);
-            let base_eye = [self.cam_pos[0], self.cam_pos[1], self.cam_pos[2] + land_z];
+            let base_eye = [
+                self.cam_pos[0] + origin_spring[0],
+                self.cam_pos[1] + origin_spring[1],
+                self.cam_pos[2] + origin_spring[2],
+            ];
             let (render_cam_pos, render_cam_yaw, render_cam_pitch) = if let Some((_, tp_yaw, _, _)) = tp_player {
                 let tp_pitch = if self.game_session.as_ref().is_some_and(|s| s.death_cam.is_some()) { 20.0 } else { base_pitch };
                 map.calculate_third_person_camera(base_eye, tp_yaw, tp_pitch, 50.0, 0.0)
@@ -8088,7 +8234,7 @@ impl Sdl3Window {
                     team_game: self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type)),
                     domination_active: self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination")),
                     damage_roll_deg: dmg_roll,
-                    bob_crouch_scale: if self.keys_held.contains(&SDLK_C) { 3.0 } else { 1.0 },
+                    view_bob_pitch_roll_up: bob_pru,
                     view_run_pitch_roll: run_pr,
                     third_person_player: tp_player,
                     third_person_player_death: self.game_session.as_ref().and_then(|s| {
