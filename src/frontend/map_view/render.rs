@@ -320,6 +320,7 @@ impl LoadedMap {
             glPopMatrix();
 
             // Clear depth buffer only within the stenciled portal mask.
+            glDisable(GL_CULL_FACE);
             glStencilFunc(GL_EQUAL_STENCIL, active_stencil, 0xFF);
             glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
             glDepthMask(1);

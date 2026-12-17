@@ -352,6 +352,7 @@ impl Geometry {
     /// Map `world_detail` (`0` = High, `1` = Medium, `2` = Low) to OG `r_CurveLodBias`.
     pub fn world_detail_curve_lod_bias(world_detail: u8) -> f32 {
         match world_detail {
+            3 => 100.0,
             0 => 200.0,
             1 => 300.0,
             _ => 350.0,
@@ -419,6 +420,7 @@ impl Geometry {
     /// Map `world_detail` (`0` = High, `1` = Medium, `2` = Low) to OG `r_CurveSubdivisions`.
     pub fn world_detail_curve_subdivisions(world_detail: u8) -> f32 {
         match world_detail {
+            3 => 1.0,
             0 => 2.0,
             1 => 4.0,
             _ => 6.0,

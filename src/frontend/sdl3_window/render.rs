@@ -1429,6 +1429,7 @@ impl Sdl3Window {
                                                     (b"Bilinear", !adv.trilinear_filter),
                                                 ]),
                                                 (b"World Detail", &[
+                                                    (b"Ultra", adv.world_detail == 3),
                                                     (high_lbl, adv.world_detail == 0),
                                                     (med_lbl, adv.world_detail == 1),
                                                     (low_lbl, adv.world_detail == 2),

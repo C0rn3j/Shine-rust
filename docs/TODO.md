@@ -1,9 +1,5 @@
 # TODO
 
-Things for the hooman to do, not AI, AI TODO is over at TODO_AI.md.
-
-Fixing bugs is fine though.
-
 # General
 - [ ] Things in [TODO_AI.md](./TODO_AI.md)
 - [ ] Resolve or document Rust warnings
@@ -27,7 +23,7 @@ Fixing bugs is fine though.
 
 ## Bugs
 - [x] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes (Matched `ApplyPlayerGroundFriction` `0x10121710`: zeroed residual horizontal landing speed `<= 20.0` when `wish_xy == [0.0, 0.0]` on landing in `sim.rs`.)
-- [ ] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original
+- [x] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
 - [x] Shooting out screens is one bullet only again instead of correct damage calc (Verified in `InitializeBreakableOrMoverOnSpawn` `0x1006c8a0`: default `func_breakable` `inithealth` is `30.0`; `SingleRules.scr` sets Tactical `w_pistol_damage = 30` / `w_machinegun_damage = 50` (1-shot) vs Arcade `10` / `14` (3-shot).)
 - [x] `give all` debug command does not give max health (200) and possibly max armor (200) - are those the actual max values from OG game? (Verified in `CmdGiveItem` `0x10140540`: OG `give all` only tops up health to `100` if `< 100` and does not grant armor; updated `console.rs` not to clamp `> 100` health down to `100`.)
 - [x] Picking up armor at 197 armor does not bump it to 200 and ignores the pickup (Verified in `PickupArmorItem` `0x10119220`: all armor pickups cap at `200`; updated `item_armor_jacket` and `item_armor_combat` `max_armor` in `loader.rs` to `200`.)
@@ -38,7 +34,7 @@ Fixing bugs is fine though.
 - [x] Pickups likely do not match original values - weapon pickups & ammo pickups seem to give too much ammo (Matched `CItemDef` table in `loader.rs` and clamped to `CItemDef.field_0x40` max ammo in `player_loop.rs`.)
 - [ ] That one 3th map has shining lights through the walls
 - [ ] On that 3th map the water level meeting the air seems to have acouple brown pixels that shouldn't be there?
-- [x] 4th map (Archaic Future) has lava instead of the green sludge (Updated `lava_wall_preview` in `resource.rs` to match `LavaGreen01` `Form = 1` and parse `RgbGen 'Fixed'` green tint `[0.01, 1.0, 0.01, 1.0]`.)
+- [ ] 4th map (Archaic Future) has lava instead of the green sludge (Updated `lava_wall_preview` in `resource.rs` to match `LavaGreen01` `Form = 1` and parse `RgbGen 'Fixed'` green tint `[0.01, 1.0, 0.01, 1.0]`.) - It was not enough, reverse OG behavior and implement it
 - [x] 4th map (Archaic Future) has a ceiling that rocket launcher hits is that normal... (Added `trace_world_sky_hit` in `sim.rs` so non-bouncing projectiles vanish silently on `SURF_SKY` ceilings in `player_loop.rs`.)
 - [x] CTF flags kinda flicker, especially visible on the large top part (Used `GL_LEQUAL` + `glPolygonOffset(-1.0, -1.0)` on the `draw_loaded_flag` chrome overlay pass in `map_view/render.rs`.)
 - [ ] The mirror on Enter is screwed up

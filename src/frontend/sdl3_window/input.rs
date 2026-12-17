@@ -697,6 +697,7 @@ impl Sdl3Window {
                                 let high = (178.0..=258.0).contains(&rx);
                                 let low = (266.0..=346.0).contains(&rx);
                                 let third = (354.0..=434.0).contains(&rx);
+                                let fourth = (442.0..=522.0).contains(&rx);
                                 let mut saved = false;
                                 match row {
                                     9 if high || low => {
@@ -719,8 +720,8 @@ impl Sdl3Window {
                                         }
                                         saved = true;
                                     }
-                                    12 if high || low || third => {
-                                        let detail = if high { 0 } else if low { 1 } else { 2 };
+                                    12 if high || low || third || fourth => {
+                                        let detail = if high { 3 } else if low { 0 } else if third { 1 } else { 2 };
                                         self.advanced_graphics.world_detail = detail;
                                         if let Some(map) = &mut self.active_map {
                                             map.set_world_detail(detail);

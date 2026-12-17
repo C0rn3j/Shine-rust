@@ -458,6 +458,7 @@ impl AdvancedGraphicsSettings {
         }
         let subdiv = parse_ini_f32(cfg, b"Render", b"CurveSubdivisions", 4.0).round() as i32;
         s.world_detail = match subdiv {
+            1 => 3,
             2 => 0,
             4 => 1,
             _ => 2,
@@ -497,7 +498,7 @@ impl AdvancedGraphicsSettings {
         s.trilinear_filter = b(b"TrilinearFilter", s.trilinear_filter);
         if let Some(wd) = cfg.get(b"AdvancedGraphics", b"WorldDetail").and_then(|v| std::str::from_utf8(v).ok())
             && let Ok(v) = wd.trim().parse::<u8>()
-            && v <= 2
+            && v <= 3
         {
             s.world_detail = v;
         }
