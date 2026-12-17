@@ -200,10 +200,11 @@ impl Sdl3Window {
 
     pub(super) fn push_console_line(&mut self, line: String) {
         self.console_lines.push(line);
-        if self.console_lines.len() > 64 {
-            let drain = self.console_lines.len() - 64;
+        if self.console_lines.len() > 256 {
+            let drain = self.console_lines.len() - 256;
             self.console_lines.drain(..drain);
         }
+        self.console_scroll_offset = 0;
     }
 
     pub(super) fn drop_weapon_command(&mut self, arg: Option<&str>) -> String {
@@ -253,8 +254,16 @@ impl Sdl3Window {
     ) {
         let cmd = self.console_input.trim().to_string();
         self.console_input.clear();
+        self.console_history_pos = None;
+        self.console_scroll_offset = 0;
         if cmd.is_empty() {
             return;
+        }
+        if self.console_history.last().map(String::as_str) != Some(cmd.as_str()) {
+            self.console_history.push(cmd.clone());
+            if self.console_history.len() > 64 {
+                self.console_history.remove(0);
+            }
         }
         self.push_console_line(format!("> {cmd}"));
         let lower = cmd.to_ascii_lowercase();
@@ -606,6 +615,59 @@ impl Sdl3Window {
         self.console_input = format!("{} ", matches[next].0);
     }
 
+    pub(super) fn console_history_prev(&mut self) {
+        let matches = console_autocomplete_matches(&self.console_input);
+        if matches.len() > 1 && self.console_ac_index.is_some() {
+            let cur = self.console_ac_index.unwrap_or(0);
+            let next = cur.saturating_sub(1);
+            self.console_ac_index = Some(next);
+            self.console_input = format!("{} ", matches[next].0);
+            return;
+        }
+        if self.console_history.is_empty() {
+            return;
+        }
+        let next_pos = match self.console_history_pos {
+            None => self.console_history.len() - 1,
+            Some(pos) => pos.saturating_sub(1),
+        };
+        self.console_history_pos = Some(next_pos);
+        self.console_input = self.console_history[next_pos].clone();
+        self.console_ac_index = None;
+    }
+
+    pub(super) fn console_history_next(&mut self) {
+        let matches = console_autocomplete_matches(&self.console_input);
+        if matches.len() > 1 && self.console_ac_index.is_some() {
+            let cur = self.console_ac_index.unwrap_or(0);
+            let next = (cur + 1).min(matches.len() - 1);
+            self.console_ac_index = Some(next);
+            self.console_input = format!("{} ", matches[next].0);
+            return;
+        }
+        let Some(pos) = self.console_history_pos else {
+            return;
+        };
+        if pos + 1 < self.console_history.len() {
+            let next_pos = pos + 1;
+            self.console_history_pos = Some(next_pos);
+            self.console_input = self.console_history[next_pos].clone();
+        } else {
+            self.console_history_pos = None;
+            self.console_input.clear();
+        }
+        self.console_ac_index = None;
+    }
+
+    pub(super) fn console_scroll_up(&mut self, lines: usize) {
+        let max_scroll = self.console_lines.len().saturating_sub(1);
+        self.console_scroll_offset = (self.console_scroll_offset + lines).min(max_scroll);
+    }
+
+    pub(super) fn console_scroll_down(&mut self, lines: usize) {
+        self.console_scroll_offset = self.console_scroll_offset.saturating_sub(lines);
+    }
+
     pub(super) unsafe fn draw_console_overlay(&self, w: f32) {
         if !self.console_open {
             return;
@@ -628,9 +690,25 @@ impl Sdl3Window {
                 }
             }
             let max_lines = 10usize;
-            let start = wrapped.len().saturating_sub(max_lines);
-            for (row, line) in wrapped[start..].iter().enumerate() {
+            let max_scroll = wrapped.len().saturating_sub(max_lines);
+            let scroll = self.console_scroll_offset.min(max_scroll);
+            let end = wrapped.len().saturating_sub(scroll);
+            let start = end.saturating_sub(max_lines);
+            for (row, line) in wrapped[start..end].iter().enumerate() {
                 draw_bitmap_text(font, line, 12.0, 10.0 + row as f32 * 20.0, 1.0, 1.0);
+            }
+            if scroll > 0 {
+                let ind = format!("^^ +{scroll} ^^");
+                let ind_w = measure_bitmap_text_width(font, ind.as_bytes(), 1.0);
+                draw_bitmap_text_colored(
+                    font,
+                    ind.as_bytes(),
+                    (w - ind_w - 14.0).max(12.0),
+                    214.0,
+                    1.0,
+                    1.0,
+                    [0.95, 0.80, 0.30, 1.0],
+                );
             }
             let blink = ((self.start_time.elapsed().as_millis() / 333) % 2) == 0;
             let prompt = if blink {
@@ -640,20 +718,25 @@ impl Sdl3Window {
             };
             draw_bitmap_text(font, prompt.as_bytes(), 12.0, 214.0, 1.0, 1.0);
 
-            // RenderConsoleAutocompletePopup (0x101459e0)
+            // RenderConsoleAutocompletePopup (0x101459e0) & RenderConsoleOutputLines (0x10146340)
             let matches = console_autocomplete_matches(&self.console_input);
             if !matches.is_empty() {
                 let shown = matches.len().min(8);
-                let pop_w = matches[..shown]
+                let ac_start = match self.console_ac_index {
+                    Some(sel) if sel >= shown => (sel + 1 - shown).min(matches.len() - shown),
+                    _ => 0,
+                };
+                let window = &matches[ac_start..ac_start + shown];
+                let pop_w = window
                     .iter()
                     .map(|(n, _)| measure_bitmap_text_width(font, n.as_bytes(), 1.0))
                     .fold(120.0f32, f32::max)
                     + 20.0;
                 let pop_h = shown as f32 * 18.0 + 8.0;
                 draw_solid_rect(12.0, 242.0, pop_w, pop_h, 0.03, 0.05, 0.09, 0.94);
-                for (row, &(name, kind)) in matches[..shown].iter().enumerate() {
+                for (row, &(name, kind)) in window.iter().enumerate() {
                     let ry = 246.0 + row as f32 * 18.0;
-                    if self.console_ac_index == Some(row) {
+                    if self.console_ac_index == Some(ac_start + row) {
                         draw_solid_rect(14.0, ry - 1.0, pop_w - 4.0, 17.0, 0.5, 0.0, 0.0, 1.0);
                     }
                     draw_bitmap_text_colored(font, name.as_bytes(), 20.0, ry, 1.0, 1.0, kind.color());

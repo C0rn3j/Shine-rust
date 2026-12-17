@@ -307,6 +307,14 @@ impl Sdl3Window {
                             self.console_ac_index = None;
                         } else if key == SDLK_TAB {
                             self.complete_console_input();
+                        } else if key == SDLK_UP {
+                            self.console_history_prev();
+                        } else if key == SDLK_DOWN {
+                            self.console_history_next();
+                        } else if key == SDLK_PAGEUP {
+                            self.console_scroll_up(3);
+                        } else if key == SDLK_PAGEDOWN {
+                            self.console_scroll_down(3);
                         } else if key == SDLK_RETURN {
                             self.console_ac_index = None;
                             self.execute_console_line(loop_state, engine_state);

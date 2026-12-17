@@ -1341,6 +1341,20 @@ impl Sdl3Window {
                         );
                         let splash_dmg = (raw_splash - absorbed).max(0);
                         if splash_dmg > 0 {
+                            if sess.weapon_rules.tactical_mode {
+                                // `ApplyEntityDamageAndKnockback` (0x101131e0) height-based hitgroup selection
+                                let rel_z = -dz;
+                                let loc = if rel_z < 30.0 {
+                                    2
+                                } else if rel_z <= 44.0 {
+                                    0
+                                } else {
+                                    3
+                                };
+                                let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                                sess.tactical_organ_damage[loc] =
+                                    (f32::from(sess.tactical_organ_damage[loc]) + splash_dmg as f32).min(max_dmg) as i16;
+                            }
                             sess.health -= splash_dmg;
                             if sess.health <= 0 {
                                 sess.deaths = sess.deaths.saturating_add(1);
