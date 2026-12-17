@@ -157,6 +157,54 @@ impl LoadedMap {
         let occupied: Vec<_> = self.bots.iter().filter(|bot| bot.health > 0).map(|bot| bot.feet).collect();
         self.choose_spawn(team_game, Some(b"1"), &occupied)
     }
+
+    /// Telefrags any alive bot overlapping a freshly spawned player at `feet`.
+    pub fn telefrag_bots_at(&mut self, feet: [f32; 3]) -> Vec<usize> {
+        let mut killed = Vec::new();
+        let mut splatters = Vec::new();
+        for (i, bot) in self.bots.iter_mut().enumerate() {
+            if bot.health <= 0 {
+                continue;
+            }
+            let overlap_xy = (bot.feet[0] - feet[0]).abs() < PLAYER_RADIUS * 2.0
+                && (bot.feet[1] - feet[1]).abs() < PLAYER_RADIUS * 2.0;
+            let overlap_z = bot.feet[2] < feet[2] + PLAYER_HEIGHT && bot.feet[2] + PLAYER_HEIGHT > feet[2];
+            if overlap_xy && overlap_z {
+                let robotic = bot.is_robotic();
+                bot.health = 0;
+                bot.respawn_timer = BOT_RESPAWN_DELAY;
+                bot.deaths = bot.deaths.saturating_add(1);
+                bot.gibbed = true;
+                bot.gibbed_now = true;
+                killed.push(i);
+                splatters.push((bot.feet, robotic));
+            }
+        }
+        for (bfeet, robotic) in splatters {
+            self.splatter_blood_nearby([bfeet[0], bfeet[1], bfeet[2] + PLAYER_HEIGHT * 0.5], [0.0, 0.0, -1.0], robotic);
+        }
+        killed
+    }
+
+    /// Returns the index of the nearest alive bot under the given view ray.
+    pub fn target_bot_under_crosshair(&self, start: [f32; 3], dir: [f32; 3], max: f32) -> Option<usize> {
+        let length = dir.iter().map(|x| x * x).sum::<f32>().sqrt();
+        if !length.is_finite() || length < 1e-6 || max <= 0.0 {
+            return None;
+        }
+        let dir = dir.map(|x| x / length);
+        let wall = self
+            .trace_ray(start, dir, max)
+            .map(|p| (0..3).map(|i| (p[i] - start[i]).powi(2)).sum::<f32>().sqrt())
+            .unwrap_or(max);
+        self.bots
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.health > 0)
+            .filter_map(|(i, b)| player_ray_distance(start, dir, b.feet, wall).map(|d| (i, d)))
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(i, _)| i)
+    }
     /// Keep moving-brush collision in the same scene-clock pose as rendering.
     pub fn set_rotator_time(&mut self, time: f32) {
         if time.is_finite() && time >= 0.0 { self.rotator_time = time; }

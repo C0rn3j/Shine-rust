@@ -552,6 +552,24 @@ impl Sdl3Window {
                     }
                     // Closed-console timed notify lines (`RenderConsoleOverlay` 0x101466b0)
                     if !self.console_open {
+                        if self.game_options.target_id && self.game_session.as_ref().is_some_and(|s| s.health > 0) {
+                            let (sy, cy) = (self.cam_yaw + 90.0).to_radians().sin_cos();
+                            let (sp, cp) = self.cam_pitch.to_radians().sin_cos();
+                            let fwd = [cy * cp, sy * cp, sp];
+                            if let Some(tid) = map.target_bot_under_crosshair(self.cam_pos, fwd, 2048.0) {
+                                let bot = &map.bots[tid];
+                                let bname = bot.roster.option(b"n").unwrap_or(&bot.roster.logic);
+                                let col = if bot.roster.option(b"t") == Some(b"2") {
+                                    [1.0, 0.45, 0.45, 1.0]
+                                } else if bot.roster.option(b"t") == Some(b"1") {
+                                    [0.45, 0.72, 1.0, 1.0]
+                                } else {
+                                    [0.96, 0.96, 0.96, 1.0]
+                                };
+                                let tw = measure_bitmap_text_width(font, bname, 1.0);
+                                draw_bitmap_text_colored(font, bname, (w - tw) * 0.5, h * 0.5 + 24.0, 1.0, 1.0, col);
+                            }
+                        }
                         let notify_font = self.fonts[0].as_ref().unwrap_or(font);
                         let mut row = 0usize;
                         for (line, ts) in &self.console_notify {

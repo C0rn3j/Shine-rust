@@ -669,7 +669,7 @@ impl Sdl3Window {
                 }
                 let rules_name = if task_type.eq_ignore_ascii_case("CTF") {
                     "CTFRules.scr"
-                } else if task_type.eq_ignore_ascii_case("Team") {
+                } else if task_type.eq_ignore_ascii_case("Team") || task_type.eq_ignore_ascii_case("TeamDeathmatch") {
                     "TeamRules.scr"
                 } else if mission_index.is_some() {
                     "SingleRules.scr"
@@ -683,7 +683,10 @@ impl Sdl3Window {
                 };
                 let weapon_rules = data_dir.as_deref()
                     .map(|d| d.join("Scripts"))
-                    .and_then(|sdir| read_script_file_ci(&sdir, rules_name))
+                    .and_then(|sdir| {
+                        read_script_file_ci(&sdir, rules_name)
+                            .or_else(|| read_script_file_ci(&sdir, "DMRules.scr"))
+                    })
                     .map(|bytes| crate::frontend::map_view::parse_weapon_rules_from_script(&bytes, mod_game))
                     .unwrap_or_default();
                 let info = format!(

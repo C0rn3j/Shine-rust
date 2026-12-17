@@ -2941,3 +2941,20 @@ fn damage_bots_splash_tracks_bot_vs_bot_kills_and_self_suicide() {
     assert_eq!(map.bots[0].deaths, 1);
     assert_eq!(map.bots[1].deaths, 1);
 }
+
+#[test]
+fn target_bot_under_crosshair_and_telefrag_work_as_expected() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+    map.spawn_bot_previews(data, &entries, false, |_| None);
+    let bpos = map.bots[0].feet;
+    assert_eq!(
+        map.target_bot_under_crosshair([bpos[0] - 80.0, bpos[1], bpos[2] + 32.0], [1.0, 0.0, 0.0], 512.0),
+        Some(0),
+    );
+    assert_eq!(map.telefrag_bots_at(bpos), vec![0]);
+    assert_eq!(map.bots[0].health, 0);
+    assert_eq!(map.bots[0].deaths, 1);
+}
