@@ -11043,6 +11043,18 @@ impl LoadedMap {
         let probe = [swept_feet[0], swept_feet[1], swept_feet[2] - 0.25];
         let ground = trace(swept_feet, probe);
         if !trace_failed && !ground.all_solid {
+            if !jump
+                && !on_ladder
+                && velocity[2] <= 0.0
+                && ground.fraction < 1.0
+                && ground.normal[2] >= 0.7
+                && swept_velocity[2] > 0.0
+            {
+                project_ground_velocity(&mut swept_velocity, ground.normal);
+                if swept_velocity[2] > 0.0 {
+                    swept_velocity[2] = 0.0;
+                }
+            }
             *feet = swept_feet;
             *velocity = swept_velocity;
             let separating = swept_velocity[2] > 0.0 &&
