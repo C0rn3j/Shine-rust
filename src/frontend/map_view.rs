@@ -2386,6 +2386,7 @@ pub struct PickupItem {
     pub kind: PickupKind,
     pub model_index: usize,
     pub respawn_timer: f32,
+    pub despawn_timer: Option<f32>,
     drop_to_floor: bool,
 }
 
@@ -3212,6 +3213,7 @@ pub struct BotActor {
     death_variant: usize,
     pending_voice: Option<BotVoice>,
     gibbed_now: bool,
+    drop_weapon_pending: bool,
     pain_voice_cooldown: f32,
     patrol_index: usize,
     stuck_time: f32,
@@ -3296,6 +3298,9 @@ impl BotActor {
         }
         if previous > 0 && self.health == 0 {
             self.death_variant = (raw_health.unsigned_abs() as usize + self.deaths as usize) % 5;
+            if self.active_weapon > 0 && self.active_weapon < 9 && self.ammo[self.active_weapon] > 0 {
+                self.drop_weapon_pending = true;
+            }
         } else if previous > 0 && self.health < previous {
             self.pain_animation_remaining = 0.25;
         }
@@ -7354,6 +7359,7 @@ where
                 kind,
                 model_index,
                 respawn_timer: 0.0,
+                despawn_timer: None,
                 drop_to_floor: ent.get("spawnflags").and_then(|v| v.parse::<u32>().ok())
                     .is_none_or(|flags| flags & 0x1000 == 0),
             });
@@ -8403,7 +8409,7 @@ impl LoadedMap {
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0,
                 active_weapon: 0, crouching: false, pain_animation_remaining: 0.0, death_variant: 0,
-                pending_voice: None, gibbed_now: false, pain_voice_cooldown: 0.0,
+                pending_voice: None, gibbed_now: false, drop_weapon_pending: false, pain_voice_cooldown: 0.0,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 strafe_side: (index & 1) != 0, strafe_timer: 0.0,
@@ -8835,8 +8841,13 @@ impl LoadedMap {
         let mut shot_yaws = Vec::new();
         let mut spawns = Vec::new();
         let mut projectiles = Vec::new();
+        let mut dropped_weapons = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
             bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
+            if bot.drop_weapon_pending {
+                bot.drop_weapon_pending = false;
+                dropped_weapons.push((bot.feet, bot.active_weapon, bot.ammo[bot.active_weapon]));
+            }
             if bot.health <= 0 {
                 // Fallback until objective/event execution is ported: treat the
                 // S_Respawn attack request as held while dead. Button encoding
@@ -9197,17 +9208,30 @@ impl LoadedMap {
             } else { bot.stuck_time = 0.0; }
         }
         for (attacker, target, damage) in bot_damage {
-            let bot = &mut bots[target];
-            if bot.health > 0 && damage > 0 {
-                bot.apply_combat_damage(damage);
-                if bot.health == 0 {
-                    bot.respawn_timer = BOT_RESPAWN_DELAY;
-                    bot.deaths = bot.deaths.saturating_add(1);
-                    bots[attacker].frags = bots[attacker].frags.saturating_add(1);
+            let mut died = false;
+            {
+                let bot = &mut bots[target];
+                if bot.health > 0 && damage > 0 {
+                    bot.apply_combat_damage(damage);
+                    if bot.health == 0 {
+                        bot.respawn_timer = BOT_RESPAWN_DELAY;
+                        bot.deaths = bot.deaths.saturating_add(1);
+                        if bot.drop_weapon_pending {
+                            bot.drop_weapon_pending = false;
+                            dropped_weapons.push((bot.feet, bot.active_weapon, bot.ammo[bot.active_weapon]));
+                        }
+                        died = true;
+                    }
                 }
+            }
+            if died {
+                bots[attacker].frags = bots[attacker].frags.saturating_add(1);
             }
         }
         self.bots = bots;
+        for (feet, weapon_idx, ammo) in dropped_weapons {
+            self.drop_weapon_at(feet, weapon_idx, ammo);
+        }
         BotStepResult { player_damage, shots, shot_yaws, spawns, projectiles }
     }
 
@@ -10821,6 +10845,34 @@ impl LoadedMap {
         velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
     }
 
+    /// Drops an active non-pistol weapon pickup on death (`DropPlayerActiveWeaponOnDeath` `0x10116b90`,
+    /// `SpawnDroppedItemEntity` `0x10118d00`) with a 45.0s despawn timer.
+    pub fn drop_weapon_at(&mut self, feet: [f32; 3], weapon_idx: usize, ammo_amount: i32) {
+        if weapon_idx == 0 || weapon_idx >= 9 || ammo_amount <= 0 {
+            return;
+        }
+        let model_index = self.pickups.iter()
+            .find(|p| matches!(p.kind, PickupKind::Weapon { weapon_idx: w, .. } if w == weapon_idx))
+            .map(|p| p.model_index)
+            .unwrap_or(usize::MAX);
+        let origin = drop_pickup_to_world(
+            &self.collision,
+            self.first_node,
+            [feet[0], feet[1], feet[2] + 40.0],
+            [-15.0, -15.0, -15.0],
+            [15.0, 15.0, 15.0],
+        );
+        self.pickups.push(PickupItem {
+            origin,
+            yaw: 0.0,
+            kind: PickupKind::Weapon { weapon_idx, ammo_amount },
+            model_index,
+            respawn_timer: 0.0,
+            despawn_timer: Some(45.0),
+            drop_to_floor: false,
+        });
+    }
+
     pub fn step_pickups(
         &mut self,
         feet: [f32; 3],
@@ -10831,6 +10883,12 @@ impl LoadedMap {
         let mut collected = Vec::new();
         let (mut player_health, mut player_armor) = (health, armor);
         for p in &mut self.pickups {
+            if let Some(ref mut despawn) = p.despawn_timer {
+                *despawn = (*despawn - dt).max(0.0);
+                if *despawn <= 0.0 {
+                    continue;
+                }
+            }
             if p.respawn_timer > 0.0 {
                 p.respawn_timer = (p.respawn_timer - dt).max(0.0);
                 if p.respawn_timer == 0.0 && matches!(p.kind, PickupKind::Powerup(_)) {
@@ -10859,14 +10917,23 @@ impl LoadedMap {
                     PickupKind::Armor { amount, max_armor } => player_armor = (player_armor + amount).min(max_armor),
                     _ => {}
                 }
-                p.respawn_timer = 20.0;
+                if p.despawn_timer.is_some() {
+                    p.despawn_timer = Some(0.0);
+                } else {
+                    p.respawn_timer = 20.0;
+                }
                 collected.push(p.kind);
             } else if let Some(bot) = self.bots.iter_mut().find(|bot|
                 bot.health > 0 && overlaps(bot.feet) && can_take(bot.health, bot.armor)) {
                 bot.take_pickup(p.kind);
-                p.respawn_timer = 20.0;
+                if p.despawn_timer.is_some() {
+                    p.despawn_timer = Some(0.0);
+                } else {
+                    p.respawn_timer = 20.0;
+                }
             }
         }
+        self.pickups.retain(|p| !matches!(p.despawn_timer, Some(t) if t <= 0.0));
         collected
     }
 
@@ -12002,10 +12069,12 @@ impl LoadedMap {
                     let source = model.model.mesh.rigid_source_vertices.as_deref()?;
                     let matrices = skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots, true, &[]).ok()
                         .or_else(|| skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, &[]).ok())?;
-                    skeleton.rigid_vertices_from_matrices(source, &matrices).ok()
+                    let vertices = skeleton.rigid_vertices_from_matrices(source, &matrices).ok()?;
+                    Some((vertices, matrices))
                 });
+                let weapon_matrix = pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)));
                 let model = &model.model;
-                let vertices = pose.as_deref().unwrap_or(&model.mesh.vertices);
+                let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
                 let (amb, dir_col, dir_vec) = self.sample_light_grid_and_dlights(
                     [pfeet[0], pfeet[1], pfeet[2] + PLAYER_EYE_HEIGHT * 0.5],
                     &dlights,
@@ -12036,6 +12105,41 @@ impl LoadedMap {
                     }
                 }
                 glEnd();
+                if let (Some(matrix), Some(weapon)) = (
+                    weapon_matrix,
+                    self.hand_models.get(pweapon).and_then(|w| w.as_ref()).or(self.hand_models[0].as_ref()),
+                ) {
+                    let weapon_name = WEAPONS.get(pweapon).map_or(WEAPONS[0].hand_smd, |w| w.hand_smd);
+                    if let Some((mesh, hidden)) = weapon.attachment.as_ref().and_then(|mesh|
+                        mesh.skeleton.as_ref()
+                            .and_then(|s| s.shipped_hand_flash_range(weapon_name.as_bytes()))
+                            .map(|hidden| (mesh, hidden))) {
+                        if weapon.texture_id != 0 {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, weapon.texture_id);
+                            glColor4f(1.0, 1.0, 1.0, 1.0);
+                        } else {
+                            glDisable(GL_TEXTURE_2D);
+                            glColor4f(0.75, 0.75, 0.75, 1.0);
+                        }
+                        glPushMatrix();
+                        glMultMatrixf(matrix.as_ptr());
+                        glBegin(GL_TRIANGLES);
+                        for (verts, uvs) in &mesh.faces {
+                            if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
+                                continue;
+                            }
+                            for k in 0..3 {
+                                let v = mesh.vertices[verts[k] as usize];
+                                let uv = mesh.texcoords[uvs[k] as usize];
+                                glTexCoord2f(uv[0], uv[1]);
+                                glVertex3f(v[0], v[1], v[2]);
+                            }
+                        }
+                        glEnd();
+                        glPopMatrix();
+                    }
+                }
                 glPopMatrix();
             }
             // Approximate locomotion; fall back to the static pose when the
@@ -14731,7 +14835,7 @@ mod tests {
         bot.feet = [100.0, 100.0, 0.0];
         bot.health = 60;
         let make = |kind| PickupItem { origin: [100.0, 100.0, 0.0], yaw: 0.0, kind,
-            model_index: 0, respawn_timer: 0.0, drop_to_floor: false };
+            model_index: 0, respawn_timer: 0.0, despawn_timer: None, drop_to_floor: false };
         map.pickups = vec![make(PickupKind::Health { amount: 25, overheal: false }),
             make(PickupKind::Armor { amount: 50, max_armor: 100 }),
             make(PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 }),
@@ -15070,6 +15174,7 @@ mod tests {
             death_variant: 0,
             pending_voice: None,
             gibbed_now: false,
+            drop_weapon_pending: false,
             pain_voice_cooldown: 0.0,
             patrol_index: 0,
             stuck_time: 0.0,
@@ -15232,6 +15337,7 @@ mod tests {
             death_variant: 0,
             pending_voice: None,
             gibbed_now: false,
+            drop_weapon_pending: false,
             pain_voice_cooldown: 0.0,
             patrol_index: 0,
             stuck_time: 0.0,
@@ -16992,5 +17098,20 @@ mod tests {
         assert!((out_yaw - (map.spawn_yaw - 90.0)).abs() < 1e-4);
         assert!(out_pitch.is_finite() && out_pitch.abs() <= 89.0);
         assert_ne!(cam, eye);
+    }
+
+    #[test]
+    fn drop_weapon_at_spawns_one_shot_pickup_and_despawns_after_45s() {
+        let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+        let maps_dir = data_dir.join("Maps");
+        let Ok(mut map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+        let before = map.pickups.len();
+        map.drop_weapon_at(map.spawn_pos, 0, 99);
+        assert_eq!(map.pickups.len(), before);
+        map.drop_weapon_at(map.spawn_pos, 2, 10);
+        assert_eq!(map.pickups.len(), before + 1);
+        assert!(matches!(map.pickups.last().unwrap().kind, super::PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 }));
+        assert!(map.step_pickups([0.0; 3], 100, 0, 45.0).is_empty());
+        assert_eq!(map.pickups.len(), before);
     }
 }

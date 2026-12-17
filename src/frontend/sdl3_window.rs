@@ -3907,6 +3907,8 @@ struct ActiveGameSession {
     damage_view_kick: (f32, f32, f32),
     land_dip: (f32, f32),
     third_person: bool,
+    bob_cycle: f32,
+    death_cam: Option<(f32, f32)>,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -4057,6 +4059,8 @@ impl ActiveGameSession {
         self.target_player_hint = None;
         self.damage_view_kick = (0.0, 0.0, 0.0);
         self.land_dip = (0.0, 0.0);
+        self.bob_cycle = 0.0;
+        self.death_cam = None;
     }
 }
 
@@ -4542,6 +4546,8 @@ impl Sdl3Window {
                     damage_view_kick: (0.0, 0.0, 0.0),
                     land_dip: (0.0, 0.0),
                     third_person: false,
+                    bob_cycle: 0.0,
+                    death_cam: None,
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -5536,6 +5542,38 @@ impl Sdl3Window {
                 return;
             }
 
+            if let Some((ref mut rem, _)) = sess.death_cam {
+                let team_game_dc = sess.task_type.eq_ignore_ascii_case("Team")
+                    || sess.task_type.eq_ignore_ascii_case("CTF")
+                    || sess.task_type.eq_ignore_ascii_case("Domination")
+                    || sess.task_type.eq_ignore_ascii_case("Assault");
+                *rem = (*rem - dt).max(0.0);
+                let ready = *rem <= 0.0 || (self.mouse_left_held && *rem <= 1.5);
+                if ready {
+                    let (feet, yaw) = map.select_player_respawn(team_game_dc);
+                    sess.feet_pos = feet;
+                    sess.velocity = [0.0; 3];
+                    sess.on_ground = false;
+                    sess.health = 100;
+                    sess.armor = 0;
+                    sess.reset_death_loadout();
+                    self.cam_yaw = yaw - 90.0;
+                    self.cam_pitch = 0.0;
+                    self.sfx.play("misc/spawn.wav");
+                } else {
+                    map.step_bots_with_rules_and_projectiles(
+                        sess.feet_pos,
+                        team_game_dc,
+                        sess.bot_skill == 3,
+                        dt,
+                        sess.ctf.as_ref(),
+                        &sess.weapon_rules,
+                        &sess.projectiles,
+                    );
+                    map.step_pickups(sess.feet_pos, 0, 0, dt);
+                    return;
+                }
+            }
             let fwd_xy = [-yaw_rad.sin(), yaw_rad.cos()];
             let right_xy = [yaw_rad.cos(), yaw_rad.sin()];
             let mut wish = [0.0f32, 0.0f32];
@@ -5644,31 +5682,38 @@ impl Sdl3Window {
                 sess.underwater_sound_timer = 0.0;
             }
 
-            if sess.step_sound_cooldown <= 0.0 {
-                if map.player_on_ladder(sess.feet_pos)
+            let crouching = self.keys_held.contains(&SDLK_C);
+            let stealth_quiet = sess.weapon_rules.tactical_mode && crouching;
+            if map.player_on_ladder(sess.feet_pos) {
+                if sess.step_sound_cooldown <= 0.0
                     && (wish[0].abs() > 0.05 || wish[1].abs() > 0.05 || sess.velocity[2].abs() > 40.0)
                 {
                     self.sfx.play("Player/StepLadder.wav");
                     sess.step_sound_cooldown = 0.35;
-                } else if sess.on_ground {
-                    let speed = (sess.velocity[0] * sess.velocity[0]
-                        + sess.velocity[1] * sess.velocity[1]
-                        + sess.velocity[2] * sess.velocity[2])
-                    .sqrt();
-                    if speed >= 120.0 {
-                        if new_water_level >= 2 {
+                }
+            } else if sess.on_ground {
+                let speed = (sess.velocity[0] * sess.velocity[0]
+                    + sess.velocity[1] * sess.velocity[1]
+                    + sess.velocity[2] * sess.velocity[2])
+                .sqrt();
+                if speed < 5.0 {
+                    sess.bob_cycle = 0.0;
+                } else {
+                    let prev_half = (sess.bob_cycle * 2.0).floor() as u32 & 1;
+                    sess.bob_cycle = (sess.bob_cycle + speed * dt * 0.0055).fract();
+                    let new_half = (sess.bob_cycle * 2.0).floor() as u32 & 1;
+                    let tactical_walk_quiet = sess.weapon_rules.tactical_mode && speed < 190.0;
+                    if prev_half != new_half && speed >= 120.0 && !stealth_quiet && !tactical_walk_quiet {
+                        if new_water_level >= 1 {
                             self.sfx.play("player/stepwade.wav");
-                            sess.step_sound_cooldown = 0.6;
-                        } else if new_water_level == 1 {
-                            self.sfx.play("player/stepwade.wav");
-                            sess.step_sound_cooldown = if speed >= 210.0 { 0.3 } else { 0.4 };
                         } else {
                             let mat = map.ground_surface_material(sess.feet_pos);
                             self.sfx.play_variant(mat.footstep_sounds());
-                            sess.step_sound_cooldown = if speed >= 210.0 { 0.3 } else { 0.5 };
                         }
                     }
                 }
+            } else {
+                sess.bob_cycle = 0.0;
             }
 
             if sess.teleport_cooldown <= 0.0 {
@@ -5805,17 +5850,14 @@ impl Sdl3Window {
                 }
                 if sess.health <= 0 {
                     sess.deaths = sess.deaths.saturating_add(1);
-                    let (feet, yaw) = map.select_player_respawn(team_game);
-                    sess.feet_pos = feet;
+                    map.drop_weapon_at(sess.feet_pos, sess.active_weapon, sess.ammo[sess.active_weapon]);
+                    let kpos = map.bots[attacker].feet;
+                    let killer_yaw = (kpos[1] - sess.feet_pos[1]).atan2(kpos[0] - sess.feet_pos[0]).to_degrees() - 90.0;
                     sess.velocity = [0.0; 3];
-                    sess.on_ground = false;
-                    sess.health = 100;
-                    sess.armor = 0;
-                    sess.reset_death_loadout();
-                    self.cam_yaw = yaw - 90.0;
-                    self.cam_pitch = 0.0;
-                    play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                    death_msg = Some("Killed by a bot. Respawned.");
+                    sess.health = 0;
+                    sess.death_cam = Some((2.0, killer_yaw));
+                    self.sfx.play_player_model_sound(&sess.player_model, "death_1.wav", 1.0);
+                    death_msg = Some("Killed by a bot.");
                     map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
                     break;
                 } else {
@@ -7066,15 +7108,22 @@ impl Sdl3Window {
                 let fwd_spd = -sy * sess.velocity[0] + cy * sess.velocity[1];
                 let right_spd = cy * sess.velocity[0] + sy * sess.velocity[1];
                 let rpr = [0.005 * fwd_spd, -0.002 * right_spd];
-                let tp = sess.third_person.then_some((sess.feet_pos, self.cam_yaw, sess.velocity, sess.active_weapon));
+                let tp = if let Some((_, kyaw)) = sess.death_cam {
+                    Some((sess.feet_pos, kyaw, [0.0; 3], sess.active_weapon))
+                } else if sess.third_person {
+                    Some((sess.feet_pos, self.cam_yaw, sess.velocity, sess.active_weapon))
+                } else {
+                    None
+                };
                 (sess.active_weapon, sess.recoil_kick, dp, dr, lz, rpr, tp, sess.projectiles.as_slice(), sess.impacts.as_slice())
             } else {
                 (0, 0.0, 0.0, 0.0, 0.0, [0.0, 0.0], None, &[][..], &[][..])
             };
             let base_pitch = (self.cam_pitch + recoil * 0.4 + dmg_pitch).clamp(-89.0, 89.0);
             let base_eye = [self.cam_pos[0], self.cam_pos[1], self.cam_pos[2] + land_z];
-            let (render_cam_pos, render_cam_yaw, render_cam_pitch) = if tp_player.is_some() {
-                map.calculate_third_person_camera(base_eye, self.cam_yaw, base_pitch, 50.0, 0.0)
+            let (render_cam_pos, render_cam_yaw, render_cam_pitch) = if let Some((_, tp_yaw, _, _)) = tp_player {
+                let tp_pitch = if self.game_session.as_ref().is_some_and(|s| s.death_cam.is_some()) { 20.0 } else { base_pitch };
+                map.calculate_third_person_camera(base_eye, tp_yaw, tp_pitch, 50.0, 0.0)
             } else {
                 (base_eye, self.cam_yaw, base_pitch)
             };
