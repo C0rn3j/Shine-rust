@@ -4657,6 +4657,8 @@ pub struct Sdl3Window {
     display_settings: DisplaySettings,
     advanced_graphics: AdvancedGraphicsSettings,
     sky_rend_type: bool,
+    two_part_fog: bool,
+    lightmap_shift: u32,
     detail_distance: f32,
     detail_scale: f32,
     detail_nums: u32,
@@ -4782,6 +4784,16 @@ impl Sdl3Window {
             let sky_rend_type = shine_ini
                 .get(b"Render", b"SkyRendType")
                 .map_or(true, |v| parse_ini_flag(v, true));
+            let two_part_fog = shine_ini
+                .get(b"Render", b"TwoPartFog")
+                .map_or(false, |v| parse_ini_flag(v, false));
+            let map_overbright_bits = shine_ini
+                .get(b"Render", b"MapOverbrightBits")
+                .and_then(|v| std::str::from_utf8(v).ok())
+                .and_then(|s| s.trim().parse::<i32>().ok())
+                .unwrap_or(2);
+            // ShineNative does not install a Win32 hardware gamma ramp (overbright_bits = 0).
+            let lightmap_shift = map_overbright_bits.clamp(0, 15) as u32;
             let detail_distance = shine_ini
                 .get(b"Render", b"DetailDistance")
                 .and_then(|v| std::str::from_utf8(v).ok())
@@ -4902,6 +4914,8 @@ impl Sdl3Window {
                 display_settings,
                 advanced_graphics,
                 sky_rend_type,
+                two_part_fog,
+                lightmap_shift,
                 detail_distance,
                 detail_scale,
                 detail_nums,
@@ -5040,7 +5054,7 @@ impl Sdl3Window {
             simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
             compressed: self.advanced_graphics.compressed_textures,
         };
-        match super::map_view::load_slv_map_with_sky_uploader(
+        match super::map_view::load_slv_map_with_sky_uploader_and_shift(
             map_name,
             &maps_dir,
             data_dir.as_deref(),
@@ -5057,6 +5071,7 @@ impl Sdl3Window {
                     .map(|t| t.id)
             }),
             self.advanced_graphics.world_detail,
+            self.lightmap_shift,
         ) {
             Ok(mut loaded) => {
                 let matched_mission = mission_index.and_then(|i| self.sub_menu.missions.get(i));
@@ -8497,6 +8512,7 @@ impl Sdl3Window {
                     trees: self.advanced_graphics.trees,
                     show_fog: self.advanced_graphics.show_fog,
                     fog_quality_high: self.advanced_graphics.fog_quality_high,
+                    two_part_fog: self.two_part_fog,
                     dynamic_lights: self.advanced_graphics.dynamic_lights,
                     model_lighting: self.advanced_graphics.model_lighting,
                     particles: self.advanced_graphics.particles,

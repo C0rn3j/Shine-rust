@@ -4242,6 +4242,7 @@ pub struct LoadedMap {
     curved_effects: std::cell::RefCell<Vec<CurvedSpriteEffect>>,
     screen_blood_until: std::cell::Cell<f32>,
     smoke_trail_texture: u32,
+    dlight_spot_texture: u32,
     smoke_puffs: std::cell::RefCell<Vec<SmokeTrailPuff>>,
     last_flare_time: std::cell::Cell<f32>,
     pickup_models: Vec<LoadedPickupModel>,
@@ -6362,6 +6363,45 @@ fn upload_lightmap_rgba(rgba: &[u8]) -> Option<u32> {
     Some(id)
 }
 
+fn upload_dlight_spot_texture() -> u32 {
+    const SIZE: usize = 64;
+    let mut rgba = Vec::with_capacity(SIZE * SIZE * 4);
+    for y in 0..SIZE {
+        let dy = (y as f32 + 0.5) / (SIZE as f32 * 0.5) - 1.0;
+        for x in 0..SIZE {
+            let dx = (x as f32 + 0.5) / (SIZE as f32 * 0.5) - 1.0;
+            let r2 = dx * dx + dy * dy;
+            let v = (1.0 - r2).clamp(0.0, 1.0);
+            let intensity = (v * v * 255.0).round() as u8;
+            rgba.extend_from_slice(&[intensity, intensity, intensity, 255]);
+        }
+    }
+    let mut id = 0u32;
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 {
+            return 0;
+        }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(
+            GL_TEXTURE_2D,
+            0,
+            GL_RGBA as c_int,
+            SIZE as c_int,
+            SIZE as c_int,
+            0,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+            rgba.as_ptr().cast(),
+        );
+    }
+    id
+}
+
 pub fn load_slv_map<F>(
     map_name: &str,
     maps_dir: &Path,
@@ -6378,9 +6418,33 @@ pub fn load_slv_map_with_sky_uploader<F, S>(
     map_name: &str,
     maps_dir: &Path,
     data_dir: Option<&Path>,
+    upload_texture: F,
+    upload_sky_texture: Option<S>,
+    world_detail: u8,
+) -> Result<LoadedMap, String>
+where
+    F: FnMut(&[u8]) -> Option<u32>,
+    S: FnMut(&[u8]) -> Option<u32>,
+{
+    load_slv_map_with_sky_uploader_and_shift(
+        map_name,
+        maps_dir,
+        data_dir,
+        upload_texture,
+        upload_sky_texture,
+        world_detail,
+        0,
+    )
+}
+
+pub fn load_slv_map_with_sky_uploader_and_shift<F, S>(
+    map_name: &str,
+    maps_dir: &Path,
+    data_dir: Option<&Path>,
     mut upload_texture: F,
     mut upload_sky_texture: Option<S>,
     world_detail: u8,
+    lightmap_shift: u32,
 ) -> Result<LoadedMap, String>
 where
     F: FnMut(&[u8]) -> Option<u32>,
@@ -6394,11 +6458,14 @@ where
     let visibility = crate::renderer::formats::slv::BspVisibility::parse_from_slv(&bytes)
         .ok()
         .flatten();
-    let light_grid = crate::renderer::formats::slv::BspLightGrid::parse_from_slv(&bytes)
+    let mut light_grid = crate::renderer::formats::slv::BspLightGrid::parse_from_slv(&bytes)
         .ok()
         .flatten();
+    if let Some(grid) = light_grid.as_mut() {
+        grid.apply_overbright_shift(lightmap_shift);
+    }
     let first_node = metadata.submodels.first().map_or(0, |m| m.source_words[0]);
-    let lit = LitGeometry::parse(&bytes, 0, false)
+    let lit = LitGeometry::parse(&bytes, lightmap_shift, false)
         .map_err(|e| format!("SLV geometry error: {e:?}"))?;
     let mut parsed_lifts = parse_lifts(&metadata.objects, &metadata.submodels);
     let mut parsed_rotators = parse_rotating_brushes(&metadata.objects, &metadata.submodels);
@@ -8060,6 +8127,11 @@ where
         })
         .unwrap_or(0);
 
+    let dlight_spot_texture = upload_dlight_spot_texture();
+    if dlight_spot_texture != 0 {
+        owned_textures.push(dlight_spot_texture);
+    }
+
     let mut area_portals = AreaPortalGraph::from_leaves(&collision.leaves);
     for (_, lift) in &mut parsed_lifts {
         if lift.waypoints.is_empty() {
@@ -8169,6 +8241,7 @@ where
         curved_effects: std::cell::RefCell::new(Vec::new()),
         screen_blood_until: std::cell::Cell::new(0.0),
         smoke_trail_texture,
+        dlight_spot_texture,
         smoke_puffs: std::cell::RefCell::new(Vec::new()),
         last_flare_time: std::cell::Cell::new(0.0),
         pickup_models,
@@ -8283,6 +8356,7 @@ pub struct RenderOptions {
     pub trees: bool,
     pub show_fog: bool,
     pub fog_quality_high: bool,
+    pub two_part_fog: bool,
     pub dynamic_lights: bool,
     pub model_lighting: bool,
     pub particles: bool,
@@ -8326,6 +8400,7 @@ impl Default for RenderOptions {
             trees: true,
             show_fog: true,
             fog_quality_high: false,
+            two_part_fog: false,
             dynamic_lights: true,
             model_lighting: true,
             particles: true,
@@ -11796,6 +11871,10 @@ impl LoadedMap {
             let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);
             let (cam_sp, cam_cp) = pitch_deg.to_radians().sin_cos();
             let (cam_sy, cam_cy) = yaw_deg.to_radians().sin_cos();
+            let cam_forward = [-cam_sy * cam_cp, cam_cy * cam_cp, -cam_sp];
+            if opts.enhanced_shadows {
+                glClearStencil(0);
+                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
             } else {
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             }
@@ -12196,7 +12275,6 @@ impl LoadedMap {
             if opts.show_fog {
                 glDisable(GL_TEXTURE_2D);
                 glEnable(GL_BLEND);
-                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                 glDepthFunc(GL_EQUAL);
                 glDepthMask(0);
                 for surf in &self.surfaces {
@@ -12206,18 +12284,43 @@ impl LoadedMap {
                     let Some(fog) = surf.fog else { continue };
                     if surf.mover.is_some() || surf.rotator.is_some()
                         || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) { continue; }
-                    glBegin(GL_TRIANGLES);
-                    for &idx in &surf.indices {
-                        let p = surf.vertices[idx as usize].position;
-                        glColor4f(
-                            fog.color[0],
-                            fog.color[1],
-                            fog.color[2],
-                            fog.alpha(cam_pos, p, opts.fog_quality_high, time_sec),
-                        );
-                        glVertex3f(p[0], p[1], p[2]);
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                    if opts.two_part_fog {
+                        // BeginEffectorRenderBuffersWithLightmap (0x2006fbc0):
+                        // r_TwoPartFog != 0 splits into 0x13 (GL_DST_COLOR, GL_ZERO) + 0x22 (GL_ONE, GL_ONE).
+                        glBlendFunc(GL_DST_COLOR, GL_ZERO);
+                        glBegin(GL_TRIANGLES);
+                        for &idx in lod_indices.as_ref() {
+                            let p = surf.vertices[idx as usize].position;
+                            let inv_a = 1.0 - fog.alpha(cam_pos, p, opts.fog_quality_high, time_sec);
+                            glColor4f(inv_a, inv_a, inv_a, 1.0);
+                            glVertex3f(p[0], p[1], p[2]);
+                        }
+                        glEnd();
+                        glBlendFunc(GL_ONE, GL_ONE);
+                        glBegin(GL_TRIANGLES);
+                        for &idx in lod_indices.as_ref() {
+                            let p = surf.vertices[idx as usize].position;
+                            let a = fog.alpha(cam_pos, p, opts.fog_quality_high, time_sec);
+                            glColor4f(fog.color[0] * a, fog.color[1] * a, fog.color[2] * a, 1.0);
+                            glVertex3f(p[0], p[1], p[2]);
+                        }
+                        glEnd();
+                    } else {
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        glBegin(GL_TRIANGLES);
+                        for &idx in lod_indices.as_ref() {
+                            let p = surf.vertices[idx as usize].position;
+                            glColor4f(
+                                fog.color[0],
+                                fog.color[1],
+                                fog.color[2],
+                                fog.alpha(cam_pos, p, opts.fog_quality_high, time_sec),
+                            );
+                            glVertex3f(p[0], p[1], p[2]);
+                        }
+                        glEnd();
                     }
-                    glEnd();
                 }
                 glEnable(GL_TEXTURE_2D);
                 glDepthFunc(GL_LEQUAL);
@@ -12928,15 +13031,20 @@ impl LoadedMap {
             }
 
             // Dynamic lights attached to active effect objects (`dwEffects & 0x100` in ShineEng 0x1000ec40)
-            // and carried CTF flags (`ClientEmitPlayerFlagTrailEffects` 0x1000efe0).
-            if opts.dynamic_lights && !dlights.is_empty() {
+            // and carried CTF flags (`ClientEmitPlayerFlagTrailEffects` 0x1000efe0), matching
+            // RenderDynamicLightPassesForCurrentMesh (0x20073200) 0x100023: GL_DST_COLOR, GL_ONE + dlight spot texture.
+            if opts.dynamic_lights && !dlights.is_empty() && self.dlight_spot_texture != 0 {
                 {
                     glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, self.dlight_spot_texture);
                     glEnable(GL_BLEND);
-                    glBlendFunc(GL_ONE, GL_ONE);
+                    glBlendFunc(GL_DST_COLOR, GL_ONE);
                     glDepthMask(0);
-                    glDepthFunc(GL_LEQUAL);
+                    glDepthFunc(GL_EQUAL);
                     for &(lpos, lrad, lcol) in &dlights {
+                        if lrad <= 0.0 {
+                            continue;
+                        }
                         let inv_rad = 1.0 / lrad;
                         for surf in &self.surfaces {
                             if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
@@ -12959,13 +13067,6 @@ impl LoadedMap {
                             if let Some(rot) = rot {
                                 local_lpos = rot.local_point(local_lpos, time_sec);
                             }
-                            let tex_id = surf.texture_id;
-                            if tex_id != 0 {
-                                glEnable(GL_TEXTURE_2D);
-                                glBindTexture(GL_TEXTURE_2D, tex_id);
-                            } else {
-                                glDisable(GL_TEXTURE_2D);
-                            }
                             glPushMatrix();
                             if let Some(lift) = lift {
                                 glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
@@ -12982,20 +13083,32 @@ impl LoadedMap {
                                     &surf.vertices[tri[1] as usize],
                                     &surf.vertices[tri[2] as usize],
                                 ];
-                                let attens = vs.map(|v| {
-                                    let dx = v.position[0] - local_lpos[0];
-                                    let dy = v.position[1] - local_lpos[1];
-                                    let dz = v.position[2] - local_lpos[2];
-                                    let d = (dx * dx + dy * dy + dz * dz).sqrt();
-                                    let a = (1.0 - d * inv_rad).clamp(0.0, 1.0);
-                                    a * a
-                                });
-                                if attens[0] <= 0.0 && attens[1] <= 0.0 && attens[2] <= 0.0 {
+                                let mut out_mask = 0x0fu8;
+                                let mut uvs = [[0.0f32; 2]; 3];
+                                let mut z_attens = [0.0f32; 3];
+                                for (i, v) in vs.iter().enumerate() {
+                                    let u = (local_lpos[0] - v.position[0]) * inv_rad + 0.5;
+                                    let vt = (local_lpos[1] - v.position[1]) * inv_rad + 0.5;
+                                    uvs[i] = [u, vt];
+                                    let mut mask = 0u8;
+                                    if u < 0.0 { mask |= 1; } else if u > 1.0 { mask |= 2; }
+                                    if vt < 0.0 { mask |= 4; } else if vt > 1.0 { mask |= 8; }
+                                    out_mask &= mask;
+                                    let dz = (local_lpos[2] - v.position[2]).abs();
+                                    z_attens[i] = if dz >= lrad {
+                                        0.0
+                                    } else if dz >= lrad * 0.5 {
+                                        ((lrad - dz) * inv_rad) * 2.0
+                                    } else {
+                                        1.0
+                                    };
+                                }
+                                if out_mask != 0 || (z_attens[0] <= 0.0 && z_attens[1] <= 0.0 && z_attens[2] <= 0.0) {
                                     continue;
                                 }
-                                for (v, a) in vs.into_iter().zip(attens) {
+                                for ((v, uv), a) in vs.into_iter().zip(uvs).zip(z_attens) {
                                     glColor4f(lcol[0] * a, lcol[1] * a, lcol[2] * a, 1.0);
-                                    glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
+                                    glTexCoord2f(uv[0], uv[1]);
                                     glVertex3f(v.position[0], v.position[1], v.position[2]);
                                 }
                             }
@@ -13003,6 +13116,7 @@ impl LoadedMap {
                             glPopMatrix();
                         }
                     }
+                    glDepthFunc(GL_LEQUAL);
                     glDepthMask(1);
                     glDisable(GL_BLEND);
                 }
@@ -16581,6 +16695,7 @@ mod tests {
             curved_effects: std::cell::RefCell::new(Vec::new()),
             screen_blood_until: std::cell::Cell::new(0.0),
             smoke_trail_texture: 0,
+            dlight_spot_texture: 0,
             smoke_puffs: std::cell::RefCell::new(Vec::new()),
             last_flare_time: std::cell::Cell::new(0.0),
             pickup_models: Vec::new(),

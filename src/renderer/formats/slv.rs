@@ -224,6 +224,32 @@ impl BspLightGrid {
             points,
         }))
     }
+
+    /// Apply `r_MapOverbrightBits - overbright_bits` color-preserving shift to ambient and direct grid RGBs
+    /// (matching `LoadBspLightGrid` at `0x2000fca0`).
+    pub fn apply_overbright_shift(&mut self, shift: u32) {
+        if shift == 0 || shift > 15 {
+            return;
+        }
+        for p in &mut self.points {
+            for base in [0usize, 3] {
+                let mut c = [
+                    u32::from(p[base]) << shift,
+                    u32::from(p[base + 1]) << shift,
+                    u32::from(p[base + 2]) << shift,
+                ];
+                let max = c[0].max(c[1]).max(c[2]);
+                if max > 255 {
+                    for v in &mut c {
+                        *v = (*v * 255) / max;
+                    }
+                }
+                p[base] = c[0] as u8;
+                p[base + 1] = c[1] as u8;
+                p[base + 2] = c[2] as u8;
+            }
+        }
+    }
 }
 
 /// Decoded disk records only, not the original pointer-linked runtime layout.
