@@ -305,6 +305,9 @@ address,rva,name,type,size,xref_count,comment
 1016c310,16c310,_Str2_1016c310,/char *,4,1,_Str2 parameter of _stricmp\n
 1016c56c,16c56c,_Mode_1016c56c,/char *,4,31,_Mode parameter of fopen\n
 1016d39c,16d39c,g_afWaist_fire_rotation_angles,/float[3],12,2,"Default Waist bone rotation override angles (32.76, 0.0, 0.0) applied during firing/crouch-move animations."
+1016dca0,16dca0,g_cvar_v_ThirdPerson,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_ThirdPerson (default ""0""). Enables third-person chase camera when non-zero."
+1016dcc8,16dcc8,g_cvar_v_ThirdPersonAngle,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_ThirdPersonAngle (default ""0""). Horizontal orbit angle offset in degrees for third-person camera."
+1016dcf0,16dcf0,g_cvar_v_ThirdPersonRange,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_ThirdPersonRange (default ""50""). Chase distance in world units for third-person camera."
 1016ddb8,16ddb8,g_cvar_v_Gun_X,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_Gun_X controlling viewmodel forward offset.
 1016dde0,16dde0,g_cvar_v_Gun_Y,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_Gun_Y controlling viewmodel right offset.
 1016de08,16de08,g_cvar_v_Gun_Z,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_Gun_Z controlling viewmodel up offset.

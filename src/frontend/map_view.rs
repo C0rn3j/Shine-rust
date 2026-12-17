@@ -8065,6 +8065,9 @@ pub struct RenderOptions {
     pub team_game: bool,
     pub domination_active: bool,
     pub damage_roll_deg: f32,
+    pub bob_crouch_scale: f32,
+    pub view_run_pitch_roll: [f32; 2],
+    pub third_person_player: Option<([f32; 3], f32, [f32; 3], usize)>,
 }
 
 impl Default for RenderOptions {
@@ -8086,6 +8089,9 @@ impl Default for RenderOptions {
             team_game: false,
             domination_active: false,
             damage_roll_deg: 0.0,
+            bob_crouch_scale: 1.0,
+            view_run_pitch_roll: [0.0, 0.0],
+            third_person_player: None,
         }
     }
 }
@@ -11016,6 +11022,62 @@ impl LoadedMap {
         }
     }
 
+    /// Trace-backed third-person chase camera (`ClientCalculateThirdPersonCamera` `0x10014cf0`).
+    /// `yaw_deg` / `pitch_deg` use `Sdl3Window`'s camera convention (`cam_yaw = entity_yaw - 90`).
+    pub fn calculate_third_person_camera(
+        &self,
+        eye_pos: [f32; 3],
+        yaw_deg: f32,
+        pitch_deg: f32,
+        range: f32,
+        angle_deg: f32,
+    ) -> ([f32; 3], f32, f32) {
+        let clamped_pitch = pitch_deg.min(45.0);
+        let dir_from_angles = |p_deg: f32, y_deg: f32| -> ([f32; 3], [f32; 3]) {
+            let (sp, cp) = p_deg.to_radians().sin_cos();
+            let (sy, cy) = y_deg.to_radians().sin_cos();
+            // Sdl3Window forward = [-sin(yaw)*cos(pitch), cos(yaw)*cos(pitch), -sin(pitch)]
+            let fwd = [-sy * cp, cy * cp, -sp];
+            let right = [cy, sy, 0.0];
+            (fwd, right)
+        };
+        let (focus_fwd, _) = dir_from_angles(clamped_pitch, yaw_deg);
+        let focus = [
+            eye_pos[0] + focus_fwd[0] * 512.0,
+            eye_pos[1] + focus_fwd[1] * 512.0,
+            eye_pos[2] + focus_fwd[2] * 512.0,
+        ];
+        let (half_fwd, half_right) = dir_from_angles(pitch_deg * 0.5, yaw_deg);
+        let (sa, ca) = angle_deg.to_radians().sin_cos();
+        let raw_cam = [
+            eye_pos[0] - half_fwd[0] * (range * ca) - half_right[0] * (range * sa),
+            eye_pos[1] - half_fwd[1] * (range * ca) - half_right[1] * (range * sa),
+            eye_pos[2] + 8.0 - half_fwd[2] * (range * ca) - half_right[2] * (range * sa),
+        ];
+        let cam = match self.trace_world_box(eye_pos, raw_cam, [-4.0; 3], [4.0; 3]) {
+            Ok(tr) if tr.fraction < 1.0 => {
+                let hit = [
+                    eye_pos[0] + (raw_cam[0] - eye_pos[0]) * tr.fraction,
+                    eye_pos[1] + (raw_cam[1] - eye_pos[1]) * tr.fraction,
+                    eye_pos[2] + (raw_cam[2] - eye_pos[2]) * tr.fraction,
+                ];
+                let lifted = [hit[0], hit[1], hit[2] + (1.0 - tr.fraction) * 32.0];
+                match self.trace_world_box(eye_pos, lifted, [-4.0; 3], [4.0; 3]) {
+                    Ok(tr2) => [
+                        eye_pos[0] + (lifted[0] - eye_pos[0]) * tr2.fraction,
+                        eye_pos[1] + (lifted[1] - eye_pos[1]) * tr2.fraction,
+                        eye_pos[2] + (lifted[2] - eye_pos[2]) * tr2.fraction,
+                    ],
+                    Err(_) => hit,
+                }
+            }
+            _ => raw_cam,
+        };
+        let horiz = (focus[0] - cam[0]).hypot(focus[1] - cam[1]).max(1.0);
+        let out_pitch = -(focus[2] - cam[2]).atan2(horiz).to_degrees().clamp(-89.0, 89.0);
+        (cam, yaw_deg - angle_deg, out_pitch)
+    }
+
     pub fn render(
         &self,
         cam_pos: [f32; 3],
@@ -11159,20 +11221,25 @@ impl LoadedMap {
 
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
-            let bob_tilt = if on_ground && horizontal_speed > 20.0 {
+            let (bob_tilt, bob_up) = if opts.third_person_player.is_none() && on_ground {
                 let phase = time_sec * 10.0;
                 let bob_sin = phase.sin().abs();
                 let side = if phase.sin() < 0.0 { -1.0 } else { 1.0 };
-                (bob_sin * horizontal_speed.min(350.0) * 0.002, bob_sin * horizontal_speed.min(350.0) * 0.002 * side)
+                let bob_speed = horizontal_speed.max(200.0);
+                let crouch_scale = if opts.bob_crouch_scale > 0.0 { opts.bob_crouch_scale } else { 1.0 };
+                let bp = 0.002 * bob_sin * bob_speed * crouch_scale;
+                let br = 0.002 * bob_sin * bob_speed * crouch_scale * side;
+                let bu = (0.002 * bob_sin * horizontal_speed).min(6.0);
+                ((bp + opts.view_run_pitch_roll[0], br + opts.view_run_pitch_roll[1]), bu)
             } else {
-                (0.0, 0.0)
+                ((0.0, 0.0), 0.0)
             };
             glRotatef(bob_tilt.1 + opts.damage_roll_deg, 0.0, 0.0, 1.0);
             glRotatef(-(pitch_deg + bob_tilt.0), 1.0, 0.0, 0.0);
             glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
             // SLV world coordinates are Z-up; rotate -90 deg around X to map +Z -> +Y and +Y -> -Z.
             glRotatef(-90.0, 1.0, 0.0, 0.0);
-            glTranslatef(-cam_pos[0], -cam_pos[1], -cam_pos[2]);
+            glTranslatef(-cam_pos[0], -cam_pos[1], -(cam_pos[2] + bob_up));
 
             glEnable(GL_DEPTH_TEST);
             glDepthFunc(GL_LEQUAL);
@@ -11921,6 +11988,51 @@ impl LoadedMap {
                         let uv = model.mesh.texcoords[uvs[k] as usize];
                         glTexCoord2f(uv[0], uv[1]);
                         glVertex3f(v[0], v[1], v[2]);
+                    }
+                }
+                glEnd();
+                glPopMatrix();
+            }
+            if let Some((pfeet, pyaw, pvel, pweapon)) = opts.third_person_player
+                && let Some(Some(model)) = self.bot_models.iter().find(|m| m.is_some())
+            {
+                let slots = bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0);
+                let pose = slots.and_then(|slots| {
+                    let skeleton = model.model.mesh.skeleton.as_ref()?;
+                    let source = model.model.mesh.rigid_source_vertices.as_deref()?;
+                    let matrices = skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots, true, &[]).ok()
+                        .or_else(|| skeleton.layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, &[]).ok())?;
+                    skeleton.rigid_vertices_from_matrices(source, &matrices).ok()
+                });
+                let model = &model.model;
+                let vertices = pose.as_deref().unwrap_or(&model.mesh.vertices);
+                let (amb, dir_col, dir_vec) = self.sample_light_grid_and_dlights(
+                    [pfeet[0], pfeet[1], pfeet[2] + PLAYER_EYE_HEIGHT * 0.5],
+                    &dlights,
+                );
+                let light = [
+                    (amb[0] + dir_col[0] * (0.5 + 0.5 * dir_vec[2].abs())).clamp(0.15, 1.0),
+                    (amb[1] + dir_col[1] * (0.5 + 0.5 * dir_vec[2].abs())).clamp(0.15, 1.0),
+                    (amb[2] + dir_col[2] * (0.5 + 0.5 * dir_vec[2].abs())).clamp(0.15, 1.0),
+                ];
+                glPushMatrix();
+                glTranslatef(pfeet[0], pfeet[1], pfeet[2]);
+                glRotatef(pyaw + 90.0, 0.0, 0.0, 1.0);
+                if model.texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                    glColor4f(light[0], light[1], light[2], 1.0);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                    glColor4f(0.55 * light[0], 0.58 * light[1], 0.62 * light[2], 1.0);
+                }
+                glBegin(GL_TRIANGLES);
+                for (verts, uvs) in &model.mesh.faces {
+                    for k in 0..3 {
+                        let [x, y, z] = vertices[verts[k] as usize];
+                        let uv = model.mesh.texcoords[uvs[k] as usize];
+                        glTexCoord2f(uv[0], uv[1]);
+                        glVertex3f(x, y, z);
                     }
                 }
                 glEnd();
@@ -16868,5 +16980,17 @@ mod tests {
         graph.set_portal(0, 1, false);
         assert!(!graph.areas_connected(0, 1));
         assert!(graph.areas_connected(1, 2));
+    }
+
+    #[test]
+    fn third_person_camera_clamps_pitch_and_backs_off() {
+        let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+        let maps_dir = data_dir.join("Maps");
+        let Ok(map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+        let eye = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + super::PLAYER_EYE_HEIGHT];
+        let (cam, out_yaw, out_pitch) = map.calculate_third_person_camera(eye, map.spawn_yaw - 90.0, 80.0, 50.0, 0.0);
+        assert!((out_yaw - (map.spawn_yaw - 90.0)).abs() < 1e-4);
+        assert!(out_pitch.is_finite() && out_pitch.abs() <= 89.0);
+        assert_ne!(cam, eye);
     }
 }

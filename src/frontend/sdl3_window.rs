@@ -50,6 +50,7 @@ const SDLK_D: u32 = b'd' as u32;
 const SDLK_S: u32 = b's' as u32;
 const SDLK_W: u32 = b'w' as u32;
 const SDLK_F1: u32 = 0x4000_003a;
+const SDLK_F6: u32 = 0x4000_003f;
 const SDLK_RIGHT: u32 = 0x4000_004f;
 const SDLK_LEFT: u32 = 0x4000_0050;
 const SDLK_DOWN: u32 = 0x4000_0051;
@@ -3904,6 +3905,8 @@ struct ActiveGameSession {
     fatality_timer: f32,
     target_player_hint: Option<(String, u8, f32)>,
     damage_view_kick: (f32, f32, f32),
+    land_dip: (f32, f32),
+    third_person: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -3943,7 +3946,8 @@ impl ViewWeaponSpring {
         self.prev_pitch = pitch_deg;
 
         self.offset[1] = (self.offset[1] + dyaw * 0.12).clamp(-8.0, 8.0);
-        self.offset[2] = (self.offset[2] - dpitch * 0.12 - vel_z * 0.002 * dt).clamp(-16.0, 16.0);
+        let z_limit = if tactical_mode { 4.0 } else { 16.0 };
+        self.offset[2] = (self.offset[2] - dpitch * 0.12 - vel_z * 0.002 * dt).clamp(-z_limit, z_limit);
         self.offset[0] = self.offset[0].clamp(-8.0, 8.0);
 
         let mut remaining = dt.clamp(0.001, 0.25);
@@ -3970,6 +3974,15 @@ impl ViewWeaponSpring {
             let amp = if arm_damage >= 50 { 0.85 } else { 0.4 };
             self.offset[0] = (self.offset[0] + (time_sec * 4.7).sin() * amp * dt * 8.0).clamp(-8.0, 8.0);
             self.offset[1] = (self.offset[1] + (time_sec * 3.9).cos() * amp * dt * 8.0).clamp(-8.0, 8.0);
+        }
+        for axis in &mut self.offset {
+            if *axis > 0.02 {
+                *axis -= 0.02;
+            } else if *axis < -0.02 {
+                *axis += 0.02;
+            } else {
+                *axis = 0.0;
+            }
         }
         self.offset
     }
@@ -4043,6 +4056,7 @@ impl ActiveGameSession {
         self.fatality_timer = 0.0;
         self.target_player_hint = None;
         self.damage_view_kick = (0.0, 0.0, 0.0);
+        self.land_dip = (0.0, 0.0);
     }
 }
 
@@ -4526,6 +4540,8 @@ impl Sdl3Window {
                     fatality_timer: 0.0,
                     target_player_hint: None,
                     damage_view_kick: (0.0, 0.0, 0.0),
+                    land_dip: (0.0, 0.0),
+                    third_person: false,
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -4868,6 +4884,12 @@ impl Sdl3Window {
                         if self.active_map.is_some() {
                             self.set_relative_mouse(!self.console_open && !self.pause_menu_open && self.controls_settings.capture_mouse);
                         }
+                        continue;
+                    }
+                    if key == SDLK_F6 && !self.console_open && !self.pause_menu_open
+                        && let Some(sess) = &mut self.game_session
+                    {
+                        sess.third_person = !sess.third_person;
                         continue;
                     }
                     if key == SDLK_ESCAPE {
@@ -5567,6 +5589,7 @@ impl Sdl3Window {
                 self.sfx.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
             }
             if !was_on_ground && sess.on_ground && pre_step_vel_z < -200.0 {
+                sess.land_dip = ((pre_step_vel_z * 0.04).clamp(-18.0, 0.0), 0.1);
                 let speed = -pre_step_vel_z;
                 // CalculateFallDamageFromSpeed (0x10114480) + ClientDispatchSnapshotEvent case 0x35.
                 let fall_dmg = if speed * speed > 330_000.0 {
@@ -5991,6 +6014,9 @@ impl Sdl3Window {
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
             if sess.damage_view_kick.2 > 0.0 {
                 sess.damage_view_kick.2 = (sess.damage_view_kick.2 - dt).max(0.0);
+            }
+            if sess.land_dip.1 > 0.0 {
+                sess.land_dip.1 = (sess.land_dip.1 - dt).max(0.0);
             }
             if sess.task_type.eq_ignore_ascii_case("Domination")
                 && map.step_domination(sess.feet_pos, sess.health > 0, dt)
@@ -7026,7 +7052,7 @@ impl Sdl3Window {
         let w = self.width as f32;
         let h = self.height as f32;
         if let Some(ref map) = self.active_map {
-            let (widx, recoil, dmg_pitch, dmg_roll, projs, imps) = if let Some(sess) = &self.game_session {
+            let (widx, recoil, dmg_pitch, dmg_roll, land_z, run_pr, tp_player, projs, imps) = if let Some(sess) = &self.game_session {
                 let factor = if sess.damage_view_kick.2 > 0.0 {
                     let elapsed = (0.5 - sess.damage_view_kick.2).max(0.0);
                     if elapsed < 0.1 { elapsed * 10.0 } else { (1.0 - (elapsed - 0.1) * 2.5).max(0.0) }
@@ -7035,14 +7061,27 @@ impl Sdl3Window {
                 };
                 let dp = sess.damage_view_kick.0 * factor * 0.35;
                 let dr = sess.damage_view_kick.1 * factor * 0.35;
-                (sess.active_weapon, sess.recoil_kick, dp, dr, sess.projectiles.as_slice(), sess.impacts.as_slice())
+                let lz = sess.land_dip.1 * sess.land_dip.0 * 10.0;
+                let (sy, cy) = self.cam_yaw.to_radians().sin_cos();
+                let fwd_spd = -sy * sess.velocity[0] + cy * sess.velocity[1];
+                let right_spd = cy * sess.velocity[0] + sy * sess.velocity[1];
+                let rpr = [0.005 * fwd_spd, -0.002 * right_spd];
+                let tp = sess.third_person.then_some((sess.feet_pos, self.cam_yaw, sess.velocity, sess.active_weapon));
+                (sess.active_weapon, sess.recoil_kick, dp, dr, lz, rpr, tp, sess.projectiles.as_slice(), sess.impacts.as_slice())
             } else {
-                (0, 0.0, 0.0, 0.0, &[][..], &[][..])
+                (0, 0.0, 0.0, 0.0, 0.0, [0.0, 0.0], None, &[][..], &[][..])
+            };
+            let base_pitch = (self.cam_pitch + recoil * 0.4 + dmg_pitch).clamp(-89.0, 89.0);
+            let base_eye = [self.cam_pos[0], self.cam_pos[1], self.cam_pos[2] + land_z];
+            let (render_cam_pos, render_cam_yaw, render_cam_pitch) = if tp_player.is_some() {
+                map.calculate_third_person_camera(base_eye, self.cam_yaw, base_pitch, 50.0, 0.0)
+            } else {
+                (base_eye, self.cam_yaw, base_pitch)
             };
             map.render(
-                self.cam_pos,
-                self.cam_yaw,
-                (self.cam_pitch + recoil * 0.4 + dmg_pitch).clamp(-89.0, 89.0),
+                render_cam_pos,
+                render_cam_yaw,
+                render_cam_pitch,
                 self.width,
                 self.height,
                 time_sec,
@@ -7091,7 +7130,7 @@ impl Sdl3Window {
                     dynamic_lights: self.advanced_graphics.dynamic_lights,
                     particles: self.advanced_graphics.particles,
                     show_blood: self.game_options.show_blood,
-                    show_weapon: self.game_options.show_weapon,
+                    show_weapon: self.game_options.show_weapon && tp_player.is_none(),
                     player_powerup_bits,
                     team_game: self.game_session.as_ref().is_some_and(|s| {
                         s.task_type.eq_ignore_ascii_case("Team")
@@ -7101,6 +7140,9 @@ impl Sdl3Window {
                     }),
                     domination_active: self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination")),
                     damage_roll_deg: dmg_roll,
+                    bob_crouch_scale: if self.keys_held.contains(&SDLK_C) { 3.0 } else { 1.0 },
+                    view_run_pitch_roll: run_pr,
+                    third_person_player: tp_player,
                 },
             );
             unsafe {
