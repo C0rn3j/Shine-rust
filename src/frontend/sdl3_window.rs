@@ -4671,6 +4671,7 @@ pub struct Sdl3Window {
     z_far: f32,
     wave_scale: f32,
     smooth_dlights: bool,
+    full_bright: bool,
     game_options: GameOptionsSettings,
     skins: Vec<SkinDefinition>,
     player_setup: PlayerSetupSettings,
@@ -4851,6 +4852,9 @@ impl Sdl3Window {
             let smooth_dlights = shine_ini
                 .get(b"Render", b"SmoothDlights")
                 .map_or(false, |v| parse_ini_flag(v, false));
+            let full_bright = shine_ini
+                .get(b"Render", b"FullBright")
+                .map_or(false, |v| parse_ini_flag(v, false));
             let detail_distance = shine_ini
                 .get(b"Render", b"DetailDistance")
                 .and_then(|v| std::str::from_utf8(v).ok())
@@ -4985,6 +4989,7 @@ impl Sdl3Window {
                 z_far,
                 wave_scale,
                 smooth_dlights,
+                full_bright,
                 game_options,
                 skins,
                 player_setup,
@@ -8564,6 +8569,7 @@ impl Sdl3Window {
                 self.display_settings.fov as f32,
                 super::map_view::RenderOptions {
                     lightmaps: self.display_settings.lightmaps,
+                    full_bright: self.full_bright,
                     sky_texture: self.advanced_graphics.sky_texture,
                     sky_rend_type: self.sky_rend_type,
                     sky_color: self.sky_color,

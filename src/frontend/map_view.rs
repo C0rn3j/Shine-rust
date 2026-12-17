@@ -8342,6 +8342,7 @@ fn collect_stencil_silhouette_edges(
 #[derive(Clone, Copy, Debug)]
 pub struct RenderOptions {
     pub lightmaps: bool,
+    pub full_bright: bool,
     pub sky_texture: bool,
     pub sky_rend_type: bool,
     pub sky_color: [f32; 3],
@@ -8395,6 +8396,7 @@ impl Default for RenderOptions {
     fn default() -> Self {
         Self {
             lightmaps: true,
+            full_bright: false,
             sky_texture: true,
             sky_rend_type: true,
             sky_color: [0.0, 0.0, 0.0],
@@ -11787,7 +11789,7 @@ impl LoadedMap {
         opts: RenderOptions,
     ) {
         self.last_time.set(time_sec);
-        let lightmaps = opts.lightmaps;
+        let lightmaps = opts.lightmaps && !opts.full_bright;
         if opts.light_styles != self.last_light_styles_opt.get() {
             self.last_light_styles_opt.set(opts.light_styles);
             self.lightmaps_dirty.set(true);
