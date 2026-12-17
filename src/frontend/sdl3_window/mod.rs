@@ -112,6 +112,8 @@ pub struct Sdl3Window {
     velocity_samples: Vec<f32>,
     hud_feed: Vec<(String, f32)>,
     console_input: String,
+    console_cursor: usize,
+    console_ac_dismissed: bool,
     console_lines: Vec<String>,
     console_history: Vec<String>,
     console_history_pos: Option<usize>,
@@ -485,6 +487,8 @@ impl Sdl3Window {
                 velocity_samples: Vec::with_capacity(256),
                 hud_feed: Vec::new(),
                 console_input: String::new(),
+                console_cursor: 0,
+                console_ac_dismissed: false,
                 console_lines: vec![
                     "Shine 2 Native Linux Console".to_string(),
                     "Type 'help' for commands.".to_string(),

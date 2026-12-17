@@ -12,7 +12,7 @@
 ## Implementation
 - [ ] Dedicated server mode
 - [ ] Language selection
-- [ ] OG blood splatter - on getting hit, on hitting enemy, when enemy is eviscerated....
+- [ ] OG blood splatter - on getting hit, on hitting enemy, onto nearby walls, when enemy is eviscerated...
 - [ ] Grenade launcher explosion
 - [ ] OG inaccuracy - probably on a toggle decided by a server that switches between accurate shots and OG accuracy
 - [ ] All console commands, documented in a file

@@ -254,6 +254,8 @@ impl Sdl3Window {
     ) {
         let cmd = self.console_input.trim().to_string();
         self.console_input.clear();
+        self.console_cursor = 0;
+        self.console_ac_dismissed = false;
         self.console_history_pos = None;
         self.console_scroll_offset = 0;
         if cmd.is_empty() {
@@ -612,7 +614,55 @@ impl Sdl3Window {
             None => 0,
         };
         self.console_ac_index = Some(next);
+        self.console_ac_dismissed = false;
         self.console_input = format!("{} ", matches[next].0);
+        self.console_cursor = self.console_input.len();
+    }
+
+    pub(super) fn console_insert_char(&mut self, ch: char) {
+        if self.console_input.len() >= 72 {
+            return;
+        }
+        let idx = self.console_cursor.min(self.console_input.len());
+        self.console_input.insert(idx, ch);
+        self.console_cursor = idx + 1;
+        self.console_ac_index = None;
+        self.console_ac_dismissed = false;
+    }
+
+    pub(super) fn console_backspace(&mut self) {
+        let idx = self.console_cursor.min(self.console_input.len());
+        if idx > 0 {
+            self.console_input.remove(idx - 1);
+            self.console_cursor = idx - 1;
+        }
+        self.console_ac_index = None;
+        self.console_ac_dismissed = false;
+    }
+
+    pub(super) fn console_delete(&mut self) {
+        let idx = self.console_cursor.min(self.console_input.len());
+        if idx < self.console_input.len() {
+            self.console_input.remove(idx);
+        }
+        self.console_ac_index = None;
+        self.console_ac_dismissed = false;
+    }
+
+    pub(super) fn console_move_cursor_left(&mut self) {
+        self.console_cursor = self.console_cursor.min(self.console_input.len()).saturating_sub(1);
+    }
+
+    pub(super) fn console_move_cursor_right(&mut self) {
+        self.console_cursor = (self.console_cursor + 1).min(self.console_input.len());
+    }
+
+    pub(super) fn console_move_cursor_home(&mut self) {
+        self.console_cursor = 0;
+    }
+
+    pub(super) fn console_move_cursor_end(&mut self) {
+        self.console_cursor = self.console_input.len();
     }
 
     pub(super) fn console_history_prev(&mut self) {
@@ -622,6 +672,7 @@ impl Sdl3Window {
             let next = cur.saturating_sub(1);
             self.console_ac_index = Some(next);
             self.console_input = format!("{} ", matches[next].0);
+            self.console_cursor = self.console_input.len();
             return;
         }
         if self.console_history.is_empty() {
@@ -633,7 +684,9 @@ impl Sdl3Window {
         };
         self.console_history_pos = Some(next_pos);
         self.console_input = self.console_history[next_pos].clone();
+        self.console_cursor = self.console_input.len();
         self.console_ac_index = None;
+        self.console_ac_dismissed = false;
     }
 
     pub(super) fn console_history_next(&mut self) {
@@ -643,6 +696,7 @@ impl Sdl3Window {
             let next = (cur + 1).min(matches.len() - 1);
             self.console_ac_index = Some(next);
             self.console_input = format!("{} ", matches[next].0);
+            self.console_cursor = self.console_input.len();
             return;
         }
         let Some(pos) = self.console_history_pos else {
@@ -656,7 +710,9 @@ impl Sdl3Window {
             self.console_history_pos = None;
             self.console_input.clear();
         }
+        self.console_cursor = self.console_input.len();
         self.console_ac_index = None;
+        self.console_ac_dismissed = false;
     }
 
     pub(super) fn console_scroll_up(&mut self, lines: usize) {
@@ -711,15 +767,21 @@ impl Sdl3Window {
                 );
             }
             let blink = ((self.start_time.elapsed().as_millis() / 333) % 2) == 0;
-            let prompt = if blink {
-                format!("sh> {}_", self.console_input)
-            } else {
-                format!("sh> {}", self.console_input)
-            };
+            let prompt = format!("sh> {}", self.console_input);
             draw_bitmap_text(font, prompt.as_bytes(), 12.0, 214.0, 1.0, 1.0);
+            if blink {
+                let cur = self.console_cursor.min(self.console_input.len());
+                let prefix = format!("sh> {}", &self.console_input[..cur]);
+                let cx = 12.0 + measure_bitmap_text_width(font, prefix.as_bytes(), 1.0);
+                draw_bitmap_text(font, b"_", cx, 218.0, 1.0, 1.0);
+            }
 
             // RenderConsoleAutocompletePopup (0x101459e0) & RenderConsoleOutputLines (0x10146340)
-            let matches = console_autocomplete_matches(&self.console_input);
+            let matches = if self.console_ac_dismissed {
+                Vec::new()
+            } else {
+                console_autocomplete_matches(&self.console_input)
+            };
             if !matches.is_empty() {
                 let shown = matches.len().min(8);
                 let ac_start = match self.console_ac_index {

@@ -307,6 +307,11 @@ impl Sdl3Window {
                 || sess.task_type.eq_ignore_ascii_case("CTF");
             let mut death_msg: Option<&'static str> = None;
             if rotator_damage > 0 {
+                if sess.weapon_rules.tactical_mode {
+                    let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                    sess.tactical_organ_damage[0] =
+                        (f32::from(sess.tactical_organ_damage[0]) + rotator_damage as f32).min(max_dmg) as i16;
+                }
                 sess.health -= rotator_damage;
                 if sess.health <= 0 {
                     sess.deaths = sess.deaths.saturating_add(1);
@@ -441,6 +446,11 @@ impl Sdl3Window {
             if sess.hurt_cooldown <= 0.0 {
                 if let Some((dmg, interval)) = map.check_hurt(sess.feet_pos) {
                     map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
+                    if sess.weapon_rules.tactical_mode && dmg > 0 {
+                        let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                        sess.tactical_organ_damage[2] =
+                            (f32::from(sess.tactical_organ_damage[2]) + dmg as f32).min(max_dmg) as i16;
+                    }
                     sess.health -= dmg;
                     sess.hurt_cooldown = interval;
                     if sess.health <= 0 {

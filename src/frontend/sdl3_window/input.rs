@@ -95,6 +95,13 @@ impl Sdl3Window {
                     }
                     if key == SDLK_ESCAPE {
                         if self.console_open {
+                            if !self.console_ac_dismissed
+                                && !super::console::console_autocomplete_matches(&self.console_input).is_empty()
+                            {
+                                self.console_ac_dismissed = true;
+                                self.console_ac_index = None;
+                                continue;
+                            }
                             self.console_open = false;
                             if self.active_map.is_some() {
                                 self.set_relative_mouse(!self.pause_menu_open && self.controls_settings.capture_mouse);
@@ -303,8 +310,17 @@ impl Sdl3Window {
                     }
                     if self.console_open {
                         if key == SDLK_BACKSPACE {
-                            self.console_input.pop();
-                            self.console_ac_index = None;
+                            self.console_backspace();
+                        } else if key == SDLK_DELETE {
+                            self.console_delete();
+                        } else if key == SDLK_LEFT {
+                            self.console_move_cursor_left();
+                        } else if key == SDLK_RIGHT {
+                            self.console_move_cursor_right();
+                        } else if key == SDLK_HOME {
+                            self.console_move_cursor_home();
+                        } else if key == SDLK_END {
+                            self.console_move_cursor_end();
                         } else if key == SDLK_TAB {
                             self.complete_console_input();
                         } else if key == SDLK_UP {
@@ -330,10 +346,7 @@ impl Sdl3Window {
                             } else {
                                 ch
                             };
-                            if self.console_input.len() < 72 {
-                                self.console_input.push(out);
-                                self.console_ac_index = None;
-                            }
+                            self.console_insert_char(out);
                         }
                         continue;
                     }
