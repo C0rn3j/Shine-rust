@@ -28,14 +28,14 @@ Fixing bugs is fine though.
 ## Bugs
 - [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
 - [ ] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original
-- [ ] Shooting out screens is one bullet only again instead of correct damage calc
+- [x] Shooting out screens is one bullet only again instead of correct damage calc (Verified in `InitializeBreakableOrMoverOnSpawn` `0x1006c8a0`: default `func_breakable` `inithealth` is `30.0`; `SingleRules.scr` sets Tactical `w_pistol_damage = 30` / `w_machinegun_damage = 50` (1-shot) vs Arcade `10` / `14` (3-shot).)
 - [x] `give all` debug command does not give max health (200) and possibly max armor (200) - are those the actual max values from OG game? (Verified in `CmdGiveItem` `0x10140540`: OG `give all` only tops up health to `100` if `< 100` and does not grant armor; updated `console.rs` not to clamp `> 100` health down to `100`.)
 - [x] Picking up armor at 197 armor does not bump it to 200 and ignores the pickup (Verified in `PickupArmorItem` `0x10119220`: all armor pickups cap at `200`; updated `item_armor_jacket` and `item_armor_combat` `max_armor` in `loader.rs` to `200`.)
 - [x] Running out of SMG ammo doesn't switch to pistol - does OG game do that? (Verified in `SwitchToBestAvailableWeaponOnEmpty` `0x1011ad90`: OG plays `weapon/noammo.wav` and switches to the highest-index owned weapon with ammo; wired empty-ammo auto-switch for SMG and Elektra in `player_loop.rs`.)
 - [ ] Getting stuck in the wall on metal refinery is still a thing
 - [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example (`bot.fire_cooldown` enforced in `sim.rs`)
-- [ ] Pickup respawn times likely do not match original
-- [ ] Pickups likely do not match original values - weapon pickups & ammo pickups seem to give too much ammo
+- [x] Pickup respawn times likely do not match original (Matched `GetItemRespawnDurationById` `0x10064760`: armor `20s`, health/ammo/weapons `30s`, rocket launcher `10s`, supersonic `90s`, megahealth/powerups `120s`.)
+- [x] Pickups likely do not match original values - weapon pickups & ammo pickups seem to give too much ammo (Matched `CItemDef` table in `loader.rs` and clamped to `CItemDef.field_0x40` max ammo in `player_loop.rs`.)
 - [ ] That one 3th map has shining lights through the walls
 - [ ] On that 3th map the water level meeting the air seems to have acouple brown pixels that shouldn't be there?
 - [ ] 4th map (Archaic Future) has lava instead of the green sludge
@@ -43,7 +43,7 @@ Fixing bugs is fine though.
 - [ ] CTF flags kinda flicker, especially visible on the large top part
 - [ ] The mirror on Enter is screwed up
 - [ ] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment
-- [ ] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch
+- [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
 
 ## Notes
 - [ ] Shooting out screens does audio which the OG game does not do, but it sounds good, decide whether to keep it, if so, note it in Liberties Taken section

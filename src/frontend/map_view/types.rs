@@ -2255,6 +2255,32 @@ pub enum PickupKind {
     Medipack,
 }
 
+impl PickupKind {
+    /// Original `GetItemRespawnDurationById` (`0x10064760`) / `i_Respawn_*` cvar defaults.
+    pub fn respawn_delay(&self) -> f32 {
+        match self {
+            PickupKind::Armor { .. } => 20.0,
+            PickupKind::Health { amount, .. } => if *amount >= 100 { 120.0 } else { 30.0 },
+            PickupKind::Ammo { .. } | PickupKind::Medipack => 30.0,
+            PickupKind::Weapon { weapon_idx: 5, .. } => 10.0,
+            PickupKind::Weapon { weapon_idx: 8, .. } => 90.0,
+            PickupKind::Weapon { .. } => 30.0,
+            PickupKind::Powerup(_) => 120.0,
+        }
+    }
+
+    /// Original `CItemDef.field_0x40` max ammo capacities per weapon index.
+    pub fn max_ammo_for_weapon(weapon_idx: usize) -> i32 {
+        match weapon_idx {
+            1 | 6 | 7 | 8 => 200,
+            2 | 5 => 50,
+            3 => 54,
+            4 => 30,
+            _ => 999,
+        }
+    }
+}
+
 pub(super) fn pickup_visual_yaw(kind: PickupKind, yaw: f32, time_sec: f32) -> f32 {
     if matches!(kind, PickupKind::Armor { .. } | PickupKind::Weapon { .. }) {
         (yaw + time_sec * 90.0) % 360.0

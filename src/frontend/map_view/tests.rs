@@ -452,7 +452,10 @@ fn bots_collect_pickups_and_armor_absorbs_combat_damage() {
     assert_eq!((map.bots[0].health, map.bots[0].armor), (85, 50));
     assert!(map.bots[0].owned_weapons[2]);
     assert_eq!(map.bots[0].ammo[2], 15);
-    assert!(map.pickups.iter().all(|p| p.respawn_timer == 20.0));
+    assert_eq!(
+        map.pickups.iter().map(|p| p.respawn_timer).collect::<Vec<_>>(),
+        vec![30.0, 20.0, 30.0, 30.0],
+    );
     map.bots[0].apply_combat_damage(20);
     assert_eq!((map.bots[0].health, map.bots[0].armor), (75, 40));
     map.bots[0].apply_combat_damage(2);
@@ -2965,4 +2968,16 @@ fn armor_pickups_cap_at_200_even_from_197() {
     let (_, jacket) = pickup_spec_for_classname("item_armor_jacket").unwrap();
     assert_eq!(combat, PickupKind::Armor { amount: 50, max_armor: 200 });
     assert_eq!(jacket, PickupKind::Armor { amount: 25, max_armor: 200 });
+}
+
+#[test]
+fn pickup_respawn_delays_and_ammo_values_match_original() {
+    assert_eq!(PickupKind::Armor { amount: 50, max_armor: 200 }.respawn_delay(), 20.0);
+    assert_eq!(PickupKind::Health { amount: 25, overheal: false }.respawn_delay(), 30.0);
+    assert_eq!(PickupKind::Health { amount: 100, overheal: true }.respawn_delay(), 120.0);
+    assert_eq!(PickupKind::Weapon { weapon_idx: 5, ammo_amount: 5 }.respawn_delay(), 10.0);
+    assert_eq!(PickupKind::Weapon { weapon_idx: 8, ammo_amount: 10 }.respawn_delay(), 90.0);
+    assert_eq!(PickupKind::Powerup(PowerupKind::Fatality).respawn_delay(), 120.0);
+    assert_eq!(pickup_spec_for_classname("ammo_bullets").unwrap().1, PickupKind::Ammo { weapon_idx: 1, amount: 50 });
+    assert_eq!(pickup_spec_for_classname("ammo_rockets").unwrap().1, PickupKind::Ammo { weapon_idx: 5, amount: 5 });
 }

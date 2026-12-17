@@ -652,17 +652,23 @@ impl Sdl3Window {
                     crate::frontend::map_view::PickupKind::Weapon { weapon_idx, ammo_amount } => {
                         if weapon_idx < 9 {
                             sess.owned_weapons[weapon_idx] = true;
-                            sess.ammo[weapon_ammo_slot(weapon_idx)] += ammo_amount;
-                            if sess.active_weapon != weapon_idx {
-                                sess.active_weapon = weapon_idx;
+                            let slot = weapon_ammo_slot(weapon_idx);
+                            let cap = crate::frontend::map_view::PickupKind::max_ammo_for_weapon(weapon_idx);
+                            sess.ammo[slot] = (sess.ammo[slot] + ammo_amount).min(cap);
+                            if sess.active_weapon != weapon_idx
+                                && !matches!(sess.weapon_switch, Some(WeaponSwitchState::Holster { target, .. }) if target == weapon_idx)
+                            {
                                 sess.weapon_fire_animation = None;
+                                sess.weapon_switch = Some(WeaponSwitchState::Holster { target: weapon_idx, elapsed: 0.0 });
                             }
                             self.sfx.play("weapon/w_pickup.wav");
                         }
                     }
                     crate::frontend::map_view::PickupKind::Ammo { weapon_idx, amount } => {
                         if weapon_idx < 9 {
-                            sess.ammo[weapon_ammo_slot(weapon_idx)] += amount;
+                            let slot = weapon_ammo_slot(weapon_idx);
+                            let cap = crate::frontend::map_view::PickupKind::max_ammo_for_weapon(weapon_idx);
+                            sess.ammo[slot] = (sess.ammo[slot] + amount).min(cap);
                             self.sfx.play("items/am_pickup.wav");
                         }
                     }

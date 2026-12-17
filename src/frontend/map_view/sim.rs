@@ -3234,7 +3234,7 @@ impl LoadedMap {
                 if p.despawn_timer.is_some() {
                     p.despawn_timer = Some(0.0);
                 } else {
-                    p.respawn_timer = 20.0;
+                    p.respawn_timer = p.kind.respawn_delay();
                 }
                 collected.push(p.kind);
             } else if let Some(bot) = self.bots.iter_mut().find(|bot|
@@ -3243,7 +3243,7 @@ impl LoadedMap {
                 if p.despawn_timer.is_some() {
                     p.despawn_timer = Some(0.0);
                 } else {
-                    p.respawn_timer = 20.0;
+                    p.respawn_timer = p.kind.respawn_delay();
                 }
             }
         }
