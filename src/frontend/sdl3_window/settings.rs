@@ -1457,15 +1457,15 @@ pub(super) fn load_menu_layout_for_language(
         desc_x: sg_win.x + parse_ini_i32(&cfg, b"MMiss", b"X", 10) as f32,
         desc_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MMiss", b"Y", 120) as f32,
         desc_w: parse_ini_i32(&cfg, b"MMiss", b"W", 460) as f32,
-        prev_btn: sg_btn(b"PM", b"Previous", 10, 335, 150, 21),
-        next_btn: sg_btn(b"NM", b"Next", 170, 335, 150, 21),
-        start_btn: sg_btn(b"SGSB", b"Start", 10, 370, 400, 21),
+        prev_btn: sg_btn(b"PM", loc.get_or("Prev", b"Previous"), 10, 335, 150, 21),
+        next_btn: sg_btn(b"NM", loc.get_or("Next", b"Next"), 170, 335, 150, 21),
+        start_btn: sg_btn(b"SGSB", loc.get_or("Start", b"Start"), 10, 370, 400, 21),
         close_btn: MenuButton {
             x: sg_win.x + sg_win.w - close_x_off,
             y: sg_win.y + sg_win.h - 27.0,
             w: close_w,
             h: 21.0,
-            label: b"Close".to_vec(),
+            label: loc.get_or("Quit", b"Close").to_vec(),
             is_quit: false,
         },
     };
@@ -1513,7 +1513,10 @@ pub(super) fn load_menu_layout_for_language(
     let ig_y = parse_ini_i32(&cfg, b"IGWnd", b"Y", 100) as f32;
     let ig_w = parse_ini_i32(&cfg, b"IGWnd", b"W", 200).max(200) as f32;
     let ig_h = 152.0f32;
-    let ig_title = cfg.get(b"IGWnd", b"Text").unwrap_or(b"Menu hry").to_vec();
+    let ig_title = cfg
+        .get(b"IGWnd", b"Text")
+        .unwrap_or_else(|| loc.get_or("GameMenu", b"Game Menu"))
+        .to_vec();
     let ig_btn = |sec: &[u8], fallback: &[u8], row: usize, is_quit: bool| {
         let bx = ig_x + 16.0;
         let bw = (ig_w - 32.0).max(160.0);
@@ -1534,10 +1537,10 @@ pub(super) fn load_menu_layout_for_language(
         h: ig_h,
         title: ig_title,
         buttons: [
-            ig_btn(b"IGRB", b"Zp\xect do hry", 0, false),
-            ig_btn(b"IGRL", b"Do Menu", 1, false),
-            ig_btn(b"IGRC", b"Nastaven\xed", 2, false),
-            ig_btn(b"IGRQ", b"P\xf8eru\x9ait", 3, true),
+            ig_btn(b"IGRB", loc.get_or("Resume", b"Resume"), 0, false),
+            ig_btn(b"IGRL", loc.get_or("ToMenu", b"To Menu"), 1, false),
+            ig_btn(b"IGRC", loc.get_or("Setup", b"Settings"), 2, false),
+            ig_btn(b"IGRQ", loc.get_or("Quit", b"Quit"), 3, true),
         ],
     };
 

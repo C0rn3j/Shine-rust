@@ -16,8 +16,8 @@ Fixing bugs is fine though.
 # ShineNative
 ## Implementation
 - [ ] Dedicated server mode
-- [ ] Language selection
-- [ ] OG blood splatter - on getting hit, on hitting enemy, onto nearby walls, when enemy is eviscerated...
+- [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
+- [x] OG blood splatter - on getting hit, on hitting enemy, onto nearby walls, when enemy is eviscerated... (`trigger_screen_blood` + `splatter_blood_nearby` across player/bot hits, gibs, explosions, and telefrags)
 - [ ] Grenade launcher explosion
 - [ ] Grenade launcher shell does instant bounce when on the floor triggering an avalanche of banshee sounds, implement OG bounce
 - [ ] OG inaccuracy - probably on a toggle decided by a server that switches between accurate shots and OG accuracy
@@ -31,7 +31,7 @@ Fixing bugs is fine though.
 - [ ] Picking up armor at 197 armor does not bump it to 200 and ignores the pickup
 - [ ] Running out of SMG ammo doesn't switch to pistol - does OG game do that?
 - [ ] Getting stuck in the wall on metal refinery is still a thing
-- [ ] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example
+- [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example (`bot.fire_cooldown` enforced in `sim.rs`)
 - [ ] Pickup respawn times likely do not match original
 - [ ] Pickups likely do not match original values - weapon pickups & ammo pickups seem to give too much ammo
 - [ ] That one 3th map has shining lights through the walls

@@ -1,6 +1,29 @@
 use super::session::*;
 use super::*;
 
+/// Applies respawn telefrag kills and emits localized `MOD16` HUD feed entries.
+fn apply_player_respawn_telefrags(
+    map: &mut crate::frontend::map_view::LoadedMap,
+    sess: &mut ActiveGameSession,
+    loc: &LocalizationTable,
+    hud_feed: &mut Vec<(String, f32)>,
+    centertime: f32,
+    feet: [f32; 3],
+) {
+    let telefrags = map.telefrag_bots_at(feet);
+    if !telefrags.is_empty() {
+        sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
+        let mod_txt = String::from_utf8_lossy(loc.get_or("MOD16", b"was telefragged"));
+        for idx in telefrags {
+            let bname = map.bots[idx].roster.option(b"n").unwrap_or(&map.bots[idx].roster.logic);
+            hud_feed.push((format!("{} {}", String::from_utf8_lossy(bname), mod_txt), centertime));
+            if hud_feed.len() > 4 {
+                hud_feed.remove(0);
+            }
+        }
+    }
+}
+
 impl Sdl3Window {
     pub(super) fn update_player_movement(&mut self, dt: f32) {
         if self.active_map.is_none() || self.console_open {
@@ -80,6 +103,7 @@ impl Sdl3Window {
                 let ready = *rem <= 0.0 || (self.mouse_left_held && *rem <= 1.5);
                 if ready {
                     let (feet, yaw) = map.select_player_respawn(team_game_dc);
+                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
                     sess.feet_pos = feet;
                     sess.velocity = [0.0; 3];
                     sess.on_ground = false;
@@ -317,10 +341,7 @@ impl Sdl3Window {
                     sess.deaths = sess.deaths.saturating_add(1);
                     sess.frags = sess.frags.saturating_sub(1);
                     let (feet, yaw) = map.select_player_respawn(team_game);
-let telefrags = map.telefrag_bots_at(feet);
-if !telefrags.is_empty() {
-    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
-}
+                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
                     sess.feet_pos = feet;
                     sess.velocity = [0.0; 3];
                     sess.on_ground = false;
@@ -487,10 +508,7 @@ if !telefrags.is_empty() {
                             sess.deaths = sess.deaths.saturating_add(1);
                             sess.frags = sess.frags.saturating_sub(1);
                             let (feet, yaw) = map.select_player_respawn(team_game);
-let telefrags = map.telefrag_bots_at(feet);
-if !telefrags.is_empty() {
-    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
-}
+                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
                             sess.feet_pos = feet;
                             sess.velocity = [0.0; 3];
                             sess.on_ground = false;
@@ -519,10 +537,7 @@ if !telefrags.is_empty() {
                         sess.deaths = sess.deaths.saturating_add(1);
                         sess.frags = sess.frags.saturating_sub(1);
                         let (feet, yaw) = map.select_player_respawn(team_game);
-let telefrags = map.telefrag_bots_at(feet);
-if !telefrags.is_empty() {
-    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
-}
+                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
                         sess.feet_pos = feet;
                         sess.velocity = [0.0; 3];
                         sess.on_ground = false;
@@ -554,10 +569,7 @@ if !telefrags.is_empty() {
                             sess.deaths = sess.deaths.saturating_add(1);
                             sess.frags = sess.frags.saturating_sub(1);
                             let (feet, yaw) = map.select_player_respawn(team_game);
-let telefrags = map.telefrag_bots_at(feet);
-if !telefrags.is_empty() {
-    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
-}
+                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
                             sess.feet_pos = feet;
                             sess.velocity = [0.0; 3];
                             sess.on_ground = false;
@@ -1295,10 +1307,7 @@ if !telefrags.is_empty() {
                         if sess.health <= 0 {
                             sess.deaths = sess.deaths.saturating_add(1);
                             let (feet, yaw) = map.select_player_respawn(team_game);
-let telefrags = map.telefrag_bots_at(feet);
-if !telefrags.is_empty() {
-    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
-}
+                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
                             sess.feet_pos = feet;
                             sess.velocity = [0.0; 3];
                             sess.on_ground = false;
@@ -1493,10 +1502,7 @@ if !telefrags.is_empty() {
                                 sess.deaths = sess.deaths.saturating_add(1);
                                 sess.frags = sess.frags.saturating_sub(1);
                                 let (feet, yaw) = map.select_player_respawn(team_game);
-let telefrags = map.telefrag_bots_at(feet);
-if !telefrags.is_empty() {
-    sess.frags = sess.frags.saturating_add(telefrags.len() as i32);
-}
+                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
                                 sess.feet_pos = feet;
                                 sess.velocity = [0.0; 3];
                                 sess.on_ground = false;
