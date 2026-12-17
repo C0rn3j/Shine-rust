@@ -1985,6 +1985,24 @@ unsafe fn draw_tactical_body_diagram_hud(
     }
 }
 
+/// Domination control-point HUD indicator (`ClientDrawTimedHudAndTeamIndicators` `0x10023e20`).
+unsafe fn draw_domination_hud_point_icon(iface: GlTexture, x: f32, y: f32, color: [f32; 4]) {
+    let tw = iface.width.max(1) as f32;
+    let th = iface.height.max(1) as f32;
+    draw_tinted_textured_rect(
+        iface,
+        x,
+        y,
+        29.0,
+        28.0,
+        37.0 / tw,
+        94.0 / th,
+        66.0 / tw,
+        122.0 / th,
+        color,
+    );
+}
+
 unsafe fn draw_solid_rect(x: f32, y: f32, w: f32, h: f32, r: f32, g: f32, b: f32, a: f32) {
     glColor4f(r, g, b, a);
     glBegin(GL_QUADS);
@@ -3884,6 +3902,8 @@ struct ActiveGameSession {
     protector_timer: f32,
     protector_regen_timer: f32,
     fatality_timer: f32,
+    target_player_hint: Option<(String, u8, f32)>,
+    damage_view_kick: (f32, f32, f32),
 }
 
 #[derive(Clone, Copy, Default)]
@@ -4021,6 +4041,8 @@ impl ActiveGameSession {
         self.protector_timer = 0.0;
         self.protector_regen_timer = 0.0;
         self.fatality_timer = 0.0;
+        self.target_player_hint = None;
+        self.damage_view_kick = (0.0, 0.0, 0.0);
     }
 }
 
@@ -4498,6 +4520,8 @@ impl Sdl3Window {
                     protector_timer: 0.0,
                     protector_regen_timer: 0.0,
                     fatality_timer: 0.0,
+                    target_player_hint: None,
+                    damage_view_kick: (0.0, 0.0, 0.0),
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,
@@ -5733,6 +5757,17 @@ impl Sdl3Window {
                     0,
                 );
                 let take = (scaled_bot_dmg - absorbed).max(0);
+                if take > 0 {
+                    let (pk, rk) = super::map_view::compute_directional_damage_kick(
+                        sess.health,
+                        take,
+                        Some(map.bots[attacker].feet),
+                        sess.feet_pos,
+                        self.cam_yaw,
+                        self.cam_pitch,
+                    );
+                    sess.damage_view_kick = (pk, rk, 0.5);
+                }
                 sess.health -= take;
                 if sess.weapon_rules.tactical_mode && take > 0 {
                     let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
@@ -5950,6 +5985,14 @@ impl Sdl3Window {
                 }
             }
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
+            if sess.damage_view_kick.2 > 0.0 {
+                sess.damage_view_kick.2 = (sess.damage_view_kick.2 - dt).max(0.0);
+            }
+            if sess.task_type.eq_ignore_ascii_case("Domination")
+                && map.step_domination(sess.feet_pos, sess.health > 0, dt)
+            {
+                self.sfx.play("teamplay/flagcapture.wav");
+            }
             sess.view_weapon_spring.step(
                 self.cam_yaw,
                 self.cam_pitch,
@@ -6515,6 +6558,17 @@ impl Sdl3Window {
                             take
                         };
                         sess.health -= final_dmg;
+                        if final_dmg > 0 {
+                            let (pk, rk) = super::map_view::compute_directional_damage_kick(
+                                sess.health,
+                                final_dmg,
+                                Some(proj.pos),
+                                sess.feet_pos,
+                                self.cam_yaw,
+                                self.cam_pitch,
+                            );
+                            sess.damage_view_kick = (pk, rk, 0.5);
+                        }
                         if sess.weapon_rules.tactical_mode && take > 0 && loc < 4 {
                             let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
                             let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
@@ -6948,18 +7002,40 @@ impl Sdl3Window {
             }
         }
 
+        if let Some(ref mut sess) = self.game_session {
+            let now_hud = self.start_time.elapsed().as_secs_f32();
+            if let Some(ref map) = self.active_map && sess.health > 0 {
+                let yr = self.cam_yaw.to_radians();
+                let pr = self.cam_pitch.to_radians();
+                let cam_fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+                if let Some((_, name_bytes, team)) = map.aimed_bot_index(self.cam_pos, cam_fwd) {
+                    let name = String::from_utf8_lossy(name_bytes).into_owned();
+                    sess.target_player_hint = Some((name, team, now_hud));
+                }
+            }
+            if let Some((_, _, seen_at)) = &sess.target_player_hint
+                && now_hud >= *seen_at + 1.0
+            {
+                sess.target_player_hint = None;
+            }
+        }
         let w = self.width as f32;
         let h = self.height as f32;
         if let Some(ref map) = self.active_map {
-            let (widx, recoil, projs, imps) = if let Some(sess) = &self.game_session {
-                (sess.active_weapon, sess.recoil_kick, sess.projectiles.as_slice(), sess.impacts.as_slice())
+            let (widx, recoil, dmg_pitch, projs, imps) = if let Some(sess) = &self.game_session {
+                let dp = if sess.damage_view_kick.2 > 0.0 {
+                    sess.damage_view_kick.0 * (sess.damage_view_kick.2 / 0.5) * 0.35
+                } else {
+                    0.0
+                };
+                (sess.active_weapon, sess.recoil_kick, dp, sess.projectiles.as_slice(), sess.impacts.as_slice())
             } else {
-                (0, 0.0, &[][..], &[][..])
+                (0, 0.0, 0.0, &[][..], &[][..])
             };
             map.render(
                 self.cam_pos,
                 self.cam_yaw,
-                (self.cam_pitch + recoil * 0.4).clamp(-89.0, 89.0),
+                (self.cam_pitch + recoil * 0.4 + dmg_pitch).clamp(-89.0, 89.0),
                 self.width,
                 self.height,
                 time_sec,
@@ -7013,6 +7089,8 @@ impl Sdl3Window {
                     team_game: self.game_session.as_ref().is_some_and(|s| {
                         s.task_type.eq_ignore_ascii_case("Team")
                             || s.task_type.eq_ignore_ascii_case("CTF")
+                            || s.task_type.eq_ignore_ascii_case("Domination")
+                            || s.task_type.eq_ignore_ascii_case("Assault")
                     }),
                 },
             );
@@ -7078,12 +7156,17 @@ impl Sdl3Window {
                     }
 
                     if let Some(sess) = &self.game_session {
-                        let team_game = sess.task_type.eq_ignore_ascii_case("Team")
-                            || sess.task_type.eq_ignore_ascii_case("CTF");
+                        let dom = sess.task_type.eq_ignore_ascii_case("Domination");
                         let ctf = sess.task_type.eq_ignore_ascii_case("CTF");
+                        let team_game = sess.task_type.eq_ignore_ascii_case("Team")
+                            || sess.task_type.eq_ignore_ascii_case("Assault")
+                            || ctf
+                            || dom;
                         let (red, blue) = if ctf {
                             sess.ctf.as_ref().map(|c| (c.captures[1].to_string(), c.captures[0].to_string()))
                                 .unwrap_or_else(|| ("--".to_string(), "--".to_string()))
+                        } else if dom {
+                            (map.dom_scores[1].to_string(), map.dom_scores[0].to_string())
                         } else if team_game {
                             let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
                             let (one, two) = preview_team_scores(sess.frags, &bots);
@@ -7091,6 +7174,29 @@ impl Sdl3Window {
                         } else {
                             ("--".to_string(), "--".to_string())
                         };
+                        if dom && let Some(iface) = self.iface_tex {
+                            for (idx, pt) in map.dom_points.iter().enumerate() {
+                                let col = match pt.owner_team {
+                                    1 => [0.0, 0.0, 1.0, 1.0],
+                                    2 => [1.0, 0.0, 0.0, 1.0],
+                                    _ => [0.988_235, 0.988_235, 0.988_235, 1.0],
+                                };
+                                draw_domination_hud_point_icon(iface, (w - 40.0 - idx as f32 * 30.0).max(0.0), 48.0, col);
+                            }
+                        }
+                        if let Some((ref target_name, target_team, seen_at)) = sess.target_player_hint {
+                            let now_hud = self.start_time.elapsed().as_secs_f32();
+                            let alpha = (1.0 - (now_hud - seen_at).max(0.0)).clamp(0.0, 1.0);
+                            if alpha > 0.01 {
+                                let col = if team_game {
+                                    if target_team == 1 { [0.35, 0.65, 1.0, alpha] } else { [1.0, 0.35, 0.35, alpha] }
+                                } else {
+                                    [1.0, 1.0, 1.0, alpha]
+                                };
+                                let tw = measure_bitmap_text_width(font, target_name.as_bytes(), 1.0);
+                                draw_bitmap_text_colored(font, target_name.as_bytes(), (w - tw) * 0.5, (h - 120.0).max(40.0), 1.0, 1.0, col);
+                            }
+                        }
                         let target = sess.score_limit.map(|n| n.to_string()).unwrap_or_else(|| "--".to_string());
                         let personal = if ctf {
                             sess.ctf.as_ref().map(|c| c.personal_captures.get(&0).copied().unwrap_or(0).to_string())

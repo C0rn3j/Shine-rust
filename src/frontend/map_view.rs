@@ -2411,6 +2411,13 @@ fn drop_pickup_to_world(collision: &CollisionData, first_node: i32, origin: [f32
     [origin[0], origin[1], origin[2] - clear]
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DominationPoint {
+    pub origin: [f32; 3],
+    pub owner_team: u8,
+    pub score_timer: f32,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct WeaponDef {
     pub name: &'static str,
@@ -2583,6 +2590,38 @@ pub fn tactical_organ_state_bits(
         flags |= region << (i * 3);
     }
     flags
+}
+
+/// Directional damage view kick matching `ClientComputeDirectionalViewResponse` (`0x100118f0`).
+/// Returns `(damage_pitch, damage_roll)` degrees before `0.5s` decay.
+pub fn compute_directional_damage_kick(
+    health: i32,
+    damage: i32,
+    attacker_pos: Option<[f32; 3]>,
+    player_pos: [f32; 3],
+    yaw_deg: f32,
+    pitch_deg: f32,
+) -> (f32, f32) {
+    let scale = if health < 40 { 1.0 } else { 40.0 / health.max(1) as f32 };
+    let dmg = (damage.max(0) as f32 * scale).clamp(5.0, 10.0);
+    let Some(apos) = attacker_pos else {
+        return (-dmg, 0.0);
+    };
+    let dx = apos[0] - player_pos[0];
+    let dy = apos[1] - player_pos[1];
+    let dz = apos[2] - player_pos[2];
+    let len = (dx * dx + dy * dy + dz * dz).sqrt();
+    if len <= 1e-4 {
+        return (-dmg, 0.0);
+    }
+    let dir = [dx / len, dy / len, dz / len];
+    let yr = yaw_deg.to_radians();
+    let pr = pitch_deg.to_radians();
+    let fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+    let right = [yr.cos(), yr.sin(), 0.0];
+    let f_dot = fwd[0] * dir[0] + fwd[1] * dir[1] + fwd[2] * dir[2];
+    let r_dot = right[0] * dir[0] + right[1] * dir[1] + right[2] * dir[2];
+    (-(f_dot * dmg), r_dot * dmg)
 }
 
 /// Armor damage absorption matching `ApplyArmorDamageAbsorption` (`0x10113cf0`).
@@ -4094,6 +4133,8 @@ pub struct LoadedMap {
     team_spawns: [Vec<([f32; 3], f32)>; 2],
     spawn_cursors: [std::cell::Cell<usize>; 3],
     pub ctf_bases: Option<[[f32; 3]; 2]>,
+    pub dom_points: Vec<DominationPoint>,
+    pub dom_scores: [i32; 2],
     bot_patrol_graph: Vec<crate::engine::bot_logic::PatrolPoint>,
     pub surface_count: usize,
     pub triangle_count: usize,
@@ -7236,6 +7277,11 @@ where
     let red_flag_ent = flag_ent("team_CTF_redflag");
     let ctf_bases = blue_flag_ent.zip(red_flag_ent).map(|((b, _), (r, _))| [b, r]);
     let ctf_base_spawnflags = blue_flag_ent.zip(red_flag_ent).map(|((_, bs), (_, rs))| [bs, rs]);
+    let dom_points: Vec<DominationPoint> = entities.iter().filter_map(|ent| {
+        if !ent.get("classname")?.eq_ignore_ascii_case("team_cpoint") { return None; }
+        let origin = ent.get("origin").and_then(parse_vec3)?;
+        Some(DominationPoint { origin, owner_team: 0, score_timer: 0.0 })
+    }).take(16).collect();
     let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
     let gravity_triggers = parse_gravity_triggers(&metadata.objects, &metadata.submodels);
     let gravity_controls = parse_gravity_controls(&metadata.objects, &metadata.submodels, &gravity_triggers);
@@ -7869,6 +7915,8 @@ where
         team_spawns,
         spawn_cursors: std::array::from_fn(|_| std::cell::Cell::new(0)),
         ctf_bases,
+        dom_points,
+        dom_scores: [0, 0],
         bot_patrol_graph: Vec::new(),
         triangle_count,
         jumppads,
@@ -8549,6 +8597,89 @@ impl LoadedMap {
         dt: f32,
     ) {
         apply_sonic_cloud_impulse_to_bots(&mut self.bots, origin, radius, rules, dt);
+    }
+
+    /// Domination control-point capture & scoring (`TeamControlPointHandleTouch` `0x1006bc80`).
+    /// Returns `true` if any point changed team ownership this step.
+    pub fn step_domination(&mut self, player_feet: [f32; 3], player_alive: bool, dt: f32) -> bool {
+        let mut captured_now = false;
+        let player_center = [player_feet[0], player_feet[1], player_feet[2] + PLAYER_HEIGHT * 0.5];
+        for pt in &mut self.dom_points {
+            let mut toucher_team = None;
+            if player_alive {
+                let d2 = (player_center[0] - pt.origin[0]).powi(2)
+                    + (player_center[1] - pt.origin[1]).powi(2)
+                    + (player_center[2] - pt.origin[2]).powi(2);
+                if d2 <= 48.0 * 48.0 {
+                    toucher_team = Some(1u8);
+                }
+            }
+            if toucher_team.is_none() {
+                for bot in &self.bots {
+                    if bot.health <= 0 { continue; }
+                    let bc = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_HEIGHT * 0.5];
+                    let d2 = (bc[0] - pt.origin[0]).powi(2)
+                        + (bc[1] - pt.origin[1]).powi(2)
+                        + (bc[2] - pt.origin[2]).powi(2);
+                    if d2 <= 48.0 * 48.0 {
+                        let t = if bot.roster.option(b"t") == Some(b"2") { 2 } else { 1 };
+                        toucher_team = Some(t);
+                        break;
+                    }
+                }
+            }
+            if let Some(team) = toucher_team && pt.owner_team != team {
+                pt.owner_team = team;
+                pt.score_timer = 0.0;
+                captured_now = true;
+            }
+            if matches!(pt.owner_team, 1 | 2) {
+                pt.score_timer += dt;
+                while pt.score_timer >= 2.0 {
+                    pt.score_timer -= 2.0;
+                    self.dom_scores[(pt.owner_team - 1) as usize] += 1;
+                }
+            }
+        }
+        captured_now
+    }
+
+    /// Raycast against living bots for `ClientDrawTargetPlayerNames` (`0x10022140`).
+    pub fn aimed_bot_index(&self, cam_pos: [f32; 3], cam_forward: [f32; 3]) -> Option<(usize, &[u8], u8)> {
+        let max_dist = self.trace_ray(cam_pos, cam_forward, 8192.0)
+            .map(|hit| ((hit[0] - cam_pos[0]).powi(2) + (hit[1] - cam_pos[1]).powi(2) + (hit[2] - cam_pos[2]).powi(2)).sqrt())
+            .unwrap_or(8192.0);
+        let mut best: Option<(f32, usize, &[u8], u8)> = None;
+        for (idx, bot) in self.bots.iter().enumerate() {
+            if bot.health <= 0 { continue; }
+            let bmin = [bot.feet[0] - 16.0, bot.feet[1] - 16.0, bot.feet[2]];
+            let bmax = [bot.feet[0] + 16.0, bot.feet[1] + 16.0, bot.feet[2] + PLAYER_HEIGHT];
+            let mut tmin = 0.0f32;
+            let mut tmax = max_dist;
+            let mut hit = true;
+            for axis in 0..3 {
+                let d = cam_forward[axis];
+                if d.abs() < 1e-6 {
+                    if cam_pos[axis] < bmin[axis] || cam_pos[axis] > bmax[axis] {
+                        hit = false;
+                        break;
+                    }
+                } else {
+                    let inv = 1.0 / d;
+                    let mut t1 = (bmin[axis] - cam_pos[axis]) * inv;
+                    let mut t2 = (bmax[axis] - cam_pos[axis]) * inv;
+                    if t1 > t2 { std::mem::swap(&mut t1, &mut t2); }
+                    tmin = tmin.max(t1);
+                    tmax = tmax.min(t2);
+                    if tmin > tmax { hit = false; break; }
+                }
+            }
+            if hit && tmin > 0.0 && best.is_none_or(|(bt, _, _, _)| tmin < bt) {
+                let team = if bot.roster.option(b"t") == Some(b"2") { 2 } else { 1 };
+                best = Some((tmin, idx, bot.roster.logic.as_slice(), team));
+            }
+        }
+        best.map(|(_, idx, name, team)| (idx, name, team))
     }
 }
 
@@ -14963,6 +15094,18 @@ mod tests {
     }
 
     #[test]
+    fn directional_damage_kick_matches_og() {
+        // Unknown attacker -> negative pitch kick, zero roll.
+        let (p0, r0) = compute_directional_damage_kick(80, 10, None, [0.0; 3], 0.0, 0.0);
+        assert_eq!((p0, r0), (-5.0, 0.0));
+
+        // Attacker directly ahead (cam_yaw=0 -> forward is +Y) -> negative pitch kick.
+        let (p1, r1) = compute_directional_damage_kick(20, 8, Some([0.0, 100.0, 0.0]), [0.0; 3], 0.0, 0.0);
+        assert!((p1 + 8.0).abs() < 1e-4);
+        assert!(r1.abs() < 1e-4);
+    }
+
+    #[test]
     fn shipped_worldspawn_gravity_values() {
         let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
         let maps = Path::new(&dir).join("Maps");
@@ -15329,6 +15472,8 @@ mod tests {
             team_spawns: [Vec::new(), Vec::new()],
             spawn_cursors: std::array::from_fn(|_| std::cell::Cell::new(0)),
             ctf_bases: None,
+            dom_points: Vec::new(),
+            dom_scores: [0, 0],
             bot_patrol_graph: Vec::new(),
             surface_count: 0,
             triangle_count: 0,

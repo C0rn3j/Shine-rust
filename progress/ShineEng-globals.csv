@@ -349,6 +349,8 @@ address,rva,name,type,size,xref_count,comment
 10173118,173118,_Str2_10173118,/char *,4,1,_Str2 parameter of strncmp\n
 1017341c,17341c,g_flDefault_player_gravity,/float,4,43,
 10173444,173444,g_flDefault_player_speed,/float,4,1,
+10173908,173908,g_cvar_sv_DomStat,/ghidra-mcp/ShineConsoleVariable,40,5,"Console variable sv_DomStat; integer_value (0x10173918) holds packed 2-bit-per-point owner mask (1=Blue, 2=Red) in Domination."
+10173930,173930,g_cvar_sv_DomPoints,/ghidra-mcp/ShineConsoleVariable,40,6,Console variable sv_DomPoints; integer_value (0x10173940) holds count of team_cpoint entities (1..16) in Domination.
 1017398c,17398c,g_flAuto_respawn_delay,/float,4,2,
 10174258,174258,_Str2_10174258,/char *,4,1,_Str2 parameter of _stricmp\n
 10174ba4,174ba4,_Mode_10174ba4,/char *,4,4,_Mode parameter of fopen\n
