@@ -8355,6 +8355,7 @@ pub struct RenderOptions {
     pub z_far: f32,
     pub light_styles: bool,
     pub tex_procedures: bool,
+    pub no_bind_textures: bool,
     pub wave_scale: f32,
     pub detail_textures: bool,
     pub detail_distance: f32,
@@ -8410,6 +8411,7 @@ impl Default for RenderOptions {
             z_far: 8192.0,
             light_styles: true,
             tex_procedures: true,
+            no_bind_textures: false,
             wave_scale: 1.0,
             detail_textures: true,
             detail_distance: 200.0,
@@ -12010,7 +12012,7 @@ impl LoadedMap {
                 } else {
                     glDisable(GL_ALPHA_TEST);
                 }
-                if texture_id != 0 {
+                if texture_id != 0 && !opts.no_bind_textures {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, texture_id);
                     glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
@@ -13253,7 +13255,7 @@ impl LoadedMap {
                 };
                 apply_cull_mode(surf.cull_mode);
                 let texture_id = surf.texture_at(time_sec);
-                if texture_id != 0 {
+                if texture_id != 0 && !opts.no_bind_textures {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, texture_id);
                 } else {
