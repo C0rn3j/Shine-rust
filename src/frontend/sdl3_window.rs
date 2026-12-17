@@ -4306,6 +4306,7 @@ pub struct Sdl3Window {
     sfx: SfxPlayer,
     active_map: Option<super::map_view::LoadedMap>,
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
+    demo_timedemo: Option<(Instant, u32)>,
     game_session: Option<ActiveGameSession>,
     relative_mouse: bool,
     cam_pos: [f32; 3],
@@ -4489,6 +4490,7 @@ impl Sdl3Window {
                 sfx: SfxPlayer::new(find_data_subdir("Sounds"), audio_settings.effective(audio_settings.effects)),
                 active_map: None,
                 demo_player: None,
+                demo_timedemo: None,
                 game_session: None,
                 relative_mouse: false,
                 cam_pos: [0.0, 64.0, 0.0],
@@ -4535,6 +4537,7 @@ impl Sdl3Window {
         self.advanced_graphics_open = false;
         self.bindings_open = false;
         self.demo_player = None;
+        self.demo_timedemo = None;
         self.game_session = None;
         self.keys_held.clear();
         self.mouse_look_dragging = false;
@@ -4760,6 +4763,9 @@ impl Sdl3Window {
 
     fn update_demo(&mut self, dt: f32, engine_state: &mut EngineFrameState) {
         use crate::engine::demo::PlaybackEvent;
+        if let Some((_, ref mut frames)) = self.demo_timedemo {
+            *frames += 1;
+        }
         let Some(player) = self.demo_player.as_mut() else { return };
         let (events, finished) = match player.advance(dt as f64) {
             Ok(result) => result,
@@ -4785,6 +4791,7 @@ impl Sdl3Window {
                     self.last_frame_time = Instant::now();
                     if self.active_map.is_none() {
                         self.demo_player = None;
+        self.demo_timedemo = None;
                         return;
                     }
                 }
@@ -4805,9 +4812,18 @@ impl Sdl3Window {
             }
         }
         if finished {
+            let timedemo_stats = self.demo_timedemo.take();
             self.exit_to_menu();
             engine_state.server_active = false;
-            self.sub_menu.status_line = "Demo finished".into();
+            if let Some((start, frames)) = timedemo_stats {
+                let secs = start.elapsed().as_secs_f32().max(0.001);
+                let fps = frames as f32 / secs;
+                let msg = format!("Timedemo: {frames} frames, {secs:.2}s, {fps:.1} fps");
+                self.sub_menu.status_line = msg.clone();
+                self.push_console_line(msg);
+            } else {
+                self.sub_menu.status_line = "Demo finished".into();
+            }
         }
     }
 
@@ -5014,6 +5030,44 @@ impl Sdl3Window {
                 }
             }
             self.push_console_line(format!("Player model set to {model_str}"));
+        } else if lower.starts_with("play ") || lower.starts_with("timedemo ") {
+            let is_timedemo = lower.starts_with("timedemo ");
+            let arg = cmd.split_once(' ').map(|(_, r)| r.trim()).unwrap_or("");
+            if arg.is_empty() {
+                self.push_console_line(if is_timedemo { "Usage: timedemo <demoname>" } else { "Usage: play <demoname>" }.to_string());
+            } else if let Some(demos_dir) = find_data_subdir("Demos") {
+                let mut path = demos_dir.join(arg);
+                if !path.is_file() && path.extension().is_none() {
+                    path.set_extension("sdm");
+                }
+                self.start_demo(&path);
+                if is_timedemo && self.demo_player.is_some() {
+                    self.demo_timedemo = Some((Instant::now(), 0));
+                }
+            } else {
+                self.push_console_line("Data/Demos directory not found.".to_string());
+            }
+        } else if let Some((cvar, val_str)) = lower.split_once(' ')
+            && matches!(cvar, "cg_nomarks" | "cg_noshadows" | "cg_nosplash" | "cg_smoketrail" | "cl_autoswitch" | "cl_identitytarget" | "cg_brasstrail")
+        {
+            if let Ok(v) = val_str.trim().parse::<i32>() {
+                let on = v != 0;
+                match cvar {
+                    "cg_nomarks" => self.game_options.bullet_marks = !on,
+                    "cg_noshadows" => self.game_options.show_shadows = !on,
+                    "cg_nosplash" => self.game_options.water_splashes = !on,
+                    "cg_smoketrail" => self.game_options.smoke_trails = on,
+                    "cl_autoswitch" => self.game_options.auto_switch_weapon = on,
+                    "cl_identitytarget" => self.game_options.target_id = on,
+                    _ => {}
+                }
+                let _ = native_game_options_path()
+                    .ok_or_else(|| std::io::Error::other("no user data directory"))
+                    .and_then(|path| save_game_options_settings(&path, self.game_options));
+                self.push_console_line(format!("{cvar} set to {v}"));
+            } else {
+                self.push_console_line(format!("Usage: {cvar} <0|1>"));
+            }
         } else if lower == "drop" || lower.starts_with("drop ") {
             let arg = cmd.get(4..).map(str::trim).filter(|s| !s.is_empty());
             let msg = self.drop_weapon_command(arg);

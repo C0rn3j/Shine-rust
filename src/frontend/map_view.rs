@@ -13022,7 +13022,7 @@ impl LoadedMap {
             }
 
             // Global SunFlares lens-flare chain (RendOGL.dll RenderGlobalSunFlareElements 0x20071d40)
-            if opts.coronas && !self.sun_flare.is_empty() {
+            if opts.lens_flares && !self.sun_flare.is_empty() {
                 let yr = yaw_deg.to_radians();
                 let pr = pitch_deg.to_radians();
                 let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
