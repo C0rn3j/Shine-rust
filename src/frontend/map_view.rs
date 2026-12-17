@@ -467,6 +467,7 @@ struct LoadedSurface {
     tesla_layers: Option<TeslaSurfaceLayers>,
     fog: Option<BspFogVolume>,
     patch_source: Option<PatchSource>,
+    cull_mode: u8,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -6440,6 +6441,7 @@ where
     let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut tints = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut lava_animations = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut cull_modes = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut tesla_materials = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut purple_fire = None;
     let mut purple_attempted = false;
@@ -6546,6 +6548,23 @@ where
                 sky = Some(SkyPreview { faces, cloud, gradient, speed, depth, size, lightning });
             }
         }
+        let cull_mode = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            let tokens = index.get(name)?;
+            tokens.windows(3).find_map(|w| {
+                if w[0].eq_ignore_ascii_case("cull") && w[1] == "=" {
+                    match w[2].to_ascii_lowercase().as_str() {
+                        "front" => Some(0u8),
+                        "back" => Some(1u8),
+                        "twosided" | "disable" | "none" => Some(2u8),
+                        _ => None,
+                    }
+                } else {
+                    None
+                }
+            })
+        }).unwrap_or(0u8);
+        cull_modes.push(cull_mode);
         let is_purple = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             Some(purple_floor_script(index.get(name)?))
@@ -7368,6 +7387,7 @@ where
             fog: usize::try_from(lit.geometry.surfaces[idx].fog).ok()
                 .and_then(|i| fog_volumes.get(i).copied().flatten()),
             patch_source,
+            cull_mode: cull_modes.get(mesh.texture_info).copied().unwrap_or(0),
             tint: tints.get(mesh.texture_info).copied().unwrap_or([1.0; 4]),
             lava_animation: lava_animations.get(mesh.texture_info).copied().unwrap_or(false),
             vertices: mesh.vertices,
@@ -11856,6 +11876,7 @@ impl LoadedMap {
                 if !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
                     continue;
                 }
+                apply_cull_mode(surf.cull_mode);
                 let texture_id = surf.texture_at(time_sec);
                 if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
                     glEnable(GL_ALPHA_TEST);
@@ -11884,6 +11905,7 @@ impl LoadedMap {
                 draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
                 glPopMatrix();
             }
+            glDisable(GL_CULL_FACE);
             glDisable(GL_ALPHA_TEST);
 
             // Pass 1a: Pre-decal additive environment layers on opaque/cutout surfaces
@@ -11971,6 +11993,7 @@ impl LoadedMap {
                 if !lightmaps || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) || surf.lightmap_id == 0 {
                     continue;
                 }
+                apply_cull_mode(surf.cull_mode);
                 glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
@@ -11991,6 +12014,7 @@ impl LoadedMap {
                 glEnd();
                 glPopMatrix();
             }
+            glDisable(GL_CULL_FACE);
             glDepthFunc(GL_LEQUAL);
 
             // Camera-dependent environment layers are drawn after the base
@@ -12048,6 +12072,7 @@ impl LoadedMap {
                 glEnd();
                 glPopMatrix();
             }
+            glDisable(GL_CULL_FACE);
             glDepthFunc(GL_LEQUAL);
             glDepthMask(1);
             glDisable(GL_BLEND);
@@ -13009,6 +13034,7 @@ impl LoadedMap {
                         1.0
                     }
                 };
+                apply_cull_mode(surf.cull_mode);
                 let texture_id = surf.texture_at(time_sec);
                 if texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
@@ -13131,6 +13157,7 @@ impl LoadedMap {
             // Depth-occluded coronas matching RendOGL ComputeDepthOccludedSpriteColor:
             // project center, sample GL_DEPTH_COMPONENT at (sx, sy), linearize,
             // fade out when occluded by >= 24 units in front of sprite, and fade smoothly.
+            glDisable(GL_CULL_FACE);
             let mut proj = [0.0f32; 16];
             let mut viewport = [0 as c_int; 4];
             glGetFloatv(GL_PROJECTION_MATRIX, proj.as_mut_ptr());
@@ -14725,6 +14752,22 @@ unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32) {
             }
         }
         glColor4f(1.0, 1.0, 1.0, 1.0);
+    }
+}
+
+unsafe fn apply_cull_mode(cull_mode: u8) {
+    match cull_mode {
+        0 => {
+            glEnable(GL_CULL_FACE);
+            glCullFace(GL_FRONT);
+        }
+        1 => {
+            glEnable(GL_CULL_FACE);
+            glCullFace(GL_BACK);
+        }
+        _ => {
+            glDisable(GL_CULL_FACE);
+        }
     }
 }
 
