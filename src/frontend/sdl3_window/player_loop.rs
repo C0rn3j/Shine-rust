@@ -409,7 +409,20 @@ impl Sdl3Window {
                     sess.health = 0;
                     sess.death_gibbed = gibbed;
                     sess.death_cam = Some((2.0, killer_yaw));
-                    death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD2", b"Killed by a bot.")).into_owned());
+                    let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
+                    let mod_key = match map.bots[attacker].active_weapon {
+                        1 => "MOD3",
+                        2 => "MOD4",
+                        3 => "MOD6",
+                        4 => "MOD5",
+                        5 => "MOD8",
+                        6 => "MOD9",
+                        7 => "MOD11",
+                        8 => "MOD10",
+                        _ => "MOD2",
+                    };
+                    let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or(mod_key, b"killed"));
+                    death_msg = Some(format!("{} {}", String::from_utf8_lossy(kname), mod_txt));
                     map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
                     break;
                 } else {
@@ -1244,7 +1257,19 @@ impl Sdl3Window {
                             self.cam_yaw = yaw - 90.0;
                             self.cam_pitch = 0.0;
                             play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                            death_msg = Some(String::from_utf8_lossy(self.sub_menu.localization.get_or("MOD2", b"Killed by a bot. Respawned.")).into_owned());
+                            let mod_key = match proj.weapon_idx {
+                                1 => "MOD3",
+                                2 => "MOD4",
+                                3 => "MOD6",
+                                4 => "MOD5",
+                                5 => "MOD8",
+                                6 => "MOD9",
+                                7 => "MOD11",
+                                8 => "MOD10",
+                                _ => "MOD2",
+                            };
+                            let mod_txt = String::from_utf8_lossy(self.sub_menu.localization.get_or(mod_key, b"Killed by a bot."));
+                            death_msg = Some(mod_txt.into_owned());
                         } else {
                             play_player_pain_sound(&mut self.sfx, sess);
                         }

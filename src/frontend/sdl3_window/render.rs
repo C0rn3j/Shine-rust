@@ -865,11 +865,16 @@ impl Sdl3Window {
                             scores.extend(map.bots.iter().map(|bot| (bot.frags, bot.deaths)));
                             let order = preview_standings(&scores);
                             if let Some(result) = sess.match_result {
-                                let banner = match result {
-                                    MatchResult::Win => "MATCH OVER - VICTORY (ENTER / ESC: MENU)",
-                                    MatchResult::Loss => "MATCH OVER - DEFEAT (ENTER / ESC: MENU)",
-                                    MatchResult::Draw => "MATCH OVER - DRAW (ENTER / ESC: MENU)",
+                                let reason = loc.get_or("FragLimitHit", b"Frag limit hit");
+                                let outcome = match result {
+                                    MatchResult::Win => "VICTORY",
+                                    MatchResult::Loss => "DEFEAT",
+                                    MatchResult::Draw => "DRAW",
                                 };
+                                let banner = format!(
+                                    "{} - {outcome} (ENTER / ESC: MENU)",
+                                    String::from_utf8_lossy(reason),
+                                );
                                 draw_bitmap_text_colored(font, banner.as_bytes(), x + 12.0, y + 26.0, 1.0, 1.0, [0.30, 0.95, 0.45, 1.0]);
                             } else if team_game {
                                 let (blue_s, red_s) = if let Some(ctf) = &sess.ctf {
@@ -970,6 +975,9 @@ impl Sdl3Window {
                         draw_bitmap_text_colored(font, label, x + 20.0, y + 20.0, 1.0, 1.0, color);
                         if result == MatchResult::Win && !self.sub_menu.status_line.is_empty() {
                             draw_bitmap_text(font, self.sub_menu.status_line.as_bytes(), x + 20.0, y + 48.0, 1.0, 1.0);
+                        } else {
+                            let reason = self.sub_menu.localization.get_or("FragLimitHit", b"Frag limit hit");
+                            draw_bitmap_text(font, reason, x + 20.0, y + 48.0, 1.0, 1.0);
                         }
                         draw_bitmap_text(font, b"ENTER / ESC: SINGLE PLAYER MENU", x + 20.0, y + 78.0, 1.0, 1.0);
                     }
@@ -1164,10 +1172,29 @@ impl Sdl3Window {
                                     b" [TEST ACCESS]"
                                 });
                                 draw_bitmap_text_colored(font, &header, sp.name_x, sp.name_y, 1.0, 1.0, black);
-                                let mut sub = b"Map: ".to_vec();
+                                let loc = &self.sub_menu.localization;
+                                let mut sub = loc.get_or("Map", b"Map").to_vec();
+                                sub.extend_from_slice(b": ");
                                 sub.extend_from_slice(&m.map);
-                                sub.extend_from_slice(b"  Mode: ");
-                                sub.extend_from_slice(&m.task_type);
+                                sub.extend_from_slice(b"  ");
+                                sub.extend_from_slice(loc.get_or("GameMode", b"Mode:"));
+                                sub.push(b' ');
+                                let gt_key = if m.task_type.eq_ignore_ascii_case(b"Deathmatch") {
+                                    "GameType_Deathmatch"
+                                } else if m.task_type.eq_ignore_ascii_case(b"Team")
+                                    || m.task_type.eq_ignore_ascii_case(b"TeamDeathmatch")
+                                {
+                                    "GameType_TeamDeathmatch"
+                                } else if m.task_type.eq_ignore_ascii_case(b"CTF") {
+                                    "GameType_CTF"
+                                } else if m.task_type.eq_ignore_ascii_case(b"Domination") {
+                                    "GameType_Domination"
+                                } else if m.task_type.eq_ignore_ascii_case(b"Assault") {
+                                    "GameType_Assault"
+                                } else {
+                                    "GameType_Single"
+                                };
+                                sub.extend_from_slice(loc.get_or(gt_key, &m.task_type));
                                 draw_bitmap_text_colored(font, &sub, sp.type_x + 20.0, sp.type_y, 1.0, 1.0, black);
 
                                 draw_bevel_box(sp.desc_x, sp.desc_y, sp.desc_w, 185.0, [0.88, 0.90, 0.92, 0.92], true);
