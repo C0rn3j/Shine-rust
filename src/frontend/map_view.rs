@@ -8353,6 +8353,7 @@ pub struct RenderOptions {
     pub z_far: f32,
     pub light_styles: bool,
     pub tex_procedures: bool,
+    pub wave_scale: f32,
     pub detail_textures: bool,
     pub detail_distance: f32,
     pub detail_scale: f32,
@@ -8405,6 +8406,7 @@ impl Default for RenderOptions {
             z_far: 8192.0,
             light_styles: true,
             tex_procedures: true,
+            wave_scale: 1.0,
             detail_textures: true,
             detail_distance: 200.0,
             detail_scale: 8.0,
@@ -12011,7 +12013,7 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
                 let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
+                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
                 glPopMatrix();
             }
             glDisable(GL_CULL_FACE);
@@ -12047,6 +12049,7 @@ impl LoadedMap {
                         cam_pos,
                         surf.rotator.and_then(|i| self.rotators.get(i)),
                         time_sec,
+                        opts.wave_scale,
                     );
                 }
                 glPopMatrix();
@@ -12081,7 +12084,7 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
                 let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
+                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
                 glPopMatrix();
             }
             glDepthFunc(GL_LEQUAL);
@@ -12162,7 +12165,7 @@ impl LoadedMap {
                     let vertices = [ &surf.vertices[triangle[0] as usize],
                         &surf.vertices[triangle[1] as usize], &surf.vertices[triangle[2] as usize] ];
                     let coords = vertices.map(|v| {
-                        let pos = wave_deformed_position(v, surf.wave_deform, time_sec);
+                        let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
                         let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
                             pos, v.normal, eye, overlay.scale)?;
                         Some(if overlay.turbulence {
@@ -12172,7 +12175,7 @@ impl LoadedMap {
                     });
                     if let [Some(a), Some(b), Some(c)] = coords {
                         for (v, uv) in vertices.into_iter().zip([a, b, c]) {
-                            let pos = wave_deformed_position(v, surf.wave_deform, time_sec);
+                            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
                             glTexCoord2f(uv[0], uv[1]);
                             glVertex3f(pos[0], pos[1], pos[2]);
                         }
@@ -12271,7 +12274,7 @@ impl LoadedMap {
                                 continue;
                             }
                             for (v, fade) in verts.into_iter().zip(fades) {
-                                let pos = wave_deformed_position(v, surf.wave_deform, time_sec);
+                                let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
                                 glColor4f(1.0, 1.0, 1.0, fade);
                                 glTexCoord2f(v.texture_uv[0] * layer_scale, v.texture_uv[1] * layer_scale);
                                 glVertex3f(pos[0], pos[1], pos[2]);
@@ -13340,7 +13343,7 @@ impl LoadedMap {
                     self.draw_additive_env_layers(surf, cam_pos, time_sec);
                 } else {
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec);
+                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
                 }
                 if !surf.extra_wall_layers.is_empty() {
                     draw_extra_wall_layers(
@@ -13348,6 +13351,7 @@ impl LoadedMap {
                         cam_pos,
                         surf.rotator.and_then(|i| self.rotators.get(i)),
                         time_sec,
+                        opts.wave_scale,
                     );
                 }
                 glPopMatrix();
@@ -15024,13 +15028,24 @@ unsafe fn draw_surface_base(surf: &LoadedSurface, indices: &[u32]) {
 
 #[inline]
 fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -> [f32; 3] {
+    wave_deformed_position_scaled(v, wave, time, 1.0)
+}
+
+#[inline]
+fn wave_deformed_position_scaled(
+    v: &Vertex,
+    wave: Option<WaveDeformSpec>,
+    time: f32,
+    wave_scale: f32,
+) -> [f32; 3] {
     use crate::renderer::formats::resource::DeformKind;
     let Some(w) = wave else { return v.position };
     let div = if w.div.abs() > 1e-4 { w.div } else { 150.0 };
+    let amp = w.amp * wave_scale;
     match w.kind {
         DeformKind::Bulge => {
             let phase = time * w.freq + w.phase;
-            let disp = w.level + w.amp * (phase * std::f32::consts::TAU).sin();
+            let disp = w.level + amp * (phase * std::f32::consts::TAU).sin();
             [
                 v.position[0] + v.normal[0] * disp,
                 v.position[1] + v.normal[1] * disp,
@@ -15039,7 +15054,7 @@ fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -
         }
         DeformKind::Wave => {
             let phase = time * w.freq + (v.position[0] + v.position[1] + v.position[2]) / div + w.phase;
-            let disp = w.level + w.amp * (phase * std::f32::consts::TAU).sin();
+            let disp = w.level + amp * (phase * std::f32::consts::TAU).sin();
             [
                 v.position[0] + v.normal[0] * disp,
                 v.position[1] + v.normal[1] * disp,
@@ -15050,7 +15065,7 @@ fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -
             let phase = time * w.freq
                 + (v.position[0] + v.position[1] + v.position[2] + v.texture_uv[0] + v.texture_uv[1]) / div
                 + w.phase;
-            let disp = w.level + w.amp * (phase * std::f32::consts::TAU).sin();
+            let disp = w.level + amp * (phase * std::f32::consts::TAU).sin();
             [
                 v.position[0] + v.normal[0] * disp,
                 v.position[1] + v.normal[1] * disp,
@@ -15059,7 +15074,7 @@ fn wave_deformed_position(v: &Vertex, wave: Option<WaveDeformSpec>, time: f32) -
         }
         DeformKind::FromCenter => {
             let phase = time * w.freq + w.phase;
-            let disp = w.level + w.amp * (phase * std::f32::consts::TAU).sin();
+            let disp = w.level + amp * (phase * std::f32::consts::TAU).sin();
             let len = (v.position[0] * v.position[0] + v.position[1] * v.position[1] + v.position[2] * v.position[2]).sqrt();
             if len > 1e-4 {
                 [
@@ -15080,6 +15095,7 @@ unsafe fn draw_surface_animated_base(
     cam_pos: [f32; 3],
     rot: Option<&RotatingBrush>,
     time: f32,
+    wave_scale: f32,
 ) {
     if !surf.lava_animation
         && surf.wave_deform.is_none()
@@ -15188,7 +15204,7 @@ unsafe fn draw_surface_animated_base(
             if !surf.tc_mods.is_empty() {
                 uv = apply_texcoord_mods(uv, v.position, time, &surf.tc_mods);
             }
-            let pos = wave_deformed_position(v, surf.wave_deform, time);
+            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, wave_scale);
             glTexCoord2f(uv[0], uv[1]);
             glVertex3f(pos[0], pos[1], pos[2]);
         }
@@ -15201,6 +15217,7 @@ unsafe fn draw_extra_wall_layers(
     cam_pos: [f32; 3],
     rot: Option<&RotatingBrush>,
     time: f32,
+    wave_scale: f32,
 ) {
     use crate::renderer::formats::resource::WallEffectBlend;
     unsafe {
@@ -15304,7 +15321,7 @@ unsafe fn draw_extra_wall_layers(
                 if !layer.tc_mods.is_empty() {
                     uv = apply_texcoord_mods(uv, v.position, time, &layer.tc_mods);
                 }
-                let pos = wave_deformed_position(v, surf.wave_deform, time);
+                let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, wave_scale);
                 if let Some(decay) = vert_decay {
                     let a = crate::renderer::formats::resource::vert_decay_alpha(decay, decay_max_z, pos[2])
                         .map_or(base_alpha, |u| f32::from(u) / 255.0);
