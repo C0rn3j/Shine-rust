@@ -2980,23 +2980,45 @@ impl LoadedMap {
                                 if smooth { glDisable(GL_POINT_SMOOTH); }
                             }
                         };
-                        render_stage(
-                            false,
+                        if matches!(
                             spray.config.mode,
-                            spray.config.smooth,
-                            spray.config.size,
-                            spray.config.segm_offs,
-                            spray.config.segms_max,
-                        );
-                        if let Some(ref collide) = spray.config.collide_plane {
+                            ParticleSprayMode::Points | ParticleSprayMode::Lines
+                        ) {
+                            render_stage(
+                                false,
+                                spray.config.mode,
+                                spray.config.smooth,
+                                spray.config.size,
+                                spray.config.segm_offs,
+                                spray.config.segms_max,
+                            );
                             render_stage(
                                 true,
-                                collide.sparks.mode,
-                                collide.sparks.smooth,
-                                collide.sparks.size,
-                                collide.sparks.segm_offs,
-                                collide.sparks.segms_max,
+                                spray.config.mode,
+                                spray.config.smooth,
+                                spray.config.size,
+                                spray.config.segm_offs,
+                                spray.config.segms_max,
                             );
+                        } else {
+                            render_stage(
+                                false,
+                                spray.config.mode,
+                                spray.config.smooth,
+                                spray.config.size,
+                                spray.config.segm_offs,
+                                spray.config.segms_max,
+                            );
+                            if let Some(ref collide) = spray.config.collide_plane {
+                                render_stage(
+                                    true,
+                                    collide.sparks.mode,
+                                    collide.sparks.smooth,
+                                    collide.sparks.size,
+                                    collide.sparks.segm_offs,
+                                    collide.sparks.segms_max,
+                                );
+                            }
                         }
                     }
                     glDepthMask(1);
