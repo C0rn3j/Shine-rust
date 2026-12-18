@@ -19,7 +19,7 @@
 - [ ] Grenade launcher projectile and possibly others can enter a teleporter in the OG game
 - [x] Grenade launcher shell does instant bounce when on the floor triggering an avalanche of banshee sounds, implement OG bounce (Settled floor-resting grenades when vertical bounce speed `< 40` and gated `Hgrenb1a.wav`/`Hgrenb2a.wav` on `max_impact_speed > 40.0` in `player_loop.rs`.)
 - [x] OG inaccuracy - probably on a toggle decided by a server that switches between accurate shots and OG accuracy (Reversed `ServerFireHitscanAndSpawnImpact` `0x1011b060` + `w_pistol_hspread`/`vspread = 600`; added `WeaponRulesOverrides.og_inaccuracy` and `og_inaccuracy [0|1]` cvar.)
-- [x] All console commands, documented in a file (Documented in `docs/CONSOLE-COMMANDS.md`.)
+- [ ] All console commands, documented in `docs/CONSOLE-COMMANDS.md` - we currently only document native ones and not the OG missing ones
 
 ## Bugs
 - [x] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes (Matched `ApplyPlayerGroundFriction` `0x10121710`: zeroed residual horizontal landing speed `<= 20.0` when `wish_xy == [0.0, 0.0]` on landing in `sim.rs`.)
@@ -28,8 +28,11 @@
 - [x] `give all` debug command does not give max health (200) and possibly max armor (200) - are those the actual max values from OG game? (Verified in `CmdGiveItem` `0x10140540`: OG `give all` only tops up health to `100` if `< 100` and does not grant armor; updated `console.rs` not to clamp `> 100` health down to `100`.)
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example (`bot.fire_cooldown` enforced in `sim.rs`)
-- [ ] That one 3th map has shining lights through the walls (Added PVS cluster visibility check `clusters_visible_with_portals` to `dlights` surface projection in `map_view/render.rs`.)
-- [ ] On that 3th map the water level meeting the air seems to have acouple brown pixels that shouldn't be there?
+- [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there?
+- [ ] On that 3th map the water animation is a bit off
+- [ ] Bullet decals when shooting ground
+- [ ] Bubbles when shooting into water
+- [ ] Jumping out of water shouldn't be possible
 - [ ] 4th map (Archaic Future) has lava instead of the green sludge (Updated `lava_wall_preview` in `resource.rs` to match `LavaGreen01` `Form = 1` and parse `RgbGen 'Fixed'` green tint `[0.01, 1.0, 0.01, 1.0]`.) - It was not enough, reverse OG behavior and implement it
 - [x] 4th map (Archaic Future) has a ceiling that rocket launcher hits is that normal... (Added `trace_world_sky_hit` in `sim.rs` so non-bouncing projectiles vanish silently on `SURF_SKY` ceilings in `player_loop.rs`.)
 - [x] CTF flags kinda flicker, especially visible on the large top part (Used `GL_LEQUAL` + `glPolygonOffset(-1.0, -1.0)` on the `draw_loaded_flag` chrome overlay pass in `map_view/render.rs`.)
