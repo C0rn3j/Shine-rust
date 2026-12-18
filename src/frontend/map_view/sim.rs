@@ -3219,7 +3219,22 @@ impl LoadedMap {
                 if ground.fraction < 1.0 && ground.normal[2] >= 0.7 && ground.normal[2] < 0.99 {
                     project_ground_velocity(&mut swept_velocity, ground.normal);
                     if swept_velocity[2] > 0.0 {
-                        swept_velocity[2] = 0.0;
+                        // Un-project along the slope normal back to Z=0 so clearing Z
+                        // does not repeatedly shrink the up-slope axis and drift sideways.
+                        let speed = (swept_velocity[0] * swept_velocity[0]
+                            + swept_velocity[1] * swept_velocity[1]
+                            + swept_velocity[2] * swept_velocity[2])
+                            .sqrt();
+                        let k = -swept_velocity[2] / ground.normal[2];
+                        let hx = swept_velocity[0] + k * ground.normal[0];
+                        let hy = swept_velocity[1] + k * ground.normal[1];
+                        let hlen = (hx * hx + hy * hy).sqrt();
+                        if hlen > 1e-4 {
+                            let s = speed / hlen;
+                            swept_velocity = [hx * s, hy * s, 0.0];
+                        } else {
+                            swept_velocity[2] = 0.0;
+                        }
                     }
                 } else if ground.fraction >= 1.0 || ground.normal[2] >= 0.99 {
                     swept_velocity[2] = 0.0;

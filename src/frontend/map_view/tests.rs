@@ -3119,3 +3119,24 @@ fn blood_decal_on_enter_slope_clips_to_sloped_triangle() {
     }
     assert!(max_z - min_z > 2.0, "blood mark on slope should tilt along Z, got z range {min_z}..{max_z}");
 }
+
+#[test]
+fn walking_diagonally_up_enter_slope_does_not_drift_sideways() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+    let wish = [-0.95f32, 0.312];
+    let mut feet = [700.0, -360.0, -50.0];
+    let mut vel = [0.0f32; 3];
+    let mut on_ground = false;
+    for _ in 0..30 {
+        map.step_player(&mut feet, &mut vel, &mut on_ground, [0.0, 0.0], false, false, 0.0, 1.0 / 60.0);
+    }
+    for _ in 0..60 {
+        map.step_player(&mut feet, &mut vel, &mut on_ground, wish, false, false, 0.0, 1.0 / 144.0);
+    }
+    assert!(on_ground, "player should stay grounded while walking up slope");
+    assert!(vel[2].abs() < 1e-4, "grounded slope velocity should flatten Z without upward bounce, got {vel:?}");
+    let ratio = vel[1] / vel[0].abs();
+    assert!((ratio - (0.312 / 0.95)).abs() < 0.05, "diagonal up-slope movement drifted sideways: ratio={ratio:.3}, vel={vel:?}");
+}
