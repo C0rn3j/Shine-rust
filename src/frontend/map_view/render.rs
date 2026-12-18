@@ -3790,7 +3790,8 @@ impl LoadedMap {
                             fade_mix *= r;
                         }
                         let (rgb_scale, alpha) = if (c.flags & 0x8) != 0 {
-                            (1.0 - frac, c.color[3] * (1.0 - frac))
+                            // ClientUpdateCurvedSpriteEffect (0x10013670): flags & 0x8 skips fade_mix.
+                            (1.0, c.color[3])
                         } else {
                             (fade_mix, c.color[3] * fade_mix)
                         };
@@ -3845,17 +3846,18 @@ impl LoadedMap {
                             }
                             let curr_top = [curr[0] + side[0], curr[1] + side[1], curr[2] + side[2]];
                             let curr_bot = [curr[0] - side[0], curr[1] - side[1], curr[2] - side[2]];
-                            let (u0, u1) = if (c.flags & 0x1000) != 0 {
+                            let (v0, v1) = if (c.flags & 0x1000) != 0 {
                                 ((step - 1) as f32 * 0.0625 * c.u_scale, t * c.u_scale)
                             } else {
                                 (0.0, 1.0)
                             };
-                            glTexCoord2f(u0, 0.0); glVertex3f(prev_bot[0], prev_bot[1], prev_bot[2]);
-                            glTexCoord2f(u0, 1.0); glVertex3f(prev_top[0], prev_top[1], prev_top[2]);
-                            glTexCoord2f(u1, 1.0); glVertex3f(curr_top[0], curr_top[1], curr_top[2]);
-                            glTexCoord2f(u0, 0.0); glVertex3f(prev_bot[0], prev_bot[1], prev_bot[2]);
-                            glTexCoord2f(u1, 1.0); glVertex3f(curr_top[0], curr_top[1], curr_top[2]);
-                            glTexCoord2f(u1, 0.0); glVertex3f(curr_bot[0], curr_bot[1], curr_bot[2]);
+                            // ClientDrawViewFacingSpriteSegment (0x10013c40): u across width, v along segment.
+                            glTexCoord2f(0.0, v0); glVertex3f(prev_bot[0], prev_bot[1], prev_bot[2]);
+                            glTexCoord2f(1.0, v0); glVertex3f(prev_top[0], prev_top[1], prev_top[2]);
+                            glTexCoord2f(1.0, v1); glVertex3f(curr_top[0], curr_top[1], curr_top[2]);
+                            glTexCoord2f(0.0, v0); glVertex3f(prev_bot[0], prev_bot[1], prev_bot[2]);
+                            glTexCoord2f(1.0, v1); glVertex3f(curr_top[0], curr_top[1], curr_top[2]);
+                            glTexCoord2f(0.0, v1); glVertex3f(curr_bot[0], curr_bot[1], curr_bot[2]);
                             prev = curr;
                             prev_top = curr_top;
                             prev_bot = curr_bot;
