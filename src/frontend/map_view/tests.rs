@@ -3024,3 +3024,16 @@ fn lava_wall_preview_parses_green_sludge_tint() {
     assert_eq!(tex, b"liquids/lava01");
     assert_eq!(tint, [0.01, 1.0, 0.01, 1.0]);
 }
+
+#[test]
+fn pool_n01_water_proc_spec_skips_lightmap_layer() {
+    let tokens: Vec<String> = [
+        "layer", "0", "(", "map", "=", "$lightmap", ")",
+        "layer", "1", "(", "map", "=", "t98/flor05a3",
+        "procedure", "=", "proforpool01", "blend", "dst_color zero", ")",
+    ].into_iter().map(str::to_string).collect();
+    assert_eq!(
+        water_proc_spec(&tokens),
+        Some((b"t98/flor05a3".to_vec(), "water::proforpool01"))
+    );
+}

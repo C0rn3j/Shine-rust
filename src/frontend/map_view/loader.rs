@@ -1256,12 +1256,15 @@ pub(super) fn generic_spark_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'s
 }
 
 pub(super) fn water_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'static str)> {
-    let map_tex = tokens
-        .windows(3)
-        .find(|w| w[0] == "map" && w[1] == "=")
-        .and_then(|w| normalize_archive_texture_name(w[2].as_bytes()))?;
+    let mut current_map: Option<Vec<u8>> = None;
     for w in tokens.windows(3) {
-        if w[0] == "procedure" && w[1] == "=" {
+        if w[0] == "map" && w[1] == "=" {
+            if w[2] != "$lightmap" {
+                if let Some(tex) = normalize_archive_texture_name(w[2].as_bytes()) {
+                    current_map = Some(tex);
+                }
+            }
+        } else if w[0] == "procedure" && w[1] == "=" {
             let proc_name: &'static str = match w[2].as_str() {
                 "pacific01" => "water::pacific01",
                 "pacific02" => "water::pacific02",
@@ -1280,9 +1283,11 @@ pub(super) fn water_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'static st
                 "swamp01_bump" => "waterphong::swamp01_bump",
                 "noisy01_bump" => "waterphong::noisy01_bump",
                 "noisy02_bump" => "waterphong::noisy02_bump",
-                _ => return None,
+                _ => continue,
             };
-            return Some((map_tex, proc_name));
+            if let Some(map_tex) = current_map {
+                return Some((map_tex, proc_name));
+            }
         }
     }
     None
