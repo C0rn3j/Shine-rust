@@ -727,13 +727,8 @@ impl Sdl3Window {
                         }
                     }
 
-                    // Bottom-left Health / Armor HUD (+ Tactical Medipack indicator)
+                    // Bottom-left Health / Armor HUD (+ Tactical body diagram & medipack icon)
                     if let Some(ref sess) = self.game_session {
-                        if sess.medipacks > 0 {
-                            draw_solid_rect(12.0, h - 82.0, 145.0, 24.0, 0.03, 0.05, 0.09, 0.72);
-                            let medi_text = format!("MEDI: {} [H]", sess.medipacks);
-                            draw_bitmap_text_colored(font, medi_text.as_bytes(), 20.0, h - 75.0, 1.0, 1.0, [0.95, 0.85, 0.35, 1.0]);
-                        }
                         if let Some(iface) = self.iface_tex {
                             let organ_bits = crate::frontend::map_view::tactical_organ_state_bits(
                                 sess.tactical_organ_damage,
