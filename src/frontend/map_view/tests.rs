@@ -3037,3 +3037,27 @@ fn pool_n01_water_proc_spec_skips_lightmap_layer() {
         Some((b"t98/flor05a3".to_vec(), "water::proforpool01"))
     );
 }
+
+#[test]
+fn fontain_blue_90_rotates_var_start_pos_and_spawns_plane_collide_sparks() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let tokens = scripts.get("FontainBlue90").expect("shipped FontainBlue90");
+    let cfg = parse_particle_spray_config(tokens).expect("FontainBlue90 ParticleSpray");
+    assert_eq!(cfg.mode, ParticleSprayMode::Lines);
+    let collide = cfg.collide_plane.as_ref().expect("Collide Plane");
+    assert_eq!(collide.plane_offset, [0.0, 0.0, -64.0]);
+    assert_eq!(collide.num_sparks, 2);
+    assert_eq!(collide.sparks.mode, ParticleSprayMode::Polygons);
+
+    let mut inst = ParticleSprayInstance::new([-188.0, 538.0, -284.0], 270.0, cfg, 1);
+    inst.step(1.0 / 60.0);
+    // With angle=270, VarStartPos (0, 12, 0.5) spreads across X rather than staying at x=0.
+    assert!(inst.particles.iter().any(|p| !p.is_spark && p.origin[0].abs() > 0.1));
+    // Step ~1s so droplets fall 64 units to the pool plane and spawn bouncing sparks.
+    for _ in 0..40 {
+        inst.step(1.0 / 60.0);
+    }
+    assert!(inst.particles.iter().any(|p| p.is_spark && p.velocity[2] > 0.0));
+}

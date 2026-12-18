@@ -2871,104 +2871,132 @@ impl LoadedMap {
                     for spray in sprays.iter() {
                         if !spray.enabled || spray.particles.is_empty() { continue; }
                         glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
-                        if matches!(
-                            spray.config.mode,
-                            ParticleSprayMode::PolySegs
-                                | ParticleSprayMode::Polygons
-                                | ParticleSprayMode::Beam
-                        ) {
-                            if spray.texture_id != 0 {
-                                glEnable(GL_TEXTURE_2D);
-                                glBindTexture(GL_TEXTURE_2D, spray.texture_id);
-                            } else {
-                                glDisable(GL_TEXTURE_2D);
+                        let render_stage = |is_spark: bool,
+                                            mode: ParticleSprayMode,
+                                            smooth: bool,
+                                            size: f32,
+                                            segm_offs: f32,
+                                            segms_max: usize| {
+                            if !spray.particles.iter().any(|p| p.is_spark == is_spark) {
+                                return;
                             }
-                            glBegin(GL_QUADS);
-                            for p in &spray.particles {
-                                glColor4f(
-                                    p.color[0].clamp(0.0, 1.0),
-                                    p.color[1].clamp(0.0, 1.0),
-                                    p.color[2].clamp(0.0, 1.0),
-                                    p.color[3].clamp(0.0, 1.0),
-                                );
-                                let half_size = p.size * 0.5;
-                                let curr = [
+                            if matches!(
+                                mode,
+                                ParticleSprayMode::PolySegs
+                                    | ParticleSprayMode::Polygons
+                                    | ParticleSprayMode::Beam
+                            ) {
+                                if spray.texture_id != 0 {
+                                    glEnable(GL_TEXTURE_2D);
+                                    glBindTexture(GL_TEXTURE_2D, spray.texture_id);
+                                } else {
+                                    glDisable(GL_TEXTURE_2D);
+                                }
+                                glBegin(GL_QUADS);
+                                for p in spray.particles.iter().filter(|p| p.is_spark == is_spark) {
+                                    glColor4f(
+                                        p.color[0].clamp(0.0, 1.0),
+                                        p.color[1].clamp(0.0, 1.0),
+                                        p.color[2].clamp(0.0, 1.0),
+                                        p.color[3].clamp(0.0, 1.0),
+                                    );
+                                    let half_size = p.size * 0.5;
+                                    let curr = [
+                                        spray.emitter_origin[0] + p.position[0],
+                                        spray.emitter_origin[1] + p.position[1],
+                                        spray.emitter_origin[2] + p.position[2],
+                                    ];
+                                    let prev = [
+                                        spray.emitter_origin[0] + p.prev_position[0],
+                                        spray.emitter_origin[1] + p.prev_position[1],
+                                        spray.emitter_origin[2] + p.prev_position[2],
+                                    ];
+                                    let delta = [curr[0] - prev[0], curr[1] - prev[1], curr[2] - prev[2]];
+                                    let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
+                                    let seg_step_len = segm_offs * p.size;
+                                    let (mut seg_pos, step, num_segs) = if mode != ParticleSprayMode::PolySegs
+                                        && seg_step_len > 1e-4
+                                        && dist > seg_step_len
+                                    {
+                                        let ratio = dist / seg_step_len;
+                                        let n = (ratio as usize).clamp(1, segms_max.max(1));
+                                        let inv = 1.0 / ratio;
+                                        (prev, [delta[0] * inv, delta[1] * inv, delta[2] * inv], n)
+                                    } else {
+                                        (curr, [0.0; 3], 1)
+                                    };
+                                    for _ in 0..num_segs {
+                                        for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                                            let x = (u * 2.0 - 1.0) * half_size;
+                                            let y = (v * 2.0 - 1.0) * half_size;
+                                            glTexCoord2f(u, v);
+                                            glVertex3f(
+                                                seg_pos[0] + right[0] * x + up[0] * y,
+                                                seg_pos[1] + right[1] * x + up[1] * y,
+                                                seg_pos[2] + right[2] * x + up[2] * y,
+                                            );
+                                        }
+                                        seg_pos[0] += step[0];
+                                        seg_pos[1] += step[1];
+                                        seg_pos[2] += step[2];
+                                    }
+                                }
+                                glEnd();
+                                return;
+                            }
+                            glDisable(GL_TEXTURE_2D);
+                            let is_lines = mode == ParticleSprayMode::Lines;
+                            if is_lines {
+                                if smooth { glEnable(GL_LINE_SMOOTH); }
+                                glLineWidth(size.max(1.0));
+                                glBegin(GL_LINES);
+                            } else {
+                                if smooth { glEnable(GL_POINT_SMOOTH); }
+                                glPointSize(size.max(1.0));
+                                glBegin(GL_POINTS);
+                            }
+                            for p in spray.particles.iter().filter(|p| p.is_spark == is_spark) {
+                                if is_lines {
+                                    glColor4f(p.prev_color[0], p.prev_color[1], p.prev_color[2], p.prev_color[3]);
+                                    glVertex3f(
+                                        spray.emitter_origin[0] + p.prev_position[0],
+                                        spray.emitter_origin[1] + p.prev_position[1],
+                                        spray.emitter_origin[2] + p.prev_position[2],
+                                    );
+                                }
+                                glColor4f(p.color[0], p.color[1], p.color[2], p.color[3]);
+                                glVertex3f(
                                     spray.emitter_origin[0] + p.position[0],
                                     spray.emitter_origin[1] + p.position[1],
                                     spray.emitter_origin[2] + p.position[2],
-                                ];
-                                let prev = [
-                                    spray.emitter_origin[0] + p.prev_position[0],
-                                    spray.emitter_origin[1] + p.prev_position[1],
-                                    spray.emitter_origin[2] + p.prev_position[2],
-                                ];
-                                let delta = [curr[0] - prev[0], curr[1] - prev[1], curr[2] - prev[2]];
-                                let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
-                                let seg_step_len = spray.config.segm_offs * p.size;
-                                let (mut seg_pos, step, num_segs) = if spray.config.mode != ParticleSprayMode::PolySegs
-                                    && seg_step_len > 1e-4
-                                    && dist > seg_step_len
-                                {
-                                    let ratio = dist / seg_step_len;
-                                    let n = (ratio as usize).clamp(1, spray.config.segms_max.max(1));
-                                    let inv = 1.0 / ratio;
-                                    (prev, [delta[0] * inv, delta[1] * inv, delta[2] * inv], n)
-                                } else {
-                                    (curr, [0.0; 3], 1)
-                                };
-                                for _ in 0..num_segs {
-                                    for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-                                        let x = (u * 2.0 - 1.0) * half_size;
-                                        let y = (v * 2.0 - 1.0) * half_size;
-                                        glTexCoord2f(u, v);
-                                        glVertex3f(
-                                            seg_pos[0] + right[0] * x + up[0] * y,
-                                            seg_pos[1] + right[1] * x + up[1] * y,
-                                            seg_pos[2] + right[2] * x + up[2] * y,
-                                        );
-                                    }
-                                    seg_pos[0] += step[0];
-                                    seg_pos[1] += step[1];
-                                    seg_pos[2] += step[2];
-                                }
-                            }
-                            glEnd();
-                            continue;
-                        }
-                        glDisable(GL_TEXTURE_2D);
-                        let is_lines = spray.config.mode == ParticleSprayMode::Lines;
-                        if is_lines {
-                            if spray.config.smooth { glEnable(GL_LINE_SMOOTH); }
-                            glLineWidth(spray.config.size.max(1.0));
-                            glBegin(GL_LINES);
-                        } else {
-                            if spray.config.smooth { glEnable(GL_POINT_SMOOTH); }
-                            glPointSize(spray.config.size.max(1.0));
-                            glBegin(GL_POINTS);
-                        }
-                        for p in &spray.particles {
-                            if is_lines {
-                                glColor4f(p.prev_color[0], p.prev_color[1], p.prev_color[2], p.prev_color[3]);
-                                glVertex3f(
-                                    spray.emitter_origin[0] + p.prev_position[0],
-                                    spray.emitter_origin[1] + p.prev_position[1],
-                                    spray.emitter_origin[2] + p.prev_position[2],
                                 );
                             }
-                            glColor4f(p.color[0], p.color[1], p.color[2], p.color[3]);
-                            glVertex3f(
-                                spray.emitter_origin[0] + p.position[0],
-                                spray.emitter_origin[1] + p.position[1],
-                                spray.emitter_origin[2] + p.position[2],
+                            glEnd();
+                            if is_lines {
+                                glLineWidth(1.0);
+                                if smooth { glDisable(GL_LINE_SMOOTH); }
+                            } else {
+                                glPointSize(1.0);
+                                if smooth { glDisable(GL_POINT_SMOOTH); }
+                            }
+                        };
+                        render_stage(
+                            false,
+                            spray.config.mode,
+                            spray.config.smooth,
+                            spray.config.size,
+                            spray.config.segm_offs,
+                            spray.config.segms_max,
+                        );
+                        if let Some(ref collide) = spray.config.collide_plane {
+                            render_stage(
+                                true,
+                                collide.sparks.mode,
+                                collide.sparks.smooth,
+                                collide.sparks.size,
+                                collide.sparks.segm_offs,
+                                collide.sparks.segms_max,
                             );
-                        }
-                        glEnd();
-                        if is_lines {
-                            glLineWidth(1.0);
-                            if spray.config.smooth { glDisable(GL_LINE_SMOOTH); }
-                        } else {
-                            glPointSize(1.0);
-                            if spray.config.smooth { glDisable(GL_POINT_SMOOTH); }
                         }
                     }
                     glDepthMask(1);
