@@ -47,6 +47,7 @@ pub(super) const GL_TEXTURE: i32 = 0x1702;
 pub(super) const GL_CONSTANT: i32 = 0x8576;
 pub(super) const GL_PRIMARY_COLOR: i32 = 0x8577;
 pub(super) const GL_SRC_COLOR: u32 = 0x0300;
+pub(super) const GL_ONE_MINUS_SRC_COLOR: u32 = 0x0301;
 pub(super) const GL_SRC_ALPHA: u32 = 0x0302;
 pub(super) const GL_ONE_MINUS_SRC_ALPHA: u32 = 0x0303;
 pub(super) const GL_DST_COLOR: u32 = 0x0306;

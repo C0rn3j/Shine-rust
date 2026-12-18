@@ -1856,8 +1856,13 @@ impl LoadedMap {
     pub fn spawn_blood_flow(&self, feet: [f32; 3], is_oil: bool) {
         let kind = if is_oil { SurfaceMarkKind::OilFlow } else { SurfaceMarkKind::BloodFlow };
         let start = [feet[0], feet[1], feet[2] + 8.0];
-        if let Some(floor_hit) = self.trace_ray(start, [0.0, 0.0, -1.0], 28.0) {
-            self.project_surface_mark(floor_hit, [0.0, 0.0, 1.0], 18.0, kind, [1.0; 4]);
+        let end = [feet[0], feet[1], feet[2] - 20.0];
+        if let Ok(hit) = self.trace_world_box(start, end, [0.0; 3], [0.0; 3])
+            && hit.fraction < 1.0
+            && !hit.start_solid
+        {
+            let pos = std::array::from_fn(|i| start[i] + (end[i] - start[i]) * hit.fraction);
+            self.project_surface_mark(pos, hit.normal, 18.0, kind, [1.0; 4]);
         }
     }
 
@@ -2047,12 +2052,22 @@ impl LoadedMap {
         let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
         if len > 1e-4 {
             let ndir = [dir[0] / len, dir[1] / len, dir[2] / len];
-            if let Some(wall_hit) = self.trace_ray(origin, ndir, 84.0) {
-                self.project_surface_mark(wall_hit, [-ndir[0], -ndir[1], -ndir[2]], wall_rad, kind, [1.0; 4]);
+            let wall_end = [origin[0] + ndir[0] * 84.0, origin[1] + ndir[1] * 84.0, origin[2] + ndir[2] * 84.0];
+            if let Ok(hit) = self.trace_world_box(origin, wall_end, [0.0; 3], [0.0; 3])
+                && hit.fraction < 1.0
+                && !hit.start_solid
+            {
+                let wall_hit = std::array::from_fn(|i| origin[i] + (wall_end[i] - origin[i]) * hit.fraction);
+                self.project_surface_mark(wall_hit, hit.normal, wall_rad, kind, [1.0; 4]);
             }
         }
-        if let Some(floor_hit) = self.trace_ray(origin, [0.0, 0.0, -1.0], 84.0) {
-            self.project_surface_mark(floor_hit, [0.0, 0.0, 1.0], floor_rad, kind, [1.0; 4]);
+        let floor_end = [origin[0], origin[1], origin[2] - 84.0];
+        if let Ok(hit) = self.trace_world_box(origin, floor_end, [0.0; 3], [0.0; 3])
+            && hit.fraction < 1.0
+            && !hit.start_solid
+        {
+            let floor_hit = std::array::from_fn(|i| origin[i] + (floor_end[i] - origin[i]) * hit.fraction);
+            self.project_surface_mark(floor_hit, hit.normal, floor_rad, kind, [1.0; 4]);
         }
     }
 
@@ -2192,9 +2207,10 @@ impl LoadedMap {
                 let p2 = xform_pos(surf.vertices[tri[2] as usize].position);
                 let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
                 let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
-                let nx = e1[1] * e2[2] - e1[2] * e2[1];
-                let ny = e1[2] * e2[0] - e1[0] * e2[2];
-                let nz = e1[0] * e2[1] - e1[1] * e2[0];
+                // SLV surface indices are wound clockwise, so e2 x e1 points outward.
+                let nx = e2[1] * e1[2] - e2[2] * e1[1];
+                let ny = e2[2] * e1[0] - e2[0] * e1[2];
+                let nz = e2[0] * e1[1] - e2[1] * e1[0];
                 let nlen = (nx * nx + ny * ny + nz * nz).sqrt();
                 if nlen <= 1e-4 { continue; }
                 let fnm = [nx / nlen, ny / nlen, nz / nlen];
@@ -3146,14 +3162,17 @@ impl LoadedMap {
         // Sweep as a single vector, allowing the candidate slide solver to
         // preserve tangential velocity rather than blocking each axis in turn.
         // Keep the sampled fallback for invalid/unavailable collision data.
-        if self.box_solid(*feet, PLAYER_RADIUS, PLAYER_HEIGHT) {
+        // Use the same vertical inset (1.0..PLAYER_HEIGHT-1.0) as trace_player_box
+        // so standing flush on a floor does not falsely trigger sideways unstuck.
+        if self.trace_player_box(*feet, *feet, actors).is_ok_and(|h| h.all_solid) {
             'unstuck: for dist in [1.0f32, 2.0, 4.0] {
                 for (dx, dy, dz) in [
+                    (0.0, 0.0, dist),
                     (dist, 0.0, 0.0), (-dist, 0.0, 0.0), (0.0, dist, 0.0), (0.0, -dist, 0.0),
-                    (0.0, 0.0, dist), (dist, dist, 0.0), (-dist, dist, 0.0), (dist, -dist, 0.0), (-dist, -dist, 0.0),
+                    (dist, dist, 0.0), (-dist, dist, 0.0), (dist, -dist, 0.0), (-dist, -dist, 0.0),
                 ] {
                     let cand = [feet[0] + dx, feet[1] + dy, feet[2] + dz];
-                    if !self.box_solid(cand, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                    if self.trace_player_box(cand, cand, actors).is_ok_and(|h| !h.all_solid) {
                         *feet = cand;
                         break 'unstuck;
                     }

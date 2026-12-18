@@ -3078,3 +3078,44 @@ fn fontain_blue_90_rotates_var_start_pos_and_spawns_plane_collide_sparks() {
     }
     assert!(inst.particles.iter().any(|p| p.is_spark && p.velocity[2] > 0.0));
 }
+
+#[test]
+fn enter_walk_down_ramp_from_392_neg360_51_does_not_stick_at_high_fps() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+    for dt in [1.0 / 60.0f32, 1.0 / 144.0, 1.0 / 240.0] {
+        let mut feet = [392.0, -360.0, 51.0];
+        let mut vel = [0.0f32; 3];
+        let mut on_ground = false;
+        for _ in 0..30 {
+            map.step_player(&mut feet, &mut vel, &mut on_ground, [0.0, 0.0], false, false, 0.0, 1.0 / 60.0);
+        }
+        for _ in 0..(1.0 / dt) as usize {
+            map.step_player(&mut feet, &mut vel, &mut on_ground, [1.0, 0.0], false, false, 0.0, dt);
+        }
+        assert!(feet[0] > 600.0 && feet[2] < -40.0, "got stuck at dt={dt}: feet={feet:?} vel={vel:?}");
+    }
+}
+
+#[test]
+fn blood_decal_on_enter_slope_clips_to_sloped_triangle() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+    map.impact_anims.mark_blood = vec![1];
+    map.splatter_blood_nearby([430.0, -360.0, 10.0], [0.0, 0.0, -1.0], false);
+    let marks = map.surface_marks.borrow();
+    assert!(!marks.is_empty(), "expected blood mark on slope");
+    let mark = marks.last().unwrap();
+    assert!(!mark.polygons.is_empty(), "expected clipped polygon");
+    let mut min_z = f32::INFINITY;
+    let mut max_z = f32::NEG_INFINITY;
+    for poly in &mark.polygons {
+        for &(p, _) in &poly.verts {
+            min_z = min_z.min(p[2]);
+            max_z = max_z.max(p[2]);
+        }
+    }
+    assert!(max_z - min_z > 2.0, "blood mark on slope should tilt along Z, got z range {min_z}..{max_z}");
+}

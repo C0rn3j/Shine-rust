@@ -3064,8 +3064,19 @@ impl LoadedMap {
                                         } else if matches!(frags[i].kind, DebrisKind::Gib(_) | DebrisKind::RobotGib(_)) {
                                             frags[i].bounced_once = true;
                                             if opts.show_blood && opts.bullet_marks {
-                                                let mut normal = [0.0f32; 3];
-                                                normal[axis] = if frags[i].vel[axis] > 0.0 { -1.0 } else { 1.0 };
+                                                let (hit_pos, normal) = if let Ok(hit) = self.trace_world_box(frags[i].pos, next, [0.0; 3], [0.0; 3])
+                                                    && hit.fraction < 1.0
+                                                    && !hit.start_solid
+                                                {
+                                                    (
+                                                        std::array::from_fn(|k| frags[i].pos[k] + (next[k] - frags[i].pos[k]) * hit.fraction),
+                                                        hit.normal,
+                                                    )
+                                                } else {
+                                                    let mut n = [0.0f32; 3];
+                                                    n[axis] = if frags[i].vel[axis] > 0.0 { -1.0 } else { 1.0 };
+                                                    (frags[i].pos, n)
+                                                };
                                                 let mut seed = self.break_seed.get();
                                                 seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                                                 self.break_seed.set(seed);
@@ -3075,7 +3086,7 @@ impl LoadedMap {
                                                 } else {
                                                     SurfaceMarkKind::Blood
                                                 };
-                                                self.project_surface_mark(frags[i].pos, normal, rad, kind, [1.0; 4]);
+                                                self.project_surface_mark(hit_pos, normal, rad, kind, [1.0; 4]);
                                             }
                                         }
                                     }
@@ -3267,6 +3278,7 @@ impl LoadedMap {
                     glDepthMask(0);
                     glEnable(GL_TEXTURE_2D);
                     if opts.bullet_marks {
+                        let mut last_tex = 0u32;
                         for mark in marks.iter() {
                         if mark.tex_id == 0 || (!opts.no_vis && !self.clusters_visible_with_portals(pvs_cam_pos, mark.origin, opts.portals)) {
                             continue;
@@ -3281,7 +3293,10 @@ impl LoadedMap {
                             c[1] *= fade;
                             c[2] *= fade;
                         }
-                        glBindTexture(GL_TEXTURE_2D, mark.tex_id);
+                        if mark.tex_id != last_tex {
+                            glBindTexture(GL_TEXTURE_2D, mark.tex_id);
+                            last_tex = mark.tex_id;
+                        }
                         glColor4f(c[0], c[1], c[2], c[3]);
                         for poly in &mark.polygons {
                             if poly.verts.len() < 3 { continue; }
@@ -3316,6 +3331,8 @@ impl LoadedMap {
                         }
                     }
                     if has_shadow && opts.show_shadows {
+                        // Effectors/MARK.ses: ShadowMark uses Blend 'ZERO ONE_MINUS_SRC_COLOR'.
+                        glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
                         glBindTexture(GL_TEXTURE_2D, self.impact_anims.mark_shadow);
                         let draw_shadow = |x: f32, y: f32, z: f32, f: f32, yaw_deg: f32| {
                             let (sy, cy) = yaw_deg.to_radians().sin_cos();
@@ -3349,7 +3366,11 @@ impl LoadedMap {
                             }
                         }
                         for bot in &self.bots {
-                            if bot.health <= 0 { continue; }
+                            if bot.health <= 0
+                                || (!opts.no_vis && !self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals))
+                            {
+                                continue;
+                            }
                             let start = [bot.feet[0], bot.feet[1], bot.feet[2] + 2.0];
                             let end = [bot.feet[0], bot.feet[1], bot.feet[2] - 128.0];
                             if let Ok(hit) = self.trace_world_box(start, end, [-15.0, -15.0, 0.0], [15.0, 15.0, 2.0])
@@ -3362,6 +3383,8 @@ impl LoadedMap {
                         }
                     }
                     if has_wake && opts.water_splashes {
+                        // Effectors/MARK.ses: WakeMark uses blend 'ONE ONE'.
+                        glBlendFunc(GL_ONE, GL_ONE);
                         glBindTexture(GL_TEXTURE_2D, self.impact_anims.mark_wake);
                         glColor4f(1.0, 1.0, 1.0, 1.0);
                         let player_feet = [cam_pos[0], cam_pos[1], cam_pos[2] - 50.0];
