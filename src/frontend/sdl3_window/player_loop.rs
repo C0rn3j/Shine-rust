@@ -1190,17 +1190,12 @@ impl Sdl3Window {
                             None
                         };
                         if widx == 7 && let Some(start) = beam_start {
-                            for prev in &mut sess.impacts {
-                                if prev.weapon_idx == Some(7) {
-                                    prev.beam_start = None;
-                                }
-                            }
                             let hit_n = map.surface_normal_at_hit(eye_pos, hit, [-dir[0], -dir[1], -dir[2]]);
                             map.spawn_pulser_ribbon_and_mark(start, hit, hit_n, self.start_time.elapsed().as_secs_f32());
                         }
                         sess.impacts.push(crate::frontend::map_view::ImpactEffect {
                             pos: hit,
-                            beam_start,
+                            beam_start: if widx == 7 { None } else { beam_start },
                             color: wdef.color,
                             ttl: if blood || oil { 0.5 } else { 0.35 },
                             size: if blood || oil { 1.5 } else { 3.5 },

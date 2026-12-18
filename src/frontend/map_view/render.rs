@@ -3571,10 +3571,10 @@ impl LoadedMap {
                 glDepthMask(0);
                 for imp in impacts {
                     let seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits()) as usize;
-                    if let Some(start) = imp.beam_start {
-                        let beam_anim = if imp.weapon_idx == Some(7) && self.impact_anims.beam_pulser.is_some() {
-                            &self.impact_anims.beam_pulser
-                        } else if imp.color[0] > 0.8 && imp.color[2] > 0.8 {
+                    if let Some(start) = imp.beam_start
+                        && imp.weapon_idx != Some(7)
+                    {
+                        let beam_anim = if imp.color[0] > 0.8 && imp.color[2] > 0.8 {
                             &self.impact_anims.beam_sonic
                         } else if imp.color[2] > imp.color[0] {
                             &self.impact_anims.beam_blaster
@@ -3582,30 +3582,21 @@ impl LoadedMap {
                             &self.impact_anims.beam_mgun
                         };
                         if let Some((spec, frames)) = beam_anim {
-                            let beam_fade = if imp.weapon_idx == Some(7) {
-                                let max_ttl = if imp.blood || imp.oil { 0.5 } else { 0.35 };
-                                let age = (max_ttl - imp.ttl).max(0.0);
-                                (1.0 - age / 0.08).clamp(0.0, 1.0)
-                            } else {
-                                1.0
+                            let inst = PolyBlendInstance {
+                                origin: start,
+                                end_origin: Some(imp.pos),
+                                spec: spec.clone(),
+                                frames: frames.clone(),
+                                start_time: time_sec,
+                                is_sky: false,
+                                sky_sun_dir: false,
+                                attached_lift: None,
+                                attached_rotator: None,
+                                targetname: None,
+                                enabled: true,
+                                fade_alpha: std::cell::Cell::new(1.0),
                             };
-                            if beam_fade > 0.001 {
-                                let inst = PolyBlendInstance {
-                                    origin: start,
-                                    end_origin: Some(imp.pos),
-                                    spec: spec.clone(),
-                                    frames: frames.clone(),
-                                    start_time: time_sec,
-                                    is_sky: false,
-                                    sky_sun_dir: false,
-                                    attached_lift: None,
-                                    attached_rotator: None,
-                                    targetname: None,
-                                    enabled: true,
-                                    fade_alpha: std::cell::Cell::new(beam_fade),
-                                };
-                                draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                            }
+                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                         }
                     }
                     if imp.oil {
@@ -3782,6 +3773,7 @@ impl LoadedMap {
                 }
                 curved.retain(|c| time_sec >= c.start_time && time_sec < c.start_time + c.duration);
                 if !curved.is_empty() {
+                    glDisable(GL_CULL_FACE);
                     glEnable(GL_BLEND);
                     glDepthMask(0);
                     for (c_idx, c) in curved.iter().enumerate() {

@@ -3588,7 +3588,6 @@ where
         impact_anims.beam_blaster = load_anim("polyBeamBlaster0");
         impact_anims.beam_mgun = load_anim("polyBeamMgun0");
         impact_anims.beam_sonic = load_anim("polyBeamSonic0");
-        impact_anims.beam_pulser = load_anim("pulser_ray_side");
         impact_anims.proj_sonic = load_anim("SonicProjectile");
         for name in ["HBExp1", "HBExp2"] {
             if let Some(v) = load_anim(name) { impact_anims.hb_exp.push(v); }
@@ -3672,32 +3671,6 @@ where
                     cur_flare: None,
                 };
                 impact_anims.pulser_ribbon = Some((spec, vec![tex_id]));
-            }
-        }
-        if impact_anims.beam_pulser.is_none() {
-            // `pulser_ray_side` is commented out in `weapon_actions.ses`, but `gfx/pulser_ray_side` ships in `gfx.stx`.
-            let tex_id = upload_texture(b"gfx/pulser_ray_side").unwrap_or(0);
-            if tex_id != 0 {
-                owned_textures.push(tex_id);
-                texture_cache.insert(b"gfx/pulser_ray_side".to_vec(), tex_id);
-                let spec = PolyBlendSpec {
-                    is_anim: false,
-                    width: 6.0,
-                    height: 6.0,
-                    is_beam: true,
-                    orients: vec![OrientBasis::default()],
-                    frames: vec![b"gfx/pulser_ray_side".to_vec()],
-                    frame_seconds: 0.1,
-                    loop_anim: false,
-                    blend_src: 1,
-                    blend_dst: 1,
-                    tint: [1.0; 4],
-                    no_depth_test: false,
-                    rgb_decay: None,
-                    alpha_decay: None,
-                    cur_flare: None,
-                };
-                impact_anims.beam_pulser = Some((spec, vec![tex_id]));
             }
         }
         let mut load_spray = |name: &str| -> Option<(ParticleSprayConfig, u32)> {
