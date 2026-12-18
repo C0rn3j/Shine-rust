@@ -308,6 +308,8 @@ address,rva,name,type,size,xref_count,comment
 1016dca0,16dca0,g_cvar_v_ThirdPerson,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_ThirdPerson (default ""0""). Enables third-person chase camera when non-zero."
 1016dcc8,16dcc8,g_cvar_v_ThirdPersonAngle,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_ThirdPersonAngle (default ""0""). Horizontal orbit angle offset in degrees for third-person camera."
 1016dcf0,16dcf0,g_cvar_v_ThirdPersonRange,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_ThirdPersonRange (default ""50""). Chase distance in world units for third-person camera."
+1016dd68,16dd68,g_cvar_v_fov,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_fov (default ""90""). Base horizontal field of view in degrees."
+1016dd90,16dd90,g_cvar_v_zoomfov,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_zoomfov (default ""22""). Horizontal field of view in degrees when zoomed."
 1016ddb8,16ddb8,g_cvar_v_Gun_X,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_Gun_X controlling viewmodel forward offset.
 1016dde0,16dde0,g_cvar_v_Gun_Y,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_Gun_Y controlling viewmodel right offset.
 1016de08,16de08,g_cvar_v_Gun_Z,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_Gun_Z controlling viewmodel up offset.
@@ -316,6 +318,12 @@ address,rva,name,type,size,xref_count,comment
 1016de80,16de80,g_cvar_v_BobPitch,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_BobPitch controlling stride camera pitch bob amplitude.
 1016dea8,16dea8,g_cvar_v_BobRoll,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_BobRoll controlling stride camera roll bob amplitude.
 1016ded0,16ded0,g_cvar_v_BobUp,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_BobUp controlling stride vertical camera bob amplitude.
+1016def8,16def8,g_cvar_v_mViewKolbasa_aphases_accel,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_mViewKolbasa_aphases_accel (default ""4.95""). Follow rate for g_Client_view_origin_spring."
+1016df20,16df20,g_cvar_v_mViewKolbasa_avel_accel,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_mViewKolbasa_avel_accel (default ""0.7""). Impulse scale for g_Client_view_origin_spring."
+1016df48,16df48,g_cvar_v_mViewKolbasa_aconst_deccel,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_mViewKolbasa_aconst_deccel (default ""4.0""). Damping factor for g_Client_view_origin_spring."
+1016df70,16df70,g_cvar_v_mViewKolbasa_a_deccel,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_mViewKolbasa_a_deccel (default ""0.0002""). Base stiffness for g_Client_view_origin_spring (+5.5 on Z when offset[2] > 0)."
+1016df98,16df98,g_afThird_person_trace_mins,/float[3],12,2,"Minimum bounds [-4, -4, -4] used by ClientCalculateThirdPersonCamera for camera collision trace."
+1016dfa4,16dfa4,g_afThird_person_trace_maxs,/float[3],12,2,"Maximum bounds [4, 4, 4] used by ClientCalculateThirdPersonCamera for camera collision trace."
 1016e3d8,16e3d8,g_afRadial_trail_ring_points,/undefined4,4,6,
 1016e9e0,16e9e0,_Str2_1016e9e0,/char *,4,2,_Str2 parameter of _stricmp\n
 1016e9e8,16e9e8,_Str2_1016e9e8,/char *,4,2,_Str2 parameter of _stricmp\n
@@ -334,6 +342,7 @@ address,rva,name,type,size,xref_count,comment
 10172140,172140,_Str2_10172140,/char *,4,2,_Str2 parameter of _stricmp\n
 10172524,172524,_Mode_10172524,/char *,4,11,_Mode parameter of fopen\n
 101728d4,1728d4,_Format_101728d4,/char *,4,5,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+101728f8,1728f8,g_cvar_viewsize,/ghidra-mcp/ShineConsoleVariable,40,3,"Console variable viewsize (default ""100""). Viewport percentage clamped to 30..100."
 10172a48,172a48,g_nCvar_scr_GraphVelocity,/undefined4,4,4,
 10172a70,172a70,g_nCvar_scr_GraphFrameTime,/undefined4,4,2,
 10172ca0,172ca0,g_Cvar_s_NoSound,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -441,7 +450,7 @@ address,rva,name,type,size,xref_count,comment
 10188a28,188a28,g_cvar_tct_min_leg_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_min_leg_damage threshold before Tactical jump penalty begins.
 10188a50,188a50,g_cvar_tct_max_leg_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_max_leg_damage threshold at which Tactical jump speed reaches minimum.
 10188a78,188a78,g_cvar_tct_min_jump_speed,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_min_jump_speed minimum jump velocity at max Tactical leg damage.
-10188ad8,188ad8,g_nSuper_health_mode_magic,/int,4,3,
+10188ad8,188ad8,g_nSuper_health_mode_magic,/int,4,5,
 10190778,190778,g_nW_sonic_shot_size,/int,4,5,w_sonic_shot_size integer value (default 100); ammo cost and minimum ammo_cells required to fire weapon_supersonic.
 101913b4,1913b4,s_LightStyleOff_0_101913b4,/char[4],4,4,"Lightstyle off string ""|0|"" broadcast by CSLightObject when toggled off or spawned with spawnflags & 1"
 101913b8,1913b8,s_LightStyleOn_1_101913b8,/char[4],4,4,"Lightstyle on string ""|1|"" broadcast by CSLightObject when toggled on or spawned without spawnflags & 1"
@@ -460,6 +469,8 @@ address,rva,name,type,size,xref_count,comment
 10192e60,192e60,lpClassName_10192e60,/winnt.h/LPCSTR,4,2,lpClassName parameter of CreateWindowExA\n
 10192ed0,192ed0,g_Cvar_swave_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
 10192ef8,192ef8,g_flSound_nominal_clip_dist,/float,4,2,Nominal sound attenuation clip distance (1000.0) used by SoftwareSoundMixerPlay
+10193b50,193b50,g_cvar_vr_InitTracker,/ghidra-mcp/ShineConsoleVariable,40,2,Console variable vr_InitTracker enabling head-tracker orientation override in ClientBuildCameraView.
+10193b78,193b78,g_cvar_vr_WeaponTracker,/ghidra-mcp/ShineConsoleVariable,40,2,Console variable vr_WeaponTracker enabling weapon-tracker orientation override in ClientBuildCameraView.
 10194340,194340,g_Cvar_ds_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194368,194368,g_Cvar_ds_PrimaryBuffer,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194390,194390,g_Cvar_ds_OnlyHW,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -579,9 +590,10 @@ address,rva,name,type,size,xref_count,comment
 101ec618,1ec618,g_nClient_snapshot_num,/int,4,2,
 101ec628,1ec628,g_nClient_latest_snapshot_num,/int,4,1,Latest snapshot sequence number received by CClientEngineState.
 101ec62c,1ec62c,g_nClient_cur_snapshot_num,/int,4,1,Current snapshot sequence number staged by CClientEngineState.
+1027f0b0,27f0b0,g_afTracker_viewangles,/float[3],12,3,"Head-tracker orientation angles [pitch, yaw, roll] written by PollWin32TrackerOrientation and read by ClientBuildCameraView."
 1027f298,27f298,g_nClient_realtime_ms,/int,4,2,
 1027f2a0,27f2a0,g_flClient_realtime,/float,4,1,
-1028fec8,28fec8,g_Client_view_origin_spring,/ghidra-mcp/ClientDampedSpringVector3,104,1,
+1028fec8,28fec8,g_Client_view_origin_spring,/ghidra-mcp/ClientDampedSpringVector3,104,1,"Damped 3-axis camera view-origin spring used by ClientApplyFirstPersonViewOffsets (0x10015030) to smooth sudden origin discontinuities (stair steps, landings) using v_mViewKolbasa_* parameters."
 1028ff30,28ff30,g_Client_view_weapon_spring,/ghidra-mcp/ClientDampedSpringVector3,104,1,
 1028ff9c,28ff9c,g_nDemo_fps_override,/int,4,8,Forced FPS integer override used during demo/AVI capture; overrides g_flMax_fps in AdvanceEngineFrameClock.
 10299ae4,299ae4,g_nHud_blink_state,/int,4,6,
@@ -635,14 +647,14 @@ address,rva,name,type,size,xref_count,comment
 102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
 102a7b94,2a7b94,g_nServer_allocated_client_slots,/int,4,9,
 102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
-102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,132,
+102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,133,
 102a83f8,2a83f8,g_nLevel_freeze_players,/int,4,5,
 103379ec,3379ec,g_pMover_list_head,/void *,4,9,Intrusive linked-list head for active CSMovedGeomModelObject movers.
 103379f0,3379f0,g_pMover_list_tail,/void *,4,15,Intrusive linked-list tail/next pointer for active CSMovedGeomModelObject movers.
 103379f8,3379f8,g_nServer_active,/int,4,41,Non-zero when local server is active and ServerRunFrame should execute.
 10337a08,337a08,g_flServer_sim_time,/float,4,44,Accumulated server simulation time in seconds incremented by g_dEngine_frame_delta_sec.
 10337a10,337a10,g_flIntermission_time,/float,4,3,
-10337e74,337e74,g_nMax_server_entities,/int,4,21,
+10337e74,337e74,g_nMax_server_entities,/int,4,22,
 10348b48,348b48,g_nMeans_of_death,/int,4,33,
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
