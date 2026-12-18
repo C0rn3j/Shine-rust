@@ -2908,6 +2908,14 @@ impl LoadedMap {
             && let Some(view) = &hand.view
             && let Some(skel) = &view.mesh.skeleton
             && let Some(idx) = skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"BarrelEnd"))
+                .or_else(|| {
+                    let fallback: &[u8] = match active_weapon {
+                        7 => b"Basebone2",
+                        1 => b"Gun_bone2",
+                        _ => return None,
+                    };
+                    skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(fallback))
+                })
         {
             let posed_local = view_weapon_posed_matrices(view, active_weapon, fire_elapsed, release_elapsed, shotgun_reload)
                 .and_then(|matrices| matrices.get(idx).map(|m| [m[12], m[13], m[14]]));
