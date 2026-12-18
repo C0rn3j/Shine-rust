@@ -297,6 +297,21 @@ fn display_settings_are_written_to_the_requested_file() {
 }
 
 #[test]
+fn brightness_to_gamma_matches_shine_ini_scale() {
+    assert!((super::brightness_to_gamma(50) - 0.5).abs() < 1e-6);
+    assert!((super::brightness_to_gamma(100) - 1.0).abs() < 1e-6);
+    assert!((super::brightness_to_gamma(120) - 1.8).abs() < 1e-6);
+    assert!((super::brightness_to_gamma(150) - 3.0).abs() < 1e-6);
+    assert!((super::brightness_to_gamma(0) - 0.5).abs() < 1e-6);
+    assert!((super::brightness_to_gamma(200) - 3.0).abs() < 1e-6);
+
+    let cfg = super::Config::parse_text(b"[Video]\ngamma = 1.800000\n").unwrap();
+    let ds = super::DisplaySettings::from_shine_ini(&cfg);
+    assert_eq!(ds.brightness, 120);
+    assert!((super::brightness_to_gamma(ds.brightness) - 1.8).abs() < 1e-6);
+}
+
+#[test]
 fn shine_ini_loads_advanced_graphics_and_game_options_with_og_polarities() {
     let ini = br#"
 [Render]

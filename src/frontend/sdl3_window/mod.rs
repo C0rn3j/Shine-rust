@@ -153,20 +153,25 @@ pub struct Sdl3Window {
     mouse_left_held: bool,
     last_mouse_x: f32,
     last_mouse_y: f32,
+    gamma_post: GammaPostProcess,
 }
 
 impl Sdl3Window {
-    pub(super) unsafe fn set_game_viewport(&self) {
+    pub(super) unsafe fn game_viewport_pixels(&self) -> (i32, i32, i32, i32) {
         let (mut w, mut h, mut pw, mut ph) = (0, 0, 0, 0);
-        if SDL_GetWindowSize(self.window, &mut w, &mut h)
-            && SDL_GetWindowSizeInPixels(self.window, &mut pw, &mut ph)
+        if unsafe { SDL_GetWindowSize(self.window, &mut w, &mut h) }
+            && unsafe { SDL_GetWindowSizeInPixels(self.window, &mut pw, &mut ph) }
             && w > 0 && h > 0 && pw > 0 && ph > 0
         {
-            let (x, y, width, height) = game_viewport((self.width, self.height), (w, h), (pw, ph));
-            glViewport(x, y, width, height);
+            game_viewport((self.width, self.height), (w, h), (pw, ph))
         } else {
-            glViewport(0, 0, self.width, self.height);
+            (0, 0, self.width, self.height)
         }
+    }
+
+    pub(super) unsafe fn set_game_viewport(&self) {
+        let (x, y, width, height) = unsafe { self.game_viewport_pixels() };
+        unsafe { glViewport(x, y, width, height) };
     }
 
     pub fn open(
@@ -436,6 +441,7 @@ impl Sdl3Window {
                 textures_dir: tex_dir,
                 mission_preview: None,
                 iface_tex,
+                gamma_post: GammaPostProcess::default(),
                 console_logo_tex,
                 crosshair_tex,
                 crosshair_ring_tex,
@@ -952,6 +958,7 @@ impl Drop for Sdl3Window {
                 glDeleteTextures(1, &font.texture.id);
             }
             self.exit_to_menu();
+            self.gamma_post.destroy();
             self.music.stop();
             self.sfx.shutdown();
             if !self.gl_context.is_null() {

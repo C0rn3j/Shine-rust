@@ -369,11 +369,15 @@ impl Sdl3Window {
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-                // A framebuffer overlay is an approximation, not hardware gamma.
-                let brightness = (self.display_settings.brightness - 100) as f32 / 100.0;
-                if brightness != 0.0 {
-                    let color = if brightness > 0.0 { 1.0 } else { 0.0 };
-                    draw_solid_rect(0.0, 0.0, w, h, color, color, color, brightness.abs());
+                let gamma = brightness_to_gamma(self.display_settings.brightness);
+                if (gamma - 1.0).abs() > 1e-3 {
+                    let vp = self.game_viewport_pixels();
+                    if !self.gamma_post.apply(vp, w, h, gamma) {
+                        // Fallback if GLSL shaders are unavailable.
+                        let brightness = (self.display_settings.brightness - 100) as f32 / 100.0;
+                        let color = if brightness > 0.0 { 1.0 } else { 0.0 };
+                        draw_solid_rect(0.0, 0.0, w, h, color, color, color, brightness.abs());
+                    }
                 }
 
                 // Crosshair (`ClientDrawCrosshair` 0x10021da0, `crosshairs.ses` Blend ONE ONE)

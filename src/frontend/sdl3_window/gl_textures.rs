@@ -1061,3 +1061,222 @@ pub(super) unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h:
     glDisable(GL_TEXTURE_2D);
     glDisable(GL_DEPTH_TEST);
 }
+
+const GL_FRAGMENT_SHADER: u32 = 0x8B30;
+const GL_COMPILE_STATUS: u32 = 0x8B81;
+const GL_LINK_STATUS: u32 = 0x8B82;
+
+type GlCreateShaderFn = unsafe extern "system" fn(u32) -> u32;
+type GlShaderSourceFn = unsafe extern "system" fn(u32, c_int, *const *const std::ffi::c_char, *const c_int);
+type GlCompileShaderFn = unsafe extern "system" fn(u32);
+type GlGetShaderivFn = unsafe extern "system" fn(u32, u32, *mut c_int);
+type GlDeleteShaderFn = unsafe extern "system" fn(u32);
+type GlCreateProgramFn = unsafe extern "system" fn() -> u32;
+type GlAttachShaderFn = unsafe extern "system" fn(u32, u32);
+type GlLinkProgramFn = unsafe extern "system" fn(u32);
+type GlGetProgramivFn = unsafe extern "system" fn(u32, u32, *mut c_int);
+type GlUseProgramFn = unsafe extern "system" fn(u32);
+type GlDeleteProgramFn = unsafe extern "system" fn(u32);
+type GlGetUniformLocationFn = unsafe extern "system" fn(u32, *const std::ffi::c_char) -> c_int;
+type GlUniform1iFn = unsafe extern "system" fn(c_int, c_int);
+type GlUniform1fFn = unsafe extern "system" fn(c_int, f32);
+
+struct GammaShaderProcs {
+    use_program: GlUseProgramFn,
+    delete_program: GlDeleteProgramFn,
+    uniform_1i: GlUniform1iFn,
+    uniform_1f: GlUniform1fFn,
+}
+
+#[derive(Default)]
+pub(super) struct GammaPostProcess {
+    attempted: bool,
+    program: u32,
+    tex_id: u32,
+    tex_w: i32,
+    tex_h: i32,
+    tex_loc: c_int,
+    inv_gamma_loc: c_int,
+    procs: Option<GammaShaderProcs>,
+}
+
+unsafe fn gl_proc<T>(name: &[u8]) -> Option<T> {
+    let ptr = unsafe { SDL_GL_GetProcAddress(name.as_ptr().cast()) };
+    if ptr.is_null() {
+        None
+    } else {
+        Some(unsafe { std::mem::transmute_copy::<*mut c_void, T>(&ptr) })
+    }
+}
+
+impl GammaPostProcess {
+    unsafe fn ensure_init(&mut self) -> bool {
+        if self.procs.is_some() {
+            return true;
+        }
+        if self.attempted {
+            return false;
+        }
+        self.attempted = true;
+
+        let (
+            Some(create_shader),
+            Some(shader_source),
+            Some(compile_shader),
+            Some(get_shaderiv),
+            Some(delete_shader),
+            Some(create_program),
+            Some(attach_shader),
+            Some(link_program),
+            Some(get_programiv),
+            Some(use_program),
+            Some(delete_program),
+            Some(get_uniform_location),
+            Some(uniform_1i),
+            Some(uniform_1f),
+        ) = (unsafe {
+            (
+                gl_proc::<GlCreateShaderFn>(b"glCreateShader\0"),
+                gl_proc::<GlShaderSourceFn>(b"glShaderSource\0"),
+                gl_proc::<GlCompileShaderFn>(b"glCompileShader\0"),
+                gl_proc::<GlGetShaderivFn>(b"glGetShaderiv\0"),
+                gl_proc::<GlDeleteShaderFn>(b"glDeleteShader\0"),
+                gl_proc::<GlCreateProgramFn>(b"glCreateProgram\0"),
+                gl_proc::<GlAttachShaderFn>(b"glAttachShader\0"),
+                gl_proc::<GlLinkProgramFn>(b"glLinkProgram\0"),
+                gl_proc::<GlGetProgramivFn>(b"glGetProgramiv\0"),
+                gl_proc::<GlUseProgramFn>(b"glUseProgram\0"),
+                gl_proc::<GlDeleteProgramFn>(b"glDeleteProgram\0"),
+                gl_proc::<GlGetUniformLocationFn>(b"glGetUniformLocation\0"),
+                gl_proc::<GlUniform1iFn>(b"glUniform1i\0"),
+                gl_proc::<GlUniform1fFn>(b"glUniform1f\0"),
+            )
+        }) else {
+            return false;
+        };
+
+        let src = b"#version 110\n\
+            uniform sampler2D tex;\n\
+            uniform float inv_gamma;\n\
+            void main() {\n\
+                vec4 c = texture2D(tex, gl_TexCoord[0].xy);\n\
+                gl_FragColor = vec4(pow(max(c.rgb, vec3(0.0)), vec3(inv_gamma)), c.a);\n\
+            }\0";
+
+        let fs = unsafe { create_shader(GL_FRAGMENT_SHADER) };
+        if fs == 0 {
+            return false;
+        }
+        let ptr = src.as_ptr().cast::<std::ffi::c_char>();
+        unsafe {
+            shader_source(fs, 1, &ptr, std::ptr::null());
+            compile_shader(fs);
+        }
+        let mut ok = 0;
+        unsafe { get_shaderiv(fs, GL_COMPILE_STATUS, &mut ok) };
+        if ok == 0 {
+            unsafe { delete_shader(fs) };
+            return false;
+        }
+
+        let prog = unsafe { create_program() };
+        if prog == 0 {
+            unsafe { delete_shader(fs) };
+            return false;
+        }
+        unsafe {
+            attach_shader(prog, fs);
+            link_program(prog);
+            delete_shader(fs);
+            get_programiv(prog, GL_LINK_STATUS, &mut ok);
+        }
+        if ok == 0 {
+            unsafe { delete_program(prog) };
+            return false;
+        }
+
+        let tex_loc = unsafe { get_uniform_location(prog, b"tex\0".as_ptr().cast()) };
+        let inv_gamma_loc = unsafe { get_uniform_location(prog, b"inv_gamma\0".as_ptr().cast()) };
+        if tex_loc < 0 || inv_gamma_loc < 0 {
+            unsafe { delete_program(prog) };
+            return false;
+        }
+
+        let mut tex_id = 0u32;
+        unsafe {
+            glGenTextures(1, &mut tex_id);
+            glBindTexture(GL_TEXTURE_2D, tex_id);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        }
+
+        self.program = prog;
+        self.tex_id = tex_id;
+        self.tex_loc = tex_loc;
+        self.inv_gamma_loc = inv_gamma_loc;
+        self.procs = Some(GammaShaderProcs { use_program, delete_program, uniform_1i, uniform_1f });
+        true
+    }
+
+    /// Copy the current 3D viewport and redraw it with `pow(rgb, 1.0 / gamma)`
+    /// to match `RendOGL`'s `UpdateRendererGammaTables` curve.
+    pub(super) unsafe fn apply(&mut self, vp: (i32, i32, i32, i32), w: f32, h: f32, gamma: f32) -> bool {
+        if !unsafe { self.ensure_init() } {
+            return false;
+        }
+        let Some(ref procs) = self.procs else { return false };
+        let (vp_x, vp_y, vp_w, vp_h) = vp;
+        if vp_w <= 0 || vp_h <= 0 {
+            return false;
+        }
+
+        unsafe {
+            glEnable(GL_TEXTURE_2D);
+            glBindTexture(GL_TEXTURE_2D, self.tex_id);
+            if self.tex_w != vp_w || self.tex_h != vp_h {
+                glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, vp_x, vp_y, vp_w, vp_h, 0);
+                self.tex_w = vp_w;
+                self.tex_h = vp_h;
+            } else {
+                glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, vp_x, vp_y, vp_w, vp_h);
+            }
+
+            glDisable(GL_BLEND);
+            (procs.use_program)(self.program);
+            (procs.uniform_1i)(self.tex_loc, 0);
+            (procs.uniform_1f)(self.inv_gamma_loc, 1.0 / gamma);
+
+            glColor4f(1.0, 1.0, 1.0, 1.0);
+            glBegin(GL_QUADS);
+            glTexCoord2f(0.0, 1.0);
+            glVertex2f(0.0, 0.0);
+            glTexCoord2f(1.0, 1.0);
+            glVertex2f(w, 0.0);
+            glTexCoord2f(1.0, 0.0);
+            glVertex2f(w, h);
+            glTexCoord2f(0.0, 0.0);
+            glVertex2f(0.0, h);
+            glEnd();
+
+            (procs.use_program)(0);
+            glEnable(GL_BLEND);
+            glDisable(GL_TEXTURE_2D);
+        }
+        true
+    }
+
+    pub(super) unsafe fn destroy(&mut self) {
+        if let Some(procs) = self.procs.take() {
+            if self.program != 0 {
+                unsafe { (procs.delete_program)(self.program) };
+                self.program = 0;
+            }
+        }
+        if self.tex_id != 0 {
+            unsafe { glDeleteTextures(1, &self.tex_id) };
+            self.tex_id = 0;
+        }
+    }
+}

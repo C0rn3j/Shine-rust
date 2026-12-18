@@ -69,8 +69,10 @@ pub(super) const GL_TEXTURE_MAG_FILTER: u32 = 0x2800;
 pub(super) const GL_TEXTURE_WRAP_S: u32 = 0x2802;
 pub(super) const GL_TEXTURE_WRAP_T: u32 = 0x2803;
 pub(super) const GL_REPEAT: i32 = 0x2901;
+pub(super) const GL_CLAMP_TO_EDGE: i32 = 0x812F;
 pub(super) const GL_NEAREST: i32 = 0x2600;
 pub(super) const GL_LINEAR: i32 = 0x2601;
+pub(super) const GL_RGB8: c_int = 0x8051;
 pub(super) const GL_MODELVIEW: u32 = 0x1700;
 pub(super) const GL_PROJECTION: u32 = 0x1701;
 
@@ -477,6 +479,26 @@ unsafe extern "system" {
         format: u32,
         r#type: u32,
         pixels: *const c_void,
+    );
+    pub(super) fn glCopyTexImage2D(
+        target: u32,
+        level: c_int,
+        internalformat: c_int,
+        x: c_int,
+        y: c_int,
+        width: c_int,
+        height: c_int,
+        border: c_int,
+    );
+    pub(super) fn glCopyTexSubImage2D(
+        target: u32,
+        level: c_int,
+        xoffset: c_int,
+        yoffset: c_int,
+        x: c_int,
+        y: c_int,
+        width: c_int,
+        height: c_int,
     );
     pub(super) fn glEnable(cap: u32);
     pub(super) fn glDisable(cap: u32);

@@ -297,6 +297,17 @@ impl Default for DisplaySettings {
     }
 }
 
+/// Convert the UI brightness percentage (`50..=150`) to an OG-equivalent
+/// `vid_gamma` exponent (`0.5..=3.0`, where `100` -> `1.0` and `120` -> `1.8`).
+pub(super) fn brightness_to_gamma(brightness: i32) -> f32 {
+    let b = brightness.clamp(50, 150);
+    if b <= 100 {
+        0.5 + (b - 50) as f32 / 100.0
+    } else {
+        1.0 + (b - 100) as f32 / 25.0
+    }
+}
+
 impl DisplaySettings {
     pub(super) fn from_shine_ini(cfg: &Config) -> Self {
         let mut settings = Self::default();
