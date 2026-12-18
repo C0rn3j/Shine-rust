@@ -964,13 +964,14 @@ pub(super) unsafe fn draw_poly_blend_instance(
                 } else {
                     right
                 };
+                // `gfx/pulser_ray_side` is a horizontal beam stripe (u along beam length, v across width).
                 glTexCoord2f(0.0, 0.0);
                 glVertex3f(center[0] + perp[0] * w, center[1] + perp[1] * w, center[2] + perp[2] * w);
-                glTexCoord2f(1.0, 0.0);
+                glTexCoord2f(0.0, 1.0);
                 glVertex3f(center[0] - perp[0] * w, center[1] - perp[1] * w, center[2] - perp[2] * w);
                 glTexCoord2f(1.0, 1.0);
                 glVertex3f(end[0] - perp[0] * h, end[1] - perp[1] * h, end[2] - perp[2] * h);
-                glTexCoord2f(0.0, 1.0);
+                glTexCoord2f(1.0, 0.0);
                 glVertex3f(end[0] + perp[0] * h, end[1] + perp[1] * h, end[2] + perp[2] * h);
             } else {
                 let ax_r = if orient.billboard { right } else { orient.right };

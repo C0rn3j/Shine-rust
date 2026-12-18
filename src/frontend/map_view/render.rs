@@ -3582,21 +3582,30 @@ impl LoadedMap {
                             &self.impact_anims.beam_mgun
                         };
                         if let Some((spec, frames)) = beam_anim {
-                            let inst = PolyBlendInstance {
-                                origin: start,
-                                end_origin: Some(imp.pos),
-                                spec: spec.clone(),
-                                frames: frames.clone(),
-                                start_time: time_sec,
-                                is_sky: false,
-                                sky_sun_dir: false,
-                                attached_lift: None,
-                                attached_rotator: None,
-                                targetname: None,
-                                enabled: true,
-                                fade_alpha: std::cell::Cell::new(1.0),
+                            let beam_fade = if imp.weapon_idx == Some(7) {
+                                let max_ttl = if imp.blood || imp.oil { 0.5 } else { 0.35 };
+                                let age = (max_ttl - imp.ttl).max(0.0);
+                                (1.0 - age / 0.08).clamp(0.0, 1.0)
+                            } else {
+                                1.0
                             };
-                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                            if beam_fade > 0.001 {
+                                let inst = PolyBlendInstance {
+                                    origin: start,
+                                    end_origin: Some(imp.pos),
+                                    spec: spec.clone(),
+                                    frames: frames.clone(),
+                                    start_time: time_sec,
+                                    is_sky: false,
+                                    sky_sun_dir: false,
+                                    attached_lift: None,
+                                    attached_rotator: None,
+                                    targetname: None,
+                                    enabled: true,
+                                    fade_alpha: std::cell::Cell::new(beam_fade),
+                                };
+                                draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                            }
                         }
                     }
                     if imp.oil {
