@@ -739,8 +739,8 @@ impl WaterProcedure {
                 let top = d00 + (((d10 - d00) * fx) >> 1);
                 let bot = d01 + (((d11 - d01) * fx) >> 1);
                 let slope = top + (((bot - top) * fy) >> 1);
-                // Kernel indexes lookup at +0x200 + 2*slope_half = 512 + slope
-                let lookup_idx = (512 + slope).clamp(0, 1023) as usize;
+                // Kernel indexes lookup at +0x200 + 2*slope (e.g. 2*dX or dX_prev + dX_curr)
+                let lookup_idx = (512 + slope * 2).clamp(0, 1023) as usize;
                 let val = self.wave_lookup[lookup_idx];
                 if is_phong_add {
                     let src = self.source[row_off + x];
