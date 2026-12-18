@@ -3570,11 +3570,6 @@ impl LoadedMap {
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE);
                 glDepthMask(0);
                 for imp in impacts {
-                    if imp.blood { continue; }
-                    let alpha = (imp.ttl * 3.0).clamp(0.0, 1.0);
-                    draw_glow_box(imp.pos, imp.size, imp.color[0], imp.color[1], imp.color[2], alpha);
-                }
-                for imp in impacts {
                     let seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits()) as usize;
                     if let Some(start) = imp.beam_start {
                         let beam_anim = if imp.color[0] > 0.8 && imp.color[2] > 0.8 {
