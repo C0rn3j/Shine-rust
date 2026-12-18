@@ -1086,6 +1086,24 @@ impl LoadedMap {
                         opts.wave_scale,
                     );
                 }
+                if opts.show_fog
+                    && let Some(fog) = surf.fog
+                    && surf.mover.is_none()
+                    && surf.rotator.is_none()
+                {
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                    glDisable(GL_TEXTURE_2D);
+                    draw_surface_fog_pass(
+                        surf,
+                        fog,
+                        &lod_indices,
+                        cam_pos,
+                        opts.two_part_fog,
+                        opts.fog_quality_high,
+                        time_sec,
+                    );
+                    glEnable(GL_TEXTURE_2D);
+                }
                 glPopMatrix();
             }
             glDepthFunc(GL_LEQUAL);
@@ -1489,42 +1507,15 @@ impl LoadedMap {
                     if surf.mover.is_some() || surf.rotator.is_some()
                         || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) { continue; }
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                    if opts.two_part_fog {
-                        // BeginEffectorRenderBuffersWithLightmap (0x2006fbc0):
-                        // r_TwoPartFog != 0 splits into 0x13 (GL_DST_COLOR, GL_ZERO) + 0x22 (GL_ONE, GL_ONE).
-                        glBlendFunc(GL_DST_COLOR, GL_ZERO);
-                        glBegin(GL_TRIANGLES);
-                        for &idx in lod_indices.as_ref() {
-                            let p = surf.vertices[idx as usize].position;
-                            let inv_a = 1.0 - fog.alpha(cam_pos, p, opts.fog_quality_high, time_sec);
-                            glColor4f(inv_a, inv_a, inv_a, 1.0);
-                            glVertex3f(p[0], p[1], p[2]);
-                        }
-                        glEnd();
-                        glBlendFunc(GL_ONE, GL_ONE);
-                        glBegin(GL_TRIANGLES);
-                        for &idx in lod_indices.as_ref() {
-                            let p = surf.vertices[idx as usize].position;
-                            let a = fog.alpha(cam_pos, p, opts.fog_quality_high, time_sec);
-                            glColor4f(fog.color[0] * a, fog.color[1] * a, fog.color[2] * a, 1.0);
-                            glVertex3f(p[0], p[1], p[2]);
-                        }
-                        glEnd();
-                    } else {
-                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                        glBegin(GL_TRIANGLES);
-                        for &idx in lod_indices.as_ref() {
-                            let p = surf.vertices[idx as usize].position;
-                            glColor4f(
-                                fog.color[0],
-                                fog.color[1],
-                                fog.color[2],
-                                fog.alpha(cam_pos, p, opts.fog_quality_high, time_sec),
-                            );
-                            glVertex3f(p[0], p[1], p[2]);
-                        }
-                        glEnd();
-                    }
+                    draw_surface_fog_pass(
+                        surf,
+                        fog,
+                        &lod_indices,
+                        cam_pos,
+                        opts.two_part_fog,
+                        opts.fog_quality_high,
+                        time_sec,
+                    );
                 }
                 glEnable(GL_TEXTURE_2D);
                 glDepthFunc(GL_LEQUAL);
@@ -2507,6 +2498,24 @@ impl LoadedMap {
                         time_sec,
                         opts.wave_scale,
                     );
+                }
+                if opts.show_fog
+                    && let Some(fog) = surf.fog
+                    && surf.mover.is_none()
+                    && surf.rotator.is_none()
+                {
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                    glDisable(GL_TEXTURE_2D);
+                    draw_surface_fog_pass(
+                        surf,
+                        fog,
+                        &lod_indices,
+                        cam_pos,
+                        opts.two_part_fog,
+                        opts.fog_quality_high,
+                        time_sec,
+                    );
+                    glEnable(GL_TEXTURE_2D);
                 }
                 glPopMatrix();
             }
@@ -4272,6 +4281,55 @@ pub(super) fn surface_lod_indices<'a>(
     ) {
         Some(filtered) => std::borrow::Cow::Owned(filtered),
         None => std::borrow::Cow::Borrowed(&surf.indices),
+    }
+}
+
+pub(super) unsafe fn draw_surface_fog_pass(
+    surf: &LoadedSurface,
+    fog: BspFogVolume,
+    lod_indices: &[u32],
+    cam_pos: [f32; 3],
+    two_part_fog: bool,
+    fog_quality_high: bool,
+    time_sec: f32,
+) {
+    unsafe {
+        if two_part_fog {
+            // BeginEffectorRenderBuffersWithLightmap (0x2006fbc0):
+            // r_TwoPartFog != 0 splits into 0x13 (GL_DST_COLOR, GL_ZERO) + 0x22 (GL_ONE, GL_ONE).
+            glBlendFunc(GL_DST_COLOR, GL_ZERO);
+            glBegin(GL_TRIANGLES);
+            for &idx in lod_indices {
+                let p = surf.vertices[idx as usize].position;
+                let inv_a = 1.0 - fog.alpha(cam_pos, p, fog_quality_high, time_sec);
+                glColor4f(inv_a, inv_a, inv_a, 1.0);
+                glVertex3f(p[0], p[1], p[2]);
+            }
+            glEnd();
+            glBlendFunc(GL_ONE, GL_ONE);
+            glBegin(GL_TRIANGLES);
+            for &idx in lod_indices {
+                let p = surf.vertices[idx as usize].position;
+                let a = fog.alpha(cam_pos, p, fog_quality_high, time_sec);
+                glColor4f(fog.color[0] * a, fog.color[1] * a, fog.color[2] * a, 1.0);
+                glVertex3f(p[0], p[1], p[2]);
+            }
+            glEnd();
+        } else {
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glBegin(GL_TRIANGLES);
+            for &idx in lod_indices {
+                let p = surf.vertices[idx as usize].position;
+                glColor4f(
+                    fog.color[0],
+                    fog.color[1],
+                    fog.color[2],
+                    fog.alpha(cam_pos, p, fog_quality_high, time_sec),
+                );
+                glVertex3f(p[0], p[1], p[2]);
+            }
+            glEnd();
+        }
     }
 }
 
