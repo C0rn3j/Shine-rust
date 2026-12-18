@@ -953,11 +953,17 @@ pub(super) unsafe fn draw_poly_blend_instance(
                 let d = [end[0] - center[0], end[1] - center[1], end[2] - center[2]];
                 let d_len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
                 let dir = if d_len > 1e-6 { [d[0] / d_len, d[1] / d_len, d[2] / d_len] } else { [0.0; 3] };
-                let perp = [
+                let raw_perp = [
                     dir[1] * up[2] - dir[2] * up[1],
                     dir[2] * up[0] - dir[0] * up[2],
                     dir[0] * up[1] - dir[1] * up[0],
                 ];
+                let plen = (raw_perp[0] * raw_perp[0] + raw_perp[1] * raw_perp[1] + raw_perp[2] * raw_perp[2]).sqrt();
+                let perp = if plen > 1e-4 {
+                    [raw_perp[0] / plen, raw_perp[1] / plen, raw_perp[2] / plen]
+                } else {
+                    right
+                };
                 glTexCoord2f(0.0, 0.0);
                 glVertex3f(center[0] + perp[0] * w, center[1] + perp[1] * w, center[2] + perp[2] * w);
                 glTexCoord2f(1.0, 0.0);
