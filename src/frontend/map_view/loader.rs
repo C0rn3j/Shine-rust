@@ -3588,10 +3588,8 @@ where
         impact_anims.beam_blaster = load_anim("polyBeamBlaster0");
         impact_anims.beam_mgun = load_anim("polyBeamMgun0");
         impact_anims.beam_sonic = load_anim("polyBeamSonic0");
-        impact_anims.proj_blaster = load_anim("HBFly");
         impact_anims.proj_sonic = load_anim("SonicProjectile");
-        impact_anims.hb_fly_trail = load_anim("HBfly_trail");
-        for name in ["HBExp1", "HBExp2", "HBExpWave"] {
+        for name in ["HBExp1", "HBExp2"] {
             if let Some(v) = load_anim(name) { impact_anims.hb_exp.push(v); }
         }
         for name in ["ExpN01", "partExplRocket0", "partExplRocketSpark0"] {
@@ -3602,8 +3600,6 @@ where
         }
         impact_anims.sonic_cloud = load_anim("SonicCloud");
         impact_anims.sonic_preshot = load_anim("SonicPreShot");
-        impact_anims.friend_sprite = load_anim("PlSprFriend");
-        impact_anims.water_bubble = load_anim("waterBubble0");
         impact_anims.shock_wave = load_anim("ShockWave");
         impact_anims.tele_out = load_anim("tele_out");
         impact_anims.player_spawn = load_anim("player_spawn");
@@ -3644,6 +3640,12 @@ where
         for name in ["BloodTrail0", "BloodTrail1"] {
             if let Some(v) = load_blood_anim(name, 20.0) { impact_anims.blood_trail.push(v); }
         }
+        // These effectors have no `ClientEffect` block, only `Layer '0'`.
+        impact_anims.proj_blaster = load_blood_anim("HBFly", 6.0);
+        impact_anims.hb_fly_trail = load_blood_anim("HBfly_trail", 10.0);
+        impact_anims.water_bubble = load_blood_anim("waterBubble0", 3.0);
+        if let Some(v) = load_blood_anim("HBExpWave", 8.0) { impact_anims.hb_exp.push(v); }
+        impact_anims.friend_sprite = load_blood_anim("PlSprFriend", 16.0);
         drop(load_blood_anim);
         if impact_anims.pulser_ribbon.is_none() {
             // `PulserRibbon` in `weapon_actions.ses` has no `ClientEffect` block, only `Layer '0'`.
@@ -3710,8 +3712,8 @@ where
                 id
             }
         };
-        impact_anims.mark_bullet = load_mark("S_bullet_mrk");
-        impact_anims.mark_burn = load_mark("S_burn_med_mrk");
+        impact_anims.mark_bullet = load_mark("S/bullet_mrk");
+        impact_anims.mark_burn = load_mark("S/burn_med_mrk");
         for name in ["BloodMark0", "BloodMark1", "BloodMark2", "BloodMark3"] {
             let id = load_mark(name);
             if id != 0 { impact_anims.mark_blood.push(id); }

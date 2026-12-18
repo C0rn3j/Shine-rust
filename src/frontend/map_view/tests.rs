@@ -3121,6 +3121,29 @@ fn blood_decal_on_enter_slope_clips_to_sloped_triangle() {
 }
 
 #[test]
+fn decal_and_hyperblaster_effectors_parse_from_shipped_data() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+    if !data.is_dir() { return; }
+    let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(&data).unwrap();
+    let orient_table = vec![OrientBasis::default()];
+    for name in [
+        "S/bullet_mrk",
+        "S/burn_med_mrk",
+        "HB_Mark",
+        "HBFly",
+        "HBfly_trail",
+        "waterBubble0",
+        "HBExpWave",
+        "PlSprFriend",
+    ] {
+        let tokens = scripts.get(name).unwrap_or_else(|| panic!("missing effector '{name}'"));
+        let spec = crate::renderer::formats::resource::parse_effector_sprite_spec(tokens, &orient_table)
+            .unwrap_or_else(|| panic!("failed to parse effector '{name}'"));
+        assert!(!spec.frames.is_empty(), "effector '{name}' has no texture frames");
+    }
+}
+
+#[test]
 fn walking_diagonally_up_enter_slope_does_not_drift_sideways() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }
