@@ -1958,6 +1958,10 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             base_name = Some(name);
                             j += 3;
                         }
+                        "procedure" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            let _ = body.get(j + 2)?;
+                            j += 3;
+                        }
                         "sequence" => {
                             let seq_end = find_matching_paren(body, j + 1)?;
                             let seq_body = &body[j + 2..seq_end];

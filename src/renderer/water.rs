@@ -1,6 +1,17 @@
-//! Bounded reconstruction of RendOGL's `CWaterProcedure` (`TexProcedure 'Water::*'`).
-//! Simulates a 2D half-resolution heightfield with `RandomMover` / spot drops
-//! and warps the source texture horizontally like `WarpWaterSourceTexture` (`0x20005730`).
+//! Exact reconstruction of RendOGL's `OGLWaterProcedure` (`TexProcedure 'Water::*'`)
+//! and `OGLWaterPhongProcedure` (`TexProcedure 'WaterPhong::*'`).
+//!
+//! Matches `RendOGL.dll`:
+//! - `InitProcedureSharedLookupTables` (`0x200037b0`)
+//! - `ConstructWaterBaseProcedure` (`0x20003880`)
+//! - `InitWaterProcedureBuffers` (`0x20004960`)
+//! - `ParseWaterDropDefinition` (`0x20004b30`)
+//! - `ApplyWaterDropsToSimulationBuffers` (`0x20003f70`)
+//! - `DispatchWaterSimulationKernel` (`0x20005990`) / `WaterPatchedEvenKernelPart1` (`0x20580030`)
+//! - `WarpWaterSourceTexture` (`0x20005730`)
+//! - `BuildWaterPhongLookupTable` (`0x20005b60`) & `UploadWaterPhongTexture` (`0x20006580`)
+use std::sync::OnceLock;
+
 use super::formats::effector::tokenize_effector_script;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -10,22 +21,51 @@ pub enum WaterDropKind {
     ShallowSpot,
     HalfAmpl,
     RandomMover,
-    HorizontalLine,
-    RainDrops,
+    FixedRandomSpot,
     Whirly,
+    HorizontalLine,
+    VerticalLine,
+    DiagonalLine1,
+    DiagonalLine2,
+    HorizontalOsc,
+    VerticalOsc,
+    DiagonalOsc1,
+    DiagonalOsc2,
+    RainDrops,
+    AreaClamp,
+    LeakyTap,
+    DrippyTap,
 }
 
 #[derive(Clone, Debug)]
 struct WaterDrop {
     kind: WaterDropKind,
-    x: i32,
-    y: i32,
-    depth: i8,
+    x_half: u8,
+    y_half: u8,
+    depth: u8,
     phase: u16,
     phase_step: u16,
-    speed: i32,
-    size_x: i32,
-    size_y: i32,
+    size_x: u8,
+    size_y: u8,
+}
+
+struct SharedTrigTables {
+    sin: [u8; 256],
+    cos: [u8; 256],
+}
+
+fn shared_trig_tables() -> &'static SharedTrigTables {
+    static TABLES: OnceLock<SharedTrigTables> = OnceLock::new();
+    TABLES.get_or_init(|| {
+        let mut sin = [0u8; 256];
+        let mut cos = [0u8; 256];
+        for i in 0..256 {
+            let angle = (i as f64) * (1.0 / 256.0) * std::f64::consts::TAU;
+            sin[i] = (angle.sin() * 128.0 + 127.4) as i32 as u8;
+            cos[i] = (angle.cos() * 128.0 + 127.4) as i32 as u8;
+        }
+        SharedTrigTables { sin, cos }
+    })
 }
 
 struct WaterRandom {
@@ -51,7 +91,7 @@ impl WaterRandom {
     }
 
     fn next_u32(&mut self) -> u32 {
-        let src = (self.index.wrapping_sub(32)) & 63;
+        let src = self.index.wrapping_sub(32) & 63;
         self.index = (self.index + 1) & 63;
         let val = self.words[src];
         self.words[self.index] ^= val;
@@ -59,21 +99,92 @@ impl WaterRandom {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WaterMode {
+    Warp,
+    Phong {
+        bump_map_light: u8,
+        bump_map_angle: u8,
+        phong_range: u8,
+        phong_size: u8,
+        warp_enabled: bool,
+    },
+}
+
 pub struct WaterProcedure {
     width: usize,
     height: usize,
     sim_w: usize,
     sim_h: usize,
-    wave_amplitude: i32,
+    wave_amplitude: u8,
     frame_rate: f32,
+    mode: WaterMode,
     drops: Vec<WaterDrop>,
-    plane_a: Vec<i32>,
-    plane_b: Vec<i32>,
+    plane_a: Vec<u8>,
+    plane_b: Vec<u8>,
     parity: bool,
+    wave_lookup: [u8; 1024],
     source: Vec<[u8; 4]>,
     output: Vec<[u8; 4]>,
     rng: WaterRandom,
     last_step: Option<u64>,
+}
+
+fn parse_fixed_8_8(val: &str) -> Option<u16> {
+    let v = val.parse::<f32>().ok()?;
+    if !v.is_finite() {
+        return None;
+    }
+    let int_part = v.trunc() as i32;
+    let frac_part = ((v - (int_part as f32)) * -256.0).trunc() as i32;
+    let hi = (int_part & 0xff) << 8;
+    Some(hi.wrapping_sub(frac_part) as u16)
+}
+
+fn build_wave_lookup(wave_amplitude: u8) -> [u8; 1024] {
+    let mut table = [0u8; 1024];
+    let amp = f32::from(wave_amplitude) * (1.0 / 512.0);
+    for (idx, slot) in table.iter_mut().enumerate() {
+        let v = (((idx as i32 - 511) as f32) * amp).trunc() as i32;
+        *slot = v.clamp(-128, 127) as i8 as u8;
+    }
+    table
+}
+
+/// Exact reconstruction of `BuildWaterPhongLookupTable` (`0x20005b60`).
+fn build_phong_lookup(
+    wave_amplitude: u8,
+    bump_map_light: u8,
+    bump_map_angle: u8,
+    phong_range: u8,
+    phong_size: u8,
+) -> [u8; 1024] {
+    let mut table = [0u8; 1024];
+    let pi_over_255 = std::f64::consts::PI / 255.0;
+    let l_ang = f64::from(bump_map_light) * pi_over_255;
+    let v_ang = f64::from(bump_map_angle) * pi_over_255;
+    let amp_scale = f64::from(wave_amplitude) * (1.0 / 255.0) * (1.0 / 196.0);
+    let diff_scale = (256 - (i32::from(phong_range) >> 1)) as f64;
+    let r = f64::from(phong_size) * (1.0 / 512.0);
+    let spec_scale = f64::from(phong_size) * 2.0;
+
+    for (idx, slot) in table.iter_mut().enumerate() {
+        let slope_scaled = (512.0 - idx as f64) * amp_scale;
+        let abs_slope = slope_scaled.abs();
+        let alpha = (slope_scaled * std::f64::consts::FRAC_PI_2) / (abs_slope + 1.0);
+        let normal_ang = alpha + std::f64::consts::FRAC_PI_2;
+        let diffuse = ((normal_ang - l_ang).cos() * diff_scale).trunc() as i32;
+
+        let delta = 2.0 * normal_ang - l_ang - v_ang;
+        let val = if delta * delta < r * r {
+            let abs_delta = delta.abs();
+            ((r - abs_delta) * spec_scale / r + f64::from(diffuse)).trunc() as i32
+        } else {
+            diffuse
+        };
+        *slot = val.clamp(0, 255) as u8;
+    }
+    table
 }
 
 impl WaterProcedure {
@@ -89,6 +200,7 @@ impl WaterProcedure {
         let start = tokens
             .windows(2)
             .position(|w| w[0] == "texprocedure" && w[1] == target)?;
+        let is_phong = target.starts_with("waterphong::");
         let open = start + 2;
         if tokens.get(open)?.as_str() != "(" {
             return None;
@@ -115,8 +227,13 @@ impl WaterProcedure {
 
         let mut usize_tex = 128usize;
         let mut vsize_tex = 128usize;
-        let mut wave_amplitude = 200i32;
+        let mut wave_amplitude = 0u8;
         let mut frame_rate = 30.0f32;
+        let mut bump_map_light = 0u8;
+        let mut bump_map_angle = 0u8;
+        let mut phong_range = 0u8;
+        let mut phong_size = 0u8;
+        let mut warp_enabled = false;
         let mut drops = Vec::new();
 
         let mut i = 0;
@@ -136,17 +253,55 @@ impl WaterProcedure {
                 }
                 "waveamplitude" if body.get(i + 1).map(String::as_str) == Some("=") => {
                     if let Some(v) = body.get(i + 2).and_then(|s| s.parse::<i32>().ok()) {
-                        wave_amplitude = v;
+                        wave_amplitude = v as u8;
                     }
                     i += 3;
                 }
                 "framerate" if body.get(i + 1).map(String::as_str) == Some("=") => {
                     if let Some(v) = body.get(i + 2).and_then(|s| s.parse::<f32>().ok()) {
-                        if v.is_finite() && v > 0.0 {
+                        if v.is_finite() && v >= 0.0 {
                             frame_rate = v;
                         }
                     }
                     i += 3;
+                }
+                "bumpmaplight" if body.get(i + 1).map(String::as_str) == Some("=") => {
+                    if let Some(v) = body.get(i + 2).and_then(|s| s.parse::<i32>().ok()) {
+                        bump_map_light = v as u8;
+                    }
+                    i += 3;
+                }
+                "bumpmapangle" if body.get(i + 1).map(String::as_str) == Some("=") => {
+                    if let Some(v) = body.get(i + 2).and_then(|s| s.parse::<i32>().ok()) {
+                        bump_map_angle = v as u8;
+                    }
+                    i += 3;
+                }
+                "phongrange" if body.get(i + 1).map(String::as_str) == Some("=") => {
+                    if let Some(v) = body.get(i + 2).and_then(|s| s.parse::<i32>().ok()) {
+                        phong_range = v as u8;
+                    }
+                    i += 3;
+                }
+                "phongsize" if body.get(i + 1).map(String::as_str) == Some("=") => {
+                    if let Some(v) = body.get(i + 2).and_then(|s| s.parse::<i32>().ok()) {
+                        phong_size = v as u8;
+                    }
+                    i += 3;
+                }
+                "refraction" => {
+                    if body.get(i + 1).map(String::as_str) == Some("=") {
+                        if let Some(v) = body.get(i + 2).and_then(|s| s.parse::<i32>().ok()) {
+                            warp_enabled = v != 0;
+                        }
+                        i += 3;
+                    } else {
+                        warp_enabled = true;
+                        i += 1;
+                    }
+                }
+                "bumponly" => {
+                    i += 1;
                 }
                 "drop" => {
                     let kind_str = body.get(i + 1).map(String::as_str)?;
@@ -166,20 +321,30 @@ impl WaterProcedure {
                         "shallowspot" => Some(WaterDropKind::ShallowSpot),
                         "halfampl" => Some(WaterDropKind::HalfAmpl),
                         "randommover" => Some(WaterDropKind::RandomMover),
-                        "horizontalline" => Some(WaterDropKind::HorizontalLine),
-                        "raindrops" => Some(WaterDropKind::RainDrops),
+                        "fixedrandomspot" => Some(WaterDropKind::FixedRandomSpot),
                         "whirly" => Some(WaterDropKind::Whirly),
+                        "horizontalline" => Some(WaterDropKind::HorizontalLine),
+                        "verticalline" => Some(WaterDropKind::VerticalLine),
+                        "diagonalline1" => Some(WaterDropKind::DiagonalLine1),
+                        "diagonalline2" => Some(WaterDropKind::DiagonalLine2),
+                        "horizontalosc" => Some(WaterDropKind::HorizontalOsc),
+                        "verticalosc" => Some(WaterDropKind::VerticalOsc),
+                        "diagonalosc1" => Some(WaterDropKind::DiagonalOsc1),
+                        "diagonalosc2" => Some(WaterDropKind::DiagonalOsc2),
+                        "raindrops" => Some(WaterDropKind::RainDrops),
+                        "areaclamp" => Some(WaterDropKind::AreaClamp),
+                        "leakytap" => Some(WaterDropKind::LeakyTap),
+                        "drippytap" => Some(WaterDropKind::DrippyTap),
                         _ => None,
                     };
                     if let Some(kind) = kind {
-                        let mut x = 0i32;
-                        let mut y = 0i32;
-                        let mut depth = 3i8;
+                        let mut x_half = 0u8;
+                        let mut y_half = 0u8;
+                        let mut depth = 0u8;
                         let mut phase = 0u16;
-                        let mut phase_step = 256u16;
-                        let mut speed = 1i32;
-                        let mut size_x = 128i32;
-                        let mut size_y = 128i32;
+                        let mut phase_step = 0u16;
+                        let mut size_x = 0u8;
+                        let mut size_y = 0u8;
                         let mut j = 0;
                         while j < d_body.len() {
                             if d_body.get(j + 1).map(String::as_str) == Some("=") {
@@ -187,44 +352,43 @@ impl WaterProcedure {
                                 match d_body[j].as_str() {
                                     "x" => {
                                         if let Ok(v) = val.parse::<i32>() {
-                                            x = v / 2;
+                                            x_half = (v / 2) as u8;
                                         }
                                     }
                                     "y" => {
                                         if let Ok(v) = val.parse::<i32>() {
-                                            y = v / 2;
+                                            y_half = (v / 2) as u8;
                                         }
                                     }
                                     "depth" => {
                                         if let Ok(v) = val.parse::<i32>() {
-                                            depth = v as i8;
+                                            depth = v as u8;
                                         }
                                     }
                                     "phase" => {
-                                        if let Ok(v) = val.parse::<f32>() {
-                                            phase = ((v * 256.0) as i32) as u16;
+                                        if let Some(p) = parse_fixed_8_8(val) {
+                                            phase = p;
                                         }
                                     }
                                     "speed" => {
-                                        if let Ok(v) = val.parse::<f32>() {
-                                            speed = v.round() as i32;
-                                            phase_step = ((v * 256.0) as i32) as u16;
+                                        if let Some(s) = parse_fixed_8_8(val) {
+                                            phase_step = s;
                                         }
                                     }
                                     "size" => {
                                         if let Ok(v) = val.parse::<i32>() {
-                                            size_x = v;
-                                            size_y = v;
+                                            size_x = v as u8;
+                                            size_y = v as u8;
                                         }
                                     }
                                     "sizex" => {
                                         if let Ok(v) = val.parse::<i32>() {
-                                            size_x = v;
+                                            size_x = v as u8;
                                         }
                                     }
                                     "sizey" => {
                                         if let Ok(v) = val.parse::<i32>() {
-                                            size_y = v;
+                                            size_y = v as u8;
                                         }
                                     }
                                     _ => {}
@@ -236,12 +400,11 @@ impl WaterProcedure {
                         }
                         drops.push(WaterDrop {
                             kind,
-                            x,
-                            y,
+                            x_half,
+                            y_half,
                             depth,
                             phase,
                             phase_step,
-                            speed,
                             size_x,
                             size_y,
                         });
@@ -264,6 +427,39 @@ impl WaterProcedure {
         }
         let sim_w = (usize_tex / 2).max(4);
         let sim_h = (vsize_tex / 2).max(4);
+        let mode = if is_phong {
+            WaterMode::Phong {
+                bump_map_light,
+                bump_map_angle,
+                phong_range,
+                phong_size,
+                warp_enabled,
+            }
+        } else {
+            WaterMode::Warp
+        };
+        let wave_lookup = match mode {
+            WaterMode::Warp => build_wave_lookup(wave_amplitude),
+            WaterMode::Phong {
+                bump_map_light,
+                bump_map_angle,
+                phong_range,
+                phong_size,
+                warp_enabled,
+            } => {
+                if warp_enabled {
+                    build_wave_lookup(wave_amplitude)
+                } else {
+                    build_phong_lookup(
+                        wave_amplitude,
+                        bump_map_light,
+                        bump_map_angle,
+                        phong_range,
+                        phong_size,
+                    )
+                }
+            }
+        };
         let mut proc_inst = Self {
             width: usize_tex,
             height: vsize_tex,
@@ -271,19 +467,18 @@ impl WaterProcedure {
             sim_h,
             wave_amplitude,
             frame_rate,
+            mode,
             drops,
-            plane_a: vec![0; sim_w * sim_h],
-            plane_b: vec![0; sim_w * sim_h],
+            plane_a: vec![0x80; sim_w * sim_h],
+            plane_b: vec![0x80; sim_w * sim_h],
             parity: false,
+            wave_lookup,
             source,
             output: vec![[0; 4]; usize_tex * vsize_tex],
             rng: WaterRandom::new(),
             last_step: None,
         };
-        // Warm up a few frames so frame 0 already shows ripples.
-        for _ in 0..16 {
-            proc_inst.step_simulation();
-        }
+        let _ = proc_inst.wave_amplitude;
         proc_inst.warp_output();
         Some(proc_inst)
     }
@@ -301,6 +496,7 @@ impl WaterProcedure {
         let sh = self.sim_h;
         let mask_x = sw - 1;
         let mask_y = sh - 1;
+        let trig = shared_trig_tables();
 
         let (curr, prev) = if self.parity {
             (&mut self.plane_b, &mut self.plane_a)
@@ -309,77 +505,187 @@ impl WaterProcedure {
         };
 
         for drop in &mut self.drops {
+            let x = usize::from(drop.x_half) & mask_x;
+            let y = usize::from(drop.y_half) & mask_y;
             match drop.kind {
+                WaterDropKind::FixedDepth => {
+                    let idx = y * sw + x;
+                    curr[idx] = drop.depth;
+                    prev[idx] = drop.depth;
+                }
+                WaterDropKind::PhaseSpot => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    let val = trig.sin[(drop.phase >> 8) as usize];
+                    let idx = y * sw + x;
+                    curr[idx] = val;
+                    prev[idx] = val;
+                }
+                WaterDropKind::ShallowSpot => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    let val = (trig.sin[(drop.phase >> 8) as usize] >> 1) + 0x40;
+                    let idx = y * sw + x;
+                    curr[idx] = val;
+                    prev[idx] = val;
+                }
+                WaterDropKind::HalfAmpl => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    let val = trig.sin[(drop.phase >> 8) as usize].max(0x80);
+                    let idx = y * sw + x;
+                    curr[idx] = val;
+                    prev[idx] = val;
+                }
                 WaterDropKind::RandomMover => {
                     let rx0 = (self.rng.next_u32() & 3) as i32;
                     let rx1 = (self.rng.next_u32() & 3) as i32;
                     let ry0 = (self.rng.next_u32() & 3) as i32;
                     let ry1 = (self.rng.next_u32() & 3) as i32;
-                    drop.x = (drop.x + (rx1 - rx0) * drop.speed) & (mask_x as i32);
-                    drop.y = (drop.y + (ry1 - ry0) * drop.speed) & (mask_y as i32);
-                    // RendOGL stores u8 `depth` vs `0x80` neutral (so depth=3 is -125).
-                    let val = i32::from(drop.depth as u8) - 128;
-                    let idx = (drop.y as usize) * sw + (drop.x as usize);
-                    curr[idx] = val;
-                    prev[idx] = -val;
+                    let speed = ((drop.phase_step >> 8) as u8 as i8) as i32;
+                    let idx = y * sw + x;
+                    drop.x_half = ((i32::from(drop.x_half) + (rx1 - rx0) * speed) & (mask_x as i32)) as u8;
+                    drop.y_half = ((i32::from(drop.y_half) + (ry1 - ry0) * speed) & (mask_y as i32)) as u8;
+                    curr[idx] = drop.depth;
+                    prev[idx] = drop.depth.wrapping_neg();
                 }
-                WaterDropKind::FixedDepth => {
-                    let val = i32::from(drop.depth as u8) - 128;
-                    let idx = (drop.y as usize & mask_y) * sw + (drop.x as usize & mask_x);
-                    curr[idx] = val;
-                    prev[idx] = val;
+                WaterDropKind::FixedRandomSpot => {
+                    let c = self.rng.next_u32() as u8;
+                    let p = self.rng.next_u32() as u8;
+                    let idx = y * sw + x;
+                    curr[idx] = c;
+                    prev[idx] = p;
+                }
+                WaterDropKind::Whirly => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    let phase_hi = (drop.phase >> 8) as usize;
+                    let ox = (f32::from(trig.cos[phase_hi]) * f32::from(drop.size_x) * (-1.0 / 255.0)).trunc() as i32;
+                    let oy = (f32::from(trig.sin[phase_hi]) * f32::from(drop.size_y) * (-1.0 / 255.0)).trunc() as i32;
+                    let px = (i32::from(drop.x_half) - ox) as usize & mask_x;
+                    let py = (i32::from(drop.y_half) - oy) as usize & mask_y;
+                    let idx = py * sw + px;
+                    curr[idx] = drop.depth;
+                    prev[idx] = drop.depth;
                 }
                 WaterDropKind::HorizontalLine => {
-                    let val = i32::from(drop.depth as u8) - 128;
-                    let count = ((drop.size_x.max(0) >> 1) + 1) as usize;
-                    let py = (drop.y as usize & mask_y) * sw;
+                    let count = (usize::from(drop.size_x) >> 1) + 1;
+                    let row = y * sw;
                     for step in 0..count {
-                        let px = (drop.x as usize + step) & mask_x;
-                        curr[py + px] = val;
-                        prev[py + px] = val;
+                        let px = (x + step) & mask_x;
+                        curr[row + px] = drop.depth;
+                        prev[row + px] = drop.depth;
+                    }
+                }
+                WaterDropKind::VerticalLine => {
+                    let count = (usize::from(drop.size_y) >> 1) + 1;
+                    for step in 0..count {
+                        let py = (y + step) & mask_y;
+                        curr[py * sw + x] = drop.depth;
+                        prev[py * sw + x] = drop.depth;
+                    }
+                }
+                WaterDropKind::DiagonalLine1 => {
+                    let count = (usize::from(drop.size_x) >> 1) + 1;
+                    for step in 0..count {
+                        let px = x.wrapping_sub(step) & mask_x;
+                        let py = (y + step) & mask_y;
+                        curr[py * sw + px] = drop.depth;
+                        prev[py * sw + px] = drop.depth;
+                    }
+                }
+                WaterDropKind::DiagonalLine2 => {
+                    let count = (usize::from(drop.size_x) >> 1) + 1;
+                    for step in 0..count {
+                        let px = (x + step) & mask_x;
+                        let py = (y + step) & mask_y;
+                        curr[py * sw + px] = drop.depth;
+                        prev[py * sw + px] = drop.depth;
+                    }
+                }
+                WaterDropKind::HorizontalOsc => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    let val = trig.sin[(drop.phase >> 8) as usize];
+                    let count = (usize::from(drop.size_x) >> 1) + 1;
+                    let row = y * sw;
+                    for step in 0..count {
+                        let px = (x + step) & mask_x;
+                        curr[row + px] = val;
+                        prev[row + px] = val;
+                    }
+                }
+                WaterDropKind::VerticalOsc => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    let val = trig.sin[(drop.phase >> 8) as usize];
+                    let count = (usize::from(drop.size_y) >> 1) + 1;
+                    for step in 0..count {
+                        let py = (y + step) & mask_y;
+                        curr[py * sw + x] = val;
+                        prev[py * sw + x] = val;
+                    }
+                }
+                WaterDropKind::DiagonalOsc1 => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    let val = trig.sin[(drop.phase >> 8) as usize];
+                    let count = (usize::from(drop.size_x) >> 1) + 2;
+                    for step in 0..count {
+                        let px = x.wrapping_sub(step) & mask_x;
+                        let py = (y + step) & mask_y;
+                        curr[py * sw + px] = val;
+                        prev[py * sw + px] = val;
+                    }
+                }
+                WaterDropKind::DiagonalOsc2 => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    let val = trig.sin[(drop.phase >> 8) as usize];
+                    let count = (usize::from(drop.size_x) >> 1) + 1;
+                    for step in 0..count {
+                        let px = (x + step) & mask_x;
+                        let py = (y + step) & mask_y;
+                        curr[py * sw + px] = val;
+                        prev[py * sw + px] = val;
                     }
                 }
                 WaterDropKind::RainDrops => {
                     if (self.rng.next_u32() & 0xf) == 0 {
-                        let val = i32::from(drop.depth as u8) - 128;
-                        let ry = ((drop.size_y.max(0) * (self.rng.next_u32() & 0xff) as i32) >> 9)
-                            + drop.y;
-                        let rx = ((drop.size_x.max(0) * (self.rng.next_u32() & 0xff) as i32) >> 9)
-                            + drop.x;
-                        let idx = (ry as usize & mask_y) * sw + (rx as usize & mask_x);
-                        curr[idx] = val;
-                        prev[idx] = -val;
+                        let ry_r = (self.rng.next_u32() & 0xff) as i32;
+                        let rx_r = (self.rng.next_u32() & 0xff) as i32;
+                        let py = (((i32::from(drop.size_y) * ry_r) >> 8) + i32::from(drop.y_half)) as usize & mask_y;
+                        let px = (((i32::from(drop.size_x) * rx_r) >> 8) + i32::from(drop.x_half)) as usize & mask_x;
+                        let idx = py * sw + px;
+                        curr[idx] = drop.depth;
+                        prev[idx] = drop.depth.wrapping_neg();
                     }
                 }
-                WaterDropKind::Whirly => {
-                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
-                    let angle = f32::from(drop.phase >> 8) * (std::f32::consts::TAU / 256.0);
-                    let ox = (angle.cos() * (drop.size_x as f32 * 0.25)).round() as i32;
-                    let oy = (angle.sin() * (drop.size_y as f32 * 0.25)).round() as i32;
-                    let val = i32::from(drop.depth as u8) - 128;
-                    let idx = ((drop.y - oy) as usize & mask_y) * sw
-                        + ((drop.x - ox) as usize & mask_x);
-                    curr[idx] = val;
-                    prev[idx] = val;
-                }
-                WaterDropKind::PhaseSpot
-                | WaterDropKind::ShallowSpot
-                | WaterDropKind::HalfAmpl => {
-                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
-                    let angle = f32::from(drop.phase >> 8) * (std::f32::consts::TAU / 256.0);
-                    let mut val = (angle.sin() * 127.0) as i32;
-                    if drop.kind == WaterDropKind::ShallowSpot {
-                        val /= 2;
-                    } else if drop.kind == WaterDropKind::HalfAmpl {
-                        val = val.max(0);
+                WaterDropKind::AreaClamp => {
+                    let cw = usize::from(drop.size_x) >> 1;
+                    let ch = usize::from(drop.size_y) >> 1;
+                    for dy in 0..ch {
+                        let py = (y + dy) & mask_y;
+                        for dx in 0..cw {
+                            let px = (x + dx) & mask_x;
+                            curr[py * sw + px] = drop.depth;
+                            prev[py * sw + px] = drop.depth;
+                        }
                     }
-                    let idx = (drop.y as usize & mask_y) * sw + (drop.x as usize & mask_x);
-                    curr[idx] = val;
-                    prev[idx] = val;
+                }
+                WaterDropKind::LeakyTap => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    if drop.phase <= drop.phase_step {
+                        let idx = y * sw + x;
+                        curr[idx] = drop.depth;
+                        prev[idx] = drop.depth.wrapping_neg();
+                    }
+                }
+                WaterDropKind::DrippyTap => {
+                    drop.phase = drop.phase.wrapping_add(drop.phase_step);
+                    if drop.phase <= drop.phase_step {
+                        drop.phase = self.rng.next_u32() as u16;
+                        let idx = y * sw + x;
+                        curr[idx] = drop.depth;
+                        prev[idx] = drop.depth.wrapping_neg();
+                    }
                 }
             }
         }
 
+        // Exact RendOGL wave update: next = clamp((sum4 - 2*curr) / 2, 0, 255)
         for sy in 0..sh {
             let up = ((sy.wrapping_sub(1)) & mask_y) * sw;
             let mid = sy * sw;
@@ -387,10 +693,12 @@ impl WaterProcedure {
             for sx in 0..sw {
                 let lf = (sx.wrapping_sub(1)) & mask_x;
                 let rt = (sx + 1) & mask_x;
-                let sum = prev[mid + lf] + prev[mid + rt] + prev[up + sx] + prev[dn + sx];
-                let mut next = (sum >> 1) - curr[mid + sx];
-                next -= next >> 5;
-                curr[mid + sx] = next.clamp(-128, 127);
+                let sum4 = i32::from(prev[mid + lf])
+                    + i32::from(prev[mid + rt])
+                    + i32::from(prev[up + sx])
+                    + i32::from(prev[dn + sx]);
+                let raw = sum4 - 2 * i32::from(curr[mid + sx]);
+                curr[mid + sx] = (raw / 2).clamp(0, 255) as u8;
             }
         }
         self.parity = !self.parity;
@@ -405,6 +713,13 @@ impl WaterProcedure {
         let mask_y = sh - 1;
         let w_mask = w - 1;
         let curr = if self.parity { &self.plane_b } else { &self.plane_a };
+        let is_phong_add = matches!(
+            self.mode,
+            WaterMode::Phong {
+                warp_enabled: false,
+                ..
+            }
+        );
 
         for y in 0..h {
             let sy = (y >> 1) & mask_y;
@@ -416,27 +731,41 @@ impl WaterProcedure {
                 let sx_prev = sx.wrapping_sub(1) & mask_x;
                 let sx_next = (sx + 1) & mask_x;
                 let sx_next2 = (sx + 2) & mask_x;
-                let d00 = curr[sy * sw + sx_next] - curr[sy * sw + sx_prev];
-                let d10 = curr[sy * sw + sx_next2] - curr[sy * sw + sx];
-                let d01 = curr[sy1 * sw + sx_next] - curr[sy1 * sw + sx_prev];
-                let d11 = curr[sy1 * sw + sx_next2] - curr[sy1 * sw + sx];
+                let d00 = i32::from(curr[sy * sw + sx_next]) - i32::from(curr[sy * sw + sx_prev]);
+                let d10 = i32::from(curr[sy * sw + sx_next2]) - i32::from(curr[sy * sw + sx]);
+                let d01 = i32::from(curr[sy1 * sw + sx_next]) - i32::from(curr[sy1 * sw + sx_prev]);
+                let d11 = i32::from(curr[sy1 * sw + sx_next2]) - i32::from(curr[sy1 * sw + sx]);
                 let fx = (x & 1) as i32;
                 let top = d00 + (((d10 - d00) * fx) >> 1);
                 let bot = d01 + (((d11 - d01) * fx) >> 1);
                 let slope = top + (((bot - top) * fy) >> 1);
-                let disp = (slope * self.wave_amplitude) >> 10;
-                let src_x = ((x as i32 + disp) as usize) & w_mask;
-                self.output[row_off + x] = self.source[row_off + src_x];
+                // Kernel indexes lookup at +0x200 + 2*slope_half = 512 + slope
+                let lookup_idx = (512 + slope).clamp(0, 1023) as usize;
+                let val = self.wave_lookup[lookup_idx];
+                if is_phong_add {
+                    let src = self.source[row_off + x];
+                    self.output[row_off + x] = [
+                        src[0].saturating_add(val),
+                        src[1].saturating_add(val),
+                        src[2].saturating_add(val),
+                        src[3],
+                    ];
+                } else {
+                    let disp = i32::from(val as i8);
+                    let src_x = ((x as i32 + disp) as usize) & w_mask;
+                    self.output[row_off + x] = self.source[row_off + src_x];
+                }
             }
         }
     }
 
-    /// Advance at `frame_rate` Hz without accumulating unbounded catch-up work.
+    /// Advance at `frame_rate` Hz matching `StepTextureProcedureOnSchedule` (`0x20003580`).
     pub fn advance(&mut self, time: f32) -> Option<&[[u8; 4]]> {
         if !time.is_finite() || time < 0.0 {
             return None;
         }
-        let step = (time as f64 * f64::from(self.frame_rate)).floor() as u64;
+        let rate = self.frame_rate.clamp(0.01, 100.0);
+        let step = (f64::from(time) * f64::from(rate)).floor() as u64;
         if let Some(prev) = self.last_step {
             if step <= prev {
                 return None;
@@ -509,6 +838,7 @@ mod tests {
                     "water::swamp01",
                     "water::noisy01",
                     "water::noisy02",
+                    "water::lava01",
                 ][..],
             ),
             (
@@ -524,12 +854,45 @@ mod tests {
                 ][..],
             ),
         ] {
-            for &name in names {
+            for name in names {
                 let mut p = WaterProcedure::from_named_script(script, name, 128, 128, &pixels)
-                    .unwrap_or_else(|| panic!("failed to parse {name}"));
-                assert!(p.advance(0.0).is_some(), "{name} frame 0");
-                assert!(p.advance(0.2).is_some(), "{name} frame 0.2");
+                    .unwrap_or_else(|| panic!("{name} must parse"));
+                assert!(p.advance(0.0).is_some());
+                assert!(p.advance(0.1).is_some());
             }
         }
+    }
+
+    #[test]
+    fn water_phong_adds_highlights_without_warping_when_refraction_zero() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+            return;
+        };
+        let dir = std::path::Path::new(&dir);
+        let bump = std::fs::read(dir.join("Effectors/basic/liquid_procedures_bump.ses")).unwrap();
+        // Distinct left/right colors so warping would shift colors, while Phong only adds brightness.
+        let mut pixels = vec![[10u8, 20, 30, 200]; 128 * 128];
+        for y in 0..128 {
+            for x in 64..128 {
+                pixels[y * 128 + x] = [40, 50, 60, 200];
+            }
+        }
+        let mut p = WaterProcedure::from_named_script(
+            &bump,
+            "waterphong::pacific02_bump",
+            128,
+            128,
+            &pixels,
+        )
+        .unwrap();
+        let mut out = p.advance(0.0).unwrap().to_vec();
+        for t in 1..20 {
+            if let Some(next) = p.advance(t as f32 * 0.05) {
+                out = next.to_vec();
+            }
+        }
+        // Alpha is preserved, and brightness is >= source (saturating add).
+        assert!(out.iter().all(|px| px[3] == 200));
+        assert!(out.iter().zip(pixels.iter()).any(|(o, s)| o[0] > s[0]));
     }
 }

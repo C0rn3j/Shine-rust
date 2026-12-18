@@ -1179,19 +1179,27 @@ pub(super) fn upload_water_procedure(
     })?;
     let source = crate::renderer::formats::resource::load_named_texture_source(
         &textures, tex_name, 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
+    let lower = proc_name.to_ascii_lowercase();
+    let candidates: Vec<String> = if lower.contains("::") {
+        vec![lower]
+    } else {
+        vec![format!("water::{lower}"), format!("waterphong::{lower}")]
+    };
     let mut water = None;
-    for script_name in ["special_procedures.ses", "liquid_procedures.ses", "liquid_procedures_bump.ses"] {
+    'outer: for script_name in ["special_procedures.ses", "liquid_procedures.ses", "liquid_procedures_bump.ses"] {
         let Some(path) = find_relative_file_ci(data_dir, &["Effectors", "basic", script_name]) else {
             continue;
         };
         let Ok(script) = std::fs::read(path) else {
             continue;
         };
-        if let Some(inst) = crate::renderer::water::WaterProcedure::from_named_script(
-            &script, proc_name, source.width, source.height, &source.pixels,
-        ) {
-            water = Some(inst);
-            break;
+        for cand in &candidates {
+            if let Some(inst) = crate::renderer::water::WaterProcedure::from_named_script(
+                &script, cand, source.width, source.height, &source.pixels,
+            ) {
+                water = Some(inst);
+                break 'outer;
+            }
         }
     }
     let mut water = water?;
@@ -1263,6 +1271,8 @@ pub(super) fn water_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'static st
                 "swamp01" => "water::swamp01",
                 "noisy01" => "water::noisy01",
                 "noisy02" => "water::noisy02",
+                "lava01" => "water::lava01",
+                "pattern01" => "water::pattern01",
                 "pacific01_bump" => "waterphong::pacific01_bump",
                 "pacific02_bump" => "waterphong::pacific02_bump",
                 "lightrain01_bump" => "waterphong::lightrain01_bump",
@@ -2418,10 +2428,7 @@ where
             let name = std::str::from_utf8(&info.name).ok()?;
             Some(red_ctf_script(index.get(name)?))
         }).unwrap_or(false);
-        let lava = scripts.as_ref().and_then(|index| {
-            let name = std::str::from_utf8(&info.name).ok()?;
-            lava_wall_preview(index.get(name)?)
-        });
+        let lava: Option<(Vec<u8>, [f32; 4])> = None;
         let spark_proc = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             generic_spark_proc_spec(index.get(name)?)
