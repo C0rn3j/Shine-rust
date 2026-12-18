@@ -19,7 +19,7 @@ This document lists the console commands and client/server cvars currently imple
 ## Cheats & Debug Commands
 - `god`: Toggles god mode (invulnerability).
 - `noclip`: Toggles noclip flight through world geometry.
-- `give all`: Grants all weapons, full ammo, and tops up health/armor to at least `100`.
+- `give all`: Grants all weapons, full ammo, and tops up health/armor to `200`.
 
 ## Demo & Audio Commands
 - `record <name>`: Records a `.dm2` demo of the active match.

@@ -365,8 +365,8 @@ impl Sdl3Window {
             if let Some(ref mut sess) = self.game_session {
                 sess.owned_weapons = [true; 9];
                 sess.ammo = [999, 200, 50, 50, 50, 50, 200, 100, 50];
-                sess.health = sess.health.max(100);
-                sess.armor = sess.armor.max(100);
+                sess.health = sess.health.max(200);
+                sess.armor = sess.armor.max(200);
                 sess.medipacks = sess.medipacks.max(1);
                 sess.tactical_organ_damage = [0; 4];
                 sess.tactical_bleed = [0; 4];

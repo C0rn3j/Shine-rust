@@ -37,6 +37,7 @@ The modified `Shine.exe`:
 Liberties taken:
 * Main menu background and fog were made more high res
 * Main menu spinning logo was fixed to render the fire correctly on all of its edges
+* `give all` command sets 200/200 not 100/100 for health/armor
 
 TODO: [here](./docs/TODO.md)
 
