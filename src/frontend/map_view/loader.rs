@@ -3588,6 +3588,7 @@ where
         impact_anims.beam_blaster = load_anim("polyBeamBlaster0");
         impact_anims.beam_mgun = load_anim("polyBeamMgun0");
         impact_anims.beam_sonic = load_anim("polyBeamSonic0");
+        impact_anims.beam_pulser = load_anim("pulser_ray_side");
         impact_anims.proj_sonic = load_anim("SonicProjectile");
         for name in ["HBExp1", "HBExp2"] {
             if let Some(v) = load_anim(name) { impact_anims.hb_exp.push(v); }

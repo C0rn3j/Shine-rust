@@ -1195,7 +1195,7 @@ impl Sdl3Window {
                         }
                         sess.impacts.push(crate::frontend::map_view::ImpactEffect {
                             pos: hit,
-                            beam_start: if widx == 7 { None } else { beam_start },
+                            beam_start,
                             color: wdef.color,
                             ttl: if blood || oil { 0.5 } else { 0.35 },
                             size: if blood || oil { 1.5 } else { 3.5 },

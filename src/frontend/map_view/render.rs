@@ -3572,7 +3572,9 @@ impl LoadedMap {
                 for imp in impacts {
                     let seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits()) as usize;
                     if let Some(start) = imp.beam_start {
-                        let beam_anim = if imp.color[0] > 0.8 && imp.color[2] > 0.8 {
+                        let beam_anim = if imp.weapon_idx == Some(7) && self.impact_anims.beam_pulser.is_some() {
+                            &self.impact_anims.beam_pulser
+                        } else if imp.color[0] > 0.8 && imp.color[2] > 0.8 {
                             &self.impact_anims.beam_sonic
                         } else if imp.color[2] > imp.color[0] {
                             &self.impact_anims.beam_blaster
