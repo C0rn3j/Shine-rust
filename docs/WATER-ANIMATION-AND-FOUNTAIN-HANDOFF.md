@@ -70,7 +70,7 @@ Baseline `Bin/RendOGL.dll` (SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648db
 
 ## 3. Verification
 
-- `SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib` — **560 passed, 0 failed** (including `water::tests::*`, `pool_n01_water_proc_spec_skips_lightmap_layer`, and `fontain_blue_90_rotates_var_start_pos_and_spawns_plane_collide_sparks`).
+- `SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib` — **561 passed, 0 failed** (including `water::tests::*`, `pool_n01_water_proc_spec_skips_lightmap_layer`, and `fontain_blue_90_rotates_var_start_pos_and_spawns_plane_collide_sparks`).
 - `cargo build --release --bin ShineNative` — succeeded.
 - Visual comparison against `screenshots/Prayer_PoolRipple_OG.jpg` and `screenshots/Prayer_PoolRipple_Native.Jpg` confirmed matching fountain droplet spread, `Lines` bounce streaks, and `Water01Blue06` pool ripples.
 
