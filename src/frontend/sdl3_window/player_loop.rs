@@ -1066,10 +1066,13 @@ impl Sdl3Window {
                                     play_breakable_sound(&mut self.sfx, map, hit);
                                 }
                                 if !blood && !oil {
+                                    let now_sec = self.start_time.elapsed().as_secs_f32();
                                     if !hit_unbroken_breakable {
-                                        map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                                        map.trigger_surface_flare_at_point(hit, 8.0, now_sec);
                                     }
-                                    map.project_surface_mark(hit, [-pdir[0], -pdir[1], -pdir[2]], 8.0, crate::frontend::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
+                                    let hit_n = map.surface_normal_at_hit(eye_pos, hit, [-pdir[0], -pdir[1], -pdir[2]]);
+                                    map.project_surface_mark(hit, hit_n, 8.0, crate::frontend::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
+                                    map.spawn_bullet_water_bubbles(eye_pos, hit, now_sec);
                                     if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
                                         self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                                     }
@@ -1134,10 +1137,15 @@ impl Sdl3Window {
                                 play_breakable_sound(&mut self.sfx, map, hit);
                             }
                         if !blood && !oil {
+                            let now_sec = self.start_time.elapsed().as_secs_f32();
                             if !hit_unbroken_breakable {
-                                map.trigger_surface_flare_at_point(hit, 8.0, self.start_time.elapsed().as_secs_f32());
+                                map.trigger_surface_flare_at_point(hit, 8.0, now_sec);
                             }
-                            map.project_surface_mark(hit, [-dir[0], -dir[1], -dir[2]], 8.0, crate::frontend::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
+                            let hit_n = map.surface_normal_at_hit(eye_pos, hit, [-dir[0], -dir[1], -dir[2]]);
+                            map.project_surface_mark(hit, hit_n, 8.0, crate::frontend::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
+                            if widx != 7 {
+                                map.spawn_bullet_water_bubbles(eye_pos, hit, now_sec);
+                            }
                             if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
                                 self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                             }
@@ -1182,7 +1190,8 @@ impl Sdl3Window {
                             None
                         };
                         if widx == 7 && let Some(start) = beam_start {
-                            map.spawn_pulser_ribbon_and_mark(start, hit, [-dir[0], -dir[1], -dir[2]], self.start_time.elapsed().as_secs_f32());
+                            let hit_n = map.surface_normal_at_hit(eye_pos, hit, [-dir[0], -dir[1], -dir[2]]);
+                            map.spawn_pulser_ribbon_and_mark(start, hit, hit_n, self.start_time.elapsed().as_secs_f32());
                         }
                         sess.impacts.push(crate::frontend::map_view::ImpactEffect {
                             pos: hit,

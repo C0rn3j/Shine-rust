@@ -1702,13 +1702,86 @@ impl LoadedMap {
         let unit = ((seed & 0x7fff) as f32) * (1.0 / 32767.0);
         puffs.push(SmokeTrailPuff {
             pos,
-            radius: (unit + 0.2) * 4.0,
+            radius: 3.0,
             angle_rad: 0.0,
             start_time,
-            end_time: start_time + 3.0,
+            end_time: start_time + (unit + 0.2) * 1.2,
             alpha: 0.85,
             is_bubble: true,
         });
+    }
+
+    /// Spawn underwater `waterBubble0.ses` (`0x27`) bubbles along the submerged portion of a bullet
+    /// ray (`ClientSpawnEffectsAndContentsTrail` `0x10017ca0`, `ClientSpawnSpriteTrailAlongSegment` `0x10017a00`).
+    pub fn spawn_bullet_water_bubbles(&self, start: [f32; 3], end: [f32; 3], start_time: f32) {
+        let start_in = (self.point_contents(start) & CONTENTS_WATER) != 0;
+        let end_in = (self.point_contents(end) & CONTENTS_WATER) != 0;
+        if !start_in && !end_in {
+            return;
+        }
+        let lerp3 = |a: [f32; 3], b: [f32; 3], t: f32| -> [f32; 3] {
+            [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+        };
+        let (seg_a, seg_b) = if start_in && end_in {
+            (start, end)
+        } else {
+            // Binary search water surface boundary between submerged and dry endpoints.
+            let mut in_p = if start_in { start } else { end };
+            let mut out_p = if start_in { end } else { start };
+            for _ in 0..16 {
+                let mid = lerp3(in_p, out_p, 0.5);
+                if (self.point_contents(mid) & CONTENTS_WATER) != 0 {
+                    in_p = mid;
+                } else {
+                    out_p = mid;
+                }
+            }
+            if start_in { (start, in_p) } else { (in_p, end) }
+        };
+        let dx = seg_b[0] - seg_a[0];
+        let dy = seg_b[1] - seg_a[1];
+        let dz = seg_b[2] - seg_a[2];
+        let len = (dx * dx + dy * dy + dz * dz).sqrt();
+        if len < 1.0 {
+            return;
+        }
+        let spacing = 32.0f32;
+        let mut seed = self.break_seed.get().wrapping_add(1);
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let start_off = (((seed >> 16) as u32) % (spacing as u32)) as f32;
+        self.break_seed.set(seed);
+        let mut dist = start_off;
+        while dist < len {
+            let t = dist / len;
+            self.spawn_bubble_puff(lerp3(seg_a, seg_b, t), start_time);
+            dist += spacing;
+        }
+    }
+
+    /// Return the actual BSP impact surface normal between `start` and `end`, falling back to
+    /// `fallback` if the trace does not intersect world geometry.
+    pub fn surface_normal_at_hit(&self, start: [f32; 3], end: [f32; 3], fallback: [f32; 3]) -> [f32; 3] {
+        let dx = end[0] - start[0];
+        let dy = end[1] - start[1];
+        let dz = end[2] - start[2];
+        let len = (dx * dx + dy * dy + dz * dz).sqrt();
+        if len > 1e-3 {
+            let ext = [
+                end[0] + dx / len * 4.0,
+                end[1] + dy / len * 4.0,
+                end[2] + dz / len * 4.0,
+            ];
+            if let Ok(hit) = self.trace_world_box(start, ext, [0.0; 3], [0.0; 3])
+                && hit.fraction < 1.0
+                && !hit.start_solid
+            {
+                let nlen = (hit.normal[0] * hit.normal[0] + hit.normal[1] * hit.normal[1] + hit.normal[2] * hit.normal[2]).sqrt();
+                if nlen > 1e-4 {
+                    return [hit.normal[0] / nlen, hit.normal[1] / nlen, hit.normal[2] / nlen];
+                }
+            }
+        }
+        fallback
     }
 
     /// Eject a `Cartridge.smd` (`0x42`) shell casing (`ClientMuzzleFlashShotgun` `0x100163d0`,
@@ -2108,6 +2181,7 @@ impl LoadedMap {
             }
             SurfaceMarkKind::HyperBlaster => self.impact_anims.mark_hb,
         };
+        let rot_angle = ((next_u32() & 0x7fff) as f32 / 32767.0) * std::f32::consts::TAU;
         self.break_seed.set(seed);
         if tex_id == 0 {
             return;
@@ -2123,11 +2197,23 @@ impl LoadedMap {
         let ry = ref_up[2] * n[0] - ref_up[0] * n[2];
         let rz = ref_up[0] * n[1] - ref_up[1] * n[0];
         let rlen = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
-        let right = [rx / rlen, ry / rlen, rz / rlen];
+        let base_right = [rx / rlen, ry / rlen, rz / rlen];
+        let base_up = [
+            n[1] * base_right[2] - n[2] * base_right[1],
+            n[2] * base_right[0] - n[0] * base_right[2],
+            n[0] * base_right[1] - n[1] * base_right[0],
+        ];
+        // Rotate tangent basis around normal (ClientProjectSurfaceMark 0x1000ad30).
+        let (rs, rc) = rot_angle.sin_cos();
+        let right = [
+            base_right[0] * rc + base_up[0] * rs,
+            base_right[1] * rc + base_up[1] * rs,
+            base_right[2] * rc + base_up[2] * rs,
+        ];
         let up = [
-            n[1] * right[2] - n[2] * right[1],
-            n[2] * right[0] - n[0] * right[2],
-            n[0] * right[1] - n[1] * right[0],
+            base_up[0] * rc - base_right[0] * rs,
+            base_up[1] * rc - base_right[1] * rs,
+            base_up[2] * rc - base_right[2] * rs,
         ];
         let extent = [
             right[0].abs() * radius + up[0].abs() * radius + n[0].abs() * 20.0,
@@ -2249,18 +2335,17 @@ impl LoadedMap {
             }
         }
         if polygons.is_empty() {
-            let c = [origin[0] + n[0] * 0.25, origin[1] + n[1] * 0.25, origin[2] + n[2] * 0.25];
-            polygons.push(SurfaceMarkPoly {
-                mover: None,
-                rotator: None,
-                verts: vec![
-                    ([c[0] - right[0] * radius - up[0] * radius, c[1] - right[1] * radius - up[1] * radius, c[2] - right[2] * radius - up[2] * radius], [0.0, 0.0]),
-                    ([c[0] + right[0] * radius - up[0] * radius, c[1] + right[1] * radius - up[1] * radius, c[2] + right[2] * radius - up[2] * radius], [1.0, 0.0]),
-                    ([c[0] + right[0] * radius + up[0] * radius, c[1] + right[1] * radius + up[1] * radius, c[2] + right[2] * radius + up[2] * radius], [1.0, 1.0]),
-                    ([c[0] - right[0] * radius + up[0] * radius, c[1] - right[1] * radius + up[1] * radius, c[2] - right[2] * radius + up[2] * radius], [0.0, 1.0]),
-                ],
-            });
+            return;
         }
+        // Alpha-fade decals (BloodMark0, OilMark0, BloodFlow, OilFlow) use SRC_ALPHA ONE_MINUS_SRC_ALPHA
+        // (dwFlags & 1 != 0); burn/bullet/HB marks use ZERO ONE_MINUS_SRC_COLOR and fade RGB.
+        let fade_alpha_only = matches!(
+            kind,
+            SurfaceMarkKind::Blood
+                | SurfaceMarkKind::Oil
+                | SurfaceMarkKind::BloodFlow
+                | SurfaceMarkKind::OilFlow
+        );
         let mut marks = self.surface_marks.borrow_mut();
         if marks.len() >= 200 {
             marks.remove(0);
@@ -2272,7 +2357,7 @@ impl LoadedMap {
             color,
             spawn_time: self.last_time.get(),
             lifetime: 200.0,
-            fade_alpha_only: true,
+            fade_alpha_only,
         });
     }
 

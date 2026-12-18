@@ -3219,7 +3219,7 @@ impl LoadedMap {
                     let expand = 4.0 * (step_dt * 60.0);
                     for p in puffs.iter_mut() {
                         if p.is_bubble {
-                            p.pos[2] += 12.0 * step_dt;
+                            p.pos[2] += 6.0 * step_dt;
                         } else {
                             p.radius += expand;
                         }
@@ -3278,10 +3278,22 @@ impl LoadedMap {
                     glDepthMask(0);
                     glEnable(GL_TEXTURE_2D);
                     if opts.bullet_marks {
+                        glEnable(GL_POLYGON_OFFSET_FILL);
+                        glPolygonOffset(-1.0, -1.0);
                         let mut last_tex = 0u32;
+                        let mut last_alpha_blend = true;
                         for mark in marks.iter() {
                         if mark.tex_id == 0 || (!opts.no_vis && !self.clusters_visible_with_portals(pvs_cam_pos, mark.origin, opts.portals)) {
                             continue;
+                        }
+                        if mark.fade_alpha_only != last_alpha_blend {
+                            if mark.fade_alpha_only {
+                                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                            } else {
+                                // Effectors/MARK.ses & weapon_actions.ses: S/bullet_mrk, S/burn_med_mrk, HB_mark.
+                                glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
+                            }
+                            last_alpha_blend = mark.fade_alpha_only;
                         }
                         let remaining = (mark.spawn_time + mark.lifetime) - time_sec;
                         let fade = if remaining < 4.0 { (remaining / 4.0).clamp(0.0, 1.0) } else { 1.0 };
@@ -3329,6 +3341,10 @@ impl LoadedMap {
                             }
                         }
                         }
+                        if !last_alpha_blend {
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        }
+                        glDisable(GL_POLYGON_OFFSET_FILL);
                     }
                     if has_shadow && opts.show_shadows {
                         // Effectors/MARK.ses: ShadowMark uses Blend 'ZERO ONE_MINUS_SRC_COLOR'.

@@ -77,6 +77,7 @@ pub(super) const GL_ALWAYS: u32 = 0x0207;
 pub(super) const GL_CULL_FACE: u32 = 0x0B44;
 pub(super) const GL_FRONT: u32 = 0x0404;
 pub(super) const GL_BACK: u32 = 0x0405;
+pub(super) const GL_POLYGON_OFFSET_FILL: u32 = 0x8037;
 
 #[cfg_attr(target_os = "linux", link(name = "GL"))]
 #[cfg_attr(target_os = "windows", link(name = "opengl32"))]
@@ -114,6 +115,7 @@ unsafe extern "system" {
     pub(super) fn glDisable(cap: u32);
     pub(super) fn glDepthFunc(func: u32);
     pub(super) fn glDepthMask(flag: u8);
+    pub(super) fn glPolygonOffset(factor: f32, units: f32);
     pub(super) fn glColorMask(red: u8, green: u8, blue: u8, alpha: u8);
     pub(super) fn glClearStencil(s: c_int);
     pub(super) fn glStencilFunc(func: u32, r#ref: c_int, mask: u32);

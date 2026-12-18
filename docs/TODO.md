@@ -20,21 +20,21 @@
 - [x] Grenade launcher shell does instant bounce when on the floor triggering an avalanche of banshee sounds, implement OG bounce (Settled floor-resting grenades when vertical bounce speed `< 40` and gated `Hgrenb1a.wav`/`Hgrenb2a.wav` on `max_impact_speed > 40.0` in `player_loop.rs`.)
 - [x] OG inaccuracy - probably on a toggle decided by a server that switches between accurate shots and OG accuracy (Reversed `ServerFireHitscanAndSpawnImpact` `0x1011b060` + `w_pistol_hspread`/`vspread = 600`; added `WeaponRulesOverrides.og_inaccuracy` and `og_inaccuracy [0|1]` cvar.)
 - [ ] All console commands, documented in `docs/CONSOLE-COMMANDS.md` - we currently only document native ones and not the OG missing ones
+- [ ] Shadows - they're hella fucky even on the OG version though
 
 ## Bugs
 - [x] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes (Matched `ApplyPlayerGroundFriction` `0x10121710`: zeroed residual horizontal landing speed `<= 20.0` when `wish_xy == [0.0, 0.0]` on landing in `sim.rs`.)
 - [x] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
-- [x] Shooting out screens is one bullet only again instead of correct damage calc (Verified in `InitializeBreakableOrMoverOnSpawn` `0x1006c8a0`: default `func_breakable` `inithealth` is `30.0`; `SingleRules.scr` sets Tactical `w_pistol_damage = 30` / `w_machinegun_damage = 50` (1-shot) vs Arcade `10` / `14` (3-shot).)
-- [x] `give all` debug command does not give max health (200) and possibly max armor (200) - are those the actual max values from OG game? (Verified in `CmdGiveItem` `0x10140540`: OG `give all` only tops up health to `100` if `< 100` and does not grant armor; updated `console.rs` not to clamp `> 100` health down to `100`.)
+- [ ] Shooting out screens is one bullet only again instead of correct damage calc
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example (`bot.fire_cooldown` enforced in `sim.rs`)
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there?
 - [ ] On that 3th map the water animation is a bit off
-- [ ] Bullet decals when shooting ground
-- [ ] Bubbles when shooting into water
+- [x] Bullet decals when shooting ground (Passed actual BSP surface normal via `surface_normal_at_hit`, removed floating fallback quad, added random rotation around normal, switched `Bullet`/`Burn`/`HyperBlaster` decals to `GL_ZERO, GL_ONE_MINUS_SRC_COLOR` + RGB fade and `GL_POLYGON_OFFSET_FILL(-1.0, -1.0)` matching `MARK.ses`/`weapon_actions.ses`.)
+- [x] Bubbles when shooting into water (Added `spawn_bullet_water_bubbles` matching `ClientSpawnEffectsAndContentsTrail` `0x10017ca0` / `ClientSpawnSpriteTrailAlongSegment` `0x10017a00`, spawning `waterBubble0.ses` at `32.0` spacing across submerged segments; matched radius `3.0`, duration `(u01+0.2)*1.2s`, rise speed `6.0`.)
 - [ ] Jumping out of water shouldn't be possible
-- [ ] 4th map (Archaic Future) has lava instead of the green sludge (Updated `lava_wall_preview` in `resource.rs` to match `LavaGreen01` `Form = 1` and parse `RgbGen 'Fixed'` green tint `[0.01, 1.0, 0.01, 1.0]`.) - It was not enough, reverse OG behavior and implement it
-- [x] 4th map (Archaic Future) has a ceiling that rocket launcher hits is that normal... (Added `trace_world_sky_hit` in `sim.rs` so non-bouncing projectiles vanish silently on `SURF_SKY` ceilings in `player_loop.rs`.)
+- [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
+- [ ] Rocket launcher projectile does not render smoke and debri on hit
 - [x] CTF flags kinda flicker, especially visible on the large top part (Used `GL_LEQUAL` + `glPolygonOffset(-1.0, -1.0)` on the `draw_loaded_flag` chrome overlay pass in `map_view/render.rs`.)
 - [x] The mirror on Enter is screwed up (Moved portal pass after Pass 1+2 opaque/lightmap passes so walls occlude mirrors, restored mirror depth afterward, added `mirror_player` + firing anims, disabled backface cull on reflected SMD models, and included translucent/additive animated surfaces in portal reflections.)
 - [x] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment (Matched `PlayPlayerStandingWeaponAnim` `0x10115c00` and `PlayPlayerRunningWeaponAnim` `0x10115d40` in `bot_animation_slots` in `types.rs`.)
