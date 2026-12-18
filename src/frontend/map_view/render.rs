@@ -3057,9 +3057,27 @@ impl LoadedMap {
                                 next[axis] += frags[i].vel[axis] * step_dt;
                                 if !self.point_solid(frags[i].pos) && self.point_solid(next) {
                                     let was_falling = axis == 2 && frags[i].vel[2] < 0.0;
-                                    if frags[i].kind == DebrisKind::Cartridge && !frags[i].bounced_once {
-                                        frags[i].bounced_once = true;
-                                        self.pending_brass_sounds.borrow_mut().push(frags[i].pos);
+                                    if !frags[i].bounced_once {
+                                        if frags[i].kind == DebrisKind::Cartridge {
+                                            frags[i].bounced_once = true;
+                                            self.pending_brass_sounds.borrow_mut().push(frags[i].pos);
+                                        } else if matches!(frags[i].kind, DebrisKind::Gib(_) | DebrisKind::RobotGib(_)) {
+                                            frags[i].bounced_once = true;
+                                            if opts.show_blood && opts.bullet_marks {
+                                                let mut normal = [0.0f32; 3];
+                                                normal[axis] = if frags[i].vel[axis] > 0.0 { -1.0 } else { 1.0 };
+                                                let mut seed = self.break_seed.get();
+                                                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                                                self.break_seed.set(seed);
+                                                let rad = 16.0 + (((seed >> 16) & 0x1f) as f32);
+                                                let kind = if matches!(frags[i].kind, DebrisKind::RobotGib(_)) {
+                                                    SurfaceMarkKind::Oil
+                                                } else {
+                                                    SurfaceMarkKind::Blood
+                                                };
+                                                self.project_surface_mark(frags[i].pos, normal, rad, kind, [1.0; 4]);
+                                            }
+                                        }
                                     }
                                     let bounce = if frags[i].kind == DebrisKind::Cartridge { 0.45 } else { 0.3 };
                                     frags[i].vel[0] *= bounce;
@@ -3080,7 +3098,42 @@ impl LoadedMap {
                             }
                             let emit_cartridge = opts.smoke_trails && opts.brass_trail && frags[i].kind == DebrisKind::Cartridge && frags[i].vel != [0.0; 3];
                             let emit_debris = opts.smoke_trails && frags[i].kind == DebrisKind::Debris && frags[i].vel != [0.0; 3];
-                            if emit_cartridge || emit_debris {
+                            let emit_gib_trail = opts.show_blood
+                                && matches!(frags[i].kind, DebrisKind::Gib(_) | DebrisKind::RobotGib(_))
+                                && frags[i].vel != [0.0; 3];
+                            if emit_gib_trail {
+                                frags[i].trail_accum += step_dt;
+                                if frags[i].trail_accum >= 0.15 {
+                                    frags[i].trail_accum -= 0.15;
+                                    let is_robot = matches!(frags[i].kind, DebrisKind::RobotGib(_));
+                                    let idx = usize::from(is_robot);
+                                    let trail_opt = self.impact_anims.blood_trail.get(idx)
+                                        .or_else(|| self.impact_anims.blood_trail.first());
+                                    if let Some((spec, frames)) = trail_opt {
+                                        let mut effects = self.world_effects.borrow_mut();
+                                        if effects.len() >= 256 {
+                                            effects.remove(0);
+                                        }
+                                        effects.push(MovingWorldEffect {
+                                            inst: PolyBlendInstance {
+                                                origin: frags[i].pos,
+                                                end_origin: None,
+                                                spec: spec.clone(),
+                                                frames: frames.clone(),
+                                                start_time: time_sec,
+                                                is_sky: false,
+                                                sky_sun_dir: false,
+                                                attached_lift: None,
+                                                attached_rotator: None,
+                                                targetname: None,
+                                                enabled: true,
+                                                fade_alpha: std::cell::Cell::new(1.0),
+                                            },
+                                            vel: Some([0.0, 0.0, -25.0]),
+                                        });
+                                    }
+                                }
+                            } else if emit_cartridge || emit_debris {
                                 frags[i].trail_accum += step_dt;
                                 if frags[i].trail_accum >= 0.06 {
                                     frags[i].trail_accum -= 0.06;
@@ -3108,6 +3161,7 @@ impl LoadedMap {
                             DebrisKind::Debris => self.debris_model.as_ref(),
                             DebrisKind::Cartridge => self.cartridge_model.as_ref(),
                             DebrisKind::Gib(idx) => self.gib_models.get(idx),
+                            DebrisKind::RobotGib(idx) => self.robot_gib_models.get(idx).or_else(|| self.gib_models.get(idx)),
                         };
                         if let Some(model) = frag_model {
                             let (amb, dir_col, _) = self.sample_light_grid_and_dlights_scaled(f.pos, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
@@ -3510,7 +3564,7 @@ impl LoadedMap {
                         }
                     }
                     if imp.oil {
-                        if !self.impact_anims.oil.is_empty() {
+                        if opts.show_blood && !self.impact_anims.oil.is_empty() {
                             let (spec, frames) = &self.impact_anims.oil[seed % self.impact_anims.oil.len()];
                             let age = (0.5 - imp.ttl).max(0.0);
                             let inst = PolyBlendInstance {
@@ -3532,7 +3586,7 @@ impl LoadedMap {
                         continue;
                     }
                     if imp.blood {
-                        if !self.impact_anims.blood.is_empty() {
+                        if opts.show_blood && !self.impact_anims.blood.is_empty() {
                             let (spec, frames) = &self.impact_anims.blood[seed % self.impact_anims.blood.len()];
                             let age = (0.5 - imp.ttl).max(0.0);
                             let inst = PolyBlendInstance {
@@ -3602,15 +3656,6 @@ impl LoadedMap {
                     }
                 }
                 glDisable(GL_TEXTURE_2D);
-            }
-            if opts.particles && opts.show_blood {
-                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                for imp in impacts.iter().filter(|imp| imp.blood || imp.oil) {
-                    let (r, g, b) = if imp.oil { (0.08, 0.07, 0.05) } else { (0.55, 0.015, 0.01) };
-                    for pos in blood_preview_particles(imp.pos, imp.ttl) {
-                        draw_glow_box(pos, imp.size, r, g, b, (imp.ttl * 3.0).clamp(0.0, 1.0));
-                    }
-                }
             }
             glDepthMask(1);
             glDisable(GL_BLEND);
@@ -3788,12 +3833,21 @@ impl LoadedMap {
                 }
             }
             let sb_until = self.screen_blood_until.get();
-            if sb_until > time_sec
+            if opts.show_blood
+                && sb_until > time_sec
                 && let Some((_, sb_frames)) = &self.impact_anims.screen_blood
                 && let Some(&tex_id) = sb_frames.first()
                 && tex_id != 0
             {
-                let alpha = ((sb_until - time_sec) / 0.45).clamp(0.0, 1.0) * 0.55;
+                // Matches ClientEmitScreenBloodEffect (0x10011b50): duration 0.5s,
+                // alpha = clamp(0.85 - 2*dt, 0, 0.85), white tint (texture carries red).
+                let dt = (0.5 - (sb_until - time_sec)).max(0.0);
+                let alpha = (0.85 - 2.0 * dt).clamp(0.0, 0.85);
+                let amt = self.screen_blood_amount.get().clamp(5.0, 10.0);
+                let off = self.screen_blood_offset.get();
+                let half = (amt / 10.0).clamp(0.5, 1.0) * 0.65;
+                let cx = 0.5 - off[0] * 0.2;
+                let cy = 0.5 - off[1] * 0.2;
                 glMatrixMode(GL_PROJECTION);
                 glPushMatrix();
                 glLoadIdentity();
@@ -3806,16 +3860,16 @@ impl LoadedMap {
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                 glEnable(GL_TEXTURE_2D);
                 glBindTexture(GL_TEXTURE_2D, tex_id);
-                glColor4f(0.85, 0.05, 0.05, alpha);
+                glColor4f(1.0, 1.0, 1.0, alpha);
                 glBegin(GL_QUADS);
                 glTexCoord2f(0.0, 0.0);
-                glVertex3f(0.0, 0.0, 0.0);
+                glVertex3f(cx - half, cy - half, 0.0);
                 glTexCoord2f(1.0, 0.0);
-                glVertex3f(1.0, 0.0, 0.0);
+                glVertex3f(cx + half, cy - half, 0.0);
                 glTexCoord2f(1.0, 1.0);
-                glVertex3f(1.0, 1.0, 0.0);
+                glVertex3f(cx + half, cy + half, 0.0);
                 glTexCoord2f(0.0, 1.0);
-                glVertex3f(0.0, 1.0, 0.0);
+                glVertex3f(cx - half, cy + half, 0.0);
                 glEnd();
                 glDisable(GL_BLEND);
                 glEnable(GL_DEPTH_TEST);

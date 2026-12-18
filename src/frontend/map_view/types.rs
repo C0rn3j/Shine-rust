@@ -744,8 +744,10 @@ pub(super) struct ImpactAnimSet {
     pub(super) sonic_preshot: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) mark_bullet: u32,
     pub(super) mark_burn: u32,
-    pub(super) mark_blood: u32,
-    pub(super) mark_oil: u32,
+    pub(super) mark_blood: Vec<u32>,
+    pub(super) mark_oil: Vec<u32>,
+    pub(super) mark_blood_flow: u32,
+    pub(super) mark_oil_flow: u32,
     pub(super) mark_hb: u32,
     pub(super) mark_shadow: u32,
     pub(super) mark_wake: u32,
@@ -2070,6 +2072,7 @@ pub(super) enum DebrisKind {
     Debris,
     Cartridge,
     Gib(usize),
+    RobotGib(usize),
 }
 
 #[derive(Clone, Debug)]
@@ -3438,6 +3441,8 @@ pub enum SurfaceMarkKind {
     Burn,
     Blood,
     Oil,
+    BloodFlow,
+    OilFlow,
     HyperBlaster,
 }
 

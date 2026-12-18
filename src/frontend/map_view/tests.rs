@@ -1425,6 +1425,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         breakables,
         debris_model: None,
         gib_models: Vec::new(),
+        robot_gib_models: Vec::new(),
         cartridge_model: None,
         grenade_model: None,
         rocket_model: None,
@@ -1433,6 +1434,8 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         world_effects: std::cell::RefCell::new(Vec::new()),
         curved_effects: std::cell::RefCell::new(Vec::new()),
         screen_blood_until: std::cell::Cell::new(0.0),
+        screen_blood_amount: std::cell::Cell::new(5.0),
+        screen_blood_offset: std::cell::Cell::new([0.0, 0.0]),
         smoke_trail_texture: 0,
         dlight_spot_texture: 0,
         smoke_puffs: std::cell::RefCell::new(Vec::new()),
@@ -2863,12 +2866,26 @@ fn spawn_player_gibs_creates_type6_gib_fragments() {
     let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
     let maps_dir = data_dir.join("Maps");
     let Ok(map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
-    assert!(!map.gib_models.is_empty(), "shipped gibs/ models should load");
+    assert_eq!(map.gib_models.len(), 8, "shipped human gibs table should load 8 models");
+    assert_eq!(map.robot_gib_models.len(), 8, "shipped lr300 gibs table should load 8 models");
+    assert_eq!(map.impact_anims.mark_blood.len(), 4, "BloodMark0..3 should load");
+    assert_eq!(map.impact_anims.mark_oil.len(), 4, "OilMark0..3 should load");
+    assert_ne!(map.impact_anims.mark_blood_flow, 0, "markBloodFlow0 should load");
+    assert_eq!(map.impact_anims.blood_trail.len(), 2, "BloodTrail0..1 should load");
     assert!(map.debris_fragments.borrow().is_empty());
     map.spawn_player_gibs(map.spawn_pos);
-    let frags = map.debris_fragments.borrow();
-    assert_eq!(frags.len(), 6);
-    assert!(frags.iter().all(|f| matches!(f.kind, super::DebrisKind::Gib(i) if i < map.gib_models.len())));
+    {
+        let frags = map.debris_fragments.borrow();
+        assert_eq!(frags.len(), 8);
+        assert!(frags.iter().all(|f| matches!(f.kind, super::DebrisKind::Gib(i) if i < map.gib_models.len())));
+    }
+    map.debris_fragments.borrow_mut().clear();
+    map.spawn_player_gibs_ex(map.spawn_pos, true);
+    {
+        let frags = map.debris_fragments.borrow();
+        assert_eq!(frags.len(), 8);
+        assert!(frags.iter().all(|f| matches!(f.kind, super::DebrisKind::RobotGib(i) if i < map.robot_gib_models.len())));
+    }
 }
 
 #[test]

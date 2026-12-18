@@ -3585,12 +3585,6 @@ where
         for name in ["smokeGrey0", "smokeGrey1", "smokeGrey2"] {
             if let Some(v) = load_anim(name) { impact_anims.smoke.push(v); }
         }
-        for name in ["polyBloodExplode1", "polyBloodExplode2", "polyBloodExplode3", "polyBloodExplode4", "polyBloodExplode5"] {
-            if let Some(v) = load_anim(name) { impact_anims.blood.push(v); }
-        }
-        for name in ["polyOilExplode1", "polyOilExplode2", "polyOilExplode3", "polyOilExplode4", "polyOilExplode5"] {
-            if let Some(v) = load_anim(name) { impact_anims.oil.push(v); }
-        }
         impact_anims.beam_blaster = load_anim("polyBeamBlaster0");
         impact_anims.beam_mgun = load_anim("polyBeamMgun0");
         impact_anims.beam_sonic = load_anim("polyBeamSonic0");
@@ -3613,12 +3607,44 @@ where
         impact_anims.shock_wave = load_anim("ShockWave");
         impact_anims.tele_out = load_anim("tele_out");
         impact_anims.player_spawn = load_anim("player_spawn");
-        impact_anims.screen_blood = load_anim("ScreenBlood0");
-        for name in ["BloodTrail0", "BloodTrail1"] {
-            if let Some(v) = load_anim(name) { impact_anims.blood_trail.push(v); }
-        }
         impact_anims.pulser_ribbon = load_anim("PulserRibbon");
         drop(load_anim);
+        let mut load_blood_anim = |name: &str, default_size: f32| -> Option<(PolyBlendSpec, Vec<u32>)> {
+            let tokens = scripts.get(name)?;
+            let mut spec = crate::renderer::formats::resource::parse_effector_sprite_spec(tokens, &orient_table)?;
+            spec.width = default_size;
+            spec.height = default_size;
+            spec.loop_anim = false;
+            let frames: Vec<u32> = spec
+                .frames
+                .iter()
+                .map(|f| {
+                    let key = f.to_ascii_lowercase();
+                    if let Some(&cached) = texture_cache.get(&key) {
+                        cached
+                    } else {
+                        let id = upload_texture(f).unwrap_or(0);
+                        if id != 0 {
+                            owned_textures.push(id);
+                        }
+                        texture_cache.insert(key, id);
+                        id
+                    }
+                })
+                .collect();
+            frames.iter().any(|&id| id != 0).then_some((spec, frames))
+        };
+        for name in ["polyBloodExplode1", "polyBloodExplode2", "polyBloodExplode3", "polyBloodExplode4", "polyBloodExplode5"] {
+            if let Some(v) = load_blood_anim(name, 20.0) { impact_anims.blood.push(v); }
+        }
+        for name in ["polyOilExplode1", "polyOilExplode2", "polyOilExplode3", "polyOilExplode4", "polyOilExplode5"] {
+            if let Some(v) = load_blood_anim(name, 20.0) { impact_anims.oil.push(v); }
+        }
+        impact_anims.screen_blood = load_blood_anim("ScreenBlood0", 20.0);
+        for name in ["BloodTrail0", "BloodTrail1"] {
+            if let Some(v) = load_blood_anim(name, 20.0) { impact_anims.blood_trail.push(v); }
+        }
+        drop(load_blood_anim);
         if impact_anims.pulser_ribbon.is_none() {
             // `PulserRibbon` in `weapon_actions.ses` has no `ClientEffect` block, only `Layer '0'`.
             let tex_id = upload_texture(b"gfx/pulser_ribbon").unwrap_or(0);
@@ -3672,7 +3698,7 @@ where
         drop(load_spray);
         let mut load_mark = |name: &str| -> u32 {
             let Some(tokens) = scripts.get(name) else { return 0; };
-            let Some(spec) = parse_poly_blend_spec(tokens, &orient_table) else { return 0; };
+            let Some(spec) = crate::renderer::formats::resource::parse_effector_sprite_spec(tokens, &orient_table) else { return 0; };
             let Some(first) = spec.frames.first() else { return 0; };
             let key = first.to_ascii_lowercase();
             if let Some(&cached) = texture_cache.get(&key) {
@@ -3686,8 +3712,16 @@ where
         };
         impact_anims.mark_bullet = load_mark("S_bullet_mrk");
         impact_anims.mark_burn = load_mark("S_burn_med_mrk");
-        impact_anims.mark_blood = load_mark("BloodMark0");
-        impact_anims.mark_oil = load_mark("OilMark0");
+        for name in ["BloodMark0", "BloodMark1", "BloodMark2", "BloodMark3"] {
+            let id = load_mark(name);
+            if id != 0 { impact_anims.mark_blood.push(id); }
+        }
+        for name in ["OilMark0", "OilMark1", "OilMark2", "OilMark3"] {
+            let id = load_mark(name);
+            if id != 0 { impact_anims.mark_oil.push(id); }
+        }
+        impact_anims.mark_blood_flow = load_mark("markBloodFlow0");
+        impact_anims.mark_oil_flow = load_mark("markOilFlow0");
         impact_anims.mark_hb = load_mark("HB_Mark");
         impact_anims.mark_shadow = load_mark("ShadowMark");
         impact_anims.mark_wake = load_mark("WakeMark");
@@ -3858,9 +3892,19 @@ where
         Some(LoadedPickupModel { mesh, texture_id })
     };
     let debris_model = load_simple_smd(&["models", "grenadeDebris.smd"]);
+    // g_aClient_gib_media_ids (0x1016da98):
+    // Row 0 (human): gib1, gib2, gib9, gib4, gib9, gib4, gib3, gib5
+    // Row 1 (lr300): head, body, hand, leg, hand, leg, elbow, shoulder
     let gib_models = [
-        "gib1.smd", "gib2.smd", "gib3.smd", "gib4.smd", "gib5.smd",
-        "head.smd", "body.smd", "hand.smd", "leg.smd", "elbow.smd", "shoulder.smd",
+        "gib1.smd", "gib2.smd", "gib9.smd", "gib4.smd",
+        "gib9.smd", "gib4.smd", "gib3.smd", "gib5.smd",
+    ]
+    .iter()
+    .filter_map(|name| load_simple_smd(&["models", "gibs", name]))
+    .collect::<Vec<_>>();
+    let robot_gib_models = [
+        "head.smd", "body.smd", "hand.smd", "leg.smd",
+        "hand.smd", "leg.smd", "elbow.smd", "shoulder.smd",
     ]
     .iter()
     .filter_map(|name| load_simple_smd(&["models", "gibs", name]))
@@ -4037,6 +4081,7 @@ where
         breakables,
         debris_model,
         gib_models,
+        robot_gib_models,
         cartridge_model,
         grenade_model,
         rocket_model,
@@ -4045,6 +4090,8 @@ where
         world_effects: std::cell::RefCell::new(Vec::new()),
         curved_effects: std::cell::RefCell::new(Vec::new()),
         screen_blood_until: std::cell::Cell::new(0.0),
+        screen_blood_amount: std::cell::Cell::new(5.0),
+        screen_blood_offset: std::cell::Cell::new([0.0, 0.0]),
         smoke_trail_texture,
         dlight_spot_texture,
         smoke_puffs: std::cell::RefCell::new(Vec::new()),

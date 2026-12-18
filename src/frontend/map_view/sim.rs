@@ -1088,16 +1088,17 @@ impl LoadedMap {
                     rules,
                 );
             }
-            if rules.tactical_mode && !bot.is_robotic() {
+            if rules.tactical_mode {
                 let bleed_dmg = tactical_bleed_dps(&bot.hit_location_bleed, rules) * dt;
                 if bleed_dmg > 0.0 {
                     bot.bleed_drop_timer = (bot.bleed_drop_timer + bleed_dmg).min(rules.tct_drop_of_blood);
                     if bot.on_ground && bot.bleed_drop_timer >= rules.tct_drop_of_blood {
+                        let kind = if bot.is_robotic() { SurfaceMarkKind::Oil } else { SurfaceMarkKind::Blood };
                         self.project_surface_mark(
                             [bot.feet[0], bot.feet[1], bot.feet[2] + 4.0],
                             [0.0, 0.0, 1.0],
-                            8.0,
-                            SurfaceMarkKind::Blood,
+                            10.0,
+                            kind,
                             [1.0; 4],
                         );
                         bot.bleed_drop_timer = 0.0;
@@ -1797,14 +1798,67 @@ impl LoadedMap {
         self.break_seed.set(seed);
     }
 
-    /// Spawn player gib fragments (`PlayerDie` `0x10116d40`, `ClientSpawnRandomizedModelFragments` `0x100178f0`).
+    /// Spawn player gib fragments (`PlayerDie` `0x10116d40`, `ClientSpawnRandomMovingModelsFromList` `0x10011ec0`).
     pub fn spawn_player_gibs(&self, feet: [f32; 3]) {
-        let n = self.gib_models.len();
+        self.spawn_player_gibs_ex(feet, false);
+    }
+
+    /// Spawn human (`is_robot = false`) or `players/lr300` robot (`is_robot = true`) gib fragments.
+    /// Matches `ClientSpawnRandomMovingModelsFromList` (`0x10011ec0`) and `g_aClient_gib_media_ids` (`0x1016da98`):
+    /// up to 8 fragments from `feet + (0, 0, 8)`, velocity `(±250, ±250, 0..500)`, lifetime `5..8s`.
+    pub fn spawn_player_gibs_ex(&self, feet: [f32; 3], is_robot: bool) {
+        let models = if is_robot && !self.robot_gib_models.is_empty() {
+            &self.robot_gib_models
+        } else {
+            &self.gib_models
+        };
+        let n = models.len();
         if n == 0 {
             return;
         }
-        let origin = [feet[0], feet[1], feet[2] + 24.0];
-        self.spawn_randomized_fragments(origin, 6, |i| DebrisKind::Gib(i % n));
+        let origin = [feet[0], feet[1], feet[2] + 8.0];
+        let mut frags = self.debris_fragments.borrow_mut();
+        let mut seed = self.break_seed.get();
+        let mut next_unit = || -> f32 {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (((seed >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
+        };
+        let count = n.min(8);
+        for i in 0..count {
+            if frags.len() >= 128 {
+                frags.remove(0);
+            }
+            let vx = (next_unit() * 2.0) * 250.0;
+            let vy = (next_unit() * 2.0) * 250.0;
+            let vz = (next_unit() * 2.0 + 1.0) * 250.0;
+            let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
+            let kind = if is_robot && !self.robot_gib_models.is_empty() {
+                DebrisKind::RobotGib(i % n)
+            } else {
+                DebrisKind::Gib(i % n)
+            };
+            frags.push(DebrisFragment {
+                kind,
+                pos: origin,
+                vel: [vx, vy, vz],
+                angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
+                avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
+                ttl,
+                trail_accum: 0.15,
+                bounced_once: false,
+            });
+        }
+        self.break_seed.set(seed);
+    }
+
+    /// Spawn a corpse `BloodFlow` (`0x12`, `markBloodFlow0.ses`) or `OilFlow` (`0x63`, `markOilFlow0.ses`)
+    /// pool on the floor under `feet` (`CorpseThink` `0x10117240`, `ClientSpawnVectorSpriteEffect` `0x10011860`).
+    pub fn spawn_blood_flow(&self, feet: [f32; 3], is_oil: bool) {
+        let kind = if is_oil { SurfaceMarkKind::OilFlow } else { SurfaceMarkKind::BloodFlow };
+        let start = [feet[0], feet[1], feet[2] + 8.0];
+        if let Some(floor_hit) = self.trace_ray(start, [0.0, 0.0, -1.0], 28.0) {
+            self.project_surface_mark(floor_hit, [0.0, 0.0, 1.0], 18.0, kind, [1.0; 4]);
+        }
     }
 
     /// Spawn `PulserRibbon` curved sprite and project media `0x14` surface mark (`radius = 16.0`)
@@ -1965,25 +2019,40 @@ impl LoadedMap {
 
     /// Trigger the `ScreenBlood0.ses` (`0x16`) fullscreen hit overlay.
     pub fn trigger_screen_blood(&self, time_sec: f32) {
+        self.trigger_screen_blood_ex(time_sec, 7.0, [0.0, 0.0]);
+    }
+
+    /// Trigger the `ScreenBlood0.ses` (`0x16`) directional hit overlay (`ClientComputeDirectionalViewResponse`
+    /// `0x100118f0`, `ClientEmitScreenBloodEffect` `0x10011b50`).
+    pub fn trigger_screen_blood_ex(&self, time_sec: f32, amount: f32, offset: [f32; 2]) {
         if self.impact_anims.screen_blood.is_some() {
-            self.screen_blood_until.set(time_sec + 0.45);
+            self.screen_blood_until.set(time_sec + 0.5);
+            self.screen_blood_amount.set(amount.clamp(5.0, 10.0));
+            self.screen_blood_offset.set(offset);
         }
     }
 
     /// Project a surface decal onto world BSP faces (`ClientProjectSurfaceMark` `0x1000ad30`,
     /// `ProjectClippedDecalOntoWorld` `0x10128cd0`).
-    /// Project blood/oil splatter decals onto nearby walls behind `origin` along `dir` and onto the floor below.
+    /// Project blood/oil splatter decals onto nearby walls behind `origin` along `dir` (84u,
+    /// matching `ServerFireHitscanAndSpawnImpact` `0x1011b060`) and onto the floor below.
     pub fn splatter_blood_nearby(&mut self, origin: [f32; 3], dir: [f32; 3], is_oil: bool) {
         let kind = if is_oil { SurfaceMarkKind::Oil } else { SurfaceMarkKind::Blood };
+        let mut seed = self.break_seed.get();
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let wall_rad = 10.0 + (((seed >> 16) % 20) as f32);
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let floor_rad = 10.0 + (((seed >> 16) % 20) as f32);
+        self.break_seed.set(seed);
         let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
         if len > 1e-4 {
             let ndir = [dir[0] / len, dir[1] / len, dir[2] / len];
-            if let Some(wall_hit) = self.trace_ray(origin, ndir, 96.0) {
-                self.project_surface_mark(wall_hit, [-ndir[0], -ndir[1], -ndir[2]], 18.0, kind, [1.0; 4]);
+            if let Some(wall_hit) = self.trace_ray(origin, ndir, 84.0) {
+                self.project_surface_mark(wall_hit, [-ndir[0], -ndir[1], -ndir[2]], wall_rad, kind, [1.0; 4]);
             }
         }
-        if let Some(floor_hit) = self.trace_ray(origin, [0.0, 0.0, -1.0], 96.0) {
-            self.project_surface_mark(floor_hit, [0.0, 0.0, 1.0], 16.0, kind, [1.0; 4]);
+        if let Some(floor_hit) = self.trace_ray(origin, [0.0, 0.0, -1.0], 84.0) {
+            self.project_surface_mark(floor_hit, [0.0, 0.0, 1.0], floor_rad, kind, [1.0; 4]);
         }
     }
 
@@ -1998,13 +2067,33 @@ impl LoadedMap {
         if radius <= 0.0 {
             return;
         }
+        let mut seed = self.break_seed.get();
+        let mut next_u32 = || -> u32 {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            seed >> 16
+        };
         let tex_id = match kind {
             SurfaceMarkKind::Bullet => self.impact_anims.mark_bullet,
             SurfaceMarkKind::Burn => self.impact_anims.mark_burn,
-            SurfaceMarkKind::Blood => self.impact_anims.mark_blood,
-            SurfaceMarkKind::Oil => self.impact_anims.mark_oil,
+            SurfaceMarkKind::Blood => {
+                if self.impact_anims.mark_blood.is_empty() { 0 }
+                else { self.impact_anims.mark_blood[(next_u32() as usize) % self.impact_anims.mark_blood.len()] }
+            }
+            SurfaceMarkKind::Oil => {
+                if self.impact_anims.mark_oil.is_empty() { 0 }
+                else { self.impact_anims.mark_oil[(next_u32() as usize) % self.impact_anims.mark_oil.len()] }
+            }
+            SurfaceMarkKind::BloodFlow => self.impact_anims.mark_blood_flow,
+            SurfaceMarkKind::OilFlow => {
+                if self.impact_anims.mark_oil_flow != 0 {
+                    self.impact_anims.mark_oil_flow
+                } else {
+                    self.impact_anims.mark_oil.first().copied().unwrap_or(0)
+                }
+            }
             SurfaceMarkKind::HyperBlaster => self.impact_anims.mark_hb,
         };
+        self.break_seed.set(seed);
         if tex_id == 0 {
             return;
         }
@@ -2157,7 +2246,7 @@ impl LoadedMap {
             });
         }
         let mut marks = self.surface_marks.borrow_mut();
-        if marks.len() >= 128 {
+        if marks.len() >= 200 {
             marks.remove(0);
         }
         marks.push(SurfaceMark {
@@ -2166,7 +2255,7 @@ impl LoadedMap {
             tex_id,
             color,
             spawn_time: self.last_time.get(),
-            lifetime: 15.0,
+            lifetime: 200.0,
             fade_alpha_only: true,
         });
     }

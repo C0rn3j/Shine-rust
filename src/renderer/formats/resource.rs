@@ -2258,6 +2258,21 @@ pub struct PolyBlendSpec {
 /// Parse `ClientEffect 'PolyBlend'` / `'AnimPolyBlend'` effectors (`BurnSpriteN01`,
 /// `Planet.ses`, `BlendPolys.ses`, `BlendAnims.ses`, etc.).
 pub fn parse_poly_blend_spec(tokens: &[String], orient_table: &[OrientBasis]) -> Option<PolyBlendSpec> {
+    parse_poly_blend_spec_inner(tokens, orient_table, true)
+}
+
+/// Like `parse_poly_blend_spec`, but accepts effectors without a `ClientEffect` block
+/// (e.g. `Blood.ses`: `polyBloodExplode1..5`, `polyOilExplode1..5`, `BloodMark0..3`,
+/// `OilMark0..3`, `markBloodFlow0`, `ScreenBlood0`, `BloodTrail0..1`).
+pub fn parse_effector_sprite_spec(tokens: &[String], orient_table: &[OrientBasis]) -> Option<PolyBlendSpec> {
+    parse_poly_blend_spec_inner(tokens, orient_table, false)
+}
+
+fn parse_poly_blend_spec_inner(
+    tokens: &[String],
+    orient_table: &[OrientBasis],
+    require_client_effect: bool,
+) -> Option<PolyBlendSpec> {
     let mut i = 0;
     let mut is_anim = false;
     let mut saw_ce = false;
@@ -2452,7 +2467,7 @@ pub fn parse_poly_blend_spec(tokens: &[String], orient_table: &[OrientBasis]) ->
         }
     }
 
-    if !saw_ce || frames.is_empty() {
+    if (require_client_effect && !saw_ce) || frames.is_empty() {
         return None;
     }
     if orients.is_empty() {

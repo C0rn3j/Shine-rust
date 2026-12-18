@@ -566,11 +566,13 @@ impl Sdl3Window {
             && self.try_set_renderer_cvar(cvar, val_str)
         {
         } else if let Some((cvar, val_str)) = lower.split_once(' ')
-            && matches!(cvar, "cg_nomarks" | "cg_noshadows" | "cg_nosplash" | "cg_smoketrail" | "cl_autoswitch" | "cl_identitytarget" | "cg_brasstrail")
+            && matches!(cvar, "cg_blood" | "cg_gibs" | "cg_nomarks" | "cg_noshadows" | "cg_nosplash" | "cg_smoketrail" | "cl_autoswitch" | "cl_identitytarget" | "cg_brasstrail")
         {
             if let Ok(v) = val_str.trim().parse::<i32>() {
                 let on = v != 0;
                 match cvar {
+                    "cg_blood" => self.game_options.show_blood = on,
+                    "cg_gibs" => self.game_options.gibs = on,
                     "cg_nomarks" => self.game_options.bullet_marks = !on,
                     "cg_noshadows" => self.game_options.show_shadows = !on,
                     "cg_nosplash" => self.game_options.water_splashes = !on,

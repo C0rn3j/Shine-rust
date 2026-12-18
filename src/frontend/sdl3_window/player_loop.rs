@@ -426,7 +426,31 @@ impl Sdl3Window {
                 if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
             }
             for (attacker, bot_damage) in bot_attacks.player_damage {
-                map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
+                let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
+                let dir_from_bot = [
+                    sess.feet_pos[0] - map.bots[attacker].feet[0],
+                    sess.feet_pos[1] - map.bots[attacker].feet[1],
+                    sess.feet_pos[2] - map.bots[attacker].feet[2],
+                ];
+                let dlen = (dir_from_bot[0] * dir_from_bot[0] + dir_from_bot[1] * dir_from_bot[1]).sqrt().max(1e-4);
+                let yaw_rad = self.cam_yaw.to_radians();
+                let fwd_x = -yaw_rad.sin();
+                let fwd_y = yaw_rad.cos();
+                let rgt_x = yaw_rad.cos();
+                let rgt_y = yaw_rad.sin();
+                let nx = -dir_from_bot[0] / dlen;
+                let ny = -dir_from_bot[1] / dlen;
+                let fwd_dot = (nx * fwd_x + ny * fwd_y).max(0.1);
+                let rgt_dot = nx * rgt_x + ny * rgt_y;
+                let hp_scale = if sess.health < 40 { 1.0 } else { 40.0 / sess.health as f32 };
+                let dmg_amt = (bot_damage as f32 * hp_scale).clamp(5.0, 10.0);
+                if self.game_options.show_blood {
+                    map.trigger_screen_blood_ex(
+                        self.start_time.elapsed().as_secs_f32(),
+                        dmg_amt,
+                        [(-rgt_dot / fwd_dot).clamp(-1.0, 1.0), 0.0],
+                    );
+                }
                 let scaled_bot_dmg = if sess.boomer_timer > 0.0 { bot_damage * 2 } else { bot_damage };
                 let absorbed = crate::frontend::map_view::apply_armor_absorption(
                     scaled_bot_dmg,
@@ -455,7 +479,9 @@ impl Sdl3Window {
                         sess.feet_pos[1] - map.bots[attacker].feet[1],
                         sess.feet_pos[2] - map.bots[attacker].feet[2],
                     ];
-                    map.splatter_blood_nearby(hit_pos, dir_from_bot, false);
+                    if self.game_options.show_blood {
+                        map.splatter_blood_nearby(hit_pos, dir_from_bot, is_robot);
+                    }
                 }
                 if sess.weapon_rules.tactical_mode && take > 0 {
                     let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
@@ -469,10 +495,13 @@ impl Sdl3Window {
                     map.drop_weapon_at(sess.feet_pos, sess.active_weapon, sess.ammo[sess.active_weapon]);
                     let kpos = map.bots[attacker].feet;
                     let killer_yaw = (kpos[1] - sess.feet_pos[1]).atan2(kpos[0] - sess.feet_pos[0]).to_degrees() - 90.0;
-                    let gibbed = sess.health <= -40;
-                    if gibbed && self.game_options.gibs {
-                        map.spawn_player_gibs(sess.feet_pos);
-                        map.splatter_blood_nearby([sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 24.0], [0.0, 0.0, -1.0], false);
+                    // RespawnClientEntity (0x10117a80): ent->flGib_health = -50.0
+                    let gibbed = sess.health <= -50;
+                    if gibbed && self.game_options.gibs && self.game_options.show_blood {
+                        map.spawn_player_gibs_ex(sess.feet_pos, is_robot);
+                        map.splatter_blood_nearby([sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 24.0], [0.0, 0.0, -1.0], is_robot);
+                    } else if self.game_options.show_blood {
+                        map.spawn_blood_flow(sess.feet_pos, is_robot);
                     }
                     play_player_death_sound(&mut self.sfx, sess);
                     sess.velocity = [0.0; 3];
@@ -504,13 +533,21 @@ impl Sdl3Window {
                 if bleed_dmg > 0.0 {
                     sess.tactical_bleed_drop_timer = (sess.tactical_bleed_drop_timer + bleed_dmg).min(sess.weapon_rules.tct_drop_of_blood);
                     if sess.on_ground && sess.tactical_bleed_drop_timer >= sess.weapon_rules.tct_drop_of_blood {
-                        map.project_surface_mark(
-                            [sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 4.0],
-                            [0.0, 0.0, 1.0],
-                            8.0,
-                            crate::frontend::map_view::SurfaceMarkKind::Blood,
-                            [1.0; 4],
-                        );
+                        if self.game_options.show_blood {
+                            let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
+                            let kind = if is_robot {
+                                crate::frontend::map_view::SurfaceMarkKind::Oil
+                            } else {
+                                crate::frontend::map_view::SurfaceMarkKind::Blood
+                            };
+                            map.project_surface_mark(
+                                [sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 4.0],
+                                [0.0, 0.0, 1.0],
+                                10.0,
+                                kind,
+                                [1.0; 4],
+                            );
+                        }
                         sess.tactical_bleed_drop_timer = 0.0;
                     }
                     sess.tactical_bleed_accum += bleed_dmg;
@@ -539,7 +576,9 @@ impl Sdl3Window {
             }
             if sess.hurt_cooldown <= 0.0 {
                 if let Some((dmg, interval)) = map.check_hurt(sess.feet_pos) {
-                    map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
+                    if self.game_options.show_blood {
+                        map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
+                    }
                     if sess.weapon_rules.tactical_mode && dmg > 0 {
                         let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
                         sess.tactical_organ_damage[2] =
@@ -1034,13 +1073,8 @@ impl Sdl3Window {
                                     if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
                                         self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                                     }
-                                } else if !broke_now {
-                                    let kind = if oil { crate::frontend::map_view::SurfaceMarkKind::Oil } else { crate::frontend::map_view::SurfaceMarkKind::Blood };
-                                    map.project_surface_mark(hit, [0.0, 0.0, 1.0], 14.0, kind, [1.0; 4]);
+                                } else if !broke_now && self.game_options.show_blood {
                                     map.splatter_blood_nearby(hit, pdir, oil);
-                                    if !oil {
-                                        map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::BloodTrail, hit, None, self.start_time.elapsed().as_secs_f32());
-                                    }
                                 }
                                 sess.impacts.push(crate::frontend::map_view::ImpactEffect {
                                     pos: hit,
@@ -1107,13 +1141,8 @@ impl Sdl3Window {
                             if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
                                 self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                             }
-                        } else if !broke_now {
-                            let kind = if oil { crate::frontend::map_view::SurfaceMarkKind::Oil } else { crate::frontend::map_view::SurfaceMarkKind::Blood };
-                            map.project_surface_mark(hit, [0.0, 0.0, 1.0], 14.0, kind, [1.0; 4]);
+                        } else if !broke_now && self.game_options.show_blood {
                             map.splatter_blood_nearby(hit, dir, oil);
-                            if !oil {
-                                map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::BloodTrail, hit, None, self.start_time.elapsed().as_secs_f32());
-                            }
                         }
                         let beam_start = if matches!(widx, 1 | 7) {
                             let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
@@ -1344,7 +1373,9 @@ impl Sdl3Window {
                             sess.tactical_organ_damage[loc] = (f32::from(sess.tactical_organ_damage[loc]) + take as f32).min(max_dmg) as i16;
                             sess.tactical_bleed[loc] = (f32::from(sess.tactical_bleed[loc]) + take as f32).min(max_bleed) as i8;
                         }
-                        map.trigger_screen_blood(now_sec);
+                        if self.game_options.show_blood {
+                            map.trigger_screen_blood(now_sec);
+                        }
                         if sess.health <= 0 {
                             sess.deaths = sess.deaths.saturating_add(1);
                             let (feet, yaw) = map.select_player_respawn(team_game);
@@ -1691,8 +1722,8 @@ impl Sdl3Window {
                 let source = [bot.feet[0], bot.feet[1], bot.feet[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT];
                 if bot.take_gibbed() {
                     self.sfx.play_variant_at(&["misc/gib_sound.wav", "misc/gib_sound_2.wav"], source, 1.0);
-                    if self.game_options.gibs {
-                        gib_positions.push(bot.feet);
+                    if self.game_options.gibs && self.game_options.show_blood {
+                        gib_positions.push((bot.feet, bot.is_robotic()));
                     }
                 }
                 if let Some(voice) = bot.take_voice() {
@@ -1700,8 +1731,8 @@ impl Sdl3Window {
                     self.sfx.play_bot_voice_at(model, voice, source);
                 }
             }
-            for pos in gib_positions {
-                map.spawn_player_gibs(pos);
+            for (pos, is_robot) in gib_positions {
+                map.spawn_player_gibs_ex(pos, is_robot);
             }
             for (path, pos) in bot_attacks.surface_sounds {
                 self.sfx.play_at(path, pos, 0.85);
