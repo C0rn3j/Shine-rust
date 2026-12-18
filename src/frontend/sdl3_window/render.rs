@@ -244,6 +244,9 @@ impl Sdl3Window {
             } else {
                 (base_eye, self.cam_yaw, base_pitch)
             };
+            let gamma = brightness_to_gamma(self.display_settings.brightness);
+            let vp = unsafe { self.game_viewport_pixels() };
+            let gamma_fbo_active = (gamma - 1.0).abs() > 1e-3 && unsafe { self.gamma_post.begin_scene(vp) };
             map.render(
                 render_cam_pos,
                 render_cam_yaw,
@@ -369,9 +372,9 @@ impl Sdl3Window {
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-                let gamma = brightness_to_gamma(self.display_settings.brightness);
-                if (gamma - 1.0).abs() > 1e-3 {
-                    let vp = self.game_viewport_pixels();
+                if gamma_fbo_active {
+                    self.gamma_post.end_scene_and_apply(vp, w, h, gamma);
+                } else if (gamma - 1.0).abs() > 1e-3 {
                     if !self.gamma_post.apply(vp, w, h, gamma) {
                         // Fallback if GLSL shaders are unavailable.
                         let brightness = (self.display_settings.brightness - 100) as f32 / 100.0;

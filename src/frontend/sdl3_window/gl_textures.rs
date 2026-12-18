@@ -1062,9 +1062,16 @@ pub(super) unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h:
     glDisable(GL_DEPTH_TEST);
 }
 
+const GL_RGB: u32 = 0x1907;
 const GL_FRAGMENT_SHADER: u32 = 0x8B30;
 const GL_COMPILE_STATUS: u32 = 0x8B81;
 const GL_LINK_STATUS: u32 = 0x8B82;
+const GL_FRAMEBUFFER: u32 = 0x8D40;
+const GL_RENDERBUFFER: u32 = 0x8D41;
+const GL_COLOR_ATTACHMENT0: u32 = 0x8CE0;
+const GL_DEPTH_STENCIL_ATTACHMENT: u32 = 0x821A;
+const GL_DEPTH24_STENCIL8: u32 = 0x88F0;
+const GL_FRAMEBUFFER_COMPLETE: u32 = 0x8CD5;
 
 type GlCreateShaderFn = unsafe extern "system" fn(u32) -> u32;
 type GlShaderSourceFn = unsafe extern "system" fn(u32, c_int, *const *const std::ffi::c_char, *const c_int);
@@ -1081,6 +1088,17 @@ type GlGetUniformLocationFn = unsafe extern "system" fn(u32, *const std::ffi::c_
 type GlUniform1iFn = unsafe extern "system" fn(c_int, c_int);
 type GlUniform1fFn = unsafe extern "system" fn(c_int, f32);
 
+type GlGenFramebuffersFn = unsafe extern "system" fn(c_int, *mut u32);
+type GlDeleteFramebuffersFn = unsafe extern "system" fn(c_int, *const u32);
+type GlBindFramebufferFn = unsafe extern "system" fn(u32, u32);
+type GlFramebufferTexture2DFn = unsafe extern "system" fn(u32, u32, u32, u32, c_int);
+type GlGenRenderbuffersFn = unsafe extern "system" fn(c_int, *mut u32);
+type GlDeleteRenderbuffersFn = unsafe extern "system" fn(c_int, *const u32);
+type GlBindRenderbufferFn = unsafe extern "system" fn(u32, u32);
+type GlRenderbufferStorageFn = unsafe extern "system" fn(u32, u32, c_int, c_int);
+type GlFramebufferRenderbufferFn = unsafe extern "system" fn(u32, u32, u32, u32);
+type GlCheckFramebufferStatusFn = unsafe extern "system" fn(u32) -> u32;
+
 struct GammaShaderProcs {
     use_program: GlUseProgramFn,
     delete_program: GlDeleteProgramFn,
@@ -1088,16 +1106,36 @@ struct GammaShaderProcs {
     uniform_1f: GlUniform1fFn,
 }
 
+struct FboProcs {
+    gen_framebuffers: GlGenFramebuffersFn,
+    delete_framebuffers: GlDeleteFramebuffersFn,
+    bind_framebuffer: GlBindFramebufferFn,
+    framebuffer_texture_2d: GlFramebufferTexture2DFn,
+    gen_renderbuffers: GlGenRenderbuffersFn,
+    delete_renderbuffers: GlDeleteRenderbuffersFn,
+    bind_renderbuffer: GlBindRenderbufferFn,
+    renderbuffer_storage: GlRenderbufferStorageFn,
+    framebuffer_renderbuffer: GlFramebufferRenderbufferFn,
+    check_framebuffer_status: GlCheckFramebufferStatusFn,
+}
+
 #[derive(Default)]
 pub(super) struct GammaPostProcess {
     attempted: bool,
+    fbo_attempted: bool,
     program: u32,
     tex_id: u32,
     tex_w: i32,
     tex_h: i32,
+    fbo: u32,
+    rbo: u32,
+    fbo_w: i32,
+    fbo_h: i32,
+    fbo_ready: bool,
     tex_loc: c_int,
     inv_gamma_loc: c_int,
     procs: Option<GammaShaderProcs>,
+    fbo_procs: Option<FboProcs>,
 }
 
 unsafe fn gl_proc<T>(name: &[u8]) -> Option<T> {
@@ -1220,29 +1258,127 @@ impl GammaPostProcess {
         true
     }
 
-    /// Copy the current 3D viewport and redraw it with `pow(rgb, 1.0 / gamma)`
-    /// to match `RendOGL`'s `UpdateRendererGammaTables` curve.
-    pub(super) unsafe fn apply(&mut self, vp: (i32, i32, i32, i32), w: f32, h: f32, gamma: f32) -> bool {
+    unsafe fn ensure_fbo(&mut self, vp_w: i32, vp_h: i32) -> bool {
         if !unsafe { self.ensure_init() } {
             return false;
         }
-        let Some(ref procs) = self.procs else { return false };
-        let (vp_x, vp_y, vp_w, vp_h) = vp;
+        if !self.fbo_attempted {
+            self.fbo_attempted = true;
+            if let (
+                Some(gen_framebuffers),
+                Some(delete_framebuffers),
+                Some(bind_framebuffer),
+                Some(framebuffer_texture_2d),
+                Some(gen_renderbuffers),
+                Some(delete_renderbuffers),
+                Some(bind_renderbuffer),
+                Some(renderbuffer_storage),
+                Some(framebuffer_renderbuffer),
+                Some(check_framebuffer_status),
+            ) = unsafe {
+                (
+                    gl_proc::<GlGenFramebuffersFn>(b"glGenFramebuffers\0"),
+                    gl_proc::<GlDeleteFramebuffersFn>(b"glDeleteFramebuffers\0"),
+                    gl_proc::<GlBindFramebufferFn>(b"glBindFramebuffer\0"),
+                    gl_proc::<GlFramebufferTexture2DFn>(b"glFramebufferTexture2D\0"),
+                    gl_proc::<GlGenRenderbuffersFn>(b"glGenRenderbuffers\0"),
+                    gl_proc::<GlDeleteRenderbuffersFn>(b"glDeleteRenderbuffers\0"),
+                    gl_proc::<GlBindRenderbufferFn>(b"glBindRenderbuffer\0"),
+                    gl_proc::<GlRenderbufferStorageFn>(b"glRenderbufferStorage\0"),
+                    gl_proc::<GlFramebufferRenderbufferFn>(b"glFramebufferRenderbuffer\0"),
+                    gl_proc::<GlCheckFramebufferStatusFn>(b"glCheckFramebufferStatus\0"),
+                )
+            } {
+                self.fbo_procs = Some(FboProcs {
+                    gen_framebuffers,
+                    delete_framebuffers,
+                    bind_framebuffer,
+                    framebuffer_texture_2d,
+                    gen_renderbuffers,
+                    delete_renderbuffers,
+                    bind_renderbuffer,
+                    renderbuffer_storage,
+                    framebuffer_renderbuffer,
+                    check_framebuffer_status,
+                });
+            }
+        }
+        let Some(ref fp) = self.fbo_procs else { return false };
         if vp_w <= 0 || vp_h <= 0 {
             return false;
         }
+        if self.fbo_ready && self.fbo_w == vp_w && self.fbo_h == vp_h {
+            return true;
+        }
+        unsafe {
+            if self.fbo == 0 {
+                (fp.gen_framebuffers)(1, &mut self.fbo);
+            }
+            if self.rbo == 0 {
+                (fp.gen_renderbuffers)(1, &mut self.rbo);
+            }
+            glBindTexture(GL_TEXTURE_2D, self.tex_id);
+            glTexImage2D(
+                GL_TEXTURE_2D,
+                0,
+                GL_RGB8 as i32,
+                vp_w,
+                vp_h,
+                0,
+                GL_RGB,
+                GL_UNSIGNED_BYTE,
+                std::ptr::null(),
+            );
+            self.tex_w = vp_w;
+            self.tex_h = vp_h;
+            (fp.bind_renderbuffer)(GL_RENDERBUFFER, self.rbo);
+            (fp.renderbuffer_storage)(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, vp_w, vp_h);
+            (fp.bind_framebuffer)(GL_FRAMEBUFFER, self.fbo);
+            (fp.framebuffer_texture_2d)(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, self.tex_id, 0);
+            (fp.framebuffer_renderbuffer)(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, self.rbo);
+            let status = (fp.check_framebuffer_status)(GL_FRAMEBUFFER);
+            (fp.bind_framebuffer)(GL_FRAMEBUFFER, 0);
+            (fp.bind_renderbuffer)(GL_RENDERBUFFER, 0);
+            self.fbo_w = vp_w;
+            self.fbo_h = vp_h;
+            self.fbo_ready = status == GL_FRAMEBUFFER_COMPLETE;
+            self.fbo_ready
+        }
+    }
 
+    /// Bind the offscreen FBO so the 3D scene renders directly into `self.tex_id`,
+    /// avoiding a synchronous per-frame `glCopyTexSubImage2D` from the backbuffer.
+    pub(super) unsafe fn begin_scene(&mut self, vp: (i32, i32, i32, i32)) -> bool {
+        let (_, _, vp_w, vp_h) = vp;
+        if !unsafe { self.ensure_fbo(vp_w, vp_h) } {
+            return false;
+        }
+        let Some(ref fp) = self.fbo_procs else { return false };
+        unsafe {
+            (fp.bind_framebuffer)(GL_FRAMEBUFFER, self.fbo);
+            glViewport(0, 0, vp_w, vp_h);
+        }
+        true
+    }
+
+    /// Unbind the FBO and draw the scene texture onto the default framebuffer with
+    /// `pow(rgb, 1.0 / gamma)` (call with 2D ortho projection already configured).
+    pub(super) unsafe fn end_scene_and_apply(&mut self, vp: (i32, i32, i32, i32), w: f32, h: f32, gamma: f32) {
+        let (vp_x, vp_y, vp_w, vp_h) = vp;
+        if let Some(ref fp) = self.fbo_procs {
+            unsafe {
+                (fp.bind_framebuffer)(GL_FRAMEBUFFER, 0);
+                glViewport(vp_x, vp_y, vp_w, vp_h);
+            }
+        }
+        unsafe { self.draw_gamma_quad(w, h, gamma) };
+    }
+
+    unsafe fn draw_gamma_quad(&self, w: f32, h: f32, gamma: f32) {
+        let Some(ref procs) = self.procs else { return };
         unsafe {
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, self.tex_id);
-            if self.tex_w != vp_w || self.tex_h != vp_h {
-                glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, vp_x, vp_y, vp_w, vp_h, 0);
-                self.tex_w = vp_w;
-                self.tex_h = vp_h;
-            } else {
-                glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, vp_x, vp_y, vp_w, vp_h);
-            }
-
             glDisable(GL_BLEND);
             (procs.use_program)(self.program);
             (procs.uniform_1i)(self.tex_loc, 0);
@@ -1264,10 +1400,46 @@ impl GammaPostProcess {
             glEnable(GL_BLEND);
             glDisable(GL_TEXTURE_2D);
         }
+    }
+
+    /// Copy the current 3D viewport and redraw it with `pow(rgb, 1.0 / gamma)`
+    /// to match `RendOGL`'s `UpdateRendererGammaTables` curve (fallback when FBO unavailable).
+    pub(super) unsafe fn apply(&mut self, vp: (i32, i32, i32, i32), w: f32, h: f32, gamma: f32) -> bool {
+        if !unsafe { self.ensure_init() } {
+            return false;
+        }
+        let (vp_x, vp_y, vp_w, vp_h) = vp;
+        if vp_w <= 0 || vp_h <= 0 {
+            return false;
+        }
+
+        unsafe {
+            glEnable(GL_TEXTURE_2D);
+            glBindTexture(GL_TEXTURE_2D, self.tex_id);
+            if self.tex_w != vp_w || self.tex_h != vp_h {
+                glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, vp_x, vp_y, vp_w, vp_h, 0);
+                self.tex_w = vp_w;
+                self.tex_h = vp_h;
+            } else {
+                glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, vp_x, vp_y, vp_w, vp_h);
+            }
+            self.draw_gamma_quad(w, h, gamma);
+        }
         true
     }
 
     pub(super) unsafe fn destroy(&mut self) {
+        if let Some(fp) = self.fbo_procs.take() {
+            if self.fbo != 0 {
+                unsafe { (fp.delete_framebuffers)(1, &self.fbo) };
+                self.fbo = 0;
+            }
+            if self.rbo != 0 {
+                unsafe { (fp.delete_renderbuffers)(1, &self.rbo) };
+                self.rbo = 0;
+            }
+        }
+        self.fbo_ready = false;
         if let Some(procs) = self.procs.take() {
             if self.program != 0 {
                 unsafe { (procs.delete_program)(self.program) };
