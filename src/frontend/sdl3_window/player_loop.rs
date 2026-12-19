@@ -250,7 +250,6 @@ impl Sdl3Window {
                         self.sfx.play(mat.jump_sound());
                     }
                     if fall_dmg > 1.0 && !sess.noclip && sess.death_cam.is_none() {
-                        sess.pain_sound_cooldown = sess.pain_sound_cooldown.max(0.2);
                         // Armor is bypassed (DAMAGE_NO_ARMOR = 0x02).
                         // In Tactical mode, hit_location == 2 (legs) halves health damage and logs pre-halved organ damage.
                         let take = if sess.weapon_rules.tactical_mode {
@@ -288,6 +287,10 @@ impl Sdl3Window {
                                 self.cam_pitch = 0.0;
                                 play_player_death_and_spawn_sound(&mut self.sfx, sess);
                                 fall_death_msg = Some(self.sub_menu.localization.get_or("MOD18", b"Fell to death. Respawned.").to_vec());
+                            } else if apply_dmg > 1 {
+                                // ClientPlayPainOnStateDecrease (0x10012b30) -> ClientPlayThresholdedPainSound (0x100117c0):
+                                // plays player/<model>/pain{25,50,75,100}.wav whenever health drops by > 1 while alive.
+                                play_player_pain_sound(&mut self.sfx, sess);
                             }
                         }
                     }
