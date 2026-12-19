@@ -1821,11 +1821,13 @@ impl LoadedMap {
             }
             glDepthMask(1);
             glDisable(GL_BLEND);
+            glEnable(GL_TEXTURE_2D);
 
             // FogN52's static world geometry receives a white fog overlay.
             // Detail microtextures (r_DetailScale, r_DetailDistance, r_DetailNums,
             // 2x modulate via GL_DST_COLOR, GL_SRC_COLOR; each layer scales distance by 0.25x and UV scale by 4.0x).
             if opts.detail_textures && opts.detail_nums > 0 && opts.detail_distance > 0.0 {
+                glEnable(GL_TEXTURE_2D);
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
                 glDepthFunc(GL_EQUAL);
