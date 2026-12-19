@@ -3270,7 +3270,7 @@ impl LoadedMap {
                                     let delta = [curr[0] - prev[0], curr[1] - prev[1], curr[2] - prev[2]];
                                     let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
                                     let seg_step_len = segm_offs * p.size;
-                                    let (mut seg_pos, step, num_segs) = if mode != ParticleSprayMode::PolySegs
+                                    let (mut seg_pos, step, num_segs) = if mode != ParticleSprayMode::Polygons
                                         && seg_step_len > 1e-4
                                         && dist > seg_step_len
                                     {
