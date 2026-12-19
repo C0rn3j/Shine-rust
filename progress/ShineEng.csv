@@ -1722,7 +1722,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 1006a820,6a820,RegisterCSServiceObjectMetadata,/undefined,,,unknown,unknown,unknown,,,
 1006a840,6a840,RegisterExitCallback_1006a850,/void,,,unknown,unknown,unknown,,,
 1006a870,6a870,CEntity::ConstructServerTriggerOrMoverBase,/ghidra-mcp/CEntity *,/ghidra-mcp/CEntity * this,,unknown,unknown,unknown,,,
-1006a890,6a890,FUN_1006a890,/undefined,,,unknown,unknown,unknown,,,
+1006a890,6a890,GetCSServiceObjectClassDescriptor,/undefined,,,unknown,unknown,unknown,,,
 1006a8c0,6a8c0,CEntity::DeletingDestructServerTriggerOrMoverBase,/ghidra-mcp/CEntity *,"/ghidra-mcp/CEntity * this, /uint flags",,unknown,unknown,unknown,,,
 1006a8e0,6a8e0,CEntity::DestructServerTriggerOrMoverBase,/void,/ghidra-mcp/CEntity * this,,unknown,unknown,unknown,,,
 1006a900,6a900,RegisterCSSmokeTracerObjectMetadata,/undefined,,,unknown,unknown,unknown,,,
