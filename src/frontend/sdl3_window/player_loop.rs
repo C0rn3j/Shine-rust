@@ -517,7 +517,7 @@ impl Sdl3Window {
                     _ => "MOD2",
                 };
                 let mod_txt = self.sub_menu.localization.get_or(mod_key, b"killed");
-                let msg = concat_bytes(&[kname, b" ", mod_txt, b" (", vname, b")"]);
+                let msg = concat_bytes(&[vname, b" ", mod_txt, b" ", kname]);
                 self.hud_feed.push((msg, self.scr_centertime));
                 if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
             }
@@ -617,7 +617,7 @@ impl Sdl3Window {
                         _ => "MOD2",
                     };
                     let mod_txt = self.sub_menu.localization.get_or(mod_key, b"killed");
-                    death_msg = Some(concat_bytes(&[kname, b" ", mod_txt]));
+                    death_msg = Some(concat_bytes(&[mod_txt, b" ", kname]));
                     map.bots[attacker].frags = map.bots[attacker].frags.saturating_add(1);
                     break;
                 } else {
@@ -1687,7 +1687,7 @@ impl Sdl3Window {
                                 _ => "MOD2",
                             };
                             let mod_txt = self.sub_menu.localization.get_or(mod_key, b"killed");
-                            concat_bytes(&[kname, b" ", mod_txt, b" (", vname, b")"])
+                            concat_bytes(&[vname, b" ", mod_txt, b" ", kname])
                         };
                         self.hud_feed.push((msg, self.scr_centertime));
                         if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
