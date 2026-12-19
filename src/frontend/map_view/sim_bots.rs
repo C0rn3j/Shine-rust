@@ -1,0 +1,820 @@
+//! Bot AI weapon cooldowns, aim spread, triggers, and per-tick stepping.
+
+use super::sim::domination_next_waypoint_goal;
+use super::types::*;
+use super::*;
+
+/// Computes the next bot fire cooldown matching OG `ShineEng.dll` `AICallback_*_Fire_Check*`
+/// (`0x100af630`–`0x100b6360`) and `CheckBotWeaponFireConditions` (`0x100af3b0`).
+///
+/// For Machinegun (`1`) and Elektra (`7`), skills `0..=8` fire in bursts of `1.5 + skill * 0.2s`
+/// followed by a pause of `(9 - skill) * 0.2s`. Skill `9` fires continuously while aligned.
+pub(super) fn bot_weapon_fire_cooldown(
+    weapon_idx: usize,
+    skill: u8,
+    wdef_interval: f32,
+    rifle_delay: f32,
+    burst_elapsed: &mut f32,
+    pause_remaining: &mut f32,
+) -> f32 {
+    let skill = skill.min(9);
+    let skill_delay = f32::from(9 - skill);
+    match weapon_idx {
+        // Pistol (`0x100b5b60`): `(9 - skill) * 0.22s` for skill < 9.
+        0 => wdef_interval + if skill < 9 { skill_delay * 0.22 } else { 0.0 },
+        // Machinegun (`0x100af630`) / Elektra (`0x100b5f30`): burst/pause for skill < 9.
+        1 | 7 => {
+            let base = if weapon_idx == 7 { 0.1 } else { wdef_interval };
+            if skill < 9 {
+                let max_burst = 1.5 + f32::from(skill) * 0.2;
+                *burst_elapsed += base;
+                if *burst_elapsed > max_burst {
+                    *burst_elapsed = 0.0;
+                    *pause_remaining = skill_delay * 0.2;
+                }
+            } else {
+                *burst_elapsed = 0.0;
+                *pause_remaining = 0.0;
+            }
+            base
+        }
+        // Shotgun (`0x100b0050` / `0x100b0410`): `(9 - skill) * 0.20s` for skill < 9.
+        2 => wdef_interval.max(0.35) + if skill < 9 { skill_delay * 0.20 } else { 0.0 },
+        // Grenade launcher (`0x100b2440` / `0x100b2720`): `(9 - skill) * 0.35s` for skill < 9.
+        3 => wdef_interval + if skill < 9 { skill_delay * 0.35 } else { 0.0 },
+        // Rifle (`0x100b07c0` / `0x100b0aa0`): `(9 - skill) * 0.20s` for skill < 9.
+        4 => wdef_interval.max(rifle_delay) + if skill < 9 { skill_delay * 0.20 } else { 0.0 },
+        // Rocket launcher (`0x100b2da0` / `0x100b30a0`): `(9 - skill) * 0.35s` for skill < 9.
+        5 => wdef_interval + if skill < 9 { skill_delay * 0.35 } else { 0.0 },
+        // Hyperblaster (`0x100b0e60`): continuous fire while target is visible.
+        6 => wdef_interval,
+        // Supersonic (`0x100b5840`): always applies `(9 - skill) * 0.35s`.
+        8 => wdef_interval + skill_delay * 0.35,
+        _ => wdef_interval.max(0.35) + if skill < 9 { skill_delay * 0.20 } else { 0.0 },
+    }
+}
+
+/// Returns the minimum `dot(forward, dir_to_target)` required before a bot pulls the trigger,
+/// matching OG `ShineEng.dll` `AICallback_*_Fire_Check*` (`0x100af630`–`0x100b6360`).
+pub(super) fn bot_weapon_aim_dot_threshold(weapon_idx: usize) -> f32 {
+    match weapon_idx {
+        6 => 0.65,                 // Hyperblaster (`0x100b0e60`)
+        0 | 1 | 2 | 7 => 0.75,     // Pistol, Machinegun, Shotgun, Elektra
+        3 | 5 => 0.85,             // Grenade launcher, Rocket launcher
+        4 => 0.95,                 // Sniper rifle (`0x100b07c0`)
+        8 => 10.0_f32.to_radians().cos(), // Supersonic (`0x100b5840`: < 10 deg error)
+        _ => 0.75,
+    }
+}
+
+/// Steps `current_yaw` toward `target_yaw` along the shortest angular arc, clamped to
+/// `max_step_deg` (`32.0` deg/tick in `UpdateBotMovementAndAimControls` `0x100ce580`).
+pub(super) fn bot_turn_toward_yaw(current_yaw: f32, target_yaw: f32, max_step_deg: f32) -> f32 {
+    let mut delta = target_yaw - current_yaw;
+    while delta > 180.0 { delta -= 360.0; }
+    while delta < -180.0 { delta += 360.0; }
+    let step = delta.clamp(-max_step_deg, max_step_deg);
+    current_yaw + step
+}
+
+/// Applies OG bot angular aim wobble (`UpdateBotMovementAndAimControls` `0x100ce580`)
+/// and weapon spread (`ServerFireHitscanAndSpawnImpact` `0x1011b060`) to a normalized aim vector.
+pub(super) fn bot_apply_og_aim_and_spread(
+    dir: [f32; 3],
+    weapon_idx: usize,
+    skill: u8,
+    rules: &WeaponRulesOverrides,
+    seed: u32,
+) -> [f32; 3] {
+    let mut rng = seed ^ 0x9e37_79b9;
+    let mut next_centered = || {
+        rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (((rng >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
+    };
+    let len_xy = dir[0].hypot(dir[1]);
+    let (right, up) = if len_xy > 1e-4 {
+        let r = [-dir[1] / len_xy, dir[0] / len_xy, 0.0];
+        let u = [
+            dir[1] * r[2] - dir[2] * r[1],
+            dir[2] * r[0] - dir[0] * r[2],
+            dir[0] * r[1] - dir[1] * r[0],
+        ];
+        (r, u)
+    } else {
+        ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
+    };
+    // Skill-scaled angular wobble: f = 10 - skill, max half-angle = 0.5 * f * (0.1*f + 1) * 0.5 deg.
+    let f = 10.0 - f32::from(skill.min(9));
+    let wobble_deg = f * (f * 0.1 + 1.0) * 0.5;
+    let wobble_tan = (wobble_deg.to_radians()).tan();
+    let mut wx = next_centered() * wobble_tan;
+    let mut wy = next_centered() * wobble_tan;
+    // Weapon spread (`ServerFireHitscanAndSpawnImpact` `0x1011b060`): 2 * (rand - 0.5) * spread / 8192.
+    let (hs, vs) = match weapon_idx {
+        0 if rules.og_inaccuracy => (rules.pistol_hspread, rules.pistol_vspread),
+        1 if rules.og_inaccuracy => (rules.machinegun_hspread, rules.machinegun_vspread),
+        2 => (rules.shotgun_hspread, rules.shotgun_vspread),
+        _ => (0, 0),
+    };
+    if hs > 0 || vs > 0 {
+        wx += next_centered() * 2.0 * (hs as f32 / 8192.0);
+        wy += next_centered() * 2.0 * (vs as f32 / 8192.0);
+    }
+    let raw = [
+        dir[0] + right[0] * wx + up[0] * wy,
+        dir[1] + right[1] * wx + up[1] * wy,
+        dir[2] + right[2] * wx + up[2] * wy,
+    ];
+    let len = (raw[0] * raw[0] + raw[1] * raw[1] + raw[2] * raw[2]).sqrt().max(1e-6);
+    [raw[0] / len, raw[1] / len, raw[2] / len]
+}
+
+
+impl LoadedMap {
+    /// Apply the same approximate trigger rules used by the local player.
+    pub(super) fn step_bot_triggers(&self, bot: &mut BotActor, dt: f32) {
+        bot.teleport_cooldown = (bot.teleport_cooldown - dt).max(0.0);
+        bot.jumppad_cooldown = (bot.jumppad_cooldown - dt).max(0.0);
+        bot.hurt_cooldown = (bot.hurt_cooldown - dt).max(0.0);
+        if bot.teleport_cooldown <= 0.0 {
+            if let Some(tp) = self.check_teleport(bot.feet) {
+                bot.feet = tp.dest_origin;
+                bot.yaw = tp.dest_yaw;
+                bot.on_ground = false;
+                bot.velocity = if let Some(max_speed) = tp.max_speed.filter(|&s| s > 0.0) {
+                    let speed = bot.velocity.iter().map(|v| v * v).sum::<f32>().sqrt().min(max_speed);
+                    let yaw = tp.dest_yaw.to_radians();
+                    [yaw.cos() * speed, yaw.sin() * speed, 0.0]
+                } else { [0.0; 3] };
+                bot.teleport_cooldown = 0.25;
+                bot.patrol_target = None;
+                bot.patrol_previous = None;
+            }
+        }
+        if let Some(jp) = self.check_jumppad(bot.feet) {
+            if jp.continuous_push {
+                let blend = (dt * 6.0).min(1.0);
+                for i in 0..3 {
+                    bot.velocity[i] += (jp.velocity[i] - bot.velocity[i]) * blend;
+                }
+                bot.on_ground = false;
+            } else if bot.jumppad_cooldown <= 0.0 {
+                bot.velocity = jp.velocity;
+                bot.on_ground = false;
+                bot.jumppad_cooldown = 0.15;
+            }
+        }
+        if bot.hurt_cooldown <= 0.0 {
+            if let Some((damage, interval)) = self.check_hurt(bot.feet) {
+                let previous = bot.health;
+                if damage < 0 {
+                    // ApplyEntityDamageAndKnockback (0x101131e0): negative dmg heals up to 2 * max_health.
+                    bot.health = (bot.health - damage).min(200);
+                } else {
+                    bot.health = (bot.health - damage).max(0);
+                    bot.queue_damage_voice(previous);
+                }
+                bot.hurt_cooldown = interval;
+                if bot.health == 0 {
+                    bot.respawn_timer = BOT_RESPAWN_DELAY;
+                    bot.deaths = bot.deaths.saturating_add(1);
+                    bot.frags = bot.frags.saturating_sub(1);
+                }
+            }
+        }
+    }
+
+    /// Basic fallback behavior, not an interpreter for the loaded AI records.
+    /// Team mode currently assumes the local player belongs to team 1.
+    pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32, ctf: Option<&crate::engine::ctf::CtfMatch>) -> BotStepResult {
+        self.step_bots_with_rules(player_feet, team_game, impossible, dt, ctf, &WeaponRulesOverrides::default())
+    }
+
+    pub fn step_bots_with_rules(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32, ctf: Option<&crate::engine::ctf::CtfMatch>, rules: &WeaponRulesOverrides) -> BotStepResult {
+        self.step_bots_with_rules_and_projectiles(player_feet, team_game, impossible, dt, ctf, rules, &[])
+    }
+
+    /// Check `CheckBotEvasionStrafePosClear` (`0x100bda90`):
+    /// step up 18 units, verify 32-unit midpoint and 64-unit endpoint horizontal clearance,
+    /// and require solid floor within 80 units below so bots do not strafe off ledges.
+    pub(super) fn bot_strafe_clear(&self, feet: [f32; 3], dir_xy: [f32; 2]) -> bool {
+        let len = dir_xy[0].hypot(dir_xy[1]);
+        if len < 1e-4 {
+            return false;
+        }
+        let dx = dir_xy[0] / len;
+        let dy = dir_xy[1] / len;
+        let raised = [feet[0], feet[1], feet[2] + 18.0];
+        let mid = [raised[0] + dx * 32.0, raised[1] + dy * 32.0, raised[2]];
+        let probe = [raised[0] + dx * 64.0, raised[1] + dy * 64.0, raised[2]];
+        if self.box_solid(mid, PLAYER_RADIUS, PLAYER_HEIGHT)
+            || self.box_solid(probe, PLAYER_RADIUS, PLAYER_HEIGHT)
+            || self.trace_ray(raised, [dx, dy, 0.0], 64.0).is_some()
+        {
+            return false;
+        }
+        let floor_probe = [probe[0], probe[1], probe[2] - 80.0];
+        self.trace_ray(probe, [0.0, 0.0, -1.0], 80.0).is_some() || self.box_solid(floor_probe, PLAYER_RADIUS, 4.0)
+    }
+
+    pub fn step_bots_with_rules_and_projectiles(
+        &mut self,
+        player_feet: [f32; 3],
+        team_game: bool,
+        impossible: bool,
+        dt: f32,
+        ctf: Option<&crate::engine::ctf::CtfMatch>,
+        rules: &WeaponRulesOverrides,
+        active_projectiles: &[Projectile],
+    ) -> BotStepResult {
+        if !dt.is_finite() || dt <= 0.0 { return BotStepResult::default(); }
+        let mut bots = std::mem::take(&mut self.bots);
+        let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
+        let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
+        let mut bot_damage = Vec::new();
+        let mut player_damage = Vec::new();
+        let mut shots = Vec::new();
+        let mut shot_yaws = Vec::new();
+        let mut spawns = Vec::new();
+        let mut projectiles = Vec::new();
+        let mut surface_sounds = Vec::new();
+        let mut dropped_weapons = Vec::new();
+        let mut death_splatters = Vec::new();
+        let mut bot_kills = Vec::new();
+        let mut bot_env_deaths = Vec::new();
+        for (index, bot) in bots.iter_mut().enumerate() {
+            bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
+            if bot.drop_weapon_pending {
+                bot.drop_weapon_pending = false;
+                dropped_weapons.push((bot.feet, bot.active_weapon, bot.ammo[bot.active_weapon]));
+            }
+            if bot.health <= 0 {
+                // Fallback until objective/event execution is ported: treat the
+                // S_Respawn attack request as held while dead. Button encoding
+                // and the server deadline check are based on the original.
+                crate::engine::bot_logic::update_command_button(&mut bot.respawn_button_state, true);
+                let command = crate::engine::bot_logic::consume_attack_command(&mut bot.respawn_button_state);
+                bot.respawn_timer -= dt;
+                if bot.respawn_timer < 0.0 && command & 1 != 0 {
+                    let mut occupied = vec![player_feet];
+                    occupied.extend(snapshot.iter().filter(|(_, alive, _)| *alive).map(|(feet, _, _)| *feet));
+                    (bot.feet, bot.yaw) = self.choose_spawn(team_game, bot.roster.option(b"t"), &occupied);
+                    for (other_idx, (ofeet, oalive, _)) in snapshot.iter().enumerate() {
+                        if other_idx != index && *oalive
+                            && (ofeet[0] - bot.feet[0]).abs() < PLAYER_RADIUS * 2.0
+                            && (ofeet[1] - bot.feet[1]).abs() < PLAYER_RADIUS * 2.0
+                            && ofeet[2] < bot.feet[2] + PLAYER_HEIGHT
+                            && ofeet[2] + PLAYER_HEIGHT > bot.feet[2]
+                        {
+                            bot_damage.push((index, other_idx, 10_000));
+                        }
+                    }
+                    spawns.push(bot.feet);
+                    snapshot[index].0 = bot.feet;
+                    snapshot[index].1 = true;
+                    bot.health = 100;
+                    bot.armor = 0;
+                    bot.owned_weapons = [true, false, false, false, false, false, false, false, false];
+                    bot.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];
+                    bot.velocity = [0.0; 3];
+                    bot.on_ground = false;
+                    bot.fire_cooldown = 1.0;
+                    bot.fire_burst_elapsed = 0.0;
+                    bot.fire_pause_remaining = 0.0;
+                    bot.fire_animation_remaining = 0.0;
+                    bot.active_weapon = 0;
+                    bot.pain_animation_remaining = 0.0;
+                    bot.pain_voice_cooldown = 0.0;
+                    bot.stuck_time = 0.0;
+                    bot.patrol_target = None;
+                    bot.patrol_previous = None;
+                    bot.strafe_timer = 0.0;
+                    bot.teleport_cooldown = 0.0;
+                    bot.jumppad_cooldown = 0.0;
+                    bot.hurt_cooldown = 0.0;
+                    bot.respawn_button_state = 0;
+                    bot.hit_location_damage = [0; 4];
+                    bot.hit_location_bleed = [0; 4];
+                    bot.bleed_drop_timer = 0.0;
+                    bot.bleed_accum = 0.0;
+                    bot.boomer_timer = 0.0;
+                    bot.protector_timer = 0.0;
+                    bot.protector_regen_timer = 0.0;
+                    bot.fatality_timer = 0.0;
+                    bot.medipacks = 0;
+                    bot.gibbed = false;
+                    bot.water_level = 0;
+                    bot.air_timer = 20.0;
+                    bot.drown_tick_timer = 0.0;
+                    bot.underwater_sound_timer = 0.0;
+                    bot.step_sound_cooldown = 0.0;
+                    bot.bob_cycle = 0.0;
+                }
+                continue;
+            }
+            bot.boomer_timer = (bot.boomer_timer - dt).max(0.0);
+            bot.fatality_timer = (bot.fatality_timer - dt).max(0.0);
+            if bot.protector_timer > 0.0 {
+                bot.protector_timer = (bot.protector_timer - dt).max(0.0);
+                bot.protector_regen_timer += dt;
+                if bot.protector_regen_timer >= 1.0 {
+                    bot.protector_regen_timer -= 1.0;
+                    bot.health = (bot.health + 5).min(200);
+                    bot.armor = (bot.armor + 5).min(200);
+                }
+            }
+            if bot.medipacks > 0 && ((rules.tactical_mode && bot.hit_location_bleed.iter().any(|&b| b > 0)) || bot.health < 70) {
+                bot.medipacks -= 1;
+                apply_medipack_tactical_healing(
+                    &mut bot.health,
+                    100,
+                    &mut bot.hit_location_damage,
+                    &mut bot.hit_location_bleed,
+                    rules,
+                );
+            }
+            if rules.tactical_mode {
+                let bleed_dmg = tactical_bleed_dps(&bot.hit_location_bleed, rules) * dt;
+                if bleed_dmg > 0.0 {
+                    bot.bleed_drop_timer = (bot.bleed_drop_timer + bleed_dmg).min(rules.tct_drop_of_blood);
+                    if bot.on_ground && bot.bleed_drop_timer >= rules.tct_drop_of_blood {
+                        let kind = if bot.is_robotic() { SurfaceMarkKind::Oil } else { SurfaceMarkKind::Blood };
+                        self.project_surface_mark(
+                            [bot.feet[0], bot.feet[1], bot.feet[2] + 4.0],
+                            [0.0, 0.0, 1.0],
+                            10.0,
+                            kind,
+                            [1.0; 4],
+                        );
+                        bot.bleed_drop_timer = 0.0;
+                    }
+                    bot.bleed_accum += bleed_dmg;
+                    let whole = bot.bleed_accum.floor() as i32;
+                    if whole > 0 {
+                        bot.bleed_accum -= whole as f32;
+                        bot.apply_combat_damage(whole);
+                        if bot.health == 0 {
+                            bot.respawn_timer = BOT_RESPAWN_DELAY;
+                            bot.deaths = bot.deaths.saturating_add(1);
+                            death_splatters.push((bot.feet, bot.is_robotic()));
+                            bot_env_deaths.push(index);
+                            continue;
+                        }
+                    }
+                }
+            }
+            bot.fire_cooldown = (bot.fire_cooldown - dt).max(0.0);
+            bot.fire_pause_remaining = (bot.fire_pause_remaining - dt).max(0.0);
+            bot.fire_animation_remaining = (bot.fire_animation_remaining - dt).max(0.0);
+            bot.pain_animation_remaining = (bot.pain_animation_remaining - dt).max(0.0);
+            let start = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT];
+            let own_team = snapshot[index].2.as_deref();
+            // None target means the player; Some(i) selects another bot.
+            let mut candidates = Vec::new();
+            if !team_game || own_team != Some(&b"1"[..]) {
+                candidates.push((None, player_feet));
+            }
+            for (other, (feet, alive, team)) in snapshot.iter().enumerate() {
+                if other == index || !alive { continue; }
+                if team_game && own_team.is_some() && own_team == team.as_deref() { continue; }
+                candidates.push((Some(other), *feet));
+            }
+            let selected = candidates.into_iter().filter_map(|(id, feet)| {
+                let target = [feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT];
+                let delta: [f32; 3] = std::array::from_fn(|i| target[i] - start[i]);
+                let dist = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
+                if dist <= 1.0 || dist >= 1600.0
+                    || self.trace_ray(start, delta.map(|v| v / dist), dist).is_some() { return None; }
+                Some((id, delta, dist))
+            }).min_by(|a, b| a.2.total_cmp(&b.2));
+            let mut wish = [0.0; 2];
+            // Dodge incoming enemy projectiles within 320 units (`CheckBotEvasionStrafePosClear`).
+            let mut dodging_projectile = false;
+            for proj in active_projectiles {
+                if proj.owner_bot == Some(index) {
+                    continue;
+                }
+                let to_bot = [
+                    start[0] - proj.pos[0],
+                    start[1] - proj.pos[1],
+                    start[2] - proj.pos[2],
+                ];
+                let dist = (to_bot[0] * to_bot[0] + to_bot[1] * to_bot[1] + to_bot[2] * to_bot[2]).sqrt();
+                let speed = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
+                if dist > 1.0 && dist < 320.0 && speed > 10.0 {
+                    let approach = (to_bot[0] * proj.vel[0] + to_bot[1] * proj.vel[1] + to_bot[2] * proj.vel[2]) / (dist * speed);
+                    if approach > 0.55 {
+                        let perp = [-proj.vel[1] / speed, proj.vel[0] / speed];
+                        let side = if bot.strafe_side { 1.0 } else { -1.0 };
+                        let cand = [perp[0] * side, perp[1] * side];
+                        if self.bot_strafe_clear(bot.feet, cand) {
+                            wish = cand;
+                            dodging_projectile = true;
+                        } else if self.bot_strafe_clear(bot.feet, [-cand[0], -cand[1]]) {
+                            bot.strafe_side = !bot.strafe_side;
+                            wish = [-cand[0], -cand[1]];
+                            dodging_projectile = true;
+                        }
+                        break;
+                    }
+                }
+            }
+            if let Some((target_id, delta, target_dist)) = selected {
+                let horizontal = delta[0].hypot(delta[1]);
+                if horizontal > 1.0 {
+                    let target_yaw = delta[1].atan2(delta[0]).to_degrees();
+                    // `UpdateBotMovementAndAimControls` (`0x100ce580`): clamp yaw turn rate (`32 deg` / 30Hz tick).
+                    let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
+                    bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
+                    if !dodging_projectile {
+                        if horizontal > 240.0 {
+                            wish = [delta[0] / horizontal, delta[1] / horizontal];
+                        } else if horizontal < 512.0 {
+                            // Combat evasion strafing (`AICallback_FightingEvas_Think`).
+                            bot.strafe_timer += dt;
+                            if bot.strafe_timer > 0.65 {
+                                bot.strafe_timer = 0.0;
+                                bot.strafe_side = !bot.strafe_side;
+                            }
+                            let side = if bot.strafe_side { 1.0 } else { -1.0 };
+                            let strafe = [-(delta[1] / horizontal) * side, (delta[0] / horizontal) * side];
+                            if self.bot_strafe_clear(bot.feet, strafe) {
+                                wish = strafe;
+                            } else {
+                                bot.strafe_side = !bot.strafe_side;
+                            }
+                        }
+                    }
+                }
+                let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                    .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                let mut weapon_idx = bot.select_combat_weapon_with_elevation(target_dist, delta[2]);
+                if matches!(weapon_idx, 3 | 5) && target_dist > 1e-4 {
+                    let aim_dir = delta.map(|v| v / target_dist);
+                    let min_clear = if weapon_idx == 3 { rules.grenade_radius } else { rules.missile_radius };
+                    if self.trace_ray(start, aim_dir, min_clear).is_some() {
+                        weapon_idx = 0;
+                    }
+                }
+                let aim_aligned = if horizontal > 1.0 {
+                    let yaw_rad = bot.yaw.to_radians();
+                    let dot = (yaw_rad.cos() * delta[0] + yaw_rad.sin() * delta[1]) / horizontal;
+                    dot > bot_weapon_aim_dot_threshold(weapon_idx)
+                } else {
+                    true
+                };
+                if aim_aligned && bot.fire_cooldown <= 0.0 && bot.fire_pause_remaining <= 0.0 {
+                    bot.active_weapon = weapon_idx;
+                    let wdef = WEAPONS[weapon_idx];
+                    let ammo_slot = if weapon_idx == 8 { 6 } else { weapon_idx };
+                    let ammo_cost = if weapon_idx == 8 { rules.sonic_shot_size } else { wdef.ammo_per_shot };
+                    if ammo_cost > 0 {
+                        bot.ammo[ammo_slot] = (bot.ammo[ammo_slot] - ammo_cost).max(0);
+                    }
+                    let base_damage = 6 + i32::from(skill) / 3;
+                    let weapon_damage = if weapon_idx == 0 {
+                        base_damage
+                    } else {
+                        (rules.damages[weapon_idx] / 3).max(base_damage)
+                    };
+                    let base_dmg = if impossible { weapon_damage * 3 / 2 } else { weapon_damage };
+                    let damage = if bot.boomer_timer > 0.0 { base_dmg * 4 } else { base_dmg };
+                    let shot_seed = (self.last_time.get().to_bits())
+                        ^ ((index as u32).wrapping_mul(0x45d9_f3b))
+                        ^ ((bot.ammo[ammo_slot] as u32).wrapping_mul(0x9e37_79b9))
+                        ^ (shots.len() as u32);
+                    let base_dir = if target_dist > 1e-4 {
+                        delta.map(|v| v / target_dist)
+                    } else {
+                        [bot.yaw.to_radians().cos(), bot.yaw.to_radians().sin(), 0.0]
+                    };
+                    let spread_dir = bot_apply_og_aim_and_spread(base_dir, weapon_idx, skill, rules, shot_seed);
+                    if wdef.is_projectile && target_dist > 1e-4 {
+                        let now_sec = self.last_time.get();
+                        projectiles.push(Projectile {
+                            weapon_idx,
+                            pos: start,
+                            vel: [
+                                spread_dir[0] * wdef.projectile_speed,
+                                spread_dir[1] * wdef.projectile_speed,
+                                spread_dir[2] * wdef.projectile_speed + if weapon_idx == 3 { 140.0 } else { 0.0 },
+                            ],
+                            gravity: wdef.projectile_gravity,
+                            bounce: weapon_idx == 3,
+                            color: wdef.color,
+                            ttl: Projectile::initial_lifetime(weapon_idx),
+                            in_water: false,
+                            spawn_time: now_sec,
+                            next_trail_time: now_sec + 0.05,
+                            owner_bot: Some(index),
+                        });
+                    } else if let Some(target) = target_id {
+                        let target_feet = snapshot[target].0;
+                        if player_ray_distance(start, spread_dir, target_feet, target_dist + 48.0).is_some() {
+                            bot_damage.push((index, target, damage));
+                        }
+                    } else if player_ray_distance(start, spread_dir, player_feet, target_dist + 48.0).is_some() {
+                        player_damage.push((index, damage));
+                    }
+                    shots.push((start, weapon_idx));
+                    shot_yaws.push(bot.yaw);
+                    // OG `AICallback_*_Fire_Check*` (`0x100af630`–`0x100b6360`) + `CheckBotWeaponFireConditions` (`0x100af3b0`):
+                    // bots obey both the weapon's own fire interval and the skill-scaled cooldown / burst-pause cycle.
+                    bot.fire_cooldown = bot_weapon_fire_cooldown(
+                        weapon_idx,
+                        skill,
+                        wdef.fire_interval,
+                        rules.rifle_delay,
+                        &mut bot.fire_burst_elapsed,
+                        &mut bot.fire_pause_remaining,
+                    );
+                    bot.fire_animation_remaining = 0.132;
+                }
+            } else {
+                bot.fire_burst_elapsed = 0.0;
+            }
+            if selected.is_none() {
+                if let Some(goal) = ctf.and_then(|ctf| {
+                let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
+                Some(ctf.goal(crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths }))
+            }) {
+                let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
+                let distance = delta[0].hypot(delta[1]);
+                if distance > 20.0 {
+                    wish = [delta[0] / distance, delta[1] / distance];
+                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                }
+            } else if team_game && !self.dom_points.is_empty() && let Some(target_point) = {
+                // `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`) / `AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`):
+                // prefer unowned/enemy points, give neutral points a bonus, and spread bots across points.
+                let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
+                let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+                    (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+                };
+                self.dom_points.iter()
+                    .filter(|pt| pt.owner_team != bot_team)
+                    .min_by(|a, b| {
+                        let score = |pt: &DominationPoint| {
+                            let my_dist = dist_sq(pt.origin, bot.feet).sqrt();
+                            let neutral_bonus = if pt.owner_team == 0 { 300.0 } else { 0.0 };
+                            let crowded = snapshot.iter().enumerate().filter(|(other_i, (other_feet, other_alive, other_team))| {
+                                *other_i != index
+                                    && *other_alive
+                                    && other_team.as_deref() == own_team
+                                    && dist_sq(pt.origin, *other_feet) < dist_sq(pt.origin, bot.feet)
+                            }).count() as f32 * 250.0;
+                            my_dist - neutral_bonus + crowded
+                        };
+                        score(a).total_cmp(&score(b))
+                    })
+                    .map(|pt| pt.origin)
+            } {
+                let goal = if !self.bot_patrol_graph.is_empty() {
+                    domination_next_waypoint_goal(&self.bot_patrol_graph, bot.feet, target_point)
+                } else {
+                    target_point
+                };
+                let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
+                let distance = delta[0].hypot(delta[1]);
+                if distance > 20.0 {
+                    wish = [delta[0] / distance, delta[1] / distance];
+                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                }
+            } else if !self.bot_patrol_graph.is_empty() {
+                let graph = &self.bot_patrol_graph;
+                let target = *bot.patrol_target.get_or_insert_with(|| {
+                    graph.iter().enumerate().min_by(|(_, a), (_, b)| {
+                        let distance = |p: [f32; 3]| (0..3).map(|i| (p[i] - bot.feet[i]).powi(2)).sum::<f32>();
+                        distance(a.origin).total_cmp(&distance(b.origin))
+                    }).unwrap().0
+                });
+                let goal = graph[target].origin;
+                let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
+                let distance = delta[0].hypot(delta[1]);
+                if distance < 32.0 && (goal[2] - bot.feet[2]).abs() < 80.0 {
+                    let options: Vec<_> = graph[target].neighbors.iter().copied()
+                        .filter(|&n| Some(n) != bot.patrol_previous).collect();
+                    let options = if options.is_empty() { &graph[target].neighbors } else { &options };
+                    if !options.is_empty() {
+                        bot.patrol_previous = Some(target);
+                        bot.patrol_target = Some(options[bot.patrol_turn % options.len()]);
+                        bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
+                    }
+                } else if distance > 1.0 {
+                    wish = [delta[0] / distance, delta[1] / distance];
+                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                    // Bot rocket jump (`CheckBotCanRocketJump` `0x100e1a30` + `StepBotNavigationPath` case 9).
+                    let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                        .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                    if goal[2] - bot.feet[2] > 48.0
+                        && distance < 256.0
+                        && bot.fire_cooldown <= 0.0
+                        && bot.can_rocket_jump(skill, rules)
+                    {
+                        bot.active_weapon = 5;
+                        bot.ammo[5] = (bot.ammo[5] - 1).max(0);
+                        bot.velocity[2] = 270.0;
+                        bot.on_ground = false;
+                        let now_sec = self.last_time.get();
+                        let wdef = WEAPONS[5];
+                        projectiles.push(Projectile {
+                            weapon_idx: 5,
+                            pos: [bot.feet[0], bot.feet[1], bot.feet[2] + 16.0],
+                            vel: [0.0, 0.0, -wdef.projectile_speed],
+                            gravity: wdef.projectile_gravity,
+                            bounce: false,
+                            color: wdef.color,
+                            ttl: Projectile::initial_lifetime(5),
+                            in_water: false,
+                            spawn_time: now_sec,
+                            next_trail_time: now_sec + 0.05,
+                            owner_bot: Some(index),
+                        });
+                        shots.push((start, 5));
+                        shot_yaws.push(bot.yaw);
+                        bot.fire_cooldown = wdef.fire_interval.max(0.35);
+                        bot.fire_animation_remaining = 0.132;
+                    }
+                }
+            } else if !self.bot_spawns.is_empty() {
+                // Fallback patrol, not the original navigation graph.
+                bot.patrol_index %= self.bot_spawns.len();
+                let goal = self.bot_spawns[bot.patrol_index].0;
+                let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
+                let distance = delta[0].hypot(delta[1]);
+                if distance < 48.0 {
+                    bot.patrol_index = (bot.patrol_index + 1) % self.bot_spawns.len();
+                } else {
+                    wish = [delta[0] / distance, delta[1] / distance];
+                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                }
+            }
+            }
+            let previous = bot.feet;
+            let was_on_ground = bot.on_ground;
+            let pre_step_vel = bot.velocity;
+            let pre_step_water = bot.water_level;
+            let mut solid_actors = vec![player_feet];
+            solid_actors.extend(snapshot.iter().enumerate()
+                .filter(|(other, (_, alive, _))| *other != index && *alive)
+                .map(|(_, (feet, _, _))| *feet));
+            self.step_player_with_actors(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground,
+                wish, false, false, 0.0, dt, &solid_actors);
+            if !was_on_ground && bot.on_ground {
+                let (ground_normal, ground_flags, ground_mat) = self.ground_surface_info(bot.feet);
+                // ComputePlayerCrashLandDamage (0x10121b00) -> ServerProcessRecentPlayerEvents (0x1004d5e0):
+                // AI bots (CEntity::nEntity_type == 0x29) take 0.5x fall damage, bypassing armor.
+                if let Some(fall_speed) = compute_fall_impact_speed(
+                    previous[2],
+                    bot.feet[2],
+                    pre_step_vel,
+                    self.gravity,
+                    bot.crouching,
+                    pre_step_water,
+                    ground_normal,
+                    ground_flags,
+                ) {
+                    if let Some(mat) = ground_mat {
+                        surface_sounds.push((mat.jump_sound(), bot.feet));
+                    }
+                    let fall_dmg = calculate_fall_damage_from_speed(fall_speed, rules.tactical_mode);
+                    if fall_dmg > 1.0 {
+                        let bot_dmg = fall_dmg * 0.5;
+                        let take = if rules.tactical_mode {
+                            if !bot.is_robotic() {
+                                let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                                bot.hit_location_damage[2] =
+                                    (f32::from(bot.hit_location_damage[2]) + bot_dmg).min(max_dmg) as i16;
+                            }
+                            bot_dmg * 0.5
+                        } else {
+                            bot_dmg
+                        };
+                        let apply_dmg = take.round() as i32;
+                        if apply_dmg > 0 {
+                            bot.apply_raw_health_damage(apply_dmg);
+                            if bot.health == 0 {
+                                bot.respawn_timer = BOT_RESPAWN_DELAY;
+                                bot.deaths = bot.deaths.saturating_add(1);
+                                bot.frags = bot.frags.saturating_sub(1);
+                                death_splatters.push((bot.feet, bot.is_robotic()));
+                                bot_env_deaths.push(index);
+                            }
+                        }
+                    }
+                }
+            }
+            if bot.health > 0 {
+                self.step_bot_triggers(bot, dt);
+            }
+            let new_wl = self.player_water_level(bot.feet);
+            let old_wl = bot.water_level;
+            if (old_wl == 0 && new_wl > 0) || (old_wl < 3 && new_wl == 3) {
+                surface_sounds.push(("player/water_in.wav", bot.feet));
+            } else if (old_wl > 0 && new_wl == 0) || (old_wl == 3 && new_wl < 3) {
+                surface_sounds.push(("player/water_out.wav", bot.feet));
+            }
+            bot.water_level = new_wl;
+            if self.player_eyes_in_water(bot.feet) {
+                bot.underwater_sound_timer -= dt;
+                if bot.underwater_sound_timer <= 0.0 {
+                    surface_sounds.push(("player/player_underwater.wav", bot.feet));
+                    bot.underwater_sound_timer = 12.0;
+                }
+                bot.air_timer -= dt;
+                if bot.air_timer <= 0.0 {
+                    bot.drown_tick_timer -= dt;
+                    if bot.drown_tick_timer <= 0.0 {
+                        bot.drown_tick_timer = 1.0;
+                        bot.apply_raw_health_damage(2);
+                        if bot.health == 0 {
+                            bot.respawn_timer = BOT_RESPAWN_DELAY;
+                            bot.deaths = bot.deaths.saturating_add(1);
+                            death_splatters.push((bot.feet, bot.is_robotic()));
+                            bot_env_deaths.push(index);
+                        }
+                    }
+                }
+            } else {
+                bot.air_timer = 20.0;
+                bot.drown_tick_timer = 0.0;
+                bot.underwater_sound_timer = 0.0;
+            }
+            bot.step_sound_cooldown = (bot.step_sound_cooldown - dt).max(0.0);
+            if self.player_on_ladder(bot.feet) {
+                if bot.step_sound_cooldown <= 0.0 && (wish != [0.0, 0.0] || bot.velocity[2].abs() > 40.0) {
+                    surface_sounds.push(("Player/StepLadder.wav", bot.feet));
+                    bot.step_sound_cooldown = 0.35;
+                }
+            } else if bot.on_ground {
+                let speed = (bot.velocity[0] * bot.velocity[0] + bot.velocity[1] * bot.velocity[1] + bot.velocity[2] * bot.velocity[2]).sqrt();
+                if speed < 5.0 {
+                    bot.bob_cycle = 0.0;
+                } else {
+                    let prev_half = (bot.bob_cycle * 2.0).floor() as u32 & 1;
+                    bot.bob_cycle = (bot.bob_cycle + speed * dt * 0.0055).fract();
+                    let new_half = (bot.bob_cycle * 2.0).floor() as u32 & 1;
+                    if prev_half != new_half && speed >= 120.0 {
+                        if new_wl >= 1 {
+                            surface_sounds.push(("player/stepwade.wav", bot.feet));
+                        } else {
+                            let mat = if bot.is_robotic() { Some(SurfaceMaterial::Metal) } else { self.ground_surface_material(bot.feet) };
+                            if let Some(mat) = mat {
+                                let sounds = mat.footstep_sounds();
+                                surface_sounds.push((sounds[(new_half as usize) & 1], bot.feet));
+                            }
+                        }
+                    }
+                }
+            } else {
+                bot.bob_cycle = 0.0;
+            }
+            snapshot[index].0 = bot.feet;
+            snapshot[index].1 = bot.health > 0;
+            let moved = (bot.feet[0] - previous[0]).hypot(bot.feet[1] - previous[1]);
+            if wish != [0.0, 0.0] && moved < dt * 5.0 {
+                bot.stuck_time += dt;
+                if bot.stuck_time >= 1.0 {
+                    if !self.bot_spawns.is_empty() {
+                        bot.patrol_index = (bot.patrol_index + 1) % self.bot_spawns.len();
+                    }
+                    bot.patrol_target = None;
+                    bot.patrol_previous = None;
+                    bot.stuck_time = 0.0;
+                }
+            } else { bot.stuck_time = 0.0; }
+        }
+        for (attacker, target, damage) in bot_damage {
+            let mut died = false;
+            {
+                let bot = &mut bots[target];
+                if bot.health > 0 && damage > 0 {
+                    bot.apply_combat_damage(damage);
+                    if bot.health == 0 {
+                        bot.respawn_timer = BOT_RESPAWN_DELAY;
+                        bot.deaths = bot.deaths.saturating_add(1);
+                        if bot.drop_weapon_pending {
+                            bot.drop_weapon_pending = false;
+                            dropped_weapons.push((bot.feet, bot.active_weapon, bot.ammo[bot.active_weapon]));
+                        }
+                        death_splatters.push((bot.feet, bot.is_robotic()));
+                        died = true;
+                    }
+                }
+            }
+            if died {
+                bots[attacker].frags = bots[attacker].frags.saturating_add(1);
+                bot_kills.push((attacker, target, bots[attacker].active_weapon));
+            }
+        }
+        self.bots = bots;
+        for (feet, robotic) in death_splatters {
+            self.splatter_blood_nearby([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5], [0.0, 0.0, -1.0], robotic);
+        }
+        for (feet, weapon_idx, ammo) in dropped_weapons {
+            self.drop_weapon_at(feet, weapon_idx, ammo);
+        }
+        BotStepResult { player_damage, shots, shot_yaws, spawns, projectiles, surface_sounds, bot_kills, bot_env_deaths }
+    }
+
+}
