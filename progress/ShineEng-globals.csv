@@ -908,6 +908,9 @@ address,rva,name,type,size,xref_count,comment
 1029f93c,29f93c,g_pfnClient_disconnect_callback,/void *,4,1,
 1029f944,29f944,g_nLink_entities_on_move,/int,4,3,
 1029fa64,29fa64,g_nItem_def_count,/int,4,3,
+1029fa88,29fa88,g_pPush_blocker,/ghidra-mcp/CEntity *,4,3,CEntity that blocked the most recent EntityTryPushMoveWithRollback call; passed to ppVtable[0x1a] (OnBlocked) during rollback in EntityMovePusherChain.
+1029fa8c,29fa8c,g_pPushed_stack_top,/ghidra-mcp/CPushedEntityState *,4,26,Cursor into g_aPushed_entities rollback stack used by EntityTryPushMoveWithRollback and EntityMovePusherChain.
+1029fa90,29fa90,g_aPushed_entities,/ghidra-mcp/CPushedEntityState[1024],32768,6,"Rollback undo stack (MAX_COBJECTS = 1024 entries x 32 bytes = 0x8000 bytes, ends at 0x102a7a90) saving pusher and pushed entity transforms during EntityTryPushMoveWithRollback."
 102a7a98,2a7a98,g_flComment_one_left_blue_timer,/float,4,12,2-second delay timer before playing coment/1frag.wav or coment/1flag.wav for DM/Blue. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7a9c,2a7a9c,g_flComment_one_left_red_timer,/float,4,6,2-second delay timer before playing coment/1frag.wav or coment/1flag.wav for Red. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aa0,2a7aa0,g_flComment_blue_leads_timer,/float,4,8,2-second delay timer before playing coment/blueleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
@@ -926,6 +929,7 @@ address,rva,name,type,size,xref_count,comment
 103379f8,3379f8,g_nServer_active,/int,4,41,Non-zero when local server is active and ServerRunFrame should execute.
 10337a08,337a08,g_flServer_sim_time,/float,4,44,Accumulated server simulation time in seconds incremented by g_dEngine_frame_delta_sec.
 10337a10,337a10,g_flIntermission_time,/float,4,3,
+10337e70,337e70,g_nNum_server_entities,/int,4,30,Number of allocated server entity slots in g_ppServer_entities.
 10337e74,337e74,g_nMax_server_entities,/int,4,22,
 10340154,340154,g_nDebug_key_pressed,/int,4,7,Debug key pressed flag passed to render DLL via OGLFactoryInterface +0x98; read as g_nDebug_key_pressed in RendOGL.dll BeginOpenGLFrame.
 103406bc,3406bc,g_nVolume_buhh_debug_tga_index,/undefined4,4,3,
