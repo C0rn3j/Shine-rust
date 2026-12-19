@@ -23,7 +23,6 @@
 - [x] AI behavior isn't perfect - maybe done?
 - [ ] Fully working demo playback
 - [ ] Fully working demo recording
-- [ ] UI forms should be draggable/movable by the header bar thingy
 - [ ] Der Z Generator - jumping on elevator railing gets you stuck mid jump for a bit
 - [ ] Cooldown on death
 - [ ] Start matches in spectator mode
