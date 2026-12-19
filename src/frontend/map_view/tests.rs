@@ -1454,6 +1454,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         visibility: None,
         light_grid: None,
         surface_marks: std::cell::RefCell::new(Vec::new()),
+        hb_waves: std::cell::RefCell::new(Vec::new()),
         last_time: std::cell::Cell::new(0.0),
     };
 
