@@ -1828,6 +1828,85 @@ impl LoadedMap {
         vis.is_visible(l1.cluster, l2.cluster) && (!use_portals || self.area_portals.areas_connected(l1.area, l2.area))
     }
 
+    /// Resolve `(cluster, area)` once for a PVS origin point; `None` means no visibility culling.
+    pub(super) fn pvs_source_leaf(&self, from_pos: [f32; 3]) -> Option<(i32, i32)> {
+        self.visibility.as_ref()?;
+        let leaf = self.collision.find_point_leaf(from_pos, self.first_node).ok()?;
+        let l = self.collision.leaves.get(leaf)?;
+        if l.cluster < 0 {
+            return None;
+        }
+        Some((l.cluster, l.area))
+    }
+
+    /// Fast PVS + area-portal check against a pre-resolved `(cluster, area)` source leaf.
+    pub(super) fn point_visible_from_leaf(&self, src: Option<(i32, i32)>, to_pos: [f32; 3], use_portals: bool) -> bool {
+        let (Some((src_cluster, src_area)), Some(vis)) = (src, self.visibility.as_ref()) else {
+            return true;
+        };
+        let Ok(leaf) = self.collision.find_point_leaf(to_pos, self.first_node) else {
+            return true;
+        };
+        let Some(l) = self.collision.leaves.get(leaf) else {
+            return true;
+        };
+        vis.is_visible(src_cluster, l.cluster) && (!use_portals || self.area_portals.areas_connected(src_area, l.area))
+    }
+
+    /// Check whether a world-space surface (center + sampled vertices nudged along `normal`)
+    /// has any sample in a PVS-visible cluster/area. Solid samples (`cluster < 0`) are ignored
+    /// if at least one air sample exists; if no air sample exists, conservatively returns `true`.
+    pub(super) fn surface_pvs_visible_from_leaf(
+        &self,
+        src: Option<(i32, i32)>,
+        surf: &LoadedSurface,
+        world_normal: [f32; 3],
+        rotator: Option<&RotatingBrush>,
+        lift_translation: [f32; 3],
+        time_sec: f32,
+        use_portals: bool,
+    ) -> bool {
+        let (Some((src_cluster, src_area)), Some(vis)) = (src, self.visibility.as_ref()) else {
+            return true;
+        };
+        let nudge = [world_normal[0] * 2.0, world_normal[1] * 2.0, world_normal[2] * 2.0];
+        let mut saw_air_sample = false;
+        let check = |mut p: [f32; 3], saw_air: &mut bool| -> bool {
+            if let Some(rot) = rotator {
+                p = rot.transform_point(p, time_sec);
+            }
+            p[0] += lift_translation[0] + nudge[0];
+            p[1] += lift_translation[1] + nudge[1];
+            p[2] += lift_translation[2] + nudge[2];
+            let Ok(leaf) = self.collision.find_point_leaf(p, self.first_node) else {
+                return true;
+            };
+            let Some(l) = self.collision.leaves.get(leaf) else {
+                return true;
+            };
+            if l.cluster < 0 {
+                return false;
+            }
+            *saw_air = true;
+            vis.is_visible(src_cluster, l.cluster) && (!use_portals || self.area_portals.areas_connected(src_area, l.area))
+        };
+        if check(surf.center, &mut saw_air_sample) {
+            return true;
+        }
+        let vcount = surf.vertices.len();
+        if vcount > 0 {
+            let step = (vcount / 8).max(1);
+            let mut i = 0;
+            while i < vcount {
+                if check(surf.vertices[i].position, &mut saw_air_sample) {
+                    return true;
+                }
+                i += step;
+            }
+        }
+        !saw_air_sample
+    }
+
     pub fn trigger_sonic_preshot(&self, time_sec: f32) {
         self.sonic_preshot_start.set(Some(time_sec));
     }

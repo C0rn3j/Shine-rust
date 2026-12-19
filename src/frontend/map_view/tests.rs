@@ -3464,3 +3464,94 @@ fn fall_damage_matches_og_compute_and_formula() {
     assert_eq!(calculate_fall_damage_from_speed(570.0, true), 0.0);
     assert!((calculate_fall_damage_from_speed(700.0, true) - 40.0).abs() < 1e-4);
 }
+
+#[test]
+fn mirror_clip_and_frustum_reflection_helpers() {
+    use super::render::{aabb_behind_clip_plane, aabb_outside_frustum, frustum_planes_world, reflect_frustum_planes};
+
+    // Clip plane y >= 0
+    let clip = [0.0, 1.0, 0.0, 0.0];
+    assert!(aabb_behind_clip_plane(clip, [-10.0, -20.0, -10.0], [10.0, -1.0, 10.0]));
+    assert!(!aabb_behind_clip_plane(clip, [-10.0, -20.0, -10.0], [10.0, 5.0, 10.0]));
+    assert!(!aabb_behind_clip_plane(clip, [-10.0, 1.0, -10.0], [10.0, 20.0, 10.0]));
+
+    // Camera at (0, -100, 0) looking +Y (yaw = 0) at mirror plane y = 0 (normal = (0, -1, 0)).
+    // Reflected camera is at (0, +100, 0) looking -Y.
+    let planes = frustum_planes_world([0.0, -100.0, 0.0], 0.0, 0.0, 90.0, 1.0);
+    let refl = reflect_frustum_planes(&planes, [0.0, -1.0, 0.0], [0.0, 100.0, 0.0]);
+    // Point behind the reflected camera (y = +150) is outside reflected frustum.
+    assert!(aabb_outside_frustum(&refl, [-5.0, 140.0, -5.0], [5.0, 160.0, 5.0]));
+    // Point in front of the reflected camera toward the mirror (y = 0) is inside.
+    assert!(!aabb_outside_frustum(&refl, [-5.0, -5.0, -5.0], [5.0, 5.0, 5.0]));
+}
+
+#[test]
+fn enter_mirror_pvs_culls_occluded_views() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    let vis = map.visibility.as_ref().expect("Enter.SLV should have SVisibility PVS");
+    let mirror_indices: Vec<usize> = map
+        .surfaces
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| s.is_portal_surface())
+        .map(|(i, _)| i)
+        .collect();
+    assert!(!mirror_indices.is_empty(), "Enter.SLV should have mirror surface(s)");
+    let m_idx = mirror_indices[0];
+    let mirror = &map.surfaces[m_idx];
+    let rot_ref = mirror.rotator.and_then(|i| map.rotators.get(i));
+    let mut n = mirror.vertices[0].normal;
+    if let Some(rot) = rot_ref {
+        let o = rot.transform_point([0.0, 0.0, 0.0], 0.0);
+        let t = rot.transform_point(n, 0.0);
+        n = [t[0] - o[0], t[1] - o[1], t[2] - o[2]];
+    }
+    let n_len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+    n = [n[0] / n_len, n[1] / n_len, n[2] / n_len];
+    let p_center = rot_ref.map(|r| r.transform_point(mirror.center, 0.0)).unwrap_or(mirror.center);
+
+    // Front of mirror must always be PVS-visible to itself.
+    let front_eye = [p_center[0] + n[0] * 32.0, p_center[1] + n[1] * 32.0, p_center[2] + n[2] * 32.0];
+    let front_src = map.pvs_source_leaf(front_eye);
+    assert!(map.surface_pvs_visible_from_leaf(front_src, mirror, n, rot_ref, [0.0; 3], 0.0, true));
+
+    // Check how many static surfaces in Enter get culled behind the mirror plane + PVS.
+    let d = -(n[0] * p_center[0] + n[1] * p_center[1] + n[2] * p_center[2]);
+    let clip_eq = [f64::from(n[0]), f64::from(n[1]), f64::from(n[2]), f64::from(d)];
+    let mut total_static = 0usize;
+    let mut kept_static = 0usize;
+    for (i, surf) in map.surfaces.iter().enumerate() {
+        if i == m_idx || surf.is_portal_surface() || surf.mover.is_some() || surf.rotator.is_some() {
+            continue;
+        }
+        total_static += 1;
+        if super::render::aabb_behind_clip_plane(clip_eq, surf.bounds_min, surf.bounds_max) {
+            continue;
+        }
+        let sn = surf.vertices.first().map(|v| v.normal).unwrap_or([0.0; 3]);
+        if !map.surface_pvs_visible_from_leaf(front_src, surf, sn, None, [0.0; 3], 0.0, true) {
+            continue;
+        }
+        kept_static += 1;
+    }
+    let culled_spawns = map
+        .bot_spawns
+        .iter()
+        .filter(|(pos, _)| {
+            let src = map.pvs_source_leaf([pos[0], pos[1], pos[2] + 32.0]);
+            !map.surface_pvs_visible_from_leaf(src, mirror, n, rot_ref, [0.0; 3], 0.0, true)
+        })
+        .count();
+    eprintln!(
+        "Enter mirror diagnostic: clusters={}, mirrors={}, total_static={}, kept_static={}, culled_spawns={}/{}",
+        vis.num_clusters,
+        mirror_indices.len(),
+        total_static,
+        kept_static,
+        culled_spawns,
+        map.bot_spawns.len()
+    );
+    assert!(kept_static < total_static, "mirror pass culling should reduce static surfaces drawn");
+}

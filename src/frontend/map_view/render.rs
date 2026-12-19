@@ -89,6 +89,35 @@ pub(super) fn aabb_outside_frustum(planes: &[[f32; 4]; 4], bmin: [f32; 3], bmax:
     false
 }
 
+/// Returns `true` when the entire AABB lies strictly on the negative side of `clip_eq` (`n·p + d < 0`).
+pub(super) fn aabb_behind_clip_plane(clip_eq: [f64; 4], bmin: [f32; 3], bmax: [f32; 3]) -> bool {
+    let nx = clip_eq[0] as f32;
+    let ny = clip_eq[1] as f32;
+    let nz = clip_eq[2] as f32;
+    let d = clip_eq[3] as f32;
+    let px = if nx >= 0.0 { bmax[0] } else { bmin[0] };
+    let py = if ny >= 0.0 { bmax[1] } else { bmin[1] };
+    let pz = if nz >= 0.0 { bmax[2] } else { bmin[2] };
+    nx * px + ny * py + nz * pz + d < -0.5
+}
+
+/// Reflect the 4 world-space frustum planes across a mirror plane with unit normal `n` and
+/// reflected camera origin `refl_cam`.
+pub(super) fn reflect_frustum_planes(
+    planes: &[[f32; 4]; 4],
+    n: [f32; 3],
+    refl_cam: [f32; 3],
+) -> [[f32; 4]; 4] {
+    planes.map(|p| {
+        let dot = p[0] * n[0] + p[1] * n[1] + p[2] * n[2];
+        let rx = p[0] - 2.0 * dot * n[0];
+        let ry = p[1] - 2.0 * dot * n[1];
+        let rz = p[2] - 2.0 * dot * n[2];
+        let rw = rx * refl_cam[0] + ry * refl_cam[1] + rz * refl_cam[2];
+        [rx, ry, rz, rw]
+    })
+}
+
 unsafe fn draw_smd_triangles(vertices: &[[f32; 3]], mesh: &crate::renderer::formats::smd::SmdModelData) {
     glBegin(GL_TRIANGLES);
     for (verts, uvs) in &mesh.faces {
@@ -640,6 +669,7 @@ impl LoadedMap {
         const GL_DECR: u32 = 0x1E03;
 
         let active_stencil = i32::from(depth) + 1;
+        let pvs_src = if opts.no_vis { None } else { self.pvs_source_leaf(pvs_cam_pos) };
         for m_idx in 0..self.surfaces.len() {
             if skip_surface == Some(m_idx) {
                 continue;
@@ -651,9 +681,15 @@ impl LoadedMap {
             {
                 continue;
             }
+            let rot_ref = mirror.rotator.and_then(|i| self.rotators.get(i));
+            let lift_t = mirror
+                .mover
+                .and_then(|i| self.lifts.get(i))
+                .map(|l| l.translation())
+                .unwrap_or([0.0, 0.0, 0.0]);
             let mut p = mirror.vertices[0].position;
             let mut n = mirror.vertices[0].normal;
-            if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
+            if let Some(rot) = rot_ref {
                 p = rot.transform_point(p, time_sec);
                 let origin_world = rot.transform_point([0.0, 0.0, 0.0], time_sec);
                 let tip_world = rot.transform_point(n, time_sec);
@@ -663,12 +699,9 @@ impl LoadedMap {
                     tip_world[2] - origin_world[2],
                 ];
             }
-            if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
-                let t = lift.translation();
-                p[0] += t[0];
-                p[1] += t[1];
-                p[2] += t[2];
-            }
+            p[0] += lift_t[0];
+            p[1] += lift_t[1];
+            p[2] += lift_t[2];
             let n_len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
             if n_len <= 1e-5 {
                 continue;
@@ -685,7 +718,7 @@ impl LoadedMap {
             if let Some(planes) = frustum_planes {
                 let mut bmin = mirror.bounds_min;
                 let mut bmax = mirror.bounds_max;
-                if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
+                if let Some(rot) = rot_ref {
                     let mut tmin = [f32::INFINITY; 3];
                     let mut tmax = [f32::NEG_INFINITY; 3];
                     for sx in [bmin[0], bmax[0]] {
@@ -702,16 +735,18 @@ impl LoadedMap {
                     bmin = tmin;
                     bmax = tmax;
                 }
-                if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
-                    let t = lift.translation();
-                    for a in 0..3 {
-                        bmin[a] += t[a];
-                        bmax[a] += t[a];
-                    }
+                for a in 0..3 {
+                    bmin[a] += lift_t[a];
+                    bmax[a] += lift_t[a];
                 }
                 if aabb_outside_frustum(planes, bmin, bmax) {
                     continue;
                 }
+            }
+            if !opts.no_vis
+                && !self.surface_pvs_visible_from_leaf(pvs_src, mirror, n, rot_ref, lift_t, time_sec, opts.portals)
+            {
+                continue;
             }
 
             glEnable(GL_STENCIL_TEST);
@@ -858,6 +893,13 @@ impl LoadedMap {
             glClipPlane(GL_CLIP_PLANE0, clip_eq.as_ptr());
             glEnable(GL_CLIP_PLANE0);
 
+            let child_frustum_planes = if flip_front_face {
+                frustum_planes.map(|planes| reflect_frustum_planes(planes, n, child_cam_pos))
+            } else {
+                None
+            };
+            let child_pvs_src = if opts.no_vis { None } else { self.pvs_source_leaf(child_pvs_pos) };
+
             if opts.portals_recursive && depth + 1 < 3 {
                 self.render_portal_surfaces_recursive(
                     opts,
@@ -869,7 +911,7 @@ impl LoadedMap {
                     curve_lod_bias,
                     depth + 1,
                     Some(m_idx),
-                    None,
+                    child_frustum_planes.as_ref(),
                     projectiles,
                     impacts,
                 );
@@ -882,14 +924,51 @@ impl LoadedMap {
                 glEnable(GL_CLIP_PLANE0);
             }
 
+            let mut opaque_visible = Vec::with_capacity(self.surfaces.len() / 2);
+            let mut translucent_visible = Vec::new();
             for (s_idx, surf) in self.surfaces.iter().enumerate() {
                 if s_idx == m_idx
                     || surf.is_portal_surface()
-                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                    || matches!(surf.blend, SurfaceBlend::Sky)
                     || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
                 {
                     continue;
                 }
+                if surf.mover.is_none() && surf.rotator.is_none() {
+                    if aabb_behind_clip_plane(clip_eq, surf.bounds_min, surf.bounds_max) {
+                        continue;
+                    }
+                    if !opts.no_cull
+                        && child_frustum_planes
+                            .as_ref()
+                            .is_some_and(|planes| aabb_outside_frustum(planes, surf.bounds_min, surf.bounds_max))
+                    {
+                        continue;
+                    }
+                    if !opts.no_vis && child_pvs_src.is_some() {
+                        let sn = surf.vertices.first().map(|v| v.normal).unwrap_or([0.0, 0.0, 0.0]);
+                        if !self.surface_pvs_visible_from_leaf(
+                            child_pvs_src,
+                            surf,
+                            sn,
+                            None,
+                            [0.0, 0.0, 0.0],
+                            time_sec,
+                            opts.portals,
+                        ) {
+                            continue;
+                        }
+                    }
+                }
+                if matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
+                    opaque_visible.push(s_idx);
+                } else {
+                    translucent_visible.push(s_idx);
+                }
+            }
+
+            for &s_idx in &opaque_visible {
+                let surf = &self.surfaces[s_idx];
                 apply_cull_mode(surf.cull_mode);
                 let texture_id = surf.texture_at(time_sec);
                 if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
@@ -927,13 +1006,9 @@ impl LoadedMap {
                 glDepthFunc(GL_EQUAL);
                 glEnable(GL_TEXTURE_2D);
                 glColor4f(1.0, 1.0, 1.0, 1.0);
-                for (s_idx, surf) in self.surfaces.iter().enumerate() {
-                    if s_idx == m_idx
-                        || surf.is_portal_surface()
-                        || surf.lightmap_id == 0
-                        || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                        || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                    {
+                for &s_idx in &opaque_visible {
+                    let surf = &self.surfaces[s_idx];
+                    if surf.lightmap_id == 0 {
                         continue;
                     }
                     apply_cull_mode(surf.cull_mode);
@@ -963,6 +1038,15 @@ impl LoadedMap {
             }
             if let Some(ref model) = self.torch_model {
                 for &(origin, pitch, yaw) in &self.torches {
+                    let signed = clip_eq[0] * f64::from(origin[0])
+                        + clip_eq[1] * f64::from(origin[1])
+                        + clip_eq[2] * f64::from(origin[2])
+                        + clip_eq[3];
+                    if signed < -32.0
+                        || (!opts.no_vis && !self.point_visible_from_leaf(child_pvs_src, origin, opts.portals))
+                    {
+                        continue;
+                    }
                     if model.texture_id != 0 && !opts.no_bind_textures {
                         glEnable(GL_TEXTURE_2D);
                         glBindTexture(GL_TEXTURE_2D, model.texture_id);
@@ -984,6 +1068,15 @@ impl LoadedMap {
             if !opts.no_mesh_model && !opts.simple_items {
                 for p in &self.pickups {
                     if p.respawn_timer > 0.0 {
+                        continue;
+                    }
+                    let signed = clip_eq[0] * f64::from(p.origin[0])
+                        + clip_eq[1] * f64::from(p.origin[1])
+                        + clip_eq[2] * f64::from(p.origin[2])
+                        + clip_eq[3];
+                    if signed < -32.0
+                        || (!opts.no_vis && !self.point_visible_from_leaf(child_pvs_src, p.origin, opts.portals))
+                    {
                         continue;
                     }
                     let Some(model) = self.pickup_models.get(p.model_index) else {
@@ -1120,14 +1213,8 @@ impl LoadedMap {
             // Translucent / additive animated surfaces inside the portal/mirror.
             glDepthMask(0);
             glEnable(GL_BLEND);
-            for (s_idx, surf) in self.surfaces.iter().enumerate() {
-                if s_idx == m_idx
-                    || surf.is_portal_surface()
-                    || matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky)
-                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                {
-                    continue;
-                }
+            for &s_idx in &translucent_visible {
+                let surf = &self.surfaces[s_idx];
                 apply_cull_mode(surf.cull_mode);
                 match surf.blend {
                     SurfaceBlend::Additive | SurfaceBlend::AdditiveAlpha | SurfaceBlend::VertDecay(_) => {
