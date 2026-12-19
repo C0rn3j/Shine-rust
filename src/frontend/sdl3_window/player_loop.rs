@@ -1498,10 +1498,12 @@ impl Sdl3Window {
             }
 
             for (widx, exp_pos, color, owner_bot) in explosions {
-                if matches!(widx, 3 | 5 | 8) {
+                if matches!(widx, 3 | 5 | 6 | 8) {
                     let (splash_r, splash_dmg) = match widx {
                         3 => (sess.weapon_rules.grenade_radius, sess.weapon_rules.damages[widx]),
                         5 => (sess.weapon_rules.missile_radius, sess.weapon_rules.damages[widx]),
+                        // `DetonateProjectileType28` (0x1005e770): 20u splash damage (MOD 9).
+                        6 => (20.0, sess.weapon_rules.damages[widx]),
                         _ => {
                             let (eff_r, eff_d) = map.compute_volume_buhh_scale(
                                 exp_pos,
@@ -1523,6 +1525,7 @@ impl Sdl3Window {
                             let mod_key = match widx {
                                 3 => "MOD6",
                                 5 => "MOD8",
+                                6 => "MOD9",
                                 _ => "MOD2",
                             };
                             let mod_txt = self.sub_menu.localization.get_or(mod_key, b"killed");
@@ -1531,7 +1534,9 @@ impl Sdl3Window {
                         self.hud_feed.push((msg, self.scr_centertime));
                         if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
                     }
-                    map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave, exp_pos, None, now_sec);
+                    if matches!(widx, 3 | 5 | 8) {
+                        map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave, exp_pos, None, now_sec);
+                    }
                     if widx == 8 {
                         sess.sonic_clouds.push((exp_pos, sess.weapon_rules.sonic_life_time));
                     }
