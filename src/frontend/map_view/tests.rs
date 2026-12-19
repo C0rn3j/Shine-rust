@@ -3555,3 +3555,42 @@ fn enter_mirror_pvs_culls_occluded_views() {
     );
     assert!(kept_static < total_static, "mirror pass culling should reduce static surfaces drawn");
 }
+
+#[test]
+fn cross_candle_surface_mark_has_no_facet_edge_gaps() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Cross", &data, data.parent(), |_| Some(1)).unwrap();
+    map.impact_anims.mark_bullet = 1;
+    // Project a bullet decal straight onto the front of the middle Cross candle.
+    map.project_surface_mark([-568.0, -836.0, 310.0], [0.0, 1.0, 0.0], 8.0, SurfaceMarkKind::Bullet, [1.0; 4]);
+    let marks = map.surface_marks.borrow();
+    let mark = marks.last().expect("expected projected candle mark");
+    // Collect vertices lying on the candle (y > -845.0, excluding the back wall at y = -848.0).
+    let candle_polys: Vec<_> = mark.polygons.iter()
+        .filter(|poly| poly.verts.iter().all(|(p, _)| p[1] > -845.0))
+        .collect();
+    assert!(candle_polys.len() >= 4, "expected decal to span multiple candle facets, got {}", candle_polys.len());
+    // Every vertex on an octagonal candle facet edge should lie directly on the candle surface
+    // (radius 4 around x=-568, y=-840 -> front face at y=-836, never pushed outward by 0.25).
+    for poly in &candle_polys {
+        for &(p, _) in &poly.verts {
+            assert!(
+                p[1] <= -835.99,
+                "candle decal vertex pushed off surface (would crack facet edges): {p:?}"
+            );
+        }
+    }
+    // Check that the front vertical seam vertices (x=-565 / x=-571) appear with identical positions
+    // across adjacent polygons (shared watertight edge).
+    let front_edge_verts: Vec<[f32; 3]> = candle_polys.iter()
+        .flat_map(|poly| poly.verts.iter().map(|&(p, _)| p))
+        .filter(|p| (p[0] - (-565.0)).abs() < 0.05 && (p[1] - (-837.0)).abs() < 0.05)
+        .collect();
+    assert!(front_edge_verts.len() >= 2, "expected shared vertices along candle vertical edge");
+    let first = front_edge_verts[0];
+    for v in &front_edge_verts[1..] {
+        let dist = ((v[0] - first[0]).powi(2) + (v[1] - first[1]).powi(2)).sqrt();
+        assert!(dist < 1e-3, "adjacent candle decal facets separated by {dist}: {first:?} vs {v:?}");
+    }
+}

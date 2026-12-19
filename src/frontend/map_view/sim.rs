@@ -2760,7 +2760,9 @@ impl LoadedMap {
                             let d = [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
                             let u = dot3(d, right) * inv_2r + 0.5;
                             let v = dot3(d, up) * inv_2r + 0.5;
-                            let mut wp = [p[0] + fnm[0] * 0.25, p[1] + fnm[1] * 0.25, p[2] + fnm[2] * 0.25];
+                            // Keep exact clipped world positions so adjacent curved-patch facets
+                            // stay watertight; z-fighting is handled by GL_POLYGON_OFFSET_FILL.
+                            let mut wp = p;
                             if let Some(rot) = rot_ref {
                                 let local = rot.local_point(wp, time_now);
                                 wp = [rot.origin[0] + local[0], rot.origin[1] + local[1], rot.origin[2] + local[2]];
