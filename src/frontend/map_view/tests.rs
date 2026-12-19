@@ -3345,11 +3345,19 @@ fn cross_medkit_trigger_opens_rotating_doors() {
     for &i in &open01_indices {
         assert!(!map.rotators[i].door_automatic, "targeted doors should wait for trigger_multiple");
         assert_eq!(map.rotators[i].door_angle, 0.0);
+        assert_eq!(
+            map.rotators[i].sounds,
+            MoverSoundSet::default(),
+            "func_door_rotating open01 gate {i} should have no default sounds (OG 0x10071df0)"
+        );
     }
 
     // Step player into trigger_multiple *5 (-1184..-1120, -640..-512, 288..384).
     let mut feet = [-1152.0f32, -576.0, 296.0];
     let _ = map.step_rotators(&mut feet, 0.2);
+    let (one_shots, loops) = map.take_rotator_sounds();
+    assert!(one_shots.is_empty(), "open01 rotating gates should not emit one-shot door sounds: {one_shots:?}");
+    assert!(loops.is_empty(), "open01 rotating gates should not emit looping door sounds: {loops:?}");
     for &i in &open01_indices {
         assert!(
             map.rotators[i].door_angle > 10.0,

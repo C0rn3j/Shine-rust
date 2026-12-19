@@ -2247,17 +2247,24 @@ pub(super) struct MoverSoundSet {
 }
 
 pub(super) fn parse_mover_sounds(ent: &ParsedEntity<'_>, use_door_defaults: bool) -> MoverSoundSet {
-    let pick = |keys: &[&str]| -> Option<String> {
-        keys.iter()
-            .find_map(|k| ent.get(k).and_then(|v| normalize_speaker_sound(v)))
+    // InitializeDoorEntityOnSpawn (0x1006f970) treats "none" (case-insensitive) as an explicit
+    // silence override that suppresses the g_usedefaultMGMsounds fallback.
+    let pick = |keys: &[&str], default: Option<&str>| -> Option<String> {
+        if let Some(raw) = keys.iter().find_map(|k| ent.get(k)) {
+            let trimmed = raw.trim();
+            if trimmed.eq_ignore_ascii_case("none") {
+                return None;
+            }
+            if let Some(sound) = normalize_speaker_sound(trimmed) {
+                return Some(sound);
+            }
+        }
+        use_door_defaults.then(|| default.map(str::to_string)).flatten()
     };
-    let sound_start = pick(&["startsound", "sound_start"])
-        .or_else(|| use_door_defaults.then(|| "elevator/fast_platf_start.wav".to_string()));
-    let sound_run = pick(&["runsound", "sound", "sound_run"])
-        .or_else(|| use_door_defaults.then(|| "elevator/fast_platf_go.wav".to_string()));
-    let sound_stop = pick(&["stopsound", "sound_stop", "sound_end"])
-        .or_else(|| use_door_defaults.then(|| "elevator/fast_platf_end.wav".to_string()));
-    let sound_idle = pick(&["staysound", "staisound", "sound_idle"]);
+    let sound_start = pick(&["startsound", "sound_start"], Some("elevator/fast_platf_start.wav"));
+    let sound_run = pick(&["runsound", "sound", "sound_run"], Some("elevator/fast_platf_go.wav"));
+    let sound_stop = pick(&["stopsound", "sound_stop", "sound_end"], Some("elevator/fast_platf_end.wav"));
+    let sound_idle = pick(&["staysound", "staisound", "sound_idle"], None);
     MoverSoundSet { sound_start, sound_run, sound_stop, sound_idle }
 }
 

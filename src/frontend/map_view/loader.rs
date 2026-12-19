@@ -623,7 +623,9 @@ pub(super) fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::rendere
                 first_node: sub.source_words[0],
                 bounds_min: sub.bounds_min,
                 bounds_max: sub.bounds_max,
-                sounds: parse_mover_sounds(&ent, true),
+                // InitializeRotDoorEntityOnSpawn (0x10071df0) does NOT apply g_usedefaultMGMsounds;
+                // only InitializeDoorEntityOnSpawn (0x1006f970, func_door) does.
+                sounds: parse_mover_sounds(&ent, false),
                 door_target_angle: Some(distance),
                 door_wait: wait,
                 door_phase: if start_open { LiftPhase::Waiting(wait) } else { LiftPhase::Bottom },
