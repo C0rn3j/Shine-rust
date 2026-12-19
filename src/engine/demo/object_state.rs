@@ -33,6 +33,35 @@ pub struct ObjectState {
     pub fields: [u32; 54],
 }
 
+impl ObjectState {
+    /// Original field 0 (`eCLOBType`).
+    pub fn entity_type(&self) -> u8 { self.fields[0] as u8 }
+    /// Original field 1 (`mCLOBFlags`).
+    pub fn flags(&self) -> u8 { self.fields[1] as u8 }
+    /// Original fields 5..=7 (`tPos.trBase`).
+    pub fn origin(&self) -> [f32; 3] {
+        std::array::from_fn(|i| f32::from_bits(self.fields[5 + i]))
+    }
+    /// Original fields 14..=16 (`tAngles.trBase`).
+    pub fn angles(&self) -> [f32; 3] {
+        std::array::from_fn(|i| f32::from_bits(self.fields[14 + i]))
+    }
+    /// Original field 40 (`ModIndex`, model-table index).
+    pub fn model_index(&self) -> u8 { self.fields[40] as u8 }
+    /// Original field 41 (`ModIndex2`, secondary model-table index).
+    pub fn model_index2(&self) -> u8 { self.fields[41] as u8 }
+    /// Original field 44 (`weapon`).
+    pub fn weapon(&self) -> u8 { self.fields[44] as u8 }
+    /// Original field 28 (`renderfx`).
+    pub fn render_fx(&self) -> u32 { self.fields[28] }
+    /// Original field 30 (`loopSound`, sound-table index).
+    pub fn loop_sound_index(&self) -> u8 { self.fields[30] as u8 }
+    /// Original field 48 (`eEvent`).
+    pub fn event_id(&self) -> u32 { self.fields[48] }
+    /// Original field 49 (`eventParm`).
+    pub fn event_param(&self) -> u32 { self.fields[49] }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ObjectDelta {
     Removed { number: u16 },

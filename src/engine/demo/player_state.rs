@@ -58,6 +58,17 @@ impl PlayerState {
             view_height: self.fields[27] as i32,
         }
     }
+
+    /// Original field 5 (`nClient_entity_index`).
+    pub fn client_entity_index(&self) -> u16 { self.fields[5] as u16 }
+    /// `aStats[0]` (health).
+    pub fn health(&self) -> i16 { self.stats[0] as i16 }
+    /// `aStats[2]` (active weapon item index).
+    pub fn active_weapon(&self) -> i16 { self.stats[2] as i16 }
+    /// `aStats[4]` (armor).
+    pub fn armor(&self) -> i16 { self.stats[4] as i16 }
+    /// `aStats[7]` (owned weapons bitmask).
+    pub fn owned_weapons_mask(&self) -> u16 { self.stats[7] }
 }
 
 /// Read a delta against `base`, or against the all-zero initial state.

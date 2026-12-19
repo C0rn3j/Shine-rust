@@ -409,13 +409,37 @@ pub struct DemoSession<R> {
 }
 
 /// Approximate real-time playback driven by recorded snapshot timestamps.
-/// Other server events are currently discarded, except map and sound events.
 pub struct DemoPlayer<R> {
     session: DemoSession<R>,
     queued: std::collections::VecDeque<PlaybackEvent>,
     finished: bool,
     clock: Option<f64>,
     sounds: DemoSoundCatalog,
+    models: DemoModelCatalog,
+}
+
+#[derive(Default)]
+struct DemoModelCatalog {
+    names: Vec<String>,
+    pending: Vec<String>,
+}
+
+impl DemoModelCatalog {
+    fn context(&mut self, names: &[&[u8]]) {
+        self.names = names.iter().map(|name| String::from_utf8_lossy(name).into_owned()).collect();
+        self.names.append(&mut self.pending);
+    }
+
+    fn add(&mut self, name: &[u8]) {
+        if name.is_empty() { return; }
+        let name = String::from_utf8_lossy(name).into_owned();
+        if self.names.is_empty() { self.pending.push(name); } else { self.names.push(name); }
+    }
+
+    fn get(&self, index: u8) -> Option<&str> {
+        if index == 0 { return None; }
+        self.names.get(index as usize).map(String::as_str)
+    }
 }
 
 #[derive(Default)]
@@ -448,11 +472,25 @@ pub enum PlaybackEvent {
     Map(String),
     Snapshot(snapshot::Snapshot),
     Sound { name: String, volume: u8 },
+    Text(String),
+    PlayerName { index: u8, name: String },
 }
 
 impl<R: Read> DemoPlayer<R> {
     pub fn new(input: R) -> io::Result<Self> {
-        Ok(Self { session: DemoSession::new(input)?, queued: Default::default(), finished: false, clock: None, sounds: Default::default() })
+        Ok(Self {
+            session: DemoSession::new(input)?,
+            queued: Default::default(),
+            finished: false,
+            clock: None,
+            sounds: Default::default(),
+            models: Default::default(),
+        })
+    }
+
+    /// Resolve a recorded model index (`ModIndex`/`ModIndex2`) to its precached path.
+    pub fn model_name(&self, index: u8) -> Option<&str> {
+        self.models.get(index)
     }
 
     /// Returns due events and whether the recording has ended. A bounded scan
@@ -480,11 +518,22 @@ impl<R: Read> DemoPlayer<R> {
             let result = self.session.poll(|event| match event {
                 ServerEvent::Context(context) => {
                     self.sounds.context(&context.sounds);
+                    self.models.context(&context.prefix.models);
                     if let Some(map) = context.prefix.models.iter().find(|name| name.to_ascii_lowercase().ends_with(b".slv")) {
                         self.queued.push_back(PlaybackEvent::Map(String::from_utf8_lossy(map).into_owned()));
                     }
                 }
                 ServerEvent::SoundName(name) => self.sounds.add(name),
+                ServerEvent::ModelName(name) => self.models.add(name),
+                ServerEvent::Text { text, .. } => {
+                    self.queued.push_back(PlaybackEvent::Text(String::from_utf8_lossy(text).into_owned()));
+                }
+                ServerEvent::PlayerName { index, name } => {
+                    self.queued.push_back(PlaybackEvent::PlayerName {
+                        index,
+                        name: String::from_utf8_lossy(name).into_owned(),
+                    });
+                }
                 ServerEvent::NamedSound { name, volume, .. } => self.queued.push_back(PlaybackEvent::Sound {
                     name: String::from_utf8_lossy(name).into_owned(), volume,
                 }),
@@ -972,7 +1021,7 @@ mod tests {
                 PlaybackEvent::Snapshot(snapshot(10.5)),
                 PlaybackEvent::Sound { name: "test.wav".into(), volume: 255 },
             ].into(),
-            finished: true, clock: None, sounds: Default::default(),
+            finished: true, clock: None, sounds: Default::default(), models: Default::default(),
         };
         let (events, done) = player.advance(0.0).unwrap();
         assert_eq!(events.len(), 1);

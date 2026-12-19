@@ -141,6 +141,8 @@ pub struct Sdl3Window {
     active_map: Option<crate::frontend::map_view::LoadedMap>,
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
     demo_playing_name: Option<String>,
+    demo_last_snapshot: Option<crate::engine::demo::snapshot::Snapshot>,
+    demo_player_names: std::collections::BTreeMap<u8, String>,
     demo_recorder: Option<(crate::engine::demo::DemoRecorder, Instant)>,
     demo_recording_info: Option<(String, PathBuf)>,
     demo_timedemo: Option<(Instant, u32)>,
@@ -548,6 +550,8 @@ impl Sdl3Window {
                 active_map: None,
                 demo_player: None,
                 demo_playing_name: None,
+                demo_last_snapshot: None,
+                demo_player_names: std::collections::BTreeMap::new(),
                 demo_recorder: None,
                 demo_recording_info: None,
                 demo_timedemo: None,
@@ -601,6 +605,8 @@ impl Sdl3Window {
         self.bindings_open = false;
         self.demo_player = None;
         self.demo_playing_name = None;
+        self.demo_last_snapshot = None;
+        self.demo_player_names.clear();
         if let Some((rec, _)) = self.demo_recorder.take() {
             let _ = rec.finish();
             self.sub_menu.demos = scan_extension(find_data_subdir("Demos"), ".sdm");
@@ -902,6 +908,11 @@ impl Sdl3Window {
                     // Recorded paths are never used as filesystem paths.
                     let name = name.rsplit(['/', '\\']).next().unwrap_or("");
                     self.load_map(name, None, engine_state);
+                    if let Some(map) = self.active_map.as_mut() {
+                        // Hide static map previews; recorded entities come from snapshots.
+                        map.bots.clear();
+                        map.pickups.clear();
+                    }
                     self.game_session = None;
                     self.set_relative_mouse(false);
                     engine_state.server_active = false;
@@ -909,13 +920,15 @@ impl Sdl3Window {
                     self.last_frame_time = Instant::now();
                     if self.active_map.is_none() {
                         self.demo_player = None;
-        self.demo_playing_name = None;
-        if let Some((rec, _)) = self.demo_recorder.take() {
-            let _ = rec.finish();
-            self.sub_menu.demos = scan_extension(find_data_subdir("Demos"), ".sdm");
-        }
-        self.demo_recording_info = None;
-        self.demo_timedemo = None;
+                        self.demo_playing_name = None;
+                        self.demo_last_snapshot = None;
+                        self.demo_player_names.clear();
+                        if let Some((rec, _)) = self.demo_recorder.take() {
+                            let _ = rec.finish();
+                            self.sub_menu.demos = scan_extension(find_data_subdir("Demos"), ".sdm");
+                        }
+                        self.demo_recording_info = None;
+                        self.demo_timedemo = None;
                         return;
                     }
                 }
@@ -927,10 +940,24 @@ impl Sdl3Window {
                         self.cam_yaw = pose.view_angles[1] - 90.0;
                         self.cam_pitch = pose.view_angles[0];
                     }
+                    self.demo_last_snapshot = Some(snapshot);
                 }
                 PlaybackEvent::Sound { name, volume } => {
                     if let Some(path) = demo_sound_path(&name) {
                         self.sfx.play_with_gain(&path, f32::from(volume) / 255.0);
+                    }
+                }
+                PlaybackEvent::PlayerName { index, name } => {
+                    if name.is_empty() {
+                        self.demo_player_names.remove(&index);
+                    } else {
+                        self.demo_player_names.insert(index, name);
+                    }
+                }
+                PlaybackEvent::Text(text) => {
+                    let trimmed = text.trim();
+                    if !trimmed.is_empty() {
+                        self.push_console_line(trimmed.to_string());
                     }
                 }
             }

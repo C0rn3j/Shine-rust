@@ -331,7 +331,7 @@ impl Sdl3Window {
                     direct_light_scale: self.direct_light_scale,
                     particles: self.advanced_graphics.particles,
                     show_blood: self.game_options.show_blood,
-                    show_weapon: self.game_options.show_weapon && tp_player.is_none(),
+                    show_weapon: self.game_options.show_weapon && tp_player.is_none() && self.demo_player.is_none(),
                     bullet_marks: self.game_options.bullet_marks,
                     simple_items: self.game_options.simple_items,
                     brass_trail: true,
@@ -363,6 +363,20 @@ impl Sdl3Window {
                         .and_then(|s| s.weapon_fire_animation.filter(|(w, _)| *w == s.active_weapon).map(|(_, e)| e)),
                 },
             );
+            if let (Some(player), Some(snap)) = (self.demo_player.as_ref(), self.demo_last_snapshot.as_ref()) {
+                unsafe {
+                    draw_demo_entities(
+                        player,
+                        snap,
+                        render_cam_pos,
+                        render_cam_yaw,
+                        render_cam_pitch,
+                        self.width,
+                        self.height,
+                        self.display_settings.fov as f32,
+                    );
+                }
+            }
             unsafe {
                 glDisable(GL_DEPTH_TEST);
                 glDisable(GL_TEXTURE_2D);
@@ -427,6 +441,21 @@ impl Sdl3Window {
                             widx,
                             sess.ammo[weapon_ammo_slot(widx)],
                             sess.muzzle_flash_timer > 0.0,
+                        )
+                    } else if let Some(ref snap) = self.demo_last_snapshot {
+                        let widx = (snap.player.active_weapon().max(0) as usize).min(HUD_WEAPONS.len() - 1);
+                        let ammo_slot = weapon_ammo_slot(widx).min(snap.player.ammo.len() - 1);
+                        (
+                            self.demo_playing_name.as_deref().unwrap_or(map.name.as_str()),
+                            "Demo",
+                            0,
+                            snap.objects.len(),
+                            false,
+                            snap.player.health() as i32,
+                            snap.player.armor() as i32,
+                            widx,
+                            snap.player.ammo[ammo_slot] as i32,
+                            false,
                         )
                     } else {
                         (map.name.as_str(), "Free", 1, 0, false, 100, 0, 0, 999, false)
@@ -1645,11 +1674,18 @@ impl Sdl3Window {
                             if self.sub_menu.demos.is_empty() {
                                 draw_bitmap_text_colored(font, b"No .sdm files in Data/Demos", px + 14.0, py + 38.0, 1.0, 1.0, black);
                             } else {
-                                for (i, d) in self.sub_menu.demos.iter().enumerate().take(9) {
-                                    let ry = py + 32.0 + i as f32 * 22.0;
+                                let visible = 9usize;
+                                let has_scroll = self.sub_menu.demos.len() > visible;
+                                let max_scroll = self.sub_menu.demos.len().saturating_sub(visible);
+                                let scroll = self.sub_menu.demo_scroll.min(max_scroll);
+                                let row_w = if has_scroll { pw - 48.0 } else { pw - 24.0 };
+                                for row in 0..visible {
+                                    let i = scroll + row;
+                                    let Some(d) = self.sub_menu.demos.get(i) else { break };
+                                    let ry = py + 32.0 + row as f32 * 22.0;
                                     let selected = i == self.sub_menu.selected_demo;
                                     let hovered = !self.console_open
-                                        && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + pw - 12.0
+                                        && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 12.0 + row_w
                                         && self.mouse_vy >= ry && self.mouse_vy <= ry + 20.0;
                                     let fill = if selected {
                                         [0.24, 0.42, 0.70, 0.95]
@@ -1658,9 +1694,18 @@ impl Sdl3Window {
                                     } else {
                                         [0.82, 0.84, 0.87, 0.90]
                                     };
-                                    draw_bevel_box(px + 12.0, ry, pw - 24.0, 20.0, fill, selected || hovered);
+                                    draw_bevel_box(px + 12.0, ry, row_w, 20.0, fill, selected || hovered);
                                     let tc = if selected || hovered { [0.96, 0.98, 1.0, 1.0] } else { black };
                                     draw_bitmap_text_colored(font, d.as_bytes(), px + 18.0, ry + 3.0, 1.0, 1.0, tc);
+                                }
+                                if has_scroll {
+                                    let sb_x = px + pw - 32.0;
+                                    let up_y = py + 32.0;
+                                    let dn_y = py + 32.0 + (visible as f32 - 1.0) * 22.0;
+                                    draw_bevel_box(sb_x, up_y, 20.0, 20.0, [0.76, 0.78, 0.82, 0.95], scroll > 0);
+                                    draw_bitmap_text_colored(font, b"^", sb_x + 6.0, up_y + 3.0, 1.0, 1.0, black);
+                                    draw_bevel_box(sb_x, dn_y, 20.0, 20.0, [0.76, 0.78, 0.82, 0.95], scroll < max_scroll);
+                                    draw_bitmap_text_colored(font, b"v", sb_x + 6.0, dn_y + 3.0, 1.0, 1.0, black);
                                 }
                             }
                             draw_og_checkbox_state(px + 14.0, py + ph - 52.0, self.sub_menu.demo_timedemo, true, b"Timedemo", Some(font));
@@ -1758,5 +1803,105 @@ impl Sdl3Window {
             && self.mouse_vy >= qy + 58.0 && self.mouse_vy <= qy + 80.0;
         draw_og_button(qx + 96.0, qy + 58.0, 100.0, 22.0, yes_lbl, yes_hov, font);
         draw_og_button(qx + 244.0, qy + 58.0, 100.0, 22.0, no_lbl, no_hov, font);
+    }
+}
+
+/// Renders recorded snapshot entities as depth-tested oriented boxes in world space.
+/// Skips the local player entity, world model (`*.slv`), and inline BSP submodels (`*N`).
+unsafe fn draw_demo_entities(
+    player: &crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>,
+    snap: &crate::engine::demo::snapshot::Snapshot,
+    cam_pos: [f32; 3],
+    yaw_deg: f32,
+    pitch_deg: f32,
+    width: i32,
+    height: i32,
+    fov_deg: f32,
+) {
+    let aspect = (width.max(1) as f64) / (height.max(1) as f64);
+    let near = 4.0f64;
+    let far = 16384.0f64;
+    let fov = (fov_deg.clamp(40.0, 130.0) as f64).to_radians();
+    let half_h = near * (fov * 0.5).tan();
+    let half_w = half_h * aspect;
+    let local_ent = snap.player.client_entity_index();
+
+    unsafe {
+        glDisable(GL_TEXTURE_2D);
+        glDisable(GL_BLEND);
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(1);
+
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        glFrustum(-half_w, half_w, -half_h, half_h, near, far);
+
+        glMatrixMode(GL_MODELVIEW);
+        for (&num, obj) in &snap.objects {
+            if num == local_ent {
+                continue;
+            }
+            let origin = obj.origin();
+            if !origin.iter().all(|v| v.is_finite()) {
+                continue;
+            }
+            let model_name = player.model_name(obj.model_index()).unwrap_or("");
+            if model_name.is_empty()
+                || model_name.starts_with('*')
+                || model_name.to_ascii_lowercase().ends_with(".slv")
+            {
+                continue;
+            }
+            let lower = model_name.to_ascii_lowercase();
+            let (hx, hy, z_min, z_max, col) = if lower.starts_with("players/") {
+                (16.0f32, 16.0f32, -24.0f32, 32.0f32, [0.25, 0.85, 0.35, 1.0])
+            } else if lower.contains("health") {
+                (10.0, 10.0, -4.0, 12.0, [0.95, 0.25, 0.25, 1.0])
+            } else if lower.contains("armor") {
+                (10.0, 10.0, -4.0, 14.0, [0.35, 0.65, 0.98, 1.0])
+            } else if lower.contains("flag") {
+                (8.0, 8.0, -8.0, 40.0, [0.95, 0.85, 0.20, 1.0])
+            } else {
+                (8.0, 8.0, -6.0, 10.0, [0.95, 0.62, 0.20, 1.0])
+            };
+
+            let yaw = obj.angles()[1];
+            glLoadIdentity();
+            glRotatef(-pitch_deg, 1.0, 0.0, 0.0);
+            glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
+            glRotatef(-90.0, 1.0, 0.0, 0.0);
+            glTranslatef(origin[0] - cam_pos[0], origin[1] - cam_pos[1], origin[2] - cam_pos[2]);
+            glRotatef(yaw, 0.0, 0.0, 1.0);
+
+            // Shaded box faces (GL_QUADS).
+            let c_top = [col[0], col[1], col[2], col[3]];
+            let c_side = [col[0] * 0.72, col[1] * 0.72, col[2] * 0.72, col[3]];
+            let c_bot = [col[0] * 0.45, col[1] * 0.45, col[2] * 0.45, col[3]];
+            glBegin(GL_QUADS);
+            // +Z top
+            glColor4f(c_top[0], c_top[1], c_top[2], c_top[3]);
+            glVertex3f(-hx, -hy, z_max); glVertex3f(hx, -hy, z_max);
+            glVertex3f(hx, hy, z_max);   glVertex3f(-hx, hy, z_max);
+            // -Z bottom
+            glColor4f(c_bot[0], c_bot[1], c_bot[2], c_bot[3]);
+            glVertex3f(-hx, hy, z_min);  glVertex3f(hx, hy, z_min);
+            glVertex3f(hx, -hy, z_min);  glVertex3f(-hx, -hy, z_min);
+            // +X front (slightly brighter to hint facing)
+            glColor4f((col[0] * 1.15).min(1.0), (col[1] * 1.15).min(1.0), (col[2] * 1.15).min(1.0), 1.0);
+            glVertex3f(hx, -hy, z_min);  glVertex3f(hx, hy, z_min);
+            glVertex3f(hx, hy, z_max);   glVertex3f(hx, -hy, z_max);
+            // -X back
+            glColor4f(c_side[0], c_side[1], c_side[2], c_side[3]);
+            glVertex3f(-hx, hy, z_min);  glVertex3f(-hx, -hy, z_min);
+            glVertex3f(-hx, -hy, z_max); glVertex3f(-hx, hy, z_max);
+            // +Y left
+            glVertex3f(hx, hy, z_min);   glVertex3f(-hx, hy, z_min);
+            glVertex3f(-hx, hy, z_max);  glVertex3f(hx, hy, z_max);
+            // -Y right
+            glVertex3f(-hx, -hy, z_min); glVertex3f(hx, -hy, z_min);
+            glVertex3f(hx, -hy, z_max);  glVertex3f(-hx, -hy, z_max);
+            glEnd();
+        }
     }
 }

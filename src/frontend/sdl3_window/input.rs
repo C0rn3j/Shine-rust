@@ -1036,9 +1036,28 @@ impl Sdl3Window {
             }
             3 => {
                 // Demos ([DMWnd]: UIBuildDemoWindow 0x10030cb0, UIOnDemoPlayClicked 0x10030be0, UIOnDemoDeleteClicked 0x10030c60)
-                for (i, _) in self.sub_menu.demos.iter().enumerate().take(9) {
-                    let ry = py + 32.0 + i as f32 * 22.0;
-                    if vx >= px + 12.0 && vx <= px + pw - 12.0 && vy >= ry && vy <= ry + 20.0 {
+                let visible = 9usize;
+                let max_scroll = self.sub_menu.demos.len().saturating_sub(visible);
+                let scroll = self.sub_menu.demo_scroll.min(max_scroll);
+                if self.sub_menu.demos.len() > visible {
+                    let sb_x = px + pw - 32.0;
+                    if vx >= sb_x && vx <= px + pw - 12.0 {
+                        if vy >= py + 32.0 && vy <= py + 52.0 {
+                            self.sub_menu.demo_scroll = scroll.saturating_sub(1);
+                            return;
+                        }
+                        if vy >= py + 32.0 + (visible as f32 - 1.0) * 22.0 && vy <= py + 32.0 + visible as f32 * 22.0 {
+                            self.sub_menu.demo_scroll = (scroll + 1).min(max_scroll);
+                            return;
+                        }
+                    }
+                }
+                let list_right = if self.sub_menu.demos.len() > visible { px + pw - 36.0 } else { px + pw - 12.0 };
+                for row in 0..visible {
+                    let i = scroll + row;
+                    if i >= self.sub_menu.demos.len() { break; }
+                    let ry = py + 32.0 + row as f32 * 22.0;
+                    if vx >= px + 12.0 && vx <= list_right && vy >= ry && vy <= ry + 20.0 {
                         self.sub_menu.selected_demo = i;
                         self.sub_menu.status_line.clear();
                         return;

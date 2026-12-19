@@ -2,19 +2,23 @@
 
 ## Status
 
-**Experimental camera and partial audio playback is implemented; full playback is not.**
-Place `.sdm` files in `Data/Demos` and click a filename in the Demos menu, or
-enter `playdemo <path>` in the native console. Escape returns to the menu.
+**Experimental camera, HUD, placeholder entity rendering, and partial audio playback is implemented; full playback is not.**
+Place `.sdm` files in `Data/Demos` and click a filename in the Demos menu (`.sdm` discovery with `^`/`v` scrolling past 9 entries), or enter `playdemo <path>` in the native console. Escape returns to the menu.
 The map and camera follow decoded snapshots, paced by snapshot server time.
 This pacing and the raw camera conversion are approximations, not verified
-against the original. Recorded entities, HUD, weapon and most gameplay events
-are not replayed; the map's static previews may therefore be misleading. Named
-and indexed recorded sound commands play through SDL as non-spatial PCM WAV
-one-shots with approximate volume. Sound controls, looping and spatialization
-are not reproduced. Missing WAVs are silent; the supplied recording references
-`Music/MyMus.wav`, absent from the extracted game assets. The frontend
-does not run local gameplay or AI during playback. Playback errors return to
-the menu. Only the first ten menu entries are currently accessible.
+against the original. Static map previews (`bots` and `pickups`) are cleared
+when loading a demo map. Recorded snapshot entities are rendered as depth-tested
+oriented shaded boxes color-coded by their precached model path (`players/`,
+`health`, `armor`, `flag`, other items/objects) rather than full animated `.smd`
+models. The HUD displays recorded health (`aStats[0]`), armor (`aStats[4]`),
+active weapon (`aStats[2]`), ammo, and entity count; recorded player names and
+text messages are tracked. Weapon viewmodels, animations, effects, and most
+gameplay events are not replayed. Named and indexed recorded sound commands
+play through SDL as non-spatial PCM WAV one-shots with approximate volume.
+Sound controls, looping and spatialization are not reproduced. Missing WAVs are
+silent; the supplied recording references `Music/MyMus.wav`, absent from the
+extracted game assets. The frontend does not run local gameplay or AI during
+playback. Playback errors return to the menu.
 
 Inspect an SDM without starting SDL or the game:
 
@@ -23,8 +27,10 @@ cargo run --release --bin ShineNative -- --inspect-demo demos/enter-sp-2bots.sdm
 ```
 
 The inspector reads a file incrementally, preserves empty records, rejects
-truncation and message lengths above 8192, and reports counts. It does
-not verify message contents, reconstruct timing, or render anything. The
+truncation and message lengths above 8192, and reports framing counts, context
+metadata, model list, player names, snapshot count/time range, max simultaneous
+objects, `(eCLOBType, eEvent)` pairs, and player stat ranges. It does not verify
+message contents against an original runtime oracle or render anything. The
 supplied file ends with a one-byte record, so short records must be preserved
 despite the original reader's ten-byte network-header reads.
 
@@ -143,10 +149,25 @@ prediction and smoothing, so this is not yet a final camera implementation.
    server time and malformed-input tests. Capture expected decoded states from
    the original in a disposable staged installation; compare multiple demos,
    not only this file.
-3. Extend the native playback session to load recorded assets and feed
-   entity poses, events and audio into the existing frontend.
+3. Extend the native playback session to load recorded `.smd` models and feed
+   animated entity poses, viewmodel, events, and spatialized audio into the
+   existing frontend (static previews are cleared and placeholder boxes +
+   recorded HUD stats are now wired; `.sdm` discovery and scrolling are done).
    Handle EOF, errors, stop, and return to menu; verify playback rate and visual
-   output against the original. Integrate `.sdm` discovery and selection in
-   the demos menu (currently it scans `.dem`), only when playback is real.
+   output against the original.
 4. Add end-to-end staged launch tests and document controls and unsupported
    protocol/version variants. Do not claim compatibility based on framing alone.
+
+## Verified `CEntityNetState` wire field indices (static, `0x10168838` / `0x10169238`)
+
+* `0`: `eCLOBType` (`u8`, offset 52)
+* `1`: `mCLOBFlags` (`u8`, offset 56)
+* `5..=7`: `tPos.trBase` (`[f32; 3]`, offsets 72..80)
+* `14..=16`: `tAngles.trBase` (`[f32; 3]`, offsets 112..120)
+* `28`: `renderfx` (`u32`, offset 32)
+* `30`: `loopSound` (`u8` sound index, offset 155, flags `6`)
+* `40`: `ModIndex` (`u8` model index, offset 148, flags `5`)
+* `41`: `ModIndex2` (`u8` model index, offset 149, flags `5`)
+* `44`: `weapon` (`u8`, offset 153)
+* `48`: `eEvent` (`10b`, offset 160 — not a model index)
+* `49`: `eventParm` (`16b`, offset 164)
