@@ -1315,6 +1315,30 @@ impl Sdl3Window {
                     proj.pos[1] + proj.vel[1] * step_dt,
                     proj.pos[2] + proj.vel[2] * step_dt,
                 ];
+                // Projectiles enter `trigger_teleport` (`TeleportEntityToTarget` 0x1006b420):
+                // non-player entities redirect velocity horizontally along dest_yaw clamped to
+                // max_speed (or zero if max_speed <= 0) and play tele_in / tele_out sounds.
+                if let Some(tp) = map.check_teleport_segment(proj.pos, next_pos, 4.0) {
+                    let old_pos = proj.pos;
+                    proj.pos = tp.dest_origin;
+                    if let Some(max_spd) = tp.max_speed.filter(|&s| s > 0.0) {
+                        let cur_spd = (proj.vel[0] * proj.vel[0]
+                            + proj.vel[1] * proj.vel[1]
+                            + proj.vel[2] * proj.vel[2])
+                            .sqrt()
+                            .min(max_spd);
+                        let dyaw = tp.dest_yaw.to_radians();
+                        proj.vel = [dyaw.cos() * cur_spd, dyaw.sin() * cur_spd, 0.0];
+                    } else {
+                        proj.vel = [0.0; 3];
+                    }
+                    self.sfx.play_at("misc/tele_in.wav", old_pos, 0.8);
+                    self.sfx.play_at("misc/tele_out.wav", tp.dest_origin, 0.8);
+                    map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::TeleOut, old_pos, None, now_sec);
+                    map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::TeleOut, tp.dest_origin, None, now_sec);
+                    next_projectiles.push(proj);
+                    continue;
+                }
                 let delta = std::array::from_fn::<_, 3, _>(|i| next_pos[i] - proj.pos[i]);
                 let distance = delta.iter().map(|v| v * v).sum::<f32>().sqrt();
                 // Arcade w_missile_size is 8; the original blaster uses half

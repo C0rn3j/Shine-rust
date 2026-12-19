@@ -3785,6 +3785,44 @@ impl LoadedMap {
             .find(|tp| self.player_overlaps(feet, tp.bounds_min, tp.bounds_max))
     }
 
+    /// Segment-vs-expanded-AABB test for projectiles entering `trigger_teleport`
+    /// (`TeleportEntityToTarget` `0x1006b420`), preventing fast projectiles from
+    /// tunneling through thin teleport brushes.
+    pub fn check_teleport_segment(
+        &self,
+        start: [f32; 3],
+        end: [f32; 3],
+        half_extent: f32,
+    ) -> Option<&TeleportTrigger> {
+        let dir = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
+        self.teleports.iter().find(|tp| {
+            let mut tmin = 0.0f32;
+            let mut tmax = 1.0f32;
+            for i in 0..3 {
+                let bmin = tp.bounds_min[i] - half_extent;
+                let bmax = tp.bounds_max[i] + half_extent;
+                if dir[i].abs() < 1e-6 {
+                    if start[i] < bmin || start[i] > bmax {
+                        return false;
+                    }
+                } else {
+                    let inv = 1.0 / dir[i];
+                    let mut t1 = (bmin - start[i]) * inv;
+                    let mut t2 = (bmax - start[i]) * inv;
+                    if t1 > t2 {
+                        std::mem::swap(&mut t1, &mut t2);
+                    }
+                    tmin = tmin.max(t1);
+                    tmax = tmax.min(t2);
+                    if tmin > tmax {
+                        return false;
+                    }
+                }
+            }
+            true
+        })
+    }
+
     pub fn check_jumppad(&self, feet: [f32; 3]) -> Option<&JumpPadTrigger> {
         self.jumppads
             .iter()
