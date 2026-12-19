@@ -206,10 +206,7 @@ impl LoadedMap {
             (forward[2] * fwd_spd + right[2] * right_spd + up[2] * up_spd) * water_scale,
         ];
         let mut frags = self.debris_fragments.borrow_mut();
-        if frags.len() >= 128 {
-            frags.remove(0);
-        }
-        frags.push(DebrisFragment {
+        Self::push_debris_fragment(&mut frags, DebrisFragment {
             kind: DebrisKind::Cartridge,
             pos,
             vel,
@@ -226,6 +223,13 @@ impl LoadedMap {
         self.break_seed.set(seed);
     }
 
+    fn push_debris_fragment(frags: &mut Vec<DebrisFragment>, frag: DebrisFragment) {
+        if frags.len() >= 128 {
+            frags.remove(0);
+        }
+        frags.push(frag);
+    }
+
     pub fn take_brass_sounds(&self) -> Vec<[f32; 3]> {
         std::mem::take(&mut *self.pending_brass_sounds.borrow_mut())
     }
@@ -238,15 +242,12 @@ impl LoadedMap {
             (((seed >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
         };
         for i in 0..count {
-            if frags.len() >= 128 {
-                frags.remove(0);
-            }
             let z_off = (next_unit() * 4.0) + 3.0;
             let vx = (next_unit() * 2.0) * 400.0;
             let vy = (next_unit() * 2.0) * 400.0;
             let vz = (next_unit() * 2.0) * 400.0 + 300.0;
             let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
-            frags.push(DebrisFragment {
+            Self::push_debris_fragment(&mut frags, DebrisFragment {
                 kind: kind_fn(i),
                 pos: [origin[0], origin[1], origin[2] + z_off],
                 vel: [vx, vy, vz],

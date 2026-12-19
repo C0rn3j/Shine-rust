@@ -174,41 +174,24 @@ pub(super) unsafe fn draw_surface_fog_pass(
     time_sec: f32,
 ) {
     unsafe {
+        let draw_pass = |src: u32, dst: u32, color_fn: &dyn Fn(f32) -> [f32; 4]| {
+            glBlendFunc(src, dst);
+            glBegin(GL_TRIANGLES);
+            for &idx in lod_indices {
+                let p = surf.vertices[idx as usize].position;
+                let c = color_fn(fog.alpha(cam_pos, p, fog_quality_high, time_sec));
+                glColor4f(c[0], c[1], c[2], c[3]);
+                glVertex3f(p[0], p[1], p[2]);
+            }
+            glEnd();
+        };
         if two_part_fog {
             // BeginEffectorRenderBuffersWithLightmap (0x2006fbc0):
             // r_TwoPartFog != 0 splits into 0x13 (GL_DST_COLOR, GL_ZERO) + 0x22 (GL_ONE, GL_ONE).
-            glBlendFunc(GL_DST_COLOR, GL_ZERO);
-            glBegin(GL_TRIANGLES);
-            for &idx in lod_indices {
-                let p = surf.vertices[idx as usize].position;
-                let inv_a = 1.0 - fog.alpha(cam_pos, p, fog_quality_high, time_sec);
-                glColor4f(inv_a, inv_a, inv_a, 1.0);
-                glVertex3f(p[0], p[1], p[2]);
-            }
-            glEnd();
-            glBlendFunc(GL_ONE, GL_ONE);
-            glBegin(GL_TRIANGLES);
-            for &idx in lod_indices {
-                let p = surf.vertices[idx as usize].position;
-                let a = fog.alpha(cam_pos, p, fog_quality_high, time_sec);
-                glColor4f(fog.color[0] * a, fog.color[1] * a, fog.color[2] * a, 1.0);
-                glVertex3f(p[0], p[1], p[2]);
-            }
-            glEnd();
+            draw_pass(GL_DST_COLOR, GL_ZERO, &|a| { let inv = 1.0 - a; [inv, inv, inv, 1.0] });
+            draw_pass(GL_ONE, GL_ONE, &|a| [fog.color[0] * a, fog.color[1] * a, fog.color[2] * a, 1.0]);
         } else {
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            glBegin(GL_TRIANGLES);
-            for &idx in lod_indices {
-                let p = surf.vertices[idx as usize].position;
-                glColor4f(
-                    fog.color[0],
-                    fog.color[1],
-                    fog.color[2],
-                    fog.alpha(cam_pos, p, fog_quality_high, time_sec),
-                );
-                glVertex3f(p[0], p[1], p[2]);
-            }
-            glEnd();
+            draw_pass(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, &|a| [fog.color[0], fog.color[1], fog.color[2], a]);
         }
     }
 }
@@ -234,51 +217,24 @@ pub(super) fn wave_deformed_position_scaled(
     let Some(w) = wave else { return v.position };
     let div = if w.div.abs() > 1e-4 { w.div } else { 150.0 };
     let amp = w.amp * wave_scale;
-    match w.kind {
-        DeformKind::Bulge => {
-            let phase = time * w.freq + w.phase;
-            let disp = w.level + amp * (phase * std::f32::consts::TAU).sin();
-            [
-                v.position[0] + v.normal[0] * disp,
-                v.position[1] + v.normal[1] * disp,
-                v.position[2] + v.normal[2] * disp,
-            ]
-        }
-        DeformKind::Wave => {
-            let phase = time * w.freq + (v.position[0] + v.position[1] + v.position[2]) / div + w.phase;
-            let disp = w.level + amp * (phase * std::f32::consts::TAU).sin();
-            [
-                v.position[0] + v.normal[0] * disp,
-                v.position[1] + v.normal[1] * disp,
-                v.position[2] + v.normal[2] * disp,
-            ]
-        }
-        DeformKind::Squeeze => {
-            let phase = time * w.freq
-                + (v.position[0] + v.position[1] + v.position[2] + v.texture_uv[0] + v.texture_uv[1]) / div
-                + w.phase;
-            let disp = w.level + amp * (phase * std::f32::consts::TAU).sin();
-            [
-                v.position[0] + v.normal[0] * disp,
-                v.position[1] + v.normal[1] * disp,
-                v.position[2] + v.normal[2] * disp,
-            ]
-        }
+    let p = v.position;
+    let (phase, dir) = match w.kind {
+        DeformKind::Bulge => (time * w.freq + w.phase, v.normal),
+        DeformKind::Wave => (time * w.freq + (p[0] + p[1] + p[2]) / div + w.phase, v.normal),
+        DeformKind::Squeeze => (
+            time * w.freq + (p[0] + p[1] + p[2] + v.texture_uv[0] + v.texture_uv[1]) / div + w.phase,
+            v.normal,
+        ),
         DeformKind::FromCenter => {
-            let phase = time * w.freq + w.phase;
-            let disp = w.level + amp * (phase * std::f32::consts::TAU).sin();
-            let len = (v.position[0] * v.position[0] + v.position[1] * v.position[1] + v.position[2] * v.position[2]).sqrt();
-            if len > 1e-4 {
-                [
-                    v.position[0] + (v.position[0] / len) * disp,
-                    v.position[1] + (v.position[1] / len) * disp,
-                    v.position[2] + (v.position[2] / len) * disp,
-                ]
-            } else {
-                v.position
+            let len = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt();
+            if len <= 1e-4 {
+                return p;
             }
+            (time * w.freq + w.phase, [p[0] / len, p[1] / len, p[2] / len])
         }
-    }
+    };
+    let disp = w.level + amp * (phase * std::f32::consts::TAU).sin();
+    [p[0] + dir[0] * disp, p[1] + dir[1] * disp, p[2] + dir[2] * disp]
 }
 
 pub(super) unsafe fn draw_surface_animated_base(
@@ -605,14 +561,12 @@ pub(super) unsafe fn is_point_depth_visible(
     proj: &[f32; 16],
     viewport: &[c_int; 4],
 ) -> bool {
-    let ex = view[0] * center[0] + view[4] * center[1] + view[8] * center[2] + view[12];
-    let ey = view[1] * center[0] + view[5] * center[1] + view[9] * center[2] + view[13];
-    let ez = view[2] * center[0] + view[6] * center[1] + view[10] * center[2] + view[14];
-    let ew = view[3] * center[0] + view[7] * center[1] + view[11] * center[2] + view[15];
-    let cx = proj[0] * ex + proj[4] * ey + proj[8] * ez + proj[12] * ew;
-    let cy = proj[1] * ex + proj[5] * ey + proj[9] * ez + proj[13] * ew;
-    let cz = proj[2] * ex + proj[6] * ey + proj[10] * ez + proj[14] * ew;
-    let cw = proj[3] * ex + proj[7] * ey + proj[11] * ez + proj[15] * ew;
+    let mul_mat4_vec4 = |m: &[f32; 16], v: [f32; 4]| -> [f32; 4] {
+        std::array::from_fn(|r| m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * v[3])
+    };
+    let eye = mul_mat4_vec4(view, [center[0], center[1], center[2], 1.0]);
+    let [cx, cy, cz, cw] = mul_mat4_vec4(proj, eye);
+    let ez = eye[2];
     if cw <= 0.0 {
         return false;
     }
