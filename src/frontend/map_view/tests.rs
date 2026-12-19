@@ -3296,3 +3296,26 @@ fn domination_waypoint_goal_routes_through_patrol_graph() {
     // Once near node 2, steer directly onto the control point origin.
     assert_eq!(domination_next_waypoint_goal(&graph, [195.0, 200.0, 0.0], target), target);
 }
+
+#[test]
+fn domination_blue_teammate_bot_does_not_attack_player() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("blade", &data, data.parent(), |_| Some(1)).unwrap();
+    let roster = [crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=9 m=kc_301f n=TestBlue").unwrap()];
+    let _ = map.spawn_bot_previews(data.parent().unwrap(), &roster, true, |_| Some(1));
+    assert_eq!(map.bots.len(), 1);
+    let player_feet = [0.0, 0.0, 0.0];
+    map.bots[0].feet = [80.0, 0.0, 0.0];
+    map.bots[0].fire_cooldown = 0.0;
+    let res = map.step_bots_with_rules_and_projectiles(
+        player_feet,
+        true,
+        false,
+        0.1,
+        None,
+        &WeaponRulesOverrides::default(),
+        &[],
+    );
+    assert!(res.player_damage.is_empty(), "Blue teammate bot must not damage player in team mode");
+}

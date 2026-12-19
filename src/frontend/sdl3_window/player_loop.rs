@@ -114,10 +114,7 @@ impl Sdl3Window {
             }
 
             if let Some((ref mut rem, _)) = sess.death_cam {
-                let team_game_dc = sess.task_type.eq_ignore_ascii_case("Team")
-                    || sess.task_type.eq_ignore_ascii_case("CTF")
-                    || sess.task_type.eq_ignore_ascii_case("Domination")
-                    || sess.task_type.eq_ignore_ascii_case("Assault");
+                let team_game_dc = is_team_game(&sess.task_type);
                 *rem = (*rem - dt).max(0.0);
                 let ready = *rem <= 0.0 || (self.mouse_left_held && *rem <= 1.5);
                 if ready {
@@ -346,8 +343,7 @@ impl Sdl3Window {
                 }
             }
 
-            let team_game = sess.task_type.eq_ignore_ascii_case("Team")
-                || sess.task_type.eq_ignore_ascii_case("CTF");
+            let team_game = is_team_game(&sess.task_type);
             let mut death_msg: Option<Vec<u8>> = None;
             if rotator_damage > 0 {
                 if sess.weapon_rules.tactical_mode {

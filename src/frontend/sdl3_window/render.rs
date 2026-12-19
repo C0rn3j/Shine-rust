@@ -936,12 +936,18 @@ impl Sdl3Window {
                             let secs = (sess.match_elapsed as u32) % 60;
                             let loc = &self.sub_menu.localization;
                             let mut header = Vec::with_capacity(72);
+                            let is_intermission = sess.match_result.is_some();
+                            let last_col = if is_intermission {
+                                loc.get_or("SB_Status", b"STATUS")
+                            } else {
+                                loc.get_or("SB_AI", b"AI/TYPE")
+                            };
                             for (col, pad) in [
                                 (loc.get_or("SB_Score", b"SCORE"), 9usize),
                                 (loc.get_or("SB_Ping", b"PING"), 7),
                                 (loc.get_or("SB_Time", b"TIME"), 9),
                                 (loc.get_or("SB_Name", b"NAME"), 30),
-                                (loc.get_or("SB_AI", b"AI/TYPE"), 10),
+                                (last_col, 10),
                             ] {
                                 header.extend_from_slice(col);
                                 if col.len() < pad {
@@ -968,6 +974,8 @@ impl Sdl3Window {
                             } else if team_game {
                                 let (blue_s, red_s) = if let Some(ctf) = &sess.ctf {
                                     (ctf.captures[0], ctf.captures[1])
+                                } else if sess.task_type.eq_ignore_ascii_case("Domination") {
+                                    (map.dom_scores[0], map.dom_scores[1])
                                 } else {
                                     let mut b = sess.frags;
                                     let mut r = 0;
@@ -1024,7 +1032,11 @@ impl Sdl3Window {
                                     line.extend_from_slice(format!("{:<8} {:<6} {:02}:{:02}    ", sess.frags, 0, mins, secs).as_bytes());
                                     line.extend_from_slice(self.player_setup.name.as_bytes());
                                     line.extend_from_slice(b"  | ");
-                                    line.extend_from_slice(loc.get_or("IAmHuman", b"Human"));
+                                    if is_intermission {
+                                        line.extend_from_slice(loc.get_or("Ready", b"Ready"));
+                                    } else {
+                                        line.extend_from_slice(loc.get_or("IAmHuman", b"Human"));
+                                    }
                                 } else {
                                     let bot = &map.bots[index - 1];
                                     line.extend_from_slice(format!("{:<8} {:<6} {:02}:{:02}    ", bot.frags, 0, mins, secs).as_bytes());
