@@ -290,10 +290,22 @@ address,rva,name,type,size,xref_count,comment
 1014858c,14858c,switchD_101483ff::switchdataD_1014858c,/byte,1,1,
 10148a60,148a60,switchD_10148678::switchdataD_10148a60,/pointer,4,1,
 10149790,149790,switchD_101495ca::switchdataD_10149790,/pointer,4,1,
+10158ae0,158ae0,g_pVtbl_CSJumpPadTriggerObject,/undefined *,4,2,
+10158bb8,158bb8,g_pVtbl_CSTeleportTriggerObject,/undefined *,4,2,
+10158d2c,158d2c,g_pVtbl_CSTriggerObject,/undefined *,4,2,
+10158e04,158e04,g_pVtbl_CSTriggerPushObject,/undefined *,4,2,
+10158fb4,158fb4,g_pVtbl_CSMGMButtonObject,/undefined *,4,2,
+1015908c,15908c,g_pVtbl_CSMGMCranObject,/undefined *,4,2,
+10159170,159170,g_pVtbl_CSMGMDoorObject,/undefined *,4,2,
+1015924c,15924c,g_pVtbl_CSMGMPlatObject,/undefined *,4,2,
+101593fc,1593fc,g_pVtbl_CSMGMRotDoorObject,/undefined *,4,2,
+101595b0,1595b0,g_pVtbl_CSMGMWallObject,/undefined *,4,2,
+10159688,159688,g_pVtbl_CSMovedGeomModelObject,/undefined *,4,2,
 1015bcc8,15bcc8,g_winsockLanDriverVtable,/undefined *,4,1,
 1015bd94,15bd94,g_memory_pool_vtable,/undefined *,4,1,
 1015c108,15c108,rclsid_1015c108,/guiddef.h/IID *,4,2,rclsid parameter of CoCreateInstance\n
 1015c128,15c128,riid_1015c128,/guiddef.h/IID *,4,3,riid parameter of CoCreateInstance\n
+1015cb80,15cb80,g_pVtbl_GravityTriggerObject,/undefined *,4,2,
 1015cd50,15cd50,type_info::vftable,/pointer,4,3,
 1015ce20,15ce20,pThrowInfo_1015ce20,/ehdata.h/ThrowInfo *,4,206,pThrowInfo parameter of _CxxThrowException\n
 10168798,168798,g_cvar_hostname,/pointer,4,1,
@@ -889,6 +901,7 @@ address,rva,name,type,size,xref_count,comment
 102a7aa0,2a7aa0,g_flComment_blue_leads_timer,/float,4,8,2-second delay timer before playing coment/blueleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aa4,2a7aa4,g_flComment_red_leads_timer,/float,4,8,2-second delay timer before playing coment/redleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aa8,2a7aa8,g_flComment_tie_nowin_timer,/float,4,8,2-second delay timer before playing coment/nowin.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
+102a7b88,2a7b88,g_Server_instance,/undefined4,4,326,
 102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
 102a7b94,2a7b94,g_nServer_allocated_client_slots,/int,4,9,
 102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
@@ -902,19 +915,27 @@ address,rva,name,type,size,xref_count,comment
 10337a08,337a08,g_flServer_sim_time,/float,4,44,Accumulated server simulation time in seconds incremented by g_dEngine_frame_delta_sec.
 10337a10,337a10,g_flIntermission_time,/float,4,3,
 10337e74,337e74,g_nMax_server_entities,/int,4,22,
+10340154,340154,g_nDebug_key_pressed,/int,4,7,Debug key pressed flag passed to render DLL via OGLFactoryInterface +0x98; read as g_nDebug_key_pressed in RendOGL.dll BeginOpenGLFrame.
 103406bc,3406bc,g_nVolume_buhh_debug_tga_index,/undefined4,4,3,
 10348b48,348b48,g_nMeans_of_death,/int,4,33,
+10348cac,348cac,g_nResource_reload_flag,/int,4,6,Resource reload flag forwarded to render DLL via OGLFactoryInterface +0x50.
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
+1034d318,34d318,g_pfnLittle_float,/void *,4,3,"Little-endian float swap callback, forwarded to render DLL via OGLFactoryInterface +0x44."
+1034d320,34d320,g_pfnLittle_long,/void *,4,9,"Little-endian 32-bit int swap callback, forwarded to render DLL via OGLFactoryInterface +0x3c."
+1034d328,34d328,g_pfnLittle_short,/void *,4,5,"Little-endian short swap callback, forwarded to render DLL via OGLFactoryInterface +0x34."
 1034d418,34d418,g_nClient_predict_active,/int,4,12,
 1034d41c,34d41c,g_ppArgv,/char * *,4,9,
 1034d420,34d420,g_nArgc,/int,4,13,
+1034d824,34d824,g_nScreen_cursor_y,/int,4,70,Screen cursor Y coordinate forwarded to render DLL via OGLFactoryInterface +0x4c.
+1034d828,34d828,g_nScreen_cursor_x,/int,4,46,Screen cursor X coordinate forwarded to render DLL via OGLFactoryInterface +0x48.
 1034d82c,34d82c,g_nEngine_frame_counter,/int,4,12,Engine main loop frame counter copied from g_RealShineApp.nFrame_counter each RunEngineMainFrame.
 1034d830,34d830,g_flEngine_raw_time_sec,/float,4,33,Engine raw elapsed time in seconds (float) copied from g_RealShineApp.dRaw_time_sec.
 1034d838,34d838,g_dClient_frame_delta_sec,/double,8,4,Client frame delta in seconds (double) copied from g_RealShineApp.dFrame_delta_sec before ClientRunFrameAndPollServer.
 1034d840,34d840,g_dEngine_frame_delta_sec,/double,8,51,Current engine frame delta in seconds copied from CRealShineApp::dFrame_delta_sec.
 1034d848,34d848,g_nEnable_rdtsc_profiling,/int,4,59,Enables per-subsystem RDTSC timing measurements and debug log output in RunEngineMainFrame.
 1034d84c,34d84c,g_ppMemory_allocator,/void * *,4,335,
+103a9968,3a9968,g_World_collision_tracer,/undefined4,4,57,
 103b1908,3b1908,pmxl_103b1908,/mmsystem.h/LPMIXERLINEA,4,3,pmxl parameter of mixerGetLineInfoA\n
 103b2050,3b2050,g_pSound_mix_out_ptr,/void *,4,3,Destination PCM buffer pointer for ClipAndPackStereoSoundSamples16
 103b2054,3b2054,g_nSound_mix_scale,/int,4,3,Software mixer output volume scale factor (fixed-point)
@@ -930,10 +951,19 @@ address,rva,name,type,size,xref_count,comment
 103db7e8,3db7e8,g_aDS3D_listener_pos,/float[3],12,2,
 103db810,3db810,g_aA3D_sort_origin,/float[3],12,3,
 103db838,3db838,g_dRdtsc_seconds_per_tick,/double,8,77,Calibrated seconds per CPU RDTSC tick used for frame timing and profiling.
+10460a3c,460a3c,g_szSelected_renderer_name,/undefined4,4,3,
 10460ac4,460ac4,g_pClient_effectors,/void * *,4,4,Pointer to client effector pointer array indexed by effector_idx * 4.
 10460acc,460acc,g_pClient_models,/void * * *,4,92,Pointer to client model pointer array indexed by model_index * 4.
+10460ad0,460ad0,g_pfnModel_load_callback,/void *,4,16,Callback returned by render DLL PackageRenderConstructor at interface +0xac.
 10460ad4,460ad4,g_nIs_dedicated_server,/int,4,17,Non-zero when running as a dedicated server; skips client frame and sets 20ms min tick in AdvanceEngineFrameClock.
 10460ae0,460ae0,g_pRealShineApp,/ghidra-mcp/CRealShineApp *,4,123,Global pointer to the heap-allocated CRealShineApp instance (72 bytes).
+1046c6d0,46c6d0,g_szTerrain_resource_path,/undefined4,4,3,
+1046c710,46c710,g_szHardware_effectors_path,/undefined4,4,3,
+1046c750,46c750,g_szCommon_effectors_path,/undefined4,4,3,
+1046c8d0,46c8d0,g_szAlt_textures_resource_path,/undefined4,4,3,
+1046c910,46c910,g_szTextures_resource_path,/undefined4,4,3,
+1046c950,46c950,g_szModels_resource_path,/undefined4,4,14,
+1046c990,46c990,g_szSystem_resource_path,/undefined4,4,4,
 1046ca50,46ca50,_DstBuf_1046ca50,/char *,4,1,_DstBuf parameter of _getcwd\n
 1046cb50,46cb50,_Str2_1046cb50,/char *,4,22,_Str2 parameter of _stricmp\n
 1046cbe8,46cbe8,g_pIRender3D,/int *,4,278,Global pointer to the loaded RendOGL.dll IRender3D interface vtable.

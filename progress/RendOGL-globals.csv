@@ -235,6 +235,7 @@ address,rva,name,type,size,xref_count,comment
 2008a780,8a780,switchD_20089f52::switchdataD_2008a780,/byte,1,0,
 2008a880,8a880,switchD_2008a35b::switchdataD_2008a880,/pointer,4,1,
 2008a890,8a890,switchD_2008a594::switchdataD_2008a890,/pointer,4,1,
+20090658,90658,g_pVtbl_OGLEffector,/void * *,4,2,Virtual function table for OGLEffector (SEffector).
 200957a8,957a8,type_info::vftable,/pointer,4,3,
 2009c088,9c088,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
 2009c098,9c098,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,152,.PAD RTTI Type Descriptor
@@ -369,11 +370,16 @@ address,rva,name,type,size,xref_count,comment
 203c0770,3c0770,g_aRender_key_queue,/uint[131072],524288,32,
 20440770,440770,g_render_key_queue_count,/int,4,56,
 2049cbec,49cbec,g_nSystem_flare_count,/int,4,7,Number of registered OGLSystemFlare* entries in DAT_2049cbe8.
+2049cbf8,49cbf8,g_Effector_manager,/ghidra-mcp/OGLEffectorManagerHeader,12,16,Global OGLEffectorManagerHeader instance passed in ECX to EffectorsInitialize.
+2049dec0,49dec0,g_nEffector_script_bank,/undefined4,4,16,
 2049df04,49df04,g_nEffector_orient_count,/undefined4,4,4,
 2049df08,49df08,g_aEffector_orient_bases,/ghidra-mcp/OGLSpriteOrientBasis[64],3328,10,Global table of up to 64 OGLSpriteOrientBasis records populated by EffectorCompileOrient (ORIENTS.ses).
 2049ec08,49ec08,g_ppEffector_registry_items,/void *,4,27,
 2049ec0c,49ec0c,g_nEffector_registry_count,/int,4,3,
 2049ec14,49ec14,g_pShadow_volume_effector,/ghidra-mcp/OGLEffector *,4,5,
+2049ec28,49ec28,g_nEffector_count,/undefined4,4,15,
+2049ec2c,49ec2c,g_nMax_normal_effectors,/undefined4,4,2,
+2049ec30,49ec30,g_nCopy_effector_base,/undefined4,4,3,
 2049ec38,49ec38,g_pActive_sun_flare,/ghidra-mcp/OGLSystemFlare *,4,8,Active OGLSystemFlare* selected by CurFlare in EffectorCompileScript (0x2003f230) and passed to RenderGlobalSunFlareElements (0x20071d40).
 204b5944,4b5944,g_aWave_sin_table,/float[1024],4096,19,"1024-entry sine lookup table used by EvaluateEffectorWaveformAtGlobalTime, ApplyPositionWaveToTexcoords, and RotateVertexTexcoords."
 204b7e84,4b7e84,g_pLightmap_manager,/void *,4,16,
@@ -397,6 +403,7 @@ address,rva,name,type,size,xref_count,comment
 204bd5fc,4bd5fc,g_pCurrent_ogl_model,/ghidra-mcp/OGLModelBase *,4,8,Pointer to OGLModelBase currently being occluded/queued in OccludeAndQueueSceneObjects.
 204bd600,4bd600,g_nScript_color_bgr_swap,/int,4,26,
 204bd608,4bd608,g_pCvar_scr_printrenderstatus,/void *,4,3,
+204bded4,4bded4,g_pCvar_vid_gamma,/void *,4,2,"Cached cvar pointer returned by (*g_pfnCvar_find)(""vid_gamma"") in BeginOpenGLFrame (20057200)."
 204bded8,4bded8,g_nLast_stencil_shadow_frame,/undefined4,4,2,
 204bdef0,4bdef0,g_pActive_renderer,/ghidra-mcp/OGLRenderer *,4,49,
 204bdf08,4bdf08,g_OGLObjectTransformState,/ghidra-mcp/OGLObjectTransformState,160,28,
@@ -409,6 +416,17 @@ address,rva,name,type,size,xref_count,comment
 204be4d0,4be4d0,pglCombinerParameteriNV,/undefined4,4,15,
 204be4dc,4be4dc,pglCombinerParameterfvNV,/undefined4,4,14,
 204be654,4be654,g_wglGetProcAddress,/undefined4,4,6,
+204be7a8,4be7a8,g_pfnGlStencilOp,/void *,4,9,OpenGL glStencilOp function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d290).
+204be7ac,4be7ac,g_pfnGlStencilMask,/void *,4,6,OpenGL glStencilMask function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d274).
+204be7b0,4be7b0,g_pfnGlStencilFunc,/void *,4,8,OpenGL glStencilFunc function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d258).
+204bea94,4bea94,g_pfnGlDrawBuffer,/void *,4,6,OpenGL glDrawBuffer function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bdc8).
+204beb58,4beb58,g_pfnGlClearStencil,/void *,4,6,OpenGL glClearStencil function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b834).
+204beb68,4beb68,g_pfnGlClearAccum,/void *,4,5,OpenGL glClearAccum function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7c4).
+204beb6c,4beb6c,g_pfnGlClear,/void *,4,8,OpenGL glClear function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7a8).
+204beb98,4beb98,g_pfnGlDisableClientState,/void *,4,33,OpenGL glDisableClientState function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bd90).
+204bebac,4bebac,g_pfnGlDrawElements,/void *,4,23,OpenGL glDrawElements function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bde4).
+204bebbc,4bebbc,g_pfnGlDisable,/void *,4,62,OpenGL glDisable function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bd74).
+204bebc0,4bebc0,g_pfnGlEnable,/void *,4,58,OpenGL glEnable function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005be70).
 204bebdc,4bebdc,g_aLightmap_rgba_scratch,/uchar[65536],65536,2,
 204cebdc,4cebdc,g_aLightmap_float_scratch,/float[49152],196608,8,
 204febdc,4febdc,g_pLightmap_pbuffer,/ghidra-mcp/OGLWindowsPbuffer *,4,6,
@@ -455,19 +473,38 @@ address,rva,name,type,size,xref_count,comment
 205427c0,5427c0,g_flSampled_direct_g,/float,4,16,Sampled world + dynamic direct light green component (0..255).
 205427c4,5427c4,g_flSampled_direct_b,/float,4,18,Sampled world + dynamic direct light blue component (0..255).
 205427e8,5427e8,g_nDebug_key_pressed,/int,4,8,
+205427ec,5427ec,g_pDebug_key_pressed,/int *,4,2,"Pointer to engine debug key flag (&DAT_10340154 in ShineEng.dll), copied from OGLFactoryInterface +0x98. Read in BeginOpenGLFrame (20057200)."
 205427f8,5427f8,g_dblSeconds_per_cpu_cycle,/double,8,15,
+20542804,542804,g_pfnWorld_set_box_hull_bounds,/void *,4,2,"Pointer to RendererWorldSetBoxHullBoundsThunk in ShineEng.dll, copied from OGLFactoryInterface +0x94."
+20542808,542808,g_pfnWorld_sweep_trace,/void *,4,2,"Pointer to RendererWorldSweepTraceThunk in ShineEng.dll, copied from OGLFactoryInterface +0x90."
 2054280c,54280c,g_pfnEngine_trace,/void *,4,4,
+20542810,542810,g_pfnEngine_find_or_create_material,/void *,4,3,"Pointer to MaterialFindOrCreateByName in ShineEng.dll, copied from OGLFactoryInterface +0x6c."
+20542814,542814,g_pEngine_material_count,/int *,4,2,"Pointer to engine material count (&g_nMaterial_count in ShineEng.dll), copied from OGLFactoryInterface +0x68."
+20542818,542818,g_pEngine_materials,/void *,4,2,"Pointer to engine material array (&g_ppMaterials in ShineEng.dll), copied from OGLFactoryInterface +0x64."
 2054281c,54281c,g_pScreen_cursor_y,/int *,4,7,
 20542820,542820,g_pScreen_cursor_x,/int *,4,76,
 20542824,542824,g_pfnUnregister_cvar,/void *,4,3,
 20542828,542828,g_pfnRegister_cvar,/void *,4,144,
+2054282c,54282c,g_pfnEngine_register_and_load_sound,/void *,4,6,"Pointer to SoundRegisterAndLoadByName in ShineEng.dll, copied from OGLFactoryInterface +0x78."
+20542830,542830,g_pfnEngine_copy_lightstyle,/void *,4,2,"Pointer to CopyLightStyleEntry in ShineEng.dll, copied from OGLFactoryInterface +0x74."
 20542834,542834,g_pfnSet_lightstyle,/void *,4,2,
+20542838,542838,g_pfnLittle_float,/void *,4,33,Little-endian float swap callback (from OGLFactoryInterface +0x44 / ShineEng.dll 1034d318). 33 xrefs across BSP/SMM/texture loaders.
+20542840,542840,g_pfnLittle_long,/void *,4,79,Little-endian 32-bit int swap callback (from OGLFactoryInterface +0x3c / ShineEng.dll 1034d320). 79 xrefs across BSP/SMM/texture loaders.
+20542848,542848,g_pfnLittle_short,/void *,4,7,Little-endian short swap callback (from OGLFactoryInterface +0x34 / ShineEng.dll 1034d328). Used in LoadBspLeaves and LoadSmmMeshModel.
+20542850,542850,g_szTerrain_resource_path,/char *,4,6,"Terrain resource directory path, copied from OGLFactoryInterface +0x28. Used by LoadTerrainHeightField, LoadTerrainMaterialIndexMap, LoadTerrainAuxiliaryTextures, and BuildTerrainSectorTextureTile."
+20542854,542854,g_szCommon_effectors_path,/char *,4,3,"Common effector scripts directory path, copied from OGLFactoryInterface +0x20. Indexed as (&g_szCommon_effectors_path)[is_hardware] in EffectorsLoadScriptDirectory (20038d40)."
+20542858,542858,g_szHardware_effectors_path,/char *,4,1,"Hardware effector scripts directory path, copied from OGLFactoryInterface +0x24. Indexed as (&g_szCommon_effectors_path)[is_hardware] in EffectorsLoadScriptDirectory (20038d40)."
+2054285c,54285c,g_szModels_resource_path,/char *,4,2,"Models resource directory path, copied from OGLFactoryInterface +0x1c. Used by LoadModelAndRelatedLods."
 20542860,542860,g_szSystem_resource_path,/char *,4,3,
+20542864,542864,g_szAlt_textures_resource_path,/char *,4,13,"Secondary texture/resource path (from OGLFactoryInterface +0x14). Used in FindOrAllocateTextureInfo, LoadTextureByTryingImageExtensions, LoadTerrainAuxiliaryTextures, BuildTerrainSectorTextureTile, and LoadWildcardTextureSequence."
+20542868,542868,g_szTextures_resource_path,/char *,4,5,"Primary resource/textures/animations path, copied from OGLFactoryInterface +0x10. Used by LoadSmdAnimationScript, LoadWildcardTextureSequence, and LoadModelAndRelatedLods."
 2054286c,54286c,g_pRenderer,/ghidra-mcp/OGLRenderer *,4,662,
 20542874,542874,g_pEngine_filesystem,/void *,4,13,
 20542878,542878,g_flRender_scene_time,/float,4,18,"Renderer scene time in seconds, passed to BeginOpenGLFrame and used by animated textures, particles, sprites, and sky layers."
 2054287c,54287c,g_flRender_frame_delta,/float,4,24,"Renderer frame delta in seconds, passed to BeginOpenGLFrame."
+20542880,542880,g_pEngine_raw_time_sec,/float *,4,1,"Pointer to engine raw time float (&g_flEngine_raw_time_sec in ShineEng.dll), copied from OGLFactoryInterface +0x04."
 20542884,542884,g_ppMemory_allocator,/void * *,4,443,
+20542888,542888,g_pResource_reload_flag,/int *,4,4,"Pointer to engine resource reload flag (&g_nResource_reload_flag in ShineEng.dll), copied from OGLFactoryInterface +0x50."
 2054288c,54288c,g_pBsp_world,/void *,4,39,
 20542894,542894,g_hInstance_ptr,/void *,4,2,
 20542898,542898,g_pWindow_proc_ptr,/void *,4,2,
@@ -481,6 +518,7 @@ address,rva,name,type,size,xref_count,comment
 20552a54,552a54,g_pNvidia_var_agp_memory,/void *,4,6,
 20552a5c,552a5c,g_bFast_sqrt_table_initialized,/int,4,2,
 20552e60,552e60,g_texture_upload_pixel_format,/uint,4,34,
+20557b98,557b98,g_pEffector_script_error_context,/char *,4,5,Current effector script error context string prefix during compilation.
 20580000,580000,g_pWaterKernelPixelData,/void *,4,8,Scratch pointer to procedural water destination pixel_data buffer (width*height bytes) for patched x86 simulation kernels.
 20580004,580004,g_pWaterKernelSimBuffer,/void *,4,3,Scratch pointer to procedural water half-resolution 2-plane simulation buffer (width*height/2 bytes).
 20580008,580008,g_pWaterKernelWaveLookup,/uchar *,4,3,Scratch pointer to 1024-byte wave/Phong lookup table (indexed at +0x200).
