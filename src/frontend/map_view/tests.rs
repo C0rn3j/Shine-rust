@@ -3218,3 +3218,19 @@ fn blade_button_triggers_death_doors() {
         assert!(map.lifts[i].offset > 1.0, "death door should translate open after button press");
     }
 }
+
+#[test]
+fn blade_jump_pads_have_arrow_layers() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut next_id = 1u32;
+    let map = load_slv_map("blade", &data, data.parent(), |_| {
+        let id = next_id;
+        next_id += 1;
+        Some(id)
+    }).unwrap();
+    let anim_count = map.surfaces.iter()
+        .filter(|s| s.extra_wall_layers.iter().any(|l| l.animation.is_some()))
+        .count();
+    assert_eq!(anim_count, 10, "expected all 10 JumpArowN04 jump pads to load with animated arrow layers");
+}

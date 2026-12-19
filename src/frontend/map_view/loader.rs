@@ -3012,7 +3012,7 @@ where
         .filter_map(|ent| {
             let classname = ent.get("classname")?;
             let lower = classname.to_ascii_lowercase();
-            if !lower.starts_with("trigger_")
+            if (!lower.starts_with("trigger_") || lower == "trigger_jumppad")
                 && !matches!(lower.as_str(), "teleport" | "teleporter" | "misc_teleporter")
             {
                 return None;
