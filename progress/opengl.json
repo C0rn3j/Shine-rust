@@ -6,202 +6,522 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/lightmap.rs::convert_static_lightmaps", "src/renderer/formats/lightmap.rs::load_static_lightmaps", "src/win32_bridge/mod.rs::inspect_slv_for_renderer", "src/win32_bridge/wgl_window.rs::draw_slv_preview"],
-      "evidence": ["src/renderer/formats/lightmap.rs::static_lightmaps_scale_and_swap", "src/renderer/formats/lightmap.rs::shipped_map_lighting_when_available", "docs/OPENGL-STRUCT-RE.md"],
+      "rust": [
+        "src/renderer/formats/lightmap.rs::convert_static_lightmaps",
+        "src/renderer/formats/lightmap.rs::load_static_lightmaps",
+        "src/win32_bridge/mod.rs::inspect_slv_for_renderer",
+        "src/win32_bridge/wgl_window.rs::draw_slv_preview"
+      ],
+      "evidence": [
+        "src/renderer/formats/lightmap.rs::static_lightmaps_scale_and_swap",
+        "src/renderer/formats/lightmap.rs::shipped_map_lighting_when_available",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Default-on experimental SLV preview uploads normal-color SLighting with assumed shift 0 and RGB order; opt out via SHINE_SLV_LIGHTMAP_PREVIEW=0. Partial base textures only; no dynamic styles, debug mode or runtime oracle."
     },
     "0x10890": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/renderer/formats/lightmap.rs::copy_style_rectangle", "src/renderer/formats/lightmap.rs::build_style_atlases", "src/renderer/formats/lightmap.rs::load_style_atlases"],
-      "evidence": ["src/renderer/formats/lightmap.rs::style_atlas_packing_and_shared_source_swaps", "src/renderer/formats/lightmap.rs::shipped_map_lighting_when_available", "docs/OPENGL-STRUCT-RE.md"],
+      "rust": [
+        "src/renderer/formats/lightmap.rs::copy_style_rectangle",
+        "src/renderer/formats/lightmap.rs::build_style_atlases",
+        "src/renderer/formats/lightmap.rs::load_style_atlases"
+      ],
+      "evidence": [
+        "src/renderer/formats/lightmap.rs::style_atlas_packing_and_shared_source_swaps",
+        "src/renderer/formats/lightmap.rs::shipped_map_lighting_when_available",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Bounded disk style parsing and owned atlas packing, including shared-buffer channel swaps. Initial unused pixels zeroed; conversion callback, uploads and runtime equivalence unverified."
     },
     "0x10c90": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/renderer/formats/lightmap.rs::allocate"],
-      "evidence": ["src/renderer/formats/lightmap.rs::skyline_chooses_leftmost_lowest_and_preserves_state_on_failure", "docs/OPENGL-STRUCT-RE.md"],
+      "rust": [
+        "src/renderer/formats/lightmap.rs::allocate"
+      ],
+      "evidence": [
+        "src/renderer/formats/lightmap.rs::skyline_chooses_leftmost_lowest_and_preserves_state_on_failure",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Owned 128-column skyline, rejects invalid dimensions; no DLL hook or runtime oracle."
     },
     "0x12600": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/resource.rs::direct_wall_texture_name", "src/renderer/formats/resource.rs::fallback_wall_script_texture", "src/renderer/formats/resource.rs::invisible_clip_wall_script", "src/renderer/formats/resource.rs::translucent_glass_wall_script", "src/renderer/formats/resource.rs::wall_texture_sequence", "src/renderer/formats/resource.rs::wall_sequence_frame", "src/renderer/formats/resource.rs::available_wall_sequence_frame", "src/renderer/formats/resource.rs::first_frame_wall_sequence", "src/renderer/formats/resource.rs::first_frame_environment_wall_sequence", "src/renderer/formats/resource.rs::simple_wall_script_texture", "src/renderer/formats/resource.rs::wall_script_texture", "src/renderer/formats/slv_geometry.rs::base_texture_uv", "src/renderer/formats/slv_geometry.rs::preview_wall_color", "src/renderer/formats/slv_geometry.rs::lightflow_mesh_maxima", "src/renderer/formats/resource.rs::lightflow_wall_preview", "src/renderer/formats/resource.rs::lava_wall_preview", "src/renderer/formats/resource.rs::lava_preview_uv", "src/renderer/lava.rs::from_script", "src/win32_bridge/wgl_window.rs::update_procedural_texture", "src/renderer/formats/resource.rs::vert_decay_alpha", "src/win32_bridge/mod.rs::rust_renderer_render_world_frame", "src/win32_bridge/wgl_window.rs::draw_slv_preview"],
-      "evidence": ["src/renderer/formats/resource.rs::fallback_wall_skips_special_maps_and_preserves_coarse_blends", "src/frontend/map_view/tests.rs::enter_mirror_surface_has_a_texture_fallback", "src/renderer/formats/resource.rs::wall_script_handles_lightmap_multiply_and_unlit", "src/renderer/formats/resource.rs::invisible_clip_requires_exact_zero_alpha_script", "src/renderer/formats/resource.rs::translucent_glass_requires_unlit_fixed_alpha", "src/renderer/formats/resource.rs::sequence_frame_fallback_keeps_missing_slots_and_original_base", "src/renderer/formats/resource.rs::sequence_wall_preview_is_bounded_and_requires_lightmap", "src/renderer/formats/resource.rs::sequence_wall_environment_preserves_overlay_and_rejects_extra_effects", "src/renderer/formats/resource.rs::shipped_monitor_sequence_overlay_when_available", "src/renderer/formats/resource.rs::shipped_teleporter_sequence_first_frame_when_available", "src/renderer/formats/resource.rs::shipped_portal_cutout_when_available", "src/renderer/formats/slv_geometry.rs::shipped_wall_material_coverage_when_available", "src/renderer/formats/slv_geometry.rs::base_uvs_scale_only_faces_and_patches", "src/renderer/formats/slv_geometry.rs::scripted_identity_color_does_not_tint_or_weaken_mask", "src/renderer/formats/slv_geometry.rs::lightflow_maxima_follow_connected_matching_effectors", "src/renderer/formats/slv_geometry.rs::enter_lightflow_meshes_have_connected_fade_maxima_when_available", "src/renderer/formats/slv_geometry.rs::animated_wall_pass_requires_material_and_frames", "src/frontend/map_view/tests.rs::masked_and_flare_materials_keep_their_wall_rendering_modes", "src/frontend/map_view/tests.rs::shipped_lightflows_use_the_low_opacity_preview_when_available", "src/frontend/map_view/tests.rs::lightflow_preview_rejects_unmodeled_decay_and_layers", "src/frontend/map_view/tests.rs::enter_lava_preview_uses_script_color_and_texture_alpha", "src/frontend/map_view/tests.rs::lava_preview_uv_animates_and_handles_invalid_inputs", "src/renderer/lava.rs::shipped_procedure_animates_and_preserves_rgba", "src/renderer/lava.rs::shipped_texture_and_procedure_load_together", "src/frontend/map_view/tests.rs::animated_wall_uses_available_texture_when_first_frame_is_missing", "src/frontend/map_view/tests.rs::recognized_opaque_materials_respect_no_lightmap", "src/frontend/map_view/tests.rs::additive_fallback_preserves_source_blend_factor", "src/frontend/map_view/tests.rs::enter_lightmapped_sequences_advance_and_wrap", "src/frontend/map_view/tests.rs::enter_environment_overlays_load_and_missing_textures_are_omitted", "src/frontend/map_view/tests.rs::translucent_depth_uses_view_and_moving_brush_transforms", "docs/OPENGL-STRUCT-RE.md"],
+      "rust": [
+        "src/renderer/formats/resource.rs::direct_wall_texture_name",
+        "src/renderer/formats/resource.rs::fallback_wall_script_texture",
+        "src/renderer/formats/resource.rs::invisible_clip_wall_script",
+        "src/renderer/formats/resource.rs::translucent_glass_wall_script",
+        "src/renderer/formats/resource.rs::wall_texture_sequence",
+        "src/renderer/formats/resource.rs::wall_sequence_frame",
+        "src/renderer/formats/resource.rs::available_wall_sequence_frame",
+        "src/renderer/formats/resource.rs::first_frame_wall_sequence",
+        "src/renderer/formats/resource.rs::first_frame_environment_wall_sequence",
+        "src/renderer/formats/resource.rs::simple_wall_script_texture",
+        "src/renderer/formats/resource.rs::wall_script_texture",
+        "src/renderer/formats/slv_geometry.rs::base_texture_uv",
+        "src/renderer/formats/slv_geometry.rs::preview_wall_color",
+        "src/renderer/formats/slv_geometry.rs::lightflow_mesh_maxima",
+        "src/renderer/formats/resource.rs::lightflow_wall_preview",
+        "src/renderer/formats/resource.rs::lava_wall_preview",
+        "src/renderer/formats/resource.rs::lava_preview_uv",
+        "src/renderer/lava.rs::from_script",
+        "src/win32_bridge/wgl_window.rs::update_procedural_texture",
+        "src/renderer/formats/resource.rs::vert_decay_alpha",
+        "src/win32_bridge/mod.rs::rust_renderer_render_world_frame",
+        "src/win32_bridge/wgl_window.rs::draw_slv_preview"
+      ],
+      "evidence": [
+        "src/renderer/formats/resource.rs::fallback_wall_skips_special_maps_and_preserves_coarse_blends",
+        "src/frontend/map_view/tests.rs::enter_mirror_surface_has_a_texture_fallback",
+        "src/renderer/formats/resource.rs::wall_script_handles_lightmap_multiply_and_unlit",
+        "src/renderer/formats/resource.rs::invisible_clip_requires_exact_zero_alpha_script",
+        "src/renderer/formats/resource.rs::translucent_glass_requires_unlit_fixed_alpha",
+        "src/renderer/formats/resource.rs::sequence_frame_fallback_keeps_missing_slots_and_original_base",
+        "src/renderer/formats/resource.rs::sequence_wall_preview_is_bounded_and_requires_lightmap",
+        "src/renderer/formats/resource.rs::sequence_wall_environment_preserves_overlay_and_rejects_extra_effects",
+        "src/renderer/formats/resource.rs::shipped_monitor_sequence_overlay_when_available",
+        "src/renderer/formats/resource.rs::shipped_teleporter_sequence_first_frame_when_available",
+        "src/renderer/formats/resource.rs::shipped_portal_cutout_when_available",
+        "src/renderer/formats/slv_geometry.rs::shipped_wall_material_coverage_when_available",
+        "src/renderer/formats/slv_geometry.rs::base_uvs_scale_only_faces_and_patches",
+        "src/renderer/formats/slv_geometry.rs::scripted_identity_color_does_not_tint_or_weaken_mask",
+        "src/renderer/formats/slv_geometry.rs::lightflow_maxima_follow_connected_matching_effectors",
+        "src/renderer/formats/slv_geometry.rs::enter_lightflow_meshes_have_connected_fade_maxima_when_available",
+        "src/renderer/formats/slv_geometry.rs::animated_wall_pass_requires_material_and_frames",
+        "src/frontend/map_view/tests.rs::masked_and_flare_materials_keep_their_wall_rendering_modes",
+        "src/frontend/map_view/tests.rs::shipped_lightflows_use_the_low_opacity_preview_when_available",
+        "src/frontend/map_view/tests.rs::lightflow_preview_rejects_unmodeled_decay_and_layers",
+        "src/frontend/map_view/tests.rs::enter_lava_preview_uses_script_color_and_texture_alpha",
+        "src/frontend/map_view/tests.rs::lava_preview_uv_animates_and_handles_invalid_inputs",
+        "src/renderer/lava.rs::shipped_procedure_animates_and_preserves_rgba",
+        "src/renderer/lava.rs::shipped_texture_and_procedure_load_together",
+        "src/frontend/map_view/tests.rs::animated_wall_uses_available_texture_when_first_frame_is_missing",
+        "src/frontend/map_view/tests.rs::recognized_opaque_materials_respect_no_lightmap",
+        "src/frontend/map_view/tests.rs::additive_fallback_preserves_source_blend_factor",
+        "src/frontend/map_view/tests.rs::enter_lightmapped_sequences_advance_and_wrap",
+        "src/frontend/map_view/tests.rs::enter_environment_overlays_load_and_missing_textures_are_omitted",
+        "src/frontend/map_view/tests.rs::translucent_depth_uses_view_and_moving_brush_transforms",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Win32 preview now shares the native approximate first ordinary texture fallback for unknown wall scripts, with coarse opaque, alpha and additive blending; missing environment overlays leave the base visible. Reflections, arbitrary effects and Win32 in-game appearance remain unverified. Experimental preview supports direct textures, limited opaque scripts, lightmap/diffuse multiplication, NoLightmap, bounded environment overlays, TransHole alpha-tested walls and one fixed-alpha glass form with approximate surface sorting. Narrow lightmapped and unlit additive numbered sequences use approximate scene-clock timing even when some frames are missing, retaining their time slots and falling back to the original base or first available frame; Win32 runtime appearance remains unverified; these surfaces are drawn outside the static display list. Additive pass ordering relative to glass and models is approximate. Number padding and suffixes follow static loader analysis but have only synthetic tests. Exact zero-alpha T00/CLIP is omitted; portal and depth behavior are not implemented. Accepted script base layers use identity color; direct-image fallback retains approximate vertex tint. Fixed-flare scripts can render wall layers with the flare omitted and logged. ShineNative respects NoLightmap on recognized wall scripts, applies GE128 cutouts and equal-depth lightmaps, renders fixed-flare wall bases as opaque, and previews fixed-color N06/N07 coronas with a depth-tested lens/6 billboard of estimated size. Original flare tracing and other flare types remain unsupported. Win32 recognized lightflows now use per-vertex VertDecay with connected matching-effector maxima; unlike native the grouping does not distinguish moving brushes, and rendering remains unverified. Native lightflows use the observed per-vertex VertDecay formula with a connected-surface group maximum as an approximation of the original batch maximum; transparent walls follow opaque pickups and use an approximate back-to-front sort by transformed surface center; intersecting surfaces remain incorrectly ordered. Native additive sequences use ONE/ONE blending, while SRC_ALPHA/ONE fallback materials retain their source-alpha factor. Native additive and recognized lightmapped numbered sequences advance on the approximate scene clock, with first-frame fallback for missing frames, or the first available frame if the base is unavailable. Native preview renders recognized alpha and additive environment overlays using camera-dependent coordinates and approximate LightingN04 turbulence, including on moving brushes; their appearance and original timing are unverified. Other numbered wall forms remain static. Enter Hell05_purple floor strips repeat a 25 Hz procedural preview per UV tile using the shipped palette and emitters. Blaze type 4 spawns type 0x20 particles with independent signed X/Y velocities and five-unit heat decay; directional in-place filtering, particle removal and one-step scheduling follow recovered scalar paths. The earlier type-5/0x21 identification was incorrect. Its private lagged-XOR random stream uses a guessed seed instead of shared process state; source initialization, timing and visual similarity remain unverified. Win32 Enter LavaRed01 previews orange tint, approximate animated UV distortion, and the native script-gated 30 Hz procedural texture in a separate context-owned GL texture; missing or changed assets fall back to the static texture. The procedure is not the original water simulation and Win32 upload, timing and appearance remain unverified in-game. Native FogN52 has a script-gated static world fog preview using SFog brush bounds and approximate fog-plane ray distance (avoiding side-boundary pop-in); moving models, transparent geometry, original fog coordinates and visual equivalence remain unverified. Native tesla0 has a script-gated two-layer additive lightning preview for the Enter corridor ceiling; an environment-mapped lightmap modulation layer is included; its coordinates, wave phase, turbulence, modifier order and visual equivalence remain unverified. Native FireCtfBlueN01 uses a script-gated 25 Hz Gametes procedural preview and the shipped blue palette; particle motion, timing and appearance are approximate and unverified in-game. Native Enter LavaRed01 uses its fixed orange tint and source texture alpha, script-gated approximate UV turbulence and stretch, and a 30 Hz procedural texture preview using the shipped drop positions and phases. The radial distortion is a visual approximation, not the original water simulation; the original waveform, timing and appearance remain unverified. Missing or changed procedure assets fall back to the static source texture. Native script fallback skips special $ maps, so Enter's MirrorN03 surfaces use their glass texture rather than being dropped; this is not reflected-scene rendering. Native GL behavior is not visually verified. Culling, mipmaps, dynamic settings and composition approximated. Other animated and general multilayer materials unsupported; GL changes unverified."
     },
     "0x1ac40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::load_slv_map", "src/frontend/map_view/types.rs::held_weapon_triangles", "src/renderer/formats/sma.rs::supported_player_preview_layer", "src/renderer/formats/skeleton.rs::rigid_vertices", "src/renderer/formats/skeleton.rs::layered_pose_matrices_with_rotations", "src/renderer/formats/skeleton.rs::parse_bone_rotations", "src/renderer/formats/skeleton.rs::static_preview_matrices", "src/renderer/formats/skeleton.rs::static_preview_matrices_with_rotations", "src/renderer/formats/skeleton.rs::attachment_matrix", "src/renderer/formats/skeleton.rs::hidden_attachment_flash_range", "src/win32_bridge/wgl_window.rs::draw_smd_3d", "src/renderer/projection.rs::world_frustum"],
-      "evidence": ["src/renderer/projection.rs::world_frustum_keeps_distant_models_inside_world_range", "src/renderer/formats/sma.rs::completed_running_layer_remains_visible_until_slot_is_cleared", "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available", "src/renderer/formats/skeleton.rs::attachment_selection_rejects_missing_or_invalid_inputs", "src/renderer/formats/skeleton.rs::shipped_attachment_meshes_prepare_when_available", "src/renderer/formats/skeleton.rs::static_attachment_matrices_match_shipped_player_bind_vertices", "docs/OPENGL-STRUCT-RE.md"],
+      "rust": [
+        "src/frontend/map_view/loader.rs::load_slv_map",
+        "src/frontend/map_view/view_weapon.rs::held_weapon_triangles",
+        "src/renderer/formats/sma.rs::supported_player_preview_layer",
+        "src/renderer/formats/skeleton.rs::rigid_vertices",
+        "src/renderer/formats/skeleton.rs::layered_pose_matrices_with_rotations",
+        "src/renderer/formats/skeleton.rs::parse_bone_rotations",
+        "src/renderer/formats/skeleton.rs::static_preview_matrices",
+        "src/renderer/formats/skeleton.rs::static_preview_matrices_with_rotations",
+        "src/renderer/formats/skeleton.rs::attachment_matrix",
+        "src/renderer/formats/skeleton.rs::hidden_attachment_flash_range",
+        "src/win32_bridge/wgl_window.rs::draw_smd_3d",
+        "src/renderer/projection.rs::world_frustum"
+      ],
+      "evidence": [
+        "src/renderer/projection.rs::world_frustum_keeps_distant_models_inside_world_range",
+        "src/renderer/formats/sma.rs::completed_running_layer_remains_visible_until_slot_is_cleared",
+        "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available",
+        "src/renderer/formats/skeleton.rs::attachment_selection_rejects_missing_or_invalid_inputs",
+        "src/renderer/formats/skeleton.rs::shipped_attachment_meshes_prepare_when_available",
+        "src/renderer/formats/skeleton.rs::static_attachment_matrices_match_shipped_player_bind_vertices",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Win32 world and model previews share a 16384-unit far plane and depth projection instead of a 4096-unit model far plane; in-game behavior is unverified. Win32 preview applies bounded entity bone rotation records after supported animation layers, or an approximate bind hierarchy delta on the static fallback, then draws a loaded rigid hands model using the same body pose. Invalid records are ignored as a batch; unsupported bind components retain the unrotated static fallback. Known flash-bone faces are omitted when flag 0x4000 is clear, but the original flash effect and per-bone materials are not implemented. Attachment coordinates and visual results remain unverified; neither preview reproduces the original render queue."
     },
     "0x1b430": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x8fbf0"],
-      "rust": ["src/win32_bridge/mod.rs::rust_model_start_action", "src/win32_bridge/mod.rs::start_weapon_action", "src/renderer/formats/sma.rs::supported_player_running_weapon_layer", "src/renderer/formats/sma.rs::supported_player_fire_layer", "src/renderer/formats/sma.rs::supported_player_death_action", "src/renderer/formats/sma.rs::player_action_enabled", "src/renderer/formats/sma.rs::write_action_callbacks", "src/renderer/formats/sma.rs::automatic_weapon_blend_slot", "src/renderer/formats/sma.rs::explicit_weapon_action_mode", "src/renderer/formats/sma.rs::reset_unblended_action_mode", "src/renderer/formats/sma.rs::action_loop_range", "src/renderer/formats/sma.rs::root_track_frame_limit", "src/renderer/formats/sma.rs::clamp_action_frame", "src/renderer/formats/sma.rs::published_secondary_range", "src/renderer/formats/sma.rs::write_primary_range", "src/renderer/formats/sma.rs::started_action_flags", "src/renderer/formats/sma.rs::rejects_active_duplicate"],
-      "evidence": ["src/renderer/formats/sma.rs::running_weapon_gate_accepts_only_shipped_transition_and_repeat_shapes", "src/renderer/formats/sma.rs::death_gate_accepts_only_shipped_death_and_corpse_shapes", "src/renderer/formats/sma.rs::player_action_defaults_on_and_can_be_disabled", "src/renderer/formats/skeleton.rs::shipped_death_actions_sample_motion_and_corpse_poses_when_available", "src/renderer/formats/skeleton.rs::shipped_running_weapon_layers_sample_on_player_when_available", "src/renderer/formats/sma.rs::automatic_weapon_blend_uses_first_inactive_slot_and_base_mode", "src/renderer/formats/sma.rs::explicit_weapon_slot_blend_modes_match_supported_dll_cases", "src/renderer/formats/sms_animation.rs::weapon_sibling_animation_requires_matching_safe_basename", "src/renderer/formats/skeleton.rs::shipped_elektra_sms_samples_rigid_action_when_available", "src/renderer/formats/sma.rs::unblended_action_clears_a_reused_slot_blend_mode", "src/renderer/formats/sma.rs::implicit_loop_uses_primary_range_only_when_flagged", "src/renderer/formats/sma.rs::root_track_limit_uses_bound_bone_zero_and_terminal_record", "src/renderer/formats/sma.rs::published_secondary_range_tracks_explicit_implicit_and_disabled_loops", "src/renderer/formats/sma.rs::primary_range_publication_replaces_only_the_range_fields", "src/renderer/formats/sma.rs::started_flags_match_open_and_direction_for_bounded_frames", "src/renderer/formats/sma.rs::duplicate_rejection_uses_published_id_and_active_bit", "docs/OPENGL-STRUCT-RE.md"],
+      "vtable_slots": [
+        "0x8fbf0"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_model_start_action",
+        "src/win32_bridge/mod.rs::start_weapon_action",
+        "src/renderer/formats/sma.rs::supported_player_running_weapon_layer",
+        "src/renderer/formats/sma.rs::supported_player_fire_layer",
+        "src/renderer/formats/sma.rs::supported_player_death_action",
+        "src/renderer/formats/sma.rs::player_action_enabled",
+        "src/renderer/formats/sma.rs::write_action_callbacks",
+        "src/renderer/formats/sma.rs::automatic_weapon_blend_slot",
+        "src/renderer/formats/sma.rs::explicit_weapon_action_mode",
+        "src/renderer/formats/sma.rs::reset_unblended_action_mode",
+        "src/renderer/formats/sma.rs::action_loop_range",
+        "src/renderer/formats/sma.rs::root_track_frame_limit",
+        "src/renderer/formats/sma.rs::clamp_action_frame",
+        "src/renderer/formats/sma.rs::published_secondary_range",
+        "src/renderer/formats/sma.rs::write_primary_range",
+        "src/renderer/formats/sma.rs::started_action_flags",
+        "src/renderer/formats/sma.rs::rejects_active_duplicate"
+      ],
+      "evidence": [
+        "src/renderer/formats/sma.rs::running_weapon_gate_accepts_only_shipped_transition_and_repeat_shapes",
+        "src/renderer/formats/sma.rs::death_gate_accepts_only_shipped_death_and_corpse_shapes",
+        "src/renderer/formats/sma.rs::player_action_defaults_on_and_can_be_disabled",
+        "src/renderer/formats/skeleton.rs::shipped_death_actions_sample_motion_and_corpse_poses_when_available",
+        "src/renderer/formats/skeleton.rs::shipped_running_weapon_layers_sample_on_player_when_available",
+        "src/renderer/formats/sma.rs::automatic_weapon_blend_uses_first_inactive_slot_and_base_mode",
+        "src/renderer/formats/sma.rs::explicit_weapon_slot_blend_modes_match_supported_dll_cases",
+        "src/renderer/formats/sms_animation.rs::weapon_sibling_animation_requires_matching_safe_basename",
+        "src/renderer/formats/skeleton.rs::shipped_elektra_sms_samples_rigid_action_when_available",
+        "src/renderer/formats/sma.rs::unblended_action_clears_a_reused_slot_blend_mode",
+        "src/renderer/formats/sma.rs::implicit_loop_uses_primary_range_only_when_flagged",
+        "src/renderer/formats/sma.rs::root_track_limit_uses_bound_bone_zero_and_terminal_record",
+        "src/renderer/formats/sma.rs::published_secondary_range_tracks_explicit_implicit_and_disabled_loops",
+        "src/renderer/formats/sma.rs::primary_range_publication_replaces_only_the_range_fields",
+        "src/renderer/formats/sma.rs::started_flags_match_open_and_direction_for_bounded_frames",
+        "src/renderer/formats/sma.rs::duplicate_rejection_uses_published_id_and_active_bit",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Default-on bounded player death preview accepts six selected death and final-frame corpse table shapes; callbacks, camera and appearance are unverified. Rust-owned model vtable implements a bounded action subset, clears stale blend mode for unblended weapon starts, maps explicit-slot flags 0x10/0x20/0x40/0x80 to modes 5/1/7/6, and selects the first inactive slot for those automatic weapon starts without duplicate-reuse bit; all-active fails. Rejects flag-1 active duplicates by published ID and upper-clamps ranges when bone-zero binding is unambiguous and nonempty. Mode 6 starts clear earlier slot durations; same-state callback starts are restricted to slot 1 and automatic duplicate-reuse starts are rejected; other automatic slot cases remain incomplete; bounded multi-slot weapon preview supports later modes 0/1/5/6/7. Weapon asset loading falls back to a same-basename sibling SMS; extracted Elektra assets sample in portable tests, but bridge loading and in-game appearance are unverified. DLL parameter resets before duplicate rejection are not modeled. Missing or ambiguous root bindings remain unclamped. Other duplicate cases, negative values, blending, callbacks and exact loop timing are incomplete or approximate; no DLL-oracle or runtime verification."
     },
     "0x1b560": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x8fbf8"],
-      "rust": ["src/win32_bridge/mod.rs::rust_model_update_actions", "src/win32_bridge/mod.rs::update_model_actions"],
-      "evidence": ["src/renderer/formats/sma.rs::event_timing_depends_on_update_slot", "src/renderer/formats/sma.rs::primary_range_publication_replaces_only_the_range_fields", "docs/OPENGL-STRUCT-RE.md"],
+      "vtable_slots": [
+        "0x8fbf8"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_model_update_actions",
+        "src/win32_bridge/mod.rs::update_model_actions"
+      ],
+      "evidence": [
+        "src/renderer/formats/sma.rs::event_timing_depends_on_update_slot",
+        "src/renderer/formats/sma.rs::primary_range_publication_replaces_only_the_range_fields",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Experimental Rust-owned model vtable slot +0x18 writes elapsed owner event time before callbacks and publishes the new primary range on loop rollover. The action clock and supported callback subset remain approximate; ABI and in-game behavior are unverified."
     },
     "0x1b5d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x8fbf4"],
-      "rust": ["src/win32_bridge/mod.rs::rust_model_update_actions_without_event_timing", "src/win32_bridge/mod.rs::update_model_actions"],
-      "evidence": ["src/renderer/formats/sma.rs::event_timing_depends_on_update_slot", "docs/OPENGL-STRUCT-RE.md"],
+      "vtable_slots": [
+        "0x8fbf4"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_model_update_actions_without_event_timing",
+        "src/win32_bridge/mod.rs::update_model_actions"
+      ],
+      "evidence": [
+        "src/renderer/formats/sma.rs::event_timing_depends_on_update_slot",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Experimental Rust-owned model vtable slot +0x14 suppresses owner event-timing writes while continuing callback dispatch. Loop rollover publishes the new primary range; timing remains approximate. Only bounded action shapes are supported; movement callbacks, original global-mode reentrancy, ABI and runtime equivalence are unverified."
     },
     "0x1b640": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x8fbfc"],
-      "rust": ["src/win32_bridge/mod.rs::rust_model_clear_actions", "src/renderer/formats/sma.rs::cleared_action_slot"],
-      "evidence": ["src/renderer/formats/sma.rs::clear_action_mask_distinguishes_all_and_selected_slots", "docs/ANIMATION-HANDOFF.md"],
+      "vtable_slots": [
+        "0x8fbfc"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_model_clear_actions",
+        "src/renderer/formats/sma.rs::cleared_action_slot"
+      ],
+      "evidence": [
+        "src/renderer/formats/sma.rs::clear_action_mask_distinguishes_all_and_selected_slots",
+        "docs/ANIMATION-HANDOFF.md"
+      ],
       "notes": "Experimental bridge clears published slots using the recovered mask and differentiates selective clear from -1 clear-all. Removes corresponding bridge clocks. Original model/animation availability checks and internal pointer publication are not modeled; portable tests do not verify ABI, DLL execution or game behavior."
     },
     "0x1b8c0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x8fc3c"],
-      "rust": ["src/win32_bridge/mod.rs::rust_model_find_bone_alias", "src/renderer/formats/sms_animation.rs::alias_basename", "src/renderer/formats/sms_animation.rs::parse_named_bone_aliases", "src/renderer/formats/sms_animation.rs::resolve_bone_alias"],
-      "evidence": ["src/renderer/formats/sms_animation.rs::named_bone_aliases_are_bounded_and_resolve_unambiguously", "src/renderer/formats/sms_animation.rs::shipped_ron_weapon_alias_resolves_when_assets_are_available", "docs/ANIMATION-HANDOFF.md", "docs/OPENGL-STRUCT-RE.md"],
+      "vtable_slots": [
+        "0x8fc3c"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_model_find_bone_alias",
+        "src/renderer/formats/sms_animation.rs::alias_basename",
+        "src/renderer/formats/sms_animation.rs::parse_named_bone_aliases",
+        "src/renderer/formats/sms_animation.rs::resolve_bone_alias"
+      ],
+      "evidence": [
+        "src/renderer/formats/sms_animation.rs::named_bone_aliases_are_bounded_and_resolve_unambiguously",
+        "src/renderer/formats/sms_animation.rs::shipped_ron_weapon_alias_resolves_when_assets_are_available",
+        "docs/ANIMATION-HANDOFF.md",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Player FileAlias SMS named bone aliases resolve through unambiguous base-name bindings; unknown names return -1. Only a bounded simple SMS subset is parsed, group aliases are not supported, and the original binary alias table and missing/duplicate behavior differ. Win32 ABI and in-game behavior are unverified. This lookup alone does not render attached weapons."
     },
     "0x1c380": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x8fc28"],
-      "rust": ["src/win32_bridge/mod.rs::rust_model_bone_group", "src/renderer/formats/sms_animation.rs::parse_bone_groups"],
-      "evidence": ["src/renderer/formats/sms_animation.rs::shipped_ron_groups_bind_waist_and_hips_when_available", "src/renderer/formats/sms_animation.rs::shipped_player_group_files_bind_when_available", "src/renderer/formats/sms_animation.rs::bone_group_parser_bounds_and_last_group_wins", "docs/ANIMATION-HANDOFF.md"],
+      "vtable_slots": [
+        "0x8fc28"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_model_bone_group",
+        "src/renderer/formats/sms_animation.rs::parse_bone_groups"
+      ],
+      "evidence": [
+        "src/renderer/formats/sms_animation.rs::shipped_ron_groups_bind_waist_and_hips_when_available",
+        "src/renderer/formats/sms_animation.rs::shipped_player_group_files_bind_when_available",
+        "src/renderer/formats/sms_animation.rs::bone_group_parser_bounds_and_last_group_wins",
+        "docs/ANIMATION-HANDOFF.md"
+      ],
       "notes": "Returns the last group containing a bone, or -1. Only a bounded multiline FileAlias SMS subset and up to eleven groups are supported. Original script parsing, Win32 ABI, error paths and in-game behavior remain unverified."
     },
     "0x1ddf0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x9511c"],
-      "rust": ["src/renderer/formats/sma.rs::single_weapon_preview_slot", "src/renderer/formats/sma.rs::validate_weapon_preview_slots", "src/renderer/formats/sma.rs::sample_track", "src/renderer/formats/skeleton.rs::layered_rigid_vertices", "src/renderer/formats/skeleton.rs::blend_mode_five"],
-      "evidence": ["src/renderer/formats/skeleton.rs::mode_six_blends_toward_first_frame_and_copies_root_at_completion", "src/renderer/formats/skeleton.rs::mode_five_uses_slot_ordinal_and_preserves_root_translation", "src/renderer/formats/sma.rs::weapon_preview_accepts_only_supported_later_layers", "src/renderer/formats/sma.rs::single_weapon_slot_uses_base_pose_regardless_of_blend_flags", "src/renderer/formats/skeleton.rs::shipped_gun_actions_sample_interpolated_rigid_vertices_when_available", "src/renderer/formats/skeleton.rs::layered_running_transition_blends_only_nonzero_tracks", "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available", "docs/ANIMATION-HANDOFF.md"],
+      "vtable_slots": [
+        "0x9511c"
+      ],
+      "rust": [
+        "src/renderer/formats/sma.rs::single_weapon_preview_slot",
+        "src/renderer/formats/sma.rs::validate_weapon_preview_slots",
+        "src/renderer/formats/sma.rs::sample_track",
+        "src/renderer/formats/skeleton.rs::layered_rigid_vertices",
+        "src/renderer/formats/skeleton.rs::blend_mode_five"
+      ],
+      "evidence": [
+        "src/renderer/formats/skeleton.rs::mode_six_blends_toward_first_frame_and_copies_root_at_completion",
+        "src/renderer/formats/skeleton.rs::mode_five_uses_slot_ordinal_and_preserves_root_translation",
+        "src/renderer/formats/sma.rs::weapon_preview_accepts_only_supported_later_layers",
+        "src/renderer/formats/sma.rs::single_weapon_slot_uses_base_pose_regardless_of_blend_flags",
+        "src/renderer/formats/skeleton.rs::shipped_gun_actions_sample_interpolated_rigid_vertices_when_available",
+        "src/renderer/formats/skeleton.rs::layered_running_transition_blends_only_nonzero_tracks",
+        "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available",
+        "docs/ANIMATION-HANDOFF.md"
+      ],
       "notes": "Experimental rigid preview implements default sampling, mode-1 additive layers, mode-5 ordinal-based blending, mode-6 first-frame/time transitions, and bounded mode-7 transitions. Bounded mode-6 weapon starts clear earlier published durations; callback-triggered starts are limited to slot 1; nonfinite mode-6 timing, invalid first frames and zero-length mode-7 ranges fall back. Eight extracted SMA-backed guns have portable asset-to-published-slot pose and synthetic layered pose coverage; actual engine submission, interpolation timing, visibility, weighted joints, visual and DLL-runtime equivalence remain unverified."
     },
     "0x1f2f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x8fbf4", "0x8fbf8"],
-      "rust": ["src/win32_bridge/mod.rs::update_model_actions", "src/renderer/formats/sma.rs::enter", "src/renderer/formats/sma.rs::completion_callback_slot_flags", "src/renderer/formats/sma.rs::completion_callback_eligible", "src/renderer/formats/sma.rs::event_callback_outcome", "src/renderer/formats/sma.rs::deferred_pose_save_allowed", "src/renderer/formats/sma.rs::deferred_pose_slot_unchanged", "src/renderer/formats/sma.rs::published_action_completion", "src/renderer/formats/sma.rs::guarded_action_completion", "src/renderer/formats/sma.rs::initial_event_needed", "src/renderer/formats/sma.rs::initial_event_dispatched_flags", "src/renderer/formats/sma.rs::terminal_event_flags", "src/renderer/formats/sma.rs::terminal_pose_state", "src/renderer/formats/sma.rs::remove_inactive_blended_slot", "src/renderer/formats/sma.rs::set_frame_time", "src/renderer/formats/sma.rs::advance_one"],
-      "evidence": ["src/renderer/formats/sma.rs::cleared_initial_marker_dispatches_current_before_crossed_frame", "src/renderer/formats/sma.rs::single_frame_loop_reentry_clock_consumes_entry_without_redelivery", "src/renderer/formats/sma.rs::single_frame_transition_finishes_even_with_loop_range", "src/renderer/formats/sma.rs::single_frame_dispatch_batches_preserve_initial_and_event_order", "src/renderer/formats/sma.rs::mode6_callback_start_only_permits_first_slot_without_duplicate_reuse", "src/renderer/formats/sma.rs::mode6_clears_only_prior_slot_durations", "src/renderer/formats/sma.rs::single_frame_transition_waits_for_factor_and_completes_once", "src/renderer/formats/sma.rs::zero_duration_holds_intermediate_keys_but_allows_terminal_key", "src/renderer/formats/sma.rs::action_update_gate_rejects_same_state_and_releases_permit", "src/renderer/formats/sma.rs::completion_callback_marks_any_slot_mutation", "src/renderer/formats/sma.rs::completion_eligibility_rechecks_the_current_slot", "src/renderer/formats/sma.rs::event_callback_mutation_stops_stale_dispatch_without_dropping_replacements", "src/renderer/formats/sma.rs::deferred_pose_save_rejects_replaced_mutated_and_empty_slots", "src/renderer/formats/sma.rs::deferred_pose_detects_cross_slot_callback_edits", "src/renderer/formats/sma.rs::completion_pointer_is_read_from_current_published_slot", "src/renderer/formats/sma.rs::completion_guard_rejects_reused_slot_callback_words", "src/renderer/formats/sma.rs::initial_event_marker_is_set_after_successful_dispatch", "src/renderer/formats/sma.rs::terminal_event_clears_active_only_for_completed_nonlooping_multiframe", "src/renderer/formats/sma.rs::terminal_pose_retains_penultimate_interval_for_both_directions", "src/renderer/formats/sma.rs::incremental_clock_dispatches_each_frame_before_advancing_again", "src/renderer/formats/sma.rs::incremental_clock_matches_batch_and_can_stop_on_callback", "src/renderer/formats/sma.rs::inactive_blended_slots_are_removed_but_base_slots_remain", "src/renderer/formats/sma.rs::published_frame_duration_changes_only_future_intervals", "docs/ANIMATION-HANDOFF.md"],
+      "vtable_slots": [
+        "0x8fbf4",
+        "0x8fbf8"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::update_model_actions",
+        "src/renderer/formats/sma.rs::enter",
+        "src/renderer/formats/sma.rs::completion_callback_slot_flags",
+        "src/renderer/formats/sma.rs::completion_callback_eligible",
+        "src/renderer/formats/sma.rs::event_callback_outcome",
+        "src/renderer/formats/sma.rs::deferred_pose_save_allowed",
+        "src/renderer/formats/sma.rs::deferred_pose_slot_unchanged",
+        "src/renderer/formats/sma.rs::published_action_completion",
+        "src/renderer/formats/sma.rs::guarded_action_completion",
+        "src/renderer/formats/sma.rs::initial_event_needed",
+        "src/renderer/formats/sma.rs::initial_event_dispatched_flags",
+        "src/renderer/formats/sma.rs::terminal_event_flags",
+        "src/renderer/formats/sma.rs::terminal_pose_state",
+        "src/renderer/formats/sma.rs::remove_inactive_blended_slot",
+        "src/renderer/formats/sma.rs::set_frame_time",
+        "src/renderer/formats/sma.rs::advance_one"
+      ],
+      "evidence": [
+        "src/renderer/formats/sma.rs::cleared_initial_marker_dispatches_current_before_crossed_frame",
+        "src/renderer/formats/sma.rs::single_frame_loop_reentry_clock_consumes_entry_without_redelivery",
+        "src/renderer/formats/sma.rs::single_frame_transition_finishes_even_with_loop_range",
+        "src/renderer/formats/sma.rs::single_frame_dispatch_batches_preserve_initial_and_event_order",
+        "src/renderer/formats/sma.rs::mode6_callback_start_only_permits_first_slot_without_duplicate_reuse",
+        "src/renderer/formats/sma.rs::mode6_clears_only_prior_slot_durations",
+        "src/renderer/formats/sma.rs::single_frame_transition_waits_for_factor_and_completes_once",
+        "src/renderer/formats/sma.rs::zero_duration_holds_intermediate_keys_but_allows_terminal_key",
+        "src/renderer/formats/sma.rs::action_update_gate_rejects_same_state_and_releases_permit",
+        "src/renderer/formats/sma.rs::completion_callback_marks_any_slot_mutation",
+        "src/renderer/formats/sma.rs::completion_eligibility_rechecks_the_current_slot",
+        "src/renderer/formats/sma.rs::event_callback_mutation_stops_stale_dispatch_without_dropping_replacements",
+        "src/renderer/formats/sma.rs::deferred_pose_save_rejects_replaced_mutated_and_empty_slots",
+        "src/renderer/formats/sma.rs::deferred_pose_detects_cross_slot_callback_edits",
+        "src/renderer/formats/sma.rs::completion_pointer_is_read_from_current_published_slot",
+        "src/renderer/formats/sma.rs::completion_guard_rejects_reused_slot_callback_words",
+        "src/renderer/formats/sma.rs::initial_event_marker_is_set_after_successful_dispatch",
+        "src/renderer/formats/sma.rs::terminal_event_clears_active_only_for_completed_nonlooping_multiframe",
+        "src/renderer/formats/sma.rs::terminal_pose_retains_penultimate_interval_for_both_directions",
+        "src/renderer/formats/sma.rs::incremental_clock_dispatches_each_frame_before_advancing_again",
+        "src/renderer/formats/sma.rs::incremental_clock_matches_batch_and_can_stop_on_callback",
+        "src/renderer/formats/sma.rs::inactive_blended_slots_are_removed_but_base_slots_remain",
+        "src/renderer/formats/sma.rs::published_frame_duration_changes_only_future_intervals",
+        "docs/ANIMATION-HANDOFF.md"
+      ],
       "notes": "Inactive blended slots are removed, initial dispatch flag is checked on each update, and crossed frames are dispatched individually before a guarded deferred pose save. Completion pointers are published and checked against the registered pointer at dispatch; changed values are skipped and logged after a captured invalid callback crash (0x40400000). This guard may omit legitimate replacements and its underlying slot writer is unknown; event entries are still cached at start. As a bridge safety policy, changed queued slot bytes suppress a stale save, including cross-slot callback edits; this is not established DLL behavior and does not synchronize an existing clock to direct edits. Zero published duration holds before an intermediate key but allows a non-looping terminal key. Non-looping single-frame actions and single-frame modes 6/7 dispatch per update, including an initial duplicate with the marker set between batches; modes 6/7 hold until their factor reaches one and then finish even with a loop flag. Same-state nested updates are conservatively skipped, not deferred; this is not established DLL behavior. Slot-1 ordinary single-frame loops with positive duration and direction-consistent ranges dispatch loop-entry events after range reinitialization; other loop behavior, root-track effects and original track serialization remain incomplete. Direct slot edits may freeze the action; ABI, timing and runtime equivalence remain unverified."
     },
     "0x1fd00": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x8fbf4", "0x8fbf8"],
-      "rust": ["src/renderer/formats/sma.rs::aggregate_action_slots", "src/renderer/formats/sma.rs::saved_action_slot_flags", "src/win32_bridge/mod.rs::update_model_actions"],
-      "evidence": ["src/renderer/formats/sma.rs::action_slot_aggregation_preserves_layers_and_counts_live_ids", "src/renderer/formats/sma.rs::transient_flag_is_aggregated_before_occupied_slots_clear_it", "docs/OPENGL-STRUCT-RE.md"],
+      "vtable_slots": [
+        "0x8fbf4",
+        "0x8fbf8"
+      ],
+      "rust": [
+        "src/renderer/formats/sma.rs::aggregate_action_slots",
+        "src/renderer/formats/sma.rs::saved_action_slot_flags",
+        "src/win32_bridge/mod.rs::update_model_actions"
+      ],
+      "evidence": [
+        "src/renderer/formats/sma.rs::action_slot_aggregation_preserves_layers_and_counts_live_ids",
+        "src/renderer/formats/sma.rs::transient_flag_is_aggregated_before_occupied_slots_clear_it",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Flag aggregation, active-slot count, and subsequent occupied-slot high-bit clearing are modeled after callback dispatch through Rust-owned model vtables. Original track serialization is not implemented; concurrent/reentrant behavior and DLL-oracle equivalence remain unverified."
     },
     "0x27be0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/renderer/formats/patch_collision.rs::clip_trace_plane"],
-      "evidence": ["src/renderer/formats/patch_collision.rs::trace_plane_clips_with_original_epsilon_and_rejects_outside", "docs/PATCH-COLLISION-RE.md"],
+      "rust": [
+        "src/renderer/formats/patch_collision.rs::clip_trace_plane"
+      ],
+      "evidence": [
+        "src/renderer/formats/patch_collision.rs::trace_plane_clips_with_original_epsilon_and_rejects_outside",
+        "docs/PATCH-COLLISION-RE.md"
+      ],
       "notes": "Portable model of the finite-input plane interval helper with 0.125 epsilon; synthetic tests only, not DLL-oracle tested or integrated into facet tracing. Nonfinite inputs and x87 rounding are unverified."
     },
     "0x295c0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/win32_bridge/rendogl_abi/fan.rs::append", "src/win32_bridge/rendogl_abi/fan.rs::check_capacity"],
-      "evidence": ["src/win32_bridge/rendogl_abi/fan.rs::formats_and_relative_indices", "src/win32_bridge/rendogl_abi/fan.rs::strict_limits_and_atomic_rejections"],
+      "rust": [
+        "src/win32_bridge/rendogl_abi/fan.rs::append",
+        "src/win32_bridge/rendogl_abi/fan.rs::check_capacity"
+      ],
+      "evidence": [
+        "src/win32_bridge/rendogl_abi/fan.rs::formats_and_relative_indices",
+        "src/win32_bridge/rendogl_abi/fan.rs::strict_limits_and_atomic_rejections"
+      ],
       "notes": "Portable 2D batch layout and index expansion only. Rejects invalid indices, oversized fans and unsupported formats rather than reproducing unsafe behavior; zeroes unwritten bytes. Caller must flush and retry. Not connected to renderer ABI, GPU submission, or engine; no DLL oracle."
     },
     "0x32d10": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/patch_collision.rs::prepare_grid"],
-      "evidence": ["src/renderer/formats/patch_collision.rs::flat_grid_collapses_to_corners", "src/renderer/formats/patch_collision.rs::curved_grid_subdivides_and_invalid_inputs_fail", "docs/PATCH-COLLISION-RE.md"],
+      "rust": [
+        "src/renderer/formats/patch_collision.rs::prepare_grid"
+      ],
+      "evidence": [
+        "src/renderer/formats/patch_collision.rs::flat_grid_collapses_to_corners",
+        "src/renderer/formats/patch_collision.rs::curved_grid_subdivides_and_invalid_inputs_fail",
+        "docs/PATCH-COLLISION-RE.md"
+      ],
       "notes": "Native static world collision uses midpoint subdivision at 16 units and coincident-row removal. Fixed buffer overflow is replaced with an error; wrap detection and transposed indexing need DLL comparison. Facet construction and traces are approximations."
     },
     "0x35260": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/patch_collision.rs::trace_box"],
-      "evidence": ["src/renderer/formats/patch_collision.rs::preview_patch_trace_clips_a_box_against_front_surface", "src/renderer/formats/patch_collision.rs::generated_facet_planes_have_unit_normals_at_different_scales", "src/renderer/formats/patch_collision.rs::sloped_triangle_gets_axial_bevels_bounding_its_vertices"],
+      "rust": [
+        "src/renderer/formats/patch_collision.rs::trace_box"
+      ],
+      "evidence": [
+        "src/renderer/formats/patch_collision.rs::preview_patch_trace_clips_a_box_against_front_surface",
+        "src/renderer/formats/patch_collision.rs::generated_facet_planes_have_unit_normals_at_different_scales",
+        "src/renderer/formats/patch_collision.rs::sloped_triangle_gets_axial_bevels_bounding_its_vertices"
+      ],
       "notes": "Preview traces generated triangle facets against an expanded box using the recovered plane clip helper. Facets now have axial and edge/axis bevel candidates based on their triangle winding; the original merged/clipped windings, final back-plane, cached tracing, exact flags, moving objects, and runtime parity remain unverified."
     },
     "0x35520": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/patch_collision.rs::box_overlaps_facets"],
-      "evidence": ["src/renderer/formats/patch_collision.rs::box_facet_test_uses_surface_straddle_and_oriented_borders", "docs/PATCH-COLLISION-RE.md"],
+      "rust": [
+        "src/renderer/formats/patch_collision.rs::box_overlaps_facets"
+      ],
+      "evidence": [
+        "src/renderer/formats/patch_collision.rs::box_facet_test_uses_surface_straddle_and_oriented_borders",
+        "docs/PATCH-COLLISION-RE.md"
+      ],
       "notes": "Native preview uses stationary box plane classifications on approximate triangular grid facets. Omits original bevels and optional contact-plane selection; invalid indices are ignored. Synthetic tests only; no DLL-oracle comparison."
     },
     "0x430e0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/resource.rs::vert_decay_alpha", "src/renderer/formats/resource.rs::lightflow_wall_preview", "src/renderer/formats/resource.rs::lava_wall_preview", "src/renderer/formats/resource.rs::lava_preview_uv", "src/renderer/lava.rs::from_script", "src/win32_bridge/wgl_window.rs::update_procedural_texture", "src/frontend/map_view/render.rs::render"],
-      "evidence": ["src/frontend/map_view/tests.rs::enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides", "src/frontend/map_view/tests.rs::archaic_future_purple_lightflow_bottom_fades", "src/frontend/map_view/tests.rs::shipped_map_vert_decay_materials_are_recognized", "src/frontend/map_view/tests.rs::shipped_lightflows_use_the_low_opacity_preview_when_available", "docs/OPENGL-STRUCT-RE.md"],
+      "rust": [
+        "src/renderer/formats/resource.rs::vert_decay_alpha",
+        "src/renderer/formats/resource.rs::lightflow_wall_preview",
+        "src/renderer/formats/resource.rs::lava_wall_preview",
+        "src/renderer/formats/resource.rs::lava_preview_uv",
+        "src/renderer/lava.rs::from_script",
+        "src/win32_bridge/wgl_window.rs::update_procedural_texture",
+        "src/frontend/map_view/render.rs::render"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides",
+        "src/frontend/map_view/tests.rs::archaic_future_purple_lightflow_bottom_fades",
+        "src/frontend/map_view/tests.rs::shipped_map_vert_decay_materials_are_recognized",
+        "src/frontend/map_view/tests.rs::shipped_lightflows_use_the_low_opacity_preview_when_available",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Static callback analysis models the positive-height finite-input alpha interpolation and compiler's two byte parameters. Native rendering estimates the batch maximum Z from connected surfaces sharing an effector and mover; render grouping, coordinate provenance, x87 rounding, zero or negative height, runtime and visual equivalence remain unverified."
     },
     "0x44f90": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/renderer/formats/font.rs::parse"],
-      "evidence": ["src/renderer/formats/font.rs::reads_records_and_signed_first_word", "src/renderer/formats/font.rs::validates_count_and_length", "docs/OPENGL-STRUCT-RE.md"],
+      "rust": [
+        "src/renderer/formats/font.rs::parse"
+      ],
+      "evidence": [
+        "src/renderer/formats/font.rs::reads_records_and_signed_first_word",
+        "src/renderer/formats/font.rs::validates_count_and_length",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Models .ofs metric framing only, safely rejecting negative counts and short reads instead of duplicating DLL behavior. Does not implement renderer font lookup, effector resolution, scaling, file IO, or glyph rendering."
     },
     "0x45990": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x950d4"],
-      "rust": ["src/win32_bridge/mod.rs::rust_renderer_draw_formatted_font_text", "src/renderer/formats/font.rs::parse_color_escape"],
-      "evidence": ["src/renderer/formats/font.rs::slash_color_escapes_include_loading_screen_shadow"],
+      "vtable_slots": [
+        "0x950d4"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_renderer_draw_formatted_font_text",
+        "src/renderer/formats/font.rs::parse_color_escape"
+      ],
+      "evidence": [
+        "src/renderer/formats/font.rs::slash_color_escapes_include_loading_screen_shadow"
+      ],
       "notes": "Experimental formatted text renderer handles slash-separated decimal byte and 0..7 color escapes; original scanf partial and nondecimal inputs and full rendering equivalence remain unverified. Loading shadow fix awaits runtime validation."
     },
     "0x49d80": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x95124"],
-      "rust": ["src/win32_bridge/mod.rs::rust_renderer_windows_gl_initialized"],
-      "evidence": ["scripts/test-rust-renderer-trap.py", "docs/OPENGL-STRUCT-RE.md"],
+      "vtable_slots": [
+        "0x95124"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_renderer_windows_gl_initialized"
+      ],
+      "evidence": [
+        "scripts/test-rust-renderer-trap.py",
+        "docs/OPENGL-STRUCT-RE.md"
+      ],
       "notes": "Experimental Rust renderer slot +0x54 reads object +0x4398. Flag stays zero because full initialization, including fonts, is not implemented. Synthetic ABI test does not verify game engine behavior or full initialization."
     },
     "0x49e50": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x951c4"],
+      "vtable_slots": [
+        "0x951c4"
+      ],
       "rust": [
         "src/win32_bridge/mod.rs::rust_renderer_effector_pending",
         "src/win32_bridge/mod.rs::resolve_and_register_ui_effector",
@@ -219,105 +539,175 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x951cc"],
-      "rust": ["src/win32_bridge/mod.rs::rust_renderer_effector_delete"],
-      "evidence": ["src/win32_bridge/rendogl_abi/registry.rs::registry_layouts_are_pe32"],
+      "vtable_slots": [
+        "0x951cc"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_renderer_effector_delete"
+      ],
+      "evidence": [
+        "src/win32_bridge/rendogl_abi/registry.rs::registry_layouts_are_pe32"
+      ],
       "notes": "Experimental slot +0xfc clears the indexed effector table slot and drops the owned Rust effector record in unsafe-return mode."
     },
     "0x4b640": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x95170"],
-      "rust": ["src/win32_bridge/mod.rs::rust_renderer_reset_render_queue"],
-      "evidence": ["src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
+      "vtable_slots": [
+        "0x95170"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_renderer_reset_render_queue"
+      ],
+      "evidence": [
+        "src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
+      ],
       "notes": "Experimental slot +0xa0 clears the queued 2D UI quad list."
     },
     "0x4b7f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x95168"],
+      "vtable_slots": [
+        "0x95168"
+      ],
       "rust": [
         "src/win32_bridge/mod.rs::rust_renderer_queue_partial_effector_quad",
         "src/renderer/formats/effector.rs::push_effect_quad"
       ],
-      "evidence": ["src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
+      "evidence": [
+        "src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
+      ],
       "notes": "Experimental slot +0x98 normalizes source UVs against effector texture dimensions (64x64 fallback), mutates negative source width/height in place, and queues a 2D quad."
     },
     "0x4bb30": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x95174"],
+      "vtable_slots": [
+        "0x95174"
+      ],
       "rust": [
         "src/win32_bridge/mod.rs::rust_renderer_sort_and_render_queued_effectors",
         "src/win32_bridge/wgl_window.rs::set_orthographic_2d_viewport",
         "src/win32_bridge/wgl_window.rs::draw_ui_quad",
         "src/renderer/formats/effector.rs::drain"
       ],
-      "evidence": ["src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
+      "evidence": [
+        "src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
+      ],
       "notes": "Experimental slot +0xa4 drains queued UI quads (preserving order when sort_flag == 0, sorting by render_sort_key otherwise), sets 2D orthographic projection, and submits textured GL quads. In-game graphical verification pending."
     },
     "0x4bce0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x95164"],
-      "rust": ["src/win32_bridge/mod.rs::rust_renderer_queue_partial_effector_quad_by_index"],
-      "evidence": ["src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"],
+      "vtable_slots": [
+        "0x95164"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_renderer_queue_partial_effector_quad_by_index"
+      ],
+      "evidence": [
+        "src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
+      ],
       "notes": "Experimental slot +0x94 resolves the effector index from RUST_EFFECTOR_TABLE and forwards to +0x98 with zero UV scales."
     },
     "0x57d00": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x95148"],
-      "rust": ["src/win32_bridge/mod.rs::rust_renderer_draw_bound_texture_quad_2d", "src/win32_bridge/wgl_window.rs::draw_bound_texture_quad_2d", "src/win32_bridge/rendogl_abi/quad.rs::draw_bound_quad_geometry"],
-      "evidence": ["src/win32_bridge/rendogl_abi/quad.rs::dll_quad_order_and_x86_wrapping"],
+      "vtable_slots": [
+        "0x95148"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_renderer_draw_bound_texture_quad_2d",
+        "src/win32_bridge/wgl_window.rs::draw_bound_texture_quad_2d",
+        "src/win32_bridge/rendogl_abi/quad.rs::draw_bound_quad_geometry"
+      ],
+      "evidence": [
+        "src/win32_bridge/rendogl_abi/quad.rs::dll_quad_order_and_x86_wrapping"
+      ],
       "notes": "Experimental unsafe-return slot +0x78 uses the current texture and color, emits a quad and binds texture zero afterwards. Geometry ordering and wrapping are portable-tested; ABI, installation and rendering are not runtime verified. State handling approximates bit 0 only, not the original packed-state transition and cache; context/GL errors abort rather than matching the DLL error path."
     },
     "0x580b0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x9517c"],
-      "rust": ["src/win32_bridge/mod.rs::rust_renderer_texture_load", "src/win32_bridge/mod.rs::register_renderer_texture", "src/win32_bridge/wgl_window.rs::upload_registry_texture"],
-      "evidence": ["scripts/test-rust-renderer-trap.py"],
+      "vtable_slots": [
+        "0x9517c"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_renderer_texture_load",
+        "src/win32_bridge/mod.rs::register_renderer_texture",
+        "src/win32_bridge/wgl_window.rs::upload_registry_texture"
+      ],
+      "evidence": [
+        "scripts/test-rust-renderer-trap.py"
+      ],
       "notes": "Experimental limited simple archive path publishes owned records and GL textures; no external image fallback, exact conversion, mipmaps, full resource reset or lifetime verification. Unsupported paths abort. Synthetic failure test only; full game path unverified."
     },
     "0x582e0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x9513c"],
-      "rust": ["src/win32_bridge/mod.rs::rust_renderer_draw_texture_quad_by_name", "src/win32_bridge/rendogl_abi/texture.rs::published_texture"],
-      "evidence": ["src/win32_bridge/rendogl_abi/texture.rs::resolves_zero_and_rejects_missing_records"],
+      "vtable_slots": [
+        "0x9513c"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_renderer_draw_texture_quad_by_name",
+        "src/win32_bridge/rendogl_abi/texture.rs::published_texture"
+      ],
+      "evidence": [
+        "src/win32_bridge/rendogl_abi/texture.rs::resolves_zero_and_rejects_missing_records"
+      ],
       "notes": "Experimental unsafe-return slot +0x6c loads through the existing partial bridge texture loader, resolves its registry index including zero, and draws through the existing quad implementation. Original directly loads a record with flags 0x4003 and skips a null result; bridge loader uses transparent fallback for missing assets and aborts on unsupported inputs or unavailable context. Does not dispatch through the object's +0x74 vtable entry. Synthetic registry tests only; ABI, installation, and rendering are not runtime verified."
     },
     "0x58d90": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "vtable_slots",
-      "vtable_slots": ["0x95108"],
-      "rust": ["src/win32_bridge/mod.rs::rust_renderer_factory_value"],
-      "evidence": ["scripts/test-rust-renderer-trap.py"],
+      "vtable_slots": [
+        "0x95108"
+      ],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_renderer_factory_value"
+      ],
+      "evidence": [
+        "scripts/test-rust-renderer-trap.py"
+      ],
       "notes": "Experimental slot +0x38 returns 4, matching the original global after factory construction; the value's meaning is unknown. Synthetic ABI test only; no full engine verification."
     },
     "0x70250": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/types.rs::sky_script", "src/frontend/map_view/render.rs::draw_sky_preview", "src/frontend/map_view/render.rs::render"],
-      "evidence": ["src/frontend/map_view/tests.rs::cloud_plane_uses_original_extent_and_script_parameters", "src/frontend/map_view/tests.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"],
+      "rust": [
+        "src/frontend/map_view/sky.rs::sky_script",
+        "src/frontend/map_view/render_surfaces.rs::draw_sky_preview",
+        "src/frontend/map_view/render.rs::render"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::cloud_plane_uses_original_extent_and_script_parameters",
+        "src/frontend/map_view/tests.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"
+      ],
       "notes": "Native preview draws script-selected camera-centered skybox faces and a single scrolling cloud plane with an approximate radial interpolation of script color zones, masked by sky surface depth. Static analysis of DrawSkyAndCloudLayers and TransformSkyLocalPointToWorld gives the cloud-plane extent, depth scaling and UV scroll; BuildSkyboxFaceVertex gives skybox extents. This is not a port of the original multi-layer tessellation, color gradients, lightning, visibility, or skybox mapping. Face orientation and runtime appearance are unverified."
     },
     "0x7b610": {
       "implementation": "guard_only",
       "verification": "unverified",
       "deployment": "in_function_guard",
-      "rust": ["src/win32_bridge/mod.rs::install_gl_extensions_fix", "src/win32_bridge/mod.rs::log_gl_extensions", "src/renderer/gl_extensions.rs::tokens"],
-      "evidence": ["src/renderer/gl_extensions.rs::handles_empty_and_repeated_spaces", "src/renderer/gl_extensions.rs::preserves_extensions_beyond_the_old_stack_buffer", "README.md"],
+      "rust": [
+        "src/win32_bridge/mod.rs::install_gl_extensions_fix",
+        "src/win32_bridge/mod.rs::log_gl_extensions",
+        "src/renderer/gl_extensions.rs::tokens"
+      ],
+      "evidence": [
+        "src/renderer/gl_extensions.rs::handles_empty_and_repeated_spaces",
+        "src/renderer/gl_extensions.rs::preserves_extensions_beyond_the_old_stack_buffer",
+        "README.md"
+      ],
       "switch": "SHINE_FIX_GL_EXTENSIONS",
       "notes": "Replaces the extension-list logging loop at RVA 0x7b942 in memory and resumes at RVA 0x7b9bb; it does not replace renderer initialization or extension detection. Portable token tests do not verify the Windows bridge, installation, or in-game behavior. This is unrelated to replacing legacy NVIDIA bump-mapping combiners."
     },
@@ -325,24 +715,39 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/win32_bridge/rendogl_abi/texture.rs::extract_channel"],
-      "evidence": ["src/win32_bridge/rendogl_abi/texture.rs::channel_priority_and_average"],
+      "rust": [
+        "src/win32_bridge/rendogl_abi/texture.rs::extract_channel"
+      ],
+      "evidence": [
+        "src/win32_bridge/rendogl_abi/texture.rs::channel_priority_and_average"
+      ],
       "notes": "Models channel selection and RGB average only. Does not reproduce allocation, dimensions, failure behavior, or invalid input. No DLL oracle or deployed renderer integration."
     },
     "0x7d1d0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "test_only",
-      "rust": ["src/win32_bridge/rendogl_abi/texture.rs::round_dimension", "src/win32_bridge/mod.rs::compare_renderer_texture_rounding"],
-      "evidence": ["src/win32_bridge/rendogl_abi/texture.rs::dimensions_and_overflow_boundaries", "scripts/test-renderer-textures.py"],
+      "rust": [
+        "src/win32_bridge/rendogl_abi/texture.rs::round_dimension",
+        "src/win32_bridge/mod.rs::compare_renderer_texture_rounding"
+      ],
+      "evidence": [
+        "src/win32_bridge/rendogl_abi/texture.rs::dimensions_and_overflow_boundaries",
+        "scripts/test-renderer-textures.py"
+      ],
       "notes": "Wine DLL oracle compares terminating inputs -16..4096 and selected extremes in four mode values; returns None rather than invoking the alternative mode's infinite loop above 0x40000000. Not integrated into the renderer."
     },
     "0x7e450": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/renderer/formats/resource.rs::load_named_texture_source"],
-      "evidence": ["src/renderer/formats/resource.rs::interface_texture_when_supplied", "src/renderer/formats/resource.rs::named_texture_loader_rejects_bad_names_and_missing_files"],
+      "rust": [
+        "src/renderer/formats/resource.rs::load_named_texture_source"
+      ],
+      "evidence": [
+        "src/renderer/formats/resource.rs::interface_texture_when_supplied",
+        "src/renderer/formats/resource.rs::named_texture_loader_rejects_bad_names_and_missing_files"
+      ],
       "notes": "Bounded simple archive texture source decoding, including simple extension removal; tested against interface/iface and crosshairs/outer_ring32_1.tga from supplied installation. Engine slot uses this partial reader, but the original engine path callback, external-image fallback, exact conversion and lifecycle are not modeled."
     }
   },

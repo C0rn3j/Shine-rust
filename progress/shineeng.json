@@ -6,65 +6,114 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo.rs::read_bits"],
-      "evidence": ["src/engine/demo.rs::bit_reader_crosses_bytes_and_aligns_strings", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo.rs::read_bits"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::bit_reader_crosses_bytes_and_aligns_strings",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Bounded unsigned LSB-first reads only; intentionally does not emulate negative bit count or original out-of-bounds behavior."
     },
     "0x1570": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo.rs::read_sound_vector"],
-      "evidence": ["src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo.rs::read_sound_vector"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Bounded fixed24 sound vector reads; not compared with original runtime."
     },
     "0x15b0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo.rs::read_sound_vector"],
-      "evidence": ["src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo.rs::read_sound_vector"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Bounded signed16/64 sound vector reads; not compared with original runtime."
     },
     "0x1600": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo/object_state.rs::read_delta"],
-      "evidence": ["src/engine/demo/object_state.rs::explicit_mask_decodes_floats_and_preserves_base", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo/object_state.rs::read_delta"
+      ],
+      "evidence": [
+        "src/engine/demo/object_state.rs::explicit_mask_decodes_floats_and_preserves_base",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Wire field values and masks only; resource handles stay as indices. Synthetic tests and supplied-demo snapshot decoding exercise the path; original-client comparison remains outstanding."
     },
     "0x20d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo/player_state.rs::read_delta"],
-      "evidence": ["src/engine/demo/player_state.rs::decodes_field_changes_and_masked_arrays", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo/player_state.rs::read_delta"
+      ],
+      "evidence": [
+        "src/engine/demo/player_state.rs::decodes_field_changes_and_masked_arrays",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Bounded player-state wire decoder exercised by snapshot reconstruction. Resource handles remain wire indices; not verified against DLL runtime."
     },
     "0x2d20": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::run_scheduled_network_callbacks"],
-      "evidence": ["src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::run_scheduled_network_callbacks"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"
+      ],
       "notes": "Models NetworkRunScheduledCallbacks due-time callback draining and master-list poll gating."
     },
     "0x3b10": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::network_startup_prefix", "src/engine/runtime.rs::register_network_variables", "src/engine/runtime.rs::initialize_network_connections", "src/engine/runtime.rs::register_network_identity", "src/engine/runtime.rs::prepare_network_mode", "src/engine/runtime.rs::prepare_online_network"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::network_startup_prefix",
+        "src/engine/runtime.rs::register_network_variables",
+        "src/engine/runtime.rs::initialize_network_connections",
+        "src/engine/runtime.rs::register_network_identity",
+        "src/engine/runtime.rs::prepare_network_mode",
+        "src/engine/runtime.rs::prepare_online_network"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Fresh-state network prefix, cvars, approximate timestamp, record-list metadata, buffers, dedicated status, and online/offline mode branches (serlist/listen/maxplayers, net_stats, -nolan/-udpport). No OS socket setup or DLL runtime verification."
     },
     "0x3e50": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/engine/network.rs::socket_has_no_pending_reliable_bytes", "src/win32_bridge/mod.rs::network_no_pending_bridge", "src/win32_bridge/mod.rs::compare_network_channel_helpers"],
-      "evidence": ["docs/NETWORK-RE.md", "scripts/test-network-channel.py", "scripts/test-network-hooks.py"],
-      "call_sites": ["0x3af5"],
+      "rust": [
+        "src/engine/network.rs::socket_has_no_pending_reliable_bytes",
+        "src/win32_bridge/mod.rs::network_no_pending_bridge",
+        "src/win32_bridge/mod.rs::compare_network_channel_helpers"
+      ],
+      "evidence": [
+        "docs/NETWORK-RE.md",
+        "scripts/test-network-channel.py",
+        "scripts/test-network-hooks.py"
+      ],
+      "call_sites": [
+        "0x3af5"
+      ],
       "switch": "SHINE_REPLACE_NETWORK_HELPERS",
       "notes": "Default-on at wrapper call site; sampled against DLL and executed through patched DLL wrapper. Other callers remain DLL; interactive multiplayer untested."
     },
@@ -72,9 +121,20 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/engine/network.rs::has_pending_reliable_data", "src/win32_bridge/mod.rs::network_pending_bridge", "src/win32_bridge/mod.rs::compare_network_channel_helpers"],
-      "evidence": ["docs/NETWORK-RE.md", "scripts/test-network-channel.py", "scripts/test-network-hooks.py"],
-      "call_sites": ["0x3f08", "0x1a83e"],
+      "rust": [
+        "src/engine/network.rs::has_pending_reliable_data",
+        "src/win32_bridge/mod.rs::network_pending_bridge",
+        "src/win32_bridge/mod.rs::compare_network_channel_helpers"
+      ],
+      "evidence": [
+        "docs/NETWORK-RE.md",
+        "scripts/test-network-channel.py",
+        "scripts/test-network-hooks.py"
+      ],
+      "call_sites": [
+        "0x3f08",
+        "0x1a83e"
+      ],
       "switch": "SHINE_REPLACE_NETWORK_HELPERS",
       "notes": "Default-on at two direct call sites, ABI bridge sampled against DLL; patched targets checked but enclosing gameplay callers not executed by synthetic test. Other callers remain DLL; interactive multiplayer untested."
     },
@@ -82,9 +142,19 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/engine/network.rs::socket_has_queued_or_pending_data", "src/win32_bridge/mod.rs::network_queued_bridge", "src/win32_bridge/mod.rs::compare_network_channel_helpers"],
-      "evidence": ["docs/NETWORK-RE.md", "scripts/test-network-channel.py", "scripts/test-network-hooks.py"],
-      "call_sites": ["0x556b6"],
+      "rust": [
+        "src/engine/network.rs::socket_has_queued_or_pending_data",
+        "src/win32_bridge/mod.rs::network_queued_bridge",
+        "src/win32_bridge/mod.rs::compare_network_channel_helpers"
+      ],
+      "evidence": [
+        "docs/NETWORK-RE.md",
+        "scripts/test-network-channel.py",
+        "scripts/test-network-hooks.py"
+      ],
+      "call_sites": [
+        "0x556b6"
+      ],
       "switch": "SHINE_REPLACE_NETWORK_HELPERS",
       "notes": "Default-on at selected server send call; ABI bridge sampled against DLL; patched target checked but enclosing gameplay caller not executed by synthetic test. Other callers remain DLL; interactive multiplayer untested."
     },
@@ -92,9 +162,19 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/engine/network.rs::client_port_base", "src/win32_bridge/mod.rs::network_client_port_base_bridge", "src/win32_bridge/mod.rs::compare_network_channel_helpers"],
-      "evidence": ["docs/NETWORK-RE.md", "scripts/test-network-channel.py", "scripts/test-network-hooks.py"],
-      "call_sites": ["0x12da2b"],
+      "rust": [
+        "src/engine/network.rs::client_port_base",
+        "src/win32_bridge/mod.rs::network_client_port_base_bridge",
+        "src/win32_bridge/mod.rs::compare_network_channel_helpers"
+      ],
+      "evidence": [
+        "docs/NETWORK-RE.md",
+        "scripts/test-network-channel.py",
+        "scripts/test-network-hooks.py"
+      ],
+      "call_sites": [
+        "0x12da2b"
+      ],
       "switch": "SHINE_REPLACE_NETWORK_HELPERS",
       "notes": "Default-on at the scanned port range call site, sampled against DLL and exercised through scanner under Wine. Other callers remain DLL; interactive multiplayer untested."
     },
@@ -102,114 +182,188 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::prepare_online_network"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::prepare_online_network"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models net_stats command registration and -nolan check for socket driver 0 without OS socket creation."
     },
     "0x5ef0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/ctf.rs::step"],
-      "evidence": ["src/engine/ctf.rs::pickup_capture_drop_return_and_timeout", "src/engine/ctf.rs::cannot_capture_when_own_flag_is_away", "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions"],
+      "rust": [
+        "src/engine/ctf.rs::step"
+      ],
+      "evidence": [
+        "src/engine/ctf.rs::pickup_capture_drop_return_and_timeout",
+        "src/engine/ctf.rs::cannot_capture_when_own_flag_is_away",
+        "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions"
+      ],
       "notes": "Static original callback handles flag pickup and capture and emits sound/events. Native preview uses proximity-based pickup and capture, assumes a flag must be home to capture, and counts captures separately; audio mapping and exact original scoring, collision, and runtime equivalence are unverified."
     },
     "0x7600": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/ctf.rs::step"],
-      "evidence": ["src/engine/ctf.rs::pickup_capture_drop_return_and_timeout", "src/engine/ctf.rs::dropped_flag_timeout_emits_return_announcement"],
+      "rust": [
+        "src/engine/ctf.rs::step"
+      ],
+      "evidence": [
+        "src/engine/ctf.rs::pickup_capture_drop_return_and_timeout",
+        "src/engine/ctf.rs::dropped_flag_timeout_emits_return_announcement"
+      ],
       "notes": "Static callback restores flag entities and broadcasts a return event. Native preview returns on teammate touch or a 30-second timeout and emits return audio; collision, special one-second timeout case and runtime equivalence remain unverified."
     },
     "0x7820": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/ctf.rs::step"],
-      "evidence": ["src/engine/ctf.rs::dropped_flag_timeout_emits_return_announcement"],
+      "rust": [
+        "src/engine/ctf.rs::step"
+      ],
+      "evidence": [
+        "src/engine/ctf.rs::dropped_flag_timeout_emits_return_announcement"
+      ],
       "notes": "Native preview models a 30-second dropped flag return and event, not the original spawn callback's special one-second case or object logic."
     },
     "0x7b10": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::allocate_wrapper", "src/engine/runtime.rs::attempt"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
+      "rust": [
+        "src/engine/runtime.rs::allocate_wrapper",
+        "src/engine/runtime.rs::attempt"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs",
+        "scripts/test-rust-engine.py"
+      ],
       "notes": "Native startup models zero-size and callback dispatch only; Rust-owned zero-filled storage is not the engine allocator. No DLL oracle, label, ABI, failure or lifetime equivalence. SHINE_RUST_ENGINE=1 selects this scaffold before DLL loading; it is not an engine hook or a playable engine."
     },
     "0x8e40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/ctf.rs::sound"],
-      "evidence": ["src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions", "src/engine/ctf.rs::audio_preserves_multiple_pickups_and_touch_return"],
+      "rust": [
+        "src/engine/ctf.rs::sound"
+      ],
+      "evidence": [
+        "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions",
+        "src/engine/ctf.rs::audio_preserves_multiple_pickups_and_touch_return"
+      ],
       "notes": "Only snapshot event 0x54/0x55 team-relative return/capture media selection is approximated; all other snapshot events remain outside this mapping. Missing source assets remain silent."
     },
     "0xc460": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::update_client_game_frame"],
-      "evidence": ["src/engine/runtime.rs::server_object_frame_snapshot_time_and_client_game_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::update_client_game_frame"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::server_object_frame_snapshot_time_and_client_game_match_dll"
+      ],
       "notes": "Models ClientGameUpdateFrame active gating, 0x1b disconnect command queuing, stereo pass count, and frame counter; ClientGameUpdateScene and ClientRenderFrameLayers remain unmodeled."
     },
     "0xc8b0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_client"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_client"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models the 18 cg_* console variable defaults and flags."
     },
     "0xc970": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_client"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_client"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models cg_* and v_* cvar batches; raw TArray and CCObject heap pointers are not emulated in native storage."
     },
     "0x14590": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_client"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_client"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models the 19 v_* view/weapon-bob console variable defaults and flags."
     },
     "0x14a80": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::load_slv_map", "src/frontend/map_view/render.rs::render", "src/frontend/map_view/types.rs::view_weapon_pose"],
-      "evidence": ["src/frontend/map_view/tests.rs::shipped_first_person_weapons_have_arm_and_weapon_materials", "src/frontend/map_view/tests.rs::loaded_map_uses_dedicated_first_person_weapon_meshes", "src/frontend/map_view/types.rs::shipped_weapon_chrome_layers_are_recognized_without_false_base_matches", "src/frontend/map_view/types.rs::view_weapon_ranges_match_selected_engine_descriptors_when_available", "src/frontend/map_view/types.rs::view_weapon_animation_clock_uses_idle_and_bounded_fire_ranges"],
+      "rust": [
+        "src/frontend/map_view/loader.rs::load_slv_map",
+        "src/frontend/map_view/render.rs::render",
+        "src/frontend/map_view/view_weapon.rs::view_weapon_pose"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::shipped_first_person_weapons_have_arm_and_weapon_materials",
+        "src/frontend/map_view/tests.rs::loaded_map_uses_dedicated_first_person_weapon_meshes",
+        "src/frontend/map_view/view_weapon.rs::shipped_weapon_chrome_layers_are_recognized_without_false_base_matches",
+        "src/frontend/map_view/view_weapon.rs::view_weapon_ranges_match_selected_engine_descriptors_when_available",
+        "src/frontend/map_view/view_weapon.rs::view_weapon_animation_clock_uses_idle_and_bounded_fire_ranges"
+      ],
       "notes": "Native uses dedicated first-person meshes with per-bone base textures, a flat-normal approximation of the shipped 20% sphere-mapped chrome layer and samples original standing and fire descriptor ranges. Shotgun firing transitions to 70..115 when ammo remains; grenade launcher follows with 70..87 even when empty. Both play reload sounds only with ammo remaining. Rifle approximates the 59..61 post-fire action at the default delay; no rifle reload sound trigger has been verified. MachineGun approximates 20..23 startup, 31..45 held and 24..30 release poses; HyperBlaster approximates 23..33 startup, 34..46 held and 170..200 stop poses and plays start_1 and stop sounds and a managed rotation loop. HyperBlaster firing follows loop events 34, 37, 40, 43 and 46; loop re-entry and its corresponding pose are update-quantized. Its projectile speed uses the DLL default 1400 and damage uses shipped Arcade rules value 17; an 8-unit Arcade-size box is swept against native world geometry and approximate standing bot bounds, ordered against the first world hit; trace-error fallback is a sampled center ray. Default-view blaster spawn uses eye minus 8 units vertically plus 6 units view-right, rounded to whole coordinates; special aiming modes remain unimplemented. Blaster expiry uses the statically scheduled 60 seconds and a generic impact effect; original event visuals and effective radius damage remain unimplemented. Rules/config overrides, Tactical value 75, knockback and damage modifiers are not implemented. Elektra approximates 20..30 startup, 30..50 held loop and 50..60 release poses, with one looping audio stream while held; damage begins immediately. Automatic weapon release interruption is approximate. These transitions and audio are not in-game verified. Other fire intervals are static estimates, not runtime-verified rates; automatic weapon startup, release, event timing and Elektra beam damage are not fully modeled. Other long fire tracks are compressed to the native shot interval. Lighting, other material effects and muzzle flashes remain incomplete; original also applies v_Gun_X/Y/Z."
     },
     "0x18f90": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::avi_open_file"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_avi_file_functions"],
-      "call_sites": ["0x19cb0"],
+      "rust": [
+        "src/win32_bridge/mod.rs::avi_open_file"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_avi_file_functions"
+      ],
+      "call_sites": [
+        "0x19cb0"
+      ],
       "switch": "SHINE_REPLACE_AVI_FILE"
     },
     "0x18fe0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::avi_close_file"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_avi_file_functions"],
-      "call_sites": ["0x18f7a"],
+      "rust": [
+        "src/win32_bridge/mod.rs::avi_close_file"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_avi_file_functions"
+      ],
+      "call_sites": [
+        "0x18f7a"
+      ],
       "switch": "SHINE_REPLACE_AVI_FILE"
     },
     "0x19200": {
       "implementation": "guard_only",
       "verification": "guard_tested",
       "deployment": "in_function_guard",
-      "rust": ["src/win32_bridge/mod.rs::install_avi_null_frame_guard"],
-      "evidence": ["src/win32_bridge/mod.rs::test_avi_null_frame_guard", "docs/AVI-RE.md"],
+      "rust": [
+        "src/win32_bridge/mod.rs::install_avi_null_frame_guard"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::test_avi_null_frame_guard",
+        "docs/AVI-RE.md"
+      ],
       "switch": "SHINE_FIX_AVI_NULL_FRAME",
       "notes": "Null frame guard; original update remains in use."
     },
@@ -217,59 +371,96 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::avi_invalidate_clock"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_avi_invalidate_clock"],
-      "call_sites": ["0x191e2"],
+      "rust": [
+        "src/win32_bridge/mod.rs::avi_invalidate_clock"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_avi_invalidate_clock"
+      ],
+      "call_sites": [
+        "0x191e2"
+      ],
       "switch": "SHINE_REPLACE_AVI_CLOCK"
     },
     "0x195d0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::avi_start_video_clock"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_avi_start_clock"],
-      "call_sites": ["0x191bb"],
+      "rust": [
+        "src/win32_bridge/mod.rs::avi_start_video_clock"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_avi_start_clock"
+      ],
+      "call_sites": [
+        "0x191bb"
+      ],
       "switch": "SHINE_REPLACE_AVI_START_CLOCK"
     },
     "0x1a080": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_client"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_client"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models 0x400 buffer capacity, 15 cl_* cvars, 5 demo commands (record/recordclient/stop/play/timedemo), and initialized flag."
     },
     "0x1a2a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::update_client_server_time_from_snapshots"],
-      "evidence": ["src/engine/runtime.rs::server_object_frame_snapshot_time_and_client_game_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::update_client_server_time_from_snapshots"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::server_object_frame_snapshot_time_and_client_game_match_dll"
+      ],
       "notes": "Models ClientUpdateServerTimeFromSnapshots signon state 3->4 transition, monotonic snapshot clock clamping, and 0.01s extrapolation threshold."
     },
     "0x1a8a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::run_client_frame_and_poll_server"],
-      "evidence": ["src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::run_client_frame_and_poll_server"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"
+      ],
       "notes": "Models ClientRunFrameAndPollServer time advance, 5-strike server timeout disconnect, demo timestamp advance, and frame counter; raw packet parsing remains unmodeled."
     },
     "0x1b090": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo.rs::next_record"],
-      "evidence": ["docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo.rs::next_record"
+      ],
+      "evidence": [
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "SDM framing only; no client network message or snapshot decoding, no playback. Rejects negative and oversized messages rather than reproducing DLL error behavior."
     },
     "0x1bd50": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::initialize_vector_record"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_vector_record", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x1c063", "0x1c06e"],
+      "rust": [
+        "src/win32_bridge/mod.rs::initialize_vector_record"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_vector_record",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x1c063",
+        "0x1c06e"
+      ],
       "switch": "SHINE_REPLACE_VECTOR_RECORD",
       "notes": "Four patterns, canaries and unaligned object compared. Record meaning and indirect callers unknown."
     },
@@ -277,80 +468,135 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_client"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_client"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models the 9 cl_* movement console variable defaults and flags."
     },
     "0x1d390": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo.rs::parse_game_context_prefix", "src/engine/demo.rs::parse_game_context"],
-      "evidence": ["src/engine/demo.rs::parses_bounded_game_context_prefix", "src/engine/demo.rs::parses_complete_context_and_rejects_bad_counts", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo.rs::parse_game_context_prefix",
+        "src/engine/demo.rs::parse_game_context"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::parses_bounded_game_context_prefix",
+        "src/engine/demo.rs::parses_complete_context_and_rejects_bad_counts",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Parses context wire fields including resource lists and trailing values; no precaching or playback. Negative or impossible counts are rejected defensively."
     },
     "0x1e0c0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo.rs::decode", "src/engine/demo/object_state.rs::read_delta"],
-      "evidence": ["src/engine/demo.rs::dispatcher_reaches_supplied_demo_baseline_when_available", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo.rs::decode",
+        "src/engine/demo/object_state.rs::read_delta"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::dispatcher_reaches_supplied_demo_baseline_when_available",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Decodes and stores baseline deltas for snapshot reconstruction; does not drive playback or provide runtime-oracle verification."
     },
     "0x1e1e0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo.rs::decode"],
-      "evidence": ["src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo.rs::decode"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Demo playback resolves context sound indices and plays PCM WAV effects as non-spatial one-shots. Position, looping and backend fidelity are not implemented or runtime-verified."
     },
     "0x1e380": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo/snapshot.rs::read"],
-      "evidence": ["src/engine/demo/snapshot.rs::reconstructs_baseline_and_removal_across_snapshots", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo/snapshot.rs::read"
+      ],
+      "evidence": [
+        "src/engine/demo/snapshot.rs::reconstructs_baseline_and_removal_across_snapshots",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Reads bounded area bytes, but does not derive original area-change flag."
     },
     "0x1e410": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo/snapshot.rs::read"],
-      "evidence": ["src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo/snapshot.rs::read"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Reconstructs ordered object deltas against snapshot or baseline; runtime comparison and original stale-object-ring semantics remain unverified."
     },
     "0x1e900": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo/snapshot.rs::read"],
-      "evidence": ["src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo/snapshot.rs::read"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Partial bounded snapshots and 32-slot history; the native frontend uses player pose for experimental camera playback, but does not render snapshot entities or emulate stale-object-ring behavior."
     },
     "0x1ebe0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo.rs::decode"],
-      "evidence": ["src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo.rs::decode"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Parses sound control wire data; control action and native audio integration remain unresolved."
     },
     "0x1ec40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/demo.rs::decode", "src/engine/demo.rs::advance"],
-      "evidence": ["src/engine/demo.rs::supplied_demo_emits_sound_events_when_available", "docs/DEMOS-HANDOFF.md"],
+      "rust": [
+        "src/engine/demo.rs::decode",
+        "src/engine/demo.rs::advance"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::supplied_demo_emits_sound_events_when_available",
+        "docs/DEMOS-HANDOFF.md"
+      ],
       "notes": "Named demo WAV sounds are dispatched as one-shots with approximate gain; missing files and backend behavior are not verified."
     },
     "0x1edd0": {
       "implementation": "guard_only",
       "verification": "guard_tested",
       "deployment": "in_function_guard",
-      "rust": ["src/win32_bridge/mod.rs::install_format_string_fix", "src/win32_bridge/mod.rs::test_client_message_parser", "src/engine/demo.rs::push", "src/engine/demo.rs::decode"],
-      "evidence": ["scripts/test-format-fix.py"],
+      "rust": [
+        "src/win32_bridge/mod.rs::install_format_string_fix",
+        "src/win32_bridge/mod.rs::test_client_message_parser",
+        "src/engine/demo.rs::push",
+        "src/engine/demo.rs::decode"
+      ],
+      "evidence": [
+        "scripts/test-format-fix.py"
+      ],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
       "notes": "At RVA 0x1f153, type-4 server-message output uses a literal format. Real DLL parser tested with a synthetic message buffer and mocked driver; unbounded $name$ expansion and unchecked message reading are separate, unaddressed issues. Native scaffold dispatches a bounded subset for experimental camera and audio playback; unsupported opcodes fail explicitly."
     },
@@ -358,49 +604,77 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::plan_hud_resources"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::plan_hud_resources"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models Interface/iface and crosshair resource list without renderer texture calls."
     },
     "0x1fab0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::plan_hud_resources"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::plan_hud_resources"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models HUD initialization state and resource list."
     },
     "0x239d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::plan_hud_resources"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::plan_hud_resources"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models the 9 iweapon\\*.tga HUD icon paths."
     },
     "0x24de0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::plan_hud_resources"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::plan_hud_resources"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models the 10 interface/*_hi.tga character icon paths."
     },
     "0x260f0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "test_only",
-      "rust": ["src/win32_bridge/mod.rs::reset_three_globals"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_global_reset"],
+      "rust": [
+        "src/win32_bridge/mod.rs::reset_three_globals"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_global_reset"
+      ],
       "notes": "Two initial states; not hooked."
     },
     "0x263f0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::replace_renderer_parser", "src/win32_bridge/mod.rs::parse_renderer_selection"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_renderer_parser", "scripts/test-render-parser.py"],
-      "call_sites": ["0x263c3"],
+      "rust": [
+        "src/win32_bridge/mod.rs::replace_renderer_parser",
+        "src/win32_bridge/mod.rs::parse_renderer_selection"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_renderer_parser",
+        "scripts/test-render-parser.py"
+      ],
+      "call_sites": [
+        "0x263c3"
+      ],
       "switch": "SHINE_REPLACE_RENDER_PARSER",
       "notes": "Unsupported inputs fall back to original."
     },
@@ -408,9 +682,15 @@
       "implementation": "guard_only",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::literal_aux_output"],
-      "evidence": ["scripts/test-format-fix.py"],
-      "call_sites": ["0x145564"],
+      "rust": [
+        "src/win32_bridge/mod.rs::literal_aux_output"
+      ],
+      "evidence": [
+        "scripts/test-format-fix.py"
+      ],
+      "call_sites": [
+        "0x145564"
+      ],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
       "notes": "Protects optional console output sink; other calls retain original behavior."
     },
@@ -418,64 +698,101 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::load_bot_definitions"],
-      "evidence": ["src/engine/runtime.rs::menu_system_and_bot_definitions_match_dll_defaults"],
+      "rust": [
+        "src/engine/runtime.rs::load_bot_definitions"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::menu_system_and_bot_definitions_match_dll_defaults"
+      ],
       "notes": "Models bots.ini [Bots] TotalBots (capped at 10) and Bot%i Name/RunName/Desc/Picture/Easy/Medium/Hard fields."
     },
     "0x38a80": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_menu_system"],
-      "evidence": ["src/engine/runtime.rs::menu_system_and_bot_definitions_match_dll_defaults", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_menu_system"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::menu_system_and_bot_definitions_match_dll_defaults",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models Interface.ini [Standart] layout constants, [p41] Name console receiver configuration, and UILoadBotDefinitions; full UI window tree widgets remain unmodeled."
     },
     "0x45b40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_screen"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_screen"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models twelve unsectioned screen cvars, sizeup/sizedown commands, and initialized/state flags on non-dedicated startup."
     },
     "0x46040": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::update_ui_state_after_movie"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::update_ui_state_after_movie"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models post-movie UI/menu state transition rules."
     },
     "0x466a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::plan_render_frame_layers"],
-      "evidence": ["src/engine/runtime.rs::render_layers_and_main_loop_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::plan_render_frame_layers"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::render_layers_and_main_loop_match_dll"
+      ],
       "notes": "Models ClientRenderFrameLayers renderer/movie gating, view/interface/console/menu/pause layer flags, and 3-frame warmup counter; native GL/window draw dispatch remains unmodeled."
     },
     "0x470d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_sound_config"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_sound_config"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models the 11 s_* audio console variable defaults and flags."
     },
     "0x47200": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_sound_config"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_sound_config"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models AudioDevice backend selection (Auto/A3D/DirectSound3D/DirectSound/WaveMap) without opening OS audio devices."
     },
     "0x482c0": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "in_function_guard",
-      "rust": ["src/win32_bridge/mod.rs::install_sound_trace", "src/win32_bridge/mod.rs::trace_sound_dispatch", "src/win32_bridge/sound_trace.rs::bridge_code"],
-      "evidence": ["scripts/test-default-hooks.py", "src/win32_bridge/sound_trace.rs"],
+      "rust": [
+        "src/win32_bridge/mod.rs::install_sound_trace",
+        "src/win32_bridge/mod.rs::trace_sound_dispatch",
+        "src/win32_bridge/sound_trace.rs::bridge_code"
+      ],
+      "evidence": [
+        "scripts/test-default-hooks.py",
+        "src/win32_bridge/sound_trace.rs"
+      ],
       "switch": "SHINE_TRACE_SOUND",
       "notes": "Opt-in diagnostic instrumentation, not a sound implementation replacement. Wine test executes the patched dispatch with a synthetic registry entry and backend and checks hash rejection. Interactive playback, other sound paths, and audibility remain unverified."
     },
@@ -483,73 +800,126 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::load_slv_map", "src/frontend/map_view/sim.rs::select_blue_team_spawn", "src/frontend/map_view/sim.rs::spawn_bot_previews"],
-      "evidence": ["src/frontend/map_view/tests.rs::ctf_maps_provide_team_spawns_and_create_bots"],
+      "rust": [
+        "src/frontend/map_view/loader.rs::load_slv_map",
+        "src/frontend/map_view/sim.rs::select_blue_team_spawn",
+        "src/frontend/map_view/sim.rs::spawn_bot_previews"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::ctf_maps_provide_team_spawns_and_create_bots"
+      ],
       "notes": "Native preview parses team 1 and team 2 spawn entities and prefers team-matching distinct positions. It assumes the player is team 1; original spawn selection and fallback behavior are not modeled."
     },
     "0x4a0f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_global_startup_buffer"],
-      "evidence": ["docs/STARTUP-RE.md"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_global_startup_buffer"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md"
+      ],
       "notes": "Owned 100000-byte buffer with cleared logical fields; payload is zeroed rather than allocator-defined. DLL allocator, ABI and runtime behavior unverified."
     },
     "0x4a740": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::register_server_game_variables"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::register_server_game_variables"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models the 93 server/weapon/tactical/AI/respawn console variable defaults and flags."
     },
     "0x4e8e0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_server_rules"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_server_rules"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models the 22 rule/game/sound console variables and 6 rule set descriptors."
     },
     "0x4f560": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_server_rules"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_server_rules"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models loading Data/Scripts/*.scr when present and continuing cleanly when absent; full script VM execution is not yet emulated."
     },
     "0x501f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/settings.rs::parse_single_missions", "src/frontend/sdl3_window/settings.rs::mission_bot_roster"],
-      "evidence": ["src/frontend/sdl3_window/mod.rs", "docs/TODO_AI.md"],
+      "rust": [
+        "src/frontend/sdl3_window/settings.rs::parse_single_missions",
+        "src/frontend/sdl3_window/settings.rs::mission_bot_roster"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/mod.rs",
+        "docs/TODO_AI.md"
+      ],
       "notes": "Partial native task parser reads mission metadata and roster strings, not full RuleTaskParse semantics. Static dispatch at 0x1002c9c4 selects the Hard list and sets bot_damage_factor to 1.5 for difficulty index 3. Native AI damage is approximate and no DLL equivalence or runtime behavior is verified."
     },
     "0x516a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::update_match_state_and_limits", "src/frontend/sdl3_window/session.rs::team_match_result", "src/frontend/sdl3_window/session.rs::deathmatch_result", "src/engine/ctf.rs::step"],
-      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll", "src/frontend/sdl3_window/tests.rs::team_limit_ends_match_without_unlocking_a_tie", "src/frontend/sdl3_window/tests.rs::deathmatch_limit_requires_a_unique_player_lead_to_win", "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions", "src/engine/ctf.rs::team_score_audio_leads_and_limit_warnings", "src/engine/ctf.rs::deathmatch_warning_distinguishes_player_and_bots"],
+      "rust": [
+        "src/engine/runtime.rs::update_match_state_and_limits",
+        "src/frontend/sdl3_window/session.rs::team_match_result",
+        "src/frontend/sdl3_window/session.rs::deathmatch_result",
+        "src/engine/ctf.rs::step"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll",
+        "src/frontend/sdl3_window/tests.rs::team_limit_ends_match_without_unlocking_a_tie",
+        "src/frontend/sdl3_window/tests.rs::deathmatch_limit_requires_a_unique_player_lead_to_win",
+        "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions",
+        "src/engine/ctf.rs::team_score_audio_leads_and_limit_warnings",
+        "src/engine/ctf.rs::deathmatch_warning_distinguishes_player_and_bots"
+      ],
       "notes": "Native CTF preview approximates delayed lead/tie audio; Team Deathmatch uses immediate transitions. Both approximate delayed once-per-team one-from-limit warnings. Deathmatch approximates the separate delayed client and immediate bot one-frag warnings for one local player. Frontend ends single-player previews immediately on score limit using approximate scores. Original audio and intermission timing and progression remain runtime unverified."
     },
     "0x530f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_server_state", "src/engine/runtime.rs::initialize_server_prefix"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_server_state",
+        "src/engine/runtime.rs::initialize_server_prefix"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models protocol version 7.00, 8 server cvars, game/physics/rule cvar batches, 6 server rule sets, TArray/0x5c-pool/sentinel/table initialization."
     },
     "0x536d0": {
       "implementation": "guard_only",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::literal_chat"],
-      "evidence": ["scripts/test-format-fix.py"],
-      "call_sites": ["0x13f57b", "0xf816e"],
+      "rust": [
+        "src/win32_bridge/mod.rs::literal_chat"
+      ],
+      "evidence": [
+        "scripts/test-format-fix.py"
+      ],
+      "call_sites": [
+        "0x13f57b",
+        "0xf816e"
+      ],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
       "notes": "Player and bot chat send sites use literal bounded formatting; other callers and end-to-end multiplayer behavior are not fully audited."
     },
@@ -557,65 +927,108 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::run_server_frame"],
-      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::run_server_frame"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll"
+      ],
       "notes": "Models ServerRunFrame pause gating (< 2 clients with pause/menu), server_time/tick advance, match limit evaluation, and 300s master heartbeat cadence; raw socket packet I/O and ServerRunObjectFrame remain unmodeled."
     },
     "0x55f00": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::load_slv_map", "src/frontend/map_view/loader.rs::worldspawn_gravity"],
-      "evidence": ["src/frontend/map_view/tests.rs::worldspawn_gravity_uses_map_value_and_default", "src/frontend/map_view/tests.rs::shipped_worldspawn_gravity_values"],
+      "rust": [
+        "src/frontend/map_view/loader.rs::load_slv_map",
+        "src/frontend/map_view/loader_entities.rs::worldspawn_gravity"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::worldspawn_gravity_uses_map_value_and_default",
+        "src/frontend/map_view/tests.rs::shipped_worldspawn_gravity_values"
+      ],
       "notes": "ServerSpawnMap resets sv_gravity to 800 before loading entities. The native preview reads the initial worldspawn value, including Leonova 170 and Enter 800, but does not implement full server initialization, cvar changes or gravity triggers. Movement integration remains approximate and has not been compared against the original runtime."
     },
     "0x56d80": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::run_server_object_frame"],
-      "evidence": ["src/engine/runtime.rs::server_object_frame_snapshot_time_and_client_game_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::run_server_object_frame"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::server_object_frame_snapshot_time_and_client_game_match_dll"
+      ],
       "notes": "Models ServerRunObjectFrame pending-destroy cleanup, 0.3s TTL movetype clamp (0x20) and removal, and per-object think tick."
     },
     "0x56f40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_server_state"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_server_state"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models resetting slot indices (1..=0x400) and zeroed entity tables in native storage."
     },
     "0x59840": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::trace_player_box", "src/frontend/map_view/types.rs::trace_actor_box", "src/frontend/map_view/sim.rs::step_bots"],
-      "evidence": ["src/frontend/map_view/tests.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact", "src/frontend/map_view/tests.rs::live_player_movement_collides_with_living_bot_but_not_dead_bot", "docs/PHYSICS-RE.md"],
+      "rust": [
+        "src/frontend/map_view/sim.rs::trace_player_box",
+        "src/frontend/map_view/types.rs::trace_actor_box",
+        "src/frontend/map_view/sim_bots.rs::step_bots"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact",
+        "src/frontend/map_view/tests.rs::live_player_movement_collides_with_living_bot_but_not_dead_bot",
+        "docs/PHYSICS-RE.md"
+      ],
       "notes": "Native preview traces living actors as standing box hulls, excludes the moving bot and updates other bot positions sequentially. Original object filtering, lifecycle, touches, model collision and runtime equivalence remain incomplete."
     },
     "0x59a80": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::trace_player_box"],
-      "evidence": ["src/frontend/map_view/tests.rs::shipped_enter_world_brush_trace_runs_at_spawn", "src/frontend/map_view/tests.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact"],
+      "rust": [
+        "src/frontend/map_view/sim.rs::trace_player_box"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::shipped_enter_world_brush_trace_runs_at_spawn",
+        "src/frontend/map_view/tests.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact"
+      ],
       "notes": "Combines world-brush, patch, translated-lift, rotated-brush and living actor box traces for native movement. Rotated boxes use a conservative local AABB; actor lifecycle, patch bevels, other entity types and original surface rules are incomplete. Not validated against the original runtime."
     },
     "0x5a0d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_server_state"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_server_state"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models empty sentinel state in native storage without raw intrusive linked-list pointers."
     },
     "0x5ccb0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::clear_object_fields_4_and_8"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_startup_clear_helpers", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x13c416", "0x13f165"],
+      "rust": [
+        "src/win32_bridge/mod.rs::clear_object_fields_4_and_8"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_startup_clear_helpers",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x13c416",
+        "0x13f165"
+      ],
       "switch": "SHINE_REPLACE_STARTUP_CLEARS",
       "notes": "Two known direct calls hooked after four-pattern oracle; indirect coverage unknown."
     },
@@ -623,81 +1036,140 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::dispatch_queued_input_events"],
-      "evidence": ["src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::dispatch_queued_input_events"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"
+      ],
       "notes": "Models InputDispatchQueuedEvents 256-entry ring buffer drain, console/command-menu/menu/gameplay routing, digit-key inhibition, and binding modifier mask checks."
     },
     "0x646a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/types.rs::drop_pickup_to_world"],
-      "evidence": ["README.md"],
+      "rust": [
+        "src/frontend/map_view/types.rs::drop_pickup_to_world"
+      ],
+      "evidence": [
+        "README.md"
+      ],
       "notes": "Original traces the item's bounds downward 2000 units with mask 0x103, preserving the origin on start-solid or no hit; the post-spawn callback skips this when spawnflags include 0x1000. Native uses conservative swept world-brush AABB overlap and posed mesh bounds rather than the original continuous trace and model bounds; moving objects and curved patches are omitted. Armor and weapon rotation are approximations based on reported behavior, not a recovered animation evaluator; ammo and health remain stationary. No original runtime comparison has been performed."
     },
     "0x70330": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::step_lifts", "src/frontend/sdl3_window/audio.rs::update_door_sounds"],
-      "evidence": ["README.md", "captures/shine-rust.log"],
+      "rust": [
+        "src/frontend/map_view/sim.rs::step_lifts",
+        "src/frontend/sdl3_window/audio.rs::update_door_sounds"
+      ],
+      "evidence": [
+        "README.md",
+        "captures/shine-rust.log"
+      ],
       "notes": "Approximate native door motion and audio based on two captured Enter cycles. Static server path and client dispatch differ; no complete DLL behavior equivalence is claimed."
     },
     "0x70500": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::step_lifts", "src/frontend/sdl3_window/audio.rs::update_door_sounds"],
-      "evidence": ["README.md", "captures/shine-rust.log"],
+      "rust": [
+        "src/frontend/map_view/sim.rs::step_lifts",
+        "src/frontend/sdl3_window/audio.rs::update_door_sounds"
+      ],
+      "evidence": [
+        "README.md",
+        "captures/shine-rust.log"
+      ],
       "notes": "Approximate native door motion and audio based on two captured Enter cycles. Static server path and client dispatch differ; no complete DLL behavior equivalence is claimed."
     },
     "0x71620": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::parse_rotating_brushes"],
-      "evidence": ["src/frontend/map_view/mod.rs", "docs/TODO_AI.md"],
+      "rust": [
+        "src/frontend/map_view/loader_entities.rs::parse_rotating_brushes"
+      ],
+      "evidence": [
+        "src/frontend/map_view/mod.rs",
+        "docs/TODO_AI.md"
+      ],
       "notes": "Static Ghidra analysis identifies spawnflags selecting axis, reversal and initial activation, plus the default speed and damage. Native preview adds directly linked trigger_multiple entry toggles and approximate player pushing and blocked damage; collision boxes are conservative and bot interaction, original trigger timing, full swept pushing, and runtime equivalence remain unimplemented."
     },
     "0x717f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::step_rotators"],
-      "evidence": ["src/frontend/map_view/tests.rs::rotator_trigger_toggles_once_per_entry_and_preserves_angle", "docs/TODO_AI.md"],
+      "rust": [
+        "src/frontend/map_view/sim.rs::step_rotators"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::rotator_trigger_toggles_once_per_entry_and_preserves_angle",
+        "docs/TODO_AI.md"
+      ],
       "notes": "Original use callback toggles angular velocity and network and sound state. Native preview preserves orientation and toggles only on player entry to directly linked trigger_multiple volumes; trigger repeat timing, sound and full target dispatch are not implemented."
     },
     "0x71a20": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::step_rotators"],
-      "evidence": ["src/frontend/map_view/tests.rs::rotator_pushes_or_damages_when_blocked", "docs/TODO_AI.md"],
+      "rust": [
+        "src/frontend/map_view/sim.rs::step_rotators"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::rotator_pushes_or_damages_when_blocked",
+        "docs/TODO_AI.md"
+      ],
       "notes": "Static original blocked callback applies positive configured damage for most objects and has a special case for object type 0x37. Native player-only approximation attempts tangential displacement and applies damage on failed displacement with an assumed half-second cooldown; no original timing, damage routing or swept collision equivalence is established."
     },
     "0xe8c90": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/bot_logic.rs::instruction_subscriptions"],
-      "evidence": ["src/engine/bot_logic.rs", "docs/TODO_AI.md"],
+      "rust": [
+        "src/engine/bot_logic.rs::instruction_subscriptions"
+      ],
+      "evidence": [
+        "src/engine/bot_logic.rs",
+        "docs/TODO_AI.md"
+      ],
       "notes": "Static Ghidra analysis: instruction setup processes six event types and 16-byte subtype slots terminated by 0xff; FUN_100e8870 registers types 1..40. Native code extracts valid subscriptions safely but does not register events or execute the instruction graph. Runtime equivalence not established."
     },
     "0xf7860": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::step_bots", "src/engine/bot_logic.rs::update_command_button", "src/engine/bot_logic.rs::consume_attack_command"],
-      "evidence": ["docs/TODO_AI.md", "src/frontend/map_view/mod.rs"],
+      "rust": [
+        "src/frontend/map_view/sim_bots.rs::step_bots",
+        "src/engine/bot_logic.rs::update_command_button",
+        "src/engine/bot_logic.rs::consume_attack_command"
+      ],
+      "evidence": [
+        "docs/TODO_AI.md",
+        "src/frontend/map_view/mod.rs"
+      ],
       "notes": "Static trace: AI flag 0x1000 maps through a button-state record into user-command bit 0 at 0x100f7d50; the server's dead-player branch checks that bit strictly after a death deadline set to host time + 2.0f at 0x10116dc1. Native scaffold models the attack-button state and deadline but assumes the request is held while dead; it does not implement AI event scheduling, force respawn, or original spawn selection. The native local player resets to its initial pistol loadout on death; this is a scaffold behavior, not a verified original loadout. Its sequential bot damage, frag attribution, and environmental death penalties are preview approximations, not original scoring rules. Runtime equivalence is unverified."
     },
     "0xf82f0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/engine/record.rs::initialize_record_5c", "src/win32_bridge/mod.rs::initialize_record_5c_hook"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_record_5c", "src/engine/record.rs::initializes_only_documented_bytes", "scripts/test-default-hooks.py"],
-      "call_sites": ["0xfadab", "0xfad49", "0xfb3fd", "0xfae62"],
+      "rust": [
+        "src/engine/record.rs::initialize_record_5c",
+        "src/win32_bridge/mod.rs::initialize_record_5c_hook"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_record_5c",
+        "src/engine/record.rs::initializes_only_documented_bytes",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0xfadab",
+        "0xfad49",
+        "0xfb3fd",
+        "0xfae62"
+      ],
       "switch": "SHINE_REPLACE_RECORD_5C",
       "notes": "Four patterns, canaries and aligned/unaligned receivers. Record semantics and indirect callers unknown."
     },
@@ -705,113 +1177,186 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/bot_logic.rs::patrol_graph"],
-      "evidence": ["src/engine/bot_logic.rs", "docs/TODO_AI.md"],
+      "rust": [
+        "src/engine/bot_logic.rs::patrol_graph"
+      ],
+      "evidence": [
+        "src/engine/bot_logic.rs",
+        "docs/TODO_AI.md"
+      ],
       "notes": "Static Ghidra analysis: reference map loader dispatches refpoint and refpointcluster records and runs fixups. Native parser only extracts a safe reference-point subset, and patrol traversal is approximate; clusters and native behavior are not implemented."
     },
     "0x109f90": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/bot_logic.rs::patrol_graph"],
-      "evidence": ["src/engine/bot_logic.rs", "docs/TODO_AI.md"],
+      "rust": [
+        "src/engine/bot_logic.rs::patrol_graph"
+      ],
+      "evidence": [
+        "src/engine/bot_logic.rs",
+        "docs/TODO_AI.md"
+      ],
       "notes": "Static Ghidra analysis resolves reference-point neighbor IDs after clamping the count byte at +0xfd to 30. Native code models this subset safely and rejects inconsistent records; other fixup logic and runtime equivalence remain unimplemented."
     },
     "0x11e730": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::register_player_physics_variables"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::register_player_physics_variables"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models the 25 player movement and VirtuSphere console variable defaults and flags."
     },
     "0x11eb00": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::slide_move_candidate"],
-      "evidence": ["src/frontend/map_view/tests.rs::slide_candidate_integrates_gravity_without_collision", "src/frontend/map_view/tests.rs::slide_candidate_preserves_motion_along_wall", "src/frontend/map_view/tests.rs::slide_candidate_stops_at_two_wall_corner"],
+      "rust": [
+        "src/frontend/map_view/loader_entities.rs::slide_move_candidate"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::slide_candidate_integrates_gravity_without_collision",
+        "src/frontend/map_view/tests.rs::slide_candidate_preserves_motion_along_wall",
+        "src/frontend/map_view/tests.rs::slide_candidate_stops_at_two_wall_corner"
+      ],
       "notes": "Live native candidate for gravity integration and multi-plane sliding, driven by approximate world and object traces. Does not implement original stuck recovery, special movement state or collision callbacks; no original-runtime comparison."
     },
     "0x11f300": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::step_slide_candidate"],
-      "evidence": ["src/frontend/map_view/tests.rs::step_slide_candidate_retries_from_raised_origin", "src/frontend/map_view/tests.rs::step_slide_candidate_does_not_step_upward_without_ground", "src/frontend/map_view/tests.rs::step_slide_candidate_climbs_swept_brush", "src/frontend/map_view/tests.rs::enter_live_swept_movement_walks_and_stays_grounded"],
+      "rust": [
+        "src/frontend/map_view/loader_entities.rs::step_slide_candidate"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::step_slide_candidate_retries_from_raised_origin",
+        "src/frontend/map_view/tests.rs::step_slide_candidate_does_not_step_upward_without_ground",
+        "src/frontend/map_view/tests.rs::step_slide_candidate_climbs_swept_brush",
+        "src/frontend/map_view/tests.rs::enter_live_swept_movement_walks_and_stays_grounded"
+      ],
       "notes": "Live native candidate for the original slide-first, raised-position and downward-trace retry, including all-solid fallback. Synthetic scripted and convex-brush tests plus shipped map movement tests; uses incomplete slide and trace candidates and is not DLL-oracle verified."
     },
     "0x11f9f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::apply_ground_friction", "src/frontend/map_view/sim.rs::step_player"],
-      "evidence": ["src/frontend/map_view/tests.rs::ground_friction_scales_slope_tangent_but_preserves_normal_velocity", "src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
+      "rust": [
+        "src/frontend/map_view/loader_entities.rs::apply_ground_friction",
+        "src/frontend/map_view/sim.rs::step_player"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::ground_friction_scales_slope_tangent_but_preserves_normal_velocity",
+        "src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"
+      ],
       "notes": "Dry-ground candidate separates ground-normal and tangent velocity and scales the tangent. Native ground normals come from approximate traces; surface flags, water, flight and runtime parity remain unverified."
     },
     "0x11fc40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::accelerate_horizontal"],
-      "evidence": ["src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
+      "rust": [
+        "src/frontend/map_view/loader_entities.rs::accelerate_horizontal"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"
+      ],
       "notes": "Models normal-mode horizontal acceleration only; VirtuSphere mode and slope movement are not implemented."
     },
     "0x1204d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::step_player"],
-      "evidence": ["src/frontend/map_view/tests.rs::enter_held_jump_repeats_after_landing_and_stops_on_release"],
+      "rust": [
+        "src/frontend/map_view/sim.rs::step_player"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::enter_held_jump_repeats_after_landing_and_stops_on_release"
+      ],
       "notes": "Native movement adds the configured jump impulse on ground. The frontend deliberately repeats jumps while space is held, unlike the inferred original input latch; exact original movement parity is not claimed."
     },
     "0x121200": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::project_ground_velocity", "src/frontend/map_view/sim.rs::step_player"],
-      "evidence": ["src/frontend/map_view/tests.rs::ground_slope_projection_preserves_speed_through_slide"],
+      "rust": [
+        "src/frontend/map_view/loader_entities.rs::project_ground_velocity",
+        "src/frontend/map_view/sim.rs::step_player"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::ground_slope_projection_preserves_speed_through_slide"
+      ],
       "notes": "Native ground movement projects velocity into walkable ground and restores its speed before sweeping. Ground-relative wish directions, friction, state transitions and runtime equivalence remain incomplete."
     },
     "0x1221a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::box_contents", "src/frontend/map_view/sim.rs::step_player"],
-      "evidence": ["src/frontend/map_view/tests.rs::sampled_step_cannot_pass_through_ceiling", "src/frontend/map_view/tests.rs::sampled_step_climbs_obstacle_and_stops_above_it"],
+      "rust": [
+        "src/frontend/map_view/sim.rs::box_contents",
+        "src/frontend/map_view/sim.rs::step_player"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::sampled_step_cannot_pass_through_ceiling",
+        "src/frontend/map_view/tests.rs::sampled_step_climbs_obstacle_and_stops_above_it"
+      ],
       "notes": "Uses the original default standing dimensions, 32 by 32 by 64. Native preview uses approximate overlap collision and samples the step-up ascent in two-unit increments; thin obstacles may still be missed. Original facet bevels, swept movement and material rules are missing, and this is not DLL-oracle verified. Crouching and movement-bound overrides are not implemented."
     },
     "0x123a90": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::accelerate_horizontal"],
-      "evidence": ["src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"],
+      "rust": [
+        "src/frontend/map_view/loader_entities.rs::accelerate_horizontal"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"
+      ],
       "notes": "Models the original directional air speed cap and acceleration on horizontal wishes. Input conversion, collision, variable updates and full player movement are not equivalent or runtime verified."
     },
     "0x123c80": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::execute_pending_commands"],
-      "evidence": ["src/engine/runtime.rs::command_buffer_executes_unquoted_semicolons_and_newlines"],
+      "rust": [
+        "src/engine/runtime.rs::execute_pending_commands"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::command_buffer_executes_unquoted_semicolons_and_newlines"
+      ],
       "notes": "Models CommandBufferExecutePending splitting at unquoted semicolons or newlines and stopping on abort flag."
     },
     "0x124270": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_command_system"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_command_system"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Fresh owned 8192-byte buffer and six prepend-ordered command registrations plus earlier path command. Handlers are RVA metadata, not callable; allocator, linked-list ABI and runtime behavior are unverified."
     },
     "0x1244e0": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::command_name_exists", "src/win32_bridge/mod.rs::compare_command_name_exists"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x125c34"],
+      "rust": [
+        "src/win32_bridge/mod.rs::command_name_exists",
+        "src/win32_bridge/mod.rs::compare_command_name_exists"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x125c34"
+      ],
       "switch": "SHINE_REPLACE_COMMAND_LOOKUP",
       "notes": "Known direct call in console-variable registration; case-sensitive linked-list search. Concurrent mutation, indirect callers and interactive behavior remain unverified."
     },
@@ -819,17 +1364,40 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::execute_command_text"],
-      "evidence": ["src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::execute_command_text"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll"
+      ],
       "notes": "Models CommandExecuteText tokenization, case-insensitive command lookup, alias expansion prepend, and cvar update/query."
     },
     "0x124a20": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/engine/startup.rs::find_option", "src/win32_bridge/mod.rs::startup_find_option", "src/win32_bridge/mod.rs::compare_startup_option_lookup"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x13e096", "0x3b1a", "0x3b36", "0x13c8e0", "0x13c93a", "0x48b1", "0x12d554", "0x12ca9c", "0x132194", "0x13469e", "0x13470d"],
+      "rust": [
+        "src/engine/startup.rs::find_option",
+        "src/win32_bridge/mod.rs::startup_find_option",
+        "src/win32_bridge/mod.rs::compare_startup_option_lookup"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x13e096",
+        "0x3b1a",
+        "0x3b36",
+        "0x13c8e0",
+        "0x13c93a",
+        "0x48b1",
+        "0x12d554",
+        "0x12ca9c",
+        "0x132194",
+        "0x13469e",
+        "0x13470d"
+      ],
       "switch": "SHINE_REPLACE_STARTUP_OPTIONS",
       "notes": "Default-on, with opt-out. Eleven known direct sites are guarded after sampled DLL comparison; indirect callers remain untouched. User reports the build launched and worked in-game; individual option paths remain unverified."
     },
@@ -837,25 +1405,48 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_arguments", "src/engine/startup.rs::safe_options"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_arguments",
+        "src/engine/startup.rs::safe_options"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs",
+        "scripts/test-rust-engine.py"
+      ],
       "notes": "Owned-argument model copies up to 50 entries and appends safe switches. Does not publish the engine's globals or reproduce pointer identity and sentinel. No DLL oracle."
     },
     "0x124b80": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_command_callbacks"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_command_callbacks"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Fresh-state metadata for little-endian callback RVAs, registered cvar and path command. Restricted numeric/boolean overrides; no callable pointers, DLL registry ABI or runtime oracle."
     },
     "0x124c40": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::size_buffer_initialize", "src/win32_bridge/mod.rs::compare_size_buffer_initialize"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x3bb8", "0x1a08f", "0x12427f", "0x4a0fa"],
+      "rust": [
+        "src/win32_bridge/mod.rs::size_buffer_initialize",
+        "src/win32_bridge/mod.rs::compare_size_buffer_initialize"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x3bb8",
+        "0x1a08f",
+        "0x12427f",
+        "0x4a0fa"
+      ],
       "switch": "SHINE_REPLACE_SIZE_BUFFER_INIT",
       "notes": "Default-on after a controlled mock-allocator oracle; indirect calls, concurrency and interactive game behavior remain unverified."
     },
@@ -863,9 +1454,17 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::size_buffer_clear"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_startup_clear_helpers", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x4a10e", "0x4a161"],
+      "rust": [
+        "src/win32_bridge/mod.rs::size_buffer_clear"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_startup_clear_helpers",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x4a10e",
+        "0x4a161"
+      ],
       "switch": "SHINE_REPLACE_STARTUP_CLEARS",
       "notes": "Two known direct calls hooked after four-pattern oracle; indirect coverage unknown."
     },
@@ -873,9 +1472,18 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::cvar_find", "src/win32_bridge/mod.rs::compare_cvar_find"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x125c00", "0x125335"],
+      "rust": [
+        "src/win32_bridge/mod.rs::cvar_find",
+        "src/win32_bridge/mod.rs::compare_cvar_find"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x125c00",
+        "0x125335"
+      ],
       "switch": "SHINE_REPLACE_CVAR_FIND",
       "notes": "Default-on at variable registration and DLL string getter; Rust string getter also uses it when enabled. Other direct and indirect callers remain DLL; concurrent changes untested."
     },
@@ -883,9 +1491,17 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::cvar_get_string", "src/win32_bridge/mod.rs::compare_cvar_get_string"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x124438"],
+      "rust": [
+        "src/win32_bridge/mod.rs::cvar_get_string",
+        "src/win32_bridge/mod.rs::compare_cvar_get_string"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x124438"
+      ],
       "switch": "SHINE_REPLACE_CVAR_STRING",
       "notes": "Command registration caller only; uses the Rust variable lookup when enabled, otherwise the DLL. Other callers and interactive behavior remain unverified."
     },
@@ -893,73 +1509,119 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::object_fields_nonzero", "src/win32_bridge/mod.rs::replace_object_fields_nonzero"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_object_fields"],
-      "call_sites": ["0x125bf0"],
+      "rust": [
+        "src/win32_bridge/mod.rs::object_fields_nonzero",
+        "src/win32_bridge/mod.rs::replace_object_fields_nonzero"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_object_fields"
+      ],
+      "call_sites": [
+        "0x125bf0"
+      ],
       "switch": "SHINE_REPLACE_CONSOLE_LINK_CHECK"
     },
     "0x125bb0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::register"],
-      "evidence": ["docs/STARTUP-RE.md"],
+      "rust": [
+        "src/engine/runtime.rs::register"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md"
+      ],
       "notes": "Startup-only owned subset for ten video variables. Simple decimal values and boolean config overrides only; float conversion, command collisions, linked lists, allocator and ABI are not DLL-verified."
     },
     "0x126570": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::load_profile_list"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::load_profile_list"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Fresh owned [Users] table indexed by name ID; callback assembly shows case-insensitive value replacement. Differing non-ASCII duplicates fail; missing-file behavior, locale, allocator and ABI are unverified."
     },
     "0x1279f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_localization"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_localization"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models restricted text parsing, language selection, and owned strings by name ID using callback assembly. Differing non-ASCII duplicate values fail; allocator, locale, ABI and missing-file behavior are not DLL-verified."
     },
     "0x127c00": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::register_map_noareas_variable"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::register_map_noareas_variable"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models map_noareas console variable registration (default 0, flags 0x1002); not yet wired into attempt_with_raw_command_line."
     },
     "0x1298c0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/slv.rs::point_contents_in_leaf", "src/frontend/map_view/sim.rs::point_contents"],
-      "evidence": ["src/renderer/formats/slv.rs", "src/frontend/map_view/mod.rs"],
+      "rust": [
+        "src/renderer/formats/slv.rs::point_contents_in_leaf",
+        "src/frontend/map_view/sim.rs::point_contents"
+      ],
+      "evidence": [
+        "src/renderer/formats/slv.rs",
+        "src/frontend/map_view/mod.rs"
+      ],
       "notes": "Native preview samples point contents and conservatively intersects player boxes with BSP brushes, including the translated Enter lift. Bevelled corner accuracy, moving entity transforms, other mover types and DLL equivalence remain unverified."
     },
     "0x129c00": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/slv.rs::trace_convex_brush"],
-      "evidence": ["src/renderer/formats/slv.rs::swept_box_brush_clips_entry_and_reports_inside"],
+      "rust": [
+        "src/renderer/formats/slv.rs::trace_convex_brush"
+      ],
+      "evidence": [
+        "src/renderer/formats/slv.rs::swept_box_brush_clips_entry_and_reports_inside"
+      ],
       "notes": "Ports convex brush interval clipping with box offsets and entry epsilon only. Surface flags, material-dependent rejection, trace aggregation, BSP traversal, and runtime equivalence remain unimplemented; movement does not yet use this helper."
     },
     "0x12a360": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/slv.rs::trace_world_brushes"],
-      "evidence": ["src/renderer/formats/slv.rs::bsp_brush_trace_uses_mask_and_deduplicates", "src/frontend/map_view/tests.rs::shipped_enter_world_brush_trace_runs_at_spawn"],
+      "rust": [
+        "src/renderer/formats/slv.rs::trace_world_brushes"
+      ],
+      "evidence": [
+        "src/renderer/formats/slv.rs::bsp_brush_trace_uses_mask_and_deduplicates",
+        "src/frontend/map_view/tests.rs::shipped_enter_world_brush_trace_runs_at_spawn"
+      ],
       "notes": "Conservative swept-bounds BSP traversal gathers and deduplicates masked brushes and aggregates the earliest trace. Used by native player movement via the combined trace; original recursive traversal ordering and material filters are not modeled."
     },
     "0x12c150": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "in_function_guard",
-      "rust": ["src/win32_bridge/music_windows.rs::install", "src/win32_bridge/music_windows.rs::play"],
-      "evidence": ["docs/CD-AUDIO-RE.md", "scripts/test-default-hooks.py"],
+      "rust": [
+        "src/win32_bridge/music_windows.rs::install",
+        "src/win32_bridge/music_windows.rs::play"
+      ],
+      "evidence": [
+        "docs/CD-AUDIO-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
       "switch": "SHINE_FOLDER_MUSIC",
       "notes": "Entry detour redirects CD track requests to the Ogg backend. Audio output and full gameplay are not yet verified."
     },
@@ -967,16 +1629,28 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::update_mci_volume_and_playback"],
-      "evidence": ["src/engine/runtime.rs::display_mode_mci_and_engine_frame_step_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::update_mci_volume_and_playback"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::display_mode_mci_and_engine_frame_step_match_dll"
+      ],
       "notes": "Models MciUpdateVolumeAndPlayback pause/resume transitions and minimum mixer volume clamping."
     },
     "0x12ca90": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "in_function_guard",
-      "rust": ["src/win32_bridge/music_windows.rs::install", "src/win32_bridge/music_windows.rs::init", "src/engine/runtime.rs::initialize_cd_audio_config"],
-      "evidence": ["docs/CD-AUDIO-RE.md", "scripts/test-default-hooks.py", "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/win32_bridge/music_windows.rs::install",
+        "src/win32_bridge/music_windows.rs::init",
+        "src/engine/runtime.rs::initialize_cd_audio_config"
+      ],
+      "evidence": [
+        "docs/CD-AUDIO-RE.md",
+        "scripts/test-default-hooks.py",
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "switch": "SHINE_FOLDER_MUSIC",
       "notes": "Entry detour redirects CD initialization to the folder backend. Hook installation tested in Wine; playback and interactive game behavior remain unverified. Separately, an unverified native scaffold models the -nocdaudio flag check, cd command registration, and 100-track table size without opening Win32 MCI/mixer."
     },
@@ -984,25 +1658,45 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::prepare_online_network"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::prepare_online_network"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models -udpport selection (default 29199 / 0x720f) without WSAStartup or hostname resolution."
     },
     "0x12d990": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "test_only",
-      "rust": ["src/engine/network.rs::open_bound_udp_socket", "src/win32_bridge/mod.rs::compare_network_socket_open"],
-      "evidence": ["docs/NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "rust": [
+        "src/engine/network.rs::open_bound_udp_socket",
+        "src/win32_bridge/mod.rs::compare_network_socket_open"
+      ],
+      "evidence": [
+        "docs/NETWORK-RE.md",
+        "scripts/test-network-channel.py"
+      ],
       "notes": "Synthetic Winsock callback traces match success, creation/ioctl/bind failures, zero handle, nonstandard returns and port truncation; uninitialized sockaddr padding intentionally not modeled. No deployed ABI bridge or live bind."
     },
     "0x12da20": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "vtable_slots",
-      "rust": ["src/engine/network.rs::open_client_port_range", "src/win32_bridge/mod.rs::network_port_scan_bridge", "src/win32_bridge/mod.rs::compare_network_channel_helpers"],
-      "evidence": ["docs/NETWORK-RE.md", "scripts/test-network-channel.py", "scripts/test-network-hooks.py"],
-      "vtable_slots": ["0x15bd10"],
+      "rust": [
+        "src/engine/network.rs::open_client_port_range",
+        "src/win32_bridge/mod.rs::network_port_scan_bridge",
+        "src/win32_bridge/mod.rs::compare_network_channel_helpers"
+      ],
+      "evidence": [
+        "docs/NETWORK-RE.md",
+        "scripts/test-network-channel.py",
+        "scripts/test-network-hooks.py"
+      ],
+      "vtable_slots": [
+        "0x15bd10"
+      ],
       "switch": "SHINE_REPLACE_NETWORK_PORT_SCAN",
       "notes": "Default-on Winsock LAN driver slot; bridge compared against DLL with a synthetic vtable and installed entry exercised. Direct calls and other drivers remain original; no live bind or interactive multiplayer test."
     },
@@ -1010,123 +1704,217 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "test_only",
-      "rust": ["src/engine/network.rs::receive_datagram", "src/win32_bridge/mod.rs::compare_network_datagram_wrappers"],
-      "evidence": ["docs/NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "rust": [
+        "src/engine/network.rs::receive_datagram",
+        "src/win32_bridge/mod.rs::compare_network_datagram_wrappers"
+      ],
+      "evidence": [
+        "docs/NETWORK-RE.md",
+        "scripts/test-network-channel.py"
+      ],
       "notes": "Synthetic recvfrom and error callbacks compare results, argument forwarding, local address length and error-call counts; no deployed ABI adapter or live Winsock test."
     },
     "0x12dc00": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "test_only",
-      "rust": ["src/engine/network.rs::send_datagram", "src/win32_bridge/mod.rs::compare_network_datagram_wrappers"],
-      "evidence": ["docs/NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "rust": [
+        "src/engine/network.rs::send_datagram",
+        "src/win32_bridge/mod.rs::compare_network_datagram_wrappers"
+      ],
+      "evidence": [
+        "docs/NETWORK-RE.md",
+        "scripts/test-network-channel.py"
+      ],
       "notes": "Synthetic sendto and error callbacks compare results, argument forwarding and error-call counts; no deployed ABI adapter or live Winsock test."
     },
     "0x12df30": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "test_only",
-      "rust": ["src/engine/network.rs::compare_ipv4_addresses", "src/win32_bridge/mod.rs::compare_network_channel_helpers"],
-      "evidence": ["docs/NETWORK-RE.md", "scripts/test-network-channel.py"],
+      "rust": [
+        "src/engine/network.rs::compare_ipv4_addresses",
+        "src/win32_bridge/mod.rs::compare_network_channel_helpers"
+      ],
+      "evidence": [
+        "docs/NETWORK-RE.md",
+        "scripts/test-network-channel.py"
+      ],
       "notes": "Portable comparison checked against synthetic sockaddr inputs and differing padding in Wine; no deployment ABI bridge."
     },
     "0x130a40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::construct_app"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::construct_app"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Uses host current_dir rather than the original 256-byte ANSI _getcwd buffer and assertion; base system interface and Win32 log window are not implemented."
     },
     "0x130fc0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::run_main_loop"],
-      "evidence": ["src/engine/runtime.rs::render_layers_and_main_loop_match_dll", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::run_main_loop"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::render_layers_and_main_loop_match_dll",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models CRealShineApp::Run event pump, active/minimized/paused/fullscreen idle-wait gating, and Frame(dt) dispatch; Linux windowing/GL surface and live game runtime are not yet wired."
     },
     "0x13b230": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::decode_cpu_features", "src/engine/runtime.rs::probe_cpu_features", "src/engine/runtime.rs::seconds_per_tick", "src/engine/runtime.rs::calibrate_timer"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
+      "rust": [
+        "src/engine/runtime.rs::decode_cpu_features",
+        "src/engine/runtime.rs::probe_cpu_features",
+        "src/engine/runtime.rs::seconds_per_tick",
+        "src/engine/runtime.rs::calibrate_timer"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs",
+        "scripts/test-rust-engine.py"
+      ],
       "notes": "Models signature, MMX/SSE bits and 100 ms low-word RDTSC calibration with Rust monotonic time and additional guards. Legacy CPU classification, logging, receiver state and exact Windows counter/error behavior remain unimplemented. Host measurements are not a DLL oracle."
     },
     "0x13b780": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::construct_app", "src/engine/runtime.rs::attempt"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
+      "rust": [
+        "src/engine/runtime.rs::construct_app",
+        "src/engine/runtime.rs::attempt"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs",
+        "scripts/test-rust-engine.py"
+      ],
       "notes": "Owned model records cwd and five cleared fields; not binary layout, vtable, system-interface publication, or Win32 log window. Stops before clock seed and app initializer."
     },
     "0x13b7d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::plan_shutdown_sequence"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::plan_shutdown_sequence"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models the subsystem teardown order for client and dedicated shutdown."
     },
     "0x13ba10": {
       "implementation": "intentional_bypass",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "call_sites": ["0x13be04", "0x13bec6"],
+      "call_sites": [
+        "0x13be04",
+        "0x13bec6"
+      ],
       "switch": "SHINE_RUST_RENDERER",
-      "rust": ["src/win32_bridge/mod.rs::rust_render_load", "src/renderer/mod.rs::renderer_available"],
-      "evidence": ["README.md", "docs/OPENGL-STRUCT-RE.md", "scripts/test-rust-renderer.py"],
+      "rust": [
+        "src/win32_bridge/mod.rs::rust_render_load",
+        "src/renderer/mod.rs::renderer_available"
+      ],
+      "evidence": [
+        "README.md",
+        "docs/OPENGL-STRUCT-RE.md",
+        "scripts/test-rust-renderer.py"
+      ],
       "notes": "Opt-in scaffold intercepts two known calls. The incomplete Rust renderer unsafe-return path is now default-on once selected; SHINE_RUST_RENDERER_UNSAFE_RETURN=0 disables it. With that disabled and trap unset it returns null. Wine hook installation passed without RendOGL.dll, but that test does not call ShineRun. Other calls and full engine behavior remain unverified."
     },
     "0x13c280": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::select_system_devices"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::select_system_devices"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models RenderDevice and -stdvid/-nomouse/-nojoy flag selection before OS device opening."
     },
     "0x13c8d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_server_slots"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_server_slots"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models dedicated/listen selection, count clamping and fresh zeroed slot storage; conflicting options and count overflow fail explicitly. Slot ABI, CRT overflow and fatal handler unverified."
     },
     "0x13ca20": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::register_game_commands", "src/engine/runtime.rs::register_game_variables"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::register_game_commands",
+        "src/engine/runtime.rs::register_game_variables"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Fresh-state command and 20 game-cvar registrations plus owned server slots. Later object field writes are documented, not represented. No DLL runtime or ABI verification."
     },
     "0x13cc10": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::enumerate_startup_commands"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::enumerate_startup_commands"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models enumerating [StartUp] command entries with trailing newline before command-buffer execution."
     },
     "0x13cc30": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::begin_app_initialization", "src/engine/runtime.rs::attempt"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs", "scripts/test-rust-engine.py"],
+      "rust": [
+        "src/engine/runtime.rs::begin_app_initialization",
+        "src/engine/runtime.rs::attempt"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs",
+        "scripts/test-rust-engine.py"
+      ],
       "notes": "Models argument reassignment, package stub, partial system initialization and an owned MSVCRT-style random state. No ABI globals, host CRT seeding, original log header, or complete initialization."
     },
     "0x13d370": {
       "implementation": "intentional_bypass",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::skip_cd_check", "src/engine/runtime.rs::attempt_with_raw_command_line"],
-      "evidence": ["scripts/test-default-hooks.py", "tests/native_launch.rs"],
-      "call_sites": ["0x13ce6f"],
+      "rust": [
+        "src/win32_bridge/mod.rs::skip_cd_check",
+        "src/engine/runtime.rs::attempt_with_raw_command_line"
+      ],
+      "evidence": [
+        "scripts/test-default-hooks.py",
+        "tests/native_launch.rs"
+      ],
+      "call_sites": [
+        "0x13ce6f"
+      ],
       "switch": "SHINE_SKIP_CD_CHECK",
       "notes": "Intentional behavior change, not equivalent implementation; also bypassed in native startup."
     },
@@ -1134,32 +1922,49 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::step"],
-      "evidence": ["src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"],
+      "rust": [
+        "src/engine/runtime.rs::step"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+      ],
       "notes": "Models frame-interval throttling (0.01 client / 0.02 dedicated), maxFPS/overrideFPS gating, and 0.2s/0.01s dt clamping."
     },
     "0x13d710": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::run_engine_frame"],
-      "evidence": ["src/engine/runtime.rs::display_mode_mci_and_engine_frame_step_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::run_engine_frame"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::display_mode_mci_and_engine_frame_step_match_dll"
+      ],
       "notes": "Models CRealShineApp::Frame orchestration of FrameTimer, input dispatch, command buffer execution, display-mode normalization, scheduled network callbacks, server frame, client frame, total time, and MCI volume."
     },
     "0x13dc40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::apply_changed_display_mode"],
-      "evidence": ["src/engine/runtime.rs::display_mode_mci_and_engine_frame_step_match_dll"],
+      "rust": [
+        "src/engine/runtime.rs::apply_changed_display_mode"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::display_mode_mci_and_engine_frame_step_match_dll"
+      ],
       "notes": "Models VideoApplyChangedDisplayMode width/height/bpp normalization, fullscreen snapping, and dirty-bit clearing without native renderer reinit."
     },
     "0x13e2c0": {
       "implementation": "guard_only",
       "verification": "guard_tested",
       "deployment": "in_function_guard",
-      "rust": ["src/win32_bridge/mod.rs::install_status_fix", "src/win32_bridge/mod.rs::test_status_fix"],
-      "evidence": ["scripts/test-status-fix.py"],
+      "rust": [
+        "src/win32_bridge/mod.rs::install_status_fix",
+        "src/win32_bridge/mod.rs::test_status_fix"
+      ],
+      "evidence": [
+        "scripts/test-status-fix.py"
+      ],
       "switch": "SHINE_FIX_STATUS",
       "notes": "Local status output's second formatting pass is literal and bounded. Actual handler tested with local and remote output and zero or one synthetic player. Initial vsprintf remains unbounded."
     },
@@ -1167,25 +1972,43 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::register_game_commands"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::register_game_commands"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Records 74 static command names and handler RVAs in prepend order for fresh startup. Does not execute handlers, emulate arbitrary existing registry state, allocation, logging or original ABI."
     },
     "0x144fc0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_console_prefix", "src/engine/runtime.rs::finish_console", "src/engine/runtime.rs::console_timestamp"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_console_prefix",
+        "src/engine/runtime.rs::finish_console",
+        "src/engine/runtime.rs::console_timestamp"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Owned settings, bounded buffers, approximate RDTSC timestamps and three fresh-state cvars. Strict parsing and limits differ from DLL; x87 conversion, allocator, ABI and runtime behavior are unverified."
     },
     "0x145420": {
       "implementation": "guard_only",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::literal_notification"],
-      "evidence": ["scripts/test-format-fix.py"],
-      "call_sites": ["0x145671"],
+      "rust": [
+        "src/win32_bridge/mod.rs::literal_notification"
+      ],
+      "evidence": [
+        "scripts/test-format-fix.py"
+      ],
+      "call_sites": [
+        "0x145671"
+      ],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
       "notes": "Treats completed console lines as literal notification text."
     },
@@ -1193,9 +2016,17 @@
       "implementation": "guard_only",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::literal_console"],
-      "evidence": ["scripts/test-format-fix.py"],
-      "call_sites": ["0x148876", "0x1488ed", "0x148960"],
+      "rust": [
+        "src/win32_bridge/mod.rs::literal_console"
+      ],
+      "evidence": [
+        "scripts/test-format-fix.py"
+      ],
+      "call_sites": [
+        "0x148876",
+        "0x1488ed",
+        "0x148960"
+      ],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
       "notes": "Protects selected already-formatted log-to-console calls; indirect callers and game UI not tested."
     },
@@ -1203,17 +2034,31 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_input"],
-      "evidence": ["src/engine/runtime.rs::input_initialization_clears_state_and_stops_before_binding_callback"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_input"
+      ],
+      "evidence": [
+        "src/engine/runtime.rs::input_initialization_clears_state_and_stops_before_binding_callback"
+      ],
       "notes": "Models the 56-entry key table, single-character keys, and shift/ctrl/alt modifier prefixes."
     },
     "0x1477f0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/engine/input_tokens.rs::measure", "src/win32_bridge/mod.rs::input_measure_token"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_input_tokens", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x1475ba", "0x14760a", "0x147773"],
+      "rust": [
+        "src/engine/input_tokens.rs::measure",
+        "src/win32_bridge/mod.rs::input_measure_token"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_input_tokens",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x1475ba",
+        "0x14760a",
+        "0x147773"
+      ],
       "switch": "SHINE_REPLACE_INPUT_TOKENS",
       "notes": "Signed-byte classification; direct caller sites only."
     },
@@ -1221,9 +2066,19 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/engine/input_tokens.rs::skip", "src/win32_bridge/mod.rs::input_skip_to_token"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_input_tokens", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x1475a0", "0x1475f2", "0x14775b"],
+      "rust": [
+        "src/engine/input_tokens.rs::skip",
+        "src/win32_bridge/mod.rs::input_skip_to_token"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_input_tokens",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x1475a0",
+        "0x1475f2",
+        "0x14775b"
+      ],
       "switch": "SHINE_REPLACE_INPUT_TOKENS",
       "notes": "Preserves original unterminated scan hazard; oracle inputs always contain a reachable token."
     },
@@ -1231,41 +2086,66 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_input"],
-      "evidence": ["tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_input"
+      ],
+      "evidence": [
+        "tests/native_launch.rs"
+      ],
       "notes": "Models iterating [Input] entries from the selected profile."
     },
     "0x1478a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::initialize_input"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::initialize_input"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models owned input-state clearing, no-op SPI_jnmInit, and [Input] binding parsing; original allocator, vtable and global table are not emulated."
     },
     "0x147b70": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::system_startup_config"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::system_startup_config"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models registration order and 16 profile directory defaults using owned values. A bounded startup-only video registry supports simple decimal and boolean overrides; DLL registry ABI, fixed buffers and exact float behavior are not emulated."
     },
     "0x147fa0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::dispatch_startup_arguments"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::dispatch_startup_arguments"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Models dispatch to the concrete app callback for the original argument list. Ordinary arguments are ignored; help stops before its unimplemented logging and cleanup. Not DLL-oracle tested."
     },
     "0x148050": {
       "implementation": "guard_only",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::literal_fatal"],
-      "evidence": ["scripts/test-format-fix.py"],
-      "call_sites": ["0x148776"],
+      "rust": [
+        "src/win32_bridge/mod.rs::literal_fatal"
+      ],
+      "evidence": [
+        "scripts/test-format-fix.py"
+      ],
+      "call_sites": [
+        "0x148776"
+      ],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
       "notes": "Protects selected already-formatted fatal-message forwarding call."
     },
@@ -1273,9 +2153,26 @@
       "implementation": "guard_only",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::literal_log"],
-      "evidence": ["scripts/test-format-fix.py"],
-      "call_sites": ["0x14808b", "0x1480c7", "0x1486ae", "0x14872b", "0x1487a6", "0x1488b4", "0x1489a4", "0x1489cb", "0x1489ee", "0x148a08", "0x148a2b", "0x148a4e"],
+      "rust": [
+        "src/win32_bridge/mod.rs::literal_log"
+      ],
+      "evidence": [
+        "scripts/test-format-fix.py"
+      ],
+      "call_sites": [
+        "0x14808b",
+        "0x1480c7",
+        "0x1486ae",
+        "0x14872b",
+        "0x1487a6",
+        "0x1488b4",
+        "0x1489a4",
+        "0x1489cb",
+        "0x1489ee",
+        "0x148a08",
+        "0x148a2b",
+        "0x148a4e"
+      ],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
       "notes": "Known preformatted text forwarded to log as bounded literal; no full audit of all output paths."
     },
@@ -1283,57 +2180,97 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/engine/startup.rs::split_command_line"],
-      "evidence": ["docs/STARTUP-RE.md"],
+      "rust": [
+        "src/engine/startup.rs::split_command_line"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md"
+      ],
       "notes": "Portable command-line tokenization only; does not implement ShineRun globals, exception handling or engine invocation and is not installed."
     },
     "0x14bb70": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::parse_gravity_triggers", "src/frontend/map_view/loader.rs::gravity_trigger_velocity_delta", "src/frontend/map_view/sim.rs::step_player"],
-      "evidence": ["src/frontend/map_view/tests.rs::gravity_trigger_uses_original_default_and_additive_touch_correction", "src/frontend/map_view/tests.rs::gravity_trigger_modifies_live_player_velocity_after_movement", "src/frontend/map_view/tests.rs::gravity_controls_toggle_on_entry_and_respect_initial_run"],
+      "rust": [
+        "src/frontend/map_view/loader_entities.rs::parse_gravity_triggers",
+        "src/frontend/map_view/loader_entities.rs::gravity_trigger_velocity_delta",
+        "src/frontend/map_view/sim.rs::step_player"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::gravity_trigger_uses_original_default_and_additive_touch_correction",
+        "src/frontend/map_view/tests.rs::gravity_trigger_modifies_live_player_velocity_after_movement",
+        "src/frontend/map_view/tests.rs::gravity_controls_toggle_on_entry_and_respect_initial_run"
+      ],
       "notes": "Native player preview applies the post-movement velocity correction in overlapping bounding boxes, with run state and entry-triggered toggling. Other activation sources, exact volumes, filtering, dynamic cvars, timing and original runtime parity remain unverified."
     },
     "0x14c9f0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::find_or_add"],
-      "evidence": ["docs/STARTUP-RE.md"],
+      "rust": [
+        "src/engine/runtime.rs::find_or_add"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md"
+      ],
       "notes": "Owned bounded ASCII subset with None ID 0, lookup/insert and flags; assumes fresh state and does not model hash, ID reuse, locale, allocator or ABI. No DLL oracle."
     },
     "0x14d1b0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::begin_app_initialization"],
-      "evidence": ["docs/STARTUP-RE.md"],
+      "rust": [
+        "src/engine/runtime.rs::begin_app_initialization"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md"
+      ],
       "notes": "Models only fixed startup path and return-zero stub behavior; does not open or register a package and does not implement arbitrary path handling or ABI."
     },
     "0x14de40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/engine/runtime.rs::select_profile", "src/engine/runtime.rs::load_selected_profile", "src/engine/runtime.rs::attempt", "src/engine/startup.rs::parse_text"],
-      "evidence": ["docs/STARTUP-RE.md", "tests/native_launch.rs"],
+      "rust": [
+        "src/engine/runtime.rs::select_profile",
+        "src/engine/runtime.rs::load_selected_profile",
+        "src/engine/runtime.rs::attempt",
+        "src/engine/startup.rs::parse_text"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "tests/native_launch.rs"
+      ],
       "notes": "Both profile loads use a bounded ordinary-text model; object layout, allocator, complete parsing and error behavior are not equivalent. Missing files produce empty configs; other read errors and unsupported records stop. Selected filenames are restricted to simple ASCII basenames."
     },
     "0x14dfe0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "test_only",
-      "rust": ["src/engine/startup.rs::parse_text"],
-      "evidence": ["docs/STARTUP-RE.md"],
+      "rust": [
+        "src/engine/startup.rs::parse_text"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md"
+      ],
       "notes": "Ordinary text subset only, explicitly rejecting encoded or empty values and malformed lines; not a replacement for full parser."
     },
     "0x14ea20": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::config_enumerate_sections", "src/win32_bridge/mod.rs::compare_config_enumerate_sections"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x14e9cc"],
+      "rust": [
+        "src/win32_bridge/mod.rs::config_enumerate_sections",
+        "src/win32_bridge/mod.rs::compare_config_enumerate_sections"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x14e9cc"
+      ],
       "switch": "SHINE_REPLACE_CONFIG_SECTION_ENUM",
       "notes": "Default-on at the known config-saving caller, a later application path. Tested against DLL with synthetic entries and early-stop callbacks; mutation, indirect callers and gameplay unverified."
     },
@@ -1341,9 +2278,20 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::config_enumerate_keys", "src/win32_bridge/mod.rs::compare_config_enumerate_keys"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x1265ce", "0x127a64", "0x13cc22", "0x147892"],
+      "rust": [
+        "src/win32_bridge/mod.rs::config_enumerate_keys",
+        "src/win32_bridge/mod.rs::compare_config_enumerate_keys"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x1265ce",
+        "0x127a64",
+        "0x13cc22",
+        "0x147892"
+      ],
       "switch": "SHINE_REPLACE_CONFIG_ENUM",
       "notes": "Default-on at four startup callers after synthetic DLL comparison. Two other known direct callers remain original; callback mutations and interactive startup with this batch are unverified."
     },
@@ -1351,9 +2299,22 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::config_find_section", "src/win32_bridge/mod.rs::compare_config_find_section"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x14ec99", "0x14ea26", "0x14ed41", "0x14ef36", "0x14ea96", "0x14eb11"],
+      "rust": [
+        "src/win32_bridge/mod.rs::config_find_section",
+        "src/win32_bridge/mod.rs::compare_config_find_section"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x14ec99",
+        "0x14ea26",
+        "0x14ed41",
+        "0x14ef36",
+        "0x14ea96",
+        "0x14eb11"
+      ],
       "switch": "SHINE_REPLACE_CONFIG_SECTION",
       "notes": "Default-on at six known direct sites. Synthetic DLL comparison and downstream config-string oracle passed in Wine. Concurrent shrink/resize branch and indirect calls are untested."
     },
@@ -1361,9 +2322,17 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::config_find_key", "src/win32_bridge/mod.rs::compare_config_find_key"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x14f0c4"],
+      "rust": [
+        "src/win32_bridge/mod.rs::config_find_key",
+        "src/win32_bridge/mod.rs::compare_config_find_key"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x14f0c4"
+      ],
       "switch": "SHINE_REPLACE_CONFIG_KEY",
       "notes": "Default-on at the known DLL direct caller and used by the Rust string bridge. Synthetic DLL comparison covers duplicates, missing keys and outputs; user reported the game loaded and worked with this build. Concurrent resizing and other paths remain unverified."
     },
@@ -1371,9 +2340,20 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::config_get_string", "src/win32_bridge/mod.rs::compare_config_get_string"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x13dfd8", "0x14798d", "0x127a55", "0x147a67"],
+      "rust": [
+        "src/win32_bridge/mod.rs::config_get_string",
+        "src/win32_bridge/mod.rs::compare_config_get_string"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x13dfd8",
+        "0x14798d",
+        "0x127a55",
+        "0x147a67"
+      ],
       "switch": "SHINE_REPLACE_STARTUP_CONFIG_STRING",
       "notes": "Default-on at four startup call sites; delegates section/key search to engine. Synthetic DLL comparison and Wine installation tested; other calls and interactive behavior remain unverified."
     },
@@ -1381,9 +2361,17 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::config_get_float", "src/win32_bridge/mod.rs::compare_config_get_float"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x1450ba"],
+      "rust": [
+        "src/win32_bridge/mod.rs::config_get_float",
+        "src/win32_bridge/mod.rs::compare_config_get_float"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x1450ba"
+      ],
       "switch": "SHINE_REPLACE_CONFIG_FLOAT",
       "notes": "Console initialization call only; DLL string lookup and sscanf remain. Float exception state, unusual NaNs and interactive behavior are unverified."
     },
@@ -1391,9 +2379,21 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::config_get_integer", "src/win32_bridge/mod.rs::compare_config_get_integer"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x144fde", "0x144ff8", "0x145019", "0x1450d7", "0x145122"],
+      "rust": [
+        "src/win32_bridge/mod.rs::config_get_integer",
+        "src/win32_bridge/mod.rs::compare_config_get_integer"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x144fde",
+        "0x144ff8",
+        "0x145019",
+        "0x1450d7",
+        "0x145122"
+      ],
       "switch": "SHINE_REPLACE_CONFIG_INTEGER",
       "notes": "Default-on at five console initialization calls. Uses DLL string lookup and its imported sscanf; malformed input returns key pointer bits. Other callers and interactive testing remain outstanding."
     },
@@ -1401,9 +2401,24 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::script_skip_chars"],
-      "evidence": ["src/win32_bridge/mod.rs::compare_script_skip_chars", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x14f2a2", "0x14f3b6", "0x14f3d3", "0x14f23b", "0x14f256", "0x14f272", "0x14f4f2", "0x4e7ed", "0x4e881"],
+      "rust": [
+        "src/win32_bridge/mod.rs::script_skip_chars"
+      ],
+      "evidence": [
+        "src/win32_bridge/mod.rs::compare_script_skip_chars",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x14f2a2",
+        "0x14f3b6",
+        "0x14f3d3",
+        "0x14f23b",
+        "0x14f256",
+        "0x14f272",
+        "0x14f4f2",
+        "0x4e7ed",
+        "0x4e881"
+      ],
       "switch": "SHINE_REPLACE_SCRIPT_SKIP",
       "notes": "Nine direct calls, sampled all initial byte values and three skip sets. Aliasing and indirect coverage remain unknown."
     },
@@ -1411,9 +2426,21 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "rust": ["src/win32_bridge/mod.rs::pointer_array_construct", "src/win32_bridge/mod.rs::compare_pointer_array_construct"],
-      "evidence": ["docs/STARTUP-RE.md", "scripts/test-default-hooks.py"],
-      "call_sites": ["0x14de75", "0x14e30a", "0x14e602", "0x14ed8b", "0x14f00f"],
+      "rust": [
+        "src/win32_bridge/mod.rs::pointer_array_construct",
+        "src/win32_bridge/mod.rs::compare_pointer_array_construct"
+      ],
+      "evidence": [
+        "docs/STARTUP-RE.md",
+        "scripts/test-default-hooks.py"
+      ],
+      "call_sites": [
+        "0x14de75",
+        "0x14e30a",
+        "0x14e602",
+        "0x14ed8b",
+        "0x14f00f"
+      ],
       "switch": "SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT",
       "notes": "Default-on with guarded sites and sampled controlled-allocator oracle. Original SEH cleanup on allocator exceptions is not reproduced; indirect calls and interactive behavior remain unverified."
     }
