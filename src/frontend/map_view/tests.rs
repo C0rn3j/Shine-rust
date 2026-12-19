@@ -3874,4 +3874,19 @@ fn og_bot_weapon_fire_cooldowns_and_burst_pause() {
     assert!((sim::bot_turn_toward_yaw(170.0, -170.0, 32.0) - 190.0).abs() < 1e-4);
     assert!((sim::bot_turn_toward_yaw(0.0, 90.0, 32.0) - 32.0).abs() < 1e-4);
     assert!((sim::bot_turn_toward_yaw(0.0, -90.0, 32.0) - (-32.0)).abs() < 1e-4);
+
+    // OG pistol spread + skill wobble causes misses at long range (600u) instead of 100% aimbot.
+    let rules = WeaponRulesOverrides::default();
+    let eye = [0.0, 0.0, PLAYER_EYE_HEIGHT];
+    let target_feet = [600.0, 0.0, 0.0];
+    let mut s0_hits = 0usize;
+    let mut s9_hits = 0usize;
+    for i in 0..200u32 {
+        let d0 = sim::bot_apply_og_aim_and_spread([1.0, 0.0, 0.0], 0, 0, &rules, i.wrapping_mul(17));
+        if player_ray_distance(eye, d0, target_feet, 650.0).is_some() { s0_hits += 1; }
+        let d9 = sim::bot_apply_og_aim_and_spread([1.0, 0.0, 0.0], 0, 9, &rules, i.wrapping_mul(17));
+        if player_ray_distance(eye, d9, target_feet, 650.0).is_some() { s9_hits += 1; }
+    }
+    assert!(s0_hits < 150, "skill 0 pistol should miss regularly at 600u, got {s0_hits}/200");
+    assert!(s9_hits > s0_hits, "skill 9 ({s9_hits}/200) should be more accurate than skill 0 ({s0_hits}/200)");
 }

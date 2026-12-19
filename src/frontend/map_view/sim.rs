@@ -81,6 +81,58 @@ pub(super) fn bot_turn_toward_yaw(current_yaw: f32, target_yaw: f32, max_step_de
     current_yaw + step
 }
 
+/// Applies OG bot angular aim wobble (`UpdateBotMovementAndAimControls` `0x100ce580`)
+/// and weapon spread (`ServerFireHitscanAndSpawnImpact` `0x1011b060`) to a normalized aim vector.
+pub(super) fn bot_apply_og_aim_and_spread(
+    dir: [f32; 3],
+    weapon_idx: usize,
+    skill: u8,
+    rules: &WeaponRulesOverrides,
+    seed: u32,
+) -> [f32; 3] {
+    let mut rng = seed ^ 0x9e37_79b9;
+    let mut next_centered = || {
+        rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (((rng >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
+    };
+    let len_xy = dir[0].hypot(dir[1]);
+    let (right, up) = if len_xy > 1e-4 {
+        let r = [-dir[1] / len_xy, dir[0] / len_xy, 0.0];
+        let u = [
+            dir[1] * r[2] - dir[2] * r[1],
+            dir[2] * r[0] - dir[0] * r[2],
+            dir[0] * r[1] - dir[1] * r[0],
+        ];
+        (r, u)
+    } else {
+        ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
+    };
+    // Skill-scaled angular wobble: f = 10 - skill, max half-angle = 0.5 * f * (0.1*f + 1) * 0.5 deg.
+    let f = 10.0 - f32::from(skill.min(9));
+    let wobble_deg = f * (f * 0.1 + 1.0) * 0.5;
+    let wobble_tan = (wobble_deg.to_radians()).tan();
+    let mut wx = next_centered() * wobble_tan;
+    let mut wy = next_centered() * wobble_tan;
+    // Weapon spread (`ServerFireHitscanAndSpawnImpact` `0x1011b060`): 2 * (rand - 0.5) * spread / 8192.
+    let (hs, vs) = match weapon_idx {
+        0 if rules.og_inaccuracy => (rules.pistol_hspread, rules.pistol_vspread),
+        1 if rules.og_inaccuracy => (rules.machinegun_hspread, rules.machinegun_vspread),
+        2 => (rules.shotgun_hspread, rules.shotgun_vspread),
+        _ => (0, 0),
+    };
+    if hs > 0 || vs > 0 {
+        wx += next_centered() * 2.0 * (hs as f32 / 8192.0);
+        wy += next_centered() * 2.0 * (vs as f32 / 8192.0);
+    }
+    let raw = [
+        dir[0] + right[0] * wx + up[0] * wy,
+        dir[1] + right[1] * wx + up[1] * wy,
+        dir[2] + right[2] * wx + up[2] * wy,
+    ];
+    let len = (raw[0] * raw[0] + raw[1] * raw[1] + raw[2] * raw[2]).sqrt().max(1e-6);
+    [raw[0] / len, raw[1] / len, raw[2] / len]
+}
+
 impl LoadedMap {
     pub(crate) fn view_weapon_frame_time(&self, weapon: usize) -> f32 {
         self.hand_models.get(weapon).and_then(Option::as_ref)
@@ -1548,16 +1600,25 @@ impl LoadedMap {
                     };
                     let base_dmg = if impossible { weapon_damage * 3 / 2 } else { weapon_damage };
                     let damage = if bot.boomer_timer > 0.0 { base_dmg * 4 } else { base_dmg };
+                    let shot_seed = (self.last_time.get().to_bits())
+                        ^ ((index as u32).wrapping_mul(0x45d9_f3b))
+                        ^ ((bot.ammo[ammo_slot] as u32).wrapping_mul(0x9e37_79b9))
+                        ^ (shots.len() as u32);
+                    let base_dir = if target_dist > 1e-4 {
+                        delta.map(|v| v / target_dist)
+                    } else {
+                        [bot.yaw.to_radians().cos(), bot.yaw.to_radians().sin(), 0.0]
+                    };
+                    let spread_dir = bot_apply_og_aim_and_spread(base_dir, weapon_idx, skill, rules, shot_seed);
                     if wdef.is_projectile && target_dist > 1e-4 {
-                        let dir = delta.map(|v| v / target_dist);
                         let now_sec = self.last_time.get();
                         projectiles.push(Projectile {
                             weapon_idx,
                             pos: start,
                             vel: [
-                                dir[0] * wdef.projectile_speed,
-                                dir[1] * wdef.projectile_speed,
-                                dir[2] * wdef.projectile_speed + if weapon_idx == 3 { 140.0 } else { 0.0 },
+                                spread_dir[0] * wdef.projectile_speed,
+                                spread_dir[1] * wdef.projectile_speed,
+                                spread_dir[2] * wdef.projectile_speed + if weapon_idx == 3 { 140.0 } else { 0.0 },
                             ],
                             gravity: wdef.projectile_gravity,
                             bounce: weapon_idx == 3,
@@ -1569,8 +1630,11 @@ impl LoadedMap {
                             owner_bot: Some(index),
                         });
                     } else if let Some(target) = target_id {
-                        bot_damage.push((index, target, damage));
-                    } else {
+                        let target_feet = snapshot[target].0;
+                        if player_ray_distance(start, spread_dir, target_feet, target_dist + 48.0).is_some() {
+                            bot_damage.push((index, target, damage));
+                        }
+                    } else if player_ray_distance(start, spread_dir, player_feet, target_dist + 48.0).is_some() {
                         player_damage.push((index, damage));
                     }
                     shots.push((start, weapon_idx));
