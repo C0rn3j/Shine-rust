@@ -4298,6 +4298,8 @@ impl LoadedMap {
             respawn_timer: 0.0,
             despawn_timer: Some(45.0),
             drop_to_floor: false,
+            mins: [-15.0, -15.0, -15.0],
+            maxs: [15.0, 15.0, 15.0],
         });
     }
 
@@ -4324,12 +4326,32 @@ impl LoadedMap {
                 }
                 continue;
             }
+            // Match OG `CWorld::ServerWorldQueryAreaObjects` (`0x10059360`) /
+            // `ServerWorldCollectAreaObjectsRecursive` (`0x10059230`) inclusive 3D AABB
+            // overlap against the item's `aMins`/`aMaxs` set on spawn (`0x10064440`).
+            let p_min = [
+                p.origin[0] + p.mins[0],
+                p.origin[1] + p.mins[1],
+                p.origin[2] + p.mins[2],
+            ];
+            let p_max = [
+                p.origin[0] + p.maxs[0],
+                p.origin[1] + p.maxs[1],
+                p.origin[2] + p.maxs[2],
+            ];
             let overlaps = |feet: [f32; 3]| {
-                let dx = p.origin[0] - feet[0];
-                let dy = p.origin[1] - feet[1];
-                dx * dx + dy * dy <= 34.0 * 34.0
-                    && p.origin[2] >= feet[2] - 16.0
-                    && p.origin[2] <= feet[2] + PLAYER_HEIGHT + 16.0
+                let actor_min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
+                let actor_max = [
+                    feet[0] + PLAYER_RADIUS,
+                    feet[1] + PLAYER_RADIUS,
+                    feet[2] + PLAYER_HEIGHT,
+                ];
+                p_min[0] <= actor_max[0]
+                    && actor_min[0] <= p_max[0]
+                    && p_min[1] <= actor_max[1]
+                    && actor_min[1] <= p_max[1]
+                    && p_min[2] <= actor_max[2]
+                    && actor_min[2] <= p_max[2]
             };
             let can_take = |health: i32, armor: i32| match p.kind {
                     PickupKind::Health { overheal, .. } => {

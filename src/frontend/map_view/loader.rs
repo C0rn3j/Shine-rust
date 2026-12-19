@@ -3459,6 +3459,8 @@ where
                 despawn_timer: None,
                 drop_to_floor: ent.get("spawnflags").and_then(|v| v.parse::<u32>().ok())
                     .is_none_or(|flags| flags & 0x1000 == 0),
+                mins: [-16.0; 3],
+                maxs: [16.0; 3],
             });
             let icon_name = kind.simple_icon_name();
             pickup_simple_icons.entry(icon_name).or_insert_with(|| {
@@ -4203,11 +4205,13 @@ where
         last_time: std::cell::Cell::new(0.0),
     };
     for i in 0..map.pickups.len() {
-        if !map.pickups[i].drop_to_floor { continue; }
-        let pickup = &map.pickups[i];
-        let mesh = &map.pickup_models[pickup.model_index].mesh;
+        let (origin, kind, model_index, drop_to_floor) = {
+            let pickup = &map.pickups[i];
+            (pickup.origin, pickup.kind, pickup.model_index, pickup.drop_to_floor)
+        };
+        let mesh = &map.pickup_models[model_index].mesh;
         let (mut min, mut max) = mesh.render_bounds();
-        let padding = match pickup.kind {
+        let padding = match kind {
             PickupKind::Health { .. } | PickupKind::Ammo { .. } => [10.0, 10.0, 0.0],
             _ => [16.0; 3],
         };
@@ -4215,9 +4219,13 @@ where
             min[axis] -= padding[axis];
             max[axis] += padding[axis];
         }
-        if matches!(pickup.kind, PickupKind::Ammo { .. }) { max[2] = 16.0; }
-        let dropped = map.drop_pickup_to_world_and_objects(pickup.origin, min, max);
-        map.pickups[i].origin = dropped;
+        if matches!(kind, PickupKind::Ammo { .. }) { max[2] = 16.0; }
+        map.pickups[i].mins = min;
+        map.pickups[i].maxs = max;
+        if drop_to_floor {
+            let dropped = map.drop_pickup_to_world_and_objects(origin, min, max);
+            map.pickups[i].origin = dropped;
+        }
     }
     if let (Some(mut bases), Some(flags)) = (map.ctf_bases, ctf_base_spawnflags) {
         for i in 0..2 {

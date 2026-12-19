@@ -443,7 +443,8 @@ fn bots_collect_pickups_and_armor_absorbs_combat_damage() {
     bot.feet = [100.0, 100.0, 0.0];
     bot.health = 60;
     let make = |kind| PickupItem { origin: [100.0, 100.0, 0.0], yaw: 0.0, kind,
-        model_index: 0, respawn_timer: 0.0, despawn_timer: None, drop_to_floor: false };
+        model_index: 0, respawn_timer: 0.0, despawn_timer: None, drop_to_floor: false,
+        mins: [-16.0; 3], maxs: [16.0; 3] };
     map.pickups = vec![make(PickupKind::Health { amount: 25, overheal: false }),
         make(PickupKind::Armor { amount: 50, max_armor: 100 }),
         make(PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 }),
@@ -3253,6 +3254,37 @@ fn pickup_respawn_delays_and_ammo_values_match_original() {
     assert_eq!(pickup_spec_for_classname("ammo_bullets").unwrap().1.simple_icon_z_offset(), 27.0);
     assert_eq!(pickup_spec_for_classname("item_armor_body").unwrap().1.simple_icon_z_offset(), 38.0);
     assert_eq!(pickup_spec_for_classname("item_health_small").unwrap().1.simple_icon_z_offset(), 20.0);
+}
+
+#[test]
+fn trial_installation_fatality_pickup_overlaps_player_via_item_aabb() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("trial", &data.join("Maps"), Some(data), |_| Some(1))
+        .expect("load trial.slv");
+    let idx = map
+        .pickups
+        .iter()
+        .position(|p| {
+            p.kind == PickupKind::Powerup(PowerupKind::Fatality)
+                && (p.origin[0] - 1248.0).abs() < 4.0
+                && (p.origin[1] - 592.0).abs() < 4.0
+        })
+        .expect("trial.slv should contain item_fatality near (1248, 592, -224)");
+    let item = &map.pickups[idx];
+    eprintln!(
+        "trial item_fatality: origin={:?} mins={:?} maxs={:?} abs_max_z={}",
+        item.origin,
+        item.mins,
+        item.maxs,
+        item.origin[2] + item.maxs[2]
+    );
+    assert!(
+        item.origin[2] + item.maxs[2] >= -193.0,
+        "item_fatality AABB should reach player feet at z=-193"
+    );
+    let collected = map.step_pickups([1254.0, 602.0, -193.0], 100, 0, 0.016);
+    assert_eq!(collected, vec![PickupKind::Powerup(PowerupKind::Fatality)]);
 }
 
 #[test]

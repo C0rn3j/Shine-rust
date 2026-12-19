@@ -2664,6 +2664,10 @@ pub struct PickupItem {
     pub respawn_timer: f32,
     pub despawn_timer: Option<f32>,
     pub(super) drop_to_floor: bool,
+    /// Local collision bounds (`aMins` / `aMaxs`) computed on spawn matching
+    /// `InitializeBaseItemEntityOnSpawn` (`0x10064440`) and subclass overrides.
+    pub mins: [f32; 3],
+    pub maxs: [f32; 3],
 }
 
 // Approximate the original 0x100646a0 downward box trace with conservative
