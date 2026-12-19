@@ -2482,6 +2482,15 @@ impl RotatingBrush {
     pub(super) fn local_point(&self, p: [f32; 3], time: f32) -> [f32; 3] {
         self.rotate_vector(std::array::from_fn(|i| p[i] - self.origin[i]), time, true)
     }
+
+    pub(super) fn rotate_point_by_delta(&self, p: [f32; 3], delta_deg: f32) -> [f32; 3] {
+        let rel: [f32; 3] = std::array::from_fn(|i| p[i] - self.origin[i]);
+        let (s, c) = delta_deg.to_radians().sin_cos();
+        let [x, y, z] = self.axis;
+        let dot = x * rel[0] + y * rel[1] + z * rel[2];
+        let cross = [y * rel[2] - z * rel[1], z * rel[0] - x * rel[2], x * rel[1] - y * rel[0]];
+        std::array::from_fn(|i| self.origin[i] + rel[i] * c + cross[i] * s + self.axis[i] * dot * (1.0 - c))
+    }
 }
 
 #[derive(Clone, Debug)]

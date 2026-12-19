@@ -273,6 +273,7 @@ impl LoadedMap {
         for target in to_fire {
             self.trigger_targets(&target);
         }
+        let prev_door_angles: Vec<f32> = self.rotators.iter().map(|r| r.door_angle).collect();
         for rot in &mut self.rotators {
             let Some(target_angle) = rot.door_target_angle else { continue; };
             let trigger = rot.door_automatic && (
@@ -338,37 +339,81 @@ impl LoadedMap {
             }
         }
         let time = self.rotator_time;
-        for (rot_index, rot) in self.rotators.iter().enumerate() {
-            if !rot.active { continue; }
-            let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2] + 1.0];
-            let max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT - 1.0];
-            if rotator_box_contents(&self.collision, rot, min, max, time) & CONTENTS_SOLID_MASK == 0 { continue; }
-            let previous = (time - dt).max(rot.changed_at);
-            let center = [feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5];
-            let moved = rot.transform_point(rot.local_point(center, previous), time);
-            let delta: [f32; 3] = std::array::from_fn(|i| moved[i] - center[i]);
-            let length = delta.iter().map(|x| x*x).sum::<f32>().sqrt();
-            if length > 0.0001 {
-                let direction = delta.map(|v| v / length);
-                // Search along the direction of surface motion without moving
-                // through a wall; conservative brush boxes can require slack.
-                for step in 1..=64 {
-                    let distance = step as f32 * 0.5;
-                    let candidate = std::array::from_fn(|i| feet[i] + direction[i] * distance);
-                    if self.box_contents_except_rotator(candidate, PLAYER_RADIUS, PLAYER_HEIGHT, Some(rot_index))
-                        & CONTENTS_SOLID_MASK != 0 { break; }
-                    if !self.box_solid(candidate, PLAYER_RADIUS, PLAYER_HEIGHT) {
-                        *feet = candidate;
-                        break;
+        let mut blocked_damage = 0;
+        for rot_index in 0..self.rotators.len() {
+            let (is_door, prev_angle, curr_angle) = {
+                let rot = &self.rotators[rot_index];
+                if !rot.active { continue; }
+                let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2] + 1.0];
+                let max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT - 1.0];
+                if rotator_box_contents(&self.collision, rot, min, max, time) & CONTENTS_SOLID_MASK == 0 {
+                    continue;
+                }
+                if rot.door_target_angle.is_some() {
+                    (true, prev_door_angles[rot_index], rot.door_angle)
+                } else {
+                    let previous = (time - dt).max(rot.changed_at);
+                    (false, rot.angle(previous), rot.angle(time))
+                }
+            };
+            let delta_angle = curr_angle - prev_angle;
+            let mut pushed = false;
+            // Match OG EntityTryPushMoveWithRollback (0x1004aec0):
+            // rotate the player around the pusher origin by the brush's delta_angle.
+            if delta_angle.abs() > 1e-4 {
+                let rot = &self.rotators[rot_index];
+                let rotated = rot.rotate_point_by_delta(*feet, delta_angle);
+                if self.box_contents_except_rotator(rotated, PLAYER_RADIUS, PLAYER_HEIGHT, Some(rot_index))
+                    & CONTENTS_SOLID_MASK == 0
+                {
+                    if !self.box_solid(rotated, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                        *feet = rotated;
+                        pushed = true;
+                    } else {
+                        // Conservative brush bounds can still slightly touch after a rigid rotation;
+                        // step along the direction of surface motion while world geometry stays clear.
+                        let center = [feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5];
+                        let moved = rot.rotate_point_by_delta(center, delta_angle);
+                        let delta: [f32; 3] = std::array::from_fn(|i| moved[i] - center[i]);
+                        let length = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
+                        if length > 0.0001 {
+                            let direction = delta.map(|v| v / length);
+                            for step in 1..=64 {
+                                let distance = step as f32 * 0.5;
+                                let candidate = std::array::from_fn(|i| feet[i] + direction[i] * distance);
+                                if self.box_contents_except_rotator(candidate, PLAYER_RADIUS, PLAYER_HEIGHT, Some(rot_index))
+                                    & CONTENTS_SOLID_MASK != 0
+                                {
+                                    break;
+                                }
+                                if !self.box_solid(candidate, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                                    *feet = candidate;
+                                    pushed = true;
+                                    break;
+                                }
+                            }
+                        }
                     }
                 }
             }
-            if self.box_solid(*feet, PLAYER_RADIUS, PLAYER_HEIGHT) && self.rotator_damage_cooldown <= 0.0 {
-                self.rotator_damage_cooldown = 0.5;
-                return rot.damage;
+            if !pushed && self.box_solid(*feet, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                // Match OG EntityMovePusherChain (0x1004b3c0) + HandleRotatingBrushBlocked (0x10071a20):
+                // roll back the pusher angle so it stops against the player instead of clipping through,
+                // and apply crush damage on the 0.1s blocked think cadence (flNext_think_time += 0.1).
+                let rot = &mut self.rotators[rot_index];
+                if is_door {
+                    rot.door_angle = prev_angle;
+                } else {
+                    rot.base_angle = prev_angle;
+                    rot.changed_at = time;
+                }
+                if self.rotator_damage_cooldown <= 0.0 && rot.damage > 0 {
+                    self.rotator_damage_cooldown = 0.1;
+                    blocked_damage = blocked_damage.max(rot.damage);
+                }
             }
         }
-        0
+        blocked_damage
     }
 }
 

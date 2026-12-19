@@ -1984,11 +1984,21 @@ fn rotator_pushes_or_damages_when_blocked() {
     assert_ne!(feet, original);
     assert!(!map.box_solid(feet, PLAYER_RADIUS, PLAYER_HEIGHT));
     map.collision.leaves[0] = leaf(-1, 0, 0, 1);
+    map.rotators[0].base_angle = 0.;
+    map.rotators[0].changed_at = 0.;
+    map.set_rotator_time(0.1);
     let mut blocked = original;
     assert_eq!(map.step_rotators(&mut blocked, 0.1), 7);
     assert_eq!(blocked, original);
-    assert_eq!(map.step_rotators(&mut blocked, 0.1), 0);
-    assert_eq!(map.step_rotators(&mut blocked, 0.5), 7);
+    // Blocked rotator rolls back to pre-step angle (0.0) instead of clipping through the player.
+    assert!((map.rotators[0].angle(0.1) - 0.0).abs() < 1e-4, "angle={}", map.rotators[0].angle(0.1));
+    // Within the 0.1s blocked think cadence, no duplicate damage fires.
+    map.set_rotator_time(0.15);
+    assert_eq!(map.step_rotators(&mut blocked, 0.05), 0);
+    assert!((map.rotators[0].angle(0.15) - 0.0).abs() < 1e-4, "angle={}", map.rotators[0].angle(0.15));
+    // After 0.1s total elapsed, crush damage ticks again.
+    map.set_rotator_time(0.2);
+    assert_eq!(map.step_rotators(&mut blocked, 0.05), 7);
 }
 
 #[test]
