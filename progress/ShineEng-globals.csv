@@ -439,7 +439,7 @@ address,rva,name,type,size,xref_count,comment
 10173118,173118,_Str2_10173118,/char *,4,1,_Str2 parameter of strncmp\n
 101733e8,1733e8,g_cvar_sv_maxvelocity,/pointer,4,1,
 10173410,173410,g_cvar_sv_gravity,/pointer,4,6,
-1017341c,17341c,g_flSv_gravity,/float,4,43,
+1017341c,17341c,g_flSv_gravity,/float,4,48,
 10173438,173438,g_cvar_sv_Speed,/pointer,4,1,
 10173444,173444,g_flSv_speed,/float,4,1,
 10173460,173460,g_cvar_sv_nostep,/pointer,4,1,
@@ -905,7 +905,7 @@ address,rva,name,type,size,xref_count,comment
 1029f478,29f478,g_nSound_3d_channels,/int,4,14,Number of 3D sound channels allocated from g_nSound_total_channels
 1029f47c,29f47c,g_nSound_stereo_music_channels,/int,4,4,"Music channel count (1 mono, 2 stereo) from s_StereoMusic"
 1029f480,29f480,g_nSound_last_channel_index,/int,4,4,g_nSound_total_channels - 1 (used as music channel index in A3D)
-1029f908,29f908,g_flServer_game_time,/float,4,655,Current server game time in seconds mirrored from g_flServer_sim_time each ServerRunFrame.
+1029f908,29f908,g_flServer_game_time,/float,4,668,Current server game time in seconds mirrored from g_flServer_sim_time each ServerRunFrame.
 1029f90c,29f90c,g_flServer_prev_game_time,/float,4,3,Previous server game time in seconds saved before updating g_flServer_game_time in ServerRunFrame.
 1029f910,29f910,g_flServer_frame_delta,/float,4,1,Current server frame delta in seconds (float) saved in ServerRunFrame.
 1029f914,29f914,g_nServer_frame_count,/int,4,3,Server simulation frame counter incremented each active frame in ServerRunFrame.
@@ -933,7 +933,7 @@ address,rva,name,type,size,xref_count,comment
 102a7b94,2a7b94,g_nServer_allocated_client_slots,/int,4,9,
 102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
 102a7bb0,2a7bb0,g_aServer_entity_hash_buckets,/undefined4,4,13,"256-bucket doubly-linked sentinel hash table of live CEntity pointers (hashed by HashDwordByteSum & 0xff). Checked before dereferencing projectile pOwner pointers in DetonateProjectileType28/22, VolumeBuhh*, and AI target validation."
-102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,133,
+102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,135,
 102a83e4,2a83e4,g_pServer_game_rules,/undefined4,4,42,Pointer to active server game rules context. Dereferenced at *(*(g_pServer_game_rules + 0x48) + 0x50) to check Tactical mode (non-zero = hitgroup/organ damage and tactical knockback).
 102a83f8,2a83f8,g_nLevel_freeze_players,/int,4,5,
 1032c40c,32c40c,g_Ideal_ai_event_heap,/undefined4,4,36,"Global Ideal AI event heap/dispatcher (36 xrefs). Used by AllocateEventHeapChannelBit in InitializeBotIdealWorldSession, DestructIdealWorld, and passed to entity vtable[0x19] (0x64) to emit world/sound/damage events to AI bots."
