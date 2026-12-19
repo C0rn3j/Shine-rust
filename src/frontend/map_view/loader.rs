@@ -4122,6 +4122,8 @@ where
         dom_mark_models,
         hand_models,
         local_player_model: None,
+        player_corpses: Vec::new(),
+        player_corpse_cursor: 0,
         bot_models: Vec::new(),
         bots: Vec::new(),
         visibility,

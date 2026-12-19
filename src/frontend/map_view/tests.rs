@@ -1450,6 +1450,8 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         dom_mark_models: [None, None, None],
         hand_models: Default::default(),
         local_player_model: None,
+        player_corpses: Vec::new(),
+        player_corpse_cursor: 0,
         bot_models: Vec::new(),
         bots: Vec::new(),
         visibility: None,
@@ -1992,13 +1994,28 @@ fn rotator_pushes_or_damages_when_blocked() {
     assert_eq!(blocked, original);
     // Blocked rotator rolls back to pre-step angle (0.0) instead of clipping through the player.
     assert!((map.rotators[0].angle(0.1) - 0.0).abs() < 1e-4, "angle={}", map.rotators[0].angle(0.1));
-    // Within the 0.1s blocked think cadence, no duplicate damage fires.
-    map.set_rotator_time(0.15);
-    assert_eq!(map.step_rotators(&mut blocked, 0.05), 0);
-    assert!((map.rotators[0].angle(0.15) - 0.0).abs() < 1e-4, "angle={}", map.rotators[0].angle(0.15));
-    // After 0.1s total elapsed, crush damage ticks again.
-    map.set_rotator_time(0.2);
-    assert_eq!(map.step_rotators(&mut blocked, 0.05), 7);
+    // Within the 0.05s (20 Hz) blocked cadence, no duplicate damage fires.
+    map.set_rotator_time(0.12);
+    assert_eq!(map.step_rotators(&mut blocked, 0.02), 0);
+    assert!((map.rotators[0].angle(0.12) - 0.0).abs() < 1e-4, "angle={}", map.rotators[0].angle(0.12));
+    // After 0.05s total elapsed, crush damage ticks again.
+    map.set_rotator_time(0.151);
+    assert_eq!(map.step_rotators(&mut blocked, 0.031), 7);
+}
+
+#[test]
+fn player_corpse_ring_buffer_keeps_four_slots() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    for i in 0..5 {
+        map.spawn_player_corpse([i as f32 * 10.0, 0.0, 0.0], i as f32 * 15.0, false, i as f32);
+    }
+    assert_eq!(map.player_corpses.len(), 4);
+    assert_eq!(map.player_corpses[0].feet[0], 40.0);
+    assert_eq!(map.player_corpses[1].feet[0], 10.0);
+    assert_eq!(map.player_corpses[2].feet[0], 20.0);
+    assert_eq!(map.player_corpses[3].feet[0], 30.0);
 }
 
 #[test]

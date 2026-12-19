@@ -1037,6 +1037,34 @@ impl LoadedMap {
                     }
                     glPopMatrix();
                 }
+                if let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next()) {
+                    for corpse in &self.player_corpses {
+                        if !self.clusters_visible_with_portals(child_pvs_pos, corpse.feet, opts.portals) {
+                            continue;
+                        }
+                        let age = (time_sec - corpse.death_time).max(0.0);
+                        let Some(slot) = bot_death_slot(&model.actions, age, corpse.death_variant.into()) else {
+                            continue;
+                        };
+                        let Some((vertices, _)) = pose_bot_model(model, &[slot], &[]) else {
+                            continue;
+                        };
+                        let m = &model.model;
+                        if m.texture_id != 0 && !opts.no_bind_textures {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, m.texture_id);
+                            glColor4f(1.0, 1.0, 1.0, 1.0);
+                        } else {
+                            glDisable(GL_TEXTURE_2D);
+                            glColor4f(0.55, 0.58, 0.62, 1.0);
+                        }
+                        glPushMatrix();
+                        glTranslatef(corpse.feet[0], corpse.feet[1], corpse.feet[2]);
+                        glRotatef(corpse.yaw, 0.0, 0.0, 1.0);
+                        draw_smd_triangles(&vertices, &m.mesh);
+                        glPopMatrix();
+                    }
+                }
                 for (bot, model) in self.bots.iter().zip(&self.bot_models) {
                     if (bot.health <= 0 && bot.gibbed)
                         || !self.clusters_visible_with_portals(child_pvs_pos, bot.feet, opts.portals)
@@ -2418,6 +2446,71 @@ impl LoadedMap {
                     self.draw_held_weapon(pweapon, matrix, false);
                 }
                 glPopMatrix();
+            }
+            // Draw player corpses stored in the 4-slot bodyque ring buffer.
+            if let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next()) {
+                for corpse in &self.player_corpses {
+                    let age = (time_sec - corpse.death_time).max(0.0);
+                    let Some(slot) = bot_death_slot(&model.actions, age, corpse.death_variant.into()) else {
+                        continue;
+                    };
+                    let Some((vertices, _)) = pose_bot_model(model, &[slot], &[]) else {
+                        continue;
+                    };
+                    let m = &model.model;
+                    let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights_scaled(
+                        corpse.feet, &dlights, opts.ambient_light_scale, opts.direct_light_scale,
+                    );
+                    let (sy, cy) = corpse.yaw.to_radians().sin_cos();
+                    let local_ldir = [
+                        ldir[0] * cy + ldir[1] * sy,
+                        -ldir[0] * sy + ldir[1] * cy,
+                        ldir[2],
+                    ];
+                    let base_tint = if m.texture_id != 0 {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, m.texture_id);
+                        [1.0f32, 1.0, 1.0]
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                        [0.75, 0.75, 0.75]
+                    };
+                    glPushMatrix();
+                    glTranslatef(corpse.feet[0], corpse.feet[1], corpse.feet[2]);
+                    glRotatef(corpse.yaw, 0.0, 0.0, 1.0);
+                    glBegin(GL_TRIANGLES);
+                    for (verts, uvs) in &m.mesh.faces {
+                        let p0 = vertices[verts[0] as usize];
+                        let p1 = vertices[verts[1] as usize];
+                        let p2 = vertices[verts[2] as usize];
+                        let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+                        let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+                        let nx = e1[1] * e2[2] - e1[2] * e2[1];
+                        let ny = e1[2] * e2[0] - e1[0] * e2[2];
+                        let nz = e1[0] * e2[1] - e1[1] * e2[0];
+                        let len = (nx * nx + ny * ny + nz * nz).sqrt();
+                        let raw_dot = if len > 1e-6 {
+                            ((nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2]) / len).max(0.0)
+                        } else {
+                            0.0
+                        };
+                        let dot = if opts.hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
+                        glColor4f(
+                            ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
+                            ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
+                            ((amb[2] + dot * dir_col[2]) * base_tint[2]).clamp(0.0, 1.0),
+                            1.0,
+                        );
+                        for k in 0..3 {
+                            let uv = m.mesh.texcoords[uvs[k] as usize];
+                            let v = vertices[verts[k] as usize];
+                            glTexCoord2f(uv[0], uv[1]);
+                            glVertex3f(v[0], v[1], v[2]);
+                        }
+                    }
+                    glEnd();
+                    glPopMatrix();
+                }
             }
             // Approximate locomotion; fall back to the static pose when the
             // animation or skeleton is missing or unsupported.

@@ -121,6 +121,8 @@ pub struct LoadedMap {
     dom_mark_models: [Option<LoadedFlagModel>; 3],
     hand_models: [Option<HeldWeaponModel>; 9],
     local_player_model: Option<LoadedBotModel>,
+    player_corpses: Vec<PlayerCorpse>,
+    player_corpse_cursor: usize,
     bot_models: Vec<Option<LoadedBotModel>>,
     pub bots: Vec<BotActor>,
     visibility: Option<crate::renderer::formats::slv::BspVisibility>,
@@ -128,6 +130,15 @@ pub struct LoadedMap {
     surface_marks: std::cell::RefCell<Vec<SurfaceMark>>,
     hb_waves: std::cell::RefCell<Vec<ExpandingSurfaceWave>>,
     last_time: std::cell::Cell<f32>,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct PlayerCorpse {
+    pub(super) feet: [f32; 3],
+    pub(super) yaw: f32,
+    pub(super) death_time: f32,
+    pub(super) death_variant: u8,
+    pub(super) is_robot: bool,
 }
 
 // Approximate the original leaf-linked curve objects for static world geometry.

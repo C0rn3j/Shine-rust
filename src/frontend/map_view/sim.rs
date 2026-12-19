@@ -408,7 +408,10 @@ impl LoadedMap {
                     rot.changed_at = time;
                 }
                 if self.rotator_damage_cooldown <= 0.0 && rot.damage > 0 {
-                    self.rotator_damage_cooldown = 0.1;
+                    // OG HandleRotatingBrushBlocked (0x10071a20) deals rot.damage per blocked server frame
+                    // with no internal cooldown (flNext_think_time == 0 on func_rotating). Throttle to a
+                    // framerate-independent 20 Hz (0.05s) cadence so dmg=1 deals 20 HP/s.
+                    self.rotator_damage_cooldown = 0.05;
                     blocked_damage = blocked_damage.max(rot.damage);
                 }
             }
@@ -2127,6 +2130,26 @@ impl LoadedMap {
     }
 
     /// Spawn player gib fragments (`PlayerDie` `0x10116d40`, `ClientSpawnRandomMovingModelsFromList` `0x10011ec0`).
+    /// Copy a dead player into the 4-slot `bodyque` ring buffer, matching OG
+    /// `InitializeBodyQuePool` (`0x10117010`) and `CopyPlayerToBodyQue` (`0x101175c0`).
+    pub fn spawn_player_corpse(&mut self, feet: [f32; 3], cam_yaw: f32, is_robot: bool, time_sec: f32) {
+        const PLAYER_BODYQUE_SIZE: usize = 4;
+        let slot = self.player_corpse_cursor % PLAYER_BODYQUE_SIZE;
+        let corpse = PlayerCorpse {
+            feet,
+            yaw: cam_yaw + 90.0,
+            death_time: time_sec,
+            death_variant: (self.player_corpse_cursor % 3) as u8,
+            is_robot,
+        };
+        if slot < self.player_corpses.len() {
+            self.player_corpses[slot] = corpse;
+        } else {
+            self.player_corpses.push(corpse);
+        }
+        self.player_corpse_cursor = self.player_corpse_cursor.wrapping_add(1);
+    }
+
     pub fn spawn_player_gibs(&self, feet: [f32; 3]) {
         self.spawn_player_gibs_ex(feet, false);
     }
