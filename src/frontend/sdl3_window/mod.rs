@@ -233,122 +233,53 @@ impl Sdl3Window {
                 .and_then(|path| std::fs::read(path).ok())
                 .map(|bytes| AdvancedGraphicsSettings::parse_with_default(&bytes, adv_default))
                 .unwrap_or(adv_default);
-            let sky_rend_type = shine_ini
-                .get(b"Render", b"SkyRendType")
-                .map_or(true, |v| parse_ini_flag(v, true));
-            let sky_color = shine_ini
-                .get(b"Render", b"SkyColor")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| crate::renderer::formats::resource::parse_named_or_numeric_color(s.trim()))
+            let render_flag = |key: &[u8], default: bool| -> bool {
+                shine_ini.get(b"Render", key).map_or(default, |v| parse_ini_flag(v, default))
+            };
+            let render_str = |key: &[u8]| -> Option<&str> {
+                shine_ini.get(b"Render", key).and_then(|v| std::str::from_utf8(v).ok()).map(str::trim)
+            };
+            let render_f32 = |key: &[u8], default: f32, valid: fn(&f32) -> bool| -> f32 {
+                render_str(key).and_then(|s| s.parse::<f32>().ok()).filter(valid).unwrap_or(default)
+            };
+            let sky_rend_type = render_flag(b"SkyRendType", true);
+            let sky_color = render_str(b"SkyColor")
+                .and_then(crate::renderer::formats::resource::parse_named_or_numeric_color)
                 .map(|c| [c[0], c[1], c[2]])
                 .unwrap_or([0.0, 0.0, 0.0]);
-            let sky_always = shine_ini
-                .get(b"Render", b"SkyAlways")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let two_part_fog = shine_ini
-                .get(b"Render", b"TwoPartFog")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let map_overbright_bits = shine_ini
-                .get(b"Render", b"MapOverbrightBits")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<i32>().ok())
+            let sky_always = render_flag(b"SkyAlways", false);
+            let two_part_fog = render_flag(b"TwoPartFog", false);
+            let map_overbright_bits = render_str(b"MapOverbrightBits")
+                .and_then(|s| s.parse::<i32>().ok())
                 .unwrap_or(2);
             // ShineNative does not install a Win32 hardware gamma ramp (overbright_bits = 0).
             let lightmap_shift = map_overbright_bits.clamp(0, 15) as u32;
-            let ambient_light_scale = shine_ini
-                .get(b"Render", b"AmbientLightScale")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v >= 0.0)
-                .unwrap_or(0.5);
-            let direct_light_scale = shine_ini
-                .get(b"Render", b"DirectLightScale")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v >= 0.0)
-                .unwrap_or(1.0);
-            let corona_fade = shine_ini
-                .get(b"Render", b"CoronaFade")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v >= 0.0)
-                .unwrap_or(8.0);
-            let z_near = shine_ini
-                .get(b"Render", b"ZNear")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v >= 0.1)
-                .unwrap_or(4.0);
-            let z_far = shine_ini
-                .get(b"Render", b"ZFar")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<f32>().ok())
+            let ambient_light_scale = render_f32(b"AmbientLightScale", 0.5, |v| v.is_finite() && *v >= 0.0);
+            let direct_light_scale = render_f32(b"DirectLightScale", 1.0, |v| v.is_finite() && *v >= 0.0);
+            let corona_fade = render_f32(b"CoronaFade", 8.0, |v| v.is_finite() && *v >= 0.0);
+            let z_near = render_f32(b"ZNear", 4.0, |v| v.is_finite() && *v >= 0.1);
+            let z_far = render_str(b"ZFar")
+                .and_then(|s| s.parse::<f32>().ok())
                 .filter(|v| v.is_finite() && *v > z_near)
                 .unwrap_or(8192.0);
-            let wave_scale = shine_ini
-                .get(b"Render", b"WaveScale")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v >= 0.0)
-                .unwrap_or(1.0);
-            let smooth_dlights = shine_ini
-                .get(b"Render", b"SmoothDlights")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let full_bright = shine_ini
-                .get(b"Render", b"FullBright")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let portals_recursive = shine_ini
-                .get(b"Render", b"PortalsRecursive")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let no_bind_textures = shine_ini
-                .get(b"Render", b"NoBindTextures")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let show_lines = shine_ini
-                .get(b"Render", b"ShowLines")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let show_normals = shine_ini
-                .get(b"Render", b"ShowNormals")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let no_vis = shine_ini
-                .get(b"Render", b"NoVis")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let lock_pvs = shine_ini
-                .get(b"Render", b"LockPVS")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let mesh_model_lod_bias = shine_ini
-                .get(b"Render", b"MeshModelLodBias")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v > 0.0)
-                .unwrap_or(250.0);
-            let no_mesh_model = shine_ini
-                .get(b"Render", b"NoMeshModel")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let no_cull = shine_ini
-                .get(b"Render", b"NoCull")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let draw_world = shine_ini
-                .get(b"Render", b"DrawWorld")
-                .map_or(true, |v| parse_ini_flag(v, true));
-            let no_draw = shine_ini
-                .get(b"Render", b"NoDraw")
-                .map_or(false, |v| parse_ini_flag(v, false));
-            let detail_distance = shine_ini
-                .get(b"Render", b"DetailDistance")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v > 0.0)
-                .unwrap_or(200.0);
-            let detail_scale = shine_ini
-                .get(b"Render", b"DetailScale")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v > 0.0)
-                .unwrap_or(8.0);
-            let detail_nums = shine_ini
-                .get(b"Render", b"DetailNums")
-                .and_then(|v| std::str::from_utf8(v).ok())
-                .and_then(|s| s.trim().parse::<u32>().ok())
+            let wave_scale = render_f32(b"WaveScale", 1.0, |v| v.is_finite() && *v >= 0.0);
+            let smooth_dlights = render_flag(b"SmoothDlights", false);
+            let full_bright = render_flag(b"FullBright", false);
+            let portals_recursive = render_flag(b"PortalsRecursive", false);
+            let no_bind_textures = render_flag(b"NoBindTextures", false);
+            let show_lines = render_flag(b"ShowLines", false);
+            let show_normals = render_flag(b"ShowNormals", false);
+            let no_vis = render_flag(b"NoVis", false);
+            let lock_pvs = render_flag(b"LockPVS", false);
+            let mesh_model_lod_bias = render_f32(b"MeshModelLodBias", 250.0, |v| v.is_finite() && *v > 0.0);
+            let no_mesh_model = render_flag(b"NoMeshModel", false);
+            let no_cull = render_flag(b"NoCull", false);
+            let draw_world = render_flag(b"DrawWorld", true);
+            let no_draw = render_flag(b"NoDraw", false);
+            let detail_distance = render_f32(b"DetailDistance", 200.0, |v| v.is_finite() && *v > 0.0);
+            let detail_scale = render_f32(b"DetailScale", 8.0, |v| v.is_finite() && *v > 0.0);
+            let detail_nums = render_str(b"DetailNums")
+                .and_then(|s| s.parse::<u32>().ok())
                 .unwrap_or(2);
             let game_default = GameOptionsSettings::from_shine_ini(&shine_ini);
             let game_options = native_game_options_path()

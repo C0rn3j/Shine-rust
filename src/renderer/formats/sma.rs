@@ -4,7 +4,7 @@ use super::resource::ResourceArchive;
 /// Slot +0x18 publishes elapsed time before an event callback; +0x14 does not.
 /// The callback itself is dispatched in either mode.
 pub fn event_callback_elapsed(write_timing: bool, now: f32, start: f32) -> Option<f32> {
-    write_timing.then(|| now - start)
+    write_timing.then_some(now - start)
 }
 
 #[cfg(test)]

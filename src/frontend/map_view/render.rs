@@ -2116,13 +2116,14 @@ impl LoadedMap {
                         list.push(dl);
                     }
                 }
+                let muzzle_flash_color = |weapon: usize| match weapon {
+                    0 | 1 | 2 | 4 => [0.988_235, 0.988_235, 0.988_235],
+                    3 => [1.0, 0.498_039, 0.0],
+                    5..=8 => [1.0, 0.75, 0.0],
+                    _ => [1.0, 0.9, 0.7],
+                };
                 if opts.show_weapon && (muzzle_flash || weapon_fire_elapsed.is_some_and(|e| e <= 0.02)) {
-                    let muzzle_col = match active_weapon {
-                        0 | 1 | 2 | 4 => [0.988_235, 0.988_235, 0.988_235],
-                        3 => [1.0, 0.498_039, 0.0],
-                        5 | 6 | 7 | 8 => [1.0, 0.75, 0.0],
-                        _ => [1.0, 0.9, 0.7],
-                    };
+                    let muzzle_col = muzzle_flash_color(active_weapon);
                     let yaw_r = yaw_deg.to_radians();
                     let pitch_r = pitch_deg.to_radians();
                     let fwd = [-yaw_r.sin() * pitch_r.cos(), yaw_r.cos() * pitch_r.cos(), pitch_r.sin()];
@@ -2139,12 +2140,7 @@ impl LoadedMap {
                 }
                 for bot in &self.bots {
                     if bot.health > 0 && bot.fire_animation_remaining > 0.0 && (0.132 - bot.fire_animation_remaining) <= 0.02 {
-                        let muzzle_col = match bot.active_weapon {
-                            0 | 1 | 2 | 4 => [0.988_235, 0.988_235, 0.988_235],
-                            3 => [1.0, 0.498_039, 0.0],
-                            5 | 6 | 7 | 8 => [1.0, 0.75, 0.0],
-                            _ => [1.0, 0.9, 0.7],
-                        };
+                        let muzzle_col = muzzle_flash_color(bot.active_weapon);
                         let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
                         list.push(([bot.feet[0], bot.feet[1], bot.feet[2] + 36.0], pulse, muzzle_col));
                     }
@@ -2164,12 +2160,7 @@ impl LoadedMap {
                 }
                 for bot in &self.bots {
                     if bot.health > 0 && bot.fire_animation_remaining > 0.112 {
-                        let muzzle_col = match bot.active_weapon {
-                            0 | 1 | 2 | 4 => [0.988_235, 0.988_235, 0.988_235],
-                            3 => [1.0, 0.498_039, 0.0],
-                            5 | 6 | 7 | 8 => [1.0, 0.75, 0.0],
-                            _ => [1.0, 0.9, 0.7],
-                        };
+                        let muzzle_col = muzzle_flash_color(bot.active_weapon);
                         let (sy, cy) = bot.yaw.to_radians().sin_cos();
                         let fwd = [cy, sy, 0.0];
                         let right = [sy, -cy, 0.0];

@@ -33,7 +33,9 @@ impl Sdl3Window {
         // Effects spawned during update_player_movement() timestamp with a newer elapsed clock.
         let time_sec = self.start_time.elapsed().as_secs_f32();
         let finished = if let (Some(sess), Some(map)) = (&self.game_session, &self.active_map) {
-            if sess.match_result.is_none() && sess.mission_index.is_some() {
+            if sess.match_result.is_none()
+                && let Some(mission_index) = sess.mission_index
+            {
                 let limit_result = if sess.task_type.eq_ignore_ascii_case("Team") {
                     let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
                     let (blue, red) = preview_team_scores(sess.frags, &bots);
@@ -44,7 +46,7 @@ impl Sdl3Window {
                     sess.ctf.as_ref().and_then(|ctf| team_match_result(sess.score_limit, ctf.captures[0], ctf.captures[1]))
                 } else { None };
                 if let Some(res) = limit_result {
-                    Some((res, "FragLimitHit", sess.mission_index.unwrap()))
+                    Some((res, "FragLimitHit", mission_index))
                 } else if sess.time_limit_secs.is_some_and(|tl| tl > 0.0 && sess.match_elapsed >= tl) {
                     let res = if sess.task_type.eq_ignore_ascii_case("Team") {
                         let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
@@ -68,7 +70,7 @@ impl Sdl3Window {
                             std::cmp::Ordering::Equal => MatchResult::Draw,
                         }
                     };
-                    Some((res, "TimeLimitHit", sess.mission_index.unwrap()))
+                    Some((res, "TimeLimitHit", mission_index))
                 } else {
                     None
                 }
@@ -819,8 +821,7 @@ impl Sdl3Window {
                             draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{health:3}"), true, false, hp_col);
                         }
                         if let Some(ref sess) = self.game_session {
-                            for idx in 0..9 {
-                                let owned = sess.owned_weapons[idx];
+                            for (idx, &owned) in sess.owned_weapons.iter().enumerate() {
                                 let col = if owned {
                                     [0.804, 0.196, 0.0, 0.85]
                                 } else {
@@ -947,9 +948,8 @@ impl Sdl3Window {
                             let lw = measure_bitmap_text_width(font, label.as_bytes(), 1.0);
                             draw_bitmap_text_colored(font, label.as_bytes(), (w - lw) * 0.5, bar_y - 18.0, 1.0, 1.0, [1.0, 0.92, 0.40, highlight_t]);
                         }
-                        for idx in 0..9 {
+                        for (idx, &owned) in sess.owned_weapons.iter().enumerate() {
                             let sx = bar_x + idx as f32 * (slot_w + gap);
-                            let owned = sess.owned_weapons[idx];
                             let active = idx == weapon_idx;
                             let (bg, fg) = if active {
                                 let boost = highlight_t * 0.25;

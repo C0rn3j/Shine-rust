@@ -78,7 +78,7 @@ impl WaterRandom {
         let mut seed = 1u32;
         let mut next_byte = || {
             seed = seed.wrapping_mul(214_013).wrapping_add(2_531_011);
-            ((seed >> 16) & 0xff) as u32
+            (seed >> 16) & 0xff
         };
         let mut words = [0u32; 64];
         for word in &mut words {

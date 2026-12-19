@@ -1809,13 +1809,10 @@ impl ParticleSprayInstance {
                 emits = emits.min(max_total.saturating_sub(self.emitted_total));
                 self.emitted_total += emits;
             }
-            let mut primary_count = self.particles.iter().filter(|p| !p.is_spark).count();
-            for _ in 0..emits {
-                if primary_count >= self.config.total_particles {
-                    break;
-                }
+            let primary_count = self.particles.iter().filter(|p| !p.is_spark).count();
+            let room = self.config.total_particles.saturating_sub(primary_count);
+            for _ in 0..emits.min(room) {
                 self.spawn_one();
-                primary_count += 1;
             }
         }
     }
@@ -3116,8 +3113,10 @@ pub fn apply_medipack_tactical_healing(
 }
 
 pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRulesOverrides {
-    let mut out = WeaponRulesOverrides::default();
-    out.tactical_mode = mod_game.eq_ignore_ascii_case("Tactical");
+    let mut out = WeaponRulesOverrides {
+        tactical_mode: mod_game.eq_ignore_ascii_case("Tactical"),
+        ..Default::default()
+    };
     let text = String::from_utf8_lossy(bytes);
     let mut in_mod = false;
     let mut depth = 0i32;

@@ -264,8 +264,7 @@ pub fn simple_wall_script_texture(tokens: &[String]) -> Option<Vec<u8>> {
                 while tokens.get(i)?.as_str() != ")" {
                     match tokens[i].as_str() {
                         "map" if map.is_none() && tokens.get(i + 1)?.as_str() == "=" => {
-                            map = normalize_archive_texture_name(tokens.get(i + 2)?.as_bytes());
-                            if map.is_none() { return None; }
+                            map = Some(normalize_archive_texture_name(tokens.get(i + 2)?.as_bytes())?);
                             i += 3;
                         }
                         "rgbgen" | "alphagen" if tokens.get(i + 1)?.as_str() == "="

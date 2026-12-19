@@ -1643,6 +1643,12 @@ pub struct FrameTimer {
     pub frame_dt: f64,
 }
 
+impl Default for FrameTimer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FrameTimer {
     pub fn new() -> Self {
         Self { total_time: 0.0, last_frame_time: 0.0, frame_dt: 0.0 }
@@ -3690,7 +3696,7 @@ mod tests {
 
     #[test]
     fn forwards_size_and_result_including_failure() {
-        assert_eq!(allocate_wrapper(0x9c, |size| Some(size)), Some(0x9c));
+        assert_eq!(allocate_wrapper(0x9c, Some), Some(0x9c));
         assert_eq!(allocate_wrapper::<u8>(1, |_| None), None);
     }
 

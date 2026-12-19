@@ -895,7 +895,7 @@ pub(super) fn default_fire_palette() -> [[u8; 4]; 256] {
     std::array::from_fn(|i| {
         let v = i as u8;
         if i < 64 {
-            [(v * 4).min(255), 0, 0, 255]
+            [v * 4, 0, 0, 255]
         } else if i < 128 {
             [255, ((i - 64) * 4).min(255) as u8, 0, 255]
         } else if i < 192 {
@@ -1242,8 +1242,8 @@ impl GammaPostProcess {
             return false;
         }
 
-        let tex_loc = unsafe { get_uniform_location(prog, b"tex\0".as_ptr().cast()) };
-        let inv_gamma_loc = unsafe { get_uniform_location(prog, b"inv_gamma\0".as_ptr().cast()) };
+        let tex_loc = unsafe { get_uniform_location(prog, c"tex".as_ptr()) };
+        let inv_gamma_loc = unsafe { get_uniform_location(prog, c"inv_gamma".as_ptr()) };
         if tex_loc < 0 || inv_gamma_loc < 0 {
             unsafe { delete_program(prog) };
             return false;
@@ -1330,7 +1330,7 @@ impl GammaPostProcess {
             glTexImage2D(
                 GL_TEXTURE_2D,
                 0,
-                GL_RGB8 as i32,
+                GL_RGB8,
                 vp_w,
                 vp_h,
                 0,

@@ -312,9 +312,7 @@ impl Sdl3Window {
                                 self.player_setup.name = "Player".to_string();
                             }
                             self.player_name_editing = false;
-                            let _ = native_player_setup_path()
-                                .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                            self.persist_player_setup();
                         } else if (0x20..=0x7e).contains(&key) {
                             let shift = (raw.key.r#mod & 0x0003) != 0;
                             let ch = (key as u8) as char;
@@ -851,9 +849,7 @@ impl Sdl3Window {
                                 if self.player_setup.name.trim().is_empty() {
                                     self.player_setup.name = "Player".to_string();
                                 }
-                                let _ = native_player_setup_path()
-                                    .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                    .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                                self.persist_player_setup();
                             }
                             self.sub_menu.status_line.clear();
                             return;
@@ -865,9 +861,7 @@ impl Sdl3Window {
                             } else {
                                 (self.player_setup.crosshair_type + 12) % 13
                             };
-                            let _ = native_player_setup_path()
-                                .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                            self.persist_player_setup();
                             self.sub_menu.status_line.clear();
                             return;
                         }
@@ -886,9 +880,7 @@ impl Sdl3Window {
                             self.player_setup.model = skin.model.clone();
                             self.player_setup.color = skin.color;
                             self.preferred_player_model = skin.model.clone();
-                            let _ = native_player_setup_path()
-                                .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                            self.persist_player_setup();
                             if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
                                 sess.player_model = skin.model.clone();
                                 let team_game = is_team_game(&sess.task_type);

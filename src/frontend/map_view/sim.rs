@@ -3224,12 +3224,12 @@ impl LoadedMap {
             for corner in 0..8usize {
                 let mut w = 1.0f32;
                 let mut ci = idx[0] + idx[1] * sy + idx[2] * sz;
-                for axis in 0..3 {
+                for (axis, &f) in frac.iter().enumerate() {
                     if (corner & (1 << axis)) != 0 {
-                        w *= frac[axis];
+                        w *= f;
                         ci += match axis { 0 => step[0], 1 => step[1] * sy, _ => step[2] * sz };
                     } else {
-                        w *= 1.0 - frac[axis];
+                        w *= 1.0 - f;
                     }
                 }
                 if let Some(p) = grid.points.get(ci)

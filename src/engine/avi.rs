@@ -243,7 +243,7 @@ impl CinepakDecoder {
 
             if y0 == 0 {
                 y0 = prev_y1;
-                y1 = prev_y1 + y1;
+                y1 += prev_y1;
             }
             y1 = y1.min(self.height);
             prev_y1 = y1;

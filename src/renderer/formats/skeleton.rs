@@ -507,7 +507,7 @@ impl Skeleton {
         let common_materials = if stride != 0x11c {
             let selections = archive.read(b"MBoneEffectors", 1024 * 1024).ok().flatten();
             let names = archive.read(b"MNameEffectors", 1024 * 1024).ok().flatten();
-            selections.zip(names).and_then(|(selections, names)| {
+            selections.zip(names).map(|(selections, names)| {
                 let mut common = Vec::with_capacity(32);
                 for selection in 0..32usize {
                     let mut selected: Option<Vec<u8>> = None;
@@ -529,7 +529,7 @@ impl Skeleton {
                     }
                     common.push(if valid { selected } else { None });
                 }
-                Some(common)
+                common
             }).unwrap_or_default()
         } else { Vec::new() };
         let first_material = common_materials.first().cloned().flatten();

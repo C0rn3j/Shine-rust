@@ -31,7 +31,7 @@ impl SnapshotDecoder {
     pub fn read(&mut self, reader: &mut BitReader<'_>) -> io::Result<Snapshot> {
         let sequence = reader.read_bits(32)?;
         let server_time = f32::from_bits(reader.read_bits(32)?);
-        let distance = reader.read_bits(8)? as u32;
+        let distance = reader.read_bits(8)?;
         let flags = reader.read_bits(8)? as u8;
         let base_sequence = if distance == 0 { None } else {
             let value = sequence.wrapping_sub(distance);

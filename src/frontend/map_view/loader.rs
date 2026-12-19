@@ -531,16 +531,12 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
              std::array::from_fn(|i| sub.bounds_max[i] + if i < 2 { 60.0 } else { 0.0 }))
         } else {
             let name = door.get("targetname").unwrap();
-            if let Some(bounds) = entities.iter()
+            // Triggered via `trigger_targets` (e.g. `func_button`, `trigger_once`, `trigger_relay`) when no `trigger_multiple` matches.
+            entities.iter()
                 .find(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_multiple"))
                     && e.get("target").is_some_and(|s| s.eq_ignore_ascii_case(name)))
                 .and_then(|trigger| resolve_entity_bounds(trigger, submodels))
-            {
-                bounds
-            } else {
-                // Triggered via `trigger_targets` (e.g. `func_button`, `trigger_once`, `trigger_relay`).
-                ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3])
-            }
+                .unwrap_or(([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]))
         };
         // InitializeButtonEntityOnSpawn (0x1006d1c0) defaults: lip=4.0, speed=40.0, no default MGM door sounds.
         let lip = door.get("lip").and_then(|s| s.parse::<f32>().ok())
@@ -606,7 +602,7 @@ pub(super) fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::rendere
         let speed = ent.get("speed").and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|s| s.is_finite() && *s != 0.0).unwrap_or(100.0);
         let damage = ent.get("dmg").and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|v| v.is_finite()).map(|v| if v == 0.0 { if is_rot_door { 3 } else { 2 } } else { v.max(0.0).min(10000.0) as i32 })
+            .filter(|v| v.is_finite()).map(|v| if v == 0.0 { if is_rot_door { 3 } else { 2 } } else { v.clamp(0.0, 10000.0) as i32 })
             .unwrap_or(if is_rot_door { 3 } else { 2 });
         let sub = &submodels[model];
         if is_rot_door {
@@ -676,10 +672,10 @@ pub(super) fn parse_portal_cameras(
             continue;
         }
         let Some(name) = ent.get("targetname") else { continue };
-        let origin = ent.get("origin").and_then(|s| parse_vec3(s)).unwrap_or([0.0; 3]);
+        let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
         let angles = ent
             .get("angles")
-            .and_then(|s| parse_vec3(s))
+            .and_then(parse_vec3)
             .unwrap_or_else(|| {
                 let yaw = ent
                     .get("angle")
@@ -1831,7 +1827,7 @@ pub(super) fn light_style_rgb(
     if !enabled {
         return [0.0, 0.0, 0.0];
     }
-    let mut scale = if style_index < 32 || style_index >= 128 {
+    let mut scale = if !(32..128).contains(&style_index) {
         light_styles
             .iter()
             .find(|s| s.style_index == style_index)
@@ -1858,13 +1854,15 @@ pub(super) fn normalize_speaker_sound(raw: &str) -> Option<String> {
     Some(out)
 }
 
+pub(super) type SpeakerSoundEvent = (String, f32, Option<[f32; 3]>);
+
 pub(super) fn step_target_speaker_list(
     speakers: &mut [TargetSpeaker],
     listener: [f32; 3],
     dt: f32,
-) -> (Vec<(String, f32, Option<[f32; 3]>)>, Vec<(String, f32, Option<[f32; 3]>)>) {
+) -> (Vec<SpeakerSoundEvent>, Vec<SpeakerSoundEvent>) {
     let mut one_shots = Vec::new();
-    let mut active_loops: Vec<(String, f32, Option<[f32; 3]>)> = Vec::new();
+    let mut active_loops: Vec<SpeakerSoundEvent> = Vec::new();
     if !dt.is_finite() || dt <= 0.0 {
         return (one_shots, active_loops);
     }
@@ -1898,16 +1896,16 @@ pub(super) fn step_target_speaker_list(
                 let mut total_w = 0.0f32;
                 let mut weights = [0.0f32; 8];
                 let count = spk.noises.len().min(8);
-                for i in 0..count {
+                for (i, weight) in weights[..count].iter_mut().enumerate() {
                     total_w += if spk.last_index == Some(i) { 0.25 } else { 1.0 };
-                    weights[i] = total_w;
+                    *weight = total_w;
                 }
                 spk.rng = spk.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 let r = (((spk.rng >> 16) & 0x7fff) as f32 / 32767.0) * total_w;
                 let mut chosen = 0usize;
-                for i in 0..count {
+                for (i, &weight) in weights[..count].iter().enumerate() {
                     chosen = i;
-                    if r <= weights[i] { break; }
+                    if r <= weight { break; }
                 }
                 spk.last_index = Some(chosen);
                 if gain > 0.01 {
@@ -2850,7 +2848,7 @@ where
     if let Some(scripts) = scripts.as_ref() {
         let sun_flare_specs = scripts
             .get("SunFlares")
-            .map(|t| parse_sun_flares(t))
+            .map(parse_sun_flares)
             .unwrap_or_default();
         let orient_table: Vec<OrientBasis> = scripts
             .get("Orients")
@@ -3036,7 +3034,7 @@ where
     // partBreak0 (weapon_actions.ses, media id 0x10): sparks emitted when a lamp is shot out.
     let break_spray = scripts.as_ref()
         .and_then(|s| s.get("partBreak0"))
-        .and_then(|tokens| parse_particle_spray_config(tokens))
+        .and_then(parse_particle_spray_config)
         .map(|cfg| {
             let tex = cfg.texture_name.as_deref().map_or(0, |name| {
                 if let Some(&cached) = texture_cache.get(name) { return cached; }

@@ -173,7 +173,7 @@ mod tests {
 
     #[test]
     fn max_49_arguments_after_argv_zero() {
-        let input = vec![b'x', b' '].repeat(60);
+        let input = [b'x', b' '].repeat(60);
         assert_eq!(split(&input).len(), 49);
     }
 

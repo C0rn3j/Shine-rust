@@ -109,6 +109,12 @@ const BOOL_RENDER_CVARS: &[BoolRenderCvar] = &[
 ];
 
 impl Sdl3Window {
+    pub(super) fn persist_player_setup(&self) {
+        let _ = native_player_setup_path()
+            .ok_or_else(|| std::io::Error::other("no user data directory"))
+            .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+    }
+
     pub(super) fn save_render_cvars_to_shine_ini(&self) -> std::io::Result<PathBuf> {
         let path = PathBuf::from("Shine.ini");
         let existing = std::fs::read_to_string(&path).unwrap_or_default();
@@ -379,9 +385,7 @@ impl Sdl3Window {
             let new_name = cmd[5..].trim();
             if !new_name.is_empty() {
                 self.player_setup.name = new_name.to_string();
-                let _ = native_player_setup_path()
-                    .ok_or_else(|| std::io::Error::other("no user data directory"))
-                    .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                self.persist_player_setup();
                 self.push_console_line(format!("Player name set to {}", self.player_setup.name));
             }
         } else if lower == "fraglimit" || lower.starts_with("fraglimit ") {
@@ -417,7 +421,7 @@ impl Sdl3Window {
         } else if lower == "og_inaccuracy" || lower.starts_with("og_inaccuracy ") {
             let arg = cmd[13..].trim();
             if arg.is_empty() {
-                let cur = self.game_session.as_ref().map_or(true, |s| s.weapon_rules.og_inaccuracy);
+                let cur = self.game_session.as_ref().is_none_or(|s| s.weapon_rules.og_inaccuracy);
                 self.push_console_line(format!("og_inaccuracy is {}", u8::from(cur)));
             } else if let Ok(v) = arg.parse::<i32>() {
                 let on = v != 0;
@@ -431,9 +435,7 @@ impl Sdl3Window {
         } else if lower.starts_with("cl_color ") {
             if let Ok(val) = cmd[9..].trim().parse::<i32>() {
                 self.player_setup.color = val;
-                let _ = native_player_setup_path()
-                    .ok_or_else(|| std::io::Error::other("no user data directory"))
-                    .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                self.persist_player_setup();
                 self.push_console_line(format!("cl_color set to {val}"));
             } else {
                 self.push_console_line("Usage: cl_color <int>".to_string());
@@ -441,20 +443,16 @@ impl Sdl3Window {
         } else if lower.starts_with("cl_crosshairetype ") {
             if let Ok(val) = cmd[18..].trim().parse::<u8>() {
                 self.player_setup.crosshair_type = val.min(12);
-                let _ = native_player_setup_path()
-                    .ok_or_else(|| std::io::Error::other("no user data directory"))
-                    .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+                self.persist_player_setup();
                 self.push_console_line(format!("cl_crosshairetype set to {}", self.player_setup.crosshair_type));
             } else {
                 self.push_console_line("Usage: cl_crosshairetype <0..12>".to_string());
             }
         } else if lower.starts_with("model ") {
-            let model = normalize_player_model_name(Some(cmd[6..].as_bytes()));
+            let model = normalize_player_model_name(Some(&cmd.as_bytes()[6..]));
             self.preferred_player_model = model.clone();
             self.player_setup.model = model.clone();
-            let _ = native_player_setup_path()
-                .ok_or_else(|| std::io::Error::other("no user data directory"))
-                .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+            self.persist_player_setup();
             let model_str = String::from_utf8_lossy(&model).into_owned();
             if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
                 sess.player_model = model.clone();
@@ -827,7 +825,7 @@ impl Sdl3Window {
                     [0.95, 0.80, 0.30, 1.0],
                 );
             }
-            let blink = ((self.start_time.elapsed().as_millis() / 333) % 2) == 0;
+            let blink = (self.start_time.elapsed().as_millis() / 333).is_multiple_of(2);
             let prompt = format!("sh> {}", self.console_input);
             draw_bitmap_text(font, prompt.as_bytes(), 12.0, 214.0, 1.0, 1.0);
             if blink {

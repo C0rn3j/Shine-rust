@@ -198,8 +198,8 @@ impl CtfMatch {
     pub fn step(&mut self, actors: &[Actor], dt: f32) -> Vec<CtfAudioEvent> {
         let mut events = Vec::new();
         if !dt.is_finite() || dt <= 0.0 { return events; }
-        for i in 0..2 {
-            self.flags[i] = match self.flags[i] {
+        for (i, flag) in self.flags.iter_mut().enumerate() {
+            *flag = match *flag {
                 FlagState::Carried { actor, deaths, last_position } => {
                     match actors.iter().find(|a| a.id == actor) {
                         Some(a) if a.alive && a.deaths == deaths =>
