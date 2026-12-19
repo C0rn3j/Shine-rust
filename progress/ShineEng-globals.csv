@@ -376,6 +376,8 @@ address,rva,name,type,size,xref_count,comment
 1016e860,16e860,g_cvar_cl_TimeOut,/pointer,4,1,
 1016e888,16e888,g_cvar_cl_PacketDup,/pointer,4,2,
 1016e8b0,16e8b0,g_cvar_cl_Stereo_Separation,/pointer,4,1,
+1016e8bc,16e8bc,g_flStereo_eye_separation,/float,4,2,Stereo camera eye separation distance used in ClientGameUpdateFrame (0x1000c460) when g_nStereo_enabled != 0.
+1016e8c0,16e8c0,g_nStereo_enabled,/int,4,1,Enables 2-pass stereo rendering in ClientGameUpdateFrame (0x1000c460) with +/-0.5*g_flStereo_eye_separation offset.
 1016e9e0,16e9e0,_Str2_1016e9e0,/char *,4,2,_Str2 parameter of _stricmp\n
 1016e9e8,16e9e8,_Str2_1016e9e8,/char *,4,2,_Str2 parameter of _stricmp\n
 1016ec94,16ec94,_Mode_1016ec94,/char *,4,5,_Mode parameter of fopen\n
@@ -409,7 +411,9 @@ address,rva,name,type,size,xref_count,comment
 10172970,172970,g_cvar_scr_showpause,/pointer,4,1,
 10172998,172998,g_cvar_scr_printspeed,/pointer,4,1,
 101729c0,1729c0,g_cvar_scr_drawinterface,/pointer,4,1,
+101729d0,1729d0,g_nDraw_hud_enabled,/int,4,2,Controls ClientDrawHudAndHandleMenus() in RenderGameFrame (0x100460a0) and ClientRenderFrameLayers (0x100466a0).
 101729e8,1729e8,g_cvar_scr_printrenderstatus,/pointer,4,1,
+101729f8,1729f8,g_nDraw_render_overlay,/int,4,2,"When non-zero, calls g_pIRender3D vtable slot +0x5c in RenderGameFrame (0x100460a0) and ClientRenderFrameLayers (0x100466a0)."
 10172a10,172a10,g_cvar_scr_drawfps,/pointer,4,1,
 10172a38,172a38,g_cvar_scr_GraphVelocity,/pointer,4,2,
 10172a48,172a48,g_nCvar_scr_GraphVelocity,/undefined4,4,4,
@@ -670,6 +674,7 @@ address,rva,name,type,size,xref_count,comment
 10192ed0,192ed0,g_Cvar_swave_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
 10192ef8,192ef8,g_flSound_nominal_clip_dist,/float,4,2,Nominal sound attenuation clip distance (1000.0) used by SoftwareSoundMixerPlay
 101930f0,1930f0,g_cvar_m_filter,/pointer,4,1,
+10193118,193118,g_nApp_active,/int,4,9,Application active flag logged in RunEngineMainFrame (0x1013d710).
 10193588,193588,g_cvar_joy_Name,/pointer,4,2,
 101935b0,1935b0,g_cvar_joy_Pitch,/pointer,4,2,
 101935d8,1935d8,g_cvar_joy_Advanced,/pointer,4,2,
@@ -697,6 +702,7 @@ address,rva,name,type,size,xref_count,comment
 10194340,194340,g_Cvar_ds_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194368,194368,g_cvar_ds_PrimaryBuffer,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194390,194390,g_cvar_ds_OnlyHW,/ghidra-mcp/ShineConsoleVariable,40,1,
+101943b8,1943b8,g_nDirectSound_first_init,/int,4,2,Cleared after first InitializeDirectSoundDevice (0x10134490) completes; gates printing 'Using primary sound buffer'.
 10194780,194780,g_aEAX_contents_env_map,/undefined4,4,2,
 10194848,194848,g_Cvar_ds3d_DopplerFactor,/ghidra-mcp/ShineConsoleVariable,40,2,
 10194870,194870,g_cvar_ds3d_DistanceFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -833,6 +839,7 @@ address,rva,name,type,size,xref_count,comment
 101e7df4,1e7df4,g_flClient_pending_fall_speed,/float,4,5,Pending local player landing impact speed for view/weapon spring dip and tactical kick. Written by ClientDispatchSnapshotEvent case 0x35 (param * 10.0f); consumed and cleared by ClientApplyInputRecoilJitter.
 101e7dfa,1e7dfa,_Dest_101e7dfa,/char *,4,1,_Dest parameter of strncpy\n
 101e7e24,1e7e24,g_nClient_player_entity_num,/int,4,32,
+101e7e2c,1e7e2c,g_nGame_paused,/int,4,8,Game paused flag logged in RunEngineMainFrame (0x1013d710) and checked by ClientRenderFrameLayers (0x100466a0) to draw the pause overlay.
 101e7e30,1e7e30,g_nScoreboard_max_clients,/int,4,19,Max human client slots in scoreboard array (slots 0..g_nScoreboard_max_clients-1).
 101e7e34,1e7e34,g_nScoreboard_max_bots,/int,4,13,Max bot slots in scoreboard array following human client slots.
 101e7e3c,1e7e3c,g_nClient_game_mode,/int,4,6,"Client active game mode read from server context message in ClientParseGameContextAndPrecache: 1 = Arcade, 2 = Tactical. Controls fall damage formula, landing kick, and HUD drawing."
@@ -975,6 +982,7 @@ address,rva,name,type,size,xref_count,comment
 103bb064,3bb064,g_nSound_prev_dma_sample,/int,4,2,Previous DMA sample position for wrap detection
 103bb070,3bb070,pHandles_103bb070,/winnt.h/HANDLE *,4,2,pHandles parameter of MsgWaitForMultipleObjects\n
 103db718,3db718,ghWnd,/void *,4,22,0x3db718  2  ghWnd
+103db720,3db720,g_nApp_minimized,/int,4,3,Application minimized flag logged in RunEngineMainFrame (0x1013d710).
 103db770,3db770,pji_103db770,/mmsystem.h/LPJOYINFOEX,4,8,pji parameter of joyGetPosEx\n
 103db7e8,3db7e8,g_aDS3D_listener_pos,/float[3],12,2,
 103db810,3db810,g_aA3D_sort_origin,/float[3],12,3,
