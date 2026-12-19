@@ -1362,7 +1362,7 @@ pub(super) fn pickup_spec_for_classname(classname: &str) -> Option<(&'static str
         "ammo_grenades" => Some(("level/gbox.smd", PickupKind::Ammo { weapon_idx: 3, amount: 6 })),
         "ammo_rockets" => Some(("level/rbox.smd", PickupKind::Ammo { weapon_idx: 5, amount: 5 })),
         "ammo_cells" => Some(("level/cells.smd", PickupKind::Ammo { weapon_idx: 6, amount: 50 })),
-        "ammo_elektra" => Some(("level/cells.smd", PickupKind::Ammo { weapon_idx: 7, amount: 50 })),
+        "ammo_elektra" => Some(("level/ete_pack.smd", PickupKind::Ammo { weapon_idx: 7, amount: 50 })),
         "item_quad" | "item_fatality" => Some(("level/fatality.smd", PickupKind::Powerup(PowerupKind::Fatality))),
         "item_protector" => Some(("level/protector.smd", PickupKind::Powerup(PowerupKind::Protector))),
         "item_boomerang" => Some(("level/boomerang.smd", PickupKind::Powerup(PowerupKind::Boomer))),
