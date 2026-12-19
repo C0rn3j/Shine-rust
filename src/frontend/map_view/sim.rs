@@ -3102,7 +3102,7 @@ impl LoadedMap {
             && let Some(idx) = skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"BarrelEnd"))
                 .or_else(|| {
                     let fallback: &[u8] = match active_weapon {
-                        7 => b"Basebone2",
+                        7 | 8 => b"Basebone2",
                         1 => b"Gun_bone2",
                         _ => return None,
                     };

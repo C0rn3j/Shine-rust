@@ -3179,6 +3179,10 @@ fn elektra_pulser_ribbon_spawns_and_loads_texture() {
     eprintln!("pulser_ribbon loaded: {:?}", map.impact_anims.pulser_ribbon.as_ref().map(|(s, f)| (s.width, s.height, s.blend_src, s.blend_dst, f.clone())));
     let barrel = map.view_weapon_barrel_world_pos(7, [0.0, 0.0, 48.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], 90.0, 4.0/3.0, Some(0.1), None, false);
     eprintln!("elektra barrel: {barrel:?}");
+    let sonic_barrel = map.view_weapon_barrel_world_pos(8, [0.0, 0.0, 48.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], 90.0, 4.0/3.0, Some(0.1), None, false);
+    eprintln!("sonic barrel: {sonic_barrel:?}");
+    // Fallback offset when no bone is found is [0.0, 14.0, 44.0].
+    assert_ne!(sonic_barrel, [0.0, 14.0, 44.0], "Sonic should resolve Basebone2 instead of fallback offset");
     map.spawn_pulser_ribbon_and_mark(barrel, [0.0, 200.0, 48.0], [0.0, -1.0, 0.0], 1.0);
     let curved = map.curved_effects.borrow();
     eprintln!("curved count: {}, first: {:?}", curved.len(), curved.first().map(|c| (c.p0, c.p1, c.p2, c.p3, c.v1, c.v2, c.radius, c.duration, c.flags, &c.frames)));
