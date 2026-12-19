@@ -544,14 +544,6 @@ impl Sdl3Window {
                         let tw = measure_bitmap_text_width(font, timer_str.as_bytes(), 1.0);
                         draw_bitmap_text_colored(font, timer_str.as_bytes(), ((w - tw) * 0.5).max(8.0), 16.0, 1.0, 1.0, green_col);
                         if let Some(game) = sess.ctf.as_ref() {
-                            let status = |flag| match flag {
-                                crate::engine::ctf::FlagState::Home => "HOME",
-                                crate::engine::ctf::FlagState::Carried { .. } => "TAKEN",
-                                crate::engine::ctf::FlagState::Dropped { .. } => "DROPPED",
-                            };
-                            let line = format!("BLUE {} RED {}", status(game.flags[0]), status(game.flags[1]));
-                            let x = (w - 220.0).max(0.0);
-                            draw_bitmap_text(font, line.as_bytes(), x + 8.0, 74.0, 1.0, 1.0);
                             if let Some(iface) = self.iface_tex {
                                 let blink_on = time_sec.fract() < 0.5;
                                 if let crate::engine::ctf::FlagState::Carried { actor, .. } = game.flags[1] {
