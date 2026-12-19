@@ -3295,6 +3295,27 @@ fn blade_jump_pads_have_arrow_layers() {
 }
 
 #[test]
+fn cross_jump_pads_load_over_flare_n01_additive_blue_stars() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut next_id = 1u32;
+    let map = load_slv_map("Cross", &data, data.parent(), |_| {
+        let id = next_id;
+        next_id += 1;
+        Some(id)
+    }).unwrap();
+    let star_pads: Vec<_> = map.surfaces.iter()
+        .filter(|s| matches!(s.blend, SurfaceBlend::Additive)
+            && s.animation.as_ref().is_some_and(|a| a.frames.len() == 6 && (a.frame_seconds - 0.05).abs() < 1e-5)
+            && (s.tint[0] - 0.1).abs() < 1e-5
+            && (s.tint[1] - 0.2).abs() < 1e-5
+            && (s.tint[2] - 1.0).abs() < 1e-5
+            && s.cull_mode == 2)
+        .collect();
+    assert_eq!(star_pads.len(), 3, "expected all 3 OverFlareN01 blue star jump pads in Cross.slv");
+}
+
+#[test]
 fn domination_scoring_uses_total_over_owned_interval() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }

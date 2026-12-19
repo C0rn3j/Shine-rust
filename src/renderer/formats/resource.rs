@@ -2125,6 +2125,17 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             tc_mods.extend(parse_texcoord_mods(&body[j + 2..tc_end])?);
                             j = tc_end + 1;
                         }
+                        "depthmask" => {
+                            // RendOGL.dll EffectorCompileLayer (0x2003ced0) case 0xd at 0x2003dce0:
+                            // bare `DepthMask` or truthy arg sets state flag 0x100 (glDepthMask(TRUE));
+                            // falsy arg clears 0x100 (glDepthMask(FALSE)).
+                            if body.get(j + 1).map(String::as_str) == Some("=") {
+                                let _ = body.get(j + 2)?;
+                                j += 3;
+                            } else {
+                                j += 1;
+                            }
+                        }
                         _ => return None,
                     }
                 }
@@ -3325,6 +3336,27 @@ mod tests {
         assert_eq!(frames.len(), 4);
         assert_eq!(frames[0], b"t14/arow01a0");
         assert!((sec - 0.1).abs() < 1e-5);
+    }
+
+    #[test]
+    fn wall_effect_spec_parses_over_flare_n01_with_depthmask() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let path = std::path::Path::new(&dir);
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(path).unwrap();
+        let spec = wall_effect_spec(scripts.get("OverFlareN01").unwrap())
+            .expect("OverFlareN01 should parse with DepthMask and NoPortalBlend");
+        assert_eq!(spec.base_name, b"lens/shine4");
+        assert!(matches!(spec.blend, WallEffectBlend::Additive));
+        assert!(!spec.use_lightmap);
+        assert_eq!(spec.rgb_mode, ShaderColorMode::Fixed);
+        assert!((spec.tint[0] - 0.1).abs() < 1e-5);
+        assert!((spec.tint[1] - 0.2).abs() < 1e-5);
+        assert!((spec.tint[2] - 1.0).abs() < 1e-5);
+        let (frames, sec) = spec.sequence.as_ref().expect("OverFlareN01 sequence");
+        assert_eq!(frames.len(), 6);
+        assert_eq!(frames[0], b"lens/shine4");
+        assert_eq!(frames[5], b"lens/shine9");
+        assert!((sec - 0.05).abs() < 1e-5);
     }
 
     #[test]
