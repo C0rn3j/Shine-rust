@@ -3293,6 +3293,26 @@ fn blade_button_triggers_death_doors() {
     for &i in &death_doors {
         assert!(map.lifts[i].offset > 1.0, "death door should translate open after button press");
     }
+    let button_lift_idx = map
+        .effect_triggers
+        .iter()
+        .find(|t| t.is_button && t.target == "death")
+        .and_then(|t| t.button_lift)
+        .expect("Blade Run red button should be backed by a moving Lift");
+    let pressed_z = map.lifts[button_lift_idx].translation()[2];
+    assert!(
+        pressed_z < -0.5,
+        "stepping on Blade Run button should visually press it down, got translation z={pressed_z}"
+    );
+    // Advance past the button wait (3.0s) and return travel so it pops back up to rest.
+    for _ in 0..80 {
+        let _ = map.step_lifts(&mut button_feet, &mut vel, 0.1);
+    }
+    assert_eq!(map.lifts[button_lift_idx].phase, LiftPhase::Bottom);
+    assert!(
+        map.lifts[button_lift_idx].translation()[2].abs() < 1e-4,
+        "Blade Run button should return back up to rest position"
+    );
 }
 
 #[test]

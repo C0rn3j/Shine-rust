@@ -439,7 +439,8 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
         let is_door = classname.eq_ignore_ascii_case("func_door");
         let is_plat = classname.eq_ignore_ascii_case("func_plat");
         let is_train = classname.eq_ignore_ascii_case("func_train");
-        if !is_door && !is_plat && !is_train {
+        let is_button = classname.eq_ignore_ascii_case("func_button");
+        if !is_door && !is_plat && !is_train && !is_button {
             continue;
         }
         let Some(model) = door.get("model").and_then(|s| s.strip_prefix('*'))
@@ -521,8 +522,11 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
                 [radians.cos(), radians.sin(), 0.0]
             }
         };
-        let automatic = door.get("targetname").is_none();
-        let (trigger_min, trigger_max) = if automatic {
+        let automatic = !is_button && door.get("targetname").is_none();
+        let (trigger_min, trigger_max) = if is_button {
+            // Driven by EffectTrigger / damage_button_ray instead of an auto-door box.
+            ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3])
+        } else if automatic {
             (std::array::from_fn(|i| sub.bounds_min[i] - if i < 2 { 60.0 } else { 0.0 }),
              std::array::from_fn(|i| sub.bounds_max[i] + if i < 2 { 60.0 } else { 0.0 }))
         } else {
@@ -538,10 +542,11 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
                 ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3])
             }
         };
+        // InitializeButtonEntityOnSpawn (0x1006d1c0) defaults: lip=4.0, speed=40.0, no default MGM door sounds.
         let lip = door.get("lip").and_then(|s| s.parse::<f32>().ok())
-            .filter(|v| v.is_finite()).unwrap_or(8.0);
+            .filter(|v| v.is_finite()).unwrap_or(if is_button { 4.0 } else { 8.0 });
         let speed = door.get("speed").and_then(|s| s.parse::<f32>().ok())
-            .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(if is_plat { 200.0 } else { 100.0 });
+            .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(if is_plat { 200.0 } else if is_button { 40.0 } else { 100.0 });
         let height_override = is_plat.then(|| {
             door.get("height").and_then(|s| s.trim().parse::<f32>().ok()).filter(|v| v.is_finite() && *v > 0.0)
         }).flatten();
@@ -554,13 +559,13 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
         if !distance.is_finite() || distance <= 0.0 { continue; }
         let spawnflags = door.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
         lifts.push((model, Lift {
-            targetname: door.get("targetname").map(|s| s.to_ascii_lowercase()),
+            targetname: (!is_button).then(|| door.get("targetname").map(|s| s.to_ascii_lowercase())).flatten(),
             target: door.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()),
             spawnflags,
             first_node: sub.source_words[0], initial_bounds_min: sub.bounds_min, bounds_min: sub.bounds_min,
             bounds_max: sub.bounds_max, trigger_min, trigger_max,
             distance, direction, automatic, speed, offset: 0.0, phase: LiftPhase::Bottom,
-            sounds: parse_mover_sounds(door, true),
+            sounds: parse_mover_sounds(door, !is_button),
             waypoints: Vec::new(),
             waypoint_idx: 0,
             waypoint_wait: 0.0,
@@ -729,6 +734,7 @@ pub(super) struct EffectTrigger {
     pub(super) is_button: bool,
     pub(super) health: f32,
     pub(super) max_health: f32,
+    pub(super) button_lift: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -747,6 +753,7 @@ pub(super) struct PendingTrigger {
 pub(super) fn parse_effect_triggers(
     entities: &[ParsedEntity<'_>],
     submodels: &[crate::renderer::formats::slv::Submodel],
+    parsed_lifts: &[(usize, Lift)],
 ) -> Vec<EffectTrigger> {
     entities
         .iter()
@@ -783,6 +790,15 @@ pub(super) fn parse_effect_triggers(
             } else {
                 0.0
             };
+            let button_lift = if is_button {
+                let model = ent
+                    .get("model")
+                    .and_then(|s| s.strip_prefix('*'))
+                    .and_then(|s| s.parse::<usize>().ok());
+                model.and_then(|m| parsed_lifts.iter().position(|(lm, _)| *lm == m))
+            } else {
+                None
+            };
             Some(EffectTrigger {
                 bounds_min,
                 bounds_max,
@@ -796,6 +812,7 @@ pub(super) fn parse_effect_triggers(
                 is_button,
                 health: max_health,
                 max_health,
+                button_lift,
             })
         })
         .collect()
@@ -2265,7 +2282,7 @@ where
     let rotator_triggers = parse_rotator_triggers(&metadata.objects, &metadata.submodels, &parsed_rotators);
     let object_text = String::from_utf8_lossy(&metadata.objects);
     let entities = parse_entities(&object_text);
-    let effect_triggers = parse_effect_triggers(&entities, &metadata.submodels);
+    let effect_triggers = parse_effect_triggers(&entities, &metadata.submodels, &parsed_lifts);
     let trigger_relays = parse_trigger_relays(&entities);
     let light_styles = parse_light_styles(&entities);
     let breakables = parse_breakables(&entities, &metadata.submodels);

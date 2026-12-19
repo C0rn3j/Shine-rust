@@ -250,6 +250,7 @@ impl LoadedMap {
                 true
             }
         });
+        let mut button_lifts_to_press: Vec<usize> = Vec::new();
         for trigger in &mut self.effect_triggers {
             let inside = (0..2).all(|i| {
                 feet[i] + PLAYER_RADIUS >= trigger.bounds_min[i]
@@ -261,6 +262,9 @@ impl LoadedMap {
                 if trigger.wait > 0.0 {
                     trigger.next_fire_time = now + trigger.wait;
                 }
+                if let Some(lift_idx) = trigger.button_lift {
+                    button_lifts_to_press.push(lift_idx);
+                }
                 if trigger.delay > 0.0 {
                     self.pending_triggers.push(PendingTrigger {
                         target: trigger.target.clone(),
@@ -271,6 +275,13 @@ impl LoadedMap {
                 }
             }
             trigger.inside = inside;
+        }
+        for lift_idx in button_lifts_to_press {
+            if let Some(lift) = self.lifts.get_mut(lift_idx)
+                && matches!(lift.phase, LiftPhase::Bottom | LiftPhase::Down)
+            {
+                lift.phase = LiftPhase::Up;
+            }
         }
         for target in to_fire {
             self.trigger_targets(&target);
@@ -3384,6 +3395,13 @@ impl LoadedMap {
                 }
                 let target = trig.target.clone();
                 let delay = trig.delay;
+                let button_lift = trig.button_lift;
+                if let Some(lift_idx) = button_lift
+                    && let Some(lift) = self.lifts.get_mut(lift_idx)
+                    && matches!(lift.phase, LiftPhase::Bottom | LiftPhase::Down)
+                {
+                    lift.phase = LiftPhase::Up;
+                }
                 if delay > 0.0 {
                     self.pending_triggers.push(PendingTrigger {
                         target,
