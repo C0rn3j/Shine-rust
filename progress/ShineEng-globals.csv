@@ -511,12 +511,18 @@ address,rva,name,type,size,xref_count,comment
 10177b58,177b58,g_cvar_tct_medipack_piersing_factor,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_medipack_piersing_factor (default 0.1f)
 10177b80,177b80,g_cvar_tct_medipack_damage_factor,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_medipack_damage_factor (default 0.2f)
 10179388,179388,g_cvar_g_DefaultDoorRunSound,/pointer,4,1,
+1017939c,17939c,g_szDefault_door_run_sound,/char *,4,1,"Cvar string value for g_DefaultDoorRunSound (default ""elevator/fast_platf_go.wav"" at 0x101794d4). Used only by InitializeDoorEntityOnSpawn (0x1006f970) when g_nUse_default_mgm_sounds != 0 and entity run sound is NULL."
 101793b0,1793b0,g_cvar_g_DefaultDoorStartSound,/pointer,4,1,
+101793c4,1793c4,g_szDefault_door_start_sound,/char *,4,1,"Cvar string value for g_DefaultDoorStartSound (default ""elevator/fast_platf_start.wav"" at 0x1017949c). Used only by InitializeDoorEntityOnSpawn (0x1006f970) when g_nUse_default_mgm_sounds != 0 and entity start sound is NULL."
 101793d8,1793d8,g_cvar_g_DefaultDoorStopSound,/pointer,4,1,
+101793ec,1793ec,g_szDefault_door_stop_sound,/char *,4,1,"Cvar string value for g_DefaultDoorStopSound (default ""elevator/fast_platf_end.wav"" at 0x10179468). Used only by InitializeDoorEntityOnSpawn (0x1006f970) when g_nUse_default_mgm_sounds != 0 and entity stop sound is NULL."
 10179400,179400,g_cvar_g_DefaultDoorStaiSound,/pointer,4,1,
+10179414,179414,g_szDefault_door_stai_sound,/char *,4,1,"Cvar string value for g_DefaultDoorStaiSound (OG typo for ""Stay""/idle; default """" at 0x101a12f0). Used only by InitializeDoorEntityOnSpawn (0x1006f970) when g_nUse_default_mgm_sounds != 0 and entity idle sound is NULL."
 10179428,179428,g_cvar_g_DefaultDoorBlockSound,/pointer,4,1,
+1017943c,17943c,g_szDefault_door_block_sound,/char *,4,1,"Cvar string value for g_DefaultDoorBlockSound (default """" at 0x101a12f0). Used only by InitializeDoorEntityOnSpawn (0x1006f970) when g_nUse_default_mgm_sounds != 0 and entity locked sound is NULL."
 10179540,179540,_Str2_10179540,/char *,4,10,_Str2 parameter of _stricmp\n
 1017a0a8,17a0a8,g_cvar_g_usedefaultMGMsounds,/pointer,4,1,
+1017a0b8,17a0b8,g_nUse_default_mgm_sounds,/int,4,5,"Cvar integer flag for g_usedefaultMGMsounds (default 0 in .data). Only referenced by InitializeDoorEntityOnSpawn (0x1006f970, func_door) — all 5 xrefs. NOT consulted by InitializeRotDoorEntityOnSpawn (0x10071df0, func_door_rotating)."
 1017b25c,17b25c,_Str2_1017b25c,/char *,4,2,_Str2 parameter of _strnicmp\n
 1017b7ec,17b7ec,_Str2_1017b7ec,/char *,4,2,_Str2 parameter of _strnicmp\n
 1017b8a8,17b8a8,_SubStr_1017b8a8,/char *,4,1,_SubStr parameter of strstr\n
