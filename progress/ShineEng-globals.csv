@@ -330,6 +330,7 @@ address,rva,name,type,size,xref_count,comment
 1016df70,16df70,g_cvar_v_mViewKolbasa_a_deccel,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_mViewKolbasa_a_deccel (default ""0.0002""). Base stiffness for g_Client_view_origin_spring (+5.5 on Z when offset[2] > 0)."
 1016df98,16df98,g_afThird_person_trace_mins,/float[3],12,2,"Minimum bounds [-4, -4, -4] used by ClientCalculateThirdPersonCamera for camera collision trace."
 1016dfa4,16dfa4,g_afThird_person_trace_maxs,/float[3],12,2,"Maximum bounds [4, 4, 4] used by ClientCalculateThirdPersonCamera for camera collision trace."
+1016e118,16e118,g_cvar_cg_cartridgeCaseTime,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_cartridgeCaseTime (lifetime in seconds for ejected shell casings; 0 disables shell ejection).
 1016e3d8,16e3d8,g_afRadial_trail_ring_points,/undefined4,4,6,
 1016e9e0,16e9e0,_Str2_1016e9e0,/char *,4,2,_Str2 parameter of _stricmp\n
 1016e9e8,16e9e8,_Str2_1016e9e8,/char *,4,2,_Str2 parameter of _stricmp\n
@@ -561,6 +562,7 @@ address,rva,name,type,size,xref_count,comment
 101a33a8,1a33a8,g_flThunder_schedule_times,/float[6],24,6,Scheduled thunder sound timestamps (6 slots) populated by ClientUpdateScheduledThunderSounds.
 101a33c0,1a33c0,g_flLightning_flash_end_time,/float,4,6,End timestamp for RF_LIGHTNING_FLASH_ACTIVE (0x8) in ClientUpdateScheduledThunderSounds.
 101a33c8,1a33c8,g_abDefault_light_styles,/ghidra-mcp/CLightStyle[256],8192,7,Default 256-entry CLightStyle table copied to CClientGame+0x198 on ClientGameResetAndPrecache
+101a53c8,1a53c8,g_nNext_mark_group_id,/undefined4,4,2,
 101d081c,1d081c,g_nClient_max_object_num,/int,4,1,Upper bound on client object count checked in ClientAdjustPositionForObjectMotion.
 101d0830,1d0830,g_flClient_frame_interpolation,/float,4,1,Client frame interpolation fraction between current and next snapshots.
 101d08f0,1d08f0,g_aPrev_predicted_origin,/float[3],12,3,
@@ -577,6 +579,9 @@ address,rva,name,type,size,xref_count,comment
 101e7e24,1e7e24,g_nClient_player_entity_num,/int,4,32,
 101e7e58,1e7e58,g_nClient_frame_media_pool_frame,/int,4,2,Frame number of the last reset for the 8-entry per-frame CCObject pool (g_aClient_frame_media_objects). Used by CCObject::QueueClientFrameMediaObject.
 101e7e5c,1e7e5c,g_nClient_frame_media_pool_count,/int,4,4,Number of entries used (0..8) in g_aClient_frame_media_objects for the current frame. Used by CCObject::QueueClientFrameMediaObject.
+101ea758,1ea758,g_aCurved_ribbon_prev_pos_edge,/float[3],12,2,Saved +half_width endpoint from the previous segment in ClientDrawViewFacingSpriteSegment.
+101ea764,1ea764,g_aCurved_ribbon_prev_neg_edge,/float[3],12,2,Saved -half_width endpoint from the previous segment in ClientDrawViewFacingSpriteSegment.
+101ea770,1ea770,g_nCurved_ribbon_has_prev_edge,/int,4,3,"Set to 0 at start of ClientDrawCurvedSpriteSegments, 1 after each segment so consecutive view-facing ribbon segments stitch their shared edge."
 101ea778,1ea778,g_OGLRenderFrameInput,/ghidra-mcp/OGLRenderFrameInput,192,6,Global OGLRenderFrameInput struct populated in ClientBuildCameraView and passed to RendOGL.dll.
 101ea838,1ea838,g_pClient_weapon_predict_ps,/ghidra-mcp/CPlayerState *,4,12,Temporary player-state/object pointer set during ClientUpdateLocalPlayerWeaponModel.
 101ea840,1ea840,g_Temp_weapon_predict_ps,/ghidra-mcp/CPlayerState,1660,5,
