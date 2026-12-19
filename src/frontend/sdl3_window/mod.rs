@@ -824,6 +824,7 @@ impl Sdl3Window {
                     view_origin_spring_offset: [0.0; 3],
                     death_cam: None,
                     death_gibbed: false,
+                    death_raw_health: 0,
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,

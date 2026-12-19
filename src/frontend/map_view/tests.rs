@@ -3105,6 +3105,27 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
     assert!(map.bots[0].gibbed);
     assert!(map.bots[0].take_gibbed());
     assert_eq!(map.bots[0].deaths, 1);
+
+    // 5. CopyPlayerToBodyQue (0x101175c0): corpse health = raw_health + 60, gibs at <= 0.
+    map.player_corpses.clear();
+    map.player_corpse_cursor = 0;
+    map.spawn_player_corpse_with_health(bot_pos, 0.0, 10.0, 2.0, -25, true);
+    assert_eq!(map.player_corpses[0].health, 35);
+    assert!(map.damage_player_corpses_ray(eye_pos, [0.0, 1.0, 0.0], 512.0, 20).is_some());
+    assert_eq!(map.player_corpses[0].health, 15);
+    assert!(map.take_gibbed_corpses().is_empty());
+    assert_eq!(map.damage_player_corpses_ray(eye_pos, [0.0, 1.0, 0.0], 512.0, 15).map(|(_, r)| r), Some(true));
+    assert_eq!(map.take_gibbed_corpses(), vec![(bot_pos, true)]);
+    assert!(map.player_corpses.is_empty());
+
+    // Splash and telefrag also gib bodyque corpses.
+    map.spawn_player_corpse_with_health(bot_pos, 0.0, 10.0, 2.0, 0, false);
+    assert_eq!(map.player_corpses[0].health, 60);
+    map.damage_player_corpses_splash(bot_pos, 200.0, 80);
+    assert_eq!(map.take_gibbed_corpses(), vec![(bot_pos, false)]);
+    map.spawn_player_corpse_with_health(bot_pos, 0.0, 10.0, 2.0, 0, false);
+    map.telefrag_player_corpses_at(bot_pos);
+    assert_eq!(map.take_gibbed_corpses(), vec![(bot_pos, false)]);
 }
 
 #[test]

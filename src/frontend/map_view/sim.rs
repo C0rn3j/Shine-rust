@@ -313,6 +313,7 @@ impl LoadedMap {
         for (bfeet, robotic) in splatters {
             self.splatter_blood_nearby([bfeet[0], bfeet[1], bfeet[2] + PLAYER_HEIGHT * 0.5], [0.0, 0.0, -1.0], robotic);
         }
+        self.telefrag_player_corpses_at(feet);
         killed
     }
 
@@ -2507,6 +2508,20 @@ impl LoadedMap {
     /// `corpse->flDmg` is set to `now + 1.0f` (`DAT_10188aac`), after which `CorpseThink`
     /// (`0x10117240`) calls `ResetPlayerAnimationAndModelState` to despawn the corpse.
     pub fn spawn_player_corpse(&mut self, feet: [f32; 3], cam_yaw: f32, time_sec: f32, initial_age: f32) {
+        self.spawn_player_corpse_with_health(feet, cam_yaw, time_sec, initial_age, 0, false);
+    }
+
+    /// Copy a dead player into the 4-slot `bodyque` ring buffer with `body->flHealth = raw_health + 60`,
+    /// matching `CopyPlayerToBodyQue` (`0x101175c0`).
+    pub fn spawn_player_corpse_with_health(
+        &mut self,
+        feet: [f32; 3],
+        cam_yaw: f32,
+        time_sec: f32,
+        initial_age: f32,
+        raw_health: i32,
+        is_robot: bool,
+    ) {
         const PLAYER_BODYQUE_SIZE: usize = 4;
         const PLAYER_CORPSE_LIFETIME_SEC: f32 = 1.0;
         let slot = self.player_corpse_cursor % PLAYER_BODYQUE_SIZE;
@@ -2516,6 +2531,9 @@ impl LoadedMap {
             death_time: time_sec - initial_age,
             despawn_time: time_sec + PLAYER_CORPSE_LIFETIME_SEC,
             death_variant: (self.player_corpse_cursor % 3) as u8,
+            health: (raw_health + 60).max(1),
+            is_robot,
+            gibbed_now: false,
         };
         if slot < self.player_corpses.len() {
             self.player_corpses[slot] = corpse;
@@ -2523,6 +2541,108 @@ impl LoadedMap {
             self.player_corpses.push(corpse);
         }
         self.player_corpse_cursor = self.player_corpse_cursor.wrapping_add(1);
+    }
+
+    /// Hitscan damage against `bodyque` corpses (`bSolid_type = 2`, `flTakedamage = 2.0`).
+    /// Reducing `corpse.health <= 0` triggers `SpawnPlayerCorpseAndResetModel` (`BodyQueDie`, `0x10117560`).
+    pub fn damage_player_corpses_ray(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max: f32,
+        damage: i32,
+    ) -> Option<([f32; 3], bool)> {
+        let length = dir.iter().map(|x| x * x).sum::<f32>().sqrt();
+        if !length.is_finite() || length < 1e-6 || max <= 0.0 || damage <= 0 {
+            return None;
+        }
+        let dir = dir.map(|x| x / length);
+        let wall = self.trace_ray(start, dir, max).map(|p| {
+            (0..3).map(|i| (p[i] - start[i]).powi(2)).sum::<f32>().sqrt()
+        }).unwrap_or(max);
+        let (index, distance) = self.player_corpses.iter().enumerate()
+            .filter(|(_, c)| c.health > 0)
+            .filter_map(|(i, c)| player_ray_distance(start, dir, c.feet, wall).map(|d| (i, d)))
+            .min_by(|a, b| a.1.total_cmp(&b.1))?;
+        let hit_pos = std::array::from_fn(|i| start[i] + dir[i] * distance);
+        let is_robot = self.player_corpses[index].is_robot;
+        self.player_corpses[index].health -= damage;
+        if self.player_corpses[index].health <= 0 {
+            self.player_corpses[index].health = 0;
+            self.player_corpses[index].gibbed_now = true;
+            self.splatter_blood_nearby(hit_pos, dir, is_robot);
+        }
+        Some((hit_pos, is_robot))
+    }
+
+    /// Splash damage against `bodyque` corpses (`CopyPlayerToBodyQue` / `BodyQueDie`).
+    pub fn damage_player_corpses_splash(&mut self, origin: [f32; 3], radius: f32, damage: i32) {
+        if !radius.is_finite() || radius <= 0.0 || damage <= 0 {
+            return;
+        }
+        let mut splatters = Vec::new();
+        for corpse in &mut self.player_corpses {
+            if corpse.health <= 0 {
+                continue;
+            }
+            let center = [corpse.feet[0], corpse.feet[1], corpse.feet[2] + PLAYER_HEIGHT * 0.5];
+            let delta: [f32; 3] = std::array::from_fn(|i| center[i] - origin[i]);
+            let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
+            if !distance.is_finite() || distance >= radius {
+                continue;
+            }
+            let falloff = (radius * radius - distance * distance) / (radius * radius);
+            let amount = (falloff * damage as f32).ceil() as i32;
+            if amount <= 0 {
+                continue;
+            }
+            corpse.health -= amount;
+            if corpse.health <= 0 {
+                corpse.health = 0;
+                corpse.gibbed_now = true;
+                let dir = if distance > 1e-4 { delta.map(|v| v / distance) } else { [0.0, 0.0, 1.0] };
+                splatters.push((center, dir, corpse.is_robot));
+            }
+        }
+        for (center, dir, is_robot) in splatters {
+            self.splatter_blood_nearby(center, dir, is_robot);
+        }
+    }
+
+    /// Telefrag overlapping `bodyque` corpses (`KillEntitiesInTeleporterBox` `0x10119ca0`, 1000 dmg).
+    pub fn telefrag_player_corpses_at(&mut self, feet: [f32; 3]) {
+        let mut splatters = Vec::new();
+        for corpse in &mut self.player_corpses {
+            if corpse.health <= 0 {
+                continue;
+            }
+            let overlap_xy = (corpse.feet[0] - feet[0]).abs() < PLAYER_RADIUS * 2.0
+                && (corpse.feet[1] - feet[1]).abs() < PLAYER_RADIUS * 2.0;
+            let overlap_z = corpse.feet[2] < feet[2] + PLAYER_HEIGHT && corpse.feet[2] + PLAYER_HEIGHT > feet[2];
+            if overlap_xy && overlap_z {
+                corpse.health = 0;
+                corpse.gibbed_now = true;
+                splatters.push((corpse.feet, corpse.is_robot));
+            }
+        }
+        for (cfeet, is_robot) in splatters {
+            self.splatter_blood_nearby([cfeet[0], cfeet[1], cfeet[2] + PLAYER_HEIGHT * 0.5], [0.0, 0.0, -1.0], is_robot);
+        }
+    }
+
+    /// Remove and return `(feet, is_robot)` for `bodyque` corpses gibbed since the last poll
+    /// (`SpawnPlayerCorpseAndResetModel` calls `ResetPlayerAnimationAndModelState`).
+    pub fn take_gibbed_corpses(&mut self) -> Vec<([f32; 3], bool)> {
+        let mut gibbed = Vec::new();
+        self.player_corpses.retain(|c| {
+            if c.gibbed_now {
+                gibbed.push((c.feet, c.is_robot));
+                false
+            } else {
+                true
+            }
+        });
+        gibbed
     }
 
     pub fn spawn_player_gibs(&self, feet: [f32; 3]) {

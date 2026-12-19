@@ -577,6 +577,7 @@ pub(super) struct ActiveGameSession {
     pub(super) view_origin_spring_offset: [f32; 3],
     pub(super) death_cam: Option<(f32, f32)>,
     pub(super) death_gibbed: bool,
+    pub(super) death_raw_health: i32,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -852,6 +853,7 @@ impl ActiveGameSession {
         self.view_origin_spring_offset = [0.0; 3];
         self.death_cam = None;
         self.death_gibbed = false;
+        self.death_raw_health = 0;
     }
 }
 

@@ -119,7 +119,15 @@ impl Sdl3Window {
                 let ready = *rem <= 0.0 || (self.mouse_left_held && *rem <= 1.5);
                 if ready {
                     if !sess.death_gibbed {
-                        map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 2.0);
+                        let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
+                        map.spawn_player_corpse_with_health(
+                            sess.feet_pos,
+                            self.cam_yaw,
+                            self.start_time.elapsed().as_secs_f32(),
+                            2.0,
+                            sess.death_raw_health,
+                            is_robot,
+                        );
                     }
                     let (feet, yaw) = map.select_player_respawn(team_game_dc);
                     apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
@@ -601,6 +609,7 @@ impl Sdl3Window {
                     }
                     play_player_death_sound(&mut self.sfx, sess);
                     sess.velocity = [0.0; 3];
+                    sess.death_raw_health = sess.health;
                     sess.health = 0;
                     sess.death_gibbed = gibbed;
                     sess.death_cam = Some((2.0, killer_yaw));
@@ -1182,6 +1191,7 @@ impl Sdl3Window {
                             let mut hit_unbroken_breakable = false;
                             if let Some((hit, blood, oil)) = map.damage_bot_ray_tactical(eye_pos, pdir, 2048.0, dmg.max(1), pellet_kick, Some(&sess.weapon_rules))
                                 .map(|(hit, robotic)| (hit, !robotic, robotic))
+                                .or_else(|| map.damage_player_corpses_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|(hit, robotic)| (hit, !robotic, robotic)))
                                 .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|(hit, broke)| {
                                     broke_now = broke;
                                     hit_unbroken_breakable = !broke;
@@ -1254,6 +1264,7 @@ impl Sdl3Window {
                         let mut hit_unbroken_breakable = false;
                         if let Some((hit, blood, oil)) = map.damage_bot_ray_tactical(eye_pos, dir, 4096.0, dmg, sess.weapon_rules.kicks[widx], Some(&sess.weapon_rules))
                             .map(|(hit, robotic)| (hit, !robotic, robotic))
+                            .or_else(|| map.damage_player_corpses_ray(eye_pos, dir, 4096.0, dmg).map(|(hit, robotic)| (hit, !robotic, robotic)))
                             .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, dmg).map(|(hit, broke)| {
                                 broke_now = broke;
                                 hit_unbroken_breakable = !broke;
@@ -1673,6 +1684,7 @@ impl Sdl3Window {
                         }
                     };
                     let splash_kills = map.damage_bots_splash_with_rules(exp_pos, splash_r, splash_dmg, owner_bot, &sess.weapon_rules);
+                    map.damage_player_corpses_splash(exp_pos, splash_r, splash_dmg);
                     for (attacker, target) in splash_kills {
                         let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
                         let msg = if attacker == target {
@@ -1918,6 +1930,13 @@ impl Sdl3Window {
                 if let Some(voice) = bot.take_voice() {
                     let model = bot.roster.option(b"m").unwrap_or(&bot.roster.logic);
                     self.sfx.play_bot_voice_at(model, voice, source);
+                }
+            }
+            for (pos, is_robot) in map.take_gibbed_corpses() {
+                let source = [pos[0], pos[1], pos[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT];
+                self.sfx.play_variant_at(&["misc/gib_sound.wav", "misc/gib_sound_2.wav"], source, 1.0);
+                if self.game_options.gibs && self.game_options.show_blood {
+                    gib_positions.push((pos, is_robot));
                 }
             }
             for (pos, is_robot) in gib_positions {

@@ -141,6 +141,9 @@ pub(super) struct PlayerCorpse {
     pub(super) death_time: f32,
     pub(super) despawn_time: f32,
     pub(super) death_variant: u8,
+    pub(super) health: i32,
+    pub(super) is_robot: bool,
+    pub(super) gibbed_now: bool,
 }
 
 // Approximate the original leaf-linked curve objects for static world geometry.
