@@ -80,6 +80,7 @@ pub(super) const GL_BACK: u32 = 0x0405;
 pub(super) const GL_POLYGON_OFFSET_FILL: u32 = 0x8037;
 
 #[cfg_attr(target_os = "linux", link(name = "GL"))]
+#[cfg_attr(target_os = "macos", link(name = "OpenGL", kind = "framework"))]
 #[cfg_attr(target_os = "windows", link(name = "opengl32"))]
 unsafe extern "system" {
     pub(super) fn glClearColor(red: f32, green: f32, blue: f32, alpha: f32);

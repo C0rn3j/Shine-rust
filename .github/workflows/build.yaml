@@ -33,6 +33,44 @@ jobs:
           path: target/release/ShineNative
           if-no-files-found: error
 
+  macos-native:
+    runs-on: macos-latest
+    env:
+      RUSTFLAGS: -L /opt/homebrew/lib
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install native dependencies
+        run: brew install sdl3
+
+      - name: Test portable library
+        run: cargo test --locked --lib
+
+      - name: Build macOS native executable
+        run: cargo build --locked --release --target aarch64-apple-darwin --bin ShineNative
+
+      - name: Stage macOS artifact
+        run: |
+          mkdir -p dist
+          cp target/aarch64-apple-darwin/release/ShineNative dist/
+          SDL3_LIB="$(brew --prefix sdl3)/lib/libSDL3.0.dylib"
+          cp -L "$SDL3_LIB" dist/libSDL3.0.dylib
+          chmod u+w dist/libSDL3.0.dylib
+          SDL3_LINK="$(otool -L dist/ShineNative | awk '/libSDL3/ {print $1; exit}')"
+          test -n "$SDL3_LINK"
+          install_name_tool -change "$SDL3_LINK" @executable_path/libSDL3.0.dylib dist/ShineNative
+          install_name_tool -id @executable_path/libSDL3.0.dylib dist/libSDL3.0.dylib
+          codesign --force --sign - dist/libSDL3.0.dylib dist/ShineNative
+          otool -L dist/ShineNative
+
+      - name: Upload macOS executable
+        uses: actions/upload-artifact@v7
+        with:
+          name: ShineNative-macos-arm64
+          path: dist/
+          if-no-files-found: error
+
   windows:
     runs-on: ubuntu-latest
     container:

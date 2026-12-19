@@ -159,8 +159,8 @@ pub(super) struct SdlAudioSpec {
     pub(super) freq: c_int,
 }
 
-#[cfg(any(target_os = "linux", target_os = "emscripten"))]
-#[cfg_attr(target_os = "linux", link(name = "SDL3"))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "emscripten"))]
+#[cfg_attr(any(target_os = "linux", target_os = "macos"), link(name = "SDL3"))]
 #[cfg_attr(target_os = "emscripten", link(name = "SDL3", kind = "static"))]
 unsafe extern "C" {
     pub(super) fn SDL_Init(flags: u32) -> bool;
@@ -460,6 +460,7 @@ pub(super) unsafe fn SDL_GL_GetProcAddress(proc_name: *const c_char) -> *mut c_v
 }
 
 #[cfg_attr(target_os = "linux", link(name = "GL"))]
+#[cfg_attr(target_os = "macos", link(name = "OpenGL", kind = "framework"))]
 #[cfg_attr(target_os = "windows", link(name = "opengl32"))]
 unsafe extern "system" {
     pub(super) fn glViewport(x: c_int, y: c_int, width: c_int, height: c_int);
