@@ -32,18 +32,15 @@ impl LoadedMap {
         if self.impact_anims.bullet_sparks.is_empty() {
             return;
         }
-        let n_len = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
-        let n = if n_len > 1e-4 {
-            [normal[0] / n_len, normal[1] / n_len, normal[2] / n_len]
-        } else {
-            [0.0, 0.0, 1.0]
+        let normalize_or = |v: [f32; 3], fallback: [f32; 3]| -> [f32; 3] {
+            let len = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+            if len > 1e-4 { [v[0] / len, v[1] / len, v[2] / len] } else { fallback }
         };
-        let d_len = (incident_dir[0] * incident_dir[0] + incident_dir[1] * incident_dir[1] + incident_dir[2] * incident_dir[2]).sqrt();
-        let d = if d_len > 1e-4 {
-            [incident_dir[0] / d_len, incident_dir[1] / d_len, incident_dir[2] / d_len]
-        } else {
-            [-n[0], -n[1], -n[2]]
+        let cross3 = |a: [f32; 3], b: [f32; 3]| -> [f32; 3] {
+            [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
         };
+        let n = normalize_or(normal, [0.0, 0.0, 1.0]);
+        let d = normalize_or(incident_dir, [-n[0], -n[1], -n[2]]);
         let origin = [
             impact_pos[0] + n[0] * 0.2,
             impact_pos[1] + n[1] * 0.2,
@@ -51,26 +48,11 @@ impl LoadedMap {
         ];
         // ClipVelocityVector(incident, normal, out, 2.0) = d - 2 * dot(d, n) * n
         let backoff = (d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) * 2.0;
-        let rx = d[0] - n[0] * backoff;
-        let ry = d[1] - n[1] * backoff;
-        let rz = d[2] - n[2] * backoff;
-        let r_len = (rx * rx + ry * ry + rz * rz).sqrt();
-        let fwd = if r_len > 1e-4 {
-            [rx / r_len, ry / r_len, rz / r_len]
-        } else {
-            n
-        };
+        let refl = [d[0] - n[0] * backoff, d[1] - n[1] * backoff, d[2] - n[2] * backoff];
+        let fwd = normalize_or(refl, n);
         let ref_up = if fwd[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
-        let ux = ref_up[1] * fwd[2] - ref_up[2] * fwd[1];
-        let uy = ref_up[2] * fwd[0] - ref_up[0] * fwd[2];
-        let uz = ref_up[0] * fwd[1] - ref_up[1] * fwd[0];
-        let u_len = (ux * ux + uy * uy + uz * uz).sqrt().max(1e-4);
-        let right = [ux / u_len, uy / u_len, uz / u_len];
-        let up = [
-            fwd[1] * right[2] - fwd[2] * right[1],
-            fwd[2] * right[0] - fwd[0] * right[2],
-            fwd[0] * right[1] - fwd[1] * right[0],
-        ];
+        let right = normalize_or(cross3(ref_up, fwd), [1.0, 0.0, 0.0]);
+        let up = cross3(fwd, right);
         let seed = impact_pos[0].to_bits() ^ impact_pos[1].to_bits() ^ impact_pos[2].to_bits() ^ time_sec.to_bits();
         let (cfg, tex_id) = &self.impact_anims.bullet_sparks[(seed as usize) % self.impact_anims.bullet_sparks.len()];
         let yaw = fwd[1].atan2(fwd[0]).to_degrees();
@@ -80,15 +62,19 @@ impl LoadedMap {
         self.particle_sprays.borrow_mut().push(inst);
     }
 
-    /// Emit a `SmokeGrey0_sp` / `smtrail1_sp` trail puff (`ClientSpawnProjectileSmokeTrail` `0x10007ce0`).
-    pub fn spawn_smoke_puff(&self, pos: [f32; 3], radius: f32, start_time: f32, lifetime: f32) {
+    fn push_smoke_puff(&self, puff: SmokeTrailPuff) {
         let mut puffs = self.smoke_puffs.borrow_mut();
         if puffs.len() >= 256 {
             puffs.remove(0);
         }
+        puffs.push(puff);
+    }
+
+    /// Emit a `SmokeGrey0_sp` / `smtrail1_sp` trail puff (`ClientSpawnProjectileSmokeTrail` `0x10007ce0`).
+    pub fn spawn_smoke_puff(&self, pos: [f32; 3], radius: f32, start_time: f32, lifetime: f32) {
         let seed = pos[0].to_bits() ^ pos[1].to_bits() ^ pos[2].to_bits() ^ start_time.to_bits();
         let angle_rad = ((seed & 0xfff) as f32 / 4096.0) * std::f32::consts::TAU;
-        puffs.push(SmokeTrailPuff {
+        self.push_smoke_puff(SmokeTrailPuff {
             pos,
             radius,
             angle_rad,
@@ -101,13 +87,9 @@ impl LoadedMap {
 
     /// Emit an underwater `waterBubble0.ses` (`0x27`) trail puff (`ClientSpawnSpriteTrailAlongSegment` `0x10017a00`).
     pub fn spawn_bubble_puff(&self, pos: [f32; 3], start_time: f32) {
-        let mut puffs = self.smoke_puffs.borrow_mut();
-        if puffs.len() >= 256 {
-            puffs.remove(0);
-        }
         let seed = pos[0].to_bits() ^ pos[1].to_bits() ^ pos[2].to_bits() ^ start_time.to_bits();
         let unit = ((seed & 0x7fff) as f32) * (1.0 / 32767.0);
-        puffs.push(SmokeTrailPuff {
+        self.push_smoke_puff(SmokeTrailPuff {
             pos,
             radius: 3.0,
             angle_rad: 0.0,

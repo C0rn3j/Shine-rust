@@ -310,6 +310,18 @@ pub(super) fn resolve_entity_bounds(
     None
 }
 
+fn ent_f32(ent: &ParsedEntity<'_>, key: &str, default: f32, valid: fn(&f32) -> bool) -> f32 {
+    ent.get(key).and_then(|s| s.trim().parse::<f32>().ok()).filter(valid).unwrap_or(default)
+}
+
+fn ent_u32(ent: &ParsedEntity<'_>, key: &str) -> u32 {
+    ent.get(key).and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0)
+}
+
+fn ent_lower_nonempty(ent: &ParsedEntity<'_>, key: &str) -> Option<String> {
+    ent.get(key).map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty())
+}
+
 pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel])
     -> Vec<(usize, Lift)>
 {
@@ -321,9 +333,9 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
         .filter_map(|e| {
             let name = e.get("targetname")?.trim().to_ascii_lowercase();
             let origin = e.get("origin").and_then(parse_vec3)?;
-            let next = e.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty());
-            let wait = e.get("wait").and_then(|s| s.trim().parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(0.0);
-            let teleport = e.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).is_some_and(|f| f & 1 != 0);
+            let next = ent_lower_nonempty(e, "target");
+            let wait = ent_f32(e, "wait", 0.0, |v| v.is_finite());
+            let teleport = ent_u32(e, "spawnflags") & 1 != 0;
             Some((name, (origin, next, wait, teleport)))
         })
         .collect();
@@ -378,12 +390,11 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             ];
             let distance = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt().max(1.0);
             let direction = [delta[0] / distance, delta[1] / distance, delta[2] / distance];
-            let speed = door.get("speed").and_then(|s| s.parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(100.0);
-            let spawnflags = door.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
+            let speed = ent_f32(door, "speed", 100.0, |v| v.is_finite() && *v > 0.0);
+            let spawnflags = ent_u32(door, "spawnflags");
             lifts.push((model, Lift {
                 targetname: door.get("targetname").map(|s| s.to_ascii_lowercase()),
-                target: door.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()),
+                target: ent_lower_nonempty(door, "target"),
                 spawnflags,
                 first_node: sub.source_words[0],
                 initial_bounds_min: sub.bounds_min,
@@ -435,10 +446,8 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
                 .unwrap_or(([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]))
         };
         // InitializeButtonEntityOnSpawn (0x1006d1c0) defaults: lip=4.0, speed=40.0, no default MGM door sounds.
-        let lip = door.get("lip").and_then(|s| s.parse::<f32>().ok())
-            .filter(|v| v.is_finite()).unwrap_or(if is_button { 4.0 } else { 8.0 });
-        let speed = door.get("speed").and_then(|s| s.parse::<f32>().ok())
-            .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(if is_plat { 200.0 } else if is_button { 40.0 } else { 100.0 });
+        let lip = ent_f32(door, "lip", if is_button { 4.0 } else { 8.0 }, |v| v.is_finite());
+        let speed = ent_f32(door, "speed", if is_plat { 200.0 } else if is_button { 40.0 } else { 100.0 }, |v| v.is_finite() && *v > 0.0);
         let height_override = is_plat.then(|| {
             door.get("height").and_then(|s| s.trim().parse::<f32>().ok()).filter(|v| v.is_finite() && *v > 0.0)
         }).flatten();
@@ -451,10 +460,10 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             ).sum::<f32>() - lip
         });
         if !distance.is_finite() || distance <= 0.0 { continue; }
-        let spawnflags = door.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
+        let spawnflags = ent_u32(door, "spawnflags");
         lifts.push((model, Lift {
             targetname: (!is_button).then(|| door.get("targetname").map(|s| s.to_ascii_lowercase())).flatten(),
-            target: door.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()),
+            target: ent_lower_nonempty(door, "target"),
             spawnflags,
             first_node: sub.source_words[0], initial_bounds_min: sub.bounds_min, bounds_min: sub.bounds_min,
             bounds_max: sub.bounds_max, trigger_min, trigger_max,
@@ -482,76 +491,69 @@ pub(super) fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::rendere
         let model = ent.get("model")?.trim().strip_prefix('*')?.parse::<usize>().ok()?;
         if model == 0 || model >= submodels.len() { return None; }
         let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
-        let flags = ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
+        let flags = ent_u32(&ent, "spawnflags");
         let direction = if flags & 2 != 0 { -1.0 } else { 1.0 };
-        let axis = if is_rot_door {
-            // InitializeRotDoorEntityOnSpawn (0x10071df0): 0x40 = X-axis, 0x80 = Y-axis, default Z-axis.
-            if flags & 0x40 != 0 { [direction, 0.0, 0.0] }
-            else if flags & 0x80 != 0 { [0.0, direction, 0.0] }
-            else { [0.0, 0.0, direction] }
+        // RotDoor (0x10071df0): 0x40 = X, 0x80 = Y, else Z.
+        // Rotating (0x10071620): 4 = X (roll), 8 = Y (pitch per 0x10148e70), else Z (yaw); 2 reverses.
+        let (x_bit, y_bit) = if is_rot_door { (0x40, 0x80) } else { (4, 8) };
+        let axis = if flags & x_bit != 0 {
+            [direction, 0.0, 0.0]
+        } else if flags & y_bit != 0 {
+            [0.0, direction, 0.0]
         } else {
-            // 0x10071620 selects roll (4 -> +X), pitch (8 -> +Y, per 0x10148e70), otherwise yaw (+Z); 2 reverses.
-            if flags & 4 != 0 { [direction, 0.0, 0.0] }
-            else if flags & 8 != 0 { [0.0, direction, 0.0] }
-            else { [0.0, 0.0, direction] }
+            [0.0, 0.0, direction]
         };
-        let speed = ent.get("speed").and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|s| s.is_finite() && *s != 0.0).unwrap_or(100.0);
+        let speed = ent_f32(&ent, "speed", 100.0, |s| s.is_finite() && *s != 0.0);
+        let default_dmg = if is_rot_door { 3 } else { 2 };
         let damage = ent.get("dmg").and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|v| v.is_finite()).map(|v| if v == 0.0 { if is_rot_door { 3 } else { 2 } } else { v.clamp(0.0, 10000.0) as i32 })
-            .unwrap_or(if is_rot_door { 3 } else { 2 });
+            .filter(|v| v.is_finite())
+            .map(|v| if v == 0.0 { default_dmg } else { v.clamp(0.0, 10000.0) as i32 })
+            .unwrap_or(default_dmg);
         let sub = &submodels[model];
-        if is_rot_door {
-            let distance = ent.get("distance").and_then(|s| s.trim().parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v != 0.0).unwrap_or(90.0);
-            let wait = ent.get("wait").and_then(|s| s.trim().parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(2.0);
-            let start_open = flags & 1 != 0;
-            let trigger_min = std::array::from_fn(|i| sub.bounds_min[i] - if i < 2 { 60.0 } else { 0.0 });
-            let trigger_max = std::array::from_fn(|i| sub.bounds_max[i] + if i < 2 { 60.0 } else { 0.0 });
-            return Some((model, RotatingBrush {
-                targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
-                origin,
-                axis,
-                speed,
-                starts_on: start_open,
-                active: start_open,
-                base_angle: 0.0,
-                changed_at: 0.0,
-                damage,
-                first_node: sub.source_words[0],
-                bounds_min: sub.bounds_min,
-                bounds_max: sub.bounds_max,
-                // InitializeRotDoorEntityOnSpawn (0x10071df0) does NOT apply g_usedefaultMGMsounds;
-                // only InitializeDoorEntityOnSpawn (0x1006f970, func_door) does.
-                sounds: parse_mover_sounds(&ent, false),
-                door_target_angle: Some(distance),
-                door_wait: wait,
-                door_phase: if start_open { LiftPhase::Waiting(wait) } else { LiftPhase::Bottom },
-                door_angle: if start_open { distance } else { 0.0 },
-                door_automatic: ent.get("targetname").is_none(),
-                trigger_min,
-                trigger_max,
-                portal_areas: None,
-                portal_open: start_open,
-            }));
-        }
         let starts_on = flags & 1 != 0;
+        let (door_target_angle, door_wait, door_phase, door_angle, door_automatic, trigger_min, trigger_max, portal_open) = if is_rot_door {
+            let distance = ent_f32(&ent, "distance", 90.0, |v| v.is_finite() && *v != 0.0);
+            let wait = ent_f32(&ent, "wait", 2.0, |v| v.is_finite() && *v >= 0.0);
+            let tmin = std::array::from_fn(|i| sub.bounds_min[i] - if i < 2 { 60.0 } else { 0.0 });
+            let tmax = std::array::from_fn(|i| sub.bounds_max[i] + if i < 2 { 60.0 } else { 0.0 });
+            (
+                Some(distance),
+                wait,
+                if starts_on { LiftPhase::Waiting(wait) } else { LiftPhase::Bottom },
+                if starts_on { distance } else { 0.0 },
+                ent.get("targetname").is_none(),
+                tmin,
+                tmax,
+                starts_on,
+            )
+        } else {
+            (None, 0.0, LiftPhase::Bottom, 0.0, false, [0.0; 3], [0.0; 3], false)
+        };
         Some((model, RotatingBrush {
             targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
-            origin, axis, speed, starts_on, active: starts_on,
-            base_angle: 0.0, changed_at: 0.0, damage,
-            first_node: sub.source_words[0], bounds_min: sub.bounds_min, bounds_max: sub.bounds_max,
+            origin,
+            axis,
+            speed,
+            starts_on,
+            active: starts_on,
+            base_angle: 0.0,
+            changed_at: 0.0,
+            damage,
+            first_node: sub.source_words[0],
+            bounds_min: sub.bounds_min,
+            bounds_max: sub.bounds_max,
+            // InitializeRotDoorEntityOnSpawn (0x10071df0) does NOT apply g_usedefaultMGMsounds;
+            // only InitializeDoorEntityOnSpawn (0x1006f970, func_door) does.
             sounds: parse_mover_sounds(&ent, false),
-            door_target_angle: None,
-            door_wait: 0.0,
-            door_phase: LiftPhase::Bottom,
-            door_angle: 0.0,
-            door_automatic: false,
-            trigger_min: [0.0; 3],
-            trigger_max: [0.0; 3],
+            door_target_angle,
+            door_wait,
+            door_phase,
+            door_angle,
+            door_automatic,
+            trigger_min,
+            trigger_max,
             portal_areas: None,
-            portal_open: false,
+            portal_open,
         }))
     }).collect()
 }
