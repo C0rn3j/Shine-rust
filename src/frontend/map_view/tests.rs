@@ -2991,6 +2991,123 @@ fn spawn_player_gibs_creates_type6_gib_fragments() {
 }
 
 #[test]
+fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
+    let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+    let maps_dir = data_dir.join("Maps");
+    let Ok(mut map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+    let bot_pos = [map.spawn_pos[0], map.spawn_pos[1] + 128.0, map.spawn_pos[2]];
+    let eye_pos = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + 32.0];
+    let mk_bot = |health| BotActor {
+        roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=baster s=5").unwrap(),
+        logic: Vec::new(),
+        feet: bot_pos,
+        yaw: 0.0,
+        health,
+        armor: 0,
+        owned_weapons: [true; 9],
+        ammo: [999; 9],
+        frags: 0,
+        deaths: 0,
+        respawn_timer: 0.0,
+        velocity: [0.0; 3],
+        on_ground: true,
+        fire_cooldown: 0.0,
+        fire_burst_elapsed: 0.0,
+        fire_pause_remaining: 0.0,
+        fire_animation_remaining: 0.0,
+        active_weapon: 2,
+        crouching: false,
+        pain_animation_remaining: 0.0,
+        death_variant: 0,
+        pending_voice: None,
+        gibbed_now: false,
+        gibbed: false,
+        drop_weapon_pending: false,
+        water_level: 0,
+        air_timer: 20.0,
+        drown_tick_timer: 0.0,
+        underwater_sound_timer: 0.0,
+        step_sound_cooldown: 0.0,
+        bob_cycle: 0.0,
+        pain_voice_cooldown: 0.0,
+        patrol_index: 0,
+        stuck_time: 0.0,
+        patrol_target: None,
+        patrol_previous: None,
+        strafe_side: false,
+        strafe_timer: 0.0,
+        teleport_cooldown: 0.0,
+        jumppad_cooldown: 0.0,
+        hurt_cooldown: 0.0,
+        respawn_button_state: 0,
+        hit_location_damage: [0; 4],
+        hit_location_bleed: [0; 4],
+        bleed_drop_timer: 0.0,
+        bleed_accum: 0.0,
+        patrol_turn: 0,
+        boomer_timer: 0.0,
+        protector_timer: 0.0,
+        protector_regen_timer: 0.0,
+        fatality_timer: 0.0,
+        medipacks: 0,
+    };
+
+    // 1. PlayerDie (0x10116d40): flGib_health = -50.0.
+    //    100 - 149 = -49 -> dead non-gibbed (cDeadflag == 1).
+    let mut b1 = mk_bot(100);
+    b1.apply_raw_health_damage(149);
+    assert_eq!(b1.health, 0);
+    assert!(!b1.gibbed);
+    assert!(!b1.take_gibbed());
+    assert_eq!(b1.take_voice(), Some(BotVoice::Death));
+
+    // Any positive damage on a dead non-gibbed corpse triggers CommitPlayerEntityRespawnState (PlayerExplode).
+    b1.apply_raw_health_damage(1);
+    assert!(b1.gibbed);
+    assert!(b1.take_gibbed());
+    assert_eq!(b1.take_voice(), None, "corpse gib must not queue a second death voice");
+
+    // 100 - 150 = -50 -> instant gib on death.
+    let mut b2 = mk_bot(100);
+    b2.apply_raw_health_damage(150);
+    assert_eq!(b2.health, 0);
+    assert!(b2.gibbed);
+    assert!(b2.take_gibbed());
+
+    // 2. Shotgun burst (16 x 15 dmg) kills and gibs a 100 HP bot on the next pellet; remaining pellets pass through.
+    map.bots = vec![mk_bot(100)];
+    let mut hits = 0;
+    for _ in 0..16 {
+        if map.damage_bot_ray_tactical(eye_pos, [0.0, 1.0, 0.0], 512.0, 15, 8, None).is_some() {
+            hits += 1;
+        }
+    }
+    assert_eq!(hits, 8, "7 pellets kill (100 -> -5), 8th pellet gibs corpse, 9..16 pass through");
+    assert_eq!(map.bots[0].health, 0);
+    assert_eq!(map.bots[0].deaths, 1, "gibbing the corpse must not double-count deaths");
+    assert!(map.bots[0].gibbed);
+    assert!(map.bots[0].take_gibbed());
+
+    // 3. Splash damage uses -50 threshold (not amount >= 50) and gibs corpses on follow-up splash.
+    map.bots = vec![mk_bot(100)];
+    let rules = super::WeaponRulesOverrides::default();
+    map.damage_bots_splash_with_rules(bot_pos, 200.0, 102, None, &rules);
+    assert_eq!(map.bots[0].health, 0);
+    assert!(!map.bots[0].gibbed, "splash leaving raw health > -50 should not instant-gib");
+    map.damage_bots_splash_with_rules(bot_pos, 200.0, 20, None, &rules);
+    assert!(map.bots[0].gibbed, "follow-up splash must gib non-gibbed corpse");
+    assert_eq!(map.bots[0].deaths, 1);
+
+    // 4. Telefrag gibs dead non-gibbed corpses without double-counting kills/deaths.
+    map.bots = vec![BotActor { health: 0, gibbed: false, deaths: 1, ..mk_bot(0) }];
+    let killed = map.telefrag_bots_at(bot_pos);
+    assert!(killed.is_empty());
+    assert!(map.bots[0].gibbed);
+    assert!(map.bots[0].take_gibbed());
+    assert_eq!(map.bots[0].deaths, 1);
+}
+
+#[test]
 fn frustum_aabb_culling_rejects_behind_and_outside_bounds() {
     let planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 90.0, 1.0);
     // Directly in front (+Y) should be visible

@@ -231,25 +231,30 @@ impl LoadedMap {
         self.choose_spawn(team_game, Some(b"1"), &occupied)
     }
 
-    /// Telefrags any alive bot overlapping a freshly spawned player at `feet`.
+    /// Telefrags any alive bot or non-gibbed corpse overlapping a freshly spawned player at `feet`.
+    /// Matches `KillEntitiesInTeleporterBox` (`0x10119ca0`): 1000 damage to any overlapping target
+    /// with `flTakedamage != 0` (alive or `cDeadflag == 1`).
     pub fn telefrag_bots_at(&mut self, feet: [f32; 3]) -> Vec<usize> {
         let mut killed = Vec::new();
         let mut splatters = Vec::new();
         for (i, bot) in self.bots.iter_mut().enumerate() {
-            if bot.health <= 0 {
+            if bot.health <= 0 && bot.gibbed {
                 continue;
             }
             let overlap_xy = (bot.feet[0] - feet[0]).abs() < PLAYER_RADIUS * 2.0
                 && (bot.feet[1] - feet[1]).abs() < PLAYER_RADIUS * 2.0;
             let overlap_z = bot.feet[2] < feet[2] + PLAYER_HEIGHT && bot.feet[2] + PLAYER_HEIGHT > feet[2];
             if overlap_xy && overlap_z {
+                let was_alive = bot.health > 0;
                 let robotic = bot.is_robotic();
                 bot.health = 0;
-                bot.respawn_timer = BOT_RESPAWN_DELAY;
-                bot.deaths = bot.deaths.saturating_add(1);
                 bot.gibbed = true;
                 bot.gibbed_now = true;
-                killed.push(i);
+                if was_alive {
+                    bot.respawn_timer = BOT_RESPAWN_DELAY;
+                    bot.deaths = bot.deaths.saturating_add(1);
+                    killed.push(i);
+                }
                 splatters.push((bot.feet, robotic));
             }
         }
@@ -731,13 +736,14 @@ impl LoadedMap {
             (0..3).map(|i| (p[i] - start[i]).powi(2)).sum::<f32>().sqrt()
         }).unwrap_or(max);
         let hit = self.bots.iter().enumerate()
-            .filter(|(i, b)| b.health > 0 && Some(*i) != ignore_bot)
+            .filter(|(i, b)| (b.health > 0 || !b.gibbed) && Some(*i) != ignore_bot)
             .filter_map(|(i, b)| player_ray_distance(start, dir, b.feet, wall).map(|d| (i, d)))
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let (index, distance) = hit?;
         let hit_pos = std::array::from_fn(|i| start[i] + dir[i] * distance);
         let robotic = self.bots[index].is_robotic();
         let bot = &mut self.bots[index];
+        let was_alive = bot.health > 0;
         if knockback > 0 {
             let kb_factor = rules.map_or(1.0, |r| r.tct_knockback_factor);
             let scale = (kb_factor * knockback as f32 * 500.0) / 200.0;
@@ -774,9 +780,11 @@ impl LoadedMap {
         } else {
             bot.apply_combat_damage(damage);
         }
-        if bot.health == 0 {
+        if was_alive && bot.health == 0 {
             bot.respawn_timer = BOT_RESPAWN_DELAY;
             bot.deaths = bot.deaths.saturating_add(1);
+            self.splatter_blood_nearby(hit_pos, dir, robotic);
+        } else if !was_alive && bot.gibbed_now {
             self.splatter_blood_nearby(hit_pos, dir, robotic);
         }
         Some((hit_pos, robotic))
@@ -802,15 +810,16 @@ impl LoadedMap {
     {
         if damage <= 0 { return None; }
         let (index, fraction) = nearest_projectile_actor(start, end, wall_fraction,
-            self.bots.iter().enumerate().filter(|(i, b)| b.health > 0 && Some(*i) != ignore_bot).map(|(i, b)| (i, b.feet)))?;
+            self.bots.iter().enumerate().filter(|(i, b)| (b.health > 0 || !b.gibbed) && Some(*i) != ignore_bot).map(|(i, b)| (i, b.feet)))?;
         let robotic = self.bots[index].is_robotic();
         let bot = &mut self.bots[index];
+        let was_alive = bot.health > 0;
         bot.apply_combat_damage(damage);
         let hit_pos = std::array::from_fn(|i| start[i] + (end[i] - start[i]) * fraction);
         let dir = std::array::from_fn(|i| end[i] - start[i]);
-        let died = bot.health == 0;
+        let died = was_alive && bot.health == 0;
         if died { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
-        if died {
+        if died || (!was_alive && bot.gibbed_now) {
             self.splatter_blood_nearby(hit_pos, dir, robotic);
         }
         Some((hit_pos, robotic))
@@ -832,7 +841,7 @@ impl LoadedMap {
         rules: &WeaponRulesOverrides,
     ) -> Vec<(usize, usize)> {
         if !radius.is_finite() || radius <= 0.0 || damage <= 0 { return Vec::new(); }
-        let hits: Vec<_> = self.bots.iter().enumerate().filter(|(_, b)| b.health > 0)
+        let hits: Vec<_> = self.bots.iter().enumerate().filter(|(_, b)| b.health > 0 || !b.gibbed)
             .filter_map(|(index, bot)| {
                 let center = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_HEIGHT * 0.5];
                 let delta: [f32; 3] = std::array::from_fn(|i| center[i] - origin[i]);
@@ -871,21 +880,20 @@ impl LoadedMap {
             if accel > 50.0 {
                 bot.on_ground = false;
             }
+            let was_alive = bot.health > 0;
             let absorbed = apply_armor_absorption(amount, &mut bot.armor, rules.tactical_mode, 0);
             bot.apply_raw_health_damage((amount - absorbed).max(0));
-            if bot.health == 0 {
+            if was_alive && bot.health == 0 {
                 bot.respawn_timer = BOT_RESPAWN_DELAY;
                 bot.deaths = bot.deaths.saturating_add(1);
-                if amount >= 50 {
-                    bot.gibbed = true;
-                    bot.gibbed_now = true;
-                }
                 if let Some(att) = attacker_bot {
                     if att == index {
                         bot.frags = bot.frags.saturating_sub(1);
                     }
                     bot_kills.push((att, index));
                 }
+                splatters.push((bot.feet, dir, robotic));
+            } else if !was_alive && bot.gibbed_now {
                 splatters.push((bot.feet, dir, robotic));
             }
         }
@@ -941,9 +949,10 @@ impl LoadedMap {
         }
         let mut splatters = Vec::new();
         for bot in &mut self.bots {
-            if bot.health <= 0 {
+            if bot.health <= 0 && bot.gibbed {
                 continue;
             }
+            let was_alive = bot.health > 0;
             let robotic = bot.is_robotic();
             let center = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_HEIGHT * 0.5];
             let dx = center[0] - origin[0];
@@ -956,9 +965,11 @@ impl LoadedMap {
                 if dmg > 0 {
                     let absorbed = apply_armor_absorption(dmg, &mut bot.armor, false, 0);
                     bot.apply_raw_health_damage((dmg - absorbed).max(0));
-                    if bot.health == 0 {
+                    if was_alive && bot.health == 0 {
                         bot.respawn_timer = BOT_RESPAWN_DELAY;
                         bot.deaths = bot.deaths.saturating_add(1);
+                        splatters.push((center, [dx, dy, dz], robotic));
+                    } else if !was_alive && bot.gibbed_now {
                         splatters.push((center, [dx, dy, dz], robotic));
                     }
                 }

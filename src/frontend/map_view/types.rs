@@ -3739,20 +3739,30 @@ impl BotActor {
         effective_hp - 15.0 >= rules.damages[5] as f32 * self_factor
     }
 
+    /// Applies damage matching `ApplyEntityDamageAndKnockback` (`0x101131e0`),
+    /// `PlayerDie` (`0x10116d40`, `flGib_health = -50.0` from `RespawnClientEntity` `0x10117a80`),
+    /// and `CommitPlayerEntityRespawnState` (`PlayerExplode` `0x10116cb0`) for `cDeadflag == 1` corpses.
     pub(super) fn apply_raw_health_damage(&mut self, take: i32) {
         let previous = self.health;
+        if previous <= 0 {
+            if !self.gibbed && take > 0 {
+                self.gibbed_now = true;
+                self.gibbed = true;
+            }
+            return;
+        }
         let raw_health = self.health - take;
         self.health = raw_health.max(0);
-        if previous > 0 && raw_health <= -40 {
+        if raw_health <= -50 {
             self.gibbed_now = true;
             self.gibbed = true;
         }
-        if previous > 0 && self.health == 0 {
+        if self.health == 0 {
             self.death_variant = (raw_health.unsigned_abs() as usize + self.deaths as usize) % 5;
             if self.active_weapon > 0 && self.active_weapon < 9 && self.ammo[self.active_weapon] > 0 {
                 self.drop_weapon_pending = true;
             }
-        } else if previous > 0 && self.health < previous {
+        } else if self.health < previous {
             self.pain_animation_remaining = 0.25;
         }
         self.queue_damage_voice(previous);
