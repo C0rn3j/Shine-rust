@@ -2,9 +2,7 @@
 
 # General
 - [ ] Things in [TODO_AI.md](./TODO_AI.md)
-- [ ] Resolve or document Rust warnings
 - [ ] Restructure/cleanup the codebase when things are relatively done to not have single-file behemots spanning XXk lines
-- [ ] Port the game to run on macOS
 - [ ] Port the game to run in a browser without massive artifacting (i.e. newer OpenGL or send a PR to implement misisng/broken features)
 - [ ] Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
 - [ ] An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.
@@ -13,6 +11,7 @@
 ## Bugs/Implementation
 - [ ] Multiplayer
 - [ ] Dedicated headless server mode
+- [ ] When having a solidly finished implementation, start ignoring `.ini` files and just use a singular `.toml` file for config
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
 - [ ] Shadows - they're hella fucky even on the OG version though
 - [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
