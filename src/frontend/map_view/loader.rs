@@ -550,10 +550,12 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
         let height_override = is_plat.then(|| {
             door.get("height").and_then(|s| s.trim().parse::<f32>().ok()).filter(|v| v.is_finite() && *v > 0.0)
         }).flatten();
-        // SLV bounds were inflated by one unit on each side during parsing.
+        // OG InitializeButtonEntityOnSpawn (0x1006d1c0) computes travel distance directly from
+        // the inflated inline-model bounds (aMaxs - aMins) - lip.
+        let inflate_trim = if is_button { 0.0 } else { 2.0 };
         let distance = height_override.unwrap_or_else(|| {
             (0..3).map(|i|
-                direction[i].abs() * (sub.bounds_max[i] - sub.bounds_min[i] - 2.0)
+                direction[i].abs() * (sub.bounds_max[i] - sub.bounds_min[i] - inflate_trim)
             ).sum::<f32>() - lip
         });
         if !distance.is_finite() || distance <= 0.0 { continue; }

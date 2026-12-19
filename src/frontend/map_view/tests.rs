@@ -3299,6 +3299,11 @@ fn blade_button_triggers_death_doors() {
         .find(|t| t.is_button && t.target == "death")
         .and_then(|t| t.button_lift)
         .expect("Blade Run red button should be backed by a moving Lift");
+    assert!(
+        (map.lifts[button_lift_idx].distance - 4.0).abs() < 1e-4,
+        "Blade Run button travel should match OG (8.0 inflated height - 4.0 default lip = 4.0), got {}",
+        map.lifts[button_lift_idx].distance
+    );
     let pressed_z = map.lifts[button_lift_idx].translation()[2];
     assert!(
         pressed_z < -0.5,
