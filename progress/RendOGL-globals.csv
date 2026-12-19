@@ -415,16 +415,26 @@ address,rva,name,type,size,xref_count,comment
 204be4cc,4be4cc,pglCombinerInputNV,/undefined4,4,37,
 204be4d0,4be4d0,pglCombinerParameteriNV,/undefined4,4,15,
 204be4dc,4be4dc,pglCombinerParameterfvNV,/undefined4,4,14,
+204be5e8,4be5e8,g_pfnGlUnlockArraysEXT,/void *,4,11,OpenGL glUnlockArraysEXT extension function pointer.
 204be654,4be654,g_wglGetProcAddress,/undefined4,4,6,
+204be674,4be674,g_pfnGlVertexPointer,/void *,4,10,OpenGL glVertexPointer function pointer.
+204be724,4be724,g_pfnGlTexCoordPointer,/void *,4,25,OpenGL glTexCoordPointer function pointer.
 204be7a8,4be7a8,g_pfnGlStencilOp,/void *,4,9,OpenGL glStencilOp function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d290).
 204be7ac,4be7ac,g_pfnGlStencilMask,/void *,4,6,OpenGL glStencilMask function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d274).
 204be7b0,4be7b0,g_pfnGlStencilFunc,/void *,4,8,OpenGL glStencilFunc function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d258).
+204be8b8,4be8b8,g_pfnGlNormalPointer,/void *,4,7,OpenGL glNormalPointer function pointer.
+204be8e4,4be8e4,g_pfnGlNewList,/void *,4,9,OpenGL glNewList function pointer.
+204bea20,4bea20,g_pfnGlGenLists,/void *,4,9,OpenGL glGenLists function pointer.
+204bea78,4bea78,g_pfnGlEndList,/void *,4,9,OpenGL glEndList function pointer.
+204bea80,4bea80,g_pfnGlEnableClientState,/void *,4,38,OpenGL glEnableClientState function pointer.
 204bea94,4bea94,g_pfnGlDrawBuffer,/void *,4,6,OpenGL glDrawBuffer function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bdc8).
 204beb58,4beb58,g_pfnGlClearStencil,/void *,4,6,OpenGL glClearStencil function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b834).
 204beb68,4beb68,g_pfnGlClearAccum,/void *,4,5,OpenGL glClearAccum function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7c4).
 204beb6c,4beb6c,g_pfnGlClear,/void *,4,8,OpenGL glClear function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7a8).
+204beb74,4beb74,g_pfnGlCallList,/void *,4,10,OpenGL glCallList function pointer.
 204beb98,4beb98,g_pfnGlDisableClientState,/void *,4,33,OpenGL glDisableClientState function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bd90).
 204bebac,4bebac,g_pfnGlDrawElements,/void *,4,23,OpenGL glDrawElements function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bde4).
+204bebb0,4bebb0,g_pfnGlLockArraysEXT,/void *,4,22,OpenGL glLockArraysEXT extension function pointer.
 204bebbc,4bebbc,g_pfnGlDisable,/void *,4,62,OpenGL glDisable function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bd74).
 204bebc0,4bebc0,g_pfnGlEnable,/void *,4,58,OpenGL glEnable function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005be70).
 204bebdc,4bebdc,g_aLightmap_rgba_scratch,/uchar[65536],65536,2,
