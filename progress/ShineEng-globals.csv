@@ -739,6 +739,7 @@ address,rva,name,type,size,xref_count,comment
 10197244,197244,g_flTime_limit_minutes,/float,4,2,Configured match timelimit cvar value in minutes (0 = no time limit).
 10197260,197260,g_cvar_TeamPlay,/pointer,4,1,
 10197288,197288,g_cvar_PointsOfVictory,/pointer,4,1,
+10197298,197298,g_nPoints_of_victory,/int,4,2,integer_value (+0x10) of console variable PointsOfVictory; target team score in Domination mode.
 101972b0,1972b0,g_cvar_Rate,/pointer,4,1,
 101972d8,1972d8,g_cvar_Snaps,/pointer,4,1,
 10197300,197300,g_cvar_NoExit,/pointer,4,1,
@@ -824,6 +825,7 @@ address,rva,name,type,size,xref_count,comment
 101d0958,1d0958,g_pClient_active_snap,/ghidra-mcp/CClientActiveSnapshot *,4,7,Pointer to current client active snapshot (CClientGame::pSnap at 0x101a53d0 + 0x2b588).
 101d095c,1d095c,g_pClient_next_snap,/ghidra-mcp/CClientActiveSnapshot *,4,3,Pointer to next client snapshot used for object trajectory interpolation.
 101e78a6,1e78a6,g_wClient_ready_mask,/ushort,2,1,Per-player-slot ready bitmask shown as Ready/NotReady on intermission scoreboard.
+101e78bc,1e78bc,g_nClient_local_frags,/short,2,2,"Local player's frag count (signed 16-bit), written by svc opcode 10 in CClientParse_mfParseServerMessage and read by ClientDrawStatusHud."
 101e7db0,1e7db0,g_pClient_predicted_player,/ghidra-mcp/CCObject *,4,3,Pointer to client predicted local player CCObject (CClientGame::pPredicted_player_entity at 0x101a53d0 + 0x429e0).
 101e7dcc,1e7dcc,g_pScoreboard_entries,/ghidra-mcp/ShineScoreboardEntry *,4,16,"Client array of ShineScoreboardEntry (stride 0x11c), length g_nScoreboard_max_clients + g_nScoreboard_max_bots."
 101e7de8,1e7de8,g_dwClient_match_flags,/uint,4,7,"Client match/intermission flags: 0x01=show intermission scoreboard, 0x40=TimeLimitHit, 0x80=FragLimitHit, 0x100=ServLoad."
