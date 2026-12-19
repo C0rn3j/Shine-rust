@@ -1186,11 +1186,11 @@ pub(super) fn parse_single_missions_for_language(scripts_dir: Option<&Path>, lan
                     if m.desc_map.is_empty() {
                         m.desc_map = m.map.clone();
                     }
-                    let limits = profiles.iter().find(|(name, _, _, _)| name.eq_ignore_ascii_case(&m.profile));
-                    m.score_limit = limits.and_then(|(_, frag, capture, _)| {
-                        if m.task_type.eq_ignore_ascii_case(b"CTF") { *capture } else { *frag }
+                    let limits = profiles.iter().find(|p| p.name.eq_ignore_ascii_case(&m.profile));
+                    m.score_limit = limits.and_then(|p| {
+                        if m.task_type.eq_ignore_ascii_case(b"CTF") { p.capture_limit } else { p.frag_limit }
                     });
-                    m.time_limit_minutes = limits.and_then(|(_, _, _, tl)| *tl);
+                    m.time_limit_minutes = limits.and_then(|p| p.time_limit);
                     missions.push(current.take().unwrap());
                 } else {
                     current = None;
@@ -1243,15 +1243,28 @@ pub(super) fn parse_single_missions_for_language(scripts_dir: Option<&Path>, lan
     missions
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct MissionLimits {
+    pub(super) name: Vec<u8>,
+    pub(super) frag_limit: Option<i32>,
+    pub(super) capture_limit: Option<i32>,
+    pub(super) time_limit: Option<i32>,
+}
+
 // Profile sections use both inline and multiline Vars (...) forms.
-pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<(Vec<u8>, Option<i32>, Option<i32>, Option<i32>)> {
-    let mut profiles: Vec<(Vec<u8>, Option<i32>, Option<i32>, Option<i32>)> = Vec::new();
+pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<MissionLimits> {
+    let mut profiles: Vec<MissionLimits> = Vec::new();
     let mut current: Option<usize> = None;
     for raw in bytes.split(|&b| b == b'\n') {
         let line = strip_comment_bytes(raw);
         if let Some(rest) = line.strip_prefix(b".Profile") {
             current = extract_quoted_or_eq_bytes(rest).map(|name| {
-                profiles.push((name.to_vec(), None, None, None));
+                profiles.push(MissionLimits {
+                    name: name.to_vec(),
+                    frag_limit: None,
+                    capture_limit: None,
+                    time_limit: None,
+                });
                 profiles.len() - 1
             });
         } else if line.starts_with(b".Task") {
@@ -1261,9 +1274,9 @@ pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<(Vec<u8>, Option<i32>, O
                 .filter(|s| !s.is_empty()).collect();
             for pair in words.windows(2) {
                 let value = std::str::from_utf8(pair[1]).ok().and_then(|s| s.parse::<i32>().ok()).filter(|v| *v > 0);
-                if pair[0].eq_ignore_ascii_case(b"FragLimit") { profiles[index].1 = value; }
-                if pair[0].eq_ignore_ascii_case(b"CaptureLimit") { profiles[index].2 = value; }
-                if pair[0].eq_ignore_ascii_case(b"TimeLimit") { profiles[index].3 = value; }
+                if pair[0].eq_ignore_ascii_case(b"FragLimit") { profiles[index].frag_limit = value; }
+                if pair[0].eq_ignore_ascii_case(b"CaptureLimit") { profiles[index].capture_limit = value; }
+                if pair[0].eq_ignore_ascii_case(b"TimeLimit") { profiles[index].time_limit = value; }
             }
         }
     }
@@ -1363,28 +1376,36 @@ pub(super) fn load_menu_layout_for_language(
         .unwrap_or_else(|| loc.get_or("Desktop", b"Hired Team OS v1.0g"))
         .to_vec();
 
-    let defs: [(&[u8], &str, &[u8], i32, i32, bool); 6] = [
-        (b"MBSingle", "Single", b"Single Player", 10, 0, false),
-        (b"MBMulti", "Multi", b"Multiplayer", 10, 25, false),
-        (b"MBSet", "Setup", b"Settings", 10, 50, false),
-        (b"MBDemos", "Demos", b"Demos", 10, 75, false),
-        (b"MBUsers", "Prof", b"Profile", 10, 100, false),
-        (b"MBQuit", "Quit", b"Quit", 10, 125, true),
+    struct MenuButtonDef<'a> {
+        section: &'a [u8],
+        loc_key: &'a str,
+        fallback: &'a [u8],
+        dx: i32,
+        dy: i32,
+        is_quit: bool,
+    }
+    let defs = [
+        MenuButtonDef { section: b"MBSingle", loc_key: "Single", fallback: b"Single Player", dx: 10, dy: 0, is_quit: false },
+        MenuButtonDef { section: b"MBMulti", loc_key: "Multi", fallback: b"Multiplayer", dx: 10, dy: 25, is_quit: false },
+        MenuButtonDef { section: b"MBSet", loc_key: "Setup", fallback: b"Settings", dx: 10, dy: 50, is_quit: false },
+        MenuButtonDef { section: b"MBDemos", loc_key: "Demos", fallback: b"Demos", dx: 10, dy: 75, is_quit: false },
+        MenuButtonDef { section: b"MBUsers", loc_key: "Prof", fallback: b"Profile", dx: 10, dy: 100, is_quit: false },
+        MenuButtonDef { section: b"MBQuit", loc_key: "Quit", fallback: b"Quit", dx: 10, dy: 125, is_quit: true },
     ];
     let buttons = defs
         .iter()
-        .map(|&(sec, loc_key, fallback, dx, dy, is_quit)| {
-            let rel_x = parse_ini_i32(&cfg, sec, b"X", dx) as f32;
+        .map(|d| {
+            let rel_x = parse_ini_i32(&cfg, d.section, b"X", d.dx) as f32;
             let x = win_x + rel_x;
-            let y = win_y + 20.0 + parse_ini_i32(&cfg, sec, b"Y", dy) as f32;
-            let raw_w = parse_ini_i32(&cfg, sec, b"W", 172) as f32;
+            let y = win_y + 20.0 + parse_ini_i32(&cfg, d.section, b"Y", d.dy) as f32;
+            let raw_w = parse_ini_i32(&cfg, d.section, b"W", 172) as f32;
             let w = raw_w.min((win_w - rel_x * 2.0).max(40.0));
-            let h = parse_ini_i32(&cfg, sec, b"H", 21) as f32;
+            let h = parse_ini_i32(&cfg, d.section, b"H", 21) as f32;
             let label = cfg
-                .get(sec, b"Text")
-                .unwrap_or_else(|| loc.get_or(loc_key, fallback))
+                .get(d.section, b"Text")
+                .unwrap_or_else(|| loc.get_or(d.loc_key, d.fallback))
                 .to_vec();
-            MenuButton { x, y, w, h, label, is_quit }
+            MenuButton { x, y, w, h, label, is_quit: d.is_quit }
         })
         .collect();
 
@@ -1403,25 +1424,31 @@ pub(super) fn load_menu_layout_for_language(
         load_win(b"AboutWnd", 100, 100, 300, 140, b"About / Profile"),
     ];
     let set_win = &sub_windows[2];
-    let set_defs: [(&[u8], Option<&str>, &[u8], i32); 7] = [
-        (b"SBCont", Some("Controls"), b"Controls", 0),
-        (b"SBSound", Some("SoundSet"), b"Sound", 25),
-        (b"SBDisp", Some("Dispset"), b"Display", 50),
-        (b"SBGameOpt", Some("GameOpt"), b"Game Options", 75),
-        (b"SBPlSet", Some("PlSet"), b"Player Setup", 100),
-        (b"NetworkSetup", None, b"Network", 125),
-        (b"CGSB", None, b"GS Calibration", 150),
+    struct SettingsButtonDef<'a> {
+        section: &'a [u8],
+        loc_key: Option<&'a str>,
+        fallback: &'a [u8],
+        dy: i32,
+    }
+    let set_defs = [
+        SettingsButtonDef { section: b"SBCont", loc_key: Some("Controls"), fallback: b"Controls", dy: 0 },
+        SettingsButtonDef { section: b"SBSound", loc_key: Some("SoundSet"), fallback: b"Sound", dy: 25 },
+        SettingsButtonDef { section: b"SBDisp", loc_key: Some("Dispset"), fallback: b"Display", dy: 50 },
+        SettingsButtonDef { section: b"SBGameOpt", loc_key: Some("GameOpt"), fallback: b"Game Options", dy: 75 },
+        SettingsButtonDef { section: b"SBPlSet", loc_key: Some("PlSet"), fallback: b"Player Setup", dy: 100 },
+        SettingsButtonDef { section: b"NetworkSetup", loc_key: None, fallback: b"Network", dy: 125 },
+        SettingsButtonDef { section: b"CGSB", loc_key: None, fallback: b"GS Calibration", dy: 150 },
     ];
     let settings_buttons = set_defs
         .iter()
-        .map(|&(sec, loc_key, fallback, dy)| MenuButton {
-            x: set_win.x + parse_ini_i32(&cfg, sec, b"X", 10) as f32,
-            y: set_win.y + 24.0 + parse_ini_i32(&cfg, sec, b"Y", dy) as f32,
-            w: parse_ini_i32(&cfg, sec, b"W", 250) as f32,
-            h: parse_ini_i32(&cfg, sec, b"H", 21) as f32,
+        .map(|d| MenuButton {
+            x: set_win.x + parse_ini_i32(&cfg, d.section, b"X", 10) as f32,
+            y: set_win.y + 24.0 + parse_ini_i32(&cfg, d.section, b"Y", d.dy) as f32,
+            w: parse_ini_i32(&cfg, d.section, b"W", 250) as f32,
+            h: parse_ini_i32(&cfg, d.section, b"H", 21) as f32,
             label: cfg
-                .get(sec, b"Text")
-                .unwrap_or_else(|| loc_key.map_or(fallback, |k| loc.get_or(k, fallback)))
+                .get(d.section, b"Text")
+                .unwrap_or_else(|| d.loc_key.map_or(d.fallback, |k| loc.get_or(k, d.fallback)))
                 .to_vec(),
             is_quit: false,
         })

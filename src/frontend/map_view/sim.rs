@@ -2002,7 +2002,7 @@ impl LoadedMap {
 
     /// Step `target_speaker` (`CSSoundEmitter`) entities matching `SoundEmitterInitOnSpawn`
     /// (`0x1014b500`), `SoundEmitterThink` (`0x1014b6b0`), and `SoundEmitterSelectWeightedSound` (`0x1014b720`).
-    pub fn step_target_speakers(&mut self, listener: [f32; 3], dt: f32) -> (Vec<(String, f32, Option<[f32; 3]>)>, Vec<(String, f32, Option<[f32; 3]>)>) {
+    pub fn step_target_speakers(&mut self, listener: [f32; 3], dt: f32) -> (Vec<SpeakerSoundEvent>, Vec<SpeakerSoundEvent>) {
         let (one_shots, mut active_loops) = step_target_speaker_list(&mut self.target_speakers, listener, dt);
         for (noise, gain, pos_opt) in &mut active_loops {
             let Some(pos) = *pos_opt else { continue; };
@@ -3350,7 +3350,7 @@ impl LoadedMap {
         self.ground_surface_info(feet).2
     }
 
-    pub fn take_rotator_sounds(&mut self) -> (Vec<(String, [f32; 3])>, Vec<(String, [f32; 3])>) {
+    pub fn take_rotator_sounds(&mut self) -> (Vec<RotatorSoundEvent>, Vec<RotatorSoundEvent>) {
         let one_shots = std::mem::take(&mut self.rotator_one_shots);
         let loops = self.rotators.iter().filter_map(|rot| {
             let path = if rot.active {

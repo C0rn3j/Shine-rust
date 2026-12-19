@@ -1855,6 +1855,7 @@ pub(super) fn normalize_speaker_sound(raw: &str) -> Option<String> {
 }
 
 pub(super) type SpeakerSoundEvent = (String, f32, Option<[f32; 3]>);
+pub(super) type RotatorSoundEvent = (String, [f32; 3]);
 
 pub(super) fn step_target_speaker_list(
     speakers: &mut [TargetSpeaker],

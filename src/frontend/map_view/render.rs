@@ -131,11 +131,13 @@ unsafe fn draw_smd_triangles(vertices: &[[f32; 3]], mesh: &crate::renderer::form
     glEnd();
 }}
 
+type PosedBotGeometry = (Vec<[f32; 3]>, Vec<[f32; 16]>);
+
 fn pose_bot_model(
     model: &LoadedBotModel,
     slots: &[crate::renderer::formats::sma::PoseSlot],
     rotations: &[(usize, [f32; 3])],
-) -> Option<(Vec<[f32; 3]>, Vec<[f32; 16]>)> {
+) -> Option<PosedBotGeometry> {
     let skeleton = model.model.mesh.skeleton.as_ref()?;
     let source = model.model.mesh.rigid_source_vertices.as_deref()?;
     let matrices = skeleton
