@@ -13,7 +13,6 @@
 ## Implementation
 - [ ] Dedicated server mode
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
-- [ ] Grenade launcher explosion
 - [ ] Shadows - they're hella fucky even on the OG version though
 
 ## Bugs
@@ -23,12 +22,15 @@
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example - maybe done?
 - [x] AI behavior isn't perfect - maybe done?
+- [ ] Player model rendering has gaps
+- [ ] Pistol casing smoke should be way more subtle, same as OG version
 - [ ] Grenade launcher projectile should generate smoke better, and also generate debris
+- [ ] Grenade launcher explosion is missing the explosion portion (sparks are supposed to be there but aren't all of it)
 - [ ] Grenade launcher projectile physics are wrong
 - [ ] Rocket launcher projectile does not generate debris on hit
 - [ ] Sonic does not render the expanding explosion on impact properly
 - [ ] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less
-- [ ] Ladder in The Metal Guards water closer to spawn is invisible from one side
+- [x] Ladder in The Metal Guards water closer to spawn is invisible from one side - this bug is present in the OG version too, probably a mapping mistake
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
 - [ ] On that 3th map the water animation is a bit off
 - [ ] Jumping out of water shouldn't be possible
