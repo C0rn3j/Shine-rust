@@ -2316,40 +2316,6 @@ impl LoadedMap {
                     continue;
                 };
                 if opts.simple_items {
-                    let dx = p.origin[0] - cam_pos[0];
-                    let dy = p.origin[1] - cam_pos[1];
-                    let len = dx.hypot(dy).max(1e-4);
-                    let right = [-dy / len, dx / len, 0.0];
-                    let up = [0.0, 0.0, 1.0];
-                    let tint = match p.kind {
-                        PickupKind::Health { .. } => [0.25f32, 0.95, 0.35],
-                        PickupKind::Armor { .. } => [0.30, 0.65, 1.0],
-                        PickupKind::Weapon { .. } => [1.0, 0.82, 0.25],
-                        PickupKind::Ammo { .. } => [1.0, 0.55, 0.20],
-                        PickupKind::Powerup(_) => [0.85, 0.35, 1.0],
-                        PickupKind::Medipack => [0.95, 0.95, 0.95],
-                    };
-                    let c = [p.origin[0], p.origin[1], p.origin[2] + 12.0];
-                    let half = 11.0f32;
-                    if model.texture_id != 0 {
-                        glEnable(GL_TEXTURE_2D);
-                        glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                    } else {
-                        glDisable(GL_TEXTURE_2D);
-                    }
-                    glColor4f(tint[0], tint[1], tint[2], 1.0);
-                    glBegin(GL_QUADS);
-                    for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-                        let lx = (u * 2.0 - 1.0) * half;
-                        let ly = (v * 2.0 - 1.0) * half;
-                        glTexCoord2f(u, v);
-                        glVertex3f(
-                            c[0] + right[0] * lx + up[0] * ly,
-                            c[1] + right[1] * lx + up[1] * ly,
-                            c[2] + right[2] * lx + up[2] * ly,
-                        );
-                    }
-                    glEnd();
                     continue;
                 }
                 let base_tint = if model.texture_id != 0 {
@@ -2965,6 +2931,44 @@ impl LoadedMap {
                     glEnable(GL_TEXTURE_2D);
                 }
                 glPopMatrix();
+            }
+
+            // Simple Items (`cg_IconItems` / `ClientQueueWeaponMediaObject` 0x1000a0c0,
+            // `simpleitems.ses`: additive `ONE ONE`, `Cull = Twosided`, `Scale = 16`, `ORIENTS.ses` Z offset).
+            if opts.simple_items && !opts.no_mesh_model {
+                let cam_right = [view[0], view[4], view[8]];
+                let cam_up = [view[1], view[5], view[9]];
+                glDisable(GL_CULL_FACE);
+                glBlendFunc(GL_ONE, GL_ONE);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                glEnable(GL_TEXTURE_2D);
+                for p in &self.pickups {
+                    if p.respawn_timer > 0.0 {
+                        continue;
+                    }
+                    let Some(&tex_id) = self.pickup_simple_icons.get(p.kind.simple_icon_name()) else {
+                        continue;
+                    };
+                    if tex_id == 0 {
+                        continue;
+                    }
+                    let z_off = p.kind.simple_icon_z_offset();
+                    let c = [p.origin[0], p.origin[1], p.origin[2] + z_off];
+                    let half = 16.0f32;
+                    glBindTexture(GL_TEXTURE_2D, tex_id);
+                    glBegin(GL_QUADS);
+                    for (u, v) in [(0.0f32, 0.0f32), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                        let lx = (u * 2.0 - 1.0) * half;
+                        let ly = (1.0 - v * 2.0) * half;
+                        glTexCoord2f(u, v);
+                        glVertex3f(
+                            c[0] + cam_right[0] * lx + cam_up[0] * ly,
+                            c[1] + cam_right[1] * lx + cam_up[1] * ly,
+                            c[2] + cam_right[2] * lx + cam_up[2] * ly,
+                        );
+                    }
+                    glEnd();
+                }
             }
 
             // Depth-occluded coronas matching RendOGL ComputeDepthOccludedSpriteColor:

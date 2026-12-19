@@ -1442,6 +1442,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         smoke_puffs: std::cell::RefCell::new(Vec::new()),
         last_flare_time: std::cell::Cell::new(0.0),
         pickup_models: Vec::new(),
+        pickup_simple_icons: HashMap::new(),
         torch_model: None,
         torches: Vec::new(),
         trees: Vec::new(),
@@ -3057,6 +3058,17 @@ fn pickup_respawn_delays_and_ammo_values_match_original() {
     assert_eq!(pickup_spec_for_classname("item_health").unwrap().1, PickupKind::Health { amount: 25, overheal: false });
     assert_eq!(pickup_spec_for_classname("item_health_large").unwrap().1, PickupKind::Health { amount: 50, overheal: false });
     assert_eq!(pickup_spec_for_classname("item_health_mega").unwrap().1, PickupKind::Health { amount: 100, overheal: true });
+    assert_eq!(pickup_spec_for_classname("item_health_small").unwrap().1.simple_icon_name(), "si_health_t");
+    assert_eq!(pickup_spec_for_classname("item_health").unwrap().1.simple_icon_name(), "si_health_s");
+    assert_eq!(pickup_spec_for_classname("item_health_large").unwrap().1.simple_icon_name(), "si_health_l");
+    assert_eq!(pickup_spec_for_classname("item_health_mega").unwrap().1.simple_icon_name(), "si_health_h");
+    assert_eq!(pickup_spec_for_classname("item_armor_combat").unwrap().1.simple_icon_name(), "si_armor_1");
+    assert_eq!(pickup_spec_for_classname("item_armor_body").unwrap().1.simple_icon_name(), "si_armor_2");
+    assert_eq!(pickup_spec_for_classname("weapon_supersonic").unwrap().1.simple_icon_name(), "si_sonic");
+    assert_eq!(pickup_spec_for_classname("weapon_pistol").unwrap().1.simple_icon_z_offset(), 0.0);
+    assert_eq!(pickup_spec_for_classname("ammo_bullets").unwrap().1.simple_icon_z_offset(), 27.0);
+    assert_eq!(pickup_spec_for_classname("item_armor_body").unwrap().1.simple_icon_z_offset(), 38.0);
+    assert_eq!(pickup_spec_for_classname("item_health_small").unwrap().1.simple_icon_z_offset(), 20.0);
 }
 
 #[test]

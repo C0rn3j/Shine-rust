@@ -59,6 +59,7 @@ pub struct Sdl3Window {
     crosshair_tex: Option<GlTexture>,
     crosshair_ring_tex: Option<GlTexture>,
     weapon_hud_icons: [Option<GlTexture>; 9],
+    simple_item_icons: std::collections::HashMap<&'static str, GlTexture>,
     player_portraits: Vec<(&'static str, GlTexture)>,
     font: Option<BitmapFont>,
     fonts: [Option<BitmapFont>; 4],
@@ -380,6 +381,16 @@ impl Sdl3Window {
                 b"iweapon/elektra.tga".as_slice(),
                 b"iweapon/sonic.tga".as_slice(),
             ].map(|p| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, p, false)));
+            let mut simple_item_icons: std::collections::HashMap<&'static str, GlTexture> =
+                std::collections::HashMap::new();
+            if let Some(d) = tex_dir.as_deref() {
+                for &name in crate::frontend::map_view::SIMPLE_ITEM_ICON_NAMES {
+                    let path = format!("iweapon/{name}");
+                    if let Some(tex) = upload_rgba_texture(d, path.as_bytes(), false) {
+                        simple_item_icons.insert(name, tex);
+                    }
+                }
+            }
             let player_portraits: Vec<(&'static str, GlTexture)> = [
                 ("baster", b"interface/baster_hi.tga".as_slice()),
                 ("cat", b"interface/cat_hi.tga".as_slice()),
@@ -446,6 +457,7 @@ impl Sdl3Window {
                 crosshair_tex,
                 crosshair_ring_tex,
                 weapon_hud_icons,
+                simple_item_icons,
                 player_portraits,
                 font,
                 fonts,
@@ -803,6 +815,7 @@ impl Sdl3Window {
                     damage_view_kick: (0.0, 0.0, 0.0),
                     damage_indicator: None,
                     weapon_bar_highlight_timer: 0.0,
+                    last_pickup_hud: None,
                     match_elapsed: 0.0,
                     third_person: false,
                     bob_cycle: 0.0,

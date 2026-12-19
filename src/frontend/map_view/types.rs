@@ -2574,7 +2574,66 @@ impl PickupKind {
             _ => 999,
         }
     }
+
+    /// Original `CItemDef+0x28` simple-item effector / `iweapon/<name>` icon from `ShineEng.dll`
+    /// (`0x10189c08` table, `NMG/HTT/Data/Effectors/Renderer/simpleitems.ses`).
+    pub fn simple_icon_name(self) -> &'static str {
+        match self {
+            PickupKind::Weapon { weapon_idx: 0, .. } => "si_pistol",
+            PickupKind::Weapon { weapon_idx: 1, .. } => "si_machinegun",
+            PickupKind::Weapon { weapon_idx: 2, .. } => "si_shotgun",
+            PickupKind::Weapon { weapon_idx: 3, .. } => "si_glauncher",
+            PickupKind::Weapon { weapon_idx: 4, .. } => "si_rifle",
+            PickupKind::Weapon { weapon_idx: 5, .. } => "si_rlauncher",
+            PickupKind::Weapon { weapon_idx: 6, .. } => "si_hyperblaster",
+            PickupKind::Weapon { weapon_idx: 7, .. } => "si_elektra",
+            PickupKind::Weapon { weapon_idx: 8, .. } => "si_sonic",
+            PickupKind::Weapon { .. } => "si_pistol",
+            PickupKind::Ammo { weapon_idx: 1, .. } => "si_ammo_mg",
+            PickupKind::Ammo { weapon_idx: 2, .. } => "si_ammo_sg",
+            PickupKind::Ammo { weapon_idx: 3, .. } => "si_ammo_gl",
+            PickupKind::Ammo { weapon_idx: 4, .. } => "si_ammo_sr",
+            PickupKind::Ammo { weapon_idx: 5, .. } => "si_ammo_rl",
+            PickupKind::Ammo { weapon_idx: 6, .. } => "si_ammo_hb",
+            PickupKind::Ammo { weapon_idx: 7, .. } => "si_ammo_el",
+            PickupKind::Ammo { .. } => "si_ammo_mg",
+            PickupKind::Health { amount, .. } if amount >= 100 => "si_health_h",
+            PickupKind::Health { amount, .. } if amount >= 50 => "si_health_l",
+            PickupKind::Health { amount, .. } if amount >= 25 => "si_health_s",
+            PickupKind::Health { .. } => "si_health_t",
+            PickupKind::Medipack => "si_health_p",
+            PickupKind::Armor { amount, .. } if amount >= 100 => "si_armor_2",
+            PickupKind::Armor { .. } => "si_armor_1",
+            PickupKind::Powerup(PowerupKind::Fatality) => "si_fatality",
+            PickupKind::Powerup(PowerupKind::Boomer) => "si_boomerang",
+            PickupKind::Powerup(PowerupKind::Protector) => "si_protector",
+            PickupKind::Powerup(PowerupKind::Pack) => "si_health_p",
+        }
+    }
+
+    /// World Z origin offset from `ORIENTS.ses` referenced by `simpleitems.ses`.
+    pub fn simple_icon_z_offset(self) -> f32 {
+        match self {
+            PickupKind::Weapon { .. } => 0.0,                        // Orient '0'
+            PickupKind::Ammo { weapon_idx: 1 | 2, .. } => 27.0,     // Orient '9'
+            PickupKind::Armor { .. } => 38.0,                        // Orient '7'
+            PickupKind::Ammo { .. }
+            | PickupKind::Health { .. }
+            | PickupKind::Medipack
+            | PickupKind::Powerup(_) => 20.0,                        // Orient '6'
+        }
+    }
 }
+
+pub const SIMPLE_ITEM_ICON_NAMES: &[&str] = &[
+    "si_pistol", "si_machinegun", "si_shotgun", "si_glauncher", "si_rifle",
+    "si_rlauncher", "si_hyperblaster", "si_elektra", "si_sonic",
+    "si_ammo_mg", "si_ammo_sg", "si_ammo_gl", "si_ammo_sr",
+    "si_ammo_rl", "si_ammo_hb", "si_ammo_el",
+    "si_health_t", "si_health_s", "si_health_l", "si_health_h", "si_health_p",
+    "si_armor_1", "si_armor_2",
+    "si_fatality", "si_boomerang", "si_protector",
+];
 
 pub(super) fn pickup_visual_yaw(kind: PickupKind, yaw: f32, time_sec: f32) -> f32 {
     if matches!(

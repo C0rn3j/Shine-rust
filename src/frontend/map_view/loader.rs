@@ -3338,6 +3338,7 @@ where
 
     let mut pickup_models: Vec<LoadedPickupModel> = Vec::new();
     let mut pickup_model_cache: HashMap<&'static str, usize> = HashMap::new();
+    let mut pickup_simple_icons: HashMap<&'static str, u32> = HashMap::new();
     let mut pickups: Vec<PickupItem> = Vec::new();
     if let Some(d) = data_dir {
         let obj_text = String::from_utf8_lossy(&metadata.objects);
@@ -3406,6 +3407,21 @@ where
                 despawn_timer: None,
                 drop_to_floor: ent.get("spawnflags").and_then(|v| v.parse::<u32>().ok())
                     .is_none_or(|flags| flags & 0x1000 == 0),
+            });
+            let icon_name = kind.simple_icon_name();
+            pickup_simple_icons.entry(icon_name).or_insert_with(|| {
+                let path = format!("iweapon/{icon_name}");
+                let key = path.to_ascii_lowercase().into_bytes();
+                if let Some(&cached) = texture_cache.get(&key) {
+                    cached
+                } else {
+                    let id = upload_texture(path.as_bytes()).unwrap_or(0);
+                    if id != 0 {
+                        owned_textures.push(id);
+                    }
+                    texture_cache.insert(key, id);
+                    id
+                }
             });
         }
     }
@@ -4114,6 +4130,7 @@ where
         smoke_puffs: std::cell::RefCell::new(Vec::new()),
         last_flare_time: std::cell::Cell::new(0.0),
         pickup_models,
+        pickup_simple_icons,
         pickups,
         torch_model,
         torches,

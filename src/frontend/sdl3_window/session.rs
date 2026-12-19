@@ -567,6 +567,8 @@ pub(super) struct ActiveGameSession {
     pub(super) damage_view_kick: (f32, f32, f32),
     pub(super) damage_indicator: Option<(f32, f32, f32)>,
     pub(super) weapon_bar_highlight_timer: f32,
+    /// Last picked-up item's simple icon (`CItemDef+0x28`) and elapsed seconds (`ClientDrawTimedHudAndTeamIndicators` `0x10023e20`).
+    pub(super) last_pickup_hud: Option<(&'static str, f32)>,
     pub(super) match_elapsed: f32,
     pub(super) third_person: bool,
     pub(super) bob_cycle: f32,
