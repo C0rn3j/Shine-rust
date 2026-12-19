@@ -69,3 +69,37 @@ Timestamps in object storage slots `0` and `1` are stored as integer tenths of a
 - To fix `ShineNative`'s rapid-firing AI bots (`docs/TODO.md`), gate bot trigger presses by both:
   1. The weapon's own reload/cooldown state (same as human players).
   2. The skill-scaled burst/pause and aim-cone dot-product thresholds above.
+
+## 7. Weapon Scoring (`EvaluateBotFightingWeaponScores`, `0x100b9760`)
+
+Bots evaluate all owned weapons with ammo simultaneously across **3 tactical profiles**:
+1. **Long / high-ground profile** (`out1`): favored when `dist > 512` or `dz / dist > 0` (Rifle `4`, Supersonic `8`, Rocket `5`).
+2. **Close / healthy profile** (`out2`): favored when `dist < 512` and `health > 50` (Shotgun `2`, Machinegun `1`, Hyperblaster `6`).
+3. **Low-health desperation profile** (`out3`): favored when `health <= 50` or `health < 20` (Grenade `3`, Rocket `5`, Supersonic `8`).
+
+- **OG bug**: In the Elektra scoring block (`weapon_bits & 0x80`, ammo at `+0x1f0`), all three winner assignments mistakenly store weapon ID **`6`** (Hyperblaster) instead of **`7`** (Elektra).
+
+## 8. Evasion Strafe Safety (`CheckBotEvasionStrafePosClear`, `0x100bda90`)
+
+Before committing to a strafe direction (e.g., dodging incoming rockets/grenades), bots run a 3-stage hull trace (`(-16,-16,0)..(16,16,64)`, mask `0x2010103`):
+1. Step up `18.0` units from bot origin.
+2. Trace `64.0` units horizontally along the normalized strafe vector — must be unobstructed (`fraction >= 1.0`).
+3. Drop down `80.0` units — must hit solid floor (`fraction < 1.0`) so bots do not strafe off ledges.
+4. Reject destinations near any waypoint node marked unreachable (`*(char *)(node + 0xe) == 0`).
+
+Two additional projectile-evasion callbacks were previously undefined in Ghidra and have been created:
+- `0x100a8380` → `AICallback_GL_Deviation_Think` (`1950` bytes)
+- `0x100ab380` → `AICallback_RL_Deviation_Think` (`2121` bytes)
+
+## 9. Aim Tracking Error, Jitter & Turn Rate (`UpdateBotMovementAndAimControls`, `0x100ce580`)
+
+- **Periodic aim jitter** (when `dwFlags & 0x1` and not `0x800000`): refreshed every `*(float *)(world + 0x13fc)` seconds.
+  - **OG bug**: the second `rand()` call writes to `+0x13e0` (pitch jitter) a second time instead of `+0x13e4` (yaw jitter).
+- **Skill-scaled angular tracking error** (for `f = 10.0 - skill`, where `skill` is `0..9`):
+  - Proportional gain error (biased toward undershooting): `delta[i] *= 1.0 + (rand01 - 0.7) * f * (0.2 * f + 1.0) * 0.008`
+  - Additive wobble: `delta[i] += (rand01 - 0.5) * f * (0.1 * f + 1.0) * 0.5`
+    - Skill `0`: up to `±10.0°` wobble
+    - Skill `5`: up to `±3.75°` wobble
+    - Skill `9`: up to `±0.55°` wobble
+- **Turn-rate clamp**: both pitch and yaw deltas are clamped to `±local_74` degrees per tick (`32.0°` in the common combat branch), then converted into virtual mouse turn inputs (`delta * 1600.0`).
+
