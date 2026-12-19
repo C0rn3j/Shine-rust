@@ -500,25 +500,49 @@ impl Sdl3Window {
                                 draw_bitmap_text_colored(font, target_name.as_bytes(), (w - tw) * 0.5, (h - 120.0).max(40.0), 1.0, 1.0, col);
                             }
                         }
-                        let target = sess.score_limit.map(|n| n.to_string()).unwrap_or_else(|| "--".to_string());
+                        // Top-right HUD scores matching `ClientDrawStatusHud` (`0x10022430`):
+                        // right-aligned from `width - 12`, stepping left by 88 px per slot.
+                        let amber = [0.804, 0.196, 0.0, 0.85];
+                        let blue_col = [0.20, 0.45, 1.0, 1.0];
+                        let red_col = [1.0, 0.20, 0.20, 1.0];
+                        let green_col = [0.0, 1.0, 0.0, 1.0];
                         let personal = if ctf {
                             sess.ctf.as_ref().map(|c| c.personal_captures.get(&0).copied().unwrap_or(0).to_string())
-                                .unwrap_or_else(|| "--".to_string())
-                        } else { sess.frags.to_string() };
-                        let x = (w - 220.0).max(0.0);
+                                .unwrap_or_else(|| "0".to_string())
+                        } else {
+                            sess.frags.to_string()
+                        };
+                        let target_opt = sess.score_limit.filter(|&n| n > 0).map(|n| n.to_string());
+                        let mut hud_slots: Vec<(String, [f32; 4])> = if !team_game {
+                            // Mode 2 (DM): own frags, FragLimit (amber).
+                            let mut v = vec![(personal, amber)];
+                            if let Some(t) = target_opt { v.push((t, amber)); }
+                            v
+                        } else if ctf {
+                            // Mode 4 (CTF/Assault): personal, own team (Blue), enemy team (Red), CaptureLimit (green).
+                            let mut v = vec![(personal, blue_col), (blue, blue_col), (red, red_col)];
+                            if let Some(t) = target_opt { v.push((t, green_col)); }
+                            v
+                        } else {
+                            // Mode 3 (Team DM) & Mode 5 (Domination): own team (Blue), enemy team (Red), limit (green).
+                            let mut v = vec![(blue, blue_col), (red, red_col)];
+                            if let Some(t) = target_opt { v.push((t, green_col)); }
+                            v
+                        };
+                        let right_x = (w - 12.0).max(16.0);
+                        let slot_step = 88.0;
+                        let score_y = 8.0;
+                        for (idx, (text, color)) in hud_slots.drain(..).enumerate() {
+                            let scale = 2.0;
+                            let tw = measure_bitmap_text_width(font, text.as_bytes(), scale);
+                            let sx = (right_x - idx as f32 * slot_step - tw).max(4.0);
+                            draw_bitmap_text_colored(font, text.as_bytes(), sx, score_y, scale, scale, color);
+                        }
                         let mins = (sess.match_elapsed as u32) / 60;
                         let secs = (sess.match_elapsed as u32) % 60;
-                        let timer_str = format!("{mins:02}:{secs:02}");
-                        draw_solid_rect(x, 58.0, w.min(212.0), if ctf { 60.0 } else { 42.0 }, 0.03, 0.05, 0.09, 0.8);
-                        for (index, (text, color)) in [
-                            (target, [0.30, 0.95, 0.35, 1.0]),
-                            (red, [1.0, 0.25, 0.25, 1.0]),
-                            (blue, [0.30, 0.55, 1.0, 1.0]),
-                            (personal, [0.30, 0.55, 1.0, 1.0]),
-                        ].into_iter().enumerate() {
-                            draw_bitmap_text_colored(font, text.as_bytes(), x + 8.0 + index as f32 * 50.0, 65.0, 1.0, 1.0, color);
-                        }
-                        draw_bitmap_text_colored(font, timer_str.as_bytes(), x + 8.0, if ctf { 99.0 } else { 83.0 }, 1.0, 1.0, [0.85, 0.88, 0.92, 1.0]);
+                        let timer_str = format!("{mins}:{secs:02}");
+                        let tw = measure_bitmap_text_width(font, timer_str.as_bytes(), 1.0);
+                        draw_bitmap_text_colored(font, timer_str.as_bytes(), ((w - tw) * 0.5).max(8.0), 16.0, 1.0, 1.0, green_col);
                         if let Some(game) = sess.ctf.as_ref() {
                             let status = |flag| match flag {
                                 crate::engine::ctf::FlagState::Home => "HOME",
@@ -526,7 +550,8 @@ impl Sdl3Window {
                                 crate::engine::ctf::FlagState::Dropped { .. } => "DROPPED",
                             };
                             let line = format!("BLUE {} RED {}", status(game.flags[0]), status(game.flags[1]));
-                            draw_bitmap_text(font, line.as_bytes(), x + 8.0, 83.0, 1.0, 1.0);
+                            let x = (w - 220.0).max(0.0);
+                            draw_bitmap_text(font, line.as_bytes(), x + 8.0, 74.0, 1.0, 1.0);
                             if let Some(iface) = self.iface_tex {
                                 let blink_on = time_sec.fract() < 0.5;
                                 if let crate::engine::ctf::FlagState::Carried { actor, .. } = game.flags[1] {
