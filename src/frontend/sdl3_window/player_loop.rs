@@ -1542,10 +1542,8 @@ impl Sdl3Window {
                         self.hud_feed.push((msg, self.scr_centertime));
                         if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
                     }
-                    if matches!(widx, 3 | 5 | 8) {
-                        map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave, exp_pos, None, now_sec);
-                    }
                     if widx == 8 {
+                        map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave, exp_pos, None, now_sec);
                         sess.sonic_clouds.push((exp_pos, sess.weapon_rules.sonic_life_time));
                     }
                 }

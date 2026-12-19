@@ -3601,9 +3601,7 @@ where
         for name in ["partExplGrenFire0", "partExplGrenSmoke0", "partExplGrenSpark0"] {
             if let Some(v) = load_anim(name) { impact_anims.grenade_exp.push(v); }
         }
-        impact_anims.sonic_cloud = load_anim("SonicCloud");
         impact_anims.sonic_preshot = load_anim("SonicPreShot");
-        impact_anims.shock_wave = load_anim("ShockWave");
         impact_anims.tele_out = load_anim("tele_out");
         impact_anims.player_spawn = load_anim("player_spawn");
         impact_anims.pulser_ribbon = load_anim("PulserRibbon");
@@ -3649,6 +3647,16 @@ where
         impact_anims.water_bubble = load_blood_anim("waterBubble0", 3.0);
         impact_anims.hb_wave = load_blood_anim("HBExpWave", 8.0);
         impact_anims.friend_sprite = load_blood_anim("PlSprFriend", 16.0);
+        // SonicCloud uses ParticleSpray and ShockWave has no ClientEffect block;
+        // parse their Layer '0' textures directly (Lens/flare5_blue and gfx/sonic_splash).
+        impact_anims.sonic_cloud = load_blood_anim("SonicCloud", 10.0).map(|(mut spec, frames)| {
+            spec.tint = [0.3, 0.7, 1.0, 1.0];
+            (spec, frames)
+        });
+        impact_anims.shock_wave = load_blood_anim("ShockWave", 24.0).map(|(mut spec, frames)| {
+            spec.tint = [0.6, 0.85, 1.0, 0.75];
+            (spec, frames)
+        });
         drop(load_blood_anim);
         if impact_anims.pulser_ribbon.is_none() {
             // `PulserRibbon` in `weapon_actions.ses` has no `ClientEffect` block, only `Layer '0'`.

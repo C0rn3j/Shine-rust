@@ -3705,25 +3705,47 @@ impl LoadedMap {
                         }
                         continue;
                     }
-                    if imp.weapon_idx == Some(8)
-                        && let Some((spec, frames)) = &self.impact_anims.sonic_cloud
-                    {
-                        let age = (0.35 - imp.ttl).max(0.0);
-                        let inst = PolyBlendInstance {
-                            origin: imp.pos,
-                            end_origin: None,
-                            spec: spec.clone(),
-                            frames: frames.clone(),
-                            start_time: time_sec - age,
-                            is_sky: false,
-                            sky_sun_dir: false,
-                            attached_lift: None,
-                            attached_rotator: None,
-                            targetname: None,
-                            enabled: true,
-                            fade_alpha: std::cell::Cell::new(1.0),
-                        };
-                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    if imp.weapon_idx == Some(8) {
+                        // SonicCloud (event 0x52, weapon_actions.ses): swirling additive blue
+                        // Lens/flare5_blue ParticleSpray; do not fall through to orange Explode*.
+                        if let Some((spec, frames)) = &self.impact_anims.sonic_cloud {
+                            let age = (3.0 - imp.ttl).max(0.0);
+                            let fade = (imp.ttl / 3.0).clamp(0.0, 1.0);
+                            let base_seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits() ^ imp.pos[2].to_bits()) as usize;
+                            for p in 0..24usize {
+                                let h = (base_seed.wrapping_add(p.wrapping_mul(2_654_435_761))) as u32;
+                                let h2 = h.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                                let h3 = h2.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                                let angle0 = ((h & 0xffff) as f32 / 65535.0) * std::f32::consts::TAU;
+                                let elev = (((h2 & 0xffff) as f32 / 65535.0) - 0.5) * std::f32::consts::PI;
+                                let rad = 18.0 + ((h3 & 0xffff) as f32 / 65535.0) * 65.0;
+                                let spin = angle0 + age * (1.2 + (p % 5) as f32 * 0.35);
+                                let wave = (age * 2.5 + angle0).sin() * 14.0;
+                                let px = imp.pos[0] + spin.cos() * elev.cos() * rad;
+                                let py = imp.pos[1] + spin.sin() * elev.cos() * rad;
+                                let pz = imp.pos[2] + elev.sin() * rad + wave;
+                                let sz = 6.0 + ((h >> 16) & 0x7) as f32;
+                                let mut pspec = spec.clone();
+                                pspec.width = sz;
+                                pspec.height = sz;
+                                let inst = PolyBlendInstance {
+                                    origin: [px, py, pz],
+                                    end_origin: None,
+                                    spec: pspec,
+                                    frames: frames.clone(),
+                                    start_time: time_sec - age,
+                                    is_sky: false,
+                                    sky_sun_dir: false,
+                                    attached_lift: None,
+                                    attached_rotator: None,
+                                    targetname: None,
+                                    enabled: true,
+                                    fade_alpha: std::cell::Cell::new(fade),
+                                };
+                                draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                            }
+                        }
+                        continue;
                     }
                     let (variants, max_ttl) = match imp.weapon_idx {
                         Some(6) if !self.impact_anims.hb_exp.is_empty() => (&self.impact_anims.hb_exp, 0.45f32),
@@ -3780,6 +3802,7 @@ impl LoadedMap {
                                 e.inst.origin[1] + vel[1] * age,
                                 e.inst.origin[2] + vel[2] * age,
                             ];
+                            moved.fade_alpha.set((1.0 - age).clamp(0.0, 1.0));
                             draw_poly_blend_instance(&moved, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                         } else {
                             draw_poly_blend_instance(&e.inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
