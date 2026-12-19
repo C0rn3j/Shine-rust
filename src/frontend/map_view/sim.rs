@@ -214,6 +214,8 @@ impl LoadedMap {
     /// damage for an unresolved push, rate-limited independently of hazards.
     pub fn step_rotators(&mut self, feet: &mut [f32; 3], dt: f32) -> i32 {
         if !dt.is_finite() || dt <= 0.0 { return 0; }
+        let now_corpse = self.rotator_time;
+        self.player_corpses.retain(|c| now_corpse < c.despawn_time);
         update_gravity_controls(&mut self.gravity_controls, &mut self.gravity_triggers, *feet);
         self.rotator_damage_cooldown = (self.rotator_damage_cooldown - dt).max(0.0);
         for trigger in &mut self.rotator_triggers {
@@ -407,11 +409,16 @@ impl LoadedMap {
                     rot.base_angle = prev_angle;
                     rot.changed_at = time;
                 }
-                if self.rotator_damage_cooldown <= 0.0 && rot.damage > 0 {
-                    // OG HandleRotatingBrushBlocked (0x10071a20) deals rot.damage per blocked server frame
-                    // with no internal cooldown (flNext_think_time == 0 on func_rotating). Throttle to a
-                    // framerate-independent 20 Hz (0.05s) cadence so dmg=1 deals 20 HP/s.
-                    self.rotator_damage_cooldown = 0.05;
+                if is_door {
+                    if self.rotator_damage_cooldown <= 0.0 && rot.damage > 0 {
+                        // OG DoorOnBlocked (0x10070980) sets flNext_think_time = now + 0.1.
+                        self.rotator_damage_cooldown = 0.1;
+                        blocked_damage = blocked_damage.max(rot.damage);
+                    }
+                } else if rot.damage > 0 {
+                    // OG HandleRotatingBrushBlocked (0x10071a20) fires every blocked server frame
+                    // with no internal cooldown (func_rotating has flNext_think_time == 0.0, so
+                    // EntityMovePusherChain skips the +0.1s delay).
                     blocked_damage = blocked_damage.max(rot.damage);
                 }
             }
@@ -2132,15 +2139,18 @@ impl LoadedMap {
     /// Spawn player gib fragments (`PlayerDie` `0x10116d40`, `ClientSpawnRandomMovingModelsFromList` `0x10011ec0`).
     /// Copy a dead player into the 4-slot `bodyque` ring buffer, matching OG
     /// `InitializeBodyQuePool` (`0x10117010`) and `CopyPlayerToBodyQue` (`0x101175c0`).
-    pub fn spawn_player_corpse(&mut self, feet: [f32; 3], cam_yaw: f32, is_robot: bool, time_sec: f32) {
+    /// `corpse->flDmg` is set to `now + 1.0f` (`DAT_10188aac`), after which `CorpseThink`
+    /// (`0x10117240`) calls `ResetPlayerAnimationAndModelState` to despawn the corpse.
+    pub fn spawn_player_corpse(&mut self, feet: [f32; 3], cam_yaw: f32, time_sec: f32, initial_age: f32) {
         const PLAYER_BODYQUE_SIZE: usize = 4;
+        const PLAYER_CORPSE_LIFETIME_SEC: f32 = 1.0;
         let slot = self.player_corpse_cursor % PLAYER_BODYQUE_SIZE;
         let corpse = PlayerCorpse {
             feet,
             yaw: cam_yaw + 90.0,
-            death_time: time_sec,
+            death_time: time_sec - initial_age,
+            despawn_time: time_sec + PLAYER_CORPSE_LIFETIME_SEC,
             death_variant: (self.player_corpse_cursor % 3) as u8,
-            is_robot,
         };
         if slot < self.player_corpses.len() {
             self.player_corpses[slot] = corpse;

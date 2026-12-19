@@ -137,8 +137,8 @@ pub(super) struct PlayerCorpse {
     pub(super) feet: [f32; 3],
     pub(super) yaw: f32,
     pub(super) death_time: f32,
+    pub(super) despawn_time: f32,
     pub(super) death_variant: u8,
-    pub(super) is_robot: bool,
 }
 
 // Approximate the original leaf-linked curve objects for static world geometry.

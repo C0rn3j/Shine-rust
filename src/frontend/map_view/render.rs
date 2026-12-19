@@ -1039,7 +1039,9 @@ impl LoadedMap {
                 }
                 if let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next()) {
                     for corpse in &self.player_corpses {
-                        if !self.clusters_visible_with_portals(child_pvs_pos, corpse.feet, opts.portals) {
+                        if time_sec >= corpse.despawn_time
+                            || !self.clusters_visible_with_portals(child_pvs_pos, corpse.feet, opts.portals)
+                        {
                             continue;
                         }
                         let age = (time_sec - corpse.death_time).max(0.0);
@@ -2450,6 +2452,9 @@ impl LoadedMap {
             // Draw player corpses stored in the 4-slot bodyque ring buffer.
             if let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next()) {
                 for corpse in &self.player_corpses {
+                    if time_sec >= corpse.despawn_time {
+                        continue;
+                    }
                     let age = (time_sec - corpse.death_time).max(0.0);
                     let Some(slot) = bot_death_slot(&model.actions, age, corpse.death_variant.into()) else {
                         continue;

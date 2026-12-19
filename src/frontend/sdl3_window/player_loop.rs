@@ -119,8 +119,7 @@ impl Sdl3Window {
                 let ready = *rem <= 0.0 || (self.mouse_left_held && *rem <= 1.5);
                 if ready {
                     if !sess.death_gibbed {
-                        let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                        map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, is_robot, self.start_time.elapsed().as_secs_f32());
+                        map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 2.0);
                     }
                     let (feet, yaw) = map.select_player_respawn(team_game_dc);
                     apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
@@ -368,7 +367,7 @@ impl Sdl3Window {
                 }
                 if sess.health <= 0 {
                     let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                    map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, is_robot, self.start_time.elapsed().as_secs_f32());
+                    map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
                     if self.game_options.show_blood {
                         map.spawn_blood_flow(sess.feet_pos, is_robot);
                     }
@@ -572,7 +571,7 @@ impl Sdl3Window {
                         sess.health -= whole;
                         if sess.health <= 0 {
                             let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, is_robot, self.start_time.elapsed().as_secs_f32());
+                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
                             if self.game_options.show_blood {
                                 map.spawn_blood_flow(sess.feet_pos, is_robot);
                             }
@@ -614,7 +613,7 @@ impl Sdl3Window {
                         sess.hurt_cooldown = interval;
                         if sess.health <= 0 {
                             let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, is_robot, self.start_time.elapsed().as_secs_f32());
+                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
                             if self.game_options.show_blood {
                                 map.spawn_blood_flow(sess.feet_pos, is_robot);
                             }
@@ -652,7 +651,7 @@ impl Sdl3Window {
                         sess.health -= dmg;
                         if sess.health <= 0 {
                             let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, is_robot, self.start_time.elapsed().as_secs_f32());
+                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
                             sess.deaths = sess.deaths.saturating_add(1);
                             sess.frags = sess.frags.saturating_sub(1);
                             let (feet, yaw) = map.select_player_respawn(team_game);
@@ -1452,7 +1451,7 @@ impl Sdl3Window {
                         }
                         if sess.health <= 0 {
                             let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, is_robot, now_sec);
+                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, now_sec, 0.0);
                             if self.game_options.show_blood {
                                 map.spawn_blood_flow(sess.feet_pos, is_robot);
                             }
@@ -1674,7 +1673,7 @@ impl Sdl3Window {
                             sess.health -= splash_dmg;
                             if sess.health <= 0 {
                                 let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                                map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, is_robot, self.start_time.elapsed().as_secs_f32());
+                                map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
                                 if self.game_options.show_blood {
                                     map.spawn_blood_flow(sess.feet_pos, is_robot);
                                 }

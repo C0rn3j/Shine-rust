@@ -1994,11 +1994,10 @@ fn rotator_pushes_or_damages_when_blocked() {
     assert_eq!(blocked, original);
     // Blocked rotator rolls back to pre-step angle (0.0) instead of clipping through the player.
     assert!((map.rotators[0].angle(0.1) - 0.0).abs() < 1e-4, "angle={}", map.rotators[0].angle(0.1));
-    // Within the 0.05s (20 Hz) blocked cadence, no duplicate damage fires.
+    // OG HandleRotatingBrushBlocked (0x10071a20) fires every blocked server frame with no cooldown.
     map.set_rotator_time(0.12);
-    assert_eq!(map.step_rotators(&mut blocked, 0.02), 0);
+    assert_eq!(map.step_rotators(&mut blocked, 0.02), 7);
     assert!((map.rotators[0].angle(0.12) - 0.0).abs() < 1e-4, "angle={}", map.rotators[0].angle(0.12));
-    // After 0.05s total elapsed, crush damage ticks again.
     map.set_rotator_time(0.151);
     assert_eq!(map.step_rotators(&mut blocked, 0.031), 7);
 }
@@ -2009,13 +2008,21 @@ fn player_corpse_ring_buffer_keeps_four_slots() {
     let data = Path::new(&data);
     let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
     for i in 0..5 {
-        map.spawn_player_corpse([i as f32 * 10.0, 0.0, 0.0], i as f32 * 15.0, false, i as f32);
+        map.spawn_player_corpse([i as f32 * 10.0, 0.0, 0.0], i as f32 * 15.0, i as f32, 0.0);
     }
     assert_eq!(map.player_corpses.len(), 4);
     assert_eq!(map.player_corpses[0].feet[0], 40.0);
     assert_eq!(map.player_corpses[1].feet[0], 10.0);
     assert_eq!(map.player_corpses[2].feet[0], 20.0);
     assert_eq!(map.player_corpses[3].feet[0], 30.0);
+    // Corpses despawn 1.0s after spawning (CopyPlayerToBodyQue DAT_10188aac = 1.0f).
+    let mut feet = map.spawn_pos;
+    map.set_rotator_time(3.5);
+    map.step_rotators(&mut feet, 0.1);
+    assert_eq!(map.player_corpses.len(), 2);
+    map.set_rotator_time(5.5);
+    map.step_rotators(&mut feet, 0.1);
+    assert!(map.player_corpses.is_empty());
 }
 
 #[test]
