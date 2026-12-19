@@ -1474,6 +1474,124 @@ pub(super) fn read_bin_file(name: &str) -> Vec<u8> {
     Vec::new()
 }
 
+pub(super) fn resolve_shine_ini_path() -> PathBuf {
+    for candidate in [
+        PathBuf::from("Shine.ini"),
+        PathBuf::from("Bin/Shine.ini"),
+        PathBuf::from("../Bin/Shine.ini"),
+    ] {
+        if candidate.is_file() {
+            return candidate;
+        }
+    }
+    PathBuf::from("Shine.ini")
+}
+
+/// Updates or inserts `key = value` inside `[section]` (case-insensitive) while preserving
+/// existing line endings and unrelated bytes.
+pub(super) fn update_ini_section_key(
+    bytes: &[u8],
+    section: &[u8],
+    key: &[u8],
+    value: &[u8],
+) -> Vec<u8> {
+    let eol: &[u8] = if bytes.windows(2).any(|w| w == b"\r\n") {
+        b"\r\n"
+    } else {
+        b"\n"
+    };
+    let mut lines: Vec<Vec<u8>> = if bytes.is_empty() {
+        Vec::new()
+    } else {
+        bytes
+            .split(|&b| b == b'\n')
+            .map(|raw| raw.strip_suffix(b"\r").unwrap_or(raw).to_vec())
+            .collect()
+    };
+    let had_trailing_newline = bytes.ends_with(b"\n");
+    if had_trailing_newline && lines.last().is_some_and(Vec::is_empty) {
+        lines.pop();
+    }
+
+    let mut target_section_range: Option<(usize, usize)> = None;
+    let mut in_section = false;
+    let mut section_start = 0usize;
+    for (idx, line) in lines.iter().enumerate() {
+        let trimmed = trim_ascii_bytes(line);
+        if trimmed.starts_with(b"[") && trimmed.ends_with(b"]") {
+            if in_section {
+                target_section_range = Some((section_start, idx));
+                break;
+            }
+            let name = trim_ascii_bytes(&trimmed[1..trimmed.len() - 1]);
+            if name.eq_ignore_ascii_case(section) {
+                in_section = true;
+                section_start = idx + 1;
+            }
+        }
+    }
+    if in_section && target_section_range.is_none() {
+        target_section_range = Some((section_start, lines.len()));
+    }
+
+    let mut new_line = Vec::with_capacity(key.len() + 3 + value.len());
+    new_line.extend_from_slice(key);
+    new_line.extend_from_slice(b" = ");
+    new_line.extend_from_slice(value);
+
+    if let Some((start, end)) = target_section_range {
+        if let Some(pos) = (start..end).find(|&idx| {
+            let trimmed = trim_ascii_bytes(&lines[idx]);
+            if trimmed.starts_with(b";") || trimmed.starts_with(b"//") {
+                return false;
+            }
+            trimmed
+                .iter()
+                .position(|&b| b == b'=')
+                .is_some_and(|eq| trim_ascii_bytes(&trimmed[..eq]).eq_ignore_ascii_case(key))
+        }) {
+            lines[pos] = new_line;
+        } else {
+            lines.insert(end, new_line);
+        }
+    } else {
+        if !lines.is_empty() && !lines.last().is_some_and(|l| trim_ascii_bytes(l).is_empty()) {
+            lines.push(Vec::new());
+        }
+        let mut header = Vec::with_capacity(section.len() + 2);
+        header.push(b'[');
+        header.extend_from_slice(section);
+        header.push(b']');
+        lines.push(header);
+        lines.push(new_line);
+    }
+
+    let mut out = Vec::with_capacity(bytes.len() + key.len() + value.len() + section.len() + 16);
+    for (idx, line) in lines.iter().enumerate() {
+        if idx > 0 {
+            out.extend_from_slice(eol);
+        }
+        out.extend_from_slice(line);
+    }
+    if had_trailing_newline || !out.is_empty() {
+        out.extend_from_slice(eol);
+    }
+    out
+}
+
+/// Writes `[Player] WelcomeWin = 0|1` to `Shine.ini`, matching
+/// `UIWriteWelcomeWindowPreference` (`0x100383b0`).
+pub(super) fn save_welcome_win_preference(path: &Path, show_next: bool) -> std::io::Result<()> {
+    let existing = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(err) => return Err(err),
+    };
+    let val = if show_next { b"1".as_slice() } else { b"0".as_slice() };
+    let updated = update_ini_section_key(&existing, b"Player", b"WelcomeWin", val);
+    std::fs::write(path, updated)
+}
+
 pub(super) fn read_localized_bin_file(name: &str, language: &str) -> Vec<u8> {
     if let Some(loc_path) = resolve_localized_data_subpath(name, language) {
         if let Ok(bytes) = std::fs::read(loc_path) {

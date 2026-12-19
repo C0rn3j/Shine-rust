@@ -493,6 +493,13 @@ impl Sdl3Window {
                         let wel = &self.layout.welcome;
                         if vx >= wel.cb_x && vx <= wel.cb_x + wel.cb_w && vy >= wel.cb_y && vy <= wel.cb_y + wel.cb_h {
                             self.welcome_show_next = !self.welcome_show_next;
+                            let ini_path = resolve_shine_ini_path();
+                            if let Err(err) = save_welcome_win_preference(&ini_path, self.welcome_show_next) {
+                                eprintln!(
+                                    "ShineNative: failed to save WelcomeWin to {}: {err}",
+                                    ini_path.display()
+                                );
+                            }
                             continue;
                         }
                         let ok = &wel.ok_btn;

@@ -741,3 +741,39 @@ fn menu_layout_drag_moves_windows_and_child_widgets_by_delta() {
     layout.move_pause_menu_to(gx0 + 50.0, gy0 + 10.0);
     assert_eq!((layout.pause_menu.buttons[0].x, layout.pause_menu.buttons[0].y), (gb0.0 + 50.0, gb0.1 + 10.0));
 }
+
+#[test]
+fn welcome_win_preference_updates_and_persists_shine_ini() {
+    use super::settings::{save_welcome_win_preference, update_ini_section_key};
+
+    // Updates existing key inside [player] case-insensitively and preserves CRLF.
+    let existing = b"[Render]\r\nwidth = 1024\r\n[player]\r\nName = Hero\r\nWelcomeWin = 1\r\n[Sound]\r\nVolume = 100\r\n";
+    let updated = update_ini_section_key(existing, b"Player", b"WelcomeWin", b"0");
+    assert_eq!(
+        updated,
+        b"[Render]\r\nwidth = 1024\r\n[player]\r\nName = Hero\r\nWelcomeWin = 0\r\n[Sound]\r\nVolume = 100\r\n"
+    );
+
+    // Inserts key at end of [Player] when section exists without WelcomeWin.
+    let no_key = b"[Player]\nName = Hero\n[Sound]\nVolume = 50\n";
+    let inserted = update_ini_section_key(no_key, b"Player", b"WelcomeWin", b"0");
+    assert_eq!(
+        inserted,
+        b"[Player]\nName = Hero\nWelcomeWin = 0\n[Sound]\nVolume = 50\n"
+    );
+
+    // Appends [Player] section when missing entirely and round-trips through disk.
+    let tmp = std::env::temp_dir().join(format!(
+        "shine_welcome_win_test_{}.ini",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_file(&tmp);
+    save_welcome_win_preference(&tmp, false).unwrap();
+    let cfg = crate::engine::startup::Config::parse_text_lenient(&std::fs::read(&tmp).unwrap());
+    assert_eq!(super::settings::parse_ini_i32(&cfg, b"Player", b"WelcomeWin", 1), 0);
+
+    save_welcome_win_preference(&tmp, true).unwrap();
+    let cfg = crate::engine::startup::Config::parse_text_lenient(&std::fs::read(&tmp).unwrap());
+    assert_eq!(super::settings::parse_ini_i32(&cfg, b"Player", b"WelcomeWin", 0), 1);
+    let _ = std::fs::remove_file(&tmp);
+}
