@@ -88,12 +88,7 @@ pub(super) fn bot_apply_og_aim_and_spread(
     let len_xy = dir[0].hypot(dir[1]);
     let (right, up) = if len_xy > 1e-4 {
         let r = [-dir[1] / len_xy, dir[0] / len_xy, 0.0];
-        let u = [
-            dir[1] * r[2] - dir[2] * r[1],
-            dir[2] * r[0] - dir[0] * r[2],
-            dir[0] * r[1] - dir[1] * r[0],
-        ];
-        (r, u)
+        (r, cross3(dir, r))
     } else {
         ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
     };
@@ -119,7 +114,7 @@ pub(super) fn bot_apply_og_aim_and_spread(
         dir[1] + right[1] * wx + up[1] * wy,
         dir[2] + right[2] * wx + up[2] * wy,
     ];
-    let len = (raw[0] * raw[0] + raw[1] * raw[1] + raw[2] * raw[2]).sqrt().max(1e-6);
+    let len = len3(raw).max(1e-6);
     [raw[0] / len, raw[1] / len, raw[2] / len]
 }
 
@@ -393,10 +388,10 @@ impl LoadedMap {
                     start[1] - proj.pos[1],
                     start[2] - proj.pos[2],
                 ];
-                let dist = (to_bot[0] * to_bot[0] + to_bot[1] * to_bot[1] + to_bot[2] * to_bot[2]).sqrt();
-                let speed = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
+                let dist = len3(to_bot);
+                let speed = len3(proj.vel);
                 if dist > 1.0 && dist < 320.0 && speed > 10.0 {
-                    let approach = (to_bot[0] * proj.vel[0] + to_bot[1] * proj.vel[1] + to_bot[2] * proj.vel[2]) / (dist * speed);
+                    let approach = dot3(to_bot, proj.vel) / (dist * speed);
                     if approach > 0.55 {
                         let perp = [-proj.vel[1] / speed, proj.vel[0] / speed];
                         let side = if bot.strafe_side { 1.0 } else { -1.0 };

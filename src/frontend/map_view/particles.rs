@@ -2,6 +2,7 @@
 
 use crate::renderer::formats::effector::parse_ui_effector_body;
 use super::gl::{GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA};
+use super::types::dot3;
 
 #[derive(Clone, Debug)]
 pub(super) struct TeleporterParticle {
@@ -452,10 +453,9 @@ impl ParticleSprayInstance {
                 if !p.is_spark
                     && let Some(ref collide) = self.config.collide_plane
                 {
-                    let dot = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-                    let plane_d = dot(collide.plane_offset, collide.plane_axis);
-                    let prev_dist = dot(p.prev_position, collide.plane_axis) - plane_d;
-                    let curr_dist = dot(p.position, collide.plane_axis) - plane_d;
+                    let plane_d = dot3(collide.plane_offset, collide.plane_axis);
+                    let prev_dist = dot3(p.prev_position, collide.plane_axis) - plane_d;
+                    let curr_dist = dot3(p.position, collide.plane_axis) - plane_d;
                     if prev_dist >= 0.0 && curr_dist <= 0.0 {
                         let denom = prev_dist - curr_dist;
                         let hit_pos = if denom != 0.0 {

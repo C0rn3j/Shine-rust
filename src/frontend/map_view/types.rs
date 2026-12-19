@@ -663,6 +663,31 @@ pub fn lcg_unit_f32(seed: &mut u32) -> f32 {
     ((lcg_next(seed) >> 16) & 0x7fff) as f32 / 32767.0
 }
 
+#[inline]
+pub(super) fn dot3(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+#[inline]
+pub(super) fn cross3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+#[inline]
+pub(super) fn len3(v: [f32; 3]) -> f32 {
+    dot3(v, v).sqrt()
+}
+
+#[inline]
+pub(super) fn normalize3_or(v: [f32; 3], fallback: [f32; 3]) -> [f32; 3] {
+    let len = len3(v);
+    if len > 1e-4 { [v[0] / len, v[1] / len, v[2] / len] } else { fallback }
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct PolyBlendInstance {
     pub(super) origin: [f32; 3],

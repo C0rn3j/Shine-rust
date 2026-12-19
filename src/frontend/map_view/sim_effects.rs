@@ -32,26 +32,19 @@ impl LoadedMap {
         if self.impact_anims.bullet_sparks.is_empty() {
             return;
         }
-        let normalize_or = |v: [f32; 3], fallback: [f32; 3]| -> [f32; 3] {
-            let len = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-            if len > 1e-4 { [v[0] / len, v[1] / len, v[2] / len] } else { fallback }
-        };
-        let cross3 = |a: [f32; 3], b: [f32; 3]| -> [f32; 3] {
-            [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-        };
-        let n = normalize_or(normal, [0.0, 0.0, 1.0]);
-        let d = normalize_or(incident_dir, [-n[0], -n[1], -n[2]]);
+        let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
+        let d = normalize3_or(incident_dir, [-n[0], -n[1], -n[2]]);
         let origin = [
             impact_pos[0] + n[0] * 0.2,
             impact_pos[1] + n[1] * 0.2,
             impact_pos[2] + n[2] * 0.2,
         ];
         // ClipVelocityVector(incident, normal, out, 2.0) = d - 2 * dot(d, n) * n
-        let backoff = (d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) * 2.0;
+        let backoff = dot3(d, n) * 2.0;
         let refl = [d[0] - n[0] * backoff, d[1] - n[1] * backoff, d[2] - n[2] * backoff];
-        let fwd = normalize_or(refl, n);
+        let fwd = normalize3_or(refl, n);
         let ref_up = if fwd[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
-        let right = normalize_or(cross3(ref_up, fwd), [1.0, 0.0, 0.0]);
+        let right = normalize3_or(cross3(ref_up, fwd), [1.0, 0.0, 0.0]);
         let up = cross3(fwd, right);
         let seed = impact_pos[0].to_bits() ^ impact_pos[1].to_bits() ^ impact_pos[2].to_bits() ^ time_sec.to_bits();
         let (cfg, tex_id) = &self.impact_anims.bullet_sparks[(seed as usize) % self.impact_anims.bullet_sparks.len()];
@@ -155,10 +148,7 @@ impl LoadedMap {
                 && hit.fraction < 1.0
                 && !hit.start_solid
             {
-                let nlen = (hit.normal[0] * hit.normal[0] + hit.normal[1] * hit.normal[1] + hit.normal[2] * hit.normal[2]).sqrt();
-                if nlen > 1e-4 {
-                    return [hit.normal[0] / nlen, hit.normal[1] / nlen, hit.normal[2] / nlen];
-                }
+                return normalize3_or(hit.normal, fallback);
             }
         }
         fallback
@@ -530,7 +520,7 @@ impl LoadedMap {
             let Some((spec, frames)) = self.impact_anims.shock_wave.as_ref() else { return; };
             let mut effects = self.world_effects.borrow_mut();
             for dir in SHOCKWAVE_DIRS {
-                let dlen = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
+                let dlen = len3(dir);
                 if dlen < 1e-4 {
                     continue;
                 }
@@ -587,7 +577,7 @@ impl LoadedMap {
         let wall_rad = 10.0 + (((lcg_next(&mut seed) >> 16) % 20) as f32);
         let floor_rad = 10.0 + (((lcg_next(&mut seed) >> 16) % 20) as f32);
         self.break_seed.set(seed);
-        let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
+        let len = len3(dir);
         if len > 1e-4 {
             let ndir = [dir[0] / len, dir[1] / len, dir[2] / len];
             let wall_end = [origin[0] + ndir[0] * 84.0, origin[1] + ndir[1] * 84.0, origin[2] + ndir[2] * 84.0];
@@ -619,12 +609,7 @@ impl LoadedMap {
         let r0 = (lcg_next(&mut seed) >> 16) & 0x7fff;
         let r1 = (lcg_next(&mut seed) >> 16) & 0x7fff;
         self.break_seed.set(seed);
-        let len = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
-        let n = if len > 1e-4 {
-            [normal[0] / len, normal[1] / len, normal[2] / len]
-        } else {
-            [0.0, 0.0, 1.0]
-        };
+        let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
         let mut waves = self.hb_waves.borrow_mut();
         push_capped(&mut waves, 128, ExpandingSurfaceWave {
             origin,
@@ -652,23 +637,10 @@ impl LoadedMap {
         if radius <= 0.0 {
             return Vec::new();
         }
-        let len = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
-        let n = if len > 1e-4 {
-            [normal[0] / len, normal[1] / len, normal[2] / len]
-        } else {
-            [0.0, 0.0, 1.0]
-        };
+        let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
         let ref_up = if n[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
-        let rx = ref_up[1] * n[2] - ref_up[2] * n[1];
-        let ry = ref_up[2] * n[0] - ref_up[0] * n[2];
-        let rz = ref_up[0] * n[1] - ref_up[1] * n[0];
-        let rlen = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
-        let base_right = [rx / rlen, ry / rlen, rz / rlen];
-        let base_up = [
-            n[1] * base_right[2] - n[2] * base_right[1],
-            n[2] * base_right[0] - n[0] * base_right[2],
-            n[0] * base_right[1] - n[1] * base_right[0],
-        ];
+        let base_right = normalize3_or(cross3(ref_up, n), [1.0, 0.0, 0.0]);
+        let base_up = cross3(n, base_right);
         // Rotate tangent basis around normal (ClientProjectSurfaceMark 0x1000ad30).
         let (rs, rc) = rot_angle.sin_cos();
         let right = [
@@ -688,7 +660,6 @@ impl LoadedMap {
         ];
         let box_min = [origin[0] - extent[0], origin[1] - extent[1], origin[2] - extent[2]];
         let box_max = [origin[0] + extent[0], origin[1] + extent[1], origin[2] + extent[2]];
-        let dot3 = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
         let planes: [([f32; 3], f32); 6] = [
             (right, dot3(right, origin) - radius),
             ([-right[0], -right[1], -right[2]], -dot3(right, origin) - radius),
