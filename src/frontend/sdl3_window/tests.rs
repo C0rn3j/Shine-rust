@@ -684,3 +684,60 @@ fn console_autocomplete_includes_fraglimit_and_timelimit() {
         vec![("og_inaccuracy", super::console::ConsoleItemKind::ClientCvar)],
     );
 }
+
+#[test]
+fn ui_title_bar_hit_test_matches_og_inclusive_20px_strip() {
+    use super::settings::{UI_TITLE_BAR_HEIGHT, hit_test_title_bar};
+
+    assert_eq!(UI_TITLE_BAR_HEIGHT, 20.0);
+    // Inclusive corners of a 270px window at (62, 32).
+    assert!(hit_test_title_bar(62.0, 32.0, 62.0, 32.0, 270.0));
+    assert!(hit_test_title_bar(332.0, 52.0, 62.0, 32.0, 270.0));
+    // Outside horizontally or below the 20px title bar.
+    assert!(!hit_test_title_bar(61.9, 40.0, 62.0, 32.0, 270.0));
+    assert!(!hit_test_title_bar(332.1, 40.0, 62.0, 32.0, 270.0));
+    assert!(!hit_test_title_bar(100.0, 31.9, 62.0, 32.0, 270.0));
+    assert!(!hit_test_title_bar(100.0, 52.1, 62.0, 32.0, 270.0));
+}
+
+#[test]
+fn menu_layout_drag_moves_windows_and_child_widgets_by_delta() {
+    let loc = super::settings::LocalizationTable::default();
+    let mut layout = super::settings::load_menu_layout_for_language(768, "English", &loc);
+
+    // Main menu
+    let (mx0, my0) = (layout.win_x, layout.win_y);
+    let mb0 = (layout.buttons[0].x, layout.buttons[0].y);
+    layout.move_main_menu_to(mx0 + 35.0, my0 - 12.0);
+    assert_eq!((layout.win_x, layout.win_y), (mx0 + 35.0, my0 - 12.0));
+    assert_eq!((layout.buttons[0].x, layout.buttons[0].y), (mb0.0 + 35.0, mb0.1 - 12.0));
+
+    // Settings sub-window (idx 2)
+    let (sx0, sy0) = (layout.sub_windows[2].x, layout.sub_windows[2].y);
+    let sb0 = (layout.settings_buttons[0].x, layout.settings_buttons[0].y);
+    layout.move_sub_window_to(2, sx0 + 120.0, sy0 + 48.0);
+    assert_eq!((layout.sub_windows[2].x, layout.sub_windows[2].y), (sx0 + 120.0, sy0 + 48.0));
+    assert_eq!(
+        (layout.settings_buttons[0].x, layout.settings_buttons[0].y),
+        (sb0.0 + 120.0, sb0.1 + 48.0),
+    );
+
+    // Single-player sub-window (idx 0)
+    let (px0, py0) = (layout.sub_windows[0].x, layout.sub_windows[0].y);
+    let sp0 = (layout.single_player.start_btn.x, layout.single_player.start_btn.y);
+    let lbl0 = (layout.single_player.mission_label_x, layout.single_player.mission_label_y);
+    layout.move_sub_window_to(0, px0 + 20.0, py0 + 30.0);
+    assert_eq!((layout.single_player.start_btn.x, layout.single_player.start_btn.y), (sp0.0 + 20.0, sp0.1 + 30.0));
+    assert_eq!((layout.single_player.mission_label_x, layout.single_player.mission_label_y), (lbl0.0 + 20.0, lbl0.1 + 30.0));
+
+    // Welcome & pause menu
+    let (wx0, wy0) = (layout.welcome.x, layout.welcome.y);
+    let ok0 = (layout.welcome.ok_btn.x, layout.welcome.ok_btn.y);
+    layout.move_welcome_to(wx0 - 15.0, wy0 + 25.0);
+    assert_eq!((layout.welcome.ok_btn.x, layout.welcome.ok_btn.y), (ok0.0 - 15.0, ok0.1 + 25.0));
+
+    let (gx0, gy0) = (layout.pause_menu.x, layout.pause_menu.y);
+    let gb0 = (layout.pause_menu.buttons[0].x, layout.pause_menu.buttons[0].y);
+    layout.move_pause_menu_to(gx0 + 50.0, gy0 + 10.0);
+    assert_eq!((layout.pause_menu.buttons[0].x, layout.pause_menu.buttons[0].y), (gb0.0 + 50.0, gb0.1 + 10.0));
+}

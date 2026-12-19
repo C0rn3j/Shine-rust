@@ -35,7 +35,17 @@ impl Sdl3Window {
                     continue;
                 }
                 if raw.r#type == SDL_EVENT_MOUSE_MOTION {
-                    if self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
+                    if let Some(drag) = self.ui_drag {
+                        let new_x = drag.offset_x + raw.motion.x;
+                        let new_y = drag.offset_y + raw.motion.y;
+                        match drag.target {
+                            UiDragTarget::MainMenu => self.layout.move_main_menu_to(new_x, new_y),
+                            UiDragTarget::SubWindow(idx) => self.layout.move_sub_window_to(idx, new_x, new_y),
+                            UiDragTarget::Welcome => self.layout.move_welcome_to(new_x, new_y),
+                            UiDragTarget::PauseMenu => self.layout.move_pause_menu_to(new_x, new_y),
+                            UiDragTarget::QuitConfirm => self.quit_confirm_pos = Some((new_x, new_y)),
+                        }
+                    } else if self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
                         let (dx, dy) = if self.relative_mouse {
                             (raw.motion.xrel, raw.motion.yrel)
                         } else if self.mouse_look_dragging {
@@ -83,6 +93,7 @@ impl Sdl3Window {
                         self.console_open = !self.console_open;
                         self.keys_held.clear();
                         self.mouse_look_dragging = false;
+                        self.ui_drag = None;
                         if self.active_map.is_some() {
                             self.set_relative_mouse(!self.console_open && !self.pause_menu_open && self.controls_settings.capture_mouse);
                         }
@@ -157,6 +168,7 @@ impl Sdl3Window {
                                 self.keys_held.clear();
                                 self.mouse_look_dragging = false;
                                 self.mouse_left_held = false;
+                                self.ui_drag = None;
                                 self.set_relative_mouse(false);
                             }
                             continue;
@@ -399,14 +411,22 @@ impl Sdl3Window {
                         }
                         self.refresh_mission_preview();
                     }
-                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP && self.active_map.is_some() && !self.pause_menu_open {
-                    self.mouse_look_dragging = false;
+                } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP {
                     if raw.button.button == 1 {
-                        self.mouse_left_held = false;
+                        self.ui_drag = None;
+                    }
+                    if self.active_map.is_some() && !self.pause_menu_open {
+                        self.mouse_look_dragging = false;
+                        if raw.button.button == 1 {
+                            self.mouse_left_held = false;
+                        }
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && self.pause_menu_open && !self.console_open && raw.button.button == 1 {
                     let vx = raw.button.x;
                     let vy = raw.button.y;
+                    if self.try_start_ui_drag(vx, vy) {
+                        continue;
+                    }
                     if self.quit_confirm_open {
                         self.handle_quit_confirm_click(vx, vy, loop_state);
                         continue;
@@ -454,11 +474,15 @@ impl Sdl3Window {
                     let cb = &self.layout.console_button;
                     if vx >= cb.x && vx <= cb.x + cb.w && vy >= cb.y && vy <= cb.y + cb.h {
                         self.binding_wait = None;
+                        self.ui_drag = None;
                         self.sub_menu.status_line.clear();
                         self.console_open = !self.console_open;
                         continue;
                     }
                     if self.console_open {
+                        continue;
+                    }
+                    if self.try_start_ui_drag(vx, vy) {
                         continue;
                     }
                     if self.quit_confirm_open {
@@ -503,9 +527,63 @@ impl Sdl3Window {
         }
     }
 
+    fn try_start_ui_drag(&mut self, vx: f32, vy: f32) -> bool {
+        let start = |target, x: f32, y: f32| UiDragState {
+            target,
+            offset_x: x - vx,
+            offset_y: y - vy,
+        };
+        if self.quit_confirm_open {
+            let (qx, qy, qw, _) = self.quit_confirm_rect(self.width.max(1) as f32, self.height.max(1) as f32);
+            if hit_test_title_bar(vx, vy, qx, qy, qw) {
+                self.ui_drag = Some(start(UiDragTarget::QuitConfirm, qx, qy));
+                return true;
+            }
+            return false;
+        }
+        if self.welcome_open && self.active_map.is_none() {
+            let wel = &self.layout.welcome;
+            if hit_test_title_bar(vx, vy, wel.x, wel.y, wel.w) {
+                self.ui_drag = Some(start(UiDragTarget::Welcome, wel.x, wel.y));
+                return true;
+            }
+            if point_in_rect_inclusive(vx, vy, wel.x, wel.y, wel.w, wel.h) {
+                return false;
+            }
+        }
+        if let Some(active) = self.selected_button {
+            let idx = active.min(4);
+            let win = &self.layout.sub_windows[idx];
+            let (pw, _) = self.layout.sub_window_size(
+                idx,
+                self.settings_sub,
+                self.advanced_graphics_open,
+                self.bindings_open,
+            );
+            let on_close_x = point_in_rect_inclusive(vx, vy, win.x + pw - 22.0, win.y + 2.0, 20.0, 16.0);
+            if !on_close_x && hit_test_title_bar(vx, vy, win.x, win.y, pw) {
+                self.ui_drag = Some(start(UiDragTarget::SubWindow(idx), win.x, win.y));
+                return true;
+            }
+            return false;
+        }
+        if self.active_map.is_some() && self.pause_menu_open {
+            let pm = &self.layout.pause_menu;
+            if hit_test_title_bar(vx, vy, pm.x, pm.y, pm.w) {
+                self.ui_drag = Some(start(UiDragTarget::PauseMenu, pm.x, pm.y));
+                return true;
+            }
+            return false;
+        }
+        if hit_test_title_bar(vx, vy, self.layout.win_x, self.layout.win_y, self.layout.win_w) {
+            self.ui_drag = Some(start(UiDragTarget::MainMenu, self.layout.win_x, self.layout.win_y));
+            return true;
+        }
+        false
+    }
+
     fn handle_quit_confirm_click(&mut self, vx: f32, vy: f32, loop_state: &mut MainLoopState) {
-        let qx = ((self.width.max(1) as f32) - 440.0) * 0.5;
-        let qy = ((self.height.max(1) as f32) - 90.0) * 0.5;
+        let (qx, qy, _, _) = self.quit_confirm_rect(self.width.max(1) as f32, self.height.max(1) as f32);
         if vx >= qx + 96.0 && vx <= qx + 196.0 && vy >= qy + 58.0 && vy <= qy + 80.0 {
             loop_state.quit_requested = true;
         } else if vx >= qx + 244.0 && vx <= qx + 344.0 && vy >= qy + 58.0 && vy <= qy + 80.0 {
@@ -550,9 +628,12 @@ impl Sdl3Window {
         let win = &self.layout.sub_windows[active.min(4)];
         let px = win.x;
         let py = win.y;
-        let pw = if active == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open { 580.0 }
-            else if active == 2 && self.settings_sub == Some(3) { 360.0 }
-            else { win.w };
+        let (pw, _) = self.layout.sub_window_size(
+            active,
+            self.settings_sub,
+            self.advanced_graphics_open,
+            self.bindings_open,
+        );
         // Close [X] button in top-right of sub-menu title bar
         if vx >= px + pw - 22.0 && vx <= px + pw - 2.0 && vy >= py + 2.0 && vy <= py + 18.0 {
             if active == 2 && self.settings_sub.is_some() {

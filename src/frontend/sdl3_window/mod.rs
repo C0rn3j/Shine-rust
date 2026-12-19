@@ -157,6 +157,8 @@ pub struct Sdl3Window {
     keys_held: std::collections::HashSet<u32>,
     mouse_look_dragging: bool,
     mouse_left_held: bool,
+    ui_drag: Option<UiDragState>,
+    quit_confirm_pos: Option<(f32, f32)>,
     last_mouse_x: f32,
     last_mouse_y: f32,
     gamma_post: GammaPostProcess,
@@ -500,10 +502,17 @@ impl Sdl3Window {
                 keys_held: std::collections::HashSet::new(),
                 mouse_look_dragging: false,
                 mouse_left_held: false,
+                ui_drag: None,
+                quit_confirm_pos: None,
                 last_mouse_x: 0.0,
                 last_mouse_y: 0.0,
             })
         }
+    }
+
+    pub(super) fn quit_confirm_rect(&self, w: f32, h: f32) -> (f32, f32, f32, f32) {
+        let (qx, qy) = self.quit_confirm_pos.unwrap_or(((w - 440.0) * 0.5, (h - 90.0) * 0.5));
+        (qx, qy, 440.0, 90.0)
     }
 
     pub(super) fn start_menu_music(&mut self) {
@@ -557,6 +566,7 @@ impl Sdl3Window {
         self.keys_held.clear();
         self.mouse_look_dragging = false;
         self.mouse_left_held = false;
+        self.ui_drag = None;
         self.set_relative_mouse(false);
         if was_in_game {
             self.music.play(crate::engine::music::FIRST_TRACK, true);

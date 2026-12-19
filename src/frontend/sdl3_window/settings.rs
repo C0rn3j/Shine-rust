@@ -142,6 +142,38 @@ pub(super) struct PauseMenuLayout {
     pub(super) buttons: [MenuButton; 4], // 0: Resume, 1: To Menu, 2: Settings, 3: Quit
 }
 
+/// Height of a `UIWindow` draggable title bar in `ShineEng.dll` (`UIWindowSetSizeAndLayout`,
+/// `0x1003e810`: extra hit-test rects at `+0x138` and `+0x14c` get height `0x14`).
+pub(super) const UI_TITLE_BAR_HEIGHT: f32 = 20.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum UiDragTarget {
+    MainMenu,
+    SubWindow(usize),
+    Welcome,
+    PauseMenu,
+    QuitConfirm,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct UiDragState {
+    pub(super) target: UiDragTarget,
+    /// Window origin minus pointer position when the drag started
+    /// (`DAT_1029e2d8` / `DAT_1029e2d4` in `UiComponentContainerPointerPress`, `0x1003b390`).
+    pub(super) offset_x: f32,
+    pub(super) offset_y: f32,
+}
+
+/// Inclusive point-in-rectangle check matching `UIPointInRectangleInclusive` (`0x10039af0`).
+pub(super) fn point_in_rect_inclusive(px: f32, py: f32, x: f32, y: f32, w: f32, h: f32) -> bool {
+    px >= x && px <= x + w && py >= y && py <= y + h
+}
+
+/// Hit-tests a window's 20px title bar (matching `UIWindowHitTestExtraRectangles`, `0x1003a600`).
+pub(super) fn hit_test_title_bar(px: f32, py: f32, x: f32, y: f32, w: f32) -> bool {
+    point_in_rect_inclusive(px, py, x, y, w, UI_TITLE_BAR_HEIGHT)
+}
+
 pub(super) struct MenuLayout {
     pub(super) win_x: f32,
     pub(super) win_y: f32,
@@ -155,6 +187,116 @@ pub(super) struct MenuLayout {
     pub(super) single_player: SinglePlayerLayout,
     pub(super) welcome: WelcomeLayout,
     pub(super) pause_menu: PauseMenuLayout,
+}
+
+impl MenuLayout {
+    pub(super) fn sub_window_size(
+        &self,
+        idx: usize,
+        settings_sub: Option<usize>,
+        advanced_graphics_open: bool,
+        bindings_open: bool,
+    ) -> (f32, f32) {
+        let win = &self.sub_windows[idx.min(4)];
+        let pw = if idx == 2 && settings_sub == Some(2) && advanced_graphics_open {
+            580.0
+        } else if idx == 2 && settings_sub == Some(3) {
+            360.0
+        } else {
+            win.w
+        };
+        let ph = if idx == 2 && settings_sub == Some(2) && advanced_graphics_open {
+            372.0
+        } else if idx == 2 && settings_sub == Some(2) {
+            316.0
+        } else if idx == 2 && settings_sub == Some(3) {
+            332.0
+        } else if idx == 2 && settings_sub == Some(0) {
+            if bindings_open { 260.0 } else { 240.0 }
+        } else {
+            win.h
+        };
+        (pw, ph)
+    }
+
+    pub(super) fn move_main_menu_to(&mut self, new_x: f32, new_y: f32) {
+        let dx = new_x - self.win_x;
+        let dy = new_y - self.win_y;
+        self.win_x = new_x;
+        self.win_y = new_y;
+        for btn in &mut self.buttons {
+            btn.x += dx;
+            btn.y += dy;
+        }
+    }
+
+    pub(super) fn move_sub_window_to(&mut self, idx: usize, new_x: f32, new_y: f32) {
+        let idx = idx.min(4);
+        let dx = new_x - self.sub_windows[idx].x;
+        let dy = new_y - self.sub_windows[idx].y;
+        self.sub_windows[idx].x = new_x;
+        self.sub_windows[idx].y = new_y;
+        match idx {
+            0 => {
+                let sp = &mut self.single_player;
+                sp.mission_label_x += dx;
+                sp.mission_label_y += dy;
+                sp.preview_x += dx;
+                sp.preview_y += dy;
+                sp.name_x += dx;
+                sp.name_y += dy;
+                sp.type_x += dx;
+                sp.type_y += dy;
+                sp.skill_label_x += dx;
+                sp.skill_label_y += dy;
+                sp.skill_x += dx;
+                sp.skill_y += dy;
+                sp.desc_x += dx;
+                sp.desc_y += dy;
+                for btn in [&mut sp.prev_btn, &mut sp.next_btn, &mut sp.start_btn, &mut sp.close_btn] {
+                    btn.x += dx;
+                    btn.y += dy;
+                }
+            }
+            2 => {
+                for btn in &mut self.settings_buttons {
+                    btn.x += dx;
+                    btn.y += dy;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn move_welcome_to(&mut self, new_x: f32, new_y: f32) {
+        let wel = &mut self.welcome;
+        let dx = new_x - wel.x;
+        let dy = new_y - wel.y;
+        wel.x = new_x;
+        wel.y = new_y;
+        wel.heading_x += dx;
+        wel.heading_y += dy;
+        wel.text1_x += dx;
+        wel.text1_y += dy;
+        wel.text2_x += dx;
+        wel.text2_y += dy;
+        wel.cb_x += dx;
+        wel.cb_y += dy;
+        wel.ok_btn.x += dx;
+        wel.ok_btn.y += dy;
+    }
+
+    pub(super) fn move_pause_menu_to(&mut self, new_x: f32, new_y: f32) {
+        let pm = &mut self.pause_menu;
+        let dx = new_x - pm.x;
+        let dy = new_y - pm.y;
+        pm.x = new_x;
+        pm.y = new_y;
+        for btn in &mut pm.buttons {
+            btn.x += dx;
+            btn.y += dy;
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default)]

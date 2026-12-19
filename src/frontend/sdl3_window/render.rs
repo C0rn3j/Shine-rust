@@ -1286,14 +1286,12 @@ impl Sdl3Window {
         let win = &self.layout.sub_windows[idx.min(4)];
                 let px = win.x;
                 let py = win.y;
-                let pw = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open { 580.0 }
-                    else if idx == 2 && self.settings_sub == Some(3) { 360.0 }
-                    else { win.w };
-                let ph = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open { 372.0 }
-                    else if idx == 2 && self.settings_sub == Some(2) { 316.0 }
-                    else if idx == 2 && self.settings_sub == Some(3) { 332.0 }
-                    else if idx == 2 && self.settings_sub == Some(0) { if self.bindings_open { 260.0 } else { 240.0 } }
-                    else { win.h };
+        let (pw, ph) = self.layout.sub_window_size(
+            idx,
+            self.settings_sub,
+            self.advanced_graphics_open,
+            self.bindings_open,
+        );
                 let title: &[u8] = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open {
                     b"Advanced Graphics"
                 } else if idx == 2 && self.settings_sub == Some(3) {
@@ -1769,8 +1767,7 @@ impl Sdl3Window {
 
     /// Modal quit confirmation matching `UIShowQuitConfirmation` (`0x10028af0`, 440x90).
     unsafe fn draw_quit_confirm_dialog(&self, w: f32, h: f32) { unsafe {
-        let qx = (w - 440.0) * 0.5;
-        let qy = (h - 90.0) * 0.5;
+        let (qx, qy, _, _) = self.quit_confirm_rect(w, h);
         let loc = &self.sub_menu.localization;
         let title = loc.get_or("QuitC", b"Quit");
         let msg = loc.get_or("QuitMes", b"Are you sure you want to quit?");
