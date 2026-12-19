@@ -4271,7 +4271,11 @@ impl LoadedMap {
                             weapon_release_elapsed,
                             shotgun_reload,
                         );
-                        let origin = [barrel_view[0] * x_scale, barrel_view[1], barrel_view[2]];
+                        let origin = [
+                            barrel_view[0] * x_scale,
+                            barrel_view[1],
+                            barrel_view[2] - view_weapon_fov_drop(fov, aspect as f32),
+                        ];
                         let inst = PolyBlendInstance {
                             origin,
                             end_origin: None,
@@ -4286,9 +4290,8 @@ impl LoadedMap {
                             enabled: true,
                             fade_alpha: std::cell::Cell::new(fade),
                         };
-                        glMatrixMode(GL_MODELVIEW);
-                        glLoadIdentity();
-                        glRotatef(-90.0, 1.0, 0.0, 0.0);
+                        // Keep the active view-weapon GL_MODELVIEW so the flash tracks
+                        // bob, sway, v_gun_offset, recoil kick, and fov drop exactly.
                         glDisable(GL_CULL_FACE);
                         glEnable(GL_BLEND);
                         glDepthMask(0);
