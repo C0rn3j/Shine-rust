@@ -43,3 +43,464 @@ This document lists the console commands and client/server cvars currently imple
 - `r_portalsrecursive`, `r_skyalways`, `r_twopartfog`, `r_wave_scale`
 - `r_detail_distance`, `r_detail_nums`, `r_detail_scale`
 - `r_showlines`, `r_shownormals`, `r_znear`, `r_zfar`
+
+---
+
+## Original Engine CVars (`ShineEng.dll` — 316 CVars)
+
+Extracted from `ConsoleVariableRegister` (`0x10125bb0`) call sites in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`). All entries are named in Ghidra as `g_cvar_<name>`.
+
+Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game mode (for example `w_hyperblaster_damage` is `8` in DLL, `17` in Arcade `.scr`, `75` in Tactical `.scr`).
+
+
+### Weapons & Projectiles (`w_*`)
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `w_blaster_speed` | `0x10176cc0` | `1400` | `0x0` |
+| `w_grenade_damage` | `0x10176d28` | `120` | `0x0` |
+| `w_grenade_damage_radius` | `0x10176d50` | `120` | `0x0` |
+| `w_grenade_delay` | `0x10176dc8` | `2.2` | `0x0` |
+| `w_grenade_size` | `0x10176d78` | `8` | `0x0` |
+| `w_grenade_speed` | `0x10176da0` | `700` | `0x0` |
+| `w_hyperblaster_damage` | `0x10190718` | `8` | `0x0` |
+| `w_hyperblaster_kick` | `0x10190740` | `4` | `0x0` |
+| `w_lead_dist_factor` | `0x101907b8` | `2` | `0x0` |
+| `w_machinegun_damage` | `0x10190498` | `8` | `0x0` |
+| `w_machinegun_hspread` | `0x101904e8` | `350` | `0x0` |
+| `w_machinegun_kick` | `0x101904c0` | `8` | `0x0` |
+| `w_machinegun_vspread` | `0x10190510` | `350` | `0x0` |
+| `w_max_lead_dist` | `0x10190790` | `1800` | `0x0` |
+| `w_missile_damage` | `0x10176eb8` | `90` | `0x0` |
+| `w_missile_damage_radius` | `0x10176ee0` | `120` | `0x0` |
+| `w_missile_size` | `0x10176f08` | `4` | `0x0` |
+| `w_missile_speed` | `0x10176f30` | `950` | `0x0` |
+| `w_pistol_damage` | `0x10190678` | `8` | `0x0` |
+| `w_pistol_hspread` | `0x101906c8` | `600` | `0x0` |
+| `w_pistol_kick` | `0x101906a0` | `8` | `0x0` |
+| `w_pistol_vspread` | `0x101906f0` | `600` | `0x0` |
+| `w_rifle_damage` | `0x10190600` | `65` | `0x0` |
+| `w_rifle_delay` | `0x10190650` | `2.12` | `0x0` |
+| `w_rifle_kick` | `0x10190628` | `20` | `0x0` |
+| `w_run_spread` | `0x101907e0` | `0` | `0x0` |
+| `w_shotgun_damage` | `0x10190538` | `6` | `0x0` |
+| `w_shotgun_hspread` | `0x101905b0` | `500` | `0x0` |
+| `w_shotgun_kick` | `0x10190560` | `8` | `0x0` |
+| `w_shotgun_nlead` | `0x10190588` | `12` | `0x0` |
+| `w_shotgun_vspread` | `0x101905d8` | `500` | `0x0` |
+| `w_sonic_gamma_of_wind` | `0x101775e0` | `0.95` | `0x0` |
+| `w_sonic_life_time` | `0x10177608` | `3` | `0x0` |
+| `w_sonic_shot_size` | `0x10190768` | `20` | `0x0` |
+| `w_soniccloudmaxdamage` | `0x101776a8` | `50` | `0x0` |
+| `w_sonicdamagecloudradius` | `0x10177680` | `160` | `0x0` |
+| `w_sonicinitdamageradius` | `0x10177518` | `256` | `0x0` |
+| `w_sonicmaxdamage` | `0x101774f0` | `20` | `0x0` |
+| `w_sonicmaxquakeamplitude` | `0x10177540` | `500` | `0x0` |
+| `w_sonicmaxshockwavedamage` | `0x10177658` | `150` | `0x0` |
+| `w_sonicmaxwindspeed` | `0x10177630` | `2000` | `0x0` |
+| `w_sonicpreparebuhhhtime` | `0x101775b8` | `0.7` | `0x0` |
+| `w_sonicquake_h_waveamplitude` | `0x10177590` | `0.8` | `0x0` |
+| `w_sonicquakewavelength` | `0x10177568` | `256` | `0x0` |
+| `w_ssonic_speed` | `0x10177008` | `500` | `0x0` |
+| `w_volume_buhh_write_debud_tga` | `0x101776d0` | `0` | `0x0` |
+
+### Tactical Mode & Bots (`tct_*`, `bot_*`)
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `bot_damage_factor` | `0x10188900` | `1` | `0x0` |
+| `tct_buhhh_kick_factor` | `0x10188838` | `0.5` | `0x0` |
+| `tct_critical_piersing` | `0x10188770` | `20` | `0x0` |
+| `tct_drop_of_blood` | `0x101887e8` | `1` | `0x0` |
+| `tct_healthitem_in_tactical` | `0x101888d8` | `0` | `0x0` |
+| `tct_knockback_factor` | `0x10188860` | `1.0` | `0x0` |
+| `tct_max_leg_damage` | `0x10188a50` | `100` | `0x0` |
+| `tct_max_organ_damage` | `0x10188888` | `100` | `0x0` |
+| `tct_max_organ_piersing` | `0x101888b0` | `100` | `0x0` |
+| `tct_medipack_damage_factor` | `0x10177b80` | `0.2` | `0x0` |
+| `tct_medipack_piersing_factor` | `0x10177b58` | `0.1` | `0x0` |
+| `tct_medipack_power` | `0x10177b30` | `100` | `0x0` |
+| `tct_min_jump_speed` | `0x10188a78` | `120` | `0x0` |
+| `tct_min_leg_damage` | `0x10188a28` | `30` | `0x0` |
+| `tct_piersing_damage` | `0x10188798` | `1` | `0x0` |
+| `tct_piersing_factor` | `0x101887c0` | `0.03` | `0x0` |
+| `tct_self_radius_damage_factor` | `0x10188810` | `0.5` | `0x0` |
+
+### Item Respawn (`i_*`)
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `i_Respawn_Ammo` | `0x10189ac8` | `30` | `0x0` |
+| `i_Respawn_Armor` | `0x10189a50` | `20` | `0x0` |
+| `i_Respawn_Health` | `0x10189aa0` | `30` | `0x0` |
+| `i_Respawn_Holdable` | `0x10189af0` | `60` | `0x0` |
+| `i_Respawn_MediPack` | `0x10189b40` | `30` | `0x0` |
+| `i_Respawn_Megalealth` | `0x10189b18` | `120` | `0x0` |
+| `i_Respawn_PowerUp` | `0x10189b68` | `120` | `0x0` |
+| `i_Respawn_RLauncher` | `0x10189bb8` | `10` | `0x0` |
+| `i_Respawn_Sonic` | `0x10189be0` | `90` | `0x0` |
+| `i_Respawn_Weapon` | `0x10189b90` | `30` | `0x0` |
+| `i_Team_Weapon` | `0x10189a78` | `30` | `0x0` |
+
+### Server Rules & Physics (`sv_*`, `g_*`, `pl_*`)
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `g_allowPowerups` | `0x10173a48` | `1` | `0x1000` |
+| `g_DefaultDoorBlockSound` | `0x10179428` | `` | `0x0` |
+| `g_DefaultDoorRunSound` | `0x10179388` | `elevator/fast_platf_go.wav` | `0x0` |
+| `g_DefaultDoorStaiSound` | `0x10179400` | `` | `0x0` |
+| `g_DefaultDoorStartSound` | `0x101793b0` | `elevator/fast_platf_start.wav` | `0x0` |
+| `g_DefaultDoorStopSound` | `0x101793d8` | `elevator/fast_platf_end.wav` | `0x0` |
+| `g_dropableItems` | `0x10173a20` | `1` | `0x1000` |
+| `g_fallingDamage` | `0x101739d0` | `1` | `0x1000` |
+| `g_forceRespawn` | `0x10173980` | `0` | `0x1000` |
+| `g_friendlyFire` | `0x10173958` | `1` | `0x1000` |
+| `g_sameMap` | `0x101739f8` | `0` | `0x1000` |
+| `g_usedefaultMGMsounds` | `0x1017a0a8` | `1` | `0x0` |
+| `g_weaponsStay` | `0x101739a8` | `0` | `0x1000` |
+| `pl_Accelerate` | `0x10191730` | `10` | `0x4` |
+| `pl_AirAccelerate` | `0x10191758` | `2` | `0x4` |
+| `pl_DuckScale` | `0x10191640` | `0.25` | `0x4` |
+| `pl_FlightFriction` | `0x101915f0` | `3` | `0x4` |
+| `pl_FlyAccelerate` | `0x101917a8` | `8` | `0x4` |
+| `pl_Friction` | `0x101915a0` | `6` | `0x4` |
+| `pl_jump_speed` | `0x10191460` | `300` | `0x0` |
+| `pl_ladder_h_deccel` | `0x10191708` | `150` | `0x4` |
+| `pl_maxairspeed` | `0x10191488` | `320` | `0x0` |
+| `pl_maxladder_h_speed` | `0x101916e0` | `50` | `0x4` |
+| `pl_maxladderspeed` | `0x101916b8` | `250` | `0x4` |
+| `pl_maxspeed` | `0x101914b0` | `320` | `0x0` |
+| `pl_smooth_move` | `0x101917d0` | `1` | `0x4` |
+| `pl_StopSpeed` | `0x10191618` | `100` | `0x4` |
+| `pl_SwimScale` | `0x10191668` | `0.5` | `0x4` |
+| `pl_WadeScale` | `0x10191690` | `0.7` | `0x4` |
+| `pl_WaterAccelerate` | `0x10191780` | `4` | `0x4` |
+| `pl_WaterFriction` | `0x101915c8` | `1` | `0x4` |
+| `pl_waterjump_factor` | `0x101917f8` | `0.1` | `0x0` |
+| `sv_DomPoints` | `0x10173930` | `0` | `0x1244` |
+| `sv_DomStat` | `0x10173908` | `0` | `0x1244` |
+| `sv_floor_stopvelocity` | `0x101734b0` | `100` | `0x0` |
+| `sv_gravity` | `0x10173410` | `800` | `0x204` |
+| `sv_Inactivity` | `0x101735d0` | `0` | `0x0` |
+| `sv_laddercontrol` | `0x10173488` | `0.33` | `0x0` |
+| `sv_loadtimeout` | `0x10174780` | `300` | `0x0` |
+| `sv_maxRate` | `0x10174730` | `0` | `0x0` |
+| `sv_maxvelocity` | `0x101733e8` | `2000` | `0x0` |
+| `sv_NoPhysics` | `0x10174708` | `0` | `0x0` |
+| `sv_nostep` | `0x10173460` | `0` | `0x0` |
+| `sv_numplayers` | `0x101746e0` | `2` | `0x0` |
+| `sv_PrecacheModels` | `0x101747d0` | `1` | `0x0` |
+| `sv_RuleModGame` | `0x10173890` | `Arcade` | `0x40` |
+| `sv_RuleProfile` | `0x10173818` | `Custom` | `0x40` |
+| `sv_RuleTask` | `0x10173840` | `None` | `0x40` |
+| `sv_RuleTaskNum` | `0x10173868` | `0` | `0x0` |
+| `sv_ScoreBlue` | `0x101738b8` | `0` | `0x1244` |
+| `sv_ScoreRed` | `0x101738e0` | `0` | `0x1244` |
+| `sv_Speed` | `0x10173438` | `320` | `0x0` |
+| `sv_timeout` | `0x10174758` | `200` | `0x0` |
+| `sv_weaponstay` | `0x101747a8` | `0` | `0x0` |
+
+### Client Game & View (`cg_*`, `cl_*`, `v_*`, `scr_*`)
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `cg_Blood` | `0x1016da48` | `1` | `0x0` |
+| `cg_BrassTrail` | `0x10169e98` | `1` | `0x1000` |
+| `cg_cartridgeCaseTime` | `0x1016e118` | `3.5` | `0x1000` |
+| `cg_ErrorDecay` | `0x1016db60` | `0.1` | `0x0` |
+| `cg_Gibs` | `0x1016da70` | `1` | `0x0` |
+| `cg_IconItems` | `0x1016a5a0` | `0` | `0x1000` |
+| `cg_MarkTime` | `0x1016a690` | `200` | `0x0` |
+| `cg_NoFootSteps` | `0x1016db38` | `0` | `0x0` |
+| `cg_NoMarks` | `0x1016a6b8` | `0` | `0x0` |
+| `cg_NoPredict` | `0x1016db88` | `0` | `0x0` |
+| `cg_NoPredictItems` | `0x1016dbb0` | `0` | `0x8` |
+| `cg_NoShadows` | `0x1016c7c0` | `0` | `0x1000` |
+| `cg_NoSound` | `0x1016c3a8` | `0` | `0x0` |
+| `cg_NoSplash` | `0x1016c798` | `0` | `0x1000` |
+| `cg_ShowEvents` | `0x10169fd8` | `0` | `0x0` |
+| `cg_ShowInfo` | `0x1016c380` | `0` | `0x1000` |
+| `cg_SmokeTrail` | `0x10169ec0` | `1` | `0x1000` |
+| `cl_alwaysrun` | `0x1016eea8` | `0` | `0x1000` |
+| `cl_anglespeedkey` | `0x1016ef48` | `1.5` | `0x1000` |
+| `cl_AutoSwitch` | `0x1016e6f8` | `0` | `0x1008` |
+| `cl_backspeed` | `0x1016ee58` | `80` | `0x1000` |
+| `cl_Color` | `0x1016e6a8` | `0` | `0x1000` |
+| `cl_Console` | `0x1016e7c0` | `0` | `0x1008` |
+| `cl_CrosshaireSize` | `0x1016e770` | `0` | `0x1000` |
+| `cl_CrosshaireType` | `0x1016e748` | `1` | `0x1000` |
+| `cl_forwardspeed` | `0x1016ee30` | `80` | `0x1000` |
+| `cl_IdentityTarget` | `0x1016e720` | `1` | `0x1000` |
+| `cl_MaxPackets` | `0x1016e810` | `30` | `0x0` |
+| `cl_Menu` | `0x1016e798` | `0` | `0x1008` |
+| `cl_Model` | `0x1016e6d0` | `players/soldier` | `0x1008` |
+| `cl_movespeedkey` | `0x1016eed0` | `2.0` | `0x1000` |
+| `cl_Name` | `0x1016e680` | `player` | `0x1000` |
+| `cl_PacketDup` | `0x1016e888` | `1` | `0x0` |
+| `cl_pitchspeed` | `0x1016ef20` | `150` | `0x1000` |
+| `cl_ShowNet` | `0x1016e7e8` | `0` | `0x0` |
+| `cl_sidespeed` | `0x1016ee80` | `100` | `0x1000` |
+| `cl_Stereo_Separation` | `0x1016e8b0` | `0` | `0x0` |
+| `cl_TimeNudge` | `0x1016e838` | `0` | `0x1000` |
+| `cl_TimeOut` | `0x1016e860` | `180` | `0x1000` |
+| `cl_upspeed` | `0x1016ee08` | `80` | `0x1000` |
+| `cl_yawspeed` | `0x1016eef8` | `140` | `0x1000` |
+| `scr_centertime` | `0x10172948` | `10` | `0x0` |
+| `scr_drawfps` | `0x10172a10` | `0` | `0x1000` |
+| `scr_drawinterface` | `0x101729c0` | `1` | `0x1000` |
+| `scr_GraphFrameTime` | `0x10172a60` | `0` | `0x0` |
+| `scr_GraphNet` | `0x10172a88` | `0` | `0x0` |
+| `scr_GraphNetScale` | `0x10172ab0` | `1000` | `0x0` |
+| `scr_GraphVelocity` | `0x10172a38` | `0` | `0x0` |
+| `scr_printrenderstatus` | `0x101729e8` | `0` | `0x0` |
+| `scr_printspeed` | `0x10172998` | `8` | `0x0` |
+| `scr_showpause` | `0x10172970` | `1` | `0x1000` |
+| `v_BobPitch` | `0x1016de80` | `0.002` | `0x1000` |
+| `v_BobRoll` | `0x1016dea8` | `0.002` | `0x1000` |
+| `v_BobUp` | `0x1016ded0` | `0.005` | `0x1000` |
+| `v_DrawGun` | `0x1016dd18` | `1` | `0x1000` |
+| `v_fov` | `0x1016dd68` | `90` | `0x1000` |
+| `v_Gun_X` | `0x1016ddb8` | `0` | `0x1000` |
+| `v_Gun_Y` | `0x1016dde0` | `0` | `0x1000` |
+| `v_mViewKolbasa_a_deccel` | `0x1016df70` | `4.95` | `0x1000` |
+| `v_mViewKolbasa_aconst_deccel` | `0x1016df48` | `0.0002` | `0x1000` |
+| `v_mViewKolbasa_aphases_accel` | `0x1016def8` | `0.7` | `0x1000` |
+| `v_mViewKolbasa_avel_accel` | `0x1016df20` | `4.0` | `0x1000` |
+| `v_RunPitch` | `0x1016de30` | `0.002` | `0x1000` |
+| `v_RunRoll` | `0x1016de58` | `0.005` | `0x1000` |
+| `v_ThirdPerson` | `0x1016dca0` | `0` | `0x1000` |
+| `v_ThirdPersonAngle` | `0x1016dcc8` | `0` | `0x1000` |
+| `v_ThirdPersonRange` | `0x1016dcf0` | `50` | `0x1000` |
+| `v_writeavi` | `0x1016dd40` | `0` | `0x0` |
+| `v_zoomfov` | `0x1016dd90` | `22` | `0x1000` |
+
+### Audio (`s_*`, `ds_*`, `ds3d_*`, `a3d_*`)
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `a3d_Bloat` | `0x10196398` | `2` | `0x0` |
+| `a3d_Distance` | `0x101963c0` | `100` | `0x0` |
+| `a3d_FogEq` | `0x10196550` | `0.8` | `0x0` |
+| `a3d_Geometry` | `0x101963e8` | `1` | `0x0` |
+| `a3d_HardwareOnly` | `0x101965a0` | `1` | `0x0` |
+| `a3d_MaxDistance` | `0x10196528` | `1000` | `0x0` |
+| `a3d_MinDistance` | `0x10196500` | `3` | `0x0` |
+| `a3d_NumPolys` | `0x10196410` | `400` | `0x0` |
+| `a3d_Occ_Eq` | `0x101964d8` | `1` | `0x0` |
+| `a3d_OccFactor` | `0x101964b0` | `0.25` | `0x0` |
+| `a3d_PolyKeep` | `0x10196460` | `100000` | `0x0` |
+| `a3d_PolyReflectSize` | `0x10196488` | `1000` | `0x0` |
+| `a3d_PolySize` | `0x10196438` | `1000` | `0x0` |
+| `a3d_RefDelay` | `0x10196348` | `2` | `0x0` |
+| `a3d_RefGain` | `0x10196370` | `0.4` | `0x0` |
+| `a3d_RollOffFactor` | `0x101962d0` | `1` | `0x0` |
+| `a3d_UseOcclusions` | `0x10196320` | `1` | `0x0` |
+| `a3d_UseReflections` | `0x101962f8` | `1` | `0x0` |
+| `a3d_WaterEq` | `0x10196578` | `0.2` | `0x0` |
+| `ds3d_DistanceFactor` | `0x10194870` | `0.5` | `0x0` |
+| `ds3d_EAXEnvironment` | `0x10194910` | `1` | `0x0` |
+| `ds3d_MaxDistance` | `0x101948e8` | `1000` | `0x0` |
+| `ds3d_MinDistance` | `0x101948c0` | `400` | `0x0` |
+| `ds3d_RolloffFactor` | `0x10194898` | `1` | `0x0` |
+| `ds3d_UseEAX` | `0x10194938` | `1` | `0x20` |
+| `ds_OnlyHW` | `0x10194390` | `1` | `0x0` |
+| `ds_PrimaryBuffer` | `0x10194368` | `1` | `0x0` |
+| `s_Bits` | `0x10172d40` | `16` | `0x0` |
+| `s_CDVolume` | `0x10172de0` | `1` | `0x0` |
+| `s_Channels` | `0x10172e30` | `32` | `0x0` |
+| `s_Frequency` | `0x10172cf0` | `22050` | `0x0` |
+| `s_MusBits` | `0x10172d68` | `16` | `0x0` |
+| `s_MusFrequency` | `0x10172d18` | `22050` | `0x0` |
+| `s_MusVolume` | `0x10172db8` | `0.8` | `0x0` |
+| `s_NoMusic` | `0x10172cc8` | `0` | `0x0` |
+| `s_NoSound` | `0x10172ca0` | `0` | `0x0` |
+| `s_SfxVolume` | `0x10172d90` | `0.8` | `0x0` |
+| `s_StereoMusic` | `0x10172e58` | `1` | `0x0` |
+
+### Input & VR (`joy_*`, `vr_*`, `VirtuSphere*`, `m_*`)
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `joy_Advanced` | `0x101935d8` | `0` | `0x0` |
+| `joy_advaxisr` | `0x10193678` | `0` | `0x0` |
+| `joy_advaxisu` | `0x101936a0` | `0` | `0x0` |
+| `joy_advaxisv` | `0x101936c8` | `0` | `0x0` |
+| `joy_advaxisx` | `0x10193600` | `0` | `0x0` |
+| `joy_advaxisy` | `0x10193628` | `0` | `0x0` |
+| `joy_advaxisz` | `0x10193650` | `0` | `0x0` |
+| `joy_ForwardSensitivity` | `0x10193790` | `1.0` | `0x0` |
+| `joy_ForwardThreshold` | `0x101936f0` | `0.15` | `0x0` |
+| `joy_Name` | `0x10193588` | `joystick` | `0x0` |
+| `joy_Pitch` | `0x101935b0` | `1` | `0x0` |
+| `joy_PitchSensitivity` | `0x101937e0` | `1.0` | `0x0` |
+| `joy_PitchThreshold` | `0x10193740` | `0.15` | `0x0` |
+| `joy_SideSensitivity` | `0x101937b8` | `-1.0` | `0x0` |
+| `joy_SideThreshold` | `0x10193718` | `0.15` | `0x0` |
+| `joy_wwhack1` | `0x10193830` | `0` | `0x0` |
+| `joy_wwhack2` | `0x10193858` | `0` | `0x0` |
+| `joy_YawSensitivity` | `0x10193808` | `-1.0` | `0x0` |
+| `m_filter` | `0x101930f0` | `0` | `0x0` |
+| `VirtuSphere` | `0x10191528` | `0` | `0x0` |
+| `VirtuSphere_go_forward` | `0x10191578` | `0` | `0x0` |
+| `VirtuSphere_smooth_move` | `0x10191550` | `1` | `0x0` |
+| `vr_tracker_dll_name` | `0x10193ba0` | `Interrack` | `0x0` |
+| `vr_tracker_head_port_name` | `0x10193bf0` | `COM1` | `0x0` |
+| `vr_tracker_server_name` | `0x10193bc8` | `InterSrv` | `0x0` |
+| `vr_tracker_weapon_port_name` | `0x10193c18` | `COM2` | `0x0` |
+| `vr_WeaponTracker` | `0x10193b78` | `0` | `0x0` |
+
+### AI Debug (`ai_*`)
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `ai_accuracy_correct` | `0x1017d0d8` | `0` | `0x0` |
+| `ai_besttrace` | `0x10186128` | `1` | `0x0` |
+| `ai_create_debug_markers` | `0x1017d100` | `0` | `0x0` |
+| `ai_create_MGM_links` | `0x1017d1a0` | `0` | `0x0` |
+| `ai_event_logout` | `0x1017d128` | `1` | `0x0` |
+| `ai_fasttrace` | `0x1017d240` | `1` | `0x0` |
+| `ai_objective_logout` | `0x1017d178` | `1` | `0x0` |
+| `ai_ophistory` | `0x1017d218` | `0` | `0x0` |
+| `ai_sentence_logout` | `0x1017d150` | `1` | `0x0` |
+| `ai_trace_stats` | `0x1017d088` | `0` | `0x0` |
+| `ai_write_bot_errors` | `0x1017d1f0` | `0` | `0x0` |
+| `ai_write_bot_log` | `0x1017d0b0` | `0` | `0x0` |
+| `ai_write_bot_output` | `0x1017d1c8` | `0` | `0x0` |
+
+### Network, Match, Console & Video
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `bodyque_time` | `0x10188aa0` | `10` | `0x0` |
+| `CaptureLimit` | `0x10197210` | `0` | `0x4` |
+| `con_Enable` | `0x10198dc0` | `0` | `0x0` |
+| `con_ScreenStatFont` | `0x10198d98` | `0` | `0x0` |
+| `Developer` | `0x10197328` | `0` | `0x0` |
+| `FilterTime` | `0x101970f8` | `0` | `0x0` |
+| `fov` | `0x10172920` | `90` | `0x1000` |
+| `fpu_precision` | `0x10197198` | `1` | `0x0` |
+| `FragLimit` | `0x101971e8` | `0` | `0x4` |
+| `hostname` | `0x10168798` | `UNNAMED` | `0x0` |
+| `Intro_played` | `0x101973f0` | `0` | `0x0` |
+| `Log` | `0x10197120` | `0` | `0x0` |
+| `maxFPS` | `0x101971c0` | `90` | `0x0` |
+| `net_crypt` | `0x10168810` | `1` | `0x888` |
+| `net_publishmystatus` | `0x101687e8` | `1` | `0x0` |
+| `net_showObjsEfficiency` | `0x101687c0` | `0` | `0x0` |
+| `new_game_test` | `0x10188ac8` | `0` | `0x0` |
+| `NoExit` | `0x10197300` | `0` | `0x0` |
+| `Pausable` | `0x10197378` | `1` | `0x0` |
+| `PointsOfVictory` | `0x10197288` | `100` | `0x4` |
+| `Rate` | `0x101972b0` | `3000` | `0x8` |
+| `registered` | `0x10191be0` | `0` | `0x0` |
+| `ShowActivate` | `0x10197148` | `0` | `0x0` |
+| `ShowTrace` | `0x10197170` | `0` | `0x0` |
+| `Skill` | `0x10197350` | `1` | `0x0` |
+| `Snaps` | `0x101972d8` | `20` | `0x8` |
+| `TeamPlay` | `0x10197260` | `0` | `0x0` |
+| `temp1` | `0x101973a0` | `0` | `0x0` |
+| `TimeLimit` | `0x10197238` | `0` | `0x4` |
+| `vid_AlphaDepth` | `0x10199558` | `8` | `0x20` |
+| `vid_ColorDepth` | `0x10199530` | `16` | `0x0` |
+| `vid_FullScreen` | `0x101995d0` | `0` | `0x0` |
+| `vid_Gamma` | `0x10199468` | `1.2` | `0x0` |
+| `vid_Height` | `0x10199508` | `480` | `0x0` |
+| `vid_StencilDepth` | `0x101995a8` | `4` | `0x20` |
+| `vid_Width` | `0x101994e0` | `640` | `0x0` |
+| `vid_XPos` | `0x10199490` | `0` | `0x0` |
+| `vid_YPos` | `0x101994b8` | `0` | `0x0` |
+| `vid_ZDepth` | `0x10199580` | `16` | `0x20` |
+| `viewsize` | `0x101728f8` | `100` | `0x1000` |
+| `write_orgs` | `0x101973c8` | `0` | `0x0` |
+
+---
+
+## Original Renderer CVars (`RendOGL.dll` — 82 CVars)
+
+Extracted from `0x200a4358..0x200a5028` in `Bin/RendOGL.dll` (SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`). All entries are named in Ghidra as `g_cvar_<name>`.
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `r_AmbientLightScale` | `0x200a44e8` | `0.5` | `0x0` |
+| `r_BorderTexture` | `0x200a4650` | `Detail/darkgrn` | `0x0` |
+| `r_CompressTextures` | `0x200a4740` | `1` | `0x10` |
+| `r_CoronaFade` | `0x200a4d30` | `8` | `0x0` |
+| `r_Coronas` | `0x200a4d08` | `1` | `0x0` |
+| `r_CurveLodBias` | `0x200a4ee8` | `150` | `0x0` |
+| `r_Curves` | `0x200a4998` | `1` | `0x0` |
+| `r_CurveSubdivisions` | `0x200a4ec0` | `4` | `0x10` |
+| `r_Custom_Offs_Viewmodel` | `0x200a4e48` | `0` | `0x0` |
+| `r_DetailDefault` | `0x200a4b28` | `Detail/dirty` | `0x10` |
+| `r_DetailDistance` | `0x200a4b00` | `200` | `0x0` |
+| `r_DetailNums` | `0x200a4ad8` | `2` | `0x0` |
+| `r_DetailScale` | `0x200a4ab0` | `8` | `0x0` |
+| `r_DetailTextures` | `0x200a4a88` | `0` | `0x0` |
+| `r_DirectLightScale` | `0x200a4510` | `1` | `0x0` |
+| `r_displayRefresh` | `0x200a4830` | `0` | `0x20` |
+| `r_DrawObjects` | `0x200a4470` | `1` | `0x0` |
+| `r_DrawWorld` | `0x200a4420` | `1` | `0x0` |
+| `r_DynamicLights` | `0x200a4a60` | `1` | `0x0` |
+| `r_FacePlaneCull` | `0x200a4f88` | `1` | `0x0` |
+| `r_FogNoTess` | `0x200a48d0` | `1` | `0x10` |
+| `r_FullBright` | `0x200a4448` | `0` | `0x10` |
+| `r_Hand` | `0x200a4358` | `1` | `0x0` |
+| `r_HWLights` | `0x200a4718` | `1` | `0x0` |
+| `r_Intensity` | `0x200a4380` | `1` | `0x0` |
+| `r_LightMap` | `0x200a4a10` | `0` | `0x0` |
+| `r_LockPVS` | `0x200a4f60` | `0` | `0x0` |
+| `r_LogUsedTextures` | `0x200a49c0` | `0` | `0x0` |
+| `r_MapOverbrightBits` | `0x200a4600` | `2` | `0x10` |
+| `r_MeasureOverdraw` | `0x200a4fb0` | `0` | `0x0` |
+| `r_MeshModelLodBias` | `0x200a4e70` | `250` | `0x0` |
+| `r_MotModelLodBias` | `0x200a4df8` | `250` | `0x0` |
+| `r_MotModelNoDeform` | `0x200a4da8` | `0` | `0x0` |
+| `r_MotModelRenderType` | `0x200a4dd0` | `1` | `0x10` |
+| `r_NoBindTextures` | `0x200a43d0` | `0` | `0x0` |
+| `r_NoCull` | `0x200a43f8` | `0` | `0x0` |
+| `r_NoDraw` | `0x200a47b8` | `0` | `0x0` |
+| `r_NoFog` | `0x200a4880` | `0` | `0x10` |
+| `r_NoHWgamma` | `0x200a4498` | `0` | `0x20` |
+| `r_NoLightCalc` | `0x200a48a8` | `0` | `0x0` |
+| `r_NoLightStyles` | `0x200a4588` | `0` | `0x0` |
+| `r_NoLightStylesFlare` | `0x200a45b0` | `0` | `0x0` |
+| `r_NoMeshModel` | `0x200a4e98` | `0` | `0x0` |
+| `r_NoMotModel` | `0x200a4e20` | `0` | `0x0` |
+| `r_NoParticles` | `0x200a48f8` | `0` | `0x0` |
+| `r_NoPortals` | `0x200a4b50` | `0` | `0x0` |
+| `r_NormalsLength` | `0x200a46c8` | `10` | `0x0` |
+| `r_NoVis` | `0x200a43a8` | `0` | `0x0` |
+| `r_OverbrightBits` | `0x200a4628` | `1` | `0x10` |
+| `r_PalettedTextures` | `0x200a4768` | `1` | `0x20` |
+| `r_PortalsRecursive` | `0x200a4b78` | `0` | `0x0` |
+| `r_QuantizeDither` | `0x200a4fd8` | `0` | `0x10` |
+| `r_RB_AlwaysColors` | `0x200a4790` | `1` | `0x10` |
+| `r_Shadows` | `0x200a46f0` | `0` | `0x0` |
+| `r_Shininess` | `0x200a4c90` | `15` | `0x0` |
+| `r_ShowLightInfo` | `0x200a4538` | `0` | `0x0` |
+| `r_ShowLines` | `0x200a4678` | `0` | `0x0` |
+| `r_ShowNormals` | `0x200a46a0` | `0` | `0x0` |
+| `r_SimpleMipmaps` | `0x200a4560` | `1` | `0x10` |
+| `r_SkyAlways` | `0x200a4c40` | `0` | `0x0` |
+| `r_SkyColor` | `0x200a4c18` | `Black` | `0x0` |
+| `r_SkyCull` | `0x200a4c68` | `1` | `0x0` |
+| `r_SkyFlat` | `0x200a4ba0` | `0` | `0x0` |
+| `r_SkyQuality` | `0x200a4bf0` | `1` | `0x10` |
+| `r_SkyRendType` | `0x200a4bc8` | `1` | `0x0` |
+| `r_SmoothDlights` | `0x200a4a38` | `0` | `0x0` |
+| `r_SunFlares` | `0x200a4d80` | `1` | `0x0` |
+| `r_Terrains` | `0x200a4808` | `1` | `0x0` |
+| `r_TexProcedures` | `0x200a4948` | `1` | `0x0` |
+| `r_TexResampleType` | `0x200a49e8` | `0` | `0x10` |
+| `r_TexResolution` | `0x200a4920` | `1` | `0x10` |
+| `r_Texture_Filter_Anisotropic` | `0x200a5000` | `0` | `0x0` |
+| `r_TextureBits` | `0x200a4970` | `0` | `0x10` |
+| `r_Trees` | `0x200a4d58` | `1` | `0x0` |
+| `r_TwoPartFog` | `0x200a4858` | `0` | `0x10` |
+| `r_UseBumpmap` | `0x200a4cb8` | `0` | `0x10` |
+| `r_UseHWEffectors` | `0x200a45d8` | `0` | `0x20` |
+| `r_UseMultitexture` | `0x200a4ce0` | `1` | `0x10` |
+| `r_VertexLight` | `0x200a44c0` | `0` | `0x20` |
+| `r_WaveScale` | `0x200a47e0` | `1` | `0x0` |
+| `r_ZFar` | `0x200a4f38` | `8192` | `0x0` |
+| `r_ZNear` | `0x200a4f10` | `4` | `0x0` |
