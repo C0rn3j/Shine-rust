@@ -1197,46 +1197,29 @@ pub(super) fn parse_single_missions_for_language(scripts_dir: Option<&Path>, lan
                 }
                 continue;
             }
-            if let Some(rest) = line.strip_prefix(b"Description") {
-                if let Some(file) = extract_quoted_or_eq_bytes(rest) {
-                    let file_str = String::from_utf8_lossy(file);
-                    if let Some(desc_bytes) = read_script_file_ci_for_language(dir, &file_str, language) {
-                        let cleaned: Vec<u8> = desc_bytes.into_iter().filter(|&b| b != b'\r').collect();
-                        m.description = trim_ascii_bytes(&cleaned).to_vec();
-                    }
+            let field_val = |prefix: &[u8]| line.strip_prefix(prefix).and_then(extract_quoted_or_eq_bytes);
+            if let Some(file) = field_val(b"Description") {
+                let file_str = String::from_utf8_lossy(file);
+                if let Some(desc_bytes) = read_script_file_ci_for_language(dir, &file_str, language) {
+                    let cleaned: Vec<u8> = desc_bytes.into_iter().filter(|&b| b != b'\r').collect();
+                    m.description = trim_ascii_bytes(&cleaned).to_vec();
                 }
-            } else if let Some(rest) = line.strip_prefix(b"TaskType") {
-                if let Some(tt) = extract_quoted_or_eq_bytes(rest) {
-                    m.task_type = tt.to_vec();
-                }
-            } else if let Some(rest) = line.strip_prefix(b"Profile") {
-                if let Some(profile) = extract_quoted_or_eq_bytes(rest) {
-                    m.profile = profile.to_vec();
-                }
-            } else if let Some(rest) = line.strip_prefix(b"Map") {
-                if let Some(map) = extract_quoted_or_eq_bytes(rest) {
-                    m.map = map.to_vec();
-                }
-            } else if let Some(rest) = line.strip_prefix(b"DescMap") {
-                if let Some(dm) = extract_quoted_or_eq_bytes(rest) {
-                    m.desc_map = dm.to_vec();
-                }
-            } else if let Some(rest) = line.strip_prefix(b"BotEasy") {
-                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
-                    m.bots[0].push(b.to_vec());
-                }
-            } else if let Some(rest) = line.strip_prefix(b"BotMedium") {
-                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
-                    m.bots[1].push(b.to_vec());
-                }
-            } else if let Some(rest) = line.strip_prefix(b"BotHard") {
-                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
-                    m.bots[2].push(b.to_vec());
-                }
-            } else if let Some(rest) = line.strip_prefix(b"BotImpossible") {
-                if let Some(b) = extract_quoted_or_eq_bytes(rest) {
-                    m.bots[3].push(b.to_vec());
-                }
+            } else if let Some(tt) = field_val(b"TaskType") {
+                m.task_type = tt.to_vec();
+            } else if let Some(profile) = field_val(b"Profile") {
+                m.profile = profile.to_vec();
+            } else if let Some(map) = field_val(b"Map") {
+                m.map = map.to_vec();
+            } else if let Some(dm) = field_val(b"DescMap") {
+                m.desc_map = dm.to_vec();
+            } else if let Some(b) = field_val(b"BotEasy") {
+                m.bots[0].push(b.to_vec());
+            } else if let Some(b) = field_val(b"BotMedium") {
+                m.bots[1].push(b.to_vec());
+            } else if let Some(b) = field_val(b"BotHard") {
+                m.bots[2].push(b.to_vec());
+            } else if let Some(b) = field_val(b"BotImpossible") {
+                m.bots[3].push(b.to_vec());
             }
         }
     }

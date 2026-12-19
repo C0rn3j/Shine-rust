@@ -236,14 +236,12 @@ pub fn tactical_bleed_dps(bleed: &[i8; 4], rules: &WeaponRulesOverrides) -> f32 
     if !rules.tactical_mode {
         return 0.0;
     }
-    let mut dps = 0.0f32;
-    for &b in bleed {
-        let val = f32::from(b);
-        if val > rules.tct_critical_piersing {
-            dps += (val - rules.tct_critical_piersing) * rules.tct_piersing_factor + rules.tct_piersing_damage;
-        }
-    }
-    dps
+    bleed
+        .iter()
+        .map(|&b| f32::from(b))
+        .filter(|&val| val > rules.tct_critical_piersing)
+        .map(|val| (val - rules.tct_critical_piersing) * rules.tct_piersing_factor + rules.tct_piersing_damage)
+        .sum()
 }
 
 /// Packs `nOrgan_state` bitfield matching `CEntity::GetEntityInventoryItemFlags` (`0x1005c320`).
@@ -254,16 +252,12 @@ pub fn tactical_organ_state_bits(
     critical_piercing: f32,
     auto_heal_active: bool,
 ) -> u32 {
-    let mut flags = if auto_heal_active { 0x4000u32 } else { 0 };
-    for i in 0..4 {
-        let dmg = organ_damage[i];
-        let mut region = if dmg >= 50 { 2 } else if dmg >= 15 { 1 } else { 0 };
-        if f32::from(organ_bleed[i]) > critical_piercing {
-            region |= 4;
-        }
-        flags |= region << (i * 3);
-    }
-    flags
+    let base = if auto_heal_active { 0x4000u32 } else { 0 };
+    organ_damage.iter().zip(organ_bleed).enumerate().fold(base, |flags, (i, (&dmg, bleed))| {
+        let severity = if dmg >= 50 { 2 } else if dmg >= 15 { 1 } else { 0 };
+        let bleeding = if f32::from(bleed) > critical_piercing { 4 } else { 0 };
+        flags | ((severity | bleeding) << (i * 3))
+    })
 }
 
 /// Directional damage view kick matching `ClientComputeDirectionalViewResponse` (`0x100118f0`).
@@ -348,28 +342,21 @@ pub fn apply_medipack_tactical_healing(
     let total_organ_dmg: f32 = organ_damage.iter().map(|&d| f32::from(d).max(0.0)).sum();
     let organ_cost = total_organ_dmg * damage_factor;
 
-    if total_bleed * pierce_factor > power {
-        for b in organ_bleed.iter_mut() {
+    let clear_bleed_above = |bleeds: &mut [i8; 4], threshold: f32, power: &mut f32| {
+        for b in bleeds.iter_mut() {
             let val = f32::from(*b);
-            if val > crit_pierce && power > 0.0 {
-                let excess = val - crit_pierce;
-                let max_clear = power / pierce_factor;
-                let cleared = excess.min(max_clear);
-                power = (power - cleared * pierce_factor).max(0.0);
+            if val > threshold && *power > 0.0 {
+                let cleared = (val - threshold).min(*power / pierce_factor);
+                *power = (*power - cleared * pierce_factor).max(0.0);
                 *b = (val - cleared).round().max(0.0) as i8;
             }
         }
+    };
+    if total_bleed * pierce_factor > power {
+        clear_bleed_above(organ_bleed, crit_pierce, &mut power);
     }
     if power > 0.0 {
-        for b in organ_bleed.iter_mut() {
-            let val = f32::from(*b);
-            if val > 0.0 && power > 0.0 {
-                let max_clear = power / pierce_factor;
-                let cleared = val.min(max_clear);
-                power = (power - cleared * pierce_factor).max(0.0);
-                *b = (val - cleared).round().max(0.0) as i8;
-            }
-        }
+        clear_bleed_above(organ_bleed, 0.0, &mut power);
     }
 
     if power <= 0.0 {

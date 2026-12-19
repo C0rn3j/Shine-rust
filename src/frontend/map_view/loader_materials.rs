@@ -438,10 +438,10 @@ pub(super) fn classify_material(
         if flags & 4 == 0 && invisible_clip_wall_script(tokens) {
             return None;
         }
-        if let Some(layers) = lighting_n10_layers(tokens) {
-            if let Some(first) = layers.into_iter().next() {
-                return Some((first.name, SurfaceBlend::Additive));
-            }
+        if let Some(layers) = lighting_n10_layers(tokens)
+            && let Some(first) = layers.into_iter().next()
+        {
+            return Some((first.name, SurfaceBlend::Additive));
         }
         if let Some((tex, _, _, _)) = lighting_n11_script(tokens) {
             return Some((tex, SurfaceBlend::Opaque));
@@ -476,10 +476,10 @@ pub(super) fn classify_material(
         if let Some((tex, _)) = first_frame_environment_wall_sequence(tokens) {
             return Some((tex.name, SurfaceBlend::Opaque));
         }
-        if let Some((frames, _)) = additive_wall_sequence(tokens) {
-            if let Some(first) = frames.into_iter().next() {
-                return Some((first, SurfaceBlend::Additive));
-            }
+        if let Some((frames, _)) = additive_wall_sequence(tokens)
+            && let Some(first) = frames.into_iter().next()
+        {
+            return Some((first, SurfaceBlend::Additive));
         }
         if let Some(spec) = wall_effect_spec(tokens) {
             let blend = match spec.blend {
@@ -505,21 +505,14 @@ pub(super) fn recognized_wall_uses_lightmap(tokens: &[String]) -> Option<bool> {
     if lighting_n10_layers(tokens).is_some() || lighting_n11_script(tokens).is_some() {
         return Some(false);
     }
-    wall_script_texture(tokens)
-        .or_else(|| layered_wreck_wall_script(tokens).map(|w| crate::renderer::formats::resource::WallScriptTexture {
-            name: w.base_name,
-            use_lightmap: w.use_lightmap,
-        }))
-        .or_else(|| environment_wall_script(tokens).map(|(base, _)| base))
-        .or_else(|| cutout_wall_script(tokens))
-        .or_else(|| flare_wall_script_base(tokens))
-        .or_else(|| first_frame_wall_sequence(tokens))
-        .or_else(|| first_frame_environment_wall_sequence(tokens).map(|(base, _)| base))
-        .or_else(|| wall_effect_spec(tokens).map(|w| crate::renderer::formats::resource::WallScriptTexture {
-            name: w.base_name,
-            use_lightmap: w.use_lightmap,
-        }))
-        .map(|base| base.use_lightmap)
+    wall_script_texture(tokens).map(|t| t.use_lightmap)
+        .or_else(|| layered_wreck_wall_script(tokens).map(|w| w.use_lightmap))
+        .or_else(|| environment_wall_script(tokens).map(|(base, _)| base.use_lightmap))
+        .or_else(|| cutout_wall_script(tokens).map(|t| t.use_lightmap))
+        .or_else(|| flare_wall_script_base(tokens).map(|t| t.use_lightmap))
+        .or_else(|| first_frame_wall_sequence(tokens).map(|t| t.use_lightmap))
+        .or_else(|| first_frame_environment_wall_sequence(tokens).map(|(base, _)| base.use_lightmap))
+        .or_else(|| wall_effect_spec(tokens).map(|w| w.use_lightmap))
 }
 
 #[derive(Clone, Debug, PartialEq)]
