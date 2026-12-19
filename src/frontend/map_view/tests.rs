@@ -3141,6 +3141,29 @@ fn decal_and_hyperblaster_effectors_parse_from_shipped_data() {
             .unwrap_or_else(|| panic!("failed to parse effector '{name}'"));
         assert!(!spec.frames.is_empty(), "effector '{name}' has no texture frames");
     }
+    let tex_dir = data.join("Textures");
+    let loaded = crate::renderer::formats::resource::load_named_texture_source(&tex_dir, b"gfx/pulser_ribbon", 32 * 1024 * 1024, 8 * 1024 * 1024);
+    eprintln!("gfx/pulser_ribbon: {:?}", loaded.as_ref().map(|t| (t.width, t.height, t.pixels.len())));
+    for name in ["polyBeamBlaster0", "polyBeamMgun0", "polyBeamSonic0", "PulserRibbon"] {
+        let spec = scripts.get(name).and_then(|t| crate::renderer::formats::resource::parse_poly_blend_spec(t, &orient_table));
+        eprintln!("beam '{name}': {spec:?}");
+    }
+}
+
+#[test]
+fn elektra_pulser_ribbon_spawns_and_loads_texture() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |name| {
+        if name.eq_ignore_ascii_case(b"gfx/pulser_ribbon") { Some(42) } else { Some(1) }
+    }).unwrap();
+    eprintln!("pulser_ribbon loaded: {:?}", map.impact_anims.pulser_ribbon.as_ref().map(|(s, f)| (s.width, s.height, s.blend_src, s.blend_dst, f.clone())));
+    let barrel = map.view_weapon_barrel_world_pos(7, [0.0, 0.0, 48.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], 90.0, 4.0/3.0, Some(0.1), None, false);
+    eprintln!("elektra barrel: {barrel:?}");
+    map.spawn_pulser_ribbon_and_mark(barrel, [0.0, 200.0, 48.0], [0.0, -1.0, 0.0], 1.0);
+    let curved = map.curved_effects.borrow();
+    eprintln!("curved count: {}, first: {:?}", curved.len(), curved.first().map(|c| (c.p0, c.p1, c.p2, c.p3, c.v1, c.v2, c.radius, c.duration, c.flags, &c.frames)));
+    assert_eq!(curved.len(), 1);
 }
 
 #[test]
