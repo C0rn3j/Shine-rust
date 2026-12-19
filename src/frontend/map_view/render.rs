@@ -2689,6 +2689,7 @@ impl LoadedMap {
                     && bot.roster.option(b"t") == Some(b"1")
                     && let Some((spec, frames)) = &self.impact_anims.friend_sprite
                 {
+                    // ClientEmitEntitySpriteEffect (0x1000f440): origin.z + 70.0 (render_origin is feet), radius 10.0.
                     let inst = PolyBlendInstance {
                         origin: [bot.feet[0], bot.feet[1], bot.feet[2] + 70.0],
                         end_origin: None,

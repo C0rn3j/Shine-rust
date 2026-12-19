@@ -3716,7 +3716,11 @@ where
         impact_anims.hb_fly_trail = load_blood_anim("HBfly_trail", 10.0);
         impact_anims.water_bubble = load_blood_anim("waterBubble0", 3.0);
         impact_anims.hb_wave = load_blood_anim("HBExpWave", 8.0);
-        impact_anims.friend_sprite = load_blood_anim("PlSprFriend", 16.0);
+        // ClientEmitEntitySpriteEffect (0x1000f440): ClientCreateSpriteEffect(..., 0x4a, 0x1000, 0.1, 0.0, 10.0, [252/255, 252/255, 252/255, 1.0]).
+        impact_anims.friend_sprite = load_blood_anim("PlSprFriend", 10.0).map(|(mut spec, frames)| {
+            spec.tint = [0.988_235, 0.988_235, 0.988_235, 1.0];
+            (spec, frames)
+        });
         // SonicCloud uses ParticleSpray and ShockWave has no ClientEffect block;
         // parse their Layer '0' textures directly (Lens/flare5_blue and gfx/sonic_splash).
         impact_anims.sonic_cloud = load_blood_anim("SonicCloud", 10.0).map(|(mut spec, frames)| {
