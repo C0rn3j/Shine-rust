@@ -1341,7 +1341,7 @@ pub(super) fn is_editor_utility_texture(name: &[u8]) -> bool {
 
 pub(super) fn pickup_spec_for_classname(classname: &str) -> Option<(&'static str, PickupKind)> {
     match classname.to_ascii_lowercase().as_str() {
-        "item_health_small" => Some(("level/health10.smd", PickupKind::Health { amount: 10, overheal: true })),
+        "item_health_small" => Some(("level/health10.smd", PickupKind::Health { amount: 10, overheal: false })),
         "item_health" => Some(("level/health25.smd", PickupKind::Health { amount: 25, overheal: false })),
         "item_health_large" => Some(("level/health50.smd", PickupKind::Health { amount: 50, overheal: false })),
         "item_health_mega" => Some(("level/health100.smd", PickupKind::Health { amount: 100, overheal: true })),
