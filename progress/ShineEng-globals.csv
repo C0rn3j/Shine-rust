@@ -388,6 +388,7 @@ address,rva,name,type,size,xref_count,comment
 1016eef8,16eef8,g_cvar_cl_yawspeed,/pointer,4,1,
 1016ef20,16ef20,g_cvar_cl_pitchspeed,/pointer,4,1,
 1016ef48,16ef48,g_cvar_cl_anglespeedkey,/pointer,4,1,
+1016f740,16f740,g_flScoreboard_pulse_alpha,/float,4,5,Scoreboard pulse scalar oscillating between 0.2 and 1.0 by 0.005 per frame.
 10170584,170584,_Format_10170584,/char *,4,44,_Format parameter of fscanf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
 101707a8,1707a8,_Format_101707a8,/char *,4,14,_Format parameter of sscanf\n\n_Format parameter of sprintf\n
 101707c0,1707c0,_Str2_101707c0,/char *,4,13,_Str1 parameter of _strnicmp\n\n_Str1 parameter of _stricmp\n
@@ -822,9 +823,14 @@ address,rva,name,type,size,xref_count,comment
 101d094c,1d094c,g_nClient_frame_count,/int,4,11,
 101d0958,1d0958,g_pClient_active_snap,/ghidra-mcp/CClientActiveSnapshot *,4,7,Pointer to current client active snapshot (CClientGame::pSnap at 0x101a53d0 + 0x2b588).
 101d095c,1d095c,g_pClient_next_snap,/ghidra-mcp/CClientActiveSnapshot *,4,3,Pointer to next client snapshot used for object trajectory interpolation.
+101e78a6,1e78a6,g_wClient_ready_mask,/ushort,2,1,Per-player-slot ready bitmask shown as Ready/NotReady on intermission scoreboard.
 101e7db0,1e7db0,g_pClient_predicted_player,/ghidra-mcp/CCObject *,4,3,Pointer to client predicted local player CCObject (CClientGame::pPredicted_player_entity at 0x101a53d0 + 0x429e0).
+101e7dcc,1e7dcc,g_pScoreboard_entries,/ghidra-mcp/ShineScoreboardEntry *,4,16,"Client array of ShineScoreboardEntry (stride 0x11c), length g_nScoreboard_max_clients + g_nScoreboard_max_bots."
+101e7de8,1e7de8,g_dwClient_match_flags,/uint,4,7,"Client match/intermission flags: 0x01=show intermission scoreboard, 0x40=TimeLimitHit, 0x80=FragLimitHit, 0x100=ServLoad."
 101e7dfa,1e7dfa,_Dest_101e7dfa,/char *,4,1,_Dest parameter of strncpy\n
 101e7e24,1e7e24,g_nClient_player_entity_num,/int,4,32,
+101e7e30,1e7e30,g_nScoreboard_max_clients,/int,4,19,Max human client slots in scoreboard array (slots 0..g_nScoreboard_max_clients-1).
+101e7e34,1e7e34,g_nScoreboard_max_bots,/int,4,13,Max bot slots in scoreboard array following human client slots.
 101e7e58,1e7e58,g_nClient_frame_media_pool_frame,/int,4,2,Frame number of the last reset for the 8-entry per-frame CCObject pool (g_aClient_frame_media_objects). Used by CCObject::QueueClientFrameMediaObject.
 101e7e5c,1e7e5c,g_nClient_frame_media_pool_count,/int,4,4,Number of entries used (0..8) in g_aClient_frame_media_objects for the current frame. Used by CCObject::QueueClientFrameMediaObject.
 101ea758,1ea758,g_aCurved_ribbon_prev_pos_edge,/float[3],12,2,Saved +half_width endpoint from the previous segment in ClientDrawViewFacingSpriteSegment.
@@ -855,10 +861,12 @@ address,rva,name,type,size,xref_count,comment
 1028fec8,28fec8,g_Client_view_origin_spring,/ghidra-mcp/ClientDampedSpringVector3,104,1,"Damped 3-axis camera view-origin spring used by ClientApplyFirstPersonViewOffsets (0x10015030) to smooth sudden origin discontinuities (stair steps, landings) using v_mViewKolbasa_* parameters."
 1028ff30,28ff30,g_Client_view_weapon_spring,/ghidra-mcp/ClientDampedSpringVector3,104,1,
 1028ff9c,28ff9c,g_nDemo_fps_override,/int,4,8,Forced FPS integer override used during demo/AVI capture; overrides g_flMax_fps in AdvanceEngineFrameClock.
+102903ac,2903ac,g_nDeferred_scoreboard_queue_count,/int,4,6,Count of entries queued in deferred scoreboard buffer before g_pScoreboard_entries is allocated (max 128).
 10299ae4,299ae4,g_nHud_blink_state,/int,4,6,
 10299ae8,299ae8,g_flHud_blink_last_time,/float,4,4,
 10299b18,299b18,g_nDebug_graph_write_index,/undefined4,4,21,
 10299b28,299b28,g_flHud_fps_value,/float,4,7,
+10299b2c,299b2c,g_abScoreboard_received_flags,/undefined4,4,9,
 1029a1f8,29a1f8,g_nWeapon_hud_icons_loaded,/int,4,2,
 1029a1fc,29a1fc,g_aWeapon_hud_icons,/void *[9],36,2,
 1029a260,29a260,g_ppMaterials,/ghidra-mcp/CMaterial * *,4,9,Dynamic array of CMaterial* entries populated by MaterialFindOrCreateByName (0x10025e60).
