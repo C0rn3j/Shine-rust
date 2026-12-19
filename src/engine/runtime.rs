@@ -328,7 +328,8 @@ pub fn calibrate_timer() -> Result<f64, StartupError> {
 
 #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
 pub fn calibrate_timer() -> Result<f64, StartupError> {
-    Err(StartupError::TimerCalibrationUnavailable)
+    // Non-x86 targets have no RDTSC; use monotonic nanoseconds via console_counter().
+    Ok(1e-9)
 }
 
 /// CPU signature and feature bits used by the original legacy detector.
@@ -361,7 +362,8 @@ pub fn probe_cpu_features() -> Result<CpuFeatures, StartupError> {
 
 #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
 pub fn probe_cpu_features() -> Result<CpuFeatures, StartupError> {
-    Err(StartupError::CpuProbeUnavailable)
+    // Non-x86 targets have no CPUID and do not use x86 MMX/SSE paths in ShineNative.
+    Ok(CpuFeatures { signature: 0, flags: 0 })
 }
 
 /// Native-owned model of the observed constructor state. The original creates
@@ -758,7 +760,10 @@ fn console_counter() -> u64 {
 }
 
 #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
-fn console_counter() -> u64 { 0 }
+fn console_counter() -> u64 {
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    START.get_or_init(std::time::Instant::now).elapsed().as_nanos() as u64
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct CommandEntry {
@@ -1551,7 +1556,7 @@ fn trim_ascii_whitespace(mut bytes: &[u8]) -> &[u8] {
     bytes
 }
 
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn mark_intro_played_in_ini(profile_name: &[u8]) {
     let Ok(path_str) = std::str::from_utf8(profile_name) else {
         return;
@@ -3296,9 +3301,9 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     }
     let _ui_state = update_ui_state_after_movie(!dedicated, 0, false, 0);
     let _sqrt_tables = build_fast_sqrt_tables();
-    #[cfg_attr(not(any(target_os = "linux", target_os = "windows")), allow(unused_variables))]
+    #[cfg_attr(not(any(target_os = "linux", target_os = "macos", target_os = "windows")), allow(unused_variables))]
     let intro_movies = select_intro_movies(&selected_profile, dedicated);
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     {
         let has_data = std::path::Path::new("Data").is_dir() || std::path::Path::new("../Data").is_dir();
         let wants_window = args.iter().any(|arg| arg == b"--window" || arg == b"--sdl3")
