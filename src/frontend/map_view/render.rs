@@ -360,16 +360,7 @@ impl LoadedMap {
                 glRotatef(yaw_deg, 0.0, 0.0, 1.0);
                 glRotatef(pitch_deg, 0.0, 1.0, 0.0);
                 glRotatef(time_sec * 250.0, 1.0, 0.0, 0.0);
-                glBegin(GL_TRIANGLES);
-                for (verts, uvs) in &model.mesh.faces {
-                    for k in 0..3 {
-                        let v = model.mesh.vertices[verts[k] as usize];
-                        let uv = model.mesh.texcoords[uvs[k] as usize];
-                        glTexCoord2f(uv[0], uv[1]);
-                        glVertex3f(v[0], v[1], v[2]);
-                    }
-                }
-                glEnd();
+                draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                 glPopMatrix();
             } else if let Some((spec, frames)) = match proj.weapon_idx {
                 6 => self.impact_anims.proj_blaster.as_ref(),
@@ -406,17 +397,9 @@ impl LoadedMap {
                     } else {
                         [1.0, 0.0, 0.0]
                     };
-                    let ref_up = if fwd[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
-                    let rx = fwd[1] * ref_up[2] - fwd[2] * ref_up[1];
-                    let ry = fwd[2] * ref_up[0] - fwd[0] * ref_up[2];
-                    let rz = fwd[0] * ref_up[1] - fwd[1] * ref_up[0];
-                    let rlen = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
-                    let p_right = [rx / rlen, ry / rlen, rz / rlen];
-                    let p_up = [
-                        p_right[1] * fwd[2] - p_right[2] * fwd[1],
-                        p_right[2] * fwd[0] - p_right[0] * fwd[2],
-                        p_right[0] * fwd[1] - p_right[1] * fwd[0],
-                    ];
+                    let (p_right_neg, p_up_neg) = build_perp_basis(fwd);
+                    let p_right = [-p_right_neg[0], -p_right_neg[1], -p_right_neg[2]];
+                    let p_up = [-p_up_neg[0], -p_up_neg[1], -p_up_neg[2]];
                     let scale = ((time_sec - proj.spawn_time) * 40.0 - 2.0).clamp(0.1, 15.0);
                     glBlendFunc(GL_SRC_ALPHA, GL_ONE);
                     glEnable(GL_TEXTURE_2D);
