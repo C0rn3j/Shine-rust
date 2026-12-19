@@ -3593,4 +3593,12 @@ fn cross_candle_surface_mark_has_no_facet_edge_gaps() {
         let dist = ((v[0] - first[0]).powi(2) + (v[1] - first[1]).powi(2)).sqrt();
         assert!(dist < 1e-3, "adjacent candle decal facets separated by {dist}: {first:?} vs {v:?}");
     }
+    // Verify trace_ray hits the middle candle patch instead of passing through to the back wall.
+    let start = [-574.0f32, -755.0, 311.0];
+    let target = [-568.0f32, -840.0, 311.0];
+    let d = [target[0] - start[0], target[1] - start[1], target[2] - start[2]];
+    let len = (d[0]*d[0] + d[1]*d[1] + d[2]*d[2]).sqrt();
+    let dir = [d[0]/len, d[1]/len, d[2]/len];
+    let hit = map.trace_ray(start, dir, 200.0).expect("expected trace_ray to hit middle candle");
+    assert!(hit[1] > -845.0, "expected bullet ray to hit candle front (~-836), not back wall (-848): {hit:?}");
 }

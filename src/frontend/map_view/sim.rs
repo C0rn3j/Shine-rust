@@ -3538,32 +3538,25 @@ impl LoadedMap {
         }
     }
 
-    /// Raycast against solid BSP geometry, returning the first impact point if hit.
+    /// Raycast against solid world geometry (BSP brushes, curved patches, lifts, and rotators),
+    /// returning the first impact point if hit.
     pub fn trace_ray(&self, start: [f32; 3], dir: [f32; 3], max_dist: f32) -> Option<[f32; 3]> {
-        let step = 8.0f32;
-        let steps = (max_dist / step).ceil().max(1.0) as usize;
-        let mut prev = start;
-        for i in 1..=steps {
-            let d = (i as f32 * step).min(max_dist);
-            let cur = [start[0] + dir[0] * d, start[1] + dir[1] * d, start[2] + dir[2] * d];
-            if self.point_solid(cur) {
-                let mut lo = prev;
-                let mut hi = cur;
-                for _ in 0..5 {
-                    let mid = [
-                        (lo[0] + hi[0]) * 0.5,
-                        (lo[1] + hi[1]) * 0.5,
-                        (lo[2] + hi[2]) * 0.5,
-                    ];
-                    if self.point_solid(mid) {
-                        hi = mid;
-                    } else {
-                        lo = mid;
-                    }
-                }
-                return Some(lo);
-            }
-            prev = cur;
+        if !max_dist.is_finite() || max_dist <= 0.0 {
+            return None;
+        }
+        let end = [
+            start[0] + dir[0] * max_dist,
+            start[1] + dir[1] * max_dist,
+            start[2] + dir[2] * max_dist,
+        ];
+        if let Ok(hit) = self.trace_world_box(start, end, [0.0; 3], [0.0; 3])
+            && hit.fraction < 1.0
+        {
+            return Some([
+                start[0] + (end[0] - start[0]) * hit.fraction,
+                start[1] + (end[1] - start[1]) * hit.fraction,
+                start[2] + (end[2] - start[2]) * hit.fraction,
+            ]);
         }
         None
     }
