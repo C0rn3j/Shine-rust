@@ -830,10 +830,12 @@ address,rva,name,type,size,xref_count,comment
 101e7db0,1e7db0,g_pClient_predicted_player,/ghidra-mcp/CCObject *,4,3,Pointer to client predicted local player CCObject (CClientGame::pPredicted_player_entity at 0x101a53d0 + 0x429e0).
 101e7dcc,1e7dcc,g_pScoreboard_entries,/ghidra-mcp/ShineScoreboardEntry *,4,16,"Client array of ShineScoreboardEntry (stride 0x11c), length g_nScoreboard_max_clients + g_nScoreboard_max_bots."
 101e7de8,1e7de8,g_dwClient_match_flags,/uint,4,7,"Client match/intermission flags: 0x01=show intermission scoreboard, 0x40=TimeLimitHit, 0x80=FragLimitHit, 0x100=ServLoad."
+101e7df4,1e7df4,g_flClient_pending_fall_speed,/float,4,5,Pending local player landing impact speed for view/weapon spring dip and tactical kick. Written by ClientDispatchSnapshotEvent case 0x35 (param * 10.0f); consumed and cleared by ClientApplyInputRecoilJitter.
 101e7dfa,1e7dfa,_Dest_101e7dfa,/char *,4,1,_Dest parameter of strncpy\n
 101e7e24,1e7e24,g_nClient_player_entity_num,/int,4,32,
 101e7e30,1e7e30,g_nScoreboard_max_clients,/int,4,19,Max human client slots in scoreboard array (slots 0..g_nScoreboard_max_clients-1).
 101e7e34,1e7e34,g_nScoreboard_max_bots,/int,4,13,Max bot slots in scoreboard array following human client slots.
+101e7e3c,1e7e3c,g_nClient_game_mode,/int,4,6,"Client active game mode read from server context message in ClientParseGameContextAndPrecache: 1 = Arcade, 2 = Tactical. Controls fall damage formula, landing kick, and HUD drawing."
 101e7e58,1e7e58,g_nClient_frame_media_pool_frame,/int,4,2,Frame number of the last reset for the 8-entry per-frame CCObject pool (g_aClient_frame_media_objects). Used by CCObject::QueueClientFrameMediaObject.
 101e7e5c,1e7e5c,g_nClient_frame_media_pool_count,/int,4,4,Number of entries used (0..8) in g_aClient_frame_media_objects for the current frame. Used by CCObject::QueueClientFrameMediaObject.
 101ea758,1ea758,g_aCurved_ribbon_prev_pos_edge,/float[3],12,2,Saved +half_width endpoint from the previous segment in ClientDrawViewFacingSpriteSegment.
@@ -927,6 +929,7 @@ address,rva,name,type,size,xref_count,comment
 102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,133,
 102a83e4,2a83e4,g_pServer_game_rules,/undefined4,4,42,Pointer to active server game rules context. Dereferenced at *(*(g_pServer_game_rules + 0x48) + 0x50) to check Tactical mode (non-zero = hitgroup/organ damage and tactical knockback).
 102a83f8,2a83f8,g_nLevel_freeze_players,/int,4,5,
+1032c40c,32c40c,g_Ideal_ai_event_heap,/undefined4,4,36,"Global Ideal AI event heap/dispatcher (36 xrefs). Used by AllocateEventHeapChannelBit in InitializeBotIdealWorldSession, DestructIdealWorld, and passed to entity vtable[0x19] (0x64) to emit world/sound/damage events to AI bots."
 103379ec,3379ec,g_pMover_list_head,/void *,4,9,Intrusive linked-list head for active CSMovedGeomModelObject movers.
 103379f0,3379f0,g_pMover_list_tail,/void *,4,15,Intrusive linked-list tail/next pointer for active CSMovedGeomModelObject movers.
 103379f8,3379f8,g_nServer_active,/int,4,41,Non-zero when local server is active and ServerRunFrame should execute.
