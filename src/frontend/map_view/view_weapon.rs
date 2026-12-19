@@ -544,12 +544,12 @@ pub(super) fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -
 pub(super) fn viewmodel_sphere_map_uv(pos: [f32; 3], normal: [f32; 3], offset: [f32; 3]) -> [f32; 2] {
     let p_eye = [pos[0] + offset[0], pos[2] + offset[2], -(pos[1] + offset[1])];
     let n_eye = [normal[0], normal[2], -normal[1]];
-    let p_len = (p_eye[0] * p_eye[0] + p_eye[1] * p_eye[1] + p_eye[2] * p_eye[2]).sqrt();
+    let p_len = super::types::len3(p_eye);
     if p_len <= 1e-8 {
         return [0.5, 0.5];
     }
     let u = [p_eye[0] / p_len, p_eye[1] / p_len, p_eye[2] / p_len];
-    let dot = 2.0 * (n_eye[0] * u[0] + n_eye[1] * u[1] + n_eye[2] * u[2]);
+    let dot = 2.0 * super::types::dot3(n_eye, u);
     let r = [u[0] - dot * n_eye[0], u[1] - dot * n_eye[1], u[2] - dot * n_eye[2]];
     let m = 2.0 * (r[0] * r[0] + r[1] * r[1] + (r[2] + 1.0) * (r[2] + 1.0)).sqrt();
     if m <= 1e-8 {

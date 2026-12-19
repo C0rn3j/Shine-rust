@@ -853,7 +853,7 @@ impl LoadedMap {
         }
         let mut energy_boost = 0.0f32;
         for dir in VOLUME_BUHH_DIRS {
-            let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt().max(1.0);
+            let len = len3(dir).max(1.0);
             let scale = base_radius / len;
             let end = [
                 origin[0] + dir[0] * scale,
@@ -1208,7 +1208,7 @@ impl LoadedMap {
                 continue;
             }
             let d = [pos[0] - listener[0], pos[1] - listener[1], pos[2] - listener[2]];
-            let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+            let dist = len3(d);
             if dist > 128.0 {
                 let dir = [d[0] / dist, d[1] / dist, d[2] / dist];
                 if self.trace_ray(listener, dir, dist - 8.0).is_some() {
@@ -1489,21 +1489,16 @@ impl LoadedMap {
                 a[k] = (a[k] * ambient_scale + 32.0) / 255.0;
                 d[k] = (d[k] * direct_scale) / 255.0;
             }
-            let dlen = (dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]).sqrt();
-            let dir_n = if dlen > 1e-4 {
-                [dv[0] / dlen, dv[1] / dlen, dv[2] / dlen]
-            } else {
-                self.sun_dir
-            };
+            let dir_n = normalize3_or(dv, self.sun_dir);
             (a, d, dir_n)
         } else {
             ([0.35, 0.35, 0.35], [0.65, 0.65, 0.62], self.sun_dir)
         };
-        let d_mag = (dir_col[0] * dir_col[0] + dir_col[1] * dir_col[1] + dir_col[2] * dir_col[2]).sqrt();
+        let d_mag = len3(dir_col);
         let mut weighted_dir = [ldir[0] * d_mag, ldir[1] * d_mag, ldir[2] * d_mag];
         for &(lpos, lrad, lcol) in dlights {
             let d = [lpos[0] - pos[0], lpos[1] - pos[1], lpos[2] - pos[2]];
-            let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+            let dist = len3(d);
             let clamped = dist.max(16.0);
             let contrib = (lrad * lrad * 16.0) / (clamped * clamped) / 255.0;
             if dist > 1e-4 {

@@ -287,8 +287,8 @@ pub fn compute_directional_damage_kick(
     let pr = pitch_deg.to_radians();
     let fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
     let right = [yr.cos(), yr.sin(), 0.0];
-    let f_dot = fwd[0] * dir[0] + fwd[1] * dir[1] + fwd[2] * dir[2];
-    let r_dot = right[0] * dir[0] + right[1] * dir[1] + right[2] * dir[2];
+    let f_dot = super::types::dot3(fwd, dir);
+    let r_dot = super::types::dot3(right, dir);
     (-(f_dot * dmg), r_dot * dmg)
 }
 

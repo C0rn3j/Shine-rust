@@ -53,19 +53,13 @@ pub(super) fn frustum_planes_world(
     let pr = pitch_deg.to_radians();
     let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
     let right = [yr.cos(), yr.sin(), 0.0];
-    let up = [
-        right[1] * forward[2] - right[2] * forward[1],
-        right[2] * forward[0] - right[0] * forward[2],
-        right[0] * forward[1] - right[1] * forward[0],
-    ];
+    let up = cross3(right, forward);
     let tan_v = (fov_deg * 0.5).to_radians().tan();
     let tan_h = tan_v * aspect.max(0.1);
     let make_plane = |n: [f32; 3]| -> [f32; 4] {
-        let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
-        let nx = n[0] / len;
-        let ny = n[1] / len;
-        let nz = n[2] / len;
-        [nx, ny, nz, nx * cam_pos[0] + ny * cam_pos[1] + nz * cam_pos[2]]
+        let len = len3(n).max(1e-6);
+        let u = [n[0] / len, n[1] / len, n[2] / len];
+        [u[0], u[1], u[2], dot3(u, cam_pos)]
     };
     [
         make_plane([forward[0] * tan_h + right[0], forward[1] * tan_h + right[1], forward[2] * tan_h + right[2]]),
@@ -107,11 +101,11 @@ pub(super) fn reflect_frustum_planes(
     refl_cam: [f32; 3],
 ) -> [[f32; 4]; 4] {
     planes.map(|p| {
-        let dot = p[0] * n[0] + p[1] * n[1] + p[2] * n[2];
+        let dot = dot3([p[0], p[1], p[2]], n);
         let rx = p[0] - 2.0 * dot * n[0];
         let ry = p[1] - 2.0 * dot * n[1];
         let rz = p[2] - 2.0 * dot * n[2];
-        let rw = rx * refl_cam[0] + ry * refl_cam[1] + rz * refl_cam[2];
+        let rw = dot3([rx, ry, rz], refl_cam);
         [rx, ry, rz, rw]
     })
 }
@@ -1450,8 +1444,8 @@ impl LoadedMap {
                         let p2 = model.mesh.vertices[verts[2] as usize];
                         let u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
                         let w = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
-                        let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-                        let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+                        let n = cross3(u, w);
+                        let len = len3(n);
                         if len > 1e-8 {
                             glNormal3f(n[0] / len, n[1] / len, n[2] / len);
                         }

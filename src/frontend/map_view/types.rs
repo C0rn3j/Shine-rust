@@ -168,8 +168,8 @@ impl BspFogVolume {
         if self.axis == 0 {
             return 0.0;
         }
-        let d_eye = eye[0] * normal[0] + eye[1] * normal[1] + eye[2] * normal[2] - plane_dist;
-        let d_vert = point[0] * normal[0] + point[1] * normal[1] + point[2] * normal[2] - plane_dist;
+        let d_eye = dot3(eye, normal) - plane_dist;
+        let d_vert = dot3(point, normal) - plane_dist;
         if d_vert <= 0.0 {
             return 0.0;
         }

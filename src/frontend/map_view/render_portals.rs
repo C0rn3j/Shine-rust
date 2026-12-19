@@ -79,7 +79,7 @@ impl LoadedMap {
             p[0] += lift_t[0];
             p[1] += lift_t[1];
             p[2] += lift_t[2];
-            let n_len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+            let n_len = len3(n);
             if n_len <= 1e-5 {
                 continue;
             }
@@ -221,21 +221,21 @@ impl LoadedMap {
                                 + r_src[2][row] * r_dst[2][col];
                         }
                     }
-                    let tx = center[0] - (rot3[0][0] * o[0] + rot3[0][1] * o[1] + rot3[0][2] * o[2]);
-                    let ty = center[1] - (rot3[1][0] * o[0] + rot3[1][1] * o[1] + rot3[1][2] * o[2]);
-                    let tz = center[2] - (rot3[2][0] * o[0] + rot3[2][1] * o[1] + rot3[2][2] * o[2]);
+                    let tx = center[0] - dot3(rot3[0], o);
+                    let ty = center[1] - dot3(rot3[1], o);
+                    let tz = center[2] - dot3(rot3[2], o);
                     let mat: [f32; 16] = [
                         rot3[0][0], rot3[1][0], rot3[2][0], 0.0,
                         rot3[0][1], rot3[1][1], rot3[2][1], 0.0,
                         rot3[0][2], rot3[1][2], rot3[2][2], 0.0,
                         tx,         ty,         tz,         1.0,
                     ];
-                    let d_clip = -(fwd[0] * o[0] + fwd[1] * o[1] + fwd[2] * o[2]);
+                    let d_clip = -dot3(fwd, o);
                     let clip = [f64::from(fwd[0]), f64::from(fwd[1]), f64::from(fwd[2]), f64::from(d_clip)];
                     (mat, clip, false, o, fwd, o)
                 } else {
                     // Mirror surface (dwFlags & 0x20 == 0)
-                    let d = -(n[0] * p[0] + n[1] * p[1] + n[2] * p[2]);
+                    let d = -dot3(n, p);
                     let refl: [f32; 16] = [
                         1.0 - 2.0 * n[0] * n[0], -2.0 * n[0] * n[1],       -2.0 * n[0] * n[2],       0.0,
                         -2.0 * n[0] * n[1],       1.0 - 2.0 * n[1] * n[1], -2.0 * n[1] * n[2],       0.0,
@@ -248,7 +248,7 @@ impl LoadedMap {
                         cam_pos[1] - 2.0 * cam_dist * n[1],
                         cam_pos[2] - 2.0 * cam_dist * n[2],
                     ];
-                    let fwd_dot = cam_forward[0] * n[0] + cam_forward[1] * n[1] + cam_forward[2] * n[2];
+                    let fwd_dot = dot3(cam_forward, n);
                     let refl_fwd = [
                         cam_forward[0] - 2.0 * fwd_dot * n[0],
                         cam_forward[1] - 2.0 * fwd_dot * n[1],
