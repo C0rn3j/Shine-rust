@@ -3676,7 +3676,7 @@ where
         impact_anims.player_spawn = load_anim("player_spawn");
         impact_anims.pulser_ribbon = load_anim("PulserRibbon");
         drop(load_anim);
-        let mut load_blood_anim = |name: &str, default_size: f32| -> Option<(PolyBlendSpec, Vec<u32>)> {
+        let mut load_sprite_anim = |name: &str, default_size: f32| -> Option<(PolyBlendSpec, Vec<u32>)> {
             let tokens = scripts.get(name)?;
             let mut spec = crate::renderer::formats::resource::parse_effector_sprite_spec(tokens, &orient_table)?;
             spec.width = default_size;
@@ -3702,36 +3702,36 @@ where
             frames.iter().any(|&id| id != 0).then_some((spec, frames))
         };
         for name in ["polyBloodExplode1", "polyBloodExplode2", "polyBloodExplode3", "polyBloodExplode4", "polyBloodExplode5"] {
-            if let Some(v) = load_blood_anim(name, 20.0) { impact_anims.blood.push(v); }
+            if let Some(v) = load_sprite_anim(name, 20.0) { impact_anims.blood.push(v); }
         }
         for name in ["polyOilExplode1", "polyOilExplode2", "polyOilExplode3", "polyOilExplode4", "polyOilExplode5"] {
-            if let Some(v) = load_blood_anim(name, 20.0) { impact_anims.oil.push(v); }
+            if let Some(v) = load_sprite_anim(name, 20.0) { impact_anims.oil.push(v); }
         }
-        impact_anims.screen_blood = load_blood_anim("ScreenBlood0", 20.0);
+        impact_anims.screen_blood = load_sprite_anim("ScreenBlood0", 20.0);
         for name in ["BloodTrail0", "BloodTrail1"] {
-            if let Some(v) = load_blood_anim(name, 20.0) { impact_anims.blood_trail.push(v); }
+            if let Some(v) = load_sprite_anim(name, 20.0) { impact_anims.blood_trail.push(v); }
         }
         // These effectors have no `ClientEffect` block, only `Layer '0'`.
-        impact_anims.proj_blaster = load_blood_anim("HBFly", 6.0);
-        impact_anims.hb_fly_trail = load_blood_anim("HBfly_trail", 10.0);
-        impact_anims.water_bubble = load_blood_anim("waterBubble0", 3.0);
-        impact_anims.hb_wave = load_blood_anim("HBExpWave", 8.0);
+        impact_anims.proj_blaster = load_sprite_anim("HBFly", 6.0);
+        impact_anims.hb_fly_trail = load_sprite_anim("HBfly_trail", 10.0);
+        impact_anims.water_bubble = load_sprite_anim("waterBubble0", 3.0);
+        impact_anims.hb_wave = load_sprite_anim("HBExpWave", 8.0);
         // ClientEmitEntitySpriteEffect (0x1000f440): ClientCreateSpriteEffect(..., 0x4a, 0x1000, 0.1, 0.0, 10.0, [252/255, 252/255, 252/255, 1.0]).
-        impact_anims.friend_sprite = load_blood_anim("PlSprFriend", 10.0).map(|(mut spec, frames)| {
+        impact_anims.friend_sprite = load_sprite_anim("PlSprFriend", 10.0).map(|(mut spec, frames)| {
             spec.tint = [0.988_235, 0.988_235, 0.988_235, 1.0];
             (spec, frames)
         });
         // SonicCloud uses ParticleSpray and ShockWave has no ClientEffect block;
         // parse their Layer '0' textures directly (Lens/flare5_blue and gfx/sonic_splash).
-        impact_anims.sonic_cloud = load_blood_anim("SonicCloud", 10.0).map(|(mut spec, frames)| {
+        impact_anims.sonic_cloud = load_sprite_anim("SonicCloud", 10.0).map(|(mut spec, frames)| {
             spec.tint = [0.3, 0.7, 1.0, 1.0];
             (spec, frames)
         });
-        impact_anims.shock_wave = load_blood_anim("ShockWave", 24.0).map(|(mut spec, frames)| {
+        impact_anims.shock_wave = load_sprite_anim("ShockWave", 24.0).map(|(mut spec, frames)| {
             spec.tint = [0.6, 0.85, 1.0, 0.75];
             (spec, frames)
         });
-        drop(load_blood_anim);
+        drop(load_sprite_anim);
         if impact_anims.pulser_ribbon.is_none() {
             // `PulserRibbon` in `weapon_actions.ses` has no `ClientEffect` block, only `Layer '0'`.
             let tex_id = upload_texture(b"gfx/pulser_ribbon").unwrap_or(0);

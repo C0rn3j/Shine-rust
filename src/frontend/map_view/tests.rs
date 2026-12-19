@@ -4,7 +4,7 @@ use std::path::Path;
 use crate::renderer::formats::effector::EffectorScriptIndex;
 use crate::renderer::formats::resource::*;
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
-use crate::renderer::formats::slv_geometry::{LitGeometry, Vertex};
+use crate::renderer::formats::slv_geometry::LitGeometry;
 
 use super::*;
 use super::gl::*;
@@ -585,7 +585,6 @@ fn ctf_flag_visuals_match_og_rotation_carried_offset_and_dlights() {
     assert!((200.0..=231.0).contains(&r_rad));
     assert_eq!(r_col, [1.0, 0.2, 0.2]);
 }
-use super::*;
 
 #[test]
 fn ray_intersects_only_standing_player_bounds() {
@@ -2621,7 +2620,6 @@ fn enter_breakable_lights_composite_lightmap_styles() {
     let entities = parse_entities(&entities_text);
     let light_styles = parse_light_styles(&entities);
     let breakables = parse_breakables(&entities, &metadata.submodels);
-let mut target_speakers = parse_target_speakers(&entities);
     let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
     let corlamp_styles: Vec<i32> = lit.geometry.surfaces.iter().filter_map(|surf| {
         let ti = surf.texture_info as usize;

@@ -1270,6 +1270,7 @@ pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<(Vec<u8>, Option<i32>, O
     profiles
 }
 
+#[cfg(test)]
 pub(super) fn wrap_text_lines(text: &[u8], max_chars: usize) -> Vec<Vec<u8>> {
     let mut lines = Vec::new();
     for para in text.split(|&b| b == b'\n') {
@@ -1343,10 +1344,6 @@ pub(super) fn read_localized_bin_file(name: &str, language: &str) -> Vec<u8> {
     }
     read_bin_file(name)
 }
-pub(super) fn load_menu_layout(win_h_px: i32) -> MenuLayout {
-    load_menu_layout_for_language(win_h_px, "English", &LocalizationTable::default())
-}
-
 pub(super) fn load_menu_layout_for_language(
     win_h_px: i32,
     language: &str,

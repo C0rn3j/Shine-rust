@@ -2705,10 +2705,10 @@ impl LoadedMap {
                         fade_alpha: std::cell::Cell::new(1.0),
                     };
                     let (yr, pr) = (yaw_deg.to_radians(), pitch_deg.to_radians());
-                    let bot_cam_right = [yr.cos(), yr.sin(), 0.0];
-                    let bot_cam_up = [yr.sin() * pr.sin(), -yr.cos() * pr.sin(), pr.cos()];
+                    let cam_right = [yr.cos(), yr.sin(), 0.0];
+                    let cam_up = [yr.sin() * pr.sin(), -yr.cos() * pr.sin(), pr.cos()];
                     glEnable(GL_BLEND);
-                    draw_poly_blend_instance(&inst, cam_pos, bot_cam_right, bot_cam_up, self.sun_dir, time_sec);
+                    draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     glDisable(GL_BLEND);
                 }
             }

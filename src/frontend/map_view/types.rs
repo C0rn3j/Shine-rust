@@ -2672,6 +2672,7 @@ pub struct PickupItem {
 
 // Approximate the original 0x100646a0 downward box trace with conservative
 // world-brush overlap. Moving objects and curved patches are not traced yet.
+#[cfg(test)]
 pub(super) fn drop_pickup_to_world(collision: &CollisionData, first_node: i32, origin: [f32; 3],
                         mins: [f32; 3], maxs: [f32; 3]) -> [f32; 3] {
     let intersects = |distance: f32| {
@@ -3335,6 +3336,7 @@ pub(super) fn evaluate_air_blood_sprite(
 }
 
 /// Approximate, deterministic hit particles; these are not original blood decals.
+#[cfg(test)]
 pub(super) fn blood_preview_particles(origin: [f32; 3], ttl: f32) -> Vec<[f32; 3]> {
     if !ttl.is_finite() || ttl <= 0.0 || origin.iter().any(|v| !v.is_finite()) {
         return Vec::new();

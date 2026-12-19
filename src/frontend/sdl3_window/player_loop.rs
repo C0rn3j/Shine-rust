@@ -741,7 +741,6 @@ impl Sdl3Window {
                         let dmg = sess.drown_damage;
                         sess.health -= dmg;
                         if sess.health <= 0 {
-                            let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
                             map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
                             sess.deaths = sess.deaths.saturating_add(1);
                             sess.frags = sess.frags.saturating_sub(1);

@@ -3,7 +3,6 @@ use super::*;
 use super::audio::*;
 use super::ffi::*;
 use super::gl_textures::*;
-use super::session::*;
 use super::settings::*;
 
 #[test]
