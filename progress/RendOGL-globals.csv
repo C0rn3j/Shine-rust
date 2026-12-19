@@ -489,8 +489,11 @@ address,rva,name,type,size,xref_count,comment
 20542830,542830,g_pfnEngine_copy_lightstyle,/void *,4,2,"Pointer to CopyLightStyleEntry in ShineEng.dll, copied from OGLFactoryInterface +0x74."
 20542834,542834,g_pfnSet_lightstyle,/void *,4,2,
 20542838,542838,g_pfnLittle_float,/void *,4,33,Little-endian float swap callback (from OGLFactoryInterface +0x44 / ShineEng.dll 1034d318). 33 xrefs across BSP/SMM/texture loaders.
+2054283c,54283c,g_pfnBig_float,/void *,4,1,Copied from OGLFactoryInterface+0x40 (engine g_pfnBig_float).
 20542840,542840,g_pfnLittle_long,/void *,4,79,Little-endian 32-bit int swap callback (from OGLFactoryInterface +0x3c / ShineEng.dll 1034d320). 79 xrefs across BSP/SMM/texture loaders.
+20542844,542844,g_pfnBig_long,/void *,4,1,Copied from OGLFactoryInterface+0x38 (engine g_pfnBig_long).
 20542848,542848,g_pfnLittle_short,/void *,4,7,Little-endian short swap callback (from OGLFactoryInterface +0x34 / ShineEng.dll 1034d328). Used in LoadBspLeaves and LoadSmmMeshModel.
+2054284c,54284c,g_pfnBig_short,/void *,4,1,Copied from OGLFactoryInterface+0x30 (engine g_pfnBig_short).
 20542850,542850,g_szTerrain_resource_path,/char *,4,6,"Terrain resource directory path, copied from OGLFactoryInterface +0x28. Used by LoadTerrainHeightField, LoadTerrainMaterialIndexMap, LoadTerrainAuxiliaryTextures, and BuildTerrainSectorTextureTile."
 20542854,542854,g_szCommon_effectors_path,/char *,4,3,"Common effector scripts directory path, copied from OGLFactoryInterface +0x20. Indexed as (&g_szCommon_effectors_path)[is_hardware] in EffectorsLoadScriptDirectory (20038d40)."
 20542858,542858,g_szHardware_effectors_path,/char *,4,1,"Hardware effector scripts directory path, copied from OGLFactoryInterface +0x24. Indexed as (&g_szCommon_effectors_path)[is_hardware] in EffectorsLoadScriptDirectory (20038d40)."

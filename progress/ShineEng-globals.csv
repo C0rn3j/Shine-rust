@@ -445,8 +445,8 @@ address,rva,name,type,size,xref_count,comment
 10173840,173840,g_cvar_sv_RuleTask,/pointer,4,5,
 10173868,173868,g_cvar_sv_RuleTaskNum,/pointer,4,2,
 10173890,173890,g_cvar_sv_RuleModGame,/pointer,4,3,
-101738b8,1738b8,g_cvar_sv_ScoreBlue,/pointer,4,7,
-101738e0,1738e0,g_cvar_sv_ScoreRed,/pointer,4,7,
+101738b8,1738b8,g_cvar_sv_ScoreBlue,/ghidra-mcp/ShineConsoleVariable,40,7,
+101738e0,1738e0,g_cvar_sv_ScoreRed,/ghidra-mcp/ShineConsoleVariable,40,7,
 10173908,173908,g_cvar_sv_DomStat,/ghidra-mcp/ShineConsoleVariable,40,5,"Console variable sv_DomStat; integer_value (0x10173918) holds packed 2-bit-per-point owner mask (1=Blue, 2=Red) in Domination."
 10173930,173930,g_cvar_sv_DomPoints,/ghidra-mcp/ShineConsoleVariable,40,6,Console variable sv_DomPoints; integer_value (0x10173940) holds count of team_cpoint entities (1..16) in Domination.
 10173958,173958,g_cvar_g_friendlyFire,/pointer,4,1,
@@ -804,6 +804,8 @@ address,rva,name,type,size,xref_count,comment
 101a3388,1a3388,g_pCtf_red_flag_entity,/ghidra-mcp/CEntity *,4,15,"CTF red flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
 101a338c,1a338c,g_pCtf_blue_flag_entity,/ghidra-mcp/CEntity *,4,20,"CTF blue flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
 101a3394,1a3394,g_pDom_cpoint_list_head,/ghidra-mcp/CEntity *,4,12,Head of the linked list of team_cpoint Domination control point entities (linked via pTarget_obj).
+101a3398,1a3398,g_flDom_next_blue_score_time,/float,4,5,Server game time when Blue team next scores a Domination point. Interval = (2.0 * total_points) / blue_points (TeamControlPointThink 0x10007910).
+101a339c,1a339c,g_flDom_next_red_score_time,/float,4,5,Server game time when Red team next scores a Domination point. Interval = (2.0 * total_points) / red_points (TeamControlPointThink 0x10007910).
 101a33a0,1a33a0,g_abThunder_schedule_volumes,/byte[6],6,1,"Scheduled thunder sound volumes (0..255, 6 slots) paired with g_flThunder_schedule_times."
 101a33a8,1a33a8,g_flThunder_schedule_times,/float[6],24,6,Scheduled thunder sound timestamps (6 slots) populated by ClientUpdateScheduledThunderSounds.
 101a33c0,1a33c0,g_flLightning_flash_end_time,/float,4,6,End timestamp for RF_LIGHTNING_FLASH_ACTIVE (0x8) in ClientUpdateScheduledThunderSounds.
@@ -922,8 +924,11 @@ address,rva,name,type,size,xref_count,comment
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
 1034d318,34d318,g_pfnLittle_float,/void *,4,3,"Little-endian float swap callback, forwarded to render DLL via OGLFactoryInterface +0x44."
+1034d31c,34d31c,g_pfnBig_float,/void *,4,3,Big-endian float swap function pointer (SwapFloatEndianness; pairs with g_pfnLittle_float).
 1034d320,34d320,g_pfnLittle_long,/void *,4,9,"Little-endian 32-bit int swap callback, forwarded to render DLL via OGLFactoryInterface +0x3c."
+1034d324,34d324,g_pfnBig_long,/void *,4,3,Big-endian long swap function pointer (pairs with g_pfnLittle_long).
 1034d328,34d328,g_pfnLittle_short,/void *,4,5,"Little-endian short swap callback, forwarded to render DLL via OGLFactoryInterface +0x34."
+1034d32c,34d32c,g_pfnBig_short,/void *,4,2,Big-endian short swap function pointer (pairs with g_pfnLittle_short).
 1034d418,34d418,g_nClient_predict_active,/int,4,12,
 1034d41c,34d41c,g_ppArgv,/char * *,4,9,
 1034d420,34d420,g_nArgc,/int,4,13,
