@@ -1557,13 +1557,62 @@ impl LoadedMap {
                 }
             }
             let previous = bot.feet;
+            let was_on_ground = bot.on_ground;
+            let pre_step_vel = bot.velocity;
+            let pre_step_water = bot.water_level;
             let mut solid_actors = vec![player_feet];
             solid_actors.extend(snapshot.iter().enumerate()
                 .filter(|(other, (_, alive, _))| *other != index && *alive)
                 .map(|(_, (feet, _, _))| *feet));
             self.step_player_with_actors(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground,
                 wish, false, false, 0.0, dt, &solid_actors);
-            self.step_bot_triggers(bot, dt);
+            if !was_on_ground && bot.on_ground {
+                let (ground_normal, ground_flags, ground_mat) = self.ground_surface_info(bot.feet);
+                // ComputePlayerCrashLandDamage (0x10121b00) -> ServerProcessRecentPlayerEvents (0x1004d5e0):
+                // AI bots (CEntity::nEntity_type == 0x29) take 0.5x fall damage, bypassing armor.
+                if let Some(fall_speed) = compute_fall_impact_speed(
+                    previous[2],
+                    bot.feet[2],
+                    pre_step_vel,
+                    self.gravity,
+                    bot.crouching,
+                    pre_step_water,
+                    ground_normal,
+                    ground_flags,
+                ) {
+                    if let Some(mat) = ground_mat {
+                        surface_sounds.push((mat.jump_sound(), bot.feet));
+                    }
+                    let fall_dmg = calculate_fall_damage_from_speed(fall_speed, rules.tactical_mode);
+                    if fall_dmg > 1.0 {
+                        let bot_dmg = fall_dmg * 0.5;
+                        let take = if rules.tactical_mode {
+                            if !bot.is_robotic() {
+                                let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                                bot.hit_location_damage[2] =
+                                    (f32::from(bot.hit_location_damage[2]) + bot_dmg).min(max_dmg) as i16;
+                            }
+                            bot_dmg * 0.5
+                        } else {
+                            bot_dmg
+                        };
+                        let apply_dmg = take.round() as i32;
+                        if apply_dmg > 0 {
+                            bot.apply_raw_health_damage(apply_dmg);
+                            if bot.health == 0 {
+                                bot.respawn_timer = BOT_RESPAWN_DELAY;
+                                bot.deaths = bot.deaths.saturating_add(1);
+                                bot.frags = bot.frags.saturating_sub(1);
+                                death_splatters.push((bot.feet, bot.is_robotic()));
+                                bot_env_deaths.push(index);
+                            }
+                        }
+                    }
+                }
+            }
+            if bot.health > 0 {
+                self.step_bot_triggers(bot, dt);
+            }
             let new_wl = self.player_water_level(bot.feet);
             let old_wl = bot.water_level;
             if (old_wl == 0 && new_wl > 0) || (old_wl < 3 && new_wl == 3) {
