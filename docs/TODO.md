@@ -10,18 +10,19 @@
 - [ ] An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.
 
 # ShineNative
-## Implementation
-- [ ] Dedicated server mode
+## Bugs/Implementation
+- [ ] Multiplayer
+- [ ] Dedicated headless server mode
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
 - [ ] Shadows - they're hella fucky even on the OG version though
-
-## Bugs
 - [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
 - [x] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
 - [ ] Shooting out screens is one bullet only again instead of correct damage calc
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example - maybe done?
 - [x] AI behavior isn't perfect - maybe done?
+- [ ] Fully working demo playback
+- [ ] Fully working demo recording
 - [ ] Jumping on elevators moving up is bad
 - [ ] Player model rendering has gaps
 - [ ] Pistol casing smoke should be way more subtle, same as OG version
