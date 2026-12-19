@@ -6,6 +6,8 @@ mod render;
 mod render_portals;
 mod render_surfaces;
 mod sim;
+mod particles;
+mod sky;
 mod types;
 #[cfg(test)]
 mod tests;
