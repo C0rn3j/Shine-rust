@@ -446,7 +446,7 @@ where
             attached_lift: None,
             attached_rotator: None,
             targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
-            enabled: ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0) & 1 == 0,
+            enabled: ent_u32(ent, "spawnflags") & 1 == 0,
         });
     }
     flares
@@ -1241,10 +1241,7 @@ where
             if frames.iter().all(|&id| id == 0) {
                 continue;
             }
-            let spawnflags = ent
-                .get("spawnflags")
-                .and_then(|s| s.trim().parse::<u32>().ok())
-                .unwrap_or(0);
+            let spawnflags = ent_u32(ent, "spawnflags");
             let sky_sun_dir = is_planet && (spawnflags & 1) != 0;
             if sky_sun_dir {
                 let len = (origin[0] * origin[0] + origin[1] * origin[1] + 2000.0 * 2000.0).sqrt();
@@ -1271,7 +1268,7 @@ where
                 attached_lift,
                 attached_rotator,
                 targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
-                enabled: ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0) & 1 == 0,
+                enabled: spawnflags & 1 == 0,
                 fade_alpha: std::cell::Cell::new(initial_fade),
             };
             if is_planet {
@@ -1329,7 +1326,7 @@ where
                 && e.get("origin").and_then(parse_vec3) == Some(spray.base_origin)
         }) {
             spray.targetname = ent.get("targetname").map(|s| s.to_ascii_lowercase());
-            spray.enabled = ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0) & 1 == 0;
+            spray.enabled = ent_u32(ent, "spawnflags") & 1 == 0;
             if let Some(target_lc) = ent.get("target").map(|s| s.to_ascii_lowercase()) {
                 spray.attached_lift = parsed_lifts.iter().position(|(_, l)| l.targetname.as_deref() == Some(target_lc.as_str()));
                 spray.attached_rotator = parsed_rotators.iter().position(|(_, r)| r.targetname.as_deref() == Some(target_lc.as_str()));
