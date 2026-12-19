@@ -117,8 +117,7 @@ impl Sdl3Window {
 
     pub(super) fn save_render_cvars_to_shine_ini(&self) -> std::io::Result<PathBuf> {
         let path = PathBuf::from("Shine.ini");
-        let existing = std::fs::read_to_string(&path).unwrap_or_default();
-        let mut out = existing;
+        let mut out = std::fs::read_to_string(&path).unwrap_or_default();
         if !out.contains("[Render]") {
             if !out.is_empty() && !out.ends_with('\n') {
                 out.push('\n');
@@ -231,7 +230,7 @@ impl Sdl3Window {
         if sess.health <= 0 {
             return "Cannot drop weapon while dead.".to_string();
         }
-        if let Some(name) = arg {
+        let (idx, switch_after) = if let Some(name) = arg {
             let needle = name.trim().to_ascii_lowercase();
             let Some(idx) = crate::frontend::map_view::WEAPONS.iter().position(|w| {
                 w.name.to_ascii_lowercase().contains(&needle) || w.hand_smd.to_ascii_lowercase().contains(&needle)
@@ -244,23 +243,24 @@ impl Sdl3Window {
             if idx == 0 || !sess.owned_weapons[idx] || sess.ammo[idx] <= 0 {
                 return format!("Cannot drop {}", crate::frontend::map_view::WEAPONS[idx].name);
             }
-            map.drop_weapon_at(sess.feet_pos, idx, sess.ammo[idx]);
-            sess.owned_weapons[idx] = false;
-            sess.ammo[idx] = 0;
-            return format!("Dropped {}", crate::frontend::map_view::WEAPONS[idx].name);
-        }
-        let idx = sess.active_weapon;
-        if idx == 0 || !sess.owned_weapons[idx] || sess.ammo[idx] <= 0 {
-            return "Can't drop - Weapon is in use".to_string();
-        }
+            (idx, false)
+        } else {
+            let idx = sess.active_weapon;
+            if idx == 0 || !sess.owned_weapons[idx] || sess.ammo[idx] <= 0 {
+                return "Can't drop - Weapon is in use".to_string();
+            }
+            (idx, true)
+        };
         map.drop_weapon_at(sess.feet_pos, idx, sess.ammo[idx]);
         sess.owned_weapons[idx] = false;
         sess.ammo[idx] = 0;
-        let next = (1..9).rev().find(|&i| sess.owned_weapons[i]).unwrap_or(0);
-        sess.active_weapon = next;
-        sess.weapon_fire_animation = None;
-        sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
-        sess.weapon_bar_highlight_timer = 1.5;
+        if switch_after {
+            let next = (1..9).rev().find(|&i| sess.owned_weapons[i]).unwrap_or(0);
+            sess.active_weapon = next;
+            sess.weapon_fire_animation = None;
+            sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
+            sess.weapon_bar_highlight_timer = 1.5;
+        }
         format!("Dropped {}", crate::frontend::map_view::WEAPONS[idx].name)
     }
 
@@ -286,6 +286,10 @@ impl Sdl3Window {
         }
         self.push_console_line(format!("> {cmd}"));
         let lower = cmd.to_ascii_lowercase();
+        let cmd_arg = |name: &str| -> Option<&str> {
+            let rest = lower.strip_prefix(name)?;
+            (rest.is_empty() || rest.starts_with(' ')).then(|| cmd[name.len()..].trim())
+        };
         if lower == "clear" {
             self.console_lines.clear();
         } else if let Some(arg) = lower.strip_prefix("hand ") {
@@ -388,8 +392,7 @@ impl Sdl3Window {
                 self.persist_player_setup();
                 self.push_console_line(format!("Player name set to {}", self.player_setup.name));
             }
-        } else if lower == "fraglimit" || lower.starts_with("fraglimit ") {
-            let arg = cmd[9..].trim();
+        } else if let Some(arg) = cmd_arg("fraglimit") {
             if arg.is_empty() {
                 let cur = self.game_session.as_ref().and_then(|s| s.score_limit).unwrap_or(0);
                 self.push_console_line(format!("fraglimit is {cur}"));
@@ -401,8 +404,7 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Usage: fraglimit <int>".to_string());
             }
-        } else if lower == "timelimit" || lower.starts_with("timelimit ") {
-            let arg = cmd[9..].trim();
+        } else if let Some(arg) = cmd_arg("timelimit") {
             if arg.is_empty() {
                 let cur = self
                     .game_session
@@ -418,8 +420,7 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Usage: timelimit <minutes>".to_string());
             }
-        } else if lower == "og_inaccuracy" || lower.starts_with("og_inaccuracy ") {
-            let arg = cmd[13..].trim();
+        } else if let Some(arg) = cmd_arg("og_inaccuracy") {
             if arg.is_empty() {
                 let cur = self.game_session.as_ref().is_none_or(|s| s.weapon_rules.og_inaccuracy);
                 self.push_console_line(format!("og_inaccuracy is {}", u8::from(cur)));
@@ -586,9 +587,8 @@ impl Sdl3Window {
             } else {
                 self.push_console_line(format!("Usage: {cvar} <0|1>"));
             }
-        } else if lower == "drop" || lower.starts_with("drop ") {
-            let arg = cmd.get(4..).map(str::trim).filter(|s| !s.is_empty());
-            let msg = self.drop_weapon_command(arg);
+        } else if let Some(arg) = cmd_arg("drop") {
+            let msg = self.drop_weapon_command((!arg.is_empty()).then_some(arg));
             self.push_console_line(msg);
         } else if lower == "respawn" || lower == "spawn" {
             if let (Some(map), Some(sess)) = (&self.active_map, &mut self.game_session) {
@@ -724,23 +724,23 @@ impl Sdl3Window {
         self.console_cursor = self.console_input.len();
     }
 
-    pub(super) fn console_history_prev(&mut self) {
+    fn step_console_autocomplete(&mut self, forward: bool) -> bool {
         let matches = console_autocomplete_matches(&self.console_input);
-        if matches.len() > 1 && self.console_ac_index.is_some() {
-            let cur = self.console_ac_index.unwrap_or(0);
-            let next = cur.saturating_sub(1);
-            self.console_ac_index = Some(next);
-            self.console_input = format!("{} ", matches[next].0);
-            self.console_cursor = self.console_input.len();
-            return;
-        }
-        if self.console_history.is_empty() {
-            return;
-        }
-        let next_pos = match self.console_history_pos {
-            None => self.console_history.len() - 1,
-            Some(pos) => pos.saturating_sub(1),
+        let Some(cur) = self.console_ac_index.filter(|_| matches.len() > 1) else {
+            return false;
         };
+        let next = if forward { (cur + 1).min(matches.len() - 1) } else { cur.saturating_sub(1) };
+        self.console_ac_index = Some(next);
+        self.console_input = format!("{} ", matches[next].0);
+        self.console_cursor = self.console_input.len();
+        true
+    }
+
+    pub(super) fn console_history_prev(&mut self) {
+        if self.step_console_autocomplete(false) || self.console_history.is_empty() {
+            return;
+        }
+        let next_pos = self.console_history_pos.map_or(self.console_history.len() - 1, |p| p.saturating_sub(1));
         self.console_history_pos = Some(next_pos);
         self.console_input = self.console_history[next_pos].clone();
         self.console_cursor = self.console_input.len();
@@ -749,13 +749,7 @@ impl Sdl3Window {
     }
 
     pub(super) fn console_history_next(&mut self) {
-        let matches = console_autocomplete_matches(&self.console_input);
-        if matches.len() > 1 && self.console_ac_index.is_some() {
-            let cur = self.console_ac_index.unwrap_or(0);
-            let next = (cur + 1).min(matches.len() - 1);
-            self.console_ac_index = Some(next);
-            self.console_input = format!("{} ", matches[next].0);
-            self.console_cursor = self.console_input.len();
+        if self.step_console_autocomplete(true) {
             return;
         }
         let Some(pos) = self.console_history_pos else {
