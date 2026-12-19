@@ -3,6 +3,8 @@
 mod gl;
 mod loader;
 mod render;
+mod render_portals;
+mod render_surfaces;
 mod sim;
 mod types;
 #[cfg(test)]
