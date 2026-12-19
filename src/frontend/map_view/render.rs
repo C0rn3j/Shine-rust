@@ -496,16 +496,33 @@ impl LoadedMap {
                         draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     }
                 }
-                if imp.oil {
-                    if opts.show_blood && !self.impact_anims.oil.is_empty() {
-                        let (spec, frames) = &self.impact_anims.oil[seed % self.impact_anims.oil.len()];
-                        let age = (0.5 - imp.ttl).max(0.0);
+                if imp.oil || imp.blood {
+                    let variants = if imp.oil { &self.impact_anims.oil } else { &self.impact_anims.blood };
+                    if opts.show_blood
+                        && let Some(state) = evaluate_air_blood_sprite(imp.pos, imp.ttl, 1.0, variants.len(), seed as u32)
+                    {
+                        let (spec, frames) = &variants[state.variant_idx];
+                        let mut pspec = spec.clone();
+                        pspec.width = state.radius;
+                        pspec.height = state.radius;
+                        pspec.tint = state.color;
+                        let (sin_a, cos_a) = state.angle_rad.sin_cos();
+                        let rot_right = [
+                            cam_right[0] * cos_a + cam_up[0] * sin_a,
+                            cam_right[1] * cos_a + cam_up[1] * sin_a,
+                            cam_right[2] * cos_a + cam_up[2] * sin_a,
+                        ];
+                        let rot_up = [
+                            cam_up[0] * cos_a - cam_right[0] * sin_a,
+                            cam_up[1] * cos_a - cam_right[1] * sin_a,
+                            cam_up[2] * cos_a - cam_right[2] * sin_a,
+                        ];
                         let inst = PolyBlendInstance {
-                            origin: imp.pos,
+                            origin: state.origin,
                             end_origin: None,
-                            spec: spec.clone(),
+                            spec: pspec,
                             frames: frames.clone(),
-                            start_time: time_sec - age,
+                            start_time: time_sec - (1.0 - imp.ttl).max(0.0),
                             is_sky: false,
                             sky_sun_dir: false,
                             attached_lift: None,
@@ -514,29 +531,7 @@ impl LoadedMap {
                             enabled: true,
                             fade_alpha: std::cell::Cell::new(1.0),
                         };
-                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                    }
-                    continue;
-                }
-                if imp.blood {
-                    if opts.show_blood && !self.impact_anims.blood.is_empty() {
-                        let (spec, frames) = &self.impact_anims.blood[seed % self.impact_anims.blood.len()];
-                        let age = (0.5 - imp.ttl).max(0.0);
-                        let inst = PolyBlendInstance {
-                            origin: imp.pos,
-                            end_origin: None,
-                            spec: spec.clone(),
-                            frames: frames.clone(),
-                            start_time: time_sec - age,
-                            is_sky: false,
-                            sky_sun_dir: false,
-                            attached_lift: None,
-                            attached_rotator: None,
-                            targetname: None,
-                            enabled: true,
-                            fade_alpha: std::cell::Cell::new(1.0),
-                        };
-                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                        draw_poly_blend_instance(&inst, cam_pos, rot_right, rot_up, self.sun_dir, time_sec);
                     }
                     continue;
                 }

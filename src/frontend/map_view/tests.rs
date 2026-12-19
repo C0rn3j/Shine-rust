@@ -1706,6 +1706,30 @@ fn blood_preview_is_bounded_and_expires() {
 }
 
 #[test]
+fn air_blood_sprite_animates_expands_fades_and_sinks() {
+    let origin = [10.0, 20.0, 100.0];
+    let start = evaluate_air_blood_sprite(origin, 1.0, 1.0, 5, 42).expect("start state");
+    let mid = evaluate_air_blood_sprite(origin, 0.5, 1.0, 5, 42).expect("mid state");
+    let end = evaluate_air_blood_sprite(origin, 0.01, 1.0, 5, 42).expect("near-end state");
+    assert_eq!(start.variant_idx, 0);
+    assert_eq!(mid.variant_idx, 2);
+    assert_eq!(end.variant_idx, 4);
+    assert!((start.radius - 20.0).abs() < 1e-4);
+    assert!(mid.radius > start.radius && end.radius > mid.radius);
+    assert!((mid.radius - 50.0).abs() < 1e-4);
+    assert!((start.origin[2] - 100.0).abs() < 1e-4);
+    assert!((mid.origin[2] - 75.0).abs() < 1e-4);
+    assert!((end.origin[2] - 50.5).abs() < 1e-4);
+    assert!((start.color[3] - 1.0).abs() < 1e-4);
+    assert!((mid.color[3] - 0.5).abs() < 1e-4);
+    assert!((end.color[3] - 0.01).abs() < 1e-4);
+    assert_eq!(start.angle_rad, mid.angle_rad);
+    assert_eq!(mid.angle_rad, end.angle_rad);
+    assert!(evaluate_air_blood_sprite(origin, 0.0, 1.0, 5, 42).is_none());
+    assert!(evaluate_air_blood_sprite(origin, 0.5, 1.0, 0, 42).is_none());
+}
+
+#[test]
 fn shipped_held_weapons_separate_body_and_flash_faces() {
     let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
     let models = Path::new(&data).join("models");

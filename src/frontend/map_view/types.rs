@@ -3292,6 +3292,44 @@ pub struct ImpactEffect {
     pub weapon_idx: Option<usize>,
 }
 
+/// Original `ClientCreateTimedMediaEffect` (`0x10007bb0`) / `ClientUpdateAndQueueSpriteEffects`
+/// (`0x10014010`) state for air blood/oil hit sprites (`flags = 0x612`, `duration = 1.0s`,
+/// initial half-extent `flRadius = 20.0`, `delta.z = 50.0`, `color = [0.988235; 3]`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct AirBloodSpriteState {
+    pub(super) origin: [f32; 3],
+    pub(super) radius: f32,
+    pub(super) variant_idx: usize,
+    pub(super) angle_rad: f32,
+    pub(super) color: [f32; 4],
+}
+
+pub(super) fn evaluate_air_blood_sprite(
+    origin: [f32; 3],
+    ttl: f32,
+    duration: f32,
+    variant_count: usize,
+    seed: u32,
+) -> Option<AirBloodSpriteState> {
+    if !ttl.is_finite() || !duration.is_finite() || ttl <= 0.0 || duration <= 0.0 || variant_count == 0 {
+        return None;
+    }
+    let frac = ((duration - ttl) / duration).clamp(0.0, 1.0);
+    let age = frac * duration;
+    let variant_idx = ((frac * variant_count as f32).floor() as usize).min(variant_count - 1);
+    let seed_u = (seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223) >> 16) & 0x7fff;
+    let angle_deg = ((seed_u as f32 * 3.051_851e-5) - 0.5) * 2.0 * 360.0;
+    // OG flags&0x0010 adds +1.0 to flRadius per client frame (~60 u/s at 60 FPS).
+    let radius = 20.0 + age * 60.0;
+    Some(AirBloodSpriteState {
+        origin: [origin[0], origin[1], origin[2] - frac * 50.0],
+        radius,
+        variant_idx,
+        angle_rad: angle_deg.to_radians(),
+        color: [0.988_235, 0.988_235, 0.988_235, (1.0 - frac).clamp(0.0, 1.0)],
+    })
+}
+
 /// Approximate, deterministic hit particles; these are not original blood decals.
 pub(super) fn blood_preview_particles(origin: [f32; 3], ttl: f32) -> Vec<[f32; 3]> {
     if !ttl.is_finite() || ttl <= 0.0 || origin.iter().any(|v| !v.is_finite()) {
