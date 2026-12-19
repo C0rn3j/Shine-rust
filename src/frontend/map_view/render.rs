@@ -4378,6 +4378,74 @@ impl LoadedMap {
                 glColor4f(1.0, 1.0, 1.0, 1.0);
             }
 
+            // Pass 5b: Recorded demo playback entities (before Pass 6 depth clear)
+            if !self.demo_entities.is_empty() && !opts.no_mesh_model {
+                glDisable(GL_BLEND);
+                glEnable(GL_DEPTH_TEST);
+                glDepthFunc(GL_LEQUAL);
+                glDepthMask(1);
+                glMatrixMode(GL_MODELVIEW);
+                for ent in &self.demo_entities {
+                    let key = ent.model_name.to_ascii_lowercase();
+                    let (amb, dir, _) = self.sample_light_grid_and_dlights_scaled(
+                        ent.origin,
+                        &dlights,
+                        opts.ambient_light_scale,
+                        opts.direct_light_scale,
+                    );
+                    let lit = [
+                        (amb[0] + dir[0] * 0.55).clamp(0.22, 1.0),
+                        (amb[1] + dir[1] * 0.55).clamp(0.22, 1.0),
+                        (amb[2] + dir[2] * 0.55).clamp(0.22, 1.0),
+                    ];
+                    glPushMatrix();
+                    glTranslatef(ent.origin[0], ent.origin[1], ent.origin[2]);
+                    glRotatef(ent.yaw, 0.0, 0.0, 1.0);
+                    if let Some(Some(model)) = self.demo_smd_models.get(&key) {
+                        if model.texture_id != 0 {
+                            glEnable(GL_TEXTURE_2D);
+                            glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                            glColor4f(lit[0], lit[1], lit[2], 1.0);
+                        } else {
+                            glDisable(GL_TEXTURE_2D);
+                            glColor4f(0.75 * lit[0], 0.78 * lit[1], 0.82 * lit[2], 1.0);
+                        }
+                        draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                    } else {
+                        let (hx, hy, z_min, z_max, col) = if key.starts_with("players/") {
+                            (16.0f32, 16.0f32, -24.0f32, 32.0f32, [0.25, 0.85, 0.35])
+                        } else if key.contains("health") {
+                            (10.0, 10.0, -4.0, 12.0, [0.95, 0.25, 0.25])
+                        } else if key.contains("armor") {
+                            (10.0, 10.0, -4.0, 14.0, [0.35, 0.65, 0.98])
+                        } else if key.contains("flag") {
+                            (8.0, 8.0, -8.0, 40.0, [0.95, 0.85, 0.20])
+                        } else {
+                            (8.0, 8.0, -6.0, 10.0, [0.95, 0.62, 0.20])
+                        };
+                        glDisable(GL_TEXTURE_2D);
+                        glBegin(GL_QUADS);
+                        glColor4f(col[0] * lit[0], col[1] * lit[1], col[2] * lit[2], 1.0);
+                        glVertex3f(-hx, -hy, z_max); glVertex3f(hx, -hy, z_max);
+                        glVertex3f(hx, hy, z_max);   glVertex3f(-hx, hy, z_max);
+                        glColor4f(col[0] * lit[0] * 0.55, col[1] * lit[1] * 0.55, col[2] * lit[2] * 0.55, 1.0);
+                        glVertex3f(-hx, hy, z_min);  glVertex3f(hx, hy, z_min);
+                        glVertex3f(hx, -hy, z_min);  glVertex3f(-hx, -hy, z_min);
+                        glColor4f(col[0] * lit[0] * 0.8, col[1] * lit[1] * 0.8, col[2] * lit[2] * 0.8, 1.0);
+                        glVertex3f(hx, -hy, z_min);  glVertex3f(hx, hy, z_min);
+                        glVertex3f(hx, hy, z_max);   glVertex3f(hx, -hy, z_max);
+                        glVertex3f(-hx, hy, z_min);  glVertex3f(-hx, -hy, z_min);
+                        glVertex3f(-hx, -hy, z_max); glVertex3f(-hx, hy, z_max);
+                        glVertex3f(hx, hy, z_min);   glVertex3f(-hx, hy, z_min);
+                        glVertex3f(-hx, hy, z_max);  glVertex3f(hx, hy, z_max);
+                        glVertex3f(-hx, -hy, z_min); glVertex3f(hx, -hy, z_min);
+                        glVertex3f(hx, -hy, z_max);  glVertex3f(-hx, -hy, z_max);
+                        glEnd();
+                    }
+                    glPopMatrix();
+                }
+            }
+
             // Pass 6: First-person weapon viewmodel
             if !opts.no_mesh_model && opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
                 glClear(GL_DEPTH_BUFFER_BIT);

@@ -70,6 +70,28 @@ impl SnapshotDecoder {
     }
 }
 
+/// Linearly interpolate two 3D vectors by `t` clamped to `[0.0, 1.0]`.
+pub fn lerp_vec3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
+    let t = t.clamp(0.0, 1.0);
+    [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+    ]
+}
+
+/// Shortest-arc degree interpolation between `a` and `b` for `t` in `[0.0, 1.0]`.
+pub fn lerp_angle_deg(a: f32, b: f32, t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    let mut delta = (b - a) % 360.0;
+    if delta > 180.0 {
+        delta -= 360.0;
+    } else if delta < -180.0 {
+        delta += 360.0;
+    }
+    a + delta * t
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,5 +129,14 @@ mod tests {
         assert!(b.objects.is_empty());
         let mut missing = Writer::default(); missing.header(8,3);
         assert_eq!(decoder.read(&mut BitReader::new(&missing.bytes)).unwrap_err().kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn interpolates_vectors_and_shortest_arc_angles() {
+        assert_eq!(lerp_vec3([0.0, 10.0, -5.0], [10.0, 20.0, 5.0], 0.5), [5.0, 15.0, 0.0]);
+        assert_eq!(lerp_vec3([0.0, 0.0, 0.0], [10.0, 0.0, 0.0], 2.0), [10.0, 0.0, 0.0]);
+        assert_eq!(lerp_angle_deg(170.0, -170.0, 0.5), 180.0);
+        assert_eq!(lerp_angle_deg(-170.0, 170.0, 0.5), -180.0);
+        assert_eq!(lerp_angle_deg(10.0, 50.0, 0.25), 20.0);
     }
 }

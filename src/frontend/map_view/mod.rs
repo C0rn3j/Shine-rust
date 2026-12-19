@@ -132,6 +132,15 @@ pub struct LoadedMap {
     surface_marks: std::cell::RefCell<Vec<SurfaceMark>>,
     hb_waves: std::cell::RefCell<Vec<ExpandingSurfaceWave>>,
     last_time: std::cell::Cell<f32>,
+    demo_smd_models: std::collections::HashMap<String, Option<LoadedPickupModel>>,
+    pub demo_entities: Vec<DemoRenderEntity>,
+}
+
+#[derive(Clone, Debug)]
+pub struct DemoRenderEntity {
+    pub model_name: String,
+    pub origin: [f32; 3],
+    pub yaw: f32,
 }
 
 #[derive(Clone, Debug)]

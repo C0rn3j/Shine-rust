@@ -4203,6 +4203,8 @@ where
         surface_marks: std::cell::RefCell::new(Vec::new()),
         hb_waves: std::cell::RefCell::new(Vec::new()),
         last_time: std::cell::Cell::new(0.0),
+        demo_smd_models: HashMap::new(),
+        demo_entities: Vec::new(),
     };
     for i in 0..map.pickups.len() {
         let (origin, kind, model_index, drop_to_floor) = {
@@ -4258,5 +4260,54 @@ where
         })
         .collect();
     Ok(map)
+}
+
+impl LoadedMap {
+    /// Returns whether a demo `.smd` model path has already been attempted/cached.
+    pub fn has_demo_smd_model(&self, model_name: &str) -> bool {
+        self.demo_smd_models.contains_key(&model_name.to_ascii_lowercase())
+    }
+
+    /// Loads and caches a single recorded demo `.smd` model under `data_dir/models/`.
+    /// Any uploaded GL texture is registered in `owned_textures` for automatic cleanup.
+    pub fn load_demo_smd_model<F: FnMut(&[u8]) -> Option<u32>>(
+        &mut self,
+        data_dir: &Path,
+        model_name: &str,
+        mut upload_texture: F,
+    ) -> bool {
+        let key = model_name.to_ascii_lowercase();
+        if let Some(existing) = self.demo_smd_models.get(&key) {
+            return existing.is_some();
+        }
+        let mut parts: Vec<&str> = vec!["models"];
+        for seg in model_name.split(['/', '\\']) {
+            if seg.is_empty() || seg == "." || seg == ".." {
+                continue;
+            }
+            parts.push(seg);
+        }
+        if parts.len() <= 1 || !key.ends_with(".smd") {
+            self.demo_smd_models.insert(key, None);
+            return false;
+        }
+        let scripts = EffectorScriptIndex::scan_directory(data_dir).ok();
+        let loaded = find_relative_file_ci(data_dir, &parts)
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())
+            .map(|mut mesh| {
+                mesh.prepare_rigid_player_preview();
+                let texture_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
+                    .and_then(|tex_name| upload_texture(&tex_name))
+                    .unwrap_or(0);
+                if texture_id != 0 {
+                    self.owned_textures.push(texture_id);
+                }
+                LoadedPickupModel { mesh, texture_id, lighting_diffuse: true }
+            });
+        let ok = loaded.is_some();
+        self.demo_smd_models.insert(key, loaded);
+        ok
+    }
 }
 

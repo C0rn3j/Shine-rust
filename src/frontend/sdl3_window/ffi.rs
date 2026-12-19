@@ -503,7 +503,6 @@ unsafe extern "system" {
     pub(super) fn glEnable(cap: u32);
     pub(super) fn glDisable(cap: u32);
     pub(super) fn glDepthFunc(func: u32);
-    pub(super) fn glDepthMask(flag: u8);
     pub(super) fn glBlendFunc(sfactor: u32, dfactor: u32);
     pub(super) fn glMatrixMode(mode: u32);
     pub(super) fn glLoadIdentity();

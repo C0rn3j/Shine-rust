@@ -2,23 +2,27 @@
 
 ## Status
 
-**Experimental camera, HUD, placeholder entity rendering, and partial audio playback is implemented; full playback is not.**
+**Experimental camera, HUD, `.smd` entity rendering, weapon viewmodel, and partial audio playback is implemented; full playback is not.**
 Place `.sdm` files in `Data/Demos` and click a filename in the Demos menu (`.sdm` discovery with `^`/`v` scrolling past 9 entries), or enter `playdemo <path>` in the native console. Escape returns to the menu.
-The map and camera follow decoded snapshots, paced by snapshot server time.
-This pacing and the raw camera conversion are approximations, not verified
-against the original. Static map previews (`bots` and `pickups`) are cleared
-when loading a demo map. Recorded snapshot entities are rendered as depth-tested
-oriented shaded boxes color-coded by their precached model path (`players/`,
-`health`, `armor`, `flag`, other items/objects) rather than full animated `.smd`
-models. The HUD displays recorded health (`aStats[0]`), armor (`aStats[4]`),
-active weapon (`aStats[2]`), ammo, and entity count; recorded player names and
-text messages are tracked. Weapon viewmodels, animations, effects, and most
-gameplay events are not replayed. Named and indexed recorded sound commands
-play through SDL as non-spatial PCM WAV one-shots with approximate volume.
-Sound controls, looping and spatialization are not reproduced. Missing WAVs are
-silent; the supplied recording references `Music/MyMus.wav`, absent from the
-extracted game assets. The frontend does not run local gameplay or AI during
-playback. Playback errors return to the menu.
+The map and camera follow decoded snapshots, paced by snapshot server time with
+linear position and shortest-arc angle interpolation between consecutive
+snapshots (skipping entity interpolation across large >256-unit jumps). This
+pacing and the raw camera conversion are approximations, not verified against
+the original. Static map previews (`bots` and `pickups`) are cleared when
+loading a demo map. Recorded snapshot entities are rendered in `LoadedMap`'s
+Pass 5b (before the weapon viewmodel depth clear) using cached `.smd` meshes
+and skin textures loaded on demand from `Data/models/` (with map lightgrid
+lighting and color-coded oriented boxes as fallback if a model is missing).
+Entities are currently rendered in their rigid preview pose without skeletal
+animation. The HUD displays recorded health (`aStats[0]`), armor (`aStats[4]`),
+active weapon (`aStats[2]`), ammo, and entity count; recorded player names,
+scores, teams, and text messages are tracked. Weapon viewmodel shows the
+recorded active weapon without fire/reload animations. Named and indexed
+recorded sound commands play through SDL as non-spatial PCM WAV one-shots with
+approximate volume. Sound controls, looping and spatialization are not
+reproduced. Missing WAVs are silent; the supplied recording references
+`Music/MyMus.wav`, absent from the extracted game assets. The frontend does not
+run local gameplay or AI during playback. Playback errors return to the menu.
 
 Inspect an SDM without starting SDL or the game:
 

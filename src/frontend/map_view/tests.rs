@@ -1483,6 +1483,8 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         surface_marks: std::cell::RefCell::new(Vec::new()),
         hb_waves: std::cell::RefCell::new(Vec::new()),
         last_time: std::cell::Cell::new(0.0),
+        demo_smd_models: std::collections::HashMap::new(),
+        demo_entities: Vec::new(),
     };
 
     let (hit1, broke1) = map.damage_breakable_ray([0.0, 0.0, 8.0], [1.0, 0.0, 0.0], 128.0, 10).unwrap();

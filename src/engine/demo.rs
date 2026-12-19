@@ -474,6 +474,8 @@ pub enum PlaybackEvent {
     Sound { name: String, volume: u8 },
     Text(String),
     PlayerName { index: u8, name: String },
+    PlayerScore { client: i16, index: u8, score: i16, ping: f32 },
+    PlayerTeam { index: u8, team: u8, client: i16 },
 }
 
 impl<R: Read> DemoPlayer<R> {
@@ -491,6 +493,11 @@ impl<R: Read> DemoPlayer<R> {
     /// Resolve a recorded model index (`ModIndex`/`ModIndex2`) to its precached path.
     pub fn model_name(&self, index: u8) -> Option<&str> {
         self.models.get(index)
+    }
+
+    /// Current playback clock in recorded server-time seconds, once initialized.
+    pub fn clock(&self) -> Option<f64> {
+        self.clock
     }
 
     /// Returns due events and whether the recording has ended. A bounded scan
@@ -533,6 +540,12 @@ impl<R: Read> DemoPlayer<R> {
                         index,
                         name: String::from_utf8_lossy(name).into_owned(),
                     });
+                }
+                ServerEvent::PlayerScore { client, index, score, ping } => {
+                    self.queued.push_back(PlaybackEvent::PlayerScore { client, index, score, ping });
+                }
+                ServerEvent::PlayerTeam { index, team, client } => {
+                    self.queued.push_back(PlaybackEvent::PlayerTeam { index, team, client });
                 }
                 ServerEvent::NamedSound { name, volume, .. } => self.queued.push_back(PlaybackEvent::Sound {
                     name: String::from_utf8_lossy(name).into_owned(), volume,
