@@ -652,6 +652,17 @@ pub(super) fn push_capped<T>(items: &mut Vec<T>, cap: usize, item: T) {
     items.push(item);
 }
 
+#[inline]
+pub fn lcg_next(seed: &mut u32) -> u32 {
+    *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+    *seed
+}
+
+#[inline]
+pub fn lcg_unit_f32(seed: &mut u32) -> f32 {
+    ((lcg_next(seed) >> 16) & 0x7fff) as f32 / 32767.0
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct PolyBlendInstance {
     pub(super) origin: [f32; 3],
@@ -854,10 +865,7 @@ pub(super) fn build_procedural_tree(
     leaf_tex: u32,
     mut seed: u32,
 ) -> TreeMesh {
-    let mut next_f = || -> f32 {
-        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        (seed >> 8) as f32 / ((1u32 << 24) as f32)
-    };
+    let mut next_f = || -> f32 { (lcg_next(&mut seed) >> 8) as f32 / ((1u32 << 24) as f32) };
     let sample = |range: [f32; 2], r: f32| range[0] + (range[1] - range[0]) * r;
 
     let tree_scale = sample(spec.scale, next_f()).max(4.0);
@@ -1856,7 +1864,8 @@ pub(super) fn evaluate_air_blood_sprite(
     let frac = ((duration - ttl) / duration).clamp(0.0, 1.0);
     let age = frac * duration;
     let variant_idx = ((frac * variant_count as f32).floor() as usize).min(variant_count - 1);
-    let seed_u = (seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223) >> 16) & 0x7fff;
+    let mut seed = seed;
+    let seed_u = (lcg_next(&mut seed) >> 16) & 0x7fff;
     let angle_deg = ((seed_u as f32 * 3.051_851e-5) - 0.5) * 2.0 * 360.0;
     // OG flags&0x0010 adds +1.0 to flRadius per client frame (~60 u/s at 60 FPS).
     let radius = 20.0 + age * 60.0;

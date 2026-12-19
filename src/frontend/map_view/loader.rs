@@ -130,9 +130,7 @@ pub(super) fn parse_light_styles(entities: &[ParsedEntity<'_>]) -> Vec<LightStyl
                     .and_then(|name| named_styles.get(&name.to_ascii_lowercase()).copied())
             });
         let Some(style_index) = style_index else { continue };
-        let spawnflags = ent.get("spawnflags")
-            .and_then(|s| s.trim().parse::<u32>().ok())
-            .unwrap_or(0);
+        let spawnflags = ent_u32(ent, "spawnflags");
         let targetname = ent.get("targetname").map(|s| s.to_ascii_lowercase());
         styles.push(LightStyleState {
             style_index,
@@ -235,8 +233,7 @@ pub(super) fn step_target_speaker_list(
                     total_w += if spk.last_index == Some(i) { 0.25 } else { 1.0 };
                     *weight = total_w;
                 }
-                spk.rng = spk.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                let r = (((spk.rng >> 16) & 0x7fff) as f32 / 32767.0) * total_w;
+                let r = lcg_unit_f32(&mut spk.rng) * total_w;
                 let mut chosen = 0usize;
                 for (i, &weight) in weights[..count].iter().enumerate() {
                     chosen = i;
@@ -246,8 +243,7 @@ pub(super) fn step_target_speaker_list(
                 if gain > 0.01 {
                     one_shots.push((spk.noises[chosen].clone(), gain, pos));
                 }
-                spk.rng = spk.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                let r2 = ((spk.rng >> 16) & 0x7fff) as f32 / 32767.0;
+                let r2 = lcg_unit_f32(&mut spk.rng);
                 spk.next_play_time = spk.tradius + r2 * spk.randomwait;
             }
         }
@@ -274,24 +270,17 @@ pub(super) fn parse_target_speakers(entities: &[ParsedEntity<'_>]) -> Vec<Target
             }
         }
         if noises.is_empty() { continue; }
-        let mut volume = ent.get("volume").and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|v| v.is_finite()).unwrap_or(1.0);
+        let mut volume = ent_f32(ent, "volume", 1.0, |v| v.is_finite());
         if volume <= 0.0 { volume = 1.0; }
         if volume > 1.0 { volume *= 0.00390625; }
         let volume = (volume.clamp(0.0, 1.0)) * 0.5;
-        let raw_atten = ent.get("attenuation").and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|v| v.is_finite()).unwrap_or(0.0);
+        let raw_atten = ent_f32(ent, "attenuation", 0.0, |v| v.is_finite());
         let attenuation = if raw_atten == 0.0 { 1.0 } else if raw_atten == -1.0 { 0.0 } else { raw_atten.max(0.0) };
-        let tradius = ent.get("tradius").and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(10.0);
-        let randomwait = ent.get("randomwait").and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(0.0);
-        let spawnflags = ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
+        let tradius = ent_f32(ent, "tradius", 10.0, |v| v.is_finite() && *v > 0.0);
+        let randomwait = ent_f32(ent, "randomwait", 0.0, |v| v.is_finite() && *v >= 0.0);
+        let spawnflags = ent_u32(ent, "spawnflags");
         let mut rng = 0x51a7_3c1du32.wrapping_add((idx as u32 + 1).wrapping_mul(2_654_435_761));
-        let mut next_f32 = || {
-            rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            ((rng >> 16) & 0x7fff) as f32 / 32767.0
-        };
+        let mut next_f32 = || lcg_unit_f32(&mut rng);
         let next_play_time = if (spawnflags & 3) == 0 {
             next_f32() * tradius + next_f32() * randomwait
         } else {

@@ -484,10 +484,11 @@ impl LoadedMap {
                         let fade = (imp.ttl / 3.0).clamp(0.0, 1.0);
                         let base_seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits() ^ imp.pos[2].to_bits()) as usize;
                         for p in 0..24usize {
-                            let h = (base_seed.wrapping_add(p.wrapping_mul(2_654_435_761))) as u32;
-                            let h2 = h.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                            let h3 = h2.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                            let angle0 = ((h & 0xffff) as f32 / 65535.0) * std::f32::consts::TAU;
+                            let mut h = (base_seed.wrapping_add(p.wrapping_mul(2_654_435_761))) as u32;
+                            let h0 = h;
+                            let h2 = lcg_next(&mut h);
+                            let h3 = lcg_next(&mut h);
+                            let angle0 = ((h0 & 0xffff) as f32 / 65535.0) * std::f32::consts::TAU;
                             let elev = (((h2 & 0xffff) as f32 / 65535.0) - 0.5) * std::f32::consts::PI;
                             let rad = 18.0 + ((h3 & 0xffff) as f32 / 65535.0) * 65.0;
                             let spin = angle0 + age * (1.2 + (p % 5) as f32 * 0.35);
@@ -495,7 +496,7 @@ impl LoadedMap {
                             let px = imp.pos[0] + spin.cos() * elev.cos() * rad;
                             let py = imp.pos[1] + spin.sin() * elev.cos() * rad;
                             let pz = imp.pos[2] + elev.sin() * rad + wave;
-                            let sz = 6.0 + ((h >> 16) & 0x7) as f32;
+                            let sz = 6.0 + ((h0 >> 16) & 0x7) as f32;
                             let mut pspec = spec.clone();
                             pspec.width = sz;
                             pspec.height = sz;
@@ -2843,9 +2844,8 @@ impl LoadedMap {
                                                     (frags[i].pos, n)
                                                 };
                                                 let mut seed = self.break_seed.get();
-                                                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                                                let rad = 16.0 + (((lcg_next(&mut seed) >> 16) & 0x1f) as f32);
                                                 self.break_seed.set(seed);
-                                                let rad = 16.0 + (((seed >> 16) & 0x1f) as f32);
                                                 let kind = if matches!(frags[i].kind, DebrisKind::RobotGib(_)) {
                                                     SurfaceMarkKind::Oil
                                                 } else {
@@ -2898,9 +2898,8 @@ impl LoadedMap {
                                 if frags[i].trail_accum >= 0.06 {
                                     frags[i].trail_accum -= 0.06;
                                     let mut seed = self.break_seed.get();
-                                    seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                                    let angle_deg = (lcg_unit_f32(&mut seed) - 0.5) * 720.0;
                                     self.break_seed.set(seed);
-                                    let angle_deg = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 720.0;
                                     let (radius, life) = if emit_cartridge { (5.0, 0.5) } else { (30.0, 0.4) };
                                     self.smoke_puffs.borrow_mut().push(SmokeTrailPuff {
                                         pos: frags[i].pos,

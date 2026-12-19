@@ -2067,7 +2067,8 @@ impl LoadedMap {
                     start_time: time_sec,
                 });
                 if let Some((cfg, tex)) = &self.break_spray {
-                    let seed = self.break_seed.get().wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    let mut seed = self.break_seed.get();
+                    lcg_next(&mut seed);
                     self.break_seed.set(seed);
                     let n = flare.normal;
                     let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);

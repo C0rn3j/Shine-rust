@@ -54,10 +54,7 @@ pub(super) fn parse_entities(text: &str) -> Vec<ParsedEntity<'_>> {
 pub(super) fn worldspawn_gravity(entities: &[ParsedEntity<'_>]) -> f32 {
     entities.iter()
         .find(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("worldspawn")))
-        .and_then(|e| e.get("sv_gravity"))
-        .and_then(|s| s.trim().parse::<f32>().ok())
-        .filter(|value| value.is_finite())
-        .unwrap_or(800.0)
+        .map_or(800.0, |e| ent_f32(e, "sv_gravity", 800.0, |v| v.is_finite()))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -76,10 +73,7 @@ impl MovementSettings {
     pub(super) fn from_worldspawn(entities: &[ParsedEntity<'_>]) -> Self {
         let world = entities.iter().find(|e|
             e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("worldspawn")));
-        let value = |key: &str, default| world.and_then(|e| e.get(key))
-            .and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|v| v.is_finite())
-            .unwrap_or(default);
+        let value = |key: &str, default| world.map_or(default, |e| ent_f32(e, key, default, |v| v.is_finite()));
         Self {
             player_speed: value("sv_speed", 320.0),
             max_speed: value("pl_maxspeed", 320.0),
@@ -310,11 +304,11 @@ pub(super) fn resolve_entity_bounds(
     None
 }
 
-fn ent_f32(ent: &ParsedEntity<'_>, key: &str, default: f32, valid: fn(&f32) -> bool) -> f32 {
+pub(super) fn ent_f32(ent: &ParsedEntity<'_>, key: &str, default: f32, valid: fn(&f32) -> bool) -> f32 {
     ent.get(key).and_then(|s| s.trim().parse::<f32>().ok()).filter(valid).unwrap_or(default)
 }
 
-fn ent_u32(ent: &ParsedEntity<'_>, key: &str) -> u32 {
+pub(super) fn ent_u32(ent: &ParsedEntity<'_>, key: &str) -> u32 {
     ent.get(key).and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0)
 }
 
@@ -574,14 +568,7 @@ pub(super) fn parse_portal_cameras(
         let angles = ent
             .get("angles")
             .and_then(parse_vec3)
-            .unwrap_or_else(|| {
-                let yaw = ent
-                    .get("angle")
-                    .and_then(|s| s.trim().parse::<f32>().ok())
-                    .filter(|v| v.is_finite())
-                    .unwrap_or(0.0);
-                [0.0, yaw, 0.0]
-            });
+            .unwrap_or_else(|| [0.0, ent_f32(ent, "angle", 0.0, |v| v.is_finite()), 0.0]);
         targets.insert(name.to_ascii_lowercase(), (origin, angles));
     }
 

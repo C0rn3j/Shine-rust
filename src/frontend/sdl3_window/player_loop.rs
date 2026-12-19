@@ -1177,10 +1177,8 @@ impl Sdl3Window {
                         let pellet_kick = sess.weapon_rules.kicks[2];
                         let mut seed = (self.start_time.elapsed().as_nanos() as u32) ^ 0x9e37_79b9;
                         for _ in 0..nlead {
-                            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                            let rx = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 2.0 * h_amp;
-                            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                            let ry = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 2.0 * v_amp;
+                            let rx = (crate::frontend::map_view::lcg_unit_f32(&mut seed) - 0.5) * 2.0 * h_amp;
+                            let ry = (crate::frontend::map_view::lcg_unit_f32(&mut seed) - 0.5) * 2.0 * v_amp;
                             let pdir = [
                                 dir[0] + right[0] * rx + up[0] * ry,
                                 dir[1] + right[1] * rx + up[1] * ry,
@@ -1245,10 +1243,8 @@ impl Sdl3Window {
                                 (sess.weapon_rules.machinegun_hspread, sess.weapon_rules.machinegun_vspread)
                             };
                             let mut seed = (self.start_time.elapsed().as_nanos() as u32) ^ 0x9e37_79b9;
-                            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                            let rx = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 2.0 * (hs as f32 / 8192.0);
-                            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                            let ry = (((seed >> 16) & 0x7fff) as f32 / 32767.0 - 0.5) * 2.0 * (vs as f32 / 8192.0);
+                            let rx = (crate::frontend::map_view::lcg_unit_f32(&mut seed) - 0.5) * 2.0 * (hs as f32 / 8192.0);
+                            let ry = (crate::frontend::map_view::lcg_unit_f32(&mut seed) - 0.5) * 2.0 * (vs as f32 / 8192.0);
                             let raw = [
                                 dir[0] + right[0] * rx + up[0] * ry,
                                 dir[1] + right[1] * rx + up[1] * ry,

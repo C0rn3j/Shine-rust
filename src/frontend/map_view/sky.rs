@@ -2,6 +2,8 @@
 
 use crate::renderer::formats::resource::normalize_archive_texture_name;
 
+use super::types::lcg_next;
+
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct SkyLightningSpec {
     pub(super) effector_name: String,
@@ -42,8 +44,7 @@ impl SkyLightningRuntime {
     }
 
     pub(super) fn next_f32(&mut self) -> f32 {
-        self.rng = self.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        ((self.rng >> 8) & 0xffff) as f32 / 65535.0
+        ((lcg_next(&mut self.rng) >> 8) & 0xffff) as f32 / 65535.0
     }
 
     pub(super) fn update(&mut self, time: f32) -> Option<([f32; 3], f32)> {

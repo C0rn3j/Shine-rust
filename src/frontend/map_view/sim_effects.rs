@@ -128,8 +128,7 @@ impl LoadedMap {
         }
         let spacing = 32.0f32;
         let mut seed = self.break_seed.get().wrapping_add(1);
-        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        let start_off = (((seed >> 16) as u32) % (spacing as u32)) as f32;
+        let start_off = ((lcg_next(&mut seed) >> 16) % (spacing as u32)) as f32;
         self.break_seed.set(seed);
         let mut dist = start_off;
         while dist < len {
@@ -179,10 +178,7 @@ impl LoadedMap {
             return;
         }
         let mut seed = self.break_seed.get().wrapping_add(1);
-        let mut next_signed = || -> f32 {
-            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (((seed >> 16) & 0x7fff) as f32 / 16383.5) - 1.0
-        };
+        let mut next_signed = || lcg_unit_f32(&mut seed) * 2.0 - 1.0;
         let pos = [
             origin[0] + forward[0] * 8.0 + up[0] * -4.0 + right[0] * if is_shotgun { 0.0 } else { 4.0 },
             origin[1] + forward[1] * 8.0 + up[1] * -4.0 + right[1] * if is_shotgun { 0.0 } else { 4.0 },
@@ -222,10 +218,7 @@ impl LoadedMap {
     pub(super) fn spawn_randomized_fragments(&self, origin: [f32; 3], count: usize, mut kind_fn: impl FnMut(usize) -> DebrisKind) {
         let mut frags = self.debris_fragments.borrow_mut();
         let mut seed = self.break_seed.get();
-        let mut next_unit = || -> f32 {
-            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (((seed >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
-        };
+        let mut next_unit = || lcg_unit_f32(&mut seed) - 0.5;
         for i in 0..count {
             let z_off = (next_unit() * 4.0) + 3.0;
             let vx = (next_unit() * 2.0) * 400.0;
@@ -409,10 +402,7 @@ impl LoadedMap {
         let origin = [feet[0], feet[1], feet[2] + 8.0];
         let mut frags = self.debris_fragments.borrow_mut();
         let mut seed = self.break_seed.get();
-        let mut next_unit = || -> f32 {
-            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (((seed >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
-        };
+        let mut next_unit = || lcg_unit_f32(&mut seed) - 0.5;
         let count = n.min(8);
         for i in 0..count {
             let vx = (next_unit() * 2.0) * 250.0;
@@ -505,10 +495,7 @@ impl LoadedMap {
                 right[0] * dir[1] - right[1] * dir[0],
             ];
             let mut seed = self.break_seed.get();
-            let mut next_u01 = || -> f32 {
-                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                ((seed >> 16) & 0x7fff) as f32 / 32767.0
-            };
+            let mut next_u01 = || lcg_unit_f32(&mut seed);
             let a1 = (next_u01() * 2.0 - 1.0) * std::f32::consts::TAU;
             let a2 = (next_u01() * 2.0 - 1.0) * std::f32::consts::TAU;
             let (s1, c1) = a1.sin_cos();
@@ -597,10 +584,8 @@ impl LoadedMap {
     pub fn splatter_blood_nearby(&mut self, origin: [f32; 3], dir: [f32; 3], is_oil: bool) {
         let kind = if is_oil { SurfaceMarkKind::Oil } else { SurfaceMarkKind::Blood };
         let mut seed = self.break_seed.get();
-        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        let wall_rad = 10.0 + (((seed >> 16) % 20) as f32);
-        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        let floor_rad = 10.0 + (((seed >> 16) % 20) as f32);
+        let wall_rad = 10.0 + (((lcg_next(&mut seed) >> 16) % 20) as f32);
+        let floor_rad = 10.0 + (((lcg_next(&mut seed) >> 16) % 20) as f32);
         self.break_seed.set(seed);
         let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
         if len > 1e-4 {
@@ -630,10 +615,9 @@ impl LoadedMap {
     pub fn spawn_hb_exp_wave(&self, origin: [f32; 3], normal: [f32; 3], time_sec: f32) {
         let Some((_, frames)) = self.impact_anims.hb_wave.as_ref() else { return; };
         let Some(&tex_id) = frames.first().filter(|&&id| id != 0) else { return; };
-        let mut seed = self.break_seed.get().wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        let r0 = (seed >> 16) & 0x7fff;
-        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        let r1 = (seed >> 16) & 0x7fff;
+        let mut seed = self.break_seed.get();
+        let r0 = (lcg_next(&mut seed) >> 16) & 0x7fff;
+        let r1 = (lcg_next(&mut seed) >> 16) & 0x7fff;
         self.break_seed.set(seed);
         let len = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
         let n = if len > 1e-4 {
@@ -833,10 +817,7 @@ impl LoadedMap {
             return;
         }
         let mut seed = self.break_seed.get();
-        let mut next_u32 = || -> u32 {
-            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            seed >> 16
-        };
+        let mut next_u32 = || lcg_next(&mut seed) >> 16;
         let tex_id = match kind {
             SurfaceMarkKind::Bullet => self.impact_anims.mark_bullet,
             SurfaceMarkKind::Burn => self.impact_anims.mark_burn,

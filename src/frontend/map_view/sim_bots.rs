@@ -84,10 +84,7 @@ pub(super) fn bot_apply_og_aim_and_spread(
     seed: u32,
 ) -> [f32; 3] {
     let mut rng = seed ^ 0x9e37_79b9;
-    let mut next_centered = || {
-        rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        (((rng >> 16) & 0x7fff) as f32 / 32767.0) - 0.5
-    };
+    let mut next_centered = || lcg_unit_f32(&mut rng) - 0.5;
     let len_xy = dir[0].hypot(dir[1]);
     let (right, up) = if len_xy > 1e-4 {
         let r = [-dir[1] / len_xy, dir[0] / len_xy, 0.0];
