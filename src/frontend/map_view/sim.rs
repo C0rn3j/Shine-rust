@@ -729,7 +729,41 @@ impl LoadedMap {
         bot_kills
     }
 
+    /// Enclosed-space amplification matching `VolumeBuhhTraceRadialSamples` (`0x10060cb0`)
+    /// + `VolumeBuhhScaleFromRadialTraces` (`0x10060dc0`): casts 26 radial rays of length
+    /// `base_radius`, ignoring sky hits, and scales radius by `sqrt(boost + 1)` and damage
+    /// by `boost + 1` where `boost = sum(1 - sqrt(fraction))`.
+    pub fn compute_volume_buhh_scale(
+        &self,
+        origin: [f32; 3],
+        base_radius: f32,
+        base_damage: f32,
+    ) -> (f32, f32) {
+        if !base_radius.is_finite() || base_radius <= 0.0 || !base_damage.is_finite() {
+            return (base_radius.max(0.0), base_damage.max(0.0));
+        }
+        let mut energy_boost = 0.0f32;
+        for dir in VOLUME_BUHH_DIRS {
+            let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt().max(1.0);
+            let scale = base_radius / len;
+            let end = [
+                origin[0] + dir[0] * scale,
+                origin[1] + dir[1] * scale,
+                origin[2] + dir[2] * scale,
+            ];
+            let Ok(hit) = self.trace_world_box(origin, end, [-1.0; 3], [1.0; 3]) else {
+                continue;
+            };
+            if hit.fraction < 1.0 && !self.trace_world_sky_hit(origin, end) {
+                energy_boost += 1.0 - hit.fraction.max(0.0).sqrt();
+            }
+        }
+        let mult = energy_boost + 1.0;
+        (base_radius * mult.sqrt(), base_damage * mult)
+    }
+
     /// Continuous `VolumeBuhhUpdateObjectForces` (`0x10062090`) cloud damage to bots.
+    /// Uses `(1.0 - dist / radius)` falloff rather than OG's `dist / radius` quirk.
     pub fn apply_sonic_cloud_damage(&mut self, origin: [f32; 3], radius: f32, max_damage: f32, dt: f32) {
         if !radius.is_finite() || radius <= 0.0 || max_damage <= 0.0 || dt <= 0.0 {
             return;

@@ -814,6 +814,18 @@ pub(super) struct CurvedSpriteEffect {
 }
 
 /// Direction table from `ShineEng.dll` `0x1016e15c..0x1016e3b4` (`ClientSpawnDirectionalMovingEffectObjects`).
+/// 26 radial probe directions used by `VolumeBuhhTraceRadialSamples` (`0x10060cb0`,
+/// table `0x10177298..0x101773d0` in `ShineEng.dll`).
+pub(super) const VOLUME_BUHH_DIRS: [[f32; 3]; 26] = [
+    [0.0, 0.0, 1.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0], [0.0, -1.0, 0.0],
+    [1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [1.0, 1.0, 1.0], [-1.0, -1.0, -1.0],
+    [-1.0, 1.0, 1.0], [1.0, -1.0, 1.0], [1.0, 1.0, -1.0], [-1.0, -1.0, 1.0],
+    [-1.0, 1.0, -1.0], [1.0, -1.0, -1.0], [1.0, 1.0, 0.0], [1.0, 0.0, 1.0],
+    [0.0, 1.0, 1.0], [-1.0, 1.0, 0.0], [1.0, -1.0, 0.0], [-1.0, 0.0, 1.0],
+    [1.0, 0.0, -1.0], [0.0, -1.0, 1.0], [0.0, 1.0, -1.0], [-1.0, -1.0, 0.0],
+    [-1.0, 0.0, -1.0], [0.0, -1.0, -1.0],
+];
+
 pub(super) const SHOCKWAVE_DIRS: [[f32; 3]; 50] = [
     [0.0, 0.0, 1.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0], [0.0, -1.0, 0.0],
     [1.0, 0.0, 0.0], [-1.0, 0.0, 0.0],
@@ -2634,6 +2646,9 @@ pub struct WeaponRulesOverrides {
     pub sonic_shot_size: i32,
     pub sonic_life_time: f32,
     pub sonic_prepare_buhhh_time: f32,
+    pub sonic_init_damage_radius: f32,
+    pub sonic_max_shockwave_damage: f32,
+    pub sonic_gamma_of_wind: f32,
     pub sonic_cloud_radius: f32,
     pub sonic_cloud_max_damage: f32,
     pub sonic_max_wind_speed: f32,
@@ -2678,6 +2693,9 @@ impl Default for WeaponRulesOverrides {
             sonic_shot_size: 100,
             sonic_life_time: 3.0,
             sonic_prepare_buhhh_time: 0.7,
+            sonic_init_damage_radius: 256.0,
+            sonic_max_shockwave_damage: 150.0,
+            sonic_gamma_of_wind: 0.95,
             sonic_cloud_radius: 150.0,
             sonic_cloud_max_damage: 120.0,
             sonic_max_wind_speed: 1000.0,
@@ -2985,6 +3003,9 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "w_rifle_delay" if fv > 0.0 => out.rifle_delay = fv,
                     "w_sonic_life_time" if fv > 0.0 => out.sonic_life_time = fv,
                     "w_sonicpreparebuhhhtime" if fv >= 0.0 => out.sonic_prepare_buhhh_time = fv,
+                    "w_sonicinitdamageradius" if fv > 0.0 => out.sonic_init_damage_radius = fv,
+                    "w_sonicmaxshockwavedamage" if fv >= 0.0 => out.sonic_max_shockwave_damage = fv,
+                    "w_sonic_gamma_of_wind" if fv >= 0.0 => out.sonic_gamma_of_wind = fv,
                     "w_sonicdamagecloudradius" if fv > 0.0 => out.sonic_cloud_radius = fv,
                     "w_soniccloudmaxdamage" if fv >= 0.0 => out.sonic_cloud_max_damage = fv,
                     "w_sonicmaxwindspeed" if fv >= 0.0 => out.sonic_max_wind_speed = fv,

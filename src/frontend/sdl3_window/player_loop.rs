@@ -1493,12 +1493,20 @@ impl Sdl3Window {
 
             for (widx, exp_pos, color, owner_bot) in explosions {
                 if matches!(widx, 3 | 5 | 8) {
-                    let splash_r = match widx {
-                        3 => sess.weapon_rules.grenade_radius,
-                        5 => sess.weapon_rules.missile_radius,
-                        _ => sess.weapon_rules.sonic_cloud_radius,
+                    let (splash_r, splash_dmg) = match widx {
+                        3 => (sess.weapon_rules.grenade_radius, sess.weapon_rules.damages[widx]),
+                        5 => (sess.weapon_rules.missile_radius, sess.weapon_rules.damages[widx]),
+                        _ => {
+                            let (eff_r, eff_d) = map.compute_volume_buhh_scale(
+                                exp_pos,
+                                sess.weapon_rules.sonic_init_damage_radius,
+                                sess.weapon_rules.damages[widx] as f32,
+                            );
+                            let clamped_d = eff_d.min(sess.weapon_rules.sonic_max_shockwave_damage).round() as i32;
+                            (eff_r, clamped_d)
+                        }
                     };
-                    let splash_kills = map.damage_bots_splash_with_rules(exp_pos, splash_r, sess.weapon_rules.damages[widx], owner_bot, &sess.weapon_rules);
+                    let splash_kills = map.damage_bots_splash_with_rules(exp_pos, splash_r, splash_dmg, owner_bot, &sess.weapon_rules);
                     for (attacker, target) in splash_kills {
                         let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
                         let msg = if attacker == target {
