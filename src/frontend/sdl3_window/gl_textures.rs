@@ -914,9 +914,18 @@ pub(super) fn load_desk_logo_3d(
     let bytes = std::fs::read(models_dir?.join("DeskLogo.smd")).ok()?;
     let model = SmdModelData::parse(&bytes).ok()?;
     let texture = upload_rgba_texture(tex_dir?, b"interface2/desklogo", false)?;
+    let fire_palette = load_named_texture_source(
+        tex_dir?,
+        b"test/desk_logo",
+        32 * 1024 * 1024,
+        8 * 1024 * 1024,
+    )
+    .ok()
+    .and_then(|src| src.indexed.map(|idx| idx.palette))
+    .unwrap_or_else(default_fire_palette);
     let fire = effectors_dir
         .and_then(|d| std::fs::read(d.join("RudyBear/Procedures4.ses")).ok())
-        .and_then(|script| DeskFire::from_script(&script, default_fire_palette()).ok());
+        .and_then(|script| DeskFire::from_script(&script, fire_palette).ok());
     let mut fire_texture_id = 0u32;
     if fire.is_some() {
         unsafe {
@@ -1010,7 +1019,7 @@ pub(super) unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h:
 
     if let Some(fire) = &mut logo.fire {
         if logo.fire_texture_id != 0 {
-            let target_frame = (elapsed_s * 30.0) as u32;
+            let target_frame = (elapsed_s * 25.0) as u32;
             let pixels = fire.advance(target_frame);
             glBindTexture(GL_TEXTURE_2D, logo.fire_texture_id);
             glTexImage2D(
