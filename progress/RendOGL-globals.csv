@@ -238,6 +238,7 @@ address,rva,name,type,size,xref_count,comment
 200957a8,957a8,type_info::vftable,/pointer,4,3,
 2009c088,9c088,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
 2009c098,9c098,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,152,.PAD RTTI Type Descriptor
+200a4358,a4358,g_cvar_r_Hand,/pointer,4,1,
 200a4368,a4368,g_nRender_hand,/int,4,2,
 200a4380,a4380,g_cvar_r_Intensity,/pointer,4,1,
 200a43a8,a43a8,g_cvar_r_NoVis,/pointer,4,1,
@@ -245,6 +246,7 @@ address,rva,name,type,size,xref_count,comment
 200a43f8,a43f8,g_cvar_r_NoCull,/pointer,4,1,
 200a4420,a4420,g_cvar_r_DrawWorld,/pointer,4,1,
 200a4448,a4448,g_cvar_r_FullBright,/pointer,4,1,
+200a4470,a4470,g_cvar_r_DrawObjects,/pointer,4,1,
 200a4480,a4480,g_nDraw_entities_enabled,/int,4,1,
 200a4498,a4498,g_cvar_r_NoHWgamma,/pointer,4,1,
 200a44c0,a44c0,g_cvar_r_VertexLight,/pointer,4,1,
@@ -252,25 +254,42 @@ address,rva,name,type,size,xref_count,comment
 200a4510,a4510,g_cvar_r_DirectLightScale,/pointer,4,1,
 200a4538,a4538,g_cvar_r_ShowLightInfo,/pointer,4,1,
 200a4560,a4560,g_cvar_r_SimpleMipmaps,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_SimpleMipmaps (default ""1""; 1=2x2 box filter, 0=3x3 [1,2,1;2,4,2;1,2,1]/16 weighted filter in UploadRgbaTextureWithMipmaps)."
+200a4588,a4588,g_cvar_r_NoLightStyles,/pointer,4,1,
+200a45b0,a45b0,g_cvar_r_NoLightStylesFlare,/pointer,4,1,
+200a45d8,a45d8,g_cvar_r_UseHWEffectors,/pointer,4,1,
 200a4600,a4600,g_cvar_r_MapOverbrightBits,/pointer,4,1,
 200a4628,a4628,g_cvar_r_OverbrightBits,/pointer,4,1,
+200a4650,a4650,g_cvar_r_BorderTexture,/string,9,1,
 200a4678,a4678,g_cvar_r_ShowLines,/pointer,4,1,
 200a46a0,a46a0,g_cvar_r_ShowNormals,/pointer,4,1,
+200a46c8,a46c8,g_cvar_r_NormalsLength,/pointer,4,1,
+200a46f0,a46f0,g_cvar_r_Shadows,/pointer,4,1,
 200a4700,a4700,g_nEnable_stencil_shadows,/int,4,9,
 200a4718,a4718,g_cvar_r_HWLights,/pointer,4,1,
 200a4728,a4728,g_nCvar_r_HWLights,/undefined4,4,4,
+200a4740,a4740,g_cvar_r_CompressTextures,/pointer,4,1,
 200a4750,a4750,g_nCvar_r_CompressTextures,/undefined4,4,1,
+200a4768,a4768,g_cvar_r_PalettedTextures,/pointer,4,1,
+200a4790,a4790,g_cvar_r_RB_AlwaysColors,/pointer,4,1,
 200a47b8,a47b8,g_cvar_r_NoDraw,/pointer,4,1,
 200a47e0,a47e0,g_cvar_r_WaveScale,/pointer,4,1,
 200a4808,a4808,g_cvar_r_Terrains,/pointer,4,1,
+200a4830,a4830,g_cvar_r_displayRefresh,/pointer,4,1,
 200a4858,a4858,g_cvar_r_TwoPartFog,/pointer,4,1,
 200a4868,a4868,g_nCvar_r_TwoPartFog,/int,4,1,Value of r_TwoPartFog cvar.
+200a4880,a4880,g_cvar_r_NoFog,/pointer,4,1,
 200a4890,a4890,g_nCvar_r_NoFog,/int,4,3,Value of r_NoFog cvar.
 200a48a8,a48a8,g_cvar_r_NoLightCalc,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoLightCalc (1 clears dynamic/entity rgb/alpha lighting modes in FinalizeEffectorRenderLayers).
 200a48d0,a48d0,g_cvar_r_FogNoTess,/pointer,4,1,
 200a48e0,a48e0,g_nCvar_r_FogNoTess,/int,4,10,Value of r_FogNoTess cvar.
+200a48f8,a48f8,g_cvar_r_NoParticles,/pointer,4,1,
 200a4920,a4920,g_cvar_r_TexResolution,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_TexResolution (default ""1""; 0=Low half-res textures unless flags & 0x4084000, 1=High full-res)."
 200a4948,a4948,g_cvar_r_TexProcedures,/pointer,4,1,
+200a4970,a4970,g_cvar_r_TextureBits,/pointer,4,1,
+200a4998,a4998,g_cvar_r_Curves,/pointer,4,1,
+200a49c0,a49c0,g_cvar_r_LogUsedTextures,/pointer,4,1,
+200a49e8,a49e8,g_cvar_r_TexResampleType,/pointer,4,1,
+200a4a10,a4a10,g_cvar_r_LightMap,/pointer,4,1,
 200a4a38,a4a38,g_cvar_r_SmoothDlights,/pointer,4,1,
 200a4a60,a4a60,g_cvar_r_DynamicLights,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_DynamicLights (controls dynamic light passes).
 200a4a88,a4a88,g_cvar_r_DetailTextures,/pointer,4,1,
@@ -281,16 +300,21 @@ address,rva,name,type,size,xref_count,comment
 200a4ae8,a4ae8,g_nDetail_texture_max_layers,/int,4,2,r_DetailNums Cvar value (max detail texture pass count)
 200a4b00,a4b00,g_cvar_r_DetailDistance,/string,9,1,
 200a4b0c,a4b0c,g_flDetail_texture_distance,/float,4,1,r_DetailDistance Cvar value (camera radius for detail microtexture dlight)
+200a4b28,a4b28,g_cvar_r_DetailDefault,/pointer,4,1,
 200a4b3c,a4b3c,g_szDefault_detail_texture,/char *,4,1,r_DetailDefault Cvar string (default Detail/dirty)
 200a4b50,a4b50,g_cvar_r_NoPortals,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoPortals (1 disables recursive portal rendering in ProcessLeadingPortalSurfaces).
 200a4b78,a4b78,g_cvar_r_PortalsRecursive,/pointer,4,1,
+200a4ba0,a4ba0,g_cvar_r_SkyFlat,/pointer,4,1,
 200a4bc8,a4bc8,g_cvar_r_SkyRendType,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_SkyRendType (default ""0""; selects packed render state 0x165 vs 0x40000100 for skybox faces in DrawSkyAndCloudLayers)."
 200a4bf0,a4bf0,g_cvar_r_SkyQuality,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_SkyQuality (default ""1""; 0=Low halves resolution of sky textures with flags & 0x80000 in CreateOrUpdateTextureFromPixels)."
 200a4c18,a4c18,g_cvar_r_SkyColor,/pointer,4,1,
 200a4c40,a4c40,g_cvar_r_SkyAlways,/pointer,4,1,
 200a4c68,a4c68,g_cvar_r_SkyCull,/pointer,4,1,
+200a4c90,a4c90,g_cvar_r_Shininess,/pointer,4,1,
 200a4cb8,a4cb8,g_cvar_r_UseBumpmap,/pointer,4,1,
 200a4cc8,a4cc8,g_useBumpMapping,/undefined4,4,1,
+200a4ce0,a4ce0,g_cvar_r_UseMultitexture,/pointer,4,1,
+200a4d08,a4d08,g_cvar_r_Coronas,/pointer,4,1,
 200a4d18,a4d18,g_nEnable_flares,/int,4,1,
 200a4d30,a4d30,g_cvar_r_CoronaFade,/pointer,4,1,
 200a4d3c,a4d3c,g_flFlare_fade_speed,/float,4,2,
@@ -299,6 +323,8 @@ address,rva,name,type,size,xref_count,comment
 200a4d90,a4d90,g_nEnable_sun_flare,/int,4,1,
 200a4da8,a4da8,g_cvar_r_MotModelNoDeform,/pointer,4,1,
 200a4dd0,a4dd0,g_cvar_r_MotModelRenderType,/pointer,4,1,
+200a4df8,a4df8,g_cvar_r_MotModelLodBias,/string,9,1,
+200a4e20,a4e20,g_cvar_r_NoMotModel,/pointer,4,1,
 200a4e30,a4e30,g_nSkip_smd_models,/int,4,1,
 200a4e48,a4e48,g_cvar_r_Custom_Offs_Viewmodel,/pointer,4,1,
 200a4e58,a4e58,g_nHand_offset_debug_enabled,/int,4,1,
@@ -310,6 +336,8 @@ address,rva,name,type,size,xref_count,comment
 200a4f38,a4f38,g_cvar_r_ZFar,/pointer,4,1,
 200a4f60,a4f60,g_cvar_r_LockPVS,/pointer,4,1,
 200a4f88,a4f88,g_cvar_r_FacePlaneCull,/pointer,4,1,
+200a4fb0,a4fb0,g_cvar_r_MeasureOverdraw,/pointer,4,1,
+200a4fd8,a4fd8,g_cvar_r_QuantizeDither,/pointer,4,1,
 200a5000,a5000,g_cvar_r_Texture_Filter_Anisotropic,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_Texture_Filter_Anisotropic (default ""0""; when nonzero and feature_flags & 0x100, sets GL_TEXTURE_MAX_ANISOTROPY_EXT to 2.0f else 1.0f)."
 200a6118,a6118,g_nCvar_gl_NoHWfog,/int,4,1,Value of gl_NoHWfog cvar.
 200a6630,a6630,g_aEngine_to_gl_matrix,/float[16],64,2,
