@@ -2,6 +2,8 @@
 
 mod gl;
 mod loader;
+mod loader_entities;
+mod loader_materials;
 mod render;
 mod render_portals;
 mod render_surfaces;

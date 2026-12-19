@@ -1,0 +1,970 @@
+//! Entity parsing, movement settings, slide/step physics, lifts, rotators, and triggers.
+
+use super::types::*;
+
+pub(super) struct ParsedEntity<'a> {
+    pub(super) pairs: Vec<(&'a str, &'a str)>,
+}
+
+impl<'a> ParsedEntity<'a> {
+    pub(super) fn get(&self, key: &str) -> Option<&'a str> {
+        self.pairs
+            .iter()
+            .rev()
+            .find(|(k, _)| k.eq_ignore_ascii_case(key))
+            .map(|(_, v)| *v)
+    }
+}
+
+pub(super) fn parse_vec3(val: &str) -> Option<[f32; 3]> {
+    let mut nums = val.split_whitespace().filter_map(|s| s.parse::<f32>().ok());
+    let x = nums.next()?;
+    let y = nums.next()?;
+    let z = nums.next()?;
+    if x.is_finite() && y.is_finite() && z.is_finite() {
+        Some([x, y, z])
+    } else {
+        None
+    }
+}
+
+pub(super) fn parse_entities(text: &str) -> Vec<ParsedEntity<'_>> {
+    let mut out = Vec::new();
+    for block in text.split('{').skip(1) {
+        let body = block.split('}').next().unwrap_or("");
+        let mut tokens = Vec::new();
+        let mut rest = body;
+        while let Some(start) = rest.find('"') {
+            let after_start = &rest[start + 1..];
+            let Some(end) = after_start.find('"') else { break };
+            tokens.push(&after_start[..end]);
+            rest = &after_start[end + 1..];
+        }
+        let mut pairs = Vec::with_capacity(tokens.len() / 2);
+        for pair in tokens.chunks_exact(2) {
+            pairs.push((pair[0], pair[1]));
+        }
+        if !pairs.is_empty() {
+            out.push(ParsedEntity { pairs });
+        }
+    }
+    out
+}
+
+pub(super) fn worldspawn_gravity(entities: &[ParsedEntity<'_>]) -> f32 {
+    entities.iter()
+        .find(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("worldspawn")))
+        .and_then(|e| e.get("sv_gravity"))
+        .and_then(|s| s.trim().parse::<f32>().ok())
+        .filter(|value| value.is_finite())
+        .unwrap_or(800.0)
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct MovementSettings {
+    pub(super) player_speed: f32,
+    pub(super) max_speed: f32,
+    pub(super) max_air_speed: f32,
+    pub(super) acceleration: f32,
+    pub(super) air_acceleration: f32,
+    pub(super) friction: f32,
+    pub(super) stop_speed: f32,
+    pub(super) jump_speed: f32,
+}
+
+impl MovementSettings {
+    pub(super) fn from_worldspawn(entities: &[ParsedEntity<'_>]) -> Self {
+        let world = entities.iter().find(|e|
+            e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("worldspawn")));
+        let value = |key: &str, default| world.and_then(|e| e.get(key))
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite())
+            .unwrap_or(default);
+        Self {
+            player_speed: value("sv_speed", 320.0),
+            max_speed: value("pl_maxspeed", 320.0),
+            max_air_speed: value("pl_maxairspeed", 320.0),
+            acceleration: value("pl_accelerate", 10.0),
+            air_acceleration: value("pl_airaccelerate", 2.0),
+            friction: value("pl_friction", 6.0),
+            stop_speed: value("pl_stopspeed", 100.0),
+            jump_speed: value("pl_jump_speed", 300.0),
+        }
+    }
+}
+
+// Dry, ordinary-ground subset of PlayerApplyMovementFriction (0x1011f9f0).
+pub(super) fn apply_ground_friction(velocity: &mut [f32; 3], normal: [f32; 3], settings: MovementSettings, dt: f32) {
+    let normal_speed = (0..3).map(|i| velocity[i] * normal[i]).sum::<f32>();
+    let normal_velocity = normal.map(|v| v * normal_speed);
+    let tangent: [f32; 3] = std::array::from_fn(|i| velocity[i] - normal_velocity[i]);
+    let speed = tangent.iter().map(|v| v * v).sum::<f32>().sqrt();
+    if speed < 1.0 {
+        *velocity = normal_velocity;
+        return;
+    }
+    let total_speed = velocity.iter().map(|v| v * v).sum::<f32>().sqrt();
+    let control = if speed < settings.stop_speed { settings.stop_speed } else { total_speed };
+    let scale = (speed - control * dt * settings.friction).max(0.0) / speed;
+    *velocity = std::array::from_fn(|i| normal_velocity[i] + tangent[i] * scale);
+}
+
+// The original caps the component along the wish direction, not total speed.
+pub(super) fn accelerate_horizontal(velocity: &mut [f32; 3], wish: [f32; 2], speed: f32, acceleration: f32, dt: f32) {
+    let remaining = speed - (velocity[0] * wish[0] + velocity[1] * wish[1]);
+    if remaining > 0.0 {
+        let amount = (speed * dt * acceleration).min(remaining);
+        velocity[0] += amount * wish[0];
+        velocity[1] += amount * wish[1];
+    }
+}
+
+// Ground-move velocity projection in FUN_10121200; preserve the pre-clip speed.
+pub(super) fn project_ground_velocity(velocity: &mut [f32; 3], normal: [f32; 3]) {
+    let speed = velocity.iter().map(|v| v * v).sum::<f32>().sqrt();
+    let dot = (0..3).map(|i| velocity[i] * normal[i]).sum::<f32>();
+    if dot < 0.0 {
+        for i in 0..3 { velocity[i] -= dot * normal[i]; }
+    }
+    let clipped_speed = velocity.iter().map(|v| v * v).sum::<f32>().sqrt();
+    if clipped_speed > 1e-4 {
+        for v in velocity { *v *= speed / clipped_speed; }
+    } else {
+        *velocity = [0.0; 3];
+    }
+}
+
+// Candidate for PlayerSlideMoveWithGravity (1011eb00). Live movement uses
+// approximate traces; the original collision rules are not complete yet.
+pub(super) fn slide_move_candidate(
+    position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
+    ground_plane: Option<[f32; 3]>,
+    mut trace: impl FnMut([f32; 3], [f32; 3]) -> crate::renderer::formats::slv::BrushTrace,
+) -> bool {
+    fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+        (0..3).map(|i| a[i] * b[i]).sum()
+    }
+    fn clip(v: [f32; 3], n: [f32; 3]) -> [f32; 3] {
+        let d = dot(v, n);
+        if d < 0.0 { std::array::from_fn(|i| v[i] - d * 1.001 * n[i]) } else { v }
+    }
+    let mut end_velocity = *velocity;
+    end_velocity[2] -= gravity * dt;
+    velocity[2] = (velocity[2] + end_velocity[2]) * 0.5;
+    if let Some(n) = ground_plane { *velocity = clip(*velocity, n); }
+    let length = dot(*velocity, *velocity).sqrt();
+    let mut planes = Vec::with_capacity(5);
+    if let Some(n) = ground_plane { planes.push(n); }
+    planes.push(if length > 0.0 { velocity.map(|v| v / length) } else { [0.0; 3] });
+    let mut remaining = dt;
+    let mut blocked = false;
+    for _ in 0..6 {
+        let end = std::array::from_fn(|i| position[i] + remaining * velocity[i]);
+        let hit = trace(*position, end);
+        if hit.all_solid && (hit.normal == [0.0; 3] || trace(*position, *position).all_solid) {
+            velocity[2] = 0.0;
+            return true;
+        }
+        if !hit.start_solid && hit.fraction > 0.001024 {
+            *position = std::array::from_fn(|i| position[i] + hit.fraction * (end[i] - position[i]));
+            planes.clear();
+        }
+        if hit.fraction >= 1.0 { break; }
+        blocked = true;
+        remaining *= 1.0 - hit.fraction;
+        if planes.len() >= 5 {
+            *velocity = [0.0; 3];
+            return true;
+        }
+        if planes.iter().any(|&p| dot(p, hit.normal) > 0.99) {
+            for i in 0..3 { velocity[i] += hit.normal[i]; }
+            continue;
+        }
+        planes.push(hit.normal);
+        for i in 0..planes.len() {
+            if dot(*velocity, planes[i]) >= 0.1 { continue; }
+            let mut next = clip(*velocity, planes[i]);
+            let mut end_next = clip(end_velocity, planes[i]);
+            for j in 0..planes.len() {
+                if i == j || dot(next, planes[j]) >= 0.1 { continue; }
+                next = clip(next, planes[j]);
+                end_next = clip(end_next, planes[j]);
+                if dot(next, planes[i]) < 0.0 {
+                    let a = planes[i];
+                    let b = planes[j];
+                    let mut crease = [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+                    let len = dot(crease, crease).sqrt();
+                    if len != 0.0 { crease = crease.map(|v| v / len); }
+                    let d = dot(*velocity, crease);
+                    let e = dot(end_velocity, crease);
+                    next = crease.map(|v| v * d);
+                    end_next = crease.map(|v| v * e);
+                    if (0..planes.len()).any(|k| k != i && k != j && dot(next, planes[k]) < 0.01) {
+                        *velocity = [0.0; 3];
+                        return true;
+                    }
+                }
+            }
+            *velocity = next;
+            end_velocity = end_next;
+            break;
+        }
+    }
+    *velocity = end_velocity;
+    blocked
+}
+
+// Candidate transcription of PlayerStepSlideMove (1011f300), including its
+// point-at-raised-position test and all-solid fallback. Trace validity and
+// collision callbacks remain the caller's responsibility.
+pub(super) fn step_slide_candidate(
+    position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
+    ground_plane: Option<[f32; 3]>,
+    mut trace: impl FnMut([f32; 3], [f32; 3]) -> crate::renderer::formats::slv::BrushTrace,
+) {
+    let start = *position;
+    let original_velocity = *velocity;
+    if !slide_move_candidate(position, velocity, dt, gravity, ground_plane, &mut trace) {
+        return;
+    }
+    let down = [start[0], start[1], start[2] - 18.0];
+    let ground = trace(start, down);
+    if velocity[2] > 0.0 && (ground.fraction == 1.0 || ground.normal[2] < 0.7) {
+        return;
+    }
+    let raised = [start[0], start[1], start[2] + 18.0];
+    if trace(raised, raised).all_solid { return; }
+    let unstepped = *position;
+    *position = raised;
+    *velocity = original_velocity;
+    slide_move_candidate(position, velocity, dt, gravity, ground_plane, &mut trace);
+    let down = [position[0], position[1], position[2] - 18.0];
+    let mut hit = trace(*position, down);
+    if hit.all_solid {
+        let distance = (0..3).map(|i| (position[i] - raised[i]).powi(2)).sum::<f32>().sqrt();
+        if distance < 1.0 {
+            *position = unstepped;
+        } else {
+            *position = std::array::from_fn(|i| (raised[i] + position[i]) * 0.5);
+            let down = [position[0], position[1], position[2] - 18.0];
+            hit = trace(*position, down);
+            if hit.all_solid {
+                *position = unstepped;
+            } else {
+                *position = std::array::from_fn(|i| position[i] + hit.fraction * (down[i] - position[i]));
+            }
+        }
+    } else {
+        *position = std::array::from_fn(|i| position[i] + hit.fraction * (down[i] - position[i]));
+    }
+    if hit.fraction < 1.0 {
+        let dot = (0..3).map(|i| velocity[i] * hit.normal[i]).sum::<f32>();
+        if dot < 0.0 {
+            for i in 0..3 { velocity[i] -= dot * 1.001 * hit.normal[i]; }
+        }
+    }
+}
+
+// Sample the entire up/across/down path rather than teleporting upward.
+// This remains an approximation until swept traces are complete.
+pub(super) fn try_sampled_step(
+    start: [f32; 3], axis: usize, delta: f32, height: f32,
+    mut solid: impl FnMut([f32; 3]) -> bool,
+) -> Option<[f32; 3]> {
+    let steps = (height / 2.0).ceil().max(1.0) as usize;
+    let mut raised = start;
+    for i in 1..=steps {
+        raised[2] = start[2] + height * i as f32 / steps as f32;
+        if solid(raised) { return None; }
+    }
+    raised[axis] += delta;
+    if solid(raised) { return None; }
+    for i in (0..steps).rev() {
+        let mut probe = raised;
+        probe[2] = start[2] + height * i as f32 / steps as f32;
+        if solid(probe) { break; }
+        raised = probe;
+    }
+    Some(raised)
+}
+
+pub(super) fn resolve_entity_bounds(
+    ent: &ParsedEntity<'_>,
+    submodels: &[crate::renderer::formats::slv::Submodel],
+) -> Option<([f32; 3], [f32; 3])> {
+    if let Some(model) = ent.get("model") {
+        if let Some(idx_str) = model.trim().strip_prefix('*') {
+            if let Ok(idx) = idx_str.parse::<usize>() {
+                if let Some(sub) = submodels.get(idx) {
+                    return Some((sub.bounds_min, sub.bounds_max));
+                }
+            }
+        }
+    }
+    if let Some(origin) = ent.get("origin").and_then(parse_vec3) {
+        return Some((
+            [origin[0] - 24.0, origin[1] - 24.0, origin[2] - 24.0],
+            [origin[0] + 24.0, origin[1] + 24.0, origin[2] + 48.0],
+        ));
+    }
+    None
+}
+
+pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel])
+    -> Vec<(usize, Lift)>
+{
+    let text = String::from_utf8_lossy(objects);
+    let entities = parse_entities(&text);
+    let path_corners: std::collections::HashMap<String, ([f32; 3], Option<String>, f32, bool)> = entities
+        .iter()
+        .filter(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("path_corner")))
+        .filter_map(|e| {
+            let name = e.get("targetname")?.trim().to_ascii_lowercase();
+            let origin = e.get("origin").and_then(parse_vec3)?;
+            let next = e.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty());
+            let wait = e.get("wait").and_then(|s| s.trim().parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(0.0);
+            let teleport = e.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).is_some_and(|f| f & 1 != 0);
+            Some((name, (origin, next, wait, teleport)))
+        })
+        .collect();
+    let mut lifts = Vec::new();
+    for door in &entities {
+        let Some(classname) = door.get("classname") else {
+            continue;
+        };
+        let is_door = classname.eq_ignore_ascii_case("func_door");
+        let is_plat = classname.eq_ignore_ascii_case("func_plat");
+        let is_train = classname.eq_ignore_ascii_case("func_train");
+        let is_button = classname.eq_ignore_ascii_case("func_button");
+        if !is_door && !is_plat && !is_train && !is_button {
+            continue;
+        }
+        let Some(model) = door.get("model").and_then(|s| s.strip_prefix('*'))
+            .and_then(|s| s.parse::<usize>().ok()).filter(|&i| i > 0) else { continue };
+        let Some(sub) = submodels.get(model) else { continue };
+        if is_train {
+            let mut waypoints = Vec::new();
+            let mut cur = door.get("target").map(|s| s.trim().to_ascii_lowercase());
+            let mut visited = std::collections::HashSet::new();
+            while let Some(name) = cur {
+                if !visited.insert(name.clone()) {
+                    break;
+                }
+                if let Some((origin, next, wait, teleport)) = path_corners.get(&name) {
+                    waypoints.push(TrainWaypoint {
+                        pos: [
+                            origin[0] - sub.bounds_min[0],
+                            origin[1] - sub.bounds_min[1],
+                            origin[2] - sub.bounds_min[2],
+                        ],
+                        wait: *wait,
+                        teleport: *teleport,
+                    });
+                    cur = next.clone();
+                } else {
+                    break;
+                }
+            }
+            if waypoints.len() < 2 {
+                continue;
+            }
+            let start_pos = waypoints[0].pos;
+            let bounds_min = std::array::from_fn(|i| sub.bounds_min[i] + start_pos[i]);
+            let bounds_max = std::array::from_fn(|i| sub.bounds_max[i] + start_pos[i]);
+            let delta = [
+                waypoints[1].pos[0] - waypoints[0].pos[0],
+                waypoints[1].pos[1] - waypoints[0].pos[1],
+                waypoints[1].pos[2] - waypoints[0].pos[2],
+            ];
+            let distance = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt().max(1.0);
+            let direction = [delta[0] / distance, delta[1] / distance, delta[2] / distance];
+            let speed = door.get("speed").and_then(|s| s.parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(100.0);
+            let spawnflags = door.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
+            lifts.push((model, Lift {
+                targetname: door.get("targetname").map(|s| s.to_ascii_lowercase()),
+                target: door.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()),
+                spawnflags,
+                first_node: sub.source_words[0],
+                initial_bounds_min: sub.bounds_min,
+                bounds_min,
+                bounds_max,
+                trigger_min: bounds_min,
+                trigger_max: bounds_max,
+                distance,
+                direction,
+                automatic: true,
+                speed,
+                offset: 0.0,
+                phase: LiftPhase::Up,
+                sounds: parse_mover_sounds(door, true),
+                waypoints,
+                waypoint_idx: 0,
+                waypoint_wait: 0.0,
+                portal_areas: None,
+                portal_open: false,
+            }));
+            continue;
+        }
+        let direction = if is_plat {
+            [0.0, 0.0, 1.0]
+        } else {
+            let angle = door.get("angle").and_then(|s| s.parse::<f32>().ok()).unwrap_or(0.0);
+            if !angle.is_finite() { continue; }
+            if angle == -1.0 { [0.0, 0.0, 1.0] } else if angle == -2.0 {
+                [0.0, 0.0, -1.0]
+            } else {
+                let radians = angle.to_radians();
+                [radians.cos(), radians.sin(), 0.0]
+            }
+        };
+        let automatic = !is_button && door.get("targetname").is_none();
+        let (trigger_min, trigger_max) = if is_button {
+            // Driven by EffectTrigger / damage_button_ray instead of an auto-door box.
+            ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3])
+        } else if automatic {
+            (std::array::from_fn(|i| sub.bounds_min[i] - if i < 2 { 60.0 } else { 0.0 }),
+             std::array::from_fn(|i| sub.bounds_max[i] + if i < 2 { 60.0 } else { 0.0 }))
+        } else {
+            let name = door.get("targetname").unwrap();
+            // Triggered via `trigger_targets` (e.g. `func_button`, `trigger_once`, `trigger_relay`) when no `trigger_multiple` matches.
+            entities.iter()
+                .find(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_multiple"))
+                    && e.get("target").is_some_and(|s| s.eq_ignore_ascii_case(name)))
+                .and_then(|trigger| resolve_entity_bounds(trigger, submodels))
+                .unwrap_or(([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]))
+        };
+        // InitializeButtonEntityOnSpawn (0x1006d1c0) defaults: lip=4.0, speed=40.0, no default MGM door sounds.
+        let lip = door.get("lip").and_then(|s| s.parse::<f32>().ok())
+            .filter(|v| v.is_finite()).unwrap_or(if is_button { 4.0 } else { 8.0 });
+        let speed = door.get("speed").and_then(|s| s.parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0).unwrap_or(if is_plat { 200.0 } else if is_button { 40.0 } else { 100.0 });
+        let height_override = is_plat.then(|| {
+            door.get("height").and_then(|s| s.trim().parse::<f32>().ok()).filter(|v| v.is_finite() && *v > 0.0)
+        }).flatten();
+        // OG InitializeButtonEntityOnSpawn (0x1006d1c0) computes travel distance directly from
+        // the inflated inline-model bounds (aMaxs - aMins) - lip.
+        let inflate_trim = if is_button { 0.0 } else { 2.0 };
+        let distance = height_override.unwrap_or_else(|| {
+            (0..3).map(|i|
+                direction[i].abs() * (sub.bounds_max[i] - sub.bounds_min[i] - inflate_trim)
+            ).sum::<f32>() - lip
+        });
+        if !distance.is_finite() || distance <= 0.0 { continue; }
+        let spawnflags = door.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
+        lifts.push((model, Lift {
+            targetname: (!is_button).then(|| door.get("targetname").map(|s| s.to_ascii_lowercase())).flatten(),
+            target: door.get("target").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()),
+            spawnflags,
+            first_node: sub.source_words[0], initial_bounds_min: sub.bounds_min, bounds_min: sub.bounds_min,
+            bounds_max: sub.bounds_max, trigger_min, trigger_max,
+            distance, direction, automatic, speed, offset: 0.0, phase: LiftPhase::Bottom,
+            sounds: parse_mover_sounds(door, !is_button),
+            waypoints: Vec::new(),
+            waypoint_idx: 0,
+            waypoint_wait: 0.0,
+            portal_areas: None,
+            portal_open: is_door && (spawnflags & 1 != 0),
+        }));
+    }
+    lifts
+}
+
+pub(super) fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel])
+    -> Vec<(usize, RotatingBrush)>
+{
+    let text = String::from_utf8_lossy(objects);
+    parse_entities(&text).into_iter().filter_map(|ent| {
+        let classname = ent.get("classname")?;
+        let is_rot = classname.eq_ignore_ascii_case("func_rotating");
+        let is_rot_door = classname.eq_ignore_ascii_case("func_door_rotating");
+        if !is_rot && !is_rot_door { return None; }
+        let model = ent.get("model")?.trim().strip_prefix('*')?.parse::<usize>().ok()?;
+        if model == 0 || model >= submodels.len() { return None; }
+        let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
+        let flags = ent.get("spawnflags").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
+        let direction = if flags & 2 != 0 { -1.0 } else { 1.0 };
+        let axis = if is_rot_door {
+            // InitializeRotDoorEntityOnSpawn (0x10071df0): 0x40 = X-axis, 0x80 = Y-axis, default Z-axis.
+            if flags & 0x40 != 0 { [direction, 0.0, 0.0] }
+            else if flags & 0x80 != 0 { [0.0, direction, 0.0] }
+            else { [0.0, 0.0, direction] }
+        } else {
+            // 0x10071620 selects roll (4 -> +X), pitch (8 -> +Y, per 0x10148e70), otherwise yaw (+Z); 2 reverses.
+            if flags & 4 != 0 { [direction, 0.0, 0.0] }
+            else if flags & 8 != 0 { [0.0, direction, 0.0] }
+            else { [0.0, 0.0, direction] }
+        };
+        let speed = ent.get("speed").and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|s| s.is_finite() && *s != 0.0).unwrap_or(100.0);
+        let damage = ent.get("dmg").and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite()).map(|v| if v == 0.0 { if is_rot_door { 3 } else { 2 } } else { v.clamp(0.0, 10000.0) as i32 })
+            .unwrap_or(if is_rot_door { 3 } else { 2 });
+        let sub = &submodels[model];
+        if is_rot_door {
+            let distance = ent.get("distance").and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v != 0.0).unwrap_or(90.0);
+            let wait = ent.get("wait").and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(2.0);
+            let start_open = flags & 1 != 0;
+            let trigger_min = std::array::from_fn(|i| sub.bounds_min[i] - if i < 2 { 60.0 } else { 0.0 });
+            let trigger_max = std::array::from_fn(|i| sub.bounds_max[i] + if i < 2 { 60.0 } else { 0.0 });
+            return Some((model, RotatingBrush {
+                targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
+                origin,
+                axis,
+                speed,
+                starts_on: start_open,
+                active: start_open,
+                base_angle: 0.0,
+                changed_at: 0.0,
+                damage,
+                first_node: sub.source_words[0],
+                bounds_min: sub.bounds_min,
+                bounds_max: sub.bounds_max,
+                // InitializeRotDoorEntityOnSpawn (0x10071df0) does NOT apply g_usedefaultMGMsounds;
+                // only InitializeDoorEntityOnSpawn (0x1006f970, func_door) does.
+                sounds: parse_mover_sounds(&ent, false),
+                door_target_angle: Some(distance),
+                door_wait: wait,
+                door_phase: if start_open { LiftPhase::Waiting(wait) } else { LiftPhase::Bottom },
+                door_angle: if start_open { distance } else { 0.0 },
+                door_automatic: ent.get("targetname").is_none(),
+                trigger_min,
+                trigger_max,
+                portal_areas: None,
+                portal_open: start_open,
+            }));
+        }
+        let starts_on = flags & 1 != 0;
+        Some((model, RotatingBrush {
+            targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
+            origin, axis, speed, starts_on, active: starts_on,
+            base_angle: 0.0, changed_at: 0.0, damage,
+            first_node: sub.source_words[0], bounds_min: sub.bounds_min, bounds_max: sub.bounds_max,
+            sounds: parse_mover_sounds(&ent, false),
+            door_target_angle: None,
+            door_wait: 0.0,
+            door_phase: LiftPhase::Bottom,
+            door_angle: 0.0,
+            door_automatic: false,
+            trigger_min: [0.0; 3],
+            trigger_max: [0.0; 3],
+            portal_areas: None,
+            portal_open: false,
+        }))
+    }).collect()
+}
+
+pub(super) fn parse_portal_cameras(
+    entities: &[ParsedEntity<'_>],
+    submodels: &[crate::renderer::formats::slv::Submodel],
+) -> Vec<(usize, PortalCamera)> {
+    let mut targets: std::collections::HashMap<String, ([f32; 3], [f32; 3])> =
+        std::collections::HashMap::new();
+    for ent in entities {
+        let Some(classname) = ent.get("classname") else { continue };
+        if !classname.eq_ignore_ascii_case("target_portal") {
+            continue;
+        }
+        let Some(name) = ent.get("targetname") else { continue };
+        let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
+        let angles = ent
+            .get("angles")
+            .and_then(parse_vec3)
+            .unwrap_or_else(|| {
+                let yaw = ent
+                    .get("angle")
+                    .and_then(|s| s.trim().parse::<f32>().ok())
+                    .filter(|v| v.is_finite())
+                    .unwrap_or(0.0);
+                [0.0, yaw, 0.0]
+            });
+        targets.insert(name.to_ascii_lowercase(), (origin, angles));
+    }
+
+    entities
+        .iter()
+        .filter_map(|ent| {
+            let classname = ent.get("classname")?;
+            if !classname.eq_ignore_ascii_case("func_portal") {
+                return None;
+            }
+            let model = ent.get("model")?.trim().strip_prefix('*')?.parse::<usize>().ok()?;
+            if model == 0 || model >= submodels.len() {
+                return None;
+            }
+            let target = ent.get("target")?.to_ascii_lowercase();
+            let &(target_origin, target_angles) = targets.get(&target)?;
+            let rotate_speed = ent
+                .get("rotate")
+                .or_else(|| ent.get("speed"))
+                .and_then(|s| s.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .unwrap_or(0.0);
+            Some((
+                model,
+                PortalCamera {
+                    target_origin,
+                    target_angles,
+                    rotate_speed,
+                },
+            ))
+        })
+        .collect()
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct EffectTrigger {
+    pub(super) bounds_min: [f32; 3],
+    pub(super) bounds_max: [f32; 3],
+    pub(super) target: String,
+    pub(super) once: bool,
+    pub(super) fired: bool,
+    pub(super) inside: bool,
+    pub(super) delay: f32,
+    pub(super) wait: f32,
+    pub(super) next_fire_time: f32,
+    pub(super) is_button: bool,
+    pub(super) health: f32,
+    pub(super) max_health: f32,
+    pub(super) button_lift: Option<usize>,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct TriggerRelay {
+    pub(super) targetname: String,
+    pub(super) target: String,
+    pub(super) delay: f32,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct PendingTrigger {
+    pub(super) target: String,
+    pub(super) fire_time: f32,
+}
+
+pub(super) fn parse_effect_triggers(
+    entities: &[ParsedEntity<'_>],
+    submodels: &[crate::renderer::formats::slv::Submodel],
+    parsed_lifts: &[(usize, Lift)],
+) -> Vec<EffectTrigger> {
+    entities
+        .iter()
+        .filter_map(|ent| {
+            let class = ent.get("classname")?;
+            let is_once = class.eq_ignore_ascii_case("trigger_once");
+            let is_button = class.eq_ignore_ascii_case("func_button");
+            let is_trigger = is_once
+                || class.eq_ignore_ascii_case("trigger_multiple")
+                || is_button;
+            if !is_trigger {
+                return None;
+            }
+            let target = ent.get("target")?.trim();
+            if target.is_empty() {
+                return None;
+            }
+            let (bounds_min, bounds_max) = resolve_entity_bounds(ent, submodels)?;
+            let delay = ent
+                .get("delay")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .unwrap_or(0.0);
+            let wait = ent
+                .get("wait")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v >= 0.0)
+                .unwrap_or(if is_once { 0.0 } else { 0.2 });
+            let max_health = if is_button {
+                ent.get("health")
+                    .and_then(|v| v.trim().parse::<f32>().ok())
+                    .filter(|v| v.is_finite() && *v > 0.0)
+                    .unwrap_or(0.0)
+            } else {
+                0.0
+            };
+            let button_lift = if is_button {
+                let model = ent
+                    .get("model")
+                    .and_then(|s| s.strip_prefix('*'))
+                    .and_then(|s| s.parse::<usize>().ok());
+                model.and_then(|m| parsed_lifts.iter().position(|(lm, _)| *lm == m))
+            } else {
+                None
+            };
+            Some(EffectTrigger {
+                bounds_min,
+                bounds_max,
+                target: target.to_ascii_lowercase(),
+                once: is_once,
+                fired: false,
+                inside: false,
+                delay,
+                wait,
+                next_fire_time: 0.0,
+                is_button,
+                health: max_health,
+                max_health,
+                button_lift,
+            })
+        })
+        .collect()
+}
+
+pub(super) fn parse_trigger_relays(entities: &[ParsedEntity<'_>]) -> Vec<TriggerRelay> {
+    entities
+        .iter()
+        .filter_map(|ent| {
+            if !ent
+                .get("classname")
+                .is_some_and(|s| s.eq_ignore_ascii_case("trigger_relay"))
+            {
+                return None;
+            }
+            let targetname = ent.get("targetname")?.trim();
+            let target = ent.get("target")?.trim();
+            if targetname.is_empty() || target.is_empty() {
+                return None;
+            }
+            let delay = ent
+                .get("delay")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .unwrap_or(0.0);
+            Some(TriggerRelay {
+                targetname: targetname.to_ascii_lowercase(),
+                target: target.to_ascii_lowercase(),
+                delay,
+            })
+        })
+        .collect()
+}
+
+pub(super) fn parse_rotator_triggers(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel],
+    rotators: &[(usize, RotatingBrush)]) -> Vec<RotatorTrigger>
+{
+    let text = String::from_utf8_lossy(objects);
+    let entities = parse_entities(&text);
+    entities.iter().filter_map(|trigger| {
+        if !trigger.get("classname")?.eq_ignore_ascii_case("trigger_multiple") { return None; }
+        let target = trigger.get("target")?;
+        let targets: Vec<_> = rotators.iter().enumerate().filter_map(|(i, (model, _))| {
+            entities.iter().any(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("func_rotating"))
+                && e.get("targetname").is_some_and(|s| s.eq_ignore_ascii_case(target))
+                && e.get("model").and_then(|s| s.trim().strip_prefix('*'))
+                    .and_then(|s| s.parse::<usize>().ok()) == Some(*model)).then_some(i)
+        }).collect();
+        if targets.is_empty() { return None; }
+        let (bounds_min, bounds_max) = resolve_entity_bounds(trigger, submodels)?;
+        Some(RotatorTrigger { bounds_min, bounds_max, targets, inside: false })
+    }).collect()
+}
+
+pub(super) fn parse_gravity_triggers(objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel]) -> Vec<GravityTrigger> {
+    let text = String::from_utf8_lossy(objects);
+    parse_entities(&text).iter().filter_map(|ent| {
+        if !ent.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_gravity")) {
+            return None;
+        }
+        let (bounds_min, bounds_max) = resolve_entity_bounds(ent, submodels)?;
+        let gravity = ent.get("gravity").and_then(|v| v.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v != 0.0).unwrap_or(400.0);
+        let active = ent.get("run").and_then(|v| v.trim().parse::<i32>().ok()).unwrap_or(1) != 0;
+        let targetname = ent.get("targetname").map(|v| v.to_string());
+        Some(GravityTrigger { bounds_min, bounds_max, gravity, active, targetname })
+    }).collect()
+}
+
+pub(super) fn parse_gravity_controls(
+    objects: &[u8], submodels: &[crate::renderer::formats::slv::Submodel],
+    gravity_triggers: &[GravityTrigger],
+) -> Vec<RotatorTrigger> {
+    let text = String::from_utf8_lossy(objects);
+    parse_entities(&text).iter().filter_map(|ent| {
+        if !ent.get("classname")?.eq_ignore_ascii_case("trigger_multiple") { return None; }
+        let target = ent.get("target")?;
+        let targets: Vec<_> = gravity_triggers.iter().enumerate().filter_map(|(i, gravity)| {
+            gravity.targetname.as_ref().is_some_and(|name| name.eq_ignore_ascii_case(target)).then_some(i)
+        }).collect();
+        if targets.is_empty() { return None; }
+        let (bounds_min, bounds_max) = resolve_entity_bounds(ent, submodels)?;
+        Some(RotatorTrigger { bounds_min, bounds_max, targets, inside: false })
+    }).collect()
+}
+
+pub(super) fn update_gravity_controls(controls: &mut [RotatorTrigger], triggers: &mut [GravityTrigger], feet: [f32; 3]) {
+    for control in controls {
+        let inside = (0..2).all(|i| feet[i] + PLAYER_RADIUS >= control.bounds_min[i]
+            && feet[i] - PLAYER_RADIUS <= control.bounds_max[i])
+            && feet[2] + PLAYER_HEIGHT >= control.bounds_min[2]
+            && feet[2] <= control.bounds_max[2];
+        if inside && !control.inside {
+            for &index in &control.targets {
+                if let Some(trigger) = triggers.get_mut(index) { trigger.active = !trigger.active; }
+            }
+        }
+        control.inside = inside;
+    }
+}
+
+pub(super) fn gravity_trigger_velocity_delta(
+    triggers: &[GravityTrigger], feet: [f32; 3], world_gravity: f32, dt: f32,
+) -> f32 {
+    let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
+    let max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT];
+    triggers.iter().filter(|t| t.active && (0..3).all(|i|
+        min[i] <= t.bounds_max[i] && max[i] >= t.bounds_min[i]))
+        .map(|t| (world_gravity - t.gravity) * dt).sum()
+}
+
+pub(super) fn parse_map_triggers(
+    objects: &[u8],
+    submodels: &[crate::renderer::formats::slv::Submodel],
+) -> (Vec<JumpPadTrigger>, Vec<TeleportTrigger>, Vec<HurtTrigger>) {
+    let text = String::from_utf8_lossy(objects);
+    let entities = parse_entities(&text);
+
+    let mut targets: std::collections::HashMap<String, ([f32; 3], f32, Option<f32>)> =
+        std::collections::HashMap::new();
+    for ent in &entities {
+        let Some(targetname) = ent.get("targetname") else {
+            continue;
+        };
+        let Some(origin) = ent.get("origin").and_then(parse_vec3) else {
+            continue;
+        };
+        let yaw = ent
+            .get("angle")
+            .and_then(|v| v.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite())
+            .or_else(|| ent.get("angles").and_then(parse_vec3).map(|a| a[1]))
+            .unwrap_or(0.0);
+        let speed = ent
+            .get("speed")
+            .and_then(|v| v.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite());
+        targets.insert(targetname.to_ascii_lowercase(), (origin, yaw, speed));
+    }
+
+    let mut jumppads = Vec::new();
+    let mut teleports = Vec::new();
+    let mut hurts = Vec::new();
+
+    for ent in &entities {
+        let Some(classname) = ent.get("classname") else {
+            continue;
+        };
+        if classname.eq_ignore_ascii_case("trigger_jumppad")
+            || classname.eq_ignore_ascii_case("trigger_push")
+        {
+            let Some((bounds_min, bounds_max)) = resolve_entity_bounds(ent, submodels) else {
+                continue;
+            };
+            let is_push = classname.eq_ignore_ascii_case("trigger_push");
+            let speed = ent
+                .get("speed")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .unwrap_or(if is_push { 1000.0 } else { 800.0 });
+            let velocity = if let Some(mangle) = ent.get("mangle").and_then(parse_vec3) {
+                let p = mangle[0].to_radians();
+                let y = mangle[1].to_radians();
+                [p.cos() * y.cos() * speed, p.cos() * y.sin() * speed, p.sin() * speed]
+            } else if let Some(angles) = ent.get("angles").and_then(parse_vec3) {
+                let p = angles[0].to_radians();
+                let y = angles[1].to_radians();
+                let z_sign = if is_push { -1.0 } else { 1.0 };
+                [
+                    p.cos() * y.cos() * speed,
+                    p.cos() * y.sin() * speed,
+                    z_sign * p.sin() * speed,
+                ]
+            } else if let Some(angle) = ent
+                .get("angle")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+            {
+                if (angle - -1.0).abs() < 0.01 {
+                    [0.0, 0.0, speed]
+                } else if (angle - -2.0).abs() < 0.01 {
+                    [0.0, 0.0, -speed]
+                } else {
+                    let y = angle.to_radians();
+                    [y.cos() * speed, y.sin() * speed, 0.0]
+                }
+            } else if let Some((dest, _, _)) = ent
+                .get("target")
+                .and_then(|t| targets.get(&t.to_ascii_lowercase()))
+            {
+                let center = [
+                    (bounds_min[0] + bounds_max[0]) * 0.5,
+                    (bounds_min[1] + bounds_max[1]) * 0.5,
+                    (bounds_min[2] + bounds_max[2]) * 0.5,
+                ];
+                let dz = (dest[2] - center[2]).max(32.0);
+                let time = (2.0 * dz / 800.0).sqrt().max(0.2);
+                [
+                    (dest[0] - center[0]) / time,
+                    (dest[1] - center[1]) / time,
+                    800.0 * time,
+                ]
+            } else {
+                [0.0, 0.0, speed]
+            };
+            jumppads.push(JumpPadTrigger {
+                bounds_min,
+                bounds_max,
+                velocity,
+                continuous_push: is_push,
+            });
+        } else if classname.eq_ignore_ascii_case("teleport")
+            || classname.eq_ignore_ascii_case("misc_teleporter")
+            || classname.eq_ignore_ascii_case("teleporter")
+            || classname.eq_ignore_ascii_case("trigger_teleport")
+        {
+            let Some((bounds_min, bounds_max)) = resolve_entity_bounds(ent, submodels) else {
+                continue;
+            };
+            if let Some((dest_origin, dest_yaw, max_speed)) = ent
+                .get("target")
+                .and_then(|t| targets.get(&t.to_ascii_lowercase()))
+            {
+                teleports.push(TeleportTrigger {
+                    bounds_min,
+                    bounds_max,
+                    dest_origin: *dest_origin,
+                    dest_yaw: *dest_yaw,
+                    max_speed: *max_speed,
+                });
+            }
+        } else if classname.eq_ignore_ascii_case("trigger_hurt") {
+            let Some((bounds_min, bounds_max)) = resolve_entity_bounds(ent, submodels) else {
+                continue;
+            };
+            let damage = ent
+                .get("dmg")
+                .and_then(|v| v.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .unwrap_or(5.0)
+                .round() as i32;
+            let spawnflags = ent
+                .get("spawnflags")
+                .and_then(|v| v.trim().parse::<u32>().ok())
+                .unwrap_or(0);
+            let interval = if (spawnflags & 0x10) != 0 { 1.0 } else { 0.1 };
+            hurts.push(HurtTrigger {
+                bounds_min,
+                bounds_max,
+                damage,
+                interval,
+                active: (spawnflags & 1) == 0,
+                targetname: ent.get("targetname").map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()),
+                toggleable: (spawnflags & 2) != 0,
+            });
+        }
+    }
+
+    (jumppads, teleports, hurts)
+}
+
