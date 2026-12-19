@@ -3708,6 +3708,9 @@ where
         for name in ["partExplGrenFire0", "partExplGrenSmoke0", "partExplGrenSpark0"] {
             if let Some(s) = load_spray(name) { impact_anims.grenade_sprays.push(s); }
         }
+        for name in ["partGrey0", "partGrey1", "partGrey2"] {
+            if let Some(s) = load_spray(name) { impact_anims.bullet_sparks.push(s); }
+        }
         drop(load_spray);
         let mut load_mark = |name: &str| -> u32 {
             let Some(tokens) = scripts.get(name) else { return 0; };

@@ -741,6 +741,7 @@ pub(super) struct ImpactAnimSet {
     pub(super) grenade_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
     pub(super) rocket_sprays: Vec<(ParticleSprayConfig, u32)>,
     pub(super) grenade_sprays: Vec<(ParticleSprayConfig, u32)>,
+    pub(super) bullet_sparks: Vec<(ParticleSprayConfig, u32)>,
     pub(super) sonic_cloud: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) sonic_preshot: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) mark_bullet: u32,

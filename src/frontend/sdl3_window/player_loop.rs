@@ -1082,6 +1082,7 @@ impl Sdl3Window {
                                     map.project_surface_mark(hit, hit_n, 8.0, crate::frontend::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
                                     map.spawn_bullet_water_bubbles(eye_pos, hit, now_sec);
                                     if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
+                                        map.spawn_bullet_sparks(pdir, hit, hit_n, now_sec);
                                         self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                                     }
                                 } else if !broke_now && self.game_options.show_blood {
@@ -1155,6 +1156,7 @@ impl Sdl3Window {
                                 map.spawn_bullet_water_bubbles(eye_pos, hit, now_sec);
                             }
                             if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
+                                map.spawn_bullet_sparks(dir, hit, hit_n, now_sec);
                                 self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                             }
                         } else if !broke_now && self.game_options.show_blood {

@@ -1829,6 +1829,60 @@ impl LoadedMap {
         }
     }
 
+    /// Spawn ricochet spark spray (`PartGrey0..2.ses`, media ID 3) along the reflected bullet vector,
+    /// matching `ClientSpawnEffectsAndContentsTrail` (`0x10017ca0`) + `ClientSpawnEffectObject` (`0x1000a280`, `flags = 0x10`).
+    pub fn spawn_bullet_sparks(&self, incident_dir: [f32; 3], impact_pos: [f32; 3], normal: [f32; 3], time_sec: f32) {
+        if self.impact_anims.bullet_sparks.is_empty() {
+            return;
+        }
+        let n_len = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
+        let n = if n_len > 1e-4 {
+            [normal[0] / n_len, normal[1] / n_len, normal[2] / n_len]
+        } else {
+            [0.0, 0.0, 1.0]
+        };
+        let d_len = (incident_dir[0] * incident_dir[0] + incident_dir[1] * incident_dir[1] + incident_dir[2] * incident_dir[2]).sqrt();
+        let d = if d_len > 1e-4 {
+            [incident_dir[0] / d_len, incident_dir[1] / d_len, incident_dir[2] / d_len]
+        } else {
+            [-n[0], -n[1], -n[2]]
+        };
+        let origin = [
+            impact_pos[0] + n[0] * 0.2,
+            impact_pos[1] + n[1] * 0.2,
+            impact_pos[2] + n[2] * 0.2,
+        ];
+        // ClipVelocityVector(incident, normal, out, 2.0) = d - 2 * dot(d, n) * n
+        let backoff = (d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) * 2.0;
+        let rx = d[0] - n[0] * backoff;
+        let ry = d[1] - n[1] * backoff;
+        let rz = d[2] - n[2] * backoff;
+        let r_len = (rx * rx + ry * ry + rz * rz).sqrt();
+        let fwd = if r_len > 1e-4 {
+            [rx / r_len, ry / r_len, rz / r_len]
+        } else {
+            n
+        };
+        let ref_up = if fwd[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
+        let ux = ref_up[1] * fwd[2] - ref_up[2] * fwd[1];
+        let uy = ref_up[2] * fwd[0] - ref_up[0] * fwd[2];
+        let uz = ref_up[0] * fwd[1] - ref_up[1] * fwd[0];
+        let u_len = (ux * ux + uy * uy + uz * uz).sqrt().max(1e-4);
+        let right = [ux / u_len, uy / u_len, uz / u_len];
+        let up = [
+            fwd[1] * right[2] - fwd[2] * right[1],
+            fwd[2] * right[0] - fwd[0] * right[2],
+            fwd[0] * right[1] - fwd[1] * right[0],
+        ];
+        let seed = impact_pos[0].to_bits() ^ impact_pos[1].to_bits() ^ impact_pos[2].to_bits() ^ time_sec.to_bits();
+        let (cfg, tex_id) = &self.impact_anims.bullet_sparks[(seed as usize) % self.impact_anims.bullet_sparks.len()];
+        let yaw = fwd[1].atan2(fwd[0]).to_degrees();
+        let mut inst = ParticleSprayInstance::new(origin, yaw, cfg.clone(), seed.wrapping_add(1));
+        inst.texture_id = *tex_id;
+        inst.basis = Some([fwd, right, up]);
+        self.particle_sprays.borrow_mut().push(inst);
+    }
+
     /// Emit a `SmokeGrey0_sp` / `smtrail1_sp` trail puff (`ClientSpawnProjectileSmokeTrail` `0x10007ce0`).
     pub fn spawn_smoke_puff(&self, pos: [f32; 3], radius: f32, start_time: f32, lifetime: f32) {
         let mut puffs = self.smoke_puffs.borrow_mut();
