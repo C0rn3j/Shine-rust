@@ -3786,39 +3786,169 @@ impl BotActor {
     /// Select the highest-scoring owned weapon with ammo for the engagement distance,
     /// mirroring `EvaluateBotFightingWeaponScores` (`0x100b9760`), falling back to Pistol (0).
     pub fn select_combat_weapon(&self, distance: f32) -> usize {
-        let mut best_weapon = 0usize;
-        let mut best_score = 0.0f32;
-        for w in 1..WEAPONS.len() {
-            let ammo_slot = if w == 8 { 6 } else { w };
-            let ammo_cost = if w == 8 { 100 } else { WEAPONS[w].ammo_per_shot };
-            if !self.owned_weapons[w] || self.ammo[ammo_slot] < ammo_cost {
-                continue;
+        self.select_combat_weapon_with_elevation(distance, 0.0)
+    }
+
+    /// 3-profile weapon scoring mirroring `EvaluateBotFightingWeaponScores` (`0x100b9760`)
+    /// and `SelectBotFightingWeapon` (`0x100bbd70`). Fixes the OG Elektra typo (`7` instead of `6`).
+    pub fn select_combat_weapon_with_elevation(&self, distance: f32, dz: f32) -> usize {
+        let d = distance.max(0.0);
+        let z_ratio = if d > 1e-4 { dz / d } else { 0.0 };
+        let hp = self.health as f32;
+
+        let mut base_long = 0.0f32;
+        let mut base_close = 0.0f32;
+        let mut base_low = 0.0f32;
+        if d < 512.0 {
+            if hp <= 50.0 {
+                base_low = 20.0;
+            } else {
+                base_close = hp;
             }
-            let score = match w {
-                // Shotgun: strong close-range
-                2 => if distance < 200.0 { 70.0 } else if distance < 512.0 { 45.0 } else { 15.0 },
-                // MachineGun: good close-to-mid
-                1 => if distance < 256.0 { 40.0 } else if distance < 512.0 { 30.0 } else { 15.0 },
-                // Grenade Launcher: mid-range, avoid point-blank self-damage
-                3 => if distance < 150.0 { -20.0 } else if distance < 512.0 { 35.0 } else { 10.0 },
-                // Rocket Launcher: strong mid-range, avoid point-blank self-damage
-                5 => if distance < 150.0 { -25.0 } else if distance < 512.0 { 55.0 } else if distance < 1024.0 { 35.0 } else { 15.0 },
-                // HyperBlaster: strong close-to-mid
-                6 => if distance < 256.0 { 50.0 } else if distance < 512.0 { 45.0 } else { 25.0 },
-                // Elektra: mid-to-long
-                7 => 30.0 + (distance.min(2000.0) * 0.025),
-                // Sniper Rifle: strong long-range
-                4 => if distance > 1024.0 { 75.0 } else if distance > 512.0 { 45.0 } else { 20.0 },
-                // Supersonic: very strong long-range
-                8 => if distance > 1024.0 { 85.0 } else if distance > 512.0 { 55.0 } else { 10.0 },
-                _ => 0.0,
-            };
-            if score > best_score {
-                best_score = score;
-                best_weapon = w;
+        } else if d < 1024.0 {
+            base_long = 10.0;
+            if hp < 20.0 {
+                base_low = 30.0;
             }
+        } else if hp >= 20.0 {
+            base_long = 20.0;
+        } else {
+            base_low = 40.0;
         }
-        best_weapon
+        if z_ratio > 0.0 { base_long += 10.0; }
+        if z_ratio > 0.5 { base_long += 10.0; }
+        if z_ratio > 0.7 { base_long += 10.0; }
+
+        let (mut wep1, mut s1) = (0usize, -300.0f32);
+        let (mut wep2, mut s2) = (0usize, -500.0f32);
+        let (mut wep3, mut s3) = (0usize, -200.0f32);
+
+        let mut consider = |w: usize, l: f32, c: f32, lo: f32| {
+            let sl = base_long + l;
+            let sc = base_close + c;
+            let slo = base_low + lo;
+            if sl > s1 { s1 = sl; wep1 = w; }
+            if sc > s2 { s2 = sc; wep2 = w; }
+            if slo > s3 { s3 = slo; wep3 = w; }
+        };
+
+        // Rifle (4)
+        if self.owned_weapons[4] && self.ammo[4] > 0 {
+            let ammo = self.ammo[4];
+            let (mut l, mut c, mut lo) = if ammo > 5 { (30.0, 20.0, 20.0) } else { (20.0, 15.0, 10.0) };
+            if d > 512.0 { l += 10.0; c += 5.0; lo += 10.0; }
+            if d > 1024.0 { l += 20.0; }
+            if d > 2048.0 { l += 40.0; }
+            consider(4, l, c, lo);
+        }
+        // Shotgun (2)
+        if self.owned_weapons[2] && self.ammo[2] > 0 {
+            let ammo = self.ammo[2];
+            let mut c = if d < 1024.0 { 20.0 } else { 10.0 };
+            if ammo > 10 { c += 10.0; }
+            let (mut l, mut lo) = (5.0, 2.0);
+            if d < 512.0 { c += 30.0; lo = 22.0; l = 20.0; }
+            if d < 200.0 { c += 30.0; }
+            consider(2, l, c, lo);
+        }
+        // Supersonic (8, shares ammo[6])
+        if self.owned_weapons[8] && self.ammo[6] >= 100 {
+            let ammo = self.ammo[6] as f32;
+            let mut l = if ammo > 200.0 { 30.0 } else { 20.0 };
+            if d < 512.0 { l -= 30.0; }
+            if d > 512.0 { l += 30.0; }
+            if d > 1024.0 { l += 30.0; }
+            if d > 2048.0 { l += 30.0; }
+            let mut lo = if ammo > 200.0 { 35.0 } else { 25.0 };
+            if ammo > 300.0 { lo += 10.0; }
+            if d < 256.0 { lo -= 20.0; }
+            if d > 256.0 { lo += 30.0; }
+            if d > 512.0 { lo += 30.0; }
+            if d > 1024.0 { lo += 30.0; }
+            consider(8, l, f32::NEG_INFINITY, lo);
+        }
+        // Rocket Launcher (5): skip point-blank (< 150u) to avoid self-damage when pistol is available.
+        if self.owned_weapons[5] && self.ammo[5] > 0 && d >= 150.0 {
+            let ammo = self.ammo[5];
+            let mut z = 0.0f32;
+            if z_ratio > 0.0 { z += 10.0; }
+            if z_ratio > 0.5 { z += 10.0; }
+            if z_ratio > 0.7 { z += 10.0; }
+            let mut lo = z + 15.0;
+            let mut c = z + 20.0;
+            let mut l = lo;
+            if ammo > 5 { l += 15.0; lo += 5.0; c = 10.0; }
+            if d < 150.0 {
+                l -= 30.0;
+                c -= 30.0;
+            } else if d < 512.0 {
+                l += 30.0;
+                c += 30.0;
+                lo += 50.0;
+            } else if d < 1024.0 {
+                l += 10.0;
+                lo += 20.0;
+            } else {
+                l -= 20.0;
+            }
+            consider(5, l, c, lo);
+        }
+        // Grenade Launcher (3)
+        if self.owned_weapons[3] && self.ammo[3] > 0 {
+            let ammo = self.ammo[3];
+            let mut z = 0.0f32;
+            if z_ratio < 0.0 {
+                z = if d > 200.0 { -60.0 } else { -10.0 };
+            }
+            if z_ratio > 0.0 { z += 30.0; }
+            if z_ratio > 0.5 { z += 30.0; }
+            if z_ratio > 0.7 { z += 30.0; }
+            let mut l = z + 15.0;
+            let mut lo = z + 35.0;
+            if ammo > 5 { l += 5.0; lo += 15.0; }
+            if d < 256.0 {
+                l += 10.0; lo += 15.0;
+            } else if d < 512.0 {
+                lo += 15.0;
+            } else if d >= 1024.0 {
+                l -= 20.0; lo -= 15.0;
+            } else {
+                l -= 10.0;
+            }
+            consider(3, l, z, lo);
+        }
+        // Machinegun (1)
+        if self.owned_weapons[1] && self.ammo[1] > 0 {
+            let ammo = self.ammo[1];
+            let (mut l, mut c) = if ammo > 15 { (20.0, 50.0) } else { (15.0, 40.0) };
+            if ammo > 50 { l += 15.0; c += 20.0; }
+            if d < 256.0 { l += 20.0; c += 20.0; }
+            else if d < 512.0 { l += 10.0; c += 10.0; }
+            consider(1, l, c, 5.0);
+        }
+        // Hyperblaster (6)
+        if self.owned_weapons[6] && self.ammo[6] > 0 {
+            let ammo = self.ammo[6];
+            let (mut l, mut c, mut lo) = if ammo > 15 { (30.0, 20.0, 10.0) } else { (15.0, 10.0, 5.0) };
+            if ammo > 50 { l += 10.0; c += 5.0; lo += 25.0; }
+            if ammo > 100 { l += 10.0; c += 5.0; }
+            if d < 256.0 { l += 20.0; c += 20.0; lo += 15.0; }
+            else if d < 512.0 { l += 10.0; c += 10.0; lo += 25.0; }
+            consider(6, l, c, lo);
+        }
+        // Elektra (7): fixed OG bug where winner ID was written as 6 instead of 7.
+        if self.owned_weapons[7] && self.ammo[7] > 0 {
+            let ammo = self.ammo[7];
+            let (mut l, mut c, mut lo) = if ammo > 15 { (30.0, 15.0, 10.0) } else { (15.0, 0.0, 5.0) };
+            if ammo > 50 { l += 10.0; c += 45.0; lo += 25.0; }
+            if ammo > 100 { l += 10.0; c += 25.0; }
+            consider(7, l + d.min(2000.0) * 0.04, c, lo);
+        }
+
+        let (mut best_w, mut best_s) = (wep1, s1);
+        if s2 > best_s { best_w = wep2; best_s = s2; }
+        if s3 > best_s { best_w = wep3; }
+        best_w
     }
 
     pub(super) fn take_pickup(&mut self, kind: PickupKind) {

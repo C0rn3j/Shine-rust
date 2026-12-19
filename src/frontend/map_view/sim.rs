@@ -58,6 +58,29 @@ pub(super) fn bot_weapon_fire_cooldown(
     }
 }
 
+/// Returns the minimum `dot(forward, dir_to_target)` required before a bot pulls the trigger,
+/// matching OG `ShineEng.dll` `AICallback_*_Fire_Check*` (`0x100af630`–`0x100b6360`).
+pub(super) fn bot_weapon_aim_dot_threshold(weapon_idx: usize) -> f32 {
+    match weapon_idx {
+        6 => 0.65,                 // Hyperblaster (`0x100b0e60`)
+        0 | 1 | 2 | 7 => 0.75,     // Pistol, Machinegun, Shotgun, Elektra
+        3 | 5 => 0.85,             // Grenade launcher, Rocket launcher
+        4 => 0.95,                 // Sniper rifle (`0x100b07c0`)
+        8 => 10.0_f32.to_radians().cos(), // Supersonic (`0x100b5840`: < 10 deg error)
+        _ => 0.75,
+    }
+}
+
+/// Steps `current_yaw` toward `target_yaw` along the shortest angular arc, clamped to
+/// `max_step_deg` (`32.0` deg/tick in `UpdateBotMovementAndAimControls` `0x100ce580`).
+pub(super) fn bot_turn_toward_yaw(current_yaw: f32, target_yaw: f32, max_step_deg: f32) -> f32 {
+    let mut delta = target_yaw - current_yaw;
+    while delta > 180.0 { delta -= 360.0; }
+    while delta < -180.0 { delta += 360.0; }
+    let step = delta.clamp(-max_step_deg, max_step_deg);
+    current_yaw + step
+}
+
 impl LoadedMap {
     pub(crate) fn view_weapon_frame_time(&self, weapon: usize) -> f32 {
         self.hand_models.get(weapon).and_then(Option::as_ref)
@@ -1197,7 +1220,9 @@ impl LoadedMap {
         self.step_bots_with_rules_and_projectiles(player_feet, team_game, impossible, dt, ctf, rules, &[])
     }
 
-    /// Check `CheckBotEvasionStrafePosClear` (`0x100bda90`): 64-unit horizontal clearance + floor within 80 units.
+    /// Check `CheckBotEvasionStrafePosClear` (`0x100bda90`):
+    /// step up 18 units, verify 32-unit midpoint and 64-unit endpoint horizontal clearance,
+    /// and require solid floor within 80 units below so bots do not strafe off ledges.
     pub(super) fn bot_strafe_clear(&self, feet: [f32; 3], dir_xy: [f32; 2]) -> bool {
         let len = dir_xy[0].hypot(dir_xy[1]);
         if len < 1e-4 {
@@ -1205,8 +1230,13 @@ impl LoadedMap {
         }
         let dx = dir_xy[0] / len;
         let dy = dir_xy[1] / len;
-        let probe = [feet[0] + dx * 64.0, feet[1] + dy * 64.0, feet[2] + 18.0];
-        if self.box_solid(probe, PLAYER_RADIUS, PLAYER_HEIGHT) {
+        let raised = [feet[0], feet[1], feet[2] + 18.0];
+        let mid = [raised[0] + dx * 32.0, raised[1] + dy * 32.0, raised[2]];
+        let probe = [raised[0] + dx * 64.0, raised[1] + dy * 64.0, raised[2]];
+        if self.box_solid(mid, PLAYER_RADIUS, PLAYER_HEIGHT)
+            || self.box_solid(probe, PLAYER_RADIUS, PLAYER_HEIGHT)
+            || self.trace_ray(raised, [dx, dy, 0.0], 64.0).is_some()
+        {
             return false;
         }
         let floor_probe = [probe[0], probe[1], probe[2] - 80.0];
@@ -1418,7 +1448,10 @@ impl LoadedMap {
             if let Some((target_id, delta, target_dist)) = selected {
                 let horizontal = delta[0].hypot(delta[1]);
                 if horizontal > 1.0 {
-                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                    let target_yaw = delta[1].atan2(delta[0]).to_degrees();
+                    // `UpdateBotMovementAndAimControls` (`0x100ce580`): clamp yaw turn rate (`32 deg` / 30Hz tick).
+                    let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
+                    bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     if !dodging_projectile {
                         if horizontal > 240.0 {
                             wish = [delta[0] / horizontal, delta[1] / horizontal];
@@ -1439,17 +1472,24 @@ impl LoadedMap {
                         }
                     }
                 }
-                if bot.fire_cooldown <= 0.0 && bot.fire_pause_remaining <= 0.0 {
-                    let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
-                        .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
-                    let mut weapon_idx = bot.select_combat_weapon(target_dist);
-                    if matches!(weapon_idx, 3 | 5) && target_dist > 1e-4 {
-                        let aim_dir = delta.map(|v| v / target_dist);
-                        let min_clear = if weapon_idx == 3 { rules.grenade_radius } else { rules.missile_radius };
-                        if self.trace_ray(start, aim_dir, min_clear).is_some() {
-                            weapon_idx = 0;
-                        }
+                let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                    .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                let mut weapon_idx = bot.select_combat_weapon_with_elevation(target_dist, delta[2]);
+                if matches!(weapon_idx, 3 | 5) && target_dist > 1e-4 {
+                    let aim_dir = delta.map(|v| v / target_dist);
+                    let min_clear = if weapon_idx == 3 { rules.grenade_radius } else { rules.missile_radius };
+                    if self.trace_ray(start, aim_dir, min_clear).is_some() {
+                        weapon_idx = 0;
                     }
+                }
+                let aim_aligned = if horizontal > 1.0 {
+                    let yaw_rad = bot.yaw.to_radians();
+                    let dot = (yaw_rad.cos() * delta[0] + yaw_rad.sin() * delta[1]) / horizontal;
+                    dot > bot_weapon_aim_dot_threshold(weapon_idx)
+                } else {
+                    true
+                };
+                if aim_aligned && bot.fire_cooldown <= 0.0 && bot.fire_pause_remaining <= 0.0 {
                     bot.active_weapon = weapon_idx;
                     let wdef = WEAPONS[weapon_idx];
                     let ammo_slot = if weapon_idx == 8 { 6 } else { weapon_idx };

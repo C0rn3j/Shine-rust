@@ -671,6 +671,8 @@ fn enter_loads_first_mission_bot_previews() {
         }).expect("open position near player spawn");
     map.bots[0].feet = origin;
     map.bots[1].feet = second;
+    map.bots[0].yaw = (second[1] - origin[1]).atan2(second[0] - origin[0]).to_degrees();
+    map.bots[1].yaw = (origin[1] - second[1]).atan2(origin[0] - second[0]).to_degrees();
     map.bots[0].fire_cooldown = 0.0;
     map.bots[1].fire_cooldown = 0.0;
     let result = map.step_bots(origin, true, false, 0.01, None);
@@ -688,12 +690,15 @@ fn enter_loads_first_mission_bot_previews() {
     assert!(matches!(map.bots[1].take_voice(), Some(BotVoice::Pain(_))));
     map.bots[0].feet = origin;
     map.bots[1].feet = second;
+    map.bots[0].yaw = (second[1] - origin[1]).atan2(second[0] - origin[0]).to_degrees();
+    map.bots[1].yaw = (origin[1] - second[1]).atan2(origin[0] - second[0]).to_degrees();
     map.bots[0].fire_cooldown = 0.0;
     map.bots[1].fire_cooldown = 0.0;
     let impossible_damage: i32 = map.step_bots(origin, true, true, 0.01, None).player_damage.iter().map(|(_, damage)| damage).sum();
     assert_eq!(impossible_damage, damage * 3 / 2);
     map.bots[0].feet = origin;
     map.bots[1].feet = second;
+    map.bots[0].yaw = (second[1] - origin[1]).atan2(second[0] - origin[0]).to_degrees();
     map.bots[0].fire_cooldown = 0.0;
     map.bots[1].health = 1;
     let deaths = map.bots[1].deaths;
@@ -3724,4 +3729,20 @@ fn og_bot_weapon_fire_cooldowns_and_burst_pause() {
         let _ = sim::bot_weapon_fire_cooldown(7, 9, 0.1, 0.8, &mut burst, &mut pause);
         assert_eq!(pause, 0.0);
     }
+
+    // Aim-cone dot thresholds match OG AICallback_*_Fire_Check*.
+    assert!((sim::bot_weapon_aim_dot_threshold(6) - 0.65).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(0) - 0.75).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(1) - 0.75).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(2) - 0.75).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(7) - 0.75).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(3) - 0.85).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(5) - 0.85).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(4) - 0.95).abs() < 1e-5);
+    assert!(sim::bot_weapon_aim_dot_threshold(8) > 0.98);
+
+    // Turn-rate clamp wraps cleanly across +/-180 and caps per-step rotation.
+    assert!((sim::bot_turn_toward_yaw(170.0, -170.0, 32.0) - 190.0).abs() < 1e-4);
+    assert!((sim::bot_turn_toward_yaw(0.0, 90.0, 32.0) - 32.0).abs() < 1e-4);
+    assert!((sim::bot_turn_toward_yaw(0.0, -90.0, 32.0) - (-32.0)).abs() < 1e-4);
 }
