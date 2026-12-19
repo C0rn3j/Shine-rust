@@ -2474,12 +2474,16 @@ impl LoadedMap {
                 let weapon_matrix = pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)));
                 let model = &model.model;
                 let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
-                let (amb, dir_col, dir_vec) = self.sample_light_grid_and_dlights_scaled(
-                    [pfeet[0], pfeet[1], pfeet[2] + PLAYER_EYE_HEIGHT * 0.5],
-                    &dlights,
-                    opts.ambient_light_scale,
-                    opts.direct_light_scale,
-                );
+                let (amb, dir_col, dir_vec) = if opts.model_lighting {
+                    self.sample_light_grid_and_dlights_scaled(
+                        [pfeet[0], pfeet[1], pfeet[2] + PLAYER_EYE_HEIGHT * 0.5],
+                        &dlights,
+                        opts.ambient_light_scale,
+                        opts.direct_light_scale,
+                    )
+                } else {
+                    ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                };
                 let light = [
                     (amb[0] + dir_col[0] * (0.5 + 0.5 * dir_vec[2].abs())).clamp(0.15, 1.0),
                     (amb[1] + dir_col[1] * (0.5 + 0.5 * dir_vec[2].abs())).clamp(0.15, 1.0),
@@ -2516,9 +2520,14 @@ impl LoadedMap {
                         continue;
                     };
                     let m = &model.model;
-                    let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights_scaled(
-                        corpse.feet, &dlights, opts.ambient_light_scale, opts.direct_light_scale,
-                    );
+                    let (amb, dir_col, ldir) = if opts.model_lighting {
+                        self.sample_light_grid_and_dlights_scaled(
+                            [corpse.feet[0], corpse.feet[1], corpse.feet[2] + PLAYER_EYE_HEIGHT * 0.5],
+                            &dlights, opts.ambient_light_scale, opts.direct_light_scale,
+                        )
+                    } else {
+                        ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                    };
                     let (sy, cy) = corpse.yaw.to_radians().sin_cos();
                     let local_ldir = [
                         ldir[0] * cy + ldir[1] * sy,
@@ -2605,7 +2614,16 @@ impl LoadedMap {
                 } else { None };
                 let model = &model.model;
                 let vertices = pose.as_ref().map(|(vertices, _)| vertices.as_slice()).unwrap_or(&model.mesh.vertices);
-                let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights_scaled(bot.feet, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
+                let (amb, dir_col, ldir) = if opts.model_lighting {
+                    self.sample_light_grid_and_dlights_scaled(
+                        [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT * 0.5],
+                        &dlights,
+                        opts.ambient_light_scale,
+                        opts.direct_light_scale,
+                    )
+                } else {
+                    ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                };
                 let yaw_rad = bot.yaw.to_radians();
                 let (sy, cy) = yaw_rad.sin_cos();
                 let local_ldir = [
