@@ -1481,9 +1481,9 @@ impl Sdl3Window {
                     let wall_fraction = if wall_hit.is_some() && distance > 1e-6 {
                         bot_distance / distance
                     } else if wall_hit.is_some() { 0.0 } else { 1.0 };
-                    map.damage_bot_blaster_kind(proj.pos, next_pos, wall_fraction, direct_damage)
+                    map.damage_bot_blaster_kind_ignoring(proj.pos, next_pos, wall_fraction, direct_damage, proj.owner_bot)
                 } else {
-                    map.damage_bot_ray_kind(proj.pos, delta, bot_distance, direct_damage)
+                    map.damage_bot_ray_kind_ignoring(proj.pos, delta, bot_distance, direct_damage, proj.owner_bot)
                 };
                 let proj_dir = if distance > 1e-6 {
                     delta.map(|v| v / distance)

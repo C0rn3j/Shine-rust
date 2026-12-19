@@ -707,6 +707,18 @@ fn enter_loads_first_mission_bot_previews() {
     assert_eq!(map.bots[1].deaths, deaths + 1);
     assert_eq!(map.bots[0].frags, frags + 1);
     assert_eq!(map.bots[1].take_voice(), Some(BotVoice::Death));
+    // Verify bot projectiles ignore their owner bot (SpawnOwnedProjectileEntity pOwner).
+    map.bots[0].health = 100;
+    map.bots[1].health = 100;
+    let owner_eye = [origin[0], origin[1], origin[2] + PLAYER_EYE_HEIGHT];
+    let to_second = [second[0] - origin[0], second[1] - origin[1], 0.0];
+    assert!(map.damage_bot_ray_kind_ignoring(owner_eye, to_second, 200.0, 10, Some(0)).is_some());
+    assert_eq!(map.bots[0].health, 100, "owner bot must not be hit by its own projectile ray");
+    assert_eq!(map.bots[1].health, 90);
+    let end_second = [second[0], second[1], owner_eye[2]];
+    assert!(map.damage_bot_blaster_kind_ignoring(owner_eye, end_second, 1.0, 10, Some(0)).is_some());
+    assert_eq!(map.bots[0].health, 100, "owner bot must not be hit by its own blaster projectile");
+    assert_eq!(map.bots[1].health, 80);
     map.bots[1].health = 100;
     map.bots[1].pain_voice_cooldown = 0.0;
     let before = map.bots[1].health;

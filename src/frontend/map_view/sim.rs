@@ -684,7 +684,18 @@ impl LoadedMap {
     }
 
     pub fn damage_bot_ray_kind(&mut self, start: [f32; 3], dir: [f32; 3], max: f32, damage: i32) -> Option<([f32; 3], bool)> {
-        self.damage_bot_ray_knockback(start, dir, max, damage, 0)
+        self.damage_bot_ray_kind_ignoring(start, dir, max, damage, None)
+    }
+
+    pub fn damage_bot_ray_kind_ignoring(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max: f32,
+        damage: i32,
+        ignore_bot: Option<usize>,
+    ) -> Option<([f32; 3], bool)> {
+        self.damage_bot_ray_tactical_ignoring(start, dir, max, damage, 0, None, ignore_bot)
     }
 
     pub fn damage_bot_ray_knockback(&mut self, start: [f32; 3], dir: [f32; 3], max: f32, damage: i32, knockback: i32) -> Option<([f32; 3], bool)> {
@@ -700,13 +711,27 @@ impl LoadedMap {
         knockback: i32,
         rules: Option<&WeaponRulesOverrides>,
     ) -> Option<([f32; 3], bool)> {
+        self.damage_bot_ray_tactical_ignoring(start, dir, max, damage, knockback, rules, None)
+    }
+
+    fn damage_bot_ray_tactical_ignoring(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max: f32,
+        damage: i32,
+        knockback: i32,
+        rules: Option<&WeaponRulesOverrides>,
+        ignore_bot: Option<usize>,
+    ) -> Option<([f32; 3], bool)> {
         let length = dir.iter().map(|x| x * x).sum::<f32>().sqrt();
         if !length.is_finite() || length < 1e-6 || max <= 0.0 || damage <= 0 { return None; }
         let dir = dir.map(|x| x / length);
         let wall = self.trace_ray(start, dir, max).map(|p| {
             (0..3).map(|i| (p[i] - start[i]).powi(2)).sum::<f32>().sqrt()
         }).unwrap_or(max);
-        let hit = self.bots.iter().enumerate().filter(|(_, b)| b.health > 0)
+        let hit = self.bots.iter().enumerate()
+            .filter(|(i, b)| b.health > 0 && Some(*i) != ignore_bot)
             .filter_map(|(i, b)| player_ray_distance(start, dir, b.feet, wall).map(|d| (i, d)))
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let (index, distance) = hit?;
@@ -768,9 +793,16 @@ impl LoadedMap {
     pub fn damage_bot_blaster_kind(&mut self, start: [f32; 3], end: [f32; 3],
         wall_fraction: f32, damage: i32) -> Option<([f32; 3], bool)>
     {
+        self.damage_bot_blaster_kind_ignoring(start, end, wall_fraction, damage, None)
+    }
+
+    /// Mirrors `SpawnOwnedProjectileEntity` (`0x1011c3c0`): skip `ignore_bot` (`pOwner`).
+    pub fn damage_bot_blaster_kind_ignoring(&mut self, start: [f32; 3], end: [f32; 3],
+        wall_fraction: f32, damage: i32, ignore_bot: Option<usize>) -> Option<([f32; 3], bool)>
+    {
         if damage <= 0 { return None; }
         let (index, fraction) = nearest_projectile_actor(start, end, wall_fraction,
-            self.bots.iter().enumerate().filter(|(_, b)| b.health > 0).map(|(i, b)| (i, b.feet)))?;
+            self.bots.iter().enumerate().filter(|(i, b)| b.health > 0 && Some(*i) != ignore_bot).map(|(i, b)| (i, b.feet)))?;
         let robotic = self.bots[index].is_robotic();
         let bot = &mut self.bots[index];
         bot.apply_combat_damage(damage);
