@@ -2336,47 +2336,18 @@ impl LoadedMap {
         });
     }
 
-    pub fn project_surface_mark(
+    /// Clip a rotated projection box around `(origin, normal, radius)` against opaque world BSP
+    /// surfaces (`ClientProjectSurfaceMark` `0x1000ad30`), returning decal polygons in local mover/
+    /// rotator space so marks and animated `nSprite_kind = 2` waves never extend into open air.
+    pub(super) fn clip_surface_mark_polys(
         &self,
         origin: [f32; 3],
         normal: [f32; 3],
         radius: f32,
-        kind: SurfaceMarkKind,
-        color: [f32; 4],
-    ) {
+        rot_angle: f32,
+    ) -> Vec<SurfaceMarkPoly> {
         if radius <= 0.0 {
-            return;
-        }
-        let mut seed = self.break_seed.get();
-        let mut next_u32 = || -> u32 {
-            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            seed >> 16
-        };
-        let tex_id = match kind {
-            SurfaceMarkKind::Bullet => self.impact_anims.mark_bullet,
-            SurfaceMarkKind::Burn => self.impact_anims.mark_burn,
-            SurfaceMarkKind::Blood => {
-                if self.impact_anims.mark_blood.is_empty() { 0 }
-                else { self.impact_anims.mark_blood[(next_u32() as usize) % self.impact_anims.mark_blood.len()] }
-            }
-            SurfaceMarkKind::Oil => {
-                if self.impact_anims.mark_oil.is_empty() { 0 }
-                else { self.impact_anims.mark_oil[(next_u32() as usize) % self.impact_anims.mark_oil.len()] }
-            }
-            SurfaceMarkKind::BloodFlow => self.impact_anims.mark_blood_flow,
-            SurfaceMarkKind::OilFlow => {
-                if self.impact_anims.mark_oil_flow != 0 {
-                    self.impact_anims.mark_oil_flow
-                } else {
-                    self.impact_anims.mark_oil.first().copied().unwrap_or(0)
-                }
-            }
-            SurfaceMarkKind::HyperBlaster => self.impact_anims.mark_hb,
-        };
-        let rot_angle = ((next_u32() & 0x7fff) as f32 / 32767.0) * std::f32::consts::TAU;
-        self.break_seed.set(seed);
-        if tex_id == 0 {
-            return;
+            return Vec::new();
         }
         let len = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
         let n = if len > 1e-4 {
@@ -2526,6 +2497,52 @@ impl LoadedMap {
                 }
             }
         }
+        polygons
+    }
+
+    pub fn project_surface_mark(
+        &self,
+        origin: [f32; 3],
+        normal: [f32; 3],
+        radius: f32,
+        kind: SurfaceMarkKind,
+        color: [f32; 4],
+    ) {
+        if radius <= 0.0 {
+            return;
+        }
+        let mut seed = self.break_seed.get();
+        let mut next_u32 = || -> u32 {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            seed >> 16
+        };
+        let tex_id = match kind {
+            SurfaceMarkKind::Bullet => self.impact_anims.mark_bullet,
+            SurfaceMarkKind::Burn => self.impact_anims.mark_burn,
+            SurfaceMarkKind::Blood => {
+                if self.impact_anims.mark_blood.is_empty() { 0 }
+                else { self.impact_anims.mark_blood[(next_u32() as usize) % self.impact_anims.mark_blood.len()] }
+            }
+            SurfaceMarkKind::Oil => {
+                if self.impact_anims.mark_oil.is_empty() { 0 }
+                else { self.impact_anims.mark_oil[(next_u32() as usize) % self.impact_anims.mark_oil.len()] }
+            }
+            SurfaceMarkKind::BloodFlow => self.impact_anims.mark_blood_flow,
+            SurfaceMarkKind::OilFlow => {
+                if self.impact_anims.mark_oil_flow != 0 {
+                    self.impact_anims.mark_oil_flow
+                } else {
+                    self.impact_anims.mark_oil.first().copied().unwrap_or(0)
+                }
+            }
+            SurfaceMarkKind::HyperBlaster => self.impact_anims.mark_hb,
+        };
+        let rot_angle = ((next_u32() & 0x7fff) as f32 / 32767.0) * std::f32::consts::TAU;
+        self.break_seed.set(seed);
+        if tex_id == 0 {
+            return;
+        }
+        let polygons = self.clip_surface_mark_polys(origin, normal, radius, rot_angle);
         if polygons.is_empty() {
             return;
         }

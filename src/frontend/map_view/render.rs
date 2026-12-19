@@ -3350,10 +3350,12 @@ impl LoadedMap {
                         let mut waves = self.hb_waves.borrow_mut();
                         waves.retain(|w| time_sec < w.start_time + w.duration);
                         if !waves.is_empty() {
+                            // ClientSpawnSpriteEffectAndSound (0x10017e20) sets nSprite_kind = 2,
+                            // so ClientUpdateAndQueueSpriteEffects (0x10014010) projects HBExpWave
+                            // via ClientProjectSurfaceMark rather than drawing an unclipped quad.
                             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                             glEnable(GL_POLYGON_OFFSET_FILL);
                             glPolygonOffset(-1.0, -1.0);
-                            glDisable(GL_CULL_FACE);
                             let mut last_tex = 0u32;
                             for w in waves.iter() {
                                 let age = (time_sec - w.start_time).max(0.0);
@@ -3363,51 +3365,46 @@ impl LoadedMap {
                                 if alpha <= 0.004 || w.tex_id == 0 {
                                     continue;
                                 }
-                                let n = w.normal;
-                                let ref_up = if n[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
-                                let rx = ref_up[1] * n[2] - ref_up[2] * n[1];
-                                let ry = ref_up[2] * n[0] - ref_up[0] * n[2];
-                                let rz = ref_up[0] * n[1] - ref_up[1] * n[0];
-                                let rlen = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
-                                let br = [rx / rlen, ry / rlen, rz / rlen];
-                                let bu = [
-                                    n[1] * br[2] - n[2] * br[1],
-                                    n[2] * br[0] - n[0] * br[2],
-                                    n[0] * br[1] - n[1] * br[0],
-                                ];
-                                let (rs, rc) = w.rot_angle.sin_cos();
-                                let right = [
-                                    (br[0] * rc + bu[0] * rs) * r,
-                                    (br[1] * rc + bu[1] * rs) * r,
-                                    (br[2] * rc + bu[2] * rs) * r,
-                                ];
-                                let up = [
-                                    (bu[0] * rc - br[0] * rs) * r,
-                                    (bu[1] * rc - br[1] * rs) * r,
-                                    (bu[2] * rc - br[2] * rs) * r,
-                                ];
-                                let c = [
-                                    w.origin[0] + n[0] * 0.5,
-                                    w.origin[1] + n[1] * 0.5,
-                                    w.origin[2] + n[2] * 0.5,
-                                ];
+                                let polys = self.clip_surface_mark_polys(w.origin, w.normal, r, w.rot_angle);
+                                if polys.is_empty() {
+                                    continue;
+                                }
                                 if w.tex_id != last_tex {
                                     glBindTexture(GL_TEXTURE_2D, w.tex_id);
                                     last_tex = w.tex_id;
                                 }
                                 glColor4f(w.color[0], w.color[1], w.color[2], alpha);
-                                glBegin(GL_QUADS);
-                                glTexCoord2f(0.0, 0.0);
-                                glVertex3f(c[0] - right[0] - up[0], c[1] - right[1] - up[1], c[2] - right[2] - up[2]);
-                                glTexCoord2f(1.0, 0.0);
-                                glVertex3f(c[0] + right[0] - up[0], c[1] + right[1] - up[1], c[2] + right[2] - up[2]);
-                                glTexCoord2f(1.0, 1.0);
-                                glVertex3f(c[0] + right[0] + up[0], c[1] + right[1] + up[1], c[2] + right[2] + up[2]);
-                                glTexCoord2f(0.0, 1.0);
-                                glVertex3f(c[0] - right[0] + up[0], c[1] - right[1] + up[1], c[2] - right[2] + up[2]);
-                                glEnd();
+                                for poly in &polys {
+                                    if poly.verts.len() < 3 { continue; }
+                                    let has_xform = poly.mover.is_some() || poly.rotator.is_some();
+                                    if has_xform {
+                                        glPushMatrix();
+                                        if let Some(lift) = poly.mover.and_then(|i| self.lifts.get(i)) {
+                                            let t = lift.translation();
+                                            glTranslatef(t[0], t[1], t[2]);
+                                        }
+                                        if let Some(rot) = poly.rotator.and_then(|i| self.rotators.get(i)) {
+                                            glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                                            glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                                            glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
+                                        }
+                                    }
+                                    glBegin(GL_TRIANGLES);
+                                    let (p0, uv0) = poly.verts[0];
+                                    for tri in poly.verts[1..].windows(2) {
+                                        glTexCoord2f(uv0[0], uv0[1]);
+                                        glVertex3f(p0[0], p0[1], p0[2]);
+                                        glTexCoord2f(tri[0].1[0], tri[0].1[1]);
+                                        glVertex3f(tri[0].0[0], tri[0].0[1], tri[0].0[2]);
+                                        glTexCoord2f(tri[1].1[0], tri[1].1[1]);
+                                        glVertex3f(tri[1].0[0], tri[1].0[1], tri[1].0[2]);
+                                    }
+                                    glEnd();
+                                    if has_xform {
+                                        glPopMatrix();
+                                    }
+                                }
                             }
-                            glEnable(GL_CULL_FACE);
                             glDisable(GL_POLYGON_OFFSET_FILL);
                         }
                     }
