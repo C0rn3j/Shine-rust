@@ -30,6 +30,8 @@ impl Sdl3Window {
         if !self.pause_menu_open && !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some()) {
             self.update_player_movement(dt);
         }
+        // Effects spawned during update_player_movement() timestamp with a newer elapsed clock.
+        let time_sec = self.start_time.elapsed().as_secs_f32();
         let finished = if let (Some(sess), Some(map)) = (&self.game_session, &self.active_map) {
             if sess.match_result.is_none() && sess.mission_index.is_some() {
                 let limit_result = if sess.task_type.eq_ignore_ascii_case("Team") {

@@ -3704,7 +3704,7 @@ impl LoadedMap {
                     } else {
                         (e.inst.spec.frame_seconds * e.inst.frames.len().max(1) as f32).max(0.45)
                     };
-                    time_sec >= e.inst.start_time && time_sec < e.inst.start_time + life
+                    time_sec < e.inst.start_time + life
                 });
                 if !effects.is_empty() {
                     glEnable(GL_BLEND);
@@ -3771,7 +3771,7 @@ impl LoadedMap {
                         c.start_time = time_sec;
                     }
                 }
-                curved.retain(|c| time_sec >= c.start_time && time_sec < c.start_time + c.duration);
+                curved.retain(|c| time_sec < c.start_time + c.duration);
                 if !curved.is_empty() {
                     glDisable(GL_CULL_FACE);
                     glEnable(GL_BLEND);
