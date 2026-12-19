@@ -3316,6 +3316,33 @@ fn cross_jump_pads_load_over_flare_n01_additive_blue_stars() {
 }
 
 #[test]
+fn cross_medkit_trigger_opens_rotating_doors() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Cross", &data, data.parent(), |_| Some(1)).unwrap();
+    let open01_indices: Vec<usize> = map.rotators.iter().enumerate()
+        .filter(|(_, r)| r.targetname.as_deref() == Some("open01") && r.door_target_angle.is_some())
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(open01_indices.len(), 2, "expected 2 func_door_rotating gates with targetname open01");
+    for &i in &open01_indices {
+        assert!(!map.rotators[i].door_automatic, "targeted doors should wait for trigger_multiple");
+        assert_eq!(map.rotators[i].door_angle, 0.0);
+    }
+
+    // Step player into trigger_multiple *5 (-1184..-1120, -640..-512, 288..384).
+    let mut feet = [-1152.0f32, -576.0, 296.0];
+    let _ = map.step_rotators(&mut feet, 0.2);
+    for &i in &open01_indices {
+        assert!(
+            map.rotators[i].door_angle > 10.0,
+            "open01 gate {i} should swing open after entering trigger_multiple: angle={}",
+            map.rotators[i].door_angle
+        );
+    }
+}
+
+#[test]
 fn domination_scoring_uses_total_over_owned_interval() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }

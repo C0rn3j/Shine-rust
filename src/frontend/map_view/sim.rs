@@ -1841,6 +1841,28 @@ impl LoadedMap {
                 }
             }
         }
+        for rot in &mut self.rotators {
+            if rot.targetname.as_deref() != Some(key.as_str()) {
+                continue;
+            }
+            if rot.door_target_angle.is_some() {
+                // DoorOnUse (0x10070260) -> StartDoorMotionTowardSecondEndpoint (0x10070500).
+                match rot.door_phase {
+                    LiftPhase::Bottom | LiftPhase::Down => {
+                        let was_bottom = rot.door_phase == LiftPhase::Bottom;
+                        rot.door_phase = LiftPhase::Up;
+                        rot.active = true;
+                        if was_bottom && let Some(path) = &rot.sounds.sound_start {
+                            self.rotator_one_shots.push((path.clone(), rot.origin));
+                        }
+                    }
+                    LiftPhase::Waiting(_) if rot.door_wait >= 0.0 => {
+                        rot.door_phase = LiftPhase::Waiting(rot.door_wait);
+                    }
+                    _ => {}
+                }
+            }
+        }
         if toggled_light {
             self.lightmaps_dirty.set(true);
         }
