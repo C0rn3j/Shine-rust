@@ -2567,7 +2567,12 @@ impl PickupKind {
 }
 
 pub(super) fn pickup_visual_yaw(kind: PickupKind, yaw: f32, time_sec: f32) -> f32 {
-    if matches!(kind, PickupKind::Armor { .. } | PickupKind::Weapon { .. }) {
+    if matches!(
+        kind,
+        PickupKind::Armor { .. }
+            | PickupKind::Weapon { .. }
+            | PickupKind::Powerup(PowerupKind::Fatality | PowerupKind::Boomer | PowerupKind::Protector)
+    ) {
         (yaw + time_sec * 90.0) % 360.0
     } else {
         yaw
