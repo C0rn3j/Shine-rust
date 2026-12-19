@@ -590,6 +590,7 @@ address,rva,name,type,size,xref_count,comment
 10188a50,188a50,g_cvar_tct_max_leg_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_max_leg_damage threshold at which Tactical jump speed reaches minimum.
 10188a78,188a78,g_cvar_tct_min_jump_speed,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_min_jump_speed minimum jump velocity at max Tactical leg damage.
 10188aa0,188aa0,g_cvar_bodyque_time,/pointer,4,1,
+10188aac,188aac,g_flCorpse_lifetime_sec,/float,4,1,Default corpse lifetime in seconds (1.0f) added to g_flServer_game_time and stored into corpse->flDmg by CopyPlayerToBodyQue (0x101175c0). CorpseThink (0x10117240) despawns the corpse via ResetPlayerAnimationAndModelState once elapsed.
 10188ac8,188ac8,g_cvar_new_game_test,/pointer,4,1,
 10188ad8,188ad8,g_nSuper_health_mode_magic,/int,4,5,
 10189a50,189a50,g_cvar_i_Respawn_Armor,/pointer,4,1,
@@ -908,6 +909,7 @@ address,rva,name,type,size,xref_count,comment
 1029f93c,29f93c,g_pfnClient_disconnect_callback,/void *,4,1,
 1029f944,29f944,g_nLink_entities_on_move,/int,4,3,
 1029fa64,29fa64,g_nItem_def_count,/int,4,3,
+1029fa74,29fa74,g_nKilled_entities_count,/int,4,2,Counter incremented in HandleEntityDeathCallback (0x101130a0) when an entity with dwSvflags & 4 transitions to dead (cDeadflag != 2).
 1029fa88,29fa88,g_pPush_blocker,/ghidra-mcp/CEntity *,4,3,CEntity that blocked the most recent EntityTryPushMoveWithRollback call; passed to ppVtable[0x1a] (OnBlocked) during rollback in EntityMovePusherChain.
 1029fa8c,29fa8c,g_pPushed_stack_top,/ghidra-mcp/CPushedEntityState *,4,26,Cursor into g_aPushed_entities rollback stack used by EntityTryPushMoveWithRollback and EntityMovePusherChain.
 1029fa90,29fa90,g_aPushed_entities,/ghidra-mcp/CPushedEntityState[1024],32768,6,"Rollback undo stack (MAX_COBJECTS = 1024 entries x 32 bytes = 0x8000 bytes, ends at 0x102a7a90) saving pusher and pushed entity transforms during EntityTryPushMoveWithRollback."
@@ -916,6 +918,7 @@ address,rva,name,type,size,xref_count,comment
 102a7aa0,2a7aa0,g_flComment_blue_leads_timer,/float,4,8,2-second delay timer before playing coment/blueleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aa4,2a7aa4,g_flComment_red_leads_timer,/float,4,8,2-second delay timer before playing coment/redleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aa8,2a7aa8,g_flComment_tie_nowin_timer,/float,4,8,2-second delay timer before playing coment/nowin.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
+102a7b5c,2a7b5c,g_flMaster_status_last_time,/float,4,3,"Last g_flServer_sim_time timestamp when NetworkPublishMasterStatus was called from ServerRunFrame (0x10054430), throttled to every 300.0 seconds."
 102a7b88,2a7b88,g_Server_instance,/undefined4,4,326,
 102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
 102a7b94,2a7b94,g_nServer_allocated_client_slots,/int,4,9,
@@ -931,9 +934,12 @@ address,rva,name,type,size,xref_count,comment
 10337a10,337a10,g_flIntermission_time,/float,4,3,
 10337e70,337e70,g_nNum_server_entities,/int,4,30,Number of allocated server entity slots in g_ppServer_entities.
 10337e74,337e74,g_nMax_server_entities,/int,4,22,
+1033ccd8,33ccd8,g_nServer_frame_line,/int,4,11,Source line marker updated throughout ServerRunFrame (0x10054430) for crash diagnostics.
+1033cce0,33cce0,g_nObject_frame_line,/int,4,6,Source line marker updated throughout ServerRunObjectFrame (0x10056d80) for crash diagnostics.
 10340154,340154,g_nDebug_key_pressed,/int,4,7,Debug key pressed flag passed to render DLL via OGLFactoryInterface +0x98; read as g_nDebug_key_pressed in RendOGL.dll BeginOpenGLFrame.
 103406bc,3406bc,g_nVolume_buhh_debug_tga_index,/undefined4,4,3,
 10348b48,348b48,g_nMeans_of_death,/int,4,33,
+10348b90,348b90,g_pBodyque_cursor,/ghidra-mcp/CEntity *,4,8,"Cursor into the 4-slot circular bodyque pool (CSBodyQueObject, entity type 0x2a) initialized by InitializeBodyQuePool (0x10117010) and advanced by CopyPlayerToBodyQue (0x101175c0)."
 10348cac,348cac,g_nResource_reload_flag,/int,4,6,Resource reload flag forwarded to render DLL via OGLFactoryInterface +0x50.
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
