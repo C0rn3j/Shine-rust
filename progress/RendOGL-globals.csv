@@ -372,6 +372,7 @@ address,rva,name,type,size,xref_count,comment
 20440770,440770,g_render_key_queue_count,/int,4,56,
 2049cbec,49cbec,g_nSystem_flare_count,/int,4,7,Number of registered OGLSystemFlare* entries in DAT_2049cbe8.
 2049cbf8,49cbf8,g_Effector_manager,/ghidra-mcp/OGLEffectorManagerHeader,12,16,Global OGLEffectorManagerHeader instance passed in ECX to EffectorsInitialize.
+2049deb8,49deb8,g_pActive_sky_zone_element,/ghidra-mcp/OGLSkyZoneRenderElement *,4,5,Active sky zone render element used for secondary skybox camera rendering.
 2049dec0,49dec0,g_nEffector_script_bank,/undefined4,4,16,
 2049df04,49df04,g_nEffector_orient_count,/undefined4,4,4,
 2049df08,49df08,g_aEffector_orient_bases,/ghidra-mcp/OGLSpriteOrientBasis[64],3328,10,Global table of up to 64 OGLSpriteOrientBasis records populated by EffectorCompileOrient (ORIENTS.ses).
