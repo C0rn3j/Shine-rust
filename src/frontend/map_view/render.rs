@@ -118,7 +118,7 @@ pub(super) fn reflect_frustum_planes(
     })
 }
 
-unsafe fn draw_smd_triangles(vertices: &[[f32; 3]], mesh: &crate::renderer::formats::smd::SmdModelData) {
+unsafe fn draw_smd_triangles(vertices: &[[f32; 3]], mesh: &crate::renderer::formats::smd::SmdModelData) { unsafe {
     glBegin(GL_TRIANGLES);
     for (verts, uvs) in &mesh.faces {
         for k in 0..3 {
@@ -129,7 +129,7 @@ unsafe fn draw_smd_triangles(vertices: &[[f32; 3]], mesh: &crate::renderer::form
         }
     }
     glEnd();
-}
+}}
 
 fn pose_bot_model(
     model: &LoadedBotModel,
@@ -151,7 +151,7 @@ fn pose_bot_model(
 }
 
 impl LoadedMap {
-    pub(super) unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, cam_pos: [f32; 3], time_sec: f32) {
+    pub(super) unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, cam_pos: [f32; 3], time_sec: f32) { unsafe {
         let mut eye = cam_pos;
         if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
             let t = lift.translation();
@@ -192,7 +192,7 @@ impl LoadedMap {
             }
             glEnd();
         }
-    }
+    }}
 
     /// Trace-backed third-person chase camera (`ClientCalculateThirdPersonCamera` `0x10014cf0`).
     /// `yaw_deg` / `pitch_deg` use `Sdl3Window`'s camera convention (`cam_yaw = entity_yaw - 90`).
@@ -255,7 +255,7 @@ impl LoadedMap {
         weapon_idx: usize,
         weapon_matrix: &[f32; 16],
         show_flash: bool,
-    ) {
+    ) { unsafe {
         let Some(weapon) = self
             .hand_models
             .get(weapon_idx)
@@ -326,7 +326,7 @@ impl LoadedMap {
             glDisable(GL_BLEND);
         }
         glPopMatrix();
-    }
+    }}
 
     unsafe fn draw_projectiles_and_effects(
         &self,
@@ -337,7 +337,7 @@ impl LoadedMap {
         cam_up: [f32; 3],
         time_sec: f32,
         opts: &RenderOptions,
-    ) {
+    ) { unsafe {
         for proj in projectiles {
             let model_opt = match proj.weapon_idx {
                 3 => self.grenade_model.as_ref(),
@@ -633,7 +633,7 @@ impl LoadedMap {
                 glDisable(GL_BLEND);
             }
         }
-    }
+    }}
 
     unsafe fn render_portal_surfaces_recursive(
         &self,
@@ -649,7 +649,7 @@ impl LoadedMap {
         frustum_planes: Option<&[[f32; 4]; 4]>,
         projectiles: &[Projectile],
         impacts: &[ImpactEffect],
-    ) {
+    ) { unsafe {
         if depth >= 3 || (depth > 0 && !opts.portals_recursive) {
             return;
         }
@@ -1323,7 +1323,7 @@ impl LoadedMap {
             }
             glDisable(GL_CULL_FACE);
         }
-    }
+    }}
 
     pub fn render(
         &self,
@@ -4781,7 +4781,7 @@ pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type
     }
 }
 
-pub(super) unsafe fn apply_cull_mode(cull_mode: u8) {
+pub(super) unsafe fn apply_cull_mode(cull_mode: u8) { unsafe {
     match cull_mode {
         0 => {
             glEnable(GL_CULL_FACE);
@@ -4795,7 +4795,7 @@ pub(super) unsafe fn apply_cull_mode(cull_mode: u8) {
             glDisable(GL_CULL_FACE);
         }
     }
-}
+}}
 
 pub(super) fn surface_lod_indices<'a>(
     surf: &'a LoadedSurface,
@@ -4872,7 +4872,7 @@ pub(super) unsafe fn draw_surface_fog_pass(
     }
 }
 
-pub(super) unsafe fn draw_surface_base(surf: &LoadedSurface, indices: &[u32]) {
+pub(super) unsafe fn draw_surface_base(surf: &LoadedSurface, indices: &[u32]) { unsafe {
     glBegin(GL_TRIANGLES);
     for &idx in indices {
         let v = &surf.vertices[idx as usize];
@@ -4880,7 +4880,7 @@ pub(super) unsafe fn draw_surface_base(surf: &LoadedSurface, indices: &[u32]) {
         glVertex3f(v.position[0], v.position[1], v.position[2]);
     }
     glEnd();
-}
+}}
 
 #[inline]
 pub(super) fn wave_deformed_position_scaled(

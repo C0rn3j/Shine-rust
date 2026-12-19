@@ -1278,7 +1278,7 @@ impl Sdl3Window {
         }
     }
 
-    pub(super) unsafe fn draw_sub_window_ui(&self, idx: usize) {
+    pub(super) unsafe fn draw_sub_window_ui(&self, idx: usize) { unsafe {
         let win = &self.layout.sub_windows[idx.min(4)];
                 let px = win.x;
                 let py = win.y;
@@ -1761,10 +1761,10 @@ impl Sdl3Window {
                         );
                     }
                 }
-            }
+            }}
 
     /// Modal quit confirmation matching `UIShowQuitConfirmation` (`0x10028af0`, 440x90).
-    unsafe fn draw_quit_confirm_dialog(&self, w: f32, h: f32) {
+    unsafe fn draw_quit_confirm_dialog(&self, w: f32, h: f32) { unsafe {
         let qx = (w - 440.0) * 0.5;
         let qy = (h - 90.0) * 0.5;
         let loc = &self.sub_menu.localization;
@@ -1792,5 +1792,5 @@ impl Sdl3Window {
             && self.mouse_vy >= qy + 58.0 && self.mouse_vy <= qy + 80.0;
         draw_og_button(qx + 96.0, qy + 58.0, 100.0, 22.0, yes_lbl, yes_hov, font);
         draw_og_button(qx + 244.0, qy + 58.0, 100.0, 22.0, no_lbl, no_hov, font);
-    }
+    }}
 }

@@ -785,7 +785,7 @@ impl Sdl3Window {
         self.console_scroll_offset = self.console_scroll_offset.saturating_sub(lines);
     }
 
-    pub(super) unsafe fn draw_console_overlay(&self, w: f32) {
+    pub(super) unsafe fn draw_console_overlay(&self, w: f32) { unsafe {
         if !self.console_open {
             return;
         }
@@ -866,6 +866,6 @@ impl Sdl3Window {
                 }
             }
         }
-    }
+    }}
 
 }

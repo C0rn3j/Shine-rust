@@ -1,6 +1,8 @@
 //! x86 diagnostic bridge for the selected ShineEng sound dispatch site.
 
+#[cfg(target_os = "windows")]
 pub const SITE_RVA: usize = 0x4831d;
+#[cfg(target_os = "windows")]
 pub const EXPECTED: [u8; 8] = [0x50, 0x8b, 0xce, 0xe8, 0x0b, 0xff, 0xff, 0xff];
 
 /// Preserve flags, integer and FPU/SSE state, log EAX (entry) and EDI (index),

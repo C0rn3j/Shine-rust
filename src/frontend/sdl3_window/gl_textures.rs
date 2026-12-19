@@ -325,7 +325,7 @@ pub(super) unsafe fn draw_tinted_textured_rect(
     u1: f32,
     v1: f32,
     color: [f32; 4],
-) {
+) { unsafe {
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, tex.id);
     glColor4f(color[0], color[1], color[2], color[3]);
@@ -340,11 +340,11 @@ pub(super) unsafe fn draw_tinted_textured_rect(
     glVertex2f(x, y + h);
     glEnd();
     glDisable(GL_TEXTURE_2D);
-}
+}}
 
-pub(super) unsafe fn draw_textured_rect(tex: GlTexture, x: f32, y: f32, w: f32, h: f32, u0: f32, v0: f32, u1: f32, v1: f32, alpha: f32) {
+pub(super) unsafe fn draw_textured_rect(tex: GlTexture, x: f32, y: f32, w: f32, h: f32, u0: f32, v0: f32, u1: f32, v1: f32, alpha: f32) { unsafe {
     draw_tinted_textured_rect(tex, x, y, w, h, u0, v0, u1, v1, [1.0, 1.0, 1.0, alpha]);
-}
+}}
 
 pub(super) unsafe fn draw_iface_hud_number(
     iface: GlTexture,
@@ -354,7 +354,7 @@ pub(super) unsafe fn draw_iface_hud_number(
     large: bool,
     right_align: bool,
     color: [f32; 4],
-) {
+) { unsafe {
     // Subrects from Interface/iface (`ClientDrawFormattedLargeHudNumber` 0x10023580
     // and `ClientDrawFormattedSmallHudNumber` 0x100237c0).
     let glyph_rect = |b: u8| -> Option<(f32, f32, f32, f32)> {
@@ -401,9 +401,9 @@ pub(super) unsafe fn draw_iface_hud_number(
             cx += default_w + 2.0;
         }
     }
-}
+}}
 
-pub(super) unsafe fn draw_ctf_hud_flag_icon(iface: GlTexture, x: f32, y: f32, size_scale: f32, color: [f32; 4]) {
+pub(super) unsafe fn draw_ctf_hud_flag_icon(iface: GlTexture, x: f32, y: f32, size_scale: f32, color: [f32; 4]) { unsafe {
     // Source rect (7, 94, 29, 28) in Interface/iface (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20).
     let tw = iface.width.max(1) as f32;
     let th = iface.height.max(1) as f32;
@@ -419,7 +419,7 @@ pub(super) unsafe fn draw_ctf_hud_flag_icon(iface: GlTexture, x: f32, y: f32, si
         122.0 / th,
         color,
     );
-}
+}}
 
 /// Tactical body-region HUD diagram and medipack active icon (`ClientDrawHudAtlasIcon` `0x10022ff0`).
 pub(super) unsafe fn draw_tactical_body_diagram_hud(
@@ -429,7 +429,7 @@ pub(super) unsafe fn draw_tactical_body_diagram_hud(
     organ_bits: u32,
     tactical_mode: bool,
     blink_on: bool,
-) {
+) { unsafe {
     let tw = iface.width.max(1) as f32;
     let th = iface.height.max(1) as f32;
     let draw_part = |dx: f32, dy: f32, sx: f32, sy: f32, pw: f32, ph: f32, color: [f32; 4]| {
@@ -482,10 +482,10 @@ pub(super) unsafe fn draw_tactical_body_diagram_hud(
     if (organ_bits & 0x4000) != 0 {
         draw_part(21.0, win_h - 130.0, 21.0, 125.0, 18.0, 18.0, [0.8039, 0.1961, 0.0, 0.85]);
     }
-}
+}}
 
 /// Domination control-point HUD indicator (`ClientDrawTimedHudAndTeamIndicators` `0x10023e20`).
-pub(super) unsafe fn draw_domination_hud_point_icon(iface: GlTexture, x: f32, y: f32, color: [f32; 4]) {
+pub(super) unsafe fn draw_domination_hud_point_icon(iface: GlTexture, x: f32, y: f32, color: [f32; 4]) { unsafe {
     let tw = iface.width.max(1) as f32;
     let th = iface.height.max(1) as f32;
     draw_tinted_textured_rect(
@@ -500,9 +500,9 @@ pub(super) unsafe fn draw_domination_hud_point_icon(iface: GlTexture, x: f32, y:
         122.0 / th,
         color,
     );
-}
+}}
 
-pub(super) unsafe fn draw_solid_rect(x: f32, y: f32, w: f32, h: f32, r: f32, g: f32, b: f32, a: f32) {
+pub(super) unsafe fn draw_solid_rect(x: f32, y: f32, w: f32, h: f32, r: f32, g: f32, b: f32, a: f32) { unsafe {
     glColor4f(r, g, b, a);
     glBegin(GL_QUADS);
     glVertex2f(x, y);
@@ -510,9 +510,9 @@ pub(super) unsafe fn draw_solid_rect(x: f32, y: f32, w: f32, h: f32, r: f32, g: 
     glVertex2f(x + w, y + h);
     glVertex2f(x, y + h);
     glEnd();
-}
+}}
 
-pub(super) unsafe fn draw_bevel_box(x: f32, y: f32, w: f32, h: f32, fill: [f32; 4], sunken: bool) {
+pub(super) unsafe fn draw_bevel_box(x: f32, y: f32, w: f32, h: f32, fill: [f32; 4], sunken: bool) { unsafe {
     draw_solid_rect(x, y, w, h, fill[0], fill[1], fill[2], fill[3]);
     // Outer 1px black border
     draw_solid_rect(x, y, w, 1.0, 0.04, 0.05, 0.07, 0.95);
@@ -528,17 +528,17 @@ pub(super) unsafe fn draw_bevel_box(x: f32, y: f32, w: f32, h: f32, fill: [f32; 
     draw_solid_rect(x + 1.0, y + 1.0, 1.0, (h - 2.0).max(0.0), tl[0], tl[1], tl[2], tl[3]);
     draw_solid_rect(x + 1.0, y + h - 2.0, (w - 2.0).max(0.0), 1.0, br[0], br[1], br[2], br[3]);
     draw_solid_rect(x + w - 2.0, y + 1.0, 1.0, (h - 2.0).max(0.0), br[0], br[1], br[2], br[3]);
-}
+}}
 
-pub(super) unsafe fn draw_og_window(x: f32, y: f32, w: f32, h: f32, title: &[u8], font: Option<&BitmapFont>) {
+pub(super) unsafe fn draw_og_window(x: f32, y: f32, w: f32, h: f32, title: &[u8], font: Option<&BitmapFont>) { unsafe {
     draw_bevel_box(x, y, w, h, [0.76, 0.78, 0.81, 0.88], false);
     draw_solid_rect(x + 2.0, y + 2.0, (w - 4.0).max(0.0), 18.0, 0.24, 0.28, 0.34, 0.92);
     if let Some(font) = font {
         draw_bitmap_text_colored(font, title, x + 6.0, y + 4.0, 1.0, 1.0, [0.95, 0.97, 1.0, 1.0]);
     }
-}
+}}
 
-pub(super) unsafe fn draw_og_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], hovered: bool, font: Option<&BitmapFont>) {
+pub(super) unsafe fn draw_og_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], hovered: bool, font: Option<&BitmapFont>) { unsafe {
     let fill = if hovered {
         [0.88, 0.90, 0.94, 0.96]
     } else {
@@ -551,9 +551,9 @@ pub(super) unsafe fn draw_og_button(x: f32, y: f32, w: f32, h: f32, label: &[u8]
         let ty = y + ((h - 14.0) * 0.5).max(2.0);
         draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.05, 0.05, 0.06, 1.0]);
     }
-}
+}}
 
-pub(super) unsafe fn draw_desk_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], active_or_hovered: bool, font: Option<&BitmapFont>) {
+pub(super) unsafe fn draw_desk_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], active_or_hovered: bool, font: Option<&BitmapFont>) { unsafe {
     let fill = if active_or_hovered {
         [0.14, 0.20, 0.28, 0.84]
     } else {
@@ -570,9 +570,9 @@ pub(super) unsafe fn draw_desk_button(x: f32, y: f32, w: f32, h: f32, label: &[u
         let ty = y + ((h - 14.0) * 0.5).max(2.0);
         draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.92, 0.96, 1.0, 1.0]);
     }
-}
+}}
 
-pub(super) unsafe fn draw_og_checkbox_state(x: f32, y: f32, checked: bool, enabled: bool, label: &[u8], font: Option<&BitmapFont>) {
+pub(super) unsafe fn draw_og_checkbox_state(x: f32, y: f32, checked: bool, enabled: bool, label: &[u8], font: Option<&BitmapFont>) { unsafe {
     let box_fill = if enabled { [0.92, 0.93, 0.95, 0.95] } else { [0.76, 0.77, 0.79, 0.85] };
     let check_col = if enabled { [0.06, 0.07, 0.09, 1.0] } else { [0.46, 0.47, 0.49, 0.90] };
     let text_col = if enabled { [0.05, 0.05, 0.06, 1.0] } else { [0.45, 0.46, 0.48, 1.0] };
@@ -583,11 +583,11 @@ pub(super) unsafe fn draw_og_checkbox_state(x: f32, y: f32, checked: bool, enabl
     if let Some(font) = font {
         draw_bitmap_text_colored(font, label, x + 18.0, y + 1.0, 1.0, 1.0, text_col);
     }
-}
+}}
 
-pub(super) unsafe fn draw_og_checkbox(x: f32, y: f32, checked: bool, label: &[u8], font: Option<&BitmapFont>) {
+pub(super) unsafe fn draw_og_checkbox(x: f32, y: f32, checked: bool, label: &[u8], font: Option<&BitmapFont>) { unsafe {
     draw_og_checkbox_state(x, y, checked, true, label, font);
-}
+}}
 
 pub(super) fn format_local_hhmmss() -> String {
     #[repr(C)]
@@ -786,9 +786,9 @@ pub(super) fn measure_bitmap_text_width(font: &BitmapFont, text: &[u8], scale_x:
     max_w.max(w)
 }
 
-pub(super) unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], x: f32, y: f32, scale_x: f32, scale_y: f32) {
+pub(super) unsafe fn draw_bitmap_text(font: &BitmapFont, text: &[u8], x: f32, y: f32, scale_x: f32, scale_y: f32) { unsafe {
     draw_bitmap_text_colored(font, text, x, y, scale_x, scale_y, [0.92, 0.96, 1.0, 1.0]);
-}
+}}
 
 pub(super) unsafe fn draw_bitmap_text_colored(
     font: &BitmapFont,
@@ -798,7 +798,7 @@ pub(super) unsafe fn draw_bitmap_text_colored(
     scale_x: f32,
     scale_y: f32,
     color: [f32; 4],
-) {
+) { unsafe {
     let origin_x = x.round();
     let mut x = origin_x;
     let y = y.round();
@@ -882,7 +882,7 @@ pub(super) unsafe fn draw_bitmap_text_colored(
     }
     glEnd();
     glDisable(GL_TEXTURE_2D);
-}
+}}
 
 pub(super) struct DeskLogo3D {
     pub(super) model: SmdModelData,
@@ -985,7 +985,7 @@ pub(super) fn fire_uv_for_face(
     [project(v0), project(v1), project(v2)]
 }
 
-pub(super) unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elapsed_s: f32) {
+pub(super) unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elapsed_s: f32) { unsafe {
     let (bmin, bmax) = (logo.model.bounds_min, logo.model.bounds_max);
     let cx = (bmin[0] + bmax[0]) * 0.5;
     let cy = (bmin[1] + bmax[1]) * 0.5;
@@ -1069,7 +1069,7 @@ pub(super) unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h:
     glDepthFunc(GL_LESS);
     glDisable(GL_TEXTURE_2D);
     glDisable(GL_DEPTH_TEST);
-}
+}}
 
 const GL_RGB: u32 = 0x1907;
 const GL_FRAGMENT_SHADER: u32 = 0x8B30;

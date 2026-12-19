@@ -10,12 +10,12 @@ fn token_byte(byte: u8) -> bool {
 /// # Safety
 /// `text` must contain a reachable non-token byte and `length` must be
 /// writable for four bytes. Concurrent conflicting access is forbidden.
-pub unsafe fn measure(text: *const u8, length: *mut u32) -> *const u8 {
+pub unsafe fn measure(text: *const u8, length: *mut u32) -> *const u8 { unsafe {
     let mut count = 0usize;
     while token_byte(*text.add(count)) { count += 1; }
     ptr::write_unaligned(length, count as u32);
     text
-}
+}}
 
 /// Preserves the original's potentially unterminated scan.
 ///
@@ -23,7 +23,7 @@ pub unsafe fn measure(text: *const u8, length: *mut u32) -> *const u8 {
 /// `end` must be writable for four bytes; after initial spaces, `text` must
 /// either be NUL or have a reachable token byte even if a NUL occurs first.
 /// Concurrent conflicting access is forbidden.
-pub unsafe fn skip(mut text: *const u8, end: *mut u32, delimiter: i32) -> *const u8 {
+pub unsafe fn skip(mut text: *const u8, end: *mut u32, delimiter: i32) -> *const u8 { unsafe {
     ptr::write_unaligned(end, 0);
     while *text == b' ' { text = text.add(1); }
     if (*text as i8 as i32) == delimiter || *text == 0 {
@@ -33,7 +33,7 @@ pub unsafe fn skip(mut text: *const u8, end: *mut u32, delimiter: i32) -> *const
         while !token_byte(*text) { text = text.add(1); }
     }
     text
-}
+}}
 
 #[cfg(test)]
 mod tests {

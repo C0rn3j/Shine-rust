@@ -5,7 +5,7 @@ use std::ptr;
 /// # Safety
 /// `object` must be writable for at least 0x5c bytes, without concurrent
 /// conflicting access. It need not be aligned.
-pub unsafe fn initialize_record_5c(object: *mut u8) {
+pub unsafe fn initialize_record_5c(object: *mut u8) { unsafe {
     *object.add(0x12) = 1;
     *object.add(0x1c) = 0xff;
     *object.add(0x1d) = 0xff;
@@ -27,7 +27,7 @@ pub unsafe fn initialize_record_5c(object: *mut u8) {
     for offset in [0x4c, 0x50, 0x54, 0x58] {
         ptr::write_unaligned(object.add(offset).cast::<u32>(), 0);
     }
-}
+}}
 
 #[cfg(test)]
 mod tests {
