@@ -1,0 +1,640 @@
+//! First-person viewmodel and held-weapon animation, posing, bob, and sphere-map helpers.
+
+#[cfg(test)]
+use std::path::Path;
+#[cfg(test)]
+use crate::renderer::formats::effector::EffectorScriptIndex;
+use super::weapon_rules::WEAPONS;
+
+pub(super) struct HeldWeaponModel {
+    pub(super) triangles: Vec<([f32; 3], [f32; 2])>,
+    pub(super) flash_triangles: Vec<([f32; 3], [f32; 2])>,
+    pub(super) flash_texture_id: u32,
+    pub(super) flash_blend: (u32, u32),
+    pub(super) view: Option<ViewWeaponModel>,
+    pub(super) attachment: Option<crate::renderer::formats::smd::SmdModelData>,
+    pub(super) texture_id: u32,
+}
+
+pub(super) struct ViewWeaponModel {
+    pub(super) mesh: crate::renderer::formats::smd::SmdModelData,
+    pub(super) action: Option<crate::renderer::formats::sma::Action>,
+    pub(super) groups: Vec<ViewWeaponGroup>,
+}
+
+pub(super) struct ViewWeaponGroup {
+    pub(super) texture: u32,
+    pub(super) chrome_texture: u32,
+    pub(super) corners: Vec<(u16, u16)>,
+}
+
+// Recognize only the shipped chrome pass; unsupported effectors remain
+// base-texture-only rather than being treated as arbitrary environment maps.
+pub(super) fn view_weapon_chrome_layer(tokens: &[String]) -> bool {
+    let expected = ["layer", "1", "(", "map", "=", "env/chrome", "texgen", "=",
+        "spheremapenvironment", "blend", "src_alpha one_minus_src_alpha",
+        "alphagen", "fixed", "(", "0.2", ")", ")"];
+    tokens.windows(expected.len()).any(|window|
+        window.iter().map(String::as_str).eq(expected))
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn shipped_weapon_chrome_layers_are_recognized_without_false_base_matches() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
+    for name in ["shotgunEnv", "RLauncherEnv", "HyperblasterEnv"] {
+        assert!(view_weapon_chrome_layer(scripts.get(name).unwrap()), "{name}");
+    }
+    for name in ["Hand", "shotgun", "RLauncher"] {
+        assert!(!view_weapon_chrome_layer(scripts.get(name).unwrap()), "{name}");
+    }
+    assert!(!view_weapon_chrome_layer(&[]));
+}
+
+// Standing and firing ranges from the selected ShineEng weapon descriptors.
+// The native firing clock is approximate; transitions and looping weapons are
+// not yet driven by the original action state machine.
+pub(super) const VIEW_WEAPON_FRAMES: [(u16, u16, u16); 9] = [
+    (50, 50, 60), (20, 20, 23), (150, 20, 35), (100, 20, 30),
+    (60, 20, 25), (75, 20, 75), (20, 34, 46), (101, 30, 50), (101, 20, 60),
+];
+
+// ClientQueueFirstPersonWeaponModel adds this to the configured vertical gun
+// offset when the (horizontal) v_fov is above 90 degrees. Native's FOV is
+// currently vertical, so convert it to the equivalent horizontal angle.
+pub(super) fn view_weapon_fov_drop(vertical_fov: f32, aspect: f32) -> f32 {
+    if !vertical_fov.is_finite() || !aspect.is_finite() || aspect <= 0.0 { return 0.0; }
+    let vertical = vertical_fov.clamp(50.0, 120.0).to_radians();
+    let horizontal = (2.0 * ((vertical * 0.5).tan() * aspect).atan()).to_degrees();
+    -(horizontal - 90.0).max(0.0) * 0.2
+}
+
+pub(crate) fn shotgun_cycle_times(frame_time: f32) -> (f32, f32) {
+    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    let fire_end = 15.0 * frame_time;
+    // The timing field is changed after dispatch, so the first already
+    // scheduled frame retains its original duration.
+    (fire_end, fire_end + frame_time + 44.0 * frame_time * 0.8)
+}
+
+pub(crate) fn grenade_cycle_times(frame_time: f32) -> (f32, f32) {
+    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    (10.0 * frame_time, 27.0 * frame_time)
+}
+
+pub(crate) fn hyperblaster_startup_duration(frame_time: f32) -> f32 {
+    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    10.0 * frame_time
+}
+
+// Approximate the original 59..61 post-fire action: the callback scales the
+// frame duration after dispatch, leaving the first scheduled frame unchanged.
+pub(crate) fn rifle_cycle_times(frame_time: f32) -> (f32, f32, f32) {
+    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    let fire_end = 5.0 * frame_time;
+    let slow_frame_start = fire_end + frame_time;
+    (fire_end, slow_frame_start, slow_frame_start + frame_time * 30.0 * 2.12)
+}
+
+pub(super) fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, shotgun_reload: bool) -> Option<(u16, u16, f32)> {
+    let &(idle, first, last) = VIEW_WEAPON_FRAMES.get(weapon)?;
+    if let Some(elapsed) = fire_elapsed.filter(|v| v.is_finite() && *v >= 0.0) {
+        if frame_time.is_finite() && frame_time > 0.0 && last > first {
+            if weapon == 2 {
+                let (fire_end, reload_end) = shotgun_cycle_times(frame_time);
+                let frame = if elapsed < fire_end {
+                    20.0 + elapsed / frame_time
+                } else if shotgun_reload && elapsed < reload_end {
+                    let reload_elapsed = elapsed - fire_end;
+                    if reload_elapsed < frame_time {
+                        70.0 + reload_elapsed / frame_time
+                    } else {
+                        71.0 + (reload_elapsed - frame_time) / (frame_time * 0.8)
+                    }
+                } else {
+                    return Some((idle, idle, 0.0));
+                };
+                let current = frame.floor() as u16;
+                return Some((current, current + 1, frame - current as f32));
+            }
+            if weapon == 3 {
+                let (fire_end, reload_end) = grenade_cycle_times(frame_time);
+                let frame = if elapsed < fire_end {
+                    20.0 + elapsed / frame_time
+                } else if elapsed < reload_end {
+                    70.0 + (elapsed - fire_end) / frame_time
+                } else {
+                    return Some((idle, idle, 0.0));
+                };
+                let current = frame.floor() as u16;
+                return Some((current, current + 1, frame - current as f32));
+            }
+            if weapon == 4 {
+                let (fire_end, slow_start, cycle_end) = rifle_cycle_times(frame_time);
+                let frame = if elapsed < fire_end {
+                    20.0 + elapsed / frame_time
+                } else if elapsed < slow_start {
+                    59.0 + (elapsed - fire_end) / frame_time
+                } else if elapsed < cycle_end {
+                    60.0 + (elapsed - slow_start) / (cycle_end - slow_start)
+                } else {
+                    return Some((idle, idle, 0.0));
+                };
+                let current = frame.floor() as u16;
+                return Some((current, current + 1, frame - current as f32));
+            }
+            if weapon == 1 {
+                // The startup descriptor dispatches the held loop, whose
+                // timing field is multiplied by 1.5 when dispatch succeeds.
+                // Scheduling, inclusive wrap and transitions are approximate.
+                let startup = 3.0 * frame_time;
+                if elapsed < startup {
+                    let frame = 20.0 + elapsed / frame_time;
+                    let current = frame.floor() as u16;
+                    return Some((current, current + 1, frame - current as f32));
+                }
+                let position = ((elapsed - startup) / (frame_time * 1.5)).rem_euclid(15.0);
+                let current = 31 + position.floor() as u16;
+                let next = if current == 45 { 31 } else { current + 1 };
+                return Some((current, next, position.fract()));
+            }
+            if weapon == 6 {
+                // 23..33 startup dispatches the 34..46 held-fire descriptor.
+                // Scheduling, inclusive wrap and shot timing remain approximate.
+                let startup = hyperblaster_startup_duration(frame_time);
+                if elapsed < startup {
+                    let frame = 23.0 + elapsed / frame_time;
+                    let current = frame.floor() as u16;
+                    return Some((current, current + 1, frame - current as f32));
+                }
+                let position = ((elapsed - startup) / frame_time).rem_euclid(13.0);
+                let current = 34 + position.floor() as u16;
+                let next = if current == 46 { 34 } else { current + 1 };
+                return Some((current, next, position.fract()));
+            }
+            if weapon == 7 {
+                // Descriptor 20..30 enters the 30..50 looping descriptor.
+                // Wrap interpolation and wall-clock timing are approximations.
+                let position = elapsed / frame_time;
+                if position < 10.0 {
+                    let frame = 20.0 + position;
+                    let current = frame.floor() as u16;
+                    return Some((current, current + 1, frame - current as f32));
+                }
+                let loop_pos = (position - 10.0).rem_euclid(21.0);
+                let current = 30 + loop_pos.floor() as u16;
+                let next = if current == 50 { 30 } else { current + 1 };
+                return Some((current, next, loop_pos.fract()));
+            }
+            if weapon == 8 {
+                // Sonic doubles `flFrame_time` on dispatch (20..60 at 2 * frame_time).
+                let frame = 20.0 + elapsed / (frame_time * 2.0);
+                if frame < 60.0 {
+                    let current = frame.floor() as u16;
+                    return Some((current, current + 1, frame - current as f32));
+                }
+                return Some((idle, idle, 0.0));
+            }
+            if weapon == 5 {
+                // Rocket Launcher plays 20..75 at normal frame_time (ready-again event at frame 40).
+                let frame = 20.0 + elapsed / frame_time;
+                if frame < 75.0 {
+                    let current = frame.floor() as u16;
+                    return Some((current, current + 1, frame - current as f32));
+                }
+                return Some((idle, idle, 0.0));
+            }
+            // Shots restart this clock. Fit tracks that are longer than the
+            // native shot interval into that interval so automatic weapons can
+            // progress through the whole track instead of freezing near its
+            // beginning. This is a cadence approximation, not the original
+            // engine's weapon-specific action state machine.
+            let duration = (last - first) as f32 * frame_time;
+            let cadence = WEAPONS[weapon].fire_interval;
+            let effective_duration = if cadence.is_finite() && cadence > 0.0 {
+                duration.min(cadence)
+            } else {
+                duration
+            };
+            let frame = first as f32 + elapsed * (last - first) as f32 / effective_duration;
+            if frame < last as f32 {
+                let current = frame.floor() as u16;
+                return Some((current, current + 1, frame - current as f32));
+            }
+        }
+    }
+    Some((idle, idle, 0.0))
+}
+
+#[test]
+pub(super) fn machinegun_view_animation_starts_then_loops() {
+    let frame_time = 0.1;
+    assert_eq!(view_weapon_frame(1, None, frame_time, false), Some((20, 20, 0.0)));
+    assert_eq!(view_weapon_frame(1, Some(0.0), frame_time, false), Some((20, 21, 0.0)));
+    let (frame, next, _) = view_weapon_frame(1, Some(0.31), frame_time, false).unwrap();
+    assert_eq!((frame, next), (31, 32));
+    let (frame, next, fraction) = view_weapon_frame(1, Some(2.475), frame_time, false).unwrap();
+    assert_eq!((frame, next), (45, 31));
+    assert!((fraction - 0.5).abs() < 0.0001);
+    let (frame, next, fraction) = view_weapon_frame(1, Some(2.775), frame_time, false).unwrap();
+    assert_eq!((frame, next), (32, 33));
+    assert!((fraction - 0.5).abs() < 0.0001);
+}
+
+#[test]
+pub(super) fn hyperblaster_view_animation_loops_across_shots() {
+    let frame_time = 0.05;
+    assert_eq!(view_weapon_frame(6, None, frame_time, false), Some((20, 20, 0.0)));
+    assert_eq!(view_weapon_frame(6, Some(0.0), frame_time, false), Some((23, 24, 0.0)));
+    assert_eq!(view_weapon_frame(6, Some(0.5), frame_time, false), Some((34, 35, 0.0)));
+    let (frame, next, fraction) = view_weapon_frame(6, Some(1.125), frame_time, false).unwrap();
+    assert_eq!((frame, next), (46, 34));
+    assert!((fraction - 0.5).abs() < 0.0001);
+    let (frame, next, fraction) = view_weapon_frame(6, Some(1.225), frame_time, false).unwrap();
+    assert_eq!((frame, next), (35, 36));
+    assert!((fraction - 0.5).abs() < 0.0001);
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn elektra_view_animation_starts_then_loops_without_resetting() {
+    let frame_time = 0.05;
+    assert_eq!(view_weapon_frame(7, None, frame_time, false), Some((101, 101, 0.0)));
+    assert_eq!(view_weapon_frame(7, Some(0.0), frame_time, false), Some((20, 21, 0.0)));
+    assert_eq!(view_weapon_frame(7, Some(0.5), frame_time, false), Some((30, 31, 0.0)));
+    let (frame, next, fraction) = view_weapon_frame(7, Some(1.525), frame_time, false).unwrap();
+    assert_eq!((frame, next), (50, 30));
+    assert!((fraction - 0.5).abs() < 0.0001);
+    let (frame, next, fraction) = view_weapon_frame(7, Some(1.6), frame_time, false).unwrap();
+    assert_eq!((frame, next), (31, 32));
+    assert!(fraction.abs() < 0.0001);
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn rifle_fire_transitions_to_slow_post_fire_frames() {
+    let (fire_end, slow_start, cycle_end) = rifle_cycle_times(0.033);
+    assert_eq!(view_weapon_frame(4, Some(0.0), 0.033, false), Some((20, 21, 0.0)));
+    assert_eq!(view_weapon_frame(4, Some(fire_end), 0.033, false), Some((59, 60, 0.0)));
+    assert_eq!(view_weapon_frame(4, Some(slow_start), 0.033, false), Some((60, 61, 0.0)));
+    let (frame, next, fraction) = view_weapon_frame(4, Some((slow_start + cycle_end) * 0.5), 0.033, false).unwrap();
+    assert_eq!((frame, next), (60, 61));
+    assert!((fraction - 0.5).abs() < 0.0001);
+    assert_eq!(view_weapon_frame(4, Some(cycle_end + 0.001), 0.033, false), Some((60, 60, 0.0)));
+    assert!((cycle_end - WEAPONS[4].fire_interval).abs() < 0.0001);
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn grenade_fire_transitions_to_post_fire_even_without_ammo() {
+    let (fire_end, reload_end) = grenade_cycle_times(0.05);
+    assert_eq!(view_weapon_frame(3, Some(0.25), 0.05, false), Some((25, 26, 0.0)));
+    assert_eq!(view_weapon_frame(3, Some(fire_end), 0.05, false), Some((70, 71, 0.0)));
+    let (frame, next, fraction) = view_weapon_frame(3, Some(fire_end + 0.125), 0.05, false).unwrap();
+    assert_eq!((frame, next), (72, 73));
+    assert!((fraction - 0.5).abs() < 0.0001);
+    assert_eq!(view_weapon_frame(3, Some(reload_end + 0.001), 0.05, false), Some((100, 100, 0.0)));
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn view_weapon_animation_clock_uses_idle_and_bounded_fire_ranges() {
+    assert_eq!(view_weapon_frame(2, None, 0.05, false), Some((150, 150, 0.0)));
+    assert_eq!(view_weapon_frame(2, Some(0.0), 0.05, false), Some((20, 21, 0.0)));
+    let (a, b, fraction) = view_weapon_frame(2, Some(0.125), 0.05, false).unwrap();
+    assert_eq!((a, b), (22, 23));
+    assert!((fraction - 0.5).abs() < 0.001);
+    assert_eq!(view_weapon_frame(2, Some(1.0), 0.05, false), Some((150, 150, 0.0)));
+    assert_eq!(view_weapon_frame(2, Some(f32::NAN), 0.05, false), Some((150, 150, 0.0)));
+    assert_eq!(view_weapon_frame(2, Some(0.1), 0.0, false), Some((150, 150, 0.0)));
+    assert_eq!(view_weapon_frame(9, None, 0.05, false), None);
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn shotgun_fire_track_uses_asset_frame_timing() {
+    assert_eq!(view_weapon_frame(2, Some(0.125), 0.05, false), Some((22, 23, 0.5)));
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn shotgun_cycle_transitions_to_reload_only_with_ammo() {
+    let (fire_end, reload_end) = shotgun_cycle_times(0.033);
+    assert_eq!(view_weapon_frame(2, Some(fire_end), 0.033, true), Some((70, 71, 0.0)));
+    let (frame, _, _) = view_weapon_frame(2, Some(fire_end + 0.033 + 9.5 * 0.033 * 0.8), 0.033, true).unwrap();
+    assert_eq!(frame, 80);
+    assert_eq!(view_weapon_frame(2, Some(fire_end), 0.033, false), Some((150, 150, 0.0)));
+    assert_eq!(view_weapon_frame(2, Some(reload_end + 0.001), 0.033, true), Some((150, 150, 0.0)));
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn weapon_cadences_follow_descriptor_event_estimates() {
+    let frame = 0.033_f32;
+    let expected = [
+        10.0 * frame, 3.0 * frame * 1.5, 15.0 * frame,
+        (10.0 + 17.0) * frame, (5.0 + 1.0) * frame + frame * 30.0 * 2.12,
+        20.0 * frame, 3.0 * frame, frame, 80.0 * frame,
+    ];
+    for (weapon, expected) in WEAPONS.iter().zip(expected) {
+        assert!((weapon.fire_interval - expected).abs() < 0.0001, "{}: {}", weapon.name, weapon.fire_interval);
+    }
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn weapon_cadence_events_match_selected_engine_when_available() {
+    let Ok(dll) = std::fs::read("../Bin/ShineEng.dll") else { return };
+    let word = |offset: usize| u32::from_le_bytes(dll[offset..offset + 4].try_into().unwrap());
+    // MachineGun and HyperBlaster steady-state shot events.
+    for (base, frames, callback) in [
+        (0x1908a0, [31, 34, 37, 40, 43], 0x1011ae80),
+        (0x190ed8, [34, 37, 40, 43, 46], 0x1011d460),
+    ] {
+        let stride = if base == 0x1908a0 { 32 } else { 16 };
+        for (i, frame) in frames.into_iter().enumerate() {
+            assert_eq!(word(base + i * stride), frame);
+            assert_eq!(word(base + i * stride + 12), callback);
+        }
+    }
+    assert_eq!((word(0x190a88 + 4), word(0x190a88 + 8)), (70, 87));
+    assert_eq!((word(0x190c58 + 4), word(0x190c58 + 8)), (59, 61));
+    assert_eq!((word(0x1910f8), word(0x1910fc), word(0x191104)), (30, 50, 0x1011dd10));
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn rocket_smd_aligns_along_x_after_rigid_pose() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+    if !data.is_dir() { return; }
+    let bytes = std::fs::read(data.join("models/level/rocket.smd")).unwrap();
+    let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).unwrap();
+    assert!(mesh.prepare_rigid_player_preview());
+    let sx = mesh.bounds_max[0] - mesh.bounds_min[0];
+    let sy = mesh.bounds_max[1] - mesh.bounds_min[1];
+    let sz = mesh.bounds_max[2] - mesh.bounds_min[2];
+    assert!(sx > sy && sx > sz, "expected rocket nose along X, got extents ({sx}, {sy}, {sz})");
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn view_weapon_high_fov_adjustment_uses_horizontal_angle() {
+    let vertical_4_3 = (2.0 * (0.75f32).atan()).to_degrees();
+    assert!(view_weapon_fov_drop(vertical_4_3, 4.0 / 3.0).abs() < 0.001);
+    assert!((view_weapon_fov_drop(90.0, 1.0) - 0.0).abs() < 0.001);
+    assert!(view_weapon_fov_drop(90.0, 16.0 / 9.0) < -3.0);
+    assert_eq!(view_weapon_fov_drop(f32::NAN, 1.0), 0.0);
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn view_weapon_ranges_match_selected_engine_descriptors_when_available() {
+    let Ok(dll) = std::fs::read("../Bin/ShineEng.dll") else { return };
+    // Baseline PE's .data section has matching RVA/file offsets.
+    let descriptors = [
+        (0x190da0, 0x190de8), (0x190858, 0x190950),
+        (0x190b00, 0x190b48), (0x190a18, 0x190a60),
+        (0x190be8, 0x190c30), (0x190cd0, 0x190d28),
+        (0x190e60, 0x190f38), (0x191080, 0x191118),
+        (0x190fb0, 0x191008),
+    ];
+    let word = |offset: usize| u32::from_le_bytes(dll[offset..offset + 4].try_into().unwrap());
+    for (index, (idle, fire)) in descriptors.into_iter().enumerate() {
+        let expected = VIEW_WEAPON_FRAMES[index];
+        assert_eq!((word(idle + 4), word(fire + 4), word(fire + 8)),
+            (expected.0.into(), expected.1.into(), expected.2.into()), "weapon {index}");
+    }
+}
+
+pub(super) fn view_weapon_posed_matrices(
+    model: &ViewWeaponModel,
+    weapon: usize,
+    fire_elapsed: Option<f32>,
+    release_elapsed: Option<f32>,
+    shotgun_reload: bool,
+) -> Option<Vec<[f32; 16]>> {
+    let action = model.action.as_ref()?;
+    let frame_time = action.frame_time?;
+    let (frame, next, fraction) = if matches!(weapon, 1 | 6 | 7) {
+        release_elapsed
+            .and_then(|elapsed| release_weapon_frame(weapon, elapsed, frame_time))
+            .or_else(|| view_weapon_frame(weapon, fire_elapsed, frame_time, shotgun_reload))?
+    } else {
+        view_weapon_frame(weapon, fire_elapsed, frame_time, shotgun_reload)?
+    };
+    let slot = crate::renderer::formats::sma::PoseSlot {
+        action_index: 0,
+        frame,
+        next_frame: next,
+        fraction,
+        flags: 8,
+        blend_mode: 0,
+        first: 0,
+        last: 0,
+        mode6_progress: None,
+    };
+    model.mesh.skeleton.as_ref()?.layered_pose_matrices(std::slice::from_ref(action), &[slot], false).ok()
+}
+
+pub(super) fn view_weapon_pose(model: &ViewWeaponModel, weapon: usize, fire_elapsed: Option<f32>, shotgun_reload: bool) -> Option<Vec<[f32; 3]>> {
+    let action = model.action.as_ref()?;
+    let (frame, next, fraction) = view_weapon_frame(weapon, fire_elapsed, action.frame_time?, shotgun_reload)?;
+    model.mesh.skeleton.as_ref()?.animated_rigid_vertices(
+        model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
+}
+
+pub(super) fn release_weapon_frame(weapon: usize, elapsed: f32, frame_time: f32) -> Option<(u16, u16, f32)> {
+    if !elapsed.is_finite() || elapsed < 0.0 || !frame_time.is_finite() || frame_time <= 0.0 {
+        return None;
+    }
+    let (first, last, idle) = match weapon {
+        1 => (24.0, 30.0, 20),
+        6 => (170.0, 200.0, 20),
+        7 => (50.0, 60.0, 101),
+        _ => return None,
+    };
+    let frame = first + elapsed / frame_time;
+    if frame >= last { return Some((idle, idle, 0.0)); }
+    let current = frame.floor() as u16;
+    Some((current, current + 1, frame - current as f32))
+}
+
+/// `(holster_first, holster_last, draw_first, draw_last)` from `ShineEng.dll` descriptors.
+pub fn weapon_switch_frames(weapon: usize) -> (u16, u16, u16, u16) {
+    match weapon {
+        0 => (60, 70, 70, 80),
+        1 => (24, 30, 20, 23),
+        2 => (120, 130, 140, 150),
+        3 => (30, 50, 50, 101),
+        4 => (30, 42, 42, 60),
+        5 => (75, 100, 100, 126),
+        6 => (200, 230, 230, 261),
+        7 => (60, 80, 80, 100),
+        8 => (60, 80, 80, 101),
+        _ => (50, 50, 50, 50),
+    }
+}
+
+pub(super) fn switch_weapon_frame(weapon: usize, is_draw: bool, elapsed: f32, frame_time: f32) -> Option<(u16, u16, f32)> {
+    if !elapsed.is_finite() || elapsed < 0.0 || !frame_time.is_finite() || frame_time <= 0.0 {
+        return None;
+    }
+    let (hf, hl, df, dl) = weapon_switch_frames(weapon);
+    let (first, last) = if is_draw { (df, dl) } else { (hf, hl) };
+    if last <= first {
+        return Some((first, first, 0.0));
+    }
+    let frame = first as f32 + elapsed / frame_time;
+    if frame >= last as f32 {
+        return Some((last, last, 0.0));
+    }
+    let current = frame.floor() as u16;
+    Some((current, current + 1, frame - current as f32))
+}
+
+pub(super) fn switch_weapon_pose(model: &ViewWeaponModel, weapon: usize, is_draw: bool, elapsed: f32) -> Option<Vec<[f32; 3]>> {
+    let action = model.action.as_ref()?;
+    let (frame, next, fraction) = switch_weapon_frame(weapon, is_draw, elapsed, action.frame_time?)?;
+    model.mesh.skeleton.as_ref()?.animated_rigid_vertices(
+        model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
+}
+
+pub(super) fn release_weapon_pose(model: &ViewWeaponModel, weapon: usize, elapsed: f32) -> Option<Vec<[f32; 3]>> {
+    let action = model.action.as_ref()?;
+    let (frame, next, fraction) = release_weapon_frame(weapon, elapsed, action.frame_time?)?;
+    model.mesh.skeleton.as_ref()?.animated_rigid_vertices(
+        model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
+}
+
+#[test]
+pub(super) fn elektra_release_samples_post_fire_then_idle() {
+    assert_eq!(release_weapon_frame(7, 0.0, 0.05), Some((50, 51, 0.0)));
+    assert_eq!(release_weapon_frame(7, 0.125, 0.05), Some((52, 53, 0.5)));
+    assert_eq!(release_weapon_frame(7, 0.5, 0.05), Some((101, 101, 0.0)));
+    assert_eq!(release_weapon_frame(7, f32::NAN, 0.05), None);
+}
+
+#[test]
+pub(super) fn machinegun_release_samples_post_fire_then_idle() {
+    assert_eq!(release_weapon_frame(1, 0.0, 0.05), Some((24, 25, 0.0)));
+    assert_eq!(release_weapon_frame(1, 0.125, 0.05), Some((26, 27, 0.5)));
+    assert_eq!(release_weapon_frame(1, 0.31, 0.05), Some((20, 20, 0.0)));
+    assert_eq!(release_weapon_frame(0, 0.0, 0.05), None);
+}
+
+#[test]
+pub(super) fn hyperblaster_release_samples_post_fire_then_idle() {
+    assert_eq!(release_weapon_frame(6, 0.0, 0.05), Some((170, 171, 0.0)));
+    assert_eq!(release_weapon_frame(6, 0.125, 0.05), Some((172, 173, 0.5)));
+    assert_eq!(release_weapon_frame(6, 1.51, 0.05), Some((20, 20, 0.0)));
+}
+
+pub(super) fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -> (f32, f32) {
+    if !on_ground || !time.is_finite() || !horizontal_speed.is_finite() || horizontal_speed < 10.0 {
+        return (0.0, 0.0);
+    }
+    let amplitude = (horizontal_speed / 200.0).clamp(0.0, 1.0) * 0.25;
+    ((time * 2.2).cos() * amplitude, (time * 4.4).sin() * amplitude)
+}
+
+#[cfg(any(target_os = "emscripten", test))]
+/// Emscripten `LEGACY_GL_EMULATION` workaround: computes `GL_SPHERE_MAP` texture
+/// coordinates on the CPU under the active `-90°` X-axis rotation and `offset` translation.
+pub(super) fn viewmodel_sphere_map_uv(pos: [f32; 3], normal: [f32; 3], offset: [f32; 3]) -> [f32; 2] {
+    let p_eye = [pos[0] + offset[0], pos[2] + offset[2], -(pos[1] + offset[1])];
+    let n_eye = [normal[0], normal[2], -normal[1]];
+    let p_len = (p_eye[0] * p_eye[0] + p_eye[1] * p_eye[1] + p_eye[2] * p_eye[2]).sqrt();
+    if p_len <= 1e-8 {
+        return [0.5, 0.5];
+    }
+    let u = [p_eye[0] / p_len, p_eye[1] / p_len, p_eye[2] / p_len];
+    let dot = 2.0 * (n_eye[0] * u[0] + n_eye[1] * u[1] + n_eye[2] * u[2]);
+    let r = [u[0] - dot * n_eye[0], u[1] - dot * n_eye[1], u[2] - dot * n_eye[2]];
+    let m = 2.0 * (r[0] * r[0] + r[1] * r[1] + (r[2] + 1.0) * (r[2] + 1.0)).sqrt();
+    if m <= 1e-8 {
+        [0.5, 0.5]
+    } else {
+        [r[0] / m + 0.5, r[1] / m + 0.5]
+    }
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn viewmodel_sphere_map_uv_centers_camera_facing_normal() {
+    let uv = viewmodel_sphere_map_uv([0.0, 10.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 0.0]);
+    assert!((uv[0] - 0.5).abs() < 1e-6 && (uv[1] - 0.5).abs() < 1e-6);
+}
+
+/// Viewmodel bob angles matching `ClientCalculateViewWeaponTransform` (`0x10014650`).
+pub(super) fn viewmodel_bob_angles(time: f32, horizontal_speed: f32, on_ground: bool, active_weapon: usize) -> [f32; 3] {
+    if !time.is_finite() || !horizontal_speed.is_finite() {
+        return [0.0; 3];
+    }
+    let speed = horizontal_speed.min(350.0);
+    let sway = time.sin() * (speed + 40.0) * 0.01;
+    if !on_ground || speed < 20.0 {
+        return [sway, sway, sway];
+    }
+    let phase = time * 10.0;
+    let bob_sin = phase.sin().abs();
+    let bob_side = if phase.sin() < 0.0 { -1.0 } else { 1.0 };
+    let scale = if active_weapon == 5 { 0.25 } else { 1.0 };
+    let fbob = speed * bob_side * scale;
+    [
+        bob_sin * speed * 0.005 + sway,
+        fbob * bob_sin * 0.01 + sway,
+        fbob * bob_sin * 0.005 + sway,
+    ]
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn viewmodel_bob_requires_grounded_horizontal_movement() {
+    for time in [0.0, 0.5, 1.0, 12.0] {
+        assert_eq!(viewmodel_bob(time, 0.0, true), (0.0, 0.0));
+        assert_eq!(viewmodel_bob(time, 200.0, false), (0.0, 0.0));
+    }
+    assert_ne!(viewmodel_bob(0.5, 200.0, true), (0.0, 0.0));
+    assert_eq!(viewmodel_bob(f32::NAN, 200.0, true), (0.0, 0.0));
+}
+
+pub(super) fn held_weapon_triangles(
+    mesh: &crate::renderer::formats::smd::SmdModelData,
+    name: &str,
+) -> Option<(Vec<([f32; 3], [f32; 2])>, Vec<([f32; 3], [f32; 2])>)> {
+    let skeleton = mesh.skeleton.as_ref()?;
+    let flash = skeleton.shipped_hand_flash_range(name.as_bytes())?;
+    // The solid geometry of the shipped hands/ attachments belongs to
+    // their first joint. Its local -Y is the barrel axis in parsed SMD space.
+    let body = *skeleton.vertex_ranges.first()?;
+    let matrix = skeleton.matrices.first()?;
+    // Project bind-pose up onto the plane perpendicular to the barrel.
+    // Disk Y is up; the parser maps disk XYZ to (-Z, -X, Y).
+    let up_x = -matrix[9];
+    let up_z = matrix[5];
+    let length = up_x.hypot(up_z);
+    if length < 1e-5 { return None; }
+    let (up_x, up_z) = (up_x / length, up_z / length);
+    let mut triangles = Vec::new();
+    let mut flash_triangles = Vec::new();
+    for &(vertices, uvs) in &mesh.faces {
+        use crate::renderer::formats::smd::face_in_vertex_range;
+        let target = if face_in_vertex_range(vertices, flash) {
+            &mut flash_triangles
+        } else if face_in_vertex_range(vertices, body) {
+            &mut triangles
+        } else {
+            return None;
+        };
+        for (&vertex, &uv) in vertices.iter().zip(&uvs) {
+            let &[x, y, z] = mesh.vertices.get(vertex as usize)?;
+            // Camera-relative (right, forward, up); right = forward × up.
+            let point = [-up_z * x + up_x * z, -y, up_x * x + up_z * z];
+            target.push((point, *mesh.texcoords.get(uv as usize)?));
+        }
+    }
+    Some((triangles, flash_triangles))
+}
+
+

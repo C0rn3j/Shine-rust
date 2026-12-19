@@ -9,6 +9,8 @@ mod sim;
 mod particles;
 mod sky;
 mod types;
+mod view_weapon;
+mod weapon_rules;
 #[cfg(test)]
 mod tests;
 
