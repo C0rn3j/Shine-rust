@@ -3932,6 +3932,25 @@ impl LoadedMap {
         velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
     }
 
+    /// Matches OG `CEntity::ItemDropToWorld` (`0x100646a0`): sweeps the item bounds
+    /// 2000 units downward against world brushes, curved patches, lifts (doors/plats),
+    /// and rotating brushes. Only moves if not start-solid and the trace hits.
+    pub(super) fn drop_pickup_to_world_and_objects(
+        &self,
+        origin: [f32; 3],
+        mins: [f32; 3],
+        maxs: [f32; 3],
+    ) -> [f32; 3] {
+        let end = [origin[0], origin[1], origin[2] - 2000.0];
+        if let Ok(hit) = self.trace_world_box(origin, end, mins, maxs)
+            && !hit.start_solid
+            && hit.fraction < 1.0
+        {
+            return [origin[0], origin[1], origin[2] - 2000.0 * hit.fraction];
+        }
+        origin
+    }
+
     /// Drops an active non-pistol weapon pickup on death (`DropPlayerActiveWeaponOnDeath` `0x10116b90`,
     /// `SpawnDroppedItemEntity` `0x10118d00`) with a 45.0s despawn timer.
     pub fn drop_weapon_at(&mut self, feet: [f32; 3], weapon_idx: usize, ammo_amount: i32) {
@@ -3942,9 +3961,7 @@ impl LoadedMap {
             .find(|p| matches!(p.kind, PickupKind::Weapon { weapon_idx: w, .. } if w == weapon_idx))
             .map(|p| p.model_index)
             .unwrap_or(usize::MAX);
-        let origin = drop_pickup_to_world(
-            &self.collision,
-            self.first_node,
+        let origin = self.drop_pickup_to_world_and_objects(
             [feet[0], feet[1], feet[2] + 40.0],
             [-15.0, -15.0, -15.0],
             [15.0, 15.0, 15.0],

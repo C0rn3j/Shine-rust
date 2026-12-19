@@ -3313,6 +3313,16 @@ fn blade_button_triggers_death_doors() {
         map.lifts[button_lift_idx].translation()[2].abs() < 1e-4,
         "Blade Run button should return back up to rest position"
     );
+    let sniper = map
+        .pickups
+        .iter()
+        .find(|p| matches!(p.kind, PickupKind::Weapon { weapon_idx: 4, .. }))
+        .expect("expected sniper rifle pickup on Blade Run");
+    assert!(
+        sniper.origin[2] > 190.0 && sniper.origin[2] < 240.0,
+        "sniper rifle should rest on top of the closed death trap doors (~z=193..220), got {:?}",
+        sniper.origin
+    );
 }
 
 #[test]

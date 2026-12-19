@@ -4171,8 +4171,9 @@ where
         hb_waves: std::cell::RefCell::new(Vec::new()),
         last_time: std::cell::Cell::new(0.0),
     };
-    for pickup in &mut map.pickups {
-        if !pickup.drop_to_floor { continue; }
+    for i in 0..map.pickups.len() {
+        if !map.pickups[i].drop_to_floor { continue; }
+        let pickup = &map.pickups[i];
         let mesh = &map.pickup_models[pickup.model_index].mesh;
         let (mut min, mut max) = mesh.render_bounds();
         let padding = match pickup.kind {
@@ -4184,7 +4185,8 @@ where
             max[axis] += padding[axis];
         }
         if matches!(pickup.kind, PickupKind::Ammo { .. }) { max[2] = 16.0; }
-        pickup.origin = drop_pickup_to_world(&map.collision, map.first_node, pickup.origin, min, max);
+        let dropped = map.drop_pickup_to_world_and_objects(pickup.origin, min, max);
+        map.pickups[i].origin = dropped;
     }
     if let (Some(mut bases), Some(flags)) = (map.ctf_bases, ctf_base_spawnflags) {
         for i in 0..2 {
