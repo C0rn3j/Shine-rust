@@ -47,6 +47,7 @@ pub struct LoadedMap {
     pub ctf_bases: Option<[[f32; 3]; 2]>,
     pub dom_points: Vec<DominationPoint>,
     pub dom_scores: [i32; 2],
+    pub dom_score_timers: [f32; 2],
     bot_patrol_graph: Vec<crate::engine::bot_logic::PatrolPoint>,
     pub surface_count: usize,
     pub triangle_count: usize,

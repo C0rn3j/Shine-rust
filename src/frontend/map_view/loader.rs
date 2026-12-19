@@ -4032,6 +4032,7 @@ where
         ctf_bases,
         dom_points,
         dom_scores: [0, 0],
+        dom_score_timers: [0.0, 0.0],
         bot_patrol_graph: Vec::new(),
         triangle_count,
         jumppads,

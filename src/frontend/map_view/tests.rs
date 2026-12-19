@@ -1376,6 +1376,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         ctf_bases: None,
         dom_points: Vec::new(),
         dom_scores: [0, 0],
+        dom_score_timers: [0.0, 0.0],
         bot_patrol_graph: Vec::new(),
         surface_count: 0,
         triangle_count: 0,
@@ -3249,4 +3250,49 @@ fn blade_jump_pads_have_arrow_layers() {
         .filter(|s| s.extra_wall_layers.iter().any(|l| l.animation.is_some()))
         .count();
     assert_eq!(anim_count, 10, "expected all 10 JumpArowN04 jump pads to load with animated arrow layers");
+}
+
+#[test]
+fn domination_scoring_uses_total_over_owned_interval() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("blade", &data, data.parent(), |_| Some(1)).unwrap();
+    map.dom_points = vec![
+        DominationPoint { origin: [0.0, 0.0, 0.0], owner_team: 1, score_timer: 0.0 },
+        DominationPoint { origin: [100.0, 0.0, 0.0], owner_team: 0, score_timer: 0.0 },
+        DominationPoint { origin: [200.0, 0.0, 0.0], owner_team: 0, score_timer: 0.0 },
+    ];
+    map.dom_scores = [0, 0];
+    map.dom_score_timers = [0.0, 0.0];
+    // 3 total points, 1 owned by team 1 => interval = (3 * 2.0) / 1 = 6.0s.
+    map.step_domination([500.0, 500.0, 0.0], false, 0.1);
+    assert_eq!(map.dom_scores, [0, 0]);
+    map.step_domination([500.0, 500.0, 0.0], false, 5.9);
+    assert_eq!(map.dom_scores[0], 0);
+    map.step_domination([500.0, 500.0, 0.0], false, 0.2);
+    assert_eq!(map.dom_scores[0], 1);
+
+    // Hold all 3 points => interval = (3 * 2.0) / 3 = 2.0s (not 2.0s per point).
+    map.dom_points[1].owner_team = 1;
+    map.dom_points[2].owner_team = 1;
+    map.dom_scores = [0, 0];
+    map.dom_score_timers = [0.0, 0.0];
+    map.step_domination([500.0, 500.0, 0.0], false, 0.1);
+    map.step_domination([500.0, 500.0, 0.0], false, 4.0);
+    assert_eq!(map.dom_scores[0], 2);
+}
+
+#[test]
+fn domination_waypoint_goal_routes_through_patrol_graph() {
+    use crate::engine::bot_logic::PatrolPoint;
+    let graph = vec![
+        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1] },
+        PatrolPoint { origin: [0.0, 200.0, 0.0], neighbors: vec![0, 2] },
+        PatrolPoint { origin: [200.0, 200.0, 0.0], neighbors: vec![1] },
+    ];
+    let target = [210.0, 200.0, 0.0];
+    // From node 0, first hop toward node 2 must go through corner node 1.
+    assert_eq!(domination_next_waypoint_goal(&graph, [5.0, 5.0, 0.0], target), [0.0, 200.0, 0.0]);
+    // Once near node 2, steer directly onto the control point origin.
+    assert_eq!(domination_next_waypoint_goal(&graph, [195.0, 200.0, 0.0], target), target);
 }

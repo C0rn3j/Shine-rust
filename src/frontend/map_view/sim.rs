@@ -809,7 +809,8 @@ impl LoadedMap {
         apply_sonic_cloud_impulse_to_bots(&mut self.bots, origin, radius, rules, dt);
     }
 
-    /// Domination control-point capture & scoring (`TeamControlPointHandleTouch` `0x1006bc80`).
+    /// Domination control-point capture & scoring (`TeamControlPointHandleTouch` `0x1006bc80`,
+    /// `TeamControlPointThink` `0x10007910`).
     /// Returns `true` if any point changed team ownership this step.
     pub fn step_domination(&mut self, player_feet: [f32; 3], player_alive: bool, dt: f32) -> bool {
         let mut captured_now = false;
@@ -843,11 +844,33 @@ impl LoadedMap {
                 pt.score_timer = 0.0;
                 captured_now = true;
             }
-            if matches!(pt.owner_team, 1 | 2) {
-                pt.score_timer += dt;
-                while pt.score_timer >= 2.0 {
-                    pt.score_timer -= 2.0;
-                    self.dom_scores[(pt.owner_team - 1) as usize] += 1;
+        }
+        // `TeamControlPointThink` (`0x10007910`): per-team score interval is
+        // `(2.0 * total_points) / owned_points`, not 2.0s per owned point.
+        let total = self.dom_points.len();
+        if total > 0 {
+            let mut owned = [0usize; 2];
+            for pt in &self.dom_points {
+                if pt.owner_team == 1 {
+                    owned[0] += 1;
+                } else if pt.owner_team == 2 {
+                    owned[1] += 1;
+                }
+            }
+            for team_idx in 0..2 {
+                if owned[team_idx] == 0 {
+                    self.dom_score_timers[team_idx] = 0.0;
+                } else {
+                    let interval = (total as f32 * 2.0) / owned[team_idx] as f32;
+                    if self.dom_score_timers[team_idx] <= 0.0 {
+                        self.dom_score_timers[team_idx] = interval;
+                    } else {
+                        self.dom_score_timers[team_idx] -= dt;
+                        while self.dom_score_timers[team_idx] <= 0.0 {
+                            self.dom_scores[team_idx] += 1;
+                            self.dom_score_timers[team_idx] += interval;
+                        }
+                    }
                 }
             }
         }
@@ -891,6 +914,67 @@ impl LoadedMap {
         }
         best.map(|(_, idx, name, team, health)| (idx, name, team, health))
     }
+}
+
+/// Routes a Domination bot along `bot_patrol_graph` toward `target_point`,
+/// returning the first-hop waypoint origin (or `target_point` when already at
+/// the destination node or when no path exists).
+pub(crate) fn domination_next_waypoint_goal(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    start: [f32; 3],
+    target_point: [f32; 3],
+) -> [f32; 3] {
+    if graph.is_empty() {
+        return target_point;
+    }
+    let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+        (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+    };
+    let start_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
+        .map(|(i, _)| i)
+        .unwrap();
+    let goal_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            dist_sq(a.origin, target_point).total_cmp(&dist_sq(b.origin, target_point))
+        })
+        .map(|(i, _)| i)
+        .unwrap();
+    if start_idx == goal_idx {
+        return target_point;
+    }
+    let mut visited = vec![false; graph.len()];
+    let mut first_hop = vec![None; graph.len()];
+    let mut queue = std::collections::VecDeque::new();
+    visited[start_idx] = true;
+    for &next in &graph[start_idx].neighbors {
+        if next < graph.len() && !visited[next] {
+            visited[next] = true;
+            first_hop[next] = Some(next);
+            queue.push_back(next);
+        }
+    }
+    while let Some(node) = queue.pop_front() {
+        if node == goal_idx {
+            if let Some(hop) = first_hop[node] {
+                return graph[hop].origin;
+            }
+            break;
+        }
+        let hop = first_hop[node];
+        for &next in &graph[node].neighbors {
+            if next < graph.len() && !visited[next] {
+                visited[next] = true;
+                first_hop[next] = hop;
+                queue.push_back(next);
+            }
+        }
+    }
+    target_point
 }
 
 pub(crate) fn apply_sonic_cloud_impulse_to_bots(
@@ -1312,21 +1396,36 @@ impl LoadedMap {
                     wish = [delta[0] / distance, delta[1] / distance];
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
                 }
-            } else if team_game && !self.dom_points.is_empty() && let Some(goal) = {
+            } else if team_game && !self.dom_points.is_empty() && let Some(target_point) = {
+                // `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`) / `AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`):
+                // prefer unowned/enemy points, give neutral points a bonus, and spread bots across points.
                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
+                let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+                    (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+                };
                 self.dom_points.iter()
                     .filter(|pt| pt.owner_team != bot_team)
                     .min_by(|a, b| {
-                        let da = (a.origin[0] - bot.feet[0]).powi(2)
-                            + (a.origin[1] - bot.feet[1]).powi(2)
-                            + (a.origin[2] - bot.feet[2]).powi(2);
-                        let db = (b.origin[0] - bot.feet[0]).powi(2)
-                            + (b.origin[1] - bot.feet[1]).powi(2)
-                            + (b.origin[2] - bot.feet[2]).powi(2);
-                        da.total_cmp(&db)
+                        let score = |pt: &DominationPoint| {
+                            let my_dist = dist_sq(pt.origin, bot.feet).sqrt();
+                            let neutral_bonus = if pt.owner_team == 0 { 300.0 } else { 0.0 };
+                            let crowded = snapshot.iter().enumerate().filter(|(other_i, (other_feet, other_alive, other_team))| {
+                                *other_i != index
+                                    && *other_alive
+                                    && other_team.as_deref() == own_team
+                                    && dist_sq(pt.origin, *other_feet) < dist_sq(pt.origin, bot.feet)
+                            }).count() as f32 * 250.0;
+                            my_dist - neutral_bonus + crowded
+                        };
+                        score(a).total_cmp(&score(b))
                     })
                     .map(|pt| pt.origin)
             } {
+                let goal = if !self.bot_patrol_graph.is_empty() {
+                    domination_next_waypoint_goal(&self.bot_patrol_graph, bot.feet, target_point)
+                } else {
+                    target_point
+                };
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 20.0 {
