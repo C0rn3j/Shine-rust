@@ -8,6 +8,56 @@ use super::types::*;
 use super::*;
 use super::loader::*;
 
+/// Computes the next bot fire cooldown matching OG `ShineEng.dll` `AICallback_*_Fire_Check*`
+/// (`0x100af630`–`0x100b6360`) and `CheckBotWeaponFireConditions` (`0x100af3b0`).
+///
+/// For Machinegun (`1`) and Elektra (`7`), skills `0..=8` fire in bursts of `1.5 + skill * 0.2s`
+/// followed by a pause of `(9 - skill) * 0.2s`. Skill `9` fires continuously while aligned.
+pub(super) fn bot_weapon_fire_cooldown(
+    weapon_idx: usize,
+    skill: u8,
+    wdef_interval: f32,
+    rifle_delay: f32,
+    burst_elapsed: &mut f32,
+    pause_remaining: &mut f32,
+) -> f32 {
+    let skill = skill.min(9);
+    let skill_delay = f32::from(9 - skill);
+    match weapon_idx {
+        // Pistol (`0x100b5b60`): `(9 - skill) * 0.22s` for skill < 9.
+        0 => wdef_interval + if skill < 9 { skill_delay * 0.22 } else { 0.0 },
+        // Machinegun (`0x100af630`) / Elektra (`0x100b5f30`): burst/pause for skill < 9.
+        1 | 7 => {
+            let base = if weapon_idx == 7 { 0.1 } else { wdef_interval };
+            if skill < 9 {
+                let max_burst = 1.5 + f32::from(skill) * 0.2;
+                *burst_elapsed += base;
+                if *burst_elapsed > max_burst {
+                    *burst_elapsed = 0.0;
+                    *pause_remaining = skill_delay * 0.2;
+                }
+            } else {
+                *burst_elapsed = 0.0;
+                *pause_remaining = 0.0;
+            }
+            base
+        }
+        // Shotgun (`0x100b0050` / `0x100b0410`): `(9 - skill) * 0.20s` for skill < 9.
+        2 => wdef_interval.max(0.35) + if skill < 9 { skill_delay * 0.20 } else { 0.0 },
+        // Grenade launcher (`0x100b2440` / `0x100b2720`): `(9 - skill) * 0.35s` for skill < 9.
+        3 => wdef_interval + if skill < 9 { skill_delay * 0.35 } else { 0.0 },
+        // Rifle (`0x100b07c0` / `0x100b0aa0`): `(9 - skill) * 0.20s` for skill < 9.
+        4 => wdef_interval.max(rifle_delay) + if skill < 9 { skill_delay * 0.20 } else { 0.0 },
+        // Rocket launcher (`0x100b2da0` / `0x100b30a0`): `(9 - skill) * 0.35s` for skill < 9.
+        5 => wdef_interval + if skill < 9 { skill_delay * 0.35 } else { 0.0 },
+        // Hyperblaster (`0x100b0e60`): continuous fire while target is visible.
+        6 => wdef_interval,
+        // Supersonic (`0x100b5840`): always applies `(9 - skill) * 0.35s`.
+        8 => wdef_interval + skill_delay * 0.35,
+        _ => wdef_interval.max(0.35) + if skill < 9 { skill_delay * 0.20 } else { 0.0 },
+    }
+}
+
 impl LoadedMap {
     pub(crate) fn view_weapon_frame_time(&self, weapon: usize) -> f32 {
         self.hand_models.get(weapon).and_then(Option::as_ref)
@@ -581,7 +631,7 @@ impl LoadedMap {
             self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
-                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_animation_remaining: 0.0,
+                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_burst_elapsed: 0.0, fire_pause_remaining: 0.0, fire_animation_remaining: 0.0,
                 active_weapon: 0, crouching: false, pain_animation_remaining: 0.0, death_variant: 0,
                 pending_voice: None, gibbed_now: false, gibbed: false, drop_weapon_pending: false,
                 water_level: 0, air_timer: 20.0, drown_tick_timer: 0.0, underwater_sound_timer: 0.0,
@@ -1225,6 +1275,8 @@ impl LoadedMap {
                     bot.velocity = [0.0; 3];
                     bot.on_ground = false;
                     bot.fire_cooldown = 1.0;
+                    bot.fire_burst_elapsed = 0.0;
+                    bot.fire_pause_remaining = 0.0;
                     bot.fire_animation_remaining = 0.0;
                     bot.active_weapon = 0;
                     bot.pain_animation_remaining = 0.0;
@@ -1308,6 +1360,7 @@ impl LoadedMap {
                 }
             }
             bot.fire_cooldown = (bot.fire_cooldown - dt).max(0.0);
+            bot.fire_pause_remaining = (bot.fire_pause_remaining - dt).max(0.0);
             bot.fire_animation_remaining = (bot.fire_animation_remaining - dt).max(0.0);
             bot.pain_animation_remaining = (bot.pain_animation_remaining - dt).max(0.0);
             let start = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT];
@@ -1386,7 +1439,7 @@ impl LoadedMap {
                         }
                     }
                 }
-                if bot.fire_cooldown <= 0.0 {
+                if bot.fire_cooldown <= 0.0 && bot.fire_pause_remaining <= 0.0 {
                     let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
                         .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
                     let mut weapon_idx = bot.select_combat_weapon(target_dist);
@@ -1439,20 +1492,23 @@ impl LoadedMap {
                     }
                     shots.push((start, weapon_idx));
                     shot_yaws.push(bot.yaw);
-                    // `AICallback_RLAUNCHER_Fire_Check_3` (`0x100b40c0`) + `ThinkWeaponShotgun` (`0x1011c9d0`):
-                    // bots obey at least the weapon's fire animation interval plus skill-based reaction delay.
-                    let skill_delay = f32::from(9 - skill);
-                    bot.fire_cooldown = match weapon_idx {
-                        0 => wdef.fire_interval.max(1.5 - f32::from(skill) * 0.08),
-                        1 => wdef.fire_interval.max(0.85) + skill_delay * 0.12,
-                        4 => wdef.fire_interval.max(rules.rifle_delay) + skill_delay * 0.15,
-                        5 => wdef.fire_interval + skill_delay * 0.35,
-                        7 => 0.1,
-                        _ => wdef.fire_interval.max(0.35) + skill_delay * 0.10,
-                    };
+                    // OG `AICallback_*_Fire_Check*` (`0x100af630`–`0x100b6360`) + `CheckBotWeaponFireConditions` (`0x100af3b0`):
+                    // bots obey both the weapon's own fire interval and the skill-scaled cooldown / burst-pause cycle.
+                    bot.fire_cooldown = bot_weapon_fire_cooldown(
+                        weapon_idx,
+                        skill,
+                        wdef.fire_interval,
+                        rules.rifle_delay,
+                        &mut bot.fire_burst_elapsed,
+                        &mut bot.fire_pause_remaining,
+                    );
                     bot.fire_animation_remaining = 0.132;
                 }
-            } else if let Some(goal) = ctf.and_then(|ctf| {
+            } else {
+                bot.fire_burst_elapsed = 0.0;
+            }
+            if selected.is_none() {
+                if let Some(goal) = ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 Some(ctf.goal(crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths }))
             }) {
@@ -1566,6 +1622,7 @@ impl LoadedMap {
                     wish = [delta[0] / distance, delta[1] / distance];
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
                 }
+            }
             }
             let previous = bot.feet;
             let was_on_ground = bot.on_ground;

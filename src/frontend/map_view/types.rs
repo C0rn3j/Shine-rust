@@ -3638,6 +3638,8 @@ pub struct BotActor {
     pub velocity: [f32; 3],
     pub on_ground: bool,
     pub fire_cooldown: f32,
+    pub(super) fire_burst_elapsed: f32,
+    pub(super) fire_pause_remaining: f32,
     pub(super) fire_animation_remaining: f32,
     pub active_weapon: usize,
     pub crouching: bool,

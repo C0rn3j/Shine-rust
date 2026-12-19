@@ -778,6 +778,8 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
         velocity: [0.0; 3],
         on_ground: true,
         fire_cooldown: 0.0,
+        fire_burst_elapsed: 0.0,
+        fire_pause_remaining: 0.0,
         fire_animation_remaining: 0.0,
         active_weapon: 5,
         crouching: false,
@@ -948,6 +950,8 @@ fn sonic_shockwave_impulse_matches_og() {
         velocity: [0.0; 3],
         on_ground: true,
         fire_cooldown: 0.0,
+        fire_burst_elapsed: 0.0,
+        fire_pause_remaining: 0.0,
         fire_animation_remaining: 0.0,
         active_weapon: 0,
         crouching: false,
@@ -3671,4 +3675,53 @@ fn cross_candle_surface_mark_has_no_facet_edge_gaps() {
     let dir = [d[0]/len, d[1]/len, d[2]/len];
     let hit = map.trace_ray(start, dir, 200.0).expect("expected trace_ray to hit middle candle");
     assert!(hit[1] > -845.0, "expected bullet ray to hit candle front (~-836), not back wall (-848): {hit:?}");
+}
+
+#[test]
+fn og_bot_weapon_fire_cooldowns_and_burst_pause() {
+    let mut burst = 0.0f32;
+    let mut pause = 0.0f32;
+
+    // Pistol (0): skill 0 adds 9 * 0.22 = 1.98s; skill 9 adds 0.0s.
+    let p0 = sim::bot_weapon_fire_cooldown(0, 0, 0.25, 0.8, &mut burst, &mut pause);
+    let p9 = sim::bot_weapon_fire_cooldown(0, 9, 0.25, 0.8, &mut burst, &mut pause);
+    assert!((p0 - (0.25 + 1.98)).abs() < 1e-4, "p0={p0}");
+    assert!((p9 - 0.25).abs() < 1e-4, "p9={p9}");
+
+    // Shotgun (2): floor 0.35s + (9 - skill) * 0.20s for skill < 9.
+    let sg5 = sim::bot_weapon_fire_cooldown(2, 5, 0.2, 0.8, &mut burst, &mut pause);
+    let sg9 = sim::bot_weapon_fire_cooldown(2, 9, 0.2, 0.8, &mut burst, &mut pause);
+    assert!((sg5 - (0.35 + 4.0 * 0.20)).abs() < 1e-4, "sg5={sg5}");
+    assert!((sg9 - 0.35).abs() < 1e-4, "sg9={sg9}");
+
+    // Rifle (4): max(fire_interval, rifle_delay) + (9 - skill) * 0.20s.
+    let r4 = sim::bot_weapon_fire_cooldown(4, 4, 0.5, 1.0, &mut burst, &mut pause);
+    assert!((r4 - (1.0 + 5.0 * 0.20)).abs() < 1e-4, "r4={r4}");
+
+    // Grenade (3) and Rocket (5): + (9 - skill) * 0.35s for skill < 9.
+    let gl0 = sim::bot_weapon_fire_cooldown(3, 0, 0.7, 0.8, &mut burst, &mut pause);
+    let rl9 = sim::bot_weapon_fire_cooldown(5, 9, 0.8, 0.8, &mut burst, &mut pause);
+    assert!((gl0 - (0.7 + 9.0 * 0.35)).abs() < 1e-4, "gl0={gl0}");
+    assert!((rl9 - 0.8).abs() < 1e-4, "rl9={rl9}");
+
+    // Elektra (7) burst/pause: skill 0 fires for 1.5s then pauses 9 * 0.2 = 1.8s.
+    burst = 0.0;
+    pause = 0.0;
+    for _ in 0..14 {
+        let cd = sim::bot_weapon_fire_cooldown(7, 0, 0.1, 0.8, &mut burst, &mut pause);
+        assert!((cd - 0.1).abs() < 1e-4);
+        assert_eq!(pause, 0.0);
+    }
+    let cd = sim::bot_weapon_fire_cooldown(7, 0, 0.1, 0.8, &mut burst, &mut pause);
+    assert!((cd - 0.1).abs() < 1e-4);
+    assert_eq!(burst, 0.0);
+    assert!((pause - 1.8).abs() < 1e-4, "pause={pause}");
+
+    // Skill 9 Elektra never pauses.
+    burst = 0.0;
+    pause = 0.0;
+    for _ in 0..30 {
+        let _ = sim::bot_weapon_fire_cooldown(7, 9, 0.1, 0.8, &mut burst, &mut pause);
+        assert_eq!(pause, 0.0);
+    }
 }

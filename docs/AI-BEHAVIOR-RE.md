@@ -20,7 +20,7 @@ Newly added/verified on `/ghidra-mcp/CIdealWorld` (size `10892` preserved):
   - `0`: `0x8000` (Pistol)
   - `1..8`: `0x10000` .. `0x800000` (`Machinegun`, `Shotgun`, `Grenade Launcher`, `Rifle`, `Rocket Launcher`, `Hyperblaster`, `Elektra`, `Supersonic`).
 
-## 3. Shared Precondition Check (`CheckRocketLauncherFireConditions`, `0x100af3b0`)
+## 3. Shared Precondition Check (`CheckBotWeaponFireConditions`, `0x100af3b0`)
 
 Despite its legacy name, this helper is called by **all 9** AI weapon fire callbacks:
 1. Target enemy exists (`param_1[1].pTemplate_obj != NULL`) → else `"NO_ENEMY"` (status `6`).
