@@ -22,7 +22,7 @@ Newly added/verified on `/ghidra-mcp/CIdealWorld` (size `10892` preserved):
 
 ## 3. Shared Precondition Check (`CheckBotWeaponFireConditions`, `0x100af3b0`)
 
-Despite its legacy name, this helper is called by **all 9** AI weapon fire callbacks:
+This helper is called by **all 9** AI weapon fire callbacks:
 1. Target enemy exists (`param_1[1].pTemplate_obj != NULL`) → else `"NO_ENEMY"` (status `6`).
 2. Ammo count `>= 1` → else `"FIGHTING_END_NOT_AMMO"` (status `4`).
 3. Objective is not `pWorld->pMain_objective` → else `"IS_MAIN"` (status `6`).
@@ -102,4 +102,3 @@ Two additional projectile-evasion callbacks were previously undefined in Ghidra 
     - Skill `5`: up to `±3.75°` wobble
     - Skill `9`: up to `±0.55°` wobble
 - **Turn-rate clamp**: both pitch and yaw deltas are clamped to `±local_74` degrees per tick (`32.0°` in the common combat branch), then converted into virtual mouse turn inputs (`delta * 1600.0`).
-
