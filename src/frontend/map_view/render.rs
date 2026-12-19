@@ -283,19 +283,22 @@ impl LoadedMap {
         }
         glPushMatrix();
         glMultMatrixf(weapon_matrix.as_ptr());
-        glBegin(GL_TRIANGLES);
-        for (verts, uvs) in &mesh.faces {
-            if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
-                continue;
+        let draw_subset = |want_hidden: bool| {
+            glBegin(GL_TRIANGLES);
+            for (verts, uvs) in &mesh.faces {
+                if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) != want_hidden {
+                    continue;
+                }
+                for k in 0..3 {
+                    let v = mesh.vertices[verts[k] as usize];
+                    let uv = mesh.texcoords[uvs[k] as usize];
+                    glTexCoord2f(uv[0], uv[1]);
+                    glVertex3f(v[0], v[1], v[2]);
+                }
             }
-            for k in 0..3 {
-                let v = mesh.vertices[verts[k] as usize];
-                let uv = mesh.texcoords[uvs[k] as usize];
-                glTexCoord2f(uv[0], uv[1]);
-                glVertex3f(v[0], v[1], v[2]);
-            }
-        }
-        glEnd();
+            glEnd();
+        };
+        draw_subset(false);
         if show_flash {
             if weapon.flash_texture_id != 0 {
                 glEnable(GL_TEXTURE_2D);
@@ -309,19 +312,7 @@ impl LoadedMap {
             glEnable(GL_BLEND);
             glBlendFunc(weapon.flash_blend.0, weapon.flash_blend.1);
             glDepthMask(0);
-            glBegin(GL_TRIANGLES);
-            for (verts, uvs) in &mesh.faces {
-                if !crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
-                    continue;
-                }
-                for k in 0..3 {
-                    let v = mesh.vertices[verts[k] as usize];
-                    let uv = mesh.texcoords[uvs[k] as usize];
-                    glTexCoord2f(uv[0], uv[1]);
-                    glVertex3f(v[0], v[1], v[2]);
-                }
-            }
-            glEnd();
+            draw_subset(true);
             glDepthMask(1);
             glDisable(GL_BLEND);
         }
@@ -2896,10 +2887,7 @@ impl LoadedMap {
                                         .or_else(|| self.impact_anims.blood_trail.first());
                                     if let Some((spec, frames)) = trail_opt {
                                         let mut effects = self.world_effects.borrow_mut();
-                                        if effects.len() >= 256 {
-                                            effects.remove(0);
-                                        }
-                                        effects.push(MovingWorldEffect {
+                                        push_capped(&mut effects, 256, MovingWorldEffect {
                                             inst: PolyBlendInstance::simple(frags[i].pos, spec.clone(), frames.clone(), time_sec),
                                             vel: Some([0.0, 0.0, -25.0]),
                                         });

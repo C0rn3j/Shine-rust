@@ -62,19 +62,11 @@ impl LoadedMap {
         self.particle_sprays.borrow_mut().push(inst);
     }
 
-    fn push_smoke_puff(&self, puff: SmokeTrailPuff) {
-        let mut puffs = self.smoke_puffs.borrow_mut();
-        if puffs.len() >= 256 {
-            puffs.remove(0);
-        }
-        puffs.push(puff);
-    }
-
     /// Emit a `SmokeGrey0_sp` / `smtrail1_sp` trail puff (`ClientSpawnProjectileSmokeTrail` `0x10007ce0`).
     pub fn spawn_smoke_puff(&self, pos: [f32; 3], radius: f32, start_time: f32, lifetime: f32) {
         let seed = pos[0].to_bits() ^ pos[1].to_bits() ^ pos[2].to_bits() ^ start_time.to_bits();
         let angle_rad = ((seed & 0xfff) as f32 / 4096.0) * std::f32::consts::TAU;
-        self.push_smoke_puff(SmokeTrailPuff {
+        push_capped(&mut self.smoke_puffs.borrow_mut(), 256, SmokeTrailPuff {
             pos,
             radius,
             angle_rad,
@@ -89,7 +81,7 @@ impl LoadedMap {
     pub fn spawn_bubble_puff(&self, pos: [f32; 3], start_time: f32) {
         let seed = pos[0].to_bits() ^ pos[1].to_bits() ^ pos[2].to_bits() ^ start_time.to_bits();
         let unit = ((seed & 0x7fff) as f32) * (1.0 / 32767.0);
-        self.push_smoke_puff(SmokeTrailPuff {
+        push_capped(&mut self.smoke_puffs.borrow_mut(), 256, SmokeTrailPuff {
             pos,
             radius: 3.0,
             angle_rad: 0.0,
@@ -206,7 +198,7 @@ impl LoadedMap {
             (forward[2] * fwd_spd + right[2] * right_spd + up[2] * up_spd) * water_scale,
         ];
         let mut frags = self.debris_fragments.borrow_mut();
-        Self::push_debris_fragment(&mut frags, DebrisFragment {
+        push_capped(&mut frags, 128, DebrisFragment {
             kind: DebrisKind::Cartridge,
             pos,
             vel,
@@ -221,13 +213,6 @@ impl LoadedMap {
             bounced_once: false,
         });
         self.break_seed.set(seed);
-    }
-
-    fn push_debris_fragment(frags: &mut Vec<DebrisFragment>, frag: DebrisFragment) {
-        if frags.len() >= 128 {
-            frags.remove(0);
-        }
-        frags.push(frag);
     }
 
     pub fn take_brass_sounds(&self) -> Vec<[f32; 3]> {
@@ -247,7 +232,7 @@ impl LoadedMap {
             let vy = (next_unit() * 2.0) * 400.0;
             let vz = (next_unit() * 2.0) * 400.0 + 300.0;
             let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
-            Self::push_debris_fragment(&mut frags, DebrisFragment {
+            push_capped(&mut frags, 128, DebrisFragment {
                 kind: kind_fn(i),
                 pos: [origin[0], origin[1], origin[2] + z_off],
                 vel: [vx, vy, vz],
@@ -430,9 +415,6 @@ impl LoadedMap {
         };
         let count = n.min(8);
         for i in 0..count {
-            if frags.len() >= 128 {
-                frags.remove(0);
-            }
             let vx = (next_unit() * 2.0) * 250.0;
             let vy = (next_unit() * 2.0) * 250.0;
             let vz = (next_unit() * 2.0 + 1.0) * 250.0;
@@ -442,7 +424,7 @@ impl LoadedMap {
             } else {
                 DebrisKind::Gib(i % n)
             };
-            frags.push(DebrisFragment {
+            push_capped(&mut frags, 128, DebrisFragment {
                 kind,
                 pos: origin,
                 vel: [vx, vy, vz],
@@ -537,10 +519,7 @@ impl LoadedMap {
             let v2 = std::array::from_fn(|i| n2[i] * (12.0 - next_u01() * 140.0));
             self.break_seed.set(seed);
             let mut curved = self.curved_effects.borrow_mut();
-            if curved.len() >= 128 {
-                curved.remove(0);
-            }
-            curved.push(CurvedSpriteEffect {
+            push_capped(&mut curved, 128, CurvedSpriteEffect {
                 p0: pos,
                 p3: end,
                 p1,
@@ -569,10 +548,7 @@ impl LoadedMap {
                     continue;
                 }
                 let vel = [dir[0] / dlen * 1250.0, dir[1] / dlen * 1250.0, dir[2] / dlen * 1250.0];
-                if effects.len() >= 256 {
-                    effects.remove(0);
-                }
-                effects.push(MovingWorldEffect {
+                push_capped(&mut effects, 256, MovingWorldEffect {
                     inst: PolyBlendInstance::simple(pos, spec.clone(), frames.clone(), time_sec),
                     vel: Some(vel),
                 });
@@ -594,12 +570,9 @@ impl LoadedMap {
         };
         let Some((spec, frames)) = anim else { return; };
         let mut effects = self.world_effects.borrow_mut();
-        if effects.len() >= 256 {
-            effects.remove(0);
-        }
         let mut inst = PolyBlendInstance::simple(pos, spec.clone(), frames.clone(), time_sec);
         inst.end_origin = end_pos;
-        effects.push(MovingWorldEffect { inst, vel: None });
+        push_capped(&mut effects, 256, MovingWorldEffect { inst, vel: None });
     }
 
     /// Trigger the `ScreenBlood0.ses` (`0x16`) fullscreen hit overlay.
@@ -669,10 +642,7 @@ impl LoadedMap {
             [0.0, 0.0, 1.0]
         };
         let mut waves = self.hb_waves.borrow_mut();
-        if waves.len() >= 128 {
-            waves.remove(0);
-        }
-        waves.push(ExpandingSurfaceWave {
+        push_capped(&mut waves, 128, ExpandingSurfaceWave {
             origin,
             normal: n,
             rot_angle: (r0 as f32 / 32767.0) * std::f32::consts::TAU,
@@ -907,10 +877,7 @@ impl LoadedMap {
                 | SurfaceMarkKind::OilFlow
         );
         let mut marks = self.surface_marks.borrow_mut();
-        if marks.len() >= 200 {
-            marks.remove(0);
-        }
-        marks.push(SurfaceMark {
+        push_capped(&mut marks, 200, SurfaceMark {
             origin,
             polygons,
             tex_id,

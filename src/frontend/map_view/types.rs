@@ -645,6 +645,13 @@ pub(super) const SHOCKWAVE_DIRS: [[f32; 3]; 50] = [
     [-0.5, 1.0, -0.5], [0.5, 1.0, -0.5], [-0.5, 1.0, 0.5], [0.5, 1.0, 0.5],
 ];
 
+pub(super) fn push_capped<T>(items: &mut Vec<T>, cap: usize, item: T) {
+    if items.len() >= cap {
+        items.remove(0);
+    }
+    items.push(item);
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct PolyBlendInstance {
     pub(super) origin: [f32; 3],
