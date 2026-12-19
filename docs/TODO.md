@@ -27,7 +27,14 @@
 - [x] Graphics a bunch of commits before a21a98e5d345057a5021015cbfb0670a31548263 got severely reduced, probably by removing the good renderer it guessed and using accurate textures - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
 - [ ] Shooting out screens is one bullet only again instead of correct damage calc
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
-- [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example (`bot.fire_cooldown` enforced in `sim.rs`)
+- [ ] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example
+- [ ] AI behavior isn't perfect
+- [ ] AI behavior under Dominion is wonky as hell
+- [ ] Fall damage is missing
+- [ ] Acid damage is missing in The Metal Guards
+- [ ] Swimming in The Metal Guards acid is nonexistent
+- [ ] Ladder in The Metal Guards is invisible from one side
+- [ ] Picking up Sonic seems to give wrong ammo count
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there?
 - [ ] On that 3th map the water animation is a bit off
 - [x] Bullet decals when shooting ground (Passed actual BSP surface normal via `surface_normal_at_hit`, removed floating fallback quad, added random rotation around normal, switched `Bullet`/`Burn`/`HyperBlaster` decals to `GL_ZERO, GL_ONE_MINUS_SRC_COLOR` + RGB fade and `GL_POLYGON_OFFSET_FILL(-1.0, -1.0)` matching `MARK.ses`/`weapon_actions.ses`.)
@@ -35,8 +42,8 @@
 - [ ] Jumping out of water shouldn't be possible
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
 - [ ] Rocket launcher projectile does not render smoke and debri on hit
-- [x] CTF flags kinda flicker, especially visible on the large top part (Used `GL_LEQUAL` + `glPolygonOffset(-1.0, -1.0)` on the `draw_loaded_flag` chrome overlay pass in `map_view/render.rs`.)
-- [x] The mirror on Enter is screwed up (Moved portal pass after Pass 1+2 opaque/lightmap passes so walls occlude mirrors, restored mirror depth afterward, added `mirror_player` + firing anims, disabled backface cull on reflected SMD models, and included translucent/additive animated surfaces in portal reflections.)
+- [ ] CTF flags kinda flicker, especially visible on the large top part (Used `GL_LEQUAL` + `glPolygonOffset(-1.0, -1.0)` on the `draw_loaded_flag` chrome overlay pass in `map_view/render.rs`.) - not good enough it looks the same
+- [ ] The mirror on Enter does not render weapons
 - [x] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment (Matched `PlayPlayerStandingWeaponAnim` `0x10115c00` and `PlayPlayerRunningWeaponAnim` `0x10115d40` in `bot_animation_slots` in `types.rs`.)
 - [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
 
