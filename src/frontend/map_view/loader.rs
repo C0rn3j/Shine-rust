@@ -3644,7 +3644,7 @@ where
         impact_anims.proj_blaster = load_blood_anim("HBFly", 6.0);
         impact_anims.hb_fly_trail = load_blood_anim("HBfly_trail", 10.0);
         impact_anims.water_bubble = load_blood_anim("waterBubble0", 3.0);
-        if let Some(v) = load_blood_anim("HBExpWave", 8.0) { impact_anims.hb_exp.push(v); }
+        impact_anims.hb_wave = load_blood_anim("HBExpWave", 8.0);
         impact_anims.friend_sprite = load_blood_anim("PlSprFriend", 16.0);
         drop(load_blood_anim);
         if impact_anims.pulser_ribbon.is_none() {
@@ -4112,6 +4112,7 @@ where
         visibility,
         light_grid,
         surface_marks: std::cell::RefCell::new(Vec::new()),
+        hb_waves: std::cell::RefCell::new(Vec::new()),
         last_time: std::cell::Cell::new(0.0),
     };
     for pickup in &mut map.pickups {

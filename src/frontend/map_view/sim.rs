@@ -2180,6 +2180,40 @@ impl LoadedMap {
         }
     }
 
+    /// Spawn an expanding surface-aligned `HBExpWave.ses` ring on HyperBlaster impact
+    /// (`ClientSpawnSpriteEffectAndSound` `0x10017e20`: flags `0x272`, `nSprite_kind = 2`,
+    /// duration `0.25s`, start radius `1..5`, growth nibble `7` × `60fps` = `420 u/s`).
+    pub fn spawn_hb_exp_wave(&self, origin: [f32; 3], normal: [f32; 3], time_sec: f32) {
+        let Some((_, frames)) = self.impact_anims.hb_wave.as_ref() else { return; };
+        let Some(&tex_id) = frames.first().filter(|&&id| id != 0) else { return; };
+        let mut seed = self.break_seed.get().wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let r0 = (seed >> 16) & 0x7fff;
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let r1 = (seed >> 16) & 0x7fff;
+        self.break_seed.set(seed);
+        let len = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
+        let n = if len > 1e-4 {
+            [normal[0] / len, normal[1] / len, normal[2] / len]
+        } else {
+            [0.0, 0.0, 1.0]
+        };
+        let mut waves = self.hb_waves.borrow_mut();
+        if waves.len() >= 128 {
+            waves.remove(0);
+        }
+        waves.push(ExpandingSurfaceWave {
+            origin,
+            normal: n,
+            rot_angle: (r0 as f32 / 32767.0) * std::f32::consts::TAU,
+            tex_id,
+            start_time: time_sec,
+            duration: 0.25,
+            start_radius: (r1 as f32 / 32767.0) * 4.0 + 1.0,
+            grow_per_sec: 420.0,
+            color: [0.988235, 0.988235, 0.988235, 1.0],
+        });
+    }
+
     pub fn project_surface_mark(
         &self,
         origin: [f32; 3],

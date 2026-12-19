@@ -3346,6 +3346,71 @@ impl LoadedMap {
                         }
                         glDisable(GL_POLYGON_OFFSET_FILL);
                     }
+                    {
+                        let mut waves = self.hb_waves.borrow_mut();
+                        waves.retain(|w| time_sec < w.start_time + w.duration);
+                        if !waves.is_empty() {
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                            glEnable(GL_POLYGON_OFFSET_FILL);
+                            glPolygonOffset(-1.0, -1.0);
+                            glDisable(GL_CULL_FACE);
+                            let mut last_tex = 0u32;
+                            for w in waves.iter() {
+                                let age = (time_sec - w.start_time).max(0.0);
+                                let frac = (age / w.duration).clamp(0.0, 1.0);
+                                let r = w.start_radius + age * w.grow_per_sec;
+                                let alpha = w.color[3] * (1.0 - frac);
+                                if alpha <= 0.004 || w.tex_id == 0 {
+                                    continue;
+                                }
+                                let n = w.normal;
+                                let ref_up = if n[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
+                                let rx = ref_up[1] * n[2] - ref_up[2] * n[1];
+                                let ry = ref_up[2] * n[0] - ref_up[0] * n[2];
+                                let rz = ref_up[0] * n[1] - ref_up[1] * n[0];
+                                let rlen = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
+                                let br = [rx / rlen, ry / rlen, rz / rlen];
+                                let bu = [
+                                    n[1] * br[2] - n[2] * br[1],
+                                    n[2] * br[0] - n[0] * br[2],
+                                    n[0] * br[1] - n[1] * br[0],
+                                ];
+                                let (rs, rc) = w.rot_angle.sin_cos();
+                                let right = [
+                                    (br[0] * rc + bu[0] * rs) * r,
+                                    (br[1] * rc + bu[1] * rs) * r,
+                                    (br[2] * rc + bu[2] * rs) * r,
+                                ];
+                                let up = [
+                                    (bu[0] * rc - br[0] * rs) * r,
+                                    (bu[1] * rc - br[1] * rs) * r,
+                                    (bu[2] * rc - br[2] * rs) * r,
+                                ];
+                                let c = [
+                                    w.origin[0] + n[0] * 0.5,
+                                    w.origin[1] + n[1] * 0.5,
+                                    w.origin[2] + n[2] * 0.5,
+                                ];
+                                if w.tex_id != last_tex {
+                                    glBindTexture(GL_TEXTURE_2D, w.tex_id);
+                                    last_tex = w.tex_id;
+                                }
+                                glColor4f(w.color[0], w.color[1], w.color[2], alpha);
+                                glBegin(GL_QUADS);
+                                glTexCoord2f(0.0, 0.0);
+                                glVertex3f(c[0] - right[0] - up[0], c[1] - right[1] - up[1], c[2] - right[2] - up[2]);
+                                glTexCoord2f(1.0, 0.0);
+                                glVertex3f(c[0] + right[0] - up[0], c[1] + right[1] - up[1], c[2] + right[2] - up[2]);
+                                glTexCoord2f(1.0, 1.0);
+                                glVertex3f(c[0] + right[0] + up[0], c[1] + right[1] + up[1], c[2] + right[2] + up[2]);
+                                glTexCoord2f(0.0, 1.0);
+                                glVertex3f(c[0] - right[0] + up[0], c[1] - right[1] + up[1], c[2] - right[2] + up[2]);
+                                glEnd();
+                            }
+                            glEnable(GL_CULL_FACE);
+                            glDisable(GL_POLYGON_OFFSET_FILL);
+                        }
+                    }
                     if has_shadow && opts.show_shadows {
                         // Effectors/MARK.ses: ShadowMark uses Blend 'ZERO ONE_MINUS_SRC_COLOR'.
                         glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_COLOR);

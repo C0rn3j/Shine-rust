@@ -1438,8 +1438,10 @@ impl Sdl3Window {
                     }
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                 } else if let Some(hit) = wall_hit {
-                    map.trigger_surface_flare_at_point(hit, 30.0, self.start_time.elapsed().as_secs_f32());
-                    map.project_surface_mark(hit, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], 16.0, crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, [1.0; 4]);
+                    let normal = map.surface_normal_at_hit(proj.pos, next_pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]]);
+                    map.trigger_surface_flare_at_point(hit, 30.0, now_sec);
+                    map.project_surface_mark(hit, normal, 16.0, crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, [1.0; 4]);
+                    map.spawn_hb_exp_wave(hit, normal, now_sec);
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                 } else if map.point_solid(next_pos) {
                     if !proj.bounce && map.trace_world_sky_hit(proj.pos, next_pos) {
@@ -1474,8 +1476,12 @@ impl Sdl3Window {
                             6 => (crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, 16.0),
                             _ => (crate::frontend::map_view::SurfaceMarkKind::Bullet, 8.0),
                         };
-                        map.project_surface_mark(proj.pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], mark_rad, mark_kind, [1.0; 4]);
-                        map.spawn_explosion_sprays(proj.pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]], proj.weapon_idx, now_sec);
+                        let normal = map.surface_normal_at_hit(proj.pos, next_pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]]);
+                        map.project_surface_mark(proj.pos, normal, mark_rad, mark_kind, [1.0; 4]);
+                        if proj.weapon_idx == 6 {
+                            map.spawn_hb_exp_wave(proj.pos, normal, now_sec);
+                        }
+                        map.spawn_explosion_sprays(proj.pos, normal, proj.weapon_idx, now_sec);
                         explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
                     }
                 } else if blaster_expired {

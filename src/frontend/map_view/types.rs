@@ -736,6 +736,7 @@ pub(super) struct ImpactAnimSet {
     pub(super) proj_sonic: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) hb_fly_trail: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) hb_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
+    pub(super) hb_wave: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) rocket_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
     pub(super) grenade_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
     pub(super) rocket_sprays: Vec<(ParticleSprayConfig, u32)>,
@@ -777,6 +778,22 @@ pub(super) struct SurfaceMark {
     pub(super) spawn_time: f32,
     pub(super) lifetime: f32,
     pub(super) fade_alpha_only: bool,
+}
+
+/// Surface-oriented expanding ring spawned by HyperBlaster impact (`HBExpWave.ses`,
+/// `ClientSpawnSpriteEffectAndSound` `0x10017e20`: media `0x28`, flags `0x272`,
+/// `nSprite_kind = 2`, duration `0.25s`, start radius `1..5`, growth `7 u/frame` ≈ `420 u/s`).
+#[derive(Clone, Debug)]
+pub(super) struct ExpandingSurfaceWave {
+    pub(super) origin: [f32; 3],
+    pub(super) normal: [f32; 3],
+    pub(super) rot_angle: f32,
+    pub(super) tex_id: u32,
+    pub(super) start_time: f32,
+    pub(super) duration: f32,
+    pub(super) start_radius: f32,
+    pub(super) grow_per_sec: f32,
+    pub(super) color: [f32; 4],
 }
 
 #[derive(Clone, Debug)]

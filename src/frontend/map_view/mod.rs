@@ -125,6 +125,7 @@ pub struct LoadedMap {
     visibility: Option<crate::renderer::formats::slv::BspVisibility>,
     light_grid: Option<crate::renderer::formats::slv::BspLightGrid>,
     surface_marks: std::cell::RefCell<Vec<SurfaceMark>>,
+    hb_waves: std::cell::RefCell<Vec<ExpandingSurfaceWave>>,
     last_time: std::cell::Cell<f32>,
 }
 
