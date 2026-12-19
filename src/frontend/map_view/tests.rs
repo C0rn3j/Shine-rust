@@ -2681,6 +2681,22 @@ fn trigger_hurt_start_off_and_toggle_respects_spawnflags() {
 }
 
 #[test]
+fn guards_healing_beams_preserve_negative_damage() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("guards", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let healing: Vec<_> = map.hurts.iter().filter(|h| h.damage < 0).collect();
+    assert_eq!(healing.len(), 4, "Guards.slv should load 4 stand-in healing beams near the flags");
+    for h in healing {
+        assert_eq!(h.damage, -2);
+        assert_eq!(h.interval, 1.0);
+        assert!(h.active);
+    }
+    assert_eq!(map.check_hurt([-2624.0, 256.0, 280.0]), Some((-2, 1.0)));
+    assert_eq!(map.check_hurt([2624.0, -128.0, 280.0]), Some((-2, 1.0)));
+}
+
+#[test]
 fn func_train_waits_and_teleports_on_path_corner_flags() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);

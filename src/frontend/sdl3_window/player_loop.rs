@@ -576,34 +576,41 @@ impl Sdl3Window {
             }
             if sess.hurt_cooldown <= 0.0 {
                 if let Some((dmg, interval)) = map.check_hurt(sess.feet_pos) {
-                    if self.game_options.show_blood {
-                        map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
-                    }
-                    if sess.weapon_rules.tactical_mode && dmg > 0 {
-                        let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
-                        sess.tactical_organ_damage[2] =
-                            (f32::from(sess.tactical_organ_damage[2]) + dmg as f32).min(max_dmg) as i16;
-                    }
-                    sess.health -= dmg;
-                    sess.hurt_cooldown = interval;
-                    if sess.health <= 0 {
-                        sess.deaths = sess.deaths.saturating_add(1);
-                        sess.frags = sess.frags.saturating_sub(1);
-                        let (feet, yaw) = map.select_player_respawn(team_game);
-                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
-                        sess.feet_pos = feet;
-                        sess.velocity = [0.0; 3];
-                        sess.on_ground = false;
-                        sess.health = 100;
-                        sess.armor = 0;
-                        sess.reset_death_loadout();
-                        sess.hurt_cooldown = 0.5;
-                        self.cam_yaw = yaw - 90.0;
-                        self.cam_pitch = 0.0;
-                        play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                        death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Died in hazard. Respawned.").to_vec());
+                    if dmg < 0 {
+                        // ApplyEntityDamageAndKnockback (0x101131e0): negative dmg heals up to 2 * max_health
+                        // and skips pain/hit events (e.g. Guards.slv stand-in healing beams).
+                        sess.health = (sess.health - dmg).min(200);
+                        sess.hurt_cooldown = interval;
                     } else {
-                        play_player_pain_sound(&mut self.sfx, sess);
+                        if self.game_options.show_blood {
+                            map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
+                        }
+                        if sess.weapon_rules.tactical_mode && dmg > 0 {
+                            let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                            sess.tactical_organ_damage[2] =
+                                (f32::from(sess.tactical_organ_damage[2]) + dmg as f32).min(max_dmg) as i16;
+                        }
+                        sess.health -= dmg;
+                        sess.hurt_cooldown = interval;
+                        if sess.health <= 0 {
+                            sess.deaths = sess.deaths.saturating_add(1);
+                            sess.frags = sess.frags.saturating_sub(1);
+                            let (feet, yaw) = map.select_player_respawn(team_game);
+                        apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
+                            sess.feet_pos = feet;
+                            sess.velocity = [0.0; 3];
+                            sess.on_ground = false;
+                            sess.health = 100;
+                            sess.armor = 0;
+                            sess.reset_death_loadout();
+                            sess.hurt_cooldown = 0.5;
+                            self.cam_yaw = yaw - 90.0;
+                            self.cam_pitch = 0.0;
+                            play_player_death_and_spawn_sound(&mut self.sfx, sess);
+                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Died in hazard. Respawned.").to_vec());
+                        } else {
+                            play_player_pain_sound(&mut self.sfx, sess);
+                        }
                     }
                 }
             }

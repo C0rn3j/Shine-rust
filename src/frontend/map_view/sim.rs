@@ -970,8 +970,13 @@ impl LoadedMap {
         if bot.hurt_cooldown <= 0.0 {
             if let Some((damage, interval)) = self.check_hurt(bot.feet) {
                 let previous = bot.health;
-                bot.health = (bot.health - damage).max(0);
-                bot.queue_damage_voice(previous);
+                if damage < 0 {
+                    // ApplyEntityDamageAndKnockback (0x101131e0): negative dmg heals up to 2 * max_health.
+                    bot.health = (bot.health - damage).min(200);
+                } else {
+                    bot.health = (bot.health - damage).max(0);
+                    bot.queue_damage_voice(previous);
+                }
                 bot.hurt_cooldown = interval;
                 if bot.health == 0 {
                     bot.respawn_timer = BOT_RESPAWN_DELAY;

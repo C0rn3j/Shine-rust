@@ -1034,8 +1034,7 @@ pub(super) fn parse_map_triggers(
                 .and_then(|v| v.trim().parse::<f32>().ok())
                 .filter(|v| v.is_finite())
                 .unwrap_or(5.0)
-                .round()
-                .max(1.0) as i32;
+                .round() as i32;
             let spawnflags = ent
                 .get("spawnflags")
                 .and_then(|v| v.trim().parse::<u32>().ok())
