@@ -204,6 +204,52 @@ impl Drop for LoadedMap {
     }
 }
 
+/// Orthonormal camera basis and projection shape for world-space viewmodel queries.
+#[derive(Clone, Copy, Debug)]
+pub struct CameraBasis {
+    pub eye: [f32; 3],
+    pub fwd: [f32; 3],
+    pub right: [f32; 3],
+    pub up: [f32; 3],
+    pub fov: f32,
+    pub aspect: f32,
+}
+
+/// First-person viewmodel animation pose flags for tag/bone queries.
+#[derive(Clone, Copy, Debug)]
+pub struct ViewWeaponPose {
+    pub fire_elapsed: Option<f32>,
+    pub release_elapsed: Option<f32>,
+    pub shotgun_reload: bool,
+}
+
+/// Camera and viewport parameters passed to `LoadedMap::render`.
+#[derive(Clone, Copy, Debug)]
+pub struct RenderCamera {
+    pub pos: [f32; 3],
+    pub yaw_deg: f32,
+    pub pitch_deg: f32,
+    pub width: i32,
+    pub height: i32,
+    pub fov: f32,
+}
+
+/// First-person viewmodel and player-movement state passed to `LoadedMap::render`.
+#[derive(Clone, Copy, Debug)]
+pub struct ViewWeaponFrame {
+    pub active_weapon: usize,
+    pub recoil_kick: f32,
+    pub fire_elapsed: Option<f32>,
+    pub release_elapsed: Option<f32>,
+    pub switch: Option<(bool, f32)>,
+    pub hand: u8,
+    pub gun_offset: [f32; 3],
+    pub shotgun_reload: bool,
+    pub horizontal_speed: f32,
+    pub on_ground: bool,
+    pub muzzle_flash: bool,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct RenderOptions {
     pub lightmaps: bool,

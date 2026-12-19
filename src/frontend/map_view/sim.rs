@@ -3744,16 +3744,11 @@ impl LoadedMap {
     pub fn view_weapon_barrel_world_pos(
         &self,
         active_weapon: usize,
-        eye_pos: [f32; 3],
-        cam_fwd: [f32; 3],
-        cam_right: [f32; 3],
-        cam_up: [f32; 3],
-        fov: f32,
-        aspect: f32,
-        fire_elapsed: Option<f32>,
-        release_elapsed: Option<f32>,
-        shotgun_reload: bool,
+        basis: CameraBasis,
+        pose: ViewWeaponPose,
     ) -> [f32; 3] {
+        let CameraBasis { eye: eye_pos, fwd: cam_fwd, right: cam_right, up: cam_up, fov, aspect } = basis;
+        let ViewWeaponPose { fire_elapsed, release_elapsed, shotgun_reload } = pose;
         if let Some(Some(hand)) = self.hand_models.get(active_weapon)
             && let Some(view) = &hand.view
             && let Some(skel) = &view.mesh.skeleton

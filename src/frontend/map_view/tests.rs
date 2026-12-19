@@ -3446,9 +3446,18 @@ fn elektra_pulser_ribbon_spawns_and_loads_texture() {
         if name.eq_ignore_ascii_case(b"gfx/pulser_ribbon") { Some(42) } else { Some(1) }
     }).unwrap();
     eprintln!("pulser_ribbon loaded: {:?}", map.impact_anims.pulser_ribbon.as_ref().map(|(s, f)| (s.width, s.height, s.blend_src, s.blend_dst, f.clone())));
-    let barrel = map.view_weapon_barrel_world_pos(7, [0.0, 0.0, 48.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], 90.0, 4.0/3.0, Some(0.1), None, false);
+    let test_basis = CameraBasis {
+        eye: [0.0, 0.0, 48.0],
+        fwd: [0.0, 1.0, 0.0],
+        right: [1.0, 0.0, 0.0],
+        up: [0.0, 0.0, 1.0],
+        fov: 90.0,
+        aspect: 4.0 / 3.0,
+    };
+    let test_pose = ViewWeaponPose { fire_elapsed: Some(0.1), release_elapsed: None, shotgun_reload: false };
+    let barrel = map.view_weapon_barrel_world_pos(7, test_basis, test_pose);
     eprintln!("elektra barrel: {barrel:?}");
-    let sonic_barrel = map.view_weapon_barrel_world_pos(8, [0.0, 0.0, 48.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], 90.0, 4.0/3.0, Some(0.1), None, false);
+    let sonic_barrel = map.view_weapon_barrel_world_pos(8, test_basis, test_pose);
     eprintln!("sonic barrel: {sonic_barrel:?}");
     // Fallback offset when no bone is found is [0.0, 14.0, 44.0].
     assert_ne!(sonic_barrel, [0.0, 14.0, 44.0], "Sonic should resolve Basebone2 instead of fallback offset");

@@ -150,6 +150,18 @@ fn pose_bot_model(
     Some((vertices, matrices))
 }
 
+struct PortalRenderCtx<'a> {
+    opts: &'a RenderOptions,
+    cam_pos: [f32; 3],
+    cam_forward: [f32; 3],
+    pvs_cam_pos: [f32; 3],
+    time_sec: f32,
+    lightmaps: bool,
+    curve_lod_bias: f32,
+    projectiles: &'a [Projectile],
+    impacts: &'a [ImpactEffect],
+}
+
 impl LoadedMap {
     pub(super) unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, cam_pos: [f32; 3], time_sec: f32) { unsafe {
         let mut eye = cam_pos;
@@ -637,19 +649,14 @@ impl LoadedMap {
 
     unsafe fn render_portal_surfaces_recursive(
         &self,
-        opts: &RenderOptions,
-        cam_pos: [f32; 3],
-        cam_forward: [f32; 3],
-        pvs_cam_pos: [f32; 3],
-        time_sec: f32,
-        lightmaps: bool,
-        curve_lod_bias: f32,
+        ctx: &PortalRenderCtx<'_>,
         depth: u8,
         skip_surface: Option<usize>,
         frustum_planes: Option<&[[f32; 4]; 4]>,
-        projectiles: &[Projectile],
-        impacts: &[ImpactEffect],
     ) { unsafe {
+        let PortalRenderCtx {
+            opts, cam_pos, cam_forward, pvs_cam_pos, time_sec, lightmaps, curve_lod_bias, projectiles, impacts,
+        } = *ctx;
         if depth >= 3 || (depth > 0 && !opts.portals_recursive) {
             return;
         }
@@ -896,19 +903,17 @@ impl LoadedMap {
             let child_pvs_src = if opts.no_vis { None } else { self.pvs_source_leaf(child_pvs_pos) };
 
             if opts.portals_recursive && depth + 1 < 3 {
+                let child_ctx = PortalRenderCtx {
+                    cam_pos: child_cam_pos,
+                    cam_forward: child_cam_fwd,
+                    pvs_cam_pos: child_pvs_pos,
+                    ..*ctx
+                };
                 self.render_portal_surfaces_recursive(
-                    opts,
-                    child_cam_pos,
-                    child_cam_fwd,
-                    child_pvs_pos,
-                    time_sec,
-                    lightmaps,
-                    curve_lod_bias,
+                    &child_ctx,
                     depth + 1,
                     Some(m_idx),
                     child_frustum_planes.as_ref(),
-                    projectiles,
-                    impacts,
                 );
                 glEnable(GL_STENCIL_TEST);
                 glStencilFunc(GL_EQUAL_STENCIL, active_stencil, 0xFF);
@@ -1327,29 +1332,30 @@ impl LoadedMap {
 
     pub fn render(
         &self,
-        cam_pos: [f32; 3],
-        yaw_deg: f32,
-        pitch_deg: f32,
-        win_w: i32,
-        win_h: i32,
+        camera: RenderCamera,
         time_sec: f32,
-        active_weapon: usize,
-        recoil_kick: f32,
-        weapon_fire_elapsed: Option<f32>,
-        weapon_release_elapsed: Option<f32>,
-        weapon_switch: Option<(bool, f32)>,
-        weapon_hand: u8,
-        v_gun_offset: [f32; 3],
-        shotgun_reload: bool,
-        horizontal_speed: f32,
-        on_ground: bool,
-        muzzle_flash: bool,
+        weapon: ViewWeaponFrame,
         projectiles: &[Projectile],
         impacts: &[ImpactEffect],
         ctf: Option<&crate::engine::ctf::CtfMatch>,
-        fov: f32,
         opts: RenderOptions,
     ) {
+        let RenderCamera {
+            pos: cam_pos, yaw_deg, pitch_deg, width: win_w, height: win_h, fov,
+        } = camera;
+        let ViewWeaponFrame {
+            active_weapon,
+            recoil_kick,
+            fire_elapsed: weapon_fire_elapsed,
+            release_elapsed: weapon_release_elapsed,
+            switch: weapon_switch,
+            hand: weapon_hand,
+            gun_offset: v_gun_offset,
+            shotgun_reload,
+            horizontal_speed,
+            on_ground,
+            muzzle_flash,
+        } = weapon;
         self.last_time.set(time_sec);
         let pvs_cam_pos = if opts.lock_pvs {
             if let Some(pos) = self.locked_pvs_pos.get() {
@@ -1916,19 +1922,22 @@ impl LoadedMap {
 
             // Live mirror/portal reflection pass after Pass 1+2 so walls occlude mirror pixels.
             if opts.portals {
-                self.render_portal_surfaces_recursive(
-                    &opts,
+                let portal_ctx = PortalRenderCtx {
+                    opts: &opts,
                     cam_pos,
                     cam_forward,
                     pvs_cam_pos,
                     time_sec,
                     lightmaps,
                     curve_lod_bias,
+                    projectiles,
+                    impacts,
+                };
+                self.render_portal_surfaces_recursive(
+                    &portal_ctx,
                     0,
                     None,
                     Some(&frustum_planes),
-                    projectiles,
-                    impacts,
                 );
             }
             glDepthMask(1);
@@ -4609,15 +4618,19 @@ impl LoadedMap {
                         grown_spec.height = radius;
                         let barrel_view = self.view_weapon_barrel_world_pos(
                             8,
-                            [0.0; 3],
-                            [0.0, 1.0, 0.0],
-                            [1.0, 0.0, 0.0],
-                            [0.0, 0.0, 1.0],
-                            fov,
-                            aspect as f32,
-                            weapon_fire_elapsed,
-                            weapon_release_elapsed,
-                            shotgun_reload,
+                            CameraBasis {
+                                eye: [0.0; 3],
+                                fwd: [0.0, 1.0, 0.0],
+                                right: [1.0, 0.0, 0.0],
+                                up: [0.0, 0.0, 1.0],
+                                fov,
+                                aspect: aspect as f32,
+                            },
+                            ViewWeaponPose {
+                                fire_elapsed: weapon_fire_elapsed,
+                                release_elapsed: weapon_release_elapsed,
+                                shotgun_reload,
+                            },
                         );
                         let origin = [
                             barrel_view[0] * x_scale,

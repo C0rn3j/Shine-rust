@@ -255,45 +255,49 @@ impl Sdl3Window {
             let vp = unsafe { self.game_viewport_pixels() };
             let gamma_fbo_active = (gamma - 1.0).abs() > 1e-3 && unsafe { self.gamma_post.begin_scene(vp) };
             map.render(
-                render_cam_pos,
-                render_cam_yaw,
-                render_cam_pitch,
-                self.width,
-                self.height,
+                crate::frontend::map_view::RenderCamera {
+                    pos: render_cam_pos,
+                    yaw_deg: render_cam_yaw,
+                    pitch_deg: render_cam_pitch,
+                    width: self.width,
+                    height: self.height,
+                    fov: self.display_settings.fov as f32,
+                },
                 time_sec,
-                widx,
-                recoil,
-                self.game_session.as_ref().and_then(|s| s.weapon_fire_animation)
-                    .and_then(|(weapon, elapsed)| (weapon == widx).then(|| {
-                        if weapon == 6 {
-                            self.game_session.as_ref().and_then(|s| s.hyperblaster_events.as_ref())
-                                .map_or(elapsed, |events| events.pose_elapsed(elapsed, map.view_weapon_frame_time(6)))
-                        } else { elapsed }
+                crate::frontend::map_view::ViewWeaponFrame {
+                    active_weapon: widx,
+                    recoil_kick: recoil,
+                    fire_elapsed: self.game_session.as_ref().and_then(|s| s.weapon_fire_animation)
+                        .and_then(|(weapon, elapsed)| (weapon == widx).then(|| {
+                            if weapon == 6 {
+                                self.game_session.as_ref().and_then(|s| s.hyperblaster_events.as_ref())
+                                    .map_or(elapsed, |events| events.pose_elapsed(elapsed, map.view_weapon_frame_time(6)))
+                            } else { elapsed }
+                        })),
+                    release_elapsed: self.game_session.as_ref().and_then(|s| match widx {
+                        1 => s.machinegun_release_elapsed,
+                        6 => s.hyperblaster_release_elapsed,
+                        7 => s.elektra_release_elapsed,
+                        _ => None,
+                    }),
+                    switch: self.game_session.as_ref().and_then(|s| s.weapon_switch.map(|sw| match sw {
+                        WeaponSwitchState::Holster { elapsed, .. } => (false, elapsed),
+                        WeaponSwitchState::Draw { elapsed } => (true, elapsed),
                     })),
-                self.game_session.as_ref().and_then(|s| match widx {
-                    1 => s.machinegun_release_elapsed,
-                    6 => s.hyperblaster_release_elapsed,
-                    7 => s.elektra_release_elapsed,
-                    _ => None,
-                }),
-                self.game_session.as_ref().and_then(|s| s.weapon_switch.map(|sw| match sw {
-                    WeaponSwitchState::Holster { elapsed, .. } => (false, elapsed),
-                    WeaponSwitchState::Draw { elapsed } => (true, elapsed),
-                })),
-                self.game_session.as_ref().map_or(0, |s| s.weapon_hand),
-                self.game_session.as_ref().map_or([0.0; 3], |s| [
-                    s.v_gun_offset[0] + s.view_weapon_spring.offset[0],
-                    s.v_gun_offset[1] + s.view_weapon_spring.offset[1],
-                    s.v_gun_offset[2] + s.view_weapon_spring.offset[2],
-                ]),
-                self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0),
-                self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
-                self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
-                self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
+                    hand: self.game_session.as_ref().map_or(0, |s| s.weapon_hand),
+                    gun_offset: self.game_session.as_ref().map_or([0.0; 3], |s| [
+                        s.v_gun_offset[0] + s.view_weapon_spring.offset[0],
+                        s.v_gun_offset[1] + s.view_weapon_spring.offset[1],
+                        s.v_gun_offset[2] + s.view_weapon_spring.offset[2],
+                    ]),
+                    shotgun_reload: self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0),
+                    horizontal_speed: self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
+                    on_ground: self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
+                    muzzle_flash: self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
+                },
                 projs,
                 imps,
                 self.game_session.as_ref().and_then(|s| s.ctf.as_ref()),
-                self.display_settings.fov as f32,
                 crate::frontend::map_view::RenderOptions {
                     lightmaps: self.display_settings.lightmaps,
                     full_bright: self.full_bright,

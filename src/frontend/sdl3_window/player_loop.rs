@@ -1315,15 +1315,19 @@ impl Sdl3Window {
                             };
                             Some(map.view_weapon_barrel_world_pos(
                                 widx,
-                                eye_pos,
-                                dir,
-                                right,
-                                up,
-                                90.0,
-                                4.0 / 3.0,
-                                fire_elapsed,
-                                release_elapsed,
-                                sess.ammo[2] > 0,
+                                crate::frontend::map_view::CameraBasis {
+                                    eye: eye_pos,
+                                    fwd: dir,
+                                    right,
+                                    up,
+                                    fov: 90.0,
+                                    aspect: 4.0 / 3.0,
+                                },
+                                crate::frontend::map_view::ViewWeaponPose {
+                                    fire_elapsed,
+                                    release_elapsed,
+                                    shotgun_reload: sess.ammo[2] > 0,
+                                },
                             ))
                         } else {
                             None
@@ -1353,15 +1357,19 @@ impl Sdl3Window {
                                 .and_then(|(weapon, elapsed)| (weapon == 7).then_some(elapsed));
                             let barrel = map.view_weapon_barrel_world_pos(
                                 7,
-                                eye_pos,
-                                dir,
-                                right,
-                                up,
-                                90.0,
-                                4.0 / 3.0,
-                                fire_elapsed,
-                                sess.elektra_release_elapsed,
-                                sess.ammo[2] > 0,
+                                crate::frontend::map_view::CameraBasis {
+                                    eye: eye_pos,
+                                    fwd: dir,
+                                    right,
+                                    up,
+                                    fov: 90.0,
+                                    aspect: 4.0 / 3.0,
+                                },
+                                crate::frontend::map_view::ViewWeaponPose {
+                                    fire_elapsed,
+                                    release_elapsed: sess.elektra_release_elapsed,
+                                    shotgun_reload: sess.ammo[2] > 0,
+                                },
                             );
                             let sky_end = [
                                 eye_pos[0] + dir[0] * 4096.0,
