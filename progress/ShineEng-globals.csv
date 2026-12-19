@@ -981,6 +981,7 @@ address,rva,name,type,size,xref_count,comment
 1046c990,46c990,g_szSystem_resource_path,/undefined4,4,4,
 1046ca50,46ca50,_DstBuf_1046ca50,/char *,4,1,_DstBuf parameter of _getcwd\n
 1046cb50,46cb50,_Str2_1046cb50,/char *,4,22,_Str2 parameter of _stricmp\n
+1046cbd0,46cbd0,g_Cpu_info,/undefined4,4,5,
 1046cbe8,46cbe8,g_pIRender3D,/int *,4,278,Global pointer to the loaded RendOGL.dll IRender3D interface vtable.
 104acc44,4acc44,g_afVec3_origin,/float[3],12,147,"Global zero vector {0.0f, 0.0f, 0.0f} (vec3_origin) used for origin/angle comparisons and negation."
 104d60f0,4d60f0,Rsrc_Version_1_419,/PE/VS_VERSION_INFO,92,0,Rsrc_Version_1_419 Size of resource: 0x374 bytes

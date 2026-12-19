@@ -484,7 +484,9 @@ address,rva,name,type,size,xref_count,comment
 205427c4,5427c4,g_flSampled_direct_b,/float,4,18,Sampled world + dynamic direct light blue component (0..255).
 205427e8,5427e8,g_nDebug_key_pressed,/int,4,8,
 205427ec,5427ec,g_pDebug_key_pressed,/int *,4,2,"Pointer to engine debug key flag (&DAT_10340154 in ShineEng.dll), copied from OGLFactoryInterface +0x98. Read in BeginOpenGLFrame (20057200)."
+205427f0,5427f0,g_nLightmap_build_mode,/int,4,8,"From OGLFactoryInterface::nLightmap_build_mode (+0xa8). Always 0 in normal engine; when non-zero, allocates editor/lightmap-compiler effector arrays, skips BSP static lightmaps and dirty-style queue, and parses surface/light metadata."
 205427f8,5427f8,g_dblSeconds_per_cpu_cycle,/double,8,15,
+20542800,542800,g_pCpu_info,/int *,4,2,"From OGLFactoryInterface::pCpu_info (+0xbc), pointing to ShineEng.dll g_Cpu_info (1046cbd0). First dword is has_cpuid (1 when CPUID supported), checked by ResampleTextureRgba before calling ResizeFourChannelImageWithIPL."
 20542804,542804,g_pfnWorld_set_box_hull_bounds,/void *,4,2,"Pointer to RendererWorldSetBoxHullBoundsThunk in ShineEng.dll, copied from OGLFactoryInterface +0x94."
 20542808,542808,g_pfnWorld_sweep_trace,/void *,4,2,"Pointer to RendererWorldSweepTraceThunk in ShineEng.dll, copied from OGLFactoryInterface +0x90."
 2054280c,54280c,g_pfnEngine_trace,/void *,4,4,
