@@ -527,12 +527,16 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
              std::array::from_fn(|i| sub.bounds_max[i] + if i < 2 { 60.0 } else { 0.0 }))
         } else {
             let name = door.get("targetname").unwrap();
-            let Some(trigger) = entities.iter().find(|e|
-                e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_multiple"))
-                && e.get("target").is_some_and(|s| s.eq_ignore_ascii_case(name)))
-                else { continue };
-            let Some(bounds) = resolve_entity_bounds(trigger, submodels) else { continue };
-            bounds
+            if let Some(bounds) = entities.iter()
+                .find(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_multiple"))
+                    && e.get("target").is_some_and(|s| s.eq_ignore_ascii_case(name)))
+                .and_then(|trigger| resolve_entity_bounds(trigger, submodels))
+            {
+                bounds
+            } else {
+                // Triggered via `trigger_targets` (e.g. `func_button`, `trigger_once`, `trigger_relay`).
+                ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3])
+            }
         };
         let lip = door.get("lip").and_then(|s| s.parse::<f32>().ok())
             .filter(|v| v.is_finite()).unwrap_or(8.0);

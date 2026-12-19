@@ -2003,6 +2003,14 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             }
                             j += 2;
                         }
+                        "noportalblend" => {
+                            let b = body.get(j + 1)?;
+                            let parts: Vec<&str> = b.split_whitespace().collect();
+                            if !matches!(parts.as_slice(), ["dst_color", "zero"] | ["one", "zero"]) {
+                                return None;
+                            }
+                            j += 2;
+                        }
                         "rgbgen" => {
                             if body.get(j + 1).map(String::as_str) == Some("=") {
                                 match body.get(j + 2).map(String::as_str) {
@@ -3298,6 +3306,25 @@ mod tests {
 
         let uv = apply_texcoord_mods([0.5, 0.25], [0.0; 3], 0.5, &[TexCoordMod::ConstScroll([0.1, -0.2])]);
         assert!((uv[0] - 0.6).abs() < 1e-5 && (uv[1] - 0.05).abs() < 1e-5);
+    }
+
+    #[test]
+    fn wall_effect_spec_parses_jump_arrow_n04_with_noportalblend() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let path = std::path::Path::new(&dir);
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(path).unwrap();
+        let spec = wall_effect_spec(scripts.get("JumpArowN04").unwrap())
+            .expect("JumpArowN04 should parse with NoPortalBlend");
+        assert_eq!(spec.base_name, b"t01/crat03cb");
+        assert!(matches!(spec.blend, WallEffectBlend::Opaque));
+        assert!(!spec.use_lightmap);
+        assert_eq!(spec.extra_layers.len(), 1);
+        let arrow = &spec.extra_layers[0];
+        assert!(matches!(arrow.blend, WallEffectBlend::Additive));
+        let (frames, sec) = arrow.sequence.as_ref().expect("arrow layer sequence");
+        assert_eq!(frames.len(), 4);
+        assert_eq!(frames[0], b"t14/arow01a0");
+        assert!((sec - 0.1).abs() < 1e-5);
     }
 
     #[test]

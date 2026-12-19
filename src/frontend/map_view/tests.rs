@@ -3187,3 +3187,34 @@ fn walking_diagonally_up_enter_slope_does_not_drift_sideways() {
     let ratio = vel[1] / vel[0].abs();
     assert!((ratio - (0.312 / 0.95)).abs() < 0.05, "diagonal up-slope movement drifted sideways: ratio={ratio:.3}, vel={vel:?}");
 }
+
+#[test]
+fn blade_button_triggers_death_doors() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("blade", &data, data.parent(), |_| None).unwrap();
+    let death_doors: Vec<usize> = map
+        .lifts
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.targetname.as_deref() == Some("death"))
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(death_doors.len(), 2, "expected two func_door lifts targeted by 'death'");
+    for &i in &death_doors {
+        assert!(!map.lifts[i].automatic, "death doors should not open automatically");
+        assert_eq!(map.lifts[i].phase, LiftPhase::Bottom);
+    }
+    // Step onto button *11 (bounds x: 863..897, y: -17..17, z: -113..-105).
+    let mut button_feet = [880.0, 0.0, -106.0];
+    let mut vel = [0.0f32; 3];
+    map.set_rotator_time(1.0);
+    map.step_rotators(&mut button_feet, 1.0 / 60.0);
+    for &i in &death_doors {
+        assert_eq!(map.lifts[i].phase, LiftPhase::Up, "stepping on red button should open death doors");
+    }
+    let _ = map.step_lifts(&mut button_feet, &mut vel, 0.1);
+    for &i in &death_doors {
+        assert!(map.lifts[i].offset > 1.0, "death door should translate open after button press");
+    }
+}

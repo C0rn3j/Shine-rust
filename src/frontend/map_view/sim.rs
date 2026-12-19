@@ -1664,6 +1664,24 @@ impl LoadedMap {
                 }
             }
         }
+        for lift in &mut self.lifts {
+            if lift.targetname.as_deref() == Some(key.as_str()) {
+                match lift.phase {
+                    LiftPhase::Bottom | LiftPhase::Down => {
+                        let was_bottom = lift.phase == LiftPhase::Bottom;
+                        lift.phase = LiftPhase::Up;
+                        if was_bottom && let Some(path) = &lift.sounds.sound_start {
+                            let center = std::array::from_fn(|i| {
+                                (lift.bounds_min[i] + lift.bounds_max[i]) * 0.5 + lift.direction[i] * lift.offset
+                            });
+                            self.rotator_one_shots.push((path.clone(), center));
+                        }
+                    }
+                    LiftPhase::Waiting(_) => lift.phase = LiftPhase::Waiting(3.0),
+                    LiftPhase::Up => {}
+                }
+            }
+        }
         if toggled_light {
             self.lightmaps_dirty.set(true);
         }
