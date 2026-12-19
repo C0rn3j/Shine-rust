@@ -661,6 +661,25 @@ pub(super) struct PolyBlendInstance {
     pub(super) fade_alpha: std::cell::Cell<f32>,
 }
 
+impl PolyBlendInstance {
+    pub(super) fn simple(origin: [f32; 3], spec: PolyBlendSpec, frames: Vec<u32>, start_time: f32) -> Self {
+        Self {
+            origin,
+            end_origin: None,
+            spec,
+            frames,
+            start_time,
+            is_sky: false,
+            sky_sun_dir: false,
+            attached_lift: None,
+            attached_rotator: None,
+            targetname: None,
+            enabled: true,
+            fade_alpha: std::cell::Cell::new(1.0),
+        }
+    }
+}
+
 pub(super) unsafe fn draw_poly_blend_instance(
     inst: &PolyBlendInstance,
     cam_pos: [f32; 3],

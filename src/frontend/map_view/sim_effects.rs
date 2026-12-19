@@ -573,20 +573,7 @@ impl LoadedMap {
                     effects.remove(0);
                 }
                 effects.push(MovingWorldEffect {
-                    inst: PolyBlendInstance {
-                        origin: pos,
-                        end_origin: None,
-                        spec: spec.clone(),
-                        frames: frames.clone(),
-                        start_time: time_sec,
-                        is_sky: false,
-                        sky_sun_dir: false,
-                        attached_lift: None,
-                        attached_rotator: None,
-                        targetname: None,
-                        enabled: true,
-                        fade_alpha: std::cell::Cell::new(1.0),
-                    },
+                    inst: PolyBlendInstance::simple(pos, spec.clone(), frames.clone(), time_sec),
                     vel: Some(vel),
                 });
             }
@@ -610,23 +597,9 @@ impl LoadedMap {
         if effects.len() >= 256 {
             effects.remove(0);
         }
-        effects.push(MovingWorldEffect {
-            inst: PolyBlendInstance {
-                origin: pos,
-                end_origin: end_pos,
-                spec: spec.clone(),
-                frames: frames.clone(),
-                start_time: time_sec,
-                is_sky: false,
-                sky_sun_dir: false,
-                attached_lift: None,
-                attached_rotator: None,
-                targetname: None,
-                enabled: true,
-                fade_alpha: std::cell::Cell::new(1.0),
-            },
-            vel: None,
-        });
+        let mut inst = PolyBlendInstance::simple(pos, spec.clone(), frames.clone(), time_sec);
+        inst.end_origin = end_pos;
+        effects.push(MovingWorldEffect { inst, vel: None });
     }
 
     /// Trigger the `ScreenBlood0.ses` (`0x16`) fullscreen hit overlay.

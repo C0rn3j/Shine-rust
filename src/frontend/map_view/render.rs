@@ -422,20 +422,7 @@ impl LoadedMap {
                     }
                     glEnd();
                 }
-                let inst = PolyBlendInstance {
-                    origin: proj.pos,
-                    end_origin: None,
-                    spec: spec.clone(),
-                    frames: frames.clone(),
-                    start_time: 0.0,
-                    is_sky: false,
-                    sky_sun_dir: false,
-                    attached_lift: None,
-                    attached_rotator: None,
-                    targetname: None,
-                    enabled: true,
-                    fade_alpha: std::cell::Cell::new(1.0),
-                };
+                let inst = PolyBlendInstance::simple(proj.pos, spec.clone(), frames.clone(), 0.0);
                 draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                 glDepthMask(1);
                 glDisable(GL_BLEND);
@@ -462,20 +449,8 @@ impl LoadedMap {
                         &self.impact_anims.beam_mgun
                     };
                     if let Some((spec, frames)) = beam_anim {
-                        let inst = PolyBlendInstance {
-                            origin: start,
-                            end_origin: Some(imp.pos),
-                            spec: spec.clone(),
-                            frames: frames.clone(),
-                            start_time: time_sec,
-                            is_sky: false,
-                            sky_sun_dir: false,
-                            attached_lift: None,
-                            attached_rotator: None,
-                            targetname: None,
-                            enabled: true,
-                            fade_alpha: std::cell::Cell::new(1.0),
-                        };
+                        let mut inst = PolyBlendInstance::simple(start, spec.clone(), frames.clone(), time_sec);
+                        inst.end_origin = Some(imp.pos);
                         draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     }
                 }
@@ -500,20 +475,12 @@ impl LoadedMap {
                             cam_up[1] * cos_a - cam_right[1] * sin_a,
                             cam_up[2] * cos_a - cam_right[2] * sin_a,
                         ];
-                        let inst = PolyBlendInstance {
-                            origin: state.origin,
-                            end_origin: None,
-                            spec: pspec,
-                            frames: frames.clone(),
-                            start_time: time_sec - (1.0 - imp.ttl).max(0.0),
-                            is_sky: false,
-                            sky_sun_dir: false,
-                            attached_lift: None,
-                            attached_rotator: None,
-                            targetname: None,
-                            enabled: true,
-                            fade_alpha: std::cell::Cell::new(1.0),
-                        };
+                        let inst = PolyBlendInstance::simple(
+                            state.origin,
+                            pspec,
+                            frames.clone(),
+                            time_sec - (1.0 - imp.ttl).max(0.0),
+                        );
                         draw_poly_blend_instance(&inst, cam_pos, rot_right, rot_up, self.sun_dir, time_sec);
                     }
                     continue;
@@ -541,20 +508,8 @@ impl LoadedMap {
                             let mut pspec = spec.clone();
                             pspec.width = sz;
                             pspec.height = sz;
-                            let inst = PolyBlendInstance {
-                                origin: [px, py, pz],
-                                end_origin: None,
-                                spec: pspec,
-                                frames: frames.clone(),
-                                start_time: time_sec - age,
-                                is_sky: false,
-                                sky_sun_dir: false,
-                                attached_lift: None,
-                                attached_rotator: None,
-                                targetname: None,
-                                enabled: true,
-                                fade_alpha: std::cell::Cell::new(fade),
-                            };
+                            let inst = PolyBlendInstance::simple([px, py, pz], pspec, frames.clone(), time_sec - age);
+                            inst.fade_alpha.set(fade);
                             draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                         }
                     }
@@ -571,20 +526,7 @@ impl LoadedMap {
                 if !variants.is_empty() {
                     let (spec, frames) = &variants[seed % variants.len()];
                     let age = (max_ttl - imp.ttl).max(0.0);
-                    let inst = PolyBlendInstance {
-                        origin: imp.pos,
-                        end_origin: None,
-                        spec: spec.clone(),
-                        frames: frames.clone(),
-                        start_time: time_sec - age,
-                        is_sky: false,
-                        sky_sun_dir: false,
-                        attached_lift: None,
-                        attached_rotator: None,
-                        targetname: None,
-                        enabled: true,
-                        fade_alpha: std::cell::Cell::new(1.0),
-                    };
+                    let inst = PolyBlendInstance::simple(imp.pos, spec.clone(), frames.clone(), time_sec - age);
                     draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                 }
             }
@@ -1978,20 +1920,12 @@ impl LoadedMap {
                     && let Some((spec, frames)) = &self.impact_anims.friend_sprite
                 {
                     // ClientEmitEntitySpriteEffect (0x1000f440): origin.z + 70.0 (render_origin is feet), radius 10.0.
-                    let inst = PolyBlendInstance {
-                        origin: [bot.feet[0], bot.feet[1], bot.feet[2] + 70.0],
-                        end_origin: None,
-                        spec: spec.clone(),
-                        frames: frames.clone(),
-                        start_time: 0.0,
-                        is_sky: false,
-                        sky_sun_dir: false,
-                        attached_lift: None,
-                        attached_rotator: None,
-                        targetname: None,
-                        enabled: true,
-                        fade_alpha: std::cell::Cell::new(1.0),
-                    };
+                    let inst = PolyBlendInstance::simple(
+                        [bot.feet[0], bot.feet[1], bot.feet[2] + 70.0],
+                        spec.clone(),
+                        frames.clone(),
+                        0.0,
+                    );
                     let (yr, pr) = (yaw_deg.to_radians(), pitch_deg.to_radians());
                     let cam_right = [yr.cos(), yr.sin(), 0.0];
                     let cam_up = [yr.sin() * pr.sin(), -yr.cos() * pr.sin(), pr.cos()];
@@ -2966,20 +2900,7 @@ impl LoadedMap {
                                             effects.remove(0);
                                         }
                                         effects.push(MovingWorldEffect {
-                                            inst: PolyBlendInstance {
-                                                origin: frags[i].pos,
-                                                end_origin: None,
-                                                spec: spec.clone(),
-                                                frames: frames.clone(),
-                                                start_time: time_sec,
-                                                is_sky: false,
-                                                sky_sun_dir: false,
-                                                attached_lift: None,
-                                                attached_rotator: None,
-                                                targetname: None,
-                                                enabled: true,
-                                                fade_alpha: std::cell::Cell::new(1.0),
-                                            },
+                                            inst: PolyBlendInstance::simple(frags[i].pos, spec.clone(), frames.clone(), time_sec),
                                             vel: Some([0.0, 0.0, -25.0]),
                                         });
                                     }
@@ -3925,20 +3846,8 @@ impl LoadedMap {
                             barrel_view[1],
                             barrel_view[2] - view_weapon_fov_drop(fov, aspect as f32),
                         ];
-                        let inst = PolyBlendInstance {
-                            origin,
-                            end_origin: None,
-                            spec: grown_spec,
-                            frames: frames.clone(),
-                            start_time: start_t,
-                            is_sky: false,
-                            sky_sun_dir: false,
-                            attached_lift: None,
-                            attached_rotator: None,
-                            targetname: None,
-                            enabled: true,
-                            fade_alpha: std::cell::Cell::new(fade),
-                        };
+                        let inst = PolyBlendInstance::simple(origin, grown_spec, frames.clone(), start_t);
+                        inst.fade_alpha.set(fade);
                         // Keep the active view-weapon GL_MODELVIEW so the flash tracks
                         // bob, sway, v_gun_offset, recoil kick, and fov drop exactly.
                         glDisable(GL_CULL_FACE);
