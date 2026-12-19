@@ -3792,7 +3792,9 @@ impl LoadedMap {
                     glDisable(GL_BLEND);
                 }
                 if let Some(start_t) = self.sonic_preshot_start.get() {
-                    if time_sec >= start_t && time_sec < start_t + 1.5
+                    if active_weapon != 8 || time_sec >= start_t + 1.5 {
+                        self.sonic_preshot_start.set(None);
+                    } else if time_sec >= start_t
                         && let Some((spec, frames)) = &self.impact_anims.sonic_preshot
                     {
                         let yr = yaw_deg.to_radians();
@@ -3810,6 +3812,7 @@ impl LoadedMap {
                             weapon_release_elapsed,
                             shotgun_reload,
                         );
+                        let fade = (1.0 - (time_sec - start_t) / 1.5).clamp(0.0, 1.0);
                         let inst = PolyBlendInstance {
                             origin: barrel,
                             end_origin: None,
@@ -3822,11 +3825,15 @@ impl LoadedMap {
                             attached_rotator: None,
                             targetname: None,
                             enabled: true,
-                            fade_alpha: std::cell::Cell::new(1.0),
+                            fade_alpha: std::cell::Cell::new(fade),
                         };
+                        glDisable(GL_CULL_FACE);
+                        glEnable(GL_BLEND);
+                        glDepthMask(0);
                         draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                    } else if time_sec >= start_t + 1.5 {
-                        self.sonic_preshot_start.set(None);
+                        glDisable(GL_TEXTURE_2D);
+                        glDepthMask(1);
+                        glDisable(GL_BLEND);
                     }
                 }
                 let mut curved = self.curved_effects.borrow_mut();
