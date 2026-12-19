@@ -22,14 +22,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if quality > 100 { return Err("quality must be between 0 and 100".into()); }
     let data = Path::new(&args[1]);
     let model = SmdModelData::parse(&std::fs::read(data.join("models/DeskLogo.smd"))?)?;
-    let tex = load_named_texture_source(&data.join("Textures"), b"interface2/desklogo", 32 * 1024 * 1024, 8 * 1024 * 1024)?;
+    let tex_dir = data.join("Textures");
+    let tex = load_named_texture_source(&tex_dir, b"interface2/desklogo", 32 * 1024 * 1024, 8 * 1024 * 1024)?;
     let script = std::fs::read(data.join("Effectors/RudyBear/Procedures4.ses"))?;
-    let palette = std::array::from_fn(|i| {
-        if i < 64 { [(i * 4) as u8, 0, 0, 255] }
-        else if i < 128 { [255, ((i - 64) * 4) as u8, 0, 255] }
-        else if i < 192 { [255, 255, ((i - 128) * 4) as u8, 255] }
-        else { [255, 255, 255, 255] }
-    });
+    let palette = load_named_texture_source(&tex_dir, b"test/desk_logo", 32 * 1024 * 1024, 8 * 1024 * 1024)
+        .ok()
+        .and_then(|src| src.indexed.map(|idx| idx.palette))
+        .unwrap_or_else(|| std::array::from_fn(|i| {
+            if i < 64 { [(i * 4) as u8, 0, 0, 255] }
+            else if i < 128 { [255, ((i - 64) * 4) as u8, 0, 255] }
+            else if i < 192 { [255, 255, ((i - 128) * 4) as u8, 255] }
+            else { [255, 255, 255, 255] }
+        }));
     let mut fire = DeskFire::from_script(&script, palette)?;
     // Warm up in bounded steps; the resulting still is shared by all frames.
     for frame in [100, 200] { fire.advance(frame); }
