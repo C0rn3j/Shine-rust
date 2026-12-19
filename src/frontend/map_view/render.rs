@@ -221,6 +221,396 @@ impl LoadedMap {
         (cam, yaw_deg - angle_deg, out_pitch)
     }
 
+    unsafe fn draw_held_weapon(
+        &self,
+        weapon_idx: usize,
+        weapon_matrix: &[f32; 16],
+        show_flash: bool,
+    ) {
+        let Some(weapon) = self
+            .hand_models
+            .get(weapon_idx)
+            .and_then(|w| w.as_ref())
+            .or(self.hand_models[0].as_ref())
+        else {
+            return;
+        };
+        let weapon_name = WEAPONS.get(weapon_idx).map_or(WEAPONS[0].hand_smd, |w| w.hand_smd);
+        let Some((mesh, hidden)) = weapon.attachment.as_ref().and_then(|mesh| {
+            mesh.skeleton
+                .as_ref()
+                .and_then(|s| s.shipped_hand_flash_range(weapon_name.as_bytes()))
+                .map(|hidden| (mesh, hidden))
+        }) else {
+            return;
+        };
+        if weapon.texture_id != 0 {
+            glEnable(GL_TEXTURE_2D);
+            glBindTexture(GL_TEXTURE_2D, weapon.texture_id);
+            glColor4f(1.0, 1.0, 1.0, 1.0);
+        } else {
+            glDisable(GL_TEXTURE_2D);
+            glColor4f(0.75, 0.75, 0.75, 1.0);
+        }
+        glPushMatrix();
+        glMultMatrixf(weapon_matrix.as_ptr());
+        glBegin(GL_TRIANGLES);
+        for (verts, uvs) in &mesh.faces {
+            if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
+                continue;
+            }
+            for k in 0..3 {
+                let v = mesh.vertices[verts[k] as usize];
+                let uv = mesh.texcoords[uvs[k] as usize];
+                glTexCoord2f(uv[0], uv[1]);
+                glVertex3f(v[0], v[1], v[2]);
+            }
+        }
+        glEnd();
+        if show_flash {
+            if weapon.flash_texture_id != 0 {
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, weapon.flash_texture_id);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+            } else {
+                glDisable(GL_TEXTURE_2D);
+                let c = WEAPONS.get(weapon_idx).map_or(WEAPONS[0].color, |w| w.color);
+                glColor4f(c[0], c[1], c[2], 0.85);
+            }
+            glEnable(GL_BLEND);
+            glBlendFunc(weapon.flash_blend.0, weapon.flash_blend.1);
+            glDepthMask(0);
+            glBegin(GL_TRIANGLES);
+            for (verts, uvs) in &mesh.faces {
+                if !crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
+                    continue;
+                }
+                for k in 0..3 {
+                    let v = mesh.vertices[verts[k] as usize];
+                    let uv = mesh.texcoords[uvs[k] as usize];
+                    glTexCoord2f(uv[0], uv[1]);
+                    glVertex3f(v[0], v[1], v[2]);
+                }
+            }
+            glEnd();
+            glDepthMask(1);
+            glDisable(GL_BLEND);
+        }
+        glPopMatrix();
+    }
+
+    unsafe fn draw_projectiles_and_effects(
+        &self,
+        projectiles: &[Projectile],
+        impacts: &[ImpactEffect],
+        cam_pos: [f32; 3],
+        cam_right: [f32; 3],
+        cam_up: [f32; 3],
+        time_sec: f32,
+        opts: &RenderOptions,
+    ) {
+        for proj in projectiles {
+            let model_opt = match proj.weapon_idx {
+                3 => self.grenade_model.as_ref(),
+                5 => self.rocket_model.as_ref(),
+                _ => None,
+            };
+            if let Some(model) = model_opt {
+                if model.texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                }
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                let yaw_deg = proj.vel[1].atan2(proj.vel[0]).to_degrees();
+                let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
+                let pitch_deg = (-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees();
+                glPushMatrix();
+                glTranslatef(proj.pos[0], proj.pos[1], proj.pos[2]);
+                glRotatef(yaw_deg, 0.0, 0.0, 1.0);
+                glRotatef(pitch_deg, 0.0, 1.0, 0.0);
+                glRotatef(time_sec * 250.0, 1.0, 0.0, 0.0);
+                glBegin(GL_TRIANGLES);
+                for (verts, uvs) in &model.mesh.faces {
+                    for k in 0..3 {
+                        let v = model.mesh.vertices[verts[k] as usize];
+                        let uv = model.mesh.texcoords[uvs[k] as usize];
+                        glTexCoord2f(uv[0], uv[1]);
+                        glVertex3f(v[0], v[1], v[2]);
+                    }
+                }
+                glEnd();
+                glPopMatrix();
+            } else if let Some((spec, frames)) = match proj.weapon_idx {
+                6 => self.impact_anims.proj_blaster.as_ref(),
+                8 => self.impact_anims.proj_sonic.as_ref(),
+                _ => None,
+            } {
+                glEnable(GL_BLEND);
+                glDepthMask(0);
+                if proj.weapon_idx == 6
+                    && let Some((_, trail_frames)) = &self.impact_anims.hb_fly_trail
+                    && let Some(&trail_tex) = trail_frames.first()
+                    && trail_tex != 0
+                {
+                    // ClientDrawProjectileRadialEffect (0x10018940): 16-vertex triangle fan cone
+                    const RING: [[f32; 2]; 14] = [
+                        [0.0, 1.0],
+                        [0.4338837, 0.9009689],
+                        [0.7818315, 0.6234898],
+                        [0.9749279, 0.2225209],
+                        [0.9749279, -0.2225209],
+                        [0.7818315, -0.6234898],
+                        [0.4338837, -0.9009689],
+                        [0.0, -1.0],
+                        [-0.4338837, -0.9009689],
+                        [-0.7818315, -0.6234898],
+                        [-0.9749279, -0.2225209],
+                        [-0.9749279, 0.2225209],
+                        [-0.7818315, 0.6234898],
+                        [-0.4338837, 0.9009689],
+                    ];
+                    let vlen = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
+                    let fwd = if vlen > 1e-4 {
+                        [proj.vel[0] / vlen, proj.vel[1] / vlen, proj.vel[2] / vlen]
+                    } else {
+                        [1.0, 0.0, 0.0]
+                    };
+                    let ref_up = if fwd[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
+                    let rx = fwd[1] * ref_up[2] - fwd[2] * ref_up[1];
+                    let ry = fwd[2] * ref_up[0] - fwd[0] * ref_up[2];
+                    let rz = fwd[0] * ref_up[1] - fwd[1] * ref_up[0];
+                    let rlen = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
+                    let p_right = [rx / rlen, ry / rlen, rz / rlen];
+                    let p_up = [
+                        p_right[1] * fwd[2] - p_right[2] * fwd[1],
+                        p_right[2] * fwd[0] - p_right[0] * fwd[2],
+                        p_right[0] * fwd[1] - p_right[1] * fwd[0],
+                    ];
+                    let scale = ((time_sec - proj.spawn_time) * 40.0 - 2.0).clamp(0.1, 15.0);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, trail_tex);
+                    glBegin(GL_TRIANGLES);
+                    for i in 0..14 {
+                        let [cx0, cy0] = RING[i];
+                        let [cx1, cy1] = RING[(i + 1) % 14];
+                        glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 1.0);
+                        glTexCoord2f(0.5, 0.5);
+                        glVertex3f(proj.pos[0], proj.pos[1], proj.pos[2]);
+                        glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 0.0);
+                        for [cx, cy] in [[cx0, cy0], [cx1, cy1]] {
+                            let vx = (p_right[0] * cx + p_up[0] * cy - fwd[0] * 15.0) * scale + proj.pos[0];
+                            let vy = (p_right[1] * cx + p_up[1] * cy - fwd[1] * 15.0) * scale + proj.pos[1];
+                            let vz = (p_right[2] * cx + p_up[2] * cy - fwd[2] * 15.0) * scale + proj.pos[2];
+                            glTexCoord2f(cx, cy);
+                            glVertex3f(vx, vy, vz);
+                        }
+                    }
+                    glEnd();
+                }
+                let inst = PolyBlendInstance {
+                    origin: proj.pos,
+                    end_origin: None,
+                    spec: spec.clone(),
+                    frames: frames.clone(),
+                    start_time: 0.0,
+                    is_sky: false,
+                    sky_sun_dir: false,
+                    attached_lift: None,
+                    attached_rotator: None,
+                    targetname: None,
+                    enabled: true,
+                    fade_alpha: std::cell::Cell::new(1.0),
+                };
+                draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                glDepthMask(1);
+                glDisable(GL_BLEND);
+            } else {
+                glDisable(GL_TEXTURE_2D);
+                draw_glow_box(proj.pos, 3.0, proj.color[0], proj.color[1], proj.color[2], 1.0);
+            }
+        }
+        glDisable(GL_TEXTURE_2D);
+        glEnable(GL_BLEND);
+        if opts.particles {
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+            glDepthMask(0);
+            for imp in impacts {
+                let seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits()) as usize;
+                if let Some(start) = imp.beam_start
+                    && imp.weapon_idx != Some(7)
+                {
+                    let beam_anim = if imp.color[0] > 0.8 && imp.color[2] > 0.8 {
+                        &self.impact_anims.beam_sonic
+                    } else if imp.color[2] > imp.color[0] {
+                        &self.impact_anims.beam_blaster
+                    } else {
+                        &self.impact_anims.beam_mgun
+                    };
+                    if let Some((spec, frames)) = beam_anim {
+                        let inst = PolyBlendInstance {
+                            origin: start,
+                            end_origin: Some(imp.pos),
+                            spec: spec.clone(),
+                            frames: frames.clone(),
+                            start_time: time_sec,
+                            is_sky: false,
+                            sky_sun_dir: false,
+                            attached_lift: None,
+                            attached_rotator: None,
+                            targetname: None,
+                            enabled: true,
+                            fade_alpha: std::cell::Cell::new(1.0),
+                        };
+                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    }
+                }
+                if imp.oil {
+                    if opts.show_blood && !self.impact_anims.oil.is_empty() {
+                        let (spec, frames) = &self.impact_anims.oil[seed % self.impact_anims.oil.len()];
+                        let age = (0.5 - imp.ttl).max(0.0);
+                        let inst = PolyBlendInstance {
+                            origin: imp.pos,
+                            end_origin: None,
+                            spec: spec.clone(),
+                            frames: frames.clone(),
+                            start_time: time_sec - age,
+                            is_sky: false,
+                            sky_sun_dir: false,
+                            attached_lift: None,
+                            attached_rotator: None,
+                            targetname: None,
+                            enabled: true,
+                            fade_alpha: std::cell::Cell::new(1.0),
+                        };
+                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    }
+                    continue;
+                }
+                if imp.blood {
+                    if opts.show_blood && !self.impact_anims.blood.is_empty() {
+                        let (spec, frames) = &self.impact_anims.blood[seed % self.impact_anims.blood.len()];
+                        let age = (0.5 - imp.ttl).max(0.0);
+                        let inst = PolyBlendInstance {
+                            origin: imp.pos,
+                            end_origin: None,
+                            spec: spec.clone(),
+                            frames: frames.clone(),
+                            start_time: time_sec - age,
+                            is_sky: false,
+                            sky_sun_dir: false,
+                            attached_lift: None,
+                            attached_rotator: None,
+                            targetname: None,
+                            enabled: true,
+                            fade_alpha: std::cell::Cell::new(1.0),
+                        };
+                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    }
+                    continue;
+                }
+                if imp.weapon_idx == Some(8) {
+                    // SonicCloud (event 0x52, weapon_actions.ses): swirling additive blue
+                    // Lens/flare5_blue ParticleSpray; do not fall through to orange Explode*.
+                    if let Some((spec, frames)) = &self.impact_anims.sonic_cloud {
+                        let age = (3.0 - imp.ttl).max(0.0);
+                        let fade = (imp.ttl / 3.0).clamp(0.0, 1.0);
+                        let base_seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits() ^ imp.pos[2].to_bits()) as usize;
+                        for p in 0..24usize {
+                            let h = (base_seed.wrapping_add(p.wrapping_mul(2_654_435_761))) as u32;
+                            let h2 = h.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                            let h3 = h2.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                            let angle0 = ((h & 0xffff) as f32 / 65535.0) * std::f32::consts::TAU;
+                            let elev = (((h2 & 0xffff) as f32 / 65535.0) - 0.5) * std::f32::consts::PI;
+                            let rad = 18.0 + ((h3 & 0xffff) as f32 / 65535.0) * 65.0;
+                            let spin = angle0 + age * (1.2 + (p % 5) as f32 * 0.35);
+                            let wave = (age * 2.5 + angle0).sin() * 14.0;
+                            let px = imp.pos[0] + spin.cos() * elev.cos() * rad;
+                            let py = imp.pos[1] + spin.sin() * elev.cos() * rad;
+                            let pz = imp.pos[2] + elev.sin() * rad + wave;
+                            let sz = 6.0 + ((h >> 16) & 0x7) as f32;
+                            let mut pspec = spec.clone();
+                            pspec.width = sz;
+                            pspec.height = sz;
+                            let inst = PolyBlendInstance {
+                                origin: [px, py, pz],
+                                end_origin: None,
+                                spec: pspec,
+                                frames: frames.clone(),
+                                start_time: time_sec - age,
+                                is_sky: false,
+                                sky_sun_dir: false,
+                                attached_lift: None,
+                                attached_rotator: None,
+                                targetname: None,
+                                enabled: true,
+                                fade_alpha: std::cell::Cell::new(fade),
+                            };
+                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                        }
+                    }
+                    continue;
+                }
+                let (variants, max_ttl) = match imp.weapon_idx {
+                    Some(6) if !self.impact_anims.hb_exp.is_empty() => (&self.impact_anims.hb_exp, 0.45f32),
+                    Some(5) if !self.impact_anims.rocket_exp.is_empty() => (&self.impact_anims.rocket_exp, 0.45f32),
+                    Some(3) if !self.impact_anims.grenade_exp.is_empty() => (&self.impact_anims.grenade_exp, 0.45f32),
+                    _ if imp.size >= 8.0 => (&self.impact_anims.explode, 0.45f32),
+                    _ if imp.color[2] > imp.color[0] => (&self.impact_anims.plasma, 0.45f32),
+                    _ => (&self.impact_anims.smoke, 0.35f32),
+                };
+                if !variants.is_empty() {
+                    let (spec, frames) = &variants[seed % variants.len()];
+                    let age = (max_ttl - imp.ttl).max(0.0);
+                    let inst = PolyBlendInstance {
+                        origin: imp.pos,
+                        end_origin: None,
+                        spec: spec.clone(),
+                        frames: frames.clone(),
+                        start_time: time_sec - age,
+                        is_sky: false,
+                        sky_sun_dir: false,
+                        attached_lift: None,
+                        attached_rotator: None,
+                        targetname: None,
+                        enabled: true,
+                        fade_alpha: std::cell::Cell::new(1.0),
+                    };
+                    draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                }
+            }
+            glDisable(GL_TEXTURE_2D);
+        }
+        glDepthMask(1);
+        glDisable(GL_BLEND);
+        if opts.particles {
+            let effects = self.world_effects.borrow();
+            if !effects.is_empty() {
+                glEnable(GL_BLEND);
+                glDepthMask(0);
+                for e in effects.iter() {
+                    if let Some(vel) = e.vel {
+                        let age = (time_sec - e.inst.start_time).max(0.0);
+                        let mut moved = e.inst.clone();
+                        moved.origin = [
+                            e.inst.origin[0] + vel[0] * age,
+                            e.inst.origin[1] + vel[1] * age,
+                            e.inst.origin[2] + vel[2] * age,
+                        ];
+                        moved.fade_alpha.set((1.0 - age).clamp(0.0, 1.0));
+                        draw_poly_blend_instance(&moved, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    } else {
+                        draw_poly_blend_instance(&e.inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    }
+                }
+                glDepthMask(1);
+                glDisable(GL_BLEND);
+            }
+        }
+    }
+
     unsafe fn render_portal_surfaces_recursive(
         &self,
         opts: &RenderOptions,
@@ -232,6 +622,9 @@ impl LoadedMap {
         curve_lod_bias: f32,
         depth: u8,
         skip_surface: Option<usize>,
+        frustum_planes: Option<&[[f32; 4]; 4]>,
+        projectiles: &[Projectile],
+        impacts: &[ImpactEffect],
     ) {
         if depth >= 3 || (depth > 0 && !opts.portals_recursive) {
             return;
@@ -288,6 +681,37 @@ impl LoadedMap {
                 + (cam_pos[2] - p[2]) * n[2];
             if cam_dist <= 0.1 {
                 continue;
+            }
+            if let Some(planes) = frustum_planes {
+                let mut bmin = mirror.bounds_min;
+                let mut bmax = mirror.bounds_max;
+                if let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) {
+                    let mut tmin = [f32::INFINITY; 3];
+                    let mut tmax = [f32::NEG_INFINITY; 3];
+                    for sx in [bmin[0], bmax[0]] {
+                        for sy in [bmin[1], bmax[1]] {
+                            for sz in [bmin[2], bmax[2]] {
+                                let tp = rot.transform_point([sx, sy, sz], time_sec);
+                                for a in 0..3 {
+                                    tmin[a] = tmin[a].min(tp[a]);
+                                    tmax[a] = tmax[a].max(tp[a]);
+                                }
+                            }
+                        }
+                    }
+                    bmin = tmin;
+                    bmax = tmax;
+                }
+                if let Some(lift) = mirror.mover.and_then(|i| self.lifts.get(i)) {
+                    let t = lift.translation();
+                    for a in 0..3 {
+                        bmin[a] += t[a];
+                        bmax[a] += t[a];
+                    }
+                }
+                if aabb_outside_frustum(planes, bmin, bmax) {
+                    continue;
+                }
             }
 
             glEnable(GL_STENCIL_TEST);
@@ -445,6 +869,9 @@ impl LoadedMap {
                     curve_lod_bias,
                     depth + 1,
                     Some(m_idx),
+                    None,
+                    projectiles,
+                    impacts,
                 );
                 glEnable(GL_STENCIL_TEST);
                 glStencilFunc(GL_EQUAL_STENCIL, active_stencil, 0xFF);
@@ -555,7 +982,6 @@ impl LoadedMap {
                 }
             }
             if !opts.no_mesh_model && !opts.simple_items {
-                let spin_yaw = (time_sec * 180.0).rem_euclid(360.0);
                 for p in &self.pickups {
                     if p.respawn_timer > 0.0 {
                         continue;
@@ -573,7 +999,7 @@ impl LoadedMap {
                     }
                     glPushMatrix();
                     glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
-                    glRotatef(spin_yaw, 0.0, 0.0, 1.0);
+                    glRotatef(pickup_visual_yaw(p.kind, p.yaw, time_sec), 0.0, 0.0, 1.0);
                     draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                     glPopMatrix();
                 }
@@ -590,6 +1016,7 @@ impl LoadedMap {
                         bot_animation_slots(&model.actions, pvel, time_sec, opts.mirror_player_fire_age, pweapon, 0.0)
                     };
                     let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
+                    let weapon_matrix = pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)));
                     let model = &model.model;
                     let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
                     if model.texture_id != 0 && !opts.no_bind_textures {
@@ -604,6 +1031,10 @@ impl LoadedMap {
                     glTranslatef(pfeet[0], pfeet[1], pfeet[2]);
                     glRotatef(pyaw + 90.0, 0.0, 0.0, 1.0);
                     draw_smd_triangles(vertices, &model.mesh);
+                    if let Some(matrix) = weapon_matrix {
+                        let show_flash = opts.mirror_player_fire_age.is_some_and(|age| age < 0.132);
+                        self.draw_held_weapon(pweapon, matrix, show_flash);
+                    }
                     glPopMatrix();
                 }
                 for (bot, model) in self.bots.iter().zip(&self.bot_models) {
@@ -634,6 +1065,7 @@ impl LoadedMap {
                     if bot.health <= 0 && pose.is_none() {
                         continue;
                     }
+                    let weapon_matrix = pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)));
                     let model = &model.model;
                     let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
                     if model.texture_id != 0 && !opts.no_bind_textures {
@@ -648,6 +1080,9 @@ impl LoadedMap {
                     glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
                     glRotatef(bot.yaw, 0.0, 0.0, 1.0);
                     draw_smd_triangles(vertices, &model.mesh);
+                    if let Some(matrix) = weapon_matrix {
+                        self.draw_held_weapon(bot.active_weapon, matrix, bot.fire_animation_remaining > 0.0);
+                    }
                     glPopMatrix();
                 }
             }
@@ -698,6 +1133,23 @@ impl LoadedMap {
             }
             glDisable(GL_BLEND);
             glDepthMask(1);
+
+            if !projectiles.is_empty() || !impacts.is_empty() || (opts.particles && !self.world_effects.borrow().is_empty()) {
+                let mut child_view = [0.0f32; 16];
+                glGetFloatv(GL_MODELVIEW_MATRIX, child_view.as_mut_ptr());
+                let child_cam_right = [child_view[0], child_view[4], child_view[8]];
+                let child_cam_up = [child_view[1], child_view[5], child_view[9]];
+                glDisable(GL_CULL_FACE);
+                self.draw_projectiles_and_effects(
+                    projectiles,
+                    impacts,
+                    child_cam_pos,
+                    child_cam_right,
+                    child_cam_up,
+                    time_sec,
+                    opts,
+                );
+            }
 
             glDisable(GL_CLIP_PLANE0);
             glFrontFace(GL_CCW);
@@ -1236,21 +1688,6 @@ impl LoadedMap {
                 glEnable(GL_BLEND);
             }
 
-            // Live mirror/portal reflection pass after Pass 1+2 so walls occlude mirror pixels.
-            if opts.portals {
-                self.render_portal_surfaces_recursive(
-                    &opts,
-                    cam_pos,
-                    cam_forward,
-                    pvs_cam_pos,
-                    time_sec,
-                    lightmaps,
-                    curve_lod_bias,
-                    0,
-                    None,
-                );
-            }
-
             // Camera-dependent environment layers are drawn after the base
             // lightmap. Equal depth keeps them on their opaque base surfaces.
             glEnable(GL_TEXTURE_2D);
@@ -1377,6 +1814,9 @@ impl LoadedMap {
                     curve_lod_bias,
                     0,
                     None,
+                    Some(&frustum_planes),
+                    projectiles,
+                    impacts,
                 );
             }
             glDepthMask(1);
@@ -1972,40 +2412,8 @@ impl LoadedMap {
                     glColor4f(0.55 * light[0], 0.58 * light[1], 0.62 * light[2], 1.0);
                 }
                 draw_smd_triangles(vertices, &model.mesh);
-                if let (Some(matrix), Some(weapon)) = (
-                    weapon_matrix,
-                    self.hand_models.get(pweapon).and_then(|w| w.as_ref()).or(self.hand_models[0].as_ref()),
-                ) {
-                    let weapon_name = WEAPONS.get(pweapon).map_or(WEAPONS[0].hand_smd, |w| w.hand_smd);
-                    if let Some((mesh, hidden)) = weapon.attachment.as_ref().and_then(|mesh|
-                        mesh.skeleton.as_ref()
-                            .and_then(|s| s.shipped_hand_flash_range(weapon_name.as_bytes()))
-                            .map(|hidden| (mesh, hidden))) {
-                        if weapon.texture_id != 0 {
-                            glEnable(GL_TEXTURE_2D);
-                            glBindTexture(GL_TEXTURE_2D, weapon.texture_id);
-                            glColor4f(1.0, 1.0, 1.0, 1.0);
-                        } else {
-                            glDisable(GL_TEXTURE_2D);
-                            glColor4f(0.75, 0.75, 0.75, 1.0);
-                        }
-                        glPushMatrix();
-                        glMultMatrixf(matrix.as_ptr());
-                        glBegin(GL_TRIANGLES);
-                        for (verts, uvs) in &mesh.faces {
-                            if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
-                                continue;
-                            }
-                            for k in 0..3 {
-                                let v = mesh.vertices[verts[k] as usize];
-                                let uv = mesh.texcoords[uvs[k] as usize];
-                                glTexCoord2f(uv[0], uv[1]);
-                                glVertex3f(v[0], v[1], v[2]);
-                            }
-                        }
-                        glEnd();
-                        glPopMatrix();
-                    }
+                if let Some(matrix) = weapon_matrix {
+                    self.draw_held_weapon(pweapon, matrix, false);
                 }
                 glPopMatrix();
             }
@@ -2106,69 +2514,8 @@ impl LoadedMap {
                         stencil_shadow_volumes.push((bot.feet, bot.yaw, local_ldir, edges));
                     }
                 }
-                if let (Some(matrix), Some(weapon)) = (
-                    weapon_matrix,
-                    self.hand_models.get(bot.active_weapon).and_then(|w| w.as_ref()).or(self.hand_models[0].as_ref()),
-                ) {
-                    let weapon_name = WEAPONS.get(bot.active_weapon).map_or(WEAPONS[0].hand_smd, |w| w.hand_smd);
-                    if let Some((mesh, hidden)) = weapon.attachment.as_ref().and_then(|mesh|
-                        mesh.skeleton.as_ref()
-                            .and_then(|s| s.shipped_hand_flash_range(weapon_name.as_bytes()))
-                            .map(|hidden| (mesh, hidden))) {
-                        if weapon.texture_id != 0 {
-                            glEnable(GL_TEXTURE_2D);
-                            glBindTexture(GL_TEXTURE_2D, weapon.texture_id);
-                            glColor4f(1.0, 1.0, 1.0, 1.0);
-                        } else {
-                            glDisable(GL_TEXTURE_2D);
-                            glColor4f(0.75, 0.75, 0.75, 1.0);
-                        }
-                        glPushMatrix();
-                        glMultMatrixf(matrix.as_ptr());
-                        glBegin(GL_TRIANGLES);
-                        for (verts, uvs) in &mesh.faces {
-                            if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
-                                continue;
-                            }
-                            for k in 0..3 {
-                                let v = mesh.vertices[verts[k] as usize];
-                                let uv = mesh.texcoords[uvs[k] as usize];
-                                glTexCoord2f(uv[0], uv[1]);
-                                glVertex3f(v[0], v[1], v[2]);
-                            }
-                        }
-                        glEnd();
-                        if bot.fire_animation_remaining > 0.0 {
-                            if weapon.flash_texture_id != 0 {
-                                glEnable(GL_TEXTURE_2D);
-                                glBindTexture(GL_TEXTURE_2D, weapon.flash_texture_id);
-                                glColor4f(1.0, 1.0, 1.0, 1.0);
-                            } else {
-                                glDisable(GL_TEXTURE_2D);
-                                let c = WEAPONS.get(bot.active_weapon).map_or(WEAPONS[0].color, |w| w.color);
-                                glColor4f(c[0], c[1], c[2], 0.85);
-                            }
-                            glEnable(GL_BLEND);
-                            glBlendFunc(weapon.flash_blend.0, weapon.flash_blend.1);
-                            glDepthMask(0);
-                            glBegin(GL_TRIANGLES);
-                            for (verts, uvs) in &mesh.faces {
-                                if !crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) {
-                                    continue;
-                                }
-                                for k in 0..3 {
-                                    let v = mesh.vertices[verts[k] as usize];
-                                    let uv = mesh.texcoords[uvs[k] as usize];
-                                    glTexCoord2f(uv[0], uv[1]);
-                                    glVertex3f(v[0], v[1], v[2]);
-                                }
-                            }
-                            glEnd();
-                            glDepthMask(1);
-                            glDisable(GL_BLEND);
-                        }
-                        glPopMatrix();
-                    }
+                if let Some(matrix) = weapon_matrix {
+                    self.draw_held_weapon(bot.active_weapon, matrix, bot.fire_animation_remaining > 0.0);
                 }
                 glPopMatrix();
                 if bot.health > 0
@@ -3503,283 +3850,6 @@ impl LoadedMap {
             // Pass 5: Projectiles and impact sparks
             let cam_right = [view[0], view[4], view[8]];
             let cam_up = [view[1], view[5], view[9]];
-            for proj in projectiles {
-                let model_opt = match proj.weapon_idx {
-                    3 => self.grenade_model.as_ref(),
-                    5 => self.rocket_model.as_ref(),
-                    _ => None,
-                };
-                if let Some(model) = model_opt {
-                    if model.texture_id != 0 {
-                        glEnable(GL_TEXTURE_2D);
-                        glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                    } else {
-                        glDisable(GL_TEXTURE_2D);
-                    }
-                    glColor4f(1.0, 1.0, 1.0, 1.0);
-                    let yaw_deg = proj.vel[1].atan2(proj.vel[0]).to_degrees();
-                    let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
-                    let pitch_deg = (-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees();
-                    glPushMatrix();
-                    glTranslatef(proj.pos[0], proj.pos[1], proj.pos[2]);
-                    glRotatef(yaw_deg, 0.0, 0.0, 1.0);
-                    glRotatef(pitch_deg, 0.0, 1.0, 0.0);
-                    glRotatef(time_sec * 250.0, 1.0, 0.0, 0.0);
-                    glBegin(GL_TRIANGLES);
-                    for (verts, uvs) in &model.mesh.faces {
-                        for k in 0..3 {
-                            let v = model.mesh.vertices[verts[k] as usize];
-                            let uv = model.mesh.texcoords[uvs[k] as usize];
-                            glTexCoord2f(uv[0], uv[1]);
-                            glVertex3f(v[0], v[1], v[2]);
-                        }
-                    }
-                    glEnd();
-                    glPopMatrix();
-                } else if let Some((spec, frames)) = match proj.weapon_idx {
-                    6 => self.impact_anims.proj_blaster.as_ref(),
-                    8 => self.impact_anims.proj_sonic.as_ref(),
-                    _ => None,
-                } {
-                    glEnable(GL_BLEND);
-                    glDepthMask(0);
-                    if proj.weapon_idx == 6
-                        && let Some((_, trail_frames)) = &self.impact_anims.hb_fly_trail
-                        && let Some(&trail_tex) = trail_frames.first()
-                        && trail_tex != 0
-                    {
-                        // ClientDrawProjectileRadialEffect (0x10018940): 16-vertex triangle fan cone
-                        const RING: [[f32; 2]; 14] = [
-                            [0.0, 1.0],
-                            [0.4338837, 0.9009689],
-                            [0.7818315, 0.6234898],
-                            [0.9749279, 0.2225209],
-                            [0.9749279, -0.2225209],
-                            [0.7818315, -0.6234898],
-                            [0.4338837, -0.9009689],
-                            [0.0, -1.0],
-                            [-0.4338837, -0.9009689],
-                            [-0.7818315, -0.6234898],
-                            [-0.9749279, -0.2225209],
-                            [-0.9749279, 0.2225209],
-                            [-0.7818315, 0.6234898],
-                            [-0.4338837, 0.9009689],
-                        ];
-                        let vlen = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
-                        let fwd = if vlen > 1e-4 {
-                            [proj.vel[0] / vlen, proj.vel[1] / vlen, proj.vel[2] / vlen]
-                        } else {
-                            [1.0, 0.0, 0.0]
-                        };
-                        let ref_up = if fwd[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
-                        let rx = fwd[1] * ref_up[2] - fwd[2] * ref_up[1];
-                        let ry = fwd[2] * ref_up[0] - fwd[0] * ref_up[2];
-                        let rz = fwd[0] * ref_up[1] - fwd[1] * ref_up[0];
-                        let rlen = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
-                        let p_right = [rx / rlen, ry / rlen, rz / rlen];
-                        let p_up = [
-                            p_right[1] * fwd[2] - p_right[2] * fwd[1],
-                            p_right[2] * fwd[0] - p_right[0] * fwd[2],
-                            p_right[0] * fwd[1] - p_right[1] * fwd[0],
-                        ];
-                        let scale = ((time_sec - proj.spawn_time) * 40.0 - 2.0).clamp(0.1, 15.0);
-                        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-                        glEnable(GL_TEXTURE_2D);
-                        glBindTexture(GL_TEXTURE_2D, trail_tex);
-                        glBegin(GL_TRIANGLES);
-                        for i in 0..14 {
-                            let [cx0, cy0] = RING[i];
-                            let [cx1, cy1] = RING[(i + 1) % 14];
-                            glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 1.0);
-                            glTexCoord2f(0.5, 0.5);
-                            glVertex3f(proj.pos[0], proj.pos[1], proj.pos[2]);
-                            glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 0.0);
-                            for [cx, cy] in [[cx0, cy0], [cx1, cy1]] {
-                                let vx = (p_right[0] * cx + p_up[0] * cy - fwd[0] * 15.0) * scale + proj.pos[0];
-                                let vy = (p_right[1] * cx + p_up[1] * cy - fwd[1] * 15.0) * scale + proj.pos[1];
-                                let vz = (p_right[2] * cx + p_up[2] * cy - fwd[2] * 15.0) * scale + proj.pos[2];
-                                glTexCoord2f(cx, cy);
-                                glVertex3f(vx, vy, vz);
-                            }
-                        }
-                        glEnd();
-                    }
-                    let inst = PolyBlendInstance {
-                        origin: proj.pos,
-                        end_origin: None,
-                        spec: spec.clone(),
-                        frames: frames.clone(),
-                        start_time: 0.0,
-                        is_sky: false,
-                        sky_sun_dir: false,
-                        attached_lift: None,
-                        attached_rotator: None,
-                        targetname: None,
-                        enabled: true,
-                        fade_alpha: std::cell::Cell::new(1.0),
-                    };
-                    draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                    glDepthMask(1);
-                    glDisable(GL_BLEND);
-                } else {
-                    glDisable(GL_TEXTURE_2D);
-                    draw_glow_box(proj.pos, 3.0, proj.color[0], proj.color[1], proj.color[2], 1.0);
-                }
-            }
-            glDisable(GL_TEXTURE_2D);
-            glEnable(GL_BLEND);
-            if opts.particles {
-                glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-                glDepthMask(0);
-                for imp in impacts {
-                    let seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits()) as usize;
-                    if let Some(start) = imp.beam_start
-                        && imp.weapon_idx != Some(7)
-                    {
-                        let beam_anim = if imp.color[0] > 0.8 && imp.color[2] > 0.8 {
-                            &self.impact_anims.beam_sonic
-                        } else if imp.color[2] > imp.color[0] {
-                            &self.impact_anims.beam_blaster
-                        } else {
-                            &self.impact_anims.beam_mgun
-                        };
-                        if let Some((spec, frames)) = beam_anim {
-                            let inst = PolyBlendInstance {
-                                origin: start,
-                                end_origin: Some(imp.pos),
-                                spec: spec.clone(),
-                                frames: frames.clone(),
-                                start_time: time_sec,
-                                is_sky: false,
-                                sky_sun_dir: false,
-                                attached_lift: None,
-                                attached_rotator: None,
-                                targetname: None,
-                                enabled: true,
-                                fade_alpha: std::cell::Cell::new(1.0),
-                            };
-                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                        }
-                    }
-                    if imp.oil {
-                        if opts.show_blood && !self.impact_anims.oil.is_empty() {
-                            let (spec, frames) = &self.impact_anims.oil[seed % self.impact_anims.oil.len()];
-                            let age = (0.5 - imp.ttl).max(0.0);
-                            let inst = PolyBlendInstance {
-                                origin: imp.pos,
-                                end_origin: None,
-                                spec: spec.clone(),
-                                frames: frames.clone(),
-                                start_time: time_sec - age,
-                                is_sky: false,
-                                sky_sun_dir: false,
-                                attached_lift: None,
-                                attached_rotator: None,
-                                targetname: None,
-                                enabled: true,
-                                fade_alpha: std::cell::Cell::new(1.0),
-                            };
-                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                        }
-                        continue;
-                    }
-                    if imp.blood {
-                        if opts.show_blood && !self.impact_anims.blood.is_empty() {
-                            let (spec, frames) = &self.impact_anims.blood[seed % self.impact_anims.blood.len()];
-                            let age = (0.5 - imp.ttl).max(0.0);
-                            let inst = PolyBlendInstance {
-                                origin: imp.pos,
-                                end_origin: None,
-                                spec: spec.clone(),
-                                frames: frames.clone(),
-                                start_time: time_sec - age,
-                                is_sky: false,
-                                sky_sun_dir: false,
-                                attached_lift: None,
-                                attached_rotator: None,
-                                targetname: None,
-                                enabled: true,
-                                fade_alpha: std::cell::Cell::new(1.0),
-                            };
-                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                        }
-                        continue;
-                    }
-                    if imp.weapon_idx == Some(8) {
-                        // SonicCloud (event 0x52, weapon_actions.ses): swirling additive blue
-                        // Lens/flare5_blue ParticleSpray; do not fall through to orange Explode*.
-                        if let Some((spec, frames)) = &self.impact_anims.sonic_cloud {
-                            let age = (3.0 - imp.ttl).max(0.0);
-                            let fade = (imp.ttl / 3.0).clamp(0.0, 1.0);
-                            let base_seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits() ^ imp.pos[2].to_bits()) as usize;
-                            for p in 0..24usize {
-                                let h = (base_seed.wrapping_add(p.wrapping_mul(2_654_435_761))) as u32;
-                                let h2 = h.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                                let h3 = h2.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                                let angle0 = ((h & 0xffff) as f32 / 65535.0) * std::f32::consts::TAU;
-                                let elev = (((h2 & 0xffff) as f32 / 65535.0) - 0.5) * std::f32::consts::PI;
-                                let rad = 18.0 + ((h3 & 0xffff) as f32 / 65535.0) * 65.0;
-                                let spin = angle0 + age * (1.2 + (p % 5) as f32 * 0.35);
-                                let wave = (age * 2.5 + angle0).sin() * 14.0;
-                                let px = imp.pos[0] + spin.cos() * elev.cos() * rad;
-                                let py = imp.pos[1] + spin.sin() * elev.cos() * rad;
-                                let pz = imp.pos[2] + elev.sin() * rad + wave;
-                                let sz = 6.0 + ((h >> 16) & 0x7) as f32;
-                                let mut pspec = spec.clone();
-                                pspec.width = sz;
-                                pspec.height = sz;
-                                let inst = PolyBlendInstance {
-                                    origin: [px, py, pz],
-                                    end_origin: None,
-                                    spec: pspec,
-                                    frames: frames.clone(),
-                                    start_time: time_sec - age,
-                                    is_sky: false,
-                                    sky_sun_dir: false,
-                                    attached_lift: None,
-                                    attached_rotator: None,
-                                    targetname: None,
-                                    enabled: true,
-                                    fade_alpha: std::cell::Cell::new(fade),
-                                };
-                                draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                            }
-                        }
-                        continue;
-                    }
-                    let (variants, max_ttl) = match imp.weapon_idx {
-                        Some(6) if !self.impact_anims.hb_exp.is_empty() => (&self.impact_anims.hb_exp, 0.45f32),
-                        Some(5) if !self.impact_anims.rocket_exp.is_empty() => (&self.impact_anims.rocket_exp, 0.45f32),
-                        Some(3) if !self.impact_anims.grenade_exp.is_empty() => (&self.impact_anims.grenade_exp, 0.45f32),
-                        _ if imp.size >= 8.0 => (&self.impact_anims.explode, 0.45f32),
-                        _ if imp.color[2] > imp.color[0] => (&self.impact_anims.plasma, 0.45f32),
-                        _ => (&self.impact_anims.smoke, 0.35f32),
-                    };
-                    if !variants.is_empty() {
-                        let (spec, frames) = &variants[seed % variants.len()];
-                        let age = (max_ttl - imp.ttl).max(0.0);
-                        let inst = PolyBlendInstance {
-                            origin: imp.pos,
-                            end_origin: None,
-                            spec: spec.clone(),
-                            frames: frames.clone(),
-                            start_time: time_sec - age,
-                            is_sky: false,
-                            sky_sun_dir: false,
-                            attached_lift: None,
-                            attached_rotator: None,
-                            targetname: None,
-                            enabled: true,
-                            fade_alpha: std::cell::Cell::new(1.0),
-                        };
-                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                    }
-                }
-                glDisable(GL_TEXTURE_2D);
-            }
-            glDepthMask(1);
-            glDisable(GL_BLEND);
-
             if opts.particles {
                 let mut effects = self.world_effects.borrow_mut();
                 effects.retain(|e| {
@@ -3790,27 +3860,18 @@ impl LoadedMap {
                     };
                     time_sec < e.inst.start_time + life
                 });
-                if !effects.is_empty() {
-                    glEnable(GL_BLEND);
-                    glDepthMask(0);
-                    for e in effects.iter() {
-                        if let Some(vel) = e.vel {
-                            let age = (time_sec - e.inst.start_time).max(0.0);
-                            let mut moved = e.inst.clone();
-                            moved.origin = [
-                                e.inst.origin[0] + vel[0] * age,
-                                e.inst.origin[1] + vel[1] * age,
-                                e.inst.origin[2] + vel[2] * age,
-                            ];
-                            moved.fade_alpha.set((1.0 - age).clamp(0.0, 1.0));
-                            draw_poly_blend_instance(&moved, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                        } else {
-                            draw_poly_blend_instance(&e.inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                        }
-                    }
-                    glDepthMask(1);
-                    glDisable(GL_BLEND);
-                }
+            }
+            self.draw_projectiles_and_effects(
+                projectiles,
+                impacts,
+                cam_pos,
+                cam_right,
+                cam_up,
+                time_sec,
+                &opts,
+            );
+
+            if opts.particles {
                 let mut curved = self.curved_effects.borrow_mut();
                 for c in curved.iter_mut() {
                     if (c.flags & 0x10) != 0 && (time_sec - c.start_time) / c.duration.max(1e-4) > 0.75 {
