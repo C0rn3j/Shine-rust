@@ -3788,51 +3788,6 @@ impl LoadedMap {
                     glDepthMask(1);
                     glDisable(GL_BLEND);
                 }
-                if let Some(start_t) = self.sonic_preshot_start.get() {
-                    if active_weapon != 8 || time_sec >= start_t + 1.5 {
-                        self.sonic_preshot_start.set(None);
-                    } else if time_sec >= start_t
-                        && let Some((spec, frames)) = &self.impact_anims.sonic_preshot
-                    {
-                        let yr = yaw_deg.to_radians();
-                        let pr = pitch_deg.to_radians();
-                        let cam_forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
-                        let barrel = self.view_weapon_barrel_world_pos(
-                            8,
-                            cam_pos,
-                            cam_forward,
-                            cam_right,
-                            cam_up,
-                            fov,
-                            aspect as f32,
-                            weapon_fire_elapsed,
-                            weapon_release_elapsed,
-                            shotgun_reload,
-                        );
-                        let fade = (1.0 - (time_sec - start_t) / 1.5).clamp(0.0, 1.0);
-                        let inst = PolyBlendInstance {
-                            origin: barrel,
-                            end_origin: None,
-                            spec: spec.clone(),
-                            frames: frames.clone(),
-                            start_time: start_t,
-                            is_sky: false,
-                            sky_sun_dir: false,
-                            attached_lift: None,
-                            attached_rotator: None,
-                            targetname: None,
-                            enabled: true,
-                            fade_alpha: std::cell::Cell::new(fade),
-                        };
-                        glDisable(GL_CULL_FACE);
-                        glEnable(GL_BLEND);
-                        glDepthMask(0);
-                        draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                        glDisable(GL_TEXTURE_2D);
-                        glDepthMask(1);
-                        glDisable(GL_BLEND);
-                    }
-                }
                 let mut curved = self.curved_effects.borrow_mut();
                 for c in curved.iter_mut() {
                     if (c.flags & 0x10) != 0 && (time_sec - c.start_time) / c.duration.max(1e-4) > 0.75 {
@@ -4287,6 +4242,68 @@ impl LoadedMap {
                 }
                 if weapon_hand == 1 {
                     glEnable(0x0B44);
+                }
+                if opts.particles
+                    && let Some(start_t) = self.sonic_preshot_start.get()
+                {
+                    if active_weapon != 8 || time_sec >= start_t + 1.5 {
+                        self.sonic_preshot_start.set(None);
+                    } else if time_sec >= start_t
+                        && let Some((spec, frames)) = &self.impact_anims.sonic_preshot
+                    {
+                        // ClientDispatchSnapshotEvent (0x53): flags 0x8110, duration 1.5,
+                        // initial radius 2.0, growth nibble 1 (+radius per frame), RGB fade 0x0100.
+                        let age = (time_sec - start_t).max(0.0);
+                        let fade = (1.0 - age / 1.5).clamp(0.0, 1.0);
+                        let mut grown_spec = spec.clone();
+                        let radius = 2.0 + age * 28.0;
+                        grown_spec.width = radius;
+                        grown_spec.height = radius;
+                        let barrel_view = self.view_weapon_barrel_world_pos(
+                            8,
+                            [0.0; 3],
+                            [0.0, 1.0, 0.0],
+                            [1.0, 0.0, 0.0],
+                            [0.0, 0.0, 1.0],
+                            fov,
+                            aspect as f32,
+                            weapon_fire_elapsed,
+                            weapon_release_elapsed,
+                            shotgun_reload,
+                        );
+                        let origin = [barrel_view[0] * x_scale, barrel_view[1], barrel_view[2]];
+                        let inst = PolyBlendInstance {
+                            origin,
+                            end_origin: None,
+                            spec: grown_spec,
+                            frames: frames.clone(),
+                            start_time: start_t,
+                            is_sky: false,
+                            sky_sun_dir: false,
+                            attached_lift: None,
+                            attached_rotator: None,
+                            targetname: None,
+                            enabled: true,
+                            fade_alpha: std::cell::Cell::new(fade),
+                        };
+                        glMatrixMode(GL_MODELVIEW);
+                        glLoadIdentity();
+                        glRotatef(-90.0, 1.0, 0.0, 0.0);
+                        glDisable(GL_CULL_FACE);
+                        glEnable(GL_BLEND);
+                        glDepthMask(0);
+                        draw_poly_blend_instance(
+                            &inst,
+                            [0.0; 3],
+                            [1.0, 0.0, 0.0],
+                            [0.0, 0.0, 1.0],
+                            self.sun_dir,
+                            time_sec,
+                        );
+                        glDisable(GL_TEXTURE_2D);
+                        glDepthMask(1);
+                        glDisable(GL_BLEND);
+                    }
                 }
             }
         }
