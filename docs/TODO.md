@@ -16,8 +16,6 @@
 - [x] OG blood splatter - on getting hit, on hitting enemy, onto nearby walls, when enemy is eviscerated... (`trigger_screen_blood` + `splatter_blood_nearby` across player/bot hits, gibs, explosions, and telefrags)
 - [ ] Grenade launcher explosion
 - [ ] IIRC grenade launcher projectile should generate smoke
-- [ ] Grenade launcher projectile and possibly others can enter a teleporter in the OG game
-- [x] Grenade launcher shell does instant bounce when on the floor triggering an avalanche of banshee sounds, implement OG bounce (Settled floor-resting grenades when vertical bounce speed `< 40` and gated `Hgrenb1a.wav`/`Hgrenb2a.wav` on `max_impact_speed > 40.0` in `player_loop.rs`.)
 - [x] OG inaccuracy - probably on a toggle decided by a server that switches between accurate shots and OG accuracy (Reversed `ServerFireHitscanAndSpawnImpact` `0x1011b060` + `w_pistol_hspread`/`vspread = 600`; added `WeaponRulesOverrides.og_inaccuracy` and `og_inaccuracy [0|1]` cvar.)
 - [ ] All console commands, documented in `docs/CONSOLE-COMMANDS.md` - we currently only document native ones and not the OG missing ones
 - [ ] Shadows - they're hella fucky even on the OG version though
@@ -29,21 +27,17 @@
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [ ] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example
 - [ ] AI behavior isn't perfect
-- [ ] AI behavior under Dominion is wonky as hell
 - [ ] Fall damage is missing
-- [ ] Acid damage is missing in The Metal Guards
-- [ ] Swimming in The Metal Guards acid is nonexistent
-- [ ] Ladder in The Metal Guards is invisible from one side
-- [ ] Picking up Sonic seems to give wrong ammo count
-- [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there?
+- [ ] Grenade launcher projectile physics are wrong
+- [ ] Sonic does not render the expanding explosion on impact properly
+- [ ] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less
+- [ ] Ladder in The Metal Guards water closer to spawn is invisible from one side
+- [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
 - [ ] On that 3th map the water animation is a bit off
-- [x] Bullet decals when shooting ground (Passed actual BSP surface normal via `surface_normal_at_hit`, removed floating fallback quad, added random rotation around normal, switched `Bullet`/`Burn`/`HyperBlaster` decals to `GL_ZERO, GL_ONE_MINUS_SRC_COLOR` + RGB fade and `GL_POLYGON_OFFSET_FILL(-1.0, -1.0)` matching `MARK.ses`/`weapon_actions.ses`.)
-- [x] Bubbles when shooting into water (Added `spawn_bullet_water_bubbles` matching `ClientSpawnEffectsAndContentsTrail` `0x10017ca0` / `ClientSpawnSpriteTrailAlongSegment` `0x10017a00`, spawning `waterBubble0.ses` at `32.0` spacing across submerged segments; matched radius `3.0`, duration `(u01+0.2)*1.2s`, rise speed `6.0`.)
 - [ ] Jumping out of water shouldn't be possible
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
-- [ ] Rocket launcher projectile does not render smoke and debri on hit
+- [ ] Rocket launcher projectile does not debris on hit
 - [ ] CTF flags kinda flicker, especially visible on the large top part (Used `GL_LEQUAL` + `glPolygonOffset(-1.0, -1.0)` on the `draw_loaded_flag` chrome overlay pass in `map_view/render.rs`.) - not good enough it looks the same
-- [ ] The mirror on Enter does not render weapons
 - [x] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment (Matched `PlayPlayerStandingWeaponAnim` `0x10115c00` and `PlayPlayerRunningWeaponAnim` `0x10115d40` in `bot_animation_slots` in `types.rs`.)
 - [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
 
