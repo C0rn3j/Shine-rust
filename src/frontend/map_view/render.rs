@@ -2415,7 +2415,7 @@ impl LoadedMap {
                 };
                 // Approximate rotation; original timing remains unknown.
                 let spin = pickup_visual_yaw(p.kind, p.yaw, time_sec);
-                let (amb, dir_col, ldir) = if opts.model_lighting {
+                let (amb, dir_col, ldir) = if opts.model_lighting && model.lighting_diffuse {
                     self.sample_light_grid_and_dlights_scaled(p.origin, &dlights, opts.ambient_light_scale, opts.direct_light_scale)
                 } else {
                     ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])

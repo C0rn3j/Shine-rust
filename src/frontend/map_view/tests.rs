@@ -3328,6 +3328,17 @@ fn blade_button_triggers_death_doors() {
         "sniper rifle should rest on top of the closed death trap doors (~z=193..220), got {:?}",
         sniper.origin
     );
+    // Blade Run mega medkit (EQU.ses 'medikithuge') omits RgbGen, so OG renders it Identity (unlit white)
+    // instead of applying directional LightingDiffuse shading (0x200747d0 flag 0x8000000 / 0x2004a2d0 mode 0).
+    let medkit = map
+        .pickups
+        .iter()
+        .find(|p| matches!(p.kind, PickupKind::Health { amount: 100, overheal: true }))
+        .expect("expected mega medkit pickup on Blade Run");
+    assert!(
+        !map.pickup_models[medkit.model_index].lighting_diffuse,
+        "medikithuge omits RgbGen=LightingDiffuse and should render Identity"
+    );
 }
 
 #[test]

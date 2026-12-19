@@ -467,7 +467,7 @@ where
         .or_else(|| resolve_smd_texture_name(&mesh.default_effector, scripts)
             .and_then(|name| upload_texture(&name)))
         .unwrap_or(0);
-    Some((LoadedBotModel { model: LoadedPickupModel { mesh, texture_id }, actions, weapon_bone }, texture_id))
+    Some((LoadedBotModel { model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true }, actions, weapon_bone }, texture_id))
 }
 
 impl LoadedMap {

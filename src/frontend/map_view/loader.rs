@@ -1434,6 +1434,33 @@ pub(super) fn resolve_smd_texture_name(
     normalize_archive_texture_name(effector_name)
 }
 
+/// Returns `true` if the effector script specifies `RgbGen = LightingDiffuse` or
+/// `DynLightingDiffuse` on any layer, matching `RendOGL` `RenderSortedSurfaceRange`
+/// (`0x200747d0` flag `0x8000000`) and `GenerateShaderStageVertexColors` (`0x2004a2d0`
+/// default `rgb_gen_mode == 0` -> `0xffffffff`).
+pub(super) fn effector_uses_lighting_diffuse(
+    effector_name: &[u8],
+    scripts: Option<&EffectorScriptIndex>,
+) -> bool {
+    let Some(tokens) = scripts.and_then(|idx| {
+        std::str::from_utf8(effector_name).ok().and_then(|s| idx.get(s))
+    }) else {
+        return false;
+    };
+    let mut i = 0;
+    while i + 2 < tokens.len() {
+        if tokens[i].eq_ignore_ascii_case("rgbgen")
+            && tokens[i + 1] == "="
+            && (tokens[i + 2].eq_ignore_ascii_case("lightingdiffuse")
+                || tokens[i + 2].eq_ignore_ascii_case("dynlightingdiffuse"))
+        {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
 // Player materials are named <model>_<skin>0; model names can contain underscores.
 // Only select an actual scripted team material, so custom models keep their default.
 pub(super) fn player_team_texture_name(
@@ -3414,9 +3441,11 @@ where
                 // Level SMD vertices are bone-local: health25 and shotgun use
                 // different Joint1 bases. Pose once before the world-Z spin.
                 mesh.prepare_rigid_player_preview();
+                let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
                 pickup_models.push(LoadedPickupModel {
                     mesh,
                     texture_id: tex_id,
+                    lighting_diffuse,
                 });
                 pickup_model_cache.insert(smd_rel, idx);
                 idx
@@ -3537,7 +3566,7 @@ where
                     })
                     .unwrap_or(0);
                 mesh.prepare_rigid_player_preview();
-                torch_model = Some(LoadedPickupModel { mesh, texture_id: tex_id });
+                torch_model = Some(LoadedPickupModel { mesh, texture_id: tex_id, lighting_diffuse: true });
             }
             torches.push((origin, pitch, yaw));
             target_speakers.push(TargetSpeaker {
@@ -3944,7 +3973,7 @@ where
                 }
             })
             .unwrap_or(0);
-        Some(LoadedPickupModel { mesh, texture_id })
+        Some(LoadedPickupModel { mesh, texture_id, lighting_diffuse: true })
     };
     let debris_model = load_simple_smd(&["models", "grenadeDebris.smd"]);
     // g_aClient_gib_media_ids (0x1016da98):

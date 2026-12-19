@@ -3312,6 +3312,7 @@ pub(super) fn blood_preview_particles(origin: [f32; 3], ttl: f32) -> Vec<[f32; 3
 pub(super) struct LoadedPickupModel {
     pub(super) mesh: crate::renderer::formats::smd::SmdModelData,
     pub(super) texture_id: u32,
+    pub(super) lighting_diffuse: bool,
 }
 
 pub(super) struct LoadedFlagModel {
