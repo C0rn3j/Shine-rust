@@ -1399,6 +1399,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         last_break_sound: None,
         target_speakers: Vec::new(),
         surface_materials: Vec::new(),
+        surface_flags: Vec::new(),
         powerup_respawned: false,
         hurts: Vec::new(),
         gravity_triggers: Vec::new(),
@@ -3424,4 +3425,34 @@ fn domination_blue_teammate_bot_does_not_attack_player() {
         &[],
     );
     assert!(res.player_damage.is_empty(), "Blue teammate bot must not damage player in team mode");
+}
+
+#[test]
+fn fall_damage_matches_og_compute_and_formula() {
+    use super::types::{calculate_fall_damage_from_speed, compute_fall_impact_speed, SURF_NO_FALL_DAMAGE};
+
+    // Level floor, standing, dry: speed = 700 -> quantized 700.0
+    let spd = compute_fall_impact_speed(100.0, 100.0, [0.0, 0.0, -700.0], 800.0, false, 0, [0.0, 0.0, 1.0], 0);
+    assert_eq!(spd, Some(700.0));
+
+    // Ducking doubles delta in ComputePlayerCrashLandDamage (0x10121b00)
+    let duck_spd = compute_fall_impact_speed(100.0, 100.0, [0.0, 0.0, -350.0], 800.0, true, 0, [0.0, 0.0, 1.0], 0);
+    assert_eq!(duck_spd, Some(700.0));
+
+    // Water attenuation: level 1 -> 0.5x, level 2 -> 0.25x, level 3 -> None
+    assert_eq!(compute_fall_impact_speed(100.0, 100.0, [0.0, 0.0, -800.0], 800.0, false, 1, [0.0, 0.0, 1.0], 0), Some(400.0));
+    assert_eq!(compute_fall_impact_speed(100.0, 100.0, [0.0, 0.0, -1000.0], 800.0, false, 2, [0.0, 0.0, 1.0], 0), Some(250.0));
+    assert_eq!(compute_fall_impact_speed(100.0, 100.0, [0.0, 0.0, -1000.0], 800.0, false, 3, [0.0, 0.0, 1.0], 0), None);
+
+    // Surface flag 0x1000000 suppresses fall event
+    assert_eq!(compute_fall_impact_speed(100.0, 100.0, [0.0, 0.0, -1000.0], 800.0, false, 0, [0.0, 0.0, 1.0], SURF_NO_FALL_DAMAGE), None);
+
+    // Threshold: <= 200.0 emits no event
+    assert_eq!(compute_fall_impact_speed(100.0, 100.0, [0.0, 0.0, -200.0], 800.0, false, 0, [0.0, 0.0, 1.0], 0), None);
+
+    // CalculateFallDamageFromSpeed (0x10114480): Arcade linear vs Tactical quadratic
+    assert_eq!(calculate_fall_damage_from_speed(600.0, false), 0.0);
+    assert!((calculate_fall_damage_from_speed(700.0, false) - 6.0).abs() < 1e-4);
+    assert_eq!(calculate_fall_damage_from_speed(570.0, true), 0.0);
+    assert!((calculate_fall_damage_from_speed(700.0, true) - 40.0).abs() < 1e-4);
 }

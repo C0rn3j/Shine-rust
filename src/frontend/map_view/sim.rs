@@ -2829,19 +2829,25 @@ impl LoadedMap {
         (amb, dir_col, ldir)
     }
 
-    pub fn ground_surface_material(&self, feet: [f32; 3]) -> Option<SurfaceMaterial> {
+    pub fn gravity(&self) -> f32 {
+        self.gravity
+    }
+
+    pub fn ground_surface_info(&self, feet: [f32; 3]) -> ([f32; 3], u32, Option<SurfaceMaterial>) {
         let start = [feet[0], feet[1], feet[2] + 2.0];
         let end = [feet[0], feet[1], feet[2] - 24.0];
         let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 0.0];
         let max = [PLAYER_RADIUS, PLAYER_RADIUS, 4.0];
         let mut best_frac = 1.0f32;
         let mut best_tex = None;
+        let mut best_normal = [0.0, 0.0, 1.0];
         if let Ok((hit, tex)) = self.collision.trace_world_brush_texture_info(
             start, end, min, max, self.first_node, CONTENTS_SOLID_MASK,
         ) {
             if hit.fraction < best_frac {
                 best_frac = hit.fraction;
                 best_tex = tex;
+                best_normal = hit.normal;
             }
         }
         for patch in &self.patch_collision {
@@ -2850,6 +2856,7 @@ impl LoadedMap {
             {
                 best_frac = hit.fraction;
                 best_tex = None;
+                best_normal = hit.normal;
             }
         }
         for lift in &self.lifts {
@@ -2862,12 +2869,20 @@ impl LoadedMap {
                 if hit.fraction < best_frac {
                     best_frac = hit.fraction;
                     best_tex = tex;
+                    best_normal = hit.normal;
                 }
             }
         }
-        best_tex
-            .and_then(|ti| usize::try_from(ti).ok())
-            .and_then(|idx| self.surface_materials.get(idx).copied().flatten())
+        let tex_idx = best_tex.and_then(|ti| usize::try_from(ti).ok());
+        let flags = tex_idx
+            .and_then(|idx| self.surface_flags.get(idx).copied())
+            .unwrap_or(0);
+        let mat = tex_idx.and_then(|idx| self.surface_materials.get(idx).copied().flatten());
+        (best_normal, flags, mat)
+    }
+
+    pub fn ground_surface_material(&self, feet: [f32; 3]) -> Option<SurfaceMaterial> {
+        self.ground_surface_info(feet).2
     }
 
     pub fn take_rotator_sounds(&mut self) -> (Vec<(String, [f32; 3])>, Vec<(String, [f32; 3])>) {

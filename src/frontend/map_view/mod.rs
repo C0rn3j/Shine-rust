@@ -93,6 +93,7 @@ pub struct LoadedMap {
     breakables: Vec<BreakableBrush>,
     target_speakers: Vec<TargetSpeaker>,
     surface_materials: Vec<Option<SurfaceMaterial>>,
+    surface_flags: Vec<u32>,
     last_break_sound: Option<String>,
     powerup_respawned: bool,
     debris_model: Option<LoadedPickupModel>,

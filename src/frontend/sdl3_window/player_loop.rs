@@ -177,7 +177,9 @@ impl Sdl3Window {
             map.step_surface_flares(self.start_time.elapsed().as_secs_f32());
             self.sfx.update_door_sounds(door_sounds);
             let was_on_ground = sess.on_ground;
-            let pre_step_vel_z = sess.velocity[2];
+            let pre_step_feet = sess.feet_pos;
+            let pre_step_vel = sess.velocity;
+            let mut fall_death_msg: Option<Vec<u8>> = None;
             map.step_player(
                 &mut sess.feet_pos,
                 &mut sess.velocity,
@@ -198,20 +200,97 @@ impl Sdl3Window {
                 }
                 self.sfx.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
             }
-            if !was_on_ground && sess.on_ground && pre_step_vel_z < -200.0 {
-                let speed = -pre_step_vel_z;
-                // CalculateFallDamageFromSpeed (0x10114480) + ClientDispatchSnapshotEvent case 0x35.
-                let fall_dmg = if speed * speed > 330_000.0 {
-                    (speed * speed - 330_000.0) * 0.00025
-                } else {
-                    0.0
-                };
-                if fall_dmg > 10.0 {
-                    self.sfx.play_player_model_sound(&sess.player_model, "pain_2.wav", 1.0);
-                } else if fall_dmg > 7.0 {
-                    self.sfx.play_player_model_sound(&sess.player_model, "pain_1.wav", 1.0);
-                } else if let Some(mat) = map.ground_surface_material(sess.feet_pos) {
-                    self.sfx.play(mat.jump_sound());
+            if !was_on_ground && sess.on_ground {
+                let ducked = self.keys_held.contains(&SDLK_C);
+                let (ground_normal, ground_flags, ground_mat) = map.ground_surface_info(sess.feet_pos);
+                // ComputePlayerCrashLandDamage (0x10121b00) -> event 0x35 -> ServerProcessRecentPlayerEvents (0x1004d5e0)
+                // + ClientDispatchSnapshotEvent case 0x35 + ClientApplyInputRecoilJitter (0x1001c770).
+                if let Some(fall_speed) = crate::frontend::map_view::compute_fall_impact_speed(
+                    pre_step_feet[2],
+                    sess.feet_pos[2],
+                    pre_step_vel,
+                    map.gravity(),
+                    ducked,
+                    sess.water_level,
+                    ground_normal,
+                    ground_flags,
+                ) {
+                    let dip = (fall_speed * -0.01).max(-7.0);
+                    sess.view_origin_spring.vel[2] += dip;
+                    if sess.view_origin_spring.vel[2] < dip {
+                        sess.view_origin_spring.vel[2] = dip;
+                    }
+                    let dip_abs = dip.abs();
+                    let w_dip = if dip_abs >= 4.5 {
+                        (dip - 3.0) * 0.25
+                    } else if dip_abs > 1.5 {
+                        (dip - 1.5) * 0.125
+                    } else {
+                        0.0
+                    };
+                    sess.view_weapon_spring.vel[2] += w_dip;
+                    if sess.view_weapon_spring.vel[2] < w_dip {
+                        sess.view_weapon_spring.vel[2] = w_dip;
+                    }
+                    if sess.weapon_rules.tactical_mode && fall_speed > 300.0 {
+                        let k = ((fall_speed.min(1200.0) - 300.0) * 0.003 + 0.05) * 0.6;
+                        let sign = if (pre_step_feet[0] + pre_step_feet[1]).sin() >= 0.0 { 1.0 } else { -1.0 };
+                        sess.damage_view_kick = (-3.2 * k * sign, k * sign, 0.5);
+                    }
+                    let fall_dmg = crate::frontend::map_view::calculate_fall_damage_from_speed(
+                        fall_speed,
+                        sess.weapon_rules.tactical_mode,
+                    );
+                    if fall_dmg > 10.0 {
+                        self.sfx.play_player_model_sound(&sess.player_model, "pain_2.wav", 1.0);
+                    } else if fall_dmg > 7.0 {
+                        self.sfx.play_player_model_sound(&sess.player_model, "pain_1.wav", 1.0);
+                    }
+                    if let Some(mat) = ground_mat {
+                        self.sfx.play(mat.jump_sound());
+                    }
+                    if fall_dmg > 1.0 && !sess.noclip && sess.death_cam.is_none() {
+                        sess.pain_sound_cooldown = sess.pain_sound_cooldown.max(0.2);
+                        // Armor is bypassed (DAMAGE_NO_ARMOR = 0x02).
+                        // In Tactical mode, hit_location == 2 (legs) halves health damage and logs pre-halved organ damage.
+                        let take = if sess.weapon_rules.tactical_mode {
+                            let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                            sess.tactical_organ_damage[2] =
+                                (f32::from(sess.tactical_organ_damage[2]) + fall_dmg).min(max_dmg) as i16;
+                            fall_dmg * 0.5
+                        } else {
+                            fall_dmg
+                        };
+                        let apply_dmg = take.round() as i32;
+                        if apply_dmg > 0 {
+                            if self.game_options.show_blood {
+                                map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
+                            }
+                            sess.health -= apply_dmg;
+                            if sess.health <= 0 {
+                                let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
+                                map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
+                                if self.game_options.show_blood {
+                                    map.spawn_blood_flow(sess.feet_pos, is_robot);
+                                }
+                                sess.deaths = sess.deaths.saturating_add(1);
+                                sess.frags = sess.frags.saturating_sub(1);
+                                let (feet, yaw) = map.select_player_respawn(is_team_game(&sess.task_type));
+                                apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
+                                sess.feet_pos = feet;
+                                sess.velocity = [0.0; 3];
+                                sess.on_ground = false;
+                                sess.health = 100;
+                                sess.armor = 0;
+                                sess.reset_death_loadout();
+                                sess.hurt_cooldown = 0.5;
+                                self.cam_yaw = yaw - 90.0;
+                                self.cam_pitch = 0.0;
+                                play_player_death_and_spawn_sound(&mut self.sfx, sess);
+                                fall_death_msg = Some(self.sub_menu.localization.get_or("MOD18", b"Fell to death. Respawned.").to_vec());
+                            }
+                        }
+                    }
                 }
             }
 
@@ -347,7 +426,7 @@ impl Sdl3Window {
             }
 
             let team_game = is_team_game(&sess.task_type);
-            let mut death_msg: Option<Vec<u8>> = None;
+            let mut death_msg: Option<Vec<u8>> = fall_death_msg;
             if rotator_damage > 0 {
                 let absorbed = crate::frontend::map_view::apply_armor_absorption(
                     rotator_damage,
@@ -1686,7 +1765,7 @@ impl Sdl3Window {
                                 }
                                 sess.deaths = sess.deaths.saturating_add(1);
                                 sess.frags = sess.frags.saturating_sub(1);
-                                let (feet, yaw) = map.select_player_respawn(team_game);
+                                let (feet, yaw) = map.select_player_respawn(is_team_game(&sess.task_type));
                     apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
                                 sess.feet_pos = feet;
                                 sess.velocity = [0.0; 3];

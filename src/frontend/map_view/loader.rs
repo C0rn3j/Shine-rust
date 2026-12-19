@@ -2317,6 +2317,7 @@ where
     let mut sky = None;
     let mut sky_materials = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut surface_materials = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut surface_flags = Vec::with_capacity(lit.geometry.texture_info.len());
 
     for info in &lit.geometry.texture_info {
         let surf_mat = if info.flags & SURF_NODRAW != 0 {
@@ -2330,6 +2331,7 @@ where
             )
         };
         surface_materials.push(surf_mat);
+        surface_flags.push(info.flags);
         let mut load_cached_tex = |name: &[u8]| -> u32 {
             let key = name.to_ascii_lowercase();
             if let Some(&id) = texture_cache.get(&key) { id } else {
@@ -4087,6 +4089,7 @@ where
         last_break_sound: None,
         target_speakers,
         surface_materials,
+        surface_flags,
         powerup_respawned: false,
         hurts,
         gravity_triggers,

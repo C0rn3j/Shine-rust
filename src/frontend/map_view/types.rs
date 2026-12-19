@@ -2814,6 +2814,82 @@ impl Default for WeaponRulesOverrides {
     }
 }
 
+/// Surface flag that suppresses fall landing events in `ComputePlayerCrashLandDamage` (`0x10121b00`).
+pub const SURF_NO_FALL_DAMAGE: u32 = 0x0100_0000;
+
+/// Quantized landing impact speed matching `CPlayerMoveLocals::ComputePlayerCrashLandDamage` (`0x10121b00`).
+/// Returns `Some((impact_speed * 0.1) as i32 as f32 * 10.0)` when impact exceeds `200.0`, or `None` if skipped.
+pub fn compute_fall_impact_speed(
+    prev_origin_z: f32,
+    cur_origin_z: f32,
+    prev_vel: [f32; 3],
+    gravity: f32,
+    ducked: bool,
+    water_level: u8,
+    ground_normal: [f32; 3],
+    surface_flags: u32,
+) -> Option<f32> {
+    if surface_flags & SURF_NO_FALL_DAMAGE != 0 || water_level >= 3 {
+        return None;
+    }
+    let vz = prev_vel[2];
+    let accel = -gravity * 0.5;
+    let disc = vz * vz - -(cur_origin_z - prev_origin_z) * accel * 4.0;
+    if disc < 0.0 {
+        return None;
+    }
+    let mut delta = if accel.abs() > 1e-6 {
+        ((-vz - disc.sqrt()) / (accel + accel)) * (-gravity) + vz
+    } else {
+        vz
+    };
+    if ducked {
+        delta *= 2.0;
+    }
+    match water_level {
+        2 => delta *= 0.25,
+        1 => delta *= 0.5,
+        _ => {}
+    }
+    if -delta < 1.0 {
+        return None;
+    }
+    let vx = prev_vel[0];
+    let vy = prev_vel[1];
+    let len = (vx * vx + vy * vy + delta * delta).sqrt();
+    let (dx, dy, dz) = if len == 0.0 {
+        (0.0, 0.0, 0.0)
+    } else {
+        let inv = 1.0 / len;
+        (vx * inv, vy * inv, delta * inv)
+    };
+    let dot = (dx * ground_normal[0] + dy * ground_normal[1] + dz * ground_normal[2]).abs();
+    let weighted = ((vx * 0.5) * (vx * 0.5) + (vy * 0.5) * (vy * 0.5) + delta * delta).sqrt();
+    let impact_speed = weighted * (dot * 0.6 + 0.4);
+    if impact_speed > 200.0 {
+        let parm = (impact_speed * 0.1) as i32;
+        Some(parm as f32 * 10.0)
+    } else {
+        None
+    }
+}
+
+/// Fall damage formula matching `CalculateFallDamageFromSpeed` (`0x10114480`).
+/// Arcade (`!tactical_mode`) is linear above `600.0`; Tactical (`tactical_mode`) is quadratic above `sqrt(330000)`.
+pub fn calculate_fall_damage_from_speed(speed: f32, tactical_mode: bool) -> f32 {
+    if tactical_mode {
+        if speed * speed > 330_000.0 {
+            (speed * speed - 330_000.0) * 0.00025
+        } else {
+            0.0
+        }
+    } else if speed > 600.0 {
+        (speed - 550.0) * 0.04
+    } else {
+        0.0
+    }
+}
+
 /// Tactical jump speed throttling matching `GetEntityHealthFactorNormalized` (`0x1005c410`).
 pub fn tactical_jump_speed(normal_jump: f32, leg_damage: i16, rules: &WeaponRulesOverrides) -> f32 {
     if !rules.tactical_mode {
