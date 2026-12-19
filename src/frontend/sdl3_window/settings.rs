@@ -148,7 +148,6 @@ pub(super) const UI_TITLE_BAR_HEIGHT: f32 = 20.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum UiDragTarget {
-    MainMenu,
     SubWindow(usize),
     Welcome,
     PauseMenu,
@@ -217,17 +216,6 @@ impl MenuLayout {
             win.h
         };
         (pw, ph)
-    }
-
-    pub(super) fn move_main_menu_to(&mut self, new_x: f32, new_y: f32) {
-        let dx = new_x - self.win_x;
-        let dy = new_y - self.win_y;
-        self.win_x = new_x;
-        self.win_y = new_y;
-        for btn in &mut self.buttons {
-            btn.x += dx;
-            btn.y += dy;
-        }
     }
 
     pub(super) fn move_sub_window_to(&mut self, idx: usize, new_x: f32, new_y: f32) {

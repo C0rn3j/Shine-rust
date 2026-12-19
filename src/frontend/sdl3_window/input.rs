@@ -39,7 +39,6 @@ impl Sdl3Window {
                         let new_x = drag.offset_x + raw.motion.x;
                         let new_y = drag.offset_y + raw.motion.y;
                         match drag.target {
-                            UiDragTarget::MainMenu => self.layout.move_main_menu_to(new_x, new_y),
                             UiDragTarget::SubWindow(idx) => self.layout.move_sub_window_to(idx, new_x, new_y),
                             UiDragTarget::Welcome => self.layout.move_welcome_to(new_x, new_y),
                             UiDragTarget::PauseMenu => self.layout.move_pause_menu_to(new_x, new_y),
@@ -582,10 +581,8 @@ impl Sdl3Window {
             }
             return false;
         }
-        if hit_test_title_bar(vx, vy, self.layout.win_x, self.layout.win_y, self.layout.win_w) {
-            self.ui_drag = Some(start(UiDragTarget::MainMenu, self.layout.win_x, self.layout.win_y));
-            return true;
-        }
+        // MainWnd is NOT draggable in OG: UIBuildMainMenu (0x100378f0) calls SetFlags(1),
+        // clearing the draggable bit (0x04) at +0x134.
         false
     }
 

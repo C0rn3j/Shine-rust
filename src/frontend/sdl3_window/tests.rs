@@ -705,13 +705,6 @@ fn menu_layout_drag_moves_windows_and_child_widgets_by_delta() {
     let loc = super::settings::LocalizationTable::default();
     let mut layout = super::settings::load_menu_layout_for_language(768, "English", &loc);
 
-    // Main menu
-    let (mx0, my0) = (layout.win_x, layout.win_y);
-    let mb0 = (layout.buttons[0].x, layout.buttons[0].y);
-    layout.move_main_menu_to(mx0 + 35.0, my0 - 12.0);
-    assert_eq!((layout.win_x, layout.win_y), (mx0 + 35.0, my0 - 12.0));
-    assert_eq!((layout.buttons[0].x, layout.buttons[0].y), (mb0.0 + 35.0, mb0.1 - 12.0));
-
     // Settings sub-window (idx 2)
     let (sx0, sy0) = (layout.sub_windows[2].x, layout.sub_windows[2].y);
     let sb0 = (layout.settings_buttons[0].x, layout.settings_buttons[0].y);
