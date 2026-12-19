@@ -691,7 +691,12 @@ impl Sdl3Window {
                             sess.owned_weapons[weapon_idx] = true;
                             let slot = weapon_ammo_slot(weapon_idx);
                             let cap = crate::frontend::map_view::PickupKind::max_ammo_for_weapon(weapon_idx);
-                            sess.ammo[slot] = (sess.ammo[slot] + ammo_amount).min(cap);
+                            let grant = if weapon_idx == 8 {
+                                sess.weapon_rules.sonic_shot_size
+                            } else {
+                                ammo_amount
+                            };
+                            sess.ammo[slot] = (sess.ammo[slot] + grant).min(cap);
                             if sess.active_weapon != weapon_idx
                                 && !matches!(sess.weapon_switch, Some(WeaponSwitchState::Holster { target, .. }) if target == weapon_idx)
                             {

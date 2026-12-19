@@ -3011,8 +3011,9 @@ fn pickup_respawn_delays_and_ammo_values_match_original() {
     assert_eq!(PickupKind::Health { amount: 25, overheal: false }.respawn_delay(), 30.0);
     assert_eq!(PickupKind::Health { amount: 100, overheal: true }.respawn_delay(), 120.0);
     assert_eq!(PickupKind::Weapon { weapon_idx: 5, ammo_amount: 5 }.respawn_delay(), 10.0);
-    assert_eq!(PickupKind::Weapon { weapon_idx: 8, ammo_amount: 10 }.respawn_delay(), 90.0);
+    assert_eq!(PickupKind::Weapon { weapon_idx: 8, ammo_amount: 100 }.respawn_delay(), 90.0);
     assert_eq!(PickupKind::Powerup(PowerupKind::Fatality).respawn_delay(), 120.0);
+    assert_eq!(pickup_spec_for_classname("weapon_supersonic").unwrap().1, PickupKind::Weapon { weapon_idx: 8, ammo_amount: 100 });
     assert_eq!(pickup_spec_for_classname("ammo_bullets").unwrap().1, PickupKind::Ammo { weapon_idx: 1, amount: 50 });
     assert_eq!(pickup_spec_for_classname("ammo_rockets").unwrap().1, PickupKind::Ammo { weapon_idx: 5, amount: 5 });
 }
