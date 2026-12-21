@@ -698,6 +698,7 @@ impl LoadedMap {
                 Some((id, delta, dist))
             }).min_by(|a, b| a.2.total_cmp(&b.2));
             let mut wish = [0.0; 2];
+            let mut trace_wp: Option<[f32; 3]> = None;
             // Dodge incoming enemy projectiles (`AICallback_GL_Deviation_Think` `0x100a8380` /
             // `AICallback_RL_Deviation_Think` `0x100ab380` + `CheckBotEvasionStrafePosClear`).
             let mut dodging_projectile = false;
@@ -1193,7 +1194,6 @@ impl LoadedMap {
                 let mut trace_role: &'static str = "none";
                 let mut trace_branch: &'static str = if opportunistic_pickup.is_some() { "opportunistic_pickup" } else { "none" };
                 let mut trace_target: Option<[f32; 3]> = None;
-                let mut trace_wp: Option<[f32; 3]> = None;
                 let mut ctf_base_defender_idle = false;
                 let target_point = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
@@ -1677,13 +1677,27 @@ impl LoadedMap {
             }
             snapshot[index].0 = bot.feet;
             snapshot[index].1 = bot.health > 0;
-            let moved = (bot.feet[0] - previous[0]).hypot(bot.feet[1] - previous[1]);
-            let overhead_pickup_stall = bot.active_pickup_target.is_some_and(|tp| {
-                let d_xy = (tp[0] - bot.feet[0]).hypot(tp[1] - bot.feet[1]);
-                let dz = (tp[2] - bot.feet[2]).abs();
-                d_xy <= 24.0 && dz > 80.0
+            let moved_vec = [bot.feet[0] - previous[0], bot.feet[1] - previous[1]];
+            let moved = moved_vec[0].hypot(moved_vec[1]);
+            let moved_toward_wp = trace_wp.map_or(moved, |wp| {
+                let to_wp = [wp[0] - previous[0], wp[1] - previous[1]];
+                let d = to_wp[0].hypot(to_wp[1]);
+                if d > 1e-4 {
+                    (moved_vec[0] * to_wp[0] + moved_vec[1] * to_wp[1]) / d
+                } else {
+                    moved
+                }
             });
-            if (wish != [0.0, 0.0] || overhead_pickup_stall) && moved < dt * 20.0 {
+            let is_overhead = |p: [f32; 3]| {
+                (p[0] - bot.feet[0]).hypot(p[1] - bot.feet[1]) <= 24.0
+                    && (p[2] - bot.feet[2]).abs() > 80.0
+            };
+            let overhead_pickup_stall = bot.active_pickup_target.is_some_and(is_overhead)
+                || trace_wp.is_some_and(is_overhead);
+            // Measure progress toward `trace_wp` while unstuck-strafing (`stuck_time >= 0.75`)
+            // so sliding sideways along a wall cannot oscillate `stuck_time` around `0.74 <-> 0.76`.
+            let progress = if bot.stuck_time >= 0.75 { moved_toward_wp } else { moved };
+            if (wish != [0.0, 0.0] || overhead_pickup_stall) && progress < dt * 20.0 {
                 bot.stuck_time += dt;
                 if bot.stuck_time >= 1.0 {
                     // Record OG `C_ItemState` nav-stuck fail_count + bad_positions
