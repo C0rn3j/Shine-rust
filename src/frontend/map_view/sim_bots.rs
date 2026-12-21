@@ -956,10 +956,13 @@ impl LoadedMap {
                 let goal = ctf.goal_for_team(&ctf_actors, actor);
                 // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`): once within 250u of own flag
                 // stand, release the direct base-return objective and patrol nearby waypoints
-                // instead of standing motionless on top of the flag.
+                // instead of standing motionless on top of the flag. Use hysteresis (420u) while
+                // patrolling so bots never ping-pong across the 250u boundary.
                 if role == crate::engine::ctf::CtfRole::BaseDefender {
                     let db = (goal[0] - bot.feet[0]).hypot(goal[1] - bot.feet[1]);
-                    if db < 250.0 && (goal[2] - bot.feet[2]).abs() < 128.0 {
+                    let dz = (goal[2] - bot.feet[2]).abs();
+                    let release_r = if bot.patrol_target.is_some() { 420.0 } else { 250.0 };
+                    if db < release_r && dz < 160.0 {
                         return None;
                     }
                 }
@@ -1134,10 +1137,27 @@ impl LoadedMap {
             } else if !self.bot_patrol_graph.is_empty() {
                 let graph = &self.bot_patrol_graph;
                 let target = *bot.patrol_target.get_or_insert_with(|| {
-                    graph.iter().enumerate().min_by(|(_, a), (_, b)| {
-                        let distance = |p: [f32; 3]| (0..3).map(|i| (p[i] - bot.feet[i]).powi(2)).sum::<f32>();
-                        distance(a.origin).total_cmp(&distance(b.origin))
-                    }).unwrap().0
+                    let dist3_sq = |p: [f32; 3]| (0..3).map(|i| (p[i] - bot.feet[i]).powi(2)).sum::<f32>();
+                    let mut cands: Vec<(usize, f32)> = graph
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| Some(*i) != bot.patrol_previous)
+                        .map(|(i, pt)| (i, dist3_sq(pt.origin)))
+                        .collect();
+                    cands.sort_by(|a, b| a.1.total_cmp(&b.1));
+                    let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
+                    cands
+                        .iter()
+                        .take(8)
+                        .find(|(i, _)| {
+                            let p = graph[*i].origin;
+                            let d = [p[0] - bot.feet[0], p[1] - bot.feet[1], p[2] - bot.feet[2]];
+                            let dist = len3(d);
+                            dist <= 1.0 || self.trace_ray(eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist).is_none()
+                        })
+                        .or_else(|| cands.first())
+                        .map(|(i, _)| *i)
+                        .unwrap_or(0)
                 });
                 let goal = graph[target].origin;
                 let arrive_radius = graph[target].radius.max(32.0);
@@ -1153,8 +1173,20 @@ impl LoadedMap {
                         bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
                     }
                 } else if distance > 1.0 {
+                    let target_yaw = delta[1].atan2(delta[0]).to_degrees();
+                    let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
+                    bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     wish = [delta[0] / distance, delta[1] / distance];
-                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                    if bot.stuck_time >= 0.75 {
+                        let side = if bot.strafe_side { 1.0 } else { -1.0 };
+                        let perp = [-wish[1] * side, wish[0] * side];
+                        if self.bot_strafe_clear(bot.feet, perp) {
+                            wish = perp;
+                        } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
+                            bot.strafe_side = !bot.strafe_side;
+                            wish = [-perp[0], -perp[1]];
+                        }
+                    }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
             } else if !self.bot_spawns.is_empty() {
@@ -1293,17 +1325,21 @@ impl LoadedMap {
             snapshot[index].0 = bot.feet;
             snapshot[index].1 = bot.health > 0;
             let moved = (bot.feet[0] - previous[0]).hypot(bot.feet[1] - previous[1]);
-            if wish != [0.0, 0.0] && moved < dt * 5.0 {
+            if wish != [0.0, 0.0] && moved < dt * 20.0 {
                 bot.stuck_time += dt;
                 if bot.stuck_time >= 1.0 {
                     if !self.bot_spawns.is_empty() {
                         bot.patrol_index = (bot.patrol_index + 1) % self.bot_spawns.len();
                     }
+                    bot.patrol_previous = bot.patrol_target;
                     bot.patrol_target = None;
-                    bot.patrol_previous = None;
+                    bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
+                    bot.strafe_side = !bot.strafe_side;
                     bot.stuck_time = 0.0;
                 }
-            } else { bot.stuck_time = 0.0; }
+            } else {
+                bot.stuck_time = (bot.stuck_time - dt * 2.0).max(0.0);
+            }
         }
         for (attacker, target, damage) in bot_damage {
             let mut died = false;

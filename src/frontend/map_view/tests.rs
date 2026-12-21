@@ -610,6 +610,35 @@ fn ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck() {
 }
 
 #[test]
+fn ctf_base_defender_on_af_does_not_get_stuck_at_ledge() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    map.select_blue_team_spawn();
+    let bots = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &bots, true, |_| None);
+    let spot = [-1884.0f32, -219.0, 303.0];
+    // Place bot[1] (BaseDefender) directly at the reported stuck spot.
+    map.bots[0].feet = [0.0, 0.0, 50.0];
+    map.bots[1].feet = spot;
+    let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+    let mut max_disp = 0.0f32;
+    for _ in 0..180 {
+        map.step_bots([5000.0, 5000.0, 500.0], true, false, 1.0 / 30.0, Some(&ctf));
+        let d = (map.bots[1].feet[0] - spot[0]).hypot(map.bots[1].feet[1] - spot[1]);
+        max_disp = max_disp.max(d);
+    }
+    let end = map.bots[1].feet;
+    let end_d = (end[0] - spot[0]).hypot(end[1] - spot[1]);
+    println!("BaseDefender start={spot:?} end={end:?} end_disp={end_d:.1} max_disp={max_disp:.1}");
+    assert!(end_d > 64.0 || max_disp > 100.0, "BaseDefender stuck at {end:?} (max_disp={max_disp:.1})");
+}
+
+#[test]
 fn ctf_flag_visuals_match_og_rotation_carried_offset_and_dlights() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
