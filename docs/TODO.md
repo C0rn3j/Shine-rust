@@ -15,6 +15,8 @@
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
 - [ ] Shadows - they're hella fucky even on the OG version though
 - [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
+- [ ] Der Z Generator - jumping on elevator railing gets you stuck mid jump for a bit
+- [ ] Jumping on elevators moving up is bad
 - [x] Test Ultra setting with better graphics - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
 - [ ] Shooting out screens is one bullet only again instead of correct damage calc
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
@@ -24,10 +26,8 @@
 - [ ] Scoreboard HUD on top right displays wrong - 4 elements instead of 3 on CTF etc
 - [ ] Fully working demo playback
 - [ ] Fully working demo recording
-- [ ] Der Z Generator - jumping on elevator railing gets you stuck mid jump for a bit
 - [ ] Cooldown on death
 - [ ] Start matches in spectator mode
-- [ ] Jumping on elevators moving up is bad
 - [ ] Gib blood spray does not seem to render all components, esp. the "fog" of blood
 - [ ] Pistol casing smoke should be way more subtle, same as OG version
 - [ ] Grenade launcher projectile should generate smoke better, and also generate debris
@@ -35,10 +35,9 @@
 - [ ] Grenade launcher projectile physics are wrong
 - [ ] Rocket launcher projectile does not generate debris on hit
 - [ ] Sonic does not render the expanding explosion on impact properly
-- [ ] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less
+- [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
 - [ ] On that 3th map the water animation is a bit off
-- [ ] Jumping out of water shouldn't be possible
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
 - [x] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment (Matched `PlayPlayerStandingWeaponAnim` `0x10115c00` and `PlayPlayerRunningWeaponAnim` `0x10115d40` in `bot_animation_slots` in `types.rs`.)
 - [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
