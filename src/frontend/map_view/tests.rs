@@ -5077,3 +5077,46 @@ fn shipped_models_walkback_and_strafe_animate_properly() {
         assert_eq!(srots.len(), 2, "{name} should resolve both L_hip and R_hip, got {srots:?}");
     }
 }
+
+#[test]
+fn mode_pickup_rules_filter_health_and_medipacks_like_og() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mk = |kind| PickupItem {
+        kind,
+        origin: [0.0; 3],
+        yaw: 0.0,
+        model_index: 0,
+        respawn_timer: 0.0,
+        despawn_timer: None,
+        drop_to_floor: false,
+        mins: [-10.0, -10.0, 0.0],
+        maxs: [10.0, 10.0, 16.0],
+    };
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    map.pickups = vec![
+        mk(PickupKind::Health { amount: 25, overheal: false }),
+        mk(PickupKind::Medipack),
+        mk(PickupKind::Ammo { weapon_idx: 2, amount: 10 }),
+    ];
+    let arcade = WeaponRulesOverrides { tactical_mode: false, ..Default::default() };
+    map.apply_mode_pickup_rules(&arcade);
+    assert_eq!(map.pickups.len(), 2);
+    assert!(map.pickups.iter().any(|p| matches!(p.kind, PickupKind::Health { .. })));
+    assert!(!map.pickups.iter().any(|p| matches!(p.kind, PickupKind::Medipack)));
+
+    map.pickups = vec![
+        mk(PickupKind::Health { amount: 25, overheal: false }),
+        mk(PickupKind::Medipack),
+        mk(PickupKind::Ammo { weapon_idx: 2, amount: 10 }),
+    ];
+    let tactical = WeaponRulesOverrides {
+        tactical_mode: true,
+        tct_healthitem_in_tactical: false,
+        ..Default::default()
+    };
+    map.apply_mode_pickup_rules(&tactical);
+    assert_eq!(map.pickups.len(), 2);
+    assert!(!map.pickups.iter().any(|p| matches!(p.kind, PickupKind::Health { .. })));
+    assert!(map.pickups.iter().any(|p| matches!(p.kind, PickupKind::Medipack)));
+}

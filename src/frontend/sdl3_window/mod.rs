@@ -688,6 +688,7 @@ impl Sdl3Window {
                     })
                     .map(|bytes| crate::frontend::map_view::parse_weapon_rules_from_script(&bytes, mod_game))
                     .unwrap_or_default();
+                loaded.apply_mode_pickup_rules(&weapon_rules);
                 let info = format!(
                     "Loaded '{}' [{}] ({} surfaces, {} tris, {} approximate bots, skill {})",
                     mission_title, task_type, loaded.surface_count, loaded.triangle_count, loaded.bots.len(), skill

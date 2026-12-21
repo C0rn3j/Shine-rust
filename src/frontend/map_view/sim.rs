@@ -3032,6 +3032,19 @@ impl LoadedMap {
         });
     }
 
+    /// Filters world pickups for Arcade vs Tactical mode matching OG `ShineEng.dll`:
+    /// - `InitializeTypedItemEntityOnSpawn` (`0x100657a0`): removes `item_health*` in Tactical
+    ///   mode when `tct_healthitem_in_tactical == 0`.
+    /// - `SpawnMedipackItemEntityWithWaypointLink` (`0x10065d90`): removes `item_medipack` in
+    ///   Arcade mode (`!tactical_mode`).
+    pub fn apply_mode_pickup_rules(&mut self, rules: &WeaponRulesOverrides) {
+        self.pickups.retain(|p| match p.kind {
+            PickupKind::Health { .. } => !rules.tactical_mode || rules.tct_healthitem_in_tactical,
+            PickupKind::Medipack => rules.tactical_mode,
+            _ => true,
+        });
+    }
+
     pub fn step_pickups(
         &mut self,
         feet: [f32; 3],
