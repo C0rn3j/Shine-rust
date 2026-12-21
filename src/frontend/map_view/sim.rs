@@ -1265,8 +1265,11 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
         let d_start = (graph[start_idx].origin[0] - start[0]).hypot(graph[start_idx].origin[1] - start[1]);
         let dz_start = (graph[start_idx].origin[2] - start[2]).abs();
         let d_hop = (graph[hop].origin[0] - start[0]).hypot(graph[hop].origin[1] - start[1]);
+        let dz_hop = (graph[hop].origin[2] - start[2]).abs();
         let arrive_r = graph[start_idx].radius.max(96.0);
-        if d_start > arrive_r && dz_start < 80.0 && d_start < d_hop {
+        // Only walk back to `start_idx` when `hop` is not directly reachable by LOS/floor height;
+        // skipping this check caused 60 Hz ping-pong at `d_start ~= arrive_r`.
+        if d_start > arrive_r && dz_start < 80.0 && d_start < d_hop && (dz_hop >= 96.0 || !has_los(start, graph[hop].origin)) {
             return graph[start_idx].origin;
         }
         return graph[hop].origin;

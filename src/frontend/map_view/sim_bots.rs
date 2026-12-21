@@ -1088,9 +1088,19 @@ impl LoadedMap {
                             }
                         }
                     }
-                    // Released to `OB_FindItem`: pick best weapon/armor/health/ammo within 1600u
-                    // (matches `KC37.log` gearing up on Railgun / Grenade Launcher / Armor).
-                    if let Some(p) = find_best_item(bot, 1600.0, None) {
+                    // Released to `OB_FindItem`: apply exact OG `AICallback_CTF_R_BaseDefender`
+                    // (`0x10096c60`) stand-distance scoring (`+400` inside `400u`,
+                    // `-(min(d, 1200) - 400) * 12` beyond) so the defender never chases far items
+                    // and gets rubber-banded back every `2.0s`.
+                    let own_carried = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. });
+                    let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
+                    let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
+                    let own_stand = ctf.bases[team.index()];
+                    if let Some(p) = find_best_item(
+                        bot,
+                        1600.0,
+                        Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, i_carry, own_stand, true)),
+                    ) {
                         trace_branch = "OB_FindItem";
                         return Some(p);
                     }
