@@ -1663,13 +1663,24 @@ pub(super) fn load_menu_layout_for_language(
         h: parse_ini_i32(&cfg, sec, b"H", fh) as f32,
         title: cfg.get(sec, b"Text").unwrap_or(ftitle).to_vec(),
     };
-    let sub_windows = [
+    let mut sub_windows = [
         load_win(b"SGWnd", 62, 32, 490, 420, b"Single Player"),
         load_win(b"MGWnd", 20, 20, 600, 440, b"Multiplayer"),
         load_win(b"SetWnd", 62, 32, 270, 200, b"Settings"),
         load_win(b"DMWnd", 32, 62, 310, 310, b"Demos"),
         load_win(b"AboutWnd", 100, 100, 300, 140, b"About / Profile"),
     ];
+    // Enlarge SGWnd beyond the 640x480-era 490x420 layout so mission title,
+    // map, game type, game mode, and bot skill buttons do not collide.
+    {
+        let sg = &mut sub_windows[0];
+        let new_w = sg.w.max(600.0);
+        let new_h = sg.h.max(440.0);
+        sg.x = (sg.x - (new_w - sg.w) * 0.5).max(8.0);
+        sg.y = (sg.y - (new_h - sg.h) * 0.5).max(8.0);
+        sg.w = new_w;
+        sg.h = new_h;
+    }
     let set_win = &sub_windows[2];
     struct SettingsButtonDef<'a> {
         section: &'a [u8],
@@ -1713,41 +1724,58 @@ pub(super) fn load_menu_layout_for_language(
     };
 
     let sg_win = &sub_windows[0];
-    let sg_btn = |sec: &[u8], fallback: &[u8], fx: i32, fy: i32, fw: i32, fh: i32| MenuButton {
-        x: sg_win.x + parse_ini_i32(&cfg, sec, b"X", fx) as f32,
-        y: sg_win.y + 24.0 + parse_ini_i32(&cfg, sec, b"Y", fy) as f32,
-        w: parse_ini_i32(&cfg, sec, b"W", fw) as f32,
-        h: parse_ini_i32(&cfg, sec, b"H", fh) as f32,
-        label: cfg.get(sec, b"Text").unwrap_or(fallback).to_vec(),
-        is_quit: false,
-    };
-    let close_w = parse_ini_i32(&cfg, b"Standart", b"CloseW", 60) as f32;
-    let close_x_off = parse_ini_i32(&cfg, b"Standart", b"CloseX", 71) as f32;
+    let sg_btn_label = |sec: &[u8], fallback: &[u8]| cfg.get(sec, b"Text").unwrap_or(fallback).to_vec();
+    let close_w = (parse_ini_i32(&cfg, b"Standart", b"CloseW", 60) as f32).max(70.0);
+    let skill_w = (parse_ini_i32(&cfg, b"GLRB", b"W", 100) as f32).max(120.0);
+    let skill_x = sg_win.x + sg_win.w - skill_w - 10.0;
+    let name_x = sg_win.x + 120.0;
+    let name_y = sg_win.y + 44.0;
     let single_player = SinglePlayerLayout {
-        mission_label_x: sg_win.x + parse_ini_i32(&cfg, b"MM", b"X", 10) as f32,
-        mission_label_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MM", b"Y", 0) as f32,
+        mission_label_x: sg_win.x + 10.0,
+        mission_label_y: sg_win.y + 24.0,
         mission_label: cfg.get(b"MM", b"Text").unwrap_or(b"Mission").to_vec(),
-        preview_x: sg_win.x + parse_ini_i32(&cfg, b"MP", b"X", 10) as f32,
-        preview_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MP", b"Y", 20) as f32,
-        name_x: sg_win.x + parse_ini_i32(&cfg, b"MN", b"X", 120) as f32,
-        name_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MN", b"Y", 20) as f32,
-        type_x: sg_win.x + parse_ini_i32(&cfg, b"MA", b"X", 100) as f32,
-        type_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MA", b"Y", 40) as f32,
-        skill_label_x: sg_win.x + parse_ini_i32(&cfg, b"GL", b"X", 320) as f32,
-        skill_label_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"GL", b"Y", 0) as f32,
+        preview_x: sg_win.x + 10.0,
+        preview_y: sg_win.y + 44.0,
+        name_x,
+        name_y,
+        type_x: name_x,
+        type_y: name_y + 20.0,
+        skill_label_x: skill_x,
+        skill_label_y: sg_win.y + 24.0,
         skill_label: cfg.get(b"GL", b"Text").unwrap_or(b"Bot Skill").to_vec(),
-        skill_x: sg_win.x + parse_ini_i32(&cfg, b"GLRB", b"X", 320) as f32,
-        skill_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"GLRB", b"Y", 15) as f32,
-        skill_w: parse_ini_i32(&cfg, b"GLRB", b"W", 100) as f32,
-        desc_x: sg_win.x + parse_ini_i32(&cfg, b"MMiss", b"X", 10) as f32,
-        desc_y: sg_win.y + 24.0 + parse_ini_i32(&cfg, b"MMiss", b"Y", 120) as f32,
-        desc_w: parse_ini_i32(&cfg, b"MMiss", b"W", 460) as f32,
-        prev_btn: sg_btn(b"PM", loc.get_or("Prev", b"Previous"), 10, 335, 150, 21),
-        next_btn: sg_btn(b"NM", loc.get_or("Next", b"Next"), 170, 335, 150, 21),
-        start_btn: sg_btn(b"SGSB", loc.get_or("Start", b"Start"), 10, 370, 400, 21),
+        skill_x,
+        skill_y: sg_win.y + 40.0,
+        skill_w,
+        desc_x: sg_win.x + 10.0,
+        desc_y: sg_win.y + 148.0,
+        desc_w: sg_win.w - 20.0,
+        prev_btn: MenuButton {
+            x: sg_win.x + 10.0,
+            y: sg_win.y + sg_win.h - 68.0,
+            w: 150.0,
+            h: 21.0,
+            label: sg_btn_label(b"PM", loc.get_or("Prev", b"Previous")),
+            is_quit: false,
+        },
+        next_btn: MenuButton {
+            x: sg_win.x + 170.0,
+            y: sg_win.y + sg_win.h - 68.0,
+            w: 150.0,
+            h: 21.0,
+            label: sg_btn_label(b"NM", loc.get_or("Next", b"Next")),
+            is_quit: false,
+        },
+        start_btn: MenuButton {
+            x: sg_win.x + 10.0,
+            y: sg_win.y + sg_win.h - 33.0,
+            w: (sg_win.w - close_w - 30.0).max(120.0),
+            h: 21.0,
+            label: sg_btn_label(b"SGSB", loc.get_or("Start", b"Start")),
+            is_quit: false,
+        },
         close_btn: MenuButton {
-            x: sg_win.x + sg_win.w - close_x_off,
-            y: sg_win.y + sg_win.h - 27.0,
+            x: sg_win.x + sg_win.w - close_w - 10.0,
+            y: sg_win.y + sg_win.h - 33.0,
             w: close_w,
             h: 21.0,
             label: loc.get_or("Quit", b"Close").to_vec(),

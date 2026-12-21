@@ -1314,6 +1314,7 @@ impl Sdl3Window {
                             }
 
                             if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
+                                let max_info_w = (sp.skill_x - 10.0 - sp.name_x).max(100.0);
                                 let mut header = m.desc_map.clone();
                                 header.extend_from_slice(
                                     format!(
@@ -1328,14 +1329,12 @@ impl Sdl3Window {
                                 } else {
                                     b" [TEST ACCESS]"
                                 });
-                                draw_bitmap_text_colored(font, &header, sp.name_x, sp.name_y, 1.0, 1.0, black);
+
                                 let loc = &self.sub_menu.localization;
-                                let mut sub = loc.get_or("Map", b"Map").to_vec();
-                                sub.extend_from_slice(b": ");
-                                sub.extend_from_slice(&m.map);
-                                sub.extend_from_slice(b"  ");
-                                sub.extend_from_slice(loc.get_or("GameMode", b"Mode:"));
-                                sub.push(b' ');
+                                let mut map_line = loc.get_or("Map", b"Map").to_vec();
+                                map_line.extend_from_slice(b": ");
+                                map_line.extend_from_slice(&m.map);
+
                                 let gt_key = if m.task_type.eq_ignore_ascii_case(b"Deathmatch") {
                                     "GameType_Deathmatch"
                                 } else if m.task_type.eq_ignore_ascii_case(b"Team")
@@ -1351,17 +1350,46 @@ impl Sdl3Window {
                                 } else {
                                     "GameType_Single"
                                 };
-                                sub.extend_from_slice(loc.get_or(gt_key, &m.task_type));
-                                draw_bitmap_text_colored(font, &sub, sp.type_x + 20.0, sp.type_y, 1.0, 1.0, black);
+                                let game_type_line = loc.get_or(gt_key, &m.task_type).to_vec();
 
-                                draw_bevel_box(sp.desc_x, sp.desc_y, sp.desc_w, 185.0, [0.88, 0.90, 0.92, 0.92], true);
+                                let is_tactical = if !m.mod_game.is_empty() {
+                                    m.mod_game.eq_ignore_ascii_case(b"Tactical")
+                                } else {
+                                    self.sub_menu.active_profile.eq_ignore_ascii_case("Tactical")
+                                };
+                                let (mg_key, mg_fallback): (&str, &[u8]) = if is_tactical {
+                                    ("GameMode_Tactical", b"Tactical")
+                                } else if m.mod_game.is_empty() || m.mod_game.eq_ignore_ascii_case(b"Arcade") {
+                                    ("GameMode_Arcade", b"Arcade")
+                                } else {
+                                    ("GameMode_Unknown", &m.mod_game)
+                                };
+                                let mut mode_line = loc.get_or("GameMode", b"Mode:").to_vec();
+                                mode_line.push(b' ');
+                                mode_line.extend_from_slice(loc.get_or(mg_key, mg_fallback));
+
+                                let mut info_y = sp.name_y;
+                                let info_max_y = sp.desc_y - 16.0;
+                                for raw_line in [header, map_line, game_type_line, mode_line] {
+                                    for wrapped in measure_and_wrap_font_text(font, &raw_line, max_info_w) {
+                                        if info_y > info_max_y {
+                                            break;
+                                        }
+                                        draw_bitmap_text_colored(font, &wrapped, sp.name_x, info_y, 1.0, 1.0, black);
+                                        info_y += 18.0;
+                                    }
+                                }
+
+                                let desc_h = ((sp.prev_btn.y - 10.0) - sp.desc_y).max(185.0);
+                                draw_bevel_box(sp.desc_x, sp.desc_y, sp.desc_w, desc_h, [0.88, 0.90, 0.92, 0.92], true);
                                 let mut lines = measure_and_wrap_font_text(font, &m.description, (sp.desc_w - 12.0).max(64.0));
                                 let bots = mission_bot_roster(m, self.sub_menu.bot_skill);
                                 if !bots.is_empty() {
                                     lines.push(Vec::new());
                                     lines.push(format!("Bots ({}): {}", bots.len(), self.sub_menu.bot_names.len()).into_bytes());
                                 }
-                                for (row, line) in lines.iter().take(9).enumerate() {
+                                let max_desc_rows = ((desc_h - 12.0) / 19.0).floor().max(1.0) as usize;
+                                for (row, line) in lines.iter().take(max_desc_rows).enumerate() {
                                     draw_bitmap_text_colored(
                                         font,
                                         line,
