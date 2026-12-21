@@ -2202,6 +2202,52 @@ pub(super) fn bot_death_slot(actions: &[crate::renderer::formats::sma::Action], 
         first: 0, last: i32::from(last), mode6_progress: None })
 }
 
+/// Per-bot item memory mirroring OG `ShineEng.dll` `C_ItemState`.
+#[derive(Clone, Debug, Default)]
+pub(super) struct BotItemState {
+    /// `C_ItemState` float slot 3: simulation time when bot last visited/picked up the item.
+    /// Zero-initialized at match start so `now - last_visited` starts at `now` and caps at `300.0s`.
+    pub(super) last_visited: f32,
+    /// `C_ItemState` byte slot `(4, 3)`: consecutive nav-stuck fail count (`-50.0` each).
+    pub(super) fail_count: i8,
+    /// `C_ItemState` ring buffer at `+0x70` (up to 8 failed/blocked positions).
+    pub(super) bad_positions: Vec<[f32; 3]>,
+    pub(super) bad_cursor: usize,
+}
+
+impl BotItemState {
+    pub(super) fn record_bad_position(&mut self, pos: [f32; 3]) {
+        if self.bad_positions.iter().any(|p| {
+            let dx = p[0] - pos[0];
+            let dy = p[1] - pos[1];
+            let dz = p[2] - pos[2];
+            dx.abs() <= 64.0 && dy.abs() <= 64.0 && dz.abs() <= 64.0 && dx * dx + dy * dy + dz * dz <= 4096.0
+        }) {
+            return;
+        }
+        if self.bad_positions.len() < 8 {
+            self.bad_cursor = self.bad_positions.len();
+            self.bad_positions.push(pos);
+        } else {
+            self.bad_cursor = (self.bad_cursor + 1) % 8;
+            self.bad_positions[self.bad_cursor] = pos;
+        }
+    }
+
+    pub(super) fn is_bad_position(&self, pos: [f32; 3]) -> bool {
+        self.bad_positions.iter().any(|p| {
+            let dx = p[0] - pos[0];
+            let dy = p[1] - pos[1];
+            let dz = p[2] - pos[2];
+            dx * dx + dy * dy + dz * dz < 4096.0
+        })
+    }
+}
+
+pub(super) fn item_state_key(origin: [f32; 3]) -> [i32; 3] {
+    [origin[0].round() as i32, origin[1].round() as i32, origin[2].round() as i32]
+}
+
 /// Approximate native actor; the original instruction graph is not executed.
 pub struct BotActor {
     pub roster: crate::engine::bot_logic::BotRosterEntry,
@@ -2256,6 +2302,12 @@ pub struct BotActor {
     /// and re-checks every 2.0s whether distance exceeds 450u.
     pub(super) ctf_defend_returning: bool,
     pub(super) ctf_defend_timer: f32,
+    /// Per-bot `C_ItemState` memory keyed by quantized item origin.
+    pub(super) item_states: std::collections::HashMap<[i32; 3], BotItemState>,
+    /// Per-bot `RefreshBotVisibleWaypoints` (`0x100e2610`) 256-node / 32-hop BFS cache.
+    pub(super) visible_wp_cache: crate::engine::bot_logic::VisibleWaypointsCache,
+    /// Last pickup target currently being pursued (for `C_ItemState` stuck recording).
+    pub(super) active_pickup_target: Option<[f32; 3]>,
     pub(super) strafe_side: bool,
     pub(super) strafe_timer: f32,
     pub(super) teleport_cooldown: f32,

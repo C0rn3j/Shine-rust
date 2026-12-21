@@ -603,6 +603,50 @@ impl BotIdealProfile {
     }
 }
 
+/// Per-bot BFS cache mirroring OG `ShineEng.dll` `RefreshBotVisibleWaypoints` (`0x100e2610`)
+/// and `CollectWaypointsBfs(origin_node, out, 256, 32)` (`CIdealWorld+0x1c64..+0x2170`).
+#[derive(Clone, Debug, Default)]
+pub struct VisibleWaypointsCache {
+    pub origin_node: Option<usize>,
+    pub count: usize,
+    pub hops: std::collections::HashMap<usize, u8>,
+}
+
+impl VisibleWaypointsCache {
+    /// Recomputes the BFS cache when `origin_node` changes, stopping at 256 nodes or 32 hops.
+    pub fn refresh(&mut self, graph: &[PatrolPoint], origin_node: usize) {
+        if self.origin_node == Some(origin_node) {
+            return;
+        }
+        self.origin_node = Some(origin_node);
+        self.hops.clear();
+        self.count = 0;
+        if origin_node >= graph.len() {
+            return;
+        }
+        let mut queue = std::collections::VecDeque::new();
+        self.hops.insert(origin_node, 0);
+        queue.push_back((origin_node, 0u8));
+        self.count = 1;
+        while let Some((node, d)) = queue.pop_front() {
+            if self.count >= 256 || d >= 32 {
+                continue;
+            }
+            let next_d = d + 1;
+            for &nb in &graph[node].neighbors {
+                if nb < graph.len() && !self.hops.contains_key(&nb) {
+                    if self.count >= 256 {
+                        break;
+                    }
+                    self.hops.insert(nb, next_d);
+                    self.count += 1;
+                    queue.push_back((nb, next_d));
+                }
+            }
+        }
+    }
+}
+
 /// Computes the exact `fP` priority multiplier from OG `ShineEng.dll`
 /// `AICallback_FindItem_Think` (`0x100b7c90`) and `RefreshBotVisibleWaypoints` (`0x100e2610`).
 /// `AICallback_R_BaseGetItem` (`0x100c1be0`) multiplies `EvaluateBotItemGoalScore` by `(fP + 1.0)`.

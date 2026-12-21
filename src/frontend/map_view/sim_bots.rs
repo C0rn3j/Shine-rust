@@ -987,9 +987,46 @@ impl LoadedMap {
                 let has_usable_weapon = (1..bot.owned_weapons.len())
                     .any(|i| bot.owned_weapons[i] && bot.ammo[i] > 0);
                 let unarmed = !has_usable_weapon;
-                let visible_wp_count = self.bot_patrol_graph.len().min(256);
+                // Record OG `C_ItemState` nav-stuck fail_count + bad_positions when stuck > 1.5s
+                // pursuing a pickup (`AICallback_TakeItem_Check` `0x100b7520`).
+                if let Some(prev_pickup) = bot.active_pickup_target {
+                    if bot.stuck_time > 1.5 {
+                        let st = bot.item_states.entry(item_state_key(prev_pickup)).or_default();
+                        st.fail_count = st.fail_count.saturating_add(1);
+                        st.record_bad_position(bot.feet);
+                        bot.active_pickup_target = None;
+                    }
+                }
+                // Refresh per-bot 256-node / 32-hop BFS cache (`RefreshBotVisibleWaypoints` `0x100e2610`).
+                if !self.bot_patrol_graph.is_empty() {
+                    if let Some((bot_rp, _)) = self.bot_patrol_graph.iter().enumerate().min_by(|(_, a), (_, b)| {
+                        let da = (a.origin[0] - bot.feet[0]).powi(2) + (a.origin[1] - bot.feet[1]).powi(2) + (a.origin[2] - bot.feet[2]).powi(2);
+                        let db = (b.origin[0] - bot.feet[0]).powi(2) + (b.origin[1] - bot.feet[1]).powi(2) + (b.origin[2] - bot.feet[2]).powi(2);
+                        da.total_cmp(&db)
+                    }) {
+                        bot.visible_wp_cache.refresh(&self.bot_patrol_graph, bot_rp);
+                    }
+                }
+                let visible_wp_count = if self.bot_patrol_graph.is_empty() {
+                    0
+                } else {
+                    bot.visible_wp_cache.count
+                };
+                let now_time = self.rotator_time;
                 let trace_on = ai_trace_enabled();
                 let mut trace_top_items = String::new();
+                let nearest_rp = |pos: [f32; 3]| -> Option<usize> {
+                    self.bot_patrol_graph
+                        .iter()
+                        .enumerate()
+                        .min_by(|(_, a), (_, b)| {
+                            let da = (a.origin[0] - pos[0]).powi(2) + (a.origin[1] - pos[1]).powi(2) + (a.origin[2] - pos[2]).powi(2);
+                            let db = (b.origin[0] - pos[0]).powi(2) + (b.origin[1] - pos[1]).powi(2) + (b.origin[2] - pos[2]).powi(2);
+                            da.total_cmp(&db)
+                        })
+                        .map(|(i, _)| i)
+                };
+                let mut chosen_pickup_target: Option<[f32; 3]> = None;
                 let mut find_best_item = |b: &BotActor, max_dist: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool)>| -> Option<[f32; 3]> {
                     let mut scored: Vec<(f32, u32, f32, f32, f32, [f32; 3])> = self.pickups
                         .iter()
@@ -998,23 +1035,75 @@ impl LoadedMap {
                             let d_xy = (p.origin[0] - b.feet[0]).hypot(p.origin[1] - b.feet[1]);
                             let d = d_xy.hypot(p.origin[2] - b.feet[2]);
                             if d > max_dist { return None; }
-                            let dz = (p.origin[2] - b.feet[2]).abs();
                             let item_id = pickup_kind_to_og_item_id(&p.kind);
                             let raw = evaluate_bot_item_goal_score(b, item_id);
                             if raw <= 0.0 { return None; }
-                            // Smooth vertical separation penalty (no hard `d_xy < 96.0` cliff that
-                            // caused 60 Hz target flapping at `(-30, 3029, -49)` on Mining Colony).
-                            let eff_d = if dz > 96.0 { d + dz * 4.0 } else { d };
-                            let floor_penalty = if dz > 96.0 { (dz - 96.0) * 4.0 } else { 0.0 };
-                            // `AICallback_FindItem_Think` (`0x100b7c90`) + `AICallback_R_BaseGetItem` (`0x100c1be0`):
-                            // multiply item goal score by `(fP + 1.0)`.
-                            let est_hops = (eff_d / 128.0).clamp(0.0, 64.0);
-                            let fp = crate::engine::bot_logic::find_item_fp_factor(
+                            let item_state = b.item_states.get(&item_state_key(p.origin));
+                            // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): skip items within 64u
+                            // of any recorded failed/blocked position in `C_ItemState`.
+                            if item_state.is_some_and(|st| st.is_bad_position(b.feet)) {
+                                return None;
+                            }
+                            let item_rp = if !self.bot_patrol_graph.is_empty() {
+                                let rp_idx = nearest_rp(p.origin)?;
+                                let rp = &self.bot_patrol_graph[rp_idx];
+                                // Exact OG `C_Nearst_Items` / `FindItem_Think` (`0x100b7c90`) filter:
+                                // skip if item is > 288u from its linked refpoint on X/Y, > 144u on Z
+                                // (`2*dz > 288`), or `dx^2 + dy^2 + (2*dz)^2 > 82944.0` (`288^2`).
+                                let rdx = p.origin[0] - rp.origin[0];
+                                let rdy = p.origin[1] - rp.origin[1];
+                                let rdz2 = (p.origin[2] - rp.origin[2]) * 2.0;
+                                if rdx.abs() > 288.0 || rdy.abs() > 288.0 || rdz2.abs() > 288.0
+                                    || rdx * rdx + rdy * rdy + rdz2 * rdz2 > 82944.0
+                                {
+                                    return None;
+                                }
+                                Some(rp_idx)
+                            } else {
+                                None
+                            };
+                            // Exact OG `FindItem_Think` (`0x100b7c90`): pass `Some(hops)` when inside
+                            // the 256-node BFS cache, or `None` when outside (triggers the
+                            // `urge * 0.7 + clamp(((bot.z - 100) - item.z) * 0.006, 0, 3.072)` branch).
+                            let hops = item_rp
+                                .and_then(|rp_idx| b.visible_wp_cache.hops.get(&rp_idx))
+                                .map(|&h| f32::from(h));
+                            let mut fp = crate::engine::bot_logic::find_item_fp_factor(
                                 visible_wp_count,
                                 b.feet[2],
                                 p.origin[2],
-                                Some(est_hops),
+                                hops,
                             );
+                            // Exact OG `FindItem_Think` (`0x100b7c90`) initial `flScore`:
+                            // - Active `trigger_hurt` on linked refpoint with `damage > 10`: `damage * -800.0`.
+                            // - Otherwise: `fail_count * -50.0 + min(now - last_visited, 300.0) * 2.0`.
+                            let hurt_damage = item_rp.and_then(|rp_idx| {
+                                let pt = &self.bot_patrol_graph[rp_idx];
+                                self.hurts.iter().find(|h| {
+                                    h.active && h.damage > 10 && (0..3).all(|a| {
+                                        pt.origin[a] >= h.bounds_min[a] && pt.origin[a] <= h.bounds_max[a]
+                                    })
+                                }).map(|h| h.damage)
+                            });
+                            let mut score_init = if let Some(dmg) = hurt_damage {
+                                dmg as f32 * -800.0
+                            } else {
+                                let fail_count = item_state.map_or(0, |st| st.fail_count);
+                                let last_visited = item_state.map_or(0.0, |st| st.last_visited);
+                                let freshness = (now_time - last_visited).clamp(0.0, 300.0) * 2.0;
+                                f32::from(fail_count) * -50.0 + freshness
+                            };
+                            // Exact OG `FindItem_Think` (`0x100b7c90`): when bot flag `0x200` is set
+                            // and item is within `128xy / 48z`, `+100.0` score and `fP *= 5.0`.
+                            if b.on_ground
+                                && (p.origin[0] - b.feet[0]).abs() <= 128.0
+                                && (p.origin[1] - b.feet[1]).abs() <= 128.0
+                                && d_xy <= 128.0
+                                && (p.origin[2] - b.feet[2]).abs() < 48.0
+                            {
+                                score_init += 100.0;
+                                fp *= 5.0;
+                            }
                             let base_score = (fp + 1.0) * raw;
                             let ctf_delta = if let Some((role, own_carried, i_carry, own_stand, base_def_active)) = role_ctx {
                                 let d_stand = (p.origin[0] - own_stand[0])
@@ -1023,15 +1112,7 @@ impl LoadedMap {
                                 // Exact OG lookup (`R_BaseDefender` `0x10096c60`):
                                 // `cluster = *(int *)(entity->refpoint + 0xd4)` via `refpoint` membership.
                                 let nearest_cluster = |pos: [f32; 3]| -> Option<usize> {
-                                    let rp_idx = self.bot_patrol_graph
-                                        .iter()
-                                        .enumerate()
-                                        .min_by(|(_, a), (_, b)| {
-                                            let da = (a.origin[0] - pos[0]).powi(2) + (a.origin[1] - pos[1]).powi(2) + (a.origin[2] - pos[2]).powi(2);
-                                            let db = (b.origin[0] - pos[0]).powi(2) + (b.origin[1] - pos[1]).powi(2) + (b.origin[2] - pos[2]).powi(2);
-                                            da.total_cmp(&db)
-                                        })
-                                        .map(|(i, _)| i)?;
+                                    let rp_idx = nearest_rp(pos)?;
                                     self.bot_refpoint_clusters
                                         .iter()
                                         .position(|c| c.points.contains(&rp_idx))
@@ -1066,7 +1147,7 @@ impl LoadedMap {
                                         own_flag_carried: own_carried,
                                         bot_carries_enemy_flag: i_carry,
                                         has_usable_weapon,
-                                        dist_to_bot: eff_d,
+                                        dist_to_bot: d,
                                         dist_to_own_flag: d_stand,
                                         base_defender_active: base_def_active,
                                         same_cluster_as_own_flag: same_cluster,
@@ -1078,11 +1159,7 @@ impl LoadedMap {
                             } else {
                                 0.0
                             };
-                            // OG `AICallback_FindItem_Think` (`0x100b7c90`): unvisited items carry
-                            // `min(now - last_visited, 300.0) * 2.0` freshness bonus (+600.0 cap),
-                            // matching `KC37.log` frame `12.0` (`weapon_railgun` `plus=+845.4`).
-                            let freshness = 600.0;
-                            let weighted = base_score + freshness + ctf_delta - eff_d * 0.15 - floor_penalty;
+                            let weighted = base_score + score_init + ctf_delta;
                             Some((weighted, item_id, raw, fp, ctf_delta, p.origin))
                         })
                         .collect();
@@ -1101,7 +1178,11 @@ impl LoadedMap {
                         }
                         trace_top_items.push(']');
                     }
-                    scored.first().filter(|x| x.0 > 0.0).map(|x| x.5)
+                    let chosen = scored.first().filter(|x| x.0 > 0.0).map(|x| x.5);
+                    if chosen.is_some() {
+                        chosen_pickup_target = chosen;
+                    }
+                    chosen
                 };
                 // Only run non-CTF opportunistic pickups outside CTF; in CTF, `CTF_R_Carrier`'s
                 // unarmed weapon grab and both-carried stand pickup run ONLY for `CtfRole::Carrier`
@@ -1216,6 +1297,7 @@ impl LoadedMap {
                 trace_branch = trace_role;
                 Some(goal)
             }));
+                bot.active_pickup_target = chosen_pickup_target;
                 if let Some(target_point) = target_point {
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
