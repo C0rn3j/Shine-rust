@@ -2199,11 +2199,20 @@ pub(super) fn bot_animation_slots_full(
             actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(fb))
         })?;
     let frame_time = base.frame_time.filter(|v| v.is_finite() && *v > 0.0)?;
+    // OG `ShineEng.dll` slot frame-time multipliers:
+    // - `running_legs` (`0x100105a0`) / `jumping_legs` (`0x10010920`): `* 0.5`
+    // - `staying_legs` (`0x10010540` / `0x10115aa0`): `* 2.0`
+    let base_scale = match leg_name {
+        b"running_legs" | b"jumping_legs" => 0.5,
+        b"staying_legs" => 2.0,
+        _ => 1.0,
+    };
     let last = base.tracks.iter().flat_map(|t| t.keys.iter()).map(|k| k.frame).max()?;
     let (frame, next_frame, fraction) = if last == 0 {
         (0u16, 0u16, 0.0f32)
     } else {
-        let f = (f64::from(params.time_sec.max(0.0)) / f64::from(frame_time)).rem_euclid(f64::from(last));
+        let f = (f64::from(params.time_sec.max(0.0)) / (f64::from(frame_time) * base_scale))
+            .rem_euclid(f64::from(last));
         let cur = f.floor() as u16;
         (cur, cur + 1, f.fract() as f32)
     };
@@ -2280,7 +2289,10 @@ pub(super) fn bot_animation_slots_full(
             } else if params.aiming {
                 0.0
             } else {
-                (f64::from(params.time_sec.max(0.0)) / f64::from(ft)).rem_euclid(f64::from(last))
+                // OG `ClientStartRunningWeaponAnimation` (`0x10010b60`): `* 0.5`.
+                let upper_scale = if moving { 0.5 } else { 1.0 };
+                (f64::from(params.time_sec.max(0.0)) / (f64::from(ft) * upper_scale))
+                    .rem_euclid(f64::from(last))
             };
             let current = frame.floor() as u16;
             slots.push(PoseSlot {
