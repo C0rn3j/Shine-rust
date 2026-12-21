@@ -556,6 +556,8 @@ impl LoadedMap {
                     bot.patrol_target = None;
                     bot.patrol_previous = None;
                     bot.last_enemy_pos = None;
+                    bot.ctf_defend_returning = false;
+                    bot.ctf_defend_timer = 0.0;
                     bot.last_enemy_lost_time = 0.0;
                     bot.strafe_timer = 0.0;
                     bot.teleport_cooldown = 0.0;
@@ -934,6 +936,8 @@ impl LoadedMap {
                     }
                 } else if bot.last_enemy_lost_time > 1.0 {
                     bot.last_enemy_pos = None;
+                    bot.ctf_defend_returning = false;
+                    bot.ctf_defend_timer = 0.0;
                 }
             }
             if selected.is_none() {
@@ -996,68 +1000,65 @@ impl LoadedMap {
                 //   defender actually gears up like OG `OB_FindItem`; once within 250u with no
                 //   needed base pickups, hold guard and scan instead of sprinting endlessly
                 //   from waypoint to waypoint around spawn.
-                let mut base_defender_guard_dir: Option<[f32; 2]> = None;
+                // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`) / `Think` (`0x10095130`) /
+                // `R_BaseDefender` (`0x10096c60`):
+                // - `returning = true` (`pMain_objective == CTF_OB_BaseDefender`): navigate back to
+                //   own flag stand via the waypoint graph; release at 3D dist < 250u (or stuck > 1.5s).
+                // - `returning = false` (released to `OB_FindItem`): every 2.0s check if 3D dist > 450u
+                //   and re-engage `BaseDefender`. Meanwhile, actively run `OB_FindItem` (`d <= 900u`,
+                //   same-floor preferred) so the defender grabs real weapons/armor/health (like the
+                //   Rifle at 546u on `af`) instead of standing still with a pistol.
                 let target_point = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
                 let role = ctf.assign_role(&ctf_actors, actor);
                 let goal = ctf.goal_for_team(&ctf_actors, actor);
                 if role == crate::engine::ctf::CtfRole::BaseDefender {
-                    let db = (goal[0] - bot.feet[0]).hypot(goal[1] - bot.feet[1]);
-                    let dz = (goal[2] - bot.feet[2]).abs();
-                    if db <= 450.0 && dz < 240.0 {
-                        // `AICallback_CTF_R_BaseDefender` (`0x10096c60`) TakeItem scoring:
-                        // +400 within 400u of own flag stand; -(min(dist, 1200) - 400) * 12 beyond.
-                        let base_pickup = if bot.stuck_time < 1.5 {
-                            self.pickups
-                                .iter()
-                                .filter(|p| p.respawn_timer <= 0.0)
-                                .filter_map(|p| {
-                                    let from_base = (p.origin[0] - goal[0]).hypot(p.origin[1] - goal[1]);
-                                    let pz = (p.origin[2] - goal[2]).abs();
-                                    let d = (p.origin[0] - bot.feet[0]).hypot(p.origin[1] - bot.feet[1]).hypot(p.origin[2] - bot.feet[2]);
-                                    if from_base > 800.0 || pz > 160.0 || d > 768.0 { return None; }
-                                    let raw = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&p.kind));
-                                    let range_bias = if from_base < 400.0 {
-                                        400.0
-                                    } else {
-                                        -((from_base.min(1200.0) - 400.0) * 12.0)
-                                    };
-                                    let weighted = raw + range_bias - d * 0.5;
-                                    (raw > 0.0 && weighted > 0.0).then_some((weighted, p.origin))
-                                })
-                                .max_by(|a, b| a.0.total_cmp(&b.0))
-                                .map(|(_, origin)| origin)
+                    let dx = goal[0] - bot.feet[0];
+                    let dy = goal[1] - bot.feet[1];
+                    let dz = goal[2] - bot.feet[2];
+                    let dist3 = (dx * dx + dy * dy + dz * dz).sqrt();
+                    if bot.ctf_defend_returning {
+                        if dist3 < 250.0 || bot.stuck_time > 1.5 {
+                            bot.ctf_defend_returning = false;
+                            bot.ctf_defend_timer = 2.0;
                         } else {
-                            None
-                        };
-                        if let Some(p) = base_pickup {
-                            return Some(p);
+                            return Some(goal);
                         }
-                        if db < 250.0 && dz < 160.0 {
-                            let enemy_team = if team == crate::engine::ctf::Team::Blue {
-                                crate::engine::ctf::Team::Red
-                            } else {
-                                crate::engine::ctf::Team::Blue
-                            };
-                            let enemy_base = ctf.position(enemy_team);
-                            base_defender_guard_dir = Some([enemy_base[0] - bot.feet[0], enemy_base[1] - bot.feet[1]]);
-                            return None;
+                    } else {
+                        bot.ctf_defend_timer -= dt;
+                        if bot.ctf_defend_timer <= 0.0 {
+                            bot.ctf_defend_timer = 2.0;
+                            if dist3 > 450.0 {
+                                bot.ctf_defend_returning = true;
+                                return Some(goal);
+                            }
                         }
                     }
+                    // Released to `OB_FindItem`: pick best reachable weapon/armor/health/ammo within 900u.
+                    let item = self
+                        .pickups
+                        .iter()
+                        .filter(|p| p.respawn_timer <= 0.0)
+                        .filter_map(|p| {
+                            let d = (p.origin[0] - bot.feet[0]).hypot(p.origin[1] - bot.feet[1]).hypot(p.origin[2] - bot.feet[2]);
+                            if d > 900.0 { return None; }
+                            let raw = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&p.kind));
+                            if raw <= 0.0 { return None; }
+                            let weighted = raw - d * 0.5;
+                            (weighted > 0.0).then_some((weighted, p.origin))
+                        })
+                        .max_by(|a, b| a.0.total_cmp(&b.0))
+                        .map(|(_, origin)| origin);
+                    if let Some(p) = item {
+                        return Some(p);
+                    }
+                    return None;
                 }
+                bot.ctf_defend_returning = false;
                 Some(goal)
             }));
-                if let Some([dx, dy]) = base_defender_guard_dir {
-                    // Hold guard near own flag stand facing the incoming approach (enemy base).
-                    if dx.hypot(dy) > 1.0 {
-                        let target_yaw = dy.atan2(dx).to_degrees();
-                        let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
-                        bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
-                    }
-                    bot.patrol_target = None;
-                    bot.patrol_previous = None;
-                } else if let Some(target_point) = target_point {
+                if let Some(target_point) = target_point {
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
                 // delegate movement to the Ideal World waypoint graph (`SearchWaypointPathRecursive`

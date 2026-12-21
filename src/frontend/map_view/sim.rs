@@ -680,6 +680,7 @@ impl LoadedMap {
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 dom_recent_points: [None; 3], dom_recent_cursor: 0,
                 last_enemy_pos: None, last_enemy_lost_time: 0.0,
+                ctf_defend_returning: false, ctf_defend_timer: 0.0,
                 strafe_side: (index & 1) != 0, strafe_timer: 0.0,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
                 respawn_button_state: 0,

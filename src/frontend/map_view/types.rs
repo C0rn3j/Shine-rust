@@ -2251,6 +2251,11 @@ pub struct BotActor {
     /// (`AICallback_RLAUNCHER_Fire_Check_1` `0x100b30a0`: 0.6s; `HYPERBLASTER` `0x100b0e60`: 0.3s).
     pub(super) last_enemy_pos: Option<[f32; 3]>,
     pub(super) last_enemy_lost_time: f32,
+    /// OG `CTF_OB_BaseDefender` state (`0x10094ef0` / `0x10095130`): when `true`, the
+    /// defender is returning to own flag stand; once inside 250u it releases to `OB_FindItem`
+    /// and re-checks every 2.0s whether distance exceeds 450u.
+    pub(super) ctf_defend_returning: bool,
+    pub(super) ctf_defend_timer: f32,
     pub(super) strafe_side: bool,
     pub(super) strafe_timer: f32,
     pub(super) teleport_cooldown: f32,

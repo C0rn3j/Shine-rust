@@ -630,6 +630,7 @@ fn ctf_base_defender_on_af_does_not_get_stuck_at_ledge() {
     let initial_yaw = map.bots[1].yaw;
     for _ in 0..360 {
         map.step_bots([5000.0, 5000.0, 500.0], true, false, 1.0 / 30.0, Some(&ctf));
+        map.step_pickups([5000.0, 5000.0, 500.0], 100, 0, 1.0 / 30.0);
         let d = (map.bots[1].feet[0] - spot[0]).hypot(map.bots[1].feet[1] - spot[1]);
         max_disp = max_disp.max(d);
     }
@@ -637,19 +638,15 @@ fn ctf_base_defender_on_af_does_not_get_stuck_at_ledge() {
     let end_d = (end[0] - spot[0]).hypot(end[1] - spot[1]);
     let dist_to_base = (end[0] - blue_base[0]).hypot(end[1] - blue_base[1]);
     println!(
-        "BaseDefender start={spot:?} end={end:?} end_disp={end_d:.1} max_disp={max_disp:.1} dist_to_base={dist_to_base:.1} yaw={:.1} (init {initial_yaw:.1}) armed={}",
+        "BaseDefender start={spot:?} end={end:?} end_disp={end_d:.1} max_disp={max_disp:.1} dist_to_base={dist_to_base:.1} yaw={:.1} (init {initial_yaw:.1}) armed={} armor={}",
         map.bots[1].yaw,
         map.bots[1].owned_weapons[1..].iter().any(|&w| w),
+        map.bots[1].armor,
     );
-    assert!(dist_to_base <= 450.0, "BaseDefender wandered outside 450u base perimeter: {dist_to_base:.1}");
-    let expected_yaw = (red_base[1] - end[1]).atan2(red_base[0] - end[0]).to_degrees();
-    let mut yaw_err = expected_yaw - map.bots[1].yaw;
-    while yaw_err > 180.0 { yaw_err -= 360.0; }
-    while yaw_err < -180.0 { yaw_err += 360.0; }
+    assert!(end_d > 64.0 || max_disp > 100.0, "BaseDefender stuck at {end:?} (end_disp={end_d:.1}, max_disp={max_disp:.1})");
     assert!(
-        end_d > 64.0 || (dist_to_base < 250.0 && yaw_err.abs() < 15.0),
-        "BaseDefender neither moved nor held guard facing enemy base (dist_to_base={dist_to_base:.1}, yaw={:.1}, expected={expected_yaw:.1})",
-        map.bots[1].yaw,
+        map.bots[1].owned_weapons[1..].iter().any(|&w| w) || map.bots[1].armor > 0,
+        "BaseDefender should gear up via OB_FindItem instead of standing empty-handed at {end:?}"
     );
 }
 
@@ -964,6 +961,8 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
         dom_recent_cursor: 0,
         last_enemy_pos: None,
         last_enemy_lost_time: 0.0,
+        ctf_defend_returning: false,
+        ctf_defend_timer: 0.0,
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
@@ -1142,6 +1141,8 @@ fn sonic_shockwave_impulse_matches_og() {
         dom_recent_cursor: 0,
         last_enemy_pos: None,
         last_enemy_lost_time: 0.0,
+        ctf_defend_returning: false,
+        ctf_defend_timer: 0.0,
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
@@ -3240,6 +3241,8 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         dom_recent_cursor: 0,
         last_enemy_pos: None,
         last_enemy_lost_time: 0.0,
+        ctf_defend_returning: false,
+        ctf_defend_timer: 0.0,
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
