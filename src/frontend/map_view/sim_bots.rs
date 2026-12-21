@@ -955,8 +955,11 @@ impl LoadedMap {
                 //   so both `Carrier` and `BaseDefender` grab a real weapon before rushing objectives.
                 // - When both flags are carried (`CTF_Carrier_Check` `0x10094650`), the carrier also
                 //   opportunistically grabs pickups within `400 + 100*unarmed + 2*(100-hp)`.
-                let unarmed = !bot.owned_weapons[1..].iter().any(|&w| w);
-                let find_best_item = |b: &BotActor, max_dist: f32, weapon_only_boost: bool| -> Option<[f32; 3]> {
+                // Exact OG `GetEntityUsableWeaponsMask` (`0x100c0c80`): non-pistol weapon with ammo > 0.
+                let has_usable_weapon = (1..bot.owned_weapons.len())
+                    .any(|i| bot.owned_weapons[i] && bot.ammo[i] > 0);
+                let unarmed = !has_usable_weapon;
+                let find_best_item = |b: &BotActor, max_dist: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool)>| -> Option<[f32; 3]> {
                     self.pickups
                         .iter()
                         .filter(|p| p.respawn_timer <= 0.0)
@@ -966,9 +969,31 @@ impl LoadedMap {
                             let item_id = pickup_kind_to_og_item_id(&p.kind);
                             let raw = evaluate_bot_item_goal_score(b, item_id);
                             if raw <= 0.0 { return None; }
-                            let is_weapon = matches!(p.kind, PickupKind::Weapon { .. });
-                            let boost = if weapon_only_boost && unarmed && is_weapon { 4000.0 } else { 0.0 };
-                            let weighted = raw + boost - d * 0.5;
+                            let ctf_delta = if let Some((role, own_carried, i_carry, own_stand, base_def_active)) = role_ctx {
+                                let d_stand = (p.origin[0] - own_stand[0])
+                                    .hypot(p.origin[1] - own_stand[1])
+                                    .hypot(p.origin[2] - own_stand[2]);
+                                crate::engine::bot_logic::ctf_take_item_score_delta(
+                                    &crate::engine::bot_logic::CtfItemScoreParams {
+                                        role,
+                                        item_id,
+                                        is_own_flag: false,
+                                        is_enemy_flag: false,
+                                        is_dropped_flag: false,
+                                        own_flag_carried: own_carried,
+                                        bot_carries_enemy_flag: i_carry,
+                                        has_usable_weapon,
+                                        dist_to_bot: d,
+                                        dist_to_own_flag: d_stand,
+                                        base_defender_active: base_def_active,
+                                    },
+                                )
+                            } else if unarmed && matches!(p.kind, PickupKind::Weapon { .. }) {
+                                4000.0
+                            } else {
+                                0.0
+                            };
+                            let weighted = raw + ctf_delta - d * 0.5;
                             (weighted > 0.0).then_some((weighted, p.origin))
                         })
                         .max_by(|a, b| a.0.total_cmp(&b.0))
@@ -984,17 +1009,25 @@ impl LoadedMap {
                         let own_carried = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. });
                         let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
                         let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
+                        let own_stand = ctf.bases[team.index()];
                         if i_carry && own_carried {
                             let radius = 400.0
                                 + if unarmed { 100.0 } else { 0.0 }
                                 + if bot.health < 55 { 2.0 * (100 - bot.health) as f32 } else { 0.0 };
-                            find_best_item(bot, radius, false)
+                            find_best_item(
+                                bot,
+                                radius,
+                                Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false)),
+                            )
                         } else if !i_carry && unarmed && bot.stuck_time < 1.5 {
-                            // `LR30037.log`: unarmed Carrier grabs nearest weapon first (beats flag by ~+1200..+4500).
-                            find_best_item(bot, 1200.0, true).filter(|p| {
-                                let d = (p[0] - bot.feet[0]).hypot(p[1] - bot.feet[1]).hypot(p[2] - bot.feet[2]);
-                                let is_w = self.pickups.iter().any(|pk| pk.origin == *p && matches!(pk.kind, PickupKind::Weapon { .. }));
-                                is_w && d <= 1200.0
+                            // `AICallback_CTF_R_Carrier` (`0x100967d0`): unarmed Carrier gets `+4000.0`
+                            // for weapons when own flag is not carried.
+                            find_best_item(
+                                bot,
+                                1200.0,
+                                Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false)),
+                            ).filter(|p| {
+                                self.pickups.iter().any(|pk| pk.origin == *p && matches!(pk.kind, PickupKind::Weapon { .. }))
                             })
                         } else {
                             None
@@ -1003,7 +1036,7 @@ impl LoadedMap {
                         None
                     }
                 } else if self.dom_points.is_empty() || bot.health < 55 || unarmed {
-                    find_best_item(bot, 1200.0, true)
+                    find_best_item(bot, 1200.0, None)
                 } else {
                     None
                 };
@@ -1057,7 +1090,7 @@ impl LoadedMap {
                     }
                     // Released to `OB_FindItem`: pick best weapon/armor/health/ammo within 1600u
                     // (matches `KC37.log` gearing up on Railgun / Grenade Launcher / Armor).
-                    if let Some(p) = find_best_item(bot, 1600.0, true) {
+                    if let Some(p) = find_best_item(bot, 1600.0, None) {
                         trace_branch = "OB_FindItem";
                         return Some(p);
                     }

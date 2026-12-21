@@ -4145,8 +4145,8 @@ fn og_bot_weapon_fire_cooldowns_and_burst_pause() {
     assert!((sim::bot_weapon_aim_dot_threshold(4) - 0.95).abs() < 1e-5);
     assert!(sim::bot_weapon_aim_dot_threshold(8) > 0.98);
 
-    // Turn-rate clamp wraps cleanly across +/-180 and caps per-step rotation.
-    assert!((sim::bot_turn_toward_yaw(170.0, -170.0, 32.0) - 190.0).abs() < 1e-4);
+    // Turn-rate clamp wraps cleanly into (-180, 180] and caps per-step rotation.
+    assert!((sim::bot_turn_toward_yaw(170.0, -170.0, 32.0) - (-170.0)).abs() < 1e-4);
     assert!((sim::bot_turn_toward_yaw(0.0, 90.0, 32.0) - 32.0).abs() < 1e-4);
     assert!((sim::bot_turn_toward_yaw(0.0, -90.0, 32.0) - (-32.0)).abs() < 1e-4);
 

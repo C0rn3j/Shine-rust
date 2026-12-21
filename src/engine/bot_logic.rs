@@ -603,6 +603,127 @@ impl BotIdealProfile {
     }
 }
 
+/// Active CTF role passed to [`ctf_take_item_score_delta`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CtfItemRole {
+    MainOnly,
+    Carrier,
+    BaseDefender,
+    CarrierDefender,
+    FlagReturn,
+}
+
+/// Inputs for exact OG `ShineEng.dll` `S_TakeItem` CTF rule scoring:
+/// `AICallback_CTF_R_Main` (`0x10095f20`), `AICallback_CTF_R_Carrier` (`0x100967d0`),
+/// `AICallback_CTF_R_BaseDefender` (`0x10096c60`), and `AICallback_CTF_R_FlagReturn` (`0x10097460`).
+#[derive(Clone, Copy, Debug)]
+pub struct CtfItemScoreParams {
+    pub role: CtfItemRole,
+    pub item_id: u32,
+    pub is_own_flag: bool,
+    pub is_enemy_flag: bool,
+    pub is_dropped_flag: bool,
+    pub own_flag_carried: bool,
+    pub bot_carries_enemy_flag: bool,
+    pub has_usable_weapon: bool,
+    pub dist_to_bot: f32,
+    pub dist_to_own_flag: f32,
+    pub base_defender_active: bool,
+}
+
+/// Computes the exact additive CTF `S_TakeItem` rule score delta from `ShineEng.dll`:
+/// - `AICallback_CTF_R_Main` (`0x10095f20`): own/enemy flag weights and carry-time distraction gate.
+/// - `AICallback_CTF_R_Carrier` (`0x100967d0`): `+4000.0` unarmed weapon boost and both-carried
+///   stand-proximity pickup bonuses.
+/// - `AICallback_CTF_R_BaseDefender` (`0x10096c60`): `+400.0` within `400u` of own stand,
+///   `-(min(d, 1200) - 400) * 12` beyond.
+/// - `AICallback_CTF_R_FlagReturn` (`0x10097460`): `+14000.0` for dropped own flag.
+pub fn ctf_take_item_score_delta(p: &CtfItemScoreParams) -> f32 {
+    let mut score = 0.0f32;
+
+    // `AICallback_CTF_R_Main` (`0x10095f20`)
+    if p.bot_carries_enemy_flag {
+        if p.own_flag_carried && p.dist_to_own_flag < 1200.0 {
+            if p.dist_to_own_flag > 400.0 {
+                let d = p.dist_to_own_flag.min(1000.0);
+                score -= (d - 400.0) * 2.0;
+            }
+        } else if !p.is_own_flag && !p.is_enemy_flag {
+            // Suppress distracting pickups while running the enemy flag home.
+            score -= 32000.0;
+        }
+    }
+    if p.is_own_flag {
+        if !p.is_dropped_flag {
+            score -= 2000.0;
+        } else {
+            score += 300.0;
+            if p.dist_to_bot <= 512.0 {
+                score += 450.0;
+            }
+            if p.dist_to_bot <= 300.0 {
+                score += 1450.0;
+            }
+        }
+    }
+    if p.is_enemy_flag {
+        if p.bot_carries_enemy_flag {
+            score -= 2100.0;
+        } else {
+            score += 200.0;
+            if p.dist_to_bot <= 512.0 {
+                score += 250.0;
+            }
+            if p.own_flag_carried {
+                score += 5200.0;
+            }
+        }
+    }
+
+    // Role-specific CTF rule evaluators.
+    match p.role {
+        // `AICallback_CTF_R_Carrier` (`0x100967d0`)
+        CtfItemRole::Carrier => {
+            if !p.own_flag_carried
+                && !p.bot_carries_enemy_flag
+                && !p.has_usable_weapon
+                && (13..=28).contains(&p.item_id)
+            {
+                score += 4000.0;
+            }
+            if p.own_flag_carried
+                && p.bot_carries_enemy_flag
+                && !p.is_own_flag
+                && p.dist_to_own_flag <= 1200.0
+            {
+                let d = p.dist_to_own_flag.min(900.0);
+                let mut bonus = (900.0 - d) * 10.0;
+                if p.item_id <= 4 {
+                    bonus *= 1.5;
+                } else if (29..=30).contains(&p.item_id) {
+                    bonus *= 2.0;
+                }
+                score += bonus;
+            }
+        }
+        // `AICallback_CTF_R_BaseDefender` (`0x10096c60`)
+        CtfItemRole::BaseDefender if p.base_defender_active => {
+            if p.dist_to_own_flag < 400.0 {
+                score += 400.0;
+            } else {
+                score -= (p.dist_to_own_flag.min(1200.0) - 400.0) * 12.0;
+            }
+        }
+        // `AICallback_CTF_R_FlagReturn` (`0x10097460`)
+        CtfItemRole::FlagReturn if p.is_own_flag && p.is_dropped_flag => {
+            score += 14000.0;
+        }
+        _ => {}
+    }
+
+    score
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -793,5 +914,85 @@ mod tests {
             &FightingProsParams::default(),
         );
         assert_eq!(chosen, Some([300.0, 0.0, 64.0]));
+    }
+
+    #[test]
+    fn ctf_take_item_score_delta_matches_og_rules() {
+        let base = CtfItemScoreParams {
+            role: CtfItemRole::Carrier,
+            item_id: 18, // weapon_shotgun
+            is_own_flag: false,
+            is_enemy_flag: false,
+            is_dropped_flag: false,
+            own_flag_carried: false,
+            bot_carries_enemy_flag: false,
+            has_usable_weapon: false,
+            dist_to_bot: 200.0,
+            dist_to_own_flag: 300.0,
+            base_defender_active: false,
+        };
+        // `CTF_R_Carrier`: unarmed weapon boost when own flag is safe.
+        assert_eq!(ctf_take_item_score_delta(&base), 4000.0);
+        // No +4000 once armed or when own flag is carried.
+        assert_eq!(ctf_take_item_score_delta(&CtfItemScoreParams { has_usable_weapon: true, ..base }), 0.0);
+        assert_eq!(ctf_take_item_score_delta(&CtfItemScoreParams { own_flag_carried: true, ..base }), 0.0);
+        // `CTF_R_Main`: own flag at base is penalized -2000; dropped own flag + FlagReturn gets +14000 + proximity.
+        assert_eq!(
+            ctf_take_item_score_delta(&CtfItemScoreParams {
+                is_own_flag: true,
+                item_id: 34,
+                ..base
+            }),
+            -2000.0
+        );
+        assert_eq!(
+            ctf_take_item_score_delta(&CtfItemScoreParams {
+                role: CtfItemRole::FlagReturn,
+                is_own_flag: true,
+                is_dropped_flag: true,
+                dist_to_bot: 250.0,
+                item_id: 34,
+                ..base
+            }),
+            300.0 + 450.0 + 1450.0 + 14000.0
+        );
+        // `CTF_R_Main`: carrying enemy flag suppresses distracting pickups outside stand standoff.
+        assert_eq!(
+            ctf_take_item_score_delta(&CtfItemScoreParams {
+                bot_carries_enemy_flag: true,
+                own_flag_carried: false,
+                ..base
+            }),
+            -32000.0
+        );
+        // `CTF_R_Carrier`: both flags carried near own stand boosts health x1.5 and armor x2.0.
+        let both_carried = ctf_take_item_score_delta(&CtfItemScoreParams {
+            role: CtfItemRole::Carrier,
+            item_id: 2, // health
+            bot_carries_enemy_flag: true,
+            own_flag_carried: true,
+            dist_to_own_flag: 500.0,
+            ..base
+        });
+        assert_eq!(both_carried, -(500.0 - 400.0) * 2.0 + (900.0 - 500.0) * 10.0 * 1.5);
+        // `CTF_R_BaseDefender`: +400 inside 400u, -(min(d,1200)-400)*12 outside.
+        assert_eq!(
+            ctf_take_item_score_delta(&CtfItemScoreParams {
+                role: CtfItemRole::BaseDefender,
+                base_defender_active: true,
+                dist_to_own_flag: 300.0,
+                ..base
+            }),
+            400.0
+        );
+        assert_eq!(
+            ctf_take_item_score_delta(&CtfItemScoreParams {
+                role: CtfItemRole::BaseDefender,
+                base_defender_active: true,
+                dist_to_own_flag: 800.0,
+                ..base
+            }),
+            -(800.0 - 400.0) * 12.0
+        );
     }
 }
