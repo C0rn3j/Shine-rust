@@ -4,6 +4,17 @@ use super::sim::{cluster_next_waypoint_goal, domination_next_waypoint_goal_with_
 use super::types::*;
 use super::*;
 
+/// Returns `true` when `SHINE_AI_TRACE` is set to `1`, `true`, or `yes`.
+/// Checked once per process so tracing has zero overhead when disabled.
+fn ai_trace_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| {
+        std::env::var("SHINE_AI_TRACE")
+            .ok()
+            .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+    })
+}
+
 /// Computes the next bot fire cooldown matching OG `ShineEng.dll` `AICallback_*_Fire_Check*`
 /// (`0x100af630`–`0x100b6360`) and `CheckBotWeaponFireConditions` (`0x100af3b0`).
 ///
@@ -994,13 +1005,6 @@ impl LoadedMap {
                     None
                 };
                 // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`) / `Think` (`0x10095130`) /
-                // `GetTargetsFild` (`0x10095300`):
-                // - Outside 450u of own flag stand: return to base via the waypoint graph.
-                // - Inside 450u: grab useful base pickups (weapons/armor/health/ammo) so the
-                //   defender actually gears up like OG `OB_FindItem`; once within 250u with no
-                //   needed base pickups, hold guard and scan instead of sprinting endlessly
-                //   from waypoint to waypoint around spawn.
-                // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`) / `Think` (`0x10095130`) /
                 // `R_BaseDefender` (`0x10096c60`):
                 // - `returning = true` (`pMain_objective == CTF_OB_BaseDefender`): navigate back to
                 //   own flag stand via the waypoint graph; release at 3D dist < 250u (or stuck > 1.5s).
@@ -1008,11 +1012,22 @@ impl LoadedMap {
                 //   and re-engage `BaseDefender`. Meanwhile, actively run `OB_FindItem` (`d <= 900u`,
                 //   same-floor preferred) so the defender grabs real weapons/armor/health (like the
                 //   Rifle at 546u on `af`) instead of standing still with a pistol.
+                let trace_on = ai_trace_enabled();
+                let mut trace_role: &'static str = "none";
+                let mut trace_branch: &'static str = if opportunistic_pickup.is_some() { "opportunistic_pickup" } else { "none" };
                 let target_point = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
                 let role = ctf.assign_role(&ctf_actors, actor);
                 let goal = ctf.goal_for_team(&ctf_actors, actor);
+                if trace_on {
+                    trace_role = match role {
+                        crate::engine::ctf::CtfRole::Carrier => "CTF_OB_Carrier",
+                        crate::engine::ctf::CtfRole::BaseDefender => "CTF_OB_BaseDefender",
+                        crate::engine::ctf::CtfRole::CarrierDefender => "CTF_OB_CarrierDefender",
+                        crate::engine::ctf::CtfRole::FlagReturn => "CTF_OB_FlagReturn",
+                    };
+                }
                 if role == crate::engine::ctf::CtfRole::BaseDefender {
                     let dx = goal[0] - bot.feet[0];
                     let dy = goal[1] - bot.feet[1];
@@ -1023,6 +1038,7 @@ impl LoadedMap {
                             bot.ctf_defend_returning = false;
                             bot.ctf_defend_timer = 2.0;
                         } else {
+                            trace_branch = "CTF_BaseDefender_Return";
                             return Some(goal);
                         }
                     } else {
@@ -1031,6 +1047,7 @@ impl LoadedMap {
                             bot.ctf_defend_timer = 2.0;
                             if dist3 > 450.0 {
                                 bot.ctf_defend_returning = true;
+                                trace_branch = "CTF_BaseDefender_Return";
                                 return Some(goal);
                             }
                         }
@@ -1051,11 +1068,14 @@ impl LoadedMap {
                         .max_by(|a, b| a.0.total_cmp(&b.0))
                         .map(|(_, origin)| origin);
                     if let Some(p) = item {
+                        trace_branch = "OB_FindItem";
                         return Some(p);
                     }
+                    trace_branch = "CTF_BaseDefender_Idle";
                     return None;
                 }
                 bot.ctf_defend_returning = false;
+                trace_branch = trace_role;
                 Some(goal)
             }));
                 if let Some(target_point) = target_point {
@@ -1096,6 +1116,19 @@ impl LoadedMap {
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
+                }
+                if trace_on {
+                    let t_now = self.last_time.get();
+                    let team_s = own_team.and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("?");
+                    eprintln!(
+                        "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target=({:.0},{:.0},{:.0}) wp=({:.0},{:.0},{:.0}) wish=({:.2},{:.2})",
+                        bot.feet[0], bot.feet[1], bot.feet[2],
+                        bot.yaw, bot.health, bot.armor, bot.active_weapon, bot.stuck_time,
+                        bot.ctf_defend_returning, bot.ctf_defend_timer,
+                        target_point[0], target_point[1], target_point[2],
+                        goal[0], goal[1], goal[2],
+                        wish[0], wish[1],
+                    );
                 }
             } else if team_game && !self.dom_points.is_empty() && let Some((pt_idx, target_point)) = {
                 // `AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`): when a team has 3+ alive
