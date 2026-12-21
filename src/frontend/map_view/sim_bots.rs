@@ -398,7 +398,7 @@ impl LoadedMap {
     ///   mark path lost (`+0xe96 = 0xffff`) instead of running underneath it and stalling.
     /// - Hold on an actual lift/elevator node (`self.lifts`) until reaching the next floor
     ///   (`|dz| < 64u`); never freeze on static ramps or stairs.
-    fn advance_nav_path_cursor(&self, bot: &mut BotActor) {
+    pub(super) fn advance_nav_path_cursor(&self, bot: &mut BotActor) {
         if bot.on_ground
             && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
                 (wp[2] - bot.feet[2]).abs() > 160.0 && !self.waypoint_on_lift(wp)

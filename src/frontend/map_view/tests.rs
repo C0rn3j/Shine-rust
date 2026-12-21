@@ -610,6 +610,30 @@ fn ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck() {
 }
 
 #[test]
+#[ignore = "known failure: mover waypoint identity and cursor advancement are not yet implemented"]
+fn mining_elevator_cursor_does_not_retain_the_lower_mover_waypoint() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("mining", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let bots = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=1 s=0 m=LR300 n=PF115").unwrap()];
+    map.spawn_bot_previews(data, &bots, true, |_| None);
+    let lower = map.bot_patrol_graph.iter().find(|p|
+        (p.origin[0] - 300.8).abs() < 1.0 && (p.origin[1] - 3128.1).abs() < 1.0
+    ).expect("captured lower mover waypoint").origin;
+    let upper = map.bot_patrol_graph.iter().find(|p|
+        (p.origin[0] - 200.2).abs() < 1.0 && (p.origin[1] - 3140.3).abs() < 1.0
+    ).expect("upper neighboring waypoint").origin;
+    assert!(map.waypoint_on_lift(lower));
+    let mut bot = map.bots.remove(0);
+    bot.feet = [302.0, 3144.0, 269.0];
+    bot.on_ground = true;
+    bot.active_nav_path = vec![lower, upper];
+    bot.nav_path_cursor = 0;
+    map.advance_nav_path_cursor(&mut bot);
+    assert_eq!(bot.nav_path_cursor, 1, "bot remains directed at the lower lift waypoint");
+}
+
+#[test]
 fn ctf_base_defender_walks_when_no_items_are_available() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
