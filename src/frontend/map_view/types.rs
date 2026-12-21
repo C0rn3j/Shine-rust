@@ -2302,6 +2302,9 @@ pub struct BotActor {
     /// and re-checks every 2.0s whether distance exceeds 450u.
     pub(super) ctf_defend_returning: bool,
     pub(super) ctf_defend_timer: f32,
+    /// Cached refpoint origin for `CTF_OB_CarrierDefender` (`0x100954e0` / `0x10095670`),
+    /// refreshed on a 1.0s cadence instead of chasing the carrier's live position every frame.
+    pub(super) ctf_carrier_defend_target: Option<[f32; 3]>,
     /// Per-bot `C_ItemState` memory keyed by quantized item origin.
     pub(super) item_states: std::collections::HashMap<[i32; 3], BotItemState>,
     /// Per-bot `RefreshBotVisibleWaypoints` (`0x100e2610`) 256-node / 32-hop BFS cache.

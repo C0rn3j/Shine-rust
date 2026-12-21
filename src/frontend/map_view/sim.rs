@@ -699,6 +699,7 @@ impl LoadedMap {
                 dom_recent_points: [None; 3], dom_recent_cursor: 0,
                 last_enemy_pos: None, last_enemy_lost_time: 0.0,
                 ctf_defend_returning: false, ctf_defend_timer: 0.0,
+                ctf_carrier_defend_target: None,
                 item_states: std::collections::HashMap::new(),
                 visible_wp_cache: crate::engine::bot_logic::VisibleWaypointsCache::default(),
                 active_pickup_target: None,

@@ -600,6 +600,7 @@ impl LoadedMap {
                     bot.last_enemy_pos = None;
                     bot.ctf_defend_returning = false;
                     bot.ctf_defend_timer = 0.0;
+                    bot.ctf_carrier_defend_target = None;
                     bot.last_enemy_lost_time = 0.0;
                     bot.strafe_timer = 0.0;
                     bot.teleport_cooldown = 0.0;
@@ -1380,6 +1381,32 @@ impl LoadedMap {
                         }
                     }
                 }
+                if role == crate::engine::ctf::CtfRole::CarrierDefender {
+                    // Exact OG `AICallback_CTF_CarrierDefender_Think` (`0x100954e0`) +
+                    // `GetTargetsFild` (`0x10095670`): refresh every 1.0s and target the
+                    // carrier's refpoint origin (`move_to = 2 RPOINT`), never chasing the
+                    // carrier's exact millimeter coordinates every frame.
+                    bot.ctf_defend_returning = false;
+                    bot.ctf_defend_timer -= dt;
+                    if bot.ctf_carrier_defend_target.is_none() || bot.ctf_defend_timer <= 0.0 {
+                        bot.ctf_defend_timer = 1.0;
+                        let snapped = self.bot_patrol_graph.iter()
+                            .min_by(|a, b| {
+                                let da = (a.origin[0] - goal[0]).powi(2)
+                                    + (a.origin[1] - goal[1]).powi(2)
+                                    + (a.origin[2] - goal[2]).powi(2);
+                                let db = (b.origin[0] - goal[0]).powi(2)
+                                    + (b.origin[1] - goal[1]).powi(2)
+                                    + (b.origin[2] - goal[2]).powi(2);
+                                da.total_cmp(&db)
+                            })
+                            .map_or(goal, |n| n.origin);
+                        bot.ctf_carrier_defend_target = Some(snapped);
+                    }
+                    trace_branch = trace_role;
+                    return bot.ctf_carrier_defend_target;
+                }
+                bot.ctf_carrier_defend_target = None;
                 trace_branch = trace_role;
                 Some(goal)
             }));
