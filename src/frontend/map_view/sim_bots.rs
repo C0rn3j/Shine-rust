@@ -1648,9 +1648,16 @@ impl LoadedMap {
                     None => true,
                     Some(t) if t >= graph.len() || bot.walk_timeout <= 0.0 => true,
                     Some(t) => {
+                        // Exact OG `AICallback_Walk_Check` (`0x100bb420`): AT_TARGET_POI when
+                        // 3D distance to target refpoint from (bot.x, bot.y, bot.z + 30.0) <= 80.0u.
                         let o = graph[t].origin;
-                        (o[0] - bot.feet[0]).hypot(o[1] - bot.feet[1]) < 48.0
-                            && (o[2] - bot.feet[2]).abs() < 80.0
+                        let dx = o[0] - bot.feet[0];
+                        let dy = o[1] - bot.feet[1];
+                        let dz = o[2] - (bot.feet[2] + 30.0);
+                        dx.abs() <= 80.0
+                            && dy.abs() <= 80.0
+                            && dz.abs() <= 80.0
+                            && dx * dx + dy * dy + dz * dz <= 6400.0
                     }
                 };
                 if need_new_target {
