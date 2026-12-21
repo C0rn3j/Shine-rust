@@ -541,6 +541,7 @@ address,rva,name,type,size,xref_count,comment
 1017d1f0,17d1f0,g_cvar_ai_write_bot_errors,/pointer,4,1,
 1017d218,17d218,g_cvar_ai_ophistory,/pointer,4,1,
 1017d240,17d240,g_cvar_ai_fasttrace,/pointer,4,1,
+1017d250,17d250,g_nUseReachableTargetListSearch,/int,4,8,"When 0, bot pathfinders call SearchWaypointPathRecursive (0x100d1f10); when non-zero, they call FindReachableWaypointsForTargetList (0x100de0d0)."
 1017ec90,17ec90,_Format_1017ec90,/char *,4,1,_Format parameter of fprintf\n
 1017f018,17f018,_Format_1017f018,/char *,4,1,_Format parameter of fprintf\n
 1017f084,17f084,_Format_1017f084,/char *,4,2,_Format parameter of fprintf\n
@@ -643,6 +644,7 @@ address,rva,name,type,size,xref_count,comment
 10191460,191460,g_cvar_pl_jump_speed,/pointer,4,1,
 10191488,191488,g_cvar_pl_maxairspeed,/pointer,4,4,
 101914b0,1914b0,g_cvar_pl_maxspeed,/pointer,4,1,
+101914bc,1914bc,g_flPlayerMaxGroundSpeed,/float,4,29,"Runtime horizontal max ground/run speed (units/sec) used by player acceleration, walk move, jump height/arc clearance, rocket-jump scoring, projectile lead prediction, and bot navigation (29 read xrefs)."
 10191528,191528,g_cvar_VirtuSphere,/pointer,4,1,
 10191550,191550,g_cvar_VirtuSphere_smooth_move,/pointer,4,1,
 10191578,191578,g_cvar_VirtuSphere_go_forward,/pointer,4,1,
@@ -782,6 +784,7 @@ address,rva,name,type,size,xref_count,comment
 10199580,199580,g_cvar_vid_ZDepth,/pointer,4,1,
 101995a8,1995a8,g_cvar_vid_StencilDepth,/pointer,4,1,
 101995d0,1995d0,g_cvar_vid_FullScreen,/pointer,4,3,
+1019a3e0,19a3e0,g_aFastRandTable256,/float[256],1024,22,"Precomputed 256-entry float[256] random table in [0, 1], indexed by wrapping byte g_byFastRandIndex (0x1046cc40)."
 1019b6cc,19b6cc,_Mode_1019b6cc,/char *,4,1,_Mode parameter of fopen\n
 1019b70c,19b70c,_Mode_1019b70c,/char *,4,1,_Mode parameter of fopen\n
 1019b968,19b968,_Control_1019b968,/char *,4,6,_Str parameter of strchr\n\n_Control parameter of strspn\n
@@ -1009,6 +1012,8 @@ address,rva,name,type,size,xref_count,comment
 1046cb50,46cb50,_Str2_1046cb50,/char *,4,22,_Str2 parameter of _stricmp\n
 1046cbd0,46cbd0,g_Cpu_info,/undefined4,4,5,
 1046cbe8,46cbe8,g_pIRender3D,/int *,4,278,Global pointer to the loaded RendOGL.dll IRender3D interface vtable.
+1046cc40,46cc40,g_byFastRandIndex,/byte,1,44,"Wrapping uint8 cursor (0..255) into the precomputed 256-float random table g_aFastRandTable256 (0x1019a3e0). Used across AI combat, evasion, avoidance, and pathing (44 xrefs)."
+1046cc44,46cc44,g_aFastSqrtMantissaTable,/uint,4,160,Precomputed IEEE-754 fast square-root mantissa lookup table indexed by ((uint)x >> 8) & 0xffff.
 104acc44,4acc44,g_afVec3_origin,/float[3],12,147,"Global zero vector {0.0f, 0.0f, 0.0f} (vec3_origin) used for origin/angle comparisons and negation."
 104d60f0,4d60f0,Rsrc_Version_1_419,/PE/VS_VERSION_INFO,92,0,Rsrc_Version_1_419 Size of resource: 0x374 bytes
 104d6468,4d6468,Rsrc_Icon_1_409,/IconResource,3240,0,Rsrc_Icon_1_409 Size of resource: 0xca8 bytes
