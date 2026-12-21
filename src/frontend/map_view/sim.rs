@@ -524,9 +524,15 @@ impl LoadedMap {
         self.bots.clear();
         self.bot_models.clear();
         let nav_name = format!("{}_rmp.map", self.name);
-        self.bot_patrol_graph = find_relative_file_ci(data, &["BotMaps", &nav_name])
-            .and_then(|path| std::fs::read(path).ok())
-            .and_then(|bytes| crate::engine::bot_logic::patrol_graph(&bytes))
+        let nav_bytes = find_relative_file_ci(data, &["BotMaps", &nav_name])
+            .and_then(|path| std::fs::read(path).ok());
+        self.bot_patrol_graph = nav_bytes
+            .as_deref()
+            .and_then(crate::engine::bot_logic::patrol_graph)
+            .unwrap_or_default();
+        self.bot_refpoint_clusters = nav_bytes
+            .as_deref()
+            .and_then(crate::engine::bot_logic::refpoint_clusters)
             .unwrap_or_default();
         let scripts = EffectorScriptIndex::scan_directory(data).ok();
         let mut spawns = self.bot_spawns.clone();
@@ -1187,6 +1193,61 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
         return graph[hop].origin;
     }
     target_point
+}
+
+/// Hierarchical fallback over `BotMaps/*_rmp.map` `refpointcluster` neighbor links
+/// (`SearchWaypointPathRecursive` `0x100d1f10` cluster traversal).
+pub(crate) fn cluster_next_waypoint_goal(
+    clusters: &[crate::engine::bot_logic::RefPointCluster],
+    start: [f32; 3],
+    target_point: [f32; 3],
+) -> Option<[f32; 3]> {
+    if clusters.is_empty() {
+        return None;
+    }
+    let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+        (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+    };
+    let start_c = clusters
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
+        .map(|(i, _)| i)?;
+    let goal_c = clusters
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            dist_sq(a.origin, target_point).total_cmp(&dist_sq(b.origin, target_point))
+        })
+        .map(|(i, _)| i)?;
+    if start_c == goal_c {
+        return Some(target_point);
+    }
+    let mut visited = vec![false; clusters.len()];
+    let mut first_hop = vec![None; clusters.len()];
+    let mut queue = std::collections::VecDeque::new();
+    visited[start_c] = true;
+    for &next in &clusters[start_c].neighbor_clusters {
+        if next < clusters.len() && !visited[next] {
+            visited[next] = true;
+            first_hop[next] = Some(next);
+            queue.push_back(next);
+        }
+    }
+    while let Some(c) = queue.pop_front() {
+        if c == goal_c {
+            return first_hop[c].map(|hop| clusters[hop].origin);
+        }
+        let hop = first_hop[c];
+        for &next in &clusters[c].neighbor_clusters {
+            if next < clusters.len() && !visited[next] {
+                visited[next] = true;
+                first_hop[next] = hop;
+                queue.push_back(next);
+            }
+        }
+    }
+    None
 }
 
 pub(crate) fn apply_sonic_cloud_impulse_to_bots(

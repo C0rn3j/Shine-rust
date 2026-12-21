@@ -1,6 +1,6 @@
 //! Bot AI weapon cooldowns, aim spread, triggers, and per-tick stepping.
 
-use super::sim::domination_next_waypoint_goal_with_los;
+use super::sim::{cluster_next_waypoint_goal, domination_next_waypoint_goal_with_los};
 use super::types::*;
 use super::*;
 
@@ -936,12 +936,17 @@ impl LoadedMap {
                 // delegate movement to the Ideal World waypoint graph (`SearchWaypointPathRecursive`
                 // `0x100d1f10`) rather than walking in a straight line into walls.
                 let goal = if !self.bot_patrol_graph.is_empty() {
-                    domination_next_waypoint_goal_with_los(&self.bot_patrol_graph, bot.feet, target_point, |a, b| {
+                    let wp = domination_next_waypoint_goal_with_los(&self.bot_patrol_graph, bot.feet, target_point, |a, b| {
                         let start = [a[0], a[1], a[2] + 32.0];
                         let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
                         let dist = len3(d);
                         dist <= 1.0 || self.trace_ray(start, [d[0] / dist, d[1] / dist, d[2] / dist], dist).is_none()
-                    })
+                    });
+                    if wp == target_point && !self.bot_refpoint_clusters.is_empty() {
+                        cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point).unwrap_or(wp)
+                    } else {
+                        wp
+                    }
                 } else {
                     target_point
                 };
@@ -1024,6 +1029,9 @@ impl LoadedMap {
                             } else {
                                 0.0
                             };
+                            // Visible waypoint distance bonus (`DOM_FREE_WALKER_Think` `0x100995b0`: (64 - wp_dist) * 180).
+                            let wp_dist = (my_dist / 64.0).min(64.0);
+                            let wp_bonus = (64.0 - wp_dist) * 180.0;
                             let hurt_penalty = match self.check_hurt(pt.origin) {
                                 Some((dmg, _)) if dmg > 1 => dmg as f32 * 800.0,
                                 _ => 0.0,
@@ -1039,7 +1047,7 @@ impl LoadedMap {
                                     && other_team.as_deref() == own_team
                                     && dist_sq(pt.origin, *other_feet) < dist_sq(pt.origin, bot.feet)
                             }).count() as f32 * 250.0;
-                            my_dist - neutral_bonus - outnumbered_bonus - prox_bonus + hurt_penalty + recent_penalty + crowded
+                            my_dist - neutral_bonus - outnumbered_bonus - prox_bonus - wp_bonus + hurt_penalty + recent_penalty + crowded
                         };
                         score(*ia, a).total_cmp(&score(*ib, b))
                     })
@@ -1056,12 +1064,17 @@ impl LoadedMap {
                     bot.dom_recent_cursor = (slot + 1) % 3;
                 }
                 let goal = if !self.bot_patrol_graph.is_empty() {
-                    domination_next_waypoint_goal_with_los(&self.bot_patrol_graph, bot.feet, target_point, |a, b| {
+                    let wp = domination_next_waypoint_goal_with_los(&self.bot_patrol_graph, bot.feet, target_point, |a, b| {
                         let start = [a[0], a[1], a[2] + 32.0];
                         let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
                         let dist = len3(d);
                         dist <= 1.0 || self.trace_ray(start, [d[0] / dist, d[1] / dist, d[2] / dist], dist).is_none()
-                    })
+                    });
+                    if wp == target_point && !self.bot_refpoint_clusters.is_empty() {
+                        cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point).unwrap_or(wp)
+                    } else {
+                        wp
+                    }
                 } else {
                     target_point
                 };

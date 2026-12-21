@@ -168,18 +168,15 @@ Two additional projectile-evasion callbacks were previously undefined in Ghidra 
 - [x] `CTF_BaseDefender` stuck-reset within `250.0u` of own flag stand (`sim_bots.rs`, `0x10094ef0`).
 - [x] Opportunistic CTF carrier pickup within `400u` (`+100` if unarmed, `+2*(100-hp)` if `hp < 55`) when both flags are carried (`sim_bots.rs`).
 - [x] Full OG item goal scoring table (`sim_bots.rs::evaluate_bot_item_goal_score`, `pickup_kind_to_og_item_id`) wired into active item seeking (free-roam, low health, unarmed).
-- [x] Waypoint routing for CTF, Domination, and Patrol using reverse Dijkstra over `BotMaps/*_rmp.map` (`sim.rs::domination_next_waypoint_goal_with_los`), preferring connected start nodes with LOS and matching floor height (`|dz| < 96u`), safe routes around `trigger_hurt` nodes (`cost 50`), and gently favoring flat routes over `hasabreakaway` ledge drops (`cost 2` vs `1`).
+- [x] Waypoint routing for CTF, Domination, and Patrol using reverse Dijkstra over `BotMaps/*_rmp.map` (`sim.rs::domination_next_waypoint_goal_with_los`), preferring connected start nodes with LOS and matching floor height (`|dz| < 96u`), safe routes around `trigger_hurt` nodes (`cost 50`), gently favoring flat routes over `hasabreakaway` ledge drops (`cost 2` vs `1`), with `refpointcluster` BFS fallback (`sim.rs::cluster_next_waypoint_goal`).
 - [x] Parsed `refpoint.radius`, `hasabreakaway`, trigger annotations (`trigger_hurt`, `teleport`, `trigger_jumppad`, `door_trigger`), and `refpointcluster` entries (`bot_logic.rs::PatrolPoint`, `refpoint_clusters`). `radius` governs patrol arrival and waypoint advance thresholds.
 - [x] Active stuck recovery (perpendicular `bot_strafe_clear` sidestep when `stuck_time >= 0.75s`) and smooth non-combat yaw turning (`32°`/tick clamp) for CTF & Domination.
-- [x] Domination neutral bonus (`+300`), outnumbered bonuses (`+500`/`+1500`), proximity bonuses (`+1200`/`+5800`), `trigger_hurt` avoidance (`-800*dmg`), crowding spread (`+250`), 3-slot recent-point ring buffer (`-350`), and `OWNER_DEFENDER` bodyguard role (`0x1009a580`, escort teammate `> 300u`, capture points `< 500u`).
+- [x] Domination neutral bonus (`+300`), outnumbered bonuses (`+500`/`+1500`), proximity bonuses (`+1200`/`+5800`), visible waypoint distance bonus `(64 - wp_dist) * 180`, `trigger_hurt` avoidance (`-800*dmg`), crowding spread (`+250`), 3-slot recent-point ring buffer (`-350`), and `OWNER_DEFENDER` bodyguard role (`0x1009a580`, escort teammate `> 300u`, capture points `< 500u`).
 - [x] Shared `maybe_rocket_jump` helper matching `CheckBotCanRocketJump` (`0x100e1a30`) across CTF, Domination, and Patrol.
 
 ### Remaining Gaps
-1. **Navigation & `BotMaps/*_rmp.map` hierarchy**
-   - [ ] Traverse parsed `refpointcluster` / `neighbor_clusters` for hierarchical long-range routing and cluster/jump links (`SearchWaypointPathRecursive` `+0x0c/+0x10` and `+0x0d/+0x1c`).
+1. **Navigation & `BotMaps/*_rmp.map` detail**
    - [ ] Incorporate `teleport`, `trigger_jumppad`, and `door_trigger` links directly as graph edges during pathfinding.
    - [ ] Avoid `environmentpoints*` / `envpoiflags*` hazards.
-2. **Domination**
-   - [ ] Port visible waypoint distance bonus `(64 - wp_dist) * 180`.
-3. **Full `AI_Ideal_*` Script Graph Interpreter**
+2. **Full `AI_Ideal_*` Script Graph Interpreter**
    - [ ] Execute `AI_Ideal_Rule`, `AI_Ideal_Objective`, `AI_Ideal_Sentence`, and `AI_Ideal_Instruction` graphs parsed from `Scripts/*.map` (`mario.map`, `baster.map`, `Gregor.map`, `Lr300.map`, `ron.map`).

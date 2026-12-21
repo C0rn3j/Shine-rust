@@ -2438,6 +2438,7 @@ where
         dom_scores: [0, 0],
         dom_score_timers: [0.0, 0.0],
         bot_patrol_graph: Vec::new(),
+        bot_refpoint_clusters: Vec::new(),
         triangle_count,
         jumppads,
         teleports: Vec::new(),

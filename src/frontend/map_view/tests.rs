@@ -1495,6 +1495,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         dom_scores: [0, 0],
         dom_score_timers: [0.0, 0.0],
         bot_patrol_graph: Vec::new(),
+        bot_refpoint_clusters: Vec::new(),
         surface_count: 0,
         triangle_count: 0,
         jumppads: Vec::new(),
