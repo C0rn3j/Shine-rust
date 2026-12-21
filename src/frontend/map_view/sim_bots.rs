@@ -250,6 +250,48 @@ impl LoadedMap {
         let mut pending_corpses = Vec::new();
         let mut bot_kills = Vec::new();
         let mut bot_env_deaths = Vec::new();
+        // Shared helper for bot rocket jumping (`CheckBotCanRocketJump` `0x100e1a30`)
+        // when navigating toward a waypoint significantly above the bot.
+        let maybe_rocket_jump = |bot: &mut BotActor,
+                                 index: usize,
+                                 start: [f32; 3],
+                                 goal: [f32; 3],
+                                 distance: f32,
+                                 now_sec: f32,
+                                 projectiles: &mut Vec<Projectile>,
+                                 shots: &mut Vec<([f32; 3], usize)>,
+                                 shot_yaws: &mut Vec<f32>| {
+            let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+            if goal[2] - bot.feet[2] > 48.0
+                && distance < 256.0
+                && bot.fire_cooldown <= 0.0
+                && bot.can_rocket_jump(skill, rules)
+            {
+                bot.active_weapon = 5;
+                bot.ammo[5] = (bot.ammo[5] - 1).max(0);
+                bot.velocity[2] = 270.0;
+                bot.on_ground = false;
+                let wdef = WEAPONS[5];
+                projectiles.push(Projectile {
+                    weapon_idx: 5,
+                    pos: [bot.feet[0], bot.feet[1], bot.feet[2] + 16.0],
+                    vel: [0.0, 0.0, -wdef.projectile_speed],
+                    gravity: wdef.projectile_gravity,
+                    bounce: false,
+                    color: wdef.color,
+                    ttl: Projectile::initial_lifetime(5),
+                    in_water: false,
+                    spawn_time: now_sec,
+                    next_trail_time: now_sec + 0.05,
+                    owner_bot: Some(index),
+                });
+                shots.push((start, 5));
+                shot_yaws.push(bot.yaw);
+                bot.fire_cooldown = wdef.fire_interval.max(0.35);
+                bot.fire_animation_remaining = 0.132;
+            }
+        };
         for (index, bot) in bots.iter_mut().enumerate() {
             bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
             if bot.drop_weapon_pending {
@@ -572,55 +614,39 @@ impl LoadedMap {
                 if distance > 20.0 {
                     wish = [delta[0] / distance, delta[1] / distance];
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
-                    // Bot rocket jump (`CheckBotCanRocketJump` `0x100e1a30`) when climbing toward a high waypoint.
-                    let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
-                        .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
-                    if goal[2] - bot.feet[2] > 48.0
-                        && distance < 256.0
-                        && bot.fire_cooldown <= 0.0
-                        && bot.can_rocket_jump(skill, rules)
-                    {
-                        bot.active_weapon = 5;
-                        bot.ammo[5] = (bot.ammo[5] - 1).max(0);
-                        bot.velocity[2] = 270.0;
-                        bot.on_ground = false;
-                        let now_sec = self.last_time.get();
-                        let wdef = WEAPONS[5];
-                        projectiles.push(Projectile {
-                            weapon_idx: 5,
-                            pos: [bot.feet[0], bot.feet[1], bot.feet[2] + 16.0],
-                            vel: [0.0, 0.0, -wdef.projectile_speed],
-                            gravity: wdef.projectile_gravity,
-                            bounce: false,
-                            color: wdef.color,
-                            ttl: Projectile::initial_lifetime(5),
-                            in_water: false,
-                            spawn_time: now_sec,
-                            next_trail_time: now_sec + 0.05,
-                            owner_bot: Some(index),
-                        });
-                        shots.push((start, 5));
-                        shot_yaws.push(bot.yaw);
-                        bot.fire_cooldown = wdef.fire_interval.max(0.35);
-                        bot.fire_animation_remaining = 0.132;
-                    }
+                    maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
-            } else if team_game && !self.dom_points.is_empty() && let Some(target_point) = {
+            } else if team_game && !self.dom_points.is_empty() && let Some((pt_idx, target_point)) = {
                 // `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`) / `AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`):
-                // prefer unowned/enemy points, give neutral points a bonus, avoid trigger_hurt, and spread bots across points.
+                // prefer unowned/enemy points, give neutral points (+300) and proximity bonuses (+1200 within 512u,
+                // +5800 within 260u), avoid trigger_hurt (-800*dmg), penalize the 3-slot recent-point ring buffer
+                // (-350), and spread bots across points (+250 closer-teammate cost).
                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
                 let dist_sq = |a: [f32; 3], b: [f32; 3]| {
                     (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
                 };
                 self.dom_points.iter()
-                    .filter(|pt| pt.owner_team != bot_team)
-                    .min_by(|a, b| {
-                        let score = |pt: &DominationPoint| {
+                    .enumerate()
+                    .filter(|(_, pt)| pt.owner_team != bot_team)
+                    .min_by(|(ia, a), (ib, b)| {
+                        let score = |pt_idx: usize, pt: &DominationPoint| {
                             let my_dist = dist_sq(pt.origin, bot.feet).sqrt();
                             let neutral_bonus = if pt.owner_team == 0 { 300.0 } else { 0.0 };
+                            let prox_bonus = if my_dist < 260.0 {
+                                5800.0
+                            } else if my_dist < 512.0 {
+                                1200.0
+                            } else {
+                                0.0
+                            };
                             let hurt_penalty = match self.check_hurt(pt.origin) {
                                 Some((dmg, _)) if dmg > 1 => dmg as f32 * 800.0,
                                 _ => 0.0,
+                            };
+                            let recent_penalty = if bot.dom_recent_points.contains(&Some(pt_idx)) {
+                                350.0
+                            } else {
+                                0.0
                             };
                             let crowded = snapshot.iter().enumerate().filter(|(other_i, (other_feet, other_alive, other_team))| {
                                 *other_i != index
@@ -628,12 +654,21 @@ impl LoadedMap {
                                     && other_team.as_deref() == own_team
                                     && dist_sq(pt.origin, *other_feet) < dist_sq(pt.origin, bot.feet)
                             }).count() as f32 * 250.0;
-                            my_dist - neutral_bonus + hurt_penalty + crowded
+                            my_dist - neutral_bonus - prox_bonus + hurt_penalty + recent_penalty + crowded
                         };
-                        score(a).total_cmp(&score(b))
+                        score(*ia, a).total_cmp(&score(*ib, b))
                     })
-                    .map(|pt| pt.origin)
+                    .map(|(i, pt)| (i, pt.origin))
             } {
+                // Record visited control points in the 3-slot ring buffer when reached.
+                let pt_dist = (target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]);
+                if pt_dist < 96.0 && (target_point[2] - bot.feet[2]).abs() < 80.0
+                    && !bot.dom_recent_points.contains(&Some(pt_idx))
+                {
+                    let slot = bot.dom_recent_cursor % 3;
+                    bot.dom_recent_points[slot] = Some(pt_idx);
+                    bot.dom_recent_cursor = (slot + 1) % 3;
+                }
                 let goal = if !self.bot_patrol_graph.is_empty() {
                     domination_next_waypoint_goal(&self.bot_patrol_graph, bot.feet, target_point)
                 } else {
@@ -644,6 +679,7 @@ impl LoadedMap {
                 if distance > 20.0 {
                     wish = [delta[0] / distance, delta[1] / distance];
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                    maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
             } else if !self.bot_patrol_graph.is_empty() {
                 let graph = &self.bot_patrol_graph;
@@ -668,38 +704,7 @@ impl LoadedMap {
                 } else if distance > 1.0 {
                     wish = [delta[0] / distance, delta[1] / distance];
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
-                    // Bot rocket jump (`CheckBotCanRocketJump` `0x100e1a30` + `StepBotNavigationPath` case 9).
-                    let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
-                        .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
-                    if goal[2] - bot.feet[2] > 48.0
-                        && distance < 256.0
-                        && bot.fire_cooldown <= 0.0
-                        && bot.can_rocket_jump(skill, rules)
-                    {
-                        bot.active_weapon = 5;
-                        bot.ammo[5] = (bot.ammo[5] - 1).max(0);
-                        bot.velocity[2] = 270.0;
-                        bot.on_ground = false;
-                        let now_sec = self.last_time.get();
-                        let wdef = WEAPONS[5];
-                        projectiles.push(Projectile {
-                            weapon_idx: 5,
-                            pos: [bot.feet[0], bot.feet[1], bot.feet[2] + 16.0],
-                            vel: [0.0, 0.0, -wdef.projectile_speed],
-                            gravity: wdef.projectile_gravity,
-                            bounce: false,
-                            color: wdef.color,
-                            ttl: Projectile::initial_lifetime(5),
-                            in_water: false,
-                            spawn_time: now_sec,
-                            next_trail_time: now_sec + 0.05,
-                            owner_bot: Some(index),
-                        });
-                        shots.push((start, 5));
-                        shot_yaws.push(bot.yaw);
-                        bot.fire_cooldown = wdef.fire_interval.max(0.35);
-                        bot.fire_animation_remaining = 0.132;
-                    }
+                    maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
             } else if !self.bot_spawns.is_empty() {
                 // Fallback patrol, not the original navigation graph.

@@ -1156,7 +1156,18 @@
         "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
       ],
       "evidence": [],
-      "notes": "DOM point scoring includes +300 neutral bonus, +250 closer-teammate crowding penalty, -800*dmg trigger_hurt avoidance (dmg > 1), and waypoint routing via domination_next_waypoint_goal."
+      "notes": "DOM point scoring includes +300 neutral bonus, proximity bonuses (+1200 within 512u, +5800 within 260u), +250 closer-teammate crowding penalty, -800*dmg trigger_hurt avoidance (dmg > 1), 3-slot recent-point ring buffer (-350), and waypoint routing via domination_next_waypoint_goal."
+    },
+    "0x9b150": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles",
+        "src/frontend/map_view/types.rs::BotActor"
+      ],
+      "evidence": [],
+      "notes": "Implements the 3-slot recent control point ring buffer (dom_recent_points/dom_recent_cursor, +350.0 cost penalty), neutral bonus (+300), proximity bonuses (+1200 within 512u, +5800 within 260u), trigger_hurt avoidance (-800*dmg), and closer-teammate crowding penalty (+250)."
     },
     "0xd1f10": {
       "implementation": "candidate",
@@ -1169,6 +1180,17 @@
         "src/frontend/map_view/tests.rs::ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck"
       ],
       "notes": "Reverse BFS hop-count shortest path over BotMaps refpoint neighbors from goal to start so bots pick the nearest connected node and avoid disconnected clusters (e.g. af_rmp.map has 71 components, with blue/red bases connected in 38 hops)."
+    },
+    "0xe1a30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/types.rs::can_rocket_jump",
+        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+      ],
+      "evidence": [],
+      "notes": "1:1 match of all rocket-jump gating conditions (weapon 5, ammo >= 1, on_ground, not crouching, health >= 40, arcade mode, skill >= 5, self_factor <= 0.7, effective_hp - 15 >= missile_dmg * self_factor). Shared helper maybe_rocket_jump is now used by CTF, Domination, and Patrol navigation."
     },
     "0xe8c90": {
       "implementation": "candidate",
