@@ -999,15 +999,13 @@ impl LoadedMap {
                             let d = d_xy.hypot(p.origin[2] - b.feet[2]);
                             if d > max_dist { return None; }
                             let dz = (p.origin[2] - b.feet[2]).abs();
-                            // Skip items directly above/below the bot on another floor so it does not
-                            // stand underneath a ceiling target with 2D distance <= 20u (`wish=(0,0)`).
-                            if dz > 96.0 && d_xy < 96.0 { return None; }
                             let item_id = pickup_kind_to_og_item_id(&p.kind);
                             let raw = evaluate_bot_item_goal_score(b, item_id);
                             if raw <= 0.0 { return None; }
-                            // Weight vertical separation so bots don't bypass a weapon on their own
-                            // floor (`(-640,384,31)`) to climb a ramp to one overhead (`(-1408,-32,293)`).
+                            // Smooth vertical separation penalty (no hard `d_xy < 96.0` cliff that
+                            // caused 60 Hz target flapping at `(-30, 3029, -49)` on Mining Colony).
                             let eff_d = if dz > 96.0 { d + dz * 4.0 } else { d };
+                            let floor_penalty = if dz > 96.0 { (dz - 96.0) * 4.0 } else { 0.0 };
                             // `AICallback_FindItem_Think` (`0x100b7c90`) + `AICallback_R_BaseGetItem` (`0x100c1be0`):
                             // multiply item goal score by `(fP + 1.0)`.
                             let est_hops = (eff_d / 128.0).clamp(0.0, 64.0);
@@ -1084,7 +1082,7 @@ impl LoadedMap {
                             // `min(now - last_visited, 300.0) * 2.0` freshness bonus (+600.0 cap),
                             // matching `KC37.log` frame `12.0` (`weapon_railgun` `plus=+845.4`).
                             let freshness = 600.0;
-                            let weighted = base_score + freshness + ctf_delta - eff_d * 0.15;
+                            let weighted = base_score + freshness + ctf_delta - eff_d * 0.15 - floor_penalty;
                             Some((weighted, item_id, raw, fp, ctf_delta, p.origin))
                         })
                         .collect();
