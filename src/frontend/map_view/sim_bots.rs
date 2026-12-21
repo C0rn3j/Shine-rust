@@ -1077,6 +1077,15 @@ impl LoadedMap {
                             let hops = item_rp
                                 .and_then(|rp_idx| b.visible_wp_cache.hops.get(&rp_idx))
                                 .map(|&h| f32::from(h));
+                            // When BFS completed below the 256-node cap, it exhausted the bot's
+                            // connected component — any item not in `hops` is unreachable (e.g.
+                            // `id=36` / `id=20` across the solid wall at `x=784` on `enter`).
+                            if hops.is_none()
+                                && item_rp.is_some()
+                                && (4..256).contains(&b.visible_wp_cache.count)
+                            {
+                                return None;
+                            }
                             let mut fp = crate::engine::bot_logic::find_item_fp_factor(
                                 visible_wp_count,
                                 b.feet[2],
