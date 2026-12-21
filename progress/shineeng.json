@@ -1410,6 +1410,18 @@
       ],
       "notes": "Static Ghidra analysis: reference map loader dispatches refpoint and refpointcluster records and runs fixups. Native parser only extracts a safe reference-point subset, and patrol traversal is approximate; clusters and native behavior are not implemented."
     },
+    "0x108610": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::compute_og_recursive_path_steps"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::recursive_path_steps_preserve_refpoint_identity"
+      ],
+      "notes": "The recursive-search helper now preserves graph indices in its intermediate result. It does not yet reproduce original descriptor fields or mover-aware reconstruction, and current bot movement still consumes positions."
+    },
     "0x109f90": {
       "implementation": "candidate",
       "verification": "unverified",

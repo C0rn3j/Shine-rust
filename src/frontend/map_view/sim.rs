@@ -1219,14 +1219,23 @@ impl NavPathMode {
 /// `ReconstructWaypointPathDescriptors` (`0x10108610`): forward recursive DFS from
 /// nearest `refpoint`, max depth `0x40` (64), max `0x2000` (8192) expansions, and
 /// randomized neighbor iteration order (`rand() > 0.5`).
-pub(crate) fn compute_og_recursive_path(
+/// A node selected by the current recursive search or its final direct target.
+/// The search itself and the destination fallback are still native scaffolding,
+/// not a full port of the original path-descriptor reconstruction.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum RecursivePathStep {
+    RefPoint(usize),
+    Destination([f32; 3]),
+}
+
+pub(crate) fn compute_og_recursive_path_steps(
     graph: &[crate::engine::bot_logic::PatrolPoint],
     start: [f32; 3],
     target_point: [f32; 3],
     rng_seed: &mut u32,
-) -> Vec<[f32; 3]> {
+) -> Vec<RecursivePathStep> {
     if graph.is_empty() {
-        return vec![target_point];
+        return vec![RecursivePathStep::Destination(target_point)];
     }
     let dist_sq = |a: [f32; 3], b: [f32; 3]| {
         (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
@@ -1246,7 +1255,7 @@ pub(crate) fn compute_og_recursive_path(
         .map(|(i, _)| i)
         .unwrap();
     if start_idx == goal_idx {
-        return vec![target_point];
+        return vec![RecursivePathStep::Destination(target_point)];
     }
     let n = graph.len();
     let mut hops = vec![u8::MAX; n];
@@ -1333,14 +1342,29 @@ pub(crate) fn compute_og_recursive_path(
     if best_path.is_empty() {
         return Vec::new();
     }
-    let mut out: Vec<[f32; 3]> = best_path
+    let mut out: Vec<RecursivePathStep> = best_path
         .into_iter()
         .skip(1)
         .take(63)
-        .map(|i| graph[i].origin)
+        .map(RecursivePathStep::RefPoint)
         .collect();
-    out.push(target_point);
+    out.push(RecursivePathStep::Destination(target_point));
     out
+}
+
+pub(crate) fn compute_og_recursive_path(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    start: [f32; 3],
+    target_point: [f32; 3],
+    rng_seed: &mut u32,
+) -> Vec<[f32; 3]> {
+    compute_og_recursive_path_steps(graph, start, target_point, rng_seed)
+        .into_iter()
+        .map(|step| match step {
+            RecursivePathStep::RefPoint(index) => graph[index].origin,
+            RecursivePathStep::Destination(position) => position,
+        })
+        .collect()
 }
 
 /// Computes a full waypoint path using reverse-Dijkstra from `goal_idx` with hazard weights

@@ -634,6 +634,25 @@ fn mining_elevator_cursor_does_not_retain_the_lower_mover_waypoint() {
 }
 
 #[test]
+fn recursive_path_steps_preserve_refpoint_identity() {
+    use super::sim::{RecursivePathStep, compute_og_recursive_path, compute_og_recursive_path_steps};
+    use crate::engine::bot_logic::PatrolPoint;
+    let graph = vec![
+        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1], ..Default::default() },
+        PatrolPoint { origin: [100.0, 0.0, 0.0], neighbors: vec![2], ..Default::default() },
+        PatrolPoint { origin: [200.0, 0.0, 0.0], ..Default::default() },
+        PatrolPoint { origin: [100.0, 0.0, 0.0], ..Default::default() },
+    ];
+    let target = [200.0, 0.0, 0.0];
+    let mut seed = 1;
+    let steps = compute_og_recursive_path_steps(&graph, [0.0; 3], target, &mut seed);
+    assert_eq!(steps, vec![RecursivePathStep::RefPoint(1), RecursivePathStep::RefPoint(2), RecursivePathStep::Destination(target)]);
+    let mut seed = 1;
+    assert_eq!(compute_og_recursive_path(&graph, [0.0; 3], target, &mut seed),
+        vec![[100.0, 0.0, 0.0], target, target]);
+}
+
+#[test]
 fn ctf_base_defender_walks_when_no_items_are_available() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
