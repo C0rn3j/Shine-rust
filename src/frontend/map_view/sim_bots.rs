@@ -1398,19 +1398,39 @@ impl LoadedMap {
                             break;
                         }
                     }
-                    let wp = bot
-                        .active_nav_path
-                        .get(bot.nav_path_cursor)
-                        .copied()
-                        .unwrap_or(target_point);
-                    if bot.active_nav_path.is_empty() && !self.bot_refpoint_clusters.is_empty() {
-                        cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point).unwrap_or(wp)
+                    let wp = if let Some(wp) = bot.active_nav_path.get(bot.nav_path_cursor).copied() {
+                        Some(wp)
+                    } else if !self.bot_refpoint_clusters.is_empty() {
+                        cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point)
                     } else {
-                        wp
+                        None
+                    };
+                    // Exact OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570`): when
+                    // `SearchWaypointPathRecursive` (`0x100d1f10`) returns no path, OG sets
+                    // `*(short*)(this + 0xe96) = 0xffff` (nav-stuck) and returns 0 instead of
+                    // walking blindly in a straight line across walls or lava pits.
+                    match wp {
+                        Some(p) => Some(p),
+                        None => {
+                            let d_xy = (target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]);
+                            if d_xy <= 288.0 {
+                                Some(target_point)
+                            } else {
+                                if let Some(prev_pickup) = bot.active_pickup_target.take() {
+                                    let st = bot.item_states.entry(item_state_key(prev_pickup)).or_default();
+                                    st.fail_count = st.fail_count.saturating_add(1);
+                                    st.record_bad_position(bot.feet);
+                                    bot.find_item_think_timer = 0.0;
+                                }
+                                bot.nav_path_target = None;
+                                None
+                            }
+                        }
                     }
                 } else {
-                    target_point
+                    Some(target_point)
                 };
+                if let Some(goal) = goal {
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 20.0 {
@@ -1432,6 +1452,7 @@ impl LoadedMap {
                 }
                 trace_target = Some(target_point);
                 trace_wp = Some(goal);
+                }
             } else if team_game && !self.dom_points.is_empty() && let Some((pt_idx, target_point)) = {
                 // `AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`): when a team has 3+ alive
                 // bots, one bot escorts a teammate (> 300u away) while still capturing points within 500u.
