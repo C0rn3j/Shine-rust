@@ -2308,6 +2308,9 @@ pub struct BotActor {
     pub(super) visible_wp_cache: crate::engine::bot_logic::VisibleWaypointsCache,
     /// Last pickup target currently being pursued (for `C_ItemState` stuck recording).
     pub(super) active_pickup_target: Option<[f32; 3]>,
+    /// OG `AICallback_FindItem_Think` (`0x100b7c90`) think cooldown (`4.0s` between re-evals,
+    /// `0.0s` immediately on pickup/nav-stuck per `AICallback_FindItem_event_entry` `0x100b86b0`).
+    pub(super) find_item_think_timer: f32,
     pub(super) strafe_side: bool,
     pub(super) strafe_timer: f32,
     pub(super) teleport_cooldown: f32,

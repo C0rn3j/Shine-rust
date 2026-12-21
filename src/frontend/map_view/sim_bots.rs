@@ -1004,6 +1004,7 @@ impl LoadedMap {
                     bot.visible_wp_cache.count
                 };
                 let now_time = self.rotator_time;
+                bot.find_item_think_timer = (bot.find_item_think_timer - dt).max(0.0);
                 let trace_on = ai_trace_enabled();
                 let mut trace_top_items = String::new();
                 let nearest_rp = |pos: [f32; 3]| -> Option<usize> {
@@ -1018,7 +1019,24 @@ impl LoadedMap {
                         .map(|(i, _)| i)
                 };
                 let mut chosen_pickup_target: Option<[f32; 3]> = None;
+                let mut ran_find_item_think = false;
                 let mut find_best_item = |b: &BotActor, max_dist: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool)>| -> Option<[f32; 3]> {
+                    // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`) `4.0s` cadence:
+                    // keep pursuing the committed `active_pickup_target` while it remains
+                    // spawned and needed so bots do not ping-pong at 60 Hz across a `64.0u`
+                    // `C_ItemState` bad_position boundary.
+                    if b.find_item_think_timer > 0.0 {
+                        if let Some(prev) = b.active_pickup_target {
+                            if let Some(p) = self.pickups.iter().find(|p| p.origin == prev && p.respawn_timer <= 0.0) {
+                                let item_id = pickup_kind_to_og_item_id(&p.kind);
+                                if evaluate_bot_item_goal_score(b, item_id) > 0.0 {
+                                    chosen_pickup_target = Some(prev);
+                                    return Some(prev);
+                                }
+                            }
+                        }
+                    }
+                    ran_find_item_think = true;
                     let mut scored: Vec<(f32, u32, f32, f32, f32, [f32; 3])> = self.pickups
                         .iter()
                         .filter(|p| p.respawn_timer <= 0.0)
@@ -1290,6 +1308,10 @@ impl LoadedMap {
                 Some(goal)
             }));
                 bot.active_pickup_target = chosen_pickup_target;
+                if ran_find_item_think {
+                    // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): re-evaluate every 4.0s.
+                    bot.find_item_think_timer = 4.0;
+                }
                 if let Some(target_point) = target_point {
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
@@ -1706,6 +1728,9 @@ impl LoadedMap {
                         let st = bot.item_states.entry(item_state_key(prev_pickup)).or_default();
                         st.fail_count = st.fail_count.saturating_add(1);
                         st.record_bad_position(bot.feet);
+                        // Exact OG `AICallback_FindItem_event_entry` (`0x100b86b0`, event `0x1b/0x03`):
+                        // trigger an immediate re-think on nav-stuck.
+                        bot.find_item_think_timer = 0.0;
                     }
                     if !self.bot_spawns.is_empty() {
                         bot.patrol_index = (bot.patrol_index + 1) % self.bot_spawns.len();

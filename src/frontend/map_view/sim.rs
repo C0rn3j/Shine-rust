@@ -693,6 +693,7 @@ impl LoadedMap {
                 item_states: std::collections::HashMap::new(),
                 visible_wp_cache: crate::engine::bot_logic::VisibleWaypointsCache::default(),
                 active_pickup_target: None,
+                find_item_think_timer: 0.0,
                 strafe_side: (index & 1) != 0, strafe_timer: 0.0,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
                 respawn_button_state: 0,
@@ -2860,6 +2861,7 @@ impl LoadedMap {
                 st.fail_count = 0;
                 if bot.active_pickup_target == Some(p.origin) {
                     bot.active_pickup_target = None;
+                    bot.find_item_think_timer = 0.0;
                 }
                 if p.despawn_timer.is_some() {
                     p.despawn_timer = Some(0.0);
