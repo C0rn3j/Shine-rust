@@ -71,7 +71,10 @@ pub(super) fn bot_turn_toward_yaw(current_yaw: f32, target_yaw: f32, max_step_de
     while delta > 180.0 { delta -= 360.0; }
     while delta < -180.0 { delta += 360.0; }
     let step = delta.clamp(-max_step_deg, max_step_deg);
-    current_yaw + step
+    let mut result = current_yaw + step;
+    while result > 180.0 { result -= 360.0; }
+    while result < -180.0 { result += 360.0; }
+    result
 }
 
 /// Predicts a projectile target position matching OG `PredictBotProjectileTargetPos` (`0x100af1b0`),
@@ -986,25 +989,37 @@ impl LoadedMap {
                 } else {
                     None
                 };
-                if let Some(target_point) = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
+                // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`): once within 250u of own flag
+                // stand, release the direct base-return objective and patrol nearby waypoints
+                // instead of standing motionless on top of the flag. Clear `patrol_target` only
+                // when leaving the outer defense perimeter (650u XY / 240u Z) so hysteresis
+                // actually holds and bots never ping-pong at the boundary.
+                let mut base_defender_patrol_center: Option<[f32; 3]> = None;
+                let target_point = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
                 let role = ctf.assign_role(&ctf_actors, actor);
                 let goal = ctf.goal_for_team(&ctf_actors, actor);
-                // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`): once within 250u of own flag
-                // stand, release the direct base-return objective and patrol nearby waypoints
-                // instead of standing motionless on top of the flag. Use hysteresis (420u) while
-                // patrolling so bots never ping-pong across the 250u boundary.
                 if role == crate::engine::ctf::CtfRole::BaseDefender {
                     let db = (goal[0] - bot.feet[0]).hypot(goal[1] - bot.feet[1]);
                     let dz = (goal[2] - bot.feet[2]).abs();
-                    let release_r = if bot.patrol_target.is_some() { 420.0 } else { 250.0 };
-                    if db < release_r && dz < 160.0 {
+                    if bot.patrol_target.is_some() {
+                        if db < 650.0 && dz < 240.0 {
+                            base_defender_patrol_center = Some(goal);
+                            return None;
+                        }
+                        bot.patrol_target = None;
+                        bot.patrol_previous = None;
+                    } else if db < 250.0 && dz < 160.0 {
+                        base_defender_patrol_center = Some(goal);
                         return None;
                     }
                 }
                 Some(goal)
-            })) {
+            }));
+                // If not pursuing a direct objective, remember the base defense center so patrol
+                // keeps looping near own flag instead of wandering across the map and hitting the boundary.
+                if let Some(target_point) = target_point {
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
                 // delegate movement to the Ideal World waypoint graph (`SearchWaypointPathRecursive`
@@ -1206,7 +1221,21 @@ impl LoadedMap {
                     let options = if options.is_empty() { &graph[target].neighbors } else { &options };
                     if !options.is_empty() {
                         bot.patrol_previous = Some(target);
-                        bot.patrol_target = Some(options[bot.patrol_turn % options.len()]);
+                        let next = if let Some(center) = base_defender_patrol_center {
+                            let d2 = |i: usize| {
+                                let p = graph[i].origin;
+                                (p[0] - center[0]).powi(2) + (p[1] - center[1]).powi(2)
+                            };
+                            let in_base: Vec<_> = options.iter().copied().filter(|&n| d2(n) <= 450.0_f32.powi(2)).collect();
+                            if !in_base.is_empty() {
+                                in_base[bot.patrol_turn % in_base.len()]
+                            } else {
+                                options.iter().copied().min_by(|&a, &b| d2(a).total_cmp(&d2(b))).unwrap_or(options[0])
+                            }
+                        } else {
+                            options[bot.patrol_turn % options.len()]
+                        };
+                        bot.patrol_target = Some(next);
                         bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
                     }
                 } else if distance > 1.0 {

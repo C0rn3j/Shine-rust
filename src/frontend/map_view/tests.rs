@@ -627,15 +627,26 @@ fn ctf_base_defender_on_af_does_not_get_stuck_at_ledge() {
     map.bots[1].feet = spot;
     let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
     let mut max_disp = 0.0f32;
-    for _ in 0..180 {
+    let mut mid_pos = spot;
+    let mut late_max_disp = 0.0f32;
+    for tick in 0..360 {
         map.step_bots([5000.0, 5000.0, 500.0], true, false, 1.0 / 30.0, Some(&ctf));
         let d = (map.bots[1].feet[0] - spot[0]).hypot(map.bots[1].feet[1] - spot[1]);
         max_disp = max_disp.max(d);
+        if tick == 179 {
+            mid_pos = map.bots[1].feet;
+        } else if tick >= 180 {
+            let ld = (map.bots[1].feet[0] - mid_pos[0]).hypot(map.bots[1].feet[1] - mid_pos[1]);
+            late_max_disp = late_max_disp.max(ld);
+        }
     }
     let end = map.bots[1].feet;
     let end_d = (end[0] - spot[0]).hypot(end[1] - spot[1]);
-    println!("BaseDefender start={spot:?} end={end:?} end_disp={end_d:.1} max_disp={max_disp:.1}");
+    println!(
+        "BaseDefender start={spot:?} mid={mid_pos:?} end={end:?} end_disp={end_d:.1} max_disp={max_disp:.1} late_max_disp={late_max_disp:.1}"
+    );
     assert!(end_d > 64.0 || max_disp > 100.0, "BaseDefender stuck at {end:?} (max_disp={max_disp:.1})");
+    assert!(late_max_disp > 32.0, "BaseDefender stalled/oscillating near {mid_pos:?} -> {end:?} (late_max_disp={late_max_disp:.1})");
 }
 
 #[test]
