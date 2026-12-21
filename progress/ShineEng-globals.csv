@@ -331,6 +331,8 @@ address,rva,name,type,size,xref_count,comment
 1016c798,16c798,g_cvar_cg_NoSplash,/pointer,4,1,
 1016c7c0,16c7c0,g_cvar_cg_NoShadows,/pointer,4,2,
 1016d39c,16d39c,g_afWaist_fire_rotation_angles,/float[3],12,2,"Default Waist bone rotation override angles (32.76, 0.0, 0.0) applied during firing/crouch-move animations."
+1016d528,16d528,g_aClient_player_death_anim_descriptors,/ghidra-mcp/CClientAnimDescriptor[6],216,1,"Client-side 6-entry player death animation descriptor table indexed by event 0x43 parameter (bDeath_type) in ClientStartPlayerDeathAnimation (0x10011540).\nEntries (stride 0x24): death_head_hit (0..61), death_abdomen_hit (0..61), back_death1 (0..41), blow_jump_back (0..41), blow_jump_front2 (0..41), twist_death4 (0..34).\nAll entries use dwFlags=0x4001, nSlot_index=1."
+1016d600,16d600,g_aClient_corpse_death_anim_descriptors,/ghidra-mcp/CClientAnimDescriptor[6],216,1,"Client-side 6-entry bodyque corpse hold animation descriptor table indexed by event 0x41 parameter (bDeath_type) in ClientStartObjectDeathAnimation (0x10011600).\nSame 6 entries as g_aClient_player_death_anim_descriptors (0x1016d528), except nStart_frame == nEnd_frame so the final pose is held immediately."
 1016da48,16da48,g_cvar_cg_Blood,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable cg_Blood (enables blood/oil effects: BloodExplode, BloodMark, BloodFlow, gibs)."
 1016da70,16da70,g_cvar_cg_Gibs,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_Gibs (enables player gibs on gib death when cg_Blood is also non-zero).
 1016da98,16da98,g_aClient_gib_media_ids,/int[16],64,3,"2x8 table of gib model media IDs: row 0 = human gibs (0x18..0x1c, 0x54), row 1 = lr300 robot gibs (0x4e..0x53)."
@@ -593,10 +595,10 @@ address,rva,name,type,size,xref_count,comment
 10188a28,188a28,g_cvar_tct_min_leg_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_min_leg_damage threshold before Tactical jump penalty begins.
 10188a50,188a50,g_cvar_tct_max_leg_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_max_leg_damage threshold at which Tactical jump speed reaches minimum.
 10188a78,188a78,g_cvar_tct_min_jump_speed,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_min_jump_speed minimum jump velocity at max Tactical leg damage.
-10188aa0,188aa0,g_cvar_bodyque_time,/pointer,4,1,
-10188aac,188aac,g_flCorpse_lifetime_sec,/float,4,1,Default corpse lifetime in seconds (1.0f) added to g_flServer_game_time and stored into corpse->flDmg by CopyPlayerToBodyQue (0x101175c0). CorpseThink (0x10117240) despawns the corpse via ResetPlayerAnimationAndModelState once elapsed.
+10188aa0,188aa0,g_cvar_bodyque_time,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable ""bodyque_time"" (default ""10"").\nStatic .data numeric_value (+0x0c, 0x10188aac) is 1.0f, but ConsoleVariableRegister (0x10125bb0) parses default_value (""10"") during RegisterGameVariableBatch_1004a740 and overwrites numeric_value to 10.0f (integer_value = 10).\nRead by CopyPlayerToBodyQue (0x101175c0) to set corpse->flDmg = g_flServer_game_time + g_cvar_bodyque_time.numeric_value."
 10188ac8,188ac8,g_cvar_new_game_test,/pointer,4,1,
 10188ad8,188ad8,g_nSuper_health_mode_magic,/int,4,5,
+10189798,189798,g_aPlayer_death_anim_descriptors,/ghidra-mcp/CClientAnimDescriptor[6],216,1,"Server-side 6-entry player death animation descriptor table indexed by bDeath_type (rand() % 6) in PlayerDie (0x10116d40).\nEntries (stride 0x24): [0] death_head_hit (0..61), [1] death_abdomen_hit (0..61, also referenced directly by DisconnectAndCleanupClientEntity 0x101179cc), [2] back_death1 (0..41), [3] blow_jump_back (0..41), [4] blow_jump_front2 (0..41), [5] twist_death4 (0..34).\nAll entries use dwFlags=0x4001, pCompletion_callback=SetEntityDeadFlagCompleted (0x10116b80), nSlot_index=1."
 10189a50,189a50,g_cvar_i_Respawn_Armor,/pointer,4,1,
 10189a78,189a78,g_cvar_i_Team_Weapon,/pointer,4,1,
 10189aa0,189aa0,g_cvar_i_Respawn_Health,/pointer,4,1,
@@ -949,7 +951,7 @@ address,rva,name,type,size,xref_count,comment
 10340154,340154,g_nDebug_key_pressed,/int,4,7,Debug key pressed flag passed to render DLL via OGLFactoryInterface +0x98; read as g_nDebug_key_pressed in RendOGL.dll BeginOpenGLFrame.
 103406bc,3406bc,g_nVolume_buhh_debug_tga_index,/undefined4,4,3,
 10348b48,348b48,g_nMeans_of_death,/int,4,33,
-10348b90,348b90,g_pBodyque_cursor,/ghidra-mcp/CEntity *,4,8,"Cursor into the 4-slot circular bodyque pool (CSBodyQueObject, entity type 0x2a) initialized by InitializeBodyQuePool (0x10117010) and advanced by CopyPlayerToBodyQue (0x101175c0)."
+10348b90,348b90,g_pBodyque_cursor,/ghidra-mcp/CSBodyQueObject *,4,8,"Cursor into the 4-slot circular bodyque pool (CSBodyQueObject, entity type 0x2a) initialized by InitializeBodyQuePool (0x10117010) and advanced by CopyPlayerToBodyQue (0x101175c0)."
 10348cac,348cac,g_nResource_reload_flag,/int,4,6,Resource reload flag forwarded to render DLL via OGLFactoryInterface +0x50.
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
