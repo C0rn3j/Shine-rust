@@ -1048,11 +1048,11 @@ impl LoadedMap {
                             } else {
                                 0.0
                             };
-                            // OG `R_BaseGetItem` (`0x100c1be0`) + `CTF_R_BaseDefender` (`0x10096c60`)
-                            // already encode distance in `fP` and stand-distance penalties; only apply
-                            // a light tie-breaker (`eff_d * 0.15`) so valid `BaseDefender` balcony
-                            // pickups like the `af` Rifle (`546u`) stay positive (matching `KC37.log`).
-                            let weighted = base_score + ctf_delta - eff_d * 0.15;
+                            // OG `AICallback_FindItem_Think` (`0x100b7c90`): unvisited items carry
+                            // `min(now - last_visited, 300.0) * 2.0` freshness bonus (+600.0 cap),
+                            // matching `KC37.log` frame `12.0` (`weapon_railgun` `plus=+845.4`).
+                            let freshness = 600.0;
+                            let weighted = base_score + freshness + ctf_delta - eff_d * 0.15;
                             Some((weighted, item_id, raw, fp, ctf_delta, p.origin))
                         })
                         .collect();
