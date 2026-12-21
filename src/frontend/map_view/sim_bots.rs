@@ -393,11 +393,10 @@ impl LoadedMap {
         })
     }
 
-    /// Match OG `AdvanceBotWaypointIndex` (`0x100de9f0`):
-    /// - If grounded far below/above a non-lift waypoint (e.g. fell off stairs/ledge),
-    ///   mark path lost (`+0xe96 = 0xffff`) instead of running underneath it and stalling.
-    /// - Hold on an actual lift/elevator node (`self.lifts`) until reaching the next floor
-    ///   (`|dz| < 64u`); never freeze on static ramps or stairs.
+    /// Current position-only cursor heuristic, not the original
+    /// `AdvanceBotWaypointIndex` (`0x100de9f0`). The original tracks refpoint
+    /// identities, mover associations and descriptor types; the positional
+    /// height hold below can retain a stale lower-floor node on a moving lift.
     pub(super) fn advance_nav_path_cursor(&self, bot: &mut BotActor) {
         if bot.on_ground
             && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
