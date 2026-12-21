@@ -1448,6 +1448,41 @@ impl LoadedMap {
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = Some(target_point);
                     }
+                    // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
+                    // highest-index same-floor node within 256u with clear LOS so meandering
+                    // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
+                    // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
+                    if bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                        let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
+                        let mut safe_limit = bot.nav_path_cursor;
+                        while safe_limit + 1 < bot.active_nav_path.len() {
+                            let wp = bot.active_nav_path[safe_limit];
+                            let next_wp = bot.active_nav_path[safe_limit + 1];
+                            if (wp[2] - bot.feet[2]).abs() < 64.0
+                                && (next_wp[2] - bot.feet[2]).abs() < 64.0
+                            {
+                                safe_limit += 1;
+                            } else {
+                                break;
+                            }
+                        }
+                        for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
+                            let wp = bot.active_nav_path[j];
+                            let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
+                            if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
+                                let d = [wp[0] - bot.feet[0], wp[1] - bot.feet[1], wp[2] - bot.feet[2]];
+                                let dist = len3(d);
+                                if dist <= 1.0
+                                    || self
+                                        .trace_ray(eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
+                                        .is_none()
+                                {
+                                    bot.nav_path_cursor = j;
+                                    break;
+                                }
+                            }
+                        }
+                    }
                     while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[bot.nav_path_cursor];
                         let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
@@ -1658,6 +1693,41 @@ impl LoadedMap {
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = Some(target_point);
                     }
+                    // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
+                    // highest-index same-floor node within 256u with clear LOS so meandering
+                    // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
+                    // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
+                    if bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                        let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
+                        let mut safe_limit = bot.nav_path_cursor;
+                        while safe_limit + 1 < bot.active_nav_path.len() {
+                            let wp = bot.active_nav_path[safe_limit];
+                            let next_wp = bot.active_nav_path[safe_limit + 1];
+                            if (wp[2] - bot.feet[2]).abs() < 64.0
+                                && (next_wp[2] - bot.feet[2]).abs() < 64.0
+                            {
+                                safe_limit += 1;
+                            } else {
+                                break;
+                            }
+                        }
+                        for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
+                            let wp = bot.active_nav_path[j];
+                            let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
+                            if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
+                                let d = [wp[0] - bot.feet[0], wp[1] - bot.feet[1], wp[2] - bot.feet[2]];
+                                let dist = len3(d);
+                                if dist <= 1.0
+                                    || self
+                                        .trace_ray(eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
+                                        .is_none()
+                                {
+                                    bot.nav_path_cursor = j;
+                                    break;
+                                }
+                            }
+                        }
+                    }
                     while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[bot.nav_path_cursor];
                         let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
@@ -1851,6 +1921,41 @@ impl LoadedMap {
                     bot.active_nav_path = path;
                     bot.nav_path_cursor = 0;
                     bot.nav_path_target = Some(target_point);
+                }
+                // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
+                // highest-index same-floor node within 256u with clear LOS so meandering
+                // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
+                // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
+                if bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                    let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
+                    let mut safe_limit = bot.nav_path_cursor;
+                    while safe_limit + 1 < bot.active_nav_path.len() {
+                        let wp = bot.active_nav_path[safe_limit];
+                        let next_wp = bot.active_nav_path[safe_limit + 1];
+                        if (wp[2] - bot.feet[2]).abs() < 64.0
+                            && (next_wp[2] - bot.feet[2]).abs() < 64.0
+                        {
+                            safe_limit += 1;
+                        } else {
+                            break;
+                        }
+                    }
+                    for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
+                        let wp = bot.active_nav_path[j];
+                        let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
+                        if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
+                            let d = [wp[0] - bot.feet[0], wp[1] - bot.feet[1], wp[2] - bot.feet[2]];
+                            let dist = len3(d);
+                            if dist <= 1.0
+                                || self
+                                    .trace_ray(eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
+                                    .is_none()
+                            {
+                                bot.nav_path_cursor = j;
+                                break;
+                            }
+                        }
+                    }
                 }
                 while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                     let wp = bot.active_nav_path[bot.nav_path_cursor];
