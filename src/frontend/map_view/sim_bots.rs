@@ -1008,7 +1008,11 @@ impl LoadedMap {
                             } else {
                                 0.0
                             };
-                            let weighted = base_score + ctf_delta - eff_d * 1.5;
+                            // OG `R_BaseGetItem` (`0x100c1be0`) + `CTF_R_BaseDefender` (`0x10096c60`)
+                            // already encode distance in `fP` and stand-distance penalties; only apply
+                            // a light tie-breaker (`eff_d * 0.15`) so valid `BaseDefender` balcony
+                            // pickups like the `af` Rifle (`546u`) stay positive (matching `KC37.log`).
+                            let weighted = base_score + ctf_delta - eff_d * 0.15;
                             (weighted > 0.0).then_some((weighted, p.origin))
                         })
                         .max_by(|a, b| a.0.total_cmp(&b.0))
