@@ -2729,13 +2729,43 @@ impl LoadedMap {
         actors: &[[f32; 3]],
     ) {
         let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, PLAYER_HEIGHT) & CONTENTS_LADDER) != 0;
+        let water_level = if on_ladder { 0 } else { self.player_water_level(*feet) };
+        let swimming = water_level >= 2;
+        // Exact OG `ShineEng.dll` water physics cvars (`RegisterVariablesOnce_1011e730`):
+        // `pl_WaterFriction = 1.0`, `pl_WaterAccelerate = 4.0`, `pl_SwimScale = 0.5`,
+        // `pl_WadeScale = 0.7`, `pl_waterjump_factor = 0.1`.
+        const OG_WATER_FRICTION: f32 = 1.0;
+        const OG_WATER_ACCELERATE: f32 = 4.0;
+        const OG_SWIM_SCALE: f32 = 0.5;
+        const OG_WADE_SCALE: f32 = 0.7;
+        const OG_WATERJUMP_FACTOR: f32 = 0.1;
         if on_ladder {
             // OG `pl_maxladder_h_speed` (`0x101918d4`) = 50 u/s.
             velocity[0] = wish_xy[0] * 50.0;
             velocity[1] = wish_xy[1] * 50.0;
+        } else if swimming {
+            let damp = (1.0 - OG_WATER_FRICTION * dt).max(0.0);
+            velocity[0] *= damp;
+            velocity[1] *= damp;
+            velocity[2] *= damp;
+            let swim_speed = self.movement.player_speed.min(self.movement.max_speed) * OG_SWIM_SCALE;
+            if wish_xy[0] != 0.0 || wish_xy[1] != 0.0 {
+                accelerate_horizontal(velocity, wish_xy, swim_speed, OG_WATER_ACCELERATE, dt);
+            }
+            if jump {
+                // Swimming upward gently — cannot rocket-jump out of deep water.
+                let target_vz = swim_speed;
+                if velocity[2] < target_vz {
+                    velocity[2] = (velocity[2] + swim_speed * OG_WATER_ACCELERATE * dt).min(target_vz);
+                }
+            } else if velocity[2] > -60.0 {
+                velocity[2] = (velocity[2] - 60.0 * dt).max(-60.0);
+            }
+            *on_ground = false;
         } else {
             if jump && *on_ground {
-                velocity[2] += self.movement.jump_speed;
+                let jump_scale = if water_level == 1 { OG_WATERJUMP_FACTOR } else { 1.0 };
+                velocity[2] += self.movement.jump_speed * jump_scale;
                 *on_ground = false;
             }
             if *on_ground {
@@ -2745,10 +2775,11 @@ impl LoadedMap {
                     .map_or([0.0, 0.0, 1.0], |hit| hit.normal);
                 apply_ground_friction(velocity, normal, self.movement, dt);
             }
+            let wade_scale = if water_level == 1 { OG_WADE_SCALE } else { 1.0 };
             let (speed, acceleration) = if *on_ground {
-                (self.movement.player_speed.min(self.movement.max_speed), self.movement.acceleration)
+                (self.movement.player_speed.min(self.movement.max_speed) * wade_scale, self.movement.acceleration)
             } else {
-                (self.movement.player_speed.min(self.movement.max_air_speed), self.movement.air_acceleration)
+                (self.movement.player_speed.min(self.movement.max_air_speed) * wade_scale, self.movement.air_acceleration)
             };
             if wish_xy[0] != 0.0 || wish_xy[1] != 0.0 {
                 accelerate_horizontal(velocity, wish_xy, speed, acceleration, dt);
@@ -2815,13 +2846,14 @@ impl LoadedMap {
                 }
             }
         }
-        let gravity = if on_ladder || *on_ground { 0.0 } else { self.gravity };
+        let gravity = if on_ladder || swimming || *on_ground { 0.0 } else { self.gravity };
         step_slide_candidate(&mut swept_feet, &mut swept_velocity, dt, gravity, ground_plane, &mut trace);
         let probe = [swept_feet[0], swept_feet[1], swept_feet[2] - 0.25];
         let ground = trace(swept_feet, probe);
         if !trace_failed && !ground.all_solid {
             if !jump
                 && !on_ladder
+                && !swimming
                 && (*on_ground || velocity[2] <= 0.0)
                 && swept_velocity[2] > 0.0
             {
