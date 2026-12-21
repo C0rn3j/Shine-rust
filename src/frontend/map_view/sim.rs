@@ -689,7 +689,7 @@ impl LoadedMap {
             self.bots.push(BotActor { roster: entry.clone(), logic, ideal_profile, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
-                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_burst_elapsed: 0.0, fire_pause_remaining: 0.0, fire_animation_remaining: 0.0,
+                respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_burst_elapsed: 0.0, fire_pause_remaining: 0.0, fire_animation_remaining: 0.0, shotgun_reload_timer: None,
                 active_weapon: 0, crouching: false, pain_animation_remaining: 0.0, death_variant: 0, death_raw_health: 0,
                 pending_voice: None, gibbed_now: false, gibbed: false, drop_weapon_pending: false,
                 water_level: 0, air_timer: 20.0, drown_tick_timer: 0.0, underwater_sound_timer: 0.0,

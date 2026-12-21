@@ -2268,6 +2268,7 @@ pub struct BotActor {
     pub(super) fire_burst_elapsed: f32,
     pub(super) fire_pause_remaining: f32,
     pub(super) fire_animation_remaining: f32,
+    pub(super) shotgun_reload_timer: Option<f32>,
     pub active_weapon: usize,
     pub crouching: bool,
     pub(super) pain_animation_remaining: f32,

@@ -655,6 +655,7 @@ impl LoadedMap {
                     bot.fire_burst_elapsed = 0.0;
                     bot.fire_pause_remaining = 0.0;
                     bot.fire_animation_remaining = 0.0;
+                    bot.shotgun_reload_timer = None;
                     bot.active_weapon = 0;
                     bot.pain_animation_remaining = 0.0;
                     bot.pain_voice_cooldown = 0.0;
@@ -746,6 +747,15 @@ impl LoadedMap {
             bot.fire_animation_remaining = (bot.fire_animation_remaining - dt).max(0.0);
             bot.pain_animation_remaining = (bot.pain_animation_remaining - dt).max(0.0);
             let start = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT];
+            if let Some(remaining) = bot.shotgun_reload_timer.as_mut() {
+                *remaining -= dt;
+                if *remaining <= 0.0 {
+                    bot.shotgun_reload_timer = None;
+                    if bot.active_weapon == 2 && bot.ammo[2] > 0 {
+                        surface_sounds.push(("weapon/shotgun/shotgun_reload.wav", start));
+                    }
+                }
+            }
             let own_team = snapshot[index].2.as_deref();
             // None target means the player; Some(i) selects another bot.
             let mut candidates = Vec::new();
@@ -1106,6 +1116,13 @@ impl LoadedMap {
                         &mut bot.fire_pause_remaining,
                     );
                     bot.fire_animation_remaining = 0.132;
+                    // OG `ThinkWeaponShotgun` (`0x1011c9d0`) end callback (`0x1011c8f0` -> `0x1011c950`):
+                    // after frame 35 (`13.0 * ft` after firing on frame 22), play `shotgun_reload.wav`
+                    // via `ServerObjectAddSoundEvent` if ammo remains.
+                    if weapon_idx == 2 && bot.ammo[2] > 0 {
+                        let ft = self.view_weapon_frame_time(2);
+                        bot.shotgun_reload_timer = Some(13.0 * ft);
+                    }
                 }
             } else {
                 bot.fire_burst_elapsed = 0.0;

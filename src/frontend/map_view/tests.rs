@@ -1073,6 +1073,7 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
         fire_animation_remaining: 0.0,
+        shotgun_reload_timer: None,
         active_weapon: 5,
         crouching: false,
         pain_animation_remaining: 0.0,
@@ -1265,6 +1266,7 @@ fn sonic_shockwave_impulse_matches_og() {
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
         fire_animation_remaining: 0.0,
+        shotgun_reload_timer: None,
         active_weapon: 0,
         crouching: false,
         pain_animation_remaining: 0.0,
@@ -3401,6 +3403,7 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
         fire_animation_remaining: 0.0,
+        shotgun_reload_timer: None,
         active_weapon: 2,
         crouching: false,
         pain_animation_remaining: 0.0,
@@ -4707,4 +4710,81 @@ fn all_maps_bots_do_not_freeze_or_oscillate() {
         failures.len(),
         failures.join("\n")
     );
+}
+
+#[test]
+fn bot_shotgun_emits_reload_sound_only_with_remaining_ammo() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let entries = [
+        b"Mario t=1 s=9 m=lr300 n=Instructor c=1".as_slice(),
+        b"Baster t=2 s=0 m=Fatman n=Fatman c=2".as_slice(),
+    ].map(|s| crate::engine::bot_logic::BotRosterEntry::parse(s).unwrap());
+    map.spawn_bot_previews(data, &entries, true, |_| None);
+    let origin = map.spawn_pos;
+    let eye = [origin[0], origin[1], origin[2] + PLAYER_EYE_HEIGHT];
+    let target = [[48.0, 0.0], [-48.0, 0.0], [0.0, 48.0], [0.0, -48.0]]
+        .into_iter().map(|d| [origin[0] + d[0], origin[1] + d[1], origin[2]])
+        .find(|p| {
+            let delta = [p[0] - origin[0], p[1] - origin[1], 0.0];
+            !map.box_solid(*p, PLAYER_RADIUS, PLAYER_HEIGHT)
+                && map.trace_ray(eye, [delta[0] / 48.0, delta[1] / 48.0, 0.0], 48.0).is_none()
+        }).expect("open position near player spawn");
+    let yaw = (target[1] - origin[1]).atan2(target[0] - origin[0]).to_degrees();
+    let far_player = [origin[0] + 10000.0, origin[1] + 10000.0, origin[2]];
+
+    // Case 1: ammo remains after firing -> reload sound fires after 13.0 * ft.
+    map.bots[0].feet = origin;
+    map.bots[0].yaw = yaw;
+    map.bots[0].owned_weapons = [true, false, true, false, false, false, false, false, false];
+    map.bots[0].ammo[2] = 2;
+    map.bots[0].active_weapon = 2;
+    map.bots[0].fire_cooldown = 0.0;
+    map.bots[1].feet = target;
+    map.bots[1].health = 100;
+    map.bots[1].fire_cooldown = 10.0;
+    let first = map.step_bots(far_player, true, false, 0.01, None);
+    assert!(first.shots.iter().any(|&(_, w)| w == 2), "bot should fire shotgun");
+    assert!(
+        !first.surface_sounds.iter().any(|&(p, _)| p == "weapon/shotgun/shotgun_reload.wav"),
+        "reload sound must wait until after fire animation ends"
+    );
+    let ft = map.view_weapon_frame_time(2);
+    let steps = (13.0_f32 * ft / 0.02_f32).ceil() as usize + 2;
+    let mut heard_reload = false;
+    for _ in 0..steps {
+        map.bots[0].fire_cooldown = 10.0;
+        map.bots[1].fire_cooldown = 10.0;
+        let step = map.step_bots(far_player, true, false, 0.02, None);
+        if step.surface_sounds.iter().any(|&(p, _)| p == "weapon/shotgun/shotgun_reload.wav") {
+            heard_reload = true;
+            break;
+        }
+    }
+    assert!(heard_reload, "bot shotgun must emit reload sound when ammo remains");
+
+    // Case 2: firing the last shell (ammo 1 -> 0) -> no reload sound.
+    map.bots[0].feet = origin;
+    map.bots[0].yaw = yaw;
+    map.bots[0].ammo[2] = 1;
+    map.bots[0].active_weapon = 2;
+    map.bots[0].fire_cooldown = 0.0;
+    map.bots[0].shotgun_reload_timer = None;
+    map.bots[1].feet = target;
+    map.bots[1].health = 100;
+    map.bots[1].fire_cooldown = 10.0;
+    let last_shot = map.step_bots(far_player, true, false, 0.01, None);
+    assert!(last_shot.shots.iter().any(|&(_, w)| w == 2), "bot should fire last shotgun shell");
+    let mut heard_empty_reload = false;
+    for _ in 0..steps {
+        map.bots[0].fire_cooldown = 10.0;
+        map.bots[1].fire_cooldown = 10.0;
+        let step = map.step_bots(far_player, true, false, 0.02, None);
+        if step.surface_sounds.iter().any(|&(p, _)| p == "weapon/shotgun/shotgun_reload.wav") {
+            heard_empty_reload = true;
+            break;
+        }
+    }
+    assert!(!heard_empty_reload, "bot shotgun must not emit reload sound when out of ammo");
 }
