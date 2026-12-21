@@ -2,6 +2,30 @@
   "schema": 1,
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "functions": {
+    "0x1a80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/particles.rs::rotate_vector_around_axis"
+      ],
+      "evidence": [
+        "src/frontend/map_view/particles.rs::rotate_vector_around_z_and_zero_axis"
+      ],
+      "notes": "Uses right-handed Rodrigues rotation around normalized axis in degrees. Matches RendOGL RotateVectorAroundAxis (0x20001a80) for unit axes without reproducing the SubtractScaledAxisComponent (0x20001cf0) |axis|^4 distortion on non-unit VarDir axes."
+    },
+    "0xf870": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/types.rs::parse_bsp_fog_volumes"
+      ],
+      "evidence": [
+        "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl"
+      ],
+      "notes": "Parses 72-byte OGLBspDiskFog (SFog) records into 0-indexed BspFogVolume entries (OG stores at 1-based index with slot 0 unused)."
+    },
     "0x10490": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -47,6 +71,18 @@
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Owned 128-column skyline, rejects invalid dimensions; no DLL hook or runtime oracle."
+    },
+    "0x10d30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/loader.rs::load_slv_map_with_sky_uploader_and_shift"
+      ],
+      "evidence": [
+        "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl"
+      ],
+      "notes": "Partial: retains standalone FogOnly BSP faces when SSurfaces.fog >= 0 (fixes halls.slv FogOrange pit floor and 16 other maps)."
     },
     "0x12600": {
       "implementation": "candidate",
@@ -443,6 +479,80 @@
       ],
       "notes": "Portable 2D batch layout and index expansion only. Rejects invalid indices, oversized fans and unsupported formats rather than reproducing unsafe behavior; zeroes unwritten bytes. Caller must flush and retry. Not connected to renderer ABI, GPU submission, or engine; no DLL oracle."
     },
+    "0x2d380": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/particles.rs::apply_movement_stages"
+      ],
+      "evidence": [
+        "src/frontend/map_view/particles.rs::parses_energy_cloud_yellow_whirl_move_stage",
+        "src/frontend/map_view/particles.rs::wave_squeeze_stage_and_life_squeeze_match_og"
+      ],
+      "notes": "Implements Wave (0), Whirl (1), and Squeeze (2, z unchanged matching x87 restore at 0x2002d472) movement stages plus stage-level Squeeze (life_position_scale) from AdvanceParticleMotion (0x2002d060)."
+    },
+    "0x2e860": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/particles.rs::parse_particle_spray_config"
+      ],
+      "evidence": [
+        "src/frontend/map_view/particles.rs::wave_squeeze_stage_and_life_squeeze_match_og"
+      ],
+      "notes": "Parses Move Type Wave WaveForm into ParticleMovementKind::Wave."
+    },
+    "0x2e910": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/particles.rs::parse_particle_spray_config"
+      ],
+      "evidence": [
+        "src/frontend/map_view/particles.rs::parses_energy_cloud_yellow_whirl_move_stage"
+      ],
+      "notes": "Parses Move Type Whirl WaveForm into ParticleMovementKind::Whirl (fixes static Energy_Cloud_Yellow above halls.slv teleporter)."
+    },
+    "0x2e9c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/particles.rs::parse_particle_spray_config"
+      ],
+      "evidence": [
+        "src/frontend/map_view/particles.rs::wave_squeeze_stage_and_life_squeeze_match_og"
+      ],
+      "notes": "Parses Move Type Squeeze WaveForm into ParticleMovementKind::Squeeze."
+    },
+    "0x2ea70": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/particles.rs::parse_particle_spray_config"
+      ],
+      "evidence": [
+        "src/frontend/map_view/particles.rs::parses_energy_cloud_yellow_whirl_move_stage"
+      ],
+      "notes": "Parses Move block Dir, VarDir, and Type (Wave/Whirl/Squeeze) into up to 4 stages (MAX_PART_MOVE_STAGES)."
+    },
+    "0x2ee60": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/particles.rs::parse_particle_spray_config"
+      ],
+      "evidence": [
+        "src/frontend/map_view/particles.rs::parses_energy_cloud_yellow_whirl_move_stage",
+        "src/frontend/map_view/particles.rs::wave_squeeze_stage_and_life_squeeze_match_og"
+      ],
+      "notes": "Now parses Move (case 0x1b), StackSize (case 0x1c), and Squeeze (case 0x1d -> squeeze_scale / life_position_scale) in addition to existing particle parameters."
+    },
     "0x32d10": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -505,6 +615,20 @@
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Static callback analysis models the positive-height finite-input alpha interpolation and compiler's two byte parameters. Native rendering estimates the batch maximum Z from connected surfaces sharing an effector and mover; render grouping, coordinate provenance, x87 rounding, zero or negative height, runtime and visual equivalence remain unverified."
+    },
+    "0x43de0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render.rs::sphere_map_entity_axis_uv",
+        "src/renderer/formats/smd.rs::SmdModelData::parse",
+        "src/renderer/formats/skeleton.rs::Skeleton::rigid_normals"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::sphere_map_entity_axis_uv_matches_rendogl_formula"
+      ],
+      "notes": "Matches RendOGL.dll ComputeSphereMapEntityAxisTexcoords (0x20043de0) dispatched from GenerateAndModifyLayerTexcoords (0x2004a040) case 5 (SphereMapEnvironment), reading per-vertex SMD normals from MVertexes +0x0c..+0x18 (0x20014070 / 0x20019bb0) and yaw-only [forward, -right (left), up] aRender_axis matching ShineEng QueueClientFrameMediaObject (0x1000f210). Paired with unlit RGBGen Fixed (0x2004a2d0 case 0xb). Confirmed working by user visual check."
     },
     "0x44f90": {
       "implementation": "candidate",
@@ -716,6 +840,18 @@
       ],
       "notes": "Experimental slot +0x38 returns 4, matching the original global after factory construction; the value's meaning is unknown. Synthetic ABI test only; no full engine verification."
     },
+    "0x6fbc0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render.rs::render"
+      ],
+      "evidence": [
+        "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl"
+      ],
+      "notes": "Partial: renders SurfaceBlend::FogOnly faces with draw_surface_fog_pass under GL_LEQUAL, matching RendOGL appending fog layers onto 0-layer FogOnly effectors."
+    },
     "0x70250": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -773,20 +909,6 @@
         "scripts/test-renderer-textures.py"
       ],
       "notes": "Wine DLL oracle compares terminating inputs -16..4096 and selected extremes in four mode values; returns None rather than invoking the alternative mode's infinite loop above 0x40000000. Not integrated into the renderer."
-    },
-    "0x43de0": {
-      "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "native_scaffold",
-      "rust": [
-        "src/frontend/map_view/render.rs::sphere_map_entity_axis_uv",
-        "src/renderer/formats/smd.rs::SmdModelData::parse",
-        "src/renderer/formats/skeleton.rs::Skeleton::rigid_normals"
-      ],
-      "evidence": [
-        "src/frontend/map_view/tests.rs::sphere_map_entity_axis_uv_matches_rendogl_formula"
-      ],
-      "notes": "Matches RendOGL.dll ComputeSphereMapEntityAxisTexcoords (0x20043de0) dispatched from GenerateAndModifyLayerTexcoords (0x2004a040) case 5 (SphereMapEnvironment), reading per-vertex SMD normals from MVertexes +0x0c..+0x18 (0x20014070 / 0x20019bb0) and yaw-only [forward, -right (left), up] aRender_axis matching ShineEng QueueClientFrameMediaObject (0x1000f210). Paired with unlit RGBGen Fixed (0x2004a2d0 case 0xb). Confirmed working by user visual check."
     },
     "0x7e450": {
       "implementation": "candidate",
