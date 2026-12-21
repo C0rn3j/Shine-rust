@@ -250,8 +250,8 @@ impl LoadedMap {
                         pending_corpses.push((
                             bot.feet,
                             bot.yaw,
-                            (bot.death_variant % 3) as u8,
-                            bot.health,
+                            (bot.death_variant % 6) as u8,
+                            bot.death_raw_health,
                             bot.is_robotic(),
                             index,
                         ));
@@ -273,6 +273,7 @@ impl LoadedMap {
                     snapshot[index].0 = bot.feet;
                     snapshot[index].1 = true;
                     bot.health = 100;
+                    bot.death_raw_health = 0;
                     bot.armor = 0;
                     bot.owned_weapons = [true, false, false, false, false, false, false, false, false];
                     bot.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];

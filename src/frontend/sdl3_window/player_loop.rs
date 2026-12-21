@@ -120,11 +120,12 @@ impl Sdl3Window {
                 if ready {
                     if !sess.death_gibbed {
                         let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                        map.spawn_player_corpse_with_health(
+                        map.spawn_player_corpse_with_health_and_variant(
                             sess.feet_pos,
                             self.cam_yaw,
                             self.start_time.elapsed().as_secs_f32(),
                             2.0,
+                            (sess.deaths as usize % 6) as u8,
                             sess.death_raw_health,
                             is_robot,
                         );

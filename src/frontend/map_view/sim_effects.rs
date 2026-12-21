@@ -250,8 +250,24 @@ impl LoadedMap {
         raw_health: i32,
         is_robot: bool,
     ) {
-        let variant = (self.player_corpse_cursor % 3) as u8;
-        self.push_bodyque_corpse(feet, cam_yaw + 90.0, time_sec, initial_age, variant, raw_health, is_robot, None);
+        let variant = (self.player_corpse_cursor % 6) as u8;
+        self.spawn_player_corpse_with_health_and_variant(
+            feet, cam_yaw, time_sec, initial_age, variant, raw_health, is_robot,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn spawn_player_corpse_with_health_and_variant(
+        &mut self,
+        feet: [f32; 3],
+        cam_yaw: f32,
+        time_sec: f32,
+        initial_age: f32,
+        death_variant: u8,
+        raw_health: i32,
+        is_robot: bool,
+    ) {
+        self.push_bodyque_corpse(feet, cam_yaw + 90.0, time_sec, initial_age, death_variant % 6, raw_health, is_robot, None);
     }
 
     /// Insert a dead player or bot entity into the 4-slot `bodyque` ring buffer

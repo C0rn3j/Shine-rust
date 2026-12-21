@@ -2007,7 +2007,7 @@ pub(super) fn bot_locomotion_samples_shipped_player_actions() {
         }
         let start = bot_death_slot(&actions, 0.0, 2).expect("shipped death action");
         let end = bot_death_slot(&actions, 1000.0, 2).unwrap();
-        assert_eq!((end.frame, end.next_frame, end.fraction), (61, 61, 0.0));
+        assert_eq!((end.frame, end.next_frame, end.fraction), (41, 41, 0.0));
         let initial = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &[start], true).unwrap();
         let corpse = skeleton.layered_rigid_vertices(&mesh.vertices, &actions, &[end], true).unwrap();
         assert_ne!(initial, corpse, "{name}");
@@ -2176,19 +2176,25 @@ pub(super) fn bot_death_slot(actions: &[crate::renderer::formats::sma::Action], 
 {
     use crate::renderer::formats::sma::PoseSlot;
     if !age.is_finite() || age < 0.0 { return None; }
-    const DEATH_NAMES: [&[u8]; 5] = [
-        b"death_head_hit",
-        b"death_chest_hit",
-        b"death_abdomen_hit",
-        b"death_leg_hit",
-        b"death_back_hit",
+    // Matches ShineEng.dll death descriptor tables at 0x10189798 / 0x1016d528 / 0x1016d600.
+    const DEATH_ACTIONS: [(&[u8], u16); 6] = [
+        (b"death_head_hit", 61),
+        (b"death_abdomen_hit", 61),
+        (b"back_death1", 41),
+        (b"blow_jump_back", 41),
+        (b"blow_jump_front2", 41),
+        (b"twist_death4", 34),
     ];
-    let preferred = DEATH_NAMES[variant % DEATH_NAMES.len()];
-    let (action_index, action) = actions.iter().enumerate()
+    let (preferred, preferred_last) = DEATH_ACTIONS[variant % DEATH_ACTIONS.len()];
+    let (action_index, action, last) = actions.iter().enumerate()
         .find(|(_, action)| action.name.eq_ignore_ascii_case(preferred))
-        .or_else(|| actions.iter().enumerate().find(|(_, action)| action.name.eq_ignore_ascii_case(b"death_abdomen_hit")))?;
+        .map(|(idx, action)| (idx, action, preferred_last))
+        .or_else(|| {
+            actions.iter().enumerate()
+                .find(|(_, action)| action.name.eq_ignore_ascii_case(b"death_abdomen_hit"))
+                .map(|(idx, action)| (idx, action, 61))
+        })?;
     let frame_time = action.frame_time.filter(|v| v.is_finite() && *v > 0.0)?;
-    let last = 61u16;
     let frame = (f64::from(age) / f64::from(frame_time)).min(f64::from(last));
     let current = frame.floor() as u16;
     Some(PoseSlot { action_index, frame: current, next_frame: (current + 1).min(last),
@@ -2219,6 +2225,7 @@ pub struct BotActor {
     pub crouching: bool,
     pub(super) pain_animation_remaining: f32,
     pub(super) death_variant: usize,
+    pub(super) death_raw_health: i32,
     pub(super) pending_voice: Option<BotVoice>,
     pub(super) gibbed_now: bool,
     pub(super) gibbed: bool,
@@ -2332,7 +2339,8 @@ impl BotActor {
             self.gibbed = true;
         }
         if self.health == 0 {
-            self.death_variant = (raw_health.unsigned_abs() as usize + self.deaths as usize) % 5;
+            self.death_raw_health = raw_health;
+            self.death_variant = (raw_health.unsigned_abs() as usize + self.deaths as usize) % 6;
             if self.active_weapon > 0 && self.active_weapon < 9 && self.ammo[self.active_weapon] > 0 {
                 self.drop_weapon_pending = true;
             }

@@ -818,6 +818,7 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
         crouching: false,
         pain_animation_remaining: 0.0,
         death_variant: 0,
+        death_raw_health: 0,
         pending_voice: None,
         gibbed_now: false,
         gibbed: false,
@@ -990,6 +991,7 @@ fn sonic_shockwave_impulse_matches_og() {
         crouching: false,
         pain_animation_remaining: 0.0,
         death_variant: 0,
+        death_raw_health: 0,
         pending_voice: None,
         gibbed_now: false,
         gibbed: false,
@@ -2099,7 +2101,8 @@ fn bot_corpse_transfers_to_bodyque_on_respawn_and_despawns_after_bodyque_time() 
     map.spawn_bot_previews(data, &entries, false, |_| None);
     map.bots[0].health = 0;
     map.bots[0].gibbed = false;
-    map.bots[0].death_variant = 2;
+    map.bots[0].death_variant = 4;
+    map.bots[0].death_raw_health = -25;
     map.bots[0].respawn_timer = 0.05;
     map.player_corpses.clear();
     map.player_corpse_cursor = 0;
@@ -2109,11 +2112,13 @@ fn bot_corpse_transfers_to_bodyque_on_respawn_and_despawns_after_bodyque_time() 
     map.step_bots(map.spawn_pos, false, false, 0.02, None);
     assert!(map.player_corpses.is_empty());
 
-    // Respawn triggers CopyPlayerToBodyQue: corpse enters bodyque with +10.0s despawn_time.
+    // Respawn triggers CopyPlayerToBodyQue: corpse enters bodyque with +10.0s despawn_time,
+    // preserving death_variant (bDeath_type) and raw_health + 60.
     map.step_bots(map.spawn_pos, false, false, 0.1, None);
     assert_eq!(map.player_corpses.len(), 1);
     assert_eq!(map.player_corpses[0].bot_model_index, Some(0));
-    assert_eq!(map.player_corpses[0].death_variant, 2);
+    assert_eq!(map.player_corpses[0].death_variant, 4);
+    assert_eq!(map.player_corpses[0].health, 35);
     assert!((map.player_corpses[0].despawn_time - 15.0).abs() < 1e-4);
 
     let mut feet = map.spawn_pos;
@@ -3078,6 +3083,7 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         crouching: false,
         pain_animation_remaining: 0.0,
         death_variant: 0,
+        death_raw_health: 0,
         pending_voice: None,
         gibbed_now: false,
         gibbed: false,
