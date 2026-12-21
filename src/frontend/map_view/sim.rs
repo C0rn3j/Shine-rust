@@ -1182,7 +1182,9 @@ impl LoadedMap {
 /// the destination node or when no path exists).
 ///
 /// Pathfinding backend selector (`SHINE_AI_PATHING=og|dijkstra`).
-/// Defaults to `OgRecursive` (exact OG `SearchWaypointPathRecursive` `0x100d1f10`).
+/// Defaults to `ReverseDijkstra` (stored path + cursor mirroring `0x10108610`, shortest safe
+/// path avoiding DFS spaghetti loops on dense maps like `af` and `tmm_ctf`).
+/// Pass `SHINE_AI_PATHING=og` to run raw `SearchWaypointPathRecursive` (`0x100d1f10`) DFS.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum NavPathMode {
     OgRecursive,
@@ -1193,13 +1195,10 @@ impl NavPathMode {
     pub(crate) fn from_env() -> Self {
         static MODE: std::sync::OnceLock<NavPathMode> = std::sync::OnceLock::new();
         *MODE.get_or_init(|| match std::env::var("SHINE_AI_PATHING").ok().as_deref() {
-            Some(s)
-                if s.eq_ignore_ascii_case("dijkstra")
-                    || s.eq_ignore_ascii_case("reverse_dijkstra") =>
-            {
-                NavPathMode::ReverseDijkstra
+            Some(s) if s.eq_ignore_ascii_case("og") || s.eq_ignore_ascii_case("dfs") => {
+                NavPathMode::OgRecursive
             }
-            _ => NavPathMode::OgRecursive,
+            _ => NavPathMode::ReverseDijkstra,
         })
     }
 }
@@ -1460,6 +1459,7 @@ pub(crate) fn domination_next_waypoint_goal(
 /// Same as `domination_next_waypoint_goal`, preferring a connected start node
 /// with clear line of sight and matching floor height (`|dz| < 96u`) so bots
 /// do not snap through walls or across floors.
+#[cfg(test)]
 pub(crate) fn domination_next_waypoint_goal_with_los(
     graph: &[crate::engine::bot_logic::PatrolPoint],
     start: [f32; 3],
