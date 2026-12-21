@@ -1080,10 +1080,14 @@ impl LoadedMap {
                             let hops = item_rp
                                 .and_then(|rp_idx| b.visible_wp_cache.hops.get(&rp_idx))
                                 .map(|&h| f32::from(h));
-                            // When BFS completed below the 256-node cap, it exhausted the bot's
-                            // connected component — any item not in `hops` is unreachable (e.g.
-                            // `id=36` / `id=20` across the solid wall at `x=784` on `enter`).
-                            if hops.is_none()
+                            // Intentional non-OG patch (ReverseDijkstra mode only): when BFS completed
+                            // below the 256-node cap, skip items absent from `hops` so reverse-Dijkstra
+                            // does not route to a disconnected node across a solid wall.
+                            // Exact OG `FindItem_Think` (`0x100b7c90`) does NOT skip them — it relies on
+                            // the `else` branch below (`clamp(((bot.z - 100) - item.z) * 0.006, 0, 3.072)`)
+                            // so bots can drop off isolated high ledges like `enter` cluster 15.
+                            if NavPathMode::from_env() == NavPathMode::ReverseDijkstra
+                                && hops.is_none()
                                 && item_rp.is_some()
                                 && (4..256).contains(&b.visible_wp_cache.count)
                             {
