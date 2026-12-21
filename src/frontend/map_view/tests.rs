@@ -3984,9 +3984,9 @@ fn domination_scoring_uses_total_over_owned_interval() {
 fn domination_waypoint_goal_routes_through_patrol_graph() {
     use crate::engine::bot_logic::PatrolPoint;
     let graph = vec![
-        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false, has_water: false },
-        PatrolPoint { origin: [0.0, 200.0, 0.0], neighbors: vec![0, 2], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false, has_water: false },
-        PatrolPoint { origin: [200.0, 200.0, 0.0], neighbors: vec![1], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false, has_water: false },
+        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false, has_water: false, poi_type: 0, ladder_dir: None },
+        PatrolPoint { origin: [0.0, 200.0, 0.0], neighbors: vec![0, 2], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false, has_water: false, poi_type: 0, ladder_dir: None },
+        PatrolPoint { origin: [200.0, 200.0, 0.0], neighbors: vec![1], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false, has_water: false, poi_type: 0, ladder_dir: None },
     ];
     let target = [210.0, 200.0, 0.0];
     // From node 0, first hop toward node 2 must go through corner node 1.
@@ -4008,6 +4008,8 @@ fn domination_waypoint_goal_does_not_oscillate_across_voronoi_boundary() {
         has_jumppad: false,
         has_door_trigger: false,
         has_water: false,
+        poi_type: 0,
+        ladder_dir: None,
     };
     // Mirrors `enter_rmp.map` nodes 274 (1191,941,-222) -> elevator 548 (1407,941,-218) -> 287 (1409,737,-34),
     // while nearby 275 (1321,955,-225) routes back through 274.
@@ -4326,5 +4328,40 @@ fn ponr_bots_trigger_wooden_barrier_and_pass() {
     assert!(
         max_barrier_angle > 50.0,
         "PONR wooden barrier rot[0] (t3) should open when bots enter trigger_multiple, max_angle={max_barrier_angle:.1}"
+    );
+}
+
+#[test]
+fn ponr_bot_parses_ladder_metadata_and_does_not_freeze_at_ladder_base() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("PONR", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let bots = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 m=LR300 n=LR300").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &bots, true, |_| None);
+    let ladder_wp = map.bot_patrol_graph.iter().find(|n| {
+        n.poi_type == 7
+            && (n.origin[0] - (-2625.8)).abs() < 2.0
+            && (n.origin[1] - 2847.6).abs() < 2.0
+    });
+    assert!(ladder_wp.is_some(), "expected poitype==7 ladder waypoint wp[2276] in ponr_rmp.map");
+    assert_eq!(ladder_wp.unwrap().ladder_dir, Some([0.0, -1.0, 0.0]));
+
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+    let start = [-2621.0f32, 2851.0, -513.0];
+    map.bots[0].feet = start;
+    let mut max_z = start[2];
+    let mut max_dxy = 0.0f32;
+    for _ in 0..180 {
+        map.step_bots([5000.0, 5000.0, 500.0], true, false, 1.0 / 30.0, Some(&ctf));
+        max_z = max_z.max(map.bots[0].feet[2]);
+        max_dxy = max_dxy.max((map.bots[0].feet[0] - start[0]).hypot(map.bots[0].feet[1] - start[1]));
+    }
+    assert!(
+        max_z > start[2] + 40.0 || max_dxy > 48.0,
+        "bot should climb or move past PONR ladder wp[2276], start={start:?} end={:?} max_z={max_z:.1} max_dxy={max_dxy:.1}",
+        map.bots[0].feet
     );
 }

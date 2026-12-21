@@ -258,6 +258,10 @@ pub struct PatrolPoint {
     pub has_door_trigger: bool,
     /// True when any `envpoiflags*` sample carries the liquid/water bit (`0x10`).
     pub has_water: bool,
+    /// `poitype` field from `BotMaps/*_rmp.map` (`CRefPoint+0xfc`; `7` = ladder).
+    pub poi_type: u8,
+    /// Optional `ladder_dir` unit facing vector (`CRefPoint+0x74/+0x78/+0x7c`).
+    pub ladder_dir: Option<[f32; 3]>,
 }
 
 pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
@@ -351,6 +355,13 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
                         .any(|f| f & 0x10 != 0)
                 })
         });
+        let poi_type = text(b"poitype")
+            .and_then(|s| s.trim().parse::<u8>().ok())
+            .unwrap_or(0);
+        let ladder_dir = text(b"ladder_dir").and_then(|s| {
+            let v: Vec<f32> = s.split_ascii_whitespace().filter_map(|t| t.parse().ok()).collect();
+            (v.len() == 3 && v.iter().all(|x| x.is_finite())).then_some([v[0], v[1], v[2]])
+        });
         if ids.insert(id, pending.len()).is_some() { return None; }
         pending.push((
             [coords[0], coords[1], coords[2]],
@@ -362,10 +373,12 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
             has_jumppad,
             has_door_trigger,
             has_water,
+            poi_type,
+            ladder_dir,
         ));
     }
     if pending.is_empty() { return None; }
-    pending.into_iter().map(|(origin, neighbors, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water)| {
+    pending.into_iter().map(|(origin, neighbors, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, poi_type, ladder_dir)| {
         Some(PatrolPoint {
             origin,
             neighbors: neighbors.into_iter()
@@ -377,6 +390,8 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
             has_jumppad,
             has_door_trigger,
             has_water,
+            poi_type,
+            ladder_dir,
         })
     }).collect()
 }
@@ -1019,6 +1034,8 @@ mod tests {
             has_jumppad: false,
             has_door_trigger: false,
             has_water: false,
+            poi_type: 0,
+            ladder_dir: None,
         };
         // Node 0 = bot start; 1 = in front of enemy (+X); 2 = behind enemy (-X); 3 = hurt behind enemy
         let enemy = [200.0, 0.0, 0.0];

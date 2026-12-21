@@ -2044,8 +2044,66 @@ impl LoadedMap {
             solid_actors.extend(snapshot.iter().enumerate()
                 .filter(|(other, (_, alive, _))| *other != index && *alive)
                 .map(|(_, (feet, _, _))| *feet));
+            // OG `GetActiveLadderOrJumpDir` (`0x100f71a0`) + `StepBotNavigationPath` (`0x100d2a20`):
+            // when the bot is on a ladder (`FL_ONLADDER` `0x100000`) or parked at a `poitype == 7`
+            // ladder waypoint, steer along `ladder_dir` and climb up/down instead of stalling
+            // with `wish = [0.0, 0.0]` at `d_xy <= 20.0`.
+            let on_ladder_now = self.player_on_ladder(bot.feet);
+            let mut bot_jump = false;
+            let mut bot_pitch = 0.0f32;
+            let active_wp = bot.active_nav_path.get(bot.nav_path_cursor).copied().or(trace_wp);
+            if let Some(wp) = active_wp {
+                let ladder_node = self.bot_patrol_graph.iter().find(|n| {
+                    n.poi_type == 7
+                        && (n.origin[0] - wp[0]).hypot(n.origin[1] - wp[1]) <= 24.0
+                        && (n.origin[2] - wp[2]).abs() <= 48.0
+                });
+                let next_ladder = bot.active_nav_path.get(bot.nav_path_cursor + 1).and_then(|&nwp| {
+                    self.bot_patrol_graph.iter().find(|n| {
+                        n.poi_type == 7
+                            && (n.origin[0] - nwp[0]).hypot(n.origin[1] - nwp[1]) <= 24.0
+                            && (n.origin[2] - nwp[2]).abs() <= 48.0
+                    })
+                });
+                let active_ladder = ladder_node.or(next_ladder);
+                let ldir_xy = active_ladder
+                    .and_then(|n| n.ladder_dir)
+                    .map(|d| {
+                        let l = d[0].hypot(d[1]);
+                        if l > 1e-4 { [d[0] / l, d[1] / l] } else { [0.0, 0.0] }
+                    })
+                    .filter(|&d| d != [0.0, 0.0]);
+                let dz = wp[2] - bot.feet[2];
+                let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
+                if on_ladder_now {
+                    if dz > 8.0 {
+                        bot_jump = true;
+                        bot_pitch = 45.0;
+                    } else if dz < -8.0 {
+                        bot_pitch = -45.0;
+                    }
+                    if wish == [0.0, 0.0] {
+                        if let Some(d) = ldir_xy {
+                            wish = d;
+                        } else if d_xy > 1e-2 {
+                            wish = [(wp[0] - bot.feet[0]) / d_xy, (wp[1] - bot.feet[1]) / d_xy];
+                        }
+                    }
+                } else if active_ladder.is_some() && d_xy <= 36.0 && dz.abs() <= 64.0 && wish == [0.0, 0.0] {
+                    if let Some(d) = ldir_xy {
+                        wish = d;
+                        bot.yaw = d[1].atan2(d[0]).to_degrees();
+                    }
+                    if dz > 8.0 {
+                        bot_jump = true;
+                        bot_pitch = 45.0;
+                    } else if dz < -8.0 {
+                        bot_pitch = -45.0;
+                    }
+                }
+            }
             self.step_player_with_actors(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground,
-                wish, false, false, 0.0, dt, &solid_actors);
+                wish, bot_jump, false, bot_pitch, dt, &solid_actors);
             if !was_on_ground && bot.on_ground {
                 let (ground_normal, ground_flags, ground_mat) = self.ground_surface_info(bot.feet);
                 // ComputePlayerCrashLandDamage (0x10121b00) -> ServerProcessRecentPlayerEvents (0x1004d5e0):

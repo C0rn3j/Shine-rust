@@ -2729,8 +2729,9 @@ impl LoadedMap {
     ) {
         let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, PLAYER_HEIGHT) & CONTENTS_LADDER) != 0;
         if on_ladder {
-            velocity[0] = wish_xy[0] * 200.0;
-            velocity[1] = wish_xy[1] * 200.0;
+            // OG `pl_maxladder_h_speed` (`0x101918d4`) = 50 u/s.
+            velocity[0] = wish_xy[0] * 50.0;
+            velocity[1] = wish_xy[1] * 50.0;
         } else {
             if jump && *on_ground {
                 velocity[2] += self.movement.jump_speed;
@@ -2754,11 +2755,12 @@ impl LoadedMap {
         }
 
         if on_ladder {
+            // OG `pl_maxladderspeed` (`0x101918f0`) = 250 u/s.
             let moving = wish_xy[0].abs() > 0.05 || wish_xy[1].abs() > 0.05;
             if jump || (moving && pitch_deg >= -25.0) {
-                velocity[2] = 220.0;
+                velocity[2] = 250.0;
             } else if moving && pitch_deg < -25.0 {
-                velocity[2] = -220.0;
+                velocity[2] = -250.0;
             } else {
                 velocity[2] = 0.0;
             }
