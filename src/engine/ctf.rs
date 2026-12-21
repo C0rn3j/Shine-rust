@@ -151,6 +151,18 @@ fn near(a: [f32; 3], b: [f32; 3]) -> bool {
     (a[0] - b[0]).hypot(a[1] - b[1]) <= 48.0 && (a[2] - b[2]).abs() <= 80.0
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CtfRole {
+    /// Storage dword slot 2 == 0 (`CTF_OB_Carrier`).
+    Carrier,
+    /// Storage dword slot 2 == 1 (`CTF_OB_BaseDefender`).
+    BaseDefender,
+    /// Storage dword slot 2 == 2 (`CTF_OB_CarrierDefender`).
+    CarrierDefender,
+    /// Storage dword slot 2 == 4 (`CTF_OB_FlagReturn`).
+    FlagReturn,
+}
+
 impl CtfMatch {
     pub fn new(blue: [f32; 3], red: [f32; 3]) -> Self {
         Self { assault: false, bases: [blue, red], flags: [FlagState::Home; 2], captures: [0; 2], personal_captures: Default::default(), announced_leader: None, pending_leader: None }
@@ -167,6 +179,99 @@ impl CtfMatch {
             FlagState::Home => self.bases[i],
             FlagState::Carried { last_position, .. } => last_position,
             FlagState::Dropped { position, .. } => position,
+        }
+    }
+
+    /// Assigns a CTF role following OG `AICallback_CTF_Commander_Think` (`0x10093ea0`)
+    /// and its role-priority table at `0x1017aab8`.
+    ///
+    /// Anyone carrying the enemy flag is forced to `Carrier` (`CTF_S_Carrier` `0x10097600`).
+    /// Otherwise, remaining alive teammates are distributed across the priority order
+    /// for the current `(own_flag_carried, enemy_flag_carried)` state.
+    pub fn assign_role(&self, actors: &[Actor], actor: Actor) -> CtfRole {
+        if self.assault {
+            return match actor.team {
+                Team::Blue => CtfRole::Carrier,
+                Team::Red => CtfRole::BaseDefender,
+            };
+        }
+        let own = actor.team.index();
+        let enemy = actor.team.enemy().index();
+        if matches!(self.flags[enemy], FlagState::Carried { actor: id, .. } if id == actor.id) {
+            return CtfRole::Carrier;
+        }
+        let own_carried = matches!(self.flags[own], FlagState::Carried { .. });
+        let enemy_carried = matches!(self.flags[enemy], FlagState::Carried { .. });
+        // Exact priority table from ShineEng.dll 0x1017aab8:
+        // state 1 (neither carried): [0, 1, 2, 4]
+        // state 2 (enemy carried, own not): [1, 2, 0, 4]
+        // state 3 (own carried, enemy not): [4, 0, 1, 2]
+        // state 4 (both carried): [4, 1, 2, 0]
+        let order = match (own_carried, enemy_carried) {
+            (false, false) => [CtfRole::Carrier, CtfRole::BaseDefender, CtfRole::CarrierDefender, CtfRole::FlagReturn],
+            (false, true) => [CtfRole::BaseDefender, CtfRole::CarrierDefender, CtfRole::Carrier, CtfRole::FlagReturn],
+            (true, false) => [CtfRole::FlagReturn, CtfRole::Carrier, CtfRole::BaseDefender, CtfRole::CarrierDefender],
+            (true, true) => [CtfRole::FlagReturn, CtfRole::BaseDefender, CtfRole::CarrierDefender, CtfRole::Carrier],
+        };
+        // Collect free alive teammates (excluding whoever carries the enemy flag).
+        let mut free_ids: Vec<usize> = actors
+            .iter()
+            .filter(|a| a.alive && a.team == actor.team)
+            .filter(|a| !matches!(self.flags[enemy], FlagState::Carried { actor: id, .. } if id == a.id))
+            .map(|a| a.id)
+            .collect();
+        free_ids.sort_unstable();
+        let Some(pos) = free_ids.iter().position(|&id| id == actor.id) else {
+            return CtfRole::Carrier;
+        };
+        // If own flag is dropped (not carried, not home), prioritize returning it first.
+        if matches!(self.flags[own], FlagState::Dropped { .. }) && pos == 0 {
+            return CtfRole::FlagReturn;
+        }
+        // In 1-teammate situations, always attack/return based on first priority.
+        if free_ids.len() == 1 {
+            return order[0];
+        }
+        // Distribute sequentially across active roles (skip CarrierDefender when no friendly carrier).
+        let has_friendly_carrier = enemy_carried;
+        let filtered: Vec<CtfRole> = order
+            .into_iter()
+            .filter(|&r| match r {
+                CtfRole::CarrierDefender => has_friendly_carrier,
+                CtfRole::FlagReturn => !matches!(self.flags[own], FlagState::Home),
+                _ => true,
+            })
+            .collect();
+        filtered[pos % filtered.len()]
+    }
+
+    /// Role-aware CTF goal selection matching OG `CTF_Commander_Think` (`0x10093ea0`).
+    pub fn goal_for_team(&self, actors: &[Actor], actor: Actor) -> [f32; 3] {
+        if self.assault {
+            return self.goal(actor);
+        }
+        let own = actor.team.index();
+        let enemy = actor.team.enemy().index();
+        if matches!(self.flags[enemy], FlagState::Carried { actor: id, .. } if id == actor.id) {
+            return self.bases[own];
+        }
+        match self.assign_role(actors, actor) {
+            CtfRole::Carrier => self.position(actor.team.enemy()),
+            CtfRole::BaseDefender => self.bases[own],
+            CtfRole::CarrierDefender => {
+                if let FlagState::Carried { last_position, .. } = self.flags[enemy] {
+                    last_position
+                } else {
+                    self.position(actor.team.enemy())
+                }
+            }
+            CtfRole::FlagReturn => {
+                if matches!(self.flags[own], FlagState::Home) {
+                    self.position(actor.team.enemy())
+                } else {
+                    self.position(actor.team)
+                }
+            }
         }
     }
 
@@ -420,5 +525,47 @@ mod tests {
         blue.position[0] = 0.0;
         assert_eq!(game.step(&[blue], 0.1), vec![CtfAudioEvent::FlagCaptured(Team::Blue)]);
         assert_eq!(game.captures, [25, 0]);
+    }
+
+    #[test]
+    fn ctf_commander_assigns_roles_matching_og_priority_table() {
+        let mut game = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
+        let b1 = actor(1, Team::Blue, 10.0);
+        let b2 = actor(2, Team::Blue, 20.0);
+        let r1 = actor(3, Team::Red, 290.0);
+        let actors = [b1, b2, r1];
+
+        // State 1 (neither flag carried): [Carrier, BaseDefender, ...]
+        assert_eq!(game.assign_role(&actors, b1), CtfRole::Carrier);
+        assert_eq!(game.assign_role(&actors, b2), CtfRole::BaseDefender);
+        assert_eq!(game.goal_for_team(&actors, b1), [300.0, 0.0, 0.0]);
+        assert_eq!(game.goal_for_team(&actors, b2), [0.0; 3]);
+
+        // State 2 (enemy flag carried by b1, own flag at home): b1 forced Carrier, b2 BaseDefender.
+        let mut b1_carry = b1;
+        b1_carry.position[0] = 300.0;
+        game.step(&[b1_carry, b2, r1], 0.1);
+        b1_carry.position[0] = 150.0;
+        game.step(&[b1_carry, b2, r1], 0.1);
+        let actors = [b1_carry, b2, r1];
+        assert_eq!(game.assign_role(&actors, b1_carry), CtfRole::Carrier);
+        assert_eq!(game.goal_for_team(&actors, b1_carry), [0.0; 3]);
+        assert_eq!(game.assign_role(&actors, b2), CtfRole::BaseDefender);
+
+        // State 3 (own flag dropped): first free teammate returns it.
+        // Park b1_carry away from the drop point (120.0) so it does not auto-return.
+        b1_carry.position[0] = 200.0;
+        let mut r1_take = r1;
+        r1_take.position[0] = 0.0;
+        game.step(&[b1_carry, b2, r1_take], 0.1);
+        r1_take.position[0] = 120.0;
+        game.step(&[b1_carry, b2, r1_take], 0.1);
+        r1_take.alive = false;
+        r1_take.deaths += 1;
+        game.step(&[b1_carry, b2, r1_take], 0.1);
+        assert!(matches!(game.flags[0], FlagState::Dropped { .. }));
+        let actors = [b1_carry, b2, r1_take];
+        assert_eq!(game.assign_role(&actors, b2), CtfRole::FlagReturn);
+        assert_eq!(game.goal_for_team(&actors, b2), [120.0, 0.0, 0.0]);
     }
 }

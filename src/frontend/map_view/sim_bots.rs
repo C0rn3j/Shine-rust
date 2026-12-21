@@ -220,6 +220,24 @@ impl LoadedMap {
         let mut bots = std::mem::take(&mut self.bots);
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
         let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
+        let ctf_actors: Vec<crate::engine::ctf::Actor> = bots
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| {
+                let team = match b.roster.option(b"t") {
+                    Some(b"1") => crate::engine::ctf::Team::Blue,
+                    Some(b"2") => crate::engine::ctf::Team::Red,
+                    _ => return None,
+                };
+                Some(crate::engine::ctf::Actor {
+                    id: i + 1,
+                    team,
+                    position: b.feet,
+                    alive: b.health > 0,
+                    deaths: b.deaths,
+                })
+            })
+            .collect();
         let mut bot_damage = Vec::new();
         let mut player_damage = Vec::new();
         let mut shots = Vec::new();
@@ -537,7 +555,8 @@ impl LoadedMap {
             if selected.is_none() {
                 if let Some(target_point) = ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
-                Some(ctf.goal(crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths }))
+                let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
+                Some(ctf.goal_for_team(&ctf_actors, actor))
             }) {
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
@@ -553,10 +572,42 @@ impl LoadedMap {
                 if distance > 20.0 {
                     wish = [delta[0] / distance, delta[1] / distance];
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                    // Bot rocket jump (`CheckBotCanRocketJump` `0x100e1a30`) when climbing toward a high waypoint.
+                    let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                        .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                    if goal[2] - bot.feet[2] > 48.0
+                        && distance < 256.0
+                        && bot.fire_cooldown <= 0.0
+                        && bot.can_rocket_jump(skill, rules)
+                    {
+                        bot.active_weapon = 5;
+                        bot.ammo[5] = (bot.ammo[5] - 1).max(0);
+                        bot.velocity[2] = 270.0;
+                        bot.on_ground = false;
+                        let now_sec = self.last_time.get();
+                        let wdef = WEAPONS[5];
+                        projectiles.push(Projectile {
+                            weapon_idx: 5,
+                            pos: [bot.feet[0], bot.feet[1], bot.feet[2] + 16.0],
+                            vel: [0.0, 0.0, -wdef.projectile_speed],
+                            gravity: wdef.projectile_gravity,
+                            bounce: false,
+                            color: wdef.color,
+                            ttl: Projectile::initial_lifetime(5),
+                            in_water: false,
+                            spawn_time: now_sec,
+                            next_trail_time: now_sec + 0.05,
+                            owner_bot: Some(index),
+                        });
+                        shots.push((start, 5));
+                        shot_yaws.push(bot.yaw);
+                        bot.fire_cooldown = wdef.fire_interval.max(0.35);
+                        bot.fire_animation_remaining = 0.132;
+                    }
                 }
             } else if team_game && !self.dom_points.is_empty() && let Some(target_point) = {
                 // `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`) / `AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`):
-                // prefer unowned/enemy points, give neutral points a bonus, and spread bots across points.
+                // prefer unowned/enemy points, give neutral points a bonus, avoid trigger_hurt, and spread bots across points.
                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
                 let dist_sq = |a: [f32; 3], b: [f32; 3]| {
                     (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
@@ -567,13 +618,17 @@ impl LoadedMap {
                         let score = |pt: &DominationPoint| {
                             let my_dist = dist_sq(pt.origin, bot.feet).sqrt();
                             let neutral_bonus = if pt.owner_team == 0 { 300.0 } else { 0.0 };
+                            let hurt_penalty = match self.check_hurt(pt.origin) {
+                                Some((dmg, _)) if dmg > 1 => dmg as f32 * 800.0,
+                                _ => 0.0,
+                            };
                             let crowded = snapshot.iter().enumerate().filter(|(other_i, (other_feet, other_alive, other_team))| {
                                 *other_i != index
                                     && *other_alive
                                     && other_team.as_deref() == own_team
                                     && dist_sq(pt.origin, *other_feet) < dist_sq(pt.origin, bot.feet)
                             }).count() as f32 * 250.0;
-                            my_dist - neutral_bonus + crowded
+                            my_dist - neutral_bonus + hurt_penalty + crowded
                         };
                         score(a).total_cmp(&score(b))
                     })

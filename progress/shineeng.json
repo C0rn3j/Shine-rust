@@ -1123,6 +1123,19 @@
       ],
       "notes": "Static original blocked callback applies positive configured damage for most objects and has a special case for object type 0x37. Native player-only approximation attempts tangential displacement and applies damage on failed displacement with an assumed half-second cooldown; no original timing, damage routing or swept collision equivalence is established."
     },
+    "0x93ea0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/engine/ctf.rs::assign_role",
+        "src/engine/ctf.rs::goal_for_team"
+      ],
+      "evidence": [
+        "src/engine/ctf.rs::ctf_commander_assigns_roles_matching_og_priority_table"
+      ],
+      "notes": "Role assignment uses the exact OG priority table at 0x1017aab8 across (own_carried, enemy_carried) states 1..4 and forces enemy-flag carriers to Carrier. Script-configured per-ratio ceilings remain simplified to even distribution across active roles."
+    },
     "0x94650": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -1134,6 +1147,16 @@
         "src/frontend/map_view/tests.rs::ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck"
       ],
       "notes": "CTF bots delegate movement toward enemy flag / own base / dropped flag through the shipped BotMaps refpoint graph via domination_next_waypoint_goal instead of walking in a straight line into walls. Role-specific escort/defense scoring (BaseDefender, CarrierDefender, FlagReturn) remains simplified in CtfMatch::goal."
+    },
+    "0x995b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+      ],
+      "evidence": [],
+      "notes": "DOM point scoring includes +300 neutral bonus, +250 closer-teammate crowding penalty, -800*dmg trigger_hurt avoidance (dmg > 1), and waypoint routing via domination_next_waypoint_goal."
     },
     "0xd1f10": {
       "implementation": "candidate",
