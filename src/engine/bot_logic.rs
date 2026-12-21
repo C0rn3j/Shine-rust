@@ -603,6 +603,40 @@ impl BotIdealProfile {
     }
 }
 
+/// Computes the exact `fP` priority multiplier from OG `ShineEng.dll`
+/// `AICallback_FindItem_Think` (`0x100b7c90`) and `RefreshBotVisibleWaypoints` (`0x100e2610`).
+/// `AICallback_R_BaseGetItem` (`0x100c1be0`) multiplies `EvaluateBotItemGoalScore` by `(fP + 1.0)`.
+pub fn find_item_fp_factor(
+    visible_waypoint_count: usize,
+    bot_z: f32,
+    item_z: f32,
+    hops_if_reachable: Option<f32>,
+) -> f32 {
+    let mut urge = visible_waypoint_count.min(256) as f32 * (1.0 / 48.0);
+    if urge > 1.0 {
+        urge = (urge - 1.0) * 0.4 + 1.0;
+    }
+    if urge > 2.0 {
+        urge = (urge - 2.0) * 0.4 + 2.0;
+    }
+    let mut fp = -(1.0 - urge * 0.4);
+    if let Some(hops) = hops_if_reachable {
+        let high_start = bot_z + 140.0;
+        if item_z > high_start {
+            fp += ((item_z - high_start) * 0.005).clamp(0.0, 2.56);
+        }
+        let h = hops.clamp(0.0, 64.0);
+        fp += (10.0 - h.sqrt()) * 6.0 * urge * 0.03;
+    } else {
+        let low_start = bot_z - 100.0;
+        if item_z < low_start {
+            fp += ((low_start - item_z) * 0.006).clamp(0.0, 3.072);
+        }
+        fp += urge * 0.7;
+    }
+    fp
+}
+
 /// Active CTF role passed to [`ctf_take_item_score_delta`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CtfItemRole {
@@ -914,6 +948,21 @@ mod tests {
             &FightingProsParams::default(),
         );
         assert_eq!(chosen, Some([300.0, 0.0, 64.0]));
+    }
+
+    #[test]
+    fn find_item_fp_factor_matches_og_find_item_think() {
+        // On open maps like `af`, `nVisible_waypoint_count` saturates at 256 -> urge ~= 2.293.
+        let fp_near = find_item_fp_factor(256, 276.0, 293.0, Some(6.0));
+        assert!((fp_near - 3.03).abs() < 0.05, "expected ~3.03 (KC37.log 3.1), got {fp_near}");
+        // Same-level unreachable item falls back to `urge * 0.7`.
+        let fp_unreach = find_item_fp_factor(256, 276.0, 293.0, None);
+        assert!((fp_unreach - 1.52).abs() < 0.05, "expected ~1.52, got {fp_unreach}");
+        // High-ground bonus caps at +2.56; low-ground unreachable bonus caps at +3.072.
+        let fp_high = find_item_fp_factor(256, 0.0, 1000.0, Some(6.0));
+        assert!((fp_high - (fp_near + 2.56)).abs() < 1e-4);
+        let fp_low = find_item_fp_factor(256, 1000.0, 0.0, None);
+        assert!((fp_low - (fp_unreach + 3.072)).abs() < 1e-4);
     }
 
     #[test]

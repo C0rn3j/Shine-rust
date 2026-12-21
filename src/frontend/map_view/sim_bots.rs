@@ -959,6 +959,7 @@ impl LoadedMap {
                 let has_usable_weapon = (1..bot.owned_weapons.len())
                     .any(|i| bot.owned_weapons[i] && bot.ammo[i] > 0);
                 let unarmed = !has_usable_weapon;
+                let visible_wp_count = self.bot_patrol_graph.len().min(256);
                 let find_best_item = |b: &BotActor, max_dist: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool)>| -> Option<[f32; 3]> {
                     self.pickups
                         .iter()
@@ -969,6 +970,16 @@ impl LoadedMap {
                             let item_id = pickup_kind_to_og_item_id(&p.kind);
                             let raw = evaluate_bot_item_goal_score(b, item_id);
                             if raw <= 0.0 { return None; }
+                            // `AICallback_FindItem_Think` (`0x100b7c90`) + `AICallback_R_BaseGetItem` (`0x100c1be0`):
+                            // multiply item goal score by `(fP + 1.0)`.
+                            let est_hops = (d / 128.0).clamp(0.0, 64.0);
+                            let fp = crate::engine::bot_logic::find_item_fp_factor(
+                                visible_wp_count,
+                                b.feet[2],
+                                p.origin[2],
+                                Some(est_hops),
+                            );
+                            let base_score = (fp + 1.0) * raw;
                             let ctf_delta = if let Some((role, own_carried, i_carry, own_stand, base_def_active)) = role_ctx {
                                 let d_stand = (p.origin[0] - own_stand[0])
                                     .hypot(p.origin[1] - own_stand[1])
@@ -993,7 +1004,7 @@ impl LoadedMap {
                             } else {
                                 0.0
                             };
-                            let weighted = raw + ctf_delta - d * 0.5;
+                            let weighted = base_score + ctf_delta - d * 0.5;
                             (weighted > 0.0).then_some((weighted, p.origin))
                         })
                         .max_by(|a, b| a.0.total_cmp(&b.0))
@@ -1105,6 +1116,16 @@ impl LoadedMap {
                         return Some(p);
                     }
                     trace_branch = "CTF_BaseDefender_Idle";
+                    if trace_on {
+                        let t_now = self.last_time.get();
+                        let team_s = own_team.and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("?");
+                        crate::frontend::log_line(&format!(
+                            "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target=none wp=none wish=(0.00,0.00)",
+                            bot.feet[0], bot.feet[1], bot.feet[2],
+                            bot.yaw, bot.health, bot.armor, bot.active_weapon, bot.stuck_time,
+                            bot.ctf_defend_returning, bot.ctf_defend_timer,
+                        ));
+                    }
                     return None;
                 }
                 bot.ctf_defend_returning = false;
