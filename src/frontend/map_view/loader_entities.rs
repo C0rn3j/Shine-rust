@@ -423,13 +423,16 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
                 [radians.cos(), radians.sin(), 0.0]
             }
         };
+        let origin = door.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
+        let bounds_min = std::array::from_fn(|i| sub.bounds_min[i] + origin[i]);
+        let bounds_max = std::array::from_fn(|i| sub.bounds_max[i] + origin[i]);
         let automatic = !is_button && door.get("targetname").is_none();
         let (trigger_min, trigger_max) = if is_button {
             // Driven by EffectTrigger / damage_button_ray instead of an auto-door box.
             ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3])
         } else if automatic {
-            (std::array::from_fn(|i| sub.bounds_min[i] - if i < 2 { 60.0 } else { 0.0 }),
-             std::array::from_fn(|i| sub.bounds_max[i] + if i < 2 { 60.0 } else { 0.0 }))
+            (std::array::from_fn(|i| bounds_min[i] - if i < 2 { 60.0 } else { 0.0 }),
+             std::array::from_fn(|i| bounds_max[i] + if i < 2 { 60.0 } else { 0.0 }))
         } else {
             let name = door.get("targetname").unwrap();
             // Triggered via `trigger_targets` (e.g. `func_button`, `trigger_once`, `trigger_relay`) when no `trigger_multiple` matches.
@@ -459,8 +462,8 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             targetname: (!is_button).then(|| door.get("targetname").map(|s| s.to_ascii_lowercase())).flatten(),
             target: ent_lower_nonempty(door, "target"),
             spawnflags,
-            first_node: sub.source_words[0], initial_bounds_min: sub.bounds_min, bounds_min: sub.bounds_min,
-            bounds_max: sub.bounds_max, trigger_min, trigger_max,
+            first_node: sub.source_words[0], initial_bounds_min: sub.bounds_min, bounds_min,
+            bounds_max, trigger_min, trigger_max,
             distance, direction, automatic, speed, offset: 0.0, phase: LiftPhase::Bottom,
             sounds: parse_mover_sounds(door, !is_button),
             waypoints: Vec::new(),

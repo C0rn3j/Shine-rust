@@ -5120,3 +5120,20 @@ fn mode_pickup_rules_filter_health_and_medipacks_like_og() {
     assert!(!map.pickups.iter().any(|p| matches!(p.kind, PickupKind::Health { .. })));
     assert!(map.pickups.iter().any(|p| matches!(p.kind, PickupKind::Medipack)));
 }
+
+
+
+
+
+
+
+#[test]
+fn requiem_lift1_applies_entity_origin_offset() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("Requiem", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let lift1 = map.lifts.iter().find(|l| l.targetname.as_deref() == Some("lift1")).unwrap();
+    assert!((lift1.bounds_min[0] - 223.0).abs() < 1.0 && (lift1.bounds_max[0] - 353.0).abs() < 1.0, "got x={:?}..{:?}", lift1.bounds_min[0], lift1.bounds_max[0]);
+    assert!((lift1.bounds_min[1] - 335.0).abs() < 1.0 && (lift1.bounds_max[1] - 449.0).abs() < 1.0, "got y={:?}..{:?}", lift1.bounds_min[1], lift1.bounds_max[1]);
+    assert!((lift1.bounds_min[2] - (-9.0)).abs() < 1.0 && (lift1.bounds_max[2] - 5.0).abs() < 1.0, "got z={:?}..{:?}", lift1.bounds_min[2], lift1.bounds_max[2]);
+}
