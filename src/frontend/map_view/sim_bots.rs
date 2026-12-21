@@ -1035,11 +1035,18 @@ impl LoadedMap {
                             };
                             let cand = make_evas(side);
                             let opp = make_evas(-side);
+                            let perp = [-fwd[1] * side, fwd[0] * side];
+                            let opp_perp = [fwd[1] * side, -fwd[0] * side];
                             if self.bot_strafe_clear(bot.feet, cand) {
                                 wish = cand;
                             } else if self.bot_strafe_clear(bot.feet, opp) {
                                 bot.strafe_side = !bot.strafe_side;
                                 wish = opp;
+                            } else if blend_bias != 0.0 && self.bot_strafe_clear(bot.feet, perp) {
+                                wish = perp;
+                            } else if blend_bias != 0.0 && self.bot_strafe_clear(bot.feet, opp_perp) {
+                                bot.strafe_side = !bot.strafe_side;
+                                wish = opp_perp;
                             } else {
                                 bot.strafe_side = !bot.strafe_side;
                             }
@@ -1268,7 +1275,12 @@ impl LoadedMap {
                     bot.last_enemy_pos = None;
                 }
             }
-            if selected.is_none() {
+            // Match OG `AICallback_FightingEvas_Think` (`0x100bcc60`): when combat evasion
+            // returns without a clear strafe direction (`wish == [0, 0]`), keep executing the
+            // underlying movement objective (`OB_FindItem`, `OB_Walk`, CTF, DOM) while still
+            // aiming and firing at `selected`.
+            if wish == [0.0, 0.0] {
+                let combat_yaw = selected.map(|_| bot.yaw);
                 // Real OG behavior confirmed from `captures/KC37.log` and `captures/LR30037.log`:
                 // - When unarmed (pistol only), unowned weapons score ~+4000 higher than armor/ammo
                 //   so both `Carrier` and `BaseDefender` grab a real weapon before rushing objectives.
@@ -2393,6 +2405,9 @@ impl LoadedMap {
                     wish[0], wish[1],
                 ));
             }
+                if let Some(yaw) = combat_yaw {
+                    bot.yaw = yaw;
+                }
             }
             let previous = bot.feet;
             let was_on_ground = bot.on_ground;
@@ -2434,10 +2449,12 @@ impl LoadedMap {
                 let dz = wp[2] - bot.feet[2];
                 let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
                 if on_ladder_now {
-                    if dz > 8.0 {
+                    // Use a ±16u deadband (within PLAYER_STEP_HEIGHT=18u) so a 250 u/s ladder
+                    // step (8.33u at 30Hz) cannot oscillate across a ±8u band (e.g. Orcstone).
+                    if dz > 16.0 {
                         bot_jump = true;
                         bot_pitch = 45.0;
-                    } else if dz < -8.0 {
+                    } else if dz < -16.0 {
                         bot_pitch = -45.0;
                     }
                     if wish == [0.0, 0.0] {

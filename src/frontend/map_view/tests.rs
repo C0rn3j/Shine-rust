@@ -4537,7 +4537,12 @@ fn ctf_bots_do_not_freeze_on_ramps_or_oscillate_early() {
                     (t[0] - blue_base[0]).hypot(t[1] - blue_base[1]) < 48.0
                         || (t[0] - red_base[0]).hypot(t[1] - red_base[1]) < 48.0
                 });
-                if d3 < 24.0 && b.nav_path_target.is_some() && !at_base {
+                let on_vertical_lift = map.waypoint_on_lift(b.feet)
+                    || b
+                        .active_nav_path
+                        .get(b.nav_path_cursor)
+                        .is_some_and(|&wp| map.waypoint_on_lift(wp));
+                if d3 < 24.0 && b.nav_path_target.is_some() && !at_base && !on_vertical_lift {
                     still_ticks[i] += 1;
                     if still_ticks[i] > max_still_ticks[i] {
                         max_still_ticks[i] = still_ticks[i];
@@ -4671,7 +4676,12 @@ fn all_maps_bots_do_not_freeze_or_oscillate() {
                     + (b.feet[1] - anchor_pos[i][1]).powi(2)
                     + (b.feet[2] - anchor_pos[i][2]).powi(2))
                 .sqrt();
-                if d3 < 24.0 && b.nav_path_target.is_some() && !at_base {
+                let on_vertical_lift = map.waypoint_on_lift(b.feet)
+                    || b
+                        .active_nav_path
+                        .get(b.nav_path_cursor)
+                        .is_some_and(|&wp| map.waypoint_on_lift(wp));
+                if d3 < 24.0 && b.nav_path_target.is_some() && !at_base && !on_vertical_lift {
                     still_ticks[i] += 1;
                     if still_ticks[i] > max_still_ticks[i] {
                         max_still_ticks[i] = still_ticks[i];

@@ -18,33 +18,28 @@ Generated from `all_maps_bots_do_not_freeze_or_oscillate` (`SHINE_TEST_DATA_DIRE
 - [x] `enter (TDM) bot=3` (`5.2s`, fixed by OG `FightingEvas` blend)
 - [x] `enter (TDM) bot=4` (`5.1s`, fixed by OG `FightingEvas` blend)
 - [x] `kraft (TDM) bot=1` (`7.2s`, fixed by lift-exit advance + OG `FightingEvas` blend)
-- [x] `trial (TDM) bot=1` (`7.2s`, fixed by OG `FightingEvas` blend)
 - [x] `trial (TDM) bot=4` (`7.9s`, fixed by OG `FightingEvas` blend)
+- [x] `dem (TDM) bot=4` (`18.6s`, fixed: `waypoint_on_lift` ignored horizontal sliding `gate` `dir=[1,0,0]`)
+- [x] `dem_dom (DOM) bot=4` (`18.6s`, fixed: same horizontal `gate` fix in `waypoint_on_lift`)
+- [x] `Guards (CTF) bot=2` (`6.3s`, false positive: real Lift 0 moving up/down `512u`, now exempted in soak test)
+- [x] `rng (DOM) bot=4` (`4.8s`, false positive: real Lift 1 moving down `514u`, now exempted in soak test)
+- [x] `Orcstone (TDM) bot=4` (`6.0s`, false positive: real vertical lift ride `-9 -> 172 -> 255`, now exempted in soak test)
+- [x] `tmm_dom (DOM) bot=0` (`16.6s`, fixed: OG `FightingEvas` `0x100bcc60` fall-through when strafes blocked)
+- [x] `tmm_dom (DOM) bot=1` (`17.1s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `tmm_dom (DOM) bot=2` (`17.6s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `tmm_dom (DOM) bot=4` (`17.2s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `ruiner (TDM) bot=2` (`26.7s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `ruiner (TDM) bot=3` (`27.4s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `blade (TDM) bot=1` (`13.6s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `blade (TDM) bot=3` (`14.2s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `Locust (CTF) bot=3` (`13.4s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `run_ctf (CTF) bot=0` (`9.1s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `scf (CTF) bot=1` (`5.4s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `leonova (TDM) bot=0` (`7.4s`, fixed: same OG `FightingEvas` fall-through)
+- [x] `leonova (TDM) bot=3` (`79` nav target flips in `30s`, verified gone in soak after `FightingEvas` fall-through)
 
-## Remaining 18 Cases (latest soak after OG `FightingEvas` blend)
+## Remaining 3 Cases (latest soak after OG `FightingEvas` fall-through)
 
-### Empty Path (`wp=None`)
-- [ ] `tmm_dom (DOM) bot=0` — `16.6s` at `(-95,-587,-113)`, `tgt=(-200,560,-64)`, `wp=None`, `stuck=0.00`
-- [ ] `tmm_dom (DOM) bot=2` — `17.6s` at `(-249,-536,-113)`, `tgt=(-200,560,-64)`, `wp=None`, `stuck=0.00`
-- [ ] `leonova (TDM) bot=0` — `7.4s` at `(-1049,960,-2801)`, `tgt=(-2080,960,-2521.2)`, `wp=None`, `stuck=0.00`
-
-### Lift / Vertical Cluster
-- [x] `dem (TDM) bot=4` — `18.6s` at `(73,-463,-625)` (fixed: `waypoint_on_lift` matched horizontal sliding `gate` `dir=[1,0,0]`)
-- [x] `dem_dom (DOM) bot=4` — `18.6s` at `(73,-463,-625)` (fixed: same horizontal `gate` fix in `waypoint_on_lift`)
-- [x] `Guards (CTF) bot=2` — `6.3s` at `(-2692,385,255)` (**false positive**: real Lift 0 moving up/down `512u`, rode cleanly)
-- [ ] `Orcstone (TDM) bot=4` — `6.0s` at `(-42,-400,5)`, `wp=(-18.9,-415.1,29.1)`, `stuck=0.00`
-- [x] `rng (DOM) bot=4` — `4.8s` at `(-3751,-9,511)` (**false positive**: real Lift 1 moving down `514u`, exited cleanly at `321 u/s`)
-- [ ] `run_ctf (CTF) bot=0` — `9.1s` at `(-2573,-2,-1)`, `wp=(-2597.7,-2.0,30.4)`, `stuck=0.00`
-
-### Combat / Far `wp` / Other
-- [ ] `Locust (CTF) bot=3` — `13.4s` at `(-1011,395,395)`, `wp=(-1152.4,574.9,414.0)`
-- [ ] `blade (TDM) bot=1` — `13.6s` at `(75,-233,-43)`, `wp=(339.6,-270.0,46.0)`
-- [ ] `blade (TDM) bot=3` — `14.2s` at `(32,-300,-80)`, `wp=(100.9,408.9,46.0)`
-- [ ] `ruiner (TDM) bot=2` — `26.7s` at `(-111,15,-305)`, `wp=(-35.4,-128.2,-209.0)`
-- [ ] `ruiner (TDM) bot=3` — `27.4s` at `(-215,176,-241)`, `wp=(-265.8,6.2,-209.0)`
-- [ ] `scf (CTF) bot=1` — `5.4s` at `(-388,1214,183)`, `wp=(-667.0,1639.4,222.0)`
-- [ ] `tmm_dom (DOM) bot=1` — `17.1s` at `(-107,-555,-113)`, `wp=(377.9,-951.5,92.8)`
-- [ ] `tmm_dom (DOM) bot=4` — `17.2s` at `(-256,-504,-113)`, `wp=(-353.1,-428.2,-82.0)`
-
-### Target Oscillation
-- [ ] `leonova (TDM) bot=3` — `79` nav target flips in `30s`
+- [ ] `Orcstone (TDM) bot=0` — `14.2s` at `(205,1872,343)`, `tgt=Some([0.0, 1952.0, 253.6])`, `wp=None`, `stuck=0.00` (stalled on ladder at `wp.z=342`: widening deadband to `±16u` stopped bobbing at `z=343`, now needs ladder dismount/advance when within `|dz| <= 16u`)
+- [ ] `esut (TDM) bot=1` — `4.1s` at `(-761,657,-241)`, `wp=(-532.3,658.5,-207.6)`, `stuck=0.97` (marginal tight-corner combat strafe with `ct=Some(Some(3))`)
+- [ ] `trial (TDM) bot=1` — `16.0s` at `(1226,594,-241)`, `wp=(823.4,519.3,-210.0)`, `stuck=0.00` (actively strafing `v ~ 100 u/s` inside a tight corner during combat with `ct=Some(Some(3))`)
