@@ -20,6 +20,8 @@
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example - maybe done?
 - [ ] AI behavior isn't perfect - they get stuck
+- [ ] Corpses get stuck mid air where they died
+- [ ] Scoreboard HUD on top right displays wrong - 4 elements instead of 3 on CTF etc
 - [ ] Fully working demo playback
 - [ ] Fully working demo recording
 - [ ] Der Z Generator - jumping on elevator railing gets you stuck mid jump for a bit
