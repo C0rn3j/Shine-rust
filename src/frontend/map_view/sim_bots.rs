@@ -431,10 +431,12 @@ impl LoadedMap {
             let stored_wp = bot.active_nav_path[bot.nav_path_cursor];
             let wp = self.live_waypoint_position(stored_wp);
             let next_wp = self.live_waypoint_position(bot.active_nav_path[bot.nav_path_cursor + 1]);
-            let hold_for_lift =
-                self.waypoint_on_lift(stored_wp) && (next_wp[2] - bot.feet[2]).abs() >= 64.0;
-            if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
-                && (wp[2] - bot.feet[2]).abs() < 64.0
+            let wp_on_lift = self.waypoint_on_lift(stored_wp);
+            let next_floor_reached = (next_wp[2] - bot.feet[2]).abs() < 64.0;
+            let hold_for_lift = wp_on_lift && !next_floor_reached;
+            let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
+            let lift_exit_ready = wp_on_lift && next_floor_reached && d_xy <= 96.0;
+            if ((d_xy <= 48.0 && (wp[2] - bot.feet[2]).abs() < 64.0) || lift_exit_ready)
                 && !hold_for_lift
             {
                 bot.nav_path_cursor += 1;
