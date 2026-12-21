@@ -117,8 +117,138 @@ pub(super) fn predict_bot_projectile_aim(
     [pred[0] / len, pred[1] / len, pred[2] / len]
 }
 
+/// Maps native `PickupKind` to the OG `EvaluateBotItemGoalScore` (`0x100c0d20`) item ID.
+pub(super) fn pickup_kind_to_og_item_id(kind: &PickupKind) -> u32 {
+    match kind {
+        PickupKind::Medipack => 0,
+        PickupKind::Health { amount, .. } => {
+            if *amount >= 100 { 4 } else if *amount >= 50 { 3 } else if *amount >= 25 { 2 } else { 1 }
+        }
+        PickupKind::Ammo { weapon_idx, .. } => match weapon_idx {
+            1 => 5,
+            2 => 6,
+            5 => 7,
+            3 => 8,
+            6 | 8 => 9,
+            4 => 10,
+            7 => 11,
+            _ => 5,
+        },
+        PickupKind::Weapon { weapon_idx, .. } => match weapon_idx {
+            6 => 14,
+            8 => 15,
+            7 => 16,
+            1 => 17,
+            2 => 18,
+            3 => 20,
+            5 => 22,
+            4 => 25,
+            _ => 17,
+        },
+        PickupKind::Powerup(_) => 0x1f,
+        PickupKind::Armor { .. } => 0x24,
+    }
+}
+
+/// Scores an item pickup goal for a bot matching OG `EvaluateBotItemGoalScore` (`0x100c0d20`).
+pub(super) fn evaluate_bot_item_goal_score(bot: &BotActor, item_type: u32) -> f32 {
+    let hp = bot.health as f32;
+    let unarmed = !bot.owned_weapons[1..].iter().any(|&w| w);
+    let ammo_val = |slot: usize| bot.ammo[slot] as f32;
+    let mut bonus = 0.0f32;
+    match item_type {
+        // Medipack
+        0 => {
+            if bot.medipacks > 0 {
+                if hp >= 75.0 { -300.0 } else { (80.0 - hp) * 15.0 + 700.0 }
+            } else if hp < 75.0 {
+                (80.0 - hp) * 15.0 + 1500.0
+            } else {
+                1500.0
+            }
+        }
+        // Health packs (small/med/large/mega)
+        1..=4 => {
+            if hp < 25.0 { 200.0 }
+            else if hp < 50.0 { 100.0 }
+            else if hp < 75.0 { 40.0 }
+            else if hp < 100.0 { 105.0 - hp }
+            else { 0.0 }
+        }
+        // Ammo: bullets(1), shells(2), rockets(5), grenades(3), cells(6), slugs(4), elektra(7)
+        5 => 200.0 - ammo_val(1),
+        6 => 50.0 - ammo_val(2),
+        7 => 50.0 - ammo_val(5),
+        8 => 54.0 - ammo_val(3),
+        9 => 200.0 - ammo_val(6),
+        10 => 30.0 - ammo_val(4),
+        11 => 200.0 - ammo_val(7),
+        // Weapons: Hyperblaster(6), Supersonic(8), Elektra(7), MG(1), SG(2), GL(3), RL(5), Rifle(4)
+        14 => {
+            if unarmed { bonus = 220.0; }
+            bonus + if !bot.owned_weapons[6] { 175.0 } else { 200.0 - ammo_val(6) }
+        }
+        15 => {
+            if unarmed { bonus = 120.0; }
+            bonus + if !bot.owned_weapons[8] { 150.0 } else { 200.0 - ammo_val(6) }
+        }
+        16 => {
+            if unarmed { bonus = 120.0; }
+            bonus + if !bot.owned_weapons[7] { 750.0 } else { 200.0 - ammo_val(7) }
+        }
+        17 => {
+            if unarmed { bonus = 170.0; }
+            if (bot.owned_weapons[6] && bot.ammo[6] > 39)
+                || (bot.owned_weapons[3] && bot.ammo[3] > 4)
+                || (bot.owned_weapons[5] && bot.ammo[5] > 4)
+            {
+                return bonus + 10.0;
+            }
+            bonus + if !bot.owned_weapons[1] { 140.0 } else { 80.0 - ammo_val(1) }
+        }
+        18 => {
+            if unarmed { bonus = 150.0; }
+            if (bot.owned_weapons[6] && bot.ammo[6] > 39)
+                || (bot.owned_weapons[3] && bot.ammo[3] > 4)
+                || (bot.owned_weapons[5] && bot.ammo[5] > 4)
+            {
+                return bonus + 10.0;
+            }
+            bonus + if !bot.owned_weapons[2] { 160.0 } else { 50.0 - ammo_val(2) }
+        }
+        20 => {
+            if unarmed { bonus = 150.0; }
+            bonus + if !bot.owned_weapons[3] { 130.0 } else { 55.0 - ammo_val(3) }
+        }
+        22 => {
+            if unarmed { bonus = 220.0; }
+            bonus + if !bot.owned_weapons[5] { 180.0 } else { 60.0 - ammo_val(5) }
+        }
+        25 => {
+            if unarmed { bonus = 200.0; }
+            bonus + if !bot.owned_weapons[4] { 230.0 } else { 50.0 - ammo_val(4) }
+        }
+        // Powerups (boomer/protector/fatality/armor) and CTF flags (when valid for team)
+        0x1f | 0x20 | 0x21 | 0x24 => 500.0,
+        0x22 => if bot.roster.option(b"t") == Some(b"1") { 500.0 } else { 0.0 },
+        0x23 => if bot.roster.option(b"t") == Some(b"2") { 500.0 } else { 0.0 },
+        _ => 0.0,
+    }
+}
+
+/// Uniform aim-position jitter matching OG `BotGenerateRandomAimOffset` (`0x10066d90`):
+/// `x ∈ [-13, +13]`, `y ∈ [-13, +13]`, `z ∈ [-29, +29]`.
+pub(super) fn bot_random_aim_offset(seed: u32) -> [f32; 3] {
+    let mut rng = seed ^ 0x7f4a_7c15;
+    let x = (lcg_unit_f32(&mut rng) - 0.5) * 2.0 * 13.0;
+    let y = (lcg_unit_f32(&mut rng) - 0.5) * 2.0 * 13.0;
+    let z = (lcg_unit_f32(&mut rng) - 0.5) * 2.0 * 29.0;
+    [x, y, z]
+}
+
 /// Applies OG bot angular aim wobble (`UpdateBotMovementAndAimControls` `0x100ce580`)
-/// and weapon spread (`ServerFireHitscanAndSpawnImpact` `0x1011b060`) to a normalized aim vector.
+/// including proportional undershoot error and additive wobble, plus weapon spread
+/// (`ServerFireHitscanAndSpawnImpact` `0x1011b060`) to a normalized aim vector.
 pub(super) fn bot_apply_og_aim_and_spread(
     dir: [f32; 3],
     weapon_idx: usize,
@@ -135,12 +265,15 @@ pub(super) fn bot_apply_og_aim_and_spread(
     } else {
         ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
     };
-    // Skill-scaled angular wobble: f = 10 - skill, max half-angle = 0.5 * f * (0.1*f + 1) * 0.5 deg.
+    // Skill-scaled angular error: f = 10 - skill.
+    // Additive wobble: (rand01 - 0.5) * f * (0.1*f + 1) * 0.5 deg.
+    // Proportional undershoot gain: (rand01 - 0.7) * f * (0.2*f + 1) * 0.008.
     let f = 10.0 - f32::from(skill.min(9));
     let wobble_deg = f * (f * 0.1 + 1.0) * 0.5;
     let wobble_tan = (wobble_deg.to_radians()).tan();
-    let mut wx = next_centered() * wobble_tan;
-    let mut wy = next_centered() * wobble_tan;
+    let prop_scale = f * (f * 0.2 + 1.0) * 0.008;
+    let mut wx = next_centered() * wobble_tan + (next_centered() - 0.2) * prop_scale;
+    let mut wy = next_centered() * wobble_tan + (next_centered() - 0.2) * prop_scale;
     // Weapon spread (`ServerFireHitscanAndSpawnImpact` `0x1011b060`): 2 * (rand - 0.5) * spread / 8192.
     let (hs, vs) = match weapon_idx {
         0 if rules.og_inaccuracy => (rules.pistol_hspread, rules.pistol_vspread),
@@ -592,7 +725,12 @@ impl LoadedMap {
                         let (tvel, ton_ground) = target_id
                             .map(|tid| snapshot_vel[tid])
                             .unwrap_or(([0.0; 3], true));
-                        let target_eye = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
+                        let jitter = if skill < 9 { bot_random_aim_offset(shot_seed) } else { [0.0; 3] };
+                        let target_eye = [
+                            start[0] + delta[0] + jitter[0],
+                            start[1] + delta[1] + jitter[1],
+                            start[2] + delta[2] + jitter[2],
+                        ];
                         predict_bot_projectile_aim(
                             start,
                             target_eye,
@@ -654,11 +792,63 @@ impl LoadedMap {
                 bot.fire_burst_elapsed = 0.0;
             }
             if selected.is_none() {
-                if let Some(target_point) = ctf.and_then(|ctf| {
+                // Opportunistic item pickup when both flags are carried (`CTF_Carrier_Check` `0x10094650`)
+                // or when low-health / unarmed during non-CTF roam (`EvaluateBotItemGoalScore` `0x100c0d20`).
+                let opportunistic_pickup = if let Some(ctf) = ctf {
+                    let team = match own_team {
+                        Some(b"1") => Some(crate::engine::ctf::Team::Blue),
+                        Some(b"2") => Some(crate::engine::ctf::Team::Red),
+                        _ => None,
+                    };
+                    if let Some(team) = team {
+                        let own_carried = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. });
+                        let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
+                        let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
+                        if i_carry && own_carried {
+                            let unarmed = !bot.owned_weapons[1..].iter().any(|&w| w);
+                            let radius = 400.0
+                                + if unarmed { 100.0 } else { 0.0 }
+                                + if bot.health < 55 { 2.0 * (100 - bot.health) as f32 } else { 0.0 };
+                            self.pickups
+                                .iter()
+                                .filter(|p| p.respawn_timer <= 0.0)
+                                .filter(|p| {
+                                    let d = (p.origin[0] - bot.feet[0]).hypot(p.origin[1] - bot.feet[1]).hypot(p.origin[2] - bot.feet[2]);
+                                    d <= radius && evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&p.kind)) > 0.0
+                                })
+                                .max_by(|a, b| {
+                                    let sa = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&a.kind));
+                                    let sb = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&b.kind));
+                                    sa.total_cmp(&sb)
+                                })
+                                .map(|p| p.origin)
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    }
+                } else if self.dom_points.is_empty() || bot.health < 55 || !bot.owned_weapons[1..].iter().any(|&w| w) {
+                    self.pickups
+                        .iter()
+                        .filter(|p| p.respawn_timer <= 0.0)
+                        .filter_map(|p| {
+                            let d = (p.origin[0] - bot.feet[0]).hypot(p.origin[1] - bot.feet[1]).hypot(p.origin[2] - bot.feet[2]);
+                            if d > 768.0 { return None; }
+                            let raw = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&p.kind));
+                            let weighted = raw - d * 0.5;
+                            (weighted > 0.0).then_some((weighted, p.origin))
+                        })
+                        .max_by(|a, b| a.0.total_cmp(&b.0))
+                        .map(|(_, origin)| origin)
+                } else {
+                    None
+                };
+                if let Some(target_point) = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
                 Some(ctf.goal_for_team(&ctf_actors, actor))
-            }) {
+            })) {
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
                 // delegate movement to the Ideal World waypoint graph (`SearchWaypointPathRecursive`
@@ -773,9 +963,10 @@ impl LoadedMap {
                     }).unwrap().0
                 });
                 let goal = graph[target].origin;
+                let arrive_radius = graph[target].radius.max(32.0);
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
-                if distance < 32.0 && (goal[2] - bot.feet[2]).abs() < 80.0 {
+                if distance < arrive_radius && (goal[2] - bot.feet[2]).abs() < 80.0 {
                     let options: Vec<_> = graph[target].neighbors.iter().copied()
                         .filter(|&n| Some(n) != bot.patrol_previous).collect();
                     let options = if options.is_empty() { &graph[target].neighbors } else { &options };

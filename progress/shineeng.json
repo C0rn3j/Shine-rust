@@ -1056,6 +1056,16 @@
       ],
       "notes": "Original traces the item's bounds downward 2000 units with mask 0x103, preserving the origin on start-solid or no hit; the post-spawn callback skips this when spawnflags include 0x1000. Native uses conservative swept world-brush AABB overlap and posed mesh bounds rather than the original continuous trace and model bounds; moving objects and curved patches are omitted. Armor and weapon rotation are approximations based on reported behavior, not a recovered animation evaluator; ammo and health remain stationary. No original runtime comparison has been performed."
     },
+    "0x66d90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_bots.rs::bot_random_aim_offset"
+      ],
+      "evidence": [],
+      "notes": "Uniform aim-position jitter: x,y in [-13, 13], z in [-29, 29]."
+    },
     "0x70330": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -1178,6 +1188,27 @@
       ],
       "evidence": [],
       "notes": "Predicts moving target lead for Grenade Launcher (0.7*speed, jitter [0.92,1.0]) and Rocket Launcher (speed, jitter [0.90,1.0], -10 Z splash bias) with airborne gravity drop (-0.5*gravity*t). Missing moving-platform ground velocity add and post-LOS fire memory (0.6s RL / 0.3s HB)."
+    },
+    "0xb9760": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/types.rs::select_combat_weapon_with_elevation"
+      ],
+      "evidence": [],
+      "notes": "3-profile weapon scoring (long/high-ground, close/healthy, low-health desperation) matching OG thresholds without the OG Elektra->Hyperblaster ID typo."
+    },
+    "0xc0d20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_bots.rs::evaluate_bot_item_goal_score",
+        "src/frontend/map_view/sim_bots.rs::pickup_kind_to_og_item_id"
+      ],
+      "evidence": [],
+      "notes": "Full OG item scoring table (medipacks, health packs, ammo deficits, weapon values with unarmed bonuses, powerups/armor, and CTF flags). Wired into opportunistic CTF carrier pickup (400u + unarmed/low-hp bonuses) and active free-roam/low-HP/unarmed item seeking."
     },
     "0xd1f10": {
       "implementation": "candidate",
