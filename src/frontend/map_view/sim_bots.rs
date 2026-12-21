@@ -417,7 +417,9 @@ impl LoadedMap {
     pub(super) fn advance_nav_path_cursor(&self, bot: &mut BotActor) {
         if bot.on_ground
             && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
-                (wp[2] - bot.feet[2]).abs() > 160.0 && !self.waypoint_on_lift(wp)
+                (wp[2] - bot.feet[2]).abs() > 160.0
+                    && !self.waypoint_on_lift(wp)
+                    && !self.player_on_ladder(wp)
             })
         {
             bot.active_nav_path.clear();
@@ -2403,10 +2405,16 @@ impl LoadedMap {
                             wish = [(wp[0] - bot.feet[0]) / d_xy, (wp[1] - bot.feet[1]) / d_xy];
                         }
                     }
-                } else if active_ladder.is_some() && d_xy <= 36.0 && dz.abs() <= 64.0 && wish == [0.0, 0.0] {
+                } else if (active_ladder.is_some() || self.player_on_ladder(wp))
+                    && d_xy <= 36.0
+                    && wish == [0.0, 0.0]
+                {
                     if let Some(d) = ldir_xy {
                         wish = d;
                         bot.yaw = d[1].atan2(d[0]).to_degrees();
+                    } else if d_xy > 1e-2 {
+                        wish = [(wp[0] - bot.feet[0]) / d_xy, (wp[1] - bot.feet[1]) / d_xy];
+                        bot.yaw = wish[1].atan2(wish[0]).to_degrees();
                     }
                     if dz > 8.0 {
                         bot_jump = true;
