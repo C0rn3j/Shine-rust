@@ -1680,6 +1680,18 @@ impl LoadedMap {
                             }
                         }
                     }
+                    // Match OG `AdvanceBotWaypointIndex` (`0x100de9f0`): if grounded far below/above
+                    // a non-lift waypoint (e.g. fell off stairs/ledge), mark path lost (+0xe96 = 0xffff)
+                    // instead of running underneath it and stalling at wish=(0,0).
+                    if bot.on_ground
+                        && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
+                            (wp[2] - bot.feet[2]).abs() > 160.0 && !self.waypoint_on_lift(wp)
+                        })
+                    {
+                        bot.active_nav_path.clear();
+                        bot.nav_path_cursor = 0;
+                        bot.nav_path_target = None;
+                    }
                     while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[bot.nav_path_cursor];
                         let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
@@ -1954,6 +1966,18 @@ impl LoadedMap {
                             }
                         }
                     }
+                    // Match OG `AdvanceBotWaypointIndex` (`0x100de9f0`): if grounded far below/above
+                    // a non-lift waypoint (e.g. fell off stairs/ledge), mark path lost (+0xe96 = 0xffff)
+                    // instead of running underneath it and stalling at wish=(0,0).
+                    if bot.on_ground
+                        && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
+                            (wp[2] - bot.feet[2]).abs() > 160.0 && !self.waypoint_on_lift(wp)
+                        })
+                    {
+                        bot.active_nav_path.clear();
+                        bot.nav_path_cursor = 0;
+                        bot.nav_path_target = None;
+                    }
                     while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[bot.nav_path_cursor];
                         let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
@@ -2187,6 +2211,18 @@ impl LoadedMap {
                             }
                         }
                     }
+                }
+                // Match OG `AdvanceBotWaypointIndex` (`0x100de9f0`): if grounded far below/above
+                // a non-lift waypoint (e.g. fell off stairs/ledge), mark path lost (+0xe96 = 0xffff)
+                // instead of running underneath it and stalling at wish=(0,0).
+                if bot.on_ground
+                    && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
+                        (wp[2] - bot.feet[2]).abs() > 160.0 && !self.waypoint_on_lift(wp)
+                    })
+                {
+                    bot.active_nav_path.clear();
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = None;
                 }
                 while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                     let wp = bot.active_nav_path[bot.nav_path_cursor];
