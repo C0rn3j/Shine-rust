@@ -127,7 +127,7 @@ pub(super) fn upload_rgba_texture_with_options(
     match try_upload_rgba_texture_with_options(textures_dir, name, repeat, opts) {
         Ok(tex) => Some(tex),
         Err(err) => {
-            eprintln!("Shine: texture '{}' load failed: {err}", String::from_utf8_lossy(name));
+            crate::frontend::log_line(&format!("Shine: texture '{}' load failed: {err}", String::from_utf8_lossy(name)));
             None
         }
     }

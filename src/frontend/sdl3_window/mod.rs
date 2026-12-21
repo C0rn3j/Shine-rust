@@ -300,7 +300,7 @@ impl Sdl3Window {
                 .map(|bytes| ControlsSettings::parse(&bytes))
                 .unwrap_or_default();
             if !SDL_GL_SetSwapInterval(i32::from(display_settings.vsync)) {
-                eprintln!("ShineNative: requested VSync setting is not supported");
+                crate::frontend::log_line("ShineNative: requested VSync setting is not supported");
             }
             glViewport(0, 0, width, height);
             let tex_dir = find_data_subdir("Textures");
@@ -529,7 +529,7 @@ impl Sdl3Window {
             if unsafe { SDL_SetWindowRelativeMouseMode(self.window, enabled) } {
                 self.relative_mouse = enabled;
             } else {
-                eprintln!("ShineNative: could not change mouse capture");
+                crate::frontend::log_line("ShineNative: could not change mouse capture");
             }
         }
     }
@@ -613,7 +613,7 @@ impl Sdl3Window {
                             && tex_name[tex_name.len() - 3..].eq_ignore_ascii_case(b"_up")
                             && err.starts_with("texture entry missing:");
                         if !is_optional_up {
-                            eprintln!("Shine: texture '{}' load failed: {err}", String::from_utf8_lossy(tex_name));
+                            crate::frontend::log_line(&format!("Shine: texture '{}' load failed: {err}", String::from_utf8_lossy(tex_name)));
                         }
                         None
                     }
@@ -1262,16 +1262,16 @@ pub fn run_native_sdl3_window(
         match window.play_avi_movie(cmd) {
             Ok(true) => {}
             Ok(false) => return Ok(0),
-            Err(err) => eprintln!("Shine: intro movie `{cmd}` skipped: {err}"),
+            Err(err) => crate::frontend::log_line(&format!("Shine: intro movie `{cmd}` skipped: {err}")),
         }
     }
     window.start_menu_music();
-    eprintln!(
+    crate::frontend::log_line(&format!(
         "Shine: opened SDL3 OpenGL window ({}x{}, fullscreen={}); press Esc or close window to exit",
         engine_state.display_mode.width,
         engine_state.display_mode.height,
         engine_state.display_mode.fullscreen,
-    );
+    ));
     let mut loop_state = MainLoopState {
         fullscreen: engine_state.display_mode.fullscreen,
         ..MainLoopState::default()
@@ -1439,7 +1439,7 @@ pub fn run_browser_window() -> Result<(), String> {
                 state.next_movie += 1;
                 match BrowserMovie::open(name) {
                     Ok(movie) => state.movie = Some(movie),
-                    Err(err) => eprintln!("Shine: intro movie `{name}` skipped: {err}"),
+                    Err(err) => crate::frontend::log_line(&format!("Shine: intro movie `{name}` skipped: {err}")),
                 }
             }
             if let Some(movie) = state.movie.as_mut() {
@@ -1447,7 +1447,7 @@ pub fn run_browser_window() -> Result<(), String> {
                     Ok(true) => {}
                     Ok(false) => state.movie = None,
                     Err(err) => {
-                        eprintln!("Shine: intro movie playback failed: {err}");
+                        crate::frontend::log_line(&format!("Shine: intro movie playback failed: {err}"));
                         state.movie = None;
                     }
                 }

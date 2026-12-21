@@ -494,10 +494,10 @@ impl Sdl3Window {
                             self.welcome_show_next = !self.welcome_show_next;
                             let ini_path = resolve_shine_ini_path();
                             if let Err(err) = save_welcome_win_preference(&ini_path, self.welcome_show_next) {
-                                eprintln!(
+                                crate::frontend::log_line(&format!(
                                     "ShineNative: failed to save WelcomeWin to {}: {err}",
                                     ini_path.display()
-                                );
+                                ));
                             }
                             continue;
                         }

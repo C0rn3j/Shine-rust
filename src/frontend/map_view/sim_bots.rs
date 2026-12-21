@@ -1110,7 +1110,7 @@ impl LoadedMap {
                 if trace_on {
                     let t_now = self.last_time.get();
                     let team_s = own_team.and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("?");
-                    eprintln!(
+                    crate::frontend::log_line(&format!(
                         "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target=({:.0},{:.0},{:.0}) wp=({:.0},{:.0},{:.0}) wish=({:.2},{:.2})",
                         bot.feet[0], bot.feet[1], bot.feet[2],
                         bot.yaw, bot.health, bot.armor, bot.active_weapon, bot.stuck_time,
@@ -1118,7 +1118,7 @@ impl LoadedMap {
                         target_point[0], target_point[1], target_point[2],
                         goal[0], goal[1], goal[2],
                         wish[0], wish[1],
-                    );
+                    ));
                 }
             } else if team_game && !self.dom_points.is_empty() && let Some((pt_idx, target_point)) = {
                 // `AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`): when a team has 3+ alive

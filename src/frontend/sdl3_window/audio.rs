@@ -171,7 +171,7 @@ impl MenuMusicPlayer {
                                     SDL_ResumeAudioStreamDevice(stream);
                                 }
                             } else {
-                                eprintln!("Shine: menu music audio stream failed: {}", sdl_error_string());
+                                crate::frontend::log_line(&format!("Shine: menu music audio stream failed: {}", sdl_error_string()));
                                 self.current_track = None;
                                 self.pcm_bytes.clear();
                             }
@@ -183,7 +183,7 @@ impl MenuMusicPlayer {
                     if self.current_track == Some(track) {
                         self.current_track = None;
                     }
-                    eprintln!("Shine: menu music track {track:02} skipped: {err}");
+                    crate::frontend::log_line(&format!("Shine: menu music track {track:02} skipped: {err}"));
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => {}
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
@@ -247,7 +247,7 @@ impl MenuMusicPlayer {
                 .map_err(|e| e.to_string()));
         let decoder = match decoder {
             Ok(decoder) => decoder,
-            Err(err) => { eprintln!("Shine: music {}: {err}", path.display()); return; }
+            Err(err) => { crate::frontend::log_line(&format!("Shine: music {}: {err}", path.display())); return; }
         };
         let spec = SdlAudioSpec {
             format: SDL_AUDIO_S16,
@@ -319,7 +319,7 @@ impl MenuMusicPlayer {
                     if !bytes.is_empty() && !unsafe {
                         SDL_PutAudioStreamData(self.audio_stream, bytes.as_ptr().cast(), bytes.len() as c_int)
                     } {
-                        eprintln!("Shine: music audio queue failed: {}", sdl_error_string());
+                        crate::frontend::log_line(&format!("Shine: music audio queue failed: {}", sdl_error_string()));
                         self.stop();
                         return;
                     }
@@ -327,7 +327,7 @@ impl MenuMusicPlayer {
                 Ok(None) => {
                     if self.looping {
                         if let Err(err) = decoder.seek_absgp_pg(0) {
-                            eprintln!("Shine: music loop failed: {err}");
+                            crate::frontend::log_line(&format!("Shine: music loop failed: {err}"));
                             self.decoder = None;
                         }
                     } else {
@@ -336,7 +336,7 @@ impl MenuMusicPlayer {
                     break;
                 }
                 Err(err) => {
-                    eprintln!("Shine: music decoding failed: {err}");
+                    crate::frontend::log_line(&format!("Shine: music decoding failed: {err}"));
                     self.decoder = None;
                     break;
                 }
