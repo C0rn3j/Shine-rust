@@ -997,7 +997,7 @@ address,rva,name,type,size,xref_count,comment
 103db838,3db838,g_dRdtsc_seconds_per_tick,/double,8,77,Calibrated seconds per CPU RDTSC tick used for frame timing and profiling.
 10460a3c,460a3c,g_szSelected_renderer_name,/undefined4,4,3,
 10460ac4,460ac4,g_pClient_effectors,/void * *,4,4,Pointer to client effector pointer array indexed by effector_idx * 4.
-10460acc,460acc,g_pClient_models,/void * * *,4,92,Pointer to client model pointer array indexed by model_index * 4.
+10460acc,460acc,g_pClient_models,/void * * *,4,93,Pointer to client model pointer array indexed by model_index * 4.
 10460ad0,460ad0,g_pfnModel_load_callback,/void *,4,16,Callback returned by render DLL PackageRenderConstructor at interface +0xac.
 10460ad4,460ad4,g_nIs_dedicated_server,/int,4,17,Non-zero when running as a dedicated server; skips client frame and sets 20ms min tick in AdvanceEngineFrameClock.
 10460ae0,460ae0,g_pRealShineApp,/ghidra-mcp/CRealShineApp *,4,123,Global pointer to the heap-allocated CRealShineApp instance (72 bytes).
