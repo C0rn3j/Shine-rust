@@ -996,7 +996,7 @@ impl LoadedMap {
                 //   defender actually gears up like OG `OB_FindItem`; once within 250u with no
                 //   needed base pickups, hold guard and scan instead of sprinting endlessly
                 //   from waypoint to waypoint around spawn.
-                let mut base_defender_guarding = false;
+                let mut base_defender_guard_dir: Option<[f32; 2]> = None;
                 let target_point = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
@@ -1006,6 +1006,8 @@ impl LoadedMap {
                     let db = (goal[0] - bot.feet[0]).hypot(goal[1] - bot.feet[1]);
                     let dz = (goal[2] - bot.feet[2]).abs();
                     if db <= 450.0 && dz < 240.0 {
+                        // `AICallback_CTF_R_BaseDefender` (`0x10096c60`) TakeItem scoring:
+                        // +400 within 400u of own flag stand; -(min(dist, 1200) - 400) * 12 beyond.
                         let base_pickup = if bot.stuck_time < 1.5 {
                             self.pickups
                                 .iter()
@@ -1014,10 +1016,15 @@ impl LoadedMap {
                                     let from_base = (p.origin[0] - goal[0]).hypot(p.origin[1] - goal[1]);
                                     let pz = (p.origin[2] - goal[2]).abs();
                                     let d = (p.origin[0] - bot.feet[0]).hypot(p.origin[1] - bot.feet[1]).hypot(p.origin[2] - bot.feet[2]);
-                                    if from_base > 420.0 || pz > 128.0 || d > 768.0 { return None; }
+                                    if from_base > 800.0 || pz > 160.0 || d > 768.0 { return None; }
                                     let raw = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&p.kind));
-                                    let weighted = raw - d * 0.5;
-                                    (weighted > 0.0).then_some((weighted, p.origin))
+                                    let range_bias = if from_base < 400.0 {
+                                        400.0
+                                    } else {
+                                        -((from_base.min(1200.0) - 400.0) * 12.0)
+                                    };
+                                    let weighted = raw + range_bias - d * 0.5;
+                                    (raw > 0.0 && weighted > 0.0).then_some((weighted, p.origin))
                                 })
                                 .max_by(|a, b| a.0.total_cmp(&b.0))
                                 .map(|(_, origin)| origin)
@@ -1028,16 +1035,26 @@ impl LoadedMap {
                             return Some(p);
                         }
                         if db < 250.0 && dz < 160.0 {
-                            base_defender_guarding = true;
+                            let enemy_team = if team == crate::engine::ctf::Team::Blue {
+                                crate::engine::ctf::Team::Red
+                            } else {
+                                crate::engine::ctf::Team::Blue
+                            };
+                            let enemy_base = ctf.position(enemy_team);
+                            base_defender_guard_dir = Some([enemy_base[0] - bot.feet[0], enemy_base[1] - bot.feet[1]]);
                             return None;
                         }
                     }
                 }
                 Some(goal)
             }));
-                if base_defender_guarding {
-                    // Hold guard near own flag stand and smoothly scan for incoming attackers.
-                    bot.yaw = bot_turn_toward_yaw(bot.yaw, bot.yaw + 45.0 * dt, 45.0 * dt);
+                if let Some([dx, dy]) = base_defender_guard_dir {
+                    // Hold guard near own flag stand facing the incoming approach (enemy base).
+                    if dx.hypot(dy) > 1.0 {
+                        let target_yaw = dy.atan2(dx).to_degrees();
+                        let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
+                        bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
+                    }
                     bot.patrol_target = None;
                     bot.patrol_previous = None;
                 } else if let Some(target_point) = target_point {

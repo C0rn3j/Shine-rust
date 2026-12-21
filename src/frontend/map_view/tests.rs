@@ -642,9 +642,13 @@ fn ctf_base_defender_on_af_does_not_get_stuck_at_ledge() {
         map.bots[1].owned_weapons[1..].iter().any(|&w| w),
     );
     assert!(dist_to_base <= 450.0, "BaseDefender wandered outside 450u base perimeter: {dist_to_base:.1}");
+    let expected_yaw = (red_base[1] - end[1]).atan2(red_base[0] - end[0]).to_degrees();
+    let mut yaw_err = expected_yaw - map.bots[1].yaw;
+    while yaw_err > 180.0 { yaw_err -= 360.0; }
+    while yaw_err < -180.0 { yaw_err += 360.0; }
     assert!(
-        end_d > 64.0 || (dist_to_base < 250.0 && (map.bots[1].yaw - initial_yaw).abs() > 10.0),
-        "BaseDefender stuck at {end:?} without guarding/scanning (dist_to_base={dist_to_base:.1}, yaw={:.1})",
+        end_d > 64.0 || (dist_to_base < 250.0 && yaw_err.abs() < 15.0),
+        "BaseDefender neither moved nor held guard facing enemy base (dist_to_base={dist_to_base:.1}, yaw={:.1}, expected={expected_yaw:.1})",
         map.bots[1].yaw,
     );
 }
