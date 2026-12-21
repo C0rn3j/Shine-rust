@@ -880,13 +880,14 @@ impl LoadedMap {
                 }
             }
             let xform_pos = |p: [f32; 3]| -> [f32; 3] {
-                let mut v = [p[0] + lift_shift[0], p[1] + lift_shift[1], p[2] + lift_shift[2]];
+                // Rotator surface vertices are already stored in rotator-local space
+                // (render.rs translates by rot.origin and rotates with no -rot.origin).
+                let mut v = p;
                 if let Some(rot) = surf.rotator.and_then(|ridx| self.rotators.get(ridx)) {
-                    let rel = [v[0] - rot.origin[0], v[1] - rot.origin[1], v[2] - rot.origin[2]];
-                    let r = rot.rotate_vector(rel, time_now, false);
+                    let r = rot.rotate_vector(v, time_now, false);
                     v = [rot.origin[0] + r[0], rot.origin[1] + r[1], rot.origin[2] + r[2]];
                 }
-                v
+                [v[0] + lift_shift[0], v[1] + lift_shift[1], v[2] + lift_shift[2]]
             };
             for tri in surf.indices.chunks_exact(3) {
                 let p0 = xform_pos(surf.vertices[tri[0] as usize].position);
@@ -919,12 +920,12 @@ impl LoadedMap {
                             // Keep exact clipped world positions so adjacent curved-patch facets
                             // stay watertight; z-fighting is handled by GL_POLYGON_OFFSET_FILL.
                             let mut wp = p;
+                            if surf.mover.is_some() {
+                                wp = [wp[0] - lift_shift[0], wp[1] - lift_shift[1], wp[2] - lift_shift[2]];
+                            }
                             if let Some(rot) = rot_ref {
                                 let local = rot.local_point(wp, time_now);
                                 wp = [rot.origin[0] + local[0], rot.origin[1] + local[1], rot.origin[2] + local[2]];
-                            }
-                            if surf.mover.is_some() {
-                                wp = [wp[0] - lift_shift[0], wp[1] - lift_shift[1], wp[2] - lift_shift[2]];
                             }
                             (wp, [u, v])
                         })
