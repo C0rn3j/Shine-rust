@@ -40,10 +40,14 @@ def check_ref(ref):
     if not file.is_relative_to(ROOT) or not file.is_file():
         fail(f"missing or invalid evidence/source path: {ref}")
     if separator:
-        if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", symbol):
+        parts = symbol.split("::")
+        if not all(re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", part) for part in parts):
             fail(f"invalid symbol reference: {ref}")
-        if not re.search(r"\b(?:fn|def)\s+" + re.escape(symbol) + r"\b",
-                         file.read_text(encoding="utf-8")):
+        text = file.read_text(encoding="utf-8")
+        for owner in parts[:-1]:
+            if not re.search(r"\b(?:struct|enum|trait|type|class)\s+" + re.escape(owner) + r"\b", text):
+                fail(f"symbol not found in source: {ref}")
+        if not re.search(r"\b(?:fn|def)\s+" + re.escape(parts[-1]) + r"\b", text):
             fail(f"symbol not found in source: {ref}")
 
 
