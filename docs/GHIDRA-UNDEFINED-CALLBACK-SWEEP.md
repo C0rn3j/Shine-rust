@@ -140,4 +140,9 @@ When triaging `CANDIDATE:` output from the full-binary sweep:
     - Weapon use table: `WeaponUse_GrenadeLauncher` (`0x1011c5c0`), `WeaponUse_Railgun` (`0x1011cd00`), `WeaponUse_Pistol` (`0x1011d320`), `WeaponUse_Hyperblaster` (`0x1011d6f0`).
     - Input/cmd table: `Callback_in_initmouse_or_cvar` (`0x10131180`).
 - **`RendOGL.dll` — Full-binary `.text` `DATA`-reference sweep**:
-  - Found `TOTAL=1031 FROM_DATA=28 FROM_CODE=1003 DISASM=810` (mostly CRT init table `.data@2009c004..` and 4 `.data@200ab398..200ab3cc` + 1 `.rdata@20090658` candidates ready for triage).
+  - Found `TOTAL=1031 FROM_DATA=28 FROM_CODE=1003 DISASM=810`. Created, renamed, and typed all **5** real non-CRT callbacks:
+    - `SunFlaresUpdateStageFrames` (`0x200406b0`, `.rdata@20090658`)
+    - `BatchColorFillFromEntityRgba` (`0x20042f70`, `.data@200ab3c8`)
+    - `BatchColorFillFromEntityRgbaZeroFlag` (`0x20042fe0`, `.data@200ab3cc`)
+    - `BatchAlphaFillFromEntityAlpha` (`0x20043050`, `.data@200ab398`)
+    - `BatchAlphaFillFromEntityOneMinusAlpha` (`0x20043090`, `.data@200ab39c`)
