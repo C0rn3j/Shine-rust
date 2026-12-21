@@ -968,6 +968,9 @@ impl LoadedMap {
                                 let perp = [-(delta[1] / horizontal) * side, (delta[0] / horizontal) * side];
                                 if self.bot_strafe_clear(bot.feet, perp) {
                                     wish = perp;
+                                } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
+                                    bot.strafe_side = !bot.strafe_side;
+                                    wish = [-perp[0], -perp[1]];
                                 }
                             }
                         } else if horizontal > engage_dist {
@@ -1000,8 +1003,9 @@ impl LoadedMap {
                                 wish = [delta[0] / horizontal, delta[1] / horizontal];
                             }
                         } else if horizontal < prof.enemy_critical_dist.max(512.0) {
-                            // Combat evasion strafing (`AICallback_FightingEvas_Think`),
-                            // cycle interval weighted by `&NO_CHANGE_WEIGHT` vs strafe weights.
+                            // Exact OG `AICallback_FightingEvas_Think` (`0x100bcc60`):
+                            // blend forward (> 180u) or backward (< 100u) with lateral strafe,
+                            // retry opposite side immediately in the same tick if blocked.
                             let strafe_w = (prof.jump_left_weight + prof.jump_right_weight).max(1.0);
                             let strafe_period = (0.65 * (1.0 + (prof.no_change_weight / strafe_w).min(2.0))).clamp(0.35, 1.5);
                             bot.strafe_timer += dt;
@@ -1009,13 +1013,28 @@ impl LoadedMap {
                                 bot.strafe_timer = 0.0;
                                 bot.strafe_side = !bot.strafe_side;
                             }
+                            let fwd = [delta[0] / horizontal, delta[1] / horizontal];
                             let side = if bot.strafe_side { 1.0 } else { -1.0 };
-                            let strafe = [-(delta[1] / horizontal) * side, (delta[0] / horizontal) * side];
-                            if self.bot_strafe_clear(bot.feet, strafe) {
-                                wish = strafe;
-                            } else if self.bot_strafe_clear(bot.feet, [-strafe[0], -strafe[1]]) {
+                            let blend_bias = if horizontal > 180.0 {
+                                1.0
+                            } else if horizontal < 100.0 {
+                                -1.0
+                            } else {
+                                0.0
+                            };
+                            let make_evas = |s: f32| {
+                                let vx = -fwd[1] * s + fwd[0] * blend_bias;
+                                let vy = fwd[0] * s + fwd[1] * blend_bias;
+                                let l = vx.hypot(vy);
+                                if l > 1e-4 { [vx / l, vy / l] } else { [-fwd[1] * s, fwd[0] * s] }
+                            };
+                            let cand = make_evas(side);
+                            let opp = make_evas(-side);
+                            if self.bot_strafe_clear(bot.feet, cand) {
+                                wish = cand;
+                            } else if self.bot_strafe_clear(bot.feet, opp) {
                                 bot.strafe_side = !bot.strafe_side;
-                                wish = [-strafe[0], -strafe[1]];
+                                wish = opp;
                             } else {
                                 bot.strafe_side = !bot.strafe_side;
                             }
