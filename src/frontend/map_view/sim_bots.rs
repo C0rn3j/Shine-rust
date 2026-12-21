@@ -960,8 +960,10 @@ impl LoadedMap {
                     .any(|i| bot.owned_weapons[i] && bot.ammo[i] > 0);
                 let unarmed = !has_usable_weapon;
                 let visible_wp_count = self.bot_patrol_graph.len().min(256);
-                let find_best_item = |b: &BotActor, max_dist: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool)>| -> Option<[f32; 3]> {
-                    self.pickups
+                let trace_on = ai_trace_enabled();
+                let mut trace_top_items = String::new();
+                let mut find_best_item = |b: &BotActor, max_dist: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool)>| -> Option<[f32; 3]> {
+                    let mut scored: Vec<(f32, u32, f32, f32, f32, [f32; 3])> = self.pickups
                         .iter()
                         .filter(|p| p.respawn_timer <= 0.0)
                         .filter_map(|p| {
@@ -1013,10 +1015,25 @@ impl LoadedMap {
                             // a light tie-breaker (`eff_d * 0.15`) so valid `BaseDefender` balcony
                             // pickups like the `af` Rifle (`546u`) stay positive (matching `KC37.log`).
                             let weighted = base_score + ctf_delta - eff_d * 0.15;
-                            (weighted > 0.0).then_some((weighted, p.origin))
+                            Some((weighted, item_id, raw, fp, ctf_delta, p.origin))
                         })
-                        .max_by(|a, b| a.0.total_cmp(&b.0))
-                        .map(|(_, origin)| origin)
+                        .collect();
+                    scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+                    if trace_on && !scored.is_empty() {
+                        use std::fmt::Write;
+                        trace_top_items.clear();
+                        trace_top_items.push('[');
+                        for (i, (tot, id, raw, fp, ctf_d, orig)) in scored.iter().take(3).enumerate() {
+                            if i > 0 { trace_top_items.push(','); }
+                            let _ = write!(
+                                trace_top_items,
+                                "id={id}:tot={tot:.0}(r={raw:.0},fp={fp:.1},c={ctf_d:.0}@({:.0},{:.0},{:.0}))",
+                                orig[0], orig[1], orig[2]
+                            );
+                        }
+                        trace_top_items.push(']');
+                    }
+                    scored.first().filter(|x| x.0 > 0.0).map(|x| x.5)
                 };
                 // Only run non-CTF opportunistic pickups outside CTF; in CTF, `CTF_R_Carrier`'s
                 // unarmed weapon grab and both-carried stand pickup run ONLY for `CtfRole::Carrier`
@@ -1031,12 +1048,12 @@ impl LoadedMap {
                 // - `returning = true` (`pMain_objective == CTF_OB_BaseDefender`): navigate back to
                 //   own flag stand via the waypoint graph; release at 3D dist < 250u (or stuck > 1.5s).
                 // - `returning = false` (released to `OB_FindItem`): every 2.0s check if 3D dist > 450u
-                //   and re-engage `BaseDefender`. Meanwhile, actively run `OB_FindItem` (`d <= 900u`,
-                //   same-floor preferred) so the defender grabs real weapons/armor/health (like the
-                //   Rifle at 546u on `af`) instead of standing still with a pistol.
-                let trace_on = ai_trace_enabled();
+                //   and re-engage `BaseDefender`.
                 let mut trace_role: &'static str = "none";
                 let mut trace_branch: &'static str = if opportunistic_pickup.is_some() { "opportunistic_pickup" } else { "none" };
+                let mut trace_target: Option<[f32; 3]> = None;
+                let mut trace_wp: Option<[f32; 3]> = None;
+                let mut ctf_base_defender_idle = false;
                 let target_point = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
@@ -1091,17 +1108,8 @@ impl LoadedMap {
                         return Some(p);
                     }
                     trace_branch = "CTF_BaseDefender_Idle";
-                    if trace_on {
-                        let t_now = self.last_time.get();
-                        let team_s = own_team.and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("?");
-                        let own_w = bot.owned_weapons[1..].iter().filter(|&&w| w).count();
-                        crate::frontend::log_line(&format!(
-                            "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} own_w={own_w} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target=none wp=none wish=(0.00,0.00)",
-                            bot.feet[0], bot.feet[1], bot.feet[2],
-                            bot.yaw, bot.health, bot.armor, bot.active_weapon, bot.stuck_time,
-                            bot.ctf_defend_returning, bot.ctf_defend_timer,
-                        ));
-                    }
+                    ctf_base_defender_idle = true;
+                    bot.patrol_target = None;
                     return None;
                 }
                 bot.ctf_defend_returning = false;
@@ -1179,20 +1187,8 @@ impl LoadedMap {
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
-                if trace_on {
-                    let t_now = self.last_time.get();
-                    let team_s = own_team.and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("?");
-                    let own_w = bot.owned_weapons[1..].iter().filter(|&&w| w).count();
-                    crate::frontend::log_line(&format!(
-                        "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} own_w={own_w} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target=({:.0},{:.0},{:.0}) wp=({:.0},{:.0},{:.0}) wish=({:.2},{:.2})",
-                        bot.feet[0], bot.feet[1], bot.feet[2],
-                        bot.yaw, bot.health, bot.armor, bot.active_weapon, bot.stuck_time,
-                        bot.ctf_defend_returning, bot.ctf_defend_timer,
-                        target_point[0], target_point[1], target_point[2],
-                        goal[0], goal[1], goal[2],
-                        wish[0], wish[1],
-                    ));
-                }
+                trace_target = Some(target_point);
+                trace_wp = Some(goal);
             } else if team_game && !self.dom_points.is_empty() && let Some((pt_idx, target_point)) = {
                 // `AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`): when a team has 3+ alive
                 // bots, one bot escorts a teammate (> 300u away) while still capturing points within 500u.
@@ -1321,7 +1317,8 @@ impl LoadedMap {
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
-            } else if !self.bot_patrol_graph.is_empty() {
+            } else if !ctf_base_defender_idle && !self.bot_patrol_graph.is_empty() {
+                trace_branch = "patrol_graph";
                 let graph = &self.bot_patrol_graph;
                 let target = *bot.patrol_target.get_or_insert_with(|| {
                     let dist3_sq = |p: [f32; 3]| (0..3).map(|i| (p[i] - bot.feet[i]).powi(2)).sum::<f32>();
@@ -1347,6 +1344,8 @@ impl LoadedMap {
                         .unwrap_or(0)
                 });
                 let goal = graph[target].origin;
+                trace_target = Some(goal);
+                trace_wp = Some(goal);
                 let arrive_radius = graph[target].radius.max(32.0);
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
@@ -1376,10 +1375,13 @@ impl LoadedMap {
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
-            } else if !self.bot_spawns.is_empty() {
+            } else if !ctf_base_defender_idle && !self.bot_spawns.is_empty() {
+                trace_branch = "patrol_spawns";
                 // Fallback patrol, not the original navigation graph.
                 bot.patrol_index %= self.bot_spawns.len();
                 let goal = self.bot_spawns[bot.patrol_index].0;
+                trace_target = Some(goal);
+                trace_wp = Some(goal);
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
                 if distance < 48.0 {
@@ -1388,6 +1390,28 @@ impl LoadedMap {
                     wish = [delta[0] / distance, delta[1] / distance];
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
                 }
+            }
+            if trace_on {
+                let t_now = self.last_time.get();
+                let team_s = own_team.and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("?");
+                let own_w = bot.owned_weapons[1..].iter().filter(|&&w| w).count();
+                let fmt_pt = |p: Option<[f32; 3]>| match p {
+                    Some(v) => format!("({:.0},{:.0},{:.0})", v[0], v[1], v[2]),
+                    None => "none".to_string(),
+                };
+                let items_suffix = if trace_top_items.is_empty() {
+                    String::new()
+                } else {
+                    format!(" top={trace_top_items}")
+                };
+                crate::frontend::log_line(&format!(
+                    "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} own_w={own_w} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target={} wp={} wish=({:.2},{:.2}){items_suffix}",
+                    bot.feet[0], bot.feet[1], bot.feet[2],
+                    bot.yaw, bot.health, bot.armor, bot.active_weapon, bot.stuck_time,
+                    bot.ctf_defend_returning, bot.ctf_defend_timer,
+                    fmt_pt(trace_target), fmt_pt(trace_wp),
+                    wish[0], wish[1],
+                ));
             }
             }
             let previous = bot.feet;

@@ -651,6 +651,49 @@ fn ctf_base_defender_on_af_does_not_get_stuck_at_ledge() {
 }
 
 #[test]
+fn ctf_base_defender_on_af_does_not_oscillate_for_30s() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    map.select_blue_team_spawn();
+    let bots = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &bots, true, |_| None);
+    let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+    let mut samples: Vec<[f32; 3]> = Vec::new();
+    for tick in 0..900 {
+        map.step_bots([5000.0, 5000.0, 500.0], true, false, 1.0 / 30.0, Some(&ctf));
+        map.step_pickups([5000.0, 5000.0, 500.0], 100, 0, 1.0 / 30.0);
+        if tick % 15 == 0 {
+            samples.push(map.bots[1].feet);
+        }
+    }
+    let mut reversals = 0usize;
+    let mut last_dir = 0i8;
+    let mut anchor = samples[0];
+    for &p in &samples[15..] {
+        let dy = p[1] - anchor[1];
+        if dy.abs() > 250.0 {
+            let dir = if dy > 0.0 { 1 } else { -1 };
+            if last_dir != 0 && dir != last_dir {
+                reversals += 1;
+            }
+            last_dir = dir;
+            anchor = p;
+        }
+    }
+    assert!(
+        reversals < 3,
+        "BaseDefender oscillated {reversals} times over 30s (final pos={:?}, own_w={})",
+        map.bots[1].feet,
+        map.bots[1].owned_weapons[1..].iter().filter(|&&w| w).count(),
+    );
+}
+
+#[test]
 fn ctf_flag_visuals_match_og_rotation_carried_offset_and_dlights() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
