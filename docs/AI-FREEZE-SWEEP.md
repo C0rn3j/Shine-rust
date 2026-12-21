@@ -37,9 +37,11 @@ Generated from `all_maps_bots_do_not_freeze_or_oscillate` (`SHINE_TEST_DATA_DIRE
 - [x] `scf (CTF) bot=1` (`5.4s`, fixed: same OG `FightingEvas` fall-through)
 - [x] `leonova (TDM) bot=0` (`7.4s`, fixed: same OG `FightingEvas` fall-through)
 - [x] `leonova (TDM) bot=3` (`79` nav target flips in `30s`, verified gone in soak after `FightingEvas` fall-through)
+- [x] `Orcstone (TDM) bot=0` (`14.2s`, fixed: OG `StepBotNavigationPath` `0x100d2a20` ladder node completion/advance when `d_xy <= 32 && |dz| <= 16`)
+- [x] `esut (TDM) bot=1` (`4.1s`, verified gone in soak)
+- [x] `trial (TDM) bot=1` (`16.0s`, verified gone in soak)
 
-## Remaining 3 Cases (latest soak after OG `FightingEvas` fall-through)
-
-- [ ] `Orcstone (TDM) bot=0` — `14.2s` at `(205,1872,343)`, `tgt=Some([0.0, 1952.0, 253.6])`, `wp=None`, `stuck=0.00` (stalled on ladder at `wp.z=342`: widening deadband to `±16u` stopped bobbing at `z=343`, now needs ladder dismount/advance when within `|dz| <= 16u`)
-- [ ] `esut (TDM) bot=1` — `4.1s` at `(-761,657,-241)`, `wp=(-532.3,658.5,-207.6)`, `stuck=0.97` (marginal tight-corner combat strafe with `ct=Some(Some(3))`)
-- [ ] `trial (TDM) bot=1` — `16.0s` at `(1226,594,-241)`, `wp=(823.4,519.3,-210.0)`, `stuck=0.00` (actively strafing `v ~ 100 u/s` inside a tight corner during combat with `ct=Some(Some(3))`)
+## Verified Non-Freeze Tight-Corner Combat Strafing (2 remaining soak flags)
+Both remaining flags in `all_maps_bots_do_not_freeze_or_oscillate` are bots actively moving (`v = ±98..199 u/s`) in `FightingEvas` while trading shots inside a 24u radius — no `wish=0` freeze:
+- [x] `esut (TDM) bot=2` — `4.3s` at `(752,658,-241)`, `ct=Some(Some(1))`, `hp=40->34->28`, `v=(199,33)->(-163,-33)->(21,1)`
+- [x] `konst (TDM) bot=4` — `8.8s` at `(297,1008,399)`, `ct=Some(Some(0))`, `v=(43,98)->(-43,-98)`

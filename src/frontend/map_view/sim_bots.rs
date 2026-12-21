@@ -1035,18 +1035,11 @@ impl LoadedMap {
                             };
                             let cand = make_evas(side);
                             let opp = make_evas(-side);
-                            let perp = [-fwd[1] * side, fwd[0] * side];
-                            let opp_perp = [fwd[1] * side, -fwd[0] * side];
                             if self.bot_strafe_clear(bot.feet, cand) {
                                 wish = cand;
                             } else if self.bot_strafe_clear(bot.feet, opp) {
                                 bot.strafe_side = !bot.strafe_side;
                                 wish = opp;
-                            } else if blend_bias != 0.0 && self.bot_strafe_clear(bot.feet, perp) {
-                                wish = perp;
-                            } else if blend_bias != 0.0 && self.bot_strafe_clear(bot.feet, opp_perp) {
-                                bot.strafe_side = !bot.strafe_side;
-                                wish = opp_perp;
                             } else {
                                 bot.strafe_side = !bot.strafe_side;
                             }
@@ -2449,13 +2442,26 @@ impl LoadedMap {
                 let dz = wp[2] - bot.feet[2];
                 let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
                 if on_ladder_now {
-                    // Use a ±16u deadband (within PLAYER_STEP_HEIGHT=18u) so a 250 u/s ladder
-                    // step (8.33u at 30Hz) cannot oscillate across a ±8u band (e.g. Orcstone).
+                    // OG `StepBotNavigationPath` (`0x100d2a20`): climb when target is above,
+                    // descend (`0x400`) when target is below, and do not stall at a ladder
+                    // waypoint whose Z is already reached — complete/advance the path instead.
                     if dz > 16.0 {
                         bot_jump = true;
                         bot_pitch = 45.0;
                     } else if dz < -16.0 {
                         bot_pitch = -45.0;
+                    } else if d_xy <= 32.0 {
+                        if bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                            bot.nav_path_cursor += 1;
+                        } else {
+                            // Reached final ladder node (`0xe95 = 1`): clear stale nav target
+                            // and descend off the ladder instead of hanging against its face.
+                            bot.active_nav_path.clear();
+                            bot.nav_path_cursor = 0;
+                            bot.nav_path_target = None;
+                            bot.patrol_target = None;
+                            bot_pitch = -45.0;
+                        }
                     }
                     if wish == [0.0, 0.0] {
                         if let Some(d) = ldir_xy {
