@@ -371,33 +371,16 @@ impl LoadedMap {
                 }
                 let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
                 draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
-                glPopMatrix();
-            }
-            glDisable(GL_ALPHA_TEST);
-            if lightmaps {
-                glEnable(GL_BLEND);
-                glBlendFunc(GL_DST_COLOR, GL_ZERO);
-                glDepthMask(0);
-                glDepthFunc(GL_EQUAL);
-                glEnable(GL_TEXTURE_2D);
-                glColor4f(1.0, 1.0, 1.0, 1.0);
-                for &s_idx in &opaque_visible {
-                    let surf = &self.surfaces[s_idx];
-                    if surf.lightmap_id == 0 {
-                        continue;
-                    }
-                    apply_cull_mode(surf.cull_mode);
+                if lightmaps && surf.lightmap_id != 0 {
+                    // Modulate static lightmap immediately per surface so coplanar
+                    // overlapping BSP faces never double-darken the framebuffer.
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_DST_COLOR, GL_ZERO);
+                    glDepthMask(0);
+                    glDepthFunc(GL_EQUAL);
+                    glEnable(GL_TEXTURE_2D);
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
                     glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
-                    glPushMatrix();
-                    if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                        let t = lift.translation();
-                        glTranslatef(t[0], t[1], t[2]);
-                    }
-                    if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
-                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                    }
-                    let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
                     glBegin(GL_TRIANGLES);
                     for &idx in lod_indices.as_ref() {
                         let v = &surf.vertices[idx as usize];
@@ -405,8 +388,14 @@ impl LoadedMap {
                         glVertex3f(v.position[0], v.position[1], v.position[2]);
                     }
                     glEnd();
-                    glPopMatrix();
+                    glDepthFunc(GL_LEQUAL);
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
                 }
+                glPopMatrix();
+            }
+            glDisable(GL_ALPHA_TEST);
+            if lightmaps {
                 glDepthFunc(GL_LEQUAL);
                 glDepthMask(1);
                 glDisable(GL_BLEND);

@@ -797,7 +797,12 @@ impl LoadedMap {
                 glColorMask(1, 1, 1, 1);
             }
 
-            // Pass 1: Opaque surfaces (base texture)
+            // Pass 1+1a+1b+2: Opaque/cutout surfaces rendered atomically per surface
+            // (base, additive/extra wall layers, fog, decal, static lightmap).
+            // Keeping the lightmap multiply inside the same per-surface loop ensures
+            // coplanar overlapping BSP faces (e.g. dem.slv surfaces 3447 & 3482 on
+            // y=-1344) overwrite each other as base*lm rather than double-multiplying
+            // the framebuffer lightmap into black moire artifacts.
             for surf in &self.surfaces {
                 if surf.is_portal_surface()
                     || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
@@ -816,13 +821,8 @@ impl LoadedMap {
                 }
                 apply_cull_mode(surf.cull_mode);
                 let texture_id = surf.texture_at(time_sec);
-                if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
-                    glEnable(GL_ALPHA_TEST);
-                    glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
-                } else {
-                    glDisable(GL_ALPHA_TEST);
-                }
-                if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
+                let is_cutout = matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0;
+                if is_cutout {
                     glEnable(GL_ALPHA_TEST);
                     glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
                 } else {
@@ -847,140 +847,79 @@ impl LoadedMap {
                 }
                 let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                 draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
+
+                let has_extra = !surf.additive_env_layers.is_empty() || !surf.extra_wall_layers.is_empty();
+                let has_decal = surf.decal_texture_id != 0;
+                let has_lightmap = lightmaps && surf.lightmap_id != 0;
+                if has_extra || has_decal || has_lightmap {
+                    glEnable(GL_BLEND);
+                    glDepthMask(0);
+                    glDepthFunc(GL_EQUAL);
+                    if has_extra {
+                        if !surf.additive_env_layers.is_empty() {
+                            self.draw_additive_env_layers(surf, cam_pos, time_sec);
+                        }
+                        if !surf.extra_wall_layers.is_empty() {
+                            draw_extra_wall_layers(
+                                surf,
+                                cam_pos,
+                                surf.rotator.and_then(|i| self.rotators.get(i)),
+                                time_sec,
+                                opts.wave_scale,
+                            );
+                        }
+                        if opts.show_fog
+                            && let Some(fog) = surf.fog
+                            && surf.mover.is_none()
+                            && surf.rotator.is_none()
+                        {
+                            glDisable(GL_TEXTURE_2D);
+                            draw_surface_fog_pass(
+                                surf,
+                                fog,
+                                &lod_indices,
+                                cam_pos,
+                                opts.two_part_fog,
+                                opts.fog_quality_high,
+                                time_sec,
+                            );
+                            glEnable(GL_TEXTURE_2D);
+                        }
+                    }
+                    if has_decal {
+                        // Alpha-blended regular-UV decal overlay drawn over opaque base
+                        // + additive environment layers before lightmap modulation.
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        glEnable(GL_TEXTURE_2D);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                        glBindTexture(GL_TEXTURE_2D, surf.decal_texture_id);
+                        draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
+                    }
+                    if has_lightmap {
+                        // Static lightmap modulated over this surface's base pass only.
+                        glBlendFunc(GL_DST_COLOR, GL_ZERO);
+                        glEnable(GL_TEXTURE_2D);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                        glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
+                        glBegin(GL_TRIANGLES);
+                        for &idx in lod_indices.as_ref() {
+                            let v = &surf.vertices[idx as usize];
+                            glTexCoord2f(v.lightmap_uv[0], v.lightmap_uv[1]);
+                            glVertex3f(v.position[0], v.position[1], v.position[2]);
+                        }
+                        glEnd();
+                    }
+                    glDepthFunc(GL_LEQUAL);
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                }
                 glPopMatrix();
             }
             glDisable(GL_CULL_FACE);
             glDisable(GL_ALPHA_TEST);
-
-            // Pass 1a: Pre-decal additive environment layers on opaque/cutout surfaces
-            // (e.g., Landa/wreck.ses Layer 1 T98/LASR02GB scrolling under Layer 2 Ship/shipbrd4).
-            glEnable(GL_BLEND);
-            glDepthMask(0);
-            glDepthFunc(GL_EQUAL);
-            for surf in &self.surfaces {
-                if (surf.additive_env_layers.is_empty() && surf.extra_wall_layers.is_empty())
-                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                {
-                    continue;
-                }
-                glPushMatrix();
-                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    let t = lift.translation();
-                    glTranslatef(t[0], t[1], t[2]);
-                }
-                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
-                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                }
-                if !surf.additive_env_layers.is_empty() {
-                    self.draw_additive_env_layers(surf, cam_pos, time_sec);
-                }
-                if !surf.extra_wall_layers.is_empty() {
-                    draw_extra_wall_layers(
-                        surf,
-                        cam_pos,
-                        surf.rotator.and_then(|i| self.rotators.get(i)),
-                        time_sec,
-                        opts.wave_scale,
-                    );
-                }
-                if opts.show_fog
-                    && let Some(fog) = surf.fog
-                    && surf.mover.is_none()
-                    && surf.rotator.is_none()
-                {
-                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                    glDisable(GL_TEXTURE_2D);
-                    draw_surface_fog_pass(
-                        surf,
-                        fog,
-                        &lod_indices,
-                        cam_pos,
-                        opts.two_part_fog,
-                        opts.fog_quality_high,
-                        time_sec,
-                    );
-                    glEnable(GL_TEXTURE_2D);
-                }
-                glPopMatrix();
-            }
             glDepthFunc(GL_LEQUAL);
             glDepthMask(1);
             glDisable(GL_BLEND);
-
-            // Pass 1b: Alpha-blended regular-UV decal overlays (e.g., Landa/wreck.ses Layer 2 Ship/shipbrd4)
-            // drawn over opaque base + additive environment layers before lightmap modulation.
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            glDepthMask(0);
-            glDepthFunc(GL_EQUAL);
-            glEnable(GL_TEXTURE_2D);
-            glColor4f(1.0, 1.0, 1.0, 1.0);
-            for surf in &self.surfaces {
-                if surf.decal_texture_id == 0
-                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                    || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                {
-                    continue;
-                }
-                glBindTexture(GL_TEXTURE_2D, surf.decal_texture_id);
-                glPushMatrix();
-                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    let t = lift.translation();
-                    glTranslatef(t[0], t[1], t[2]);
-                }
-                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
-                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                }
-                let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
-                glPopMatrix();
-            }
-            glDepthFunc(GL_LEQUAL);
-            glDepthMask(1);
-            glDisable(GL_BLEND);
-
-            // Pass 2: Static lightmaps modulated over opaque surfaces
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_DST_COLOR, GL_ZERO);
-            glDepthMask(0);
-            glDepthFunc(GL_EQUAL);
-            glEnable(GL_TEXTURE_2D);
-            glColor4f(1.0, 1.0, 1.0, 1.0);
-            for surf in &self.surfaces {
-                if surf.is_portal_surface()
-                    || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
-                {
-                    continue;
-                }
-                if !lightmaps || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) || surf.lightmap_id == 0 {
-                    continue;
-                }
-                apply_cull_mode(surf.cull_mode);
-                glBindTexture(GL_TEXTURE_2D, surf.lightmap_id);
-                glPushMatrix();
-                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                    let t = lift.translation();
-                    glTranslatef(t[0], t[1], t[2]);
-                }
-                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
-                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                }
-                let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                glBegin(GL_TRIANGLES);
-                for &idx in lod_indices.as_ref() {
-                    let v = &surf.vertices[idx as usize];
-                    glTexCoord2f(v.lightmap_uv[0], v.lightmap_uv[1]);
-                    glVertex3f(v.position[0], v.position[1], v.position[2]);
-                }
-                glEnd();
-                glPopMatrix();
-            }
-            glDisable(GL_CULL_FACE);
-            glDepthFunc(GL_LEQUAL);
 
             // Debug render overlays: r_ShowLines (DrawMeshUntexturedWhite 0x200723b0) and
             // r_ShowNormals (DrawMeshNormalLines 0x20072510).
