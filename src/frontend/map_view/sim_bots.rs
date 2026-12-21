@@ -527,6 +527,21 @@ impl LoadedMap {
                 dropped_weapons.push((bot.feet, bot.active_weapon, bot.ammo[bot.active_weapon]));
             }
             if bot.health <= 0 {
+                if !bot.gibbed
+                    && (!bot.on_ground || bot.velocity[0] != 0.0 || bot.velocity[1] != 0.0 || bot.velocity[2] != 0.0)
+                {
+                    self.step_player_with_actors(
+                        &mut bot.feet,
+                        &mut bot.velocity,
+                        &mut bot.on_ground,
+                        [0.0; 2],
+                        false,
+                        false,
+                        0.0,
+                        dt,
+                        &[],
+                    );
+                }
                 // Fallback until objective/event execution is ported: treat the
                 // S_Respawn attack request as held while dead. Button encoding
                 // and the server deadline check are based on the original.
@@ -537,6 +552,8 @@ impl LoadedMap {
                     if !bot.gibbed {
                         pending_corpses.push((
                             bot.feet,
+                            bot.velocity,
+                            bot.on_ground,
                             bot.yaw,
                             (bot.death_variant % 6) as u8,
                             bot.death_raw_health,
@@ -1625,9 +1642,11 @@ impl LoadedMap {
             }
         }
         self.bots = bots;
-        for (feet, yaw, death_variant, raw_health, is_robot, bot_index) in pending_corpses {
+        for (feet, velocity, on_ground, yaw, death_variant, raw_health, is_robot, bot_index) in pending_corpses {
             self.push_bodyque_corpse(
                 feet,
+                velocity,
+                on_ground,
                 yaw,
                 self.rotator_time,
                 BOT_RESPAWN_DELAY,

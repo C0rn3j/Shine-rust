@@ -224,6 +224,7 @@ impl LoadedMap {
         if !dt.is_finite() || dt <= 0.0 { return 0; }
         let now_corpse = self.rotator_time;
         self.player_corpses.retain(|c| now_corpse < c.despawn_time);
+        self.step_player_corpses(dt);
         update_gravity_controls(&mut self.gravity_controls, &mut self.gravity_triggers, *feet);
         self.rotator_damage_cooldown = (self.rotator_damage_cooldown - dt).max(0.0);
         for trigger in &mut self.rotator_triggers {

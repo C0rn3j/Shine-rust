@@ -267,7 +267,29 @@ impl LoadedMap {
         raw_health: i32,
         is_robot: bool,
     ) {
-        self.push_bodyque_corpse(feet, cam_yaw + 90.0, time_sec, initial_age, death_variant % 6, raw_health, is_robot, None);
+        self.push_bodyque_corpse(
+            feet, [0.0; 3], false, cam_yaw + 90.0, time_sec, initial_age,
+            death_variant % 6, raw_health, is_robot, None,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn spawn_player_corpse_with_state(
+        &mut self,
+        feet: [f32; 3],
+        velocity: [f32; 3],
+        on_ground: bool,
+        cam_yaw: f32,
+        time_sec: f32,
+        initial_age: f32,
+        death_variant: u8,
+        raw_health: i32,
+        is_robot: bool,
+    ) {
+        self.push_bodyque_corpse(
+            feet, velocity, on_ground, cam_yaw + 90.0, time_sec, initial_age,
+            death_variant % 6, raw_health, is_robot, None,
+        );
     }
 
     /// Insert a dead player or bot entity into the 4-slot `bodyque` ring buffer
@@ -276,6 +298,8 @@ impl LoadedMap {
     pub(super) fn push_bodyque_corpse(
         &mut self,
         feet: [f32; 3],
+        velocity: [f32; 3],
+        on_ground: bool,
         entity_yaw: f32,
         time_sec: f32,
         initial_age: f32,
@@ -289,6 +313,8 @@ impl LoadedMap {
         let slot = self.player_corpse_cursor % PLAYER_BODYQUE_SIZE;
         let corpse = PlayerCorpse {
             feet,
+            velocity,
+            on_ground,
             yaw: entity_yaw,
             death_time: time_sec - initial_age,
             despawn_time: time_sec + PLAYER_CORPSE_LIFETIME_SEC,
@@ -304,6 +330,94 @@ impl LoadedMap {
             self.player_corpses.push(corpse);
         }
         self.player_corpse_cursor = self.player_corpse_cursor.wrapping_add(1);
+    }
+
+    /// Step `bodyque` corpse toss physics matching OG `EntityMoveWithGravityAndCollision`
+    /// (`0x1004b720`, `bMovement_type == 6`), `ApplyEntityVerticalGravityStep` (`0x1004ad00`),
+    /// and `CorpseTouch` (`0x10117160` `SURF_SKY` removal).
+    pub(super) fn step_player_corpses(&mut self, dt: f32) {
+        if !dt.is_finite() || dt <= 0.0 || self.player_corpses.is_empty() {
+            return;
+        }
+        let gravity = self.gravity;
+        let mut remove_indices = Vec::new();
+        for i in 0..self.player_corpses.len() {
+            let (start, v0, on_ground) = {
+                let c = &self.player_corpses[i];
+                (c.feet, c.velocity, c.on_ground)
+            };
+            if on_ground {
+                continue;
+            }
+            let mut v1 = v0;
+            v1[2] -= gravity * dt;
+            let delta = [
+                dt * (v0[0] + v1[0]) * 0.5,
+                dt * (v0[1] + v1[1]) * 0.5,
+                dt * (v0[2] + v1[2]) * 0.5,
+            ];
+            let mut end = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
+            let Ok(mut hit) = self.trace_player_box(start, end, &[]) else {
+                continue;
+            };
+            if hit.fraction == 0.0 {
+                let retry_end = [start[0] + dt * v0[0], start[1] + dt * v0[1], start[2] + dt * v0[2]];
+                if let Ok(retry_hit) = self.trace_player_box(start, retry_end, &[]) {
+                    if retry_hit.fraction == 1.0 {
+                        let c = &mut self.player_corpses[i];
+                        c.feet = retry_end;
+                        c.velocity = v1;
+                        continue;
+                    }
+                    hit = retry_hit;
+                    end = retry_end;
+                }
+            }
+            let new_feet = [
+                start[0] + (end[0] - start[0]) * hit.fraction,
+                start[1] + (end[1] - start[1]) * hit.fraction,
+                start[2] + (end[2] - start[2]) * hit.fraction,
+            ];
+            if hit.fraction < 1.0 {
+                // CorpseTouch (0x10117160): SURF_SKY immediately frees the corpse.
+                if self.trace_world_sky_hit(start, end) {
+                    remove_indices.push(i);
+                    continue;
+                }
+                // ClipVelocityVector with overbounce = 1.0 for bMovement_type == 6.
+                let n = hit.normal;
+                let backoff = v1[0] * n[0] + v1[1] * n[1] + v1[2] * n[2];
+                let mut clipped = [
+                    v1[0] - n[0] * backoff,
+                    v1[1] - n[1] * backoff,
+                    v1[2] - n[2] * backoff,
+                ];
+                for axis in &mut clipped {
+                    if axis.abs() < 0.1 {
+                        *axis = 0.0;
+                    }
+                }
+                let mut landed = false;
+                if n[2] > 0.7 {
+                    let vn = clipped[0] * n[0] + clipped[1] * n[1] + clipped[2] * n[2];
+                    if n[2] == 1.0 || vn / n[2] < 60.0 {
+                        landed = true;
+                        clipped = [0.0; 3];
+                    }
+                }
+                let c = &mut self.player_corpses[i];
+                c.feet = new_feet;
+                c.velocity = clipped;
+                c.on_ground = landed;
+            } else {
+                let c = &mut self.player_corpses[i];
+                c.feet = new_feet;
+                c.velocity = v1;
+            }
+        }
+        for i in remove_indices.into_iter().rev() {
+            self.player_corpses.remove(i);
+        }
     }
 
     /// Hitscan damage against `bodyque` corpses (`bSolid_type = 2`, `flTakedamage = 2.0`).

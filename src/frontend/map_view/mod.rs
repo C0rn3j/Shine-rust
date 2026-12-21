@@ -157,6 +157,8 @@ pub struct DemoRenderEntity {
 #[derive(Clone, Debug)]
 pub(super) struct PlayerCorpse {
     pub(super) feet: [f32; 3],
+    pub(super) velocity: [f32; 3],
+    pub(super) on_ground: bool,
     pub(super) yaw: f32,
     pub(super) death_time: f32,
     pub(super) despawn_time: f32,

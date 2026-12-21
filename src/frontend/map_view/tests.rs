@@ -2304,6 +2304,30 @@ fn bot_corpse_transfers_to_bodyque_on_respawn_and_despawns_after_bodyque_time() 
     map.bots[0].respawn_timer = 0.01;
     map.step_bots(map.spawn_pos, false, false, 0.1, None);
     assert!(map.player_corpses.is_empty());
+
+    // Dead non-gibbed bots and mid-air bodyque corpses fall under gravity and settle on ground.
+    let air_pos = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + 48.0];
+    map.bots[0].feet = air_pos;
+    map.bots[0].velocity = [0.0; 3];
+    map.bots[0].on_ground = false;
+    map.bots[0].health = 0;
+    map.bots[0].gibbed = false;
+    map.bots[0].respawn_timer = 1.0;
+    map.step_bots(map.spawn_pos, false, false, 0.1, None);
+    assert!(map.bots[0].feet[2] < air_pos[2], "dead mid-air bot should fall under gravity");
+
+    map.player_corpses.clear();
+    map.player_corpse_cursor = 0;
+    map.set_rotator_time(20.0);
+    map.spawn_player_corpse_with_state(air_pos, [0.0; 3], false, 0.0, 20.0, 2.0, 1, 0, false);
+    assert!(!map.player_corpses[0].on_ground);
+    for step in 1..=60 {
+        map.set_rotator_time(20.0 + step as f32 * 0.016);
+        map.step_rotators(&mut feet, 0.016);
+    }
+    assert!(map.player_corpses[0].feet[2] < air_pos[2] - 20.0, "mid-air bodyque corpse should fall to the floor");
+    assert!(map.player_corpses[0].on_ground, "bodyque corpse should land and clear velocity");
+    assert_eq!(map.player_corpses[0].velocity, [0.0; 3]);
 }
 
 #[test]

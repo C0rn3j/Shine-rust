@@ -120,8 +120,10 @@ impl Sdl3Window {
                 if ready {
                     if !sess.death_gibbed {
                         let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                        map.spawn_player_corpse_with_health_and_variant(
+                        map.spawn_player_corpse_with_state(
                             sess.feet_pos,
+                            sess.velocity,
+                            sess.on_ground,
                             self.cam_yaw,
                             self.start_time.elapsed().as_secs_f32(),
                             2.0,
@@ -142,6 +144,18 @@ impl Sdl3Window {
                     self.cam_pitch = 0.0;
                     self.sfx.play("misc/spawn.wav");
                 } else {
+                    if !sess.death_gibbed {
+                        map.step_player(
+                            &mut sess.feet_pos,
+                            &mut sess.velocity,
+                            &mut sess.on_ground,
+                            [0.0; 2],
+                            false,
+                            false,
+                            0.0,
+                            dt,
+                        );
+                    }
                     map.step_bots_with_rules_and_projectiles(
                         sess.feet_pos,
                         team_game_dc,
