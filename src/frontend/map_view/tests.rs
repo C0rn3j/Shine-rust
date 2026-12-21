@@ -4032,9 +4032,9 @@ fn domination_scoring_uses_total_over_owned_interval() {
 fn domination_waypoint_goal_routes_through_patrol_graph() {
     use crate::engine::bot_logic::PatrolPoint;
     let graph = vec![
-        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false, has_water: false, poi_type: 0, ladder_dir: None },
-        PatrolPoint { origin: [0.0, 200.0, 0.0], neighbors: vec![0, 2], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false, has_water: false, poi_type: 0, ladder_dir: None },
-        PatrolPoint { origin: [200.0, 200.0, 0.0], neighbors: vec![1], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false, has_water: false, poi_type: 0, ladder_dir: None },
+        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1], ..Default::default() },
+        PatrolPoint { origin: [0.0, 200.0, 0.0], neighbors: vec![0, 2], ..Default::default() },
+        PatrolPoint { origin: [200.0, 200.0, 0.0], neighbors: vec![1], ..Default::default() },
     ];
     let target = [210.0, 200.0, 0.0];
     // From node 0, first hop toward node 2 must go through corner node 1.
@@ -4058,6 +4058,7 @@ fn domination_waypoint_goal_does_not_oscillate_across_voronoi_boundary() {
         has_water: false,
         poi_type: 0,
         ladder_dir: None,
+        ..Default::default()
     };
     // Mirrors `enter_rmp.map` nodes 274 (1191,941,-222) -> elevator 548 (1407,941,-218) -> 287 (1409,737,-34),
     // while nearby 275 (1321,955,-225) routes back through 274.

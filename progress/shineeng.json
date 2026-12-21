@@ -1421,7 +1421,20 @@
         "src/engine/bot_logic.rs",
         "docs/TODO_AI.md"
       ],
-      "notes": "Static Ghidra analysis resolves reference-point neighbor IDs after clamping the count byte at +0xfd to 30. Native code models this subset safely and rejects inconsistent records; other fixup logic and runtime equivalence remain unimplemented."
+      "notes": "Static Ghidra analysis resolves reference-point neighbor IDs after clamping the count byte at +0xfd to 30. Native code preserves mover frame IDs and ground identity but does not implement original mover/entity pointer fixup; traversal and runtime equivalence remain unverified."
+    },
+    "0x10a530": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/engine/bot_logic.rs::patrol_graph"
+      ],
+      "evidence": [
+        "src/engine/bot_logic.rs::mining_mover_frames_keep_floor_links_separate",
+        "src/engine/bot_logic.rs::reads_shipped_patrol_graphs_when_assets_are_available"
+      ],
+      "notes": "Preserves selected serialized mover identity, frame values, grouped target IDs, and secondary link frame indices. This is a safe parser subset, not the original general-purpose field parser or runtime mover behavior."
     },
     "0x11e730": {
       "implementation": "candidate",

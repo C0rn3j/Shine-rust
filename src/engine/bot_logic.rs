@@ -240,12 +240,39 @@ pub fn refpoint_clusters(input: &[u8]) -> Option<Vec<RefPointCluster>> {
     }).collect())
 }
 
+/// One serialized moving-ground frame from a BotMaps refpoint. The six float
+/// fields and state are retained in file order; their full runtime semantics
+/// have not yet been established.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MovingGroundFrame {
+    pub values: [f32; 6],
+    pub state: i32,
+    pub target_ids: Vec<u32>,
+}
+
+/// Serialized `mgmlink` target and frame index, prior to pointer fixup.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MovingGroundLink {
+    pub target_id: u32,
+    pub frame_index: i32,
+}
+
 /// Reference-point links from a shipped BotMaps file. These are used as an
 /// approximate patrol graph, not as a reconstruction of the native AI.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct PatrolPoint {
     pub origin: [f32; 3],
     pub neighbors: Vec<usize>,
+    /// Original `num`, retained independently of the in-memory graph index.
+    pub source_id: u32,
+    /// Serialized mover identity, not yet resolved to a runtime entity.
+    pub ground_class: Option<Vec<u8>>,
+    pub ground_num: Option<i32>,
+    pub ground_target_name: Option<Vec<u8>>,
+    pub moving_ground_links: Vec<MovingGroundLink>,
+    /// Per-frame targets remain grouped; `neighbors` also contains their
+    /// flattened union for the existing pathfinder.
+    pub moving_ground_frames: Vec<MovingGroundFrame>,
     /// Optional `radius` field from `BotMaps/*_rmp.map` (0.0 when omitted).
     pub radius: f32,
     /// True when any `trigger{i}_class_name` field equals `trigger_hurt`.
@@ -289,10 +316,15 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
             .and_then(|s| s.trim().parse::<usize>().ok())
             .unwrap_or(0)
             .min(64);
+        let mut moving_ground_links = Vec::new();
         for k in 0..nmgmlinks {
             let key = format!("mgmlink{k}");
             if let Some(val) = entity.get(key.as_bytes()).and_then(|v| std::str::from_utf8(v).ok()) {
-                if let Some(target_id) = val.split_ascii_whitespace().next().and_then(|t| t.parse::<u32>().ok()) {
+                let mut fields = val.split_ascii_whitespace();
+                if let Some(target_id) = fields.next().and_then(|t| t.parse::<u32>().ok()) {
+                    if let Some(frame_index) = fields.next().and_then(|t| t.parse::<i32>().ok()) {
+                        moving_ground_links.push(MovingGroundLink { target_id, frame_index });
+                    }
                     if !neighbors.contains(&target_id) {
                         neighbors.push(target_id);
                     }
@@ -305,12 +337,25 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
             .and_then(|s| s.trim().parse::<usize>().ok())
             .unwrap_or(0)
             .min(64);
+        let mut moving_ground_frames = Vec::new();
         for k in 0..nmgmframes {
             let key = format!("mgmframe{k}");
             if let Some(val) = entity.get(key.as_bytes()).and_then(|v| std::str::from_utf8(v).ok()) {
                 let toks: Vec<&str> = val.split_ascii_whitespace().collect();
                 if toks.len() >= 8 {
                     if let Ok(fcnt) = toks[7].parse::<usize>() {
+                        let values = toks[..6].iter().map(|t| t.parse::<f32>()).collect::<Result<Vec<_>, _>>().ok()?;
+                        let state = toks[6].parse::<i32>().ok()?;
+                        let target_ids = toks.iter().skip(8).take(fcnt.min(4))
+                            .map(|t| t.parse::<u32>()).collect::<Result<Vec<_>, _>>().ok()?;
+                        if values.iter().any(|v| !v.is_finite()) || target_ids.len() != fcnt.min(4) {
+                            return None;
+                        }
+                        moving_ground_frames.push(MovingGroundFrame {
+                            values: values.try_into().ok()?,
+                            state,
+                            target_ids,
+                        });
                         for tok in toks.iter().skip(8).take(fcnt.min(4)) {
                             if let Ok(target_id) = tok.parse::<u32>() {
                                 if !neighbors.contains(&target_id) {
@@ -364,8 +409,14 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
         });
         if ids.insert(id, pending.len()).is_some() { return None; }
         pending.push((
+            id,
             [coords[0], coords[1], coords[2]],
             neighbors,
+            entity.get(b"groundclass").map(|v| v.to_vec()),
+            text(b"groundnum").and_then(|v| v.trim().parse::<i32>().ok()),
+            entity.get(b"groundtargetname").map(|v| v.to_vec()),
+            moving_ground_links,
+            moving_ground_frames,
             radius,
             has_trigger_hurt,
             has_breakaway,
@@ -378,11 +429,17 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
         ));
     }
     if pending.is_empty() { return None; }
-    pending.into_iter().map(|(origin, neighbors, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, poi_type, ladder_dir)| {
+    pending.into_iter().map(|(source_id, origin, neighbors, ground_class, ground_num, ground_target_name, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, poi_type, ladder_dir)| {
         Some(PatrolPoint {
             origin,
             neighbors: neighbors.into_iter()
                 .map(|id| ids.get(&id).copied()).collect::<Option<_>>()?,
+            source_id,
+            ground_class,
+            ground_num,
+            ground_target_name,
+            moving_ground_links,
+            moving_ground_frames,
             radius,
             has_trigger_hurt,
             has_breakaway,
@@ -1093,6 +1150,25 @@ pub fn slim_polish_trigger_hurt_detour(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn mining_mover_frames_keep_floor_links_separate() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let path = std::path::Path::new(&dir).join("BotMaps/mining_rmp.map");
+        let graph = super::patrol_graph(&std::fs::read(path).unwrap()).unwrap();
+        let mover = graph.iter().find(|p| p.source_id == 510).unwrap();
+        assert_eq!(mover.ground_class.as_deref(), Some(b"func_door".as_slice()));
+        assert_eq!(mover.ground_num, Some(9));
+        assert_eq!(mover.ground_target_name.as_deref(), Some(b"l4".as_slice()));
+        assert_eq!(mover.moving_ground_frames.len(), 4);
+        assert_eq!(mover.moving_ground_frames[0].target_ids, [293, 369, 372]);
+        assert_eq!(mover.moving_ground_frames[2].values[5], 176.0);
+        assert_eq!(mover.moving_ground_frames[2].target_ids, [366, 367, 371]);
+        let approach = graph.iter().find(|p| p.source_id == 47).unwrap();
+        assert_eq!(approach.moving_ground_links, [super::MovingGroundLink {
+            target_id: 512,
+            frame_index: 2,
+        }]);
+    }
     use super::*;
 
     #[test]
@@ -1142,6 +1218,7 @@ mod tests {
             has_water: false,
             poi_type: 0,
             ladder_dir: None,
+            ..Default::default()
         };
         let graph = vec![
             mk([0.0, 0.0, 0.0], vec![1, 3], false),     // 0: prev
@@ -1366,6 +1443,7 @@ mod tests {
             has_water: false,
             poi_type: 0,
             ladder_dir: None,
+            ..Default::default()
         };
         // Node 0 = bot start; 1 = in front of enemy (+X); 2 = behind enemy (-X); 3 = hurt behind enemy
         let enemy = [200.0, 0.0, 0.0];
