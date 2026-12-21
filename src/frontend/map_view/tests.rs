@@ -3827,9 +3827,9 @@ fn domination_scoring_uses_total_over_owned_interval() {
 fn domination_waypoint_goal_routes_through_patrol_graph() {
     use crate::engine::bot_logic::PatrolPoint;
     let graph = vec![
-        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1], radius: 0.0, has_trigger_hurt: false },
-        PatrolPoint { origin: [0.0, 200.0, 0.0], neighbors: vec![0, 2], radius: 0.0, has_trigger_hurt: false },
-        PatrolPoint { origin: [200.0, 200.0, 0.0], neighbors: vec![1], radius: 0.0, has_trigger_hurt: false },
+        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false },
+        PatrolPoint { origin: [0.0, 200.0, 0.0], neighbors: vec![0, 2], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false },
+        PatrolPoint { origin: [200.0, 200.0, 0.0], neighbors: vec![1], radius: 0.0, has_trigger_hurt: false, has_breakaway: false, has_teleport: false, has_jumppad: false, has_door_trigger: false },
     ];
     let target = [210.0, 200.0, 0.0];
     // From node 0, first hop toward node 2 must go through corner node 1.

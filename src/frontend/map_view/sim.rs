@@ -1080,10 +1080,23 @@ impl LoadedMap {
 /// Mirrors OG `ShineEng.dll` `SearchWaypointPathRecursive` (`0x100d1f10`) hop-count
 /// pathfinding over the shipped `BotMaps/*_rmp.map` reference-point graph, using BFS
 /// so shortest paths are deterministic and bounded.
+#[cfg(test)]
 pub(crate) fn domination_next_waypoint_goal(
     graph: &[crate::engine::bot_logic::PatrolPoint],
     start: [f32; 3],
     target_point: [f32; 3],
+) -> [f32; 3] {
+    domination_next_waypoint_goal_with_los(graph, start, target_point, |_, _| true)
+}
+
+/// Same as `domination_next_waypoint_goal`, preferring a connected start node
+/// with clear line of sight and matching floor height (`|dz| < 96u`) so bots
+/// do not snap through walls or across floors.
+pub(crate) fn domination_next_waypoint_goal_with_los(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    start: [f32; 3],
+    target_point: [f32; 3],
+    mut has_los: impl FnMut([f32; 3], [f32; 3]) -> bool,
 ) -> [f32; 3] {
     if graph.is_empty() {
         return target_point;
@@ -1129,31 +1142,39 @@ pub(crate) fn domination_next_waypoint_goal(
             }
         }
     }
-    let start_idx = graph
+    let mut candidates: Vec<(usize, f32)> = graph
         .iter()
         .enumerate()
         .filter(|(i, _)| best_cost[*i] != u32::MAX)
-        .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
-        .or_else(|| {
+        .map(|(i, pt)| (i, dist_sq(pt.origin, start)))
+        .collect();
+    candidates.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let start_idx = candidates
+        .iter()
+        .take(8)
+        .find(|(i, _)| {
+            let o = graph[*i].origin;
+            (o[2] - start[2]).abs() < 96.0 && has_los(start, o)
+        })
+        .or_else(|| candidates.first())
+        .map(|(i, _)| *i)
+        .unwrap_or_else(|| {
             graph
                 .iter()
                 .enumerate()
                 .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
-        })
-        .map(|(i, _)| i)
-        .unwrap();
+                .map(|(i, _)| i)
+                .unwrap()
+        });
     if start_idx == goal_idx {
         return target_point;
     }
     if let Some(hop) = next_hop[start_idx] {
-        // If we are already close to `start_idx`, return the next hop immediately.
-        // Otherwise, walk to `start_idx` first only if it is far away (> 96u) and
-        // closer than the hop itself; this prevents walking straight through a wall
-        // toward `hop` when `start_idx` is around a corner.
         let d_start = (graph[start_idx].origin[0] - start[0]).hypot(graph[start_idx].origin[1] - start[1]);
         let dz_start = (graph[start_idx].origin[2] - start[2]).abs();
         let d_hop = (graph[hop].origin[0] - start[0]).hypot(graph[hop].origin[1] - start[1]);
-        if d_start > 96.0 && dz_start < 80.0 && d_start < d_hop {
+        let arrive_r = graph[start_idx].radius.max(96.0);
+        if d_start > arrive_r && dz_start < 80.0 && d_start < d_hop {
             return graph[start_idx].origin;
         }
         return graph[hop].origin;

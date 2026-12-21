@@ -1,6 +1,6 @@
 //! Bot AI weapon cooldowns, aim spread, triggers, and per-tick stepping.
 
-use super::sim::domination_next_waypoint_goal;
+use super::sim::domination_next_waypoint_goal_with_los;
 use super::types::*;
 use super::*;
 
@@ -854,7 +854,12 @@ impl LoadedMap {
                 // delegate movement to the Ideal World waypoint graph (`SearchWaypointPathRecursive`
                 // `0x100d1f10`) rather than walking in a straight line into walls.
                 let goal = if !self.bot_patrol_graph.is_empty() {
-                    domination_next_waypoint_goal(&self.bot_patrol_graph, bot.feet, target_point)
+                    domination_next_waypoint_goal_with_los(&self.bot_patrol_graph, bot.feet, target_point, |a, b| {
+                        let start = [a[0], a[1], a[2] + 32.0];
+                        let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                        let dist = len3(d);
+                        dist <= 1.0 || self.trace_ray(start, [d[0] / dist, d[1] / dist, d[2] / dist], dist).is_none()
+                    })
                 } else {
                     target_point
                 };
@@ -931,7 +936,12 @@ impl LoadedMap {
                     bot.dom_recent_cursor = (slot + 1) % 3;
                 }
                 let goal = if !self.bot_patrol_graph.is_empty() {
-                    domination_next_waypoint_goal(&self.bot_patrol_graph, bot.feet, target_point)
+                    domination_next_waypoint_goal_with_los(&self.bot_patrol_graph, bot.feet, target_point, |a, b| {
+                        let start = [a[0], a[1], a[2] + 32.0];
+                        let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                        let dist = len3(d);
+                        dist <= 1.0 || self.trace_ray(start, [d[0] / dist, d[1] / dist, d[2] / dist], dist).is_none()
+                    })
                 } else {
                     target_point
                 };

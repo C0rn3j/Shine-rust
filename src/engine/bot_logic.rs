@@ -207,6 +207,12 @@ pub struct PatrolPoint {
     pub radius: f32,
     /// True when any `trigger{i}_class_name` field equals `trigger_hurt`.
     pub has_trigger_hurt: bool,
+    /// True when `hasabreakaway` is nonzero (drop/ledge edge warning).
+    pub has_breakaway: bool,
+    /// True when any `trigger{i}_class_name` field references a teleport, jumppad, or door trigger.
+    pub has_teleport: bool,
+    pub has_jumppad: bool,
+    pub has_door_trigger: bool,
 }
 
 pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
@@ -236,28 +242,46 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
             .and_then(|s| s.trim().parse::<usize>().ok())
             .unwrap_or(0)
             .min(32);
-        let has_trigger_hurt = (0..ntriggers).any(|i| {
+        let has_breakaway = text(b"hasabreakaway")
+            .and_then(|s| s.trim().parse::<u32>().ok())
+            .is_some_and(|v| v != 0);
+        let mut has_trigger_hurt = false;
+        let mut has_teleport = false;
+        let mut has_jumppad = false;
+        let mut has_door_trigger = false;
+        for i in 0..ntriggers {
             let key = format!("trigger{i}_class_name");
-            entity
-                .get(key.as_bytes())
-                .is_some_and(|v| v.eq_ignore_ascii_case(b"trigger_hurt"))
-        });
+            if let Some(v) = entity.get(key.as_bytes()) {
+                if v.eq_ignore_ascii_case(b"trigger_hurt") { has_trigger_hurt = true; }
+                else if v.eq_ignore_ascii_case(b"teleport") { has_teleport = true; }
+                else if v.eq_ignore_ascii_case(b"trigger_jumppad") { has_jumppad = true; }
+                else if v.eq_ignore_ascii_case(b"door_trigger") { has_door_trigger = true; }
+            }
+        }
         if ids.insert(id, pending.len()).is_some() { return None; }
         pending.push((
             [coords[0], coords[1], coords[2]],
             neighbors.into_iter().take(count.min(30)).collect::<Vec<_>>(),
             radius,
             has_trigger_hurt,
+            has_breakaway,
+            has_teleport,
+            has_jumppad,
+            has_door_trigger,
         ));
     }
     if pending.is_empty() { return None; }
-    pending.into_iter().map(|(origin, neighbors, radius, has_trigger_hurt)| {
+    pending.into_iter().map(|(origin, neighbors, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger)| {
         Some(PatrolPoint {
             origin,
             neighbors: neighbors.into_iter()
                 .map(|id| ids.get(&id).copied()).collect::<Option<_>>()?,
             radius,
             has_trigger_hurt,
+            has_breakaway,
+            has_teleport,
+            has_jumppad,
+            has_door_trigger,
         })
     }).collect()
 }
