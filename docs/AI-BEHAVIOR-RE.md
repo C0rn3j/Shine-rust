@@ -116,14 +116,16 @@ Returns `true` only when all conditions hold:
 - **`AICallback_CTF_Commander_Think` (`0x10093ea0`)**:
   - Runs every `0.2s` when `slot 1 == 1`.
   - Determines team state (`1..4`) from `(GetCtfFlagCarryStatus(own), GetCtfFlagCarryStatus(enemy))`.
-  - Forces enemy-flag carriers to role `0` (message `0x13/0xc`), reads role ratio ceilings from indexed floats `1..16` (`ceil(free_bots * ratio)`), and assigns remaining alive teammates using **`g_aCtfRolePriorityTable` (`0x1017aab8`)**:
+  - Forces enemy-flag carriers to role `0` (message `0x13/0xc`), reads role ratio ceilings from `g_aCtfCommanderFloatTable` (`0x1017a9e0`, loaded by `CTF_Commander_Init` `0x100945e0`, `ceil(free_bots * ratio)`), and assigns remaining alive teammates using **`g_aCtfRolePriorityTable` (`0x1017aab8`)**:
 
-| State | Own Flag | Enemy Flag | Role Priority Order (`0=Carrier, 1=BaseDef, 2=CarrierDef, 4=FlagRet`) |
-| --- | --- | --- | --- |
-| `0` / `1` | Not carried | Not carried | `[0, 1, 2, 4]` |
-| `2` | Not carried | Carried | `[1, 2, 0, 4]` |
-| `3` | Carried | Not carried | `[4, 0, 1, 2]` |
-| `4` | Carried | Carried | `[4, 1, 2, 0]` |
+| State | Own Flag | Enemy Flag | Priority Order (`0=Carrier, 1=BaseDef, 2=CarrierDef, 4=FlagRet`) | `CARRIER_PART` | `DEFENSE_PART` | `DEFENSE_CARRIER_PART` | `FLAG_RETURN_PART` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `1` | Not carried | Not carried | `[0, 1, 2, 4]` | `0.20` | `0.20` | `0.45` | `0.15` |
+| `2` | Not carried | Carried | `[1, 2, 0, 4]` | `0.10` | `0.20` | `0.65` | `0.15` |
+| `3` | Carried | Not carried | `[4, 0, 1, 2]` | `0.40` | `0.10` | `0.10` | `0.40` |
+| `4` | Carried | Carried | `[4, 1, 2, 0]` | `0.10` | `0.20` | `0.10` | `0.60` |
+
+  - `CTF_Main_Init` (`0x10093850`) loads `g_aCtfMainFloatTable` (`0x1017a9b0`): `START_COMMANDER_PAUSE = 0.2`, `COMMANDER_PAUSE = 60.0`, `THINK_DELAY = 0.2`.
 
 - **`AICallback_CTF_Carrier_Check` (`0x10094650`)**:
   - Empty-handed: emits `S_TakeItem` (`+1700.0` score) targeting the enemy flag entity.
@@ -172,5 +174,5 @@ Returns `true` only when all conditions hold:
 - **Disconnected `refpoint` graph trapping**: `SearchWaypointPathRecursive` (`0x100d1f10`) searches forward from the bot's nearest `refpoint` and can get trapped in small disconnected components (71 on `af`, 206 on `dl`, 379 on `locust`). `ShineNative` runs reverse Dijkstra from `goal_idx` so bots always pick the nearest *connected* start node.
 
 ### Remaining Parity Gaps in `ShineNative`
-1. **`AI_Ideal_*` script graph interpreter (`Scripts/*.map`)**: `bot_logic.rs` parses `mario.map`, `baster.map`, `Gregor.map`, `Lr300.map`, and `ron.map` and registers `AI_Ideal_Instruction` event subscriptions, while runtime execution uses the direct Rust state machine in `sim_bots.rs` and `ctf.rs` rather than evaluating `AI_Ideal_Rule`, `AI_Ideal_Objective`, and `AI_Ideal_Sentence` graphs per bot.
-2. **Dynamic `CTF_OB_Commander` role ratios**: `CtfMatch::assign_role_with_ratios` supports OG `ceil(free_bots * ratio)` ceilings, while `step_bots_with_rules_and_projectiles` uses `assign_role` (equal distribution across active roles in OG priority order) because runtime ratio floats are initialized dynamically inside `CTF_Commander_Init` (`0x100945e0`).
+1. **Dynamic `AI_Ideal_*` graph scheduling (`Scripts/*.map`)**: All five shipped bot scripts (`baster.map`, `Gregor.map`, `Lr300.map`, `mario.map`, `ron.map`) share the same 186–189 entity skeleton (`AI_Ideal_Objective`, `AI_Ideal_Rule`, `AI_Ideal_Instruction`, `AI_Ideal_Sentence`, `AI_Ideal_Circumstance`). `ShineNative` parses the scripts, builds `InstructionEventRouter` subscriptions, and applies each bot's `&*` personality overrides (`OB_OTHER_Deviation` and `C_EnemyPredict` via `BotIdealProfile`), while executing combat and objective transitions through the direct Rust state machine in `sim_bots.rs` and `ctf.rs` rather than dynamically instantiating `CIdealObject` nodes per tick.
+2. **Per-map `OB_FightingPros` `&*OPros*` weights**: `OB_FightingPros` tuning keys (`&*OProsDistanceQualityWeight`, `&*OProsForwardDotFactor`, `&*OProsStrafeFactor`, etc.) are present in `Scripts/*.map` and identical across bots; they are not yet consumed by the native combat-positioning loop.

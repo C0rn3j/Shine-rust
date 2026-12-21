@@ -667,7 +667,8 @@ impl LoadedMap {
             };
             if texture_id != 0 { self.owned_textures.push(texture_id); }
             self.bot_models.push(Some(loaded_model));
-            self.bots.push(BotActor { roster: entry.clone(), logic, feet, yaw, health: 100, armor: 0,
+            let ideal_profile = crate::engine::bot_logic::BotIdealProfile::from_entities(&logic);
+            self.bots.push(BotActor { roster: entry.clone(), logic, ideal_profile, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_burst_elapsed: 0.0, fire_pause_remaining: 0.0, fire_animation_remaining: 0.0,

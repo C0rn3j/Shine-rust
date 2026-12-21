@@ -163,6 +163,23 @@ pub enum CtfRole {
     FlagReturn,
 }
 
+/// Exact hardcoded role ratio table from `ShineEng.dll` (`0x1017a9e0`), loaded by
+/// `CTF_Commander_Init` (`0x100945e0`) via `CIdealObjectBuildIndexedFloatTable`.
+///
+/// Indexed by `(own_flag_carried, enemy_flag_carried)` state:
+/// - `0` (state 1, neither carried): `[0.20, 0.20, 0.45, 0.15]`
+/// - `1` (state 2, enemy carried):   `[0.10, 0.20, 0.65, 0.15]`
+/// - `2` (state 3, own carried):     `[0.40, 0.10, 0.10, 0.40]`
+/// - `3` (state 4, both carried):    `[0.10, 0.20, 0.10, 0.60]`
+///
+/// Column order: `[Carrier, BaseDefender, CarrierDefender, FlagReturn]`.
+pub const OG_CTF_ROLE_RATIOS: [[f32; 4]; 4] = [
+    [0.20, 0.20, 0.45, 0.15],
+    [0.10, 0.20, 0.65, 0.15],
+    [0.40, 0.10, 0.10, 0.40],
+    [0.10, 0.20, 0.10, 0.60],
+];
+
 impl CtfMatch {
     pub fn new(blue: [f32; 3], red: [f32; 3]) -> Self {
         Self { assault: false, bases: [blue, red], flags: [FlagState::Home; 2], captures: [0; 2], personal_captures: Default::default(), announced_leader: None, pending_leader: None }
@@ -182,15 +199,27 @@ impl CtfMatch {
         }
     }
 
-    /// Assigns a CTF role following OG `AICallback_CTF_Commander_Think` (`0x10093ea0`)
-    /// and its role-priority table at `0x1017aab8`.
+    /// Assigns a CTF role following OG `AICallback_CTF_Commander_Think` (`0x10093ea0`),
+    /// its role-priority table at `0x1017aab8`, and its default role ratio table
+    /// (`OG_CTF_ROLE_RATIOS`, `0x1017a9e0`).
     ///
     /// Anyone carrying the enemy flag is forced to `Carrier` (`CTF_S_Carrier` `0x10097600`).
     /// Otherwise, remaining alive teammates are distributed across the priority order
     /// for the current `(own_flag_carried, enemy_flag_carried)` state using
-    /// `ceil(free_bots * ratio)` ceilings when `ratios` are provided.
+    /// `ceil(free_bots * ratio)` ceilings.
     pub fn assign_role(&self, actors: &[Actor], actor: Actor) -> CtfRole {
-        self.assign_role_with_ratios(actors, actor, None)
+        let own = actor.team.index();
+        let enemy = actor.team.enemy().index();
+        let state_idx = match (
+            matches!(self.flags[own], FlagState::Carried { .. }),
+            matches!(self.flags[enemy], FlagState::Carried { .. }),
+        ) {
+            (false, false) => 0,
+            (false, true) => 1,
+            (true, false) => 2,
+            (true, true) => 3,
+        };
+        self.assign_role_with_ratios(actors, actor, Some(OG_CTF_ROLE_RATIOS[state_idx]))
     }
 
     pub fn assign_role_with_ratios(
@@ -611,5 +640,23 @@ mod tests {
         // Carrier cap = ceil(2 * 0.4) = 1 -> b1 Carrier, b2 BaseDefender.
         assert_eq!(fresh.assign_role_with_ratios(&pair, b1, Some([0.4, 0.6, 0.0, 0.0])), CtfRole::Carrier);
         assert_eq!(fresh.assign_role_with_ratios(&pair, b2, Some([0.4, 0.6, 0.0, 0.0])), CtfRole::BaseDefender);
+
+        // Exact OG 4-free-bot distribution in State 2 (b1 carries enemy flag, own flag home):
+        // ratios = [0.10, 0.20, 0.65, 0.15] -> ceil(4*0.20)=1 BaseDef, ceil(4*0.65)=3 CarrierDef.
+        let mut s2 = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
+        let b3 = actor(4, Team::Blue, 30.0);
+        let b4 = actor(5, Team::Blue, 40.0);
+        let b5 = actor(6, Team::Blue, 50.0);
+        let mut carrier = b1;
+        carrier.position[0] = 300.0;
+        s2.step(&[carrier, b2, b3, b4, b5], 0.1);
+        carrier.position[0] = 150.0;
+        s2.step(&[carrier, b2, b3, b4, b5], 0.1);
+        let squad = [carrier, b2, b3, b4, b5];
+        assert_eq!(s2.assign_role(&squad, carrier), CtfRole::Carrier);
+        assert_eq!(s2.assign_role(&squad, b2), CtfRole::BaseDefender);
+        assert_eq!(s2.assign_role(&squad, b3), CtfRole::CarrierDefender);
+        assert_eq!(s2.assign_role(&squad, b4), CtfRole::CarrierDefender);
+        assert_eq!(s2.assign_role(&squad, b5), CtfRole::CarrierDefender);
     }
 }

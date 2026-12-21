@@ -700,7 +700,11 @@ impl LoadedMap {
                     if !dodging_projectile {
                         // Low-health escape retreat (`FindBotEscapePath` `0x100dc4b0`):
                         // back away along a clear direction when hp < 25 with no medipack.
-                        if bot.health < 25 && bot.medipacks == 0 {
+                        let prof = &bot.ideal_profile;
+                        let engage_dist = (prof.enemy_critical_dist * 0.45).clamp(160.0, 480.0);
+                        let backpedal = prof.jump_backward_weight > prof.jump_forward_weight * 1.5
+                            && horizontal < engage_dist * 0.75;
+                        if (bot.health < 25 && bot.medipacks == 0) || backpedal {
                             let back = [-(delta[0] / horizontal), -(delta[1] / horizontal)];
                             if self.bot_strafe_clear(bot.feet, back) {
                                 wish = back;
@@ -711,12 +715,15 @@ impl LoadedMap {
                                     wish = perp;
                                 }
                             }
-                        } else if horizontal > 240.0 {
+                        } else if horizontal > engage_dist {
                             wish = [delta[0] / horizontal, delta[1] / horizontal];
-                        } else if horizontal < 512.0 {
-                            // Combat evasion strafing (`AICallback_FightingEvas_Think`).
+                        } else if horizontal < prof.enemy_critical_dist.max(512.0) {
+                            // Combat evasion strafing (`AICallback_FightingEvas_Think`),
+                            // cycle interval weighted by `&NO_CHANGE_WEIGHT` vs strafe weights.
+                            let strafe_w = (prof.jump_left_weight + prof.jump_right_weight).max(1.0);
+                            let strafe_period = (0.65 * (1.0 + (prof.no_change_weight / strafe_w).min(2.0))).clamp(0.35, 1.5);
                             bot.strafe_timer += dt;
-                            if bot.strafe_timer > 0.65 {
+                            if bot.strafe_timer > strafe_period {
                                 bot.strafe_timer = 0.0;
                                 bot.strafe_side = !bot.strafe_side;
                             }
@@ -731,7 +738,10 @@ impl LoadedMap {
                     }
                 }
                 let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
-                    .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                    .and_then(|s| s.parse::<u8>().ok())
+                    .or(bot.ideal_profile.base_skill_override)
+                    .unwrap_or(0)
+                    .min(9);
                 let mut weapon_idx = bot.select_combat_weapon_with_elevation(target_dist, delta[2]);
                 if matches!(weapon_idx, 3 | 5) && target_dist > 1e-4 {
                     let aim_dir = delta.map(|v| v / target_dist);

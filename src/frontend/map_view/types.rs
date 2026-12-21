@@ -2206,6 +2206,7 @@ pub(super) fn bot_death_slot(actions: &[crate::renderer::formats::sma::Action], 
 pub struct BotActor {
     pub roster: crate::engine::bot_logic::BotRosterEntry,
     pub logic: Vec<crate::engine::bot_logic::LogicEntity>,
+    pub ideal_profile: crate::engine::bot_logic::BotIdealProfile,
     pub feet: [f32; 3],
     pub yaw: f32,
     pub health: i32,

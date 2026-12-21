@@ -898,6 +898,7 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
     let mut bot = BotActor {
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300 s=5").unwrap(),
         logic: Vec::new(),
+        ideal_profile: Default::default(),
         feet: [0.0; 3],
         yaw: 0.0,
         health: 80,
@@ -1075,6 +1076,7 @@ fn sonic_shockwave_impulse_matches_og() {
     let mut bot = BotActor {
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300 s=5").unwrap(),
         logic: Vec::new(),
+        ideal_profile: Default::default(),
         feet: [32.0, 0.0, 0.0],
         yaw: 0.0,
         health: 80,
@@ -3172,6 +3174,7 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
     let mk_bot = |health| BotActor {
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=baster s=5").unwrap(),
         logic: Vec::new(),
+        ideal_profile: Default::default(),
         feet: bot_pos,
         yaw: 0.0,
         health,

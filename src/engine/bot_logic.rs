@@ -342,6 +342,89 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
     }).collect()
 }
 
+/// Parsed per-bot personality and deviation tuning extracted from an
+/// `AI_Ideal_*` script graph (`Data/Scripts/*.map`).
+///
+/// All five shipped bot scripts (`baster.map`, `Gregor.map`, `Lr300.map`,
+/// `mario.map`, `ron.map`) share the same objective/rule/instruction graph
+/// skeleton and differentiate bots via `&*` parameter overrides on
+/// `OB_OTHER_Deviation`, `C_EnemyPredict`, and `OB_FightingPros`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BotIdealProfile {
+    pub enemy_critical_dist: f32,
+    pub bot_enemy_danger: f32,
+    pub enemy_dist_danger: f32,
+    pub enemy_vis_danger: f32,
+    pub enemy_weapon_danger: f32,
+    pub jump_forward_weight: f32,
+    pub jump_backward_weight: f32,
+    pub jump_left_weight: f32,
+    pub jump_right_weight: f32,
+    pub stop_weight: f32,
+    pub no_change_weight: f32,
+    pub enemy_predict_min_pause: f32,
+    pub base_skill_override: Option<u8>,
+}
+
+impl Default for BotIdealProfile {
+    fn default() -> Self {
+        Self {
+            enemy_critical_dist: 512.0,
+            bot_enemy_danger: 1.2,
+            enemy_dist_danger: 0.8,
+            enemy_vis_danger: 0.25,
+            enemy_weapon_danger: 1.1,
+            jump_forward_weight: 70.0,
+            jump_backward_weight: 150.0,
+            jump_left_weight: 150.0,
+            jump_right_weight: 150.0,
+            stop_weight: 60.0,
+            no_change_weight: 55.0,
+            enemy_predict_min_pause: 2.5,
+            base_skill_override: None,
+        }
+    }
+}
+
+impl BotIdealProfile {
+    /// Extract parameter overrides from parsed `AI_Ideal_*` entities.
+    pub fn from_entities(entities: &[LogicEntity]) -> Self {
+        fn parse_f32(ent: &LogicEntity, key: &[u8]) -> Option<f32> {
+            std::str::from_utf8(ent.get(key)?).ok()?.trim().parse::<f32>().ok().filter(|v| v.is_finite())
+        }
+        let mut p = Self::default();
+        for ent in entities {
+            let class = ent.get(b"classname").unwrap_or(b"");
+            let name = ent.get(b"name").unwrap_or(b"");
+            if class.eq_ignore_ascii_case(b"AI_Ideal_Objective")
+                && name.eq_ignore_ascii_case(b"OB_OTHER_Deviation")
+                && ent.get(b"template") != Some(b"0")
+            {
+                if let Some(v) = parse_f32(ent, b"&ENEMY_CRITICAL_DIST") { p.enemy_critical_dist = v.max(64.0); }
+                if let Some(v) = parse_f32(ent, b"&BOT_ENEMY_DANGER") { p.bot_enemy_danger = v; }
+                if let Some(v) = parse_f32(ent, b"&ENEMY_DIST_DANGER") { p.enemy_dist_danger = v; }
+                if let Some(v) = parse_f32(ent, b"&ENEMY_VIS_DANGER") { p.enemy_vis_danger = v; }
+                if let Some(v) = parse_f32(ent, b"&ENEMY_WEAPON_DANGER") { p.enemy_weapon_danger = v; }
+                if let Some(v) = parse_f32(ent, b"&JUMP_FORWARD_WEIGHT") { p.jump_forward_weight = v.max(0.0); }
+                if let Some(v) = parse_f32(ent, b"&JUMP_BACKWARD_WEIGHT") { p.jump_backward_weight = v.max(0.0); }
+                if let Some(v) = parse_f32(ent, b"&JUMP_LEFT_WEIGHT") { p.jump_left_weight = v.max(0.0); }
+                if let Some(v) = parse_f32(ent, b"&JUMP_RIGHT_WEIGHT") { p.jump_right_weight = v.max(0.0); }
+                if let Some(v) = parse_f32(ent, b"&STOP_WEIGHT") { p.stop_weight = v.max(0.0); }
+                if let Some(v) = parse_f32(ent, b"&NO_CHANGE_WEIGHT") { p.no_change_weight = v.max(0.0); }
+                if let Some(v) = parse_f32(ent, b"&BASE_SKILL") {
+                    p.base_skill_override = Some(v.clamp(0.0, 9.0) as u8);
+                }
+            } else if class.eq_ignore_ascii_case(b"AI_Ideal_Circumstance")
+                && name.eq_ignore_ascii_case(b"C_EnemyPredict")
+                && ent.get(b"template") != Some(b"0")
+            {
+                if let Some(v) = parse_f32(ent, b"min_pause") { p.enemy_predict_min_pause = v.max(0.0); }
+            }
+        }
+        p
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -485,5 +568,17 @@ mod tests {
                 assert!(instruction_subscriptions(entity).is_some(), "{name}: {entity:?}");
             }
         }
+        let load = |name: &str| {
+            let data = std::fs::read(std::path::Path::new(&dir).join("Scripts").join(name)).unwrap();
+            BotIdealProfile::from_entities(&parse(&data).unwrap())
+        };
+        assert_eq!(load("Gregor.map").enemy_critical_dist, 800.0);
+        assert_eq!(load("Lr300.map").enemy_critical_dist, 256.0);
+        assert_eq!(load("Lr300.map").base_skill_override, Some(9));
+        assert_eq!(load("Lr300.map").enemy_predict_min_pause, 0.7);
+        assert_eq!(load("mario.map").enemy_critical_dist, 1024.0);
+        assert_eq!(load("mario.map").jump_forward_weight, 330.0);
+        assert_eq!(load("baster.map").jump_backward_weight, 350.0);
+        assert_eq!(load("ron.map").enemy_critical_dist, 400.0);
     }
 }

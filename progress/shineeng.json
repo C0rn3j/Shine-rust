@@ -1063,7 +1063,9 @@
       "rust": [
         "src/frontend/map_view/sim_bots.rs::bot_random_aim_offset"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/AI-BEHAVIOR-RE.md"
+      ],
       "notes": "Uniform aim-position jitter: x,y in [-13, 13], z in [-29, 29]."
     },
     "0x70330": {
@@ -1145,7 +1147,7 @@
       "evidence": [
         "src/engine/ctf.rs::ctf_commander_assigns_roles_matching_og_priority_table"
       ],
-      "notes": "Role assignment uses the exact OG priority table at 0x1017aab8 across (own_carried, enemy_carried) states 1..4, forces enemy-flag carriers to Carrier, and supports ceil(free_bots * ratio) ceilings via assign_role_with_ratios."
+      "notes": "Role assignment uses the exact OG priority table at 0x1017aab8 and exact OG role ratio table OG_CTF_ROLE_RATIOS from 0x1017a9e0 (CTF_Commander_Init 0x100945e0) across (own_carried, enemy_carried) states 1..4, forces enemy-flag carriers to Carrier, and applies ceil(free_bots * ratio) ceilings."
     },
     "0x94650": {
       "implementation": "candidate",
