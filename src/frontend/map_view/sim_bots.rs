@@ -437,7 +437,7 @@ impl LoadedMap {
             }
             [0.0; 3]
         };
-        let ctf_actors: Vec<crate::engine::ctf::Actor> = bots
+        let mut ctf_actors: Vec<crate::engine::ctf::Actor> = bots
             .iter()
             .enumerate()
             .filter_map(|(i, b)| {
@@ -455,6 +455,17 @@ impl LoadedMap {
                 })
             })
             .collect();
+        // OG `AICallback_CTF_Commander_Think` (`0x10093ea0`) counts all alive `entity_type == 0x29`
+        // teammates (including human players). Skip far-off synthetic test positions (`> 4000u`).
+        if team_game && ctf.is_some() && player_feet.iter().all(|v| v.is_finite() && v.abs() < 4000.0) {
+            ctf_actors.push(crate::engine::ctf::Actor {
+                id: 0,
+                team: crate::engine::ctf::Team::Blue,
+                position: player_feet,
+                alive: true,
+                deaths: 0,
+            });
+        }
         let mut bot_damage = Vec::new();
         let mut player_damage = Vec::new();
         let mut shots = Vec::new();

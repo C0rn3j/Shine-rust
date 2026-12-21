@@ -133,7 +133,8 @@ Returns `true` only when all conditions hold:
 - **`AICallback_CTF_Commander_Think` (`0x10093ea0`)**:
   - Runs every `0.2s` when `slot 1 == 1`.
   - Determines team state (`1..4`) from `(GetCtfFlagCarryStatus(own), GetCtfFlagCarryStatus(enemy))`.
-  - Forces enemy-flag carriers to role `0` (message `0x13/0xc`), reads role ratio ceilings from `g_aCtfCommanderFloatTable` (`0x1017a9e0`, loaded by `CTF_Commander_Init` `0x100945e0`, `ceil(free_bots * ratio)`), and assigns remaining alive teammates using **`g_aCtfRolePriorityTable` (`0x1017aab8`)**:
+  - First loop over `C_MyTeam` sends `CTF_Im_Commader` (`0x13/0x0`) only to AI bots (`nEntity_type == 0x29 && nEntity_subtype == 2`).
+  - Second loop counts **all** alive `nEntity_type == 0x29` teammates (**both** human players and AI bots, no `subtype == 2` filter) in `iStack_bc` and places them in the role pool `aiStack_60`. Forces enemy-flag carriers to role `0` (`0x13/0xc`), reads role ratio ceilings from `g_aCtfCommanderFloatTable` (`0x1017a9e0`, loaded by `CTF_Commander_Init` `0x100945e0`, `ceil(free_teammates * ratio)`), and assigns roles using **`g_aCtfRolePriorityTable` (`0x1017aab8`)**. When the human player stays closest to own flag stand, they occupy the `BaseDefender` slot and free AI teammates to push `Carrier` / `CarrierDefender`.
 
 | State | Own Flag | Enemy Flag | Priority Order (`0=Carrier, 1=BaseDef, 2=CarrierDef, 4=FlagRet`) | `CARRIER_PART` | `DEFENSE_PART` | `DEFENSE_CARRIER_PART` | `FLAG_RETURN_PART` |
 | --- | --- | --- | --- | --- | --- | --- | --- |

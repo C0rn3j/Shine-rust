@@ -1195,7 +1195,7 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         missions,
         selected_mission: 0,
         unlocked_missions,
-        bot_skill: 1,
+        bot_skill: 0,
         bot_names,
         demos,
         selected_demo: 0,

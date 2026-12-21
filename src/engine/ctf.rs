@@ -259,20 +259,24 @@ impl CtfMatch {
             (true, false) => [CtfRole::FlagReturn, CtfRole::Carrier, CtfRole::BaseDefender, CtfRole::CarrierDefender],
             (true, true) => [CtfRole::FlagReturn, CtfRole::BaseDefender, CtfRole::CarrierDefender, CtfRole::Carrier],
         };
-        let mut free_ids: Vec<usize> = actors
+        // OG `AICallback_CTF_Commander_Think` (`0x10093ea0`) includes human players (`entity_type == 0x29`,
+        // `subtype != 2`) in `C_MyTeam` role capacity (`iStack_bc`). When a human teammate (`id == 0`)
+        // is staying closer to own flag stand than any free bot, they occupy the `BaseDefender` slot so
+        // AI teammates are freed to push `Carrier` / `CarrierDefender`.
+        let mut free_actors: Vec<Actor> = actors
             .iter()
+            .copied()
             .filter(|a| a.alive && a.team == actor.team)
             .filter(|a| !matches!(self.flags[enemy], FlagState::Carried { actor: id, .. } if id == a.id))
-            .map(|a| a.id)
             .collect();
-        free_ids.sort_unstable();
-        let Some(pos) = free_ids.iter().position(|&id| id == actor.id) else {
+        free_actors.sort_by_key(|a| a.id);
+        let Some(pos) = free_actors.iter().position(|a| a.id == actor.id) else {
             return CtfRole::Carrier;
         };
         if matches!(self.flags[own], FlagState::Dropped { .. }) && pos == 0 {
             return CtfRole::FlagReturn;
         }
-        if free_ids.len() == 1 {
+        if free_actors.len() == 1 {
             return order[0];
         }
         let has_friendly_carrier = enemy_carried;
@@ -284,6 +288,24 @@ impl CtfMatch {
                 _ => true,
             })
             .collect();
+        let own_base = self.bases[own];
+        let dist_sq_base = |p: [f32; 3]| {
+            (p[0] - own_base[0]).powi(2) + (p[1] - own_base[1]).powi(2) + (p[2] - own_base[2]).powi(2)
+        };
+        if filtered.contains(&CtfRole::BaseDefender)
+            && let Some(human) = free_actors.iter().find(|a| a.id == 0)
+            && free_actors.iter().all(|a| a.id == 0 || dist_sq_base(human.position) <= dist_sq_base(a.position))
+        {
+            if actor.id == 0 {
+                return CtfRole::BaseDefender;
+            }
+            let non_def: Vec<CtfRole> = filtered.iter().copied().filter(|&r| r != CtfRole::BaseDefender).collect();
+            let bot_pos = free_actors.iter().filter(|a| a.id != 0).position(|a| a.id == actor.id).unwrap_or(0);
+            if !non_def.is_empty() {
+                return non_def[bot_pos % non_def.len()];
+            }
+        }
+        let free_ids: Vec<usize> = free_actors.iter().map(|a| a.id).collect();
         if let Some(ratios) = ratios {
             let n = free_ids.len() as f32;
             let role_slot = |r: CtfRole| match r {
@@ -604,6 +626,13 @@ mod tests {
         assert_eq!(game.assign_role(&actors, b2), CtfRole::BaseDefender);
         assert_eq!(game.goal_for_team(&actors, b1), [300.0, 0.0, 0.0]);
         assert_eq!(game.goal_for_team(&actors, b2), [0.0; 3]);
+
+        // Human teammate (`id == 0`) staying in base takes `BaseDefender`, freeing both bots to attack.
+        let human_in_base = actor(0, Team::Blue, 5.0);
+        let with_human = [human_in_base, b1, b2, r1];
+        assert_eq!(game.assign_role(&with_human, human_in_base), CtfRole::BaseDefender);
+        assert_eq!(game.assign_role(&with_human, b1), CtfRole::Carrier);
+        assert_eq!(game.assign_role(&with_human, b2), CtfRole::Carrier);
 
         // State 2 (enemy flag carried by b1, own flag at home): b1 forced Carrier, b2 BaseDefender.
         let mut b1_carry = b1;
