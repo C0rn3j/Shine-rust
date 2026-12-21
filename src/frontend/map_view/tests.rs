@@ -610,7 +610,6 @@ fn ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck() {
 }
 
 #[test]
-#[ignore = "known failure: mover waypoint identity and cursor advancement are not yet implemented"]
 fn mining_elevator_cursor_does_not_retain_the_lower_mover_waypoint() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
@@ -625,12 +624,53 @@ fn mining_elevator_cursor_does_not_retain_the_lower_mover_waypoint() {
     ).expect("upper neighboring waypoint").origin;
     assert!(map.waypoint_on_lift(lower));
     let mut bot = map.bots.remove(0);
-    bot.feet = [302.0, 3144.0, 269.0];
+    bot.feet = [302.0, 3144.0, 93.0];
     bot.on_ground = true;
     bot.active_nav_path = vec![lower, upper];
     bot.nav_path_cursor = 0;
     map.advance_nav_path_cursor(&mut bot);
+    assert_eq!(bot.nav_path_cursor, 0, "bot should wait for the upper floor");
+    let lift = map.lifts.iter_mut().find(|lift| lift.targetname.as_deref() == Some("l4"))
+        .expect("captured mover");
+    lift.offset = 176.0;
+    bot.feet = [302.0, 3144.0, 269.0];
+    map.advance_nav_path_cursor(&mut bot);
     assert_eq!(bot.nav_path_cursor, 1, "bot remains directed at the lower lift waypoint");
+}
+
+#[test]
+fn mining_defender_exits_elevator_without_an_enemy() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("mining", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let [blue, red] = map.ctf_bases.unwrap();
+    let bots = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=1 s=0 m=LR300 n=PF115").unwrap()];
+    map.spawn_bot_previews(data, &bots, true, |_| None);
+    map.pickups.clear();
+    let lower = map.bot_patrol_graph.iter().find(|p| p.source_id == 510).unwrap().origin;
+    let upper = map.bot_patrol_graph.iter().find(|p| p.source_id == 371).unwrap().origin;
+    let lift = map.lifts.iter_mut().find(|lift| lift.targetname.as_deref() == Some("l4")).unwrap();
+    lift.offset = 176.0;
+    lift.phase = LiftPhase::Waiting(3.0);
+    let start = [302.0, 3144.0, 269.0];
+    let bot = &mut map.bots[0];
+    bot.feet = start;
+    bot.on_ground = true;
+    bot.ctf_defend_returning = true;
+    bot.active_nav_path = vec![lower, upper, blue];
+    bot.nav_path_target = Some(blue);
+    bot.nav_path_cursor = 0;
+    let ctf = crate::engine::ctf::CtfMatch::new(blue, red);
+    let mut player = [5000.0, 5000.0, 500.0];
+    let mut velocity = [0.0; 3];
+    let mut max_horizontal = 0.0f32;
+    for _ in 0..180 {
+        map.step_lifts(&mut player, &mut velocity, 1.0 / 30.0);
+        map.step_bots(player, true, false, 1.0 / 30.0, Some(&ctf));
+        let feet = map.bots[0].feet;
+        max_horizontal = max_horizontal.max((feet[0] - start[0]).hypot(feet[1] - start[1]));
+    }
+    assert!(max_horizontal > 80.0, "defender did not leave lift: {:?}, max displacement {max_horizontal}", map.bots[0].feet);
 }
 
 #[test]

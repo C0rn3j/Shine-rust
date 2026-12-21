@@ -393,6 +393,23 @@ impl LoadedMap {
         })
     }
 
+    /// Resolve a serialized moving-ground refpoint against its named mover.
+    /// Ambiguous coordinates or mover names are left unchanged rather than
+    /// attributing a waypoint to the wrong entity.
+    fn live_waypoint_position(&self, pos: [f32; 3]) -> [f32; 3] {
+        let mut points = self.bot_patrol_graph.iter().filter(|point| point.origin == pos);
+        let Some(point) = points.next() else { return pos };
+        if points.next().is_some() { return pos; }
+        let Some(name) = point.ground_target_name.as_deref() else { return pos };
+        let mut lifts = self.lifts.iter().filter(|lift| {
+            lift.targetname.as_deref().is_some_and(|target| target.as_bytes().eq_ignore_ascii_case(name))
+        });
+        let Some(lift) = lifts.next() else { return pos };
+        if lifts.next().is_some() { return pos; }
+        let delta = lift.translation();
+        std::array::from_fn(|i| pos[i] + delta[i])
+    }
+
     /// Current position-only cursor heuristic, not the original
     /// `AdvanceBotWaypointIndex` (`0x100de9f0`). The original tracks refpoint
     /// identities, mover associations and descriptor types; the positional
@@ -409,10 +426,11 @@ impl LoadedMap {
             return;
         }
         while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
-            let wp = bot.active_nav_path[bot.nav_path_cursor];
-            let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
+            let stored_wp = bot.active_nav_path[bot.nav_path_cursor];
+            let wp = self.live_waypoint_position(stored_wp);
+            let next_wp = self.live_waypoint_position(bot.active_nav_path[bot.nav_path_cursor + 1]);
             let hold_for_lift =
-                self.waypoint_on_lift(wp) && (next_wp[2] - bot.feet[2]).abs() >= 64.0;
+                self.waypoint_on_lift(stored_wp) && (next_wp[2] - bot.feet[2]).abs() >= 64.0;
             if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
                 && (wp[2] - bot.feet[2]).abs() < 64.0
                 && !hold_for_lift
@@ -1711,7 +1729,7 @@ impl LoadedMap {
                     }
                     self.advance_nav_path_cursor(bot);
                     let wp = if let Some(wp) = bot.active_nav_path.get(bot.nav_path_cursor).copied() {
-                        Some(wp)
+                        Some(self.live_waypoint_position(wp))
                     } else if !self.bot_refpoint_clusters.is_empty() {
                         cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point)
                     } else {
@@ -1972,6 +1990,7 @@ impl LoadedMap {
                         .active_nav_path
                         .get(bot.nav_path_cursor)
                         .copied()
+                        .map(|wp| self.live_waypoint_position(wp))
                         .unwrap_or(target_point);
                     if bot.active_nav_path.is_empty() && !self.bot_refpoint_clusters.is_empty() {
                         cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point).unwrap_or(wp)
@@ -2190,6 +2209,7 @@ impl LoadedMap {
                     .active_nav_path
                     .get(bot.nav_path_cursor)
                     .copied()
+                    .map(|wp| self.live_waypoint_position(wp))
                     .unwrap_or(target_point);
                 trace_target = Some(target_point);
                 trace_wp = Some(goal);
