@@ -535,10 +535,19 @@ impl LoadedMap {
                 bot.fire_burst_elapsed = 0.0;
             }
             if selected.is_none() {
-                if let Some(goal) = ctf.and_then(|ctf| {
+                if let Some(target_point) = ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 Some(ctf.goal(crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths }))
             }) {
+                // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
+                // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
+                // delegate movement to the Ideal World waypoint graph (`SearchWaypointPathRecursive`
+                // `0x100d1f10`) rather than walking in a straight line into walls.
+                let goal = if !self.bot_patrol_graph.is_empty() {
+                    domination_next_waypoint_goal(&self.bot_patrol_graph, bot.feet, target_point)
+                } else {
+                    target_point
+                };
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 20.0 {

@@ -1123,6 +1123,30 @@
       ],
       "notes": "Static original blocked callback applies positive configured damage for most objects and has a special case for object type 0x37. Native player-only approximation attempts tangential displacement and applies damage on failed displacement with an assumed half-second cooldown; no original timing, damage routing or swept collision equivalence is established."
     },
+    "0x94650": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck"
+      ],
+      "notes": "CTF bots delegate movement toward enemy flag / own base / dropped flag through the shipped BotMaps refpoint graph via domination_next_waypoint_goal instead of walking in a straight line into walls. Role-specific escort/defense scoring (BaseDefender, CarrierDefender, FlagReturn) remains simplified in CtfMatch::goal."
+    },
+    "0xd1f10": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::domination_next_waypoint_goal"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck"
+      ],
+      "notes": "Reverse BFS hop-count shortest path over BotMaps refpoint neighbors from goal to start so bots pick the nearest connected node and avoid disconnected clusters (e.g. af_rmp.map has 71 components, with blue/red bases connected in 38 hops)."
+    },
     "0xe8c90": {
       "implementation": "candidate",
       "verification": "unverified",

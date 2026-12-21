@@ -1072,9 +1072,13 @@ impl LoadedMap {
     }
 }
 
-/// Routes a Domination bot along `bot_patrol_graph` toward `target_point`,
+/// Routes a bot (CTF or Domination) along `bot_patrol_graph` toward `target_point`,
 /// returning the first-hop waypoint origin (or `target_point` when already at
 /// the destination node or when no path exists).
+///
+/// Mirrors OG `ShineEng.dll` `SearchWaypointPathRecursive` (`0x100d1f10`) hop-count
+/// pathfinding over the shipped `BotMaps/*_rmp.map` reference-point graph, using BFS
+/// so shortest paths are deterministic and bounded.
 pub(crate) fn domination_next_waypoint_goal(
     graph: &[crate::engine::bot_logic::PatrolPoint],
     start: [f32; 3],
@@ -1086,12 +1090,6 @@ pub(crate) fn domination_next_waypoint_goal(
     let dist_sq = |a: [f32; 3], b: [f32; 3]| {
         (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
     };
-    let start_idx = graph
-        .iter()
-        .enumerate()
-        .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
-        .map(|(i, _)| i)
-        .unwrap();
     let goal_idx = graph
         .iter()
         .enumerate()
@@ -1100,35 +1098,59 @@ pub(crate) fn domination_next_waypoint_goal(
         })
         .map(|(i, _)| i)
         .unwrap();
+    // Reverse-search from `goal_idx` so we can find the nearest node to `start`
+    // that actually has a directed path to `goal_idx` (avoids disconnected clusters).
+    // We compute `rev_next[u]` = next node closer to `goal_idx` along a shortest path.
+    let mut rev_adj: Vec<Vec<usize>> = vec![Vec::new(); graph.len()];
+    for (u, pt) in graph.iter().enumerate() {
+        for &v in &pt.neighbors {
+            if v < graph.len() {
+                rev_adj[v].push(u);
+            }
+        }
+    }
+    let mut visited = vec![false; graph.len()];
+    let mut next_hop = vec![None; graph.len()];
+    let mut queue = std::collections::VecDeque::new();
+    visited[goal_idx] = true;
+    queue.push_back(goal_idx);
+    while let Some(node) = queue.pop_front() {
+        for &prev in &rev_adj[node] {
+            if !visited[prev] {
+                visited[prev] = true;
+                next_hop[prev] = Some(node);
+                queue.push_back(prev);
+            }
+        }
+    }
+    let start_idx = graph
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| visited[*i])
+        .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
+        .or_else(|| {
+            graph
+                .iter()
+                .enumerate()
+                .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
+        })
+        .map(|(i, _)| i)
+        .unwrap();
     if start_idx == goal_idx {
         return target_point;
     }
-    let mut visited = vec![false; graph.len()];
-    let mut first_hop = vec![None; graph.len()];
-    let mut queue = std::collections::VecDeque::new();
-    visited[start_idx] = true;
-    for &next in &graph[start_idx].neighbors {
-        if next < graph.len() && !visited[next] {
-            visited[next] = true;
-            first_hop[next] = Some(next);
-            queue.push_back(next);
+    if let Some(hop) = next_hop[start_idx] {
+        // If we are already close to `start_idx`, return the next hop immediately.
+        // Otherwise, walk to `start_idx` first only if it is far away (> 96u) and
+        // closer than the hop itself; this prevents walking straight through a wall
+        // toward `hop` when `start_idx` is around a corner.
+        let d_start = (graph[start_idx].origin[0] - start[0]).hypot(graph[start_idx].origin[1] - start[1]);
+        let dz_start = (graph[start_idx].origin[2] - start[2]).abs();
+        let d_hop = (graph[hop].origin[0] - start[0]).hypot(graph[hop].origin[1] - start[1]);
+        if d_start > 96.0 && dz_start < 80.0 && d_start < d_hop {
+            return graph[start_idx].origin;
         }
-    }
-    while let Some(node) = queue.pop_front() {
-        if node == goal_idx {
-            if let Some(hop) = first_hop[node] {
-                return graph[hop].origin;
-            }
-            break;
-        }
-        let hop = first_hop[node];
-        for &next in &graph[node].neighbors {
-            if next < graph.len() && !visited[next] {
-                visited[next] = true;
-                first_hop[next] = hop;
-                queue.push_back(next);
-            }
-        }
+        return graph[hop].origin;
     }
     target_point
 }

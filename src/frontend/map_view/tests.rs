@@ -540,6 +540,76 @@ fn ctf_maps_provide_team_spawns_and_create_bots() {
 }
 
 #[test]
+fn ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    map.select_blue_team_spawn();
+    let bots = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Ron n=Ron").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Cat n=Cat").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=2 s=0 m=Paul n=Paul").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &bots, true, |_| None);
+    let graph = &map.bot_patrol_graph;
+    assert!(!graph.is_empty(), "af_rmp.map should load");
+    let dist3 = |a: [f32; 3], b: [f32; 3]| (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt();
+    let nearest = |p: [f32; 3]| {
+        graph.iter().enumerate().min_by(|(_, a), (_, b)| dist3(a.origin, p).total_cmp(&dist3(b.origin, p))).unwrap().0
+    };
+    let b_idx = nearest(blue_base);
+    let r_idx = nearest(red_base);
+    println!("blue_base={blue_base:?} nearest={b_idx} {:?} dist={:.1}", graph[b_idx].origin, dist3(blue_base, graph[b_idx].origin));
+    println!("red_base={red_base:?} nearest={r_idx} {:?} dist={:.1}", graph[r_idx].origin, dist3(red_base, graph[r_idx].origin));
+    // Check BFS reachability both ways.
+    let bfs_len = |s: usize, g: usize| {
+        let mut vis = vec![false; graph.len()];
+        let mut q = std::collections::VecDeque::from([(s, 0usize)]);
+        vis[s] = true;
+        while let Some((n, d)) = q.pop_front() {
+            if n == g { return Some(d); }
+            for &nx in &graph[n].neighbors {
+                if nx < graph.len() && !vis[nx] { vis[nx] = true; q.push_back((nx, d + 1)); }
+            }
+        }
+        None
+    };
+    println!("BFS blue->red: {:?}, red->blue: {:?}", bfs_len(b_idx, r_idx), bfs_len(r_idx, b_idx));
+    let mut ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+    let initial: Vec<_> = map.bots.iter().map(|b| b.feet).collect();
+    for (i, b) in map.bots.iter().enumerate() {
+        let team = String::from_utf8_lossy(b.roster.option(b"t").unwrap_or(b"?"));
+        println!("bot[{i}] team={team} start={:?}", b.feet);
+    }
+    // Step 15 seconds (450 ticks at 30 Hz) with player parked far from combat.
+    for _ in 0..450 {
+        map.step_bots(map.spawn_pos, true, false, 1.0 / 30.0, Some(&ctf));
+        let actors: Vec<_> = map.bots.iter().enumerate().map(|(i, b)| {
+            let team = if b.roster.option(b"t") == Some(b"2") { crate::engine::ctf::Team::Red } else { crate::engine::ctf::Team::Blue };
+            crate::engine::ctf::Actor { id: i + 1, team, position: b.feet, alive: b.health > 0, deaths: b.deaths }
+        }).collect();
+        ctf.step(&actors, 1.0 / 30.0);
+    }
+    for (i, b) in map.bots.iter().enumerate() {
+        let team = String::from_utf8_lossy(b.roster.option(b"t").unwrap_or(b"?"));
+        let enemy = if b.roster.option(b"t") == Some(b"2") { blue_base } else { red_base };
+        println!(
+            "bot[{i}] team={team} end={:?} yaw={:.1} hp={} progress={:.1} dist_to_enemy_base={:.1}",
+            b.feet, b.yaw, b.health, dist3(initial[i], enemy) - dist3(b.feet, enemy), dist3(b.feet, enemy)
+        );
+    }
+    let stuck_spot = [-1552.0f32, -259.0, 47.0];
+    for (i, b) in map.bots.iter().enumerate() {
+        if b.roster.option(b"t") == Some(b"1") {
+            assert!(dist3(b.feet, stuck_spot) > 80.0, "blue bot[{i}] stuck near wall at {:?}", b.feet);
+        }
+    }
+}
+
+#[test]
 fn ctf_flag_visuals_match_og_rotation_carried_offset_and_dlights() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
