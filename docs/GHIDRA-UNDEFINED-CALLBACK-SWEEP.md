@@ -77,7 +77,8 @@ public class ScanWholeBinaryUndefinedTargets extends GhidraScript {
         Set<Address> seen = new HashSet<>();
         int count = 0;
         // Scan all references targeting .text (from .rdata, .data, and .text).
-        AddressIterator it = text.getAddresses(true);
+        AddressSet textSet = new AddressSet(text.getStart(), text.getEnd());
+        AddressIterator it = rm.getReferenceDestinationIterator(textSet, true);
         while (it.hasNext()) {
             Address to = it.next();
             if (fm.getFunctionAt(to) != null) continue;
@@ -132,3 +133,11 @@ When triaging `CANDIDATE:` output from the full-binary sweep:
 - **`ShineEng.dll` — `RegistryConstructNamedTaggedEntry` (170 callers)**:
   - Found and created **36** missing AI callbacks (`29` from `AIRegister_*` and `7` from non-`AIRegister_` callers) plus `AICallback_CTF_CarrierDefender_Think` (`0x100954e0`), `AICallback_CTF_CarrierDefender_GetTargetsFild` (`0x10095670`), `AICallback_CTF_FlagReturn_Think` (`0x10095950`), `AICallback_CTF_FlagReturn_GetTargetsFild` (`0x10095c40`), and `AICallback_CTF_Carrier_GetTargetsFild` (`0x10094c80`).
   - Result: **13/13** `_GetTargetsFild` callbacks and **0** remaining undefined targets across all `RegistryConstructNamedTaggedEntry` callers.
+- **`ShineEng.dll` — Full-binary `.text` `DATA`-reference sweep**:
+  - Created and named **12** real undefined functions:
+    - AI/object factories: `InitIdealObjectSubstruct100c9cb0` (`0x100c9cb0`), `CreateBotIdealWorldInstance` (`0x100f6080`).
+    - Entity spawn/trigger table: `Spawn_trigger_once` (`0x1011a4a0`), `Spawn_trigger_relay` (`0x1011a540`), `Spawn_worldspawn` (`0x1011e0d0`), `Spawn_light` (`0x1011e1b0`), `Spawn_target_portal` (`0x1011e3d0`).
+    - Weapon use table: `WeaponUse_GrenadeLauncher` (`0x1011c5c0`), `WeaponUse_Railgun` (`0x1011cd00`), `WeaponUse_Pistol` (`0x1011d320`), `WeaponUse_Hyperblaster` (`0x1011d6f0`).
+    - Input/cmd table: `Callback_in_initmouse_or_cvar` (`0x10131180`).
+- **`RendOGL.dll` — Full-binary `.text` `DATA`-reference sweep**:
+  - Found `TOTAL=1031 FROM_DATA=28 FROM_CODE=1003 DISASM=810` (mostly CRT init table `.data@2009c004..` and 4 `.data@200ab398..200ab3cc` + 1 `.rdata@20090658` candidates ready for triage).

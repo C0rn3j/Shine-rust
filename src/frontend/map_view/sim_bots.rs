@@ -415,6 +415,7 @@ impl LoadedMap {
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
         let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
         let snapshot_vel: Vec<_> = bots.iter().map(|b| (b.velocity, b.on_ground)).collect();
+        let snapshot_combat: Vec<_> = bots.iter().map(|b| (b.health, b.combat_target)).collect();
         let lift_ground_vel = |feet: [f32; 3]| -> [f32; 3] {
             for lift in &self.lifts {
                 let on_top = feet[0] >= lift.bounds_min[0] - PLAYER_RADIUS
@@ -746,6 +747,25 @@ impl LoadedMap {
                                 s -= (cand_d2 * 0.2) / (curr_d2 + 1000.0) + 100.0;
                             }
                         }
+                        // Exact OG `AICallback_R_Fighting_Control` (`0x100c3170`):
+                        // +150 if targeting this bot, (my_hp - enemy_hp)*4, +/-150 elevation (|dz|>100),
+                        // +(1000-min(dist,1000))*0.25, +400 human-target bonus.
+                        let (targeting_me, enemy_hp, is_human) = match cand.0 {
+                            Some(oidx) => {
+                                let (ehp, etgt) = snapshot_combat[oidx];
+                                (etgt == Some(Some(index)), ehp as f32, false)
+                            }
+                            // Player HP is not passed into `step_bots_with_rules_and_projectiles`.
+                            None => (false, 100.0, true),
+                        };
+                        s += crate::engine::bot_logic::fighting_control_enemy_score_delta(
+                            targeting_me,
+                            bot.health as f32,
+                            enemy_hp,
+                            cand.1[2],
+                            cand.2,
+                            is_human,
+                        );
                         s
                     };
                     score(a)
@@ -1297,7 +1317,31 @@ impl LoadedMap {
                             } else {
                                 0.0
                             };
-                            let weighted = base_score + score_init + ctf_delta + base_org_delta + evas_delta;
+                            let dom_def_delta = if team_game && !self.dom_points.is_empty() {
+                                let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
+                                let nearest_owned_dist = self
+                                    .dom_points
+                                    .iter()
+                                    .filter(|pt| pt.owner_team == bot_team)
+                                    .map(|pt| {
+                                        let dx = p.origin[0] - pt.origin[0];
+                                        let dy = p.origin[1] - pt.origin[1];
+                                        let dz = p.origin[2] - pt.origin[2];
+                                        (dx * dx + dy * dy + dz * dz).sqrt()
+                                    })
+                                    .min_by(f32::total_cmp);
+                                nearest_owned_dist
+                                    .map(crate::engine::bot_logic::dom_points_defender_item_score_delta)
+                                    .unwrap_or(0.0)
+                            } else {
+                                0.0
+                            };
+                            let weighted = base_score
+                                + score_init
+                                + ctf_delta
+                                + base_org_delta
+                                + evas_delta
+                                + dom_def_delta;
                             Some((weighted, item_id, raw, fp, ctf_delta, p.origin))
                         })
                         .collect();

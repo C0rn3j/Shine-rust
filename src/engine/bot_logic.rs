@@ -938,6 +938,32 @@ pub fn dom_points_defender_item_score_delta(dist_to_defended_point: f32) -> f32 
     }
 }
 
+/// Exact OG `AICallback_R_Fighting_Control` (`0x100c3170`) enemy target scoring modifier.
+pub fn fighting_control_enemy_score_delta(
+    targeting_me: bool,
+    my_hp: f32,
+    enemy_hp: f32,
+    enemy_dz: f32,
+    dist: f32,
+    is_human_target: bool,
+) -> f32 {
+    let mut score = 0.0;
+    if targeting_me {
+        score += 150.0;
+    }
+    score += (my_hp - enemy_hp) * 4.0;
+    if enemy_dz > 100.0 {
+        score -= 150.0;
+    } else if enemy_dz < -100.0 {
+        score += 150.0;
+    }
+    score += (1000.0 - dist.min(1000.0)) * 0.25;
+    if is_human_target {
+        score += 400.0;
+    }
+    score
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -967,6 +993,12 @@ mod tests {
         assert_eq!(dom_points_defender_item_score_delta(250.0), 200.0);
         assert!((dom_points_defender_item_score_delta(600.0) - (-2800.0)).abs() < 1e-3);
         assert!((dom_points_defender_item_score_delta(1500.0) - (-8400.0)).abs() < 1e-3);
+
+        // `AICallback_R_Fighting_Control` (`0x100c3170`)
+        // targeting_me (+150), (100-50)*4 (+200), dz=-120 (+150), dist=200 (+200), human (+400) = 1100
+        assert!((fighting_control_enemy_score_delta(true, 100.0, 50.0, -120.0, 200.0, true) - 1100.0).abs() < 1e-3);
+        // not targeting, (40-80)*4 (-160), dz=120 (-150), dist=1500 (+0), bot (+0) = -310
+        assert!((fighting_control_enemy_score_delta(false, 40.0, 80.0, 120.0, 1500.0, false) - (-310.0)).abs() < 1e-3);
     }
 
     #[test]
