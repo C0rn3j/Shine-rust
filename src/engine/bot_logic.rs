@@ -964,6 +964,30 @@ pub fn fighting_control_enemy_score_delta(
     score
 }
 
+/// Exact OG `AICallback_DOM_R_OWNER_DEFENDER` (`0x1009bee0`) enemy target scoring modifier.
+///
+/// Category 1 (enemy): `+200` if targeting any teammate, `+800` if targeting the escorted
+/// owner else `-300`; optional combat subtype adjustments (`2 => +200` owner, `3 => +300` owner,
+/// `4 => -300`).
+pub fn dom_owner_defender_enemy_score_delta(
+    targeting_teammate: bool,
+    targeting_owner: bool,
+    subtype: u8,
+) -> f32 {
+    let mut score = if targeting_teammate { 200.0 } else { 0.0 };
+    score += if targeting_owner { 800.0 } else { -300.0 };
+    match subtype {
+        2 if targeting_owner => score += 200.0,
+        3 if targeting_owner => score += 300.0,
+        4 => score -= 300.0,
+        _ => {}
+    }
+    score
+}
+
+/// Exact OG `AICallback_DOM_R_OWNER_DEFENDER` (`0x1009bee0`) item pickup penalty.
+pub const DOM_OWNER_DEFENDER_ITEM_PENALTY: f32 = -900.0;
+
 /// Exact OG `AICallback_OriginControl_event_entry` (`0x100bada0`) horizontal separation nudge.
 ///
 /// When airborne (`!on_ground`), adds `dir * 60.0` to `velocity.xy` and damps all velocity
@@ -1170,6 +1194,15 @@ mod tests {
         )
         .unwrap();
         assert!((v2[1] - 120.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn dom_owner_defender_enemy_score_delta_matches_og() {
+        assert_eq!(dom_owner_defender_enemy_score_delta(true, true, 0), 1000.0);
+        assert_eq!(dom_owner_defender_enemy_score_delta(true, true, 3), 1300.0);
+        assert_eq!(dom_owner_defender_enemy_score_delta(false, false, 0), -300.0);
+        assert_eq!(dom_owner_defender_enemy_score_delta(true, false, 4), -400.0);
+        assert_eq!(DOM_OWNER_DEFENDER_ITEM_PENALTY, -900.0);
     }
 
     #[test]

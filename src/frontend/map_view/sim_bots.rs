@@ -695,6 +695,23 @@ impl LoadedMap {
                 if team_game && own_team.is_some() && own_team == team.as_deref() { continue; }
                 candidates.push((Some(other), *feet));
             }
+            // Compute DOM escort role (`AICallback_DOM_OWNER_DEFENDER_Think` `0x1009a580`)
+            // early so `DOM_R_OWNER_DEFENDER` (`0x1009bee0`) can score enemies & items.
+            let dom_escort_owner: Option<usize> = if team_game && !self.dom_points.is_empty() {
+                let teammates: Vec<usize> = snapshot
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, (_, alive, team))| *i != index && *alive && team.as_deref() == own_team)
+                    .map(|(i, _)| i)
+                    .collect();
+                if teammates.len() >= 2 && (index % 3 == 2) {
+                    teammates.first().copied()
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
             bot.combat_target_elapsed = (bot.combat_target_elapsed + dt).min(10.0);
             let visible_enemies: Vec<(Option<usize>, [f32; 3], f32)> = candidates
                 .into_iter()
@@ -766,6 +783,23 @@ impl LoadedMap {
                             cand.2,
                             is_human,
                         );
+                        if let Some(owner_idx) = dom_escort_owner {
+                            let (targeting_teammate, targeting_owner) = match cand.0 {
+                                Some(oidx) => match snapshot_combat[oidx].1 {
+                                    Some(Some(tidx)) => {
+                                        let same_team = snapshot[tidx].2.as_deref() == own_team;
+                                        (same_team, tidx == owner_idx)
+                                    }
+                                    _ => (false, false),
+                                },
+                                None => (false, false),
+                            };
+                            s += crate::engine::bot_logic::dom_owner_defender_enemy_score_delta(
+                                targeting_teammate,
+                                targeting_owner,
+                                0,
+                            );
+                        }
                         s
                     };
                     score(a)
@@ -1333,6 +1367,11 @@ impl LoadedMap {
                                 nearest_owned_dist
                                     .map(crate::engine::bot_logic::dom_points_defender_item_score_delta)
                                     .unwrap_or(0.0)
+                                    + if dom_escort_owner.is_some() {
+                                        crate::engine::bot_logic::DOM_OWNER_DEFENDER_ITEM_PENALTY
+                                    } else {
+                                        0.0
+                                    }
                             } else {
                                 0.0
                             };
