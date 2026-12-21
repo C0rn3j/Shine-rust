@@ -622,18 +622,21 @@ impl ViewWeaponSpring {
         self.offset[0] = self.offset[0].clamp(-8.0, 8.0);
 
         let mut remaining = dt.clamp(0.001, 0.25);
-        // `ClientUpdateViewBobAndAngles` (`0x1001cd60`): Tactical leg damage scales spring stiffness/damping.
+        // `ClientUpdateViewBobAndAngles` (`0x1001cd60`): Tactical leg damage softens view_spring_3.
+        // lvl 0: impulse 1.0, damping 0.04, stiffness 5.95
+        // lvl 1 (15..49): impulse 0.8, damping 0.015, stiffness 4.2
+        // lvl 2 (>=50): impulse 0.6, damping 0.015, stiffness 3.8
         let (impulse_scale, damping, base_stiffness) = if tactical_mode && leg_damage >= 50 {
             (2.5 * 0.6, 0.015f32, 3.8f32)
         } else if tactical_mode && leg_damage >= 15 {
             (2.5 * 0.8, 0.015f32, 4.2f32)
         } else {
-            (2.5f32, 0.0002f32, 5.95f32)
+            (2.5f32, 0.04f32, 5.95f32)
         };
         while remaining > 0.0 {
             let sub = remaining.min(0.02);
             remaining -= sub;
-            let follow_rate = 1.7f32;
+            let follow_rate = 1.5f32;
             for i in 0..3 {
                 let stiffness = if i == 2 && self.offset[2] > 0.0 { base_stiffness + 5.5 } else { base_stiffness };
                 let accel = -self.offset[i] * follow_rate - self.vel[i] * impulse_scale;
