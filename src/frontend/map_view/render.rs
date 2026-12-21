@@ -1618,12 +1618,35 @@ impl LoadedMap {
                 && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
                 && let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
             {
+                let tp_params = BotAnimParams {
+                    velocity: pvel,
+                    yaw_deg: pyaw,
+                    aim_pitch_deg: 0.0,
+                    time_sec,
+                    fire_age: None,
+                    aiming: false,
+                    active_weapon: pweapon,
+                    switch_remaining: 0.0,
+                    pain_remaining: 0.0,
+                    on_ground: true,
+                    crouching: false,
+                    water_level: 0,
+                };
                 let slots = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
                     bot_death_slot(&model.actions, death_age, death_variant).map(|s| vec![s])
                 } else {
-                    bot_animation_slots(&model.actions, pvel, time_sec, None, pweapon, 0.0)
+                    bot_animation_slots_full(&model.actions, &tp_params)
                 };
-                let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
+                let pose = slots.and_then(|slots| {
+                    let rotations = if opts.third_person_player_death.is_none() {
+                        model.model.mesh.skeleton.as_ref()
+                            .map(|s| bot_bone_rotation_overrides(&s.bone_names, &tp_params))
+                            .unwrap_or_default()
+                    } else {
+                        Vec::new()
+                    };
+                    pose_bot_model(model, &slots, &rotations)
+                });
                 let weapon_matrix = pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)));
                 let model = &model.model;
                 let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);

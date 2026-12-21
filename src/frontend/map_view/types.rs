@@ -2278,7 +2278,7 @@ pub(super) fn bot_animation_slots_full(
         .find(|(_, action)| action.name.eq_ignore_ascii_case(name))
         .or_else(|| actions.iter().enumerate().find(|(_, action)| action.name.eq_ignore_ascii_case(fallback)))
     {
-        let last = if moving && !firing && !params.aiming && !switching { 20u16 } else { 5u16 };
+        let last = if switching || (moving && !firing && !params.aiming) { 20u16 } else { 5u16 };
         if let Some(ft) = action.frame_time.filter(|v| v.is_finite() && *v > 0.0) {
             let frame = if firing {
                 (f64::from(params.fire_age.unwrap()) / (f64::from(ft) * 0.8))
