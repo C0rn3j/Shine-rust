@@ -952,8 +952,30 @@ impl LoadedMap {
                 }
             }
             if selected.is_none() {
-                // Opportunistic item pickup when both flags are carried (`CTF_Carrier_Check` `0x10094650`)
-                // or when low-health / unarmed during non-CTF roam (`EvaluateBotItemGoalScore` `0x100c0d20`).
+                // Real OG behavior confirmed from `captures/KC37.log` and `captures/LR30037.log`:
+                // - When unarmed (pistol only), unowned weapons score ~+4000 higher than armor/ammo
+                //   so both `Carrier` and `BaseDefender` grab a real weapon before rushing objectives.
+                // - When both flags are carried (`CTF_Carrier_Check` `0x10094650`), the carrier also
+                //   opportunistically grabs pickups within `400 + 100*unarmed + 2*(100-hp)`.
+                let unarmed = !bot.owned_weapons[1..].iter().any(|&w| w);
+                let find_best_item = |b: &BotActor, max_dist: f32, weapon_only_boost: bool| -> Option<[f32; 3]> {
+                    self.pickups
+                        .iter()
+                        .filter(|p| p.respawn_timer <= 0.0)
+                        .filter_map(|p| {
+                            let d = (p.origin[0] - b.feet[0]).hypot(p.origin[1] - b.feet[1]).hypot(p.origin[2] - b.feet[2]);
+                            if d > max_dist { return None; }
+                            let item_id = pickup_kind_to_og_item_id(&p.kind);
+                            let raw = evaluate_bot_item_goal_score(b, item_id);
+                            if raw <= 0.0 { return None; }
+                            let is_weapon = matches!(p.kind, PickupKind::Weapon { .. });
+                            let boost = if weapon_only_boost && unarmed && is_weapon { 4000.0 } else { 0.0 };
+                            let weighted = raw + boost - d * 0.5;
+                            (weighted > 0.0).then_some((weighted, p.origin))
+                        })
+                        .max_by(|a, b| a.0.total_cmp(&b.0))
+                        .map(|(_, origin)| origin)
+                };
                 let opportunistic_pickup = if let Some(ctf) = ctf {
                     let team = match own_team {
                         Some(b"1") => Some(crate::engine::ctf::Team::Blue),
@@ -965,42 +987,25 @@ impl LoadedMap {
                         let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
                         let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
                         if i_carry && own_carried {
-                            let unarmed = !bot.owned_weapons[1..].iter().any(|&w| w);
                             let radius = 400.0
                                 + if unarmed { 100.0 } else { 0.0 }
                                 + if bot.health < 55 { 2.0 * (100 - bot.health) as f32 } else { 0.0 };
-                            self.pickups
-                                .iter()
-                                .filter(|p| p.respawn_timer <= 0.0)
-                                .filter(|p| {
-                                    let d = (p.origin[0] - bot.feet[0]).hypot(p.origin[1] - bot.feet[1]).hypot(p.origin[2] - bot.feet[2]);
-                                    d <= radius && evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&p.kind)) > 0.0
-                                })
-                                .max_by(|a, b| {
-                                    let sa = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&a.kind));
-                                    let sb = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&b.kind));
-                                    sa.total_cmp(&sb)
-                                })
-                                .map(|p| p.origin)
+                            find_best_item(bot, radius, false)
+                        } else if !i_carry && unarmed && bot.stuck_time < 1.5 {
+                            // `LR30037.log`: unarmed Carrier grabs nearest weapon first (beats flag by ~+1200..+4500).
+                            find_best_item(bot, 1200.0, true).filter(|p| {
+                                let d = (p[0] - bot.feet[0]).hypot(p[1] - bot.feet[1]).hypot(p[2] - bot.feet[2]);
+                                let is_w = self.pickups.iter().any(|pk| pk.origin == *p && matches!(pk.kind, PickupKind::Weapon { .. }));
+                                is_w && d <= 1200.0
+                            })
                         } else {
                             None
                         }
                     } else {
                         None
                     }
-                } else if self.dom_points.is_empty() || bot.health < 55 || !bot.owned_weapons[1..].iter().any(|&w| w) {
-                    self.pickups
-                        .iter()
-                        .filter(|p| p.respawn_timer <= 0.0)
-                        .filter_map(|p| {
-                            let d = (p.origin[0] - bot.feet[0]).hypot(p.origin[1] - bot.feet[1]).hypot(p.origin[2] - bot.feet[2]);
-                            if d > 768.0 { return None; }
-                            let raw = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&p.kind));
-                            let weighted = raw - d * 0.5;
-                            (weighted > 0.0).then_some((weighted, p.origin))
-                        })
-                        .max_by(|a, b| a.0.total_cmp(&b.0))
-                        .map(|(_, origin)| origin)
+                } else if self.dom_points.is_empty() || bot.health < 55 || unarmed {
+                    find_best_item(bot, 1200.0, true)
                 } else {
                     None
                 };
@@ -1052,22 +1057,9 @@ impl LoadedMap {
                             }
                         }
                     }
-                    // Released to `OB_FindItem`: pick best reachable weapon/armor/health/ammo within 900u.
-                    let item = self
-                        .pickups
-                        .iter()
-                        .filter(|p| p.respawn_timer <= 0.0)
-                        .filter_map(|p| {
-                            let d = (p.origin[0] - bot.feet[0]).hypot(p.origin[1] - bot.feet[1]).hypot(p.origin[2] - bot.feet[2]);
-                            if d > 900.0 { return None; }
-                            let raw = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&p.kind));
-                            if raw <= 0.0 { return None; }
-                            let weighted = raw - d * 0.5;
-                            (weighted > 0.0).then_some((weighted, p.origin))
-                        })
-                        .max_by(|a, b| a.0.total_cmp(&b.0))
-                        .map(|(_, origin)| origin);
-                    if let Some(p) = item {
+                    // Released to `OB_FindItem`: pick best weapon/armor/health/ammo within 1600u
+                    // (matches `KC37.log` gearing up on Railgun / Grenade Launcher / Armor).
+                    if let Some(p) = find_best_item(bot, 1600.0, true) {
                         trace_branch = "OB_FindItem";
                         return Some(p);
                     }
