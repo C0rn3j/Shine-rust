@@ -4274,6 +4274,16 @@ fn og_bot_weapon_fire_cooldowns_and_burst_pause() {
         assert_eq!(pause, 0.0);
     }
 
+    // Machinegun/SMG (1): visible-target branch (`AICallback_MACHINEGUN_Fire_Check_1` `0x100afa60`)
+    // fires continuously at `wdef_interval` with no burst/pause even at skill 0.
+    burst = 0.0;
+    pause = 0.0;
+    for _ in 0..30 {
+        let cd = sim::bot_weapon_fire_cooldown(1, 0, 0.1, 0.8, &mut burst, &mut pause);
+        assert!((cd - 0.1).abs() < 1e-4);
+        assert_eq!(pause, 0.0);
+    }
+
     // Aim-cone dot thresholds match OG AICallback_*_Fire_Check*.
     assert!((sim::bot_weapon_aim_dot_threshold(6) - 0.65).abs() < 1e-5);
     assert!((sim::bot_weapon_aim_dot_threshold(0) - 0.75).abs() < 1e-5);

@@ -21,8 +21,10 @@ fn ai_trace_enabled() -> bool {
 /// Computes the next bot fire cooldown matching OG `ShineEng.dll` `AICallback_*_Fire_Check*`
 /// (`0x100af630`–`0x100b6360`) and `CheckBotWeaponFireConditions` (`0x100af3b0`).
 ///
-/// For Machinegun (`1`) and Elektra (`7`), skills `0..=8` fire in bursts of `1.5 + skill * 0.2s`
-/// followed by a pause of `(9 - skill) * 0.2s`. Skill `9` fires continuously while aligned.
+/// For Machinegun (`1`), the visible-target branch of `AICallback_MACHINEGUN_Fire_Check_1`
+/// (`0x100afa60`) fires continuously at `wdef_interval` with no burst/pause gate.
+/// For Elektra (`7`), skills `0..=8` fire in bursts of `1.5 + skill * 0.2s` followed by a
+/// pause of `(9 - skill) * 0.2s`; skill `9` fires continuously while aligned.
 pub(super) fn bot_weapon_fire_cooldown(
     weapon_idx: usize,
     skill: u8,
@@ -36,9 +38,16 @@ pub(super) fn bot_weapon_fire_cooldown(
     match weapon_idx {
         // Pistol (`0x100b5b60`): `(9 - skill) * 0.22s`.
         0 => wdef_interval + skill_delay * 0.22,
-        // Machinegun (`0x100af630`) / Elektra (`0x100b5f30`): burst/pause for skill < 9.
-        1 | 7 => {
-            let base = if weapon_idx == 7 { 0.1 } else { wdef_interval };
+        // Machinegun (`AICallback_MACHINEGUN_Fire_Check_1` `0x100afa60` visible branch):
+        // continuous fire while aligned; burst/pause applies only on the LOS-lost branch.
+        1 => {
+            *burst_elapsed = 0.0;
+            *pause_remaining = 0.0;
+            wdef_interval
+        }
+        // Elektra (`0x100b5f30`): burst/pause for skill < 9.
+        7 => {
+            let base = 0.1;
             if skill < 9 {
                 let max_burst = 1.5 + f32::from(skill) * 0.2;
                 *burst_elapsed += base;
