@@ -668,6 +668,14 @@ impl LoadedMap {
             if texture_id != 0 { self.owned_textures.push(texture_id); }
             self.bot_models.push(Some(loaded_model));
             let ideal_profile = crate::engine::bot_logic::BotIdealProfile::from_entities(&logic);
+            let bname = String::from_utf8_lossy(entry.option(b"n").unwrap_or(&entry.logic));
+            let blogic = String::from_utf8_lossy(&entry.logic);
+            let bteam = entry.option(b"t").and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("0");
+            let bskill = entry.option(b"s").and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("0");
+            crate::frontend::log_line(&format!(
+                "[AI_SPAWN] bot={} name={bname} logic={blogic} team={bteam} skill={bskill} pos=({:.0},{:.0},{:.0})",
+                self.bots.len(), feet[0], feet[1], feet[2]
+            ));
             self.bots.push(BotActor { roster: entry.clone(), logic, ideal_profile, feet, yaw, health: 100, armor: 0,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,

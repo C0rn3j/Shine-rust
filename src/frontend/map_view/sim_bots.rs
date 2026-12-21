@@ -990,8 +990,10 @@ impl LoadedMap {
                                 let d_stand = (p.origin[0] - own_stand[0])
                                     .hypot(p.origin[1] - own_stand[1])
                                     .hypot(p.origin[2] - own_stand[2]);
+                                // Exact OG lookup (`R_BaseDefender` `0x10096c60`):
+                                // `cluster = *(int *)(entity->refpoint + 0xd4)` via `refpoint` membership.
                                 let nearest_cluster = |pos: [f32; 3]| -> Option<usize> {
-                                    self.bot_refpoint_clusters
+                                    let rp_idx = self.bot_patrol_graph
                                         .iter()
                                         .enumerate()
                                         .min_by(|(_, a), (_, b)| {
@@ -999,7 +1001,21 @@ impl LoadedMap {
                                             let db = (b.origin[0] - pos[0]).powi(2) + (b.origin[1] - pos[1]).powi(2) + (b.origin[2] - pos[2]).powi(2);
                                             da.total_cmp(&db)
                                         })
-                                        .map(|(i, _)| i)
+                                        .map(|(i, _)| i)?;
+                                    self.bot_refpoint_clusters
+                                        .iter()
+                                        .position(|c| c.points.contains(&rp_idx))
+                                        .or_else(|| {
+                                            self.bot_refpoint_clusters
+                                                .iter()
+                                                .enumerate()
+                                                .min_by(|(_, a), (_, b)| {
+                                                    let da = (a.origin[0] - pos[0]).powi(2) + (a.origin[1] - pos[1]).powi(2) + (a.origin[2] - pos[2]).powi(2);
+                                                    let db = (b.origin[0] - pos[0]).powi(2) + (b.origin[1] - pos[1]).powi(2) + (b.origin[2] - pos[2]).powi(2);
+                                                    da.total_cmp(&db)
+                                                })
+                                                .map(|(i, _)| i)
+                                        })
                                 };
                                 let (same_cluster, adj_cluster) = if base_def_active && !self.bot_refpoint_clusters.is_empty() {
                                     match (nearest_cluster(p.origin), nearest_cluster(own_stand)) {
