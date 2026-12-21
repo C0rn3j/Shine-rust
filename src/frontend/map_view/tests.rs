@@ -1010,6 +1010,9 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
         visible_wp_cache: crate::engine::bot_logic::VisibleWaypointsCache::default(),
         active_pickup_target: None,
         find_item_think_timer: 0.0,
+        active_nav_path: Vec::new(),
+        nav_path_cursor: 0,
+        nav_path_target: None,
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
@@ -1194,6 +1197,9 @@ fn sonic_shockwave_impulse_matches_og() {
         visible_wp_cache: crate::engine::bot_logic::VisibleWaypointsCache::default(),
         active_pickup_target: None,
         find_item_think_timer: 0.0,
+        active_nav_path: Vec::new(),
+        nav_path_cursor: 0,
+        nav_path_target: None,
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
@@ -3322,6 +3328,9 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         visible_wp_cache: crate::engine::bot_logic::VisibleWaypointsCache::default(),
         active_pickup_target: None,
         find_item_think_timer: 0.0,
+        active_nav_path: Vec::new(),
+        nav_path_cursor: 0,
+        nav_path_target: None,
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
@@ -3997,10 +4006,15 @@ fn domination_waypoint_goal_does_not_oscillate_across_voronoi_boundary() {
         pp([1409.0, 737.1, -34.0], vec![]),      // 3: 287 (upper floor)
     ];
     let target = [1408.0, 640.0, -33.0];
-    let wp_west = domination_next_waypoint_goal(&graph, [1255.0, 941.0, -253.0], target);
-    let wp_east = domination_next_waypoint_goal(&graph, [1257.0, 941.0, -253.0], target);
-    assert_eq!(wp_west, [1407.0, 940.9, -218.0]);
-    assert_eq!(wp_east, [1407.0, 940.9, -218.0]);
+    let mut seed = 42u32;
+    let og_path = super::sim::compute_og_recursive_path(&graph, [1255.0, 941.0, -253.0], target, &mut seed);
+    assert_eq!(og_path, vec![[1407.0, 940.9, -218.0], [1409.0, 737.1, -34.0], target]);
+    let rd_path = super::sim::compute_reverse_dijkstra_path(&graph, [1255.0, 941.0, -253.0], target, |_, _| true);
+    assert_eq!(rd_path, vec![[1407.0, 940.9, -218.0], [1409.0, 737.1, -34.0], target]);
+    // Unreachable disconnected goal returns empty path in OgRecursive mode.
+    let mut seed2 = 7u32;
+    let disconnected = vec![pp([0.0, 0.0, 0.0], vec![]), pp([500.0, 0.0, 0.0], vec![])];
+    assert!(super::sim::compute_og_recursive_path(&disconnected, [0.0, 0.0, 0.0], [500.0, 0.0, 0.0], &mut seed2).is_empty());
 }
 
 #[test]

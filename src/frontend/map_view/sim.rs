@@ -694,6 +694,9 @@ impl LoadedMap {
                 visible_wp_cache: crate::engine::bot_logic::VisibleWaypointsCache::default(),
                 active_pickup_target: None,
                 find_item_think_timer: 0.0,
+                active_nav_path: Vec::new(),
+                nav_path_cursor: 0,
+                nav_path_target: None,
                 strafe_side: (index & 1) != 0, strafe_timer: 0.0,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
                 respawn_button_state: 0,
@@ -1174,29 +1177,167 @@ impl LoadedMap {
 /// returning the first-hop waypoint origin (or `target_point` when already at
 /// the destination node or when no path exists).
 ///
-/// Mirrors OG `ShineEng.dll` `SearchWaypointPathRecursive` (`0x100d1f10`) hop-count
-/// pathfinding over the shipped `BotMaps/*_rmp.map` reference-point graph, using BFS
-/// so shortest paths are deterministic and bounded.
-#[cfg(test)]
-pub(crate) fn domination_next_waypoint_goal(
+/// Pathfinding backend selector (`SHINE_AI_PATHING=og|dijkstra`).
+/// Defaults to `OgRecursive` (exact OG `SearchWaypointPathRecursive` `0x100d1f10`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum NavPathMode {
+    OgRecursive,
+    ReverseDijkstra,
+}
+
+impl NavPathMode {
+    pub(crate) fn from_env() -> Self {
+        static MODE: std::sync::OnceLock<NavPathMode> = std::sync::OnceLock::new();
+        *MODE.get_or_init(|| match std::env::var("SHINE_AI_PATHING").ok().as_deref() {
+            Some(s)
+                if s.eq_ignore_ascii_case("dijkstra")
+                    || s.eq_ignore_ascii_case("reverse_dijkstra") =>
+            {
+                NavPathMode::ReverseDijkstra
+            }
+            _ => NavPathMode::OgRecursive,
+        })
+    }
+}
+
+/// Exact port of OG `ShineEng.dll` `SearchWaypointPathRecursive` (`0x100d1f10`) +
+/// `ReconstructWaypointPathDescriptors` (`0x10108610`): forward recursive DFS from
+/// nearest `refpoint`, max depth `0x40` (64), max `0x2000` (8192) expansions, and
+/// randomized neighbor iteration order (`rand() > 0.5`).
+pub(crate) fn compute_og_recursive_path(
     graph: &[crate::engine::bot_logic::PatrolPoint],
     start: [f32; 3],
     target_point: [f32; 3],
-) -> [f32; 3] {
-    domination_next_waypoint_goal_with_los(graph, start, target_point, |_, _| true)
+    rng_seed: &mut u32,
+) -> Vec<[f32; 3]> {
+    if graph.is_empty() {
+        return vec![target_point];
+    }
+    let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+        (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+    };
+    let start_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
+        .map(|(i, _)| i)
+        .unwrap();
+    let goal_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            dist_sq(a.origin, target_point).total_cmp(&dist_sq(b.origin, target_point))
+        })
+        .map(|(i, _)| i)
+        .unwrap();
+    if start_idx == goal_idx {
+        return vec![target_point];
+    }
+    let n = graph.len();
+    let mut hops = vec![u8::MAX; n];
+    let mut seen = vec![false; n];
+    let mut pred: Vec<Option<usize>> = vec![None; n];
+    seen[start_idx] = true;
+    hops[start_idx] = 0;
+
+    let mut expansions: usize = 0;
+    let mut best_goal_hops: usize = 0x41;
+    let mut best_path: Vec<usize> = Vec::new();
+
+    struct DfsCtx<'a> {
+        graph: &'a [crate::engine::bot_logic::PatrolPoint],
+        goal_idx: usize,
+        hops: &'a mut [u8],
+        seen: &'a mut [bool],
+        pred: &'a mut [Option<usize>],
+        expansions: &'a mut usize,
+        best_goal_hops: &'a mut usize,
+        best_path: &'a mut Vec<usize>,
+        rng_seed: &'a mut u32,
+    }
+
+    fn search(ctx: &mut DfsCtx<'_>, curr: usize, depth: usize) {
+        if depth >= 0x40 || *ctx.expansions >= 0x2001 {
+            return;
+        }
+        *ctx.expansions += 1;
+        if curr == ctx.goal_idx {
+            let h = ctx.hops[curr] as usize;
+            if h < *ctx.best_goal_hops {
+                *ctx.best_goal_hops = h;
+                ctx.best_path.clear();
+                let mut node = Some(curr);
+                while let Some(u) = node {
+                    ctx.best_path.push(u);
+                    if ctx.best_path.len() >= 64 {
+                        break;
+                    }
+                    node = ctx.pred[u];
+                }
+                ctx.best_path.reverse();
+            }
+            return;
+        }
+        if ctx.hops[curr] >= 0x40 {
+            return;
+        }
+        let neis = &ctx.graph[curr].neighbors;
+        if neis.is_empty() {
+            return;
+        }
+        let reverse = super::types::lcg_unit_f32(ctx.rng_seed) > 0.5;
+        let len = neis.len();
+        for step in 0..len {
+            let next = if reverse { neis[len - 1 - step] } else { neis[step] };
+            if next >= ctx.graph.len() {
+                continue;
+            }
+            let next_h = ctx.hops[curr].saturating_add(1);
+            if !ctx.seen[next] || next_h < ctx.hops[next] {
+                ctx.seen[next] = true;
+                ctx.hops[next] = next_h;
+                ctx.pred[next] = Some(curr);
+                search(ctx, next, depth + 1);
+            }
+        }
+    }
+
+    let mut ctx = DfsCtx {
+        graph,
+        goal_idx,
+        hops: &mut hops,
+        seen: &mut seen,
+        pred: &mut pred,
+        expansions: &mut expansions,
+        best_goal_hops: &mut best_goal_hops,
+        best_path: &mut best_path,
+        rng_seed,
+    };
+    search(&mut ctx, start_idx, 0);
+
+    if best_path.is_empty() {
+        return Vec::new();
+    }
+    let mut out: Vec<[f32; 3]> = best_path
+        .into_iter()
+        .skip(1)
+        .take(63)
+        .map(|i| graph[i].origin)
+        .collect();
+    out.push(target_point);
+    out
 }
 
-/// Same as `domination_next_waypoint_goal`, preferring a connected start node
-/// with clear line of sight and matching floor height (`|dz| < 96u`) so bots
-/// do not snap through walls or across floors.
-pub(crate) fn domination_next_waypoint_goal_with_los(
+/// Computes a full waypoint path using reverse-Dijkstra from `goal_idx` with hazard weights
+/// (`trigger_hurt = 50`, `water = 3`, `breakaway/door = 2`) and `.take(32)` same-floor start search.
+pub(crate) fn compute_reverse_dijkstra_path(
     graph: &[crate::engine::bot_logic::PatrolPoint],
     start: [f32; 3],
     target_point: [f32; 3],
     mut has_los: impl FnMut([f32; 3], [f32; 3]) -> bool,
-) -> [f32; 3] {
+) -> Vec<[f32; 3]> {
     if graph.is_empty() {
-        return target_point;
+        return vec![target_point];
     }
     let dist_sq = |a: [f32; 3], b: [f32; 3]| {
         (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
@@ -1209,9 +1350,6 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
         })
         .map(|(i, _)| i)
         .unwrap();
-    // Reverse Dijkstra from `goal_idx` so we can find the nearest node to `start`
-    // that actually has a directed path to `goal_idx` (avoids disconnected clusters)
-    // and prefer safe routes over `trigger_hurt` waypoints (cost 50 vs 1).
     let mut rev_adj: Vec<Vec<usize>> = vec![Vec::new(); graph.len()];
     for (u, pt) in graph.iter().enumerate() {
         for &v in &pt.neighbors {
@@ -1262,7 +1400,10 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
             (o[2] - start[2]).abs() < 96.0 && has_los(start, o)
         })
         .or_else(|| {
-            candidates.iter().take(32).find(|(i, _)| (graph[*i].origin[2] - start[2]).abs() < 96.0)
+            candidates
+                .iter()
+                .take(32)
+                .find(|(i, _)| (graph[*i].origin[2] - start[2]).abs() < 96.0)
         })
         .or_else(|| candidates.first())
         .map(|(i, _)| *i)
@@ -1275,42 +1416,56 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
                 .unwrap()
         });
     if start_idx == goal_idx {
-        return target_point;
+        return vec![target_point];
     }
-    // Prevent Voronoi-boundary ping-pong: when `start` sits between nodes whose
-    // `next_hop` pointers disagree (e.g. `enter` node 274 -> elevator 548 while
-    // adjacent 272/275 -> 274), steer directly toward the lowest-cost same-floor
-    // LOS-visible node within 256u so routing makes strictly monotonic progress
-    // without cutting corners across `next_hop[better]`.
-    if let Some((better, _)) = candidates
-        .iter()
-        .take(16)
-        .filter(|(i, _)| {
-            let o = graph[*i].origin;
-            let d_xy = (o[0] - start[0]).hypot(o[1] - start[1]);
-            best_cost[*i] < best_cost[start_idx]
-                && d_xy <= 256.0
-                && (o[2] - start[2]).abs() < 96.0
-                && has_los(start, o)
-        })
-        .min_by(|(ia, da), (ib, db)| best_cost[*ia].cmp(&best_cost[*ib]).then_with(|| da.total_cmp(db)))
-    {
-        return if *better == goal_idx { target_point } else { graph[*better].origin };
-    }
+    let mut out = Vec::new();
     if let Some(hop) = next_hop[start_idx] {
         let d_start = (graph[start_idx].origin[0] - start[0]).hypot(graph[start_idx].origin[1] - start[1]);
         let dz_start = (graph[start_idx].origin[2] - start[2]).abs();
         let d_hop = (graph[hop].origin[0] - start[0]).hypot(graph[hop].origin[1] - start[1]);
         let dz_hop = (graph[hop].origin[2] - start[2]).abs();
         let arrive_r = graph[start_idx].radius.max(96.0);
-        // Only walk back to `start_idx` when `hop` is not directly reachable by LOS/floor height;
-        // skipping this check caused 60 Hz ping-pong at `d_start ~= arrive_r`.
         if d_start > arrive_r && dz_start < 80.0 && d_start < d_hop && (dz_hop >= 96.0 || !has_los(start, graph[hop].origin)) {
-            return graph[start_idx].origin;
+            out.push(graph[start_idx].origin);
         }
-        return graph[hop].origin;
+        let mut curr = Some(hop);
+        while let Some(u) = curr {
+            if out.len() >= 63 {
+                break;
+            }
+            out.push(graph[u].origin);
+            if u == goal_idx {
+                break;
+            }
+            curr = next_hop[u];
+        }
     }
-    target_point
+    out.push(target_point);
+    out
+}
+
+#[cfg(test)]
+pub(crate) fn domination_next_waypoint_goal(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    start: [f32; 3],
+    target_point: [f32; 3],
+) -> [f32; 3] {
+    domination_next_waypoint_goal_with_los(graph, start, target_point, |_, _| true)
+}
+
+/// Same as `domination_next_waypoint_goal`, preferring a connected start node
+/// with clear line of sight and matching floor height (`|dz| < 96u`) so bots
+/// do not snap through walls or across floors.
+pub(crate) fn domination_next_waypoint_goal_with_los(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    start: [f32; 3],
+    target_point: [f32; 3],
+    has_los: impl FnMut([f32; 3], [f32; 3]) -> bool,
+) -> [f32; 3] {
+    compute_reverse_dijkstra_path(graph, start, target_point, has_los)
+        .into_iter()
+        .next()
+        .unwrap_or(target_point)
 }
 
 /// Hierarchical fallback over `BotMaps/*_rmp.map` `refpointcluster` neighbor links
@@ -2882,6 +3037,9 @@ impl LoadedMap {
                 if bot.active_pickup_target == Some(p.origin) {
                     bot.active_pickup_target = None;
                     bot.find_item_think_timer = 0.0;
+                    bot.active_nav_path.clear();
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = None;
                 }
                 if p.despawn_timer.is_some() {
                     p.despawn_timer = Some(0.0);

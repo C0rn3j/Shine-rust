@@ -2311,6 +2311,11 @@ pub struct BotActor {
     /// OG `AICallback_FindItem_Think` (`0x100b7c90`) think cooldown (`4.0s` between re-evals,
     /// `0.0s` immediately on pickup/nav-stuck per `AICallback_FindItem_event_entry` `0x100b86b0`).
     pub(super) find_item_think_timer: f32,
+    /// Stored navigation waypoint path mirroring OG `ReconstructWaypointPathDescriptors`
+    /// (`0x10108610`): `pPathResult+0x28` (up to 64 entries), cursor `+0x528`, target.
+    pub(super) active_nav_path: Vec<[f32; 3]>,
+    pub(super) nav_path_cursor: usize,
+    pub(super) nav_path_target: Option<[f32; 3]>,
     pub(super) strafe_side: bool,
     pub(super) strafe_timer: f32,
     pub(super) teleport_cooldown: f32,

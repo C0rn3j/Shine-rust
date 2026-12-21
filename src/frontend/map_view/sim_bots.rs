@@ -1,6 +1,9 @@
 //! Bot AI weapon cooldowns, aim spread, triggers, and per-tick stepping.
 
-use super::sim::{cluster_next_waypoint_goal, domination_next_waypoint_goal_with_los};
+use super::sim::{
+    NavPathMode, cluster_next_waypoint_goal, compute_og_recursive_path,
+    compute_reverse_dijkstra_path,
+};
 use super::types::*;
 use super::*;
 
@@ -1335,14 +1338,68 @@ impl LoadedMap {
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
                 // delegate movement to the Ideal World waypoint graph (`SearchWaypointPathRecursive`
                 // `0x100d1f10`) rather than walking in a straight line into walls.
+                // Compute & cache the full waypoint path once per target change, matching OG
+                // `ReconstructWaypointPathDescriptors` (`0x10108610`: `pPathResult+0x28`, cursor `+0x528`).
+                // `SHINE_AI_PATHING=og|dijkstra` selects `OgRecursive` (default) or `ReverseDijkstra`.
                 let goal = if !self.bot_patrol_graph.is_empty() {
-                    let wp = domination_next_waypoint_goal_with_los(&self.bot_patrol_graph, bot.feet, target_point, |a, b| {
-                        let start = [a[0], a[1], a[2] + 32.0];
-                        let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-                        let dist = len3(d);
-                        dist <= 1.0 || self.trace_ray(start, [d[0] / dist, d[1] / dist, d[2] / dist], dist).is_none()
+                    let target_changed = bot.nav_path_target.is_none_or(|t| {
+                        (t[0] - target_point[0]).powi(2)
+                            + (t[1] - target_point[1]).powi(2)
+                            + (t[2] - target_point[2]).powi(2)
+                            > 24.0 * 24.0
                     });
-                    if wp == target_point && !self.bot_refpoint_clusters.is_empty() {
+                    if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
+                        let path = match NavPathMode::from_env() {
+                            NavPathMode::OgRecursive => {
+                                let mut seed = (index as u32).wrapping_mul(0x9e37_79b9)
+                                    ^ self.rotator_time.to_bits()
+                                    ^ (bot.patrol_turn as u32);
+                                compute_og_recursive_path(
+                                    &self.bot_patrol_graph,
+                                    bot.feet,
+                                    target_point,
+                                    &mut seed,
+                                )
+                            }
+                            NavPathMode::ReverseDijkstra => compute_reverse_dijkstra_path(
+                                &self.bot_patrol_graph,
+                                bot.feet,
+                                target_point,
+                                |a, b| {
+                                    let start = [a[0], a[1], a[2] + 32.0];
+                                    let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                                    let dist = len3(d);
+                                    dist <= 1.0
+                                        || self
+                                            .trace_ray(
+                                                start,
+                                                [d[0] / dist, d[1] / dist, d[2] / dist],
+                                                dist,
+                                            )
+                                            .is_none()
+                                },
+                            ),
+                        };
+                        bot.active_nav_path = path;
+                        bot.nav_path_cursor = 0;
+                        bot.nav_path_target = Some(target_point);
+                    }
+                    while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                        let wp = bot.active_nav_path[bot.nav_path_cursor];
+                        if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
+                            && (wp[2] - bot.feet[2]).abs() < 64.0
+                        {
+                            bot.nav_path_cursor += 1;
+                        } else {
+                            break;
+                        }
+                    }
+                    let wp = bot
+                        .active_nav_path
+                        .get(bot.nav_path_cursor)
+                        .copied()
+                        .unwrap_or(target_point);
+                    if bot.active_nav_path.is_empty() && !self.bot_refpoint_clusters.is_empty() {
                         cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point).unwrap_or(wp)
                     } else {
                         wp
@@ -1465,14 +1522,68 @@ impl LoadedMap {
                     bot.dom_recent_points[slot] = Some(pt_idx);
                     bot.dom_recent_cursor = (slot + 1) % 3;
                 }
+                // Compute & cache the full waypoint path once per target change, matching OG
+                // `ReconstructWaypointPathDescriptors` (`0x10108610`: `pPathResult+0x28`, cursor `+0x528`).
+                // `SHINE_AI_PATHING=og|dijkstra` selects `OgRecursive` (default) or `ReverseDijkstra`.
                 let goal = if !self.bot_patrol_graph.is_empty() {
-                    let wp = domination_next_waypoint_goal_with_los(&self.bot_patrol_graph, bot.feet, target_point, |a, b| {
-                        let start = [a[0], a[1], a[2] + 32.0];
-                        let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-                        let dist = len3(d);
-                        dist <= 1.0 || self.trace_ray(start, [d[0] / dist, d[1] / dist, d[2] / dist], dist).is_none()
+                    let target_changed = bot.nav_path_target.is_none_or(|t| {
+                        (t[0] - target_point[0]).powi(2)
+                            + (t[1] - target_point[1]).powi(2)
+                            + (t[2] - target_point[2]).powi(2)
+                            > 24.0 * 24.0
                     });
-                    if wp == target_point && !self.bot_refpoint_clusters.is_empty() {
+                    if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
+                        let path = match NavPathMode::from_env() {
+                            NavPathMode::OgRecursive => {
+                                let mut seed = (index as u32).wrapping_mul(0x9e37_79b9)
+                                    ^ self.rotator_time.to_bits()
+                                    ^ (bot.patrol_turn as u32);
+                                compute_og_recursive_path(
+                                    &self.bot_patrol_graph,
+                                    bot.feet,
+                                    target_point,
+                                    &mut seed,
+                                )
+                            }
+                            NavPathMode::ReverseDijkstra => compute_reverse_dijkstra_path(
+                                &self.bot_patrol_graph,
+                                bot.feet,
+                                target_point,
+                                |a, b| {
+                                    let start = [a[0], a[1], a[2] + 32.0];
+                                    let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                                    let dist = len3(d);
+                                    dist <= 1.0
+                                        || self
+                                            .trace_ray(
+                                                start,
+                                                [d[0] / dist, d[1] / dist, d[2] / dist],
+                                                dist,
+                                            )
+                                            .is_none()
+                                },
+                            ),
+                        };
+                        bot.active_nav_path = path;
+                        bot.nav_path_cursor = 0;
+                        bot.nav_path_target = Some(target_point);
+                    }
+                    while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                        let wp = bot.active_nav_path[bot.nav_path_cursor];
+                        if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
+                            && (wp[2] - bot.feet[2]).abs() < 64.0
+                        {
+                            bot.nav_path_cursor += 1;
+                        } else {
+                            break;
+                        }
+                    }
+                    let wp = bot
+                        .active_nav_path
+                        .get(bot.nav_path_cursor)
+                        .copied()
+                        .unwrap_or(target_point);
+                    if bot.active_nav_path.is_empty() && !self.bot_refpoint_clusters.is_empty() {
                         cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point).unwrap_or(wp)
                     } else {
                         wp
@@ -1785,6 +1896,9 @@ impl LoadedMap {
                     }
                     bot.patrol_previous = bot.patrol_target;
                     bot.patrol_target = None;
+                    bot.active_nav_path.clear();
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = None;
                     bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
                     bot.strafe_side = !bot.strafe_side;
                     bot.stuck_time = 0.0;
