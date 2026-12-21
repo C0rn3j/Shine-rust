@@ -315,6 +315,17 @@ impl LoadedMap {
         max: f32,
         damage: i32,
     ) -> Option<([f32; 3], bool)> {
+        self.damage_player_corpses_ray_ex(start, dir, max, damage).map(|(hit, is_robot, _)| (hit, is_robot))
+    }
+
+    /// Hitscan damage against `bodyque` corpses returning `(hit_pos, is_robot, gibbed_now)`.
+    pub(super) fn damage_player_corpses_ray_ex(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max: f32,
+        damage: i32,
+    ) -> Option<([f32; 3], bool, bool)> {
         let length = dir.iter().map(|x| x * x).sum::<f32>().sqrt();
         if !length.is_finite() || length < 1e-6 || max <= 0.0 || damage <= 0 {
             return None;
@@ -330,12 +341,15 @@ impl LoadedMap {
         let hit_pos = std::array::from_fn(|i| start[i] + dir[i] * distance);
         let is_robot = self.player_corpses[index].is_robot;
         self.player_corpses[index].health -= damage;
-        if self.player_corpses[index].health <= 0 {
+        let gibbed = if self.player_corpses[index].health <= 0 {
             self.player_corpses[index].health = 0;
             self.player_corpses[index].gibbed_now = true;
             self.splatter_blood_nearby(hit_pos, dir, is_robot);
-        }
-        Some((hit_pos, is_robot))
+            true
+        } else {
+            false
+        };
+        Some((hit_pos, is_robot, gibbed))
     }
 
     /// Splash damage against `bodyque` corpses (`CopyPlayerToBodyQue` / `BodyQueDie`).

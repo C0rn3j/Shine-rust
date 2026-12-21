@@ -1187,9 +1187,9 @@ impl Sdl3Window {
                             ];
                             let mut broke_now = false;
                             let mut hit_unbroken_breakable = false;
-                            if let Some((hit, blood, oil)) = map.damage_bot_ray_tactical(eye_pos, pdir, 2048.0, dmg.max(1), pellet_kick, Some(&sess.weapon_rules))
-                                .map(|(hit, robotic)| (hit, !robotic, robotic))
-                                .or_else(|| map.damage_player_corpses_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|(hit, robotic)| (hit, !robotic, robotic)))
+                            let mut hit_actor = false;
+                            if let Some((hit, blood, oil)) = map.damage_bot_or_corpse_ray_tactical(eye_pos, pdir, 2048.0, dmg.max(1), pellet_kick, Some(&sess.weapon_rules))
+                                .map(|res| { hit_actor = true; res })
                                 .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|(hit, broke)| {
                                     broke_now = broke;
                                     hit_unbroken_breakable = !broke;
@@ -1200,7 +1200,7 @@ impl Sdl3Window {
                                 if broke_now {
                                     play_breakable_sound(&mut self.sfx, map, hit);
                                 }
-                                if !blood && !oil {
+                                if !blood && !oil && !hit_actor {
                                     let now_sec = self.start_time.elapsed().as_secs_f32();
                                     if !hit_unbroken_breakable {
                                         map.trigger_surface_flare_at_point(hit, 8.0, now_sec);
@@ -1258,9 +1258,9 @@ impl Sdl3Window {
                         };
                         let mut broke_now = false;
                         let mut hit_unbroken_breakable = false;
-                        if let Some((hit, blood, oil)) = map.damage_bot_ray_tactical(eye_pos, dir, 4096.0, dmg, sess.weapon_rules.kicks[widx], Some(&sess.weapon_rules))
-                            .map(|(hit, robotic)| (hit, !robotic, robotic))
-                            .or_else(|| map.damage_player_corpses_ray(eye_pos, dir, 4096.0, dmg).map(|(hit, robotic)| (hit, !robotic, robotic)))
+                        let mut hit_actor = false;
+                        if let Some((hit, blood, oil)) = map.damage_bot_or_corpse_ray_tactical(eye_pos, dir, 4096.0, dmg, sess.weapon_rules.kicks[widx], Some(&sess.weapon_rules))
+                            .map(|res| { hit_actor = true; res })
                             .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, dmg).map(|(hit, broke)| {
                                 broke_now = broke;
                                 hit_unbroken_breakable = !broke;
@@ -1271,7 +1271,7 @@ impl Sdl3Window {
                             if broke_now {
                                 play_breakable_sound(&mut self.sfx, map, hit);
                             }
-                        if !blood && !oil {
+                        if !blood && !oil && !hit_actor {
                             let now_sec = self.start_time.elapsed().as_secs_f32();
                             if !hit_unbroken_breakable {
                                 map.trigger_surface_flare_at_point(hit, 8.0, now_sec);

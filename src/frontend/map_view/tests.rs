@@ -3191,6 +3191,22 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
     map.spawn_player_corpse_with_health(bot_pos, 0.0, 10.0, 2.0, 0, false);
     map.telefrag_player_corpses_at(bot_pos);
     assert_eq!(map.take_gibbed_corpses(), vec![(bot_pos, false)]);
+
+    // 6. Closest-hit priority & ServerFireHitscanAndSpawnImpact (0x1011b060) pPlayer_state != NULL blood gate:
+    //    bodyque corpse in front of an alive bot absorbs the hit and emits no blood/oil until gibbed.
+    let behind_pos = [bot_pos[0], bot_pos[1] + 96.0, bot_pos[2]];
+    map.bots = vec![BotActor { feet: behind_pos, health: 100, ..mk_bot(0) }];
+    map.player_corpses.clear();
+    map.player_corpse_cursor = 0;
+    map.spawn_player_corpse_with_health(bot_pos, 0.0, 10.0, 2.0, -30, false);
+    assert_eq!(map.player_corpses[0].health, 30);
+    let (_, blood, oil) = map.damage_bot_or_corpse_ray_tactical(eye_pos, [0.0, 1.0, 0.0], 512.0, 12, 0, None).unwrap();
+    assert!(!blood && !oil, "non-gibbing hit on bodyque corpse must not emit blood/oil");
+    assert_eq!(map.bots[0].health, 100, "bot behind bodyque corpse must not be hit");
+    assert_eq!(map.player_corpses[0].health, 18);
+    let (_, blood, oil) = map.damage_bot_or_corpse_ray_tactical(eye_pos, [0.0, 1.0, 0.0], 512.0, 18, 0, None).unwrap();
+    assert!(blood && !oil, "gibbing hit on human bodyque corpse emits blood");
+    assert_eq!(map.take_gibbed_corpses(), vec![(bot_pos, false)]);
 }
 
 #[test]

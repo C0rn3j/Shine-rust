@@ -649,6 +649,50 @@ impl LoadedMap {
         self.damage_bot_ray_tactical_ignoring(start, dir, max, damage, knockback, rules, None)
     }
 
+    /// Hitscan against both bots (alive or dead non-gibbed) and `bodyque` corpses,
+    /// picking the closest hit along the ray like `ServerTraceBoxWorldAndObjects`.
+    /// Returns `(hit_pos, blood, oil)`.
+    /// Per `ServerFireHitscanAndSpawnImpact` (`0x1011b060`), `bodyque` corpses have
+    /// `pPlayer_state == NULL`, so per-bullet blood/oil only emits when the corpse gibs.
+    pub fn damage_bot_or_corpse_ray_tactical(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max: f32,
+        damage: i32,
+        knockback: i32,
+        rules: Option<&WeaponRulesOverrides>,
+    ) -> Option<([f32; 3], bool, bool)> {
+        let length = dir.iter().map(|x| x * x).sum::<f32>().sqrt();
+        if !length.is_finite() || length < 1e-6 || max <= 0.0 || damage <= 0 { return None; }
+        let ndir = dir.map(|x| x / length);
+        let wall = self.trace_ray(start, ndir, max).map(|p| {
+            (0..3).map(|i| (p[i] - start[i]).powi(2)).sum::<f32>().sqrt()
+        }).unwrap_or(max);
+        let bot_dist = self.bots.iter()
+            .filter(|b| b.health > 0 || !b.gibbed)
+            .filter_map(|b| player_ray_distance(start, ndir, b.feet, wall))
+            .min_by(f32::total_cmp);
+        let corpse_dist = self.player_corpses.iter()
+            .filter(|c| c.health > 0)
+            .filter_map(|c| player_ray_distance(start, ndir, c.feet, wall))
+            .min_by(f32::total_cmp);
+        let hit_corpse_first = match (bot_dist, corpse_dist) {
+            (Some(bd), Some(cd)) => cd < bd,
+            (None, Some(_)) => true,
+            _ => false,
+        };
+        if hit_corpse_first {
+            let (hit, is_robot, gibbed) = self.damage_player_corpses_ray_ex(start, dir, max, damage)?;
+            let blood = gibbed && !is_robot;
+            let oil = gibbed && is_robot;
+            Some((hit, blood, oil))
+        } else {
+            self.damage_bot_ray_tactical(start, dir, max, damage, knockback, rules)
+                .map(|(hit, robotic)| (hit, !robotic, robotic))
+        }
+    }
+
     fn damage_bot_ray_tactical_ignoring(
         &mut self,
         start: [f32; 3],
