@@ -1182,9 +1182,8 @@ impl LoadedMap {
 /// the destination node or when no path exists).
 ///
 /// Pathfinding backend selector (`SHINE_AI_PATHING=og|dijkstra`).
-/// Defaults to `ReverseDijkstra` (stored path + cursor mirroring `0x10108610`, shortest safe
-/// path avoiding DFS spaghetti loops on dense maps like `af` and `tmm_ctf`).
-/// Pass `SHINE_AI_PATHING=og` to run raw `SearchWaypointPathRecursive` (`0x100d1f10`) DFS.
+/// Defaults to `OgRecursive` (exact OG `SearchWaypointPathRecursive` `0x100d1f10`,
+/// because `g_nUseReachableTargetListSearch` `0x1017d250` is `0` with 0 write xrefs in `ShineEng.dll`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum NavPathMode {
     OgRecursive,
@@ -1195,10 +1194,13 @@ impl NavPathMode {
     pub(crate) fn from_env() -> Self {
         static MODE: std::sync::OnceLock<NavPathMode> = std::sync::OnceLock::new();
         *MODE.get_or_init(|| match std::env::var("SHINE_AI_PATHING").ok().as_deref() {
-            Some(s) if s.eq_ignore_ascii_case("og") || s.eq_ignore_ascii_case("dfs") => {
-                NavPathMode::OgRecursive
+            Some(s)
+                if s.eq_ignore_ascii_case("dijkstra")
+                    || s.eq_ignore_ascii_case("reverse_dijkstra") =>
+            {
+                NavPathMode::ReverseDijkstra
             }
-            _ => NavPathMode::ReverseDijkstra,
+            _ => NavPathMode::OgRecursive,
         })
     }
 }
