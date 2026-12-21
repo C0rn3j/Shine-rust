@@ -140,7 +140,7 @@ pub(super) fn pose_bot_model(
                 .layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, rotations)
                 .ok()
         })?;
-    let vertices = skeleton.rigid_vertices_from_matrices(source, &matrices).ok()?;
+    let vertices = skeleton.skinned_vertices_from_matrices(source, &matrices).ok()?;
     Some((vertices, matrices))
 }
 

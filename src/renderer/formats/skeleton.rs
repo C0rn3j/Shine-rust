@@ -125,6 +125,24 @@ fn pose_hierarchy_inherits_rotation_and_translation_and_rejects_cycles() {
     assert!(pose_matrices(&bones, &pose).is_err());
 }
 
+/// Joint-weight blend record matching `OGLSmdBone::aAux_buffers` (`20017820`).
+#[derive(Debug, Clone)]
+pub struct JointInfluence {
+    /// True when this bone is the child end of the joint (`flags & 1 != 0`).
+    pub is_child: bool,
+    pub other_bone: usize,
+    /// `(weight, bone-local vertex index)` pairs from `MWeights`.
+    pub weights: Vec<(f32, usize)>,
+}
+
+/// Dependent seam-vertex averaging group matching `OGLSmdBone::aAux_items` (`20017820`).
+#[derive(Debug, Clone)]
+pub struct DependGroup {
+    pub self_local_vertex: usize,
+    /// `(other_bone, other_bone-local vertex index)` pairs.
+    pub others: Vec<(usize, usize)>,
+}
+
 #[derive(Debug, Clone)]
 pub struct Skeleton {
     pub positions: Vec<[f32; 3]>,
@@ -141,6 +159,10 @@ pub struct Skeleton {
     pub scale: f32,
     /// Converted bind components when all disk matrices are supported rigid transforms.
     pub pose_bones: Option<Vec<PoseBone>>,
+    /// Per-bone joint influences from `MJoints`/`MWeights` (`BuildSmdBoneJointInfluences`).
+    pub bone_joint_influences: Vec<Vec<JointInfluence>>,
+    /// Per-bone dependent vertex groups from `MDepends` (`BuildSmdBoneJointInfluences`).
+    pub bone_depend_groups: Vec<Vec<DependGroup>>,
 }
 
 /// Restrict this debug view to the shipped player-model directory.
@@ -383,6 +405,153 @@ impl Skeleton {
         Ok(output)
     }
 
+    /// Skin vertices using the exact `BuildSmdSkinnedBoneVertices` (RendOGL `0x200194f0`)
+    /// joint-weight blend and dependent-vertex seam averaging, then transform each
+    /// bone's vertices by its model-space pose matrix.
+    pub fn skinned_vertices_from_matrices(&self, vertices: &[[f32; 3]], matrices: &[[f32; 16]])
+        -> Result<Vec<[f32; 3]>, &'static str>
+    {
+        let bone_count = self.vertex_ranges.len();
+        if matrices.len() != bone_count { return Err("bone count mismatch"); }
+        let has_skinning = self.bone_joint_influences.iter().any(|v| !v.is_empty())
+            || self.bone_depend_groups.iter().any(|v| !v.is_empty());
+        let Some(pose_bones) = self.pose_bones.as_ref().filter(|_| has_skinning) else {
+            return self.rigid_vertices_from_matrices(vertices, matrices);
+        };
+        if pose_bones.len() != bone_count { return Err("bone count mismatch"); }
+
+        fn mul_mat4(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
+            let mut out = [0.0f32; 16];
+            for c in 0..4 { for r in 0..4 {
+                out[c * 4 + r] = (0..4).map(|k| a[k * 4 + r] * b[c * 4 + k]).sum();
+            }}
+            out
+        }
+        fn invert_rigid(m: &[f32; 16]) -> [f32; 16] {
+            let mut inv = [0.0f32; 16];
+            for c in 0..3 { for r in 0..3 {
+                inv[c * 4 + r] = m[r * 4 + c];
+            }}
+            for r in 0..3 {
+                inv[12 + r] = -(0..3).map(|k| inv[k * 4 + r] * m[12 + k]).sum::<f32>();
+            }
+            inv[15] = 1.0;
+            inv
+        }
+        fn xform(m: &[f32; 16], p: [f32; 3]) -> [f32; 3] {
+            [
+                m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12],
+                m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13],
+                m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14],
+            ]
+        }
+        // Build each bone's local bind matrix `B[b]` matching `FinalizeSmdModelCoordinates`
+        // (`0x200161f0`): T(base_translation) * Rx(base_rot[2]) * Rz(base_rot[1]) * Ry(base_rot[0]).
+        let bind_local: Vec<[f32; 16]> = pose_bones.iter().map(|bone| {
+            let mut m = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.];
+            m[12] = bone.base_translation[0];
+            m[13] = bone.base_translation[1];
+            m[14] = bone.base_translation[2];
+            for &(component, angle) in &[(2usize, bone.base_rotation[2]), (1, bone.base_rotation[1]), (0, bone.base_rotation[0])] {
+                if angle == 0.0 { continue; }
+                let (s, c) = angle.to_radians().sin_cos();
+                let mut r = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.];
+                match component {
+                    0 => { r[0] = c; r[2] = -s; r[8] = s; r[10] = c; } // Y
+                    1 => { r[0] = c; r[1] = s; r[4] = -s; r[5] = c; } // Z
+                    2 => { r[5] = c; r[6] = s; r[9] = -s; r[10] = c; } // X
+                    _ => unreachable!(),
+                }
+                m = mul_mat4(&m, &r);
+            }
+            m
+        }).collect();
+
+        let inv_matrices: Vec<[f32; 16]> = matrices.iter().map(invert_rigid).collect();
+        let mut output = vertices.to_vec();
+        let mut assigned = vec![false; vertices.len()];
+
+        for bone_idx in 0..bone_count {
+            let (first, count) = self.vertex_ranges[bone_idx];
+            let end = first.checked_add(count).filter(|&n| n <= vertices.len()).ok_or("vertex range out of bounds")?;
+            let mut local_verts = vertices[first..end].to_vec();
+            let m_self = &matrices[bone_idx];
+            let m_self_inv = &inv_matrices[bone_idx];
+
+            // 1. Joint-weight influences (`aAux_buffers`).
+            if let Some(influences) = self.bone_joint_influences.get(bone_idx) {
+                for inf in influences {
+                    let Some(m_other) = matrices.get(inf.other_bone) else { continue; };
+                    if !inf.is_child {
+                        // This bone is the parent; `inf.other_bone` is the child.
+                        let parent_child_bind = mul_mat4(m_self, &bind_local[inf.other_bone]);
+                        let parent_child_bind_inv = invert_rigid(&parent_child_bind);
+                        for &(w, local_idx) in &inf.weights {
+                            let Some(p_local) = local_verts.get(local_idx).copied() else { continue; };
+                            let p_model = xform(m_self, p_local);
+                            let p_other_local = xform(&parent_child_bind_inv, p_model);
+                            let p_other_model = xform(m_other, p_other_local);
+                            let p_blended = [
+                                (p_other_model[0] - p_model[0]) * w + p_model[0],
+                                (p_other_model[1] - p_model[1]) * w + p_model[1],
+                                (p_other_model[2] - p_model[2]) * w + p_model[2],
+                            ];
+                            local_verts[local_idx] = xform(m_self_inv, p_blended);
+                        }
+                    } else {
+                        // This bone is the child; `inf.other_bone` is the parent.
+                        let parent_self_bind = mul_mat4(m_other, &bind_local[bone_idx]);
+                        for &(w, local_idx) in &inf.weights {
+                            let Some(p_local) = local_verts.get(local_idx).copied() else { continue; };
+                            let p_parent_model = xform(&parent_self_bind, p_local);
+                            let p_self_model = xform(m_self, p_local);
+                            let p_blended = [
+                                p_self_model[0] - (p_self_model[0] - p_parent_model[0]) * w,
+                                p_self_model[1] - (p_self_model[1] - p_parent_model[1]) * w,
+                                p_self_model[2] - (p_self_model[2] - p_parent_model[2]) * w,
+                            ];
+                            local_verts[local_idx] = xform(m_self_inv, p_blended);
+                        }
+                    }
+                }
+            }
+
+            // 2. Dependent seam vertices (`aAux_items`).
+            if let Some(groups) = self.bone_depend_groups.get(bone_idx) {
+                for group in groups {
+                    let Some(p_local) = local_verts.get(group.self_local_vertex).copied() else { continue; };
+                    let mut sum = xform(m_self, p_local);
+                    let mut total = 1usize;
+                    for &(other_bone, other_local) in &group.others {
+                        let Some(&(other_first, other_count)) = self.vertex_ranges.get(other_bone) else { continue; };
+                        if other_local >= other_count { continue; }
+                        let Some(&other_src) = vertices.get(other_first + other_local) else { continue; };
+                        let p_other = xform(&matrices[other_bone], other_src);
+                        sum[0] += p_other[0];
+                        sum[1] += p_other[1];
+                        sum[2] += p_other[2];
+                        total += 1;
+                    }
+                    let inv_n = 1.0 / total as f32;
+                    let avg = [sum[0] * inv_n, sum[1] * inv_n, sum[2] * inv_n];
+                    local_verts[group.self_local_vertex] = xform(m_self_inv, avg);
+                }
+            }
+
+            // 3. Transform skinned local vertices into model space.
+            for (offset, p_local) in local_verts.into_iter().enumerate() {
+                let i = first + offset;
+                if assigned[i] { return Err("overlapping vertex ranges"); }
+                assigned[i] = true;
+                let q = xform(m_self, p_local);
+                if q.iter().any(|v| !v.is_finite()) { return Err("nonfinite animated vertex"); }
+                output[i] = q;
+            }
+        }
+        if assigned.iter().any(|v| !v) { return Err("unassigned vertices"); }
+        Ok(output)
+    }
+
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
         let archive = ResourceArchive::parse(bytes).map_err(|e| format!("{e:?}"))?;
         let section = |name: &[u8]| -> Result<Vec<u8>, String> {
@@ -533,7 +702,90 @@ impl Skeleton {
             }).unwrap_or_default()
         } else { Vec::new() };
         let first_material = common_materials.first().cloned().flatten();
-        Ok(Self { positions, edges, matrices, vertex_ranges, bone_names, first_material, common_materials, bone_materials, scale, pose_bones })
+
+        // Parse MWeights, MJoints, and MDepends (`LoadSmdJointsAndWeights` 0x20015840
+        // and `BuildSmdBoneJointInfluences` 0x20017820).
+        let mut bone_joint_influences: Vec<Vec<JointInfluence>> = vec![Vec::new(); count];
+        let mut bone_depend_groups: Vec<Vec<DependGroup>> = vec![Vec::new(); count];
+        let weights_bytes = archive.read(b"MWeights", 1024 * 1024).ok().flatten().unwrap_or_default();
+        let joints_bytes = archive.read(b"MJoints", 1024 * 1024).ok().flatten().unwrap_or_default();
+        let depends_bytes = archive.read(b"MDepends", 1024 * 1024).ok().flatten().unwrap_or_default();
+        let weight_count = weights_bytes.len() / 8;
+        let read_weights = |first: i16, n: i16, bone_vert_count: usize| -> Vec<(f32, usize)> {
+            if n <= 0 || first < 0 { return Vec::new(); }
+            let start = first as usize;
+            let end = start.saturating_add(n as usize).min(weight_count);
+            let mut out = Vec::with_capacity(end.saturating_sub(start));
+            for wi in start..end {
+                let off = wi * 8;
+                let v_idx = i16_at(&weights_bytes, off);
+                let w = f32_at(&weights_bytes, off + 4);
+                if v_idx >= 0 && (v_idx as usize) < bone_vert_count && w.is_finite() {
+                    out.push((w, v_idx as usize));
+                }
+            }
+            out
+        };
+        let joint_count = joints_bytes.len() / 0x20;
+        for ji in 0..joint_count {
+            let j = &joints_bytes[ji * 0x20..(ji + 1) * 0x20];
+            let bone_a = j[0x0c] as usize;
+            let bone_b = j[0x0d] as usize;
+            if bone_a >= count || bone_b >= count || bone_a == bone_b { continue; }
+            let weights_a_first = i16_at(j, 0x0e);
+            let weights_b_first = i16_at(j, 0x10);
+            let weights_a_count = i16_at(j, 0x12);
+            let weights_b_count = i16_at(j, 0x14);
+            let is_child_a = (u32_at(j, 0x18) & 1) != 0;
+            let is_child_b = (u32_at(j, 0x1c) & 1) != 0;
+            if is_child_a == is_child_b { continue; }
+            let wa = read_weights(weights_a_first, weights_a_count, vertex_ranges[bone_a].1);
+            if !wa.is_empty() {
+                bone_joint_influences[bone_a].push(JointInfluence {
+                    is_child: is_child_a,
+                    other_bone: bone_b,
+                    weights: wa,
+                });
+            }
+            let wb = read_weights(weights_b_first, weights_b_count, vertex_ranges[bone_b].1);
+            if !wb.is_empty() {
+                bone_joint_influences[bone_b].push(JointInfluence {
+                    is_child: is_child_b,
+                    other_bone: bone_a,
+                    weights: wb,
+                });
+            }
+        }
+        let depend_count = depends_bytes.len() / 0x0e;
+        for di in 0..depend_count {
+            let d = &depends_bytes[di * 0x0e..(di + 1) * 0x0e];
+            let n = (i16_at(d, 0).max(0) as usize).min(4);
+            let mut entries = Vec::with_capacity(n);
+            for k in 0..n {
+                let v_local = i16_at(d, 2 + k * 2);
+                let b_idx = d[10 + k] as usize;
+                if v_local >= 0 && b_idx < count && (v_local as usize) < vertex_ranges[b_idx].1 {
+                    entries.push((b_idx, v_local as usize));
+                }
+            }
+            if entries.len() < 2 { continue; }
+            for i in 0..entries.len() {
+                let (bone_idx, self_local_vertex) = entries[i];
+                let others: Vec<(usize, usize)> = entries.iter().enumerate()
+                    .filter(|&(j, &(other_b, _))| j != i && other_b != bone_idx)
+                    .map(|(_, &e)| e)
+                    .collect();
+                if !others.is_empty() {
+                    bone_depend_groups[bone_idx].push(DependGroup { self_local_vertex, others });
+                }
+            }
+        }
+
+        Ok(Self {
+            positions, edges, matrices, vertex_ranges, bone_names, first_material,
+            common_materials, bone_materials, scale, pose_bones,
+            bone_joint_influences, bone_depend_groups,
+        })
     }
 
     /// The shipped hand scripts assign WeapFlash to Joint2, except the
@@ -736,7 +988,8 @@ mod tests {
         let bone = || super::PoseBone { parent: None, flags: 8, base_translation: [0.; 3], base_rotation: [0.; 3] };
         let skeleton = super::Skeleton { positions: vec![], edges: vec![], matrices: vec![],
             vertex_ranges: vec![(0, 1), (1, 1)], bone_names: vec![b"root".to_vec(), b"leg".to_vec()],
-            first_material: None, common_materials: vec![], bone_materials: vec![], scale: 1., pose_bones: Some(vec![bone(), bone()]) };
+            first_material: None, common_materials: vec![], bone_materials: vec![], scale: 1., pose_bones: Some(vec![bone(), bone()]),
+            bone_joint_influences: vec![], bone_depend_groups: vec![] };
         let track = |name: &[u8], x: f32| BoneTrack { bone_name: name.to_vec(), keys: vec![
             KeyFrame { frame: 0, flags: 0, rotation: [0.; 3], translation: [0., 0., -x] }] };
         let action = |tracks: Vec<BoneTrack>| Action { name: vec![], track_count: tracks.len(), frame_time: None, tracks };
@@ -1212,5 +1465,56 @@ mod tests {
         assert!(!is_player_model(b"DeskLogo.smd"));
         assert!(!is_player_model(b"level/health25.smd"));
         assert!(!is_player_model(b"hands/rifle.smd"));
+    }
+
+    #[test]
+    fn shipped_fatman_skinning_applies_joints_and_depends() {
+        use super::super::{sma::PoseSlot, sms_animation::parse_player_actions, smd::SmdModelData};
+        let root = std::path::Path::new("../NMG/HTT/Data/models/players");
+        let model_path = root.join("fatman.smd");
+        let anim_path = root.join("PlayerAnim.sms");
+        if !model_path.exists() || !anim_path.exists() { return; }
+        let model = SmdModelData::parse(&std::fs::read(model_path).unwrap()).unwrap();
+        let skeleton = model.skeleton.as_ref().unwrap();
+        let joint_count: usize = skeleton.bone_joint_influences.iter().map(Vec::len).sum();
+        let depend_count: usize = skeleton.bone_depend_groups.iter().map(Vec::len).sum();
+        assert!(joint_count > 0, "expected fatman MJoints/MWeights influences");
+        assert!(depend_count > 0, "expected fatman MDepends seam groups");
+        let actions = parse_player_actions(&std::fs::read_to_string(anim_path).unwrap()).unwrap();
+        let find = |name: &[u8]| actions.iter().position(|a| a.name.eq_ignore_ascii_case(name)).unwrap();
+        let slot = |action_index, frame, blend_mode| PoseSlot {
+            action_index, frame, next_frame: frame + 1, flags: 8, blend_mode,
+            fraction: 0.5, first: 0, last: 10, mode6_progress: None,
+        };
+        let slots = [slot(find(b"running_legs"), 5, 0), slot(find(b"staying_pistol"), 2, 1)];
+        let matrices = skeleton.layered_pose_matrices(&actions, &slots, true).unwrap();
+        let rigid = skeleton.rigid_vertices_from_matrices(&model.vertices, &matrices).unwrap();
+        let skinned = skeleton.skinned_vertices_from_matrices(&model.vertices, &matrices).unwrap();
+        assert_eq!(skinned.len(), rigid.len());
+        assert!(skinned.iter().flatten().all(|v| v.is_finite()));
+        let moved = rigid.iter().zip(&skinned)
+            .filter(|(a, b)| (0..3).any(|k| (a[k] - b[k]).abs() > 1e-4))
+            .count();
+        assert!(moved > 0, "expected skinning to adjust joint/seam vertices");
+        // Check that dependent seam vertices converge tightly in skinned pose.
+        let mut max_rigid_gap = 0.0f32;
+        let mut max_skinned_gap = 0.0f32;
+        let dist = |a: [f32; 3], b: [f32; 3]| {
+            ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+        };
+        for (bone_idx, groups) in skeleton.bone_depend_groups.iter().enumerate() {
+            let (first, _) = skeleton.vertex_ranges[bone_idx];
+            for group in groups {
+                let va_r = rigid[first + group.self_local_vertex];
+                let va_s = skinned[first + group.self_local_vertex];
+                for &(ob, ol) in &group.others {
+                    let (of, _) = skeleton.vertex_ranges[ob];
+                    max_rigid_gap = max_rigid_gap.max(dist(va_r, rigid[of + ol]));
+                    max_skinned_gap = max_skinned_gap.max(dist(va_s, skinned[of + ol]));
+                }
+            }
+        }
+        assert!(max_skinned_gap < max_rigid_gap,
+            "expected smaller seam gap after skinning: skinned={max_skinned_gap} rigid={max_rigid_gap}");
     }
 }
