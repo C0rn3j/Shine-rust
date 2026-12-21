@@ -74,6 +74,49 @@ pub(super) fn bot_turn_toward_yaw(current_yaw: f32, target_yaw: f32, max_step_de
     current_yaw + step
 }
 
+/// Predicts a projectile target position matching OG `PredictBotProjectileTargetPos` (`0x100af1b0`),
+/// `AICallback_GLAUNCHER_Fire_Check_1` (`0x100b2720`), and `AICallback_RLAUNCHER_Fire_Check_1` (`0x100b30a0`).
+pub(super) fn predict_bot_projectile_aim(
+    start: [f32; 3],
+    target_eye: [f32; 3],
+    target_vel: [f32; 3],
+    target_on_ground: bool,
+    weapon_idx: usize,
+    projectile_speed: f32,
+    gravity: f32,
+    seed: u32,
+) -> [f32; 3] {
+    let mut rng = seed ^ 0xa511_e9b3;
+    let delta = [
+        target_eye[0] - start[0],
+        target_eye[1] - start[1],
+        target_eye[2] - start[2],
+    ];
+    let dist = len3(delta);
+    if dist < 1e-4 {
+        return [1.0, 0.0, 0.0];
+    }
+    let (lead_speed, jitter_min, z_bias) = match weapon_idx {
+        3 => ((projectile_speed * 0.7).max(1.0), 0.92, 0.0),
+        5 => (projectile_speed.max(1.0), 0.90, -10.0),
+        _ => (projectile_speed.max(1.0), 1.0, 0.0),
+    };
+    let jitter = jitter_min + (1.0 - jitter_min) * lcg_unit_f32(&mut rng);
+    let t = (dist / lead_speed) * jitter;
+    let vz = if target_on_ground {
+        target_vel[2]
+    } else {
+        target_vel[2] - gravity * t * 0.5
+    };
+    let pred = [
+        target_eye[0] + target_vel[0] * t - start[0],
+        target_eye[1] + target_vel[1] * t - start[1],
+        target_eye[2] + vz * t + z_bias - start[2],
+    ];
+    let len = len3(pred).max(1e-6);
+    [pred[0] / len, pred[1] / len, pred[2] / len]
+}
+
 /// Applies OG bot angular aim wobble (`UpdateBotMovementAndAimControls` `0x100ce580`)
 /// and weapon spread (`ServerFireHitscanAndSpawnImpact` `0x1011b060`) to a normalized aim vector.
 pub(super) fn bot_apply_og_aim_and_spread(
@@ -220,6 +263,7 @@ impl LoadedMap {
         let mut bots = std::mem::take(&mut self.bots);
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
         let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
+        let snapshot_vel: Vec<_> = bots.iter().map(|b| (b.velocity, b.on_ground)).collect();
         let ctf_actors: Vec<crate::engine::ctf::Actor> = bots
             .iter()
             .enumerate()
@@ -544,7 +588,22 @@ impl LoadedMap {
                         ^ ((index as u32).wrapping_mul(0x45d9_f3b))
                         ^ ((bot.ammo[ammo_slot] as u32).wrapping_mul(0x9e37_79b9))
                         ^ (shots.len() as u32);
-                    let base_dir = if target_dist > 1e-4 {
+                    let base_dir = if wdef.is_projectile && target_dist > 1e-4 {
+                        let (tvel, ton_ground) = target_id
+                            .map(|tid| snapshot_vel[tid])
+                            .unwrap_or(([0.0; 3], true));
+                        let target_eye = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
+                        predict_bot_projectile_aim(
+                            start,
+                            target_eye,
+                            tvel,
+                            ton_ground,
+                            weapon_idx,
+                            wdef.projectile_speed,
+                            self.gravity,
+                            shot_seed,
+                        )
+                    } else if target_dist > 1e-4 {
                         delta.map(|v| v / target_dist)
                     } else {
                         [bot.yaw.to_radians().cos(), bot.yaw.to_radians().sin(), 0.0]
@@ -612,8 +671,20 @@ impl LoadedMap {
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 20.0 {
+                    let target_yaw = delta[1].atan2(delta[0]).to_degrees();
+                    let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
+                    bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     wish = [delta[0] / distance, delta[1] / distance];
-                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                    if bot.stuck_time >= 0.75 {
+                        let side = if bot.strafe_side { 1.0 } else { -1.0 };
+                        let perp = [-wish[1] * side, wish[0] * side];
+                        if self.bot_strafe_clear(bot.feet, perp) {
+                            wish = perp;
+                        } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
+                            bot.strafe_side = !bot.strafe_side;
+                            wish = [-perp[0], -perp[1]];
+                        }
+                    }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
             } else if team_game && !self.dom_points.is_empty() && let Some((pt_idx, target_point)) = {
@@ -677,8 +748,20 @@ impl LoadedMap {
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 20.0 {
+                    let target_yaw = delta[1].atan2(delta[0]).to_degrees();
+                    let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
+                    bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     wish = [delta[0] / distance, delta[1] / distance];
-                    bot.yaw = delta[1].atan2(delta[0]).to_degrees();
+                    if bot.stuck_time >= 0.75 {
+                        let side = if bot.strafe_side { 1.0 } else { -1.0 };
+                        let perp = [-wish[1] * side, wish[0] * side];
+                        if self.bot_strafe_clear(bot.feet, perp) {
+                            wish = perp;
+                        } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
+                            bot.strafe_side = !bot.strafe_side;
+                            wish = [-perp[0], -perp[1]];
+                        }
+                    }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
             } else if !self.bot_patrol_graph.is_empty() {

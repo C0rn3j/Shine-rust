@@ -1169,6 +1169,16 @@
       "evidence": [],
       "notes": "Implements the 3-slot recent control point ring buffer (dom_recent_points/dom_recent_cursor, +350.0 cost penalty), neutral bonus (+300), proximity bonuses (+1200 within 512u, +5800 within 260u), trigger_hurt avoidance (-800*dmg), and closer-teammate crowding penalty (+250)."
     },
+    "0xaf1b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_bots.rs::predict_bot_projectile_aim"
+      ],
+      "evidence": [],
+      "notes": "Predicts moving target lead for Grenade Launcher (0.7*speed, jitter [0.92,1.0]) and Rocket Launcher (speed, jitter [0.90,1.0], -10 Z splash bias) with airborne gravity drop (-0.5*gravity*t). Missing moving-platform ground velocity add and post-LOS fire memory (0.6s RL / 0.3s HB)."
+    },
     "0xd1f10": {
       "implementation": "candidate",
       "verification": "unverified",

@@ -163,6 +163,8 @@ Two additional projectile-evasion callbacks were previously undefined in Ghidra 
 - [x] Waypoint routing for CTF, Domination, and Patrol using reverse Dijkstra over `BotMaps/*_rmp.map` (`sim.rs::domination_next_waypoint_goal`), preferring safe routes around `trigger_hurt` nodes (`bot_logic.rs::patrol_graph`).
 - [x] Domination neutral bonus (`+300`), proximity bonuses (`+1200`/`+5800`), `trigger_hurt` avoidance (`-800*dmg`), crowding spread (`+250`), and 3-slot recent-point ring buffer (`-350`).
 - [x] Shared `maybe_rocket_jump` helper matching `CheckBotCanRocketJump` (`0x100e1a30`) across CTF, Domination, and Patrol.
+- [x] `predict_bot_projectile_aim` (`PredictBotProjectileTargetPos` `0x100af1b0`) for Grenade Launcher (`0.7 * speed`, jitter `[0.92, 1.0]`) and Rocket Launcher (`speed`, jitter `[0.90, 1.0]`, `-10` Z splash bias) with airborne gravity drop.
+- [x] Active stuck recovery (perpendicular `bot_strafe_clear` sidestep when `stuck_time >= 0.75s`) and smooth non-combat yaw turning (`32°`/tick clamp) for CTF & Domination.
 
 ### Still Needed for Full OG AI Parity
 1. **CTF Commander script ratios & opportunistic carrier pickup**
@@ -174,14 +176,12 @@ Two additional projectile-evasion callbacks were previously undefined in Ghidra 
    - [ ] Parse `teleport`, `trigger_jumppad`, and `door_trigger` links so bots deliberately use teleporters/jumppads/doors in pathfinding.
    - [ ] Use parsed `refpoint.radius` (instead of fixed `32u`/`96u`) when advancing waypoints and checking arrival.
    - [ ] Use LOS/height checks when selecting `start_idx` so bots never pick a closer node on the opposite side of a wall or a different floor.
-   - [ ] Active stuck recovery for CTF & Domination (step aside / jump / temporarily blacklist blocked waypoint when `stuck_time >= 0.75s`).
    - [ ] Avoid `environmentpoints*` / `envpoiflags*` hazards and respect `hasabreakaway` drop/ledge flags.
 3. **Combat, Prediction & Weapon Selection**
-   - [ ] Implement `PredictBotProjectileTargetPos` (`0x100af1b0`) for Grenade Launcher (`_1`) and Rocket Launcher (`_1`) velocity/gravity lead + `0.6s` (RL) / `0.3s` (Hyperblaster) fire-at-last-known-position after LOS loss.
+   - [ ] Add moving-platform ground velocity to `predict_bot_projectile_aim` and `0.6s` (RL) / `0.3s` (Hyperblaster) fire-at-last-known-position after LOS loss.
    - [ ] Implement `EvaluateBotFightingWeaponScores` (`0x100b9760`) 3-profile weapon scoring (without the OG Elektra→Hyperblaster bug unless specifically desired).
    - [ ] Implement `BotGenerateRandomAimOffset` (`0x10066d90`) and proportional undershoot tracking error from `UpdateBotMovementAndAimControls` (`0x100ce580`) (`(rand01 - 0.7) * f * (0.2*f + 1) * 0.008`).
    - [ ] Implement `AICallback_GL_Deviation_Think` (`0x100a8380`) and `AICallback_RL_Deviation_Think` (`0x100ab380`) full projectile evasion behaviors.
-   - [ ] Clamp non-combat yaw turn rate smoothly rather than snapping directly to waypoint heading.
 4. **Domination completeness**
    - [ ] Port `AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`) bodyguard role (follow assigned teammate when `> 300u` away, capture unowned/enemy points within `500u`).
    - [ ] Port `DOM_FREE_WALKER_Think` outnumbered bonuses (`+500`/`+1500`) and visible waypoint distance bonus `(64 - wp_dist) * 180`.
