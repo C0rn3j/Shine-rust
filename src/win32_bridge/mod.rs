@@ -6638,6 +6638,143 @@ unsafe fn install_sparks_page_fix(renderer: Handle) -> Result<(), String> {
     Ok(())
 }
 
+unsafe fn bounded_cstr(ptr: *const u8, max_len: usize) -> String {
+    if ptr.is_null() {
+        return "<null>".into();
+    }
+    let slice = std::slice::from_raw_parts(ptr, max_len);
+    let end = slice.iter().position(|&b| b == 0).unwrap_or(max_len);
+    String::from_utf8_lossy(&slice[..end]).into_owned()
+}
+
+// Logs missing water-procedure source textures once per distinct key so the
+// diagnostic output captures the failing procedure/texture without flooding.
+unsafe extern "C" fn log_missing_water_source(proc_ptr: *const u8) {
+    static SEEN: std::sync::Mutex<Vec<(String, String, u32, i32)>> = std::sync::Mutex::new(Vec::new());
+    const MAX_LOGGED: usize = 32;
+    if proc_ptr.is_null() {
+        log("RendOGL water source guard skipped call: procedure=null");
+        return;
+    }
+    let proc_type = ptr::read_unaligned(proc_ptr.add(0x08) as *const i32);
+    let proc_name = bounded_cstr(proc_ptr.add(0x0c), 64);
+    let width = ptr::read_unaligned(proc_ptr.add(0x6c) as *const i32);
+    let height = ptr::read_unaligned(proc_ptr.add(0x70) as *const i32);
+    let texture = ptr::read_unaligned(proc_ptr.add(0x7c) as *const *const u8);
+    let pixel_data = ptr::read_unaligned(proc_ptr.add(0x80) as *const usize);
+    let (tex_name, tex_state, tex_index, tex_flags, tex_handle, palette, indexed) = if texture.is_null() {
+        ("<null>".into(), -1, -1, 0u32, 0u32, 0usize, 0usize)
+    } else {
+        (
+            bounded_cstr(texture.add(0x50), 64),
+            ptr::read_unaligned(texture.add(0x00) as *const i32),
+            ptr::read_unaligned(texture.add(0x04) as *const i32),
+            ptr::read_unaligned(texture.add(0x48) as *const u32),
+            ptr::read_unaligned(texture.add(0xb4) as *const u32),
+            ptr::read_unaligned(texture.add(0xcc) as *const usize),
+            ptr::read_unaligned(texture.add(0xd0) as *const usize),
+        )
+    };
+    if let Ok(mut seen) = SEEN.lock() {
+        let key = (proc_name.clone(), tex_name.clone(), tex_flags, tex_state);
+        if seen.len() >= MAX_LOGGED || seen.contains(&key) {
+            return;
+        }
+        seen.push(key);
+    }
+    log(&format!(
+        "RendOGL water source guard skipped warp (TexProcs.cpp:1491): proc={proc_name:?} type={proc_type} size={width}x{height} pixel_data={pixel_data:#x} tex={texture:p} tex_name={tex_name:?} state={tex_state} index={tex_index} flags={tex_flags:#x} handle={tex_handle:#x} palette={palette:#x} indexed={indexed:#x}"
+    ));
+}
+
+unsafe fn install_water_source_fix(renderer: Handle) -> Result<(), String> {
+    verify_renderer(renderer)?;
+    let base = renderer.cast::<u8>();
+    let site = base.add(0x5766);
+    // WarpWaterSourceTexture (TexProcs.cpp:1491) dereferences mSource (+0x7c)
+    // before its null check and fatally asserts when mSource->Data (+0xd0) is
+    // null. Replace `mov eax, [esi+0x7c]; test eax, eax` with a guard that
+    // validates both pointers before entering the warp loop.
+    if std::slice::from_raw_parts(site, 5) != [0x8b, 0x46, 0x7c, 0x85, 0xc0] {
+        return Err("renderer water source check instructions differ from baseline".into());
+    }
+    let bridge = VirtualAlloc(ptr::null_mut(), 64, 0x3000, 0x40).cast::<u8>();
+    if bridge.is_null() {
+        return Err(format!("renderer water source bridge allocation failed: {}", GetLastError()));
+    }
+    let mut code = vec![
+        0x8b, 0x46, 0x7c, // mov eax, [esi+0x7c]
+        0x85, 0xc0,       // test eax, eax
+        0x74, 0x00,       // jz .missing
+    ];
+    let jz1_imm = code.len() - 1;
+    code.extend_from_slice(&[
+        0x8b, 0x88, 0xd0, 0x00, 0x00, 0x00, // mov ecx, [eax+0xd0]
+        0x85, 0xc9,                         // test ecx, ecx
+        0x74, 0x00,                         // jz .missing
+    ]);
+    let jz2_imm = code.len() - 1;
+    code.extend_from_slice(&[
+        0x89, 0x4d, 0xe0, // mov [ebp-0x20], ecx
+        0xe9,             // jmp base+0x57c7
+    ]);
+    let happy_jmp_end = code.len() + 4;
+    code.extend_from_slice(
+        &(base.add(0x57c7) as u32)
+            .wrapping_sub(bridge.add(happy_jmp_end) as u32)
+            .to_le_bytes(),
+    );
+    let missing_off = code.len();
+    code[jz1_imm] = (missing_off - (jz1_imm + 1)) as u8;
+    code[jz2_imm] = (missing_off - (jz2_imm + 1)) as u8;
+    code.extend_from_slice(&[
+        0x9c, // pushfd
+        0x60, // pushad
+        0x56, // push esi
+        0xe8, // call log_missing_water_source
+    ]);
+    let call_end = code.len() + 4;
+    code.extend_from_slice(
+        &(log_missing_water_source as usize as u32)
+            .wrapping_sub(bridge.add(call_end) as u32)
+            .to_le_bytes(),
+    );
+    code.extend_from_slice(&[
+        0x83, 0xc4, 0x04, // add esp, 4
+        0x61,             // popad
+        0x9d,             // popfd
+        0xe9,             // jmp base+0x589d (epilogue)
+    ]);
+    let epilogue_jmp_end = code.len() + 4;
+    code.extend_from_slice(
+        &(base.add(0x589d) as u32)
+            .wrapping_sub(bridge.add(epilogue_jmp_end) as u32)
+            .to_le_bytes(),
+    );
+    ptr::copy_nonoverlapping(code.as_ptr(), bridge, code.len());
+    let mut old = 0;
+    if VirtualProtect(bridge.cast(), code.len(), 0x20, &mut old) == 0
+        || FlushInstructionCache(GetCurrentProcess(), bridge.cast(), code.len()) == 0
+    {
+        return Err(format!("renderer water source bridge setup failed: {}", GetLastError()));
+    }
+    if VirtualProtect(site.cast(), 5, 0x40, &mut old) == 0 {
+        return Err(format!("renderer water source protection failed: {}", GetLastError()));
+    }
+    let mut patch = [0xe9, 0, 0, 0, 0];
+    patch[1..5].copy_from_slice(&(bridge as u32).wrapping_sub(site.add(5) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(patch.as_ptr(), site, patch.len());
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), 5, old, &mut ignored) == 0
+        || FlushInstructionCache(GetCurrentProcess(), site.cast(), 5) == 0
+    {
+        log("fatal: could not finalize renderer water source fix");
+        std::process::exit(1);
+    }
+    log("RendOGL water source null guard installed");
+    Ok(())
+}
+
 unsafe fn install_gl_extensions_fix(renderer: Handle) -> Result<(), String> {
     verify_renderer(renderer)?;
     let base = renderer.cast::<u8>();
@@ -7677,10 +7814,11 @@ pub fn main() {
             == Some(std::ffi::OsStr::new("1"));
         let fix_gl_extensions = !rust_renderer && replacement_enabled("SHINE_FIX_GL_EXTENSIONS");
         let fix_sparks_page = !rust_renderer && replacement_enabled("SHINE_FIX_SPARKS_DEP");
+        let fix_water_source = !rust_renderer && replacement_enabled("SHINE_FIX_WATER_SOURCE");
         if rust_renderer {
             log("experimental Rust renderer selected; original renderer fixes skipped");
         }
-        if fix_gl_extensions || fix_sparks_page {
+        if fix_gl_extensions || fix_sparks_page || fix_water_source {
             let saved_error = GetLastError();
             let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
             if renderer.is_null() {
@@ -7696,6 +7834,11 @@ pub fn main() {
                         log(&format!("RendOGL sparks executable-page fix not installed: {}; original protection remains active", error));
                     }
                 }
+                if fix_water_source {
+                    if let Err(error) = install_water_source_fix(renderer) {
+                        log(&format!("RendOGL water source null guard not installed: {}; original renderer remains active", error));
+                    }
+                }
             }
             SetLastError(saved_error);
         }
@@ -7704,6 +7847,9 @@ pub fn main() {
         }
         if !fix_sparks_page {
             log("RendOGL sparks executable-page fix disabled");
+        }
+        if !fix_water_source {
+            log("RendOGL water source null guard disabled");
         }
         if std::env::var_os("SHINE_TEST_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
             if std::env::var_os("SHINE_TEST_DEBUG_READY").as_deref() == Some(std::ffi::OsStr::new("1")) {
