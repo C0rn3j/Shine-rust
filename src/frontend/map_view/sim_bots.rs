@@ -1309,6 +1309,15 @@ impl LoadedMap {
             }));
                 bot.active_pickup_target = chosen_pickup_target;
                 if ran_find_item_think {
+                    // Exact OG `AICallback_S_TakeItem` (`0x100c47ee`): write `g_flServer_game_time`
+                    // to `C_ItemState` float slot 3 (`last_visited`) when `S_TakeItem` commits to a
+                    // target, NOT only on physical pickup. This drops freshness from +600 to 0 so
+                    // failing at point A and point B naturally rotates the bot to fresh items
+                    // instead of looping A <-> B.
+                    if let Some(chosen) = chosen_pickup_target {
+                        let st = bot.item_states.entry(item_state_key(chosen)).or_default();
+                        st.last_visited = now_time;
+                    }
                     // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): re-evaluate every 4.0s.
                     bot.find_item_think_timer = 4.0;
                 }
