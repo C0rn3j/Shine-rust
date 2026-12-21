@@ -964,6 +964,73 @@ pub fn fighting_control_enemy_score_delta(
     score
 }
 
+/// Exact OG `AICallback_SlimPolish_Check` (`0x100c0710`) `trigger_hurt` waypoint detour.
+///
+/// Inspects up to 5 upcoming waypoints starting at `cursor + 1`. When a waypoint maps to a
+/// `has_trigger_hurt` refpoint, finds the next distinct waypoint `after_rp` and searches
+/// `prev_rp.neighbors` for a non-`trigger_hurt` bridge node that is also linked to `after_rp`.
+/// If found, splices out the hurt waypoint(s) and inserts the bridge node's origin.
+/// Returns `true` if a detour was applied.
+pub fn slim_polish_trigger_hurt_detour(
+    graph: &[PatrolPoint],
+    path: &mut Vec<[f32; 3]>,
+    cursor: usize,
+) -> bool {
+    if graph.is_empty() || path.len() < 3 || cursor + 1 >= path.len() {
+        return false;
+    }
+    let nearest_rp = |pos: [f32; 3]| -> Option<usize> {
+        graph
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| {
+                let da = (a.origin[0] - pos[0]).powi(2)
+                    + (a.origin[1] - pos[1]).powi(2)
+                    + (a.origin[2] - pos[2]).powi(2);
+                let db = (b.origin[0] - pos[0]).powi(2)
+                    + (b.origin[1] - pos[1]).powi(2)
+                    + (b.origin[2] - pos[2]).powi(2);
+                da.total_cmp(&db)
+            })
+            .map(|(i, _)| i)
+    };
+
+    let limit = (cursor + 5).min(path.len());
+    for i in (cursor + 1)..limit {
+        let Some(curr_rp) = nearest_rp(path[i]) else {
+            continue;
+        };
+        if !graph[curr_rp].has_trigger_hurt {
+            continue;
+        }
+        let Some(prev_rp) = nearest_rp(path[i - 1]) else {
+            continue;
+        };
+        let mut after_idx = i + 1;
+        let mut after_rp = None;
+        while after_idx < path.len() {
+            if let Some(rp) = nearest_rp(path[after_idx])
+                && rp != curr_rp
+            {
+                after_rp = Some(rp);
+                break;
+            }
+            after_idx += 1;
+        }
+        let Some(after_rp) = after_rp else {
+            continue;
+        };
+        if let Some(&bridge_rp) = graph[prev_rp].neighbors.iter().find(|&&nbr| {
+            !graph[nbr].has_trigger_hurt && graph[after_rp].neighbors.contains(&nbr)
+        }) {
+            path.drain(i..after_idx);
+            path.insert(i, graph[bridge_rp].origin);
+            return true;
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -999,6 +1066,34 @@ mod tests {
         assert!((fighting_control_enemy_score_delta(true, 100.0, 50.0, -120.0, 200.0, true) - 1100.0).abs() < 1e-3);
         // not targeting, (40-80)*4 (-160), dz=120 (-150), dist=1500 (+0), bot (+0) = -310
         assert!((fighting_control_enemy_score_delta(false, 40.0, 80.0, 120.0, 1500.0, false) - (-310.0)).abs() < 1e-3);
+    }
+
+    #[test]
+    fn slim_polish_detours_around_trigger_hurt_via_common_neighbor() {
+        let mk = |origin, neighbors: Vec<usize>, has_trigger_hurt| PatrolPoint {
+            origin,
+            neighbors,
+            radius: 0.0,
+            has_trigger_hurt,
+            has_breakaway: false,
+            has_teleport: false,
+            has_jumppad: false,
+            has_door_trigger: false,
+            has_water: false,
+            poi_type: 0,
+            ladder_dir: None,
+        };
+        let graph = vec![
+            mk([0.0, 0.0, 0.0], vec![1, 3], false),     // 0: prev
+            mk([100.0, 0.0, 0.0], vec![0, 2], true),    // 1: trigger_hurt
+            mk([200.0, 0.0, 0.0], vec![1, 3], false),   // 2: after
+            mk([100.0, 100.0, 0.0], vec![0, 2], false), // 3: safe bridge
+        ];
+        let mut path = vec![graph[0].origin, graph[1].origin, graph[2].origin];
+        assert!(slim_polish_trigger_hurt_detour(&graph, &mut path, 0));
+        assert_eq!(path, vec![graph[0].origin, graph[3].origin, graph[2].origin]);
+        // Second call finds no hurt waypoint remaining.
+        assert!(!slim_polish_trigger_hurt_detour(&graph, &mut path, 0));
     }
 
     #[test]

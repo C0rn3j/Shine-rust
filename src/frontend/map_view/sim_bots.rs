@@ -1570,6 +1570,11 @@ impl LoadedMap {
                         bot.active_nav_path = path;
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = Some(target_point);
+                        crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
+                            &self.bot_patrol_graph,
+                            &mut bot.active_nav_path,
+                            bot.nav_path_cursor,
+                        );
                     }
                     // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
                     // highest-index same-floor node within 256u with clear LOS so meandering
@@ -1836,6 +1841,11 @@ impl LoadedMap {
                         bot.active_nav_path = path;
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = Some(target_point);
+                        crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
+                            &self.bot_patrol_graph,
+                            &mut bot.active_nav_path,
+                            bot.nav_path_cursor,
+                        );
                     }
                     // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
                     // highest-index same-floor node within 256u with clear LOS so meandering
