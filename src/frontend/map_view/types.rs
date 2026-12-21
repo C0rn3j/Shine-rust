@@ -2316,6 +2316,10 @@ pub struct BotActor {
     pub(super) active_nav_path: Vec<[f32; 3]>,
     pub(super) nav_path_cursor: usize,
     pub(super) nav_path_target: Option<[f32; 3]>,
+    /// OG `AICallback_Walk_GetTargetsFild` (`0x100bb610`) recent cluster history (max `min(n/3, 8)`).
+    pub(super) walk_recent_clusters: Vec<usize>,
+    /// OG `AICallback_S_Walk` (`0x100c5be0`) `15.0s` objective timeout.
+    pub(super) walk_timeout: f32,
     pub(super) strafe_side: bool,
     pub(super) strafe_timer: f32,
     pub(super) teleport_cooldown: f32,

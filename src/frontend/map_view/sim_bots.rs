@@ -1420,7 +1420,8 @@ impl LoadedMap {
                                     let st = bot.item_states.entry(item_state_key(prev_pickup)).or_default();
                                     st.fail_count = st.fail_count.saturating_add(1);
                                     st.record_bad_position(bot.feet);
-                                    bot.find_item_think_timer = 0.0;
+                                    // Avoid 0.2s stutter retries on an unreachable item while wandering.
+                                    bot.find_item_think_timer = 4.0;
                                 }
                                 bot.nav_path_target = None;
                                 None
@@ -1636,71 +1637,166 @@ impl LoadedMap {
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
             } else if !ctf_base_defender_idle && !self.bot_patrol_graph.is_empty() {
-                trace_branch = "patrol_graph";
+                // Exact OG `AICallback_Walk_GetTargetsFild` (`0x100bb610`) +
+                // `AICallback_S_Walk` (`0x100c5be0`, 15.0s timeout).
+                trace_branch = "OB_Walk";
+                bot.walk_timeout = (bot.walk_timeout - dt).max(0.0);
                 let graph = &self.bot_patrol_graph;
-                let target = *bot.patrol_target.get_or_insert_with(|| {
-                    let dist3_sq = |p: [f32; 3]| (0..3).map(|i| (p[i] - bot.feet[i]).powi(2)).sum::<f32>();
-                    let mut cands: Vec<(usize, f32)> = graph
+                let clusters = &self.bot_refpoint_clusters;
+                let cluster_of = |idx: usize| clusters.iter().position(|c| c.points.contains(&idx));
+                let need_new_target = match bot.patrol_target {
+                    None => true,
+                    Some(t) if t >= graph.len() || bot.walk_timeout <= 0.0 => true,
+                    Some(t) => {
+                        let o = graph[t].origin;
+                        (o[0] - bot.feet[0]).hypot(o[1] - bot.feet[1]) < 48.0
+                            && (o[2] - bot.feet[2]).abs() < 80.0
+                    }
+                };
+                if need_new_target {
+                    let bot_rp = graph
                         .iter()
                         .enumerate()
-                        .filter(|(i, _)| Some(*i) != bot.patrol_previous)
-                        .map(|(i, pt)| (i, dist3_sq(pt.origin)))
-                        .collect();
-                    cands.sort_by(|a, b| a.1.total_cmp(&b.1));
-                    let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
-                    cands
-                        .iter()
-                        .take(8)
-                        .find(|(i, _)| {
-                            let p = graph[*i].origin;
-                            let d = [p[0] - bot.feet[0], p[1] - bot.feet[1], p[2] - bot.feet[2]];
-                            let dist = len3(d);
-                            dist <= 1.0 || self.trace_ray(eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist).is_none()
+                        .min_by(|(_, a), (_, b)| {
+                            let da = (0..3).map(|i| (a.origin[i] - bot.feet[i]).powi(2)).sum::<f32>();
+                            let db = (0..3).map(|i| (b.origin[i] - bot.feet[i]).powi(2)).sum::<f32>();
+                            da.total_cmp(&db)
                         })
-                        .or_else(|| cands.first())
-                        .map(|(i, _)| *i)
-                        .unwrap_or(0)
-                });
-                let goal = graph[target].origin;
-                trace_target = Some(goal);
-                trace_wp = Some(goal);
-                // Keep arrive radius tighter than typical neighbor spacing (~95-140u) so
-                // bots walk through nodes instead of bouncing immediately between overlapping radii.
-                let arrive_radius = graph[target].radius.clamp(24.0, 40.0);
-                let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
-                let distance = delta[0].hypot(delta[1]);
-                if distance < arrive_radius && (goal[2] - bot.feet[2]).abs() < 80.0 {
-                    let prev_pos = bot.patrol_previous.map(|i| graph[i].origin);
-                    let mut options: Vec<_> = graph[target].neighbors.iter().copied()
-                        .filter(|&n| Some(n) != bot.patrol_previous).collect();
-                    if options.is_empty() {
-                        options.extend_from_slice(&graph[target].neighbors);
+                        .map(|(i, _)| i);
+                    let cur_cluster = bot_rp.and_then(cluster_of);
+                    let history_cap = (clusters.len() / 3).min(8);
+                    let cands: Vec<(usize, u8)> = bot
+                        .visible_wp_cache
+                        .hops
+                        .iter()
+                        .map(|(&idx, &h)| (idx, h))
+                        .collect();
+                    let count = cands.len();
+                    let mut urge = count as f32 * 0.015_625;
+                    if urge > 1.0 {
+                        urge = (urge - 1.0) * 0.3 + 1.0;
                     }
-                    if !options.is_empty() {
-                        // Prefer neighbors that move away from the previous node (avoids tight
-                        // A <-> B <-> C loops) while still rotating via `patrol_turn`.
-                        if let Some(pp) = prev_pos {
-                            options.sort_by(|&a, &b| {
-                                let da = (graph[a].origin[0] - pp[0]).powi(2)
-                                    + (graph[a].origin[1] - pp[1]).powi(2);
-                                let db = (graph[b].origin[0] - pp[0]).powi(2)
-                                    + (graph[b].origin[1] - pp[1]).powi(2);
-                                db.total_cmp(&da)
-                            });
+                    if urge > 2.0 {
+                        urge = (urge - 2.0) * 0.3 + 2.0;
+                    }
+                    let mut top: [(usize, f32); 4] = [(usize::MAX, -100_000.0); 4];
+                    for (idx, hops) in cands {
+                        if idx >= graph.len() {
+                            continue;
                         }
-                        // Match OG `SearchWaypointPathRecursive` (`0x100d1f10`) randomized neighbor
-                        // variety while keeping forward bias away from `patrol_previous`.
-                        let pick_pool = options.len().min(3);
+                        let pt = &graph[idx];
+                        let mut score = (3.0 - urge) * (f32::from(hops) * 25.0);
+                        if pt.has_trigger_hurt {
+                            score -= 1_000_000.0;
+                        }
+                        let cl = cluster_of(idx);
+                        if cl.is_some() && cl == cur_cluster {
+                            score -= 1_300.0;
+                        }
+                        if let Some(c) = cl
+                            && bot.walk_recent_clusters.contains(&c)
+                        {
+                            score -= 500.0;
+                        }
+                        score += (3.0 - urge) * (pt.origin[2] - (bot.feet[2] + 40.0));
+                        score += (pt.neighbors.len() as f32) * 20.0;
+                        for pos in 0..4 {
+                            if score > top[pos].1 {
+                                for shift in (pos + 1..4).rev() {
+                                    top[shift] = top[shift - 1];
+                                }
+                                top[pos] = (idx, score);
+                                break;
+                            }
+                        }
+                    }
+                    let picked = if top[0].0 != usize::MAX {
+                        let best_score = top[0].1;
+                        let mut pool = 1usize;
+                        for slot in &top[1..] {
+                            if slot.0 != usize::MAX && slot.1 > best_score * 0.5 {
+                                pool += 1;
+                            }
+                        }
                         let mut rng = (bot.patrol_turn as u32)
                             .wrapping_mul(0x9e37_79b9)
                             ^ (index as u32).wrapping_mul(0x85eb_ca6b)
                             ^ self.rotator_time.to_bits();
-                        let pick_idx = (lcg_unit_f32(&mut rng) * pick_pool as f32) as usize % pick_pool;
-                        bot.patrol_previous = Some(target);
-                        bot.patrol_target = Some(options[pick_idx]);
-                        bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
+                        let pick_i = (lcg_unit_f32(&mut rng) * pool as f32) as usize % pool;
+                        top[pick_i].0
+                    } else {
+                        bot_rp.unwrap_or(0)
+                    };
+                    if let Some(c) = cluster_of(picked)
+                        && history_cap > 0
+                    {
+                        bot.walk_recent_clusters.retain(|&old| old != c);
+                        bot.walk_recent_clusters.insert(0, c);
+                        bot.walk_recent_clusters.truncate(history_cap);
                     }
-                } else if distance > 1.0 {
+                    bot.patrol_previous = bot.patrol_target;
+                    bot.patrol_target = Some(picked);
+                    bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
+                    bot.walk_timeout = 15.0;
+                    bot.active_nav_path.clear();
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = None;
+                }
+                let target_point = graph[bot.patrol_target.unwrap_or(0)].origin;
+                let target_changed = bot.nav_path_target.is_none_or(|t| {
+                    (t[0] - target_point[0]).powi(2)
+                        + (t[1] - target_point[1]).powi(2)
+                        + (t[2] - target_point[2]).powi(2)
+                        > 24.0 * 24.0
+                });
+                if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
+                    let path = match NavPathMode::from_env() {
+                        NavPathMode::OgRecursive => {
+                            let mut seed = (index as u32).wrapping_mul(0x9e37_79b9)
+                                ^ self.rotator_time.to_bits()
+                                ^ (bot.patrol_turn as u32);
+                            compute_og_recursive_path(graph, bot.feet, target_point, &mut seed)
+                        }
+                        NavPathMode::ReverseDijkstra => {
+                            compute_reverse_dijkstra_path(graph, bot.feet, target_point, |a, b| {
+                                let start = [a[0], a[1], a[2] + 32.0];
+                                let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                                let dist = len3(d);
+                                dist <= 1.0
+                                    || self
+                                        .trace_ray(
+                                            start,
+                                            [d[0] / dist, d[1] / dist, d[2] / dist],
+                                            dist,
+                                        )
+                                        .is_none()
+                            })
+                        }
+                    };
+                    bot.active_nav_path = path;
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = Some(target_point);
+                }
+                while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                    let wp = bot.active_nav_path[bot.nav_path_cursor];
+                    if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
+                        && (wp[2] - bot.feet[2]).abs() < 64.0
+                    {
+                        bot.nav_path_cursor += 1;
+                    } else {
+                        break;
+                    }
+                }
+                let goal = bot
+                    .active_nav_path
+                    .get(bot.nav_path_cursor)
+                    .copied()
+                    .unwrap_or(target_point);
+                trace_target = Some(target_point);
+                trace_wp = Some(goal);
+                let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
+                let distance = delta[0].hypot(delta[1]);
+                if distance > 1.0 {
                     let target_yaw = delta[1].atan2(delta[0]).to_degrees();
                     let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);

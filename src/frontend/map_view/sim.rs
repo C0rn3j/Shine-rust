@@ -697,6 +697,8 @@ impl LoadedMap {
                 active_nav_path: Vec::new(),
                 nav_path_cursor: 0,
                 nav_path_target: None,
+                walk_recent_clusters: Vec::new(),
+                walk_timeout: 0.0,
                 strafe_side: (index & 1) != 0, strafe_timer: 0.0,
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
                 respawn_button_state: 0,
