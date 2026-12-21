@@ -21,10 +21,9 @@ fn ai_trace_enabled() -> bool {
 /// Computes the next bot fire cooldown matching OG `ShineEng.dll` `AICallback_*_Fire_Check*`
 /// (`0x100af630`–`0x100b6360`) and `CheckBotWeaponFireConditions` (`0x100af3b0`).
 ///
-/// For Machinegun (`1`), the visible-target branch of `AICallback_MACHINEGUN_Fire_Check_1`
-/// (`0x100afa60`) fires continuously at `wdef_interval` with no burst/pause gate.
-/// For Elektra (`7`), skills `0..=8` fire in bursts of `1.5 + skill * 0.2s` followed by a
-/// pause of `(9 - skill) * 0.2s`; skill `9` fires continuously while aligned.
+/// For Machinegun (`1`), Hyperblaster (`6`), and Elektra (`7`), the visible-target branches
+/// of `AICallback_*_Fire_Check_1` fire continuously with no burst/pause gate (burst/pause
+/// applies only on the LOS-lost suppressive-fire branch).
 pub(super) fn bot_weapon_fire_cooldown(
     weapon_idx: usize,
     skill: u8,
@@ -38,28 +37,13 @@ pub(super) fn bot_weapon_fire_cooldown(
     match weapon_idx {
         // Pistol (`0x100b5b60`): `(9 - skill) * 0.22s`.
         0 => wdef_interval + skill_delay * 0.22,
-        // Machinegun (`AICallback_MACHINEGUN_Fire_Check_1` `0x100afa60` visible branch):
+        // Machinegun (`AICallback_MACHINEGUN_Fire_Check_1` `0x100afa60` visible branch) and
+        // Elektra (`AICallback_ELEKTRA_Fire_Check_1` `0x100b6360` visible branch):
         // continuous fire while aligned; burst/pause applies only on the LOS-lost branch.
-        1 => {
+        1 | 7 => {
             *burst_elapsed = 0.0;
             *pause_remaining = 0.0;
-            wdef_interval
-        }
-        // Elektra (`0x100b5f30`): burst/pause for skill < 9.
-        7 => {
-            let base = 0.1;
-            if skill < 9 {
-                let max_burst = 1.5 + f32::from(skill) * 0.2;
-                *burst_elapsed += base;
-                if *burst_elapsed > max_burst {
-                    *burst_elapsed = 0.0;
-                    *pause_remaining = skill_delay * 0.2;
-                }
-            } else {
-                *burst_elapsed = 0.0;
-                *pause_remaining = 0.0;
-            }
-            base
+            if weapon_idx == 7 { 0.1 } else { wdef_interval }
         }
         // Shotgun (`0x100b0050` / `0x100b0410`): `(9 - skill) * 0.20s`.
         2 => wdef_interval.max(0.35) + skill_delay * 0.20,
@@ -68,7 +52,7 @@ pub(super) fn bot_weapon_fire_cooldown(
         3 | 5 | 8 => wdef_interval + skill_delay * 0.35,
         // Rifle (`0x100b07c0` / `0x100b0aa0`): `(9 - skill) * 0.20s`.
         4 => wdef_interval.max(rifle_delay) + skill_delay * 0.20,
-        // Hyperblaster (`0x100b0e60`): continuous fire while target is visible.
+        // Hyperblaster (`0x100b0e60` / `0x100b1370`): continuous fire while target is visible.
         6 => wdef_interval,
         _ => wdef_interval.max(0.35) + skill_delay * 0.20,
     }
@@ -78,11 +62,11 @@ pub(super) fn bot_weapon_fire_cooldown(
 /// matching OG `ShineEng.dll` `AICallback_*_Fire_Check*` (`0x100af630`–`0x100b6360`).
 pub(super) fn bot_weapon_aim_dot_threshold(weapon_idx: usize) -> f32 {
     match weapon_idx {
-        6 => 0.65,                 // Hyperblaster (`0x100b0e60`)
-        0 | 1 | 2 | 7 => 0.75,     // Pistol, Machinegun, Shotgun, Elektra
-        3 | 5 => 0.85,             // Grenade launcher, Rocket launcher
-        4 => 0.95,                 // Sniper rifle (`0x100b07c0`)
-        8 => 10.0_f32.to_radians().cos(), // Supersonic (`0x100b5840`: < 10 deg error)
+        6 => 0.65,                         // Hyperblaster (`0x100b0e60` / `0x100b1370`)
+        0 | 1 | 7 => 0.75,                 // Pistol, Machinegun, Elektra
+        2 | 3 | 5 => 0.85,                 // Shotgun (`0x100b0410`), Grenade launcher, Rocket launcher
+        4 => 0.95,                         // Sniper rifle (`0x100b07c0` / `0x100b0aa0`)
+        8 => 10.0_f32.to_radians().cos(),  // Supersonic (`0x100b5840`: < 10 deg error)
         _ => 0.75,
     }
 }

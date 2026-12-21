@@ -4253,31 +4253,16 @@ fn og_bot_weapon_fire_cooldowns_and_burst_pause() {
     assert!((gl0 - (0.7 + 9.0 * 0.35)).abs() < 1e-4, "gl0={gl0}");
     assert!((rl9 - 0.8).abs() < 1e-4, "rl9={rl9}");
 
-    // Elektra (7) burst/pause: skill 0 fires for 1.5s then pauses 9 * 0.2 = 1.8s.
+    // Elektra (7) and Machinegun/SMG (1): visible-target branches of
+    // `AICallback_ELEKTRA_Fire_Check_1` (`0x100b6360`) and `AICallback_MACHINEGUN_Fire_Check_1`
+    // (`0x100afa60`) fire continuously with no burst/pause even at skill 0.
     burst = 0.0;
     pause = 0.0;
-    for _ in 0..14 {
+    for _ in 0..30 {
         let cd = sim::bot_weapon_fire_cooldown(7, 0, 0.1, 0.8, &mut burst, &mut pause);
         assert!((cd - 0.1).abs() < 1e-4);
         assert_eq!(pause, 0.0);
     }
-    let cd = sim::bot_weapon_fire_cooldown(7, 0, 0.1, 0.8, &mut burst, &mut pause);
-    assert!((cd - 0.1).abs() < 1e-4);
-    assert_eq!(burst, 0.0);
-    assert!((pause - 1.8).abs() < 1e-4, "pause={pause}");
-
-    // Skill 9 Elektra never pauses.
-    burst = 0.0;
-    pause = 0.0;
-    for _ in 0..30 {
-        let _ = sim::bot_weapon_fire_cooldown(7, 9, 0.1, 0.8, &mut burst, &mut pause);
-        assert_eq!(pause, 0.0);
-    }
-
-    // Machinegun/SMG (1): visible-target branch (`AICallback_MACHINEGUN_Fire_Check_1` `0x100afa60`)
-    // fires continuously at `wdef_interval` with no burst/pause even at skill 0.
-    burst = 0.0;
-    pause = 0.0;
     for _ in 0..30 {
         let cd = sim::bot_weapon_fire_cooldown(1, 0, 0.1, 0.8, &mut burst, &mut pause);
         assert!((cd - 0.1).abs() < 1e-4);
@@ -4288,7 +4273,7 @@ fn og_bot_weapon_fire_cooldowns_and_burst_pause() {
     assert!((sim::bot_weapon_aim_dot_threshold(6) - 0.65).abs() < 1e-5);
     assert!((sim::bot_weapon_aim_dot_threshold(0) - 0.75).abs() < 1e-5);
     assert!((sim::bot_weapon_aim_dot_threshold(1) - 0.75).abs() < 1e-5);
-    assert!((sim::bot_weapon_aim_dot_threshold(2) - 0.75).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(2) - 0.85).abs() < 1e-5);
     assert!((sim::bot_weapon_aim_dot_threshold(7) - 0.75).abs() < 1e-5);
     assert!((sim::bot_weapon_aim_dot_threshold(3) - 0.85).abs() < 1e-5);
     assert!((sim::bot_weapon_aim_dot_threshold(5) - 0.85).abs() < 1e-5);
