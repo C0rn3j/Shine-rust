@@ -1381,11 +1381,13 @@ impl LoadedMap {
                         }
                     }
                 }
-                if role == crate::engine::ctf::CtfRole::CarrierDefender {
-                    // Exact OG `AICallback_CTF_CarrierDefender_Think` (`0x100954e0`) +
-                    // `GetTargetsFild` (`0x10095670`): refresh every 1.0s and target the
-                    // carrier's refpoint origin (`move_to = 2 RPOINT`), never chasing the
-                    // carrier's exact millimeter coordinates every frame.
+                if role == crate::engine::ctf::CtfRole::CarrierDefender
+                    || role == crate::engine::ctf::CtfRole::FlagReturn
+                {
+                    // Exact OG `AICallback_CTF_CarrierDefender_Think/GetTargetsFild` (`0x100954e0` /
+                    // `0x10095670`) and `AICallback_CTF_FlagReturn_Think/GetTargetsFild` (`0x10095950` /
+                    // `0x10095c40`): refresh every 1.0s and target the carrier's refpoint origin
+                    // (`move_to = 2 RPOINT`), never chasing exact millimeter coordinates every frame.
                     bot.ctf_defend_returning = false;
                     bot.ctf_defend_timer -= dt;
                     if bot.ctf_carrier_defend_target.is_none() || bot.ctf_defend_timer <= 0.0 {
@@ -1608,10 +1610,31 @@ impl LoadedMap {
                         })
                         .map(|(i, pt)| (i, pt.origin));
                     if near_point.is_some() {
+                        bot.ctf_carrier_defend_target = None;
                         near_point
                     } else if (owner_feet[0] - bot.feet[0]).hypot(owner_feet[1] - bot.feet[1]) > 300.0 {
-                        Some((usize::MAX, owner_feet))
+                        // Exact OG `AICallback_DOM_OWNER_DEFENDER_GetTargetsFild` (`0x1009ae50`):
+                        // refresh every 1.0s and target the escorted teammate's refpoint origin
+                        // (`move_to = 2 RPOINT`) rather than exact live world coordinates.
+                        bot.ctf_defend_timer -= dt;
+                        if bot.ctf_carrier_defend_target.is_none() || bot.ctf_defend_timer <= 0.0 {
+                            bot.ctf_defend_timer = 1.0;
+                            let snapped = self.bot_patrol_graph.iter()
+                                .min_by(|a, b| {
+                                    let da = (a.origin[0] - owner_feet[0]).powi(2)
+                                        + (a.origin[1] - owner_feet[1]).powi(2)
+                                        + (a.origin[2] - owner_feet[2]).powi(2);
+                                    let db = (b.origin[0] - owner_feet[0]).powi(2)
+                                        + (b.origin[1] - owner_feet[1]).powi(2)
+                                        + (b.origin[2] - owner_feet[2]).powi(2);
+                                    da.total_cmp(&db)
+                                })
+                                .map_or(owner_feet, |n| n.origin);
+                            bot.ctf_carrier_defend_target = Some(snapped);
+                        }
+                        bot.ctf_carrier_defend_target.map(|p| (usize::MAX, p))
                     } else {
+                        bot.ctf_carrier_defend_target = None;
                         None
                     }
                 } else {
