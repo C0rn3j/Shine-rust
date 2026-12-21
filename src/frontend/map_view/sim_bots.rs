@@ -1528,16 +1528,33 @@ impl LoadedMap {
                 let goal = graph[target].origin;
                 trace_target = Some(goal);
                 trace_wp = Some(goal);
-                let arrive_radius = graph[target].radius.max(32.0);
+                // Keep arrive radius tighter than typical neighbor spacing (~95-140u) so
+                // bots walk through nodes instead of bouncing immediately between overlapping radii.
+                let arrive_radius = graph[target].radius.clamp(24.0, 40.0);
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
                 if distance < arrive_radius && (goal[2] - bot.feet[2]).abs() < 80.0 {
-                    let options: Vec<_> = graph[target].neighbors.iter().copied()
+                    let prev_pos = bot.patrol_previous.map(|i| graph[i].origin);
+                    let mut options: Vec<_> = graph[target].neighbors.iter().copied()
                         .filter(|&n| Some(n) != bot.patrol_previous).collect();
-                    let options = if options.is_empty() { &graph[target].neighbors } else { &options };
+                    if options.is_empty() {
+                        options.extend_from_slice(&graph[target].neighbors);
+                    }
                     if !options.is_empty() {
+                        // Prefer neighbors that move away from the previous node (avoids tight
+                        // A <-> B <-> C loops) while still rotating via `patrol_turn`.
+                        if let Some(pp) = prev_pos {
+                            options.sort_by(|&a, &b| {
+                                let da = (graph[a].origin[0] - pp[0]).powi(2)
+                                    + (graph[a].origin[1] - pp[1]).powi(2);
+                                let db = (graph[b].origin[0] - pp[0]).powi(2)
+                                    + (graph[b].origin[1] - pp[1]).powi(2);
+                                db.total_cmp(&da)
+                            });
+                        }
+                        let pick_pool = options.len().min(2);
                         bot.patrol_previous = Some(target);
-                        bot.patrol_target = Some(options[bot.patrol_turn % options.len()]);
+                        bot.patrol_target = Some(options[bot.patrol_turn % pick_pool]);
                         bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
                     }
                 } else if distance > 1.0 {
