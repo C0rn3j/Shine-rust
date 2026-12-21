@@ -292,8 +292,10 @@ impl CtfMatch {
         let dist_sq_base = |p: [f32; 3]| {
             (p[0] - own_base[0]).powi(2) + (p[1] - own_base[1]).powi(2) + (p[2] - own_base[2]).powi(2)
         };
-        // Keep `BaseDefender` on the human teammate while they are in/around own base (`<= 700u`)
-        // so bots looting nearby pickups or crossing the flag stand do not flap roles every tick.
+        // OG `AICallback_CTF_Commander_Think` (`0x10093ea0`) + `CTF_TeamInfo` (`0x100c7ed0`/`0x100c83b0`)
+        // preserves each teammate's stored role in Pass 1 (no spatial radius constant in OG).
+        // Because `CtfMatch::assign_role` is stateless, hold `BaseDefender` on the human teammate
+        // while they stay within own base (`<= 700u`) as a sticky proxy so bots do not flap roles.
         const HUMAN_DEFEND_RADIUS_SQ: f32 = 700.0 * 700.0;
         if filtered.contains(&CtfRole::BaseDefender)
             && let Some(human) = free_actors.iter().find(|a| a.id == 0)
