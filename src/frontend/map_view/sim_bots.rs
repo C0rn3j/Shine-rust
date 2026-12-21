@@ -1148,22 +1148,34 @@ impl LoadedMap {
                         }
                     }
                     ran_find_item_think = true;
-                    let mut scored: Vec<(f32, u32, f32, f32, f32, [f32; 3])> = self.pickups
+                    let mut candidates: Vec<(f32, _)> = self.pickups
                         .iter()
                         .filter(|p| p.respawn_timer <= 0.0)
                         .filter_map(|p| {
                             let d_xy = (p.origin[0] - b.feet[0]).hypot(p.origin[1] - b.feet[1]);
                             let d = d_xy.hypot(p.origin[2] - b.feet[2]);
                             if d > max_dist { return None; }
-                            let item_id = pickup_kind_to_og_item_id(&p.kind);
-                            let raw = evaluate_bot_item_goal_score(b, item_id);
-                            if raw <= 0.0 { return None; }
                             let item_state = b.item_states.get(&item_state_key(p.origin));
                             // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): skip items within 64u
                             // of any recorded failed/blocked position in `C_ItemState`.
                             if item_state.is_some_and(|st| st.is_bad_position(b.feet)) {
                                 return None;
                             }
+                            Some((d, p))
+                        })
+                        .collect();
+                    // Exact OG `AICallback_C_NearstItems` (`0x100a57d0`): sort all valid items by
+                    // distance from bot and keep up to 24 nearest (`0x17 < index`).
+                    candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    candidates.truncate(24);
+                    let mut scored: Vec<(f32, u32, f32, f32, f32, [f32; 3])> = candidates
+                        .into_iter()
+                        .filter_map(|(d, p)| {
+                            let d_xy = (p.origin[0] - b.feet[0]).hypot(p.origin[1] - b.feet[1]);
+                            let item_id = pickup_kind_to_og_item_id(&p.kind);
+                            let raw = evaluate_bot_item_goal_score(b, item_id);
+                            if raw <= 0.0 { return None; }
+                            let item_state = b.item_states.get(&item_state_key(p.origin));
                             let item_rp = if !self.bot_patrol_graph.is_empty() {
                                 let rp_idx = nearest_rp(p.origin)?;
                                 let rp = &self.bot_patrol_graph[rp_idx];
@@ -1494,10 +1506,11 @@ impl LoadedMap {
                         }
                     } else if !i_carry && unarmed && !own_carried && bot.stuck_time < 1.5 {
                         // `AICallback_CTF_R_Carrier` (`0x100967d0`): unarmed Carrier gets `+4000.0`
-                        // for nearby weapons when own flag is safe, then immediately pushes the flag.
+                        // for weapons in `C_Nearst_Items` (24 nearest valid items, no 1200u cutoff)
+                        // when own flag is safe, then immediately pushes the flag.
                         if let Some(p) = find_best_item(
                             bot,
-                            1200.0,
+                            f32::INFINITY,
                             Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false)),
                         ).filter(|p| {
                             self.pickups.iter().any(|pk| pk.origin == *p && matches!(pk.kind, PickupKind::Weapon { .. }))
