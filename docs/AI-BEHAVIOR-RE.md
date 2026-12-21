@@ -153,3 +153,18 @@ Returns `true` only when all conditions hold:
   - `locust`: `881` nodes, `379` components (largest `198`)
   - `celestial`: `411` nodes, `106` components (largest `224`)
   - `scf`: `1058` nodes, `289` components (largest `628`)
+
+## 12. `ShineNative` Parity Notes & Fixed OG Bugs
+
+### OG Bugs Intentionally Fixed in `ShineNative`
+- **Elektra weapon-ID typo** (`EvaluateBotFightingWeaponScores`, `0x100b9760`): OG writes weapon ID `6` (Hyperblaster) instead of `7` (Elektra) in all three scoring winner slots. `ShineNative` (`types.rs::select_combat_weapon_with_elevation`) selects the real weapon ID `7`.
+- **Shotgun eye-height normalization bug** (`0x100b0050`): OG subtracts `55.0` eye height *after* normalizing `dir.z`. `ShineNative` uses proper aim vectors matching the `_1` variant (`0x100b0410`).
+- **Rocket skill-0 gate bypass** (`0x100b2da0`): OG checks `skill != 0` instead of `skill < 9`, causing skill-0 bots to ignore the `(9 - skill) * 0.35s` cooldown. `ShineNative` gates skills `0..=8` consistently.
+- **Yaw-jitter overwrite bug** (`UpdateBotMovementAndAimControls`, `0x100d03d0`): OG writes the second `rand()` call to pitch jitter (`+0x13e0`) instead of yaw jitter (`+0x13e4`). `ShineNative` applies independent pitch/yaw jitter components.
+- **Disconnected `refpoint` graph trapping**: `SearchWaypointPathRecursive` (`0x100d1f10`) searches forward from the bot's nearest `refpoint` and can get trapped in small disconnected components (71 on `af`, 206 on `dl`, 379 on `locust`). `ShineNative` runs reverse Dijkstra from `goal_idx` so bots always pick the nearest *connected* start node.
+
+### Remaining Parity Gaps in `ShineNative`
+1. **`AI_Ideal_*` script graph interpreter (`Scripts/*.map`)**: `bot_logic.rs` parses `mario.map`, `baster.map`, `Gregor.map`, `Lr300.map`, and `ron.map` and registers `AI_Ideal_Instruction` event subscriptions, while runtime execution uses the direct Rust state machine in `sim_bots.rs` and `ctf.rs` rather than evaluating `AI_Ideal_Rule`, `AI_Ideal_Objective`, and `AI_Ideal_Sentence` graphs per bot.
+2. **Door-trigger graph edges**: `PatrolPoint::has_door_trigger` is parsed, but explicit door-open-wait edges are not modeled separately from regular links.
+3. **Moving-platform ground velocity feed**: `predict_bot_projectile_aim` accepts `ground_vel`, but `step_bots_with_rules_and_projectiles` passes `[0.0; 3]` until moving-brush ground-entity tracking is plumbed through bot snapshots.
+4. **Dynamic `CTF_OB_Commander` role ratios**: `CtfMatch::assign_role_with_ratios` supports OG `ceil(free_bots * ratio)` ceilings, while `step_bots_with_rules_and_projectiles` uses `assign_role` (equal distribution across active roles in OG priority order) because runtime ratio floats are initialized dynamically inside `CTF_Commander_Init`.

@@ -922,10 +922,12 @@ impl LoadedMap {
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
                 let role = ctf.assign_role(&ctf_actors, actor);
                 let goal = ctf.goal_for_team(&ctf_actors, actor);
-                // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`): stop pushing into own flag stand when stuck within 250u.
-                if role == crate::engine::ctf::CtfRole::BaseDefender && bot.stuck_time >= 0.5 {
+                // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`): once within 250u of own flag
+                // stand, release the direct base-return objective and patrol nearby waypoints
+                // instead of standing motionless on top of the flag.
+                if role == crate::engine::ctf::CtfRole::BaseDefender {
                     let db = (goal[0] - bot.feet[0]).hypot(goal[1] - bot.feet[1]);
-                    if db < 250.0 {
+                    if db < 250.0 && (goal[2] - bot.feet[2]).abs() < 128.0 {
                         return None;
                     }
                 }
