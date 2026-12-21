@@ -863,6 +863,81 @@ pub fn ctf_take_item_score_delta(p: &CtfItemScoreParams) -> f32 {
     score
 }
 
+/// Exact OG `AICallback_R_BaseOrgCtrl` (`0x100c2e60`) item pickup scoring modifier.
+pub fn base_org_ctrl_item_score_delta(
+    dist_to_bot: f32,
+    bad_pos_near: bool,
+    has_breakaway: bool,
+    in_water: bool,
+    same_refpoint: bool,
+) -> f32 {
+    let mut score = 100.0 - dist_to_bot * 0.03;
+    if bad_pos_near {
+        score -= 400.0;
+    }
+    if has_breakaway {
+        score -= 100.0;
+        if !in_water {
+            score -= 300.0;
+        }
+        if !same_refpoint {
+            score -= 50.0;
+        }
+        if dist_to_bot > 100.0 {
+            score -= (dist_to_bot.min(500.0) - 100.0) * 10.0;
+        }
+    }
+    score
+}
+
+/// Exact OG `AICallback_R_FightingEvas` (`0x100c3430`) item pickup scoring modifier
+/// when evaluating pickups with an active combat enemy.
+pub fn fighting_evas_item_score_delta(
+    item_id: u32,
+    bot_hp: f32,
+    has_usable_weapon: bool,
+    item_dist: f32,
+    enemy_dist: f32,
+    dot_to_enemy: f32,
+) -> f32 {
+    let mut score = -100.0;
+    if enemy_dist <= item_dist * 0.7 {
+        score -= dot_to_enemy * 100.0;
+    }
+    match item_id {
+        0 => {
+            score += 100.0;
+            if bot_hp < 50.0 {
+                score += 50.0;
+            }
+            if bot_hp < 25.0 {
+                score += 10.0;
+            }
+        }
+        1..=4 => {
+            if bot_hp < 25.0 {
+                score += 200.0;
+            } else if bot_hp < 50.0 {
+                score += 100.0;
+            }
+        }
+        0x0e..=0x12 | 0x14 | 0x16 | 0x19 if !has_usable_weapon => {
+            score += 250.0;
+        }
+        _ => {}
+    }
+    score
+}
+
+/// Exact OG `AICallback_DOM_R_PointsDefender` (`0x1009b8d0`) item pickup scoring modifier.
+pub fn dom_points_defender_item_score_delta(dist_to_defended_point: f32) -> f32 {
+    if dist_to_defended_point < 400.0 {
+        200.0
+    } else {
+        -(dist_to_defended_point.min(1000.0) - 400.0) * 14.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -873,6 +948,25 @@ mod tests {
         assert_eq!(entities[0].get(b"CLASSNAME"), Some(&b"AI_Ideal_Rule"[..]));
         assert_eq!(entities[0].get(b"name"), Some(&b"\xff"[..]));
         assert_eq!(entities[0].fields.len(), 3);
+    }
+
+    #[test]
+    fn base_org_ctrl_and_fighting_evas_and_dom_points_defender_match_og() {
+        // `AICallback_R_BaseOrgCtrl` (`0x100c2e60`)
+        assert!((base_org_ctrl_item_score_delta(100.0, false, false, false, true) - 97.0).abs() < 1e-3);
+        assert!((base_org_ctrl_item_score_delta(100.0, true, false, false, true) - (-303.0)).abs() < 1e-3);
+        let brk = base_org_ctrl_item_score_delta(300.0, false, true, false, false);
+        assert!((brk - (91.0 - 100.0 - 300.0 - 50.0 - 2000.0)).abs() < 1e-3);
+
+        // `AICallback_R_FightingEvas` (`0x100c3430`)
+        assert!((fighting_evas_item_score_delta(0, 20.0, true, 500.0, 200.0, 1.0) - (-40.0)).abs() < 1e-3);
+        assert!((fighting_evas_item_score_delta(2, 20.0, true, 500.0, 450.0, 1.0) - 100.0).abs() < 1e-3);
+        assert!((fighting_evas_item_score_delta(0x11, 100.0, false, 500.0, 450.0, 1.0) - 150.0).abs() < 1e-3);
+
+        // `AICallback_DOM_R_PointsDefender` (`0x1009b8d0`)
+        assert_eq!(dom_points_defender_item_score_delta(250.0), 200.0);
+        assert!((dom_points_defender_item_score_delta(600.0) - (-2800.0)).abs() < 1e-3);
+        assert!((dom_points_defender_item_score_delta(1500.0) - (-8400.0)).abs() < 1e-3);
     }
 
     #[test]

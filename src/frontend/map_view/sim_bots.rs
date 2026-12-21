@@ -1247,7 +1247,57 @@ impl LoadedMap {
                                 // weapon bonus (+120..+220) in TDM/DM/Domination.
                                 0.0
                             };
-                            let weighted = base_score + score_init + ctf_delta;
+                            let base_org_delta = {
+                                let bad_pos_near = item_state.is_some_and(|st| {
+                                    st.bad_positions.iter().any(|bp| {
+                                        let dx = bp[0] - b.feet[0];
+                                        let dy = bp[1] - b.feet[1];
+                                        let dz = bp[2] - b.feet[2];
+                                        dx.abs() <= 64.0 && dy.abs() <= 64.0 && dz.abs() <= 64.0
+                                            && dx * dx + dy * dy + dz * dz <= 4096.0
+                                    })
+                                });
+                                let has_breakaway = item_rp.is_some_and(|idx| self.bot_patrol_graph[idx].has_breakaway);
+                                let bot_rp = nearest_rp(b.feet);
+                                let same_rp = item_rp.is_some() && item_rp == bot_rp;
+                                crate::engine::bot_logic::base_org_ctrl_item_score_delta(
+                                    d,
+                                    bad_pos_near,
+                                    has_breakaway,
+                                    b.water_level > 0,
+                                    same_rp,
+                                )
+                            };
+                            let evas_delta = if let Some((_, enemy_delta, _)) = selected {
+                                let e_dist = (enemy_delta[0] * enemy_delta[0]
+                                    + enemy_delta[1] * enemy_delta[1]
+                                    + enemy_delta[2] * enemy_delta[2])
+                                    .sqrt();
+                                let to_item = [
+                                    p.origin[0] - b.feet[0],
+                                    p.origin[1] - b.feet[1],
+                                    p.origin[2] - b.feet[2],
+                                ];
+                                let dot = if d > 1e-3 && e_dist > 1e-3 {
+                                    (to_item[0] * enemy_delta[0]
+                                        + to_item[1] * enemy_delta[1]
+                                        + to_item[2] * enemy_delta[2])
+                                        / (d * e_dist)
+                                } else {
+                                    0.0
+                                };
+                                crate::engine::bot_logic::fighting_evas_item_score_delta(
+                                    item_id,
+                                    b.health as f32,
+                                    has_usable_weapon,
+                                    d,
+                                    e_dist,
+                                    dot,
+                                )
+                            } else {
+                                0.0
+                            };
+                            let weighted = base_score + score_init + ctf_delta + base_org_delta + evas_delta;
                             Some((weighted, item_id, raw, fp, ctf_delta, p.origin))
                         })
                         .collect();
