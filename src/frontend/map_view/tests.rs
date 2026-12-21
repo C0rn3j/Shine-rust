@@ -4047,6 +4047,7 @@ fn domination_blue_teammate_bot_does_not_attack_player() {
     map.bots[0].fire_cooldown = 0.0;
     let res = map.step_bots_with_rules_and_projectiles(
         player_feet,
+        100.0,
         true,
         false,
         0.1,

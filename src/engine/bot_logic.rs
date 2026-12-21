@@ -964,6 +964,42 @@ pub fn fighting_control_enemy_score_delta(
     score
 }
 
+/// Exact OG `AICallback_OriginControl_event_entry` (`0x100bada0`) horizontal separation nudge.
+///
+/// When airborne (`!on_ground`), adds `dir * 60.0` to `velocity.xy` and damps all velocity
+/// components by `0.75`. When standing on `other` (`standing_on_other && unstuck_active`),
+/// uses scale `160.0` and damps by `0.75`.
+pub fn origin_control_separation_velocity(
+    bot_origin: [f32; 3],
+    other_center: [f32; 3],
+    velocity: [f32; 3],
+    on_ground: bool,
+    standing_on_other: bool,
+    unstuck_active: bool,
+) -> Option<[f32; 3]> {
+    let scale = if !on_ground {
+        60.0
+    } else if standing_on_other && unstuck_active {
+        160.0
+    } else {
+        return None;
+    };
+    let dx = other_center[0] - bot_origin[0];
+    let dy = other_center[1] - bot_origin[1];
+    let len_sq = dx * dx + dy * dy;
+    let (nx, ny) = if len_sq > 1e-6 {
+        let inv = len_sq.sqrt().recip();
+        (dx * inv, dy * inv)
+    } else {
+        (0.0, 0.0)
+    };
+    Some([
+        (velocity[0] + nx * scale) * 0.75,
+        (velocity[1] + ny * scale) * 0.75,
+        velocity[2] * 0.75,
+    ])
+}
+
 /// Exact OG `AICallback_SlimPolish_Check` (`0x100c0710`) `trigger_hurt` waypoint detour.
 ///
 /// Inspects up to 5 upcoming waypoints starting at `cursor + 1`. When a waypoint maps to a
@@ -1094,6 +1130,46 @@ mod tests {
         assert_eq!(path, vec![graph[0].origin, graph[3].origin, graph[2].origin]);
         // Second call finds no hurt waypoint remaining.
         assert!(!slim_polish_trigger_hurt_detour(&graph, &mut path, 0));
+    }
+
+    #[test]
+    fn origin_control_separation_velocity_matches_og() {
+        // Airborne: scale 60, damp 0.75.
+        let v = origin_control_separation_velocity(
+            [0.0, 0.0, 0.0],
+            [10.0, 0.0, 0.0],
+            [40.0, 0.0, 20.0],
+            false,
+            false,
+            false,
+        )
+        .unwrap();
+        assert!((v[0] - 75.0).abs() < 1e-3);
+        assert!((v[1] - 0.0).abs() < 1e-3);
+        assert!((v[2] - 15.0).abs() < 1e-3);
+
+        // On ground and not standing on other: no change.
+        assert!(origin_control_separation_velocity(
+            [0.0, 0.0, 0.0],
+            [10.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+            true,
+            false,
+            true,
+        )
+        .is_none());
+
+        // Standing on other with unstuck active: scale 160, damp 0.75.
+        let v2 = origin_control_separation_velocity(
+            [0.0, 0.0, 0.0],
+            [0.0, 10.0, 0.0],
+            [0.0, 0.0, 0.0],
+            true,
+            true,
+            true,
+        )
+        .unwrap();
+        assert!((v2[1] - 120.0).abs() < 1e-3);
     }
 
     #[test]

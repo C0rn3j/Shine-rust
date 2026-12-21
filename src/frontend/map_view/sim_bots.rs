@@ -374,7 +374,7 @@ impl LoadedMap {
     }
 
     pub fn step_bots_with_rules(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32, ctf: Option<&crate::engine::ctf::CtfMatch>, rules: &WeaponRulesOverrides) -> BotStepResult {
-        self.step_bots_with_rules_and_projectiles(player_feet, team_game, impossible, dt, ctf, rules, &[])
+        self.step_bots_with_rules_and_projectiles(player_feet, 100.0, team_game, impossible, dt, ctf, rules, &[])
     }
 
     /// Check `CheckBotEvasionStrafePosClear` (`0x100bda90`):
@@ -403,6 +403,7 @@ impl LoadedMap {
     pub fn step_bots_with_rules_and_projectiles(
         &mut self,
         player_feet: [f32; 3],
+        player_health: f32,
         team_game: bool,
         impossible: bool,
         dt: f32,
@@ -755,8 +756,7 @@ impl LoadedMap {
                                 let (ehp, etgt) = snapshot_combat[oidx];
                                 (etgt == Some(Some(index)), ehp as f32, false)
                             }
-                            // Player HP is not passed into `step_bots_with_rules_and_projectiles`.
-                            None => (false, 100.0, true),
+                            None => (false, player_health, true),
                         };
                         s += crate::engine::bot_logic::fighting_control_enemy_score_delta(
                             targeting_me,
@@ -2381,6 +2381,32 @@ impl LoadedMap {
                     moved
                 }
             });
+            // Exact OG `AICallback_OriginControl_event_entry` (`0x100bada0`):
+            // apply horizontal separation velocity nudge when airborne and touching
+            // another alive bot (or standing on top of one while unstuck is active).
+            for (other_idx, (ofeet, oalive, _)) in snapshot.iter().enumerate() {
+                if other_idx == index || !*oalive {
+                    continue;
+                }
+                if (ofeet[0] - bot.feet[0]).abs() < PLAYER_RADIUS * 2.0
+                    && (ofeet[1] - bot.feet[1]).abs() < PLAYER_RADIUS * 2.0
+                    && ofeet[2] < bot.feet[2] + PLAYER_HEIGHT
+                    && ofeet[2] + PLAYER_HEIGHT > bot.feet[2]
+                {
+                    let standing_on_other = bot.feet[2] >= ofeet[2] + PLAYER_HEIGHT * 0.75;
+                    if let Some(new_vel) = crate::engine::bot_logic::origin_control_separation_velocity(
+                        bot.feet,
+                        *ofeet,
+                        bot.velocity,
+                        bot.on_ground,
+                        standing_on_other,
+                        bot.stuck_time >= 0.5,
+                    ) {
+                        bot.velocity = new_vel;
+                        break;
+                    }
+                }
+            }
             let is_overhead = |p: [f32; 3]| {
                 (p[0] - bot.feet[0]).hypot(p[1] - bot.feet[1]) <= 24.0
                     && (p[2] - bot.feet[2]).abs() > 80.0

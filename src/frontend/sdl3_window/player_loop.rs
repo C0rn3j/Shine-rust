@@ -158,6 +158,7 @@ impl Sdl3Window {
                     }
                     map.step_bots_with_rules_and_projectiles(
                         sess.feet_pos,
+                        sess.health.max(0) as f32,
                         team_game_dc,
                         sess.bot_skill == 3,
                         dt,
@@ -496,6 +497,7 @@ impl Sdl3Window {
             }
             let bot_attacks = map.step_bots_with_rules_and_projectiles(
                 sess.feet_pos,
+                sess.health.max(0) as f32,
                 team_game,
                 sess.bot_skill == 3,
                 dt,
