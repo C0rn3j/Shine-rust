@@ -20,7 +20,8 @@
 - [x] Test Ultra setting with better graphics - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
 - [ ] Shooting out screens is one bullet only again instead of correct damage calc
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
-- [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example - maybe done?
+- [ ] A lot of ambient sounds are likely missing
+- [ ] AI shooting shotgun does not play reload sounds
 - [ ] AI behavior isn't perfect - might almost be now, though
 - [ ] Verify if the Djikstra pathing makes more sense after OG AI behavior is fully&correctly implemented
 - [ ] Fully working demo playback
