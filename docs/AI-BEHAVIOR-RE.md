@@ -132,13 +132,21 @@ Returns `true` only when all conditions hold:
 - **`AICallback_CTF_CarrierDefender_Check` (`0x10095410`)** / **`AICallback_CTF_R_CarrierDefender` (`0x10097280`)**: requires `slot 2 == 2`, escorts assigned friendly flag carrier (`+600` matching, `-300` otherwise, `+200` for teammates and flag-powerup holders).
 - **`AICallback_CTF_FlagReturn_Check` (`0x10095880`)** / **`AICallback_CTF_R_FlagReturn` (`0x10097460`)**: requires `slot 2 == 4`, matches assigned enemy carrier (`+800` / `-800`), and gives `+14000.0` score when targeting own dropped team flag (`spawnflags & 0x8000`, `-700` otherwise).
 
-## 10. Domination AI Roles
+## 10. Assault AI Roles (`gameType == 6`)
+
+- **`ProcessAssaultMainThink` (`0x1009c380`)**: active only when `GameRulesGetCurrentType() == 6` (otherwise deletes all `ASS_*` ideal objects). Storage dword slot `2` selects active role objective: `0` = `ASS_OB_Carrier`, `1` = `ASS_OB_BaseDefender`, `2` = `ASS_OB_CarrierDefender`, `4` = `ASS_OB_FlagReturn`. Spawns `ASS_OB_Commander` when slot `1 != 0`. Dispatches `ASS_S_Carrier` when carrying the target flag.
+- **`EvaluateAssaultCommanderObjective` (`0x1009cd90`)**: requires parent slot `1 == 1`; resets main objective to `ASS_OB_Main` and clears pointer slots `+0x18`, `+0xa4`, `+0xa8`, `+0xac`.
+- **`EvaluateAssaultFlagCarrierObjective` (`0x1009d3d0`)**: targets `g_pAssault_dropped_flag_entity` or `g_pAssault_red_flag_entity` via `S_TakeItem` (`+1700.0` score) when empty-handed. When carrying Red's flag, switches `pMain_objective` to `ASS_OB_Carrier` toward `g_pAssault_blue_flag_entity` (`4.0s` cooldown between switches).
+- **`EvaluateAssaultBaseDefenderObjective` (`0x1009d950`)**: requires slot `2 == 1`, priority byte `2`, flags `0x10200`. Resets main objective back to parent when nav-stuck within `250.0u` of own team flag stand.
+- **`UpdateAssaultFlagCarrierGoal` (`0x1009db40`)**: runs every `4.0s`. When `> 900.0u` from own flag and nav-stuck (`+0xe96 != 0`), resets main objective back to defend flag unless already pursuing `g_pAssault_dropped_flag_entity` within `800.0u` (`640000.0` dist²).
+
+## 11. Domination AI Roles
 
 - **`AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`)**: runs every `1.5s`. Scores unowned/enemy `team_cpoint` entities via cached waypoint node (`CEntity+0x41c`): avoids `trigger_hurt` (`> 1.0` dmg → `-800 * dmg`), outnumbered bonuses (`+500` / `+1500`), neutral bonus (`+300`), proximity bonuses (`+1200` within `512u`, `+5800` within `260u`), visible waypoint distance bonus `(64 - wp_dist) * 180`, and `-1000` for last visited point (`DOM_OB_Main` slot `6`).
 - **`AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`)**: runs every `1.0s`. Bodyguards assigned teammate (`this[1].pBucket_list_prev`): follows owner's waypoint node when `> 300u` away and captures unowned/enemy points within `500u` of owner.
 - **`AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`)**: runs every `1.0s`. Maintains a 3-slot ring buffer of recently visited points (slots `0..2`, cursor slot `7`) with `-350.0` penalty, and spreads attackers across points (`+250` if 0 assigned teammates, `-200` per teammate).
 
-## 11. Waypoint Graph & `BotMaps/*_rmp.map` Format
+## 12. Waypoint Graph & `BotMaps/*_rmp.map` Format
 
 - **`LoadWaypointReferenceMap` (`0x100ffe40`)** loads `BotMaps/<level>_rmp.map`, calls `ParseWaypointReferenceMapEntities` (`0x10100050`), clears entity waypoint links, and calls `RebuildWaypointSpatialGrid` (`0x10106f50`).
 - **`ParseWaypointReferenceMapEntities` (`0x10100050`)** dispatches `refpoint`, `refpointcluster`, and `worldspawn` case-insensitively, storing up to 30 `referenceneis` per node (`nofneis` clamped at `0x10109f90`).
@@ -154,7 +162,7 @@ Returns `true` only when all conditions hold:
   - `celestial`: `411` nodes, `106` components (largest `224`)
   - `scf`: `1058` nodes, `289` components (largest `628`)
 
-## 12. `ShineNative` Parity Notes & Fixed OG Bugs
+## 13. `ShineNative` Parity Notes & Fixed OG Bugs
 
 ### OG Bugs Intentionally Fixed in `ShineNative`
 - **Elektra weapon-ID typo** (`EvaluateBotFightingWeaponScores`, `0x100b9760`): OG writes weapon ID `6` (Hyperblaster) instead of `7` (Elektra) in all three scoring winner slots. `ShineNative` (`types.rs::select_combat_weapon_with_elevation`) selects the real weapon ID `7`.

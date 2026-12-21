@@ -201,8 +201,15 @@ impl CtfMatch {
     ) -> CtfRole {
         if self.assault {
             return match actor.team {
-                Team::Blue => CtfRole::Carrier,
-                Team::Red => CtfRole::BaseDefender,
+                Team::Blue => match self.flags[1] {
+                    FlagState::Carried { actor: id, .. } if id == actor.id => CtfRole::Carrier,
+                    FlagState::Carried { .. } => CtfRole::CarrierDefender,
+                    _ => CtfRole::Carrier,
+                },
+                Team::Red => match self.flags[1] {
+                    FlagState::Home => CtfRole::BaseDefender,
+                    FlagState::Dropped { .. } | FlagState::Carried { .. } => CtfRole::FlagReturn,
+                },
             };
         }
         let own = actor.team.index();
@@ -540,10 +547,15 @@ mod tests {
         let red_at_blue = actor(1, Team::Red, 0.0);
         assert!(game.step(&[red_at_blue], 0.1).is_empty());
         assert_eq!(game.flags[0], FlagState::Home);
+        assert_eq!(game.assign_role(&[red_at_blue], red_at_blue), CtfRole::BaseDefender);
 
         let mut blue = actor(0, Team::Blue, 300.0);
+        let blue_escort = actor(2, Team::Blue, 250.0);
         assert_eq!(game.step(&[blue], 0.1), vec![CtfAudioEvent::FlagTaken]);
         assert_eq!(game.goal(blue), [0.0; 3]);
+        assert_eq!(game.assign_role(&[blue, blue_escort, red_at_blue], blue), CtfRole::Carrier);
+        assert_eq!(game.assign_role(&[blue, blue_escort, red_at_blue], blue_escort), CtfRole::CarrierDefender);
+        assert_eq!(game.assign_role(&[blue, blue_escort, red_at_blue], red_at_blue), CtfRole::FlagReturn);
 
         blue.position[0] = 0.0;
         assert_eq!(game.step(&[blue], 0.1), vec![CtfAudioEvent::FlagCaptured(Team::Blue)]);

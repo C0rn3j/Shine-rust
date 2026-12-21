@@ -1190,6 +1190,41 @@
       "evidence": [],
       "notes": "Implements the 3-slot recent control point ring buffer (dom_recent_points/dom_recent_cursor, +350.0 cost penalty), neutral bonus (+300), proximity bonuses (+1200 within 512u, +5800 within 260u), trigger_hurt avoidance (-800*dmg), and closer-teammate crowding penalty (+250)."
     },
+    "0x9c380": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/engine/ctf.rs::assign_role_with_ratios"
+      ],
+      "evidence": [
+        "src/engine/ctf.rs::assault_mode_allows_blue_capture_for_25_points_and_blocks_red_pickup"
+      ],
+      "notes": "Assault role dispatcher (0=Carrier, 1=BaseDefender, 2=CarrierDefender, 4=FlagReturn). Blue attacks/escorts Red flag; Red defends Red flag at home and returns/intercepts when dropped or carried."
+    },
+    "0x9d3d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/engine/ctf.rs::goal",
+        "src/engine/ctf.rs::goal_for_team"
+      ],
+      "evidence": [
+        "src/engine/ctf.rs::assault_mode_allows_blue_capture_for_25_points_and_blocks_red_pickup"
+      ],
+      "notes": "Assault carrier targets dropped or home Red flag; when carrying Red flag, routes back to Blue base."
+    },
+    "0x9d950": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+      ],
+      "evidence": [],
+      "notes": "Assault BaseDefender releases direct base goal within 250u XY / 128u Z to patrol nearby waypoints instead of standing on the flag stand."
+    },
     "0xaf1b0": {
       "implementation": "candidate",
       "verification": "unverified",
