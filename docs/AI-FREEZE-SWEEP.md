@@ -29,11 +29,11 @@ Generated from `all_maps_bots_do_not_freeze_or_oscillate` (`SHINE_TEST_DATA_DIRE
 - [ ] `leonova (TDM) bot=0` — `7.4s` at `(-1049,960,-2801)`, `tgt=(-2080,960,-2521.2)`, `wp=None`, `stuck=0.00`
 
 ### Lift / Vertical Cluster
-- [ ] `dem (TDM) bot=4` — `18.6s` at `(73,-463,-625)`, `wp=(67.1,-446.0,-593.9)`, `stuck=0.00`
-- [ ] `dem_dom (DOM) bot=4` — `18.6s` at `(73,-463,-625)`, `wp=(67.1,-446.0,-593.9)`, `stuck=0.00`
-- [ ] `Guards (CTF) bot=2` — `6.3s` at `(-2692,385,255)`, `wp=(-2794.7,534.5,-31.9)`, `stuck=0.00`
+- [ ] `dem (TDM) bot=4` — `18.6s` at `(73,-463,-625)`, `wp=(67.1,-446.0,-593.9)`, `next=(3.0,-784.3,-210.0)`, `lift=true` (holding on stationary node; nearest lift is `236u` away — `waypoint_on_lift` false match)
+- [ ] `dem_dom (DOM) bot=4` — `18.6s` at `(73,-463,-625)`, `wp=(67.1,-446.0,-593.9)` (same cause as `dem bot=4`)
+- [x] `Guards (CTF) bot=2` — `6.3s` at `(-2692,385,255)` (**false positive**: real Lift 0 moving up/down `512u`, rode cleanly)
 - [ ] `Orcstone (TDM) bot=4` — `6.0s` at `(-42,-400,5)`, `wp=(-18.9,-415.1,29.1)`, `stuck=0.00`
-- [ ] `rng (DOM) bot=4` — `4.8s` at `(-3751,-9,511)`, `wp=(-3789.8,-8.7,38.1)`, `stuck=0.00`
+- [x] `rng (DOM) bot=4` — `4.8s` at `(-3751,-9,511)` (**false positive**: real Lift 1 moving down `514u`, exited cleanly at `321 u/s`)
 - [ ] `run_ctf (CTF) bot=0` — `9.1s` at `(-2573,-2,-1)`, `wp=(-2597.7,-2.0,30.4)`, `stuck=0.00`
 
 ### Combat / Far `wp` / Other
