@@ -989,12 +989,14 @@ impl LoadedMap {
                 } else {
                     None
                 };
-                // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`): once within 250u of own flag
-                // stand, release the direct base-return objective and patrol nearby waypoints
-                // instead of standing motionless on top of the flag. Clear `patrol_target` only
-                // when leaving the outer defense perimeter (650u XY / 240u Z) so hysteresis
-                // actually holds and bots never ping-pong at the boundary.
-                let mut base_defender_patrol_center: Option<[f32; 3]> = None;
+                // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`) / `Think` (`0x10095130`) /
+                // `GetTargetsFild` (`0x10095300`):
+                // - Outside 450u of own flag stand: return to base via the waypoint graph.
+                // - Inside 450u: grab useful base pickups (weapons/armor/health/ammo) so the
+                //   defender actually gears up like OG `OB_FindItem`; once within 250u with no
+                //   needed base pickups, hold guard and scan instead of sprinting endlessly
+                //   from waypoint to waypoint around spawn.
+                let mut base_defender_guarding = false;
                 let target_point = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
@@ -1003,23 +1005,42 @@ impl LoadedMap {
                 if role == crate::engine::ctf::CtfRole::BaseDefender {
                     let db = (goal[0] - bot.feet[0]).hypot(goal[1] - bot.feet[1]);
                     let dz = (goal[2] - bot.feet[2]).abs();
-                    if bot.patrol_target.is_some() {
-                        if db < 650.0 && dz < 240.0 {
-                            base_defender_patrol_center = Some(goal);
+                    if db <= 450.0 && dz < 240.0 {
+                        let base_pickup = if bot.stuck_time < 1.5 {
+                            self.pickups
+                                .iter()
+                                .filter(|p| p.respawn_timer <= 0.0)
+                                .filter_map(|p| {
+                                    let from_base = (p.origin[0] - goal[0]).hypot(p.origin[1] - goal[1]);
+                                    let pz = (p.origin[2] - goal[2]).abs();
+                                    let d = (p.origin[0] - bot.feet[0]).hypot(p.origin[1] - bot.feet[1]).hypot(p.origin[2] - bot.feet[2]);
+                                    if from_base > 420.0 || pz > 128.0 || d > 768.0 { return None; }
+                                    let raw = evaluate_bot_item_goal_score(bot, pickup_kind_to_og_item_id(&p.kind));
+                                    let weighted = raw - d * 0.5;
+                                    (weighted > 0.0).then_some((weighted, p.origin))
+                                })
+                                .max_by(|a, b| a.0.total_cmp(&b.0))
+                                .map(|(_, origin)| origin)
+                        } else {
+                            None
+                        };
+                        if let Some(p) = base_pickup {
+                            return Some(p);
+                        }
+                        if db < 250.0 && dz < 160.0 {
+                            base_defender_guarding = true;
                             return None;
                         }
-                        bot.patrol_target = None;
-                        bot.patrol_previous = None;
-                    } else if db < 250.0 && dz < 160.0 {
-                        base_defender_patrol_center = Some(goal);
-                        return None;
                     }
                 }
                 Some(goal)
             }));
-                // If not pursuing a direct objective, remember the base defense center so patrol
-                // keeps looping near own flag instead of wandering across the map and hitting the boundary.
-                if let Some(target_point) = target_point {
+                if base_defender_guarding {
+                    // Hold guard near own flag stand and smoothly scan for incoming attackers.
+                    bot.yaw = bot_turn_toward_yaw(bot.yaw, bot.yaw + 45.0 * dt, 45.0 * dt);
+                    bot.patrol_target = None;
+                    bot.patrol_previous = None;
+                } else if let Some(target_point) = target_point {
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
                 // delegate movement to the Ideal World waypoint graph (`SearchWaypointPathRecursive`
@@ -1221,21 +1242,7 @@ impl LoadedMap {
                     let options = if options.is_empty() { &graph[target].neighbors } else { &options };
                     if !options.is_empty() {
                         bot.patrol_previous = Some(target);
-                        let next = if let Some(center) = base_defender_patrol_center {
-                            let d2 = |i: usize| {
-                                let p = graph[i].origin;
-                                (p[0] - center[0]).powi(2) + (p[1] - center[1]).powi(2)
-                            };
-                            let in_base: Vec<_> = options.iter().copied().filter(|&n| d2(n) <= 450.0_f32.powi(2)).collect();
-                            if !in_base.is_empty() {
-                                in_base[bot.patrol_turn % in_base.len()]
-                            } else {
-                                options.iter().copied().min_by(|&a, &b| d2(a).total_cmp(&d2(b))).unwrap_or(options[0])
-                            }
-                        } else {
-                            options[bot.patrol_turn % options.len()]
-                        };
-                        bot.patrol_target = Some(next);
+                        bot.patrol_target = Some(options[bot.patrol_turn % options.len()]);
                         bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
                     }
                 } else if distance > 1.0 {
