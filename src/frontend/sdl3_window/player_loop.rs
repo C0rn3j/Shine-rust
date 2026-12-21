@@ -573,17 +573,30 @@ impl Sdl3Window {
                     );
                 }
                 let scaled_bot_dmg = if sess.boomer_timer > 0.0 { bot_damage * 2 } else { bot_damage };
+                let view_height = crate::frontend::map_view::PLAYER_EYE_HEIGHT;
+                let (loc, mult) = if sess.weapon_rules.tactical_mode {
+                    let hit_z = (map.bots[attacker].feet[2] + view_height * 0.75)
+                        .clamp(sess.feet_pos[2] + 4.0, sess.feet_pos[2] + view_height + 6.0);
+                    crate::frontend::map_view::tactical_hit_location_and_multiplier(hit_z, sess.feet_pos[2], view_height)
+                } else {
+                    (0, 1.0)
+                };
                 let absorbed = crate::frontend::map_view::apply_armor_absorption(
                     scaled_bot_dmg,
                     &mut sess.armor,
                     sess.weapon_rules.tactical_mode,
-                    0,
+                    loc,
                 );
                 let take = (scaled_bot_dmg - absorbed).max(0);
-                if take > 0 {
+                let final_dmg = if sess.weapon_rules.tactical_mode && take > 0 {
+                    ((take as f32) * mult).round().max(1.0) as i32
+                } else {
+                    take
+                };
+                if final_dmg > 0 {
                     let (pk, rk) = crate::frontend::map_view::compute_directional_damage_kick(
                         sess.health,
-                        take,
+                        final_dmg,
                         Some(map.bots[attacker].feet),
                         sess.feet_pos,
                         self.cam_yaw,
@@ -592,8 +605,8 @@ impl Sdl3Window {
                     sess.damage_view_kick = (pk, rk, 0.5);
                     sess.damage_indicator = Some((pk, rk, 0.75));
                 }
-                sess.health -= take;
-                if take > 0 {
+                sess.health -= final_dmg;
+                if final_dmg > 0 {
                     let hit_pos = [sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 32.0];
                     let dir_from_bot = [
                         sess.feet_pos[0] - map.bots[attacker].feet[0],
@@ -604,12 +617,11 @@ impl Sdl3Window {
                         map.splatter_blood_nearby(hit_pos, dir_from_bot, is_robot);
                     }
                 }
-                if sess.weapon_rules.tactical_mode && take > 0 {
+                if sess.weapon_rules.tactical_mode && take > 0 && loc < 4 {
                     let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
-                    sess.tactical_bleed[0] = (f32::from(sess.tactical_bleed[0]) + take as f32).min(max_bleed) as i8;
                     let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
-                    sess.tactical_organ_damage[0] = (f32::from(sess.tactical_organ_damage[0]) + take as f32).min(max_dmg) as i16;
-                    sess.tactical_organ_damage[2] = (f32::from(sess.tactical_organ_damage[2]) + (take / 3) as f32).min(max_dmg) as i16;
+                    sess.tactical_bleed[loc] = (f32::from(sess.tactical_bleed[loc]) + take as f32).min(max_bleed) as i8;
+                    sess.tactical_organ_damage[loc] = (f32::from(sess.tactical_organ_damage[loc]) + take as f32).min(max_dmg) as i16;
                 }
                 if sess.health <= 0 {
                     sess.deaths = sess.deaths.saturating_add(1);
