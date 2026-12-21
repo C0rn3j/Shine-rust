@@ -535,6 +535,7 @@ impl LoadedMap {
         }
         let mut bot_damage = Vec::new();
         let mut player_damage = Vec::new();
+        let mut player_damage_hits = Vec::new();
         let mut shots = Vec::new();
         let mut shot_yaws = Vec::new();
         let mut spawns = Vec::new();
@@ -1130,8 +1131,13 @@ impl LoadedMap {
                         if player_ray_distance(start, spread_dir, target_feet, target_dist + 48.0).is_some() {
                             bot_damage.push((index, target, damage));
                         }
-                    } else if player_ray_distance(start, spread_dir, player_feet, target_dist + 48.0).is_some() {
+                    } else if let Some(hit_dist) = player_ray_distance(start, spread_dir, player_feet, target_dist + 48.0) {
                         player_damage.push((index, damage));
+                        player_damage_hits.push([
+                            start[0] + spread_dir[0] * hit_dist,
+                            start[1] + spread_dir[1] * hit_dist,
+                            start[2] + spread_dir[2] * hit_dist,
+                        ]);
                     }
                     shots.push((start, weapon_idx));
                     shot_yaws.push(bot.yaw);
@@ -2649,7 +2655,7 @@ impl LoadedMap {
         for (feet, weapon_idx, ammo) in dropped_weapons {
             self.drop_weapon_at(feet, weapon_idx, ammo);
         }
-        BotStepResult { player_damage, shots, shot_yaws, spawns, projectiles, surface_sounds, bot_kills, bot_env_deaths }
+        BotStepResult { player_damage, player_damage_hits, shots, shot_yaws, spawns, projectiles, surface_sounds, bot_kills, bot_env_deaths }
     }
 
 }

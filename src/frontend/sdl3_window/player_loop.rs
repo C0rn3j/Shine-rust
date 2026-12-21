@@ -546,7 +546,8 @@ impl Sdl3Window {
                 self.hud_feed.push((msg, self.scr_centertime));
                 if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
             }
-            for (attacker, bot_damage) in bot_attacks.player_damage {
+            for (hit_idx, (attacker, bot_damage)) in bot_attacks.player_damage.into_iter().enumerate() {
+                let exact_hit = bot_attacks.player_damage_hits.get(hit_idx).copied();
                 let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
                 let dir_from_bot = [
                     sess.feet_pos[0] - map.bots[attacker].feet[0],
@@ -575,8 +576,10 @@ impl Sdl3Window {
                 let scaled_bot_dmg = if sess.boomer_timer > 0.0 { bot_damage * 2 } else { bot_damage };
                 let view_height = crate::frontend::map_view::PLAYER_EYE_HEIGHT;
                 let (loc, mult) = if sess.weapon_rules.tactical_mode {
-                    let hit_z = (map.bots[attacker].feet[2] + view_height * 0.75)
-                        .clamp(sess.feet_pos[2] + 4.0, sess.feet_pos[2] + view_height + 6.0);
+                    let hit_z = exact_hit.map(|p| p[2]).unwrap_or_else(|| {
+                        (map.bots[attacker].feet[2] + view_height * 0.75)
+                            .clamp(sess.feet_pos[2] + 4.0, sess.feet_pos[2] + view_height + 6.0)
+                    });
                     crate::frontend::map_view::tactical_hit_location_and_multiplier(hit_z, sess.feet_pos[2], view_height)
                 } else {
                     (0, 1.0)
@@ -607,7 +610,7 @@ impl Sdl3Window {
                 }
                 sess.health -= final_dmg;
                 if final_dmg > 0 {
-                    let hit_pos = [sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 32.0];
+                    let hit_pos = exact_hit.unwrap_or([sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 32.0]);
                     let dir_from_bot = [
                         sess.feet_pos[0] - map.bots[attacker].feet[0],
                         sess.feet_pos[1] - map.bots[attacker].feet[1],

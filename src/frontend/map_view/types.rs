@@ -2609,6 +2609,7 @@ pub fn is_robotic_player_model(model: &[u8]) -> bool {
 #[derive(Default)]
 pub struct BotStepResult {
     pub player_damage: Vec<(usize, i32)>,
+    pub player_damage_hits: Vec<[f32; 3]>,
     pub shots: Vec<([f32; 3], usize)>,
     pub shot_yaws: Vec<f32>,
     pub spawns: Vec<[f32; 3]>,
