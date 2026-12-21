@@ -229,6 +229,7 @@ impl LoadedMap {
         let mut surface_sounds = Vec::new();
         let mut dropped_weapons = Vec::new();
         let mut death_splatters = Vec::new();
+        let mut pending_corpses = Vec::new();
         let mut bot_kills = Vec::new();
         let mut bot_env_deaths = Vec::new();
         for (index, bot) in bots.iter_mut().enumerate() {
@@ -245,6 +246,16 @@ impl LoadedMap {
                 let command = crate::engine::bot_logic::consume_attack_command(&mut bot.respawn_button_state);
                 bot.respawn_timer -= dt;
                 if bot.respawn_timer < 0.0 && command & 1 != 0 {
+                    if !bot.gibbed {
+                        pending_corpses.push((
+                            bot.feet,
+                            bot.yaw,
+                            (bot.death_variant % 3) as u8,
+                            bot.health,
+                            bot.is_robotic(),
+                            index,
+                        ));
+                    }
                     let mut occupied = vec![player_feet];
                     occupied.extend(snapshot.iter().filter(|(_, alive, _)| *alive).map(|(feet, _, _)| *feet));
                     (bot.feet, bot.yaw) = self.choose_spawn(team_game, bot.roster.option(b"t"), &occupied);
@@ -797,6 +808,18 @@ impl LoadedMap {
             }
         }
         self.bots = bots;
+        for (feet, yaw, death_variant, raw_health, is_robot, bot_index) in pending_corpses {
+            self.push_bodyque_corpse(
+                feet,
+                yaw,
+                self.rotator_time,
+                BOT_RESPAWN_DELAY,
+                death_variant,
+                raw_health,
+                is_robot,
+                Some(bot_index),
+            );
+        }
         for (feet, robotic) in death_splatters {
             self.splatter_blood_nearby([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5], [0.0, 0.0, -1.0], robotic);
         }

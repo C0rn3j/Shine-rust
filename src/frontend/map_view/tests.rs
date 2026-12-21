@@ -2077,13 +2077,55 @@ fn player_corpse_ring_buffer_keeps_four_slots() {
     assert_eq!(map.player_corpses[1].feet[0], 10.0);
     assert_eq!(map.player_corpses[2].feet[0], 20.0);
     assert_eq!(map.player_corpses[3].feet[0], 30.0);
-    // Corpses despawn 1.0s after spawning (CopyPlayerToBodyQue DAT_10188aac = 1.0f).
+    // Corpses despawn 10.0s after entering bodyque (g_cvar_bodyque_time default "10" -> 10.0f).
     let mut feet = map.spawn_pos;
-    map.set_rotator_time(3.5);
+    map.set_rotator_time(12.5);
     map.step_rotators(&mut feet, 0.1);
     assert_eq!(map.player_corpses.len(), 2);
-    map.set_rotator_time(5.5);
+    map.set_rotator_time(14.5);
     map.step_rotators(&mut feet, 0.1);
+    assert!(map.player_corpses.is_empty());
+}
+
+#[test]
+fn bot_corpse_transfers_to_bodyque_on_respawn_and_despawns_after_bodyque_time() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Fatman n=Fatman c=2").unwrap()];
+    map.spawn_bot_previews(data, &entries, false, |_| None);
+    map.bots[0].health = 0;
+    map.bots[0].gibbed = false;
+    map.bots[0].death_variant = 2;
+    map.bots[0].respawn_timer = 0.05;
+    map.player_corpses.clear();
+    map.player_corpse_cursor = 0;
+    map.set_rotator_time(5.0);
+
+    // Not yet respawned: corpse remains on bot entity, not yet in bodyque.
+    map.step_bots(map.spawn_pos, false, false, 0.02, None);
+    assert!(map.player_corpses.is_empty());
+
+    // Respawn triggers CopyPlayerToBodyQue: corpse enters bodyque with +10.0s despawn_time.
+    map.step_bots(map.spawn_pos, false, false, 0.1, None);
+    assert_eq!(map.player_corpses.len(), 1);
+    assert_eq!(map.player_corpses[0].bot_model_index, Some(0));
+    assert_eq!(map.player_corpses[0].death_variant, 2);
+    assert!((map.player_corpses[0].despawn_time - 15.0).abs() < 1e-4);
+
+    let mut feet = map.spawn_pos;
+    map.set_rotator_time(14.5);
+    map.step_rotators(&mut feet, 0.1);
+    assert_eq!(map.player_corpses.len(), 1);
+    map.set_rotator_time(15.5);
+    map.step_rotators(&mut feet, 0.1);
+    assert!(map.player_corpses.is_empty());
+
+    // A gibbed bot must not leave a bodyque corpse on respawn.
+    map.bots[0].health = 0;
+    map.bots[0].gibbed = true;
+    map.bots[0].respawn_timer = 0.01;
+    map.step_bots(map.spawn_pos, false, false, 0.1, None);
     assert!(map.player_corpses.is_empty());
 }
 

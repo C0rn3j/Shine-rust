@@ -1730,34 +1730,42 @@ impl LoadedMap {
                 }
                 glPopMatrix();
             }
-            // Draw player corpses stored in the 4-slot bodyque ring buffer.
-            if let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next()) {
-                for corpse in &self.player_corpses {
-                    if time_sec >= corpse.despawn_time {
-                        continue;
-                    }
-                    let age = (time_sec - corpse.death_time).max(0.0);
-                    let Some(slot) = bot_death_slot(&model.actions, age, corpse.death_variant.into()) else {
-                        continue;
-                    };
-                    let Some((vertices, _)) = pose_bot_model(model, &[slot], &[]) else {
-                        continue;
-                    };
-                    let m = &model.model;
-                    let (amb, dir_col, ldir) = if opts.model_lighting {
-                        self.sample_light_grid_and_dlights_scaled(
-                            [corpse.feet[0], corpse.feet[1], corpse.feet[2] + PLAYER_EYE_HEIGHT * 0.5],
-                            &dlights, opts.ambient_light_scale, opts.direct_light_scale,
-                        )
-                    } else {
-                        ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
-                    };
-                    let (sy, cy) = corpse.yaw.to_radians().sin_cos();
-                    let local_ldir = [
-                        ldir[0] * cy + ldir[1] * sy,
-                        -ldir[0] * sy + ldir[1] * cy,
-                        ldir[2],
-                    ];
+            // Draw player and bot corpses stored in the 4-slot bodyque ring buffer.
+            let fallback_corpse_model = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next());
+            for corpse in &self.player_corpses {
+                if time_sec >= corpse.despawn_time {
+                    continue;
+                }
+                let Some(model) = corpse
+                    .bot_model_index
+                    .and_then(|i| self.bot_models.get(i))
+                    .and_then(Option::as_ref)
+                    .or(fallback_corpse_model)
+                else {
+                    continue;
+                };
+                let age = (time_sec - corpse.death_time).max(0.0);
+                let Some(slot) = bot_death_slot(&model.actions, age, corpse.death_variant.into()) else {
+                    continue;
+                };
+                let Some((vertices, _)) = pose_bot_model(model, &[slot], &[]) else {
+                    continue;
+                };
+                let m = &model.model;
+                let (amb, dir_col, ldir) = if opts.model_lighting {
+                    self.sample_light_grid_and_dlights_scaled(
+                        [corpse.feet[0], corpse.feet[1], corpse.feet[2] + PLAYER_EYE_HEIGHT * 0.5],
+                        &dlights, opts.ambient_light_scale, opts.direct_light_scale,
+                    )
+                } else {
+                    ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                };
+                let (sy, cy) = corpse.yaw.to_radians().sin_cos();
+                let local_ldir = [
+                    ldir[0] * cy + ldir[1] * sy,
+                    -ldir[0] * sy + ldir[1] * cy,
+                    ldir[2],
+                ];
                     let base_tint = if m.texture_id != 0 {
                         glEnable(GL_TEXTURE_2D);
                         glBindTexture(GL_TEXTURE_2D, m.texture_id);
@@ -1801,7 +1809,6 @@ impl LoadedMap {
                     }
                     glEnd();
                     glPopMatrix();
-                }
             }
             // Approximate locomotion; fall back to the static pose when the
             // animation or skeleton is missing or unsupported.

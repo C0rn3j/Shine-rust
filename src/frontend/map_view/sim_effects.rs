@@ -232,8 +232,9 @@ impl LoadedMap {
     /// Spawn player gib fragments (`PlayerDie` `0x10116d40`, `ClientSpawnRandomMovingModelsFromList` `0x10011ec0`).
     /// Copy a dead player into the 4-slot `bodyque` ring buffer, matching OG
     /// `InitializeBodyQuePool` (`0x10117010`) and `CopyPlayerToBodyQue` (`0x101175c0`).
-    /// `corpse->flDmg` is set to `now + 1.0f` (`DAT_10188aac`), after which `CorpseThink`
-    /// (`0x10117240`) calls `ResetPlayerAnimationAndModelState` to despawn the corpse.
+    /// `corpse->flDmg` is set to `now + g_cvar_bodyque_time.numeric_value` (`10.0f` default;
+    /// static `.data` at `0x10188aac` is `1.0f` before `ConsoleVariableRegister` parses `"10"`),
+    /// after which `CorpseThink` (`0x10117240`) calls `ResetPlayerAnimationAndModelState`.
     pub fn spawn_player_corpse(&mut self, feet: [f32; 3], cam_yaw: f32, time_sec: f32, initial_age: f32) {
         self.spawn_player_corpse_with_health(feet, cam_yaw, time_sec, initial_age, 0, false);
     }
@@ -249,18 +250,37 @@ impl LoadedMap {
         raw_health: i32,
         is_robot: bool,
     ) {
+        let variant = (self.player_corpse_cursor % 3) as u8;
+        self.push_bodyque_corpse(feet, cam_yaw + 90.0, time_sec, initial_age, variant, raw_health, is_robot, None);
+    }
+
+    /// Insert a dead player or bot entity into the 4-slot `bodyque` ring buffer
+    /// (`CopyPlayerToBodyQue` `0x101175c0`, `g_cvar_bodyque_time` default `10.0s`).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn push_bodyque_corpse(
+        &mut self,
+        feet: [f32; 3],
+        entity_yaw: f32,
+        time_sec: f32,
+        initial_age: f32,
+        death_variant: u8,
+        raw_health: i32,
+        is_robot: bool,
+        bot_model_index: Option<usize>,
+    ) {
         const PLAYER_BODYQUE_SIZE: usize = 4;
-        const PLAYER_CORPSE_LIFETIME_SEC: f32 = 1.0;
+        const PLAYER_CORPSE_LIFETIME_SEC: f32 = 10.0;
         let slot = self.player_corpse_cursor % PLAYER_BODYQUE_SIZE;
         let corpse = PlayerCorpse {
             feet,
-            yaw: cam_yaw + 90.0,
+            yaw: entity_yaw,
             death_time: time_sec - initial_age,
             despawn_time: time_sec + PLAYER_CORPSE_LIFETIME_SEC,
-            death_variant: (self.player_corpse_cursor % 3) as u8,
+            death_variant,
             health: (raw_health + 60).max(1),
             is_robot,
             gibbed_now: false,
+            bot_model_index,
         };
         if slot < self.player_corpses.len() {
             self.player_corpses[slot] = corpse;

@@ -505,35 +505,42 @@ impl LoadedMap {
                     }
                     glPopMatrix();
                 }
-                if let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next()) {
-                    for corpse in &self.player_corpses {
-                        if time_sec >= corpse.despawn_time
-                            || !self.clusters_visible_with_portals(child_pvs_pos, corpse.feet, opts.portals)
-                        {
-                            continue;
-                        }
-                        let age = (time_sec - corpse.death_time).max(0.0);
-                        let Some(slot) = bot_death_slot(&model.actions, age, corpse.death_variant.into()) else {
-                            continue;
-                        };
-                        let Some((vertices, _)) = pose_bot_model(model, &[slot], &[]) else {
-                            continue;
-                        };
-                        let m = &model.model;
-                        if m.texture_id != 0 && !opts.no_bind_textures {
-                            glEnable(GL_TEXTURE_2D);
-                            glBindTexture(GL_TEXTURE_2D, m.texture_id);
-                            glColor4f(1.0, 1.0, 1.0, 1.0);
-                        } else {
-                            glDisable(GL_TEXTURE_2D);
-                            glColor4f(0.55, 0.58, 0.62, 1.0);
-                        }
-                        glPushMatrix();
-                        glTranslatef(corpse.feet[0], corpse.feet[1], corpse.feet[2]);
-                        glRotatef(corpse.yaw, 0.0, 0.0, 1.0);
-                        draw_smd_triangles(&vertices, &m.mesh);
-                        glPopMatrix();
+                let fallback_corpse_model = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next());
+                for corpse in &self.player_corpses {
+                    if time_sec >= corpse.despawn_time
+                        || !self.clusters_visible_with_portals(child_pvs_pos, corpse.feet, opts.portals)
+                    {
+                        continue;
                     }
+                    let Some(model) = corpse
+                        .bot_model_index
+                        .and_then(|i| self.bot_models.get(i))
+                        .and_then(Option::as_ref)
+                        .or(fallback_corpse_model)
+                    else {
+                        continue;
+                    };
+                    let age = (time_sec - corpse.death_time).max(0.0);
+                    let Some(slot) = bot_death_slot(&model.actions, age, corpse.death_variant.into()) else {
+                        continue;
+                    };
+                    let Some((vertices, _)) = pose_bot_model(model, &[slot], &[]) else {
+                        continue;
+                    };
+                    let m = &model.model;
+                    if m.texture_id != 0 && !opts.no_bind_textures {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, m.texture_id);
+                        glColor4f(1.0, 1.0, 1.0, 1.0);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                        glColor4f(0.55, 0.58, 0.62, 1.0);
+                    }
+                    glPushMatrix();
+                    glTranslatef(corpse.feet[0], corpse.feet[1], corpse.feet[2]);
+                    glRotatef(corpse.yaw, 0.0, 0.0, 1.0);
+                    draw_smd_triangles(&vertices, &m.mesh);
+                    glPopMatrix();
                 }
                 for (bot, model) in self.bots.iter().zip(&self.bot_models) {
                     if (bot.health <= 0 && bot.gibbed)
