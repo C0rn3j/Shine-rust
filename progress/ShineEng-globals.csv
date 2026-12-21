@@ -523,6 +523,8 @@ address,rva,name,type,size,xref_count,comment
 10179428,179428,g_cvar_DefaultDoorBlockSound,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable ""g_DefaultDoorBlockSound"" (default """" at 0x101a12f0). string_value (+0x14 = 0x1017943c) is used by InitializeDoorEntityOnSpawn (0x1006f970)."
 10179540,179540,g_szNone_literal,/char *,4,10,"String literal ""none"" (case-insensitive via _stricmp). Used in InitializeDoorEntityOnSpawn (0x1006f970) to suppress default door sounds without falling back to g_cvar_usedefaultMGMsounds."
 1017a0a8,17a0a8,g_cvar_usedefaultMGMsounds,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable ""g_usedefaultMGMsounds"" (default ""1"" at 0x10169540). integer_value (+0x10 = 0x1017a0b8) is read only by InitializeDoorEntityOnSpawn (0x1006f970, func_door — all 5 xrefs), NOT by InitializeRotDoorEntityOnSpawn (0x10071df0, func_door_rotating)."
+1017a9b0,17a9b0,g_aCtfMainFloatTable,/pointer,4,1,"CTF_Main_Init (0x10093850) indexed float table: 0=START_COMMANDER_PAUSE(0.2), 1=COMMANDER_PAUSE(60.0), 2=THINK_DELAY(0.2)."
+1017a9e0,17a9e0,g_aCtfCommanderFloatTable,/pointer,4,1,"CTF_Commander_Init (0x100945e0) indexed float table (12-byte entries: const char* name, float default_val, int index). 0=FAVOURITE_ENTERTAINMENT(0.0); state1=[0.20,0.20,0.45,0.15]; state2=[0.10,0.20,0.65,0.15]; state3=[0.40,0.10,0.10,0.40]; state4=[0.10,0.20,0.10,0.60] (Carrier, Defense, DefenseCarrier, FlagReturn)."
 1017b25c,17b25c,_Str2_1017b25c,/char *,4,2,_Str2 parameter of _strnicmp\n
 1017b7ec,17b7ec,_Str2_1017b7ec,/char *,4,2,_Str2 parameter of _strnicmp\n
 1017b8a8,17b8a8,_SubStr_1017b8a8,/char *,4,1,_SubStr parameter of strstr\n
@@ -812,8 +814,8 @@ address,rva,name,type,size,xref_count,comment
 101a3368,1a3368,g_pAssault_dropped_flag_entity,/ghidra-mcp/CEntity *,4,6,Pointer to the currently dropped Assault flag entity on the server (cleared on pickup/return).
 101a3380,1a3380,g_nCtf_red_flag_item_index,/int,4,1,CTF red flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3384,1a3384,g_nCtf_blue_flag_item_index,/int,4,1,CTF blue flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
-101a3388,1a3388,g_pCtf_red_flag_entity,/ghidra-mcp/CEntity *,4,15,"CTF red flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
-101a338c,1a338c,g_pCtf_blue_flag_entity,/ghidra-mcp/CEntity *,4,20,"CTF blue flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
+101a3388,1a3388,g_pCtf_red_flag_entity,/ghidra-mcp/CEntity *,4,16,"CTF red flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
+101a338c,1a338c,g_pCtf_blue_flag_entity,/ghidra-mcp/CEntity *,4,21,"CTF blue flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
 101a3394,1a3394,g_pDom_cpoint_list_head,/ghidra-mcp/CEntity *,4,12,Head of the linked list of team_cpoint Domination control point entities (linked via pTarget_obj).
 101a3398,1a3398,g_flDom_next_blue_score_time,/float,4,5,Server game time when Blue team next scores a Domination point. Interval = (2.0 * total_points) / blue_points (TeamControlPointThink 0x10007910).
 101a339c,1a339c,g_flDom_next_red_score_time,/float,4,5,Server game time when Red team next scores a Domination point. Interval = (2.0 * total_points) / red_points (TeamControlPointThink 0x10007910).
@@ -907,7 +909,7 @@ address,rva,name,type,size,xref_count,comment
 1029f478,29f478,g_nSound_3d_channels,/int,4,14,Number of 3D sound channels allocated from g_nSound_total_channels
 1029f47c,29f47c,g_nSound_stereo_music_channels,/int,4,4,"Music channel count (1 mono, 2 stereo) from s_StereoMusic"
 1029f480,29f480,g_nSound_last_channel_index,/int,4,4,g_nSound_total_channels - 1 (used as music channel index in A3D)
-1029f908,29f908,g_flServer_game_time,/float,4,668,Current server game time in seconds mirrored from g_flServer_sim_time each ServerRunFrame.
+1029f908,29f908,g_flServer_game_time,/float,4,675,Current server game time in seconds mirrored from g_flServer_sim_time each ServerRunFrame.
 1029f90c,29f90c,g_flServer_prev_game_time,/float,4,3,Previous server game time in seconds saved before updating g_flServer_game_time in ServerRunFrame.
 1029f910,29f910,g_flServer_frame_delta,/float,4,1,Current server frame delta in seconds (float) saved in ServerRunFrame.
 1029f914,29f914,g_nServer_frame_count,/int,4,3,Server simulation frame counter incremented each active frame in ServerRunFrame.
