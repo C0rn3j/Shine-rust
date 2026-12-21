@@ -970,9 +970,13 @@ impl LoadedMap {
                             let item_id = pickup_kind_to_og_item_id(&p.kind);
                             let raw = evaluate_bot_item_goal_score(b, item_id);
                             if raw <= 0.0 { return None; }
+                            // Weight vertical separation so bots don't bypass a weapon on their own
+                            // floor (`(-640,384,31)`) to climb a ramp to one overhead (`(-1408,-32,293)`).
+                            let dz = (p.origin[2] - b.feet[2]).abs();
+                            let eff_d = if dz > 96.0 { d + dz * 4.0 } else { d };
                             // `AICallback_FindItem_Think` (`0x100b7c90`) + `AICallback_R_BaseGetItem` (`0x100c1be0`):
                             // multiply item goal score by `(fP + 1.0)`.
-                            let est_hops = (d / 128.0).clamp(0.0, 64.0);
+                            let est_hops = (eff_d / 128.0).clamp(0.0, 64.0);
                             let fp = crate::engine::bot_logic::find_item_fp_factor(
                                 visible_wp_count,
                                 b.feet[2],
@@ -994,7 +998,7 @@ impl LoadedMap {
                                         own_flag_carried: own_carried,
                                         bot_carries_enemy_flag: i_carry,
                                         has_usable_weapon,
-                                        dist_to_bot: d,
+                                        dist_to_bot: eff_d,
                                         dist_to_own_flag: d_stand,
                                         base_defender_active: base_def_active,
                                     },
@@ -1004,49 +1008,16 @@ impl LoadedMap {
                             } else {
                                 0.0
                             };
-                            let weighted = base_score + ctf_delta - d * 0.5;
+                            let weighted = base_score + ctf_delta - eff_d * 1.5;
                             (weighted > 0.0).then_some((weighted, p.origin))
                         })
                         .max_by(|a, b| a.0.total_cmp(&b.0))
                         .map(|(_, origin)| origin)
                 };
-                let opportunistic_pickup = if let Some(ctf) = ctf {
-                    let team = match own_team {
-                        Some(b"1") => Some(crate::engine::ctf::Team::Blue),
-                        Some(b"2") => Some(crate::engine::ctf::Team::Red),
-                        _ => None,
-                    };
-                    if let Some(team) = team {
-                        let own_carried = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. });
-                        let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
-                        let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
-                        let own_stand = ctf.bases[team.index()];
-                        if i_carry && own_carried {
-                            let radius = 400.0
-                                + if unarmed { 100.0 } else { 0.0 }
-                                + if bot.health < 55 { 2.0 * (100 - bot.health) as f32 } else { 0.0 };
-                            find_best_item(
-                                bot,
-                                radius,
-                                Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false)),
-                            )
-                        } else if !i_carry && unarmed && bot.stuck_time < 1.5 {
-                            // `AICallback_CTF_R_Carrier` (`0x100967d0`): unarmed Carrier gets `+4000.0`
-                            // for weapons when own flag is not carried.
-                            find_best_item(
-                                bot,
-                                1200.0,
-                                Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false)),
-                            ).filter(|p| {
-                                self.pickups.iter().any(|pk| pk.origin == *p && matches!(pk.kind, PickupKind::Weapon { .. }))
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                } else if self.dom_points.is_empty() || bot.health < 55 || unarmed {
+                // Only run non-CTF opportunistic pickups outside CTF; in CTF, `CTF_R_Carrier`'s
+                // unarmed weapon grab and both-carried stand pickup run ONLY for `CtfRole::Carrier`
+                // (never overriding `BaseDefender` / `CarrierDefender` / `FlagReturn`).
+                let opportunistic_pickup = if ctf.is_none() && (self.dom_points.is_empty() || bot.health < 55 || unarmed) {
                     find_best_item(bot, 1200.0, None)
                 } else {
                     None
@@ -1119,8 +1090,9 @@ impl LoadedMap {
                     if trace_on {
                         let t_now = self.last_time.get();
                         let team_s = own_team.and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("?");
+                        let own_w = bot.owned_weapons[1..].iter().filter(|&&w| w).count();
                         crate::frontend::log_line(&format!(
-                            "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target=none wp=none wish=(0.00,0.00)",
+                            "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} own_w={own_w} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target=none wp=none wish=(0.00,0.00)",
                             bot.feet[0], bot.feet[1], bot.feet[2],
                             bot.yaw, bot.health, bot.armor, bot.active_weapon, bot.stuck_time,
                             bot.ctf_defend_returning, bot.ctf_defend_timer,
@@ -1129,6 +1101,38 @@ impl LoadedMap {
                     return None;
                 }
                 bot.ctf_defend_returning = false;
+                if role == crate::engine::ctf::CtfRole::Carrier {
+                    let own_carried = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. });
+                    let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
+                    let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
+                    let own_stand = ctf.bases[team.index()];
+                    if i_carry && own_carried {
+                        let radius = 400.0
+                            + if unarmed { 100.0 } else { 0.0 }
+                            + if bot.health < 55 { 2.0 * (100 - bot.health) as f32 } else { 0.0 };
+                        if let Some(p) = find_best_item(
+                            bot,
+                            radius,
+                            Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false)),
+                        ) {
+                            trace_branch = "CTF_Carrier_Pickup";
+                            return Some(p);
+                        }
+                    } else if !i_carry && unarmed && !own_carried && bot.stuck_time < 1.5 {
+                        // `AICallback_CTF_R_Carrier` (`0x100967d0`): unarmed Carrier gets `+4000.0`
+                        // for nearby weapons when own flag is safe, then immediately pushes the flag.
+                        if let Some(p) = find_best_item(
+                            bot,
+                            1200.0,
+                            Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false)),
+                        ).filter(|p| {
+                            self.pickups.iter().any(|pk| pk.origin == *p && matches!(pk.kind, PickupKind::Weapon { .. }))
+                        }) {
+                            trace_branch = "CTF_Carrier_GetWeapon";
+                            return Some(p);
+                        }
+                    }
+                }
                 trace_branch = trace_role;
                 Some(goal)
             }));
@@ -1174,8 +1178,9 @@ impl LoadedMap {
                 if trace_on {
                     let t_now = self.last_time.get();
                     let team_s = own_team.and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("?");
+                    let own_w = bot.owned_weapons[1..].iter().filter(|&&w| w).count();
                     crate::frontend::log_line(&format!(
-                        "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target=({:.0},{:.0},{:.0}) wp=({:.0},{:.0},{:.0}) wish=({:.2},{:.2})",
+                        "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} own_w={own_w} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target=({:.0},{:.0},{:.0}) wp=({:.0},{:.0},{:.0}) wish=({:.2},{:.2})",
                         bot.feet[0], bot.feet[1], bot.feet[2],
                         bot.yaw, bot.health, bot.armor, bot.active_weapon, bot.stuck_time,
                         bot.ctf_defend_returning, bot.ctf_defend_timer,
