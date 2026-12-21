@@ -42,6 +42,7 @@ pub(super) struct SingleMission {
     pub(super) desc_map: Vec<u8>,
     pub(super) task_type: Vec<u8>,
     pub(super) profile: Vec<u8>,
+    pub(super) mod_game: Vec<u8>,
     pub(super) score_limit: Option<i32>,
     pub(super) time_limit_minutes: Option<i32>,
     pub(super) description: Vec<u8>,
@@ -1170,6 +1171,7 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
                 desc_map: map,
                 task_type: b"Deathmatch".to_vec(),
                 profile: Vec::new(),
+                mod_game: Vec::new(),
                 score_limit: None,
                 time_limit_minutes: None,
                 description: Vec::new(),
@@ -1303,6 +1305,7 @@ pub(super) fn parse_single_missions_for_language(scripts_dir: Option<&Path>, lan
                 desc_map: Vec::new(),
                 task_type: b"Deathmatch".to_vec(),
                 profile: Vec::new(),
+                mod_game: Vec::new(),
                 score_limit: None,
                 time_limit_minutes: None,
                 description: Vec::new(),
@@ -1321,6 +1324,7 @@ pub(super) fn parse_single_missions_for_language(scripts_dir: Option<&Path>, lan
                         if m.task_type.eq_ignore_ascii_case(b"CTF") { p.capture_limit } else { p.frag_limit }
                     });
                     m.time_limit_minutes = limits.and_then(|p| p.time_limit);
+                    m.mod_game = limits.map(|p| p.mod_game.clone()).unwrap_or_default();
                     missions.push(current.take().unwrap());
                 } else {
                     current = None;
@@ -1362,6 +1366,7 @@ pub(super) struct MissionLimits {
     pub(super) frag_limit: Option<i32>,
     pub(super) capture_limit: Option<i32>,
     pub(super) time_limit: Option<i32>,
+    pub(super) mod_game: Vec<u8>,
 }
 
 // Profile sections use both inline and multiline Vars (...) forms.
@@ -1377,6 +1382,7 @@ pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<MissionLimits> {
                     frag_limit: None,
                     capture_limit: None,
                     time_limit: None,
+                    mod_game: Vec::new(),
                 });
                 profiles.len() - 1
             });
@@ -1390,6 +1396,16 @@ pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<MissionLimits> {
                 if pair[0].eq_ignore_ascii_case(b"FragLimit") { profiles[index].frag_limit = value; }
                 if pair[0].eq_ignore_ascii_case(b"CaptureLimit") { profiles[index].capture_limit = value; }
                 if pair[0].eq_ignore_ascii_case(b"TimeLimit") { profiles[index].time_limit = value; }
+                if pair[0].eq_ignore_ascii_case(b"ModGame") {
+                    let mut v = pair[1];
+                    while let Some(&first) = v.first() {
+                        if first == b'\'' || first == b'"' { v = &v[1..]; } else { break; }
+                    }
+                    while let Some(&last) = v.last() {
+                        if last == b'\'' || last == b'"' { v = &v[..v.len() - 1]; } else { break; }
+                    }
+                    profiles[index].mod_game = v.to_vec();
+                }
             }
         }
     }

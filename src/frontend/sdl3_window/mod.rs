@@ -625,7 +625,7 @@ impl Sdl3Window {
             Ok(mut loaded) => {
                 let matched_mission = mission_index.and_then(|i| self.sub_menu.missions.get(i));
                 let skill = self.sub_menu.bot_skill.min(3);
-                let (mission_title, task_type, score_limit, bots) = if let Some(m) = matched_mission {
+                let (mission_title, task_type, score_limit, mission_mod_game, bots) = if let Some(m) = matched_mission {
                     let title = if m.desc_map.is_empty() {
                         loaded.name.clone()
                     } else {
@@ -636,9 +636,9 @@ impl Sdl3Window {
                         .iter()
                         .map(|b| String::from_utf8_lossy(b).into_owned())
                         .collect();
-                    (title, task, m.score_limit, bot_list)
+                    (title, task, m.score_limit, m.mod_game.clone(), bot_list)
                 } else {
-                    (loaded.name.clone(), "Deathmatch".to_string(), None, Vec::new())
+                    (loaded.name.clone(), "Deathmatch".to_string(), None, Vec::new(), Vec::new())
                 };
                 let roster: Vec<_> = bots.iter().filter_map(|s| crate::engine::bot_logic::BotRosterEntry::parse(s.as_bytes())).collect();
                 if roster.len() != bots.len() {
@@ -660,16 +660,22 @@ impl Sdl3Window {
                     });
                     for warning in warnings { self.push_console_line(warning); }
                 }
-                let rules_name = if task_type.eq_ignore_ascii_case("CTF") {
+                let rules_name = if mission_index.is_some() {
+                    "SingleRules.scr"
+                } else if task_type.eq_ignore_ascii_case("CTF") {
                     "CTFRules.scr"
                 } else if task_type.eq_ignore_ascii_case("Team") || task_type.eq_ignore_ascii_case("TeamDeathmatch") {
                     "TeamRules.scr"
-                } else if mission_index.is_some() {
-                    "SingleRules.scr"
                 } else {
                     "DMRules.scr"
                 };
-                let mod_game = if self.sub_menu.active_profile.eq_ignore_ascii_case("Tactical") {
+                let mod_game = if !mission_mod_game.is_empty() {
+                    if mission_mod_game.eq_ignore_ascii_case(b"Tactical") {
+                        "Tactical"
+                    } else {
+                        "Arcade"
+                    }
+                } else if self.sub_menu.active_profile.eq_ignore_ascii_case("Tactical") {
                     "Tactical"
                 } else {
                     "Arcade"

@@ -442,10 +442,10 @@ fn mission_unlock_paths_are_safe_and_distinct() {
 }
 #[test]
 fn mission_limits_parse_inline_and_multiline_profiles() {
-    let limits = super::parse_mission_limits(b".Profile 'One'\n(\n Vars (FragLimit = 10 TimeLimit = 5)\n)\n.Task 'One'\n{}\n.Profile 'Two'\n(\n Vars\n (\n CaptureLimit = 5\n )\n)\n");
+    let limits = super::parse_mission_limits(b".Profile 'One'\n(\n ModGame = Tactical\n Vars (FragLimit = 10 TimeLimit = 5)\n)\n.Task 'One'\n{}\n.Profile 'Two'\n(\n Vars\n (\n CaptureLimit = 5\n )\n)\n");
     assert_eq!(limits, vec![
-        super::MissionLimits { name: b"One".to_vec(), frag_limit: Some(10), capture_limit: None, time_limit: Some(5) },
-        super::MissionLimits { name: b"Two".to_vec(), frag_limit: None, capture_limit: Some(5), time_limit: None },
+        super::MissionLimits { name: b"One".to_vec(), frag_limit: Some(10), capture_limit: None, time_limit: Some(5), mod_game: b"Tactical".to_vec() },
+        super::MissionLimits { name: b"Two".to_vec(), frag_limit: None, capture_limit: Some(5), time_limit: None, mod_game: Vec::new() },
     ]);
 }
 #[test]
