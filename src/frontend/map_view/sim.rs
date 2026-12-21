@@ -1252,10 +1252,13 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
     candidates.sort_by(|a, b| a.1.total_cmp(&b.1));
     let start_idx = candidates
         .iter()
-        .take(8)
+        .take(32)
         .find(|(i, _)| {
             let o = graph[*i].origin;
             (o[2] - start[2]).abs() < 96.0 && has_los(start, o)
+        })
+        .or_else(|| {
+            candidates.iter().take(32).find(|(i, _)| (graph[*i].origin[2] - start[2]).abs() < 96.0)
         })
         .or_else(|| candidates.first())
         .map(|(i, _)| *i)

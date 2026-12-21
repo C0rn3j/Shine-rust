@@ -995,14 +995,18 @@ impl LoadedMap {
                         .iter()
                         .filter(|p| p.respawn_timer <= 0.0)
                         .filter_map(|p| {
-                            let d = (p.origin[0] - b.feet[0]).hypot(p.origin[1] - b.feet[1]).hypot(p.origin[2] - b.feet[2]);
+                            let d_xy = (p.origin[0] - b.feet[0]).hypot(p.origin[1] - b.feet[1]);
+                            let d = d_xy.hypot(p.origin[2] - b.feet[2]);
                             if d > max_dist { return None; }
+                            let dz = (p.origin[2] - b.feet[2]).abs();
+                            // Skip items directly above/below the bot on another floor so it does not
+                            // stand underneath a ceiling target with 2D distance <= 20u (`wish=(0,0)`).
+                            if dz > 96.0 && d_xy < 96.0 { return None; }
                             let item_id = pickup_kind_to_og_item_id(&p.kind);
                             let raw = evaluate_bot_item_goal_score(b, item_id);
                             if raw <= 0.0 { return None; }
                             // Weight vertical separation so bots don't bypass a weapon on their own
                             // floor (`(-640,384,31)`) to climb a ramp to one overhead (`(-1408,-32,293)`).
-                            let dz = (p.origin[2] - b.feet[2]).abs();
                             let eff_d = if dz > 96.0 { d + dz * 4.0 } else { d };
                             // `AICallback_FindItem_Think` (`0x100b7c90`) + `AICallback_R_BaseGetItem` (`0x100c1be0`):
                             // multiply item goal score by `(fP + 1.0)`.
