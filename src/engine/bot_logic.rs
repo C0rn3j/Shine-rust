@@ -203,6 +203,10 @@ pub fn parse(input: &[u8]) -> Result<Vec<LogicEntity>, LogicParseError> {
 pub struct PatrolPoint {
     pub origin: [f32; 3],
     pub neighbors: Vec<usize>,
+    /// Optional `radius` field from `BotMaps/*_rmp.map` (0.0 when omitted).
+    pub radius: f32,
+    /// True when any `trigger{i}_class_name` field equals `trigger_hurt`.
+    pub has_trigger_hurt: bool,
 }
 
 pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
@@ -224,13 +228,37 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
         let neighbors: Vec<u32> = text(b"referenceneis").unwrap_or("").split_ascii_whitespace()
             .map(str::parse).collect::<Result<_, _>>().ok()?;
         if neighbors.len() < count.min(30) { return None; }
+        let radius = text(b"radius")
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v >= 0.0)
+            .unwrap_or(0.0);
+        let ntriggers = text(b"ntriggers")
+            .and_then(|s| s.trim().parse::<usize>().ok())
+            .unwrap_or(0)
+            .min(32);
+        let has_trigger_hurt = (0..ntriggers).any(|i| {
+            let key = format!("trigger{i}_class_name");
+            entity
+                .get(key.as_bytes())
+                .is_some_and(|v| v.eq_ignore_ascii_case(b"trigger_hurt"))
+        });
         if ids.insert(id, pending.len()).is_some() { return None; }
-        pending.push(([coords[0], coords[1], coords[2]], neighbors.into_iter().take(count.min(30)).collect::<Vec<_>>()));
+        pending.push((
+            [coords[0], coords[1], coords[2]],
+            neighbors.into_iter().take(count.min(30)).collect::<Vec<_>>(),
+            radius,
+            has_trigger_hurt,
+        ));
     }
     if pending.is_empty() { return None; }
-    pending.into_iter().map(|(origin, neighbors)| {
-        Some(PatrolPoint { origin, neighbors: neighbors.into_iter()
-            .map(|id| ids.get(&id).copied()).collect::<Option<_>>()? })
+    pending.into_iter().map(|(origin, neighbors, radius, has_trigger_hurt)| {
+        Some(PatrolPoint {
+            origin,
+            neighbors: neighbors.into_iter()
+                .map(|id| ids.get(&id).copied()).collect::<Option<_>>()?,
+            radius,
+            has_trigger_hurt,
+        })
     }).collect()
 }
 
@@ -274,6 +302,10 @@ mod tests {
         let graph = patrol_graph(&bytes).unwrap();
         assert_eq!(graph.len(), 551);
         assert_eq!(graph[0].neighbors, [1, 13, 14]);
+        let af_bytes = std::fs::read(std::path::Path::new(&dir).join("BotMaps/af_rmp.map")).unwrap();
+        let af_graph = patrol_graph(&af_bytes).unwrap();
+        assert!(af_graph.iter().any(|p| p.has_trigger_hurt), "af_rmp.map should tag trigger_hurt refpoints");
+        assert!(af_graph.iter().any(|p| p.radius > 0.0), "af_rmp.map should parse refpoint radius");
     }
 
     #[test]

@@ -1179,7 +1179,7 @@
       "evidence": [
         "src/frontend/map_view/tests.rs::ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck"
       ],
-      "notes": "Reverse BFS hop-count shortest path over BotMaps refpoint neighbors from goal to start so bots pick the nearest connected node and avoid disconnected clusters (e.g. af_rmp.map has 71 components, with blue/red bases connected in 38 hops)."
+      "notes": "Reverse Dijkstra weighted hop-count search over BotMaps refpoint graph from goal to start (cost 1 normal, cost 50 for trigger_hurt nodes) so bots pick the nearest connected refpoint, avoid disconnected clusters, and route around trigger_hurt hazards when a safe alternative exists."
     },
     "0xe1a30": {
       "implementation": "candidate",
@@ -1241,6 +1241,19 @@
       ],
       "switch": "SHINE_REPLACE_RECORD_5C",
       "notes": "Four patterns, canaries and aligned/unaligned receivers. Record semantics and indirect callers unknown."
+    },
+    "0xffe40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::spawn_bot_previews",
+        "src/engine/bot_logic.rs::patrol_graph"
+      ],
+      "evidence": [
+        "src/engine/bot_logic.rs::reads_enter_patrol_graph_when_assets_are_available"
+      ],
+      "notes": "Loads BotMaps/<level>_rmp.map into the waypoint graph. Parses refpoint origin, referenceneis (clamped to 30), radius, and trigger{i}_class_name (trigger_hurt). Reverse Dijkstra in domination_next_waypoint_goal weights trigger_hurt nodes at cost 50 vs 1."
     },
     "0x100050": {
       "implementation": "candidate",

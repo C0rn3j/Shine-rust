@@ -1099,9 +1099,9 @@ pub(crate) fn domination_next_waypoint_goal(
         })
         .map(|(i, _)| i)
         .unwrap();
-    // Reverse-search from `goal_idx` so we can find the nearest node to `start`
-    // that actually has a directed path to `goal_idx` (avoids disconnected clusters).
-    // We compute `rev_next[u]` = next node closer to `goal_idx` along a shortest path.
+    // Reverse Dijkstra from `goal_idx` so we can find the nearest node to `start`
+    // that actually has a directed path to `goal_idx` (avoids disconnected clusters)
+    // and prefer safe routes over `trigger_hurt` waypoints (cost 50 vs 1).
     let mut rev_adj: Vec<Vec<usize>> = vec![Vec::new(); graph.len()];
     for (u, pt) in graph.iter().enumerate() {
         for &v in &pt.neighbors {
@@ -1110,24 +1110,29 @@ pub(crate) fn domination_next_waypoint_goal(
             }
         }
     }
-    let mut visited = vec![false; graph.len()];
+    let mut best_cost = vec![u32::MAX; graph.len()];
     let mut next_hop = vec![None; graph.len()];
-    let mut queue = std::collections::VecDeque::new();
-    visited[goal_idx] = true;
-    queue.push_back(goal_idx);
-    while let Some(node) = queue.pop_front() {
+    let mut heap = std::collections::BinaryHeap::new();
+    best_cost[goal_idx] = 0;
+    heap.push(std::cmp::Reverse((0u32, goal_idx)));
+    while let Some(std::cmp::Reverse((cost, node))) = heap.pop() {
+        if cost != best_cost[node] {
+            continue;
+        }
         for &prev in &rev_adj[node] {
-            if !visited[prev] {
-                visited[prev] = true;
+            let step_cost = if graph[prev].has_trigger_hurt { 50 } else { 1 };
+            let next_cost = cost.saturating_add(step_cost);
+            if next_cost < best_cost[prev] {
+                best_cost[prev] = next_cost;
                 next_hop[prev] = Some(node);
-                queue.push_back(prev);
+                heap.push(std::cmp::Reverse((next_cost, prev)));
             }
         }
     }
     let start_idx = graph
         .iter()
         .enumerate()
-        .filter(|(i, _)| visited[*i])
+        .filter(|(i, _)| best_cost[*i] != u32::MAX)
         .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
         .or_else(|| {
             graph
