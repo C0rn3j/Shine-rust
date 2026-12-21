@@ -139,6 +139,7 @@ When triaging `CANDIDATE:` output from the full-binary sweep:
     - Entity spawn/trigger table: `Spawn_trigger_once` (`0x1011a4a0`), `Spawn_trigger_relay` (`0x1011a540`), `Spawn_worldspawn` (`0x1011e0d0`), `Spawn_light` (`0x1011e1b0`), `Spawn_target_portal` (`0x1011e3d0`).
     - Weapon use table: `WeaponUse_GrenadeLauncher` (`0x1011c5c0`), `WeaponUse_Railgun` (`0x1011cd00`), `WeaponUse_Pistol` (`0x1011d320`), `WeaponUse_Hyperblaster` (`0x1011d6f0`).
     - Input/cmd table: `Callback_in_initmouse_or_cvar` (`0x10131180`).
+  - **`RegisterExitCallback_*` (`atexit` destructor thunks)**: created, named, and typed **`425/425`** missing `void __cdecl ExitCallback_<addr>(void)` functions (`0` failures).
 - **`RendOGL.dll` — Full-binary `.text` `DATA`-reference sweep**:
   - Found `TOTAL=1031 FROM_DATA=28 FROM_CODE=1003 DISASM=810`. Created, renamed, and typed all **5** real non-CRT callbacks:
     - `SunFlaresUpdateStageFrames` (`0x200406b0`, `.rdata@20090658`)
