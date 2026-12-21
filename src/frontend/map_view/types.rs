@@ -2093,6 +2093,223 @@ pub(super) fn bot_animation_sample(actions: &[crate::renderer::formats::sma::Act
     Some((action, current, current + 1, frame.fract() as f32))
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(super) struct BotAnimParams {
+    pub(super) velocity: [f32; 3],
+    pub(super) yaw_deg: f32,
+    pub(super) aim_pitch_deg: f32,
+    pub(super) time_sec: f32,
+    pub(super) fire_age: Option<f32>,
+    pub(super) aiming: bool,
+    pub(super) active_weapon: usize,
+    pub(super) switch_remaining: f32,
+    pub(super) pain_remaining: f32,
+    pub(super) on_ground: bool,
+    pub(super) crouching: bool,
+    pub(super) water_level: u8,
+}
+
+/// Returns the OG `ShineEng.dll` `ClientSelectLocomotionAnimation` (`0x10011370`)
+/// direction octant (`0`=fwd, `1..=3`=strafe left, `4`=back, `5..=7`=strafe right)
+/// and hip yaw override (`±30.0°`).
+fn bot_move_direction_and_hip_yaw(velocity: [f32; 3], body_yaw_deg: f32) -> (i32, f32) {
+    let vel_yaw = velocity[1].atan2(velocity[0]).to_degrees();
+    let rel = (vel_yaw - body_yaw_deg + 22.5).rem_euclid(360.0);
+    let octant = (rel / 45.0).floor() as i32;
+    let hip_yaw = match octant {
+        1..=3 => -30.0,
+        5..=7 => 30.0,
+        _ => 0.0,
+    };
+    (octant, hip_yaw)
+}
+
+/// OG `ShineEng.dll` bone rotation overrides matching:
+/// - `ClientSelectWeaponAnimationForMovement` (`0x100110f0`) / `UpdatePlayerUpperBodyWeaponAnim` (`0x101162b0`):
+///   `Waist` `aAngles[0] = 32.76` when moving and firing/aiming/crouching.
+/// - `ClientUpdateWaistAndTorsoAim` (`0x10010270`) / `UpdatePlayerTorsoAndWaistAim` (`0x101151f0`):
+///   `Waist` `aAngles[1]` and `Neck` `aAngles[2]` pitch tracking (`* 0.75`).
+/// - `ClientStartRunningWithPositiveHipOffset` (`0x100112b0`) / `Negative` (`0x100111f0`):
+///   `LeftHip` / `RightHip` `aAngles[1] = ±30.0` when strafing.
+pub(super) fn bot_bone_rotation_overrides(
+    bone_names: &[Vec<u8>],
+    params: &BotAnimParams,
+) -> Vec<(usize, [f32; 3])> {
+    let mut rotations = Vec::new();
+    let speed = params.velocity[0].hypot(params.velocity[1]);
+    let moving = speed > 5.0;
+    let firing_or_aiming = params.fire_age.is_some() || params.aiming;
+    let waist_pitch = if params.aim_pitch_deg.is_finite() && params.aim_pitch_deg.abs() > 0.01 {
+        params.aim_pitch_deg * 0.75
+    } else {
+        0.0
+    };
+    let waist_fire = if moving && (firing_or_aiming || params.crouching) {
+        32.76
+    } else {
+        0.0
+    };
+    if (waist_fire != 0.0 || waist_pitch != 0.0)
+        && let Some(idx) = bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Waist"))
+    {
+        rotations.push((idx, [waist_fire, waist_pitch, 0.0]));
+    }
+    if waist_pitch != 0.0
+        && let Some(idx) = bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Neck"))
+    {
+        rotations.push((idx, [0.0, 0.0, waist_pitch]));
+    }
+    if params.water_level < 3 && params.on_ground && moving {
+        let (_, hip_yaw) = bot_move_direction_and_hip_yaw(params.velocity, params.yaw_deg);
+        if hip_yaw != 0.0 {
+            for hip_name in [b"LeftHip".as_slice(), b"RightHip".as_slice()] {
+                if let Some(idx) = bone_names.iter().position(|n| n.eq_ignore_ascii_case(hip_name)) {
+                    rotations.push((idx, [0.0, hip_yaw, 0.0]));
+                }
+            }
+        }
+    }
+    rotations
+}
+
+pub(super) fn bot_animation_slots_full(
+    actions: &[crate::renderer::formats::sma::Action],
+    params: &BotAnimParams,
+) -> Option<Vec<crate::renderer::formats::sma::PoseSlot>> {
+    use crate::renderer::formats::sma::PoseSlot;
+    if !params.time_sec.is_finite() || params.velocity.iter().any(|v| !v.is_finite()) {
+        return None;
+    }
+    let speed = params.velocity[0].hypot(params.velocity[1]);
+    let moving = speed > 5.0;
+    let leg_name: &[u8] = if params.water_level >= 3 {
+        b"swim_3_baked_45grade"
+    } else if !params.on_ground && params.velocity[2].abs() > 20.0 {
+        b"jumping_legs"
+    } else if moving {
+        let (octant, _) = bot_move_direction_and_hip_yaw(params.velocity, params.yaw_deg);
+        if octant == 4 { b"walkback_legs" } else { b"running_legs" }
+    } else {
+        b"staying_legs"
+    };
+    let (base_index, base) = actions.iter().enumerate()
+        .find(|(_, a)| a.name.eq_ignore_ascii_case(leg_name))
+        .or_else(|| {
+            let fb: &[u8] = if moving { b"running_legs" } else { b"staying_legs" };
+            actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(fb))
+        })?;
+    let frame_time = base.frame_time.filter(|v| v.is_finite() && *v > 0.0)?;
+    let last = base.tracks.iter().flat_map(|t| t.keys.iter()).map(|k| k.frame).max()?;
+    let (frame, next_frame, fraction) = if last == 0 {
+        (0u16, 0u16, 0.0f32)
+    } else {
+        let f = (f64::from(params.time_sec.max(0.0)) / f64::from(frame_time)).rem_euclid(f64::from(last));
+        let cur = f.floor() as u16;
+        (cur, cur + 1, f.fract() as f32)
+    };
+    let mut slots = vec![PoseSlot {
+        action_index: base_index, frame, next_frame, fraction,
+        flags: 8, blend_mode: 0, first: 0, last: 0, mode6_progress: None,
+    }];
+    let firing = params.fire_age.is_some_and(|age| age.is_finite() && age >= 0.0);
+    let switching = params.switch_remaining.is_finite() && params.switch_remaining > 0.0;
+    let switch_name: &[u8] = match params.active_weapon {
+        1 => b"switching_machinegun",
+        2 => b"switching_shotgun2",
+        3 => b"switching_glauncher",
+        4 => b"switching_rifle",
+        5 => b"switching_rlauncher",
+        6 => b"switching_blaster",
+        7 | 8 => b"switching_sonic",
+        _ => b"switching_pistol",
+    };
+    let fire_name: &[u8] = match params.active_weapon {
+        1 => b"firing_machinegun",
+        2 => b"firing_shotgun2",
+        3 => b"firing_glauncher",
+        4 => b"firing_rifle",
+        5 => b"firing_rlauncher",
+        6 => b"firing_blaster",
+        7 | 8 => b"firing_sonic",
+        _ => b"firing_pistol",
+    };
+    let run_name: &[u8] = match params.active_weapon {
+        1 => b"running_machinegun",
+        2 => b"running_shotgun2",
+        3 => b"running_glauncher",
+        4 => b"running_rifle",
+        5 => b"running_rlauncher",
+        6 => b"running_blaster",
+        7 | 8 => b"running_sonic",
+        _ => b"running_pistol2",
+    };
+    let stay_name: &[u8] = match params.active_weapon {
+        1 => b"staying_machinegun3",
+        2 => b"staying_shotgun2",
+        3 => b"staying_glauncher",
+        4 => b"staying_rifle",
+        5 => b"staying_rlauncher",
+        6 => b"staying_blaster",
+        7 | 8 => b"staying_sonic",
+        _ => b"staying_pistol",
+    };
+    let (name, fallback): (&[u8], &[u8]) = if switching {
+        (switch_name, stay_name)
+    } else if firing || params.aiming {
+        // OG `ClientSelectWeaponAnimationForMovement` (`0x100110f0`) &
+        // `UpdatePlayerUpperBodyWeaponAnim` (`0x101162b0`): keep weapon raised in
+        // `firing_<weapon>` while shooting OR aiming/engaging, even when running.
+        (fire_name, b"firing_pistol")
+    } else if moving {
+        (run_name, b"running_pistol2")
+    } else {
+        (stay_name, b"staying_pistol")
+    };
+    if let Some((action_index, action)) = actions.iter().enumerate()
+        .find(|(_, action)| action.name.eq_ignore_ascii_case(name))
+        .or_else(|| actions.iter().enumerate().find(|(_, action)| action.name.eq_ignore_ascii_case(fallback)))
+    {
+        let last = if moving && !firing && !params.aiming && !switching { 20u16 } else { 5u16 };
+        if let Some(ft) = action.frame_time.filter(|v| v.is_finite() && *v > 0.0) {
+            let frame = if firing {
+                (f64::from(params.fire_age.unwrap()) / (f64::from(ft) * 0.8))
+                    .min(f64::from(last) - 0.000001)
+            } else if switching {
+                (f64::from((0.35 - params.switch_remaining).max(0.0)) / f64::from(ft))
+                    .min(f64::from(last) - 0.000001)
+            } else if params.aiming {
+                0.0
+            } else {
+                (f64::from(params.time_sec.max(0.0)) / f64::from(ft)).rem_euclid(f64::from(last))
+            };
+            let current = frame.floor() as u16;
+            slots.push(PoseSlot {
+                action_index, frame: current, next_frame: current + 1,
+                fraction: frame.fract() as f32, flags: 8, blend_mode: 1,
+                first: 0, last: i32::from(last), mode6_progress: None,
+            });
+        }
+    }
+    if params.pain_remaining > 0.0 {
+        let pain_age = (0.25 - params.pain_remaining).max(0.0);
+        if let Some((action_index, action)) = [b"pain_chest".as_slice(), b"pain_abdomen", b"pain_head"]
+            .into_iter()
+            .find_map(|pname| actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(pname)))
+            && let Some(ft) = action.frame_time.filter(|v| v.is_finite() && *v > 0.0)
+        {
+            let last = 5u16;
+            let frame = (f64::from(pain_age) / f64::from(ft)).min(f64::from(last) - 0.000001);
+            let current = frame.floor() as u16;
+            slots.push(PoseSlot {
+                action_index, frame: current, next_frame: current + 1,
+                fraction: frame.fract() as f32, flags: 8, blend_mode: 1,
+                first: 0, last: i32::from(last), mode6_progress: None,
+            });
+        }
+    }
+    Some(slots)
+}
+
 pub(super) fn bot_animation_slots(actions: &[crate::renderer::formats::sma::Action],
     velocity: [f32; 3], time: f32, fire_age: Option<f32>, active_weapon: usize, pain_remaining: f32) -> Option<Vec<crate::renderer::formats::sma::PoseSlot>>
 {
@@ -2268,6 +2485,9 @@ pub struct BotActor {
     pub(super) fire_burst_elapsed: f32,
     pub(super) fire_pause_remaining: f32,
     pub(super) fire_animation_remaining: f32,
+    pub(super) aiming: bool,
+    pub(super) aim_pitch: f32,
+    pub(super) switch_animation_remaining: f32,
     pub(super) reload_sound_timer: Option<(usize, &'static str, f32)>,
     pub(super) hyperblaster_stop_timer: Option<f32>,
     pub active_weapon: usize,

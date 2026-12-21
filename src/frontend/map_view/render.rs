@@ -1745,24 +1745,33 @@ impl LoadedMap {
                 let Some(model) = model else { continue };
                 let fire_age = (bot.fire_animation_remaining > 0.0)
                     .then_some(0.132 - bot.fire_animation_remaining);
+                let anim_params = BotAnimParams {
+                    velocity: bot.velocity,
+                    yaw_deg: bot.yaw,
+                    aim_pitch_deg: bot.aim_pitch,
+                    time_sec,
+                    fire_age,
+                    aiming: bot.aiming,
+                    active_weapon: bot.active_weapon,
+                    switch_remaining: bot.switch_animation_remaining,
+                    pain_remaining: bot.pain_animation_remaining,
+                    on_ground: bot.on_ground,
+                    crouching: bot.crouching,
+                    water_level: bot.water_level,
+                };
                 let slots = if bot.health <= 0 {
                     bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant)
                         .map(|slot| vec![slot])
                 } else {
-                    bot_animation_slots(&model.actions, bot.velocity, time_sec, fire_age, bot.active_weapon, bot.pain_animation_remaining)
+                    bot_animation_slots_full(&model.actions, &anim_params)
                 };
                 // Avoid showing an upright static corpse when no death action exists or when gibbed.
                 if bot.health <= 0 && (bot.gibbed || slots.is_none()) { continue; }
                 let pose = slots
                     .and_then(|slots| {
                         let skeleton = model.model.mesh.skeleton.as_ref()?;
-                        let waist_override = bot.health > 0
-                            && (bot.fire_animation_remaining > 0.0
-                                || (bot.crouching && bot.velocity[0].hypot(bot.velocity[1]) >= 10.0));
-                        let rotations: Vec<(usize, [f32; 3])> = if waist_override {
-                            skeleton.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Waist"))
-                                .map(|waist_idx| vec![(waist_idx, [32.76, 0.0, 0.0])])
-                                .unwrap_or_default()
+                        let rotations = if bot.health > 0 {
+                            bot_bone_rotation_overrides(&skeleton.bone_names, &anim_params)
                         } else {
                             Vec::new()
                         };

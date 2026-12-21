@@ -655,6 +655,9 @@ impl LoadedMap {
                     bot.fire_burst_elapsed = 0.0;
                     bot.fire_pause_remaining = 0.0;
                     bot.fire_animation_remaining = 0.0;
+                    bot.aiming = false;
+                    bot.aim_pitch = 0.0;
+                    bot.switch_animation_remaining = 0.0;
                     bot.reload_sound_timer = None;
                     bot.hyperblaster_stop_timer = None;
                     bot.active_weapon = 0;
@@ -746,6 +749,7 @@ impl LoadedMap {
             bot.fire_cooldown = (bot.fire_cooldown - dt).max(0.0);
             bot.fire_pause_remaining = (bot.fire_pause_remaining - dt).max(0.0);
             bot.fire_animation_remaining = (bot.fire_animation_remaining - dt).max(0.0);
+            bot.switch_animation_remaining = (bot.switch_animation_remaining - dt).max(0.0);
             bot.pain_animation_remaining = (bot.pain_animation_remaining - dt).max(0.0);
             let start = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT];
             if let Some((weapon_idx, wav, remaining)) = bot.reload_sound_timer.as_mut() {
@@ -1033,10 +1037,21 @@ impl LoadedMap {
                 } else {
                     true
                 };
+                // OG `ClientSelectWeaponAnimationForMovement` (`0x100110f0`) &
+                // `ClientUpdateWaistAndTorsoAim` (`0x10010270`): keep aiming stance and
+                // track target pitch on Waist/Neck even while running between shots.
+                bot.aiming = true;
+                bot.aim_pitch = if horizontal > 1.0 {
+                    (-delta[2].atan2(horizontal).to_degrees()).clamp(-75.0, 75.0)
+                } else {
+                    0.0
+                };
                 if aim_aligned && bot.fire_cooldown <= 0.0 && bot.fire_pause_remaining <= 0.0 {
-                    // OG `PlayWeaponChangeSoundAndClearPending` (`0x1011ab20`).
+                    // OG `PlayWeaponChangeSoundAndClearPending` (`0x1011ab20`) &
+                    // `ClientStartWeaponSwitchAnimation` (`0x1000fee0`).
                     if bot.active_weapon != weapon_idx {
                         surface_sounds.push(("weapon/change.wav", start));
+                        bot.switch_animation_remaining = 0.35;
                     }
                     bot.active_weapon = weapon_idx;
                     let wdef = WEAPONS[weapon_idx];
@@ -1158,6 +1173,17 @@ impl LoadedMap {
                     6 => 0.3,
                     _ => 0.0,
                 };
+                if max_suppress > 0.0 && bot.last_enemy_lost_time <= max_suppress {
+                    bot.aiming = true;
+                } else {
+                    bot.aiming = bot.fire_animation_remaining > 0.0;
+                    if !bot.aiming {
+                        bot.aim_pitch *= 1.0 - (dt * 6.0).min(1.0);
+                        if bot.aim_pitch.abs() < 0.1 {
+                            bot.aim_pitch = 0.0;
+                        }
+                    }
+                }
                 if max_suppress > 0.0
                     && bot.last_enemy_lost_time <= max_suppress
                     && bot.fire_cooldown <= 0.0

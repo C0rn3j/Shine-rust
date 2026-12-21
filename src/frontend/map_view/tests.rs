@@ -1073,6 +1073,9 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
         fire_animation_remaining: 0.0,
+        aiming: false,
+        aim_pitch: 0.0,
+        switch_animation_remaining: 0.0,
         reload_sound_timer: None,
         hyperblaster_stop_timer: None,
         active_weapon: 5,
@@ -1267,6 +1270,9 @@ fn sonic_shockwave_impulse_matches_og() {
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
         fire_animation_remaining: 0.0,
+        aiming: false,
+        aim_pitch: 0.0,
+        switch_animation_remaining: 0.0,
         reload_sound_timer: None,
         hyperblaster_stop_timer: None,
         active_weapon: 0,
@@ -3405,6 +3411,9 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
         fire_animation_remaining: 0.0,
+        aiming: false,
+        aim_pitch: 0.0,
+        switch_animation_remaining: 0.0,
         reload_sound_timer: None,
         hyperblaster_stop_timer: None,
         active_weapon: 2,
@@ -4916,4 +4925,103 @@ fn ammo_pickup_blocked_at_max_ammo() {
     let picked = map.step_pickups_with_ammo([0.0, 0.0, 0.0], 100, 0, &below_cap, 0.1);
     assert_eq!(picked, vec![ammo_kind], "should pick up ammo when below max ammo");
     assert!(map.pickups[0].respawn_timer > 0.0);
+}
+
+#[test]
+fn bot_aiming_while_running_and_og_locomotion_match_shineeng() {
+    let make_action = |name: &[u8]| crate::renderer::formats::sma::Action {
+        name: name.to_vec(),
+        frame_time: Some(0.1),
+        track_count: 1,
+        tracks: vec![crate::renderer::formats::sma::BoneTrack {
+            bone_name: b"Legs".to_vec(),
+            keys: vec![crate::renderer::formats::sma::KeyFrame {
+                frame: 5, flags: 0, rotation: [0.0; 3], translation: [0.0; 3],
+            }],
+        }],
+    };
+    let actions = vec![
+        make_action(b"staying_legs"),
+        make_action(b"running_legs"),
+        make_action(b"walkback_legs"),
+        make_action(b"jumping_legs"),
+        make_action(b"swim_3_baked_45grade"),
+        make_action(b"staying_shotgun2"),
+        make_action(b"running_shotgun2"),
+        make_action(b"firing_shotgun2"),
+        make_action(b"switching_shotgun2"),
+    ];
+    let bones = vec![
+        b"Waist".to_vec(),
+        b"Neck".to_vec(),
+        b"LeftHip".to_vec(),
+        b"RightHip".to_vec(),
+    ];
+
+    // Running while aiming (between shots): must keep `firing_shotgun2` frame 0 and Waist 32.76 + pitch*0.75.
+    let aiming_run = BotAnimParams {
+        velocity: [220.0, 0.0, 0.0],
+        yaw_deg: 0.0,
+        aim_pitch_deg: -20.0,
+        time_sec: 0.35,
+        fire_age: None,
+        aiming: true,
+        active_weapon: 2,
+        switch_remaining: 0.0,
+        pain_remaining: 0.0,
+        on_ground: true,
+        crouching: false,
+        water_level: 0,
+    };
+    let slots = bot_animation_slots_full(&actions, &aiming_run).unwrap();
+    assert!(actions[slots[0].action_index].name.eq_ignore_ascii_case(b"running_legs"));
+    assert!(actions[slots[1].action_index].name.eq_ignore_ascii_case(b"firing_shotgun2"));
+    assert_eq!(slots[1].frame, 0);
+    let rots = bot_bone_rotation_overrides(&bones, &aiming_run);
+    assert!(rots.contains(&(0, [32.76, -15.0, 0.0])));
+    assert!(rots.contains(&(1, [0.0, 0.0, -15.0])));
+
+    // Running without aiming: drops to `running_shotgun2` and clears Waist fire tilt.
+    let mut patrol_run = aiming_run;
+    patrol_run.aiming = false;
+    patrol_run.aim_pitch_deg = 0.0;
+    let slots = bot_animation_slots_full(&actions, &patrol_run).unwrap();
+    assert!(actions[slots[1].action_index].name.eq_ignore_ascii_case(b"running_shotgun2"));
+    assert!(bot_bone_rotation_overrides(&bones, &patrol_run).is_empty());
+
+    // Backward movement selects `walkback_legs`.
+    let mut back = patrol_run;
+    back.velocity = [-200.0, 0.0, 0.0];
+    let slots = bot_animation_slots_full(&actions, &back).unwrap();
+    assert!(actions[slots[0].action_index].name.eq_ignore_ascii_case(b"walkback_legs"));
+
+    // Strafing left/right applies ±30° hip yaw overrides.
+    let mut strafe_left = patrol_run;
+    strafe_left.velocity = [0.0, 200.0, 0.0];
+    let rots = bot_bone_rotation_overrides(&bones, &strafe_left);
+    assert!(rots.contains(&(2, [0.0, -30.0, 0.0])));
+    assert!(rots.contains(&(3, [0.0, -30.0, 0.0])));
+    let mut strafe_right = patrol_run;
+    strafe_right.velocity = [0.0, -200.0, 0.0];
+    let rots = bot_bone_rotation_overrides(&bones, &strafe_right);
+    assert!(rots.contains(&(2, [0.0, 30.0, 0.0])));
+    assert!(rots.contains(&(3, [0.0, 30.0, 0.0])));
+
+    // Jumping selects `jumping_legs`; deep water selects `swim_3_baked_45grade`.
+    let mut jumping = patrol_run;
+    jumping.on_ground = false;
+    jumping.velocity = [100.0, 0.0, 150.0];
+    let slots = bot_animation_slots_full(&actions, &jumping).unwrap();
+    assert!(actions[slots[0].action_index].name.eq_ignore_ascii_case(b"jumping_legs"));
+
+    let mut swimming = patrol_run;
+    swimming.water_level = 3;
+    let slots = bot_animation_slots_full(&actions, &swimming).unwrap();
+    assert!(actions[slots[0].action_index].name.eq_ignore_ascii_case(b"swim_3_baked_45grade"));
+
+    // Weapon switch plays `switching_shotgun2`.
+    let mut switching = aiming_run;
+    switching.switch_remaining = 0.2;
+    let slots = bot_animation_slots_full(&actions, &switching).unwrap();
+    assert!(actions[slots[1].action_index].name.eq_ignore_ascii_case(b"switching_shotgun2"));
 }

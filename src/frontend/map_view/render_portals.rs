@@ -542,20 +542,36 @@ impl LoadedMap {
                     };
                     let fire_age = (bot.fire_animation_remaining > 0.0)
                         .then_some(0.132 - bot.fire_animation_remaining);
+                    let anim_params = BotAnimParams {
+                        velocity: bot.velocity,
+                        yaw_deg: bot.yaw,
+                        aim_pitch_deg: bot.aim_pitch,
+                        time_sec,
+                        fire_age,
+                        aiming: bot.aiming,
+                        active_weapon: bot.active_weapon,
+                        switch_remaining: bot.switch_animation_remaining,
+                        pain_remaining: bot.pain_animation_remaining,
+                        on_ground: bot.on_ground,
+                        crouching: bot.crouching,
+                        water_level: bot.water_level,
+                    };
                     let slots = if bot.health <= 0 {
                         bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant)
                             .map(|s| vec![s])
                     } else {
-                        bot_animation_slots(
-                            &model.actions,
-                            bot.velocity,
-                            time_sec,
-                            fire_age,
-                            bot.active_weapon,
-                            bot.pain_animation_remaining,
-                        )
+                        bot_animation_slots_full(&model.actions, &anim_params)
                     };
-                    let pose = slots.and_then(|slots| pose_bot_model(model, &slots, &[]));
+                    let pose = slots.and_then(|slots| {
+                        let rotations = if bot.health > 0 {
+                            model.model.mesh.skeleton.as_ref()
+                                .map(|s| bot_bone_rotation_overrides(&s.bone_names, &anim_params))
+                                .unwrap_or_default()
+                        } else {
+                            Vec::new()
+                        };
+                        pose_bot_model(model, &slots, &rotations)
+                    });
                     if bot.health <= 0 && pose.is_none() {
                         continue;
                     }
