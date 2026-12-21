@@ -4364,3 +4364,100 @@ fn ponr_bot_parses_ladder_metadata_and_does_not_freeze_at_ladder_base() {
         map.bots[0].feet
     );
 }
+
+#[test]
+fn ctf_bots_do_not_freeze_on_ramps_or_oscillate_early() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=1 s=0 m=Cat n=Cat").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Baster n=Baster").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=2 s=0 m=Cat n=Cat2").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Gregor t=2 s=0 m=LR300 n=LR300_2").unwrap(),
+    ];
+    let dt = 1.0 / 30.0;
+    let ticks = 30 * 30; // 30 seconds headless simulation
+
+    for map_name in ["tmm_ctf", "af", "mining"] {
+        let mut map = load_slv_map(map_name, &data.join("Maps"), Some(data), |_| None)
+            .unwrap_or_else(|e| panic!("failed to load {map_name}: {e}"));
+        let [blue_base, red_base] = map
+            .ctf_bases
+            .unwrap_or_else(|| panic!("{map_name} missing ctf_bases"));
+        let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+        map.spawn_bot_previews(data, &roster, true, |_| None);
+
+        let n = map.bots.len();
+        let mut anchor_pos: Vec<[f32; 3]> = map.bots.iter().map(|b| b.feet).collect();
+        let mut still_ticks: Vec<usize> = vec![0; n];
+        let mut max_still_ticks: Vec<usize> = vec![0; n];
+        let mut max_still_info: Vec<String> = vec![String::new(); n];
+        let mut last_target: Vec<Option<[f32; 3]>> = vec![None; n];
+        let mut target_flips: Vec<usize> = vec![0; n];
+
+        let mut dummy_feet = [9999.0f32, 9999.0, 9999.0];
+        let mut dummy_vel = [0.0f32; 3];
+        for tick in 0..ticks {
+            // Place spectator player far outside the map so combat with player doesn't mask nav bugs.
+            map.step_lifts(&mut dummy_feet, &mut dummy_vel, dt);
+            map.step_bots(dummy_feet, true, false, dt, Some(&ctf));
+            map.step_pickups(dummy_feet, 0, 0, dt);
+            for (i, b) in map.bots.iter().enumerate() {
+                if b.health <= 0 {
+                    still_ticks[i] = 0;
+                    anchor_pos[i] = b.feet;
+                    continue;
+                }
+                let d3 = ((b.feet[0] - anchor_pos[i][0]).powi(2)
+                    + (b.feet[1] - anchor_pos[i][1]).powi(2)
+                    + (b.feet[2] - anchor_pos[i][2]).powi(2))
+                .sqrt();
+                let at_base = b.nav_path_target.is_some_and(|t| {
+                    (t[0] - blue_base[0]).hypot(t[1] - blue_base[1]) < 48.0
+                        || (t[0] - red_base[0]).hypot(t[1] - red_base[1]) < 48.0
+                });
+                if d3 < 24.0 && b.nav_path_target.is_some() && !at_base {
+                    still_ticks[i] += 1;
+                    if still_ticks[i] > max_still_ticks[i] {
+                        max_still_ticks[i] = still_ticks[i];
+                        max_still_info[i] = format!(
+                            "t={:.1}s pos=({:.0},{:.0},{:.0}) tgt={:?} wp={:?} stuck={:.2}",
+                            tick as f32 * dt,
+                            b.feet[0],
+                            b.feet[1],
+                            b.feet[2],
+                            b.nav_path_target,
+                            b.active_nav_path.get(b.nav_path_cursor).copied(),
+                            b.stuck_time,
+                        );
+                    }
+                } else {
+                    still_ticks[i] = 0;
+                    anchor_pos[i] = b.feet;
+                }
+                if b.nav_path_target != last_target[i] {
+                    if last_target[i].is_some() && b.nav_path_target.is_some() {
+                        target_flips[i] += 1;
+                    }
+                    last_target[i] = b.nav_path_target;
+                }
+            }
+        }
+
+        for i in 0..n {
+            // Allow up to 4.0s for riding a slow elevator shaft (`mining` ~2.5s).
+            assert!(
+                max_still_ticks[i] < 120,
+                "{map_name} bot={i} froze for {:.1}s: {}",
+                max_still_ticks[i] as f32 * dt,
+                max_still_info[i]
+            );
+            assert!(
+                target_flips[i] <= 20,
+                "{map_name} bot={i} oscillated nav target {} times in 30s",
+                target_flips[i]
+            );
+        }
+    }
+}

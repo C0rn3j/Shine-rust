@@ -376,7 +376,7 @@ impl LoadedMap {
     /// Returns true when `pos` lies inside a lift/elevator shaft (`func_plat` / entity type `0x46`
     /// in OG `AdvanceBotWaypointIndex` `0x100de9f0`), so waypoint advancement only holds for vertical
     /// floor changes on real elevators and never freezes bots on static ramps or stairs.
-    fn waypoint_on_lift(&self, pos: [f32; 3]) -> bool {
+    pub(super) fn waypoint_on_lift(&self, pos: [f32; 3]) -> bool {
         self.lifts.iter().any(|l| {
             let height = l.bounds_max[2] - l.bounds_min[2];
             let travel_z = l.direction[2] * l.distance;
@@ -1434,7 +1434,7 @@ impl LoadedMap {
                 // unarmed weapon grab and both-carried stand pickup run ONLY for `CtfRole::Carrier`
                 // (never overriding `BaseDefender` / `CarrierDefender` / `FlagReturn`).
                 let opportunistic_pickup = if ctf.is_none() && (self.dom_points.is_empty() || bot.health < 55 || unarmed) {
-                    find_best_item(bot, 1200.0, None)
+                    find_best_item(bot, f32::INFINITY, None)
                 } else {
                     None
                 };
@@ -1495,7 +1495,7 @@ impl LoadedMap {
                     let own_stand = ctf.bases[team.index()];
                     if let Some(p) = find_best_item(
                         bot,
-                        1600.0,
+                        f32::INFINITY,
                         Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, i_carry, own_stand, true)),
                     ) {
                         trace_branch = "OB_FindItem";
@@ -1504,6 +1504,7 @@ impl LoadedMap {
                     trace_branch = "CTF_BaseDefender_Idle";
                     ctf_base_defender_idle = true;
                     bot.patrol_target = None;
+                    bot.nav_path_target = None;
                     return None;
                 }
                 bot.ctf_defend_returning = false;
