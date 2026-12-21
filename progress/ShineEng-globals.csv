@@ -575,6 +575,7 @@ address,rva,name,type,size,xref_count,comment
 10183d40,183d40,_Format_10183d40,/char *,4,1,_Format parameter of fprintf\n
 10183dd0,183dd0,_Format_10183dd0,/char *,4,1,_Format parameter of fprintf\n
 10183eac,183eac,_Format_10183eac,/char *,4,18,_Format parameter of fprintf\n
+101859f8,1859f8,g_nWaypoint_search_gen,/undefined4,4,161,
 10185cf4,185cf4,_Format_10185cf4,/char *,4,2,_Format parameter of fprintf\n
 10185d24,185d24,_Format_10185d24,/char *,4,3,_Format parameter of fprintf\n
 10185d2c,185d2c,_Format_10185d2c,/char *,4,3,_Format parameter of fprintf\n
