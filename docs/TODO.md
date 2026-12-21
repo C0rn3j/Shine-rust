@@ -19,14 +19,14 @@
 - [ ] Shooting out screens is one bullet only again instead of correct damage calc
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [x] AI does not give a shit about weapon cooldowns - they can fire shotguns really fast for example - maybe done?
-- [x] AI behavior isn't perfect - maybe done?
+- [ ] AI behavior isn't perfect - they get stuck
 - [ ] Fully working demo playback
 - [ ] Fully working demo recording
 - [ ] Der Z Generator - jumping on elevator railing gets you stuck mid jump for a bit
 - [ ] Cooldown on death
 - [ ] Start matches in spectator mode
 - [ ] Jumping on elevators moving up is bad
-- [ ] Player model rendering has gaps
+- [ ] Gib blood spray does not seem to render all components, esp. the "fog" of blood
 - [ ] Pistol casing smoke should be way more subtle, same as OG version
 - [ ] Grenade launcher projectile should generate smoke better, and also generate debris
 - [ ] Grenade launcher explosion is missing the explosion portion (sparks are supposed to be there but aren't all of it)
@@ -34,17 +34,16 @@
 - [ ] Rocket launcher projectile does not generate debris on hit
 - [ ] Sonic does not render the expanding explosion on impact properly
 - [ ] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less
-- [x] Ladder in The Metal Guards water closer to spawn is invisible from one side - this bug is present in the OG version too, probably a mapping mistake
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
 - [ ] On that 3th map the water animation is a bit off
 - [ ] Jumping out of water shouldn't be possible
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
-- [ ] CTF flags kinda flicker, especially visible on the large top part
 - [x] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment (Matched `PlayPlayerStandingWeaponAnim` `0x10115c00` and `PlayPlayerRunningWeaponAnim` `0x10115d40` in `bot_animation_slots` in `types.rs`.)
 - [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
 
 ## Notes
 - [ ] Shooting out screens does audio which the OG game does not do, but it sounds good, decide whether to keep it, if so, note it in Liberties Taken section
+- [x] Ladder in The Metal Guards water closer to spawn is invisible from one side - this bug is present in the OG version too, probably a mapping mistake
 
 # Shine.exe
 - [ ] Fix missing [Input] crash - DMP is there
