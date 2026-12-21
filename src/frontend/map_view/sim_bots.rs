@@ -1450,8 +1450,12 @@ impl LoadedMap {
                     }
                     while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[bot.nav_path_cursor];
+                        let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
+                        // Hold on an elevator/moving-ground node until the bot reaches the
+                        // next node's floor (`|dz| < 64u`) instead of walking off mid-lift.
                         if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
                             && (wp[2] - bot.feet[2]).abs() < 64.0
+                            && (next_wp[2] - bot.feet[2]).abs() < 64.0
                         {
                             bot.nav_path_cursor += 1;
                         } else {
@@ -1656,8 +1660,12 @@ impl LoadedMap {
                     }
                     while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[bot.nav_path_cursor];
+                        let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
+                        // Hold on an elevator/moving-ground node until the bot reaches the
+                        // next node's floor (`|dz| < 64u`) instead of walking off mid-lift.
                         if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
                             && (wp[2] - bot.feet[2]).abs() < 64.0
+                            && (next_wp[2] - bot.feet[2]).abs() < 64.0
                         {
                             bot.nav_path_cursor += 1;
                         } else {
@@ -1846,8 +1854,12 @@ impl LoadedMap {
                 }
                 while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                     let wp = bot.active_nav_path[bot.nav_path_cursor];
+                    let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
+                    // Hold on an elevator/moving-ground node until the bot reaches the
+                    // next node's floor (`|dz| < 64u`) instead of walking off mid-lift.
                     if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
                         && (wp[2] - bot.feet[2]).abs() < 64.0
+                        && (next_wp[2] - bot.feet[2]).abs() < 64.0
                     {
                         bot.nav_path_cursor += 1;
                     } else {
