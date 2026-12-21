@@ -2614,7 +2614,7 @@ impl LoadedMap {
                             }
                             spray.emitter_origin = origin;
                         }
-                        spray.step(flare_dt);
+                        spray.step_with_time(flare_dt, time_sec);
                     }
                     glEnable(GL_BLEND);
                     glDepthMask(0);

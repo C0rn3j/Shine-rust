@@ -1,8 +1,97 @@
 //! Teleporter spray and scripted multi-stage particle spray simulation.
 
 use crate::renderer::formats::effector::parse_ui_effector_body;
+use crate::renderer::formats::resource::{ShaderWave, parse_shader_wave};
 use super::gl::{GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA};
 use super::types::dot3;
+
+/// Maximum number of `Move` stages per particle stage (`MAX_PART_MOVE_STAGES` in `RendOGL.dll`).
+pub(super) const MAX_PART_MOVE_STAGES: usize = 4;
+
+/// Movement stage kind matching `ParseParticleMovementStage` (`0x2002ea70`) and
+/// `ApplyParticleMovementStages` (`0x2002d380`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ParticleMovementKind {
+    /// `0`: global-time waveform displacement along `movement_axis`.
+    Wave,
+    /// `1`: global-time waveform rotation (degrees) around `movement_axis`.
+    Whirl,
+    /// `2`: remaining/initial-life waveform scaling of `position.x` and `position.y` (z unchanged).
+    Squeeze,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct ParticleMovementStage {
+    pub(super) kind: ParticleMovementKind,
+    pub(super) waveform: ShaderWave,
+}
+
+/// Rotate `vec` around `axis` by `angle_deg` degrees (Rodrigues formula).
+/// Normalizes `axis` so unnormalized `VarDir` vectors (e.g. `Energy_Cloud_Yellow`)
+/// rotate cleanly without the OG `SubtractScaledAxisComponent` (`0x20001cf0`) scale bug.
+fn rotate_vector_around_axis(axis: [f32; 3], vec: [f32; 3], angle_deg: f32) -> [f32; 3] {
+    let len_sq = axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2];
+    if len_sq < 1e-12 || !len_sq.is_finite() {
+        return vec;
+    }
+    let inv_len = 1.0 / len_sq.sqrt();
+    let k = [axis[0] * inv_len, axis[1] * inv_len, axis[2] * inv_len];
+    let (s, c) = angle_deg.to_radians().sin_cos();
+    let cross = [
+        k[1] * vec[2] - k[2] * vec[1],
+        k[2] * vec[0] - k[0] * vec[2],
+        k[0] * vec[1] - k[1] * vec[0],
+    ];
+    let k_dot_v = k[0] * vec[0] + k[1] * vec[1] + k[2] * vec[2];
+    let one_minus_c = 1.0 - c;
+    [
+        vec[0] * c + cross[0] * s + k[0] * k_dot_v * one_minus_c,
+        vec[1] * c + cross[1] * s + k[1] * k_dot_v * one_minus_c,
+        vec[2] * c + cross[2] * s + k[2] * k_dot_v * one_minus_c,
+    ]
+}
+
+fn apply_movement_stages(
+    position: &mut [f32; 3],
+    movement_axis: [f32; 3],
+    life_remaining: i32,
+    life_initial: i32,
+    stages: &[ParticleMovementStage],
+    squeeze_scale: f32,
+    time_sec: f32,
+) {
+    for stage in stages {
+        match stage.kind {
+            ParticleMovementKind::Wave => {
+                let s = stage.waveform.eval(time_sec);
+                position[0] += s * movement_axis[0];
+                position[1] += s * movement_axis[1];
+                position[2] += s * movement_axis[2];
+            }
+            ParticleMovementKind::Whirl => {
+                let angle_deg = stage.waveform.eval(time_sec);
+                *position = rotate_vector_around_axis(movement_axis, *position, angle_deg);
+            }
+            ParticleMovementKind::Squeeze => {
+                // OG EvaluateEffectorWaveformAtInput (0x20042050) with life_remaining / life_initial.
+                // OG x87 store at 0x2002d472 restores original z, so only x and y scale.
+                let life_ratio = if life_initial > 0 {
+                    life_remaining as f32 / life_initial as f32
+                } else {
+                    0.0
+                };
+                let s = stage.waveform.eval(life_ratio);
+                position[0] *= s;
+                position[1] *= s;
+            }
+        }
+    }
+    if squeeze_scale != 0.0 && life_initial > 0 {
+        let s = (life_remaining as f32 / life_initial as f32) * squeeze_scale;
+        position[0] *= s;
+        position[1] *= s;
+    }
+}
 
 #[derive(Clone, Debug)]
 pub(super) struct TeleporterParticle {
@@ -147,6 +236,11 @@ pub(super) struct ParticleStageConfig {
     pub(super) var_end_size: f32,
     pub(super) segm_offs: f32,
     pub(super) segms_max: usize,
+    pub(super) stack_size: i32,
+    pub(super) squeeze_scale: f32,
+    pub(super) movement_axis_base: [f32; 3],
+    pub(super) movement_axis_variation: [f32; 3],
+    pub(super) movement_stages: Vec<ParticleMovementStage>,
 }
 
 impl Default for ParticleStageConfig {
@@ -174,6 +268,11 @@ impl Default for ParticleStageConfig {
             var_end_size: 0.0,
             segm_offs: 0.25,
             segms_max: 1,
+            stack_size: 1,
+            squeeze_scale: 0.0,
+            movement_axis_base: [0.0; 3],
+            movement_axis_variation: [0.0; 3],
+            movement_stages: Vec::new(),
         }
     }
 }
@@ -215,6 +314,11 @@ pub(super) struct ParticleSprayConfig {
     pub(super) var_end_size: f32,
     pub(super) segm_offs: f32,
     pub(super) segms_max: usize,
+    pub(super) stack_size: i32,
+    pub(super) squeeze_scale: f32,
+    pub(super) movement_axis_base: [f32; 3],
+    pub(super) movement_axis_variation: [f32; 3],
+    pub(super) movement_stages: Vec<ParticleMovementStage>,
     pub(super) collide_plane: Option<ParticleCollidePlane>,
     pub(super) emitter_life: Option<f32>,
     pub(super) texture_name: Option<Vec<u8>>,
@@ -228,12 +332,14 @@ pub(super) struct SprayParticle {
     pub(super) position: [f32; 3],
     pub(super) prev_position: [f32; 3],
     pub(super) velocity: [f32; 3],
+    pub(super) movement_axis: [f32; 3],
     pub(super) color: [f32; 4],
     pub(super) prev_color: [f32; 4],
     pub(super) color_delta: [f32; 4],
     pub(super) size: f32,
     pub(super) size_delta: f32,
     pub(super) life_remaining: i32,
+    pub(super) life_initial: i32,
     pub(super) is_spark: bool,
 }
 
@@ -246,6 +352,7 @@ pub(super) struct ParticleSprayInstance {
     pub(super) particles: Vec<SprayParticle>,
     pub(super) rng: u32,
     pub(super) accum_dt: f32,
+    pub(super) sim_time_sec: f32,
     /// Seconds of emission left for one-shot bursts (`None` = emit forever).
     pub(super) emit_remaining: Option<f32>,
     /// Total lifetime particle emission cap (`Some(total_particles)` when `Life < 0`).
@@ -277,6 +384,7 @@ impl ParticleSprayInstance {
             particles: Vec::with_capacity(cap),
             rng: seed.max(1),
             accum_dt: 0.0,
+            sim_time_sec: 0.0,
             emit_remaining: None,
             max_total_emits,
             emitted_total: 0,
@@ -353,17 +461,23 @@ impl ParticleSprayInstance {
         let start_size = (self.config.start_size + self.next_signed() * self.config.var_start_size).max(0.0);
         let end_size = (self.config.end_size + self.next_signed() * self.config.var_end_size).max(0.0);
         let size_delta = (end_size - start_size) * inv_life;
+        let movement_axis: [f32; 3] = std::array::from_fn(|i| {
+            self.config.movement_axis_base[i]
+                + self.next_signed() * self.config.movement_axis_variation[i]
+        });
         self.particles.push(SprayParticle {
             origin,
             position: origin,
             prev_position: origin,
             velocity,
+            movement_axis,
             color: start_color,
             prev_color: start_color,
             color_delta,
             size: start_size,
             size_delta,
             life_remaining: life,
+            life_initial: life,
             is_spark: false,
         });
     }
@@ -400,24 +514,37 @@ impl ParticleSprayInstance {
         let start_size = (stage.start_size + self.next_signed() * stage.var_start_size).max(0.0);
         let end_size = (stage.end_size + self.next_signed() * stage.var_end_size).max(0.0);
         let size_delta = (end_size - start_size) * inv_life;
+        let movement_axis: [f32; 3] = std::array::from_fn(|i| {
+            stage.movement_axis_base[i] + self.next_signed() * stage.movement_axis_variation[i]
+        });
         self.particles.push(SprayParticle {
             origin: hit_pos,
             position: hit_pos,
             prev_position: hit_pos,
             velocity,
+            movement_axis,
             color: start_color,
             prev_color: start_color,
             color_delta,
             size: start_size,
             size_delta,
             life_remaining: life,
+            life_initial: life,
             is_spark: true,
         });
     }
 
-    /// Fixed 60 Hz step matching `RendOGL` `SpawnParticleFromPool` + `UpdateParticleAndHandleCollision`.
+    /// Fixed 60 Hz step matching `RendOGL` `SpawnParticleFromPool`, `AdvanceParticleMotion`,
+    /// `ApplyParticleMovementStages`, and `UpdateParticleAndHandleCollision`.
+    #[cfg(test)]
     pub(super) fn step(&mut self, dt: f32) {
+        let time_sec = self.sim_time_sec + dt;
+        self.step_with_time(dt, time_sec);
+    }
+
+    pub(super) fn step_with_time(&mut self, dt: f32, time_sec: f32) {
         const TICK_SEC: f32 = 1.0 / 60.0;
+        self.sim_time_sec = time_sec;
         self.accum_dt = (self.accum_dt + dt).min(0.25);
         while self.accum_dt >= TICK_SEC {
             self.accum_dt -= TICK_SEC;
@@ -429,20 +556,34 @@ impl ParticleSprayInstance {
                     self.particles.swap_remove(idx);
                     continue;
                 }
-                let force = if p.is_spark {
-                    self.config
-                        .collide_plane
-                        .as_ref()
-                        .map_or(self.config.force, |c| c.sparks.force)
+                let (force, movement_stages, squeeze_scale) = if p.is_spark {
+                    if let Some(ref c) = self.config.collide_plane {
+                        (c.sparks.force, c.sparks.movement_stages.as_slice(), c.sparks.squeeze_scale)
+                    } else {
+                        (self.config.force, self.config.movement_stages.as_slice(), self.config.squeeze_scale)
+                    }
                 } else {
-                    self.config.force
+                    (self.config.force, self.config.movement_stages.as_slice(), self.config.squeeze_scale)
                 };
                 p.prev_position = p.position;
                 for axis in 0..3 {
                     p.origin[axis] += p.velocity[axis];
-                    p.velocity[axis] += force[axis];
                 }
                 p.position = p.origin;
+                if !movement_stages.is_empty() || squeeze_scale != 0.0 {
+                    apply_movement_stages(
+                        &mut p.position,
+                        p.movement_axis,
+                        p.life_remaining,
+                        p.life_initial,
+                        movement_stages,
+                        squeeze_scale,
+                        time_sec,
+                    );
+                }
+                for axis in 0..3 {
+                    p.velocity[axis] += force[axis];
+                }
                 p.prev_color = p.color;
                 for c in 0..4 {
                     p.color[c] += p.color_delta[c];
@@ -546,6 +687,11 @@ pub(super) fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleS
         var_end_size: 0.0,
         segm_offs: 0.25,
         segms_max: 1,
+        stack_size: 1,
+        squeeze_scale: 0.0,
+        movement_axis_base: [0.0; 3],
+        movement_axis_variation: [0.0; 3],
+        movement_stages: Vec::new(),
         collide_plane: None,
         emitter_life: None,
         texture_name: effector.texture_name.clone(),
@@ -657,6 +803,101 @@ pub(super) fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleS
                     if let Some(v) = read_scalar(st, &mut j) { stage.segm_offs = v.max(0.0); }
                 } else if pt.eq_ignore_ascii_case("segmsmax") {
                     if let Some(v) = read_scalar(st, &mut j) { stage.segms_max = v.round().max(1.0) as usize; }
+                } else if pt.eq_ignore_ascii_case("stacksize") {
+                    if let Some(v) = read_scalar(st, &mut j) { stage.stack_size = v.round() as i32; }
+                } else if pt.eq_ignore_ascii_case("squeeze") {
+                    if let Some(v) = read_scalar(st, &mut j) { stage.squeeze_scale = v; }
+                } else if pt.eq_ignore_ascii_case("dir") {
+                    if let Some(v) = read_vec3(st, &mut j) { stage.movement_axis_base = v; }
+                } else if pt.eq_ignore_ascii_case("vardir") {
+                    if let Some(v) = read_vec3(st, &mut j) { stage.movement_axis_variation = v; }
+                } else if pt.eq_ignore_ascii_case("move") && st.get(j + 1).map(String::as_str) == Some("(") {
+                    let mut m = j + 2;
+                    let mut mdepth = 1usize;
+                    let mut parsed_stage: Option<ParticleMovementStage> = None;
+                    while m < st.len() && mdepth > 0 {
+                        let mt = st[m].as_str();
+                        if mt == "(" {
+                            mdepth += 1;
+                        } else if mt == ")" {
+                            mdepth -= 1;
+                        } else if mdepth == 1 {
+                            if mt.eq_ignore_ascii_case("dir") {
+                                if let Some(v) = read_vec3(st, &mut m) {
+                                    stage.movement_axis_base = v;
+                                }
+                            } else if mt.eq_ignore_ascii_case("vardir") {
+                                if let Some(v) = read_vec3(st, &mut m) {
+                                    stage.movement_axis_variation = v;
+                                }
+                            } else if mt.eq_ignore_ascii_case("type") {
+                                if st.get(m + 1).map(String::as_str) == Some("=") {
+                                    m += 1;
+                                }
+                                let kind = st.get(m + 1).and_then(|s| {
+                                    if s.eq_ignore_ascii_case("wave") {
+                                        Some(ParticleMovementKind::Wave)
+                                    } else if s.eq_ignore_ascii_case("whirl") {
+                                        Some(ParticleMovementKind::Whirl)
+                                    } else if s.eq_ignore_ascii_case("squeeze") {
+                                        Some(ParticleMovementKind::Squeeze)
+                                    } else {
+                                        None
+                                    }
+                                });
+                                m += 1;
+                                if let Some(k) = kind
+                                    && st.get(m + 1).map(String::as_str) == Some("(")
+                                {
+                                    let mut w = m + 2;
+                                    let mut wdepth = 1usize;
+                                    let mut wf: Option<ShaderWave> = None;
+                                    while w < st.len() && wdepth > 0 {
+                                        let wt = st[w].as_str();
+                                        if wt == "(" {
+                                            wdepth += 1;
+                                        } else if wt == ")" {
+                                            wdepth -= 1;
+                                        } else if wdepth == 1
+                                            && wt.eq_ignore_ascii_case("waveform")
+                                            && st.get(w + 1).map(String::as_str) == Some("(")
+                                        {
+                                            let body_start = w + 2;
+                                            let mut body_end = body_start;
+                                            let mut fdepth = 1usize;
+                                            while body_end < st.len() && fdepth > 0 {
+                                                if st[body_end] == "(" {
+                                                    fdepth += 1;
+                                                } else if st[body_end] == ")" {
+                                                    fdepth -= 1;
+                                                }
+                                                body_end += 1;
+                                            }
+                                            if fdepth == 0 {
+                                                wf = parse_shader_wave(&st[body_start..body_end - 1]);
+                                            }
+                                            w = body_end;
+                                            continue;
+                                        }
+                                        w += 1;
+                                    }
+                                    if let Some(waveform) = wf {
+                                        parsed_stage = Some(ParticleMovementStage { kind: k, waveform });
+                                    }
+                                    m = w;
+                                    continue;
+                                }
+                            }
+                        }
+                        m += 1;
+                    }
+                    if let Some(ms) = parsed_stage
+                        && stage.movement_stages.len() < MAX_PART_MOVE_STAGES
+                    {
+                        stage.movement_stages.push(ms);
+                    }
+                    j = m;
+                    continue;
                 }
             }
             j += 1;
@@ -710,6 +951,11 @@ pub(super) fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleS
             cfg.var_end_size = stage.var_end_size;
             cfg.segm_offs = stage.segm_offs;
             cfg.segms_max = stage.segms_max;
+            cfg.stack_size = stage.stack_size;
+            cfg.squeeze_scale = stage.squeeze_scale;
+            cfg.movement_axis_base = stage.movement_axis_base;
+            cfg.movement_axis_variation = stage.movement_axis_variation;
+            cfg.movement_stages = stage.movement_stages;
             i = next_i;
             continue;
         } else if tok.eq_ignore_ascii_case("collide")
@@ -752,5 +998,122 @@ pub(super) fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleS
     }
 
     has_supported_mode.then_some(cfg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::renderer::formats::effector::tokenize_effector_script;
+    use crate::renderer::formats::resource::ShaderWaveKind;
+
+    #[test]
+    fn parses_energy_cloud_yellow_whirl_move_stage() {
+        let script = br#"
+          Params ( Sort = Additive Nomipmaps Cull = TwoSided )
+          ClientEffect 'ParticleSpray' (
+            TotalParticles = 12
+            Emits = 1
+            VarEmits = 1
+            StartPos (0 0 0)
+            VarStartPos (30 30 30)
+            Particle (
+              Polygons
+              Yaw = 0 VarYaw = 360 Pitch = 0 VarPitch = 360
+              Speed = 0 VarSpeed = 0 Life = 500 VarLife = 200
+              StartColor (1 1 1 1) EndColor (0.5 0.5 0.5 0)
+              Force (0 0 0)
+              StartSize = 3.5 VarStartSize = 3 EndSize = 3.5 VarEndSize = 3
+              Move (
+                Dir (0 0 0)
+                varDir (1 1 1)
+                Type 'Whirl' (
+                  WaveForm (
+                    Type = Sin Level = 0 Amp = 1000 Phase = 0 Freq = 0.1
+                  )
+                )
+              )
+            )
+          )
+          Layer '0' ( Map = Lens/flare5 Blend 'ONE ONE' RgbGen = FromClient )
+        "#;
+        let tokens = tokenize_effector_script(script).unwrap();
+        let cfg = parse_particle_spray_config(&tokens).expect("Energy_Cloud_Yellow config");
+        assert_eq!(cfg.mode, ParticleSprayMode::Polygons);
+        assert_eq!(cfg.movement_axis_base, [0.0, 0.0, 0.0]);
+        assert_eq!(cfg.movement_axis_variation, [1.0, 1.0, 1.0]);
+        assert_eq!(cfg.movement_stages.len(), 1);
+        let stage = cfg.movement_stages[0];
+        assert_eq!(stage.kind, ParticleMovementKind::Whirl);
+        assert_eq!(stage.waveform.kind, ShaderWaveKind::Sin);
+        assert_eq!(stage.waveform.base, 0.0);
+        assert_eq!(stage.waveform.amp, 1000.0);
+        assert_eq!(stage.waveform.phase, 0.0);
+        assert_eq!(stage.waveform.freq, 0.1);
+
+        let mut inst = ParticleSprayInstance::new([0.0, -3032.0, -372.0], 0.0, cfg, 42);
+        inst.spawn_one();
+        assert_eq!(inst.particles.len(), 1);
+        let origin_before = inst.particles[0].origin;
+        inst.step_with_time(1.0 / 60.0, 0.0);
+        let pos_t0 = inst.particles[0].position;
+        inst.step_with_time(1.0 / 60.0, 0.25);
+        let pos_t1 = inst.particles[0].position;
+        assert_eq!(inst.particles[0].origin, origin_before);
+        let delta = ((pos_t1[0] - pos_t0[0]).powi(2)
+            + (pos_t1[1] - pos_t0[1]).powi(2)
+            + (pos_t1[2] - pos_t0[2]).powi(2))
+        .sqrt();
+        assert!(delta > 1e-2, "Whirl particle should animate position over time, got delta={delta}");
+        let r0 = (pos_t0[0].powi(2) + pos_t0[1].powi(2) + pos_t0[2].powi(2)).sqrt();
+        let r1 = (pos_t1[0].powi(2) + pos_t1[1].powi(2) + pos_t1[2].powi(2)).sqrt();
+        assert!((r0 - r1).abs() < 1e-3, "normalized Whirl should preserve orbit radius: {r0} vs {r1}");
+    }
+
+    #[test]
+    fn rotate_vector_around_z_and_zero_axis() {
+        let r = rotate_vector_around_axis([0.0, 0.0, 1.0], [1.0, 0.0, 0.0], 90.0);
+        assert!(r[0].abs() < 1e-5 && (r[1] - 1.0).abs() < 1e-5 && r[2].abs() < 1e-5);
+        let z = rotate_vector_around_axis([0.0, 0.0, 0.0], [3.0, 4.0, 5.0], 90.0);
+        assert_eq!(z, [3.0, 4.0, 5.0]);
+    }
+
+    #[test]
+    fn wave_squeeze_stage_and_life_squeeze_match_og() {
+        let wave_stage = ParticleMovementStage {
+            kind: ParticleMovementKind::Wave,
+            waveform: ShaderWave {
+                kind: ShaderWaveKind::Square,
+                base: 2.0,
+                amp: 0.0,
+                phase: 0.0,
+                freq: 1.0,
+            },
+        };
+        let mut pos = [1.0, 2.0, 3.0];
+        apply_movement_stages(&mut pos, [0.0, 0.0, 1.0], 50, 100, &[wave_stage], 0.0, 0.0);
+        assert_eq!(pos, [1.0, 2.0, 5.0]);
+
+        let squeeze_stage = ParticleMovementStage {
+            kind: ParticleMovementKind::Squeeze,
+            waveform: ShaderWave {
+                kind: ShaderWaveKind::SawTooth,
+                base: 0.0,
+                amp: 2.0,
+                phase: 0.0,
+                freq: 1.0,
+            },
+        };
+        let mut pos2 = [4.0, 6.0, 10.0];
+        apply_movement_stages(&mut pos2, [0.0, 0.0, 1.0], 25, 100, &[squeeze_stage], 0.0, 0.0);
+        assert!((pos2[0] - 2.0).abs() < 1e-5);
+        assert!((pos2[1] - 3.0).abs() < 1e-5);
+        assert_eq!(pos2[2], 10.0, "OG Squeeze movement stage leaves z unchanged");
+
+        let mut pos3 = [4.0, 6.0, 10.0];
+        apply_movement_stages(&mut pos3, [0.0, 0.0, 1.0], 50, 100, &[], 0.5, 0.0);
+        assert!((pos3[0] - 1.0).abs() < 1e-5);
+        assert!((pos3[1] - 1.5).abs() < 1e-5);
+        assert_eq!(pos3[2], 10.0, "OG stage Squeeze scales x/y only");
+    }
 }
 
