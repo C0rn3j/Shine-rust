@@ -900,6 +900,32 @@ impl Skeleton {
         if assigned.iter().any(|v| !v) { return Err("unassigned vertices"); }
         Ok(result)
     }
+
+    pub fn rigid_normals(&self, normals: &[[f32; 3]]) -> Result<Vec<[f32; 3]>, &'static str> {
+        if self.matrices.len() != self.vertex_ranges.len() { return Err("bone count mismatch"); }
+        let mut result = normals.to_vec();
+        let mut assigned = vec![false; normals.len()];
+        for (m, &(first, count)) in self.matrices.iter().zip(&self.vertex_ranges) {
+            let end = first.checked_add(count).filter(|&n| n <= normals.len()).ok_or("vertex range out of bounds")?;
+            for index in first..end {
+                if assigned[index] { return Err("overlapping vertex ranges"); }
+                assigned[index] = true;
+                let n = normals[index];
+                let p = [-n[1], n[2], -n[0]];
+                let q = [
+                    m[0]*p[0] + m[4]*p[1] + m[8]*p[2],
+                    m[1]*p[0] + m[5]*p[1] + m[9]*p[2],
+                    m[2]*p[0] + m[6]*p[1] + m[10]*p[2],
+                ];
+                if q.iter().any(|v| !v.is_finite()) { return Err("invalid transformed normal"); }
+                let out = [-q[2], -q[0], q[1]];
+                let len = (out[0]*out[0] + out[1]*out[1] + out[2]*out[2]).sqrt();
+                result[index] = if len > 1e-8 { [out[0]/len, out[1]/len, out[2]/len] } else { [0.0, 0.0, 1.0] };
+            }
+        }
+        if assigned.iter().any(|v| !v) { return Err("unassigned vertices"); }
+        Ok(result)
+    }
 }
 
 /// Mode 5 uses the number of already-applied slots as its divisor. Root

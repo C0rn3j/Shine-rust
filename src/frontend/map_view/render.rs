@@ -111,15 +111,15 @@ pub(super) fn reflect_frustum_planes(
 }
 
 /// Matches `RendOGL.dll` `ComputeSphereMapEntityAxisTexcoords` (`0x20043de0`) for a yaw-only
-/// entity axis from `AnglesToDirectionVectors` (`0x20002850`):
-///   forward = (cos(yaw), sin(yaw), 0)
-///   right   = (sin(yaw), -cos(yaw), 0)
-///   up      = (0, 0, 1)
+/// `CCObject::aRender_axis` populated by `QueueClientFrameMediaObject` (`0x1000f210`):
+///   forward = ( cos(yaw), sin(yaw), 0)
+///   left    = (-sin(yaw), cos(yaw), 0)   (`-right` from `AnglesToDirectionVectors` `0x20002850`)
+///   up      = ( 0,        0,        1)
 pub(super) fn sphere_map_entity_axis_uv(normal: [f32; 3], yaw_deg: f32) -> [f32; 2] {
     let rad = yaw_deg.to_radians();
     let (s, c) = rad.sin_cos();
-    let u = (normal[0] * c + normal[1] * s + 1.0) * 0.5;
-    let v = (normal[0] * s - normal[1] * c + 1.0) * 0.5;
+    let u = (normal[0] * c - normal[1] * s + 1.0) * 0.5;
+    let v = (normal[0] * s + normal[1] * c + 1.0) * 0.5;
     [u, v]
 }
 
@@ -1450,22 +1450,12 @@ impl LoadedMap {
                     glColor4f(1.0, 1.0, 1.0, model.chrome_alpha);
                     glBegin(GL_TRIANGLES);
                     for (verts, _) in &model.mesh.faces {
-                        let p0 = model.mesh.vertices[verts[0] as usize];
-                        let p1 = model.mesh.vertices[verts[1] as usize];
-                        let p2 = model.mesh.vertices[verts[2] as usize];
-                        let u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
-                        let w = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
-                        let n = cross3(u, w);
-                        let len = len3(n);
-                        let normal = if len > 1e-8 {
-                            [n[0] / len, n[1] / len, n[2] / len]
-                        } else {
-                            [0.0, 0.0, 1.0]
-                        };
-                        let uv = sphere_map_entity_axis_uv(normal, yaw);
-                        glTexCoord2f(uv[0], uv[1]);
                         for k in 0..3 {
-                            let v = model.mesh.vertices[verts[k] as usize];
+                            let vi = verts[k] as usize;
+                            let normal = model.mesh.normals.get(vi).copied().unwrap_or([0.0, 0.0, 1.0]);
+                            let uv = sphere_map_entity_axis_uv(normal, yaw);
+                            glTexCoord2f(uv[0], uv[1]);
+                            let v = model.mesh.vertices[vi];
                             glVertex3f(v[0], v[1], v[2]);
                         }
                     }

@@ -14,6 +14,8 @@ pub struct SmdModelData {
     pub default_effector: Vec<u8>,
     pub scale: f32,
     pub vertices: Vec<[f32; 3]>,
+    /// Per-vertex normals parsed from `MVertexes` `+0x0c..+0x18` (`AppendSmdSectionStride32Records` 0x20014070).
+    pub normals: Vec<[f32; 3]>,
     /// Bone-local converted vertices retained for per-instance rigid posing.
     pub rigid_source_vertices: Option<Vec<[f32; 3]>>,
     pub texcoords: Vec<[f32; 2]>,
@@ -67,6 +69,9 @@ impl SmdModelData {
             radius_sq = radius_sq.max(p.iter().map(|v| v * v).sum());
         }
         if let Some(material) = &skeleton.first_material { self.default_effector = material.clone(); }
+        if let Ok(normals) = skeleton.rigid_normals(&self.normals) {
+            self.normals = normals;
+        }
         self.rigid_source_vertices = Some(std::mem::replace(&mut self.vertices, vertices));
         self.bounds_min = min;
         self.bounds_max = max;
@@ -113,6 +118,7 @@ impl SmdModelData {
             return Err(format!("MVertexes size mismatch: {} vs {}", v_bytes.len(), vertex_count));
         }
         let mut vertices = Vec::with_capacity(vertex_count);
+        let mut normals = Vec::with_capacity(vertex_count);
         let mut bounds_min = [f32::MAX; 3];
         let mut bounds_max = [f32::MIN; 3];
         for i in 0..vertex_count {
@@ -127,6 +133,16 @@ impl SmdModelData {
                 if p[k] > bounds_max[k] { bounds_max[k] = p[k]; }
             }
             vertices.push(p);
+            let raw_nx = read_f32(&v_bytes, off + 0x0c);
+            let raw_ny = read_f32(&v_bytes, off + 0x10);
+            let raw_nz = read_f32(&v_bytes, off + 0x14);
+            let n = [-raw_nz, -raw_nx, raw_ny];
+            let nlen = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+            normals.push(if nlen.is_finite() && nlen > 1e-8 {
+                [n[0] / nlen, n[1] / nlen, n[2] / nlen]
+            } else {
+                [0.0, 0.0, 1.0]
+            });
         }
         if vertices.is_empty() {
             bounds_min = [0.0; 3];
@@ -174,6 +190,7 @@ impl SmdModelData {
             default_effector,
             scale,
             vertices,
+            normals,
             rigid_source_vertices: None,
             texcoords,
             faces,
@@ -237,6 +254,7 @@ mod tests {
                 default_effector: effector.to_vec(),
                 scale: 1.0,
                 vertices: vec![],
+                normals: vec![],
                 rigid_source_vertices: None,
                 texcoords: vec![],
                 faces: vec![],
