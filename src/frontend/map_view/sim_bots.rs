@@ -398,6 +398,31 @@ impl LoadedMap {
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
         let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
         let snapshot_vel: Vec<_> = bots.iter().map(|b| (b.velocity, b.on_ground)).collect();
+        let lift_ground_vel = |feet: [f32; 3]| -> [f32; 3] {
+            for lift in &self.lifts {
+                let on_top = feet[0] >= lift.bounds_min[0] - PLAYER_RADIUS
+                    && feet[0] <= lift.bounds_max[0] + PLAYER_RADIUS
+                    && feet[1] >= lift.bounds_min[1] - PLAYER_RADIUS
+                    && feet[1] <= lift.bounds_max[1] + PLAYER_RADIUS
+                    && (feet[2] - lift.bounds_max[2]).abs() <= 8.0;
+                if on_top {
+                    return match lift.phase {
+                        LiftPhase::Up => [
+                            lift.direction[0] * lift.speed,
+                            lift.direction[1] * lift.speed,
+                            lift.direction[2] * lift.speed,
+                        ],
+                        LiftPhase::Down => [
+                            -lift.direction[0] * lift.speed,
+                            -lift.direction[1] * lift.speed,
+                            -lift.direction[2] * lift.speed,
+                        ],
+                        LiftPhase::Bottom | LiftPhase::Waiting(_) => [0.0; 3],
+                    };
+                }
+            }
+            [0.0; 3]
+        };
         let ctf_actors: Vec<crate::engine::ctf::Actor> = bots
             .iter()
             .enumerate()
@@ -752,12 +777,19 @@ impl LoadedMap {
                             start[1] + delta[1] + jitter[1],
                             start[2] + delta[2] + jitter[2],
                         ];
+                        let ground_vel = if ton_ground {
+                            target_id
+                                .map(|tid| lift_ground_vel(snapshot[tid].0))
+                                .unwrap_or_else(|| lift_ground_vel(player_feet))
+                        } else {
+                            [0.0; 3]
+                        };
                         predict_bot_projectile_aim(
                             start,
                             target_eye,
                             tvel,
                             ton_ground,
-                            [0.0; 3],
+                            ground_vel,
                             weapon_idx,
                             wdef.projectile_speed,
                             self.gravity,

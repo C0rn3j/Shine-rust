@@ -1219,7 +1219,7 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
                 50
             } else if graph[prev].has_water {
                 3
-            } else if graph[prev].has_breakaway {
+            } else if graph[prev].has_breakaway || graph[prev].has_door_trigger {
                 2
             } else {
                 1
