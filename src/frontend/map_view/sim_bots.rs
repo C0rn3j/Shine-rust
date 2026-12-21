@@ -692,14 +692,74 @@ impl LoadedMap {
                 if team_game && own_team.is_some() && own_team == team.as_deref() { continue; }
                 candidates.push((Some(other), *feet));
             }
-            let selected = candidates.into_iter().filter_map(|(id, feet)| {
-                let target = [feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT];
-                let delta: [f32; 3] = std::array::from_fn(|i| target[i] - start[i]);
-                let dist = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
-                if dist <= 1.0 || dist >= 1600.0
-                    || self.trace_ray(start, delta.map(|v| v / dist), dist).is_some() { return None; }
-                Some((id, delta, dist))
-            }).min_by(|a, b| a.2.total_cmp(&b.2));
+            bot.combat_target_elapsed = (bot.combat_target_elapsed + dt).min(10.0);
+            let visible_enemies: Vec<(Option<usize>, [f32; 3], f32)> = candidates
+                .into_iter()
+                .filter_map(|(id, feet)| {
+                    let target = [feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT];
+                    let delta: [f32; 3] = std::array::from_fn(|i| target[i] - start[i]);
+                    let dist = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
+                    if dist <= 1.0
+                        || dist >= 1600.0
+                        || self.trace_ray(start, delta.map(|v| v / dist), dist).is_some()
+                    {
+                        return None;
+                    }
+                    Some((id, delta, dist))
+                })
+                .collect();
+            // Exact OG `AICallback_R_Fighting` (`0x100c26d0`) target-switch hysteresis:
+            // +300 for sticking with current target, -(2.0 - t) * 2600 anti-switch penalty
+            // for 2.0s after switching, 1.5x dist^2 ratio, and human-player weighting.
+            let curr_entry = bot
+                .combat_target
+                .and_then(|cid| visible_enemies.iter().find(|e| e.0 == cid).copied());
+            let selected = visible_enemies
+                .into_iter()
+                .max_by(|a, b| {
+                    let score = |cand: &(Option<usize>, [f32; 3], f32)| -> f32 {
+                        let mut s = -200.0 - cand.2 * 0.1;
+                        if Some(cand.0) == bot.combat_target {
+                            s += 300.0;
+                        } else if bot.combat_target.is_some() && bot.combat_target_elapsed < 2.0 {
+                            s -= (2.0 - bot.combat_target_elapsed) * 2600.0;
+                        }
+                        if let Some((curr_id, _, curr_d)) = curr_entry
+                            && cand.0 != curr_id
+                        {
+                            if curr_id.is_none() && cand.0.is_some() {
+                                let skill_d1 = bot
+                                    .roster
+                                    .option(b"s")
+                                    .and_then(|v| std::str::from_utf8(v).ok())
+                                    .and_then(|v| v.parse::<u8>().ok())
+                                    .unwrap_or(5)
+                                    .min(9) as f32;
+                                s += skill_d1 * 150.0 - 200.0;
+                            }
+                            let curr_d2 = curr_d * curr_d;
+                            let cand_d2 = cand.2 * cand.2;
+                            if curr_d2 > cand_d2 * 1.5 {
+                                s += (curr_d2 * 0.2) / (cand_d2 + 1000.0) + 100.0;
+                            } else if cand_d2 > curr_d2 * 1.5 {
+                                s -= (cand_d2 * 0.2) / (curr_d2 + 1000.0) + 100.0;
+                            }
+                        }
+                        s
+                    };
+                    score(a)
+                        .total_cmp(&score(b))
+                        .then_with(|| b.0.is_some().cmp(&a.0.is_some()))
+                });
+            if let Some((new_id, _, _)) = selected {
+                if bot.combat_target != Some(new_id) {
+                    bot.combat_target = Some(new_id);
+                    bot.combat_target_elapsed = 0.0;
+                }
+            } else {
+                bot.combat_target = None;
+                bot.combat_target_elapsed = 2.0;
+            }
             let mut wish = [0.0; 2];
             let mut trace_wp: Option<[f32; 3]> = None;
             // Dodge incoming enemy projectiles (`AICallback_GL_Deviation_Think` `0x100a8380` /
