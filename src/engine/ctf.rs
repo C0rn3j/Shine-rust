@@ -145,6 +145,9 @@ pub struct CtfMatch {
     pub personal_captures: std::collections::BTreeMap<usize, i32>,
     announced_leader: Option<Team>,
     pending_leader: Option<(Option<Team>, f32)>,
+    /// Stateful `CIdealXData_CTF_TeamInfo` (`0x100c7ed0`/`0x100c83b0`) role table keyed by
+    /// `(team_index, actor_id)`. Preserved in Pass 1 of `AICallback_CTF_Commander_Think` (`0x10093ea0`).
+    team_roles: std::cell::RefCell<std::collections::BTreeMap<(u8, usize), CtfRole>>,
 }
 
 fn near(a: [f32; 3], b: [f32; 3]) -> bool {
@@ -182,7 +185,16 @@ pub const OG_CTF_ROLE_RATIOS: [[f32; 4]; 4] = [
 
 impl CtfMatch {
     pub fn new(blue: [f32; 3], red: [f32; 3]) -> Self {
-        Self { assault: false, bases: [blue, red], flags: [FlagState::Home; 2], captures: [0; 2], personal_captures: Default::default(), announced_leader: None, pending_leader: None }
+        Self {
+            assault: false,
+            bases: [blue, red],
+            flags: [FlagState::Home; 2],
+            captures: [0; 2],
+            personal_captures: Default::default(),
+            announced_leader: None,
+            pending_leader: None,
+            team_roles: Default::default(),
+        }
     }
 
     /// Assault mode (`CtfHandleFlagPickupOrCapture` 0x10005ef0): Blue attacks Red's flag for +25 team points.
@@ -259,10 +271,12 @@ impl CtfMatch {
             (true, false) => [CtfRole::FlagReturn, CtfRole::Carrier, CtfRole::BaseDefender, CtfRole::CarrierDefender],
             (true, true) => [CtfRole::FlagReturn, CtfRole::BaseDefender, CtfRole::CarrierDefender, CtfRole::Carrier],
         };
-        // OG `AICallback_CTF_Commander_Think` (`0x10093ea0`) includes human players (`entity_type == 0x29`,
-        // `subtype != 2`) in `C_MyTeam` role capacity (`iStack_bc`). When a human teammate (`id == 0`)
-        // is staying closer to own flag stand than any free bot, they occupy the `BaseDefender` slot so
-        // AI teammates are freed to push `Carrier` / `CarrierDefender`.
+        // Exact two-pass OG `AICallback_CTF_Commander_Think` (`0x10093ea0`) + `CTF_TeamInfo`
+        // (`0x100c7ed0`/`0x100c83b0`) role assignment:
+        // - Pool includes all alive same-team `entity_type == 0x29` actors (bots + human `id == 0`).
+        // - Pass 1 preserves existing stored roles in `team_roles` (no flapping, no spatial radius).
+        // - Pass 2 assigns remaining free actors in `g_aCtfRolePriorityTable` order up to
+        //   `ceil(free_count * ratio[r])` ceilings from `OG_CTF_ROLE_RATIOS` (`0x1017a9e0`).
         let mut free_actors: Vec<Actor> = actors
             .iter()
             .copied()
@@ -277,6 +291,7 @@ impl CtfMatch {
             return CtfRole::FlagReturn;
         }
         if free_actors.len() == 1 {
+            self.team_roles.borrow_mut().insert((own as u8, actor.id), order[0]);
             return order[0];
         }
         let has_friendly_carrier = enemy_carried;
@@ -288,48 +303,96 @@ impl CtfMatch {
                 _ => true,
             })
             .collect();
+        let role_slot = |r: CtfRole| match r {
+            CtfRole::Carrier => 0,
+            CtfRole::BaseDefender => 1,
+            CtfRole::CarrierDefender => 2,
+            CtfRole::FlagReturn => 3,
+        };
+        let n = free_actors.len() as f32;
+        let caps: [usize; 4] = if let Some(ratios) = ratios {
+            [
+                (n * ratios[0].max(0.0)).ceil() as usize,
+                (n * ratios[1].max(0.0)).ceil() as usize,
+                (n * ratios[2].max(0.0)).ceil() as usize,
+                (n * ratios[3].max(0.0)).ceil() as usize,
+            ]
+        } else {
+            [usize::MAX; 4]
+        };
+        let mut roles = self.team_roles.borrow_mut();
+        // Drop stale entries for actors no longer in `free_actors` on this team.
+        let team_key = own as u8;
+        roles.retain(|&(t, id), _| t != team_key || free_actors.iter().any(|a| a.id == id));
+        let mut assigned: Vec<(usize, CtfRole)> = Vec::with_capacity(free_actors.len());
+        let mut counts = [0usize; 4];
+        // Pass 1: preserve existing stored roles (`FindIdealXDataCtfTeamInfoByRole` `0x100c83b0`).
+        for &r in &filtered {
+            let slot = role_slot(r);
+            for a in &free_actors {
+                if counts[slot] >= caps[slot] {
+                    break;
+                }
+                if assigned.iter().any(|(id, _)| *id == a.id) {
+                    continue;
+                }
+                if roles.get(&(team_key, a.id)) == Some(&r) {
+                    assigned.push((a.id, r));
+                    counts[slot] += 1;
+                }
+            }
+        }
+        // Pass 2: assign remaining unassigned actors in priority order up to role ceilings.
         let own_base = self.bases[own];
         let dist_sq_base = |p: [f32; 3]| {
             (p[0] - own_base[0]).powi(2) + (p[1] - own_base[1]).powi(2) + (p[2] - own_base[2]).powi(2)
         };
-        // OG `AICallback_CTF_Commander_Think` (`0x10093ea0`) + `CTF_TeamInfo` (`0x100c7ed0`/`0x100c83b0`)
-        // preserves each teammate's stored role in Pass 1 (no spatial radius constant in OG).
-        // Because `CtfMatch::assign_role` is stateless, hold `BaseDefender` on the human teammate
-        // while they stay within own base (`<= 700u`) as a sticky proxy so bots do not flap roles.
-        const HUMAN_DEFEND_RADIUS_SQ: f32 = 700.0 * 700.0;
-        if filtered.contains(&CtfRole::BaseDefender)
-            && let Some(human) = free_actors.iter().find(|a| a.id == 0)
-            && (dist_sq_base(human.position) <= HUMAN_DEFEND_RADIUS_SQ
-                || free_actors.iter().all(|a| a.id == 0 || dist_sq_base(human.position) <= dist_sq_base(a.position)))
-        {
-            if actor.id == 0 {
-                return CtfRole::BaseDefender;
+        for &r in &filtered {
+            let slot = role_slot(r);
+            let mut unassigned: Vec<Actor> = free_actors
+                .iter()
+                .copied()
+                .filter(|a| !assigned.iter().any(|(id, _)| *id == a.id))
+                .collect();
+            // On initial assignment (no stored role yet), place a human teammate closest to own
+            // stand into `BaseDefender` first; Pass 1 then keeps it sticky without any radius check.
+            if r == CtfRole::BaseDefender {
+                unassigned.sort_by_key(|a| {
+                    let is_closest_human = a.id == 0
+                        && free_actors.iter().all(|o| o.id == 0 || dist_sq_base(a.position) <= dist_sq_base(o.position));
+                    (!is_closest_human, a.id)
+                });
+            } else if r == CtfRole::Carrier && filtered.contains(&CtfRole::BaseDefender) {
+                unassigned.sort_by_key(|a| {
+                    let is_closest_human = a.id == 0
+                        && free_actors.iter().all(|o| o.id == 0 || dist_sq_base(a.position) <= dist_sq_base(o.position));
+                    (is_closest_human, a.id)
+                });
             }
-            let non_def: Vec<CtfRole> = filtered.iter().copied().filter(|&r| r != CtfRole::BaseDefender).collect();
-            let bot_pos = free_actors.iter().filter(|a| a.id != 0).position(|a| a.id == actor.id).unwrap_or(0);
-            if !non_def.is_empty() {
-                return non_def[bot_pos % non_def.len()];
-            }
-        }
-        let free_ids: Vec<usize> = free_actors.iter().map(|a| a.id).collect();
-        if let Some(ratios) = ratios {
-            let n = free_ids.len() as f32;
-            let role_slot = |r: CtfRole| match r {
-                CtfRole::Carrier => 0,
-                CtfRole::BaseDefender => 1,
-                CtfRole::CarrierDefender => 2,
-                CtfRole::FlagReturn => 3,
-            };
-            let mut rem = pos;
-            for &r in &filtered {
-                let cap = (n * ratios[role_slot(r)].max(0.0)).ceil() as usize;
-                if rem < cap {
-                    return r;
+            for a in unassigned {
+                if counts[slot] >= caps[slot] {
+                    break;
                 }
-                rem -= cap;
+                assigned.push((a.id, r));
+                counts[slot] += 1;
             }
         }
-        filtered[pos % filtered.len()]
+        // Overflow fallback if all ceilings are saturated.
+        let mut overflow_idx = 0usize;
+        for a in &free_actors {
+            if !assigned.iter().any(|(id, _)| *id == a.id) {
+                assigned.push((a.id, filtered[overflow_idx % filtered.len()]));
+                overflow_idx += 1;
+            }
+        }
+        for &(id, r) in &assigned {
+            roles.insert((team_key, id), r);
+        }
+        assigned
+            .iter()
+            .find(|(id, _)| *id == actor.id)
+            .map(|(_, r)| *r)
+            .unwrap_or(filtered[pos % filtered.len()])
     }
 
     /// Role-aware CTF goal selection matching OG `CTF_Commander_Think` (`0x10093ea0`).
@@ -633,12 +696,22 @@ mod tests {
         assert_eq!(game.goal_for_team(&actors, b1), [300.0, 0.0, 0.0]);
         assert_eq!(game.goal_for_team(&actors, b2), [0.0; 3]);
 
-        // Human teammate (`id == 0`) staying in base takes `BaseDefender`, freeing both bots to attack.
+        // Human teammate (`id == 0`) starting in base takes `BaseDefender` and stays sticky via
+        // Pass 1 (`CTF_TeamInfo` `0x100c83b0`) even if they later step out past bots, freeing both
+        // bots to push `Carrier` without any spatial radius constant.
+        let mut game_h = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
         let human_in_base = actor(0, Team::Blue, 5.0);
         let with_human = [human_in_base, b1, b2, r1];
-        assert_eq!(game.assign_role(&with_human, human_in_base), CtfRole::BaseDefender);
-        assert_eq!(game.assign_role(&with_human, b1), CtfRole::Carrier);
-        assert_eq!(game.assign_role(&with_human, b2), CtfRole::Carrier);
+        assert_eq!(game_h.assign_role(&with_human, human_in_base), CtfRole::BaseDefender);
+        assert_eq!(game_h.assign_role(&with_human, b1), CtfRole::Carrier);
+        assert_eq!(game_h.assign_role(&with_human, b2), CtfRole::Carrier);
+        // Move human far past b1/b2 — roles stay sticky (no flapping).
+        let human_moved = actor(0, Team::Blue, 250.0);
+        let moved = [human_moved, b1, b2, r1];
+        assert_eq!(game_h.assign_role(&moved, human_moved), CtfRole::BaseDefender);
+        assert_eq!(game_h.assign_role(&moved, b1), CtfRole::Carrier);
+        assert_eq!(game_h.assign_role(&moved, b2), CtfRole::Carrier);
+        let _ = &mut game_h;
 
         // State 2 (enemy flag carried by b1, own flag at home): b1 forced Carrier, b2 BaseDefender.
         let mut b1_carry = b1;
