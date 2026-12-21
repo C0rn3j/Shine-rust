@@ -987,16 +987,6 @@ impl LoadedMap {
                 let has_usable_weapon = (1..bot.owned_weapons.len())
                     .any(|i| bot.owned_weapons[i] && bot.ammo[i] > 0);
                 let unarmed = !has_usable_weapon;
-                // Record OG `C_ItemState` nav-stuck fail_count + bad_positions when stuck > 1.5s
-                // pursuing a pickup (`AICallback_TakeItem_Check` `0x100b7520`).
-                if let Some(prev_pickup) = bot.active_pickup_target {
-                    if bot.stuck_time > 1.5 {
-                        let st = bot.item_states.entry(item_state_key(prev_pickup)).or_default();
-                        st.fail_count = st.fail_count.saturating_add(1);
-                        st.record_bad_position(bot.feet);
-                        bot.active_pickup_target = None;
-                    }
-                }
                 // Refresh per-bot 256-node / 32-hop BFS cache (`RefreshBotVisibleWaypoints` `0x100e2610`).
                 if !self.bot_patrol_graph.is_empty() {
                     if let Some((bot_rp, _)) = self.bot_patrol_graph.iter().enumerate().min_by(|(_, a), (_, b)| {
@@ -1154,9 +1144,11 @@ impl LoadedMap {
                                         adj_cluster_as_own_flag: adj_cluster,
                                     },
                                 )
-                            } else if unarmed && matches!(p.kind, PickupKind::Weapon { .. }) {
-                                4000.0
                             } else {
+                                // Exact OG: the +4000.0 unarmed weapon boost exists strictly inside
+                                // `AICallback_CTF_R_Carrier` (`0x100967d0`), not non-CTF modes.
+                                // `EvaluateBotItemGoalScore` (`0x100c0d20`) already adds the unarmed
+                                // weapon bonus (+120..+220) in TDM/DM/Domination.
                                 0.0
                             };
                             let weighted = base_score + score_init + ctf_delta;
@@ -1686,9 +1678,21 @@ impl LoadedMap {
             snapshot[index].0 = bot.feet;
             snapshot[index].1 = bot.health > 0;
             let moved = (bot.feet[0] - previous[0]).hypot(bot.feet[1] - previous[1]);
-            if wish != [0.0, 0.0] && moved < dt * 20.0 {
+            let overhead_pickup_stall = bot.active_pickup_target.is_some_and(|tp| {
+                let d_xy = (tp[0] - bot.feet[0]).hypot(tp[1] - bot.feet[1]);
+                let dz = (tp[2] - bot.feet[2]).abs();
+                d_xy <= 24.0 && dz > 80.0
+            });
+            if (wish != [0.0, 0.0] || overhead_pickup_stall) && moved < dt * 20.0 {
                 bot.stuck_time += dt;
                 if bot.stuck_time >= 1.0 {
+                    // Record OG `C_ItemState` nav-stuck fail_count + bad_positions
+                    // (`AICallback_TakeItem_Check` `0x100b7520`) before resetting `stuck_time`.
+                    if let Some(prev_pickup) = bot.active_pickup_target.take() {
+                        let st = bot.item_states.entry(item_state_key(prev_pickup)).or_default();
+                        st.fail_count = st.fail_count.saturating_add(1);
+                        st.record_bad_position(bot.feet);
+                    }
                     if !self.bot_spawns.is_empty() {
                         bot.patrol_index = (bot.patrol_index + 1) % self.bot_spawns.len();
                     }
