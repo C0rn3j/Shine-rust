@@ -373,6 +373,26 @@ impl LoadedMap {
     /// Check `CheckBotEvasionStrafePosClear` (`0x100bda90`):
     /// step up 18 units, verify 32-unit midpoint and 64-unit endpoint horizontal clearance,
     /// and require solid floor within 80 units below so bots do not strafe off ledges.
+    /// Returns true when `pos` lies inside a lift/elevator shaft (`func_plat` / entity type `0x46`
+    /// in OG `AdvanceBotWaypointIndex` `0x100de9f0`), so waypoint advancement only holds for vertical
+    /// floor changes on real elevators and never freezes bots on static ramps or stairs.
+    fn waypoint_on_lift(&self, pos: [f32; 3]) -> bool {
+        self.lifts.iter().any(|l| {
+            let height = l.bounds_max[2] - l.bounds_min[2];
+            let travel_z = l.direction[2] * l.distance;
+            let z0 = l.initial_bounds_min[2].min(l.initial_bounds_min[2] + travel_z) - 64.0;
+            let z1 = (l.initial_bounds_min[2] + height)
+                .max(l.initial_bounds_min[2] + height + travel_z)
+                + 64.0;
+            pos[0] >= l.bounds_min[0] - 24.0
+                && pos[0] <= l.bounds_max[0] + 24.0
+                && pos[1] >= l.bounds_min[1] - 24.0
+                && pos[1] <= l.bounds_max[1] + 24.0
+                && pos[2] >= z0
+                && pos[2] <= z1
+        })
+    }
+
     pub(super) fn bot_strafe_clear(&self, feet: [f32; 3], dir_xy: [f32; 2]) -> bool {
         let len = dir_xy[0].hypot(dir_xy[1]);
         if len < 1e-4 {
@@ -1659,11 +1679,14 @@ impl LoadedMap {
                     while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[bot.nav_path_cursor];
                         let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
-                        // Hold on an elevator/moving-ground node until the bot reaches the
-                        // next node's floor (`|dz| < 64u`) instead of walking off mid-lift.
+                        // Match OG `AdvanceBotWaypointIndex` (`0x100de9f0`): hold only on an actual
+                        // elevator/lift node (`self.lifts`) until the bot reaches the next floor
+                        // (`|dz| < 64u`); never freeze on static ramps/stairs.
+                        let hold_for_lift = self.waypoint_on_lift(wp)
+                            && (next_wp[2] - bot.feet[2]).abs() >= 64.0;
                         if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
                             && (wp[2] - bot.feet[2]).abs() < 64.0
-                            && (next_wp[2] - bot.feet[2]).abs() < 64.0
+                            && !hold_for_lift
                         {
                             bot.nav_path_cursor += 1;
                         } else {
@@ -1930,11 +1953,14 @@ impl LoadedMap {
                     while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[bot.nav_path_cursor];
                         let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
-                        // Hold on an elevator/moving-ground node until the bot reaches the
-                        // next node's floor (`|dz| < 64u`) instead of walking off mid-lift.
+                        // Match OG `AdvanceBotWaypointIndex` (`0x100de9f0`): hold only on an actual
+                        // elevator/lift node (`self.lifts`) until the bot reaches the next floor
+                        // (`|dz| < 64u`); never freeze on static ramps/stairs.
+                        let hold_for_lift = self.waypoint_on_lift(wp)
+                            && (next_wp[2] - bot.feet[2]).abs() >= 64.0;
                         if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
                             && (wp[2] - bot.feet[2]).abs() < 64.0
-                            && (next_wp[2] - bot.feet[2]).abs() < 64.0
+                            && !hold_for_lift
                         {
                             bot.nav_path_cursor += 1;
                         } else {
@@ -2159,11 +2185,14 @@ impl LoadedMap {
                 while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                     let wp = bot.active_nav_path[bot.nav_path_cursor];
                     let next_wp = bot.active_nav_path[bot.nav_path_cursor + 1];
-                    // Hold on an elevator/moving-ground node until the bot reaches the
-                    // next node's floor (`|dz| < 64u`) instead of walking off mid-lift.
+                    // Match OG `AdvanceBotWaypointIndex` (`0x100de9f0`): hold only on an actual
+                    // elevator/lift node (`self.lifts`) until the bot reaches the next floor
+                    // (`|dz| < 64u`); never freeze on static ramps/stairs.
+                    let hold_for_lift = self.waypoint_on_lift(wp)
+                        && (next_wp[2] - bot.feet[2]).abs() >= 64.0;
                     if (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]) <= 48.0
                         && (wp[2] - bot.feet[2]).abs() < 64.0
-                        && (next_wp[2] - bot.feet[2]).abs() < 64.0
+                        && !hold_for_lift
                     {
                         bot.nav_path_cursor += 1;
                     } else {
