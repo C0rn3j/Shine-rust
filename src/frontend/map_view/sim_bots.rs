@@ -915,7 +915,16 @@ impl LoadedMap {
                 if let Some(target_point) = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
-                Some(ctf.goal_for_team(&ctf_actors, actor))
+                let role = ctf.assign_role(&ctf_actors, actor);
+                let goal = ctf.goal_for_team(&ctf_actors, actor);
+                // `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`): stop pushing into own flag stand when stuck within 250u.
+                if role == crate::engine::ctf::CtfRole::BaseDefender && bot.stuck_time >= 0.5 {
+                    let db = (goal[0] - bot.feet[0]).hypot(goal[1] - bot.feet[1]);
+                    if db < 250.0 {
+                        return None;
+                    }
+                }
+                Some(goal)
             })) {
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
@@ -956,6 +965,11 @@ impl LoadedMap {
                 // +5800 within 260u), avoid trigger_hurt (-800*dmg), penalize the 3-slot recent-point ring buffer
                 // (-350), and spread bots across points (+250 closer-teammate cost).
                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
+                let enemy_team = if bot_team == 1 { 2u8 } else { 1u8 };
+                let own_owned = self.dom_points.iter().filter(|p| p.owner_team == bot_team).count() as i32;
+                let enemy_owned = self.dom_points.iter().filter(|p| p.owner_team == enemy_team).count() as i32;
+                let deficit = enemy_owned - own_owned;
+                let outnumbered_bonus = if deficit >= 2 { 1500.0 } else if deficit == 1 { 500.0 } else { 0.0 };
                 let dist_sq = |a: [f32; 3], b: [f32; 3]| {
                     (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
                 };
@@ -988,7 +1002,7 @@ impl LoadedMap {
                                     && other_team.as_deref() == own_team
                                     && dist_sq(pt.origin, *other_feet) < dist_sq(pt.origin, bot.feet)
                             }).count() as f32 * 250.0;
-                            my_dist - neutral_bonus - prox_bonus + hurt_penalty + recent_penalty + crowded
+                            my_dist - neutral_bonus - outnumbered_bonus - prox_bonus + hurt_penalty + recent_penalty + crowded
                         };
                         score(*ia, a).total_cmp(&score(*ib, b))
                     })

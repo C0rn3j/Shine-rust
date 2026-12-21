@@ -197,6 +197,49 @@ pub fn parse(input: &[u8]) -> Result<Vec<LogicEntity>, LogicParseError> {
     }
 }
 
+/// Cluster record (`classname "refpointcluster"`) from a shipped `BotMaps/*_rmp.map`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RefPointCluster {
+    pub origin: [f32; 3],
+    pub points: Vec<usize>,
+    pub neighbor_clusters: Vec<usize>,
+}
+
+/// Parses `refpointcluster` records alongside `refpoint` indices from a `BotMaps/*_rmp.map`.
+pub fn refpoint_clusters(input: &[u8]) -> Option<Vec<RefPointCluster>> {
+    use std::collections::HashMap;
+    let entities = parse(input).ok()?;
+    let mut point_ids = HashMap::new();
+    for entity in entities.iter().filter(|e| e.get(b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"refpoint"))) {
+        let text = |key: &[u8]| std::str::from_utf8(entity.get(key)?).ok();
+        let id: u32 = text(b"num")?.parse().ok()?;
+        let next = point_ids.len();
+        point_ids.insert(id, next);
+    }
+    let mut cluster_ids = HashMap::new();
+    let mut raw = Vec::new();
+    for entity in entities.iter().filter(|e| e.get(b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"refpointcluster"))) {
+        let text = |key: &[u8]| std::str::from_utf8(entity.get(key)?).ok();
+        let id: u32 = text(b"num")?.parse().ok()?;
+        let coords: Vec<f32> = text(b"origin")?.split_ascii_whitespace()
+            .map(str::parse).collect::<Result<_, _>>().ok()?;
+        if coords.len() != 3 || coords.iter().any(|v| !v.is_finite()) { return None; }
+        let pts: Vec<usize> = text(b"points").unwrap_or("").split_ascii_whitespace()
+            .filter_map(|s| s.parse::<u32>().ok().and_then(|pid| point_ids.get(&pid).copied()))
+            .collect();
+        let neis: Vec<u32> = text(b"neiclusters").unwrap_or("").split_ascii_whitespace()
+            .filter_map(|s| s.parse::<u32>().ok())
+            .collect();
+        cluster_ids.insert(id, raw.len());
+        raw.push(([coords[0], coords[1], coords[2]], pts, neis));
+    }
+    Some(raw.into_iter().map(|(origin, points, neis)| RefPointCluster {
+        origin,
+        points,
+        neighbor_clusters: neis.into_iter().filter_map(|nid| cluster_ids.get(&nid).copied()).collect(),
+    }).collect())
+}
+
 /// Reference-point links from a shipped BotMaps file. These are used as an
 /// approximate patrol graph, not as a reconstruction of the native AI.
 #[derive(Clone, Debug)]
@@ -330,6 +373,8 @@ mod tests {
         let af_graph = patrol_graph(&af_bytes).unwrap();
         assert!(af_graph.iter().any(|p| p.has_trigger_hurt), "af_rmp.map should tag trigger_hurt refpoints");
         assert!(af_graph.iter().any(|p| p.radius > 0.0), "af_rmp.map should parse refpoint radius");
+        let af_clusters = refpoint_clusters(&af_bytes).unwrap();
+        assert!(!af_clusters.is_empty(), "af_rmp.map should parse refpointcluster entries");
     }
 
     #[test]

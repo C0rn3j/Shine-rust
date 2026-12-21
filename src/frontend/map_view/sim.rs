@@ -1134,7 +1134,13 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
             continue;
         }
         for &prev in &rev_adj[node] {
-            let step_cost = if graph[prev].has_trigger_hurt { 50 } else { 1 };
+            let step_cost = if graph[prev].has_trigger_hurt {
+                50
+            } else if graph[prev].has_breakaway {
+                2
+            } else {
+                1
+            };
             let next_cost = cost.saturating_add(step_cost);
             if next_cost < best_cost[prev] {
                 best_cost[prev] = next_cost;
