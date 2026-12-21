@@ -655,7 +655,8 @@ impl LoadedMap {
                     bot.fire_burst_elapsed = 0.0;
                     bot.fire_pause_remaining = 0.0;
                     bot.fire_animation_remaining = 0.0;
-                    bot.shotgun_reload_timer = None;
+                    bot.reload_sound_timer = None;
+                    bot.hyperblaster_stop_timer = None;
                     bot.active_weapon = 0;
                     bot.pain_animation_remaining = 0.0;
                     bot.pain_voice_cooldown = 0.0;
@@ -747,13 +748,23 @@ impl LoadedMap {
             bot.fire_animation_remaining = (bot.fire_animation_remaining - dt).max(0.0);
             bot.pain_animation_remaining = (bot.pain_animation_remaining - dt).max(0.0);
             let start = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT];
-            if let Some(remaining) = bot.shotgun_reload_timer.as_mut() {
+            if let Some((weapon_idx, wav, remaining)) = bot.reload_sound_timer.as_mut() {
                 *remaining -= dt;
                 if *remaining <= 0.0 {
-                    bot.shotgun_reload_timer = None;
-                    if bot.active_weapon == 2 && bot.ammo[2] > 0 {
-                        surface_sounds.push(("weapon/shotgun/shotgun_reload.wav", start));
+                    let (weapon_idx, wav) = (*weapon_idx, *wav);
+                    bot.reload_sound_timer = None;
+                    if bot.active_weapon == weapon_idx && bot.ammo[weapon_idx] > 0 {
+                        surface_sounds.push((wav, start));
                     }
+                }
+            }
+            // OG `StopHyperblasterFireAnimationAndSound` (`0x1011d690`): emit `stop.wav`
+            // when the bot stops firing the hyperblaster, switches away, or runs dry.
+            if let Some(remaining) = bot.hyperblaster_stop_timer.as_mut() {
+                *remaining -= dt;
+                if *remaining <= 0.0 || bot.active_weapon != 6 || bot.ammo[6] <= 0 {
+                    bot.hyperblaster_stop_timer = None;
+                    surface_sounds.push(("weapon/hyperblaster/stop.wav", start));
                 }
             }
             let own_team = snapshot[index].2.as_deref();
@@ -1023,6 +1034,10 @@ impl LoadedMap {
                     true
                 };
                 if aim_aligned && bot.fire_cooldown <= 0.0 && bot.fire_pause_remaining <= 0.0 {
+                    // OG `PlayWeaponChangeSoundAndClearPending` (`0x1011ab20`).
+                    if bot.active_weapon != weapon_idx {
+                        surface_sounds.push(("weapon/change.wav", start));
+                    }
                     bot.active_weapon = weapon_idx;
                     let wdef = WEAPONS[weapon_idx];
                     let ammo_slot = if weapon_idx == 8 { 6 } else { weapon_idx };
@@ -1116,12 +1131,21 @@ impl LoadedMap {
                         &mut bot.fire_pause_remaining,
                     );
                     bot.fire_animation_remaining = 0.132;
-                    // OG `ThinkWeaponShotgun` (`0x1011c9d0`) end callback (`0x1011c8f0` -> `0x1011c950`):
-                    // after frame 35 (`13.0 * ft` after firing on frame 22), play `shotgun_reload.wav`
-                    // via `ServerObjectAddSoundEvent` if ammo remains.
+                    // OG `ThinkWeaponShotgun` (`0x1011c9d0` -> `0x1011c950`) and
+                    // `PlayGrenadePostFireReloadAnim` (`0x1011c520`): emit reload sound via
+                    // `ServerObjectAddSoundEvent` after fire animation ends if ammo remains.
                     if weapon_idx == 2 && bot.ammo[2] > 0 {
                         let ft = self.view_weapon_frame_time(2);
-                        bot.shotgun_reload_timer = Some(13.0 * ft);
+                        bot.reload_sound_timer = Some((2, "weapon/shotgun/shotgun_reload.wav", 13.0 * ft));
+                    } else if weapon_idx == 3 && bot.ammo[3] > 0 {
+                        let ft = self.view_weapon_frame_time(3);
+                        bot.reload_sound_timer = Some((3, "weapon/gl/reload.wav", 9.0 * ft));
+                    } else if weapon_idx == 6 {
+                        // OG `WeaponUse_Hyperblaster` (`0x1011d6f0`): emit `start_1.wav` on spin-up.
+                        if bot.hyperblaster_stop_timer.is_none() {
+                            surface_sounds.push(("weapon/hyperblaster/start_1.wav", start));
+                        }
+                        bot.hyperblaster_stop_timer = Some(0.25);
                     }
                 }
             } else {
@@ -1173,6 +1197,12 @@ impl LoadedMap {
                             &mut bot.fire_burst_elapsed, &mut bot.fire_pause_remaining,
                         );
                         bot.fire_animation_remaining = 0.132;
+                        if widx == 6 {
+                            if bot.hyperblaster_stop_timer.is_none() {
+                                surface_sounds.push(("weapon/hyperblaster/start_1.wav", start));
+                            }
+                            bot.hyperblaster_stop_timer = Some(0.25);
+                        }
                     }
                 } else if bot.last_enemy_lost_time > 1.0 {
                     bot.last_enemy_pos = None;
