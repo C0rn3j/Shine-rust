@@ -23,6 +23,7 @@ pub(super) enum SurfaceBlend {
     Additive,
     AdditiveAlpha,
     Sky,
+    FogOnly,
 }
 
 pub(super) fn additive_blend_factors(blend: SurfaceBlend) -> Option<(u32, u32)> {
@@ -346,6 +347,32 @@ pub(super) fn parse_bsp_fog_volumes(
         }
         Some(BspFogVolume { min, max, color, density, axis, fog_gen })
     }).collect()
+}
+
+#[cfg(test)]
+mod fog_only_tests {
+    use super::*;
+
+    #[test]
+    fn fog_orange_pit_alpha_matches_rendogl() {
+        let fog = BspFogVolume {
+            min: [480.0, -1584.0, -615.0],
+            max: [1200.0, -1168.0, -384.0],
+            color: [0.8, 0.2, 0.0],
+            density: 280.0,
+            axis: 1,
+            fog_gen: None,
+        };
+        let eye = [866.0, -1315.0, -209.0];
+        let pit_top = [866.0, -1315.0, -384.0];
+        let pit_bottom = [866.0, -1315.0, -615.0];
+        assert_eq!(fog.alpha(eye, pit_top, false, 0.0), 0.0);
+        assert_eq!(fog.alpha(eye, pit_top, true, 0.0), 0.0);
+        let a_low = fog.alpha(eye, pit_bottom, false, 0.0);
+        let a_high = fog.alpha(eye, pit_bottom, true, 0.0);
+        assert!(a_low > 0.85 && a_low <= 1.0, "expected strong orange fog at pit bottom, got {a_low}");
+        assert!(a_high > 0.60 && a_high <= 1.0, "expected strong high-q orange fog at pit bottom, got {a_high}");
+    }
 }
 
 #[derive(Clone, Copy)]

@@ -686,6 +686,7 @@ where
     let mut lava_attempted = false;
     let mut sky = None;
     let mut sky_materials = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut fog_only_materials = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut surface_materials = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut surface_flags = Vec::with_capacity(lit.geometry.texture_info.len());
 
@@ -736,6 +737,12 @@ where
             let name = std::str::from_utf8(&info.name).ok()?;
             sky_script(index.get(name)?)
         });
+        let is_fog_only = scripts.as_ref().and_then(|index| {
+            let name = std::str::from_utf8(&info.name).ok()?;
+            let tokens = index.get(name)?;
+            Some(tokens.iter().any(|t| t.eq_ignore_ascii_case("fogonly")))
+        }).unwrap_or(false);
+        fog_only_materials.push(is_fog_only);
         sky_materials.push(sky_definition.is_some());
         if sky.is_none() {
             if let Some((base, cloud, gradient, speed, depth, size)) = sky_definition {
@@ -1521,6 +1528,10 @@ where
         }
         let material = if sky_materials.get(mesh.texture_info).copied().unwrap_or(false) {
             Some((0, SurfaceBlend::Sky))
+        } else if fog_only_materials.get(mesh.texture_info).copied().unwrap_or(false) {
+            // Matches RendOGL LoadBspSurfaces (0x20010d30): FogOnly surfaces are retained
+            // when assigned to a BSP fog volume (surface->fog >= 0) so the fog layer renders.
+            (lit.geometry.surfaces[idx].fog >= 0).then_some((0, SurfaceBlend::FogOnly))
         } else { materials.get(mesh.texture_info).copied().flatten() };
         let Some((texture_id, blend)) = material else {
             continue;

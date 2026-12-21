@@ -1248,6 +1248,27 @@ impl LoadedMap {
                         time_sec,
                     );
                 }
+                // Standalone FogOnly brush faces (e.g. FogOrange in halls.slv pit):
+                // in RendOGL LoadBspSurfaces (0x20010d30) + BeginEffectorRenderBuffersWithLightmap
+                // (0x2006fbc0) these have 0 base layers and render only the appended fog pass.
+                glDepthFunc(GL_LEQUAL);
+                for surf in &self.surfaces {
+                    if surf.blend != SurfaceBlend::FogOnly {
+                        continue;
+                    }
+                    let Some(fog) = surf.fog else { continue };
+                    apply_cull_mode(surf.cull_mode);
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                    draw_surface_fog_pass(
+                        surf,
+                        fog,
+                        &lod_indices,
+                        cam_pos,
+                        opts.two_part_fog,
+                        opts.fog_quality_high,
+                        time_sec,
+                    );
+                }
                 glEnable(GL_TEXTURE_2D);
                 glDepthFunc(GL_LEQUAL);
                 glDepthMask(1);
@@ -2050,7 +2071,7 @@ impl LoadedMap {
                 if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
                     continue;
                 }
-                if matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky) {
+                if matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky | SurfaceBlend::FogOnly) {
                     continue;
                 }
                 let depth = surface_eye_depth(surf.center,
@@ -2063,7 +2084,7 @@ impl LoadedMap {
             glDepthMask(0);
             for (_, surf) in translucent {
                 let alpha = match surf.blend {
-                    SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky => continue,
+                    SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky | SurfaceBlend::FogOnly => continue,
                     SurfaceBlend::Alpha(a) => {
                         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         a
