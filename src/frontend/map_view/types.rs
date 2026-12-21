@@ -2246,6 +2246,10 @@ pub struct BotActor {
     /// (`AICallback_DOM_ATTACK_ENEMY_POINTS_Think` `0x1009b150` slots 0..2, cursor slot 7).
     pub(super) dom_recent_points: [Option<usize>; 3],
     pub(super) dom_recent_cursor: usize,
+    /// Last-known visible enemy eye position and seconds elapsed since LOS was lost
+    /// (`AICallback_RLAUNCHER_Fire_Check_1` `0x100b30a0`: 0.6s; `HYPERBLASTER` `0x100b0e60`: 0.3s).
+    pub(super) last_enemy_pos: Option<[f32; 3]>,
+    pub(super) last_enemy_lost_time: f32,
     pub(super) strafe_side: bool,
     pub(super) strafe_timer: f32,
     pub(super) teleport_cooldown: f32,

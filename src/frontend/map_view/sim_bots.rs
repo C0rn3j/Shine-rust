@@ -526,6 +526,8 @@ impl LoadedMap {
                     bot.stuck_time = 0.0;
                     bot.patrol_target = None;
                     bot.patrol_previous = None;
+                    bot.last_enemy_pos = None;
+                    bot.last_enemy_lost_time = 0.0;
                     bot.strafe_timer = 0.0;
                     bot.teleport_cooldown = 0.0;
                     bot.jumppad_cooldown = 0.0;
@@ -658,6 +660,8 @@ impl LoadedMap {
                 }
             }
             if let Some((target_id, delta, target_dist)) = selected {
+                bot.last_enemy_pos = Some([start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]]);
+                bot.last_enemy_lost_time = 0.0;
                 let horizontal = delta[0].hypot(delta[1]);
                 if horizontal > 1.0 {
                     let target_yaw = delta[1].atan2(delta[0]).to_degrees();
@@ -665,7 +669,20 @@ impl LoadedMap {
                     let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     if !dodging_projectile {
-                        if horizontal > 240.0 {
+                        // Low-health escape retreat (`FindBotEscapePath` `0x100dc4b0`):
+                        // back away along a clear direction when hp < 25 with no medipack.
+                        if bot.health < 25 && bot.medipacks == 0 {
+                            let back = [-(delta[0] / horizontal), -(delta[1] / horizontal)];
+                            if self.bot_strafe_clear(bot.feet, back) {
+                                wish = back;
+                            } else {
+                                let side = if bot.strafe_side { 1.0 } else { -1.0 };
+                                let perp = [-(delta[1] / horizontal) * side, (delta[0] / horizontal) * side];
+                                if self.bot_strafe_clear(bot.feet, perp) {
+                                    wish = perp;
+                                }
+                            }
+                        } else if horizontal > 240.0 {
                             wish = [delta[0] / horizontal, delta[1] / horizontal];
                         } else if horizontal < 512.0 {
                             // Combat evasion strafing (`AICallback_FightingEvas_Think`).
@@ -790,6 +807,57 @@ impl LoadedMap {
                 }
             } else {
                 bot.fire_burst_elapsed = 0.0;
+                // Post-LOS suppression (`AICallback_RLAUNCHER_Fire_Check_1` `0x100b30a0`: 0.6s;
+                // `AICallback_HYPERBLASTER_Fire_Check` `0x100b0e60`: 0.3s).
+                bot.last_enemy_lost_time += dt;
+                let max_suppress = match bot.active_weapon {
+                    5 => 0.6,
+                    6 => 0.3,
+                    _ => 0.0,
+                };
+                if max_suppress > 0.0
+                    && bot.last_enemy_lost_time <= max_suppress
+                    && bot.fire_cooldown <= 0.0
+                    && bot.fire_pause_remaining <= 0.0
+                    && let Some(lpos) = bot.last_enemy_pos
+                {
+                    let delta = [lpos[0] - start[0], lpos[1] - start[1], lpos[2] - start[2]];
+                    let dist = len3(delta);
+                    let widx = bot.active_weapon;
+                    let wdef = WEAPONS[widx];
+                    if dist > 48.0 && dist < 1200.0 && bot.ammo[widx] >= wdef.ammo_per_shot {
+                        let target_yaw = delta[1].atan2(delta[0]).to_degrees();
+                        let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
+                        bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
+                        let dir = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
+                        let now_sec = self.last_time.get();
+                        bot.ammo[widx] = (bot.ammo[widx] - wdef.ammo_per_shot).max(0);
+                        projectiles.push(Projectile {
+                            weapon_idx: widx,
+                            pos: start,
+                            vel: [dir[0] * wdef.projectile_speed, dir[1] * wdef.projectile_speed, dir[2] * wdef.projectile_speed],
+                            gravity: wdef.projectile_gravity,
+                            bounce: false,
+                            color: wdef.color,
+                            ttl: Projectile::initial_lifetime(widx),
+                            in_water: false,
+                            spawn_time: now_sec,
+                            next_trail_time: now_sec + 0.05,
+                            owner_bot: Some(index),
+                        });
+                        shots.push((start, widx));
+                        shot_yaws.push(bot.yaw);
+                        let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                            .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                        bot.fire_cooldown = bot_weapon_fire_cooldown(
+                            widx, skill, wdef.fire_interval, rules.rifle_delay,
+                            &mut bot.fire_burst_elapsed, &mut bot.fire_pause_remaining,
+                        );
+                        bot.fire_animation_remaining = 0.132;
+                    }
+                } else if bot.last_enemy_lost_time > 1.0 {
+                    bot.last_enemy_pos = None;
+                }
             }
             if selected.is_none() {
                 // Opportunistic item pickup when both flags are carried (`CTF_Carrier_Check` `0x10094650`)

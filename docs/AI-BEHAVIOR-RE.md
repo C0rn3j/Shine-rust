@@ -160,13 +160,15 @@ Two additional projectile-evasion callbacks were previously undefined in Ghidra 
 - [x] Skill-scaled additive wobble, proportional undershoot tracking error, and `32°`/tick yaw turn-rate clamp (`sim_bots.rs::bot_apply_og_aim_and_spread`, `bot_turn_toward_yaw`).
 - [x] Uniform projectile target aim jitter `x,y ∈ [-13, 13], z ∈ [-29, 29]` for skills `< 9` (`sim_bots.rs::bot_random_aim_offset`).
 - [x] Projectile lead prediction for Grenade Launcher (`0.7 * speed`, jitter `[0.92, 1.0]`) and Rocket Launcher (`speed`, jitter `[0.90, 1.0]`, `-10` Z splash bias) with airborne gravity drop (`sim_bots.rs::predict_bot_projectile_aim`).
+- [x] Post-LOS suppression fire memory at last-known enemy position for Rocket Launcher (`0.6s`) and Hyperblaster (`0.3s`) (`sim_bots.rs`).
+- [x] Low-health escape retreat (`hp < 25`, no medipack) backing away along clear directions (`sim_bots.rs`, `FindBotEscapePath` `0x100dc4b0`).
 - [x] 3-profile combat weapon scoring (`types.rs::select_combat_weapon_with_elevation`, matching `0x100b9760` without the OG Elektra→Hyperblaster bug).
 - [x] 3-stage evasion strafe safety, ledge avoidance, and incoming projectile dodge (`sim_bots.rs::bot_strafe_clear`).
 - [x] CTF role assignment using OG `0x1017aab8` priority table (`ctf.rs::assign_role`, `goal_for_team`).
 - [x] Opportunistic CTF carrier pickup within `400u` (`+100` if unarmed, `+2*(100-hp)` if `hp < 55`) when both flags are carried (`sim_bots.rs`).
 - [x] Full OG item goal scoring table (`sim_bots.rs::evaluate_bot_item_goal_score`, `pickup_kind_to_og_item_id`) wired into active item seeking (free-roam, low health, unarmed).
-- [x] Waypoint routing for CTF, Domination, and Patrol using reverse Dijkstra over `BotMaps/*_rmp.map` (`sim.rs::domination_next_waypoint_goal`), preferring safe routes around `trigger_hurt` nodes (`bot_logic.rs::patrol_graph`).
-- [x] Parsed `refpoint.radius` used for patrol waypoint arrival (`sim_bots.rs`).
+- [x] Waypoint routing for CTF, Domination, and Patrol using reverse Dijkstra over `BotMaps/*_rmp.map` (`sim.rs::domination_next_waypoint_goal_with_los`), preferring connected start nodes with LOS and matching floor height (`|dz| < 96u`) and safe routes around `trigger_hurt` nodes (`bot_logic.rs::patrol_graph`).
+- [x] Parsed `refpoint.radius`, `hasabreakaway`, and trigger annotations (`trigger_hurt`, `teleport`, `trigger_jumppad`, `door_trigger`) in `bot_logic.rs::PatrolPoint`; `radius` governs patrol arrival and waypoint advance thresholds.
 - [x] Active stuck recovery (perpendicular `bot_strafe_clear` sidestep when `stuck_time >= 0.75s`) and smooth non-combat yaw turning (`32°`/tick clamp) for CTF & Domination.
 - [x] Domination neutral bonus (`+300`), proximity bonuses (`+1200`/`+5800`), `trigger_hurt` avoidance (`-800*dmg`), crowding spread (`+250`), and 3-slot recent-point ring buffer (`-350`).
 - [x] Shared `maybe_rocket_jump` helper matching `CheckBotCanRocketJump` (`0x100e1a30`) across CTF, Domination, and Patrol.
@@ -177,15 +179,13 @@ Two additional projectile-evasion callbacks were previously undefined in Ghidra 
    - [ ] Port `CTF_BaseDefender` stuck-reset within `250.0u` of own flag stand (`0x10094ef0`).
 2. **Navigation & `BotMaps/*_rmp.map` completeness**
    - [ ] Parse and traverse `refpointcluster` / `neiclusters` for hierarchical long-range routing and cluster/jump links (`SearchWaypointPathRecursive` `+0x0c/+0x10` and `+0x0d/+0x1c`).
-   - [ ] Parse `teleport`, `trigger_jumppad`, and `door_trigger` links so bots deliberately use teleporters/jumppads/doors in pathfinding.
-   - [ ] Use LOS/height checks when selecting `start_idx` so bots never pick a closer node on the opposite side of a wall or a different floor.
-   - [ ] Avoid `environmentpoints*` / `envpoiflags*` hazards and respect `hasabreakaway` drop/ledge flags.
+   - [ ] Incorporate `teleport`, `trigger_jumppad`, and `door_trigger` links directly as graph edges during pathfinding.
+   - [ ] Avoid `environmentpoints*` / `envpoiflags*` hazards and weight `has_breakaway` edges cautiously.
 3. **Combat & Prediction**
-   - [ ] Add moving-platform ground velocity to `predict_bot_projectile_aim` and `0.6s` (RL) / `0.3s` (Hyperblaster) fire-at-last-known-position after LOS loss.
+   - [ ] Add moving-platform ground velocity to `predict_bot_projectile_aim`.
    - [ ] Implement `AICallback_GL_Deviation_Think` (`0x100a8380`) and `AICallback_RL_Deviation_Think` (`0x100ab380`) full projectile evasion behaviors.
 4. **Domination completeness**
    - [ ] Port `AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`) bodyguard role (follow assigned teammate when `> 300u` away, capture unowned/enemy points within `500u`).
    - [ ] Port `DOM_FREE_WALKER_Think` outnumbered bonuses (`+500`/`+1500`) and visible waypoint distance bonus `(64 - wp_dist) * 180`.
-5. **Escape Paths & Full `AI_Ideal_*` Script Graph Interpreter**
-   - [ ] Port `FindBotEscapePath` (`0x100dc4b0`) for low-health retreat.
-   - [ ] Execute `AI_Ideal_Rule`, `AI_Ideal_Objective`, `AI_Ideal_Sentence`, and `AI_Ideal_Instruction` graphs parsed from `Scripts/*.map` (`mario.map`, `baster.map`, `Gregor.map`, `Lr300.map`, `ron.map`) so per-bot personalities differ authentically.
+5. **Full `AI_Ideal_*` Script Graph Interpreter**
+   - [ ] Execute `AI_Ideal_Rule`, `AI_Ideal_Objective`, `AI_Ideal_Sentence`, and `AI_Ideal_Instruction` graphs parsed from `Scripts/*.map` (`mario.map`, `baster.map`, `Gregor.map`, `Lr300.map`, `ron.map`).
