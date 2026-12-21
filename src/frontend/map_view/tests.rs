@@ -4299,3 +4299,32 @@ fn og_bot_weapon_fire_cooldowns_and_burst_pause() {
     assert!(s0_hits < 150, "skill 0 pistol should miss regularly at 600u, got {s0_hits}/200");
     assert!(s9_hits > s0_hits, "skill 9 ({s9_hits}/200) should be more accurate than skill 0 ({s0_hits}/200)");
 }
+
+#[test]
+fn ponr_bots_trigger_wooden_barrier_and_pass() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("PONR", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let bots = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 m=LR300 n=LR300").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &bots, true, |_| None);
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+    // Place the bot inside the gatehouse trigger_multiple (`etrig[0]`, target "t3"),
+    // north of the wooden barrier `rot[0]` (origin y=2692), with local player far away.
+    map.bots[0].feet = [-2209.0, 2850.0, -513.0];
+    let mut far_player = [5000.0f32, 5000.0, 500.0];
+    let mut max_barrier_angle = 0.0f32;
+    for tick in 0..180 {
+        let dt = 1.0 / 30.0;
+        map.set_rotator_time(tick as f32 * dt);
+        map.step_rotators(&mut far_player, dt);
+        map.step_bots(far_player, true, false, dt, Some(&ctf));
+        max_barrier_angle = max_barrier_angle.max(map.rotators[0].door_angle);
+    }
+    assert!(
+        max_barrier_angle > 50.0,
+        "PONR wooden barrier rot[0] (t3) should open when bots enter trigger_multiple, max_angle={max_barrier_angle:.1}"
+    );
+}

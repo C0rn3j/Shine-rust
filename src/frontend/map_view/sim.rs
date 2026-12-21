@@ -227,11 +227,17 @@ impl LoadedMap {
         self.step_player_corpses(dt);
         update_gravity_controls(&mut self.gravity_controls, &mut self.gravity_triggers, *feet);
         self.rotator_damage_cooldown = (self.rotator_damage_cooldown - dt).max(0.0);
+        let actor_in_box = |p: [f32; 3], bmin: [f32; 3], bmax: [f32; 3]| {
+            (0..2).all(|i| p[i] + PLAYER_RADIUS >= bmin[i] && p[i] - PLAYER_RADIUS <= bmax[i])
+                && p[2] + PLAYER_HEIGHT >= bmin[2]
+                && p[2] <= bmax[2]
+        };
+        let any_actor_in_box = |bmin: [f32; 3], bmax: [f32; 3]| {
+            actor_in_box(*feet, bmin, bmax)
+                || self.bots.iter().any(|b| b.health > 0 && actor_in_box(b.feet, bmin, bmax))
+        };
         for trigger in &mut self.rotator_triggers {
-            let inside = (0..2).all(|i| feet[i] + PLAYER_RADIUS >= trigger.bounds_min[i]
-                && feet[i] - PLAYER_RADIUS <= trigger.bounds_max[i])
-                && feet[2] + PLAYER_HEIGHT >= trigger.bounds_min[2]
-                && feet[2] <= trigger.bounds_max[2];
+            let inside = any_actor_in_box(trigger.bounds_min, trigger.bounds_max);
             if inside && !trigger.inside {
                 for &index in &trigger.targets {
                     if let Some(rot) = self.rotators.get_mut(index) {
@@ -261,12 +267,15 @@ impl LoadedMap {
         });
         let mut button_lifts_to_press: Vec<usize> = Vec::new();
         for trigger in &mut self.effect_triggers {
-            let inside = (0..2).all(|i| {
-                feet[i] + PLAYER_RADIUS >= trigger.bounds_min[i]
-                    && feet[i] - PLAYER_RADIUS <= trigger.bounds_max[i]
-            }) && feet[2] + PLAYER_HEIGHT >= trigger.bounds_min[2]
-                && feet[2] <= trigger.bounds_max[2];
-            if inside && !trigger.inside && (!trigger.once || !trigger.fired) && now >= trigger.next_fire_time {
+            let inside = any_actor_in_box(trigger.bounds_min, trigger.bounds_max);
+            // Match OG `trigger_multiple` touch semantics: any alive actor (player or bot)
+            // inside the trigger volume fires it whenever the `wait` cooldown has elapsed.
+            let ready = if trigger.once {
+                !trigger.fired
+            } else {
+                !trigger.inside || trigger.wait > 0.0
+            };
+            if inside && ready && now >= trigger.next_fire_time {
                 trigger.fired = true;
                 if trigger.wait > 0.0 {
                     trigger.next_fire_time = now + trigger.wait;
