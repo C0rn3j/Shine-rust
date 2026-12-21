@@ -1277,6 +1277,26 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
     if start_idx == goal_idx {
         return target_point;
     }
+    // Prevent Voronoi-boundary ping-pong: when `start` sits between nodes whose
+    // `next_hop` pointers disagree (e.g. `enter` node 274 -> elevator 548 while
+    // adjacent 272/275 -> 274), steer directly toward the lowest-cost same-floor
+    // LOS-visible node within 256u so routing makes strictly monotonic progress
+    // without cutting corners across `next_hop[better]`.
+    if let Some((better, _)) = candidates
+        .iter()
+        .take(16)
+        .filter(|(i, _)| {
+            let o = graph[*i].origin;
+            let d_xy = (o[0] - start[0]).hypot(o[1] - start[1]);
+            best_cost[*i] < best_cost[start_idx]
+                && d_xy <= 256.0
+                && (o[2] - start[2]).abs() < 96.0
+                && has_los(start, o)
+        })
+        .min_by(|(ia, da), (ib, db)| best_cost[*ia].cmp(&best_cost[*ib]).then_with(|| da.total_cmp(db)))
+    {
+        return if *better == goal_idx { target_point } else { graph[*better].origin };
+    }
     if let Some(hop) = next_hop[start_idx] {
         let d_start = (graph[start_idx].origin[0] - start[0]).hypot(graph[start_idx].origin[1] - start[1]);
         let dz_start = (graph[start_idx].origin[2] - start[2]).abs();

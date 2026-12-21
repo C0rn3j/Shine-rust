@@ -3975,6 +3975,35 @@ fn domination_waypoint_goal_routes_through_patrol_graph() {
 }
 
 #[test]
+fn domination_waypoint_goal_does_not_oscillate_across_voronoi_boundary() {
+    use crate::engine::bot_logic::PatrolPoint;
+    let pp = |origin, neighbors| PatrolPoint {
+        origin,
+        neighbors,
+        radius: 0.0,
+        has_trigger_hurt: false,
+        has_breakaway: false,
+        has_teleport: false,
+        has_jumppad: false,
+        has_door_trigger: false,
+        has_water: false,
+    };
+    // Mirrors `enter_rmp.map` nodes 274 (1191,941,-222) -> elevator 548 (1407,941,-218) -> 287 (1409,737,-34),
+    // while nearby 275 (1321,955,-225) routes back through 274.
+    let graph = vec![
+        pp([1191.2, 940.7, -222.0], vec![1, 2]), // 0: 274
+        pp([1321.4, 955.3, -225.2], vec![0]),    // 1: 275
+        pp([1407.0, 940.9, -218.0], vec![3]),    // 2: 548 (elevator)
+        pp([1409.0, 737.1, -34.0], vec![]),      // 3: 287 (upper floor)
+    ];
+    let target = [1408.0, 640.0, -33.0];
+    let wp_west = domination_next_waypoint_goal(&graph, [1255.0, 941.0, -253.0], target);
+    let wp_east = domination_next_waypoint_goal(&graph, [1257.0, 941.0, -253.0], target);
+    assert_eq!(wp_west, [1407.0, 940.9, -218.0]);
+    assert_eq!(wp_east, [1407.0, 940.9, -218.0]);
+}
+
+#[test]
 fn domination_blue_teammate_bot_does_not_attack_player() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }
