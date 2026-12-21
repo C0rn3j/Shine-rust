@@ -779,12 +779,14 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/render.rs::sphere_map_entity_axis_uv"
+        "src/frontend/map_view/render.rs::sphere_map_entity_axis_uv",
+        "src/renderer/formats/smd.rs::SmdModelData::parse",
+        "src/renderer/formats/skeleton.rs::Skeleton::rigid_normals"
       ],
       "evidence": [
         "src/frontend/map_view/tests.rs::sphere_map_entity_axis_uv_matches_rendogl_formula"
       ],
-      "notes": "Matches RendOGL.dll ComputeSphereMapEntityAxisTexcoords (0x20043de0) dispatched from GenerateAndModifyLayerTexcoords (0x2004a040) case 5 (SphereMapEnvironment), using yaw-only AnglesToDirectionVectors (0x20002850) basis for CTF flags and domination markers. Paired with unlit RGBGen Fixed (0x2004a2d0 case 0xb)."
+      "notes": "Matches RendOGL.dll ComputeSphereMapEntityAxisTexcoords (0x20043de0) dispatched from GenerateAndModifyLayerTexcoords (0x2004a040) case 5 (SphereMapEnvironment), reading per-vertex SMD normals from MVertexes +0x0c..+0x18 (0x20014070 / 0x20019bb0) and yaw-only [forward, -right (left), up] aRender_axis matching ShineEng QueueClientFrameMediaObject (0x1000f210). Paired with unlit RGBGen Fixed (0x2004a2d0 case 0xb). Confirmed working by user visual check."
     },
     "0x7e450": {
       "implementation": "candidate",
