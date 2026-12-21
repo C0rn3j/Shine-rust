@@ -140,6 +140,9 @@ When triaging `CANDIDATE:` output from the full-binary sweep:
     - Weapon use table: `WeaponUse_GrenadeLauncher` (`0x1011c5c0`), `WeaponUse_Railgun` (`0x1011cd00`), `WeaponUse_Pistol` (`0x1011d320`), `WeaponUse_Hyperblaster` (`0x1011d6f0`).
     - Input/cmd table: `Callback_in_initmouse_or_cvar` (`0x10131180`).
   - **`RegisterExitCallback_*` (`atexit` destructor thunks)**: created, named, and typed **`425/425`** missing `void __cdecl ExitCallback_<addr>(void)` functions (`0` failures).
+  - **`.text` prologue-filtered callback sweep**: found and created **`20`** additional inline-registered callbacks:
+    - 5 bot combat weapon evaluators (~4.5 KB each): `BotSelectCombatWeapons_10075d60`, `BotSelectCombatWeapons_1007c870`, `BotSelectCombatWeapons_10082c40`, `BotSelectCombatWeapons_100886f0`, `BotSelectCombatWeapons_1008dd40`.
+    - `PathCornerCallback_10119ec0`, 4 `CmdSysCallback_*`, `StartupCfgCallback_1013cb10`, 8 `GameCmdCallback_*`, `SaveIniCallback_1014e910`.
 - **`RendOGL.dll` — Full-binary `.text` `DATA`-reference sweep**:
   - Found `TOTAL=1031 FROM_DATA=28 FROM_CODE=1003 DISASM=810`. Created, renamed, and typed all **5** real non-CRT callbacks:
     - `SunFlaresUpdateStageFrames` (`0x200406b0`, `.rdata@20090658`)
@@ -147,3 +150,4 @@ When triaging `CANDIDATE:` output from the full-binary sweep:
     - `BatchColorFillFromEntityRgbaZeroFlag` (`0x20042fe0`, `.data@200ab3cc`)
     - `BatchAlphaFillFromEntityAlpha` (`0x20043050`, `.data@200ab398`)
     - `BatchAlphaFillFromEntityOneMinusAlpha` (`0x20043090`, `.data@200ab39c`)
+  - **`.text` prologue-filtered callback sweep**: found and created **`20`** additional inline-registered callbacks (12 `NvShaderScriptCb_*`, 4 `GlLogCb_*`, 4 `EffectorDrawCb_*`).
