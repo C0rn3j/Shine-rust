@@ -1743,6 +1743,7 @@ impl LoadedMap {
             snapshot[index].1 = bot.health > 0;
             let moved_vec = [bot.feet[0] - previous[0], bot.feet[1] - previous[1]];
             let moved = moved_vec[0].hypot(moved_vec[1]);
+            let moved_z = (bot.feet[2] - previous[2]).abs();
             let moved_toward_wp = trace_wp.map_or(moved, |wp| {
                 let to_wp = [wp[0] - previous[0], wp[1] - previous[1]];
                 let d = to_wp[0].hypot(to_wp[1]);
@@ -1760,8 +1761,13 @@ impl LoadedMap {
                 || trace_wp.is_some_and(is_overhead);
             // Measure progress toward `trace_wp` while unstuck-strafing (`stuck_time >= 0.75`)
             // so sliding sideways along a wall cannot oscillate `stuck_time` around `0.74 <-> 0.76`.
+            // Treat vertical motion (riding an elevator/lift/jump pad) as progress so bots
+            // never abort a ride halfway down or up.
             let progress = if bot.stuck_time >= 0.75 { moved_toward_wp } else { moved };
-            if (wish != [0.0, 0.0] || overhead_pickup_stall) && progress < dt * 20.0 {
+            if (wish != [0.0, 0.0] || overhead_pickup_stall)
+                && progress < dt * 20.0
+                && moved_z < dt * 20.0
+            {
                 bot.stuck_time += dt;
                 if bot.stuck_time >= 1.0 {
                     // Record OG `C_ItemState` nav-stuck fail_count + bad_positions
