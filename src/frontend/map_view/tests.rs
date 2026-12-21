@@ -5025,3 +5025,55 @@ fn bot_aiming_while_running_and_og_locomotion_match_shineeng() {
     let slots = bot_animation_slots_full(&actions, &switching).unwrap();
     assert!(actions[slots[1].action_index].name.eq_ignore_ascii_case(b"switching_shotgun2"));
 }
+
+#[test]
+fn shipped_models_walkback_and_strafe_animate_properly() {
+    let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    for name in ["baster", "cat", "lr300", "ron", "soldier", "fatman", "kc_301f", "paul", "rd_600m", "rock_ray"] {
+        let filename = format!("{name}.smd");
+        let path = find_relative_file_ci(data, &["models", "players", &filename]).unwrap();
+        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&std::fs::read(path).unwrap()).unwrap();
+        assert!(mesh.prepare_rigid_player_preview(), "{name}");
+        let actions = player_animation_actions(data, name.as_bytes());
+        let skeleton = mesh.skeleton.as_ref().unwrap();
+        let source = mesh.rigid_source_vertices.as_deref().unwrap();
+
+        let make_params = |vel: [f32; 3], time_sec: f32, aiming: bool, on_ground: bool, water_level: u8| BotAnimParams {
+            velocity: vel,
+            yaw_deg: 0.0,
+            aim_pitch_deg: if aiming { -10.0 } else { 0.0 },
+            time_sec,
+            fire_age: None,
+            aiming,
+            active_weapon: 2,
+            switch_remaining: 0.0,
+            pain_remaining: 0.0,
+            on_ground,
+            crouching: false,
+            water_level,
+        };
+
+        // Verify walkback_legs loads, binds, and animates across time with aiming=true.
+        let p0 = make_params([-200.0, 0.0, 0.0], 0.1, true, true, 0);
+        let p1 = make_params([-200.0, 0.0, 0.0], 0.4, true, true, 0);
+        let s0 = bot_animation_slots_full(&actions, &p0).unwrap();
+        let s1 = bot_animation_slots_full(&actions, &p1).unwrap();
+        assert!(actions[s0[0].action_index].name.eq_ignore_ascii_case(b"walkback_legs"), "{name}");
+        let r0 = bot_bone_rotation_overrides(&skeleton.bone_names, &p0);
+        let r1 = bot_bone_rotation_overrides(&skeleton.bone_names, &p1);
+        let v0 = skeleton.layered_rigid_vertices(source, &actions, &s0, true)
+            .unwrap_or_else(|e| panic!("{name} walkback s0 failed: {e}"));
+        let m0 = skeleton.layered_pose_matrices_with_rotations(&actions, &s0, true, &r0)
+            .unwrap_or_else(|e| panic!("{name} walkback m0 failed: {e}"));
+        let m1 = skeleton.layered_pose_matrices_with_rotations(&actions, &s1, true, &r1)
+            .unwrap_or_else(|e| panic!("{name} walkback m1 failed: {e}"));
+        assert_ne!(m0, m1, "{name} walkback_legs must animate over time");
+        assert!(!v0.is_empty());
+
+        // Verify strafe hip overrides actually resolve to L_hip / R_hip.
+        let strafe = make_params([0.0, 200.0, 0.0], 0.2, false, true, 0);
+        let srots = bot_bone_rotation_overrides(&skeleton.bone_names, &strafe);
+        assert_eq!(srots.len(), 2, "{name} should resolve both L_hip and R_hip, got {srots:?}");
+    }
+}

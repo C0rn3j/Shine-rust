@@ -2076,6 +2076,7 @@ pub(super) fn shipped_players_load_actions_and_animate_without_compiled_sma() {
 
 // Native preview: choose a leg action from horizontal velocity, looping over
 // the keys actually present. This is not the original action state machine.
+#[cfg(test)]
 pub(super) fn bot_animation_sample(actions: &[crate::renderer::formats::sma::Action],
     velocity: [f32; 3], time: f32) -> Option<(&crate::renderer::formats::sma::Action, u16, u16, f32)>
 {
@@ -2162,8 +2163,13 @@ pub(super) fn bot_bone_rotation_overrides(
     if params.water_level < 3 && params.on_ground && moving {
         let (_, hip_yaw) = bot_move_direction_and_hip_yaw(params.velocity, params.yaw_deg);
         if hip_yaw != 0.0 {
-            for hip_name in [b"LeftHip".as_slice(), b"RightHip".as_slice()] {
-                if let Some(idx) = bone_names.iter().position(|n| n.eq_ignore_ascii_case(hip_name)) {
+            for hip_aliases in [
+                [b"LeftHip".as_slice(), b"L_hip".as_slice()],
+                [b"RightHip".as_slice(), b"R_hip".as_slice()],
+            ] {
+                if let Some(idx) = bone_names.iter().position(|n| {
+                    hip_aliases.iter().any(|alias| n.eq_ignore_ascii_case(alias))
+                }) {
                     rotations.push((idx, [0.0, hip_yaw, 0.0]));
                 }
             }
@@ -2322,6 +2328,7 @@ pub(super) fn bot_animation_slots_full(
     Some(slots)
 }
 
+#[cfg(test)]
 pub(super) fn bot_animation_slots(actions: &[crate::renderer::formats::sma::Action],
     velocity: [f32; 3], time: f32, fire_age: Option<f32>, active_weapon: usize, pain_remaining: f32) -> Option<Vec<crate::renderer::formats::sma::PoseSlot>>
 {
