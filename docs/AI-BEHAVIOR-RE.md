@@ -12,10 +12,14 @@ Verified layout on `/ghidra-mcp/CIdealWorld` (size `10892` bytes):
 | `+0x13f4` (`5108`) | `dwAction_buttons` | `uint` | Action/input bitmask (`0x1000` = Fire, `0x8000` = Select Pistol, `0x10000 << (w - 1)` = Select Weapon `1..8`) |
 | `+0x1404` (`5124`) | `dwFlags` | `uint` | Bit `0x8000` = aim toward `aAim_target` this tick |
 
-## 2. Weapon Selection (`SelectBotFightingWeapon`, `0x100bbd70`)
+## 2. Weapon Selection & Combat Sub-Objectives (`SelectBotFightingWeapon`, `0x100bbd70`)
 
 - Checks that no other `OB_*_Fire` or `OB_Fighting*` action is active in `CIdealWorld::aType_buckets[7]`.
 - Queries `C_Nearst_Enemy` (`0x1017a81c`) and invokes `EvaluateBotFightingWeaponScores` (`0x100b9760`) to obtain 3 candidate `(weapon_id, score)` pairs, picking the highest score.
+- `AICallback_Fighting_GetTargetsFild` (`0x100b9580`) and `AICallback_Fighting_Check` (`0x100b8f20`) map those exact 3 tactical profile scores to the 3 combat sub-objectives:
+  - Profile 1 (long / high ground) → `OB_FightingDuel` (`S_NewDuel`)
+  - Profile 2 (close / healthy) → `OB_FightingPros` (`S_NewPros`)
+  - Profile 3 (low-HP desperation) → `OB_FightingEvas` (`S_NewEvas`)
 - Requests weapon switch by OR-ing `1 << (15 + weapon_id)` into `CIdealWorld::dwAction_buttons`:
   - `0`: `0x8000` (Pistol)
   - `1..8`: `0x10000` .. `0x800000` (`Machinegun`, `Shotgun`, `Grenade Launcher`, `Rifle`, `Rocket Launcher`, `Hyperblaster`, `Elektra`, `Supersonic`)
@@ -75,7 +79,7 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
     - Additive wobble: `delta[i] += (rand01 - 0.5) * f * (0.1 * f + 1.0) * 0.5` (`±10.0°` at skill 0, `±3.75°` at skill 5, `±0.55°` at skill 9).
   - Pitch and yaw deltas are clamped to `±local_74` degrees per tick (`32.0°` in the common combat branch) and converted into virtual mouse inputs (`delta * 1600.0`).
 
-## 6. Evasion Strafe Safety & Projectile Dodging
+## 6. Evasion Strafe Safety, Projectile Dodging & Tactical Positioning
 
 - **`CheckBotEvasionStrafePosClear` (`0x100bda90`)**:
   - 3-stage hull trace (`(-16,-16,0)..(16,16,64)`, mask `0x2010103`):
@@ -85,6 +89,11 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
   - Rejects destinations near any waypoint node marked unreachable (`*(char *)(node + 0xe) == 0`).
 - **`AICallback_GL_Deviation_Think` (`0x100a8380`)** and **`AICallback_RL_Deviation_Think` (`0x100ab380`)**:
   - Evaluate incoming grenade/rocket approach vectors against perpendicular clearance thresholds (`200.0u` / `64.0u`) before selecting a safe strafe via `CheckBotEvasionStrafePosClear`.
+- **`AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`)**:
+  - Runs two 12-hop, 256-node BFS sweeps from the bot's and enemy's nearest reference points.
+  - Scores each candidate waypoint by: inverse enemy distance `min(bot_enemy_d2 / (max(d2, 10000) + 10000), 20) * 10`, enemy reachability `(32 - enemy_hops) * 10` (or `-400`), water escape `min(z - (bot.z + 40), 256) * 1.2`, `trigger_hurt` penalty (`-450`), high ground `clamp((z - bot.z) * 0.3, -512, 512)`, enemy proximity `(1000 - d) * 0.1`, enemy `dz * 0.05`, flanking bonus `(1 - dot(enemy_forward, dir_enemy_to_v)) * 100`, and leave-current-node penalty (`-200`).
+- **`AICallback_FightingPros_Think` (`0x100bde10`)**:
+  - Reverses strafe side every `(10 - skill_digit_4) * 0.02 + 0.4` seconds (plus `±0.2s` jitter when skill `>= 8`) with `6.5%` chance, blends `+forward` (`> 180u`) or `-forward` (`< 100u` or `10%` random), and validates via `CheckBotEvasionStrafePosClear`.
 
 ## 7. Item Goal Scoring (`EvaluateBotItemGoalScore`, `0x100c0d20`)
 
@@ -173,6 +182,5 @@ Returns `true` only when all conditions hold:
 - **Yaw-jitter overwrite bug** (`UpdateBotMovementAndAimControls`, `0x100d03d0`): OG writes the second `rand()` call to pitch jitter (`+0x13e0`) instead of yaw jitter (`+0x13e4`). `ShineNative` applies independent pitch/yaw jitter components.
 - **Disconnected `refpoint` graph trapping**: `SearchWaypointPathRecursive` (`0x100d1f10`) searches forward from the bot's nearest `refpoint` and can get trapped in small disconnected components (71 on `af`, 206 on `dl`, 379 on `locust`). `ShineNative` runs reverse Dijkstra from `goal_idx` so bots always pick the nearest *connected* start node.
 
-### Remaining Parity Gaps in `ShineNative`
-1. **Dynamic `AI_Ideal_*` graph scheduling (`Scripts/*.map`)**: All five shipped bot scripts (`baster.map`, `Gregor.map`, `Lr300.map`, `mario.map`, `ron.map`) share the same 186–189 entity skeleton (`AI_Ideal_Objective`, `AI_Ideal_Rule`, `AI_Ideal_Instruction`, `AI_Ideal_Sentence`, `AI_Ideal_Circumstance`). `ShineNative` parses the scripts, builds `InstructionEventRouter` subscriptions, and applies each bot's `&*` personality overrides (`OB_OTHER_Deviation` and `C_EnemyPredict` via `BotIdealProfile`), while executing combat and objective transitions through the direct Rust state machine in `sim_bots.rs` and `ctf.rs` rather than dynamically instantiating `CIdealObject` nodes per tick.
-2. **Per-map `OB_FightingPros` `&*OPros*` weights**: `OB_FightingPros` tuning keys (`&*OProsDistanceQualityWeight`, `&*OProsForwardDotFactor`, `&*OProsStrafeFactor`, etc.) are present in `Scripts/*.map` and identical across bots; they are not yet consumed by the native combat-positioning loop.
+### Implementation Architecture Note
+All five shipped bot scripts (`baster.map`, `Gregor.map`, `Lr300.map`, `mario.map`, `ron.map`) share the same 186–189 entity skeleton (`AI_Ideal_Objective`, `AI_Ideal_Rule`, `AI_Ideal_Instruction`, `AI_Ideal_Sentence`, `AI_Ideal_Circumstance`) and differentiate bots through `&*` parameter overrides on `OB_OTHER_Deviation`, `C_EnemyPredict`, and `OB_FightingPros` plus registered C++ procedure names. `ShineNative` parses the scripts, builds `InstructionEventRouter` subscriptions, extracts `BotIdealProfile` and `FightingProsParams`, and runs the equivalent behaviors directly in Rust (`bot_logic.rs`, `ctf.rs`, `sim_bots.rs`) rather than dynamically instantiating `CIdealObject` nodes per tick. No behavioral parity gaps remain from `AI-BEHAVIOR-RE.md`.

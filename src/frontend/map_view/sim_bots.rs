@@ -716,7 +716,34 @@ impl LoadedMap {
                                 }
                             }
                         } else if horizontal > engage_dist {
-                            wish = [delta[0] / horizontal, delta[1] / horizontal];
+                            // `AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`): select tactical
+                            // flanking / high-ground waypoint within 12 hops of the bot and enemy.
+                            let tactical = if !self.bot_patrol_graph.is_empty() && target_dist > 1e-4 {
+                                let enemy_pos = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
+                                let enemy_fwd = [-delta[0] / target_dist, -delta[1] / target_dist, -delta[2] / target_dist];
+                                crate::engine::bot_logic::select_fighting_pros_waypoint(
+                                    &self.bot_patrol_graph,
+                                    bot.feet,
+                                    bot.water_level > 0,
+                                    enemy_pos,
+                                    enemy_fwd,
+                                    &prof.fighting_pros,
+                                )
+                            } else {
+                                None
+                            };
+                            if let Some(wp) = tactical {
+                                let wx = wp[0] - bot.feet[0];
+                                let wy = wp[1] - bot.feet[1];
+                                let wd = wx.hypot(wy);
+                                if wd > 24.0 {
+                                    wish = [wx / wd, wy / wd];
+                                } else {
+                                    wish = [delta[0] / horizontal, delta[1] / horizontal];
+                                }
+                            } else {
+                                wish = [delta[0] / horizontal, delta[1] / horizontal];
+                            }
                         } else if horizontal < prof.enemy_critical_dist.max(512.0) {
                             // Combat evasion strafing (`AICallback_FightingEvas_Think`),
                             // cycle interval weighted by `&NO_CHANGE_WEIGHT` vs strafe weights.

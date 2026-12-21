@@ -342,6 +342,181 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
     }).collect()
 }
 
+/// Tactical waypoint-scoring parameters from `OB_FightingPros` (`Scripts/*.map`)
+/// and `AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FightingProsParams {
+    pub vis_factor: f32,
+    pub counter_weight: f32,
+    pub max_water_delta_z: f32,
+    pub water_z_factor: f32,
+    pub z_factor: f32,
+    pub max_delta_z: f32,
+    pub distance_quality_weight: f32,
+    pub max_enemy_rpoi_dist: f32,
+    pub enemy_rpoi_factor: f32,
+    pub enemy_rpoi_z_factor: f32,
+    pub forward_dot_factor: f32,
+    pub strafe_factor: f32,
+}
+
+impl Default for FightingProsParams {
+    fn default() -> Self {
+        Self {
+            vis_factor: 30.0,
+            counter_weight: 10.0,
+            max_water_delta_z: 256.0,
+            water_z_factor: 1.2,
+            z_factor: 0.3,
+            max_delta_z: 512.0,
+            distance_quality_weight: 200.0,
+            max_enemy_rpoi_dist: 1000.0,
+            enemy_rpoi_factor: 0.1,
+            enemy_rpoi_z_factor: 0.05,
+            forward_dot_factor: 200.0,
+            strafe_factor: 250.0,
+        }
+    }
+}
+
+impl FightingProsParams {
+    /// Extract `&*OPros*` parameter overrides from `OB_FightingPros` if present.
+    pub fn from_entities(entities: &[LogicEntity]) -> Self {
+        fn find_suffix_f32(ent: &LogicEntity, suffix: &[u8]) -> Option<f32> {
+            ent.fields.iter().rev().find(|(k, _)| {
+                k.starts_with(b"&")
+                    && k.len() >= suffix.len()
+                    && k[k.len() - suffix.len()..].eq_ignore_ascii_case(suffix)
+            }).and_then(|(_, v)| std::str::from_utf8(v).ok()?.trim().parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+        }
+        let mut p = Self::default();
+        for ent in entities {
+            if ent.get(b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"AI_Ideal_Objective"))
+                && ent.get(b"name").is_some_and(|n| n.eq_ignore_ascii_case(b"OB_FightingPros"))
+                && ent.get(b"template") != Some(b"0")
+            {
+                if let Some(v) = find_suffix_f32(ent, b"OProsVisFactor") { p.vis_factor = v; }
+                if let Some(v) = find_suffix_f32(ent, b"OProsCounterWeight") { p.counter_weight = v; }
+                if let Some(v) = find_suffix_f32(ent, b"OProsMaxWaterDeltaZ") { p.max_water_delta_z = v.max(0.0); }
+                if let Some(v) = find_suffix_f32(ent, b"OProsWaterZFactor") { p.water_z_factor = v; }
+                if let Some(v) = find_suffix_f32(ent, b"OProsZFactor") { p.z_factor = v; }
+                if let Some(v) = find_suffix_f32(ent, b"OProsMaxDeltaZ") { p.max_delta_z = v.max(0.0); }
+                if let Some(v) = find_suffix_f32(ent, b"OProsDistanceQualityWeight") { p.distance_quality_weight = v; }
+                if let Some(v) = find_suffix_f32(ent, b"OProsMaxEnemyRPoiDist") { p.max_enemy_rpoi_dist = v.max(0.0); }
+                if let Some(v) = find_suffix_f32(ent, b"OProsEnemyRPoiFactor") { p.enemy_rpoi_factor = v; }
+                if let Some(v) = find_suffix_f32(ent, b"OProsEnemyRPoiZFactor") { p.enemy_rpoi_z_factor = v; }
+                if let Some(v) = find_suffix_f32(ent, b"OProsForwardDotFactor") { p.forward_dot_factor = v; }
+                if let Some(v) = find_suffix_f32(ent, b"OProsStrafeFactor") { p.strafe_factor = v; }
+            }
+        }
+        p
+    }
+}
+
+/// Select the highest-scoring tactical combat waypoint around the bot, mirroring
+/// `AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`).
+///
+/// Performs two 12-hop, 256-node BFS sweeps from the bot's and enemy's nearest
+/// reference points, scoring candidates by inverse enemy distance, reachability
+/// hops, water escape, hazard avoidance, high ground, proximity, and flanking
+/// angle outside `enemy_forward`.
+pub fn select_fighting_pros_waypoint(
+    graph: &[PatrolPoint],
+    bot_pos: [f32; 3],
+    bot_in_water: bool,
+    enemy_pos: [f32; 3],
+    enemy_forward: [f32; 3],
+    params: &FightingProsParams,
+) -> Option<[f32; 3]> {
+    use std::collections::{HashMap, VecDeque};
+    if graph.is_empty() {
+        return None;
+    }
+    let nearest = |p: [f32; 3]| -> usize {
+        graph
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| {
+                let da = (a.origin[0] - p[0]).powi(2) + (a.origin[1] - p[1]).powi(2) + (a.origin[2] - p[2]).powi(2);
+                let db = (b.origin[0] - p[0]).powi(2) + (b.origin[1] - p[1]).powi(2) + (b.origin[2] - p[2]).powi(2);
+                da.total_cmp(&db)
+            })
+            .map(|(i, _)| i)
+            .unwrap_or(0)
+    };
+    let bfs_hops = |start: usize| -> HashMap<usize, usize> {
+        let mut hops = HashMap::new();
+        let mut q = VecDeque::new();
+        hops.insert(start, 0);
+        q.push_back(start);
+        while let Some(u) = q.pop_front() {
+            let d = hops[&u];
+            if d >= 12 {
+                continue;
+            }
+            for &v in &graph[u].neighbors {
+                if hops.len() >= 256 {
+                    break;
+                }
+                if !hops.contains_key(&v) {
+                    hops.insert(v, d + 1);
+                    q.push_back(v);
+                }
+            }
+        }
+        hops
+    };
+    let bot_node = nearest(bot_pos);
+    let enemy_node = nearest(enemy_pos);
+    let bot_hops = bfs_hops(bot_node);
+    let enemy_hops = bfs_hops(enemy_node);
+    let bot_enemy_d2 = (bot_pos[0] - enemy_pos[0]).powi(2)
+        + (bot_pos[1] - enemy_pos[1]).powi(2)
+        + (bot_pos[2] - enemy_pos[2]).powi(2);
+    let half_fwd = params.forward_dot_factor * 0.5;
+    let mut best: Option<(f32, usize)> = None;
+    for &idx in bot_hops.keys() {
+        let node = &graph[idx];
+        let dx = node.origin[0] - enemy_pos[0];
+        let dy = node.origin[1] - enemy_pos[1];
+        let dz = node.origin[2] - enemy_pos[2];
+        let d2 = dx * dx + dy * dy + dz * dz;
+        let denom = d2.max(10_000.0) + 10_000.0;
+        let mut score = (bot_enemy_d2 / denom).min(20.0) * params.counter_weight;
+        if let Some(&eh) = enemy_hops.get(&idx) {
+            score += (32.0 - eh as f32) * params.counter_weight;
+        } else {
+            score -= 400.0;
+        }
+        if bot_in_water && node.origin[2] > bot_pos[2] + 40.0 {
+            let rise = (node.origin[2] - (bot_pos[2] + 40.0)).min(params.max_water_delta_z);
+            score += rise * params.water_z_factor;
+        }
+        if node.has_trigger_hurt {
+            score -= 450.0;
+        }
+        score += ((node.origin[2] - bot_pos[2]) * params.z_factor)
+            .clamp(-params.max_delta_z, params.max_delta_z);
+        let d = d2.sqrt();
+        if d < params.max_enemy_rpoi_dist {
+            score += (params.max_enemy_rpoi_dist - d) * params.enemy_rpoi_factor;
+        }
+        score += dz * params.enemy_rpoi_z_factor;
+        if d > 1e-4 {
+            let dot = (enemy_forward[0] * dx + enemy_forward[1] * dy + enemy_forward[2] * dz) / d;
+            score += (1.0 - dot) * half_fwd;
+        }
+        if idx == bot_node {
+            score -= params.distance_quality_weight;
+        }
+        if best.is_none_or(|(bs, _)| score > bs) {
+            best = Some((score, idx));
+        }
+    }
+    best.map(|(_, idx)| graph[idx].origin)
+}
+
 /// Parsed per-bot personality and deviation tuning extracted from an
 /// `AI_Ideal_*` script graph (`Data/Scripts/*.map`).
 ///
@@ -364,6 +539,7 @@ pub struct BotIdealProfile {
     pub no_change_weight: f32,
     pub enemy_predict_min_pause: f32,
     pub base_skill_override: Option<u8>,
+    pub fighting_pros: FightingProsParams,
 }
 
 impl Default for BotIdealProfile {
@@ -382,6 +558,7 @@ impl Default for BotIdealProfile {
             no_change_weight: 55.0,
             enemy_predict_min_pause: 2.5,
             base_skill_override: None,
+            fighting_pros: FightingProsParams::default(),
         }
     }
 }
@@ -393,6 +570,7 @@ impl BotIdealProfile {
             std::str::from_utf8(ent.get(key)?).ok()?.trim().parse::<f32>().ok().filter(|v| v.is_finite())
         }
         let mut p = Self::default();
+        p.fighting_pros = FightingProsParams::from_entities(entities);
         for ent in entities {
             let class = ent.get(b"classname").unwrap_or(b"");
             let name = ent.get(b"name").unwrap_or(b"");
@@ -580,5 +758,40 @@ mod tests {
         assert_eq!(load("mario.map").jump_forward_weight, 330.0);
         assert_eq!(load("baster.map").jump_backward_weight, 350.0);
         assert_eq!(load("ron.map").enemy_critical_dist, 400.0);
+        assert_eq!(load("baster.map").fighting_pros.forward_dot_factor, 200.0);
+        assert_eq!(load("baster.map").fighting_pros.strafe_factor, 250.0);
+    }
+
+    #[test]
+    fn fighting_pros_prefers_flanking_high_ground_and_avoids_hurt() {
+        let mk = |origin, neighbors: Vec<usize>, has_trigger_hurt| PatrolPoint {
+            origin,
+            neighbors,
+            radius: 32.0,
+            has_trigger_hurt,
+            has_breakaway: false,
+            has_teleport: false,
+            has_jumppad: false,
+            has_door_trigger: false,
+            has_water: false,
+        };
+        // Node 0 = bot start; 1 = in front of enemy (+X); 2 = behind enemy (-X); 3 = hurt behind enemy
+        let enemy = [200.0, 0.0, 0.0];
+        let enemy_fwd = [-1.0, 0.0, 0.0]; // Enemy faces toward bot (-X)
+        let graph = vec![
+            mk([0.0, 0.0, 0.0], vec![1, 2, 3], false),
+            mk([100.0, 0.0, 0.0], vec![0], false), // In front of enemy (dot = +1)
+            mk([300.0, 0.0, 64.0], vec![0], false), // Behind enemy + high ground (dot = -1)
+            mk([300.0, 20.0, 64.0], vec![0], true), // Same spot but trigger_hurt (-450)
+        ];
+        let chosen = select_fighting_pros_waypoint(
+            &graph,
+            [0.0, 0.0, 0.0],
+            false,
+            enemy,
+            enemy_fwd,
+            &FightingProsParams::default(),
+        );
+        assert_eq!(chosen, Some([300.0, 0.0, 64.0]));
     }
 }
